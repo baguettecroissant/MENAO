@@ -1,0 +1,26 @@
+{
+  "name": "@menao/cad",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@menao/core": "workspace:^",
+    "@node-projects/acad-ts": "3.11.0",
+    "fflate": "0.8.3"
+  },
+  "devDependencies": {
+    "@menao/config": "workspace:^",
+    "@types/node": "22.20.7",
+    "eslint": "9.39.5",
+    "vitest": "5.1.2"
+  }
+}

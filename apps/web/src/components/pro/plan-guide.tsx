@@ -12,12 +12,20 @@ const g = fr.pro.tenders.plan.guide;
  * seulement pour une quantité, quatre chiffres clés, pastille des points à vérifier et barre du
  * bas avec un seul bouton « Continuer ».
  */
-export type GuideStateKind = "ok" | "mine" | "est" | "todo";
+export type GuideStateKind = "ok" | "drawn" | "gap" | "mine" | "est" | "todo";
 
 const STATES: Record<GuideStateKind, { className: string; icon: ReactNode }> = {
   ok: {
     className: "bg-success-soft text-success",
     icon: <Check aria-hidden="true" className="size-3" strokeWidth={3} />,
+  },
+  drawn: {
+    className: "bg-success-soft text-success",
+    icon: <Ruler aria-hidden="true" className="size-3" />,
+  },
+  gap: {
+    className: "bg-warning-soft text-warning",
+    icon: <AlertTriangle aria-hidden="true" className="size-3" />,
   },
   mine: {
     className: "bg-success-soft text-success",
@@ -33,7 +41,8 @@ const STATES: Record<GuideStateKind, { className: string; icon: ReactNode }> = {
   },
 };
 
-/** Pastille d'état : lu sur le plan, votre valeur, estimé par MENAO ou à compléter. */
+/** Pastille d'état : lu sur le plan, mesuré sur le dessin AutoCAD ou contredit
+ * par lui, votre valeur, estimé par MENAO ou à compléter. */
 export function GuideState({ kind, title }: { kind: GuideStateKind; title?: string }) {
   const state = STATES[kind];
   return (

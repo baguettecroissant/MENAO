@@ -11481,12 +11481,33 @@ export const fr = {
         choosePlans: "Choisir les plans",
         addPlan: "Ajouter un plan",
         dpgfHint: "Excel (.xlsx) ou PDF, 15 Mo au plus, ou glissez-le ici",
-        plansHint: "PDF, JPG ou PNG, 15 Mo par fichier, ou glissez-les ici",
+        plansHint: "PDF, DWG, DXF, JPG ou PNG, ou glissez-les ici",
         xlsx: "Excel : MENAO le remplit tel quel",
         pdfDpgf: "PDF : lu par l'IA, à vérifier ligne à ligne",
         pdfPlan: "PDF : exporté du logiciel de l'architecte, les mesures y sont écrites",
         photo: "Photo d'un plan papier : lecture moins sûre, chaque mesure sera à vérifier",
         remove: (name: string) => `Retirer ${name}`,
+        // Dessin AutoCAD, lu dans le navigateur dès son dépôt (F-385, ADR 0554).
+        drawing: {
+          reading: "Lecture du dessin AutoCAD…",
+          read: (pages: number, rooms: number) =>
+            rooms > 0
+              ? `Dessin AutoCAD : ${rooms} pièce${rooms > 1 ? "s" : ""} mesurée${rooms > 1 ? "s" : ""} sur ${pages} page${pages > 1 ? "s" : ""}.`
+              : `Dessin AutoCAD : ${pages} page${pages > 1 ? "s" : ""} à lire.`,
+          missing: (names: string[]) =>
+            `Fichier${names.length > 1 ? "s" : ""} lié${names.length > 1 ? "s" : ""} absent${names.length > 1 ? "s" : ""} : ${names.slice(0, 3).join(", ")}. Demandez à l'architecte un export complet (commande ETRANSMIT) ou un PDF.`,
+          remove: (name: string) =>
+            `Retirez ${name} pour continuer : ce dessin n'a pas pu être lu.`,
+          errors: {
+            unreadable:
+              "Ce dessin n'a pas pu être lu. Demandez à l'architecte un PDF, ou un DWG enregistré au format 2018.",
+            version:
+              "Ce DWG est trop ancien. Demandez à l'architecte un PDF, ou un DWG enregistré au format 2018.",
+            empty: "Ce dessin est vide. Demandez à l'architecte le fichier du plan, ou un PDF.",
+            tooLarge: "Ce dessin dépasse 60 Mo. Demandez à l'architecte un PDF.",
+            tooHeavy: "Ce dessin est trop détaillé pour être lu. Demandez à l'architecte un PDF.",
+          },
+        },
       },
       plan: {
         files: "Plans de l'architecte",
@@ -11499,7 +11520,7 @@ export const fr = {
         reading: "Lecture des plans…",
         duration: "Environ une minute de lecture.",
         errors: {
-          files: "Choisissez au moins un plan, en PDF, JPG ou PNG.",
+          files: "Choisissez au moins un plan, en PDF, DWG, DXF, JPG ou PNG.",
           tooMany: "Déposez 10 plans au plus.",
           tooLarge: "Un plan dépasse 15 Mo.",
           tooLargeTogether:
@@ -11835,6 +11856,17 @@ export const fr = {
             anchors > 1
               ? `Échelle calée sur ${anchors} cotes lues : elles concordent à ${spread} % près`
               : "Échelle calée sur une cote lue",
+          // Plan AutoCAD (F-385) : pièces mesurées dans le dessin, et celles sans surface écrite.
+          summaryDrawing: (n: number, filled: number) =>
+            `${n} pièce${n > 1 ? "s" : ""} mesurée${n > 1 ? "s" : ""} dans le dessin AutoCAD${
+              filled > 0 ? `, dont ${filled} sans surface écrite` : ""
+            }`,
+          drawnArea: (m2: string) => `Le dessin AutoCAD donne ${m2} m²`,
+          controlDrawingTitle: "Contrôle des surfaces de l'architecte",
+          controlDrawingLead: (n: number) =>
+            n > 1
+              ? `Les ${n} surfaces écrites sur le plan ont été comparées au dessin AutoCAD. Écart entre les deux :`
+              : "La surface écrite sur le plan a été comparée au dessin AutoCAD. Écart entre les deux :",
           controlTitle: "Contrôle de l'estimation",
           controlLead: (n: number) =>
             `${n > 1 ? `Les ${n} pièces mesurées` : "La pièce mesurée"} avec ${n > 1 ? "leurs" : "ses"} cotes ${n > 1 ? "ont" : "a"} aussi été tracée${n > 1 ? "s" : ""} à l'échelle. Écart entre les deux mesures :`,
@@ -11861,6 +11893,7 @@ export const fr = {
           toolsLabel: "Outils de mesure",
           scaleSet: (cm: string) => `Échelle calée : ${cm} cm`,
           scaleFromTrace: "Échelle calée sur les cotes lues",
+          scaleFromDrawing: "Échelle exacte du dessin AutoCAD",
           scaleMissing: "Échelle à caler",
           undo: "Annuler le dernier point",
           cancel: "Abandonner le tracé",
@@ -11945,6 +11978,10 @@ export const fr = {
         guide: {
           states: {
             ok: "Lu sur le plan",
+            // Surface tirée du fichier AutoCAD de l'architecte (F-385).
+            drawn: "Mesuré sur le dessin",
+            // Surface écrite par l'architecte, contredite par son propre dessin.
+            gap: "Écart avec le dessin",
             mine: "Votre valeur",
             est: "Estimé par MENAO",
             todo: "À compléter",
@@ -12011,6 +12048,7 @@ export const fr = {
           room: {
             estimated: "Surface estimée par MENAO : à vérifier",
             missing: "Surface à mesurer",
+            drawing: "Écart avec le dessin de l'architecte",
           },
           work: {
             length: "Longueur à tracer sur le plan",
@@ -12034,6 +12072,10 @@ export const fr = {
             missing:
               "Le plan ne donne pas la surface de cette pièce. Saisissez-la, ou mesurez-la sur le plan.",
           },
+          // Surface écrite contredite par le dessin AutoCAD (F-385).
+          roomGap: (written: string, drawn: string, gap: string, more: boolean) =>
+            `L'architecte écrit ${written} m². Son dessin AutoCAD donne ${drawn} m², soit ${gap} m² de ${more ? "plus" : "moins"}. Gardez la surface que vous retenez.`,
+          takeDrawn: "Prendre la surface du dessin",
           workLead: {
             length:
               "Le plan écrit cet ouvrage, pas sa longueur. Tracez-le sur le plan : cliquez ses deux bouts, ou chaque angle.",

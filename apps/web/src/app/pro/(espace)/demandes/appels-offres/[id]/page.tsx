@@ -17,6 +17,8 @@ import {
   planWorksFigures,
   symbolCounts,
   verifyProgress,
+  drawingGaps,
+  measuredInDrawing,
   traceControl,
   type PlanPage,
   type PlanTrace,
@@ -319,14 +321,20 @@ export default async function TenderPage({
                     {summaryList}
                     {plan.control.length > 0 && (
                       <section className="flex flex-col gap-2 border-t border-border pt-4">
-                        <h3 className="font-semibold">{t.plan.measure.controlTitle}</h3>
+                        <h3 className="font-semibold">
+                          {plan.controlDrawn
+                            ? t.plan.measure.controlDrawingTitle
+                            : t.plan.measure.controlTitle}
+                        </h3>
                         <p className="text-sm text-muted-foreground">
-                          {t.plan.measure.controlLead(plan.control.length)}
+                          {plan.controlDrawn
+                            ? t.plan.measure.controlDrawingLead(plan.control.length)
+                            : t.plan.measure.controlLead(plan.control.length)}
                         </p>
                         <ul className="flex flex-col">
-                          {plan.control.map((row) => (
+                          {plan.control.map((row, i) => (
                             <li
-                              key={row.name}
+                              key={`${i}-${row.name}`}
                               className="flex items-center justify-between gap-3 border-t border-border py-1.5 text-sm"
                             >
                               <span className="min-w-0 flex-1 truncate">{row.name}</span>
@@ -345,9 +353,11 @@ export default async function TenderPage({
                           <span>{t.plan.measure.controlMean}</span>
                           <span className="tabular-nums">{plan.controlMean}</span>
                         </p>
-                        <p className="text-sm text-muted-foreground">
-                          {t.plan.measure.controlNote}
-                        </p>
+                        {!plan.controlDrawn && (
+                          <p className="text-sm text-muted-foreground">
+                            {t.plan.measure.controlNote}
+                          </p>
+                        )}
                       </section>
                     )}
                     <p className="border-t border-border pt-4 text-sm text-muted-foreground">
@@ -636,16 +646,16 @@ async function planData(
   });
   const m2 = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const tenth = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
-  const gaps = traceControl(
-    rooms.map((r) => ({
-      name: r.name,
-      file: r.file_index,
-      page: r.page,
-      areaCm2: r.area_cm2,
-      source: r.source,
-    })),
-    traces,
-  );
+  const toTrace = rooms.map((r) => ({
+    name: r.name,
+    file: r.file_index,
+    page: r.page,
+    areaCm2: r.area_cm2,
+    source: r.source,
+  }));
+  const gaps = traceControl(toTrace, traces);
+  // Surfaces écrites que le dessin AutoCAD contredit : points à vérifier (F-385).
+  const contradicted = drawingGaps(toTrace, traces);
   const control = gaps.map((g) => ({
     name: g.name,
     measured: m2.format(g.areaCm2 / 10_000),
@@ -657,6 +667,11 @@ async function planData(
   const controlMean = gaps.length
     ? `${tenth.format(gaps.reduce((sum, g) => sum + Math.abs(g.gapBp), 0) / gaps.length / 100)} %`
     : "";
+  // Plans AutoCAD (F-385) : leurs mesures viennent du dessin, sans échelle à caler.
+  const drawnPages = traces.filter((x) => x.origin === "dwg");
+  const drawnRooms = drawnPages.reduce((sum, x) => sum + x.rooms.length, 0);
+  const fromDrawing = toTrace.filter((r) => measuredInDrawing(r, traces)).length;
+  const calculated = figures.computed - fromDrawing;
   const widest = traces.reduce((max, x) => Math.max(max, x.spreadBp), 0);
   const anchorCount = traces.reduce((sum, x) => sum + x.anchors.length, 0);
   const ok = { icon: CheckCircle2, tone: "text-success" };
@@ -719,14 +734,15 @@ async function planData(
         }
       : null,
     figures.read ? { ...ok, text: t.plan.summary.read(figures.read) } : null,
-    figures.computed
+    drawnRooms ? { ...ruler, text: t.plan.measure.summaryDrawing(drawnRooms, fromDrawing) } : null,
+    calculated > 0
       ? {
           icon: Ruler,
           tone: "text-primary-strong",
-          text: t.plan.summary.computed(figures.computed),
+          text: t.plan.summary.computed(calculated),
         }
       : null,
-    traces.length
+    traces.length > drawnPages.length
       ? {
           ...ok,
           text: t.plan.measure.summaryScale(anchorCount, tenth.format(widest / 100)),
@@ -752,7 +768,7 @@ async function planData(
   // Lots à cocher : ceux de l'appel d'offres, puis ceux que les ouvrages écrits demandent.
   // Points à vérifier (lot 56, ADR 0343) : calculés par packages/core, validés en base.
   const verifyPoints = planVerifyPoints({
-    rooms,
+    rooms: rooms.map((r, i) => ({ ...r, drawnCm2: contradicted[i] ?? null })),
     works,
     symbols: symbolTotals,
     checks:
@@ -775,6 +791,8 @@ async function planData(
     traces,
     control,
     controlMean,
+    // Surfaces écrites comparées au dessin AutoCAD, et non à un tracé fait par l'IA.
+    controlDrawn: drawnPages.length > 0 && drawnPages.length === traces.length,
     pages,
     files,
     counts,

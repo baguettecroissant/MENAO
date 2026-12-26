@@ -162,6 +162,8 @@ export type PlanTrace = {
   /** Cotes gardées : extrémités en pixels entiers et valeur en mm. */
   anchors: { x1: number; y1: number; x2: number; y2: number; mm: number }[];
   rooms: TracedRoom[];
+  /** Tracé tiré du fichier AutoCAD (F-385) : mesures exactes, sans cote à caler. */
+  origin?: "dwg";
 };
 
 const cleanName = (value: unknown) =>
@@ -237,60 +239,157 @@ const nameKey = (name: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
-/** Pièce tracée qui correspond à une pièce du relevé : même nom, de préférence sur son plan. */
-export function traceForRoom(
+type RoomToTrace = { name: string; file: number | null; page?: number | null };
+type PlacedTrace = TracedRoom & { file: number; page: number; origin?: "dwg" };
+
+/**
+ * Pièce tracée qui correspond à chaque pièce du relevé : même nom, de préférence sur son plan. Deux
+ * pièces du même nom sur la même page (deux « WC ») reçoivent deux tracés différents : celui dont la
+ * surface est la plus proche, sinon dans l'ordre de lecture.
+ */
+export function pairTraces(
+  rooms: readonly (RoomToTrace & { areaCm2?: number | null })[],
   traces: readonly PlanTrace[],
-  room: { name: string; file: number | null; page?: number | null },
-): (TracedRoom & { file: number; page: number }) | null {
-  const key = nameKey(room.name);
-  if (!key) return null;
-  // D'abord la page où la pièce a été lue, puis le même fichier, puis les autres plans.
-  const rank = (x: PlanTrace) =>
-    x.file === room.file ? ((x.page ?? 1) === (room.page ?? 1) ? 2 : 1) : 0;
-  const ordered = [...traces].sort((a, b) => rank(b) - rank(a));
-  for (const trace of ordered) {
-    const found = trace.rooms.find((r) => nameKey(r.name) === key);
-    if (found) return { ...found, file: trace.file, page: trace.page ?? 1 };
-  }
-  return null;
+): (PlacedTrace | null)[] {
+  const pool = traces.flatMap((trace) =>
+    trace.rooms.map((room) => ({
+      key: nameKey(room.name),
+      traced: {
+        ...room,
+        file: trace.file,
+        page: trace.page ?? 1,
+        ...(trace.origin ? { origin: trace.origin } : {}),
+      } satisfies PlacedTrace,
+      // Pages du relevé qui ont déjà pris ce tracé : la même pièce peut être lue sur deux plans.
+      takenBy: new Set<string>(),
+    })),
+  );
+  const found: (PlacedTrace | null)[] = rooms.map(() => null);
+  const pair = (withArea: boolean) =>
+    rooms.forEach((room, i) => {
+      const area = room.areaCm2 ?? null;
+      const key = nameKey(room.name);
+      if (!key || (area !== null) !== withArea) return;
+      const plan = `${room.file ?? ""}:${room.page ?? 1}`;
+      // D'abord la page où la pièce a été lue, puis le même fichier, puis les autres plans.
+      const rank = (t: PlacedTrace) =>
+        t.file === room.file ? (t.page === (room.page ?? 1) ? 2 : 1) : 0;
+      const free = pool.filter((p) => p.key === key && !p.takenBy.has(plan));
+      const best = Math.max(...free.map((p) => rank(p.traced)));
+      const near = free.filter((p) => rank(p.traced) === best);
+      const gap = (t: PlacedTrace) => (area === null ? 0 : Math.abs(t.areaCm2 - area));
+      const chosen = near.reduce<(typeof near)[number] | null>(
+        (a, b) => (a && gap(a.traced) <= gap(b.traced) ? a : b),
+        null,
+      );
+      if (!chosen) return;
+      chosen.takenBy.add(plan);
+      found[i] = chosen.traced;
+    });
+  // Les pièces dont la surface est écrite choisissent d'abord : elles se reconnaissent sûrement.
+  pair(true);
+  pair(false);
+  return found;
 }
+
+/** Pièce tracée qui correspond à une pièce du relevé, prise seule. */
+export const traceForRoom = (traces: readonly PlanTrace[], room: RoomToTrace): PlacedTrace | null =>
+  pairTraces([room], traces)[0] ?? null;
 
 /**
  * Pièces du relevé sans surface que le tracé permet d'estimer : leur rang (à partir de 1), la
  * surface et le périmètre estimés. Une pièce qui a déjà une surface n'est jamais remplacée.
  */
 export function estimatesFromTraces(
-  rooms: readonly {
-    name: string;
-    file: number | null;
-    page?: number | null;
-    areaCm2: number | null;
-  }[],
+  rooms: readonly (RoomToTrace & { areaCm2: number | null })[],
   traces: readonly PlanTrace[],
 ): { position: number; areaCm2: number; perimeterMm: number }[] {
-  return rooms.flatMap((room, i) => {
-    if (room.areaCm2 !== null) return [];
-    const traced = traceForRoom(traces, room);
-    return traced
+  return pairTraces(rooms, traces).flatMap((traced, i) =>
+    traced && rooms[i]?.areaCm2 === null
       ? [{ position: i + 1, areaCm2: traced.areaCm2, perimeterMm: traced.perimeterMm }]
-      : [];
+      : [],
+  );
+}
+
+/** Écart, en dix-millièmes, sous lequel le dessin et la surface écrite disent la même chose. */
+const DRAWING_AGREES_BP = 300;
+
+const drawingOnly = (traces: readonly PlanTrace[]) => traces.filter((t) => t.origin === "dwg");
+const agree = (drawnCm2: number, writtenCm2: number) => {
+  const gap = measureGapBp(drawnCm2, writtenCm2);
+  return gap !== null && Math.abs(gap) <= DRAWING_AGREES_BP;
+};
+
+/**
+ * Surface du dessin AutoCAD, en cm², pour chaque pièce dont la surface écrite la contredit ; null
+ * pour les autres, et pour une valeur que l'artisan a saisie lui-même (F-385).
+ */
+export function drawingGaps(
+  rooms: readonly (RoomToTrace & { areaCm2: number | null; source: string })[],
+  traces: readonly PlanTrace[],
+): (number | null)[] {
+  return pairTraces(rooms, drawingOnly(traces)).map((drawn, i) => {
+    const room = rooms[i];
+    if (!drawn || !room?.areaCm2 || !["plan", "cotes", "photo"].includes(room.source)) return null;
+    return agree(drawn.areaCm2, room.areaCm2) ? null : drawn.areaCm2;
   });
 }
 
+/**
+ * Relevé complété par le dessin de l'architecte (F-385) : une pièce sans surface écrite prend celle
+ * du dessin ; quand la surface écrite et le dessin concordent, le périmètre vient du dessin. Une
+ * surface écrite n'est jamais remplacée : si le dessin la contredit, seul un périmètre absent est
+ * rempli, et l'artisan tranche (`drawingGaps`).
+ */
+export function completeFromDrawing<
+  T extends RoomToTrace & {
+    areaCm2: number | null;
+    perimeterMm: number | null;
+    source: string;
+    uncertain: boolean;
+  },
+>(rooms: readonly T[], traces: readonly PlanTrace[]): T[] {
+  const pairs = pairTraces(rooms, drawingOnly(traces));
+  return rooms.map((room, i) => {
+    const drawn = pairs[i];
+    if (!drawn) return room;
+    const { areaCm2, perimeterMm } = drawn;
+    if (room.areaCm2 === null) {
+      return { ...room, areaCm2, perimeterMm, source: "cotes", uncertain: false };
+    }
+    return agree(areaCm2, room.areaCm2)
+      ? { ...room, perimeterMm, uncertain: false }
+      : { ...room, perimeterMm: room.perimeterMm ?? perimeterMm };
+  });
+}
+
+/** Pièce dont la surface vient du dessin AutoCAD, et non d'un texte ou de cotes lus sur le plan. */
+export const measuredInDrawing = (
+  room: { areaCm2: number | null; source: string; file: number | null; page: number | null },
+  traces: readonly PlanTrace[],
+) =>
+  room.source === "cotes" &&
+  traces.some(
+    (t) =>
+      t.origin === "dwg" &&
+      t.file === room.file &&
+      t.page === (room.page ?? 1) &&
+      t.rooms.some((r) => r.areaCm2 === room.areaCm2),
+  );
+
 /** Contrôle : pièces mesurées par leurs cotes et aussi tracées, avec l'écart entre les deux. */
 export function traceControl(
-  rooms: readonly {
-    name: string;
-    file: number | null;
-    page?: number | null;
-    areaCm2: number | null;
-    source: string;
-  }[],
+  rooms: readonly (RoomToTrace & { areaCm2: number | null; source: string })[],
   traces: readonly PlanTrace[],
 ): { name: string; areaCm2: number; tracedCm2: number; gapBp: number }[] {
-  return rooms.flatMap((room) => {
+  const pairs = pairTraces(rooms, traces);
+  return rooms.flatMap((room, i) => {
     if (room.areaCm2 === null || !["plan", "cotes", "photo"].includes(room.source)) return [];
-    const traced = traceForRoom(traces, room);
+    const traced = pairs[i];
+    // Surface tirée du dessin lui-même : la comparer au dessin ne contrôle rien.
+    if (traced?.origin === "dwg" && room.source === "cotes" && traced.areaCm2 === room.areaCm2) {
+      return [];
+    }
     const gapBp = traced ? measureGapBp(traced.areaCm2, room.areaCm2) : null;
     return traced && gapBp !== null
       ? [{ name: room.name, areaCm2: room.areaCm2, tracedCm2: traced.areaCm2, gapBp }]

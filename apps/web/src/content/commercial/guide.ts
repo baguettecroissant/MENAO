@@ -858,7 +858,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
         type: "callout",
         tone: "warning",
         title: "Encore en construction : ne le promettez pas",
-        text: "Le paiement en plusieurs fois pour les clients de l'artisan, les plans de l'architecte en option sur Premium et, dans Ultimate, la lecture des plans en DWG et les rappels de rendez-vous par appel. Aujourd'hui, un plan se dépose en PDF ou en photo.",
+        text: "Le paiement en plusieurs fois pour les clients de l'artisan, les plans de l'architecte en option sur Premium et, dans Ultimate, les rappels de rendez-vous par appel. Un plan se dépose en PDF, en DWG ou en photo.",
       },
       {
         type: "p",

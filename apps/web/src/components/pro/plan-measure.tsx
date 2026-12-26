@@ -137,6 +137,8 @@ export function PlanMeasure({
   const file = images.find((f) => f.index === current);
   const trace = traces.find((x) => x.file === file?.file && (x.page ?? 1) === file.page);
   const size = trace ? { width: trace.width, height: trace.height } : sizes[current];
+  // Contours tirés du dessin AutoCAD : exacts, à la différence d'un tracé estimé.
+  const fromDrawing = trace?.origin === "dwg";
   const mmPerPx = calibrated[current]?.mmPerPx ?? (trace ? trace.umPerPx / 1000 : null);
   const kind: PlanMarkKind | null =
     tool === "surface" || tool === "contour" ? "surface" : tool === "echelle" ? null : tool;
@@ -319,7 +321,9 @@ export function PlanMeasure({
                 {calibrated[current]
                   ? t.scaleSet(calibrated[current].cm)
                   : mmPerPx
-                    ? t.scaleFromTrace
+                    ? fromDrawing
+                      ? t.scaleFromDrawing
+                      : t.scaleFromTrace
                     : t.scaleMissing}
               </span>
               <span className="inline-flex items-center gap-1">
@@ -412,13 +416,13 @@ export function PlanMeasure({
                         points={room.contour}
                         vectorEffect="non-scaling-stroke"
                         strokeWidth={2}
-                        strokeDasharray="7 4"
+                        strokeDasharray={fromDrawing ? undefined : "7 4"}
                         onPointerUp={(event) => {
                           if (tool !== "contour") return;
                           event.stopPropagation();
                           pick(room.name, room.contour);
                         }}
-                        className={`stroke-warning ${tool === "contour" ? "cursor-pointer fill-warning-soft/50 hover:fill-warning-soft/80" : "pointer-events-none fill-warning-soft/20"}`}
+                        className={`${fromDrawing ? "stroke-success" : "stroke-warning"} ${tool === "contour" ? "cursor-pointer fill-warning-soft/50 hover:fill-warning-soft/80" : `pointer-events-none ${fromDrawing ? "fill-success-soft/20" : "fill-warning-soft/20"}`}`}
                       />
                     ))}
                   {/* Mesures déjà prises sur ce plan. */}

@@ -3,10 +3,12 @@
 import {
   Check,
   ChevronRight,
+  DraftingCompass,
   FileSpreadsheet,
   FolderOpen,
   HelpCircle,
   Image as ImageIcon,
+  Loader2,
   Map as MapIcon,
   Plus,
   Ruler,
@@ -33,6 +35,7 @@ import { fr } from "@/i18n/fr";
 import { readDpgfInBrowser, readPlansInBrowser } from "@/lib/artisan/plan-reading-client";
 import { createPlanTender, createTender, type NewTenderState } from "@/lib/artisan/tender-actions";
 import { type FormState, initialFormState } from "@/lib/auth/form";
+import { drawingPdf, isDrawing, readDrawing } from "@/lib/cad";
 import { createClient } from "@/lib/supabase/client";
 import { pdfPageViews, photoSymbolZones, planViews } from "@/lib/upload/client";
 
@@ -421,8 +424,31 @@ function DpgfTenderForm({ artisanId }: { artisanId: string }) {
   );
 }
 
-/** Extension retenue pour un plan : PDF tel quel, photos réencodées en JPEG. */
-function planKind(file: File): "pdf" | "jpg" | null {
+/** Un dessin AutoCAD est lu sur l'ordinateur : son poids n'est pas celui d'un envoi. */
+const MAX_DRAWING_BYTES = 60 * 1024 * 1024;
+
+type DrawingResult = { pdf: File; info: string } | { error: string };
+/** Lecture lancée au dépôt ; `result` une fois finie. */
+type DrawingState = { reading: Promise<DrawingResult>; result?: DrawingResult };
+
+/** Ce qu'un dessin a donné : pages, pièces mesurées, fichiers liés absents. */
+function drawingResult(file: File, answer: Awaited<ReturnType<typeof readDrawing>>): DrawingResult {
+  if (!answer.ok) return { error: t.drop.drawing.errors[answer.code] };
+  const { drawing } = answer;
+  const pdf = drawingPdf(file, drawing);
+  if (pdf.size > MAX_BYTES) return { error: t.drop.drawing.errors.tooHeavy };
+  return {
+    pdf,
+    info: [
+      t.drop.drawing.read(drawing.pages, drawing.rooms),
+      ...(drawing.missing.length ? [t.drop.drawing.missing(drawing.missing)] : []),
+    ].join(" "),
+  };
+}
+
+/** Genre d'un plan : dessin AutoCAD converti en PDF, PDF tel quel, photo réencodée en JPEG. */
+function planKind(file: File): "drawing" | "pdf" | "jpg" | null {
+  if (isDrawing(file)) return "drawing";
   const extension = file.name.toLowerCase().split(".").pop() ?? "";
   if (extension === "pdf" || file.type === "application/pdf") return "pdf";
   if (["jpg", "jpeg", "png"].includes(extension) || /^image\/(jpeg|png)$/.test(file.type)) {
@@ -456,6 +482,8 @@ function PlanTenderForm({
     void readPlansInBrowser(tenderId).then((href) => router.push(href as Route));
   }, [state.tenderId, router]);
   const [files, setFiles] = useState<File[]>([]);
+  // Dessins AutoCAD : lus dès leur dépôt, l'artisan voit tout de suite ce qu'ils contiennent.
+  const [drawings, setDrawings] = useState<ReadonlyMap<File, DrawingState>>(new Map());
   const [chosen, setChosen] = useState<string[]>(() => [...myTrades]);
   const [showOthers, setShowOthers] = useState(myTrades.length === 0);
   const [uploading, setUploading] = useState(false);
@@ -470,6 +498,22 @@ function PlanTenderForm({
     if (valid.length < added.length) setFileError(t.plan.errors.files);
     setFiles((current) => [...current, ...valid].slice(0, MAX_PLANS));
     if (files.length + valid.length > MAX_PLANS) setFileError(t.plan.errors.tooMany);
+    for (const file of valid.slice(0, MAX_PLANS - files.length)) {
+      if (planKind(file) === "drawing") void openDrawing(file);
+    }
+  }
+
+  async function openDrawing(file: File) {
+    const reading: Promise<DrawingResult> =
+      file.size > MAX_DRAWING_BYTES
+        ? Promise.resolve({ error: t.drop.drawing.errors.tooLarge })
+        : readDrawing(file).then(
+            (answer) => drawingResult(file, answer),
+            () => ({ error: t.drop.drawing.errors.unreadable }),
+          );
+    setDrawings((map) => new Map(map).set(file, { reading }));
+    const result = await reading;
+    setDrawings((map) => new Map(map).set(file, { reading, result }));
   }
 
   async function submit(formData: FormData) {
@@ -478,14 +522,8 @@ function PlanTenderForm({
       setFileError(t.plan.errors.files);
       return;
     }
-    if (files.some((f) => f.size > MAX_BYTES)) {
+    if (files.some((f) => planKind(f) !== "drawing" && f.size > MAX_BYTES)) {
       setFileError(t.plan.errors.tooLarge);
-      return;
-    }
-    // Les photos sont réduites avant l'envoi : seuls les PDF partent avec leur poids d'origine.
-    const pdfBytes = files.reduce((sum, f) => sum + (planKind(f) === "pdf" ? f.size : 0), 0);
-    if (pdfBytes > MAX_PLAN_BYTES) {
-      setFileError(t.plan.errors.tooLargeTogether);
       return;
     }
     if (chosen.length === 0) {
@@ -493,6 +531,30 @@ function PlanTenderForm({
       return;
     }
     setUploading(true);
+    // Fichiers à envoyer : chaque dessin est remplacé par le PDF qui en est tiré.
+    const plans: { kind: "pdf" | "jpg"; body: File; name: string }[] = [];
+    for (const file of files) {
+      const kind = planKind(file);
+      if (!kind) continue;
+      if (kind !== "drawing") {
+        plans.push({ kind, body: file, name: file.name });
+        continue;
+      }
+      const drawing = await drawings.get(file)?.reading;
+      if (!drawing || "error" in drawing) {
+        setUploading(false);
+        setFileError(t.drop.drawing.remove(file.name));
+        return;
+      }
+      plans.push({ kind: "pdf", body: drawing.pdf, name: file.name });
+    }
+    // Les photos sont réduites avant l'envoi : seuls les PDF partent avec leur poids d'origine.
+    const pdfBytes = plans.reduce((sum, p) => sum + (p.kind === "pdf" ? p.body.size : 0), 0);
+    if (pdfBytes > MAX_PLAN_BYTES) {
+      setUploading(false);
+      setFileError(t.plan.errors.tooLargeTogether);
+      return;
+    }
     const supabase = createClient();
     type Tile = { path: string; col: number; row: number; cols: number; rows: number };
     type PdfPage = { path: string; page: number };
@@ -536,9 +598,7 @@ function PlanTenderForm({
       return out;
     };
     let tileBudget = MAX_TILES_PER_READING;
-    for (const file of files) {
-      const kind = planKind(file);
-      if (!kind) continue;
+    for (const { kind, body: file, name } of plans) {
       if (kind === "pdf") {
         const path = await send("pdf", file);
         if (!path) return abort();
@@ -555,7 +615,7 @@ function PlanTenderForm({
           if (!zones) return abort();
           symbolZones.push(...zones);
         }
-        uploaded.push({ path, name: file.name.slice(0, 200), tiles: [], pages, symbolZones });
+        uploaded.push({ path, name: name.slice(0, 200), tiles: [], pages, symbolZones });
         continue;
       }
       // Photo : vue d'ensemble, puis zones agrandies lues en haute définition (ADR 0325).
@@ -585,7 +645,7 @@ function PlanTenderForm({
         if (zones.length) zoneImages--;
         symbolZones = zones;
       }
-      uploaded.push({ path, name: file.name.slice(0, 200), tiles, pages: [], symbolZones });
+      uploaded.push({ path, name: name.slice(0, 200), tiles, pages: [], symbolZones });
     }
     setUploading(false);
     formData.set("files", JSON.stringify(uploaded));
@@ -633,14 +693,36 @@ function PlanTenderForm({
         {files.length > 0 && (
           <ul className="flex flex-col gap-2">
             {files.map((file, i) => {
-              const pdf = planKind(file) === "pdf";
+              const kind = planKind(file);
+              const drawing = drawings.get(file)?.result;
+              const reading = kind === "drawing" && !drawing;
+              const failed = drawing !== undefined && "error" in drawing;
+              const info = reading
+                ? t.drop.drawing.reading
+                : drawing
+                  ? "error" in drawing
+                    ? drawing.error
+                    : drawing.info
+                  : kind === "pdf"
+                    ? `${t.drop.pdfPlan} · ${sizeLabel(file.size)}`
+                    : t.drop.photo;
               return (
                 <FileItem
                   key={`${file.name}-${i}`}
-                  icon={pdf ? <MapIcon className="size-4" /> : <ImageIcon className="size-4" />}
+                  icon={
+                    reading ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : kind === "drawing" ? (
+                      <DraftingCompass className="size-4" />
+                    ) : kind === "pdf" ? (
+                      <MapIcon className="size-4" />
+                    ) : (
+                      <ImageIcon className="size-4" />
+                    )
+                  }
                   name={file.name}
-                  info={pdf ? `${t.drop.pdfPlan} · ${sizeLabel(file.size)}` : t.drop.photo}
-                  warn={!pdf}
+                  info={info}
+                  warn={failed || kind === "jpg"}
                   onRemove={() => setFiles((list) => list.filter((_, j) => j !== i))}
                   removeLabel={t.drop.remove(file.name)}
                 />
@@ -652,7 +734,7 @@ function PlanTenderForm({
           id={`${id}-plans`}
           label={t.plan.files}
           multiple
-          accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+          accept=".pdf,.dwg,.dxf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
           title={files.length ? t.drop.addPlan : t.drop.choosePlans}
           hint={t.drop.plansHint}
           onFiles={addFiles}

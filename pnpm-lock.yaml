@@ -198,6 +198,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@menao/cad':
+        specifier: workspace:^
+        version: link:../../packages/cad
       '@menao/core':
         specifier: workspace:^
         version: link:../../packages/core
@@ -304,6 +307,31 @@ importers:
       wrangler:
         specifier: 4.170.0
         version: 4.170.0(@types/node@22.20.7)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.7)(vite@8.3.4(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))
+
+  packages/cad:
+    dependencies:
+      '@menao/core':
+        specifier: workspace:^
+        version: link:../core
+      '@node-projects/acad-ts':
+        specifier: 3.11.0
+        version: 3.11.0
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
+    devDependencies:
+      '@menao/config':
+        specifier: workspace:^
+        version: link:../config
+      '@types/node':
+        specifier: 22.20.7
+        version: 22.20.7
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5(jiti@2.7.0)
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.7)(vite@8.3.4(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
 
   packages/config:
     dependencies:
@@ -2210,6 +2238,9 @@ packages:
   '@node-minify/utils@10.5.0':
     resolution: {integrity: sha512-3DZEYgersSgia5V/cee35sw6B7TTZlcCKyAGiuhT274/r1obMEtHt1lRmyCd52uX5QlZqDOTrD4bqHCxKzIYLg==}
     engines: {node: '>=20.0.0'}
+
+  '@node-projects/acad-ts@3.11.0':
+    resolution: {integrity: sha512-kevCWdmY5qws0iGpMrxH7tyr6jyYbYkhLabtN3qlcJ5vgG67PojiamKUgKTJZIqJn4EtPvs+HAY1YC4IHoa8Ew==}
 
   '@nodelib/fs.scandir@2.1.5':
     resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
@@ -9496,6 +9527,8 @@ snapshots:
     dependencies:
       fast-glob: 3.3.3
       gzip-size: 7.0.0
+
+  '@node-projects/acad-ts@3.11.0': {}
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:
