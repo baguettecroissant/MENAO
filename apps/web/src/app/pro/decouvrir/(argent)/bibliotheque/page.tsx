@@ -28,7 +28,7 @@ export default async function ExampleLibraryPage({
       view={vue === "fournitures" ? "fournitures" : "ouvrages"}
       query={typeof q === "string" ? q.slice(0, 100) : ""}
       metier={null}
-      labels={[]}
+      trades={[]}
       base={EXAMPLES_BASE}
       example
     />

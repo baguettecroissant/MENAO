@@ -110,8 +110,8 @@ export type LineSuggestion<W, L, M = never> =
   | { kind: "work"; work: W }
   /** Ligne de ses devis, avec le nombre de devis qui la contiennent. */
   | { kind: "past"; line: L; count: number }
-  /** Ouvrage de la bibliothèque MENAO, à ses prix (F-378). */
-  | { kind: "menao"; work: M };
+  /** Ouvrage de la bibliothèque MENAO, à ses prix (F-378) ; absent sans catalogue. */
+  | ([M] extends [never] ? never : { kind: "menao"; work: M });
 
 /** Nombre de propositions sous la désignation. */
 export const LINE_SUGGESTIONS_MAX = 5;
@@ -163,7 +163,8 @@ export function suggestQuoteLines<
   for (const f of lines) taken.add(articleKey(f.line));
   const shared = searchWorks(menao, query, max + taken.size)
     .filter((work) => !taken.has(articleKey(work)))
-    .map((work) => ({ kind: "menao" as const, work }));
+    // Le type garantit un catalogue ici ; TypeScript ne sait pas le lire dans un type conditionnel.
+    .map((work) => ({ kind: "menao", work }) as LineSuggestion<W, L, M>);
   return [...own.slice(0, max - Math.min(MENAO_SEATS, shared.length)), ...shared].slice(0, max);
 }
 

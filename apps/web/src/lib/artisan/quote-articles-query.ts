@@ -1,6 +1,7 @@
-import type { LibraryQuoteLine } from "@menao/core";
+import type { LibraryQuoteLine, LibrarySettings } from "@menao/core";
 import type { QuoteLineInput } from "@menao/validation";
 import { LIBRARY_KEY } from "./library-queries";
+import type { OwnMenaoPrice } from "./menao-catalogue";
 
 /** Ouvrage de la bibliothèque proposé dans un devis : son prix et ses lignes, coût privé compris. */
 export type QuoteWork = {
@@ -12,12 +13,25 @@ export type QuoteWork = {
   lines: LibraryQuoteLine[];
 };
 
+/** De quoi chiffrer la bibliothèque MENAO dans un devis (F-378) ; les ouvrages se lisent à part. */
+export type QuoteMenao = {
+  /** Métiers de l'entreprise, puis les ouvrages de tous les métiers. */
+  trades: { code: string; label: string }[];
+  settings: LibrarySettings;
+  /** Prix d'achat de l'entreprise pour des fournitures MENAO. */
+  own: OwnMenaoPrice[];
+  /** Ouvrages MENAO qu'elle a adaptés : sa version est proposée à leur place. */
+  adapted: string[];
+};
+
 export type QuoteArticles = {
   works: QuoteWork[];
   past: { sentOn: string; lines: QuoteLineInput[] }[];
+  /** Rien : bibliothèque MENAO complète absente de la base. */
+  menao: QuoteMenao | null;
 };
 
-export const NO_ARTICLES: QuoteArticles = { works: [], past: [] };
+export const NO_ARTICLES: QuoteArticles = { works: [], past: [], menao: null };
 
 /** Adresse de lecture (`app/pro/(espace)/(argent)/bibliotheque/articles/route.ts`). */
 const QUOTE_ARTICLES_PATH = "/pro/bibliotheque/articles";

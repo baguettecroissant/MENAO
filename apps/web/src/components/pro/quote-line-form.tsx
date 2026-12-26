@@ -1,9 +1,11 @@
 "use client";
 
 import {
+  type CatalogueWork,
   DEFAULT_UNIT,
   type LibraryQuoteLine,
   type LineOrigin,
+  type LineSuggestion,
   QUOTE_LINE_TYPES,
   QUOTE_SECTION_MAX_LENGTH,
   QUOTE_UNITS,
@@ -11,6 +13,7 @@ import {
   type QuickLine,
   type QuoteLineType,
   type QuoteUnit,
+  catalogueQuoteLine,
   formatEurosInput,
   formatQuantity,
   guessLineType,
@@ -31,6 +34,7 @@ import {
   CornerDownLeft,
   EyeOff,
   FileText,
+  LibraryBig,
   type LucideIcon,
   Minus,
   Plus,
@@ -64,6 +68,7 @@ import {
   unitText,
   vatLabel,
 } from "./quote-ui";
+import type { QuoteShelf } from "./use-menao-catalogue";
 
 const t = fr.pro.quote;
 const te = t.elite;
@@ -139,6 +144,7 @@ export function QuoteLineForm({
   sections = [],
   works = [],
   past = [],
+  menao = null,
   showCost = false,
   startAtCost = false,
   kind = "quote",
@@ -166,6 +172,8 @@ export function QuoteLineForm({
   sections?: readonly string[];
   works?: readonly QuoteWork[];
   past?: PastLines;
+  /** Bibliothèque MENAO (F-378), proposée après ses propres articles. */
+  menao?: QuoteShelf | null;
   /** Coût privé de la ligne (« Vous seul ») : proposé à qui voit la marge. */
   showCost?: boolean;
   /** « Ajouter leur coût » : le formulaire s'ouvre sur ce champ. */
@@ -291,7 +299,9 @@ export function QuoteLineForm({
         ? t.hourlyRate
         : t.unitPrice;
   const suggestions =
-    suggesting && initial === null ? suggestQuoteLines(form.designation, { works, past }) : [];
+    suggesting && initial === null
+      ? suggestQuoteLines(form.designation, { works, past, menao: menao?.index ?? null })
+      : [];
 
   function typeDesignation(text: string) {
     const designation = text.replace(/\s*\n\s*/g, " ");
@@ -348,9 +358,27 @@ export function QuoteLineForm({
     if (line) fill(line, { unitCostCents: line.unitCostCents, workId: line.workId });
   }
 
+  /** Ouvrage MENAO à ses prix ; sans prix de l'heure réglé, il reste le prix à taper. */
+  function pickMenao(work: CatalogueWork) {
+    const priced = menao?.priced.get(work.code);
+    const line = priced ? catalogueQuoteLine(priced) : null;
+    fill(
+      line ?? {
+        type: "autre",
+        designation: work.designation,
+        description: work.description ?? "",
+        unit: work.unit,
+        unitPriceHtCents: 0,
+      },
+      { unitCostCents: line?.unitCostCents ?? null, workId: null },
+    );
+    if (!line) aim("unitPrice");
+  }
+
   function pick(suggestion: (typeof suggestions)[number]) {
     if (suggestion.kind === "quick") takeQuick(suggestion.line);
     else if (suggestion.kind === "work") pickWork(suggestion.work);
+    else if (suggestion.kind === "menao") pickMenao(suggestion.work);
     else fill(suggestion.line, { unitCostCents: null, workId: null });
   }
 
@@ -581,7 +609,7 @@ export function QuoteLineForm({
                   id={`${id}-article-${i}`}
                   active={i === active}
                   onPick={() => pick(suggestion)}
-                  {...suggestionView(suggestion)}
+                  {...suggestionView(suggestion, menao)}
                 />
               ))}
             </ul>
@@ -1016,9 +1044,8 @@ type SuggestionView = {
 };
 
 function suggestionView(
-  suggestion: ReturnType<
-    typeof suggestQuoteLines<QuoteWork, PastLines[number]["lines"][number]>
-  >[number],
+  suggestion: LineSuggestion<QuoteWork, PastLines[number]["lines"][number], CatalogueWork>,
+  menao: QuoteShelf | null,
 ): SuggestionView {
   if (suggestion.kind === "quick") {
     const { quantityMilli, unitPriceHtCents: price, designation: title, unit } = suggestion.line;
@@ -1043,6 +1070,17 @@ function suggestionView(
       detail:
         work.lines.length > 1 ? `${t.library.heading} · ${t.library.detailed}` : t.library.heading,
       price: `${money(work.priceCents)} / ${unitText(work)}`,
+    };
+  }
+  if (suggestion.kind === "menao") {
+    const { work } = suggestion;
+    const price = menao?.priced.get(work.code)?.pricing.priceCents ?? null;
+    return {
+      article: true,
+      icon: LibraryBig,
+      title: work.designation,
+      detail: fr.pro.library.views.menao,
+      price: price === null ? null : `${money(price)} / ${unitText(work)}`,
     };
   }
   const { line, count } = suggestion;

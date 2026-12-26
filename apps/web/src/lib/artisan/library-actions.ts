@@ -61,6 +61,70 @@ export async function saveLibrarySettings(
   return { success: t.settings.saved };
 }
 
+export type LibraryResult = { ok: true } | { ok: false; error: string };
+
+const ratesSchema = z.object({
+  hourPriceCents: z.number().int().min(0).max(100_000_000).nullable(),
+  supplyCoefBp: z.number().int().min(5_000).max(100_000),
+});
+
+/** Prix de l'heure et coefficient, depuis la bibliothèque MENAO (F-378) : les autres réglages restent. */
+export async function saveMenaoRates(input: z.input<typeof ratesSchema>): Promise<LibraryResult> {
+  const parsed = ratesSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: t.catalogue.rates.invalid };
+  const { supabase, artisanId } = await requireTeamPermission("money");
+  const { error } = await supabase.from("artisan_pricing_settings").upsert({
+    artisan_id: artisanId,
+    hour_price_cents: parsed.data.hourPriceCents,
+    supply_coef_bp: parsed.data.supplyCoefBp,
+  });
+  if (error) return { ok: false, error: t.settings.invalid };
+  await refreshWorkPrices(supabase);
+  revalidatePath(BASE);
+  return { ok: true };
+}
+
+const menaoCode = z.string().regex(/^[a-z0-9_-]{2,60}$/);
+
+/**
+ * Son prix d'achat pour une fourniture de la bibliothèque MENAO (F-378) ; null : retour au prix
+ * public. Il compte dans tous les ouvrages qui utilisent cette fourniture, les siens compris.
+ */
+export async function setMenaoSupplyPrice(
+  code: string,
+  priceCents: number | null,
+): Promise<LibraryResult> {
+  const error = t.catalogue.sheet.priceError;
+  const parsed = z
+    .object({ code: menaoCode, priceCents: z.number().int().min(1).max(100_000_000).nullable() })
+    .safeParse({ code, priceCents });
+  if (!parsed.success) return { ok: false, error };
+  const { supabase } = await requireTeamPermission("money");
+  const saved = await supabase.rpc("artisan_set_menao_supply_price", {
+    p_code: parsed.data.code,
+    // Vide : retour au prix public. Les types générés ne disent pas qu'un argument peut l'être.
+    p_price_cents: parsed.data.priceCents as number,
+  });
+  if (saved.error) return { ok: false, error };
+  await refreshWorkPrices(supabase);
+  revalidatePath(BASE);
+  return { ok: true };
+}
+
+/** « Adapter cet ouvrage » : il est copié dans les siens (une seule fois) et s'ouvre à l'écran. */
+export async function adaptMenaoWork(code: string): Promise<LibraryResult> {
+  const error = t.catalogue.sheet.error;
+  const parsed = menaoCode.safeParse(code);
+  if (!parsed.success) return { ok: false, error };
+  const { supabase } = await requireTeamPermission("money");
+  const adopted = await supabase.rpc("artisan_adopt_menao_works", { p_codes: [parsed.data] });
+  const id = adopted.data?.[0]?.work_id;
+  if (adopted.error || !id) return { ok: false, error };
+  await refreshWorkPrices(supabase);
+  revalidatePath(BASE);
+  redirect(`${BASE}/${id}` as Route);
+}
+
 /**
  * Premier passage (F-147, ADR 0307) : prix de l'heure et coefficient, puis bibliothèque MENAO des
  * métiers choisis (copie dans la bibliothèque de l'entreprise) ou départ depuis les devis.
@@ -90,13 +154,19 @@ export async function startLibrary(_prev: FormState, formData: FormData): Promis
     ...(hourPrice === null ? {} : { hour_price_cents: hourPrice }),
   });
   if (settingsError) return { error: m.error };
-  let added = 0;
+  let added: number | null = null;
   if (choice === "menao") {
-    const { data, error } = await supabase.rpc("artisan_adopt_menao_library", {
-      p_trade_codes: trades,
-    });
-    if (error) return { error: error.code === "22023" ? error.message : m.error };
-    added = data ?? 0;
+    // Bibliothèque complète (F-378) : les métiers suivis suffisent, rien n'est copié.
+    const opened = await supabase.rpc("artisan_open_menao_library", { p_trade_codes: trades });
+    if (opened.error) {
+      if (opened.error.code === "22023") return { error: opened.error.message };
+      // Base sans le catalogue complet : la première version se copie d'avance.
+      const { data, error } = await supabase.rpc("artisan_adopt_menao_library", {
+        p_trade_codes: trades,
+      });
+      if (error) return { error: error.code === "22023" ? error.message : m.error };
+      added = data ?? 0;
+    }
   } else {
     const { error } = await supabase.rpc("artisan_dismiss_menao_library");
     if (error) return { error: m.error };
@@ -105,7 +175,9 @@ export async function startLibrary(_prev: FormState, formData: FormData): Promis
   revalidatePath(BASE);
   redirect(
     (choice === "menao"
-      ? `${BASE}?menao=${added}&metiers=${trades.length}`
+      ? added === null
+        ? `${BASE}?vue=menao&depart=1`
+        : `${BASE}?menao=${added}&metiers=${trades.length}`
       : choice === "import"
         ? `${BASE}/importer`
         : // `depart` : la Bibliothèque attend ses données fraîches (mode appli, ADR 0412).

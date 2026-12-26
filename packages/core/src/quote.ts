@@ -279,7 +279,8 @@ export function lineTotalHtCents(quantityMilli: number, unitPriceHtCents: number
   return roundDiv(BigInt(quantityMilli) * BigInt(unitPriceHtCents), 1000n);
 }
 
-function vatCents(baseHtCents: number, rateBp: number): number {
+/** TVA d'un montant HT, au centime le plus proche. */
+export function vatCents(baseHtCents: number, rateBp: number): number {
   return roundDiv(BigInt(baseHtCents) * BigInt(rateBp), 10_000n);
 }
 

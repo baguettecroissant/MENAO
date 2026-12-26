@@ -1,24 +1,32 @@
 "use client";
 
 import {
+  type CatalogueWork,
+  COMMON_TRADE,
   articlePicks,
+  catalogueFamilies,
+  catalogueQuoteLine,
   formatQuantity,
   isQuantityFormula,
   lineTotalHtCents,
   parseQuantity,
+  searchWorks,
 } from "@menao/core";
 import type { QuoteLineInput } from "@menao/validation";
 import { Check, Plus, Search } from "lucide-react";
+import type { Route } from "next";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { Drawer, DrawerFooter } from "@/components/drawer";
-import { Button, inputClasses } from "@/components/ui";
+import { Button, TextLink, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { QuoteWork } from "@/lib/artisan/quote-articles-query";
 import type { PrivateCost } from "./quote-line-form";
-import { type PastLines, knownUnit, money, unitText } from "./quote-ui";
+import { type PastLines, Segmented, knownUnit, money, unitText } from "./quote-ui";
+import type { QuoteShelf } from "./use-menao-catalogue";
 
 const t = fr.pro.quote;
 const ta = t.articles;
+const tc = fr.pro.library.catalogue;
 
 /** Article choisi, prêt à entrer au devis : une ligne, ou celles d'un ouvrage détaillé. */
 export type PickedLine = { line: QuoteLineInput; cost: PrivateCost };
@@ -35,6 +43,67 @@ type Article = {
 
 /** Rangées ajoutées à chaque fois que l'on approche du bas de la liste. */
 const PAGE = 40;
+/** Réponses de la bibliothèque MENAO à une recherche. */
+const MAX_FOUND = 80;
+
+/** Rayon de la bibliothèque MENAO : un métier, et une de ses familles (rien : les courants). */
+type Shelf = { trade: string; family: string | null };
+
+const shelfKey = (shelf: Shelf) => `${shelf.trade}|${shelf.family ?? ""}`;
+
+/** Rayons de chaque métier : les plus courants d'abord, puis ses familles. */
+function shelvesOf(menao: QuoteShelf) {
+  return menao.trades.flatMap(({ code, label }) => {
+    const works = menao.catalogues.get(code)?.works ?? [];
+    if (works.length === 0) return [];
+    return [
+      {
+        label,
+        options: [
+          ...(works.some((w) => w.essential)
+            ? [{ shelf: { trade: code, family: null }, label: tc.essentials }]
+            : []),
+          ...catalogueFamilies(works, tc.noFamily).map((f) => ({
+            shelf: { trade: code, family: f.name as string | null },
+            label: f.name,
+          })),
+        ],
+      },
+    ];
+  });
+}
+
+/** Ouvrages MENAO à ses prix, sous la même forme que ses articles ; aucun sans prix. */
+function menaoArticles(menao: QuoteShelf, works: readonly { code: string }[]): Article[] {
+  return works.flatMap(({ code }): Article[] => {
+    const work = menao.priced.get(code);
+    const line = work ? catalogueQuoteLine(work) : null;
+    if (!work || !line) return [];
+    return [
+      {
+        key: `m-${work.code}`,
+        designation: work.designation,
+        source: work.family ?? tc.noFamily,
+        priceCents: line.unitPriceHtCents,
+        unit: unitText(work),
+        lines: [
+          {
+            line: {
+              type: line.type,
+              designation: line.designation,
+              description: line.description,
+              quantityMilli: 1000,
+              unit: knownUnit(line.unit) ? line.unit : "u",
+              unitPriceHtCents: line.unitPriceHtCents,
+              vatRateBp: line.vatRateBp,
+            },
+            cost: { unitCostCents: line.unitCostCents, workId: null },
+          },
+        ],
+      },
+    ];
+  });
+}
 
 /** Ouvrages et lignes d'anciens devis sous une même forme, les plus utilisés d'abord. */
 function articlesOf(works: readonly QuoteWork[], past: PastLines, query: string): Article[] {
@@ -83,6 +152,7 @@ export function QuoteArticlesPanel({
   onClose,
   works,
   past,
+  menao = null,
   onAdd,
   submitLabel = ta.submit,
   backLabel = ta.back,
@@ -91,6 +161,8 @@ export function QuoteArticlesPanel({
   onClose: () => void;
   works: readonly QuoteWork[];
   past: PastLines;
+  /** Bibliothèque MENAO (F-378) : un second rayon, à côté de ses articles. */
+  menao?: QuoteShelf | null;
   onAdd: (lines: PickedLine[]) => void;
   /** « Ajouter 3 articles au devis », ou à la facture. */
   submitLabel?: (count: number) => string;
@@ -104,7 +176,9 @@ export function QuoteArticlesPanel({
       backLabel={backLabel}
       side
     >
-      {open && <Articles works={works} past={past} onAdd={onAdd} submitLabel={submitLabel} />}
+      {open && (
+        <Articles works={works} past={past} menao={menao} onAdd={onAdd} submitLabel={submitLabel} />
+      )}
     </Drawer>
   );
 }
@@ -112,11 +186,13 @@ export function QuoteArticlesPanel({
 function Articles({
   works,
   past,
+  menao,
   onAdd,
   submitLabel,
 }: {
   works: readonly QuoteWork[];
   past: PastLines;
+  menao: QuoteShelf | null;
   onAdd: (lines: PickedLine[]) => void;
   submitLabel: (count: number) => string;
 }) {
@@ -125,7 +201,25 @@ function Articles({
   /** Articles choisis, dans l'ordre où ils l'ont été, avec la quantité tapée. */
   const [picked, setPicked] = useState<{ article: Article; quantity: string }[]>([]);
   const [shown, setShown] = useState(PAGE);
-  const articles = useMemo(() => articlesOf(works, past, asked), [works, past, asked]);
+  const none = works.length === 0 && past.every((q) => q.lines.length === 0);
+  /** Rayon regardé : ses articles, ou la bibliothèque MENAO quand il n'a encore rien à lui. */
+  const [source, setSource] = useState<"mine" | "menao">(none ? "menao" : "mine");
+  const [picking, setPicking] = useState<Shelf | null>(null);
+  const shelves = useMemo(() => (menao ? shelvesOf(menao) : []), [menao]);
+  const shelf = picking ?? shelves[0]?.options[0]?.shelf ?? null;
+  const shared = menao !== null && source === "menao" ? menao : null;
+  const articles = useMemo(() => {
+    if (!shared) return articlesOf(works, past, asked);
+    if (asked.trim().length > 1) {
+      return menaoArticles(shared, searchWorks(shared.index, asked, MAX_FOUND));
+    }
+    const list: CatalogueWork[] = (shelf ? (shared.catalogues.get(shelf.trade)?.works ?? []) : [])
+      .filter((w) =>
+        shelf?.family === null ? w.essential : (w.family || tc.noFamily) === shelf?.family,
+      )
+      .map((w) => ({ ...w, trade: shelf?.trade ?? COMMON_TRADE }));
+    return menaoArticles(shared, list);
+  }, [works, past, asked, shared, shelf]);
   const wrong = picked.some((p) => parseQuantity(p.quantity) === null);
 
   /** Bas de la liste en vue : la suite arrive toute seule. */
@@ -172,6 +266,20 @@ function Articles({
         submit();
       }}
     >
+      {menao && (
+        <Segmented
+          label={ta.sources}
+          options={[
+            { value: "mine", label: fr.pro.sheet.quick.articles },
+            { value: "menao", label: fr.pro.library.views.menao },
+          ]}
+          value={source}
+          onChange={(next) => {
+            setSource(next);
+            setShown(PAGE);
+          }}
+        />
+      )}
       <div className="relative">
         <Search
           aria-hidden="true"
@@ -180,7 +288,7 @@ function Articles({
         <input
           type="search"
           aria-label={ta.search}
-          placeholder={ta.search}
+          placeholder={shared ? tc.search(shared.index.entries.length) : ta.search}
           value={query}
           autoFocus
           onChange={(event) => {
@@ -200,9 +308,47 @@ function Articles({
           className={`${inputClasses} pl-11 text-base`}
         />
       </div>
+      {shared && shelf && shelves.length > 0 && asked.trim().length < 2 && (
+        <select
+          aria-label={tc.familyLabel}
+          value={shelfKey(shelf)}
+          onChange={(event) => {
+            const next = shelves
+              .flatMap((s) => s.options)
+              .find((o) => shelfKey(o.shelf) === event.target.value);
+            if (next) setPicking(next.shelf);
+            setShown(PAGE);
+          }}
+          className={`${inputClasses} text-base font-semibold`}
+        >
+          {shelves.map((s) => (
+            <optgroup key={s.label} label={s.label}>
+              {s.options.map((o) => (
+                <option key={shelfKey(o.shelf)} value={shelfKey(o.shelf)}>
+                  {o.label}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      )}
+      {shared && !shared.loading && shared.settings.hourPriceCents === null && (
+        <p className="rounded-input bg-primary-softer px-4 py-3 text-sm leading-snug">
+          {tc.rates.missing}{" "}
+          <TextLink href={"/pro/bibliotheque?vue=menao" as Route}>{tc.rates.set}</TextLink>
+        </p>
+      )}
       {articles.length === 0 ? (
         <p className="py-8 text-center text-[0.9375rem] text-muted-foreground">
-          {works.length === 0 && past.every((q) => q.lines.length === 0) ? ta.empty : t.noResult}
+          {shared
+            ? shared.loading
+              ? tc.loading
+              : shared.settings.hourPriceCents === null
+                ? null
+                : tc.noResult(asked)
+            : none
+              ? ta.empty
+              : t.noResult}
         </p>
       ) : (
         <ul className="-mx-2 flex min-h-[40dvh] flex-1 flex-col">
