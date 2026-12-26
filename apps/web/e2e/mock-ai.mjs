@@ -486,7 +486,15 @@ function planChat(body) {
         suites: ["Combien de plinthes pour le séjour ?"],
       });
     }
-    const cloison = JSON.parse(last.content[0].content);
+    // MENAO renvoie une fois une réponse dont un chiffre ne vient de nulle part (ici la longueur lue
+    // sur le plan) : la même réponse repart, et l'écran dit le chiffre à vérifier.
+    const cloison = body.messages
+      .flatMap((message) => (Array.isArray(message.content) ? message.content : []))
+      .filter((block) => block.type === "tool_result" && !block.is_error)
+      .filter((block) => typeof block.content === "string")
+      .map((block) => JSON.parse(block.content))
+      .find((result) => result?.plaques);
+    if (!cloison) throw new Error("faux modèle : aucun résultat de l'outil « cloison »");
     return toolUse("repondre", {
       reponse: `Il vous faut ${cloison.plaques} plaques BA13 pour ${String(cloison.longueur_ml).replace(".", ",")} ml de cloisons.`,
       titre: "Cloisons 72/48 · hauteur 2,50 m",
@@ -521,7 +529,7 @@ function planChat(body) {
   return toolUse("cloison", { longueurs_m: [7.58, 3], hauteur_m: 2.5 });
 }
 
-createServer(async (req, res) => {
+async function handle(req, res) {
   const url = new URL(req.url ?? "/", "http://localhost");
   const send = (status, body) => {
     res.writeHead(status, { "Content-Type": "application/json" });
@@ -608,4 +616,13 @@ createServer(async (req, res) => {
   }
 
   return send(404, { error: "not found" });
+}
+
+// Une réponse impossible à fabriquer rate son essai, sans arrêter le serveur pour les suivants.
+createServer((req, res) => {
+  handle(req, res).catch((error) => {
+    console.error("faux serveur IA :", error);
+    if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ error: { message: String(error) } }));
+  });
 }).listen(PORT, "0.0.0.0", () => process.stdout.write(`Faux serveur IA sur le port ${PORT}\n`));

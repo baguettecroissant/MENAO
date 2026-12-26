@@ -668,6 +668,9 @@ test("appels d'offres : demander à MENAO, métré calculé et précision demand
     "7,58 ml",
   );
   await expect(page.getByRole("region", { name: "Fournitures" })).toContainText("150,10");
+  // Longueur lue sur le plan par le modèle, et par aucun calcul de MENAO : dite à vérifier.
+  const doubts = page.getByRole("region", { name: "À vérifier" });
+  await expect(doubts).toContainText("Chiffres non recalculés par MENAO : 7,58");
   await expect(page.getByRole("button", { name: "Excel" })).toBeVisible();
 
   const box = page.getByLabel("Écrivez votre demande…");
@@ -681,7 +684,7 @@ test("appels d'offres : demander à MENAO, métré calculé et précision demand
   await box.press("Enter");
   const change = page.getByRole("region", { name: "1 changement préparé" });
   await expect(change).toContainText("Parquet", { timeout: 30_000 });
-  await expect(page.getByRole("region", { name: "À vérifier" })).toContainText("support sec");
+  await expect(doubts.filter({ hasText: "support sec" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Combien de plinthes/ })).toBeVisible();
   await change.getByRole("button", { name: "Appliquer" }).click();
   await expect(change.getByText("C'est fait")).toBeVisible({ timeout: 20_000 });
