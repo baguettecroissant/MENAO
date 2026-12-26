@@ -66,6 +66,17 @@ describe("worksNearPost : ouvrages proches d'un poste", () => {
     );
   });
 
+  it("compté à l'unité : l'appareil avant la pièce entière au forfait", () => {
+    const bathrooms = indexWorks([
+      { ...work("Salle de bains complète avec douche", "forfait", ["douche"]), essential: true },
+      { ...work("Receveur de douche extra-plat", "u", ["douche"]), essential: true },
+    ]);
+    const first = (unit: string) =>
+      worksNearPost(bathrooms, { designation: "Douches", unit }, 2)[0]?.unit;
+    expect(first("u")).toBe("u");
+    expect(first("forfait")).toBe("forfait");
+  });
+
   it("un intitulé long d'architecte trouve encore l'ouvrage", () => {
     expect(
       near("Fourniture et pose d'émetteurs de chauffage, y compris raccordement", "u"),

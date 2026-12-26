@@ -71,7 +71,9 @@ export function worksNearPost<W extends SearchableWork & { unit: string; trade?:
     (trades.length > 0 && !trades.includes(work.trade ?? "") ? 8 : 0) +
     (upkeep(work) ? 4 : 0) +
     (unit && !sameUnit(work.unit, unit) ? 2 : 0) +
-    (itself(work) || work.essential ? 0 : 1);
+    (itself(work) || work.essential ? 0 : 1) +
+    // Un receveur (u) avant la salle de bains complète (forfait), pour un poste compté à l'unité.
+    (unit && work.unit !== unit ? 0.5 : 0);
   return found
     .filter((work) => !strict || !upkeep(work))
     .map((work, at) => ({ work, at, rank: rank(work) }))
