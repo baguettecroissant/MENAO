@@ -8,10 +8,11 @@ export const metadata: Metadata = {
   alternates: { canonical: "/cgu" },
 };
 
-// TODO(legal) : version provisoire, à faire valider par l'avocat avant l'ouverture (ADR 0377).
+// TODO(legal) : texte provisoire. La version du cabinet est prête ; elle attend l'adhésion de MENAO à
+// un médiateur de la consommation, obligatoire avant sa mise en ligne (ADR 0550).
 export default function Page() {
   return (
-    <LegalPage path="/cgu" title={cgu.title} intro={cgu.intro}>
+    <LegalPage path="/cgu" title={cgu.title} intro={cgu.intro} draft>
       <LegalBody document={cgu} />
     </LegalPage>
   );

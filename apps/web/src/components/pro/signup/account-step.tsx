@@ -65,7 +65,6 @@ function accountFields(form: FormData) {
     email: value("email"),
     password: value("password"),
     acceptTerms: form.get("acceptTerms") === "on",
-    acceptCgv: form.get("acceptCgv") === "on",
     marketingOptIn: form.get("marketingOptIn") === "on",
     referralCode: value("referralCode"),
   };
@@ -254,24 +253,12 @@ export function AccountStep({
             errors={errors.acceptTerms}
           >
             {s.acceptTermsBefore}
-            <TextLink href="/cgu" target="_blank">
-              {s.terms}
+            <TextLink href="/cgu-professionnels" target="_blank">
+              {t.terms}
             </TextLink>
             {s.acceptTermsMiddle}
-            <TextLink href="/confidentialite" target="_blank">
+            <TextLink href="/confidentialite-professionnels" target="_blank">
               {s.privacy}
-            </TextLink>
-            .
-          </CheckboxField>
-          <CheckboxField
-            name="acceptCgv"
-            required
-            defaultChecked={saved?.acceptCgv}
-            errors={errors.acceptCgv}
-          >
-            {t.acceptCgvBefore}
-            <TextLink href="/cgv-artisans" target="_blank">
-              {t.cgv}
             </TextLink>
             .
           </CheckboxField>

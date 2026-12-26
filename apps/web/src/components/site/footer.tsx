@@ -51,8 +51,9 @@ export async function SiteFooter() {
       links: [
         { href: "/mentions-legales", label: t.legalNotice },
         { href: "/cgu", label: t.terms },
-        { href: "/cgv-artisans", label: t.termsPro },
+        { href: "/cgu-professionnels", label: t.termsPro },
         { href: "/confidentialite", label: t.privacy },
+        { href: "/confidentialite-professionnels", label: t.privacyPro },
         { href: "/cookies", label: t.cookies },
         { href: "/criteres-de-classement", label: t.ranking },
       ],

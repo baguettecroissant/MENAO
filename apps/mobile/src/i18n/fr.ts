@@ -226,8 +226,8 @@ const texts = {
       email: "E-mail professionnel",
       phone: "Téléphone portable",
       phoneHint: "Pour que MENAO et vos clients puissent vous joindre.",
-      acceptCgv: "J'accepte les conditions générales de vente artisans",
-      readCgv: "Lire les conditions de vente artisans",
+      acceptTerms:
+        "J'accepte les conditions générales d'utilisation des professionnels et la politique de confidentialité",
       submit: "Créer mon compte",
       oauthTitle: "Finalisez votre compte",
       oauthLead: "Vous êtes connecté. Complétez vos informations pour créer votre profil.",

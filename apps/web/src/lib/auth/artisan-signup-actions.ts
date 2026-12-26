@@ -2,9 +2,9 @@
 
 import {
   ARTISAN_SIGNUP_FINALIZE_PATH,
+  ARTISAN_LEGAL_VERSIONS,
   ARTISAN_SIGNUP_REQUIRED_DOCUMENTS,
   ARTISAN_WELCOME_PATH,
-  LEGAL_DOCUMENT_VERSIONS,
   isOAuthProvider,
   normalizePartnerCode,
 } from "@menao/core";
@@ -39,7 +39,7 @@ export type ArtisanSignupState = {
 
 const legalVersions = () =>
   Object.fromEntries(
-    ARTISAN_SIGNUP_REQUIRED_DOCUMENTS.map((doc) => [doc, LEGAL_DOCUMENT_VERSIONS[doc]]),
+    ARTISAN_SIGNUP_REQUIRED_DOCUMENTS.map((doc) => [doc, ARTISAN_LEGAL_VERSIONS[doc]]),
   );
 
 /**

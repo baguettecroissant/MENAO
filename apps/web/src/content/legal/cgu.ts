@@ -1,4 +1,4 @@
-import { COMPANY, COMPANY_LINE, LEGAL_UPDATED_AT } from "./company";
+import { COMPANY, COMPANY_LINE } from "./company";
 import type { LegalDocument } from "./types";
 
 // TODO(legal) : texte à faire valider par l'avocat avant l'ouverture. Points en attente : médiateur
@@ -8,16 +8,16 @@ import type { LegalDocument } from "./types";
 // l'artisan envers le particulier dans le parcours de devis (article 7).
 export const cgu: LegalDocument = {
   title: "Conditions générales d'utilisation",
-  updatedAt: LEGAL_UPDATED_AT,
+  updatedAt: "2026-12-26",
   blocks: [
     { type: "h2", id: "objet", text: "Article 1. Objet" },
     {
       type: "p",
-      text: "Les présentes conditions fixent les règles d'utilisation du site menao.fr et de l'application MENAO. Elles s'appliquent à toute personne qui crée un compte ou utilise le service, particulier ou artisan.",
+      text: "Les présentes conditions fixent les règles d'utilisation du site menao.fr et de l'application MENAO. Elles s'appliquent aux particuliers et à toute personne qui utilise le service.",
     },
     {
       type: "p",
-      text: "L'abonnement payant des artisans est régi, en plus, par les [conditions générales de vente artisans](/cgv-artisans). En cas de contradiction sur l'abonnement, ces dernières l'emportent.",
+      text: "Les artisans ont leurs propres [conditions générales d'utilisation](/cgu-professionnels), et leur abonnement est régi par le contrat qu'ils signent.",
     },
 
     { type: "h2", id: "definitions", text: "Article 2. Qui est qui" },

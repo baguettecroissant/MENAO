@@ -8,7 +8,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/cookies" },
 };
 
-// TODO(legal) : version provisoire, à faire valider par l'avocat avant l'ouverture (ADR 0377).
 export default function Page() {
   return (
     <LegalPage path="/cookies" title={cookies.title} intro={cookies.intro}>

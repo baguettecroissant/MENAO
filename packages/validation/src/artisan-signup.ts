@@ -41,18 +41,19 @@ export function artisanSignupMetadata(profile: ArtisanSignupProfile, partnerCode
 }
 
 const phoneRequired = (v: { phone?: string }) => v.phone !== undefined;
-const cgv = z.literal(true, { error: messages.cgvRequired });
 
-/** Compte par e-mail : téléphone obligatoire et CGV artisans en plus des CGU. */
-export const artisanAccountSchema = signUpSchema
-  .extend({ acceptCgv: cgv })
-  .refine(phoneRequired, { path: ["phone"], error: messages.phoneRequired });
+/** Compte par e-mail : téléphone obligatoire. Le contrat se signe après la formule (ADR 0520). */
+export const artisanAccountSchema = signUpSchema.refine(phoneRequired, {
+  path: ["phone"],
+  error: messages.phoneRequired,
+});
 export type ArtisanAccount = z.output<typeof artisanAccountSchema>;
 
 /** Compte Google ou Apple à finaliser : l'adresse vient du fournisseur (ADR 0108). */
-export const artisanOAuthAccountSchema = completeSignupSchema
-  .extend({ acceptCgv: cgv })
-  .refine(phoneRequired, { path: ["phone"], error: messages.phoneRequired });
+export const artisanOAuthAccountSchema = completeSignupSchema.refine(phoneRequired, {
+  path: ["phone"],
+  error: messages.phoneRequired,
+});
 export type ArtisanOAuthAccount = z.output<typeof artisanOAuthAccountSchema>;
 
 /** Code à 6 chiffres reçu par e-mail pour confirmer l'adresse. */

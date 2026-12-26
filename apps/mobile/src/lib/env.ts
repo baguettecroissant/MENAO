@@ -41,7 +41,9 @@ export function requestConfirmUrl(
 export const siteLinks = {
   terms: `${env.siteUrl}/cgu`,
   privacy: `${env.siteUrl}/confidentialite`,
-  cgvArtisans: `${env.siteUrl}/cgv-artisans`,
+  /** Textes des professionnels (ADR 0550). */
+  proTerms: `${env.siteUrl}/cgu-professionnels`,
+  proPrivacy: `${env.siteUrl}/confidentialite-professionnels`,
   faq: `${env.siteUrl}/faq`,
   /** Écran « C'est noté ! » avant l'ouverture (lot 100) : vérification des artisans, métiers. */
   guarantees: `${env.siteUrl}/garanties`,

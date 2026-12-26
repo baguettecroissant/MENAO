@@ -77,7 +77,7 @@ export function CallbackFields({
       />
       <CheckboxField name="consent" id="callback-consent" errors={errors.consent}>
         {f.consent}{" "}
-        <TextLink href="/confidentialite" target="_blank">
+        <TextLink href="/confidentialite-professionnels" target="_blank">
           {f.privacy}
         </TextLink>
       </CheckboxField>

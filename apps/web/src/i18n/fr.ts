@@ -2710,8 +2710,9 @@ export const fr = {
     partners: "Devenir partenaire",
     legalNotice: "Mentions légales",
     terms: "Conditions générales d'utilisation",
-    termsPro: "CGV artisans",
+    termsPro: "CGU des professionnels",
     privacy: "Politique de confidentialité",
+    privacyPro: "Confidentialité des professionnels",
     cookies: "Politique cookies",
     ranking: "Critères de classement",
   },
@@ -6337,7 +6338,6 @@ export const fr = {
     },
     legal: {
       cgu: "Conditions générales d'utilisation",
-      cgvPro: "Conditions générales de vente (artisans)",
       privacy: "Politique de confidentialité",
       notice: "Mentions légales",
     },
@@ -6537,7 +6537,6 @@ export const fr = {
     draftBadge: "Version provisoire",
     terms: "Conditions générales d'utilisation",
     privacy: "Politique de confidentialité",
-    cgv: "Conditions générales de vente artisans",
     // Textes des pages légales : `apps/web/src/content/legal` (F-180, ADR 0377).
     version: (date: string) => `Version du ${date}`,
   },
@@ -14046,8 +14045,7 @@ export const fr = {
         email: "E-mail professionnel",
         phone: "Téléphone portable",
         phoneHint: "Pour que MENAO et vos clients puissent vous joindre.",
-        acceptCgvBefore: "J'accepte les ",
-        cgv: "conditions générales de vente artisans",
+        terms: "conditions générales d'utilisation des professionnels",
         submit: "Créer mon compte",
         oauthTitle: "Finalisez votre compte",
         oauthLead: (provider: string, email: string | null) =>
@@ -15954,8 +15952,7 @@ export const fr = {
     reviewsTitle: "Avis",
     reviews:
       "Seuls les clients ayant réalisé un chantier avec l'artisan via MENAO peuvent laisser un avis (« Avis vérifié »), une fois le procès-verbal de réception signé, et un seul par chantier. Chaque avis indique sa date de publication et la date de réception du chantier ; ils sont affichés du plus récent au plus ancien. L'artisan peut répondre publiquement une fois. Tout compte peut signaler un avis : l'équipe MENAO peut alors le masquer s'il enfreint la loi ou nos conditions d'utilisation, jamais pour la seule raison qu'il est négatif.",
-    updated:
-      "Dernière mise à jour : 2 décembre 2026 (version provisoire, en cours de validation juridique).",
+    updated: "Dernière mise à jour : 26 décembre 2026.",
   },
   admin: {
     title: "Back-office MENAO",

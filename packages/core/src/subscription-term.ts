@@ -15,7 +15,7 @@ export const RENEWAL_REMINDER_DAYS = 30;
 /** Rappels de fin d'essai, en jours avant le premier paiement. */
 export const TRIAL_REMINDER_DAYS = [7, 1] as const;
 /**
- * Essai gratuit : 2 mois de date à date (CGV, article 5 ; ADR 0519), à partir de la mise en ligne de
+ * Essai gratuit : 2 mois de date à date (contrat, article 3.2 ; ADR 0519), à partir de la mise en ligne de
  * la fiche, et jamais avant l'ouverture de MENAO aux particuliers.
  */
 export const GO_LIVE_TRIAL_MONTHS = 2;
@@ -24,8 +24,6 @@ export const GO_LIVE_TRIAL_MONTHS = 2;
  * texte de la case d'engagement vient du contrat (`contractEngagementText`).
  */
 export const TERM_TEXT_VERSION = "2026-11-20";
-/** Version des conditions de vente acceptées : version provisoire publiée, en attente de l'avocat (TODO(legal)). */
-export const CGV_VERSION = "2026-11-22-provisoire";
 
 const DAY_MS = 86_400_000;
 

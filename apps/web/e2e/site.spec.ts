@@ -326,18 +326,27 @@ test("pages légales : conditions d'utilisation, confidentialité et cookies (F-
     page.getByRole("heading", { name: "Conditions générales d'utilisation", level: 1 }),
   ).toBeVisible();
   await expect(page.getByText("Version provisoire")).toBeVisible();
-  await expect(page.getByText("Version du 23 novembre 2026")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Article 14. Modification" })).toBeVisible();
   await page.getByRole("main").getByRole("link", { name: "Critères de classement" }).last().click();
   await expect(page).toHaveURL(/\/criteres-de-classement$/);
 
-  await page.goto("/confidentialite");
-  await expect(
-    page.getByRole("heading", { name: "Politique de confidentialité", level: 1 }),
-  ).toBeVisible();
-  await expect(page.getByRole("rowheader", { name: "Supabase" })).toBeVisible();
-  // Aucun passage « à compléter » ne reste dans un texte publié.
-  expect(await page.getByRole("article").innerText()).not.toMatch(/\[|\]|À compléter/);
+  // Textes du cabinet d'avocats (F-380) : plus de tampon, et aucun passage à compléter.
+  for (const [path, title] of [
+    ["/confidentialite", "Politique de confidentialité"],
+    ["/confidentialite-professionnels", "Politique de confidentialité des professionnels"],
+    ["/cgu-professionnels", "Conditions générales d’utilisation des professionnels"],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+    await expect(page.getByText("Version du 26 décembre 2026")).toBeVisible();
+    await expect(page.getByText("Version provisoire")).toHaveCount(0);
+    expect(await page.getByRole("article").innerText()).not.toMatch(
+      /\[|\]|À compléter|xx\.xx|…{2,}/,
+    );
+  }
+  // Ancienne adresse, encore ouverte par l'application publiée.
+  await page.goto("/cgv-artisans");
+  await expect(page).toHaveURL(/\/cgu-professionnels$/);
 
   await page.goto("/cookies");
   await expect(page.getByRole("heading", { name: "Politique cookies", level: 1 })).toBeVisible();

@@ -8,7 +8,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/confidentialite" },
 };
 
-// TODO(legal) : version provisoire, à faire valider par l'avocat avant l'ouverture (ADR 0377).
 export default function Page() {
   return (
     <LegalPage path="/confidentialite" title={confidentialite.title} intro={confidentialite.intro}>

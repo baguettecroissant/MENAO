@@ -172,10 +172,10 @@ export default async function CampaignPage() {
             <Link href="/mentions-legales" className="hover:text-white">
               {fr.footer.legalNotice}
             </Link>
-            <Link href="/cgv-artisans" className="hover:text-white">
+            <Link href="/cgu-professionnels" className="hover:text-white">
               {fr.footer.termsPro}
             </Link>
-            <Link href="/confidentialite" className="hover:text-white">
+            <Link href="/confidentialite-professionnels" className="hover:text-white">
               {fr.footer.privacy}
             </Link>
           </nav>

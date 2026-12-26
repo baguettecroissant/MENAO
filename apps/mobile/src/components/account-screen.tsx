@@ -300,13 +300,17 @@ export function AccountScreen({ title = t.title }: { title?: string }) {
           icon={FileText}
           iconTone="neutral"
           label={t.terms}
-          onPress={() => WebBrowser.openBrowserAsync(siteLinks.terms)}
+          onPress={() =>
+            WebBrowser.openBrowserAsync(artisan ? siteLinks.proTerms : siteLinks.terms)
+          }
         />
         <SettingsRow
           icon={ShieldCheck}
           iconTone="neutral"
           label={t.privacy}
-          onPress={() => WebBrowser.openBrowserAsync(siteLinks.privacy)}
+          onPress={() =>
+            WebBrowser.openBrowserAsync(artisan ? siteLinks.proPrivacy : siteLinks.privacy)
+          }
         />
       </SettingsSection>
       {exportFailed ? <Notice tone="error">{t.data.error}</Notice> : null}

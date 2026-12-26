@@ -73,7 +73,6 @@ test("inscription artisan : adresse mal tapée, corrigée sans rien retaper", as
   await page.getByLabel("Mot de passe").fill(password);
   await page.getByLabel("Téléphone portable").fill("06 39 98 00 05");
   await page.getByLabel(/J'accepte les conditions générales d'utilisation/).check();
-  await page.getByLabel(/J'accepte les conditions générales de vente/).check();
   await create.click();
   await expect(codeSentTo(typo)).toBeVisible();
   await authCodeFor(request, typo);
@@ -108,7 +107,6 @@ test("inscription artisan : adresse mal tapée, corrigée sans rien retaper", as
   await expect(page.getByLabel("Mot de passe")).toHaveValue(password);
   await expect(page.getByLabel("Téléphone portable")).toHaveValue("06 39 98 00 05");
   await expect(page.getByLabel(/J'accepte les conditions générales d'utilisation/)).toBeChecked();
-  await expect(page.getByLabel(/J'accepte les conditions générales de vente/)).toBeChecked();
   await address.fill(email);
   await create.click();
   await expect(codeSentTo(email)).toBeVisible();
@@ -165,7 +163,6 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await page.getByLabel("Mot de passe").fill(password);
   await page.getByLabel("Téléphone portable").fill("06 39 98 00 04");
   await page.getByLabel(/J'accepte les conditions générales d'utilisation/).check();
-  await page.getByLabel(/J'accepte les conditions générales de vente/).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
 
   await page.getByLabel("Code reçu par e-mail").fill(await authCodeFor(request, email));

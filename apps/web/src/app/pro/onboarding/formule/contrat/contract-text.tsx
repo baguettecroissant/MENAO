@@ -27,9 +27,19 @@ function render(blocks: readonly ContractBlock[]): ReactNode[] {
       let j = i;
       for (let next = blocks[j]; next?.k === "row"; next = blocks[(j += 1)]) rows.push(next);
       const head = rows[0]?.h ? rows[0] : null;
+      // Quatre colonnes de texte (liste des sous-traitants) : le tableau garde des colonnes lisibles.
+      const wide = rows.some((row) => row.c.length > 3 && row.c.some((cell) => cell.length > 60));
       out.push(
-        <div key={i} className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-[0.8125rem]">
+        <div
+          key={i}
+          role="group"
+          aria-label={head?.c.join(", ")}
+          tabIndex={0}
+          className="overflow-x-auto"
+        >
+          <table
+            className={`w-full border-collapse text-left text-[0.8125rem] ${wide ? "min-w-[40rem]" : ""}`}
+          >
             {head && (
               <thead>
                 <tr className="bg-primary-soft">

@@ -143,6 +143,9 @@ const nextConfig: NextConfig = {
         { source: `/${from}/:ville`, destination: `/${to}/:ville`, permanent: true },
         { source: `/pro/${from}`, destination: `/pro/${to}`, permanent: true },
       ]),
+      // Conditions de vente des artisans, remplacées par le contrat signé et par les conditions
+      // d'utilisation des professionnels (ADR 0550) : adresse encore ouverte par l'application publiée.
+      { source: "/cgv-artisans", destination: "/cgu-professionnels", permanent: true },
       // Back-office rangé (ADR 0283) : anciennes adresses (favoris, liens des e-mails) vers les
       // nouvelles rubriques à onglets.
       { source: "/admin/surveillance", destination: "/admin/conformite", permanent: false },

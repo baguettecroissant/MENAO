@@ -860,8 +860,6 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
         title: "Encore en construction : ne le promettez pas",
         text: "Le paiement en plusieurs fois pour les clients de l'artisan, les plans de l'architecte en option sur Premium et, dans Ultimate, la lecture des plans en DWG et les rappels de rendez-vous par appel. Aujourd'hui, un plan se dépose en PDF ou en photo.",
       },
-      // TODO(legal): CGV artisans (engagement d'un an, préavis de 3 mois, aucune sortie anticipée)
-      // chez l'avocat (ADR 0383).
       {
         type: "p",
         text: "**Votre rôle** : l'artisan s'inscrit lui-même, en ligne, avec votre lien. Il choisit sa formule, signe son contrat et donne son IBAN lui-même : vous ne saisissez jamais sa carte ni son IBAN, et vous ne signez jamais à sa place. Montrez-lui l'engagement et la date limite pour arrêter : il doit savoir à quoi il s'engage. Une inscription faite en votre présence lui ouvre 14 jours de rétractation, en plus de l'essai.",

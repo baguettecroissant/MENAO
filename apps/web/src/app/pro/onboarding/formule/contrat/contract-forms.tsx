@@ -41,7 +41,7 @@ export function SignContractForm({
             {t.acceptBefore}
             <TextLink href="#contrat">{t.acceptContract(annexes)}</TextLink>
             {t.acceptMiddle}
-            <TextLink href="/cgu" target="_blank">
+            <TextLink href="/cgu-professionnels" target="_blank">
               {t.acceptTerms}
             </TextLink>
             {t.acceptAfter}
