@@ -43,7 +43,7 @@ export function TenderLineDetail({ quantity, ...props }: Props & { quantity: boo
   if (!work && !measured) return null;
   return (
     // Largeur ignorée par le tableau : le texte se coupe au lieu de pousser les prix hors de l'écran.
-    <details className="group/detail mt-1 max-w-2xl text-xs text-muted-foreground [contain:inline-size]">
+    <details className="group/detail mt-1 min-w-40 max-w-2xl flex-1 text-xs text-muted-foreground [contain:inline-size]">
       <summary className="flex cursor-pointer list-none items-center gap-1 py-0.5 [&::-webkit-details-marker]:hidden">
         <ChevronRight
           aria-hidden="true"

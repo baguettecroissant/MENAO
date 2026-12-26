@@ -2,6 +2,7 @@
 // demande et choisit les outils ; packages/core mesure, chiffre et prépare les changements ; la
 // réponse cite les étapes. Un chiffre qui ne vient de nulle part renvoie la réponse au modèle.
 import type Anthropic from "@anthropic-ai/sdk";
+import type { CctpFound } from "../../../packages/core/src/cctp-chat.ts";
 import type { DpgfUnit } from "../../../packages/core/src/dpgf.ts";
 import {
   ceilingTakeoff,
@@ -66,6 +67,8 @@ export type ChatDossier = {
   /** Unités d'un ouvrage ajouté, quand le dossier les limite. */
   units?: readonly DpgfUnit[];
   posts: (text: string | null, lot: string | null) => { postes: string[]; total: number };
+  /** Articles du cahier des charges ; null : aucun déposé. */
+  cctp: ((texts: readonly string[], rank: number | null) => CctpFound[]) | null;
 };
 
 type ToolContent = Anthropic.ToolResultBlockParam["content"];
@@ -92,6 +95,8 @@ function subjectOf(call: ChatCall): string | null {
       return call.texts.slice(0, 3).join(", ");
     case "lire_postes":
       return call.text ?? call.lot;
+    case "chercher_cctp":
+      return call.texts.slice(0, 3).join(", ") || null;
     default:
       return null;
   }
@@ -203,6 +208,21 @@ function workshop(input: { dossier: ChatDossier; library: ChatLibrary; images: P
       case "lire_postes": {
         const out = dossier.posts(call.text, call.lot);
         return { result: out, steps: [], failed: out.total === 0 };
+      }
+      case "chercher_cctp": {
+        const none = !dossier.cctp;
+        const articles = dossier.cctp?.(call.texts, call.post) ?? [];
+        return {
+          result: none
+            ? { erreur: "aucun cahier des charges déposé : l'artisan peut l'ajouter sous le DPGF" }
+            : { articles },
+          steps: articles.length
+            ? [
+                `Cahier des charges : ${articles.map((a) => `${a.article}${a.page ? ` (p. ${a.page})` : ""}`).join(" ; ")}`,
+              ]
+            : [],
+          failed: articles.length === 0,
+        };
       }
       case "regarder_plan": {
         const view = await images(call.file, call.page, call.zone);
@@ -427,7 +447,7 @@ export async function askPlanChat(input: {
         input.onStep?.({ outil: call.tool, sujet: subjectOf(call) });
         try {
           const out = await shop.run(call);
-          steps.push(...out.steps);
+          steps.push(...out.steps.filter((step) => !steps.includes(step)));
           numbersIn(out.result, known);
           return {
             block: {

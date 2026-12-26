@@ -12179,6 +12179,7 @@ export const fr = {
             chiffrer_ouvrages: "Chiffrage",
             chiffrer: "Chiffrage des fournitures",
             lire_postes: "Lecture du DPGF",
+            chercher_cctp: "Lecture du cahier des charges",
             regarder_plan: "Lecture du plan",
             proposer_actions: "Préparation des changements",
           } as Record<string, string>,
@@ -12486,6 +12487,57 @@ export const fr = {
         remove: (name: string) => `Retirer « ${name} »`,
         invalid: "Indiquez la désignation, l'unité et la quantité.",
         error: "Le poste n'a pas pu être enregistré. Réessayez.",
+      },
+      // Cahier des charges (F-391, ADR 0560).
+      cctp: {
+        title: "Cahier des charges (CCTP)",
+        short: "CCTP",
+        invite: "MENAO montre sous chaque poste ce que l'architecte exige.",
+        add: "Ajouter le CCTP",
+        addOther: "Ajouter une autre pièce",
+        reading: "Lecture en cours…",
+        loading: "Recherche des articles…",
+        found: (found: number, posts: number) =>
+          `${found} poste${found > 1 ? "s" : ""} sur ${posts} retrouvé${found > 1 ? "s" : ""} dans le document`,
+        // Ouvrages décrits par l'architecte que le DPGF ne reprend pas.
+        alone: (n: number) =>
+          n > 1
+            ? `${n} ouvrages du cahier des charges sans poste au DPGF`
+            : "1 ouvrage du cahier des charges sans poste au DPGF",
+        aloneHint:
+          "Au forfait, ils peuvent vous être demandés quand même. Vérifiez-les, puis ajoutez un poste ou posez la question à l'architecte.",
+        open: "Consulter",
+        close: "Fermer",
+        page: (n: number) => `p. ${n}`,
+        linkOf: (post: string) => `Ce que le cahier des charges dit de « ${post} »`,
+        unsure:
+          "Article retrouvé par ses mots, et non par son numéro : vérifiez que c'est bien le bon.",
+        reminders: "À ne pas oublier dans votre prix",
+        kinds: {
+          compris: "À compter dans le prix",
+          exclu: "Exclu, ou à un autre lot",
+          impose: "Produit demandé",
+        },
+        openPdf: (page: number) => `Ouvrir le PDF, page ${page}`,
+        openWord: "Ouvrir le document Word",
+        search: "Chercher dans le cahier des charges",
+        searchAll: "Chercher dans tout le document",
+        placeholder: "Un mot ou un numéro : faïence, 5.2…",
+        nothing: (query: string) => `Rien sur « ${query} » dans le document.`,
+        files: "Documents déposés",
+        remove: "Retirer",
+        confirmRemove: "Confirmer le retrait",
+        errors: {
+          scan: "Ce PDF ne contient que des images : MENAO ne peut pas en lire le texte. Demandez à l'architecte le fichier d'origine.",
+          unreadable:
+            "Ce fichier ne s'ouvre pas. Déposez un PDF sans mot de passe ou un document Word (.docx).",
+          tooLong: "Ce document est trop long. Déposez seulement la partie de vos lots.",
+          tooLarge:
+            "Ce fichier dépasse 15 Mo. Déposez une version plus légère, ou seulement vos lots.",
+          upload: "Le document n'a pas pu être enregistré. Vérifiez votre connexion et réessayez.",
+          load: "Le document n'a pas pu être chargé. Rechargez la page.",
+          remove: "Le document n'a pas pu être retiré. Réessayez.",
+        },
       },
       control: {
         // Aucun plan relié : proposer d'en ajouter.

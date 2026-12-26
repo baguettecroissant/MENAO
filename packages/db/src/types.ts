@@ -9852,6 +9852,45 @@ export type Database = {
           },
         ];
       };
+      tender_documents: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: string;
+          name: string;
+          pages: string[];
+          path: string;
+          tender_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: string;
+          name: string;
+          pages: string[];
+          path: string;
+          tender_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          name?: string;
+          pages?: string[];
+          path?: string;
+          tender_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tender_documents_tender_id_fkey";
+            columns: ["tender_id"];
+            isOneToOne: false;
+            referencedRelation: "tenders";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       tender_lines: {
         Row: {
           added: boolean;
@@ -11863,6 +11902,10 @@ export type Database = {
         Args: { p_measures: Json; p_tender_id: string };
         Returns: number;
       };
+      artisan_add_tender_document: {
+        Args: { p_name: string; p_pages: string[]; p_path: string; p_tender_id: string };
+        Returns: string;
+      };
       artisan_add_tender_lines: { Args: { p_lines: Json; p_tender_id: string }; Returns: number };
       artisan_adopt_menao_library: { Args: { p_trade_codes: string[] }; Returns: number };
       artisan_adopt_menao_works: {
@@ -12272,6 +12315,7 @@ export type Database = {
         Returns: string;
       };
       artisan_remove_logo: { Args: Record<PropertyKey, never>; Returns: string };
+      artisan_remove_tender_document: { Args: { p_document_id: string }; Returns: string };
       artisan_remove_tender_line: { Args: { p_line_id: string }; Returns: undefined };
       artisan_renew_quote: { Args: { p_quote_id: string }; Returns: string };
       artisan_reply_review: { Args: { p_reply: string; p_review_id: string }; Returns: undefined };

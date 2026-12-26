@@ -16,7 +16,7 @@ import { adminClient, json } from "../_shared/artisan.ts";
 import { withCors } from "../_shared/cors.ts";
 import { env } from "../_shared/env.ts";
 import { askPlanChat, type ChatOutcome, type ChatStep, type ChatUsage } from "./chat.ts";
-import { findPosts, readDossier } from "./dossier.ts";
+import { cctpReader, findPosts, readDossier } from "./dossier.ts";
 import { planImages } from "./images.ts";
 import { chatLibrary, loadLibraryData } from "./library.ts";
 
@@ -199,7 +199,11 @@ Deno.serve(
         outcome = await askPlanChat({
           client: llm.client,
           model,
-          dossier: { ...dossier, posts: (text, lot) => findPosts(dossier.rows, text, lot) },
+          dossier: {
+            ...dossier,
+            posts: (text, lot) => findPosts(dossier.rows, text, lot),
+            cctp: cctpReader(dossier),
+          },
           trades: (trades ?? []).map((t) => `${t.code} : ${t.label}`).join("\n"),
           history,
           context: [results, viewText(body?.vue, dossier.files.length)].filter(Boolean).join("\n"),

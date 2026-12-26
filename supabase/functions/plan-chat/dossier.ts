@@ -2,6 +2,7 @@
 // et son contrôle, écrits en texte court pour le modèle, et gardés en données pour les calculs et
 // les changements proposés. Lu avec le jeton de l'utilisateur ; ni nom de client ni nom de projet.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { type ChatCctp, chatCctp } from "../../../packages/core/src/cctp-chat.ts";
 import type { DpgfUnit } from "../../../packages/core/src/dpgf.ts";
 import type { ActionLine, ActionRoom } from "../../../packages/core/src/plan-chat-actions.ts";
 import { PLAN_ADDED_UNITS } from "../../../packages/core/src/plan-chat-dpgf.ts";
@@ -40,6 +41,8 @@ export type Dossier = {
   lots: { key: string; label: string }[];
   units?: DpgfUnit[];
   files: PlanFileRef[];
+  /** Cahier des charges déposé, s'il y en a un (F-391). */
+  cctp: ChatCctp | null;
   /** Le dossier en texte, pour le modèle. */
   text: string;
 };
@@ -66,6 +69,8 @@ type LineRow = ActionLine & {
   architectMilli: number | null;
   priceSource: string | null;
   quantitySource: string | null;
+  /** Article du cahier des charges qui le décrit. */
+  cctp?: string;
 };
 
 const SOURCES: Record<string, string> = {
@@ -91,9 +96,28 @@ export function lineText(line: LineRow, full = false): string {
     line.quantityMilli === null ? "SANS QUANTITÉ" : `${n(line.quantityMilli / 1000)} ${unit}`,
     line.unitPriceCents === null ? "SANS PRIX" : euros(line.unitPriceCents),
     total === null ? "" : euros(total),
+    line.cctp ? `CCTP ${line.cctp}` : "",
   ]
     .filter(Boolean)
     .join(" | ");
+}
+
+/** Pièces écrites de l'appel d'offres et des plans reliés ; rien tant que la base n'a pas la table. */
+async function readCctp(
+  asUser: SupabaseClient,
+  tenderIds: string[],
+  posts: readonly LineRow[],
+): Promise<ChatCctp | null> {
+  const { data } = await asUser
+    .from("tender_documents")
+    .select("kind, pages")
+    .in("tender_id", tenderIds)
+    .order("created_at");
+  if (!data?.length) return null;
+  return chatCctp(
+    data.map((d) => ({ pages: d.pages as string[], paged: d.kind === "pdf" })),
+    posts.map(({ id, code, designation, lot }) => ({ id, code, designation, lot })),
+  );
 }
 
 /** Lignes du DPGF ; la base en rend 1 000 au plus par lecture, la limite d'un appel d'offres. */
@@ -408,6 +432,14 @@ export function findPosts(
   return { postes: found.slice(0, 60).map((l) => lineText(l, true)), total: found.length };
 }
 
+/** Lecture du cahier des charges par le chat : par mots, par numéro ou par poste (#). */
+export function cctpReader(dossier: Dossier & { rows: LineRow[] }) {
+  const { cctp, rows } = dossier;
+  if (!cctp) return null;
+  return (texts: readonly string[], rank: number | null) =>
+    cctp.read(texts, rows.find((l) => l.kind === "poste" && l.rank === rank)?.id ?? null);
+}
+
 /** Le dossier, ou null s'il n'est pas à cette entreprise ou n'a encore rien à dire. */
 export async function readDossier(
   asUser: SupabaseClient,
@@ -426,11 +458,15 @@ export async function readDossier(
   if (!tender) return null;
   const own = tender.source_kind === "plan";
   const planId = own ? tenderId : ((link?.plan_tender_id as string | null | undefined) ?? null);
-  const plans = planId ? await readPlans(asUser, planId) : null;
+  const posts = rows.filter((l) => l.kind === "poste");
+  const [plans, cctp] = await Promise.all([
+    planId ? readPlans(asUser, planId) : null,
+    readCctp(asUser, [...new Set([tenderId, ...(planId ? [planId] : [])])], posts),
+  ]);
+  for (const post of posts) post.cctp = cctp?.refs.get(post.id);
   if (own ? !plans : rows.length === 0) return null;
   const files = planFiles(plans?.tender.plan_files);
   const trades = (own ? (tender.plan_trades as string[]) : []) ?? [];
-  const posts = rows.filter((l) => l.kind === "poste");
   const { data: labels } = trades.length
     ? await asUser.from("trades").select("code, label").in("code", trades)
     : { data: [] };
@@ -448,6 +484,7 @@ export async function readDossier(
     ...(plans ? plansText(plans, files) : []),
     ...(!own && plans ? controlText(rows, plans) : []),
     ...dpgfText(rows, (tender.vat_rate_bp as number | null) ?? 2000),
+    ...(cctp ? [cctp.summary] : []),
   ].join("\n\n");
   return {
     kind: own ? "plan" : "dpgf",
@@ -481,6 +518,7 @@ export async function readDossier(
     lots,
     ...(own ? { units: Object.keys(PLAN_ADDED_UNITS) as DpgfUnit[] } : {}),
     files,
+    cctp,
     text,
   };
 }

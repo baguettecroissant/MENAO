@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { strToU8, zipSync } from "fflate";
 import { files } from "./fixtures";
 
 // Appels d'offres (F-136, ADR 0287) : la carreleuse du seed passe le temps du test en formule
@@ -141,6 +142,25 @@ test("appels d'offres : formule Ultimate, DPGF lu, chiffré, rendu en Excel et e
 
 // DPGF contrôlé par les plans (F-387, ADR 0556) : les plans s'ajoutent au DPGF déjà lu, les sols se
 // comparent une fois les revêtements choisis, et l'artisan prend la quantité mesurée d'un clic.
+/** Cahier des charges Word, un paragraphe par ligne. */
+const CCTP = Buffer.from(
+  zipSync({
+    "word/document.xml": strToU8(
+      `<w:document xmlns:w="w"><w:body>${[
+        "1 GÉNÉRALITÉS",
+        "Le présent document décrit les travaux de la maison et complète le DPGF de l'architecte.",
+        "5.1 Carrelage sol grès cérame 60 x 60",
+        "Fourniture et pose collée de grès cérame rectifié, épaisseur 10 mm, classement U4 P3 E3 C2.",
+        "Le ragréage du support est compris dans le prix du mètre carré.",
+        "5.9 Trappes de visite",
+        "Fourniture et pose de trappes de visite à carreler sous la baignoire.",
+      ]
+        .map((line) => `<w:p><w:r><w:t>${line}</w:t></w:r></w:p>`)
+        .join("")}</w:body></w:document>`,
+    ),
+  }),
+);
+
 test("appels d'offres : DPGF contrôlé par les plans, quantité reprise, question à l'architecte", async ({
   page,
 }) => {
@@ -206,6 +226,28 @@ test("appels d'offres : DPGF contrôlé par les plans, quantité reprise, questi
   await expect(page.getByLabel("Votre quantité : Protection des sols")).toHaveCount(0, {
     timeout: 20_000,
   });
+
+  // Cahier des charges (F-391) : l'article sous le poste, l'ouvrage oublié au DPGF, puis le retrait.
+  const cctp = page.getByRole("region", { name: "Cahier des charges (CCTP)" });
+  await cctp.locator("input[type=file]").setInputFiles({
+    name: "CCTP maison.docx",
+    mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    buffer: CCTP,
+  });
+  await page
+    .getByRole("button", {
+      name: /cahier des charges dit de « Carrelage sol grès cérame 60 x 60, RDC »/,
+    })
+    .click({ timeout: 30_000 });
+  await expect(page.getByRole("dialog")).toContainText("À compter dans le prix");
+  await page.keyboard.press("Escape");
+  await cctp.getByText("1 ouvrage du cahier des charges sans poste au DPGF").click();
+  await expect(cctp.getByRole("button", { name: "5.9 Trappes de visite" })).toBeVisible();
+  await cctp.getByRole("button", { name: "Consulter" }).click();
+  await page.getByRole("button", { name: "Retirer", exact: true }).click();
+  await page.getByRole("button", { name: "Confirmer le retrait" }).click();
+  await expect(cctp.getByText("Ajouter le CCTP")).toBeVisible({ timeout: 20_000 });
+
   await control.getByRole("button", { name: "Retirer les plans" }).click();
   await expect(page.getByText("Ajouter les plans", { exact: true })).toBeVisible();
 });
