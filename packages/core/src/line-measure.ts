@@ -2,6 +2,7 @@
 // tracés par l'artisan, additionnés dans l'unité du poste, avec le calcul écrit à côté.
 
 import { searchText } from "./catalogue-search";
+import { slopeFactor } from "./materials";
 import {
   MAX_MARK_POINTS,
   markPoints,
@@ -103,8 +104,6 @@ export function parseSlope(text: string): number | null {
 }
 /** Au-delà de 1 000 %, c'est un mur. */
 const MAX_SLOPE_BP = 100_000;
-/** Longueur du pan de toit pour un mètre à plat. */
-const slopeFactor = (bp: number) => Math.sqrt(1 + (bp / 10_000) ** 2);
 const decimal = (value: number, digits: number) =>
   value.toLocaleString("fr-FR", { maximumFractionDigits: digits, useGrouping: false });
 

@@ -3,8 +3,11 @@ import { partitionTakeoff } from "../src/materials";
 import {
   CHAT_TOOLS,
   chatAnswerFromTool,
+  packsForModel,
   parseChatCall,
   partitionForModel,
+  roofForModel,
+  volumeForModel,
 } from "../src/plan-chat-tools";
 
 describe("CHAT_TOOLS", () => {
@@ -17,6 +20,9 @@ describe("CHAT_TOOLS", () => {
       "peinture",
       "carrelage",
       "plinthes",
+      "toiture",
+      "volume",
+      "conditionnement",
       "chercher_bibliotheque",
       "chiffrer_ouvrages",
       "lire_postes",
@@ -60,6 +66,128 @@ describe("parseChatCall", () => {
         tool: "chiffrer",
         lines: [{ label: "Enduit", quantityMilli: 32_670, unit: "kg", unitPriceCents: 74 }],
       },
+    });
+  });
+
+  it("toit : pente en pour cent ou en degrés, jamais les deux ni aucune (F-408)", () => {
+    expect(
+      parseChatCall("toiture", { surface_a_plat_m2: 45, pente_pourcent: 30, chutes_pourcent: 5 }),
+    ).toEqual({
+      ok: true,
+      call: {
+        tool: "toiture",
+        input: {
+          flatCm2: 450_000,
+          slopeBp: 3000,
+          wastePercent: 5,
+          piecesPerM2Milli: null,
+          runMm: null,
+        },
+      },
+    });
+    const angle = parseChatCall("toiture", {
+      surface_a_plat_m2: 45,
+      pente_degres: 45,
+      elements_au_m2: 12.5,
+      portee_a_plat_m: 4.2,
+    });
+    expect(angle).toMatchObject({
+      ok: true,
+      call: {
+        input: { slopeBp: 10_000, wastePercent: 0, piecesPerM2Milli: 12_500, runMm: 4200 },
+      },
+    });
+    expect(parseChatCall("toiture", { surface_a_plat_m2: 45 }).ok).toBe(false);
+    expect(
+      parseChatCall("toiture", { surface_a_plat_m2: 45, pente_pourcent: 30, pente_degres: 17 }).ok,
+    ).toBe(false);
+    expect(parseChatCall("toiture", { surface_a_plat_m2: 45, pente_degres: 90 }).ok).toBe(false);
+  });
+
+  it("volume : une surface, ou une longueur et une largeur, et une épaisseur (F-408)", () => {
+    expect(
+      parseChatCall("volume", {
+        parties: [
+          { longueur_m: 12, largeur_m: 0.5, epaisseur_m: 0.8 },
+          { surface_m2: 50, epaisseur_m: 0.12, nombre: 2 },
+        ],
+        foisonnement_pourcent: 25,
+        densite_kg_m3: 1800,
+        camion_m3: 8,
+      }),
+    ).toEqual({
+      ok: true,
+      call: {
+        tool: "volume",
+        input: {
+          parts: [
+            { areaCm2: 60_000, depthMm: 800, count: 1 },
+            { areaCm2: 500_000, depthMm: 120, count: 2 },
+          ],
+          swellPercent: 25,
+          kgPerM3: 1800,
+          truckMilliM3: 8000,
+        },
+      },
+    });
+    expect(parseChatCall("volume", { parties: [] }).ok).toBe(false);
+    expect(parseChatCall("volume", { parties: [{ longueur_m: 12, epaisseur_m: 0.8 }] }).ok).toBe(
+      false,
+    );
+    expect(parseChatCall("volume", { parties: [{ surface_m2: 5, epaisseur_m: 80 }] }).ok).toBe(
+      false,
+    );
+  });
+
+  it("conditionnement : besoin, couches et contenu (F-408)", () => {
+    expect(
+      parseChatCall("conditionnement", {
+        quantite: 60,
+        consommation: 4.5,
+        contenu: 25,
+        pertes_pourcent: 5,
+      }),
+    ).toEqual({
+      ok: true,
+      call: {
+        tool: "conditionnement",
+        input: {
+          baseMilli: 60_000,
+          perUnitMilli: 4500,
+          coats: 1,
+          wastePercent: 5,
+          packMilli: 25_000,
+        },
+      },
+    });
+    expect(parseChatCall("conditionnement", { quantite: 60, consommation: 4.5 }).ok).toBe(false);
+  });
+
+  it("rend les résultats dans les unités du chantier (F-408)", () => {
+    expect(
+      roofForModel({
+        factorMilli: 1044,
+        areaCm2: 469_814,
+        areaWithWasteCm2: 493_305,
+        pieces: 592,
+        rafterMm: 5220,
+      }),
+    ).toEqual({
+      coefficient: 1.044,
+      surface_reelle_m2: 46.98,
+      surface_avec_chutes_m2: 49.33,
+      elements: 592,
+      rampant_m: 5.22,
+    });
+    expect(volumeForModel({ volumeMilli: 7200, looseMilli: 9000, kg: 12_960, trucks: 2 })).toEqual({
+      volume_en_place_m3: 7.2,
+      volume_foisonne_m3: 9,
+      tonnes: 12.96,
+      camions: 2,
+    });
+    expect(packsForModel({ needMilli: 283_500, packs: 12 })).toEqual({
+      besoin: 283.5,
+      conditionnements: 12,
     });
   });
 

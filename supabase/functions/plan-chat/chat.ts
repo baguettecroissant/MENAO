@@ -6,11 +6,14 @@ import type { CctpFound } from "../../../packages/core/src/cctp-chat.ts";
 import type { DpgfUnit } from "../../../packages/core/src/dpgf.ts";
 import {
   ceilingTakeoff,
+  packsTakeoff,
   paintTakeoff,
   partitionTakeoff,
   priceSupplies,
+  roofTakeoff,
   skirtingTakeoff,
   tileTakeoff,
+  volumeTakeoff,
 } from "../../../packages/core/src/materials.ts";
 import {
   type ActionLine,
@@ -30,11 +33,14 @@ import {
   type ChatCall,
   ceilingForModel,
   chatAnswerFromTool,
+  packsForModel,
   paintForModel,
   parseChatCall,
   partitionForModel,
   priceForModel,
+  roofForModel,
   tileForModel,
+  volumeForModel,
 } from "../../../packages/core/src/plan-chat-tools.ts";
 import type { PlanImages } from "./images.ts";
 import type { ChatLibrary } from "./library.ts";
@@ -171,6 +177,46 @@ function workshop(input: { dossier: ChatDossier; library: ChatLibrary; images: P
       case "plinthes": {
         const metres = Math.round(skirtingTakeoff(call.input).lengthMm / 10) / 100;
         return { result: { plinthes_ml: metres }, steps: [`Plinthes : ${fr(metres)} ml`] };
+      }
+      case "toiture": {
+        const { flatCm2, slopeBp } = call.input;
+        const out = roofForModel(roofTakeoff(call.input));
+        const more = [
+          out.elements === null ? null : `${fr(out.elements)} tuiles ou ardoises`,
+          out.rampant_m === null ? null : `rampant de ${fr(out.rampant_m)} m`,
+        ].filter(Boolean);
+        return {
+          result: out,
+          steps: [
+            `Toiture : ${fr(flatCm2 / 10_000)} m² à plat × ${fr(out.coefficient, 3)} (pente de ${fr(slopeBp / 100, 1)} %) = ${fr(out.surface_reelle_m2)} m²${more.length ? `, ${more.join(", ")}` : ""}`,
+          ],
+        };
+      }
+      case "volume": {
+        const out = volumeForModel(volumeTakeoff(call.input));
+        const more = [
+          out.volume_foisonne_m3 === null
+            ? null
+            : `${fr(out.volume_foisonne_m3)} m³ foisonnés (${fr(call.input.swellPercent ?? 0)} %)`,
+          out.tonnes === null ? null : `${fr(out.tonnes)} t`,
+          out.camions === null ? null : `${fr(out.camions)} camion${out.camions > 1 ? "s" : ""}`,
+        ].filter(Boolean);
+        return {
+          result: out,
+          steps: [
+            `Volume : ${fr(out.volume_en_place_m3)} m³ en place${more.length ? `, ${more.join(", ")}` : ""}`,
+          ],
+        };
+      }
+      case "conditionnement": {
+        const { baseMilli, perUnitMilli, coats, wastePercent, packMilli } = call.input;
+        const out = packsForModel(packsTakeoff(call.input));
+        return {
+          result: out,
+          steps: [
+            `Fourniture : ${fr(baseMilli / 1000)} × ${fr(perUnitMilli / 1000, 3)}${coats > 1 ? ` × ${coats} couches` : ""}${wastePercent ? ` + ${fr(wastePercent)} %` : ""} = ${fr(out.besoin)}, soit ${fr(out.conditionnements)} × ${fr(packMilli / 1000, 3)}`,
+          ],
+        };
       }
       case "chercher_bibliotheque":
         return {

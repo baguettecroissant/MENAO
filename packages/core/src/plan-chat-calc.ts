@@ -1,12 +1,22 @@
 /**
  * Calculateur du chat « Demander à MENAO » (F-160, ADR 0345) : l'IA écrit le calcul, MENAO le fait.
- * Seuls les nombres (virgule ou point), les valeurs nommées, les quatre opérations et les
- * parenthèses sont acceptés ; tout le reste est refusé. Aucune évaluation de code.
+ * Seuls les nombres (virgule ou point), les valeurs nommées, les quatre opérations, les parenthèses
+ * et quelques fonctions (racine, cos, sin, tan en degrés, arrondi_sup) sont acceptés ; tout le reste
+ * est refusé. Aucune évaluation de code.
  */
 export type CalcResult =
   { ok: true; value: number } | { ok: false; error: "syntaxe" | "inconnu" | "division" };
 
 const MAX_LENGTH = 300;
+const radians = (degrees: number) => (degrees * Math.PI) / 180;
+const FUNCTIONS: ReadonlyMap<string, (x: number) => number> = new Map([
+  ["racine", Math.sqrt],
+  ["cos", (x: number) => Math.cos(radians(x))],
+  ["sin", (x: number) => Math.sin(radians(x))],
+  ["tan", (x: number) => Math.tan(radians(x))],
+  // Au milliardième près : 0,3 ÷ 0,1 fait 3, pas 4.
+  ["arrondi_sup", (x: number) => Math.ceil(x - 1e-9)],
+]);
 
 type Token =
   { kind: "num"; value: number } | { kind: "name"; value: string } | { kind: "op"; value: string };
@@ -76,9 +86,16 @@ export function evaluateExpression(input: string, values: Record<string, number>
     }
     if (t.kind === "num") return t.value;
     if (t.kind === "name") {
-      // Pas d'appel de fonction : « nom( » est refusé.
-      if (isOp("(")) throw new Failure("syntaxe");
-      const v = named[t.value];
+      // Seules les fonctions connues s'appellent ; tout autre « nom( » est refusé.
+      if (isOp("(")) {
+        const apply = FUNCTIONS.get(t.value);
+        if (!apply) throw new Failure("syntaxe");
+        const v = apply(factor());
+        if (Math.abs(v) > 1e12) throw new Failure("division");
+        if (!Number.isFinite(v)) throw new Failure("syntaxe");
+        return v;
+      }
+      const v = t.value === "pi" ? (named.pi ?? Math.PI) : named[t.value];
       if (v === undefined || !Number.isFinite(v)) throw new Failure("inconnu");
       return v;
     }

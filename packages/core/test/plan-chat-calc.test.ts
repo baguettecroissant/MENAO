@@ -19,6 +19,19 @@ describe("evaluateExpression", () => {
     expect(evaluateExpression("longueur * 2", {})).toEqual({ ok: false, error: "inconnu" });
   });
 
+  it("connaît la racine, les angles en degrés, pi et l'arrondi au-dessus (F-408)", () => {
+    expect(evaluateExpression("racine(3 * 3 + 4 * 4)")).toEqual({ ok: true, value: 5 });
+    expect(evaluateExpression("Racine(a)", { a: 2.25 })).toEqual({ ok: true, value: 1.5 });
+    expect(evaluateExpression("10 / cos(60)")).toEqual({ ok: true, value: 20 });
+    expect(evaluateExpression("100 * tan(45) + sin(30)")).toEqual({ ok: true, value: 100.5 });
+    expect(evaluateExpression("arrondi_sup(283,5 / 25)")).toEqual({ ok: true, value: 12 });
+    expect(evaluateExpression("arrondi_sup(0,3 / 0,1)")).toEqual({ ok: true, value: 3 });
+    expect(evaluateExpression("2 * pi")).toEqual({ ok: true, value: 6.283185307 });
+    expect(evaluateExpression("racine(-1)")).toEqual({ ok: false, error: "syntaxe" });
+    expect(evaluateExpression("racine 4")).toEqual({ ok: false, error: "inconnu" });
+    expect(evaluateExpression("tan(90)")).toEqual({ ok: false, error: "division" });
+  });
+
   it("refuse tout ce qui n'est pas un calcul", () => {
     expect(evaluateExpression("1 / 0")).toEqual({ ok: false, error: "division" });
     expect(evaluateExpression("2 ** 3")).toEqual({ ok: false, error: "syntaxe" });
