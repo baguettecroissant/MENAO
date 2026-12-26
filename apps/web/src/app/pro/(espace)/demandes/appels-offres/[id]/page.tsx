@@ -99,6 +99,7 @@ export default async function TenderPage({
   const reading = query.lecture;
   // Appel d'offres créé depuis les plans (F-140, ADR 0291) : relevé des pièces.
   const isPlan = tender.source_kind === "plan";
+  const readAsTable = (tender.sheet as { reader?: string } | null)?.reader === "table";
   const warningTexts = isPlan ? t.plan.warnings : t.warnings;
   const warnings = (query.alertes ?? "").split(",").filter((w) => warningTexts[w]);
   const [planView, compared, linkedDpgf] = await Promise.all([
@@ -280,6 +281,14 @@ export default async function TenderPage({
               : Number(query.ouvrages ?? 0) > 0
                 ? t.plan.works.readOk(Number(query.ouvrages), Number(query.pieces ?? 0))
                 : t.plan.readOk(Number(query.pieces ?? 0))}
+            {/* PDF lu comme un tableau (F-393) : le relire avec l'IA s'il est mal découpé. */}
+            {readAsTable && (
+              <>
+                {" "}
+                {t.pdfTable}{" "}
+                <RereadPlansForm tenderId={tender.id} label={t.rereadPdf} kind="dpgf" link />
+              </>
+            )}
           </Alert>
         ) : isPlan && (reading === "ajout" || reading === "suite") ? (
           <Alert tone="success">
@@ -301,7 +310,8 @@ export default async function TenderPage({
             <RereadPlansForm tenderId={tender.id} label={t.reread} kind="dpgf" />
           </div>
         )}
-        {tender.source_kind === "pdf" && lines.length > 0 && (
+        {/* PDF lu par l'IA : à relire, toujours dit. */}
+        {tender.source_kind === "pdf" && lines.length > 0 && !readAsTable && (
           <Alert tone="info">{t.warnings.pdf}</Alert>
         )}
         {warnings.map((w) => (
@@ -508,25 +518,29 @@ export default async function TenderPage({
             written={written}
           />
         )}
-        {compared && !compared.plans && (
-          <TenderPlansInvite
-            artisanId={artisanId}
-            tender={{
-              id: tender.id,
-              name: tender.name,
-              client: tender.client_name,
-              due: tender.due_on,
-            }}
-            trades={compared.trades}
-            myTrades={compared.myTrades}
-            readings={compared.readings}
-            blankQuantities={lines.some(
-              (l) => l.kind === "poste" && l.unit_label && l.architect_quantity_milli === null,
-            )}
-          />
-        )}
         {lines.length > 0 && !plan && (
           <TenderEditor
+            plansSlot={
+              compared &&
+              !compared.plans && (
+                <TenderPlansInvite
+                  artisanId={artisanId}
+                  tender={{
+                    id: tender.id,
+                    name: tender.name,
+                    client: tender.client_name,
+                    due: tender.due_on,
+                  }}
+                  trades={compared.trades}
+                  myTrades={compared.myTrades}
+                  readings={compared.readings}
+                  blankQuantities={lines.some(
+                    (l) =>
+                      l.kind === "poste" && l.unit_label && l.architect_quantity_milli === null,
+                  )}
+                />
+              )
+            }
             control={
               compared?.plans ? { plans: compared.plans, project: tender.name, company } : undefined
             }

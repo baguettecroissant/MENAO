@@ -5,6 +5,7 @@ import {
   type PriceHistoryLine,
   tenderPricer,
   type TenderPrice,
+  tradesOfRows,
 } from "@menao/core";
 import type { createClient } from "@/lib/supabase/server";
 import { loadLibrary, loadMenaoTrades } from "./library";
@@ -14,8 +15,8 @@ type Client = Awaited<ReturnType<typeof createClient>>;
 
 /**
  * Prix des postes d'un appel d'offres : ceux de l'entreprise (bibliothèque et anciens devis), puis
- * ceux de la bibliothèque MENAO à ses réglages (F-378, ADR 0548), dans le métier du lot ou, s'il
- * n'est pas dit, dans les métiers qu'elle suit. Sans prix de l'heure, un ouvrage MENAO n'a pas de
+ * ceux de la bibliothèque MENAO à ses réglages (F-378, ADR 0548), dans les métiers du lot ou, s'ils
+ * ne sont pas dits, dans ceux qu'elle suit. Sans prix de l'heure, un ouvrage MENAO n'a pas de
  * prix : rien n'est lu.
  */
 export async function loadTenderPricer(
@@ -71,8 +72,12 @@ export async function priceTender(
       .order("position"),
     loadTenderPricer(supabase, artisanId),
   ]);
+  const trades = tradesOfRows(
+    (lines ?? []).map((line) => ({ ...line, kind: line.kind === "titre" ? "titre" : "poste" })),
+  );
+  const tradesOf = new Map((lines ?? []).map((line, at) => [line, trades[at]]));
   const posts = (lines ?? []).filter((line) => line.kind === "poste");
-  const prices = await priceOf(posts);
+  const prices = await priceOf(posts.map((post) => ({ ...post, trade: tradesOf.get(post) })));
   const priceAt = new Map(posts.map((post, at) => [post, prices[at]]));
   if (!tender || !lines || !prices.some(Boolean)) return 0;
   const { error } = await supabase.rpc("artisan_import_tender_lines", {

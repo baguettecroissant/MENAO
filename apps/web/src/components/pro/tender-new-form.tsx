@@ -212,6 +212,9 @@ function submitNow(submit: (formData: FormData) => Promise<void>) {
 function DpgfTenderForm({ artisanId }: { artisanId: string }) {
   const id = useId();
   const router = useRouter();
+  const [file, setFile] = useState<File | null>(null);
+  // PDF dont le tableau ne se découpe pas sûrement : lu par l'IA, plus lentement (F-393).
+  const [slow, setSlow] = useState(false);
   const [state, formAction, pending] = useActionState<NewTenderState, FormData>(
     createTender,
     initialFormState,
@@ -223,9 +226,10 @@ function DpgfTenderForm({ artisanId }: { artisanId: string }) {
     const tenderId = state.tenderId;
     if (!tenderId || readFor.current === tenderId) return;
     readFor.current = tenderId;
-    void readDpgfInBrowser(tenderId).then((href) => router.push(href as Route));
-  }, [state.tenderId, router]);
-  const [file, setFile] = useState<File | null>(null);
+    void readDpgfInBrowser(tenderId, { file, onModel: () => setSlow(true) }).then((href) =>
+      router.push(href as Route),
+    );
+  }, [state.tenderId, router, file]);
   const [uploading, setUploading] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
   const busy = pending || uploading || reading;
@@ -261,14 +265,8 @@ function DpgfTenderForm({ artisanId }: { artisanId: string }) {
 
   return (
     <form onSubmit={submitNow(submit)} className="flex flex-col gap-5">
-      {/* Un PDF est lu par l'IA (environ une minute) ; un Excel est repris en quelques secondes. */}
-      {busy && (
-        <ReadingScreen
-          kind="dpgf"
-          uploading={uploading}
-          quick={!file?.name.toLowerCase().endsWith(".pdf")}
-        />
-      )}
+      {/* Un tableau se lit en quelques secondes ; un PDF confié à l'IA, en une minute environ. */}
+      {busy && <ReadingScreen kind="dpgf" uploading={uploading} quick={!slow} />}
       {state.error && <Alert tone="error">{state.error}</Alert>}
       <ProjectFields state={state} />
       <div className="flex flex-col gap-2">

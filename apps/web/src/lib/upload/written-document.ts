@@ -1,4 +1,5 @@
 import { docxPages, linesFromItems } from "@menao/core";
+import { pageTextItems, readPdfPages } from "./pdf-pages";
 
 /** Pièce écrite d'un appel d'offres (F-391, ADR 0560), lue dans le navigateur. */
 export type WrittenDocument =
@@ -12,43 +13,8 @@ const MAX_CHARS = 2_000_000;
 /** Lettres en dessous desquelles un document n'est qu'une suite d'images. */
 const MIN_LETTERS = 200;
 
-async function pdfText(file: File): Promise<string[]> {
-  const pdfjs = await import("pdfjs-dist");
-  pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-    "pdfjs-dist/build/pdf.worker.min.mjs",
-    import.meta.url,
-  ).toString();
-  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
-  const document_ = await task.promise;
-  try {
-    const pages: string[] = [];
-    for (let number = 1; number <= Math.min(document_.numPages, MAX_PAGES + 1); number++) {
-      const page = await document_.getPage(number);
-      const { items } = await page.getTextContent();
-      pages.push(
-        linesFromItems(
-          items.flatMap((item) =>
-            "str" in item
-              ? [
-                  {
-                    str: item.str,
-                    x: Number(item.transform[4]),
-                    y: Number(item.transform[5]),
-                    width: item.width,
-                    height: item.height || Math.abs(Number(item.transform[3])),
-                  },
-                ]
-              : [],
-          ),
-        ),
-      );
-      page.cleanup();
-    }
-    return pages;
-  } finally {
-    await task.destroy();
-  }
-}
+const pdfText = (file: File) =>
+  readPdfPages(file, MAX_PAGES + 1, async (page) => linesFromItems(await pageTextItems(page)));
 
 async function docxText(file: File): Promise<string[]> {
   const { strFromU8, unzipSync } = await import("fflate");

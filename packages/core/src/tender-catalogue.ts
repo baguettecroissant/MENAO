@@ -50,7 +50,7 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\bdoubles? parements?\b/gi, "double peau"],
   [/\bbandes? (?:et|\+) enduits?\b/gi, "bandes à joints"],
   [
-    /(\b(?:PVC|cuivre|PER|multicouche|diam[èe]tre)|Ø|\bdiam\.?) ?(\d{2,3})(?= |$)(?! ?(?:mm|cm|x|[+/])(?: |\d|$))/gi,
+    /(\b(?:PVC|cuivre|PER|multicouche|diam[èe]tre)|Ø|\bdiam\.?) ?(\d{2,3})(?=[ ,;]|$)(?! ?(?:mm|cm|x|[+/])(?:[ \d,;]|$))/gi,
     "$1 $2 mm",
   ],
   [/\bPC(?= ?(?:\d{2} ?A\b|2P))/g, "prise de courant "],
@@ -60,9 +60,46 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\bOF\b/g, ""],
   // Le support habituel n'est pas l'ouvrage : « Ragréage sur dalle en béton armé ».
   [
-    / sur (?:une? |la )?(?:dalle|chape|support)(?: (?:en )?(?:béton(?: armé)?|ciment))?(?= |$)/gi,
+    / sur (?:une? |la )?(?:dalle|chape|support)(?: (?:en )?(?:béton(?: armé)?|ciment))?(?=[ ,;]|$)/gi,
     "",
   ],
+  // La largeur des joints, le dosage du béton : pas la taille de l'ouvrage.
+  [/\bjoints?(?: (?:de|d['’]une (?:largeur|épaisseur) de))? \d+(?:[.,]\d+)? ?mm\b/gi, "joints"],
+  [/\bdos[ée]e?s? à \d+ ?kg(?: ?\/ ?m[3³])?/gi, ""],
+  // La cloison courante, et le point lumineux d'un seul interrupteur.
+  [/^(.*\bcloisons?\b.*?),? (?:sur )?ossature (?:métallique|en acier|galvanisée)s?/i, "$1"],
+  [/\b(points? lumineux) (?:en |à |, )?simple allumage\b/gi, "$1"],
+  [
+    /\bréseaux? d['’]alimentation(?: d['’]eau| (?:en )?eau)?(?: froide| chaude)?(?= en )/gi,
+    "alimentation",
+  ],
+  [/\bravalement (?:par|en) peinture\b/gi, "peinture de façade"],
+  [/\b((?:doublage|contre-cloison|habillage|plafond)s?\b.*?\bossature) métallique\b/gi, "$1"],
+  // Protection à l'eau sous carrelage, sous son nom de norme.
+  [
+    /\b(?:SPEC\b|[Ss]ystèmes? de protection à l['’]eau)(?: sous carrelage)?/g,
+    "étanchéité liquide sous carrelage",
+  ],
+  [/\b(?:résistance|stabilité|tenue) au feu\b/gi, "coupe-feu"],
+  [/ au droit (?:de la |de l['’]|des |de |du )[^\s,;]+/gi, ""],
+  // Le revêtement se nomme par sa matière.
+  [/\brevêtements? de sols? en (?=grès|carrel)/gi, "carrelage de sol en "],
+  [/\brevêtements? mura(?:l|ux) en (?=fa[iï]ence)/gi, ""],
+  [/\brevêtements? mura(?:l|ux) en (?=grès|carrel)/gi, "carrelage mural en "],
+  [/\bcarreaux de (?=grès)/gi, "carrelage en "],
+  [/\bcarreaux de (?=fa[iï]ence)/gi, ""],
+  [/\brevêtements? de sols? souples?\b/gi, "sol PVC"],
+  [/\btuiles? mécaniques?\b/gi, "tuiles à emboîtement"],
+  [/\bfaîtages? à sec en tuiles?\b/gi, "faîtage à sec"],
+  [/\bbéton moulé\b/gi, "béton"],
+  [/\b(portes?\b[^,]*?) à peindre\b/gi, "$1"],
+  [/\b(portes? d['’]entrée\b[^,]*?) pleines?\b/gi, "$1"],
+  [/\bportes? (intérieures? )?(?=isoplanes?)/gi, "bloc-porte $1"],
+  [/\bmeubles? (?:sous[- ])?vasques?\b/gi, "meuble de salle de bains avec vasque"],
+  [/\bsorties? de câbles? (?=\d{2} ?A\b)/gi, "circuit "],
+  [/\bU ?1000 (?=R2V|RO2V)/gi, ""],
+  [/\bsous conduits?(?: ICTA| IRL)?\b/gi, "sous gaine"],
+  [/\b(?:entre|sous|entre et sous) chevrons\b/gi, ""],
   // Composition d'un vitrage : « 4/16/4 ».
   [/\b\d{1,2}(?:\.\d)?\/\d{1,2}\/\d{1,2}(?:\.\d)?\b/g, ""],
   [/\bimpression (?:\+|et) (?=(?:2|deux|3|trois) couches)/gi, "peinture, impression et "],
@@ -85,6 +122,23 @@ export const spelledOut = (designation: string): string =>
 const PADDING = setOf(
   "fourniture fourni fournie fournir pose posee colle collee mise oeuvre compris comprise comprenant inclus type genre suivant selon plan cctp article lot ouvrage ensemble ens dito idem toute sujetion prevoir creer cree creee creation realiser realisation installer installation poser execution confection place traditionnel standard classique acrylique appareillage blanc blanche interieur interieure existant existante diametre diam dn epaisseur ep hauteur ht h largeur longueur dimension format jusque x",
 );
+
+/**
+ * Précisions d'exécution d'un poste d'architecte (F-394, ADR 0563) : « …, collé au mortier-colle C2,
+ * joints de 3 mm, compris découpes et sujétions ». Dites après l'ouvrage, elles départagent sans
+ * jamais l'écarter.
+ */
+const DETAILS = setOf(
+  "primaire accrochage joint jointoiement mortier decoupe coupe chute perte sujetion fixation vis cheville raccord raccordement collier bande enduit lissage poncage impression rebouchage egrenage epoussetage preparation baguette angle profil profile corniere rive suspente fourrure parement renfort calfeutrement armature treillis soude coffrage ferraillage vibration chainage raidisseur hourde liteau ecran toiture hpv egout faitage crochet naissance dauphin coude lit sable grillage avertisseur remblai decharge agreee evacuation gravat gravois dechet chargement terre poteau scellement pare vapeur releve nettoyage haute pression reprise finition teinte coloris couleur choix architecte maitre ouvrage ral quincaillerie huisserie habillage seuil serrure bonde siphon flexible barre abattant fermeture douce cuvette bride plaque commande groupe securite boite encastrement saignee cablage gaine icta douille dcl interrupteur differentiel disjoncteur divisionnaire bouche sortie classement upec norme nf dtu marque equivalent similaire tache essai service mise liaison unite conforme technique avis fabricant recommandation support protection periphere peripherique argon vitrage talochee gratte grattee usine verni vernie etagere penderie larmier",
+);
+/** La pièce ne change pas l'ouvrage : « Faïence sur murs de salle d'eau ». */
+const ROOM =
+  /\b(?:murs?|sols?|plafonds?) (?:de la |des |de |du |d )(salles? d eau|salles? de bains?|cuisines?|chambres?|sejours?|circulations?|pieces? (?:humides?|seches?)|logements?)\b/g;
+/** Où les précisions commencent. */
+const TAIL =
+  /,|;|\(|\b(?:y ?compris|compris|yc|y\/c|inclus|et (?:[ée]vacuation|mise en d[ée]charge|de (?:la|sa|leur) colle))\b/i;
+/** Classements et qualités de produits : « U3 P3 E2 C2 », « C25 », « T24 ». */
+const GRADE = /^(?:[ucept]\d{1,2}[a-z]?|u\dp\d\w*|c\d+e\w*)$/;
 
 /** En tête d'un nom, avant l'objet : « Création d'une prise », « Dépose de cloisons ». */
 const LEADS = setOf(
@@ -522,15 +576,25 @@ export function workFinder<W extends TenderWork>(
     const designation = spelledOut(post.designation);
     const text = searchText(designation);
     if (NOT_ASKED.test(text)) return null;
-    if ((unit === "forfait" || unit === "u") && SITE_COSTS.test(text)) return null;
+    const [before = ""] = designation.split(COMPLEMENT);
+    // « Bloc de secours, compris essais » n'est pas une ligne d'essais.
+    if ((unit === "forfait" || unit === "u") && SITE_COSTS.test(searchText(before))) return null;
     const asked = [...new Set(workWords(designation))].filter((word) => !PADDING.has(word));
     const gesture = gestureOf(text);
     const replaces = REPLACEMENT.test(text);
-    const { lead, object: head } = objectOf(asked);
+    const subject = workWords(designation.split(TAIL)[0] ?? "");
+    const rooms = workWords([...text.matchAll(ROOM)].map(([, room]) => room).join(" "));
+    const details = new Set(
+      asked.filter(
+        (word) =>
+          GRADE.test(word) || has(rooms, word) || (DETAILS.has(word) && !has(subject, word)),
+      ),
+    );
+    const { lead, object: head } = objectOf(asked.filter((word) => !details.has(word)));
     const alone = asked.filter((word) => !LEADS.has(word)).length < 2;
     if (!head || (named && alone)) return null;
-    const before = workWords(designation.split(COMPLEMENT)[0] ?? "");
-    const essential = has(before, head) ? before : asked;
+    const main = workWords(before);
+    const essential = has(main, head) ? main : asked;
     // « Dépose », « à remplacer » : le geste se compare à part.
     const plain = asked.filter((word) => !LEADS.has(word) || !(gesture ?? replaces));
     const kept = plain.length ? plain : asked;
@@ -621,14 +685,16 @@ export function workFinder<W extends TenderWork>(
         return null;
       }
       let found = 0;
+      let expected = whole;
       for (const [word, weight] of wanted) {
         if (says(entry.title, word)) found += weight;
+        else if (details.has(word)) expected -= weight;
         else if (says(entry.keywords, word)) found += weight * 0.9;
         else if (size.words.has(word) && apart < UNSAID) found += weight * 0.8;
         else if (has(entry.family, word)) found += weight * 0.5;
         else if (has(own.description, word)) found += weight * 0.4;
       }
-      const coverage = found / whole;
+      const coverage = expected > 0 ? found / expected : 0;
       let common = 0;
       let extra = 0;
       for (const word of new Set(entry.title)) {
@@ -699,6 +765,8 @@ export function workFinder<W extends TenderWork>(
         if (itsOwn(w)) alike.push(w);
       } else if (
         !named &&
+        // « Porte-fenêtre, compris volet roulant » n'est pas un volet.
+        (has(subject, w.object) || !has(asked, w.object)) &&
         ((has(w.entry.keywords, head) && (rare || related(w))) ||
           w.phrases.some((words) => has(words, head) && words.every((word) => has(asked, word)))) &&
         itsOwn(w)

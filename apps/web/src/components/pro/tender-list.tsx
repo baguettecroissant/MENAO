@@ -279,34 +279,37 @@ function TenderCard({
           )}
         </span>
       )}
-      {p && (
-        <span className="flex flex-col gap-1.5">
-          <span className="flex justify-between gap-2 text-[0.78rem] text-muted-foreground">
-            <span>{p.posts > 0 ? b.progress(p.priced, p.posts) : b.noPosts}</span>
-            {p.posts > 0 && <span className="tabular-nums">{Math.round(share * 100)} %</span>}
-          </span>
-          <span className="block h-1.5 overflow-hidden rounded-pill bg-background">
-            <span
-              className="block h-full rounded-pill"
-              style={{ width: `${Math.round(share * 100)}%`, backgroundColor: bar }}
-            />
-          </span>
-        </span>
-      )}
-      <span className="mt-auto flex items-end justify-between gap-3 border-t border-border pt-3">
-        {p ? (
-          <span className="flex flex-col">
-            <span className="text-[0.78rem] text-muted-foreground">{b.totalHt}</span>
-            <span className="font-display text-[1.375rem] leading-tight font-extrabold tabular-nums">
-              {euros.format(Math.round(p.totalHtCents / 100))}
+      {/* Total et avancement ensemble ; un dossier sans poste dit ce qu'il reste à faire (F-395). */}
+      <span className="mt-auto flex flex-col gap-2.5 border-t border-border pt-3">
+        {p &&
+          (p.posts > 0 ? (
+            <>
+              <span className="flex items-end justify-between gap-3">
+                <span className="flex flex-col">
+                  <span className="text-[0.78rem] text-muted-foreground">{b.totalHt}</span>
+                  <span className="font-display text-[1.375rem] leading-tight font-extrabold tabular-nums">
+                    {euros.format(Math.round(p.totalHtCents / 100))}
+                  </span>
+                </span>
+                <span className="text-right text-[0.78rem] text-muted-foreground">
+                  {b.progress(p.priced, p.posts)}
+                </span>
+              </span>
+              <span className="block h-1.5 overflow-hidden rounded-pill bg-background">
+                <span
+                  className="block h-full rounded-pill"
+                  style={{ width: `${Math.round(share * 100)}%`, backgroundColor: bar }}
+                />
+              </span>
+            </>
+          ) : (
+            <span className="text-sm text-label">
+              {tender.source_kind === "plan" ? b.noPostsPlan : b.noPosts}
             </span>
-          </span>
-        ) : (
-          <span />
-        )}
+          ))}
         {footer && (
           <span
-            className={`text-right text-[0.8125rem] font-semibold ${
+            className={`self-start text-[0.8125rem] font-semibold ${
               tender.status === "retenu"
                 ? "rounded-pill bg-success px-3.5 py-2 text-white"
                 : "text-label"

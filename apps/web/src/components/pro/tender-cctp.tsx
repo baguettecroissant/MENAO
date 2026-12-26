@@ -13,6 +13,7 @@ import { BookOpenText, ChevronDown, CircleAlert, ExternalLink, Search, Upload } 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
 import { Drawer } from "@/components/drawer";
+import { pieceButton, pieceLabel, TenderPiece } from "@/components/pro/tender-piece";
 import { Alert, Button, StatusBadge, buttonClasses, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { TenderDocument } from "@/lib/artisan/tender-documents";
@@ -135,13 +136,15 @@ function useAddDocument(tenderId: string, artisanId: string) {
 function AddDocument({
   upload,
   label,
-  variant = "secondary",
+  piece = false,
 }: {
   upload: ReturnType<typeof useAddDocument>;
   label: string;
-  variant?: "primary" | "secondary";
+  /** Au bout de la ligne « Cahier des charges » : un rond sur téléphone. */
+  piece?: boolean;
 }) {
   const id = useId();
+  const short = piece && !upload.busy;
   return (
     <>
       <input
@@ -158,10 +161,10 @@ function AddDocument({
       />
       <label
         htmlFor={id}
-        className={`${buttonClasses({ variant, block: false })} cursor-pointer gap-2 peer-focus-visible:ring-4 peer-focus-visible:ring-primary/20 ${upload.busy ? "pointer-events-none opacity-60" : ""}`}
+        className={`${buttonClasses({ variant: "secondary", block: false })} ${short ? pieceButton : ""} cursor-pointer gap-2 peer-focus-visible:ring-4 peer-focus-visible:ring-primary/20 ${upload.busy ? "pointer-events-none opacity-60" : ""}`}
       >
         <Upload aria-hidden="true" className="size-4" />
-        {upload.busy ? t.reading : label}
+        <span className={short ? pieceLabel : ""}>{upload.busy ? t.reading : label}</span>
       </label>
     </>
   );
@@ -189,36 +192,31 @@ export function TenderCctpBar({
   return (
     <section
       aria-label={t.title}
-      className="overflow-hidden rounded-[1.375rem] border border-border bg-surface shadow-card"
+      className="flex flex-col overflow-hidden rounded-[1.375rem] border border-border bg-surface shadow-card"
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
-        <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary-strong"
-          >
-            <BookOpenText className="size-5" />
-          </span>
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <h2 className="text-lg leading-tight font-semibold">{t.title}</h2>
-            <p className="text-sm text-label">
-              {!some
-                ? t.invite
-                : cctp.failed
-                  ? t.errors.load
-                  : cctp.loading
-                    ? t.loading
-                    : t.found(cctp.matches.size, posts)}
-            </p>
-          </div>
-        </div>
+      <div className="flex flex-1 items-center justify-between gap-x-6 gap-y-3 px-5 py-4 max-sm:gap-x-3 max-sm:px-4 max-sm:py-3 sm:flex-wrap">
+        <TenderPiece icon={<BookOpenText className="size-5" />} title={t.title}>
+          {!some
+            ? t.invite
+            : cctp.failed
+              ? t.errors.load
+              : cctp.loading
+                ? t.loading
+                : t.found(cctp.matches.size, posts)}
+        </TenderPiece>
         {some ? (
-          <Button type="button" variant="secondary" block={false} onClick={() => onOpen("search")}>
+          <Button
+            type="button"
+            variant="secondary"
+            block={false}
+            onClick={() => onOpen("search")}
+            className={pieceButton}
+          >
             <Search aria-hidden="true" className="size-4" />
-            {t.open}
+            <span className={pieceLabel}>{t.open}</span>
           </Button>
         ) : (
-          <AddDocument upload={upload} label={t.add} />
+          <AddDocument upload={upload} label={t.add} piece />
         )}
       </div>
       {upload.error && (

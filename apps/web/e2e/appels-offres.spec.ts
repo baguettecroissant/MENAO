@@ -11,6 +11,8 @@ const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:5
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
 const ARTISAN = "b0000000-0000-4000-8000-000000000017";
 const DPGF = fileURLToPath(new URL("./fixtures/dpgf-exemple.xlsx", import.meta.url));
+/** DPGF fictif en PDF, tableau de deux pages au moins : 14 postes, titres et textes sur deux lignes. */
+const DPGF_PDF = fileURLToPath(new URL("./fixtures/dpgf-tableau.pdf", import.meta.url));
 /** Plans fictifs de deux pages (le RDC et l'étage de la maison de l'évaluation). */
 const PLANS = fileURLToPath(new URL("./fixtures/plans-exemple.pdf", import.meta.url));
 
@@ -158,6 +160,24 @@ test("appels d'offres : formule Ultimate, DPGF lu, chiffré, rendu en Excel et e
     page.getByRole("link", { name: /Excel du DPGF chiffré/ }).click(),
   ]);
   expect(menaoSheet.suggestedFilename()).toBe(`DPGF-Bureaux-fictifs-E2E-${run}.xlsx`);
+
+  // Un vrai tableau en PDF se lit sans IA (F-393, ADR 0562) ; la relecture par l'IA reste proposée.
+  await page.goto("/pro/demandes/appels-offres");
+  await page.getByRole("radio", { name: /J'ai le DPGF de l'architecte/ }).click();
+  await page.getByLabel("Nom du projet").fill(`Tilleuls fictifs E2E ${run}`);
+  await page.getByLabel("DPGF de l'architecte", { exact: true }).setInputFiles(DPGF_PDF);
+  await page.getByRole("button", { name: "Lire le DPGF" }).click();
+  await expect(page).toHaveURL(/\/pro\/demandes\/appels-offres\/[0-9a-f-]{36}\?lecture=ok/, {
+    timeout: 30_000,
+  });
+  await expect(page.getByText(/^DPGF lu : 14 postes/)).toBeVisible();
+  await expect(page.getByText(/^DPGF lu dans un PDF par l'IA/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Le relire avec l'IA" })).toBeVisible();
+  await expect(
+    page.getByText(
+      "Faïence 20 x 40 cm sur murs de salle d'eau, compris baguettes d'angle en aluminium et découpes",
+    ),
+  ).toBeVisible();
 });
 
 // DPGF contrôlé par les plans (F-387, ADR 0556) : les plans s'ajoutent au DPGF déjà lu, les sols se
@@ -216,7 +236,13 @@ test("appels d'offres : DPGF contrôlé par les plans, quantité reprise, questi
   // 62 m² au DPGF pour le RDC ; 45,14 + 8,22 = 53,36 m² sur les plans.
   const row = control.getByRole("listitem").filter({ hasText: "Carrelage de sol" });
   await expect(row).toContainText("62 m²");
-  await row.getByRole("button", { name: "Prendre 53,36 m²" }).click();
+  await expect(row.getByRole("button", { name: "Prendre 53,36 m²" })).toBeVisible();
+  // La même quantité se prend sur la ligne du poste (F-395).
+  await page
+    .getByRole("button", {
+      name: "Plans : 53,36 m². Prendre pour « Carrelage sol grès cérame 60 x 60, RDC »",
+    })
+    .click();
   await expect(row.getByText("Quantité reprise")).toBeVisible();
   await expect(
     page.getByLabel("Votre quantité : Carrelage sol grès cérame 60 x 60, RDC"),
@@ -268,6 +294,9 @@ test("appels d'offres : DPGF contrôlé par les plans, quantité reprise, questi
   await page.getByRole("button", { name: "Confirmer le retrait" }).click();
   await expect(cctp.getByText("Ajouter le CCTP")).toBeVisible({ timeout: 20_000 });
 
+  // Le détail du contrôle est replié : les postes d'abord (F-395).
+  await expect(control.getByRole("button", { name: "Retirer les plans" })).toBeHidden();
+  await control.getByRole("button", { name: "Détail" }).click();
   await control.getByRole("button", { name: "Retirer les plans" }).click();
   await expect(page.getByText("Ajouter les plans", { exact: true })).toBeVisible();
 });
