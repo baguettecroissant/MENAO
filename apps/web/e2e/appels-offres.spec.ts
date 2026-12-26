@@ -152,8 +152,8 @@ const CCTP = Buffer.from(
         "5.1 Carrelage sol grès cérame 60 x 60",
         "Fourniture et pose collée de grès cérame rectifié, épaisseur 10 mm, classement U4 P3 E3 C2.",
         "Le ragréage du support est compris dans le prix du mètre carré.",
-        "5.9 Barres de seuil",
-        "Fourniture et pose de barres de seuil en laiton au droit de chaque porte.",
+        "5.9 Trappes de visite",
+        "Fourniture et pose de trappes de visite à carreler sous la baignoire.",
       ]
         .map((line) => `<w:p><w:r><w:t>${line}</w:t></w:r></w:p>`)
         .join("")}</w:body></w:document>`,
@@ -242,7 +242,7 @@ test("appels d'offres : DPGF contrôlé par les plans, quantité reprise, questi
   await expect(page.getByRole("dialog")).toContainText("À compter dans le prix");
   await page.keyboard.press("Escape");
   await cctp.getByText("1 ouvrage du cahier des charges sans poste au DPGF").click();
-  await expect(cctp.getByRole("button", { name: "5.9 Barres de seuil" })).toBeVisible();
+  await expect(cctp.getByRole("button", { name: "5.9 Trappes de visite" })).toBeVisible();
   await cctp.getByRole("button", { name: "Consulter" }).click();
   await page.getByRole("button", { name: "Retirer", exact: true }).click();
   await page.getByRole("button", { name: "Confirmer le retrait" }).click();
