@@ -733,7 +733,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
         type: "callout",
         tone: "warning",
         title: "Certaines règles attendent l'avocat",
-        text: "La prospection téléphonique des artisans (notamment des micro-entrepreneurs), les promesses chiffrées (72 h, nombre de demandes) et les conditions de l'engagement d'un an attendent l'avis de l'avocat. D'ici là, appliquez cette page telle qu'elle est écrite : c'est la version la plus prudente.",
+        text: "La prospection téléphonique des artisans (notamment des micro-entrepreneurs) et les promesses chiffrées (72 h, nombre de demandes) attendent l'avis de l'avocat. D'ici là, appliquez cette page telle qu'elle est écrite : c'est la version la plus prudente. L'engagement d'un an, lui, est celui du contrat définitif que l'artisan signe à l'inscription.",
       },
       { type: "h2", id: "regles-terrain", text: "Les règles du terrain" },
       // TODO(legal): prospection entre professionnels et « 4 demandes par mois » : à faire valider
@@ -873,7 +873,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
           ["3 artisans au plus", "Chaque demande est envoyée à 3 artisans au plus."],
           [
             "24 h pour accepter, 72 h pour le devis",
-            "La charte qualité lui demande d'accepter ou de refuser chaque demande sous 24 h, puis d'envoyer son devis dans les 72 h. Sans réponse au bout de 72 h, la demande expire. L'adresse et les coordonnées du client lui sont transmises dès qu'il accepte.",
+            "La charte qualité lui demande d'accepter ou de refuser chaque demande sous 24 h, puis d'envoyer son devis dans les 72 h qui suivent la demande, visite comprise. Sans réponse au bout de 72 h, la demande expire. L'adresse et les coordonnées du client lui sont transmises dès qu'il accepte.",
           ],
           [
             "Ses propres clients",
