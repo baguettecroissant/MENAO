@@ -6,6 +6,7 @@ import { Alert, Button, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { signContract, startCheckout, type CheckoutState } from "@/lib/artisan/actions";
 import { initialFormState, type FormState } from "@/lib/auth/form";
+import { keepInput } from "@/lib/keep-input";
 
 const t = fr.pro.onboarding.plans.contract;
 const c = fr.pro.onboarding.plans.checkout;
@@ -27,7 +28,12 @@ export function SignContractForm({
   );
   const box = "mt-0.5 size-5 shrink-0 accent-primary";
   return (
-    <form action={action} data-signup-demo="sign" className="ob-sheet ob-pad flex flex-col gap-4">
+    <form
+      action={action}
+      onSubmit={keepInput(action)}
+      data-signup-demo="sign"
+      className="ob-sheet ob-pad flex flex-col gap-4"
+    >
       <div className="flex flex-col gap-3 rounded-2xl border-[1.5px] border-primary/30 bg-primary-soft p-4">
         <label className="flex cursor-pointer gap-3 text-sm text-label">
           <input type="checkbox" name="engagement" value="oui" required className={box} />

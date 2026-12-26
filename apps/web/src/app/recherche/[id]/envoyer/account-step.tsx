@@ -9,6 +9,7 @@ import { OAuthButtons } from "@/components/oauth-buttons";
 import { Alert, Button, Card, CardTitle, CheckboxField, Field, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState, type FormState } from "@/lib/auth/form";
+import { keepInput } from "@/lib/keep-input";
 
 const t = fr.search.request;
 const s = fr.signUp;
@@ -81,7 +82,7 @@ function SignUpStep({
   const errors = state.fieldErrors ?? {};
   if (state.success) return <Alert tone="success">{state.success}</Alert>;
   return (
-    <form action={action} className="flex flex-col gap-4" noValidate>
+    <form action={action} onSubmit={keepInput(action)} className="flex flex-col gap-4" noValidate>
       {state.error && <Alert tone="error">{state.error}</Alert>}
       <Card className="flex flex-col gap-5">
         <CardTitle title={t.personalTitle} description={t.personalIntro} />

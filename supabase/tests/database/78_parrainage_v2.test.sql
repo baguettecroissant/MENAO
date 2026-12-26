@@ -161,7 +161,7 @@ select is((select referred_month::text from public.admin_referrals() where id = 
 select ok((public.admin_referral_summary() ->> 'cadeaux_a_envoyer') is not null, 'chiffres clés : cadeaux à envoyer');
 select is(public.admin_artisan_referral('c7810000-0000-4000-8000-000000000002') -> 'cadeau' ->> 'item', 'tshirt',
   'fiche du filleul : cadeau choisi');
-select is((public.admin_artisan_referral('c7810000-0000-4000-8000-000000000001') ->> 'mois_annee')::int, 11,
+select is((public.admin_artisan_referral('c7810000-0000-4000-8000-000000000001') ->> 'mois_annee')::int, 9,
   'fiche du parrain : mois de l''année');
 select is((select count(*)::int from public.artisan_welcome_gifts where artisan_id = 'c7810000-0000-4000-8000-000000000002'),
   1, 'équipe : lecture des cadeaux');

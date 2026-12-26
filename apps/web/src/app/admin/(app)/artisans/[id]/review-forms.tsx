@@ -6,6 +6,7 @@ import { Alert, Button, Field, SelectField } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { decideArtisan, reviewDocument } from "@/lib/admin/actions";
 import { initialFormState } from "@/lib/auth/form";
+import { keepInput } from "@/lib/keep-input";
 
 const t = fr.admin.detail;
 
@@ -18,7 +19,7 @@ export function DocumentReview({
 }) {
   const [state, action, pending] = useActionState(reviewDocument, initialFormState);
   return (
-    <form action={action} className="flex flex-col gap-2" noValidate>
+    <form action={action} onSubmit={keepInput(action)} className="flex flex-col gap-2" noValidate>
       {state.error && <Alert tone="error">{state.error}</Alert>}
       <input type="hidden" name="documentId" value={documentId} />
       <input type="hidden" name="artisanId" value={artisanId} />

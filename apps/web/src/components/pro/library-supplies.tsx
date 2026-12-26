@@ -8,6 +8,7 @@ import { fr } from "@/i18n/fr";
 import { deleteSupply, saveSupply } from "@/lib/artisan/library-actions";
 import type { SupplyRow } from "@/lib/artisan/library";
 import { initialFormState } from "@/lib/auth/form";
+import { keepInput } from "@/lib/keep-input";
 
 const t = fr.pro.library.supplies;
 const units = fr.pro.quote.unitsShort as Record<string, string>;
@@ -36,7 +37,11 @@ function SupplyForm({
   const of = (label: string) => fr.pro.library.work.fieldOf(label, name);
   return (
     <li className="flex flex-col gap-2 border-t border-border px-4 py-3 first:border-t-0">
-      <form action={formAction} className="grid items-end gap-x-2 gap-y-2.5 sm:grid-cols-6">
+      <form
+        action={formAction}
+        onSubmit={keepInput(formAction)}
+        className="grid items-end gap-x-2 gap-y-2.5 sm:grid-cols-6"
+      >
         <input type="hidden" name="id" value={supply?.id ?? ""} />
         <label className={`${cap} sm:col-span-3`}>
           {t.designation}
