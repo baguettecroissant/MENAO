@@ -14,7 +14,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { MAX_SYMBOL_ZONE_IMAGES, MAX_TILES_PER_READING } from "@menao/core";
+import { MAX_PLAN_BYTES, MAX_SYMBOL_ZONE_IMAGES, MAX_TILES_PER_READING } from "@menao/core";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import {
@@ -30,8 +30,8 @@ import {
 import { ReadingScreen } from "@/components/pro/reading-screen";
 import { Alert, Button, Field, FieldError } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { readPlansInBrowser } from "@/lib/artisan/plan-reading-client";
-import { createPlanTender, createTender, type PlanTenderState } from "@/lib/artisan/tender-actions";
+import { readDpgfInBrowser, readPlansInBrowser } from "@/lib/artisan/plan-reading-client";
+import { createPlanTender, createTender, type NewTenderState } from "@/lib/artisan/tender-actions";
 import { type FormState, initialFormState } from "@/lib/auth/form";
 import { createClient } from "@/lib/supabase/client";
 import { pdfPageViews, photoSymbolZones, planViews } from "@/lib/upload/client";
@@ -323,11 +323,24 @@ const sizeLabel = (bytes: number) =>
 
 function DpgfTenderForm({ artisanId }: { artisanId: string }) {
   const id = useId();
-  const [state, formAction, pending] = useActionState(createTender, initialFormState);
+  const router = useRouter();
+  const [state, formAction, pending] = useActionState<NewTenderState, FormData>(
+    createTender,
+    initialFormState,
+  );
+  // Appel d'offres créé : la lecture part du navigateur, puis la page du résultat s'ouvre (F-384).
+  const reading = Boolean(state.tenderId);
+  const readFor = useRef<string | null>(null);
+  useEffect(() => {
+    const tenderId = state.tenderId;
+    if (!tenderId || readFor.current === tenderId) return;
+    readFor.current = tenderId;
+    void readDpgfInBrowser(tenderId).then((href) => router.push(href as Route));
+  }, [state.tenderId, router]);
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
-  const busy = pending || uploading;
+  const busy = pending || uploading || reading;
 
   async function submit(formData: FormData) {
     setFileError(null);
@@ -429,7 +442,7 @@ function PlanTenderForm({
 }) {
   const id = useId();
   const router = useRouter();
-  const [state, formAction, pending] = useActionState<PlanTenderState, FormData>(
+  const [state, formAction, pending] = useActionState<NewTenderState, FormData>(
     createPlanTender,
     initialFormState,
   );
@@ -467,6 +480,12 @@ function PlanTenderForm({
     }
     if (files.some((f) => f.size > MAX_BYTES)) {
       setFileError(t.plan.errors.tooLarge);
+      return;
+    }
+    // Les photos sont réduites avant l'envoi : seuls les PDF partent avec leur poids d'origine.
+    const pdfBytes = files.reduce((sum, f) => sum + (planKind(f) === "pdf" ? f.size : 0), 0);
+    if (pdfBytes > MAX_PLAN_BYTES) {
+      setFileError(t.plan.errors.tooLargeTogether);
       return;
     }
     if (chosen.length === 0) {

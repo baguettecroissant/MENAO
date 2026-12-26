@@ -30,6 +30,9 @@ export type TenderRow = {
   progress?: { posts: number; priced: number; totalHtCents: number; lots: string[] };
 };
 
+const LINES_PAGE = 1000;
+const MAX_LISTED_LINES = 20_000;
+
 /** Appels d'offres de l'entreprise, les plus récents d'abord (lecture : RLS). */
 export async function listTenders(supabase: Client): Promise<TenderRow[]> {
   const { data } = await supabase
@@ -40,17 +43,24 @@ export async function listTenders(supabase: Client): Promise<TenderRow[]> {
   const rows = (data ?? []) as (TenderRow & { vat_rate_bp: number })[];
   if (rows.length === 0) return [];
   // Lignes des dossiers listés (lecture : RLS) pour l'avancement, le total et les lots de chaque carte.
-  const { data: lines } = await supabase
-    .from("tender_lines")
-    .select("tender_id, kind, lot, designation, quantity_milli, unit_price_ht_cents")
-    .in(
-      "tender_id",
-      rows.map((r) => r.id),
-    )
-    .order("position")
-    .limit(20000);
+  // Par pages : la base rend 1 000 lignes au plus par lecture, un seul gros DPGF les atteint (F-384).
+  const ids = rows.map((r) => r.id);
+  const page = (from: number) =>
+    supabase
+      .from("tender_lines")
+      .select("tender_id, kind, lot, designation, quantity_milli, unit_price_ht_cents")
+      .in("tender_id", ids)
+      .order("tender_id")
+      .order("position")
+      .range(from, from + LINES_PAGE - 1);
+  const lines: NonNullable<Awaited<ReturnType<typeof page>>["data"]> = [];
+  for (let from = 0; from < MAX_LISTED_LINES; from += LINES_PAGE) {
+    const { data: part } = await page(from);
+    lines.push(...(part ?? []));
+    if (!part || part.length < LINES_PAGE) break;
+  }
   const byTender = new Map<string, (TenderLineAmounts & TenderLotLine)[]>();
-  for (const l of lines ?? []) {
+  for (const l of lines) {
     const list = byTender.get(l.tender_id) ?? [];
     list.push({
       kind: l.kind === "titre" ? "titre" : "poste",

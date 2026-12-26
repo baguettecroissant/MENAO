@@ -11,6 +11,9 @@ import {
   parseQuantityMilli,
   type PriceHistoryLine,
   rankTenderPrices,
+  mergeDpgfSheets,
+  splitSheetRow,
+  MAX_TENDER_LINES,
 } from "../src/dpgf";
 import { tenderGaps, tenderQuoteLines, tenderTotals } from "../src/dpgf-totals";
 
@@ -451,5 +454,75 @@ describe("DPGF repris dans un devis", () => {
     const result = tenderQuoteLines(tender, 2000, 199);
     expect(result.lines).toHaveLength(1);
     expect(result.truncated).toBe(1);
+  });
+});
+
+describe("DPGF réparti sur plusieurs feuilles (F-384)", () => {
+  const HEAD = ["N°", "Désignation", "Unité", "Quantité", "P.U. HT", "Total HT"];
+  const sheet = (name: string, rows: (string | number | null)[][]) => {
+    const parsed = parseDpgfGrid([HEAD, ...rows]);
+    if (!parsed) throw new Error("feuille illisible");
+    return { name, parsed };
+  };
+  const carrelage = sheet("Carrelage", [
+    ["1.1", "Carrelage grès cérame 60x60", "m²", 42, null, null],
+    ["1.2", "Plinthes assorties", "ml", 38, null, null],
+  ]);
+  const peinture = sheet("Peinture", [["2.1", "Peinture mate sur murs", "m²", 120, null, null]]);
+
+  it("reprend toutes les feuilles, chacune dans son lot", () => {
+    const merged = mergeDpgfSheets([carrelage, peinture]);
+    expect(merged?.sheets.map((s) => s.name)).toEqual(["Carrelage", "Peinture"]);
+    expect(merged?.rows.map((r) => [r.kind, r.lot, r.designation])).toEqual([
+      ["titre", "Carrelage", "Carrelage"],
+      ["poste", "Carrelage", "Carrelage grès cérame 60x60"],
+      ["poste", "Carrelage", "Plinthes assorties"],
+      ["titre", "Peinture", "Peinture"],
+      ["poste", "Peinture", "Peinture mate sur murs"],
+    ]);
+    expect(merged?.warnings).toContain("plusieurs_feuilles");
+  });
+
+  it("garde l'adresse de chaque ligne pour réécrire le fichier", () => {
+    const rows = mergeDpgfSheets([carrelage, peinture])?.rows ?? [];
+    const at = rows.map((r) => (r.sheetRow === null ? null : splitSheetRow(r.sheetRow)));
+    expect(at).toEqual([
+      null,
+      { sheet: 0, row: 2 },
+      { sheet: 0, row: 3 },
+      null,
+      { sheet: 1, row: 2 },
+    ]);
+  });
+
+  it("laisse de côté le récapitulatif et une feuille en double", () => {
+    const recap = sheet("RÉCAPITULATIF", [["", "Lot 1 Carrelage", "ens", 1, null, null]]);
+    const lots = sheet("Feuil1", [["LOT 1", "Carrelage", "ens", 1, null, null]]);
+    const copie = { ...carrelage, name: "Carrelage (2)" };
+    const merged = mergeDpgfSheets([recap, lots, carrelage, copie, peinture]);
+    expect(merged?.sheets.map((s) => s.name)).toEqual(["Carrelage", "Peinture"]);
+  });
+
+  it("ne change rien à un classeur d'une seule feuille", () => {
+    const merged = mergeDpgfSheets([carrelage]);
+    expect(merged?.rows).toEqual(carrelage.parsed.rows);
+    expect(merged?.warnings).toEqual(carrelage.parsed.warnings);
+  });
+
+  it("garde une feuille unique même si son nom dit « récapitulatif »", () => {
+    const seule = { ...carrelage, name: "Récap DPGF" };
+    expect(mergeDpgfSheets([seule])?.sheets).toHaveLength(1);
+    expect(mergeDpgfSheets([])).toBeNull();
+  });
+
+  it("s'arrête à 1 000 lignes, toutes feuilles comprises, et le dit", () => {
+    const long = (name: string) =>
+      sheet(
+        name,
+        Array.from({ length: 700 }, (_, i) => [`${i}`, `${name} poste ${i}`, "u", 1, null, null]),
+      );
+    const merged = mergeDpgfSheets([long("A"), long("B")]);
+    expect(merged?.rows).toHaveLength(MAX_TENDER_LINES);
+    expect(merged?.warnings).toContain("tronque");
   });
 });

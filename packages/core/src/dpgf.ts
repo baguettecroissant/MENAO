@@ -42,7 +42,7 @@ export type DpgfRow = {
   lot: string | null;
 };
 
-export type DpgfWarning = "sans_colonne_prix" | "sans_quantites" | "tronque";
+export type DpgfWarning = "sans_colonne_prix" | "sans_quantites" | "tronque" | "plusieurs_feuilles";
 
 export type ParsedDpgf = {
   /** Ligne d'en-tête, indice dans la grille (0 = première ligne). */
@@ -226,6 +226,113 @@ export function parseDpgfGrid(grid: readonly (readonly DpgfCell[])[]): ParsedDpg
 // ---------------------------------------------------------------------------------------------
 // DPGF lu dans un PDF (Edge Function tender-sheet, modèle de langage, ADR 0288)
 // ---------------------------------------------------------------------------------------------
+
+/** Une feuille lisible du classeur, dans l'ordre du classeur. */
+export type DpgfSheet = { name: string; parsed: ParsedDpgf };
+
+/** Ce qu'il faut retenir d'une feuille pour y réécrire les prix. */
+export type DpgfSheetRef = { name: string; headerRow: number; columns: DpgfColumns };
+
+/**
+ * Pas entre deux feuilles dans `sheetRow` (F-384, ADR 0553) : la ligne 12 de la troisième feuille
+ * retenue vaut 200 012. La première feuille garde ses numéros, comme avant.
+ */
+const SHEET_ROW_STRIDE = 100_000;
+
+/** Feuille (rang parmi les feuilles retenues) et ligne d'origine d'un `sheetRow`. */
+export function splitSheetRow(sheetRow: number): { sheet: number; row: number } {
+  const sheet = Math.floor(sheetRow / SHEET_ROW_STRIDE);
+  return { sheet, row: sheetRow - sheet * SHEET_ROW_STRIDE };
+}
+
+/** Récapitulatif, page de garde… : mêmes montants que les lots, ils compteraient deux fois. */
+const RECAP_SHEET = /\b(recap\w*|synthese|sommaire|garde|total|totaux)\b/;
+
+const postsOf = (sheet: DpgfSheet) => sheet.parsed.rows.filter((r) => r.kind === "poste");
+const fingerprint = (sheet: DpgfSheet) =>
+  postsOf(sheet)
+    .map((r) => [r.code, words(r.designation), r.unitLabel, r.quantityMilli].join("|"))
+    .join("\n");
+
+/** Feuille qui ne fait que reprendre les autres : son nom le dit, ou ses postes sont des lots. */
+function isRecapSheet(sheet: DpgfSheet): boolean {
+  if (RECAP_SHEET.test(words(sheet.name))) return true;
+  const posts = postsOf(sheet);
+  return posts.every((r) =>
+    /^lot\b/.test(words([r.code, r.designation].filter(Boolean).join(" "))),
+  );
+}
+
+/**
+ * DPGF réparti sur plusieurs feuilles (F-384, ADR 0553) : une feuille par lot, le plus souvent.
+ * Toutes les feuilles qui ont des postes sont reprises, dans l'ordre du classeur ; le récapitulatif
+ * et une feuille en double sont laissés de côté. Une feuille sans titre « LOT … » donne son nom au
+ * lot de ses postes. Au-delà d'une feuille, l'artisan est prévenu.
+ */
+export function mergeDpgfSheets(
+  sheets: readonly DpgfSheet[],
+): { sheets: DpgfSheetRef[]; rows: DpgfRow[]; warnings: DpgfWarning[] } | null {
+  const withPosts = sheets.filter((s) => postsOf(s).length > 0);
+  if (withPosts.length === 0) {
+    const first = sheets[0];
+    if (!first) return null;
+    const { headerRow, columns, rows, warnings } = first.parsed;
+    return { sheets: [{ name: first.name, headerRow, columns }], rows, warnings };
+  }
+  const lots = withPosts.filter((s) => !isRecapSheet(s));
+  const seen = new Set<string>();
+  const kept = (lots.length > 0 ? lots : withPosts).filter((s) => {
+    const print = fingerprint(s);
+    if (seen.has(print)) return false;
+    seen.add(print);
+    return true;
+  });
+
+  const rows: DpgfRow[] = [];
+  const warnings = new Set<DpgfWarning>();
+  const several = kept.length > 1;
+  kept.forEach((sheet, index) => {
+    for (const w of sheet.parsed.warnings) warnings.add(w);
+    const name = sheet.name.trim();
+    const own = sheet.parsed.rows;
+    const lines: DpgfRow[] =
+      several && !own.some((r) => r.lot !== null)
+        ? [
+            {
+              kind: "titre",
+              sheetRow: null,
+              code: null,
+              designation: name,
+              unitLabel: null,
+              unit: null,
+              quantityMilli: null,
+              lot: name,
+            },
+            ...own.map((r) => ({ ...r, lot: name })),
+          ]
+        : own;
+    for (const row of lines) {
+      if (rows.length >= MAX_TENDER_LINES) {
+        warnings.add("tronque");
+        break;
+      }
+      rows.push({
+        ...row,
+        sheetRow: row.sheetRow === null ? null : row.sheetRow + index * SHEET_ROW_STRIDE,
+      });
+    }
+  });
+  if (several) warnings.add("plusieurs_feuilles");
+  return {
+    sheets: kept.map(({ name, parsed }) => ({
+      name,
+      headerRow: parsed.headerRow,
+      columns: parsed.columns,
+    })),
+    rows,
+    warnings: [...warnings],
+  };
+}
 
 /** Réponse brute du modèle, déjà validée par l'Edge Function. */
 export type DpgfReadingRaw = {

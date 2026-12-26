@@ -35,7 +35,7 @@ import {
   planRoomNotes,
   projectPages,
 } from "../../../packages/core/src/plan-notes.ts";
-import { MAX_TILES_PER_READING } from "../../../packages/core/src/plan-tiles.ts";
+import { MAX_PLAN_BYTES, MAX_TILES_PER_READING } from "../../../packages/core/src/plan-tiles.ts";
 import { MAX_PLAN_WORKS } from "../../../packages/core/src/plan-works.ts";
 import { TRACE_TIMEOUT_MS, tracePlan } from "./contours.ts";
 import { NOTES_TIMEOUT_MS, readPlanNotes } from "./notes.ts";
@@ -55,8 +55,8 @@ import {
 import { type PlanFile, type PlanFileTile, readPlans } from "./plan.ts";
 import {
   applyTenderPrices,
-  bestSheet,
   buildTenderWorkbook,
+  readDpgfSheets,
   readWorkbook,
   type Sheet,
   type TenderWorkbookInfo,
@@ -66,8 +66,6 @@ const MAX_PER_HOUR = 60;
 /** Lectures de PDF par le modèle : plus coûteuses, limitées à part. */
 const MAX_PDF_PER_HOUR = 20;
 const MAX_BYTES = 15 * 1024 * 1024;
-/** Plans envoyés ensemble au modèle : sous la limite d'une requête une fois encodés. */
-const MAX_PLAN_BYTES = 20 * 1024 * 1024;
 /** Photo envoyée au modèle : 5 Mo au plus (le navigateur la réduit avant l'envoi). */
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -172,15 +170,12 @@ Deno.serve(
       } else {
         const workbook = await readWorkbook(bytes.buffer as ArrayBuffer);
         if (!workbook) return json({ status: "unreadable" }, 422);
-        const found = bestSheet(workbook);
-        if (!found) return json({ status: "no_header" }, 422);
-        rows = found.parsed.rows;
-        warnings = found.parsed.warnings;
-        sheet = {
-          name: found.sheet.name,
-          headerRow: found.parsed.headerRow,
-          columns: found.parsed.columns,
-        };
+        const found = readDpgfSheets(workbook);
+        const first = found?.sheets[0];
+        if (!found || !first) return json({ status: "no_header" }, 422);
+        rows = found.rows;
+        warnings = found.warnings;
+        sheet = found.sheets.length > 1 ? { ...first, sheets: found.sheets } : first;
       }
       // Sans prix : le site les propose ensuite (F-378), le calcul d'une fonction étant limité à 2 s.
       const lines = rows.map((row) => ({
@@ -226,15 +221,15 @@ Deno.serve(
       const workbook = await readWorkbook(bytes.buffer as ArrayBuffer);
       if (!workbook) return json({ status: "unreadable" }, 422);
       const sheetInfo = tender.sheet as Partial<Sheet> | null;
-      const sheet = sheetInfo?.name ? workbook.getWorksheet(sheetInfo.name) : undefined;
-      const columns = sheetInfo?.columns;
-      if (!sheet || !columns) return json({ status: "no_header" }, 422);
-      applyTenderPrices(
-        workbook,
-        sheet,
-        columns,
-        rows.filter((r) => r.kind === "poste"),
-      );
+      const refs = sheetInfo?.sheets?.length
+        ? sheetInfo.sheets
+        : sheetInfo?.name && sheetInfo.columns
+          ? [{ name: sheetInfo.name, columns: sheetInfo.columns }]
+          : [];
+      const posts = rows.filter((r) => r.kind === "poste");
+      if (!refs.length || applyTenderPrices(workbook, refs, posts) === null) {
+        return json({ status: "no_header" }, 422);
+      }
       output = (await workbook.xlsx.writeBuffer()) as ArrayBuffer;
     }
     return xlsxResponse(output, filename);

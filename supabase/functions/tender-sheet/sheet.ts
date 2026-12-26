@@ -3,8 +3,10 @@ import ExcelJS from "exceljs";
 import {
   type DpgfCell,
   type DpgfColumns,
-  type ParsedDpgf,
+  type DpgfSheet,
+  mergeDpgfSheets,
   parseDpgfGrid,
+  splitSheetRow,
 } from "../../../packages/core/src/dpgf.ts";
 import { lineTotalHtCents, quoteTotals } from "../../../packages/core/src/quote.ts";
 import { vatRate } from "../../../packages/documents/src/format.ts";
@@ -13,7 +15,13 @@ import { TENDER_TEXTS } from "../../../packages/documents/src/tender-data.ts";
 const MAX_ROWS = 3000;
 const MAX_COLUMNS = 30;
 
-export type Sheet = { name: string; headerRow: number; columns: DpgfColumns };
+export type Sheet = {
+  name: string;
+  headerRow: number;
+  columns: DpgfColumns;
+  /** Toutes les feuilles reprises, quand le DPGF en a plusieurs (F-384, ADR 0553). */
+  sheets?: { name: string; headerRow: number; columns: DpgfColumns }[];
+};
 
 /** Valeur lisible d'une cellule exceljs : formule → résultat, texte enrichi → texte, date → ISO. */
 export function cellValue(value: ExcelJS.CellValue): DpgfCell {
@@ -47,19 +55,15 @@ export function grid(sheet: ExcelJS.Worksheet): DpgfCell[][] {
   return rows;
 }
 
-/** Feuille du DPGF : celle qui a le plus de postes parmi les feuilles lisibles. */
-export function bestSheet(
-  workbook: ExcelJS.Workbook,
-): { sheet: ExcelJS.Worksheet; parsed: ParsedDpgf } | null {
-  let best: { sheet: ExcelJS.Worksheet; parsed: ParsedDpgf; posts: number } | null = null;
+/** DPGF du classeur : toutes les feuilles visibles qui ont des postes (F-384, ADR 0553). */
+export function readDpgfSheets(workbook: ExcelJS.Workbook) {
+  const sheets: DpgfSheet[] = [];
   for (const sheet of workbook.worksheets) {
     if (sheet.state !== "visible") continue;
     const parsed = parseDpgfGrid(grid(sheet));
-    if (!parsed) continue;
-    const posts = parsed.rows.filter((r) => r.kind === "poste").length;
-    if (!best || posts > best.posts) best = { sheet, parsed, posts };
+    if (parsed) sheets.push({ name: sheet.name, parsed });
   }
-  return best;
+  return mergeDpgfSheets(sheets);
 }
 
 export async function readWorkbook(bytes: ArrayBuffer): Promise<ExcelJS.Workbook | null> {
@@ -85,18 +89,28 @@ export type TenderSheetLine = {
 /**
  * Quantités (quand l'entreprise les a changées) et prix unitaires dans les cellules du DPGF ; total
  * de la ligne écrit seulement si l'architecte n'y a pas mis de formule. Feuille « Écarts MENAO »
- * quand des quantités ont changé ; formules recalculées à l'ouverture.
+ * quand des quantités ont changé ; formules recalculées à l'ouverture. Chaque ligne retourne dans
+ * sa feuille d'origine. Null quand une feuille du DPGF manque dans le classeur.
  */
 export function applyTenderPrices(
   workbook: ExcelJS.Workbook,
-  sheet: ExcelJS.Worksheet,
-  columns: DpgfColumns,
+  refs: readonly { name: string; columns: DpgfColumns }[],
   rows: readonly TenderSheetLine[],
-): number {
+): number | null {
+  const targets: { sheet: ExcelJS.Worksheet; columns: DpgfColumns }[] = [];
+  for (const { name, columns } of refs) {
+    const sheet = workbook.getWorksheet(name);
+    if (!sheet) return null;
+    targets.push({ sheet, columns });
+  }
   const gaps: (string | number | null)[][] = [];
   for (const line of rows) {
     if (!line.sheet_row) continue;
-    const row = sheet.getRow(line.sheet_row);
+    const at = splitSheetRow(line.sheet_row);
+    const target = targets[at.sheet];
+    if (!target) continue;
+    const { sheet, columns } = target;
+    const row = sheet.getRow(at.row);
     const quantity = line.quantity_milli;
     if (quantity !== null && quantity !== line.architect_quantity_milli) {
       if (columns.quantity !== null && columns.quantity !== undefined) {

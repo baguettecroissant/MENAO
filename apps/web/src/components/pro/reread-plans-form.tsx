@@ -5,18 +5,27 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ReadingScreen } from "@/components/pro/reading-screen";
 import { Button } from "@/components/ui";
-import { readPlansInBrowser } from "@/lib/artisan/plan-reading-client";
+import { readDpgfInBrowser, readPlansInBrowser } from "@/lib/artisan/plan-reading-client";
 
 /**
  * « Relire les plans » : l'IA relit les plans déposés, avec l'écran d'attente animé. La lecture
- * part du navigateur, puis la page du résultat s'ouvre (F-264).
+ * part du navigateur, puis la page du résultat s'ouvre (F-264). Même bouton pour un DPGF qui n'a
+ * pas pu être lu (F-384).
  */
-export function RereadPlansForm({ tenderId, label }: { tenderId: string; label: string }) {
+export function RereadPlansForm({
+  tenderId,
+  label,
+  kind = "plan",
+}: {
+  tenderId: string;
+  label: string;
+  kind?: "plan" | "dpgf";
+}) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   return (
     <>
-      {pending && <ReadingScreen kind="plan" />}
+      {pending && <ReadingScreen kind={kind} />}
       <Button
         type="button"
         variant="secondary"
@@ -24,7 +33,7 @@ export function RereadPlansForm({ tenderId, label }: { tenderId: string; label: 
         disabled={pending}
         onClick={() => {
           setPending(true);
-          void readPlansInBrowser(tenderId).then((href) => {
+          void (kind === "dpgf" ? readDpgfInBrowser : readPlansInBrowser)(tenderId).then((href) => {
             router.push(href as Route);
             router.refresh();
           });

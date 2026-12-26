@@ -11491,7 +11491,7 @@ export const fr = {
       plan: {
         files: "Plans de l'architecte",
         filesHint:
-          "PDF exporté du logiciel de l'architecte de préférence : les mesures y sont écrites. Une photo d'un plan papier est lue aussi, avec des mesures à vérifier. 10 fichiers au plus, 15 Mo chacun.",
+          "PDF exporté du logiciel de l'architecte de préférence : les mesures y sont écrites. Une photo d'un plan papier est lue aussi, avec des mesures à vérifier. 10 fichiers au plus, 15 Mo chacun et 20 Mo ensemble.",
         trades: "Lots à préparer",
         tradesHint: "Vos métiers sont cochés. Un lot par métier dans le DPGF.",
         otherTrades: "Un autre métier",
@@ -11502,6 +11502,8 @@ export const fr = {
           files: "Choisissez au moins un plan, en PDF, JPG ou PNG.",
           tooMany: "Déposez 10 plans au plus.",
           tooLarge: "Un plan dépasse 15 Mo.",
+          tooLargeTogether:
+            "Les plans dépassent 20 Mo ensemble. Déposez seulement les plans de niveaux et les coupes.",
           trades: "Choisissez au moins un métier.",
         },
         readOk: (rooms: number) =>
@@ -12362,8 +12364,11 @@ export const fr = {
         sans_quantites:
           "Le DPGF ne donne pas de quantités : indiquez les vôtres pour chaque poste.",
         tronque: "Le DPGF dépasse 1 000 lignes : seules les 1 000 premières sont reprises.",
+        plusieurs_feuilles:
+          "Plusieurs feuilles du classeur ont été reprises, sans le récapitulatif. Vérifiez qu'il n'y a pas de variante ou d'option à retirer.",
         pdf: "DPGF lu dans un PDF par l'IA : vérifiez chaque poste, son unité et sa quantité, avant de chiffrer.",
       } as Record<string, string>,
+      reread: "Relire le DPGF",
       listLabel: "Vos appels d'offres",
       empty: "Aucun appel d'offres pour l'instant.",
       // Lot 103 (F-247, ADR 0445) : dossiers en cartes, chiffres et filtres de la liste.

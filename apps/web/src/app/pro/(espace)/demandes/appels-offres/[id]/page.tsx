@@ -252,6 +252,12 @@ export default async function TenderPage({
               : (t.importStatus[reading] ?? t.importStatus.error)}
           </Alert>
         ) : null}
+        {/* DPGF déposé mais pas lu (F-384) : une nouvelle lecture, sans tout recommencer. */}
+        {!isPlan && lines.length === 0 && (
+          <div>
+            <RereadPlansForm tenderId={tender.id} label={t.reread} kind="dpgf" />
+          </div>
+        )}
         {tender.source_kind === "pdf" && lines.length > 0 && (
           <Alert tone="info">{t.warnings.pdf}</Alert>
         )}
