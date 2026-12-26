@@ -1,14 +1,14 @@
-import { cardTrades, partnerLinks } from "@menao/core";
+import { cardObject, cardTrades, partnerLinks } from "@menao/core";
 import type { ReferralRow } from "@menao/validation";
 import { router } from "expo-router";
 import { EyeOff, Maximize2, Share2, X } from "lucide-react-native";
 import { useState } from "react";
 import { Modal, Pressable, Share, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { BusinessCardViewer } from "@/components/pro/business-card";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BusinessCardViewer } from "@/components/business-card/viewer";
 import { QrCode } from "@/components/qr-code";
 import { fr } from "@/i18n/fr";
-import { businessCardInfo, siteDomain } from "@/lib/business-card";
+import { businessCardInfo } from "@/lib/business-card";
 import { env } from "@/lib/env";
 import type { ProfileHub } from "@/lib/profile-hub";
 import { Button } from "@/ui";
@@ -28,8 +28,8 @@ type Full = "card" | "referral";
  * faire connaître, en trois cartes.
  * - Le code QR de la fiche publique, que le client scanne avec l'appareil photo de son téléphone,
  *   avec l'adresse, « Partager ma fiche » et « Agrandir ».
- * - « Ma carte de visite » aux couleurs de MENAO (lot 17, `BusinessCardViewer`), recto d'abord,
- *   verso au balayage, plusieurs modèles.
+ * - « Ma carte de visite » (F-379, `BusinessCardViewer`) : recto d'abord, un glissement la retourne ;
+ *   quatre modèles, les mêmes que sur le site.
  * - « Parrainer un confrère » (ADR 0137) : le code et son QR code d'inscription ; « Partager »
  *   reste du texte seul ; le suivi des filleuls (ADR 0161).
  * Un toucher sur un QR code (ou « Agrandir ») l'affiche en plein écran. Fiche retirée du site
@@ -88,12 +88,15 @@ export function SharePanel({ hub }: { hub: ProfileHub }) {
             {v.cardTitle}
           </Text>
           <BusinessCardViewer
-            // Tous les métiers de l'entreprise (point 131 du test de A à Z).
-            info={businessCardInfo({ ...hub, trade: cardTrades(hub.trades) })}
+            card={{
+              // Tous les métiers de l'entreprise (point 131 du test de A à Z).
+              ...businessCardInfo({ ...hub, trade: cardTrades(hub.trades) }),
+              logoUrl: hub.logoUrl,
+              object: cardObject(hub.tradeCode),
+              verified: hub.verified ? s.card.verified : null,
+              scan: s.card.tagline,
+            }}
             pageUrl={pageUrl}
-            domain={siteDomain(env.siteUrl)}
-            verified={hub.verified}
-            logoUrl={hub.logoUrl}
             onExpand={() => setFull("card")}
           />
         </View>
@@ -256,10 +259,12 @@ function FullScreenQr({
   code: string | null;
 }) {
   const { width } = useWindowDimensions();
+  // Lues ici : dans une fenêtre à part, `SafeAreaView` ne connaît plus l'encoche.
+  const insets = useSafeAreaInsets();
   const size = Math.min(width - spacing(16), 340);
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={onClose}>
-      <SafeAreaView style={styles.full}>
+      <View style={[styles.full, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <Pressable
           role="button"
           aria-label={s.fullscreen.close}
@@ -282,7 +287,7 @@ function FullScreenQr({
           ) : null}
           <Text style={styles.fullHint}>{hint}</Text>
         </View>
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 }

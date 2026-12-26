@@ -178,16 +178,29 @@ const DOT: Record<DayItem["kind"], string> = {
 /**
  * « Votre journée » : les éléments du jour dans l'ordre, l'élément commencé marqué « Maintenant »
  * (jamais le suivant, F-268). Le type (Visite, Démarrage, Chantier) précède le lieu : deux lignes
- * d'un même chantier ne se ressemblent plus.
+ * d'un même chantier ne se ressemblent plus. `onScene` : sans chantier du jour en photo au-dessus,
+ * la journée arrive sur la baie de Nice ; son titre se lit alors dans la carte.
  */
-export function DayTimeline({ items, currentId }: { items: DayItem[]; currentId: string | null }) {
+export function DayTimeline({
+  items,
+  currentId,
+  onScene,
+}: {
+  items: DayItem[];
+  currentId: string | null;
+  onScene: boolean;
+}) {
+  const head = (
+    <LiveSectionHead
+      title={t.dayTitle}
+      link={{ label: t.agenda, onPress: () => router.push("/pro-agenda") }}
+    />
+  );
   return (
     <View style={styles.section}>
-      <LiveSectionHead
-        title={t.dayTitle}
-        link={{ label: t.agenda, onPress: () => router.push("/pro-agenda") }}
-      />
+      {onScene ? null : head}
       <View style={styles.card}>
+        {onScene ? head : null}
         {items.length === 0 ? (
           <Text style={styles.muted}>{t.emptyDay}</Text>
         ) : (

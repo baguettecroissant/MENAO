@@ -2,11 +2,13 @@ import "server-only";
 import { artisanPageUrl, partnerLinks } from "@menao/core";
 import { parseArtisanProfile, parseReferral, parseReferralRows } from "@menao/validation";
 import type { ComponentProps } from "react";
+import type { ArtisanCardData } from "@/components/business-card/artisan-card";
 import type { ShareCard } from "@/components/pro/share-card";
 import type { WebPresence } from "@/components/pro/web-presence";
 import { env } from "@/env";
 import { publicUrl } from "@/lib/project/artisans";
 import { qrSvg } from "@/lib/qr";
+import { loadArtisanCard } from "./business-card";
 import { requireTeamPermission } from "./space";
 
 type ShareProps = ComponentProps<typeof ShareCard>;
@@ -26,6 +28,8 @@ export type ShareView =
        */
       publicHidden: boolean;
       card: ShareProps["card"];
+      /** Vignettes des cartes à imprimer (F-379), sans le logo. */
+      printedCard: ArtisanCardData | null;
       referral: ShareProps["referral"];
       webPresence: ComponentProps<typeof WebPresence> | null;
     };
@@ -33,19 +37,25 @@ export type ShareView =
 export async function loadShareView(): Promise<ShareView> {
   const space = await requireTeamPermission("storefront");
   const { supabase } = space;
-  const [{ data: pageData }, { data: artisan }, { data: referralData }, { data: referralRows }] =
-    await Promise.all([
-      supabase.rpc("my_public_profile"),
-      supabase
-        .from("artisans")
-        .select("slug, status, indexable, nom_commercial, raison_sociale, sirene_partial")
-        .eq("id", space.artisanId)
-        .single(),
-      // Parrainage (F-60) : code créé à la première visite d'un artisan validé.
-      supabase.rpc("my_referral"),
-      // Suivi de chaque filleul (ADR 0161).
-      supabase.rpc("my_referrals"),
-    ]);
+  const [
+    { data: pageData },
+    { data: artisan },
+    { data: referralData },
+    { data: referralRows },
+    printed,
+  ] = await Promise.all([
+    supabase.rpc("my_public_profile"),
+    supabase
+      .from("artisans")
+      .select("slug, status, indexable, nom_commercial, raison_sociale, sirene_partial")
+      .eq("id", space.artisanId)
+      .single(),
+    // Parrainage (F-60) : code créé à la première visite d'un artisan validé.
+    supabase.rpc("my_referral"),
+    // Suivi de chaque filleul (ADR 0161).
+    supabase.rpc("my_referrals"),
+    loadArtisanCard(space, { withLogo: false }),
+  ]);
   const profile = parseArtisanProfile(pageData);
   if (!profile || !artisan) return { kind: "unavailable" };
 
@@ -77,6 +87,7 @@ export async function loadShareView(): Promise<ShareView> {
             : null,
         }
       : null,
+    printedCard: printed?.card ?? null,
     referral:
       referral && referralLink
         ? {

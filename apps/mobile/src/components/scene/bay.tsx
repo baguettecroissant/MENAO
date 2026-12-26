@@ -109,18 +109,31 @@ function useSkyMoment(): SkyMoment {
   return moment;
 }
 
+/** Hauteur de ville au plus : sur un écran large, l'image s'arrête encore derrière la première carte. */
+const DEEPEST = 300;
+
 /** Bas de l'image, en points depuis le haut de la page. */
-export function useBayBottom(horizon: number): number {
+function useBayBottom(horizon: number): number {
   const { width } = useWindowDimensions();
-  return horizon + ((FRAME.height - FRAME.horizon) * width) / FRAME.width;
+  return horizon + Math.min(DEEPEST, ((FRAME.height - FRAME.horizon) * width) / FRAME.width);
 }
 
 /**
  * Le décor, à poser en premier dans la page qui défile. `horizon` : où tombe la ligne de la mer, en
- * points depuis le haut ; le texte tient dessous, sur l'eau.
+ * points depuis le haut ; le texte tient dessous, sur l'eau. `end` : la ville s'arrête là au plus
+ * tard, derrière la première carte, pour qu'aucun titre de la page ne tombe sur l'image.
  */
-export function Bay({ horizon, y }: { horizon: number; y: SharedValue<number> }) {
+export function Bay({
+  horizon,
+  y,
+  end,
+}: {
+  horizon: number;
+  y: SharedValue<number>;
+  end?: number;
+}) {
   const { width } = useWindowDimensions();
+  const bottom = useBayBottom(horizon);
   const sheet = SHEETS[useSkyMoment()];
   const reduced = useReducedMotion();
   const k = width / FRAME.width;
@@ -139,7 +152,12 @@ export function Bay({ horizon, y }: { horizon: number; y: SharedValue<number> })
   return (
     <View style={styles.wrap} pointerEvents="none" aria-hidden>
       <View style={[styles.above, { backgroundColor: sheet.color }]} />
-      <View style={[styles.stage, { height: useBayBottom(horizon), backgroundColor: sheet.color }]}>
+      <View
+        style={[
+          styles.stage,
+          { height: end ? Math.min(bottom, end) : bottom, backgroundColor: sheet.color },
+        ]}
+      >
         <Animated.View style={[styles.plane, { top, width }, far]}>
           <Animated.Image
             source={sheet.far}

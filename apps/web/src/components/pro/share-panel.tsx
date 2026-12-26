@@ -1,6 +1,8 @@
 import { EyeOff, QrCode } from "lucide-react";
 import type { Route } from "next";
 import type { ComponentProps } from "react";
+import { ArtisanCard, type ArtisanCardData } from "@/components/business-card/artisan-card";
+import { CardThumb } from "@/components/business-card/card-view";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { ShareCard } from "./share-card";
@@ -17,12 +19,15 @@ const t = fr.pro.share;
 export function SharePanel({
   publicHidden = false,
   card,
+  printedCard,
   referral,
   webPresence,
   focus = "card",
 }: {
   publicHidden?: boolean;
   card: ComponentProps<typeof ShareCard>["card"];
+  /** Ses cartes à imprimer (F-379) : la vraie carte en vignette, dans deux papiers. */
+  printedCard: ArtisanCardData | null;
   referral: ComponentProps<typeof ShareCard>["referral"];
   webPresence: ComponentProps<typeof WebPresence> | null;
   /** Arrivée depuis un lien « parrainage » : la carte du parrainage d'abord sur téléphone. */
@@ -45,10 +50,23 @@ export function SharePanel({
               aria-labelledby="partager-cartes"
               className="flex flex-wrap items-center gap-4 rounded-card border border-border bg-surface p-[1.125rem] shadow-card"
             >
-              <span aria-hidden="true" className="flex shrink-0">
-                <span className="h-[3.6rem] w-24 -rotate-6 rounded-lg bg-foreground shadow-[0_10px_20px_-12px_rgb(17_23_40/0.6)]" />
-                <span className="-ml-14 h-[3.6rem] w-24 rotate-3 rounded-lg border border-border bg-surface" />
-              </span>
+              {printedCard && (
+                <span className="flex shrink-0 py-1.5 pr-1">
+                  {(["nuit", "relief"] as const).map((model, i) => (
+                    <CardThumb
+                      key={model}
+                      className={`[--card-scale:0.36] ${i ? "-ml-[4.6rem] translate-y-1.5 rotate-3" : "-rotate-6"}`}
+                    >
+                      <ArtisanCard
+                        model={model}
+                        card={printedCard}
+                        qr={card.qr}
+                        texts={fr.pro.businessCards}
+                      />
+                    </CardThumb>
+                  ))}
+                </span>
+              )}
               <span className="flex min-w-0 flex-1 flex-col">
                 <h2 id="partager-cartes" className="font-sans text-[0.97rem] font-semibold">
                   {t.cardsTitle}
