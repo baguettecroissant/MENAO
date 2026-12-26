@@ -9906,6 +9906,7 @@ export type Database = {
           quantity_detail: string | null;
           quantity_milli: number | null;
           quantity_source: string | null;
+          revision: Json | null;
           sheet_row: number | null;
           tender_id: string;
           unit: Database["public"]["Enums"]["quote_unit"] | null;
@@ -9927,6 +9928,7 @@ export type Database = {
           quantity_detail?: string | null;
           quantity_milli?: number | null;
           quantity_source?: string | null;
+          revision?: Json | null;
           sheet_row?: number | null;
           tender_id: string;
           unit?: Database["public"]["Enums"]["quote_unit"] | null;
@@ -9947,6 +9949,7 @@ export type Database = {
           quantity_detail?: string | null;
           quantity_milli?: number | null;
           quantity_source?: string | null;
+          revision?: Json | null;
           sheet_row?: number | null;
           tender_id?: string;
           unit?: Database["public"]["Enums"]["quote_unit"] | null;
@@ -10159,6 +10162,7 @@ export type Database = {
           artisan_id: string;
           client_name: string | null;
           created_at: string;
+          dpgf_version: Json | null;
           due_on: string | null;
           id: string;
           imported_at: string | null;
@@ -10192,6 +10196,7 @@ export type Database = {
           artisan_id: string;
           client_name?: string | null;
           created_at?: string;
+          dpgf_version?: Json | null;
           due_on?: string | null;
           id?: string;
           imported_at?: string | null;
@@ -10224,6 +10229,7 @@ export type Database = {
           artisan_id?: string;
           client_name?: string | null;
           created_at?: string;
+          dpgf_version?: Json | null;
           due_on?: string | null;
           id?: string;
           imported_at?: string | null;
@@ -12100,6 +12106,7 @@ export type Database = {
       artisan_delete_work_slot: { Args: { p_id: string }; Returns: undefined };
       artisan_dismiss_expense_piece: { Args: { p_piece_id: string }; Returns: string };
       artisan_dismiss_menao_library: { Args: Record<PropertyKey, never>; Returns: undefined };
+      artisan_dismiss_tender_version: { Args: { p_tender_id: string }; Returns: undefined };
       artisan_dismiss_transfer: { Args: { p_notice_id: string }; Returns: string };
       artisan_drop_unread_plans: { Args: { p_tender_id: string }; Returns: string[] };
       artisan_expense_inbound_address: { Args: Record<PropertyKey, never>; Returns: string };
@@ -12335,6 +12342,17 @@ export type Database = {
       artisan_remove_tender_document: { Args: { p_document_id: string }; Returns: string };
       artisan_remove_tender_line: { Args: { p_line_id: string }; Returns: undefined };
       artisan_renew_quote: { Args: { p_quote_id: string }; Returns: string };
+      artisan_replace_tender_dpgf: {
+        Args: {
+          p_lines: Json;
+          p_sheet: Json;
+          p_source_name: string;
+          p_source_path: string;
+          p_tender_id: string;
+          p_version: Json;
+        };
+        Returns: string;
+      };
       artisan_reply_review: { Args: { p_reply: string; p_review_id: string }; Returns: undefined };
       artisan_report_expertise: {
         Args: { p_message: string; p_request_id: string; p_trade_code: string };

@@ -7,10 +7,12 @@ import {
   parseContour,
   planNameKey,
   scaleFromCalibration,
+  scaleFromMarks,
   type PlanMarkKind,
   type PlanMarkMeasure,
   type PlanPoint,
   type PlanTrace,
+  type SavedMark,
 } from "@menao/core";
 import {
   CheckCircle2,
@@ -72,6 +74,12 @@ function label(m: PlanMarkMeasure): string {
     : t.live.comptage(m.count);
 }
 
+/** Même mesure, sans le périmètre : une ligne de liste. */
+const short = (m: PlanMarkMeasure) =>
+  m.kind === "surface" ? `${formatPlanMeasure(Math.round(m.areaCm2 / 10))} m²` : label(m);
+/** Image d'une mesure : fichier × 1 000 + page. */
+const imageOf = (m: { file: number; page: number }) => m.file * 1000 + m.page;
+
 /**
  * Métré à la main sur le plan (F-159 lot 3, ADR 0327), maquette du lot 53 (planche 2) : la photo du
  * plan avec ses outils (caler l'échelle, surface, longueur, compter, corriger un contour), les
@@ -84,6 +92,7 @@ export function PlanMeasure({
   traces,
   rooms,
   trades,
+  saved,
 }: {
   tenderId: string;
   /** Plans déposés, avec leur lien signé ; seules les photos se mesurent. */
@@ -91,6 +100,8 @@ export function PlanMeasure({
   traces: PlanTrace[];
   rooms: { id: string; name: string }[];
   trades: { code: string; label: string }[];
+  /** Mesures à la main déjà au relevé (F-399). */
+  saved: SavedMark[];
 }) {
   const [state, formAction, pending] = useActionState(addPlanMeasures, initialFormState);
   // Images mesurables : les photos, et les pages de PDF rendues en images (ADR 0328). `index`
@@ -132,6 +143,7 @@ export function PlanMeasure({
   } | null>(null);
   const [measures, setMeasures] = useState<Measure[]>([]);
   const [count, setCount] = useState(0);
+  const [shown, setShown] = useState<string | null>(null);
   const svg = useRef<SVGSVGElement>(null);
 
   const file = images.find((f) => f.index === current);
@@ -139,11 +151,23 @@ export function PlanMeasure({
   const size = trace ? { width: trace.width, height: trace.height } : sizes[current];
   // Contours tirés du dessin AutoCAD : exacts, à la différence d'un tracé estimé.
   const fromDrawing = trace?.origin === "dwg";
-  const mmPerPx = calibrated[current]?.mmPerPx ?? (trace ? trace.umPerPx / 1000 : null);
+  const mmPerPx =
+    calibrated[current]?.mmPerPx ??
+    (trace ? trace.umPerPx / 1000 : file ? scaleFromMarks(saved, file.file, file.page) : null);
   const kind: PlanMarkKind | null =
     tool === "surface" || tool === "contour" ? "surface" : tool === "echelle" ? null : tool;
   const live = kind && points.length ? measureMark(kind, points, mmPerPx) : null;
   const needsScale = (tool === "surface" || tool === "longueur" || tool === "contour") && !mmPerPx;
+
+  /** Taille de l'image affichée, dès qu'elle est connue. */
+  function sized({ naturalWidth: width, naturalHeight: height }: HTMLImageElement) {
+    if (!width || !height) return;
+    setSizes((all) =>
+      all[current]?.width === width && all[current].height === height
+        ? all
+        : { ...all, [current]: { width, height } },
+    );
+  }
 
   function reset(next?: Tool) {
     setPoints([]);
@@ -196,11 +220,9 @@ export function PlanMeasure({
     setPoints((list) => [...list, p]);
   }
 
-  /** Corriger un contour : la pièce tracée par MENAO devient un tracé à retoucher. */
-  function pick(name: string, contour: string) {
-    if (tool !== "contour" || editing || !size) return;
-    const parsed = parseContour(contour, size.width, size.height);
-    if (!parsed) return;
+  /** Corriger un contour, tracé par MENAO ou à la main : il devient un tracé à retoucher. */
+  function pick(name: string, parsed: PlanPoint[] | null) {
+    if (tool !== "contour" || editing || !parsed) return;
     const room = rooms.find((r) => planNameKey(r.name) === planNameKey(name));
     setEditing({ roomId: room?.id ?? null, name: room?.name ?? name });
     setPoints(parsed);
@@ -277,7 +299,24 @@ export function PlanMeasure({
   }
 
   const path = (list: readonly PlanPoint[]) => list.map((p) => `${p.x},${p.y}`).join(" ");
-  const drawn = measures.filter((m) => m.image === current);
+  // Une pièce retracée cache son contour d'avant, celui de MENAO comme celui tracé à la main.
+  const redone = new Set(measures.flatMap((m) => m.roomId ?? []));
+  const before = saved.filter((m) => !m.roomId || !redone.has(m.roomId));
+  const byHand = new Set(before.flatMap((m) => (m.kind === "surface" ? planNameKey(m.name) : [])));
+  const drawn: {
+    key: string;
+    kind: PlanMarkKind;
+    name: string;
+    points: PlanPoint[];
+    saved?: true;
+  }[] = [
+    ...before.flatMap((m) =>
+      imageOf(m) === current && !(editing && m.roomId === editing.roomId)
+        ? [{ key: m.key, kind: m.kind, name: m.name, points: m.points, saved: true as const }]
+        : [],
+    ),
+    ...measures.filter((m) => m.image === current),
+  ];
   const side = "flex w-full flex-col gap-4 lg:w-[22rem] lg:shrink-0";
   const card = "flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card";
   const field = `${inputClasses} !min-h-10 w-full px-2.5 text-sm`;
@@ -323,7 +362,9 @@ export function PlanMeasure({
                   : mmPerPx
                     ? fromDrawing
                       ? t.scaleFromDrawing
-                      : t.scaleFromTrace
+                      : trace
+                        ? t.scaleFromTrace
+                        : t.scaleFromMarks
                     : t.scaleMissing}
               </span>
               <span className="inline-flex items-center gap-1">
@@ -381,15 +422,16 @@ export function PlanMeasure({
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- lien signé du stockage privé. */}
               <img
+                key={file.index}
                 src={file.url ?? ""}
                 alt={fr.pro.tenders.plan.viewerTitle(file.name)}
                 className={size ? "absolute inset-0 size-full select-none" : "w-full select-none"}
                 draggable={false}
-                onLoad={(event) => {
-                  const { naturalWidth: width, naturalHeight: height } = event.currentTarget;
-                  if (width && height)
-                    setSizes((all) => ({ ...all, [file.index]: { width, height } }));
+                // Photo déjà chargée quand la page s'anime : `onLoad` est passé, sa taille se lit ici.
+                ref={(img) => {
+                  if (img?.complete) sized(img);
                 }}
+                onLoad={(event) => sized(event.currentTarget)}
               />
               {size && (
                 <svg
@@ -410,21 +452,23 @@ export function PlanMeasure({
                 >
                   {/* Contours tracés par MENAO : à choisir avec « Corriger un contour ». */}
                   {!editing &&
-                    trace?.rooms.map((room, i) => (
-                      <polygon
-                        key={`${i}-${room.name}`}
-                        points={room.contour}
-                        vectorEffect="non-scaling-stroke"
-                        strokeWidth={2}
-                        strokeDasharray={fromDrawing ? undefined : "7 4"}
-                        onPointerUp={(event) => {
-                          if (tool !== "contour") return;
-                          event.stopPropagation();
-                          pick(room.name, room.contour);
-                        }}
-                        className={`${fromDrawing ? "stroke-success" : "stroke-warning"} ${tool === "contour" ? "cursor-pointer fill-warning-soft/50 hover:fill-warning-soft/80" : `pointer-events-none ${fromDrawing ? "fill-success-soft/20" : "fill-warning-soft/20"}`}`}
-                      />
-                    ))}
+                    trace?.rooms.map((room, i) =>
+                      byHand.has(planNameKey(room.name)) ? null : (
+                        <polygon
+                          key={`${i}-${room.name}`}
+                          points={room.contour}
+                          vectorEffect="non-scaling-stroke"
+                          strokeWidth={2}
+                          strokeDasharray={fromDrawing ? undefined : "7 4"}
+                          onPointerUp={(event) => {
+                            if (tool !== "contour") return;
+                            event.stopPropagation();
+                            pick(room.name, parseContour(room.contour, size.width, size.height));
+                          }}
+                          className={`${fromDrawing ? "stroke-success" : "stroke-warning"} ${tool === "contour" ? "cursor-pointer fill-warning-soft/50 hover:fill-warning-soft/80" : `pointer-events-none ${fromDrawing ? "fill-success-soft/20" : "fill-warning-soft/20"}`}`}
+                        />
+                      ),
+                    )}
                   {/* Mesures déjà prises sur ce plan. */}
                   {drawn.map((m) =>
                     m.kind === "surface" ? (
@@ -432,15 +476,20 @@ export function PlanMeasure({
                         key={m.key}
                         points={path(m.points)}
                         vectorEffect="non-scaling-stroke"
-                        strokeWidth={2}
-                        className="pointer-events-none fill-primary-soft/50 stroke-primary"
+                        strokeWidth={shown === m.key ? 4 : 2}
+                        onPointerUp={(event) => {
+                          if (tool !== "contour" || !m.saved || editing) return;
+                          event.stopPropagation();
+                          pick(m.name, m.points);
+                        }}
+                        className={`stroke-primary ${m.saved && tool === "contour" && !editing ? "cursor-pointer fill-primary-soft/50 hover:fill-primary-soft/80" : `pointer-events-none ${shown === m.key ? "fill-primary-soft/80" : "fill-primary-soft/50"}`}`}
                       />
                     ) : m.kind === "longueur" ? (
                       <polyline
                         key={m.key}
                         points={path(m.points)}
                         vectorEffect="non-scaling-stroke"
-                        strokeWidth={4}
+                        strokeWidth={shown === m.key ? 7 : 4}
                         fill="none"
                         className="pointer-events-none stroke-primary-strong"
                       />
@@ -451,7 +500,7 @@ export function PlanMeasure({
                             key={i}
                             cx={p.x}
                             cy={p.y}
-                            r={size.width / 160}
+                            r={size.width / (shown === m.key ? 110 : 160)}
                             className="fill-success"
                           />
                         ))}
@@ -621,7 +670,7 @@ export function PlanMeasure({
           <section className={card}>
             <h2 className="text-lg font-semibold">{t.listTitle}</h2>
             {measures.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t.listEmpty}</p>
+              before.length === 0 && <p className="text-sm text-muted-foreground">{t.listEmpty}</p>
             ) : (
               <ul className="flex flex-col">
                 {measures.map((m) => (
@@ -634,11 +683,7 @@ export function PlanMeasure({
                           .join(" · ")}
                       </span>
                     </span>
-                    <b className="text-sm whitespace-nowrap tabular-nums">
-                      {m.measure.kind === "surface"
-                        ? `${formatPlanMeasure(Math.round(m.measure.areaCm2 / 10))} m²`
-                        : label(m.measure)}
-                    </b>
+                    <b className="text-sm whitespace-nowrap tabular-nums">{short(m.measure)}</b>
                     <button
                       type="button"
                       aria-label={t.remove(m.name)}
@@ -650,6 +695,47 @@ export function PlanMeasure({
                   </li>
                 ))}
               </ul>
+            )}
+            {before.length > 0 && (
+              <div className="flex flex-col gap-1">
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-success">
+                  <CheckCircle2 aria-hidden="true" className="size-4" />
+                  {t.savedTitle}
+                </p>
+                <ul className="-mx-2 flex max-h-72 flex-col overflow-y-auto">
+                  {before.map((m) => (
+                    <li key={m.key}>
+                      <button
+                        type="button"
+                        aria-label={t.showSaved(m.name)}
+                        aria-pressed={shown === m.key}
+                        onClick={() => {
+                          const image = imageOf(m);
+                          if (image !== current) {
+                            setCurrent(image);
+                            reset();
+                            setDraft(null);
+                          }
+                          setShown(shown === m.key ? null : m.key);
+                        }}
+                        className="flex w-full items-center gap-3 rounded-input px-2 py-2 text-left hover:bg-background aria-pressed:bg-primary-soft"
+                      >
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <b className="truncate text-sm">{m.name}</b>
+                          <span className="text-xs text-muted-foreground">
+                            {[t.kinds[m.kind], trades.find((x) => x.code === m.tradeCode)?.label]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </span>
+                        {m.measure && (
+                          <b className="text-sm whitespace-nowrap">{short(m.measure)}</b>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
             <p className="flex items-start gap-2 text-sm text-muted-foreground">
               <HelpCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />

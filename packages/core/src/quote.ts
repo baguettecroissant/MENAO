@@ -32,7 +32,7 @@ export function allowedVatRates(assujettiTva: boolean): readonly number[] {
 
 /** Bornes (mêmes contrôles en base). */
 export const QUOTE_LIMITS = {
-  maxLines: 200,
+  maxLines: 500,
   maxQuantityMilli: 100_000_000, // 100 000 unités
   maxUnitPriceCents: 100_000_000, // 1 000 000 €
   maxLineTotalCents: 1_000_000_000, // 10 000 000 € par ligne

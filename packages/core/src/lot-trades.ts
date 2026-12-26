@@ -110,3 +110,34 @@ export function tradesOfRows(rows: readonly TitledRow[]): string[][] {
     return own.length > 0 ? own : (titles.find((t) => t.trades.length > 0)?.trades ?? []);
   });
 }
+
+/**
+ * Titres à garder quand une partie seulement des postes s'affiche (filtre « À chiffrer »…) : ceux
+ * qui se trouvent au-dessus d'un poste affiché, du lot au plus petit. Rend les rangs des lignes.
+ */
+export function titlesAbove(
+  rows: readonly TitledRow[],
+  shown: (row: number) => boolean,
+): Set<number> {
+  const kept = new Set<number>();
+  let open: { at: number; depth: number }[] = [];
+  let lot: string | null = null;
+  rows.forEach((row, at) => {
+    if (row.lot !== lot) open = [];
+    lot = row.lot;
+    if (row.kind === "titre") {
+      const depth = /^lot\b/i.test(row.code ?? row.designation)
+        ? 0
+        : (depthOf(row.code) ?? DEEPEST);
+      const above = open.filter((title) => title.depth < depth);
+      // Sans numéro : sous les titres qui le précèdent, à la place du dernier s'il a eu ses postes.
+      // Un nom de métier (« Peinture ») ouvre une nouvelle partie.
+      if (depth === DEEPEST && lotTrades(row.designation).length === 0) {
+        const unnumbered = open.filter((title) => title.depth === DEEPEST);
+        above.push(...(rows[at - 1]?.kind === "titre" ? unnumbered : unnumbered.slice(0, -1)));
+      }
+      open = [...above, { at, depth }];
+    } else if (shown(at)) for (const title of open) kept.add(title.at);
+  });
+  return kept;
+}

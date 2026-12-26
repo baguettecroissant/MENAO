@@ -6,6 +6,7 @@
  */
 import { dpgfUnit, type DpgfUnit } from "./dpgf";
 import { findRooms } from "./plan-chat-rooms";
+import { type Covered, coveredBy } from "./plan-covered";
 import {
   CEILING_FINISHES,
   type CeilingFinish,
@@ -562,10 +563,14 @@ export function chatChanges(
 
 /**
  * Ce que les changements ajoutent au total HT du DPGF. Null quand il faut le recalculer : une pièce
- * change, ou un coefficient passe après un autre changement.
+ * change, un ouvrage y remplace un revêtement, ou un coefficient passe après un autre changement.
  */
 export function chatActionsDelta(actions: readonly ChatAction[]): number | null {
   if (actions.some((a) => a.type === "piece")) return null;
+  // Un sol ou une faïence posés dans une pièce y remplacent le revêtement prévu.
+  const replaces = (w: { libelle: string; piece: string | null }) =>
+    w.piece !== null && ["sol", "faience"].some((x) => coveredBy(w.libelle).has(x as Covered));
+  if (actions.some((a) => a.type === "ajout" && a.ouvrages.some(replaces))) return null;
   if (actions.length > 1 && actions.some((a) => a.type === "coefficient")) return null;
   return actions.reduce((sum, a) => {
     if (a.type === "coefficient") return sum + a.apres_centimes - a.avant_centimes;

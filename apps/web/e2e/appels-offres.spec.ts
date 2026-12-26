@@ -11,6 +11,8 @@ const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:5
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
 const ARTISAN = "b0000000-0000-4000-8000-000000000017";
 const DPGF = fileURLToPath(new URL("./fixtures/dpgf-exemple.xlsx", import.meta.url));
+/** Le même, renvoyé modifié : une quantité changée, un poste nouveau, un poste retiré. */
+const DPGF_B = fileURLToPath(new URL("./fixtures/dpgf-exemple-indice-b.xlsx", import.meta.url));
 /** DPGF fictif en PDF, tableau de deux pages au moins : 14 postes, titres et textes sur deux lignes. */
 const DPGF_PDF = fileURLToPath(new URL("./fixtures/dpgf-tableau.pdf", import.meta.url));
 /** Plans fictifs de deux pages (le RDC et l'étage de la maison de l'évaluation). */
@@ -133,6 +135,35 @@ test("appels d'offres : formule Ultimate, DPGF lu, chiffré, rendu en Excel et e
   const pdf = await page.request.get(`${tenderUrl.pathname}/pdf`);
   expect(pdf.status()).toBe(200);
   expect(pdf.headers()["content-type"]).toContain("application/pdf");
+
+  // Nouvelle version de l'architecte (F-396, ADR 0565) : les prix restent, les changements se voient.
+  await page.getByRole("button", { name: "Nouvelle version" }).click();
+  const next = page.getByRole("dialog", { name: "Nouvelle version du DPGF" });
+  await next.getByLabel("Nouveau DPGF de l'architecte").setInputFiles(DPGF_B);
+  await expect(next.getByText("Avant : 62 m². Maintenant : 70 m².")).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(next.getByText("5.6 Seuils et barres de transition")).toBeVisible();
+  await next.getByRole("button", { name: "Remplacer le DPGF" }).click();
+  await expect(next).toBeHidden({ timeout: 20_000 });
+  const changes = page.getByRole("region", { name: "Nouvelle version du DPGF" });
+  await expect(changes).toContainText("1 poste modifié, 1 nouveau, 1 retiré.");
+  await expect(
+    page.getByLabel("Prix unitaire HT : Carrelage sol grès cérame 60 x 60, RDC"),
+  ).toHaveValue("74,00");
+  await expect(page.getByLabel("Votre quantité : Plinthes assorties au carrelage")).toHaveValue(
+    "58",
+  );
+  await expect(page.getByLabel("Votre quantité : Seuils et barres de transition")).toHaveCount(0);
+  // La quantité mesurée pour la première version se reprend d'un clic.
+  await page.getByRole("button", { name: /^Reprendre vos 77,4 m²/ }).click();
+  await expect(
+    page.getByLabel("Votre quantité : Carrelage sol grès cérame 60 x 60, RDC"),
+  ).toHaveValue("77,4");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Enregistré.")).toBeVisible();
+  await changes.getByRole("button", { name: "C'est vu" }).click();
+  await expect(changes).toBeHidden({ timeout: 20_000 });
 
   // Suivi : offre envoyée, visible dans la liste.
   await page.getByRole("button", { name: "Modifier", exact: true }).click();
@@ -729,6 +760,27 @@ test("appels d'offres : pièce tracée à la main sur le plan, ajoutée au relev
   await expect(page.getByRole("button", { name: "Corriger Cellier" })).toContainText(
     "Votre valeur",
   );
+
+  // De retour sur le plan (F-399) : la mesure y est toujours, et son contour se reprend.
+  await page.getByRole("link", { name: "Mesurer sur le plan" }).first().click();
+  await expect(page).toHaveURL(/etape=mesure/);
+  await expect(page.getByText("Déjà au relevé")).toBeVisible();
+  const seen = page.getByRole("button", { name: "Voir Cellier sur le plan" });
+  await expect(seen).toContainText(/7,6\d m²/);
+  await seen.click();
+  await expect(seen).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Corriger un contour" }).click();
+  await board.scrollIntoViewIfNeeded();
+  const again = await board.boundingBox();
+  if (!again) throw new Error("plan introuvable");
+  await page.mouse.click(again.x + 0.4 * again.width, again.y + 0.4 * again.height);
+  await page.getByRole("button", { name: "Terminer le tracé" }).click();
+  await expect(
+    page
+      .locator("label")
+      .filter({ hasText: /^Pièce/ })
+      .locator("option:checked"),
+  ).toHaveText("Cellier");
 });
 
 // Pages de PDF (F-159 lot 4, ADR 0328) : le navigateur rend chaque page en image ; la page de

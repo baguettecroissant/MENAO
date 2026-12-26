@@ -18,6 +18,8 @@ import {
   symbolCounts,
   verifyProgress,
   drawingGaps,
+  savedMarks,
+  type StoredMark,
   measuredInDrawing,
   traceControl,
   type PlanPage,
@@ -48,6 +50,7 @@ import { TenderPlansInvite } from "@/components/pro/tender-control";
 import { TenderEditor } from "@/components/pro/tender-editor";
 import { TenderHeader } from "@/components/pro/tender-header";
 import { TenderSettings } from "@/components/pro/tender-settings";
+import { NewVersionButton } from "@/components/pro/tender-version";
 import { Alert, buttonClasses } from "@/components/ui";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
@@ -91,7 +94,7 @@ export default async function TenderPage({
       .maybeSingle(),
   ]);
   if (!found) notFound();
-  const { tender, lines, editable } = found;
+  const { tender, lines, editable, replaceable } = found;
   const vatOptions = artisan?.assujetti_tva === false ? [0] : [2000, 1000, 550];
   // Passage en devis (ADR 0289) : le client arrive par la fiche publique, en demande directe.
   const pageUrl = artisan?.slug ? artisanPageUrl(env.NEXT_PUBLIC_SITE_URL, artisan.slug) : null;
@@ -132,7 +135,7 @@ export default async function TenderPage({
       ? "revetements"
       : asked === "ouvrages" || (!withRooms && (asked === "releve" || lines.length === 0))
         ? "ouvrages"
-        : asked === "releve" || lines.length === 0
+        : asked === "releve" || asked === "mesure" || lines.length === 0
           ? "releve"
           : "dpgf";
   // Métré à la main (F-159 lot 3) : un écran du relevé, sur les photos de plans.
@@ -215,11 +218,14 @@ export default async function TenderPage({
           status={tender.status}
           sourceKind={tender.source_kind}
           badge={
-            check &&
-            // Des pages restent à lire : tout n'est pas vérifié.
-            !(check.kind === "ok" && unfinished) && (
-              <GuidePoints state={check} href={verifying ? undefined : verifyHref} />
-            )
+            check ? (
+              // Des pages restent à lire : tout n'est pas vérifié.
+              !(check.kind === "ok" && unfinished) && (
+                <GuidePoints state={check} href={verifying ? undefined : verifyHref} />
+              )
+            ) : replaceable && lines.length > 0 ? (
+              <NewVersionButton />
+            ) : null
           }
           actions={
             <>
@@ -256,6 +262,7 @@ export default async function TenderPage({
           </Alert>
         )}
         {query.export === "verifier" && <Alert tone="error">{t.plan.exportBlocked}</Alert>}
+        {query.export === "echec" && <Alert tone="error">{t.exportFailed}</Alert>}
         {query.plans === "ok" && compared?.plans && <Alert tone="success">{t.control.added}</Alert>}
         {linkedDpgf.length > 0 && !verifying && !measuring && (
           <p className="flex flex-wrap gap-x-4 gap-y-1">
@@ -343,6 +350,7 @@ export default async function TenderPage({
             traces={plan.traces}
             rooms={plan.rooms.map((r) => ({ id: r.id, name: r.name }))}
             trades={plan.trades.filter((tr) => tr.code !== DEMOLITION_LOT)}
+            saved={plan.marks}
           />
         )}
         {plan?.dossier &&
@@ -545,6 +553,7 @@ export default async function TenderPage({
               compared?.plans ? { plans: compared.plans, project: tender.name, company } : undefined
             }
             editable={editable}
+            version={replaceable ? { artisanId, last: found.version } : undefined}
             written={written}
             tenderId={tender.id}
             lines={lines}
@@ -850,6 +859,26 @@ async function planData(
     traces,
     control,
     controlMean,
+    // Mesures déjà prises à la main (F-399), à revoir et corriger sur le plan.
+    marks: savedMarks({
+      marks: (Array.isArray(tender.plan_marks) ? tender.plan_marks : []) as StoredMark[],
+      rooms: rooms.map((r) => ({
+        id: r.id,
+        name: r.name,
+        areaCm2: r.area_cm2,
+        perimeterMm: r.perimeter_mm,
+        source: r.source,
+      })),
+      works: works.map((w) => ({
+        name: w.name,
+        kind: w.kind,
+        quantityMilli: w.quantity_milli,
+        source: w.source,
+        tradeCode: w.trade_code,
+        file: w.file_index,
+        page: w.page,
+      })),
+    }),
     // Plan métré (F-386) : au moins une pièce, un symbole ou une mesure placés sur un plan.
     hasSheet:
       traces.some((x) => x.rooms.length > 0) ||

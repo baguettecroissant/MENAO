@@ -422,7 +422,7 @@ describe("endroit d'une ligne : niveaux et pièces", () => {
     // (24 + 16) × 2,5 − 2 portes = 96,61 m² sans les fenêtres du rez-de-chaussée.
     const ground = (quantity: number) =>
       kinds([line("Peinture des murs RDC", "m²", quantity)], over).murs;
-    expect(ground(96)).toMatchObject({ status: "ok", planMilli: 96_614 });
+    expect(ground(96)).toMatchObject({ status: "ok", planMilli: 96_610 });
     // Quatre fenêtres déduites par l'architecte : pas une erreur.
     expect(ground(90.6)?.status).toBe("ok");
     expect(ground(60)?.status).toBe("manque");

@@ -31,14 +31,10 @@ import { fr } from "@/i18n/fr";
 import { readDpgfInBrowser, readPlansInBrowser } from "@/lib/artisan/plan-reading-client";
 import { createPlanTender, createTender, type NewTenderState } from "@/lib/artisan/tender-actions";
 import { type FormState, initialFormState } from "@/lib/auth/form";
-import { createClient } from "@/lib/supabase/client";
-import { MAX_FILE_BYTES, MAX_PLANS, uploadPlans } from "@/lib/upload/plan-upload";
+import { DPGF_ACCEPT, dpgfKind, uploadDpgf } from "@/lib/upload/dpgf-upload";
+import { MAX_PLANS, uploadPlans } from "@/lib/upload/plan-upload";
 
 const t = fr.pro.tenders;
-const TYPES = {
-  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  pdf: "application/pdf",
-} as const;
 
 export type TradeOption = { code: string; label: string };
 type Mode = "dpgf" | "plans";
@@ -85,9 +81,7 @@ export function TenderNewForm({
           onSelect={() => setMode("plans")}
         />
       </div>
-      {mode === null ? (
-        <p className="text-sm text-muted-foreground">{t.newChoose}</p>
-      ) : (
+      {mode !== null && (
         <div className="grid items-start gap-6 motion-safe:animate-menao-fade-up lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div className="flex flex-col gap-5 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
             {mode === "dpgf" ? (
@@ -236,29 +230,15 @@ function DpgfTenderForm({ artisanId }: { artisanId: string }) {
 
   async function submit(formData: FormData) {
     setFileError(null);
-    const extension = file ? file.name.toLowerCase().split(".").pop() : null;
-    // Excel, ou PDF lu par l'IA (ADR 0288).
-    const kind = extension === "xlsx" || extension === "pdf" ? extension : null;
-    if (!file || file.size === 0 || !kind) {
-      setFileError(t.errors.file ?? null);
-      return;
-    }
-    if (file.size > MAX_FILE_BYTES) {
-      setFileError(t.errors.tooLarge ?? null);
-      return;
-    }
     setUploading(true);
-    const path = `${artisanId}/${crypto.randomUUID()}.${kind}`;
-    const { error } = await createClient()
-      .storage.from("tender-files")
-      .upload(path, file, { contentType: TYPES[kind], upsert: false });
+    const upload = await uploadDpgf(artisanId, file);
     setUploading(false);
-    if (error) {
-      setFileError(t.errors.upload ?? null);
+    if ("error" in upload) {
+      setFileError(upload.error);
       return;
     }
-    formData.set("path", path);
-    formData.set("fileName", file.name.slice(0, 200));
+    formData.set("path", upload.path);
+    formData.set("fileName", file?.name.slice(0, 200) ?? "");
     // Après l'envoi du fichier (await) : on repasse dans une transition pour l'action.
     startTransition(() => formAction(formData));
   }
@@ -276,7 +256,7 @@ function DpgfTenderForm({ artisanId }: { artisanId: string }) {
             <FileItem
               icon={<FileSpreadsheet className="size-4" />}
               name={file.name}
-              info={`${file.name.toLowerCase().endsWith(".pdf") ? t.drop.pdfDpgf : t.drop.xlsx} · ${sizeLabel(file.size)}`}
+              info={`${dpgfKind(file) === "pdf" ? t.drop.pdfDpgf : t.drop.xlsx} · ${sizeLabel(file.size)}`}
               onRemove={() => setFile(null)}
               removeLabel={t.drop.remove(file.name)}
             />
@@ -286,7 +266,7 @@ function DpgfTenderForm({ artisanId }: { artisanId: string }) {
             id={`${id}-dpgf`}
             label={t.fields.file}
             multiple={false}
-            accept=".xlsx,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf"
+            accept={DPGF_ACCEPT}
             title={t.drop.choose}
             hint={t.drop.dpgfHint}
             onFiles={(files) => setFile(files[0] ?? null)}

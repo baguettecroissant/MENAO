@@ -3,6 +3,8 @@
 //   colonnes repérées) ou PDF (lu par un modèle de langage, pdf.ts), et enregistre les lignes
 //   (artisan_import_tender_lines, jeton de l'utilisateur : formule et entreprise vérifiées par la
 //   base). Les prix sont proposés ensuite par le site (tender-prices.ts, ADR 0548).
+// - « read » : la même lecture, sans rien enregistrer : nouvelle version du DPGF, comparée d'abord à
+//   celle déjà chiffrée (F-396, ADR 0565). Fichier déposé à côté : « path ».
 // - « export » : réécrit le fichier Excel de l'architecte avec les quantités et prix de l'artisan,
 //   sans toucher à sa mise en page ni à ses formules (recalculées à l'ouverture), et ajoute une
 //   feuille « Écarts MENAO » quand des quantités ont changé. DPGF venu d'un PDF : un classeur
@@ -31,7 +33,7 @@ import {
   type TenderWorkbookInfo,
 } from "./sheet.ts";
 
-const ACTIONS = ["import", "export", "plan", "plan-suite"] as const;
+const ACTIONS = ["import", "read", "export", "plan", "plan-suite"] as const;
 const MAX_PER_HOUR = 60;
 const MAX_BYTES = 15 * 1024 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -60,6 +62,7 @@ Deno.serve(
       action?: unknown;
       tenderId?: unknown;
       first?: unknown;
+      path?: unknown;
     } | null;
     const action = ACTIONS.find((a) => a === body?.action);
     const tenderId =
@@ -80,7 +83,7 @@ Deno.serve(
     const { data: tender } = await supabase
       .from("tenders")
       .select(
-        "id, name, source_path, source_kind, sheet, plan_files, plan_trades, quantities_checked_at, vat_rate_bp",
+        "id, artisan_id, name, source_path, source_kind, sheet, plan_files, plan_trades, quantities_checked_at, vat_rate_bp",
       )
       .eq("id", tenderId)
       .maybeSingle();
@@ -108,47 +111,26 @@ Deno.serve(
         filename,
       );
     }
-    if (!tender.source_path || (tender.source_kind !== "xlsx" && tender.source_kind !== "pdf")) {
-      return json({ status: "no_sheet" }, 422);
-    }
+    // Fichier de l'appel d'offres, ou sa nouvelle version déposée dans le dossier de l'entreprise.
+    const path: string | null =
+      action === "read"
+        ? newVersionPath(tender.artisan_id, body?.path)
+        : tender.source_kind === "xlsx" || tender.source_kind === "pdf"
+          ? tender.source_path
+          : null;
+    if (!path) return json({ status: "no_sheet" }, 422);
 
     // Fichier lu avec la clé serveur, une fois l'accès vérifié.
-    const { data: blob } = await admin.storage.from("tender-files").download(tender.source_path);
+    const { data: blob } = await admin.storage.from("tender-files").download(path);
     if (!blob) return json({ status: "not_found" }, 404);
     if (blob.size > MAX_BYTES) return json({ status: "too_large" }, 413);
     const bytes = new Uint8Array(await blob.arrayBuffer());
 
-    if (action === "import") {
-      let rows: DpgfRow[];
-      let warnings: string[];
-      let sheet: Sheet | Record<string, never> = {};
-      if (tender.source_kind === "pdf") {
-        // « %PDF » en tête : le bucket n'a vérifié que le type annoncé par le navigateur.
-        if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") {
-          return json({ status: "unreadable" }, 422);
-        }
-        const { data: pdfAllowed } = await admin.rpc("consume_rate_limit", {
-          p_key: `tender-pdf:${user.id}`,
-          p_max: MAX_PDF_PER_HOUR,
-          p_window_seconds: 3600,
-        });
-        if (pdfAllowed !== true) return json({ status: "rate_limited" }, 429);
-        const reading = await readDpgfPdf(admin, bytes);
-        if (reading.status !== "ok") {
-          return json({ status: reading.status }, reading.status === "unavailable" ? 503 : 422);
-        }
-        rows = reading.rows;
-        warnings = reading.warnings;
-      } else {
-        const workbook = await readWorkbook(bytes.buffer as ArrayBuffer);
-        if (!workbook) return json({ status: "unreadable" }, 422);
-        const found = readDpgfSheets(workbook);
-        const first = found?.sheets[0];
-        if (!found || !first) return json({ status: "no_header" }, 422);
-        rows = found.rows;
-        warnings = found.warnings;
-        sheet = found.sheets.length > 1 ? { ...first, sheets: found.sheets } : first;
-      }
+    if (action === "import" || action === "read") {
+      const read = await readDpgf(admin, user.id, bytes, path.endsWith(".pdf"));
+      if ("http" in read) return json({ status: read.status }, read.http);
+      const { rows, warnings, sheet } = read;
+      if (action === "read") return json({ status: "ok", rows, warnings, sheet });
       // Sans prix : le site les propose ensuite (F-378), le calcul d'une fonction étant limité à 2 s.
       const lines = rows.map((row) => ({
         kind: row.kind,
@@ -207,6 +189,52 @@ Deno.serve(
     return xlsxResponse(output, filename);
   }),
 );
+
+/** Nouvelle version déposée par l'entreprise : dans son dossier, jamais ailleurs. */
+function newVersionPath(artisanId: string, path: unknown): string | null {
+  if (typeof path !== "string" || !path.startsWith(`${artisanId}/`)) return null;
+  const [id, kind] = path.slice(artisanId.length + 1).split(".");
+  return UUID.test(id ?? "") && (kind === "xlsx" || kind === "pdf") ? path : null;
+}
+
+/** Postes du fichier de l'architecte : Excel repéré, ou PDF lu par le modèle. */
+async function readDpgf(
+  admin: SupabaseClient,
+  userId: string,
+  bytes: Uint8Array,
+  pdf: boolean,
+): Promise<
+  | { rows: DpgfRow[]; warnings: string[]; sheet: Sheet | Record<string, never> }
+  | { status: string; http: number }
+> {
+  if (pdf) {
+    // « %PDF » en tête : le bucket n'a vérifié que le type annoncé par le navigateur.
+    if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") {
+      return { status: "unreadable", http: 422 };
+    }
+    const { data: allowed } = await admin.rpc("consume_rate_limit", {
+      p_key: `tender-pdf:${userId}`,
+      p_max: MAX_PDF_PER_HOUR,
+      p_window_seconds: 3600,
+    });
+    if (allowed !== true) return { status: "rate_limited", http: 429 };
+    const reading = await readDpgfPdf(admin, bytes);
+    if (reading.status !== "ok") {
+      return { status: reading.status, http: reading.status === "unavailable" ? 503 : 422 };
+    }
+    return { rows: reading.rows, warnings: reading.warnings, sheet: {} };
+  }
+  const workbook = await readWorkbook(bytes.buffer as ArrayBuffer);
+  if (!workbook) return { status: "unreadable", http: 422 };
+  const found = readDpgfSheets(workbook);
+  const first = found?.sheets[0];
+  if (!found || !first) return { status: "no_header", http: 422 };
+  return {
+    rows: found.rows,
+    warnings: found.warnings,
+    sheet: found.sheets.length > 1 ? { ...first, sheets: found.sheets } : first,
+  };
+}
 
 /**
  * Entreprise et TVA du classeur MENAO (F-269, point 128) : lues par tender_document, comme le PDF

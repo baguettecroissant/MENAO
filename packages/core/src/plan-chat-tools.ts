@@ -347,7 +347,9 @@ export const CHAT_TOOLS: ChatTool[] = [
                     quantite: num("Quantité"),
                     code_ouvrage: str("Code rendu par chercher_bibliotheque : son prix est repris"),
                     prix_unitaire_centimes: int("Prix HT donné par l'artisan, en centimes"),
-                    piece: str("Pièce"),
+                    piece: str(
+                      "Pièce où se pose l'ouvrage : un sol ou une faïence y remplace alors le revêtement prévu, sans rien retirer d'autre",
+                    ),
                     detail: str("D'où vient la quantité"),
                   },
                   required: ["designation", "unite", "quantite"],

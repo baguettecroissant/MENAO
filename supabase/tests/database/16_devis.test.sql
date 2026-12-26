@@ -95,8 +95,8 @@ select throws_ok(
 select throws_ok(
   $$ select public.artisan_save_quote_draft(current_setting('test.chantier')::uuid,
        (select jsonb_agg('{"type":"autre","designation":"X","quantityMilli":1000,"unit":"u","unitPriceHtCents":1,"vatRateBp":2000}'::jsonb)
-        from generate_series(1, 201))) $$,
-  '22023', 'Un devis compte 200 lignes au plus', '200 lignes au plus');
+        from generate_series(1, 501))) $$,
+  '22023', 'Un devis compte 500 lignes au plus', '500 lignes au plus');
 select is((select total_ttc_cents from public.quotes where id = current_setting('test.devis')::uuid), 9173::bigint,
   'enregistrement refusé : brouillon inchangé');
 

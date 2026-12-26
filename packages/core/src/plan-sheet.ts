@@ -2,6 +2,7 @@
 // par sujet (surfaces, sols, électricité, mesures prises à la main), avec son récapitulatif. Ce
 // fichier choisit quoi montrer et où ; packages/documents en fait un PDF.
 import {
+  markPoints,
   pairTraces,
   planNameKey,
   type PlanMarkKind,
@@ -168,14 +169,6 @@ export function roomUse(name: string, wet = false): RoomUse {
   return "principale";
 }
 
-const parsePoints = (text: string): PlanPoint[] =>
-  text
-    .trim()
-    .split(/\s+/)
-    .map((part) => part.split(",").map(Number))
-    .filter((xy): xy is [number, number] => xy.length === 2 && xy.every(Number.isFinite))
-    .map(([x, y]) => ({ x, y }));
-
 function inside(p: PlanPoint, ring: readonly PlanPoint[]): boolean {
   let hit = false;
   ring.forEach((a, i) => {
@@ -284,9 +277,9 @@ export function planSheetViews(input: PlanSheetInput): PlanSheetView[] {
     const trace = paired[i];
     const byHand = drawn && (room.source === "trace" || !trace);
     if (byHand)
-      return [{ room, file: drawn.file, page: drawn.page, points: parsePoints(drawn.points) }];
+      return [{ room, file: drawn.file, page: drawn.page, points: markPoints(drawn.points) }];
     return trace
-      ? [{ room, file: trace.file, page: trace.page, points: parsePoints(trace.contour) }]
+      ? [{ room, file: trace.file, page: trace.page, points: markPoints(trace.contour) }]
       : [];
   });
   const quantities = marks.filter((m) => m.kind !== "surface");
@@ -316,7 +309,7 @@ export function planSheetViews(input: PlanSheetInput): PlanSheetView[] {
         window: planWindow(size, [
           ...found.flatMap((p) => p.points),
           ...electrical.filter(here),
-          ...quantities.filter(here).flatMap((m) => parsePoints(m.points)),
+          ...quantities.filter(here).flatMap((m) => markPoints(m.points)),
         ]),
       };
       const views: PlanSheetView[] = [];
@@ -393,7 +386,7 @@ export function planSheetViews(input: PlanSheetInput): PlanSheetView[] {
           marks: measured.map((m, i) => ({
             kind: m.kind,
             number: i + 1,
-            points: parsePoints(m.points),
+            points: markPoints(m.points),
           })),
           rows: measured.map((m, i) => ({
             number: i + 1,

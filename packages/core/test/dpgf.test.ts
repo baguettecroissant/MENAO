@@ -60,6 +60,7 @@ describe("unités et quantités du DPGF", () => {
     expect(dpgfUnit("Fft")).toBe("forfait");
     expect(dpgfUnit("m³")).toBe("m3");
     expect(dpgfUnit("j")).toBe("jour");
+    expect(dpgfUnit("F")).toBe("forfait");
     expect(dpgfUnit("palette")).toBeNull();
     expect(dpgfUnit(null)).toBeNull();
   });
@@ -81,6 +82,22 @@ describe("lecture du DPGF", () => {
       row: 3,
       columns: { code: 0, designation: 1, unit: 2, quantity: 3, unitPrice: 4, total: 5 },
     });
+  });
+
+  it("une ligne pour mémoire n'attend pas de prix", () => {
+    const rows = parseDpgfGrid([
+      ["Désignation", "U", "Qté", "PU HT"],
+      ["Installation de chantier (lot 01)", "PM", null, null],
+      ["Seuils", "ml", "Inclus", null],
+      ["Nettoyage de fin de chantier", "F", 1, null],
+      ["Variante carrelage 90 x 90", "m²", null, null],
+    ])?.rows;
+    expect(rows?.map((r) => [r.kind, r.unit])).toEqual([
+      ["titre", null],
+      ["titre", null],
+      ["poste", "forfait"],
+      ["poste", "m2"],
+    ]);
   });
 
   it("refuse un tableau sans colonne désignation", () => {
@@ -475,7 +492,7 @@ describe("DPGF repris dans un devis", () => {
   });
 
   it("s'arrête à la limite de lignes d'un devis", () => {
-    const result = tenderQuoteLines(tender, 2000, 199);
+    const result = tenderQuoteLines(tender, 2000, 499);
     expect(result.lines).toHaveLength(1);
     expect(result.truncated).toBe(1);
   });

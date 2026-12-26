@@ -119,7 +119,7 @@ describe("planTakeoff", () => {
     expect(plinthes).toMatchObject({ quantityMilli: 60_380, source: "calcul" });
     expect(plinthes?.detail).toContain("4 portes × 0,83");
     // (14,1 × 2,1 − 0,83 × 2,04) + (11,8 × 2,1 − 0,83 × 2,04) + (5,2 × 1,2 − 0,83 × 1,2).
-    expect(faience).toMatchObject({ quantityMilli: 27_917 + 23_087 + 5_244, source: "photo" });
+    expect(faience).toMatchObject({ quantityMilli: 56_250, source: "photo" });
     expect(spec).toMatchObject({ quantityMilli: null, source: "manque" });
   });
 
@@ -163,7 +163,7 @@ describe("planTakeoff", () => {
     // fenêtres 2 × 1,5 = 3 → 34,3068 m².
     expect(murs).toMatchObject({
       designation: "Peinture des murs",
-      quantityMilli: 34_307,
+      quantityMilli: 34_310,
       source: "calcul",
     });
   });

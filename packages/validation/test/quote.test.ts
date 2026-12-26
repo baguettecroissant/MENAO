@@ -59,12 +59,12 @@ describe("lignes de devis (F-19)", () => {
     expect(r.error?.issues[0]?.message).toBe(messages.lineAmountTooHigh);
   });
 
-  it("envoi à la base : nombres entiers, 200 lignes au plus", () => {
+  it("envoi à la base : nombres entiers, 500 lignes au plus", () => {
     const line = { ...base, designation: "Prise", quantityMilli: 4000, unitPriceHtCents: 2250 };
     expect(quoteLineSchema.safeParse(line).success).toBe(true);
     expect(quoteLineSchema.safeParse({ ...line, quantityMilli: 2.5 }).success).toBe(false);
     expect(quoteLineSchema.safeParse({ ...line, unitPriceHtCents: -1 }).success).toBe(false);
-    expect(quoteLinesSchema.safeParse(Array(201).fill(line)).error?.issues[0]?.message).toBe(
+    expect(quoteLinesSchema.safeParse(Array(501).fill(line)).error?.issues[0]?.message).toBe(
       messages.tooManyLines,
     );
   });
