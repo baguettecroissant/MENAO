@@ -336,7 +336,7 @@ $$;
 revoke execute on function public.artisan_apply_plan_chat(uuid, integer[], jsonb) from public, anon;
 grant execute on function public.artisan_apply_plan_chat(uuid, integer[], jsonb) to authenticated;
 
--- PDF de l'offre : un poste ajouté par l'entreprise y est signalé.
+-- 5. PDF de l'offre : un poste ajouté par l'entreprise y est signalé. Réservé au patron (ADR 0466).
 create or replace function public.tender_document(p_tender_id uuid)
 returns jsonb
 language sql
@@ -396,6 +396,6 @@ as $$
   join public.artisans a on a.id = t.artisan_id
   left join public.profiles ap on ap.user_id = a.user_id
   left join auth.users u on u.id = a.user_id
-  where t.id = p_tender_id and t.artisan_id = app.my_manager_artisan_id()
+  where t.id = p_tender_id and t.artisan_id = app.my_owned_artisan_id()
     and (t.source_kind is distinct from 'plan' or t.quantities_checked_at is not null)
 $$;

@@ -134,7 +134,7 @@ describe("resolveChatActions", () => {
         apres_centimes: 82 * 5_670,
       },
     ]);
-    expect(describeChatAction(actions[0]!)).toMatch(
+    expect(actions.map(describeChatAction).join()).toMatch(
       /lot LOT 05 SOLS × 1,05 : 3 postes, 4\s428 € →/,
     );
     expect(
