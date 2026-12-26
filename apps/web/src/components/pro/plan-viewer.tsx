@@ -13,6 +13,9 @@ export type PlanFileLink = {
   pages?: { page: number; url: string | null }[];
 };
 
+/** Nom des plans lus, par image : fichier × 1 000 + page. */
+export type PlanPageNames = Record<number, string>;
+
 export type PlanView = { file: number; page: number };
 
 /** Contours à poser sur une image de plan (F-159, lot 2) : pixels de l'image d'origine. */

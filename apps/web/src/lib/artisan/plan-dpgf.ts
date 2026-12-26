@@ -2,8 +2,11 @@ import "server-only";
 import {
   DEMOLITION_LOT,
   ELECTRICAL_SYMBOLS,
+  followRooms,
   keepTenderChoices,
+  lineMeasured,
   normalizePlanCounts,
+  parseLineMeasure,
   planTakeoff,
   settledPrice,
   symbolCounts,
@@ -12,7 +15,8 @@ import {
 import { fr } from "@/i18n/fr";
 import type { createClient } from "@/lib/supabase/server";
 import { loadTenderPricer } from "./tender-prices";
-import { getTenderRooms, getTenderWorks, planSymbols } from "./tenders";
+import type { Json } from "@menao/db";
+import { getLineMarks, getTenderRooms, getTenderWorks, planSymbols } from "./tenders";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -21,7 +25,8 @@ const t = fr.pro.tenders;
 /**
  * Lots et postes du DPGF calculés avec le relevé enregistré (pièces, éléments comptés, ouvrages
  * mesurés). Ce que l'artisan a choisi reste (F-269, F-388) : ses prix, ses quantités saisies quand
- * leur calcul n'a pas bougé. `added` : prix des ouvrages qu'il vient d'ajouter dans le chat.
+ * leur calcul n'a pas bougé, et celles qu'il a mesurées sur les plans, remises à jour sur les pièces
+ * corrigées depuis (F-404). `added` : prix des ouvrages qu'il vient d'ajouter dans le chat.
  */
 export async function rebuildPlanDpgf(
   supabase: Client,
@@ -29,7 +34,7 @@ export async function rebuildPlanDpgf(
   tenderId: string,
   added: Parameters<typeof keepTenderChoices>[2] = [],
 ): Promise<{ error: string } | { figures: ReturnType<typeof takeoffFigures> }> {
-  const [{ data: tender }, rooms, works, priceOf, { data: previous }] = await Promise.all([
+  const [{ data: tender }, rooms, works, priceOf, { data: saved }, marks] = await Promise.all([
     supabase
       .from("tenders")
       .select("plan_trades, plan_counts, plan_symbols")
@@ -44,7 +49,25 @@ export async function rebuildPlanDpgf(
         "id, kind, lot, designation, unit, quantity_milli, quantity_source, quantity_detail, unit_price_ht_cents, price_source, price_reference",
       )
       .eq("tender_id", tenderId),
+    getLineMarks(supabase, tenderId),
   ]);
+  const measuredRooms = rooms.map((r) => ({
+    id: r.id,
+    name: r.name,
+    areaCm2: r.area_cm2,
+    perimeterMm: r.perimeter_mm,
+  }));
+  const previous = (saved ?? []).map((line) => {
+    const measure = parseLineMeasure(marks?.get(line.id));
+    if (!measure) return line;
+    const followed = followRooms(measure, measuredRooms);
+    const now = lineMeasured(followed);
+    return {
+      ...line,
+      ...(now && { quantity_milli: now.quantityMilli, quantity_detail: now.detail }),
+      quantity_marks: followed,
+    };
+  });
   if (!tender) return { error: t.errors.generic ?? "" };
   const { data: trades } = await supabase
     .from("trades")
@@ -97,7 +120,7 @@ export async function rebuildPlanDpgf(
         planSymbols(tender.plan_symbols).filter((x) => ELECTRICAL_SYMBOLS.includes(x.type)),
       ),
     ),
-    previous ?? [],
+    previous,
     added,
   );
   const posts = lines.filter((x) => x.line.kind === "poste");
@@ -109,6 +132,7 @@ export async function rebuildPlanDpgf(
       const settled = settledPrice(price, proposals.get(line));
       return {
         ...line,
+        marks: line.marks as Json | undefined,
         unitPriceHtCents: settled?.cents ?? null,
         priceReference: settled?.reference ?? null,
         priceSource: settled?.source ?? null,

@@ -384,7 +384,8 @@ test("appels d'offres : DPGF contrôlé par les plans, quantité reprise, questi
     unzipSync(new Uint8Array(readFileSync(await word.path())))["word/document.xml"] ??
       new Uint8Array(),
   );
-  expect(written).toContain("3 personnes");
+  // « 3 personnes » ne se coupe pas en fin de ligne : espace insécable.
+  expect(written).toContain("3\u00a0personnes");
   expect(written).toContain("Scie cloche diamantée");
   expect(written).toContain("Maison fictive, Exempleville, 2026");
   expect(written).toContain("classement U4 P3 E3 C2");
@@ -611,6 +612,49 @@ test("appels d'offres : photo de plan tracée, contours et contrôle de l'estima
   // Rien n'est remplacé : les trois pièces gardent leur surface lue ou calculée.
   await page.getByRole("button", { name: "Corriger Dégagement" }).click();
   await expect(page.getByLabel("Surface (m²) : Dégagement")).toHaveValue("8,22");
+
+  // Un poste du DPGF se mesure sur ce plan (F-404) : une pièce touchée, moins un rectangle tracé.
+  await page.goto(`${new URL(page.url()).pathname}?etape=revetements`);
+  await page.getByRole("button", { name: "Créer le DPGF" }).click();
+  const floor = page.getByLabel("Votre quantité : Carrelage de sol");
+  await expect(floor).toBeVisible({ timeout: 20_000 });
+  const before = await floor.inputValue();
+  const measure = page.getByRole("button", { name: "Mesurer sur le plan « Carrelage de sol »" });
+  await measure.click();
+  const sheet = page.getByRole("dialog", { name: "Carrelage de sol" });
+  const plan = sheet.getByRole("img", { name: "Plan à mesurer" });
+  await expect(plan).toBeVisible({ timeout: 20_000 });
+  const box = await plan.boundingBox();
+  if (!box) throw new Error("plan introuvable");
+  const at = (x: number, y: number) =>
+    page.mouse.click(box.x + x * box.width, box.y + y * box.height);
+  await at(0.6, 0.25);
+  await expect(sheet.getByRole("checkbox", { name: /^Dégagement/ })).toBeChecked();
+  await expect(sheet.getByRole("status")).toHaveText(/^8,22 m²$/);
+  await sheet.getByRole("button", { name: "Surface", exact: true }).first().click();
+  for (const [x, y] of [
+    [0.2, 0.15],
+    [0.325, 0.15],
+    [0.325, 0.3167],
+    [0.2, 0.3167],
+  ] as const) {
+    await at(x, y);
+  }
+  await sheet.getByRole("button", { name: "Terminer le tracé" }).click();
+  await sheet.getByLabel("Nom du tracé").fill("Trémie");
+  await sheet.getByRole("checkbox", { name: "Déduire Trémie" }).check();
+  await expect(sheet.getByRole("status")).toHaveText(/^7,2\d m²$/);
+  await sheet.getByRole("button", { name: "Prendre cette quantité" }).click();
+  await expect(sheet).toBeHidden({ timeout: 20_000 });
+  await expect(floor).toHaveValue(/^7,2/);
+  const posts = page.getByRole("table", { name: "Postes du DPGF" });
+  await expect(posts.getByText("Tracé à la main", { exact: true })).toBeVisible();
+  // Rouverte, la mesure est là ; retirée, le calcul de MENAO revient.
+  await measure.click();
+  await expect(sheet.getByLabel("Nom du tracé")).toHaveValue("Trémie");
+  await sheet.getByRole("button", { name: "Retirer la mesure" }).click();
+  await expect(sheet).toBeHidden({ timeout: 20_000 });
+  await expect(floor).toHaveValue(before);
 });
 
 // Nouvelle version d'un plan, ajoutée après coup (F-392, ADR 0561) : le relevé et ses corrections
@@ -904,7 +948,8 @@ test("appels d'offres : PDF de plans, page tracée et mesurable comme une photo"
 
   // Les deux pages se mesurent à la main.
   await page.getByRole("link", { name: "Mesurer sur le plan" }).click();
-  await expect(page.getByRole("button", { name: /plans-exemple\.pdf · Page 2/ })).toBeVisible();
+  // Chaque plan porte le nom lu dessus (F-404).
+  await expect(page.getByRole("button", { name: /^Plan de niveau( · Page 2)?$/ })).toBeVisible();
   await expect(page.getByRole("img", { name: "Plan à mesurer" })).toBeVisible();
 });
 

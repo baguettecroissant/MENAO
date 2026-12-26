@@ -6,17 +6,20 @@ import {
   parseAiAgents,
   planCoverage,
   proposedFinishes,
+  savedMarks,
   SYMBOL_KINDS,
   symbolCounts,
   tenderCardProgress,
   type DpgfRevision,
   type PlanSymbol,
+  type SavedMark,
+  type StoredMark,
   type TakeoffRoom,
   type TenderLineAmounts,
   type TenderLotLine,
 } from "@menao/core";
 import type { createClient } from "@/lib/supabase/server";
-import type { PlanFileLink } from "@/components/pro/plan-viewer";
+import type { PlanFileLink, PlanPageNames } from "@/components/pro/plan-viewer";
 import type { ControlPlans } from "@/components/pro/tender-control";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -125,6 +128,8 @@ export type TenderLine = {
     | "compte_verif"
     | null;
   quantity_detail?: string | null;
+  /** Tracés de l'artisan sur les plans, d'où vient la quantité (F-404). */
+  quantity_marks?: unknown;
   /** Poste ajouté par l'artisan dans un DPGF reçu (F-388) : lui seul se retire. */
   added?: boolean;
   /** Ce que la dernière version de l'architecte a changé (F-396). */
@@ -314,6 +319,22 @@ export async function planFileLinks(supabase: Client, value: unknown): Promise<P
   }));
 }
 
+/** Nom de chaque plan lu (« Plan de niveau RDC »), rangé comme les images du métré à la main. */
+export function planPageNames(value: unknown): PlanPageNames {
+  const labels = (Array.isArray(value) ? value : []) as {
+    file?: number;
+    page?: number | null;
+    label?: string;
+  }[];
+  return Object.fromEntries(
+    labels.flatMap(({ file, page, label }) =>
+      file && label?.trim()
+        ? [[file * 1000 + (page ?? 1), label.trim().replace(/^./, (c) => c.toUpperCase())]]
+        : [],
+    ),
+  );
+}
+
 /** Mesure donnée par un plan ajouté, à garder ou non (F-392) ; `file` : numéro du plan. */
 type Revision = { file: number | null; page: number | null };
 export type RoomRevision = Revision & { areaCm2: number | null };
@@ -480,8 +501,47 @@ export async function getLinkedDpgf(supabase: Client, planId: string) {
   return data ?? [];
 }
 
+/** Mesures déjà prises à la main sur les plans (F-399), à revoir et corriger. */
+export const tenderMarks = (
+  marks: unknown,
+  rooms: readonly TenderRoom[],
+  works: readonly TenderWork[],
+): SavedMark[] =>
+  savedMarks({
+    marks: (Array.isArray(marks) ? marks : []) as StoredMark[],
+    rooms: rooms.map((r) => ({
+      id: r.id,
+      name: r.name,
+      areaCm2: r.area_cm2,
+      perimeterMm: r.perimeter_mm,
+      source: r.source,
+    })),
+    works: works.map((w) => ({
+      name: w.name,
+      kind: w.kind,
+      quantityMilli: w.quantity_milli,
+      source: w.source,
+      tradeCode: w.trade_code,
+      file: w.file_index,
+      page: w.page,
+    })),
+  });
+
+/** Postes mesurés sur les plans (F-404) ; null tant que la base n'a pas la colonne. */
+export async function getLineMarks(
+  supabase: Client,
+  id: string,
+): Promise<Map<string, unknown> | null> {
+  const { data, error } = await supabase
+    .from("tender_lines")
+    .select("id, quantity_marks")
+    .eq("tender_id", id)
+    .not("quantity_marks", "is", null);
+  return error ? null : new Map(data.map((l) => [l.id, l.quantity_marks]));
+}
+
 export async function getTender(supabase: Client, id: string) {
-  const [{ data: tender }, { data: lines }, { data: added }, revised] = await Promise.all([
+  const [{ data: tender }, { data: lines }, { data: added }, revised, marks] = await Promise.all([
     supabase
       .from("tenders")
       .select(
@@ -505,6 +565,7 @@ export async function getTender(supabase: Client, id: string) {
       .eq("id", id)
       .not("tender_lines.revision", "is", null)
       .maybeSingle(),
+    getLineMarks(supabase, id),
   ]);
   if (!tender) return null;
   const mine = new Set((added ?? []).map((l) => l.id));
@@ -517,7 +578,10 @@ export async function getTender(supabase: Client, id: string) {
       ...l,
       ...(mine.has(l.id) && { added: true }),
       revision: revisions.get(l.id),
+      ...(marks?.has(l.id) && { quantity_marks: marks.get(l.id) }),
     })),
+    /** La base sait garder une quantité mesurée sur les plans (F-404). */
+    measurable: marks !== null,
     /** La base sait ajouter un poste et appliquer un changement du chat (F-388). */
     editable: added !== null,
     /** La base sait remplacer le DPGF par sa nouvelle version (F-396). */

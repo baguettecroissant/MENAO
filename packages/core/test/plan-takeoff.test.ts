@@ -593,6 +593,29 @@ describe("DPGF recalculé : les choix de l'artisan restent (F-388)", () => {
     expect([moved?.line.quantityMilli, moved?.line.source]).toEqual([34_000, "calcul"]);
   });
 
+  it("quantité mesurée sur les plans (F-404) : elle reste, avec son calcul et ses tracés", () => {
+    const marks = { way: "surface", heightMm: null, marks: [] };
+    const [line] = keepTenderChoices(
+      [post("Parquet", "16,2 + 30 = 46,2 m²", 46_200)],
+      [
+        {
+          ...saved("Parquet", "Séjour 45,00 m²"),
+          quantity_source: "trace",
+          quantity_marks: marks,
+        },
+      ],
+    );
+    expect(line?.line).toMatchObject({
+      quantityMilli: 45_000,
+      source: "trace",
+      detail: "Séjour 45,00 m²",
+      marks: {
+        ...marks,
+        before: { quantityMilli: 46_200, source: "calcul", detail: "16,2 + 30 = 46,2 m²" },
+      },
+    });
+  });
+
   it("prix : saisi, il ne bouge pas ; même ouvrage, prix du jour ; autre ouvrage, il a été choisi", () => {
     const price = (source: string, reference: string | null, cents = 5_080) => ({
       cents,

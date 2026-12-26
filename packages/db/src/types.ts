@@ -9940,6 +9940,7 @@ export type Database = {
           price_reference: string | null;
           price_source: string | null;
           quantity_detail: string | null;
+          quantity_marks: Json | null;
           quantity_milli: number | null;
           quantity_source: string | null;
           revision: Json | null;
@@ -9962,6 +9963,7 @@ export type Database = {
           price_reference?: string | null;
           price_source?: string | null;
           quantity_detail?: string | null;
+          quantity_marks?: Json | null;
           quantity_milli?: number | null;
           quantity_source?: string | null;
           revision?: Json | null;
@@ -9983,6 +9985,7 @@ export type Database = {
           price_reference?: string | null;
           price_source?: string | null;
           quantity_detail?: string | null;
+          quantity_marks?: Json | null;
           quantity_milli?: number | null;
           quantity_source?: string | null;
           revision?: Json | null;
@@ -12246,6 +12249,15 @@ export type Database = {
       };
       artisan_log_call: { Args: { p_request_id: string }; Returns: undefined };
       artisan_mark_badges_seen: { Args: Record<PropertyKey, never>; Returns: undefined };
+      artisan_measure_tender_line: {
+        Args: {
+          p_detail?: string;
+          p_line_id: string;
+          p_marks?: Json;
+          p_quantity_milli?: number;
+        };
+        Returns: string;
+      };
       artisan_menao_catalogue: { Args: { p_trade_code: string }; Returns: Json };
       artisan_menao_trades: {
         Args: Record<PropertyKey, never>;

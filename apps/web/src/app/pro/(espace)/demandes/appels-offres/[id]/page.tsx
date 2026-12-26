@@ -18,8 +18,6 @@ import {
   symbolCounts,
   verifyProgress,
   drawingGaps,
-  savedMarks,
-  type StoredMark,
   measuredInDrawing,
   traceControl,
   type PlanPage,
@@ -64,8 +62,10 @@ import {
   getTenderRooms,
   getTenderWorks,
   planFileLinks,
+  planPageNames,
   planSymbolPages,
   planSymbols,
+  tenderMarks,
 } from "@/lib/artisan/tenders";
 
 const t = fr.pro.tenders;
@@ -356,6 +356,7 @@ export default async function TenderPage({
             rooms={plan.rooms.map((r) => ({ id: r.id, name: r.name }))}
             trades={plan.trades.filter((tr) => tr.code !== DEMOLITION_LOT)}
             saved={plan.marks}
+            names={planPageNames(tender.plan_page_labels)}
           />
         )}
         {plan?.dossier &&
@@ -528,6 +529,7 @@ export default async function TenderPage({
               <QuantitiesCheck tenderId={tender.id} checked={!!tender.quantities_checked_at} />
             }
             hasSheet={plan.hasSheet}
+            measurable={found.measurable}
             written={written}
           />
         )}
@@ -559,6 +561,7 @@ export default async function TenderPage({
             }
             editable={editable}
             version={replaceable ? { artisanId, last: found.version } : undefined}
+            measurable={found.measurable}
             written={written}
             tenderId={tender.id}
             lines={lines}
@@ -865,25 +868,7 @@ async function planData(
     control,
     controlMean,
     // Mesures déjà prises à la main (F-399), à revoir et corriger sur le plan.
-    marks: savedMarks({
-      marks: (Array.isArray(tender.plan_marks) ? tender.plan_marks : []) as StoredMark[],
-      rooms: rooms.map((r) => ({
-        id: r.id,
-        name: r.name,
-        areaCm2: r.area_cm2,
-        perimeterMm: r.perimeter_mm,
-        source: r.source,
-      })),
-      works: works.map((w) => ({
-        name: w.name,
-        kind: w.kind,
-        quantityMilli: w.quantity_milli,
-        source: w.source,
-        tradeCode: w.trade_code,
-        file: w.file_index,
-        page: w.page,
-      })),
-    }),
+    marks: tenderMarks(tender.plan_marks, rooms, works),
     // Plan métré (F-386) : au moins une pièce, un symbole ou une mesure placés sur un plan.
     hasSheet:
       traces.some((x) => x.rooms.length > 0) ||

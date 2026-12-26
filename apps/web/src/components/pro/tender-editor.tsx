@@ -24,6 +24,7 @@ import {
   FileText,
   NotebookPen,
   Plus,
+  Ruler,
   Send,
   TriangleAlert,
 } from "lucide-react";
@@ -48,6 +49,7 @@ import {
   TenderControl,
 } from "@/components/pro/tender-control";
 import { TenderAddedPost, TenderAddPost } from "@/components/pro/tender-add-post";
+import { MeasureButton, waysOf } from "@/components/pro/line-measure-button";
 import { FindPrice, TenderPriceFinder } from "@/components/pro/tender-price-finder";
 import { TenderLineDetail, TenderPriceBadge } from "@/components/pro/tender-price-source";
 import {
@@ -71,6 +73,9 @@ import type { TenderDocument } from "@/lib/artisan/tender-documents";
 import type { TenderLine, TenderVersion } from "@/lib/artisan/tenders";
 import { initialFormState } from "@/lib/auth/form";
 
+const LineMeasureDialog = lazy(() =>
+  import("@/components/pro/line-measure").then((m) => ({ default: m.LineMeasureDialog })),
+);
 const TenderMemo = lazy(() =>
   import("@/components/pro/tender-memo").then((m) => ({ default: m.TenderMemo })),
 );
@@ -133,6 +138,7 @@ export function TenderEditor({
   written,
   plansSlot,
   version,
+  measurable = false,
 }: {
   tenderId: string;
   lines: TenderLine[];
@@ -161,6 +167,8 @@ export function TenderEditor({
   plansSlot?: ReactNode;
   /** DPGF reçu : il se remplace par sa nouvelle version (F-396) ; `last` : la dernière, à voir. */
   version?: { artisanId: string; last: TenderVersion | null };
+  /** La base garde une quantité mesurée sur les plans (F-404). */
+  measurable?: boolean;
 }) {
   const fromPlan = sourceKind === "plan";
   const [state, formAction, pending] = useActionState(saveTender, initialFormState);
@@ -334,6 +342,10 @@ export function TenderEditor({
   const [memo, setMemo] = useState(false);
   /** Poste dont l'artisan cherche le prix (F-400). */
   const [finding, setFinding] = useState<TenderLine | null>(null);
+  /** Poste que l'artisan mesure sur les plans (F-404), les siens ou ceux reliés au DPGF reçu. */
+  const [measuring, setMeasuring] = useState<TenderLine | null>(null);
+  const planTenderId = fromPlan ? tenderId : plans?.id;
+  const measures = measurable && !example && !!planTenderId;
   const trades = useMemo(() => tradesOfRows(lines), [lines]);
   // Un prix corrigé à l'écran est celui de l'artisan, même pas encore enregistré.
   const pricedLines = (): PricedDpgfLine[] =>
@@ -614,7 +626,9 @@ export function TenderEditor({
                       quantityMilli !== null && unitPriceHtCents !== null
                         ? lineTotalHtCents(quantityMilli, unitPriceHtCents)
                         : null;
-                    const origin = fromPlan ? originOf(row) : null;
+                    const measured = !!line.quantity_marks && quantityMilli === line.quantity_milli;
+                    const origin = fromPlan ? originOf(row) : measured ? "trace" : null;
+                    const measure = measures && waysOf(line).length > 0;
                     const offer = offers.get(line.id);
                     return (
                       <tr
@@ -648,7 +662,8 @@ export function TenderEditor({
                                 {t.plan.quantitySource[origin]}
                               </StatusBadge>
                             )}
-                            {offer && (
+                            {/* Mesuré par l'artisan : sa quantité est décidée. */}
+                            {offer && !measured && (
                               <PlanQuantity
                                 offer={offer}
                                 post={line.designation}
@@ -675,7 +690,7 @@ export function TenderEditor({
                             <TenderLineDetail
                               line={line}
                               unitPriceHtCents={unitPriceHtCents}
-                              quantity={fromPlan}
+                              quantity={fromPlan || measured}
                               onFind={example ? undefined : setFinding}
                             />
                             {!example && d.price.trim() === "" && (
@@ -702,20 +717,33 @@ export function TenderEditor({
                                   line.unit_label ?? "",
                                 )}
                           </span>
-                          <input
-                            inputMode="decimal"
-                            aria-label={t.table.quantityOf(line.designation)}
-                            value={d.quantity}
-                            onChange={(e) => change(line.id, "quantity", e.target.value)}
-                            aria-invalid={
-                              d.quantity.trim() !== "" && quantityMilli === null ? true : undefined
-                            }
-                            className={`${inputClasses} !min-h-10 !w-24 text-right tabular-nums max-md:!w-full ${
-                              changed
-                                ? "!border-[1.5px] !border-[#f97316] font-bold text-[#c2410c]"
-                                : ""
-                            }`}
-                          />
+                          <span className="relative inline-block max-md:block">
+                            {measure && (
+                              <MeasureButton
+                                post={line}
+                                measured={measured}
+                                onOpen={setMeasuring}
+                              />
+                            )}
+                            <input
+                              inputMode="decimal"
+                              aria-label={t.table.quantityOf(line.designation)}
+                              value={d.quantity}
+                              onChange={(e) => change(line.id, "quantity", e.target.value)}
+                              aria-invalid={
+                                d.quantity.trim() !== "" && quantityMilli === null
+                                  ? true
+                                  : undefined
+                              }
+                              className={`${inputClasses} !min-h-10 text-right tabular-nums max-md:!w-full ${
+                                measure ? "!w-32 !pl-10" : "!w-24"
+                              } ${
+                                changed
+                                  ? "!border-[1.5px] !border-[#f97316] font-bold text-[#c2410c]"
+                                  : ""
+                              }`}
+                            />
+                          </span>
                         </td>
                         <td className="px-2 py-2 text-right max-md:p-0">
                           <span aria-hidden="true" className={CAPTION}>
@@ -766,6 +794,12 @@ export function TenderEditor({
                   <Plus aria-hidden="true" className="size-4" />
                   {t.plan.works.add}
                 </Link>
+              )}
+              {measures && (
+                <p className="flex items-center gap-1.5 py-1 text-muted-foreground">
+                  <Ruler aria-hidden="true" className="size-4" />
+                  {t.lineMeasure.legend}
+                </p>
               )}
               {subtotal !== null && (
                 <p className="flex gap-2.5 py-1">
@@ -830,7 +864,7 @@ export function TenderEditor({
             </Button>
             <a
               href="#rendre"
-              className={`${buttonClasses({ block: false })} gap-2 ${dirty ? "max-md:hidden" : ""}`}
+              className={`${buttonClasses({ block: false })} gap-2 whitespace-nowrap max-md:!px-4 ${dirty ? "max-md:hidden" : ""}`}
             >
               <Send aria-hidden="true" className="size-4" />
               {t.board.handIn}
@@ -849,6 +883,26 @@ export function TenderEditor({
             setFinding(null);
           }}
         />
+      )}
+      {measures && (
+        <Suspense>
+          <LineMeasureDialog
+            post={measuring}
+            planTenderId={planTenderId}
+            onClose={() => setMeasuring(null)}
+            onSaved={(post, quantityMilli) => {
+              // Une saisie en cours laisse la place à la mesure ; le prix tapé reste.
+              if (edits[post.id]) {
+                change(
+                  post.id,
+                  "quantity",
+                  quantityMilli === null ? "" : formatQuantity(quantityMilli),
+                );
+              }
+              setMeasuring(null);
+            }}
+          />
+        </Suspense>
       )}
       {version && (
         <TenderVersionDrawer

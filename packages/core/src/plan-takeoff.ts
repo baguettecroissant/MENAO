@@ -121,6 +121,8 @@ export type TakeoffLine = {
   detail: string | null;
   /** Ouvrages réunis dans ce poste, un par pièce : leur désignation d'avant. */
   members?: string[];
+  /** Tracés de l'artisan sur les plans (LineMeasure, F-404). */
+  marks?: object;
 };
 
 /** Conventions de calcul, rappelées dans le détail de chaque poste. */
@@ -1073,14 +1075,17 @@ export type SavedTenderLine = {
   unit_price_ht_cents: number | null;
   price_source: string | null;
   price_reference: string | null;
+  /** Mesurée par l'artisan sur les plans (F-404). */
+  quantity_marks?: object | null;
 };
 type KeptPrice = { cents: number; source: string; reference: string | null };
 
 /**
- * DPGF recalculé depuis le relevé (F-388) : ce que l'artisan a choisi reste. Sa quantité saisie,
- * tant que le calcul de ce poste n'a pas bougé ; sinon le nouveau calcul l'emporte, puisque les
- * pièces ont changé. Le prix d'avant, ou celui d'un ouvrage qu'il vient d'ajouter (`added`), à
- * confronter au prix proposé aujourd'hui (`settledPrice`).
+ * DPGF recalculé depuis le relevé (F-388) : ce que l'artisan a choisi reste. La quantité qu'il a
+ * mesurée sur les plans, avec ses tracés (F-404). Sa quantité saisie, tant que le calcul de ce poste
+ * n'a pas bougé ; sinon le nouveau calcul l'emporte, puisque les pièces ont changé. Le prix d'avant,
+ * ou celui d'un ouvrage qu'il vient d'ajouter (`added`), à confronter au prix proposé aujourd'hui
+ * (`settledPrice`).
  */
 export function keepTenderChoices(
   lines: readonly TakeoffLine[],
@@ -1110,6 +1115,7 @@ export function keepTenderChoices(
       old.quantity_milli !== null &&
       // La base garde 1 000 caractères du calcul.
       old.quantity_detail === (line.detail?.slice(0, 1000) ?? null);
+    const measured = old?.quantity_marks && old.quantity_milli !== null ? old : null;
     const chosen = added.find(
       (w) =>
         w.trade === line.trade &&
@@ -1117,7 +1123,25 @@ export function keepTenderChoices(
         names.some((name) => nameKey(w.designation) === nameKey(name)),
     );
     return {
-      line: typed ? { ...line, quantityMilli: old.quantity_milli, source: "saisi" as const } : line,
+      line: measured
+        ? {
+            ...line,
+            quantityMilli: measured.quantity_milli,
+            source: "trace" as const,
+            detail: measured.quantity_detail,
+            // Mesure retirée plus tard : le calcul d'aujourd'hui revient.
+            marks: {
+              ...measured.quantity_marks,
+              before: {
+                quantityMilli: line.quantityMilli,
+                source: line.source,
+                detail: line.detail?.slice(0, 1000) ?? null,
+              },
+            },
+          }
+        : typed
+          ? { ...line, quantityMilli: old.quantity_milli, source: "saisi" as const }
+          : line,
       price:
         old && old.unit_price_ht_cents !== null
           ? {

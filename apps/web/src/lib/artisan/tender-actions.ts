@@ -10,12 +10,14 @@ import {
   CEILING_FINISHES,
   dpgfUnit,
   FLOOR_FINISHES,
+  lineMeasured,
   MAX_PDF_PAGE_IMAGES,
   MAX_PLAN_MARKS,
   MAX_WORK_MILLI,
   MEMO_MAX_WORKERS,
   normalizePlanCounts,
   parseEuros,
+  parseLineMeasure,
   parseQuantity,
   PLAN_COUNT_KEYS,
   PLAN_WORK_KINDS,
@@ -164,6 +166,39 @@ export async function saveTender(_prev: FormState, formData: FormData): Promise<
   }
   revalidatePath(`${BASE}/${id.data}`);
   return { success: t.saved };
+}
+
+/**
+ * Quantité d'un poste mesurée sur les plans (F-404, ADR 0573) : le calcul est refait ici avec les
+ * tracés reçus. `measure` null : la mesure est retirée, la quantité d'avant revient.
+ */
+export async function measureTenderLine(
+  lineId: string,
+  measure: unknown,
+): Promise<{ error: string } | { quantityMilli: number | null }> {
+  const id = z.uuid().safeParse(lineId);
+  const parsed = measure === null ? null : parseLineMeasure(measure);
+  const done = parsed && lineMeasured(parsed);
+  if (!id.success || (measure !== null && !done)) return { error: t.lineMeasure.failed };
+  const { supabase } = await requireTeamPermission("money");
+  const { data: tenderId, error } = await supabase.rpc("artisan_measure_tender_line", {
+    p_line_id: id.data,
+    ...(parsed &&
+      done && { p_quantity_milli: done.quantityMilli, p_detail: done.detail, p_marks: parsed }),
+  });
+  if (error || !tenderId) {
+    return {
+      error: (error?.code === "42501" && t.errors.forbidden) || t.lineMeasure.failed,
+    };
+  }
+  revalidatePath(`${BASE}/${tenderId}`);
+  if (done) return { quantityMilli: done.quantityMilli };
+  const { data: line } = await supabase
+    .from("tender_lines")
+    .select("quantity_milli")
+    .eq("id", id.data)
+    .maybeSingle();
+  return { quantityMilli: line?.quantity_milli ?? null };
 }
 
 /** Nom, architecte, date de remise et suivi de l'offre. */
