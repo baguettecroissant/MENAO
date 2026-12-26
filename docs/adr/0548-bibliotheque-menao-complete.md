@@ -65,4 +65,6 @@ d'un bloc-porte).
 - Les prix publics portent une date et ne se mettent pas à jour seuls.
 - Dans un DPGF Excel de tous les lots, seuls les métiers suivis par l'entreprise et leurs voisins sont chiffrés.
 - Dans l'application, visible à la prochaine version envoyée aux magasins d'applications.
+- L'application d'avant F-378 affiche un prix MENAO repris par la dictée sans en dire l'origine : une fois
+  `quote-from-voice` redéployée, seule sa mise à jour le précise.
 - TODO(legal) de l'ADR 0306 inchangé : prix indicatifs montrés à des artisans concurrents.
