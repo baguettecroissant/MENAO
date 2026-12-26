@@ -380,3 +380,77 @@ describe("workFinder : les tournures courantes d'un DPGF (F-409)", () => {
     expect(nearby({ designation: "Alimentation gaz du chauffe-eau", unit: "u" })?.code).toBe("gaz");
   });
 });
+
+describe("workFinder : les autres noms des mêmes ouvrages (F-409)", () => {
+  const find = workFinder(
+    indexWorks([
+      work("thermo", "u", "Chauffe-eau thermodynamique de 200 L, gaines d'air comprises"),
+      work("cumulus", "u", "Chauffe-eau électrique vertical de 200 L, blindé"),
+      work("bac", "m2", "Bac acier laqué 63/100, simple peau, sur pannes ou chevrons"),
+      work("lessivage", "m2", "Lessivage et rinçage de murs et de plafonds avant peinture"),
+      work("plots", "m2", "Dalles de grès de 2 cm, 60 x 60 cm, posées sur plots réglables"),
+      work("caisson", "ml", "Caisson bas de plafond pour gaine de ventilation"),
+      work("extraction", "u", "Caisson d'extraction basse consommation 1 000 m³/h", "caisson vmc"),
+      work(
+        "coffrage",
+        "ml",
+        "Coffrage vertical d'angle à deux faces pour gaine",
+        "descente, plaques de plâtre",
+      ),
+      work("coffrage_h", "ml", "Coffrage horizontal de tuyaux en pied de mur", "plaques de plâtre"),
+      work("couche_15", "m2", "Couche de réglage de 15 cm en grave concassée avant enrobé"),
+      work("couche_20", "m2", "Couche de forme de 20 cm en grave concassée 0/31,5, compactée"),
+      work("flottant_depose", "m2", "Dépose d'un sol flottant et de sa sous-couche"),
+      work("contrecolle", "m2", "Parquet contrecollé chêne de 13 à 15 mm, pose flottante"),
+      work("stratifie", "m2", "Sol stratifié de 8 mm clipsé, pose flottante sur sous-couche"),
+      work("tablette", "ml", "Tablette murale en mélaminé 19 mm sur équerres ou supports"),
+      work("canal", "ml", "Canalisation d'évacuation PVC de 160 mm, posée en tranchée ouverte"),
+      work("longrine", "ml", "Longrine en béton armé pour portail coulissant, scellement compris"),
+      work("semelle", "ml", "Semelle filante en béton armé de 50 x 25 cm, fouille non comprise"),
+      work("dalle", "m2", "Dalle en béton armé de 12 cm sur support prêt, finition talochée"),
+      work("dalle_garage", "m2", "Dalle de garage de 15 cm sur hérisson, surface lissée"),
+      work("desactive", "m2", "Allée d'accès en béton désactivé de 15 cm, fondation comprise"),
+      work("double", "m2", "Cloison 98/48 à double peau, deux plaques BA13 par face"),
+      work("simple", "m2", "Cloison 72/48 en plaques BA13, une plaque par face"),
+      work("raccord", "ml", "Raccord d'enduit au mur après la dépose d'une cloison, au mètre"),
+      work("chemin", "ml", "Chemin de câbles en treillis d'acier, largeur 200 mm, posé"),
+    ]),
+  );
+  const found = (designation: string, unit: string) => find({ designation, unit })?.code ?? null;
+
+  it("retrouve l'ouvrage quand l'architecte le nomme autrement", () => {
+    expect(found("Ballon thermodynamique 200 L", "u")).toBe("thermo");
+    expect(found("Couverture en bac acier simple peau", "m2")).toBe("bac");
+    expect(found("Lessivage des anciens fonds", "m2")).toBe("lessivage");
+    expect(found("Carrelage extérieur sur plots", "m2")).toBe("plots");
+    expect(found("Soffite BA13", "ml")).toBe("caisson");
+    expect(found("Coffre pour gaine VMC", "ml")).toBe("caisson");
+    expect(found("Coffre d'habillage en plaque de plâtre pour descentes, deux faces", "ml")).toBe(
+      "coffrage",
+    );
+    expect(found("Caisson horizontal en plaques de plâtre", "ml")).toBe("coffrage_h");
+    expect(found("Couche de forme GNT 0/31.5 ép. 20 cm", "m2")).toBe("couche_20");
+    expect(found("Dépose de parquet flottant", "m2")).toBe("flottant_depose");
+    expect(found("Étagères en mélaminé", "ml")).toBe("tablette");
+    expect(found("Fourniture et pose de tuyau PVC CR8 DN 160", "ml")).toBe("canal");
+    expect(found("Dallage béton désactivé allée carrossable", "m2")).toBe("desactive");
+    expect(found("Raccords d'enduit après dépose de cloison", "ml")).toBe("raccord");
+    expect(found("Chemin de câbles dalle marine 200 mm", "ml")).toBe("chemin");
+    expect(found("Cloison séparative de 100 mm, doubles plaques BA13 de chaque côté", "m2")).toBe(
+      "double",
+    );
+  });
+
+  it("lit « BA » suivi d'une section, sans prendre la plaque BA13 pour du béton", () => {
+    expect(found("Semelle filante BA 50 x 30", "ml")).toBe("semelle");
+    expect(found("Dalle BA ép. 12 cm sur hérisson", "m2")).toBe("dalle");
+    expect(found("Cloison BA 13", "m2")).toBe("simple");
+  });
+
+  it("ne change pas d'ouvrage au passage", () => {
+    expect(found("Parquet flottant", "m2")).toBe("contrecolle");
+    expect(found("Caisson VMC", "u")).toBe("extraction");
+    // Celle d'un portail comprend le scellement du rail.
+    expect(found("Longrine BA 30 x 40", "ml")).toBeNull();
+  });
+});

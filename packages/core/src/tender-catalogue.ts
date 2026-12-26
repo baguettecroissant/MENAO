@@ -34,7 +34,9 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\bITE\b/gi, "isolation extérieure"],
   [/\bEP\b(?!\.? ?\d)/gi, "eaux pluviales"],
   [/\bEU\b/gi, "eaux usées"],
-  [/\bBA\b(?! ?\d)/gi, "béton armé"],
+  // « Semelle BA 50 x 30 », mais pas la plaque « BA 13 ».
+  [/\bBA (?=1[0358]\b(?! ?(?:cm|x)))/gi, "BA"],
+  [/\bBA\b/gi, "béton armé"],
   [/\bGC\b/gi, "garde-corps"],
   [/\bPAC\b/gi, "pompe à chaleur"],
   [/\bGNT\b/gi, "grave"],
@@ -47,6 +49,7 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\bclim\b/gi, "climatisation"],
   [/\bvelux\b/gi, "fenêtre de toit"],
   [/\b(?:cumulus|ballon (?:d['’ ]eau chaude|ECS))\b/gi, "chauffe-eau"],
+  [/\bballons? (?=thermodynamiques?\b)/gi, "chauffe-eau "],
   [/\bbac (?:à|de) douche\b/gi, "receveur de douche"],
   [/\bpellets?\b/gi, "granulés"],
   [/\bSEL\b/g, "étanchéité liquide"],
@@ -64,7 +67,7 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\bOF\b/g, ""],
   // Le support habituel n'est pas l'ouvrage : « Ragréage sur dalle en béton armé ».
   [
-    / sur (?:une? |la )?(?:dalle|chape|support)(?: (?:en )?(?:béton(?: armé)?|ciment))?(?=[ ,;]|$)/gi,
+    / sur (?:une? |la )?(?:dalle|chape|support|hérisson(?! et))(?: (?:en )?(?:béton(?: armé)?|ciment))?(?=[ ,;]|$)/gi,
     "",
   ],
   // La largeur des joints, le dosage du béton : pas la taille de l'ouvrage.
@@ -101,6 +104,9 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\btuiles? mécaniques?\b/gi, "tuiles à emboîtement"],
   [/\bfaîtages? à sec en tuiles?\b/gi, "faîtage à sec"],
   [/\bbéton moulé\b/gi, "béton"],
+  [/\bdallages? (?:en )?(?=béton désactivé)/gi, "allée en "],
+  [/\brevêtements? (?:de sol )?en (?=enrobé)/gi, ""],
+  [/\bdoubles? plaques?(?: BA ?13)? (?:de chaque côté|par face|par parement)/gi, "double peau"],
   [/\b(portes?\b[^,]*?) à peindre\b/gi, "$1"],
   [/\b(portes? d['’]entrée\b[^,]*?) pleines?\b/gi, "$1"],
   [/\bportes? (intérieures? )?(?=isoplanes?)/gi, "bloc-porte $1"],
@@ -135,6 +141,21 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\bcommandes? (?:en |de |d['’]un )?simple allumage\b/gi, "interrupteur simple"],
   [/\bchutes? (?:(?:EU|EV|EU ?\/ ?EV|EV ?\/ ?EU) )?(?:en )?(?=PVC\b)/gi, "évacuation en "],
   [/\bpioch(?:age|ement)s?\b/gi, "piquage"],
+  [/\bcouvertures? (?:en )?(?=bacs? aciers?\b)/gi, ""],
+  [/\blessivages? (?:des |d['’])anciens fonds\b/gi, "lessivage de murs"],
+  [/\bcarrelages?(?: extérieurs?| de terrasses?)?(?= sur plots\b)/gi, "dalles de grès"],
+  [/\b(?:soffites?|coffres?(?= .*(?:gaines?|VMC)))\b/gi, "caisson bas de plafond"],
+  [/\bcaissons? (?=horizonta|vertica)/gi, "coffrage "],
+  [/\bcoffres? d['’]habillage\b(?=.*\bdescentes?\b)/gi, "coffrage vertical"],
+  [/\bempierrements? (?:en |de )?(?=grave)/gi, "couche de forme en "],
+  [/\bgraves? non traitées?\b/gi, "grave concassée"],
+  [/\b(déposes? (?:de |du |des |d['’]un )?)(?:parquet|stratifié)s? (?=flottants?\b)/gi, "$1sol "],
+  [/étagères? (?=en mélaminé)/gi, "tablette murale "],
+  [/\bgaines? circulaires?\b/gi, "conduit rigide"],
+  [/\bgalva\b/gi, "galvanisé"],
+  [/\bbaies? de brassage\b/gi, "coffret de brassage"],
+  [/\bdalles? marines?\b/gi, ""],
+  [/\btuyaux? (?=PVC\b)/gi, "canalisation "],
   [/\bterrassements? en (?=rigoles?|tranchées?|puits)/gi, "fouille en "],
   [/étanchéités? (?:en |par )?(?:membranes? )?EPDM\b/gi, "membrane EPDM"],
   [/(étanchéités?) (?:des? |de la |en |sur )?(?:la )?toitures?[- ]terrasses?\b/gi, "$1"],
@@ -308,6 +329,7 @@ const DEMANDS = [
   /\b(?:mur|murs) porteurs?\b/,
   /\bmixtes?\b/,
   /\bsur isolants?\b/,
+  /\bportails?\b/,
 ];
 /** Un autre objet, dit en deux mots : l'ouvrage doit les dire aussi. */
 const OTHER_THINGS =
@@ -324,6 +346,8 @@ const PARTICULAR =
 /** Deux façons de faire le même ouvrage, à des prix différents : l'une ne chiffre pas l'autre. */
 const OTHER_WAYS: readonly (readonly [RegExp, RegExp])[] = [
   [/\b(?:trois|3) couches\b|\btraditionnels?\b/, /\b(?:monocouche|mince)\b/],
+  [/\bhorizonta(?:l|le|les|ux)\b/, /\bvertica(?:l|le|les|ux)\b/],
+  [/\bvertica(?:l|le|les|ux)\b/, /\bhorizonta(?:l|le|les|ux)\b/],
 ];
 /** « Panneau stratifié, aspect bois » : ce qu'il imite n'est pas sa matière. */
 const LOOKS = /\b(?:aspect|imitation|effet|facon) ([a-z]+)/;
