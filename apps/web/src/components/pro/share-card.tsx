@@ -253,7 +253,7 @@ function CardPanel({
       )}
       <QrTile qr={card.qr} label={s.card.qrAlt} onExpand={onExpand} />
       <p className="text-center text-[0.78rem] text-white/75">{s.card.hint}</p>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2">
         <CopyButton text={card.url} />
         <WhatsAppLink href={whatsAppShareUrl(s.card.shareMessage(card.name, card.url))} />
       </div>
@@ -311,7 +311,7 @@ function ReferralPanel({
           onFocus={(e) => e.currentTarget.select()}
           className="min-h-10 min-w-0 rounded-input border border-white/20 bg-white/10 px-3 text-[0.8125rem] text-white"
         />
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2">
           <CopyButton text={referral.link} />
           <WhatsAppLink href={whatsAppShareUrl(t.shareMessage(referral.link, code))} />
         </div>
