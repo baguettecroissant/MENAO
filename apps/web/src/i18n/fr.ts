@@ -8664,7 +8664,8 @@ export const fr = {
       retention: {
         title: "Retenue de garantie",
         hint: "Le client garde une part jusqu'à un an après la réception",
-        toggle: "Retenue de garantie sur ce devis",
+        add: "Ajouter une retenue de garantie",
+        remove: "Retirer la retenue de garantie",
         onInvoices: "Retenue sur les factures",
         onInvoicesHint: "Prise sur les situations et le solde, jamais sur les acomptes",
         percent: "Taux de la retenue",
@@ -9126,9 +9127,9 @@ export const fr = {
       // Reprise d'un DPGF chiffré (F-138, ADR 0289).
       fromTender: {
         label: "Reprendre un DPGF",
-        hint: "Les postes chiffrés d'un appel d'offres arrivent en lignes de devis, à relire.",
-        select: "Appel d'offres",
-        add: "Reprendre les postes",
+        tileHint: "vos postes déjà chiffrés",
+        hint: "Choisissez l'appel d'offres : ses postes chiffrés arrivent dans le devis, un lot par partie, à relire.",
+        reading: "Reprise des postes…",
         added: (count: number, skipped: number, truncated: number) =>
           [
             `${count} poste${count > 1 ? "s" : ""} repris du DPGF : relisez-les puis enregistrez le devis.`,
@@ -9139,7 +9140,7 @@ export const fr = {
           ]
             .filter(Boolean)
             .join(" "),
-        none: "Aucun poste chiffré dans ce DPGF.",
+        none: "Aucun poste avec une quantité et un prix dans ce DPGF.",
       },
       conversation: {
         start: "Dicter avec Manon",

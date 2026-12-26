@@ -3,7 +3,7 @@
  * l'architecte, aux règles d'arrondi des devis.
  */
 import type { DpgfUnit } from "./dpgf";
-import { QUOTE_LIMITS, lineTotalHtCents, quoteTotals } from "./quote";
+import { QUOTE_LIMITS, QUOTE_SECTION_MAX_LENGTH, lineTotalHtCents, quoteTotals } from "./quote";
 
 export type TenderLineAmounts = {
   kind: "titre" | "poste";
@@ -90,6 +90,8 @@ export type TenderQuoteLine = {
   type: "autre";
   designation: string;
   description: string | null;
+  /** Lot du DPGF : une partie du devis, avec son sous-total. */
+  section?: string;
   quantityMilli: number;
   unit: DpgfUnit;
   unitPriceHtCents: number;
@@ -98,7 +100,9 @@ export type TenderQuoteLine = {
 
 /**
  * Lignes de devis tirées d'un DPGF chiffré : les postes avec une quantité et un prix, désignation
- * précédée du n° du poste, lot en description, unité inconnue comptée au forfait, TVA de l'offre.
+ * précédée du n° du poste, chaque lot en partie du devis (F-390), unité inconnue comptée au
+ * forfait, TVA de l'offre. Une désignation plus longue qu'une ligne de devis reste entière en
+ * description.
  * Les postes incomplets sont comptés à part ; au-delà de la limite de lignes d'un devis (en tenant
  * compte des lignes déjà présentes), le reste est compté comme coupé.
  */
@@ -126,13 +130,16 @@ export function tenderQuoteLines(
       truncated++;
       continue;
     }
+    const designation = [p.code, p.designation].filter(Boolean).join(" ");
+    const lot = p.lot?.trim().slice(0, QUOTE_SECTION_MAX_LENGTH).trim();
     lines.push({
       type: "autre",
-      designation: [p.code, p.designation]
-        .filter(Boolean)
-        .join(" ")
-        .slice(0, QUOTE_LIMITS.designationMaxLength),
-      description: p.lot ? p.lot.slice(0, QUOTE_LIMITS.descriptionMaxLength) : null,
+      designation: designation.slice(0, QUOTE_LIMITS.designationMaxLength),
+      description:
+        designation.length > QUOTE_LIMITS.designationMaxLength
+          ? p.designation.slice(0, QUOTE_LIMITS.descriptionMaxLength)
+          : null,
+      ...(lot ? { section: lot } : {}),
       quantityMilli: p.quantityMilli,
       unit: p.unit ?? "forfait",
       unitPriceHtCents: p.unitPriceHtCents,
