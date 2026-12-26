@@ -187,6 +187,17 @@
   .animate-menao-fade-up {
     animation: menao-fade-up 0.45s ease-out both;
   }
+  /* Prix qui suit le prix de l'heure pendant la frappe (F-378). */
+  @keyframes menao-price {
+    from {
+      opacity: 0.2;
+      transform: translateY(5px);
+    }
+  }
+  .animate-menao-price {
+    display: inline-block;
+    animation: menao-price 0.24s ease-out;
+  }
   /* Ligne de devis qui vient d'arriver (F-377) : éclairée, puis rendue au tableau. */
   @keyframes menao-flash {
     from {
@@ -385,6 +396,7 @@
     .animate-menao-scan,
     .animate-menao-pop,
     .animate-menao-fade-up,
+    .animate-menao-price,
     .animate-menao-assistant,
     .animate-menao-typing,
     .animate-menao-bubble-in,

@@ -1,9 +1,8 @@
 // Edge Function tender-sheet (F-136, F-137, ADR 0287, 0288) : le DPGF d'un appel d'offres.
 // - « import » : lit le fichier de l'architecte (bucket privé tender-files) : Excel (feuille et
-//   colonnes repérées) ou PDF (lu par un modèle de langage, pdf.ts). Propose pour chaque poste le
-//   prix de la bibliothèque d'ouvrages de l'artisan ou d'un ancien devis (ADR 0294), et enregistre
-//   les lignes (artisan_import_tender_lines, jeton de l'utilisateur : formule et entreprise
-//   vérifiées par la base).
+//   colonnes repérées) ou PDF (lu par un modèle de langage, pdf.ts), et enregistre les lignes
+//   (artisan_import_tender_lines, jeton de l'utilisateur : formule et entreprise vérifiées par la
+//   base). Les prix sont proposés ensuite par le site (tender-prices.ts, ADR 0548).
 // - « export » : réécrit le fichier Excel de l'architecte avec les quantités et prix de l'artisan,
 //   sans toucher à sa mise en page ni à ses formules (recalculées à l'ouverture), et ajoute une
 //   feuille « Écarts MENAO » quand des quantités ont changé. DPGF venu d'un PDF : un classeur
@@ -15,12 +14,7 @@
 //   (ADR 0292).
 // Aucune donnée personnelle dans les journaux (CLAUDE.md règle 11).
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import {
-  type DpgfRow,
-  type DpgfUnit,
-  type PriceHistoryLine,
-  suggestTenderPrice,
-} from "../../../packages/core/src/dpgf.ts";
+import type { DpgfRow } from "../../../packages/core/src/dpgf.ts";
 import { adminClient, json } from "../_shared/artisan.ts";
 import { withCors } from "../_shared/cors.ts";
 import { env } from "../_shared/env.ts";
@@ -188,38 +182,17 @@ Deno.serve(
           columns: found.parsed.columns,
         };
       }
-      const { data: history } = await supabase.rpc("artisan_price_history");
-      const prices: PriceHistoryLine[] = (
-        (history ?? []) as {
-          designation: string;
-          unit: DpgfUnit;
-          unit_price_ht_cents: number;
-          used_on: string;
-          source: string;
-        }[]
-      ).map((h) => ({
-        designation: h.designation,
-        unit: h.unit,
-        unitPriceHtCents: h.unit_price_ht_cents,
-        usedOn: h.used_on,
-        source: h.source === "bibliotheque" ? ("bibliotheque" as const) : ("devis" as const),
+      // Sans prix : le site les propose ensuite (F-378), le calcul d'une fonction étant limité à 2 s.
+      const lines = rows.map((row) => ({
+        kind: row.kind,
+        code: row.code,
+        designation: row.designation,
+        lot: row.lot,
+        unitLabel: row.unitLabel,
+        unit: row.unit,
+        quantityMilli: row.quantityMilli,
+        sheetRow: row.sheetRow,
       }));
-      const lines = rows.map((row) => {
-        const suggestion = row.kind === "poste" ? suggestTenderPrice(row, prices) : null;
-        return {
-          kind: row.kind,
-          code: row.code,
-          designation: row.designation,
-          lot: row.lot,
-          unitLabel: row.unitLabel,
-          unit: row.unit,
-          quantityMilli: row.quantityMilli,
-          unitPriceHtCents: suggestion?.unitPriceHtCents ?? null,
-          priceReference: suggestion?.reference ?? null,
-          priceSource: suggestion?.source ?? null,
-          sheetRow: row.sheetRow,
-        };
-      });
       const { error } = await supabase.rpc("artisan_import_tender_lines", {
         p_tender_id: tender.id,
         p_sheet: sheet,
@@ -232,11 +205,9 @@ Deno.serve(
           error.code === "42501" ? 403 : 500,
         );
       }
-      const posts = lines.filter((l) => l.kind === "poste");
       return json({
         status: "ok",
-        posts: posts.length,
-        priced: posts.filter((l) => l.unitPriceHtCents !== null).length,
+        posts: lines.filter((line) => line.kind === "poste").length,
         warnings,
       });
     }

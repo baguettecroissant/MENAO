@@ -1320,6 +1320,7 @@ export type Database = {
           hour_cost_cents: number | null;
           hour_price_cents: number | null;
           library_onboarded_at: string | null;
+          library_trades: string[];
           margin_alert_bp: number | null;
           price_max_age_months: number;
           quote_note: string | null;
@@ -1344,6 +1345,7 @@ export type Database = {
           hour_cost_cents?: number | null;
           hour_price_cents?: number | null;
           library_onboarded_at?: string | null;
+          library_trades?: string[];
           margin_alert_bp?: number | null;
           price_max_age_months?: number;
           quote_note?: string | null;
@@ -1367,6 +1369,7 @@ export type Database = {
           hour_cost_cents?: number | null;
           hour_price_cents?: number | null;
           library_onboarded_at?: string | null;
+          library_trades?: string[];
           margin_alert_bp?: number | null;
           price_max_age_months?: number;
           quote_note?: string | null;
@@ -6024,7 +6027,7 @@ export type Database = {
           price_min_cents: number | null;
           price_on: string | null;
           price_source: string | null;
-          trade_code: string;
+          trade_code: string | null;
           unit: Database["public"]["Enums"]["quote_unit"];
           updated_at: string;
         };
@@ -6038,7 +6041,7 @@ export type Database = {
           price_min_cents?: number | null;
           price_on?: string | null;
           price_source?: string | null;
-          trade_code: string;
+          trade_code?: string | null;
           unit: Database["public"]["Enums"]["quote_unit"];
           updated_at?: string;
         };
@@ -6051,7 +6054,7 @@ export type Database = {
           price_min_cents?: number | null;
           price_on?: string | null;
           price_source?: string | null;
-          trade_code?: string;
+          trade_code?: string | null;
           unit?: Database["public"]["Enums"]["quote_unit"];
           updated_at?: string;
         };
@@ -6109,10 +6112,14 @@ export type Database = {
           created_at: string;
           description: string | null;
           designation: string;
+          essential: boolean;
+          family: string | null;
           hours_milli: number;
           id: string;
+          keywords: string[];
           position: number;
-          trade_code: string;
+          reference: string | null;
+          trade_code: string | null;
           unit: Database["public"]["Enums"]["quote_unit"];
           updated_at: string;
           vat_rate_bp: number;
@@ -6124,10 +6131,14 @@ export type Database = {
           created_at?: string;
           description?: string | null;
           designation: string;
+          essential?: boolean;
+          family?: string | null;
           hours_milli: number;
           id?: string;
+          keywords?: string[];
           position: number;
-          trade_code: string;
+          reference?: string | null;
+          trade_code?: string | null;
           unit: Database["public"]["Enums"]["quote_unit"];
           updated_at?: string;
           vat_rate_bp?: number;
@@ -6138,10 +6149,14 @@ export type Database = {
           created_at?: string;
           description?: string | null;
           designation?: string;
+          essential?: boolean;
+          family?: string | null;
           hours_milli?: number;
           id?: string;
+          keywords?: string[];
           position?: number;
-          trade_code?: string;
+          reference?: string | null;
+          trade_code?: string | null;
           unit?: Database["public"]["Enums"]["quote_unit"];
           updated_at?: string;
           vat_rate_bp?: number;
@@ -11836,6 +11851,13 @@ export type Database = {
         Returns: number;
       };
       artisan_adopt_menao_library: { Args: { p_trade_codes: string[] }; Returns: number };
+      artisan_adopt_menao_works: {
+        Args: { p_codes: string[] };
+        Returns: {
+          code: string;
+          work_id: string;
+        }[];
+      };
       artisan_agenda_context: { Args: Record<PropertyKey, never>; Returns: Json };
       artisan_apply_invoice_prices: {
         Args: { p_add: string[]; p_seen: string[]; p_updates: Json };
@@ -12103,8 +12125,19 @@ export type Database = {
       artisan_lift_retention_reserve: { Args: { p_chantier_id: string }; Returns: string };
       artisan_log_call: { Args: { p_request_id: string }; Returns: undefined };
       artisan_mark_badges_seen: { Args: Record<PropertyKey, never>; Returns: undefined };
+      artisan_menao_catalogue: { Args: { p_trade_code: string }; Returns: Json };
+      artisan_menao_trades: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          code: string;
+          label: string;
+          mine: boolean;
+          works: number;
+        }[];
+      };
       artisan_notify_work_days: { Args: { p_chantier_id: string }; Returns: undefined };
       artisan_on_my_way: { Args: { p_chantier_id: string; p_minutes: number }; Returns: undefined };
+      artisan_open_menao_library: { Args: { p_trade_codes: string[] }; Returns: undefined };
       artisan_plan_chat_quota: { Args: Record<PropertyKey, never>; Returns: Json };
       artisan_plan_client_visit: {
         Args: { p_chantier_id: string; p_date: string; p_duration_minutes: number; p_time: string };
@@ -12355,6 +12388,10 @@ export type Database = {
         Returns: boolean;
       };
       artisan_set_iban: { Args: { p_iban: string }; Returns: string };
+      artisan_set_menao_supply_price: {
+        Args: { p_code: string; p_price_cents: number };
+        Returns: undefined;
+      };
       artisan_set_plan_trades: {
         Args: { p_tender_id: string; p_trades: string[] };
         Returns: undefined;
@@ -13115,6 +13152,7 @@ export type Database = {
         };
         Returns: string;
       };
+      menao_catalogue_for: { Args: { p_trade_codes: string[] }; Returns: Json };
       menao_einvoice_cash_items: {
         Args: Record<PropertyKey, never>;
         Returns: {

@@ -19,6 +19,7 @@ import {
   type SupplyDependentWork,
   workPricing,
 } from "@menao/core";
+import { allRows } from "./all-rows";
 import { supabase } from "./supabase";
 
 /**
@@ -35,6 +36,8 @@ type SupplyRow = {
   purchase_price_cents: number | null;
   price_on: string | null;
   waste_bp: number;
+  /** Prix publics de la fourniture MENAO liée : ils servent tant qu'il n'a pas donné le sien. */
+  menao_supplies: { price_min_cents: number | null; price_max_cents: number | null } | null;
 };
 type WorkRow = {
   id: string;
@@ -59,32 +62,46 @@ export type PriceBase = {
   components: ComponentRow[];
 };
 
-/** Fournitures, ouvrages (prix fixé et prix enregistré), composition et réglages. */
+/**
+ * Fournitures, ouvrages (prix fixé et prix enregistré), composition et réglages. Null si une partie
+ * manque : des prix calculés sans elle seraient faux.
+ */
 async function loadPriceBase(): Promise<PriceBase | null> {
-  const [settingsRes, suppliesRes, worksRes, componentsRes] = await Promise.all([
+  const [settingsRes, supplies, works, components] = await Promise.all([
     supabase
       .from("artisan_pricing_settings")
       .select(
         "hour_cost_cents, hour_price_cents, supply_coef_bp, margin_alert_bp, price_max_age_months",
       )
       .maybeSingle(),
-    supabase
-      .from("artisan_supplies")
-      .select("id, designation, reference, unit, purchase_price_cents, price_on, waste_bp")
-      .order("designation")
-      .limit(2000),
-    supabase
-      .from("artisan_works")
-      .select("id, designation, unit, manual_price_cents, price_cents, price_pick")
-      .order("designation")
-      .limit(2000),
-    supabase
-      .from("artisan_work_components")
-      .select("work_id, kind, supply_id, quantity_milli, cost_cents")
-      .order("position")
-      .limit(20000),
+    allRows((from, to) =>
+      supabase
+        .from("artisan_supplies")
+        .select(
+          "id, designation, reference, unit, purchase_price_cents, price_on, waste_bp, menao_supplies(price_min_cents, price_max_cents)",
+        )
+        .order("designation")
+        .order("id")
+        .range(from, to),
+    ),
+    allRows((from, to) =>
+      supabase
+        .from("artisan_works")
+        .select("id, designation, unit, manual_price_cents, price_cents, price_pick")
+        .order("designation")
+        .order("id")
+        .range(from, to),
+    ),
+    allRows((from, to) =>
+      supabase
+        .from("artisan_work_components")
+        .select("work_id, kind, supply_id, quantity_milli, cost_cents")
+        .order("work_id")
+        .order("position")
+        .range(from, to),
+    ),
   ]);
-  if (suppliesRes.error || worksRes.error) return null;
+  if (settingsRes.error || !supplies || !works || !components) return null;
   const s = settingsRes.data;
   return {
     settings: s
@@ -96,9 +113,9 @@ async function loadPriceBase(): Promise<PriceBase | null> {
           priceMaxAgeMonths: s.price_max_age_months,
         }
       : DEFAULT_LIBRARY_SETTINGS,
-    supplies: (suppliesRes.data ?? []) as SupplyRow[],
-    works: (worksRes.data ?? []) as WorkRow[],
-    components: (componentsRes.data ?? []) as ComponentRow[],
+    supplies: supplies as SupplyRow[],
+    works,
+    components,
   };
 }
 
@@ -110,15 +127,19 @@ export async function refreshWorkPrices(): Promise<void> {
   const base = await loadPriceBase();
   if (!base) return;
   const supplies = new Map<string, LibrarySupply>(
-    base.supplies.map((x) => [
-      x.id,
-      {
-        id: x.id,
-        purchasePriceCents: x.purchase_price_cents,
-        wasteBp: x.waste_bp,
-        publicRange: null,
-      },
-    ]),
+    base.supplies.map((x) => {
+      const min = x.menao_supplies?.price_min_cents ?? null;
+      const max = x.menao_supplies?.price_max_cents ?? null;
+      return [
+        x.id,
+        {
+          id: x.id,
+          purchasePriceCents: x.purchase_price_cents,
+          wasteBp: x.waste_bp,
+          publicRange: min === null || max === null ? null : { minCents: min, maxCents: max },
+        },
+      ];
+    }),
   );
   const byWork = new Map<string, ComponentRow[]>();
   for (const c of base.components) byWork.set(c.work_id, [...(byWork.get(c.work_id) ?? []), c]);

@@ -1,18 +1,27 @@
 "use client";
 
-import { formatCoefficient, formatRaise, formatRateBp, parisToday } from "@menao/core";
+import {
+  type Catalogue,
+  type MenaoTrade,
+  formatCoefficient,
+  formatRaise,
+  formatRateBp,
+  parisToday,
+} from "@menao/core";
 import { BookOpen, Plus, ReceiptText, Search, TrendingUp, Upload } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useState, type MouseEvent } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 import { ExampleLock } from "@/components/pro/examples";
 import { LibrarySettingsForm } from "@/components/pro/library-settings-form";
 import { LibrarySupplies } from "@/components/pro/library-supplies";
+import { MenaoCatalogue, MenaoCatalogueBoard } from "@/components/pro/menao-catalogue";
 import { MenaoChip } from "@/components/pro/menao-chip";
 import { RaiseUndo } from "@/components/pro/raise-undo";
 import { ButtonLink, Card, CardTitle, StatusBadge, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { Library, LibraryWork } from "@/lib/artisan/library";
+import { ownMenaoPrices } from "@/lib/artisan/menao-catalogue";
 
 const t = fr.pro.library;
 const m = t.menao;
@@ -32,20 +41,25 @@ const fromRange = (w: LibraryWork) =>
 
 const plain = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-type Filters = { view: "ouvrages" | "fournitures"; query: string; metier: string | null };
+export type LibraryTab = "menao" | "ouvrages" | "fournitures";
+
+type Filters = { view: LibraryTab; query: string; metier: string | null };
 
 /**
- * Bibliothèque d'ouvrages et marge (F-141, ADR 0293) : ouvrages (prix, coût, marge en euros et en
- * taux de marque), fournitures, réglages de chiffrage. Vue partagée par l'espace réel et la page
- * d'exemple (ADR 0364), où les boutons sont visibles mais inactifs. Onglets, métiers et recherche
- * filtrent dans le navigateur, l'adresse suit (mode appli, ADR 0412).
+ * Bibliothèque d'ouvrages et marge (F-141, ADR 0293) : bibliothèque MENAO (F-378), ouvrages de
+ * l'artisan (prix, coût, marge en euros et en taux de marque), fournitures, réglages de chiffrage.
+ * Vue partagée par l'espace réel et la page d'exemple (ADR 0364), où les boutons sont visibles
+ * mais inactifs. Onglets, métiers et recherche filtrent dans le navigateur, l'adresse suit (mode
+ * appli, ADR 0412).
  */
 export function LibraryView({
   library,
   view: viewProp,
   query: queryProp,
   metier: metierProp,
-  labels,
+  trades,
+  catalogue = false,
+  sample = null,
   added = null,
   addedTrades = 0,
   imported = null,
@@ -57,11 +71,16 @@ export function LibraryView({
   example = false,
 }: {
   library: Library;
-  view: "ouvrages" | "fournitures";
+  view: LibraryTab;
   query: string;
   /** Filtre demandé : un métier, « miens », ou rien. */
   metier: string | null;
-  labels: { code: string; label: string }[];
+  /** Métiers de la bibliothèque MENAO, avec leur nom et leur nombre d'ouvrages. */
+  trades: readonly MenaoTrade[];
+  /** Bibliothèque MENAO complète présente dans la base (F-378). */
+  catalogue?: boolean;
+  /** Page d'exemple : extrait de la bibliothèque MENAO, à la place du catalogue de la base. */
+  sample?: Catalogue | null;
   added?: number | null;
   addedTrades?: number;
   imported?: { added: number; updated: number } | null;
@@ -87,8 +106,14 @@ export function LibraryView({
   }
   const { view, query, metier } = filters;
   const menaoWorks = library.works.filter((w) => w.source === "menao");
-  const tradeOf = new Map(labels.map((l) => [l.code, l.label]));
-  const tradeFilters = labels.filter((l) => menaoWorks.some((w) => w.trade_code === l.code));
+  const tradeOf = new Map(trades.map((l) => [l.code, l.label]));
+  const tradeFilters = trades.filter((l) => menaoWorks.some((w) => w.trade_code === l.code));
+  const ownPrices = useMemo(() => ownMenaoPrices(library.supplies), [library.supplies]);
+  const adapted = useMemo(
+    () =>
+      new Map(library.works.flatMap((w) => (w.menao_code ? [[w.menao_code, w.id] as const] : []))),
+    [library.works],
+  );
   const filter = metier !== null && (metier === "miens" || tradeOf.has(metier)) ? metier : null;
   const words = plain(query).split(/\s+/).filter(Boolean);
   const works = library.works.filter(
@@ -103,10 +128,11 @@ export function LibraryView({
     .filter((d): d is string => Boolean(d))
     .sort();
   const latestPublic = works.some(fromRange) ? (publicDates.at(-1) ?? null) : null;
+  const withMenao = catalogue || sample !== null;
   const root = `${base}/bibliotheque`;
   const hrefOf = (next: Filters) => {
     const params = new URLSearchParams();
-    if (next.view === "fournitures") params.set("vue", "fournitures");
+    if (withMenao || next.view === "fournitures") params.set("vue", next.view);
     if (next.query) params.set("q", next.query);
     if (next.metier) params.set("metier", next.metier);
     const qs = params.toString();
@@ -123,6 +149,16 @@ export function LibraryView({
     }
     event.preventDefault();
     apply(next);
+  };
+  const shelf = {
+    trades,
+    settings: library.settings,
+    own: ownPrices,
+    mine: adapted,
+    filters: { query, metier },
+    onFilters: (next: Omit<Filters, "view">) => apply({ view, ...next }),
+    hrefOf: (next: Omit<Filters, "view">) => hrefOf({ view, ...next }),
+    workHref: (id: string) => `${root}/${id}` as Route,
   };
   const tabFilters = (v: Filters["view"]): Filters => ({ view: v, query: "", metier: null });
   const chipFilters = (value: string | null): Filters => ({ view, query, metier: value });
@@ -150,7 +186,13 @@ export function LibraryView({
             className="flex items-start gap-3 rounded-input bg-success-soft px-4 py-3 text-sm text-success"
           >
             <Upload aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            <span>{t.importer.done(imported.added, imported.updated, view)}</span>
+            <span>
+              {t.importer.done(
+                imported.added,
+                imported.updated,
+                view === "fournitures" ? "fournitures" : "ouvrages",
+              )}
+            </span>
           </p>
         )}
         {undone !== null && (
@@ -201,251 +243,265 @@ export function LibraryView({
             <span>{t.seeded(library.seededCount)}</span>
           </p>
         )}
-        <div className="grid items-start gap-5 lg:grid-cols-[1fr_20rem]">
-          <section className="flex min-w-0 flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <nav
-                aria-label={t.viewsLabel}
-                className="flex gap-1 rounded-pill border border-border bg-surface p-1"
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <nav
+            aria-label={t.viewsLabel}
+            className="flex gap-1 rounded-pill border border-border bg-surface p-1 max-sm:w-full max-sm:overflow-x-auto max-sm:[scrollbar-width:none]"
+          >
+            {(withMenao
+              ? (["menao", "ouvrages", "fournitures"] as const)
+              : (["ouvrages", "fournitures"] as const)
+            ).map((v) => (
+              <Link
+                key={v}
+                href={hrefOf(tabFilters(v))}
+                data-nav="local"
+                onClick={filterClick(tabFilters(v))}
+                aria-current={view === v ? "page" : undefined}
+                className="flex min-h-9 items-center justify-center rounded-pill px-4 text-sm font-medium whitespace-nowrap hover:bg-background aria-[current=page]:bg-foreground aria-[current=page]:font-semibold aria-[current=page]:text-surface max-sm:flex-auto max-sm:px-3"
               >
-                {(["ouvrages", "fournitures"] as const).map((v) => (
-                  <Link
-                    key={v}
-                    href={hrefOf(tabFilters(v))}
-                    data-nav="local"
-                    onClick={filterClick(tabFilters(v))}
-                    aria-current={view === v ? "page" : undefined}
-                    className="flex min-h-9 items-center rounded-pill px-4 text-sm font-medium whitespace-nowrap hover:bg-background aria-[current=page]:bg-foreground aria-[current=page]:font-semibold aria-[current=page]:text-surface"
-                  >
-                    {t.views[v]} (
-                    {v === "ouvrages" ? library.works.length : library.supplies.length})
-                  </Link>
-                ))}
-              </nav>
-              {view === "ouvrages" && (
-                <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-col max-sm:items-stretch">
-                  <form
-                    role="search"
-                    className="relative"
-                    onSubmit={(event) => event.preventDefault()}
-                  >
-                    <Search
-                      aria-hidden="true"
-                      className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                    />
-                    <input
-                      type="search"
-                      name="q"
-                      value={query}
-                      onChange={(event) =>
-                        apply({ ...filters, query: event.target.value.slice(0, 100) })
-                      }
-                      placeholder={t.search}
-                      aria-label={t.searchLabel}
-                      className={`${inputClasses} !min-h-10 pl-9 sm:!w-56`}
-                    />
-                  </form>
-                  <ExampleLock locked={example}>
-                    <div className="flex flex-wrap items-center gap-2 max-sm:*:flex-auto">
-                      <ButtonLink href={`${root}/importer` as Route} size="sm" variant="secondary">
-                        <Upload aria-hidden="true" className="size-4" />
-                        {t.importer.button}
-                      </ButtonLink>
-                      <ButtonLink href={`${root}/augmenter` as Route} size="sm" variant="secondary">
-                        <TrendingUp aria-hidden="true" className="size-4" />
-                        {t.raise.button}
-                      </ButtonLink>
-                      <ButtonLink href={`${root}/nouveau` as Route} size="sm">
-                        <Plus aria-hidden="true" className="size-4" />
-                        {t.newWork}
-                      </ButtonLink>
-                    </div>
-                  </ExampleLock>
+                {t.views[v]}
+                {v !== "menao" &&
+                  ` (${v === "ouvrages" ? library.works.length : library.supplies.length})`}
+              </Link>
+            ))}
+          </nav>
+          {view === "ouvrages" && (
+            <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-col max-sm:items-stretch">
+              <form role="search" className="relative" onSubmit={(event) => event.preventDefault()}>
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                />
+                <input
+                  type="search"
+                  name="q"
+                  value={query}
+                  onChange={(event) =>
+                    apply({ ...filters, query: event.target.value.slice(0, 100) })
+                  }
+                  placeholder={t.search}
+                  aria-label={t.searchLabel}
+                  className={`${inputClasses} !min-h-10 pl-9 sm:!w-56`}
+                />
+              </form>
+              <ExampleLock locked={example}>
+                <div className="flex flex-wrap items-center gap-2 max-sm:*:flex-auto">
+                  <ButtonLink href={`${root}/importer` as Route} size="sm" variant="secondary">
+                    <Upload aria-hidden="true" className="size-4" />
+                    {t.importer.button}
+                  </ButtonLink>
+                  <ButtonLink href={`${root}/augmenter` as Route} size="sm" variant="secondary">
+                    <TrendingUp aria-hidden="true" className="size-4" />
+                    {t.raise.button}
+                  </ButtonLink>
+                  <ButtonLink href={`${root}/nouveau` as Route} size="sm">
+                    <Plus aria-hidden="true" className="size-4" />
+                    {t.newWork}
+                  </ButtonLink>
+                </div>
+              </ExampleLock>
+            </div>
+          )}
+          {view === "fournitures" && (
+            <ExampleLock locked={example}>
+              <div className="flex flex-wrap items-center gap-2">
+                <ButtonLink
+                  href={`${root}/importer?type=fournitures` as Route}
+                  size="sm"
+                  variant="secondary"
+                >
+                  <Upload aria-hidden="true" className="size-4" />
+                  {t.importer.button}
+                </ButtonLink>
+                <ButtonLink href={`${root}/augmenter` as Route} size="sm" variant="secondary">
+                  <TrendingUp aria-hidden="true" className="size-4" />
+                  {t.raise.button}
+                </ButtonLink>
+              </div>
+            </ExampleLock>
+          )}
+        </div>
+
+        {view === "menao" ? (
+          sample ? (
+            <MenaoCatalogueBoard
+              {...shelf}
+              read={{ catalogues: [sample], loading: false, failed: false, retry: () => {} }}
+              locked
+            />
+          ) : (
+            <MenaoCatalogue {...shelf} />
+          )
+        ) : (
+          <div className="grid items-start gap-5 lg:grid-cols-[1fr_20rem]">
+            <section className="flex min-w-0 flex-col gap-4">
+              {view === "ouvrages" && tradeFilters.length > 0 && (
+                <nav aria-label={m.filtersLabel} className="flex flex-wrap gap-1.5">
+                  {[
+                    { value: null, label: m.all(library.works.length) },
+                    ...tradeFilters.map((l) => ({ value: l.code, label: l.label })),
+                    {
+                      value: "miens",
+                      label: m.mine(library.works.length - menaoWorks.length),
+                    },
+                  ].map((f) => (
+                    <Link
+                      key={f.value ?? "tous"}
+                      href={hrefOf(chipFilters(f.value))}
+                      data-nav="local"
+                      onClick={filterClick(chipFilters(f.value))}
+                      aria-current={filter === f.value ? "page" : undefined}
+                      className="flex min-h-9 items-center rounded-pill border border-border bg-surface px-3.5 text-sm font-medium whitespace-nowrap hover:bg-background aria-[current=page]:border-foreground aria-[current=page]:bg-foreground aria-[current=page]:font-semibold aria-[current=page]:text-surface"
+                    >
+                      {f.label}
+                    </Link>
+                  ))}
+                </nav>
+              )}
+              {view === "fournitures" ? (
+                <ExampleLock locked={example} note>
+                  <LibrarySupplies
+                    supplies={library.supplies}
+                    today={parisToday()}
+                    maxAgeMonths={library.settings.priceMaxAgeMonths}
+                  />
+                </ExampleLock>
+              ) : library.works.length === 0 ? (
+                <p className="rounded-card border border-border bg-surface p-6 text-sm text-muted-foreground">
+                  {catalogue ? t.emptyMenao : t.empty}
+                </p>
+              ) : works.length === 0 ? (
+                <p className="rounded-card border border-border bg-surface p-6 text-sm text-muted-foreground">
+                  {t.noResult}
+                </p>
+              ) : (
+                <div
+                  // Tableau plus large que le téléphone : il se fait défiler aussi au clavier.
+                  tabIndex={0}
+                  role="group"
+                  aria-label={t.title}
+                  className="overflow-x-auto rounded-card border border-border bg-surface shadow-card focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                >
+                  <table className="w-full min-w-[40rem] text-left text-sm">
+                    <caption className="sr-only">{t.title}</caption>
+                    <thead className="border-b border-border bg-background text-[0.8125rem] text-muted-foreground">
+                      <tr>
+                        <th scope="col" className="px-4 py-3 font-semibold">
+                          {t.columns.work}
+                        </th>
+                        <th scope="col" className="px-2 py-3 font-semibold">
+                          {t.columns.unit}
+                        </th>
+                        <th scope="col" className="px-2 py-3 text-right font-semibold">
+                          {m.pose}
+                        </th>
+                        <th scope="col" className="px-2 py-3 text-right font-semibold">
+                          {menaoWorks.length ? m.indicative : t.columns.price}
+                        </th>
+                        <th scope="col" className="px-2 py-3 font-semibold">
+                          {t.columns.margin}
+                        </th>
+                        <th scope="col" className="px-4 py-3 font-semibold">
+                          {t.columns.origin}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {works.map((w) => (
+                        <tr key={w.id} className="border-t border-border hover:bg-background">
+                          <td className="px-4 py-3">
+                            {example ? (
+                              <span className="font-semibold">{w.designation}</span>
+                            ) : (
+                              <Link
+                                href={`${root}/${w.id}` as Route}
+                                className="font-semibold hover:underline"
+                              >
+                                {w.designation}
+                              </Link>
+                            )}
+                            {w.trade_code && tradeOf.has(w.trade_code) && (
+                              <span className="block text-[0.78125rem] text-muted-foreground">
+                                {tradeOf.get(w.trade_code)}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-2 py-3 text-muted-foreground">
+                            {units[w.unit] ?? w.unit}
+                          </td>
+                          <td className="px-2 py-3 text-right whitespace-nowrap text-muted-foreground tabular-nums">
+                            {w.pricing.labor.hoursMilli > 0
+                              ? hours(w.pricing.labor.hoursMilli)
+                              : "—"}
+                          </td>
+                          <td className="px-2 py-3 text-right font-semibold whitespace-nowrap tabular-nums">
+                            {fromRange(w) && w.pricing.range
+                              ? `${money(w.pricing.range.lowCents)} – ${money(w.pricing.range.highCents)}`
+                              : w.pricing.priceCents === null
+                                ? "—"
+                                : money(w.pricing.priceCents)}
+                          </td>
+                          <td className="px-2 py-3 whitespace-nowrap">
+                            {w.pricing.marginCents === null || w.pricing.markupBp === null ? (
+                              <StatusBadge tone="neutral">{t.costMissing}</StatusBadge>
+                            ) : (
+                              <StatusBadge tone={w.pricing.marginCents < 0 ? "danger" : "success"}>
+                                {money(w.pricing.marginCents)} · {formatRateBp(w.pricing.markupBp)}
+                              </StatusBadge>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            {w.source === "menao" ? (
+                              <MenaoChip />
+                            ) : (
+                              <StatusBadge tone={w.components.length ? "primary" : "neutral"}>
+                                {w.components.length ? t.origin.compose : t.origin[w.source]}
+                              </StatusBadge>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-border px-4 py-3 text-sm text-muted-foreground">
+                    <span>{t.count(works.length, library.works.length, withCost)}</span>
+                    {latestPublic && (
+                      <span className="text-xs">{m.sourceFooter(shortDate(latestPublic))}</span>
+                    )}
+                  </p>
                 </div>
               )}
-              {view === "fournitures" && (
-                <ExampleLock locked={example}>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <ButtonLink
-                      href={`${root}/importer?type=fournitures` as Route}
-                      size="sm"
-                      variant="secondary"
-                    >
-                      <Upload aria-hidden="true" className="size-4" />
-                      {t.importer.button}
-                    </ButtonLink>
-                    <ButtonLink href={`${root}/augmenter` as Route} size="sm" variant="secondary">
-                      <TrendingUp aria-hidden="true" className="size-4" />
-                      {t.raise.button}
-                    </ButtonLink>
-                  </div>
-                </ExampleLock>
+            </section>
+            <div className="flex flex-col gap-4">
+              {menaoWorks.length > 0 && (
+                <Card className="flex flex-col gap-2.5">
+                  <CardTitle title={m.whereTitle} />
+                  <p className="text-sm leading-normal text-label">
+                    <b>{m.wherePose}</b>
+                    {m.wherePoseText}
+                  </p>
+                  <p className="text-sm leading-normal text-label">
+                    <b>{m.whereSupplies}</b>
+                    {m.whereSuppliesText}
+                  </p>
+                  <p className="text-sm leading-normal text-label">{m.whereOwn}</p>
+                  <p className="rounded-input bg-background px-3 py-2.5 text-sm text-muted-foreground">
+                    {m.whereNote}
+                  </p>
+                </Card>
               )}
-            </div>
-
-            {view === "ouvrages" && tradeFilters.length > 0 && (
-              <nav aria-label={m.filtersLabel} className="flex flex-wrap gap-1.5">
-                {[
-                  { value: null, label: m.all(library.works.length) },
-                  ...tradeFilters.map((l) => ({ value: l.code, label: l.label })),
-                  {
-                    value: "miens",
-                    label: m.mine(library.works.length - menaoWorks.length),
-                  },
-                ].map((f) => (
-                  <Link
-                    key={f.value ?? "tous"}
-                    href={hrefOf(chipFilters(f.value))}
-                    data-nav="local"
-                    onClick={filterClick(chipFilters(f.value))}
-                    aria-current={filter === f.value ? "page" : undefined}
-                    className="flex min-h-9 items-center rounded-pill border border-border bg-surface px-3.5 text-sm font-medium whitespace-nowrap hover:bg-background aria-[current=page]:border-foreground aria-[current=page]:bg-foreground aria-[current=page]:font-semibold aria-[current=page]:text-surface"
-                  >
-                    {f.label}
-                  </Link>
-                ))}
-              </nav>
-            )}
-            {view === "fournitures" ? (
               <ExampleLock locked={example} note>
-                <LibrarySupplies
-                  supplies={library.supplies}
-                  today={parisToday()}
-                  maxAgeMonths={library.settings.priceMaxAgeMonths}
+                <LibrarySettingsForm
+                  hourCostCents={library.settings.hourCostCents}
+                  hourPriceCents={library.settings.hourPriceCents}
+                  coef={formatCoefficient(library.settings.supplyCoefBp)}
+                  alertBp={library.settings.marginAlertBp}
                 />
               </ExampleLock>
-            ) : library.works.length === 0 ? (
-              <p className="rounded-card border border-border bg-surface p-6 text-sm text-muted-foreground">
-                {t.empty}
-              </p>
-            ) : works.length === 0 ? (
-              <p className="rounded-card border border-border bg-surface p-6 text-sm text-muted-foreground">
-                {t.noResult}
-              </p>
-            ) : (
-              <div
-                // Tableau plus large que le téléphone : il se fait défiler aussi au clavier.
-                tabIndex={0}
-                role="group"
-                aria-label={t.title}
-                className="overflow-x-auto rounded-card border border-border bg-surface shadow-card focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-              >
-                <table className="w-full min-w-[40rem] text-left text-sm">
-                  <caption className="sr-only">{t.title}</caption>
-                  <thead className="border-b border-border bg-background text-[0.8125rem] text-muted-foreground">
-                    <tr>
-                      <th scope="col" className="px-4 py-3 font-semibold">
-                        {t.columns.work}
-                      </th>
-                      <th scope="col" className="px-2 py-3 font-semibold">
-                        {t.columns.unit}
-                      </th>
-                      <th scope="col" className="px-2 py-3 text-right font-semibold">
-                        {m.pose}
-                      </th>
-                      <th scope="col" className="px-2 py-3 text-right font-semibold">
-                        {menaoWorks.length ? m.indicative : t.columns.price}
-                      </th>
-                      <th scope="col" className="px-2 py-3 font-semibold">
-                        {t.columns.margin}
-                      </th>
-                      <th scope="col" className="px-4 py-3 font-semibold">
-                        {t.columns.origin}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {works.map((w) => (
-                      <tr key={w.id} className="border-t border-border hover:bg-background">
-                        <td className="px-4 py-3">
-                          {example ? (
-                            <span className="font-semibold">{w.designation}</span>
-                          ) : (
-                            <Link
-                              href={`${root}/${w.id}` as Route}
-                              className="font-semibold hover:underline"
-                            >
-                              {w.designation}
-                            </Link>
-                          )}
-                          {w.trade_code && tradeOf.has(w.trade_code) && (
-                            <span className="block text-[0.78125rem] text-muted-foreground">
-                              {tradeOf.get(w.trade_code)}
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-2 py-3 text-muted-foreground">
-                          {units[w.unit] ?? w.unit}
-                        </td>
-                        <td className="px-2 py-3 text-right whitespace-nowrap text-muted-foreground tabular-nums">
-                          {w.pricing.labor.hoursMilli > 0 ? hours(w.pricing.labor.hoursMilli) : "—"}
-                        </td>
-                        <td className="px-2 py-3 text-right font-semibold whitespace-nowrap tabular-nums">
-                          {fromRange(w) && w.pricing.range
-                            ? `${money(w.pricing.range.lowCents)} – ${money(w.pricing.range.highCents)}`
-                            : w.pricing.priceCents === null
-                              ? "—"
-                              : money(w.pricing.priceCents)}
-                        </td>
-                        <td className="px-2 py-3 whitespace-nowrap">
-                          {w.pricing.marginCents === null || w.pricing.markupBp === null ? (
-                            <StatusBadge tone="neutral">{t.costMissing}</StatusBadge>
-                          ) : (
-                            <StatusBadge tone={w.pricing.marginCents < 0 ? "danger" : "success"}>
-                              {money(w.pricing.marginCents)} · {formatRateBp(w.pricing.markupBp)}
-                            </StatusBadge>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          {w.source === "menao" ? (
-                            <MenaoChip />
-                          ) : (
-                            <StatusBadge tone={w.components.length ? "primary" : "neutral"}>
-                              {w.components.length ? t.origin.compose : t.origin[w.source]}
-                            </StatusBadge>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-border px-4 py-3 text-sm text-muted-foreground">
-                  <span>{t.count(works.length, library.works.length, withCost)}</span>
-                  {latestPublic && (
-                    <span className="text-xs">{m.sourceFooter(shortDate(latestPublic))}</span>
-                  )}
-                </p>
-              </div>
-            )}
-          </section>
-          <div className="flex flex-col gap-4">
-            {menaoWorks.length > 0 && (
-              <Card className="flex flex-col gap-2.5">
-                <CardTitle title={m.whereTitle} />
-                <p className="text-sm leading-normal text-label">
-                  <b>{m.wherePose}</b>
-                  {m.wherePoseText}
-                </p>
-                <p className="text-sm leading-normal text-label">
-                  <b>{m.whereSupplies}</b>
-                  {m.whereSuppliesText}
-                </p>
-                <p className="text-sm leading-normal text-label">{m.whereOwn}</p>
-                <p className="rounded-input bg-background px-3 py-2.5 text-sm text-muted-foreground">
-                  {m.whereNote}
-                </p>
-              </Card>
-            )}
-            <ExampleLock locked={example} note>
-              <LibrarySettingsForm
-                hourCostCents={library.settings.hourCostCents}
-                hourPriceCents={library.settings.hourPriceCents}
-                coef={formatCoefficient(library.settings.supplyCoefBp)}
-                alertBp={library.settings.marginAlertBp}
-              />
-            </ExampleLock>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </main>
   );

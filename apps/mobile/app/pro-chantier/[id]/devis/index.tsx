@@ -68,6 +68,7 @@ import { fr } from "@/i18n/fr";
 import { formatCents, formatDayAndTime, formatVatRate } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
 import type { LineCost } from "@/lib/library";
+import { useQuoteShelf } from "@/lib/menao-catalogue";
 import {
   deleteDictation,
   loadQuoteDraft,
@@ -279,6 +280,7 @@ function QuoteEditor({
   const [loaded, reloadSources] = useQuoteSources(!example);
   const sources = loaded ?? NO_SOURCES;
   const past = useMemo(() => pastQuotes(sources, chantierId), [sources, chantierId]);
+  const menao = useQuoteShelf(sources.menao, reloadSources);
 
   const plain = lines.map(withoutKey);
   const costs = lines.map(lineCost);
@@ -1037,6 +1039,7 @@ function QuoteEditor({
         sections={sectionNames}
         works={sources.works}
         past={past}
+        menao={menao}
         showCost
         onSubmit={(line, cost, next) => {
           if (!opened) return addLine(line, cost, next);
@@ -1060,6 +1063,7 @@ function QuoteEditor({
         onClose={() => setSheet(null)}
         works={sources.works}
         past={past}
+        menao={menao}
         onAdd={addArticles}
       />
       <QuoteSourcesSheet

@@ -942,5 +942,188 @@
       "lignes": [],
       "retirer": []
     }
+  },
+  {
+    "id": "fr-menao-complet",
+    "note": "Français : travaux complets repris de la bibliothèque MENAO",
+    "langues": ["fr"],
+    "dictee": "Une cloison en placo pour séparer la chambre, avec la laine de verre dedans, 12 mètres carrés, et une porte isoplane dedans.",
+    "devis": [],
+    "references": [
+      {
+        "id": "M1",
+        "source": "menao",
+        "designation": "Cloison 72/48 en plaques de plâtre BA13, laine de verre 45 mm",
+        "unit": "m2",
+        "type": "autre",
+        "unitPriceHtCents": 6320
+      },
+      {
+        "id": "M2",
+        "source": "menao",
+        "designation": "Cloison 98/48 à double peau, laine de verre 45 mm",
+        "unit": "m2",
+        "type": "autre",
+        "unitPriceHtCents": 8470
+      },
+      {
+        "id": "M3",
+        "source": "menao",
+        "designation": "Bloc-porte isoplane 73 à 83 cm posé dans une cloison",
+        "unit": "u",
+        "type": "autre",
+        "unitPriceHtCents": 28900
+      }
+    ],
+    "attendu": {
+      "lignes": [
+        {
+          "designation": "cloison",
+          "quantite": 12,
+          "unites": ["m2"],
+          "prix": [6320],
+          "source": "menao"
+        },
+        {
+          "designation": "porte",
+          "quantite": 1,
+          "unites": ["u", "forfait"],
+          "prix": [28900],
+          "source": "menao"
+        }
+      ],
+      "retirer": []
+    }
+  },
+  {
+    "id": "fr-menao-pose-seule",
+    "note": "Français : le client fournit, l'ouvrage « pose seule » et pas le complet",
+    "langues": ["fr"],
+    "dictee": "Le client a déjà acheté son carrelage, je compte juste la pose, 18 mètres carrés en 60 par 60.",
+    "devis": [],
+    "references": [
+      {
+        "id": "M1",
+        "source": "menao",
+        "designation": "Carrelage en grès cérame 60 x 60 cm collé au sol, joints compris",
+        "unit": "m2",
+        "type": "autre",
+        "unitPriceHtCents": 9480
+      },
+      {
+        "id": "M2",
+        "source": "menao",
+        "designation": "Pose seule de carrelage 60 x 60 cm au sol, carrelage fourni par le client",
+        "unit": "m2",
+        "type": "autre",
+        "unitPriceHtCents": 5650
+      }
+    ],
+    "attendu": {
+      "lignes": [
+        {
+          "designation": "pose|carrelage",
+          "quantite": 18,
+          "unites": ["m2"],
+          "prix": [5650],
+          "source": "menao"
+        }
+      ],
+      "retirer": []
+    }
+  },
+  {
+    "id": "fr-menao-non-force",
+    "note": "Français : fourniture seule et heures de travail, aucun ouvrage complet à reprendre",
+    "langues": ["fr"],
+    "dictee": "Dix plaques de BA13 hydro et trois heures de main d'œuvre.",
+    "devis": [],
+    "references": [
+      {
+        "id": "M1",
+        "source": "menao",
+        "designation": "Cloison 72/48 avec une face hydrofugée côté salle d'eau, laine de verre 45 mm",
+        "unit": "m2",
+        "type": "autre",
+        "unitPriceHtCents": 7314
+      },
+      {
+        "id": "M2",
+        "source": "menao",
+        "designation": "Doublage collé en plaques hydrofugées sur mur sain",
+        "unit": "m2",
+        "type": "autre",
+        "unitPriceHtCents": 5210
+      }
+    ],
+    "attendu": {
+      "lignes": [
+        {
+          "designation": "plaque",
+          "quantite": 10,
+          "unites": ["u"],
+          "prix": [0]
+        },
+        {
+          "designation": "main|pose|travail",
+          "quantite": 3,
+          "unites": ["h"],
+          "prix": [0]
+        }
+      ],
+      "retirer": []
+    }
+  },
+  {
+    "id": "fr-menao-apres-les-siens",
+    "note": "Français : son ouvrage passe avant celui de MENAO",
+    "langues": ["fr"],
+    "dictee": "Remplacer le mitigeur du lavabo et un WC suspendu complet avec son bâti.",
+    "devis": [],
+    "references": [
+      {
+        "id": "B1",
+        "source": "bibliotheque",
+        "designation": "Remplacement d'un mitigeur de lavabo",
+        "unit": "u",
+        "type": "autre",
+        "unitPriceHtCents": 14500
+      },
+      {
+        "id": "M1",
+        "source": "menao",
+        "designation": "Mitigeur de lavabo à cartouche, dépose de l'ancien comprise",
+        "unit": "u",
+        "type": "autre",
+        "unitPriceHtCents": 16800
+      },
+      {
+        "id": "M2",
+        "source": "menao",
+        "designation": "WC suspendu complet sur bâti-support, habillage et plaque de commande compris",
+        "unit": "u",
+        "type": "autre",
+        "unitPriceHtCents": 128700
+      }
+    ],
+    "attendu": {
+      "lignes": [
+        {
+          "designation": "mitigeur",
+          "quantite": 1,
+          "unites": ["u"],
+          "prix": [14500],
+          "source": "bibliotheque"
+        },
+        {
+          "designation": "WC",
+          "quantite": 1,
+          "unites": ["u", "forfait"],
+          "prix": [128700],
+          "source": "menao"
+        }
+      ],
+      "retirer": []
+    }
   }
 ]

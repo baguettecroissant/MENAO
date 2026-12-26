@@ -1,9 +1,15 @@
-import { formatCoefficient, formatEurosInput, parseCoefficient, parseEuros } from "@menao/core";
+import {
+  formatCoefficient,
+  formatEurosInput,
+  type MenaoTrade,
+  parseCoefficient,
+  parseEuros,
+} from "@menao/core";
 import { BookOpen, FileText, type LucideIcon, Upload } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
-import { type StartTrade, startLibrary } from "@/lib/library";
+import { startLibrary } from "@/lib/library";
 import { Button, Chip, Notice, Screen, TextField } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -24,7 +30,7 @@ export function MenaoLibraryStart({
 }: {
   /** En-tête de l'onglet Argent ; le bouton « Créer » reste en bas d'écran (maquette). */
   header?: ReactNode;
-  trades: StartTrade[];
+  trades: MenaoTrade[];
   devisCount: number;
   hourPriceCents: number | null;
   coefBp: number;
@@ -40,7 +46,7 @@ export function MenaoLibraryStart({
   const [coef, setCoef] = useState(formatCoefficient(coefBp));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const count = trades.filter((tr) => picked.has(tr.code)).reduce((s, tr) => s + tr.count, 0);
+  const count = trades.filter((tr) => picked.has(tr.code)).reduce((s, tr) => s + tr.works, 0);
 
   async function create() {
     const hour = hourPrice.trim() ? parseEuros(hourPrice) : null;
@@ -90,7 +96,7 @@ export function MenaoLibraryStart({
             {trades.map((tr) => (
               <Chip
                 key={tr.code}
-                label={`${tr.label} ${tr.count}`}
+                label={`${tr.label} ${tr.works}`}
                 selected={picked.has(tr.code)}
                 onPress={() =>
                   setPicked((set) => {

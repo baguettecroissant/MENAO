@@ -1,7 +1,7 @@
--- Bibliothèque MENAO par défaut (F-147, ADR 0306) : catalogue lisible par les utilisateurs
--- connectés, non modifiable ; copie des ouvrages des métiers choisis dans la bibliothèque de
--- l'entreprise (temps de pose, fournitures sans prix), sans doublon ; premier passage enregistré ;
--- droits de chaque rôle. Données fictives (identifiants e145…).
+-- Bibliothèque MENAO par défaut (F-147, ADR 0306) : catalogue fermé aux particuliers, non
+-- modifiable ; copie des ouvrages courants des métiers choisis dans la bibliothèque de l'entreprise
+-- (temps de pose, fournitures sans prix), sans doublon ; premier passage enregistré ; droits de
+-- chaque rôle. Le catalogue complet (F-378) a son propre fichier. Données fictives (e145…).
 begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
@@ -34,7 +34,8 @@ select is((select count(*)::int from public.menao_works w
 
 select pg_temp.connecter('e1450000-0000-4000-8000-000000000003', 'particulier');
 set local role authenticated;
-select ok((select count(*) from public.menao_works) > 0, 'utilisateur connecté : catalogue lisible');
+select is((select count(*)::int from public.menao_works), 0, 'particulier : catalogue vide');
+select is((select count(*)::int from public.menao_supplies), 0, 'particulier : fournitures vides');
 select throws_ok($$ insert into public.menao_works (code, trade_code, position, designation, unit, hours_milli)
   values ('intrus', 'peintre', 999, 'Intrus', 'u', 1000) $$, '42501', null, 'catalogue non modifiable');
 select throws_ok($$ update public.menao_supplies set price_min_cents = 1 $$, '42501', null, 'prix du catalogue non modifiables');
@@ -46,6 +47,10 @@ select throws_ok($$ select count(*) from public.menao_works $$, '42501', null, '
 reset role;
 
 -- ---------- Premier passage : bibliothèque MENAO ----------
+select set_config('test.fournitures', (
+  select count(distinct c.supply_id)::text
+  from public.menao_works w join public.menao_work_components c on c.work_id = w.id
+  where w.trade_code in ('plaquiste', 'peintre')), true);
 select pg_temp.connecter('e1450000-0000-4000-8000-000000000001');
 set local role authenticated;
 select throws_ok($$ select public.artisan_adopt_menao_library(array[]::text[]) $$, '22023',
@@ -67,9 +72,7 @@ select results_eq(
 select is((select source from public.artisan_works where designation = 'Cloison en plaques de plâtre BA13 sur ossature 72/48'),
   'menao', 'origine MENAO');
 select is((select count(*)::int from public.artisan_supplies where menao_supply_id is not null),
-  (select count(distinct c.supply_id)::int from public.menao_works w join public.menao_work_components c on c.work_id = w.id
-   where w.trade_code in ('plaquiste', 'peintre')),
-  'une fourniture par fourniture MENAO utilisée');
+  current_setting('test.fournitures')::int, 'une fourniture par fourniture MENAO utilisée');
 select ok((select library_onboarded_at is not null from public.artisan_pricing_settings), 'premier passage enregistré');
 select is(public.artisan_adopt_menao_library(array['plaquiste']), 0, 'deuxième copie : aucun doublon');
 select is(public.artisan_adopt_menao_library(array['plombier']),

@@ -72,6 +72,7 @@ import { MarginPanel } from "./quote-margin-panel";
 import { RetentionCard } from "./quote-retention-card";
 import { QuoteTotalCard } from "./quote-total-card";
 import { type LineCost, QuickTile, QuoteToast, vatLabel } from "./quote-ui";
+import type { QuoteShelf } from "./use-menao-catalogue";
 
 const t = fr.pro.quote;
 const td = fr.pro.quoteDraft;
@@ -173,6 +174,7 @@ export function QuoteEditor({
   assujettiTva,
   savedDictation,
   works = [],
+  menao = null,
   conversation = false,
   voiceDraft = null,
   tenders = [],
@@ -200,6 +202,8 @@ export function QuoteEditor({
   assujettiTva: boolean;
   /** Bibliothèque de l'entreprise, proposée pendant la saisie (F-377). */
   works?: readonly QuoteWork[];
+  /** Bibliothèque MENAO (F-378), proposée après ses propres articles. */
+  menao?: QuoteShelf | null;
   /** « Dicter avec Manon » inclus dans la formule (ADR 0234). */
   conversation?: boolean;
   /** Lignes d'un appel précédent avec Manon, pas encore reprises ni écartées. */
@@ -936,6 +940,7 @@ export function QuoteEditor({
       sections={sectionNames}
       works={works}
       past={pastQuotes}
+      menao={menao}
       showCost={margin !== null}
       startAtCost={opened.key !== null && opened.cost}
       canDuplicate={opened.key !== null}
@@ -1167,6 +1172,7 @@ export function QuoteEditor({
         onClose={() => setPanel(null)}
         works={works}
         past={pastQuotes}
+        menao={menao}
         onAdd={addArticles}
       />
       <Drawer

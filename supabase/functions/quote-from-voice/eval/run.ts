@@ -1,4 +1,4 @@
-// Évaluation de la dictée du devis (F-292, ADR 0487) sur 20 dictées fictives dont la réponse
+// Évaluation de la dictée du devis (F-292, ADR 0487) sur 24 dictées fictives dont la réponse
 // attendue est connue (cas.json) : langues, mots du bâtiment, prix dictés, repris ou à compléter,
 // lignes modifiées et retirées. Même consigne, même message et même normalisation que l'Edge
 // Function (voice.ts) ; rien n'est enregistré en base. La transcription n'est pas notée ici : les
@@ -24,7 +24,7 @@ import { parseVoiceOutput, VOICE_MAX_TOKENS, VOICE_SYSTEM, voiceUserContent } fr
 
 type Reference = {
   id: string;
-  source: "bibliotheque" | "devis";
+  source: VoiceReference["source"];
   designation: string;
   unit: string;
   type: "materiel" | "main_oeuvre" | "autre";
@@ -37,7 +37,7 @@ type Expected = {
   unites: string[];
   /** Prix HT unitaire accepté en centimes ; 0 : à compléter ; « garde » : prix de la ligne gardé. */
   prix: (number | "garde")[];
-  source?: "bibliotheque" | "devis";
+  source?: VoiceReference["source"];
   /** Ligne du devis modifiée (à partir de 0) ; absent : nouvelle ligne. */
   remplace?: number;
   tva?: number;
@@ -79,6 +79,8 @@ const refsOf = (c: Case): VoiceReference[] =>
     unitCostCents: null,
     vatRateBp: null,
     workId: null,
+    unit: r.unit,
+    designation: r.designation,
   }));
 const userContent = (c: Case) => {
   const existing = voiceExistingFrom(c.devis);

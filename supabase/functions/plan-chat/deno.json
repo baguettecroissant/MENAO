@@ -1,6 +1,11 @@
 {
   "nodeModulesDir": "none",
   "imports": {
+    "../../../packages/core/src/catalogue": "../../../packages/core/src/catalogue.ts",
+    "../../../packages/core/src/catalogue-search": "../../../packages/core/src/catalogue-search.ts",
+    "../../../packages/core/src/dpgf": "../../../packages/core/src/dpgf.ts",
+    "../../../packages/core/src/library": "../../../packages/core/src/library.ts",
+    "../../../packages/core/src/tender-catalogue": "../../../packages/core/src/tender-catalogue.ts",
     "@anthropic-ai/sdk": "npm:@anthropic-ai/sdk@0.128.0",
     "@supabase/supabase-js": "npm:@supabase/supabase-js@2.117.3",
     "zod": "npm:zod@4.6.5"

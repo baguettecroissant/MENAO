@@ -122,10 +122,16 @@ export async function loadQuoteEditorView(
   // l'ouvrage depuis vaut aussi pour la ligne déjà au devis ; enregistré aussitôt.
   let savedCosts = sorted.map((l) => costs.get(l.position) ?? null);
   if (draft && savedCosts.some((c) => c?.workId)) {
-    const library = await loadLibrary(supabase, { seed: false });
-    const works = new Map(library.works.map((w) => [w.id, linesOfWork(w)]));
-    const refreshed = refreshLineCosts(lines, savedCosts, works);
-    if (refreshed.changed) {
+    // Bibliothèque illisible : le devis s'ouvre avec les coûts enregistrés.
+    const library = await loadLibrary(supabase, { seed: false }).catch(() => null);
+    const refreshed = library
+      ? refreshLineCosts(
+          lines,
+          savedCosts,
+          new Map(library.works.map((w) => [w.id, linesOfWork(w)])),
+        )
+      : null;
+    if (refreshed?.changed) {
       savedCosts = refreshed.costs;
       await supabase.rpc("artisan_save_quote_costs", {
         p_quote_id: draft.id,

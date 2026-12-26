@@ -9,7 +9,8 @@ import { llmConfig, logAiRuns, planChatModel } from "../_shared/ai.ts";
 import { adminClient, json } from "../_shared/artisan.ts";
 import { withCors } from "../_shared/cors.ts";
 import { env } from "../_shared/env.ts";
-import { askPlanChat, libraryOf, type ChatUsage } from "./chat.ts";
+import { askPlanChat, type ChatUsage, libraryOf, type PriceSource } from "./chat.ts";
+import { loadTenderPricer, priceHistory } from "./prices.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** Plafonds de dépense : par entreprise et par heure, et tous comptes confondus. */
@@ -101,6 +102,25 @@ async function history(
   });
 }
 
+/** Prix de l'entreprise et de la bibliothèque MENAO, dans les métiers cochés de l'appel d'offres. */
+async function priceSource(
+  admin: SupabaseClient,
+  asUser: SupabaseClient,
+  tenderId: string,
+): Promise<PriceSource> {
+  const [{ data: tender }, lines] = await Promise.all([
+    asUser.from("tenders").select("artisan_id, plan_trades").eq("id", tenderId).single(),
+    priceHistory(asUser),
+  ]);
+  const priceOf = await loadTenderPricer(
+    admin,
+    tender?.artisan_id,
+    lines,
+    tender?.plan_trades ?? [],
+  );
+  return { history: lines, priceOf };
+}
+
 Deno.serve(
   withCors(async (req) => {
     if (req.method !== "POST") return new Response(null, { status: 405 });
@@ -157,7 +177,7 @@ Deno.serve(
         survey: releve,
         history: await history(asUser, tenderId),
         question,
-        library: libraryOf(asUser),
+        library: libraryOf(asUser, () => priceSource(admin, asUser, tenderId)),
         usage,
       });
     } catch (error) {

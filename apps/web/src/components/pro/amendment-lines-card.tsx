@@ -15,6 +15,7 @@ import { signedEuros } from "@/lib/amendments/view";
 import type { QuoteWork } from "@/lib/artisan/quote-articles-query";
 import { type AfterLine, type LineFormHandle, QuoteLineForm } from "./quote-line-form";
 import { type PastLines, Segmented, money, quantityText } from "./quote-ui";
+import type { QuoteShelf } from "./use-menao-catalogue";
 
 const t = fr.pro.amendment;
 const tq = fr.pro.quote;
@@ -55,6 +56,7 @@ export function AmendmentLinesCard({
   defaultVat,
   works,
   past,
+  menao,
   onOpen,
   onAdd,
   onDirection,
@@ -72,6 +74,7 @@ export function AmendmentLinesCard({
   defaultVat: number;
   works: readonly QuoteWork[];
   past: PastLines;
+  menao: QuoteShelf | null;
   onOpen: (line: KeyedAmendmentLine) => void;
   onAdd: (direction: AmendmentDirection) => void;
   onDirection: (direction: AmendmentDirection) => void;
@@ -107,6 +110,7 @@ export function AmendmentLinesCard({
           defaultVat={defaultVat}
           works={works}
           past={past}
+          menao={menao}
           handleRef={handleRef}
           onSubmit={(next, _cost, after) => onSubmit(next, after)}
           onDelete={line ? () => onDelete(line.key) : undefined}

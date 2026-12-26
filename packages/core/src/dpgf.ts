@@ -380,11 +380,10 @@ function keywords(text: string): Set<string> {
 const MIN_SIMILARITY = 0.5;
 
 /**
- * Prix possibles pour un poste ou une recherche, du meilleur au moins bon : ouvrages de la
- * bibliothèque et lignes d'anciens devis de même unité (toute unité si elle est inconnue) dont la
- * désignation ressemble (mots communs) ; à ressemblance égale, la bibliothèque, puis le plus
- * récent. Même règle pour le DPGF et pour le chat « Demander à MENAO » (F-269) : un même ouvrage
- * a le même prix partout. Des suggestions, que l'artisan vérifie : jamais un prix certain.
+ * Lignes de l'entreprise qui ressemblent à une recherche du chat « Demander à MENAO », de la plus
+ * proche à la moins proche : ouvrages de sa bibliothèque et anciens devis de même unité (toute unité
+ * si elle est inconnue), par mots communs ; à ressemblance égale, la bibliothèque, puis le plus
+ * récent. Le prix d'un poste du DPGF, lui, suit une règle plus stricte (`tenderPricer`, ADR 0548).
  */
 export function rankTenderPrices(
   post: { designation: string; unit: DpgfUnit | null },
@@ -423,15 +422,4 @@ export function rankTenderPrices(
       source: line.source ?? "devis",
       unit: line.unit,
     }));
-}
-
-/** Prix proposé pour un poste du DPGF : le premier de `rankTenderPrices`. */
-export function suggestTenderPrice(
-  post: { designation: string; unit: DpgfUnit | null },
-  history: readonly PriceHistoryLine[],
-): TenderPriceSuggestion | null {
-  const [best] = rankTenderPrices(post, history, 1);
-  if (!best) return null;
-  const { unit: _unit, ...suggestion } = best;
-  return suggestion;
 }

@@ -63,6 +63,7 @@ import {
   type AmendmentStatus,
 } from "@/lib/amendments";
 import { formatCents, formatDateNumeric, formatSignedCents, formatVatRate } from "@/lib/format";
+import { useQuoteShelf } from "@/lib/menao-catalogue";
 import { networkFailedSince } from "@/lib/network";
 import { sharePdf } from "@/lib/pdf";
 import { NO_SOURCES, pastQuotes, useQuoteSources } from "@/lib/quote-sources";
@@ -164,9 +165,10 @@ function AmendmentEditor({
   const percent = Number(percentText);
 
   // Articles déjà chiffrés, proposés pendant la frappe comme dans le devis (F-377).
-  const [loaded] = useQuoteSources(!isExampleId(chantierId));
+  const [loaded, reloadSources] = useQuoteSources(!isExampleId(chantierId));
   const sources = loaded ?? NO_SOURCES;
   const past = useMemo(() => pastQuotes(sources, chantierId), [sources, chantierId]);
+  const menao = useQuoteShelf(sources.menao, reloadSources);
 
   // Avenant relu (retour d'une signature, annulation ailleurs) : l'état le plus avancé l'emporte.
   const remote = data.amendment && data.amendment.id === amendmentId ? data.amendment : null;
@@ -640,6 +642,7 @@ function AmendmentEditor({
         defaultVat={defaultVat}
         works={sources.works}
         past={past}
+        menao={menao}
         header={
           <Segmented
             label={t.linesTitle}

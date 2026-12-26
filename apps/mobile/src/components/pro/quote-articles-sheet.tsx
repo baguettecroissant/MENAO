@@ -1,9 +1,20 @@
-import { articlePicks, lineTotalHtCents, parseQuantity } from "@menao/core";
+import {
+  articlePicks,
+  type CatalogueShelf,
+  type CatalogueWork,
+  catalogueQuoteLine,
+  catalogueShelves,
+  lineTotalHtCents,
+  parseQuantity,
+  searchWorks,
+  shelfWorks,
+} from "@menao/core";
 import type { QuoteLineInput } from "@menao/validation";
 import { Check, Plus } from "lucide-react-native";
-import { useMemo, useRef, useState } from "react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
 import {
   FlatList,
+  type FlatListInstance,
   Pressable,
   StyleSheet,
   Text,
@@ -14,16 +25,22 @@ import {
 import { BottomSheet } from "@/components/bottom-sheet";
 import { ListSearch } from "@/components/list-kit";
 import { FicheButton } from "@/components/pro/fiche-kit";
+import { MenaoRatesCard } from "@/components/pro/menao-rates";
+import { WidenSearch } from "@/components/pro/menao-widen";
 import { QuantityKeys, QuantityStepper } from "@/components/pro/quote-quantity";
+import { SelectField } from "@/components/pro/tools-kit";
+import { Segmented } from "@/components/segmented";
 import { fr } from "@/i18n/fr";
 import { formatCents } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
 import type { AppWork } from "@/lib/library";
+import type { QuoteShelf } from "@/lib/menao-catalogue";
 import { theme } from "@/ui/theme";
 import type { PrivateCost } from "./quote-line-sheet";
 
 const t = fr.proQuote;
 const ta = t.articles;
+const tc = fr.proLibrary.catalogue;
 const { colors, font, radius, spacing } = theme;
 const units = t.unitsShort as Record<string, string>;
 
@@ -39,6 +56,55 @@ type Article = {
   unit: string;
   lines: PickedLine[];
 };
+
+/** Réponses de la bibliothèque MENAO à une recherche. */
+const MAX_FOUND = 80;
+/** Place du choix de la famille : rendue à la liste quand il n'est pas là. */
+const SHELF_ROOM = 60;
+
+const shelfKey = (shelf: CatalogueShelf) => `${shelf.trade}|${shelf.family ?? ""}`;
+
+/** Rayons de chaque métier suivi. */
+const shelvesOf = (menao: QuoteShelf) =>
+  menao.trades.flatMap(({ code, label, mine }) => {
+    const catalogue = mine ? menao.catalogues.get(code) : undefined;
+    if (!catalogue || catalogue.works.length === 0) return [];
+    return catalogueShelves(catalogue, { essentials: tc.essentials, other: tc.noFamily }).map(
+      (option) => ({ ...option, group: label }),
+    );
+  });
+
+/** Ouvrages MENAO à ses prix, sous la même forme que ses articles ; aucun sans prix. */
+function menaoArticles(menao: QuoteShelf, works: readonly CatalogueWork[]): Article[] {
+  return works.flatMap((found): Article[] => {
+    const work = menao.price(found);
+    const line = work ? catalogueQuoteLine(work) : null;
+    if (!work || !line) return [];
+    return [
+      {
+        key: `m-${work.code}`,
+        designation: work.designation,
+        source: work.family ?? tc.noFamily,
+        priceCents: line.unitPriceHtCents,
+        unit: units[work.unit] ?? work.unit,
+        lines: [
+          {
+            line: {
+              type: line.type,
+              designation: line.designation,
+              description: line.description,
+              quantityMilli: 1000,
+              unit: line.unit as QuoteLineInput["unit"],
+              unitPriceHtCents: line.unitPriceHtCents,
+              vatRateBp: line.vatRateBp,
+            },
+            cost: { unitCostCents: line.unitCostCents, workId: null },
+          },
+        ],
+      },
+    ];
+  });
+}
 
 /** Ouvrages et lignes d'anciens devis sous une même forme, les plus utilisés d'abord. */
 function articlesOf(
@@ -91,6 +157,7 @@ export function QuoteArticlesSheet({
   onClose,
   works,
   past,
+  menao = null,
   onAdd,
   submitLabel = ta.submit,
 }: {
@@ -98,6 +165,8 @@ export function QuoteArticlesSheet({
   onClose: () => void;
   works: readonly AppWork[];
   past: readonly { sentOn: string; lines: readonly QuoteLineInput[] }[];
+  /** Bibliothèque MENAO (F-378) : un second rayon, à côté de ses articles. */
+  menao?: QuoteShelf | null;
   onAdd: (lines: PickedLine[]) => void;
   /** « Ajouter 3 articles au devis », ou à la facture. */
   submitLabel?: (count: number) => string;
@@ -116,6 +185,7 @@ export function QuoteArticlesSheet({
       <Articles
         works={works}
         past={past}
+        menao={menao}
         onAdd={onAdd}
         submitLabel={submitLabel}
         onPicking={(value) => {
@@ -129,12 +199,14 @@ export function QuoteArticlesSheet({
 function Articles({
   works,
   past,
+  menao,
   onAdd,
   submitLabel,
   onPicking,
 }: {
   works: readonly AppWork[];
   past: readonly { sentOn: string; lines: readonly QuoteLineInput[] }[];
+  menao: QuoteShelf | null;
   onAdd: (lines: PickedLine[]) => void;
   submitLabel: (count: number) => string;
   /** Articles déjà choisis : la feuille ne se ferme plus en touchant à côté. */
@@ -142,12 +214,42 @@ function Articles({
 }) {
   const { height } = useWindowDimensions();
   const [query, setQuery] = useState("");
+  const words = useDeferredValue(query);
   /** Articles choisis, dans l'ordre où ils l'ont été, avec la quantité tapée. */
   const [picked, setPicked] = useState<{ article: Article; quantity: string }[]>([]);
   const [calculating, setCalculating] = useState<string | null>(null);
   const quantityRef = useRef<TextInputInstance>(null);
-  const articles = useMemo(() => articlesOf(works, past, query), [works, past, query]);
+  const list = useRef<FlatListInstance>(null);
+  const none = works.length === 0 && past.every((q) => q.lines.length === 0);
+  /** Rayon regardé : ses articles, ou la bibliothèque MENAO quand il n'a encore rien à lui. */
+  const [source, setSource] = useState<"mine" | "menao">(none ? "menao" : "mine");
+  const [shelfAsked, setShelfAsked] = useState<string | null>(null);
+  const shelves = useMemo(() => (menao ? shelvesOf(menao) : []), [menao]);
+  const shelf = shelves.find((s) => shelfKey(s.shelf) === shelfAsked) ?? shelves[0] ?? null;
+  const shared = source === "menao" ? menao : null;
+  const searching = words.trim().length > 1;
+  const articles = useMemo(() => {
+    if (!shared) return articlesOf(works, past, words);
+    if (searching) return menaoArticles(shared, searchWorks(shared.index, words, MAX_FOUND));
+    const catalogue = shelf ? shared.catalogues.get(shelf.shelf.trade) : undefined;
+    if (!catalogue || !shelf) return [];
+    return menaoArticles(
+      shared,
+      shelfWorks(catalogue.works, shelf.shelf, tc.noFamily).map((work) => ({
+        ...work,
+        trade: catalogue.trade,
+      })),
+    );
+  }, [works, past, words, searching, shared, shelf]);
+  /** Sans prix de l'heure, aucun ouvrage MENAO n'a de prix : il se donne ici même. */
+  const priceless = shared !== null && shared.settings.hourPriceCents === null;
+  const choosing = shared !== null && (priceless || (shelf !== null && !searching));
+  const listHeight =
+    Math.round(height * (menao ? 0.5 : 0.56)) + (menao && !choosing ? SHELF_ROOM : 0);
   const wrong = picked.some((p) => (parseQuantity(p.quantity) ?? 0) <= 0);
+
+  /** Autre liste : elle se lit depuis le haut. */
+  const top = () => list.current?.scrollToOffset({ offset: 0, animated: false });
 
   function update(next: { article: Article; quantity: string }[]) {
     onPicking(next.length > 0);
@@ -177,21 +279,77 @@ function Articles({
 
   return (
     <>
-      <ListSearch value={query} onChangeText={setQuery} placeholder={ta.search} />
+      {menao ? (
+        <Segmented
+          label={ta.sources}
+          options={[
+            { value: "mine", label: t.quick.articles },
+            { value: "menao", label: fr.proLibrary.views.menao },
+          ]}
+          value={source}
+          onChange={(next) => {
+            setSource(next);
+            top();
+          }}
+        />
+      ) : null}
+      <ListSearch
+        value={query}
+        onChangeText={(text) => {
+          setQuery(text);
+          top();
+        }}
+        placeholder={shared ? tc.search(shared.index.entries.length) : ta.search}
+      />
+      {shared && priceless ? (
+        <MenaoRatesCard rates={shared.settings} onSave={shared.saveRates} />
+      ) : shared && shelf && !searching ? (
+        <SelectField
+          label={tc.familyLabel}
+          labelHidden
+          value={shelfKey(shelf.shelf)}
+          options={shelves.map((s) => ({
+            value: shelfKey(s.shelf),
+            label: tc.family(s.label, s.count),
+            group: s.group,
+          }))}
+          onChange={(value) => {
+            setShelfAsked(value);
+            top();
+          }}
+        />
+      ) : null}
       <FlatList
+        ref={list}
         data={articles}
         keyExtractor={(article) => article.key}
         // Hauteur fixe : la feuille ne saute pas sous le doigt pendant la recherche.
-        style={[styles.list, { height: Math.round(height * 0.56) }]}
+        style={[styles.list, { height: listHeight }]}
         contentContainerStyle={styles.listContent}
         keyboardShouldPersistTaps="handled"
         initialNumToRender={12}
         extraData={[picked, calculating]}
         ItemSeparatorComponent={Separator}
         ListEmptyComponent={
-          <Text style={styles.empty}>
-            {works.length === 0 && past.every((q) => q.lines.length === 0) ? ta.empty : t.noResult}
-          </Text>
+          shared ? (
+            shared.failed && !shared.loading ? (
+              <View style={styles.retry}>
+                <Text style={styles.empty}>{tc.failed}</Text>
+                <FicheButton label={tc.retry} variant="secondary" onPress={shared.retry} />
+              </View>
+            ) : (
+              <Text style={styles.empty}>
+                {shared.loading ? tc.loading : priceless ? "" : tc.noResult(words)}
+              </Text>
+            )
+          ) : (
+            <Text style={styles.empty}>{none ? ta.empty : t.noResult}</Text>
+          )
+        }
+        ListFooterComponent={
+          shared && searching && !priceless ? (
+            <WidenSearch widen={shared.widen} widening={shared.widening} />
+          ) : undefined
         }
         renderItem={({ item }) => {
           const choice = picked.find((p) => p.article.key === item.key);
@@ -279,6 +437,7 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: colors["muted-foreground"],
   },
+  retry: { gap: spacing(2), paddingBottom: spacing(4) },
   item: { paddingVertical: spacing(2.5), gap: spacing(2) },
   row: { flexDirection: "row", alignItems: "center", gap: spacing(3), minHeight: 48 },
   pressed: { opacity: 0.7 },

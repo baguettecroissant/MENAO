@@ -298,10 +298,10 @@ describe("exemples de l'espace artisan (ADR 0184)", () => {
     const posts = lines.filter((l) => l.kind === "poste");
     expect(lines.filter((l) => l.kind === "titre").length).toBeGreaterThanOrEqual(2);
     expect(posts.length).toBeGreaterThanOrEqual(7);
-    // Des prix repris de la bibliothèque et d'anciens devis, et des postes encore à chiffrer.
-    expect(posts.some((l) => l.price_source === "bibliotheque")).toBe(true);
-    expect(posts.some((l) => l.price_source === "devis")).toBe(true);
-    expect(posts.filter((l) => l.unit_price_ht_cents === null).length).toBeGreaterThanOrEqual(2);
+    // Des prix de sa bibliothèque, d'anciens devis et de la bibliothèque MENAO, et un poste sans.
+    const sources = new Set(posts.map((l) => l.price_source));
+    expect([...sources].sort()).toEqual(["bibliotheque", "devis", "manuel", "menao", null].sort());
+    expect(posts.some((l) => l.unit_price_ht_cents === null)).toBe(true);
     // Un poste où l'artisan compte plus que l'architecte (risque au forfait).
     expect(
       posts.some(

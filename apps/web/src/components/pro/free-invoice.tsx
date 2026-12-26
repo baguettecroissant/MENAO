@@ -48,6 +48,7 @@ import {
   vatLabel,
 } from "./quote-ui";
 import { SettlementMethodField } from "./settlement-drawer";
+import { useQuoteShelf } from "./use-menao-catalogue";
 
 const t = fr.pro.freeInvoice;
 const tc = fr.pro.clients;
@@ -144,6 +145,7 @@ function FreeInvoiceDrawer({
     },
   });
   const { data: articles = NO_ARTICLES } = useQuery(quoteArticlesQuery);
+  const menao = useQuoteShelf(articles.menao);
 
   // Identifiant créé à l'ouverture : un second envoi (réseau coupé, double clic) ne crée rien.
   const [id] = useState(() => crypto.randomUUID());
@@ -299,6 +301,7 @@ function FreeInvoiceDrawer({
           defaultVat={vat}
           works={articles.works}
           past={articles.past}
+          menao={menao}
           canDuplicate={line !== null}
           handleRef={formHandle}
           onSubmit={(input, _cost, after) => submitLine(input, after)}
@@ -547,6 +550,7 @@ function FreeInvoiceDrawer({
         onClose={() => setPanel(null)}
         works={articles.works}
         past={articles.past}
+        menao={menao}
         submitLabel={t.addArticles}
         backLabel={t.cancel}
         onAdd={(picked: PickedLine[]) => {

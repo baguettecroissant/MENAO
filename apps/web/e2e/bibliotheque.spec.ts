@@ -1,11 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-// Bibliothèque d'ouvrages et marge (F-141, ADR 0293) : la carreleuse du seed règle son chiffrage,
-// ajoute une fourniture, compose un ouvrage (fourniture + heures) et voit son prix et sa marge ;
-// une fourniture utilisée ne peut pas être supprimée. Au premier passage, elle part de la
-// bibliothèque MENAO du carrelage (F-147). Données fictives.
-test("bibliothèque : réglages, fourniture, ouvrage composé, prix et marge", async ({ page }) => {
-  test.setTimeout(90_000);
+// Bibliothèque d'ouvrages et marge (F-141, ADR 0293) : au premier passage, la carreleuse du seed
+// ouvre la bibliothèque MENAO de son métier (F-147, F-378), donne son prix d'achat dans une fiche et
+// adapte un ouvrage. Puis elle règle son chiffrage, ajoute une fourniture, compose un ouvrage
+// (fourniture + heures) et voit son prix et sa marge ; une fourniture utilisée ne peut pas être
+// supprimée. Données fictives.
+test("bibliothèque : ouvrages MENAO, réglages, ouvrage composé, prix et marge", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
   const run = `${test.info().retry}`;
   const supply = `Bâti-support fictif E2E ${run}`;
   const work = `Pose WC fictive E2E ${run}`;
@@ -17,8 +20,7 @@ test("bibliothèque : réglages, fourniture, ouvrage composé, prix et marge", a
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(page).toHaveURL(/\/pro\/tableau-de-bord$/);
 
-  // « Mes ouvrages », dans l'onglet Devis d'Argent (lot 104, ADR 0447), rempli avec les anciens
-  // devis.
+  // « Mes ouvrages », dans l'onglet Devis d'Argent (lot 104, ADR 0447).
   await page.goto("/pro/devis");
   await page.getByRole("link", { name: "Mes ouvrages" }).click();
   await expect(page).toHaveURL(/\/pro\/bibliotheque$/);
@@ -28,8 +30,8 @@ test("bibliothèque : réglages, fourniture, ouvrage composé, prix et marge", a
   const start = page.getByRole("heading", {
     name: "Comment voulez-vous remplir votre bibliothèque ?",
   });
-  const settings = page.getByRole("heading", { name: "Mes réglages de chiffrage" });
-  await expect(start.or(settings)).toBeVisible();
+  const views = page.getByRole("navigation", { name: "Contenu de la bibliothèque" });
+  await expect(start.or(views)).toBeVisible();
   if (await start.isVisible()) {
     await expect(
       page.getByRole("radio", { name: /Démarrer avec la bibliothèque MENAO/ }),
@@ -38,11 +40,44 @@ test("bibliothèque : réglages, fourniture, ouvrage composé, prix et marge", a
     await page.getByLabel("Prix de vente de l'heure").fill("55");
     await page.getByLabel("Coefficient fournitures").fill("1,30");
     await page.getByRole("button", { name: "Créer ma bibliothèque" }).click();
-    await expect(page).toHaveURL(/\/pro\/bibliotheque\?menao=\d+/);
-    await expect(page.getByText(/ouvrages? MENAO ajoutés?/)).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Filtrer par métier" })).toBeVisible();
+    await expect(page).toHaveURL(/\/pro\/bibliotheque\?vue=menao/);
   }
-  await expect(settings).toBeVisible();
+
+  // Bibliothèque MENAO (F-378, ADR 0548) : rien n'est copié, chaque prix suit ses deux réglages.
+  await expect(views.getByRole("link", { name: "Bibliothèque MENAO" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.getByLabel("Prix de l'heure")).toHaveValue("55,00");
+  await page
+    .getByRole("searchbox", { name: "Chercher dans la bibliothèque MENAO" })
+    .fill("faience");
+  await page
+    .getByRole("button", { name: /faïence/i })
+    .first()
+    .click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText(/ h × 55,00\s€$/)).toBeVisible();
+  // Son prix d'achat remplace le prix public, dans tous les ouvrages.
+  const purchase = sheet.getByLabel(/^Prix d'achat HT/).first();
+  await purchase.fill("21,50");
+  await purchase.press("Enter");
+  await expect(sheet.getByText("Votre prix", { exact: true })).toBeVisible();
+  // L'adapter en fait une copie dans ses ouvrages (déjà là lors d'une nouvelle tentative).
+  await sheet
+    .getByRole("button", { name: "Adapter cet ouvrage" })
+    .or(sheet.getByRole("link", { name: "Ouvrir mon ouvrage" }))
+    .click();
+  await expect(page).toHaveURL(/\/pro\/bibliotheque\/[0-9a-f-]{36}$/);
+  await expect(page.getByLabel("Désignation")).toHaveValue(/faïence/i);
+
+  // Ses ouvrages, à côté.
+  await page.goto("/pro/bibliotheque");
+  await views.getByRole("link", { name: /^Mes ouvrages/ }).click();
+  await expect(page).toHaveURL(/vue=ouvrages/);
+  await expect(page.getByRole("row", { name: /faïence/i }).getByText("MENAO")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Filtrer par métier" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mes réglages de chiffrage" })).toBeVisible();
 
   // Réglages : heure à 35 € de coût et 55 € de vente, coefficient 1,30, pas de seuil.
   await page.getByLabel("Coût d'une heure").fill("35");
@@ -52,7 +87,7 @@ test("bibliothèque : réglages, fourniture, ouvrage composé, prix et marge", a
   await expect(page.getByText("Réglages enregistrés.")).toBeVisible();
 
   // Une fourniture.
-  await page.getByRole("link", { name: /^Fournitures/ }).click();
+  await views.getByRole("link", { name: /^Fournitures/ }).click();
   await expect(page).toHaveURL(/vue=fournitures/);
   const add = page
     .getByRole("listitem")
