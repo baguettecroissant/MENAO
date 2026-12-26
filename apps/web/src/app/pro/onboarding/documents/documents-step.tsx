@@ -35,7 +35,7 @@ const chip = {
   missing: "bg-warning-soft text-warning",
   refuse: "bg-danger-soft text-danger",
   valide: "bg-success-soft text-success",
-  en_attente: "bg-primary-soft text-primary",
+  en_attente: "bg-primary-soft text-primary-strong",
 } as const;
 
 /**

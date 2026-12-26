@@ -176,7 +176,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
         rows: [
           [
             "Janvier 2027",
-            "Semaine du 4 : formation (démo, objections, inscription accompagnée). Tournées dès le 11. Petits-déjeuners en négoce, réunion avec la CMA 06 (à confirmer). Les contacts venus de la publicité sont rappelés dans l'heure.",
+            "Formation les 4 et 5 (démo, objections, inscription accompagnée), premières tournées dès le 6. Petits-déjeuners en négoce, réunion avec la CMA 06 (à confirmer). Les contacts venus de la publicité sont rappelés dans l'heure.",
           ],
           [
             "Février 2027",
@@ -733,7 +733,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
         type: "callout",
         tone: "warning",
         title: "Certaines règles attendent l'avocat",
-        text: "La prospection téléphonique des artisans (notamment des micro-entrepreneurs), les promesses chiffrées (72 h, nombre de demandes) et les conditions de l'engagement d'un an attendent l'avis de l'avocat. D'ici là, appliquez cette page telle qu'elle est écrite : c'est la version la plus prudente.",
+        text: "La prospection téléphonique des artisans (notamment des micro-entrepreneurs) et les promesses chiffrées (72 h, nombre de demandes) attendent l'avis de l'avocat. D'ici là, appliquez cette page telle qu'elle est écrite : c'est la version la plus prudente. L'engagement d'un an, lui, est celui du contrat définitif que l'artisan signe à l'inscription.",
       },
       { type: "h2", id: "regles-terrain", text: "Les règles du terrain" },
       // TODO(legal): prospection entre professionnels et « 4 demandes par mois » : à faire valider
@@ -860,8 +860,6 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
         title: "Encore en construction : ne le promettez pas",
         text: "Le paiement en plusieurs fois pour les clients de l'artisan, les plans de l'architecte en option sur Premium et, dans Ultimate, la lecture des plans en DWG et les rappels de rendez-vous par appel. Aujourd'hui, un plan se dépose en PDF ou en photo.",
       },
-      // TODO(legal): CGV artisans (engagement d'un an, préavis de 3 mois, aucune sortie anticipée)
-      // chez l'avocat (ADR 0383).
       {
         type: "p",
         text: "**Votre rôle** : l'artisan s'inscrit lui-même, en ligne, avec votre lien. Il choisit sa formule, signe son contrat et donne son IBAN lui-même : vous ne saisissez jamais sa carte ni son IBAN, et vous ne signez jamais à sa place. Montrez-lui l'engagement et la date limite pour arrêter : il doit savoir à quoi il s'engage. Une inscription faite en votre présence lui ouvre 14 jours de rétractation, en plus de l'essai.",
@@ -875,7 +873,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
           ["3 artisans au plus", "Chaque demande est envoyée à 3 artisans au plus."],
           [
             "24 h pour accepter, 72 h pour le devis",
-            "La charte qualité lui demande d'accepter ou de refuser chaque demande sous 24 h, puis d'envoyer son devis dans les 72 h. Sans réponse au bout de 72 h, la demande expire. L'adresse et les coordonnées du client lui sont transmises dès qu'il accepte.",
+            "La charte qualité lui demande d'accepter ou de refuser chaque demande sous 24 h, puis d'envoyer son devis dans les 72 h qui suivent la demande, visite comprise. Sans réponse au bout de 72 h, la demande expire. L'adresse et les coordonnées du client lui sont transmises dès qu'il accepte.",
           ],
           [
             "Ses propres clients",
@@ -902,7 +900,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
       { type: "h2", id: "parrainage", text: "Le parrainage entre artisans" },
       {
         type: "p",
-        text: "Un artisan MENAO qui parraine un confrère gagne **un mois offert** au premier paiement de son filleul, 12 par an au plus. Le filleul reçoit **un cadeau de bienvenue** à la validation de son dossier : un t-shirt ou une casquette MENAO. Le parrain trouve son code et son QR code dans son espace.",
+        text: "Un artisan MENAO qui parraine un confrère gagne **un mois offert** au premier paiement de son filleul, 10 par an au plus. Le filleul reçoit **un cadeau de bienvenue** à la validation de son dossier : un t-shirt ou une casquette MENAO. Le parrain trouve son code et son QR code dans son espace.",
       },
       {
         type: "p",

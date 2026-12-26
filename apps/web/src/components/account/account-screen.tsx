@@ -298,9 +298,8 @@ export function AccountScreen({
               <ul className="flex flex-col gap-3 text-[0.9375rem]">
                 {(
                   [
-                    ["/cgu", t.legal.cgu],
-                    ...(pro ? ([["/cgv-artisans", t.legal.cgvPro]] as const) : []),
-                    ["/confidentialite", t.legal.privacy],
+                    [pro ? "/cgu-professionnels" : "/cgu", t.legal.cgu],
+                    [pro ? "/confidentialite-professionnels" : "/confidentialite", t.legal.privacy],
                     ["/mentions-legales", t.legal.notice],
                   ] as const satisfies readonly (readonly [Route, string])[]
                 ).map(([href, label]) => (

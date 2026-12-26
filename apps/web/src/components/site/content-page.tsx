@@ -8,8 +8,9 @@ import "../site-decors/legal/legal-file.css";
 const LEGAL_PAGES = [
   { href: "/mentions-legales", label: fr.footer.legalNotice },
   { href: "/cgu", label: fr.footer.terms },
-  { href: "/cgv-artisans", label: fr.footer.termsPro },
+  { href: "/cgu-professionnels", label: fr.footer.termsPro },
   { href: "/confidentialite", label: fr.footer.privacy },
+  { href: "/confidentialite-professionnels", label: fr.footer.privacyPro },
   { href: "/cookies", label: fr.footer.cookies },
   { href: "/criteres-de-classement", label: fr.footer.ranking },
 ] as const;
@@ -18,13 +19,13 @@ export type LegalPath = (typeof LEGAL_PAGES)[number]["href"];
 
 /**
  * Pages légales (F-03) : un dossier à onglets, un par document, et le texte sur la feuille du dessus.
- * « draft » pose le tampon de version provisoire (textes en validation juridique).
+ * « draft » pose le tampon de version provisoire (texte en attente de sa version définitive).
  */
 export function LegalPage({
   path,
   title,
   intro,
-  draft = true,
+  draft = false,
   children,
 }: {
   path: LegalPath;

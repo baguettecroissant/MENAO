@@ -140,7 +140,6 @@ test("inscription artisan avec Google : choix gardés, compte artisan créé au 
   await expect(page.getByLabel("Prénom")).toHaveValue("Lou");
   await page.getByLabel("Téléphone portable").fill("06 39 98 00 05");
   await page.getByLabel(/J'accepte les conditions générales d'utilisation/).check();
-  await page.getByLabel(/J'accepte les conditions générales de vente/).check();
   await page.getByRole("button", { name: "Créer mon profil" }).click();
 
   await expect(page).toHaveURL(/\/pro\/bienvenue$/);

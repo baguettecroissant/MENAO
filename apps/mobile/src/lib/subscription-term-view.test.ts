@@ -19,7 +19,9 @@ describe("termView", () => {
   it("avant la mise en ligne : l'essai n'a pas commencé, pas de date provisoire", () => {
     const view = termView({ ...base, essai_demarre_le: null }, "2026-12-01");
     expect(view.state).toBe(
-      withFrenchSpacing("Essai gratuit : il démarre à la mise en ligne de votre fiche"),
+      withFrenchSpacing(
+        "Essai gratuit : il démarre au lancement de MENAO, ou à la mise en ligne de votre fiche si elle vient après",
+      ),
     );
     expect(view.rows).toEqual([["Engagement", "12 mois à partir du premier paiement"]]);
     expect(view.canStop).toBe(true);

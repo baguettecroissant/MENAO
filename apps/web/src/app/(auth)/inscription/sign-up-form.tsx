@@ -7,6 +7,7 @@ import { PasswordField } from "@/components/form-fields";
 import { fr } from "@/i18n/fr";
 import { signUp } from "@/lib/auth/actions";
 import { initialFormState, type FormState } from "@/lib/auth/form";
+import { keepInput } from "@/lib/keep-input";
 
 /** Inscription particulier (F-08). Réutilisé à l'envoi d'une demande, avec sa propre action. */
 export function SignUpForm({
@@ -23,7 +24,7 @@ export function SignUpForm({
   if (state.success) return <Alert tone="success">{state.success}</Alert>;
 
   return (
-    <form action={action} className="flex flex-col gap-4" noValidate>
+    <form action={action} onSubmit={keepInput(action)} className="flex flex-col gap-4" noValidate>
       {state.error && <Alert tone="error">{state.error}</Alert>}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field

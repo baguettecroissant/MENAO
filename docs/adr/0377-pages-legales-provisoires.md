@@ -1,6 +1,7 @@
 # ADR 0377 — Pages légales rédigées, en version provisoire
 
-- Statut : accepté (demande de l'utilisateur du 18/11/2026)
+- Statut : remplacé en partie par l'ADR 0550 (textes du cabinet d'avocats, 26/12/2026) ; seule la
+  page `/cgu` reste provisoire
 - Fonctionnalité : F-180
 
 ## Contexte

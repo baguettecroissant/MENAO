@@ -5,6 +5,7 @@ import { Alert, Button, CheckboxField, Field, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { completeSignup } from "@/lib/auth/actions";
 import { initialFormState } from "@/lib/auth/form";
+import { keepInput } from "@/lib/keep-input";
 
 const s = fr.signUp;
 
@@ -24,7 +25,7 @@ export function CompleteSignupForm({
   );
   const errors = state.fieldErrors ?? {};
   return (
-    <form action={action} className="flex flex-col gap-4" noValidate>
+    <form action={action} onSubmit={keepInput(action)} className="flex flex-col gap-4" noValidate>
       {state.error && <Alert tone="error">{state.error}</Alert>}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field

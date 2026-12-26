@@ -32,7 +32,6 @@ const account = {
   email: "pro@example.test",
   password: "correct-horse-battery",
   acceptTerms: true,
-  acceptCgv: true,
   marketingOptIn: false,
 };
 
@@ -99,18 +98,20 @@ describe("artisanAccountSchema", () => {
     expect(r.error?.issues[0]?.message).toBe(messages.phoneRequired);
   });
 
-  it("CGV artisans obligatoires", () => {
-    const r = artisanAccountSchema.safeParse({ ...account, acceptCgv: false });
-    expect(r.error?.issues[0]?.message).toBe(messages.cgvRequired);
+  it("conditions d'utilisation obligatoires", () => {
+    const r = artisanAccountSchema.safeParse({ ...account, acceptTerms: false });
+    expect(r.error?.issues[0]?.path).toEqual(["acceptTerms"]);
   });
 });
 
 describe("artisanOAuthAccountSchema", () => {
-  it("sans adresse ni mot de passe, téléphone et CGV obligatoires", () => {
+  it("sans adresse ni mot de passe, téléphone et conditions obligatoires", () => {
     const { email: _e, password: _p, ...oauth } = account;
     expect(artisanOAuthAccountSchema.parse(oauth).phone).toBe("+33639980002");
     expect(artisanOAuthAccountSchema.safeParse({ ...oauth, phone: "" }).success).toBe(false);
-    expect(artisanOAuthAccountSchema.safeParse({ ...oauth, acceptCgv: false }).success).toBe(false);
+    expect(artisanOAuthAccountSchema.safeParse({ ...oauth, acceptTerms: false }).success).toBe(
+      false,
+    );
   });
 });
 

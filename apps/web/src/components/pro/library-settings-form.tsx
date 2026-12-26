@@ -6,6 +6,7 @@ import { Alert, Button, Card, CardTitle, Field } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { saveLibrarySettings } from "@/lib/artisan/library-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { keepInput } from "@/lib/keep-input";
 
 const t = fr.pro.library.settings;
 
@@ -25,7 +26,7 @@ export function LibrarySettingsForm({
   return (
     <Card className="flex flex-col gap-4">
       <CardTitle title={t.title} description={t.lead} />
-      <form action={formAction} className="flex flex-col gap-3">
+      <form action={formAction} onSubmit={keepInput(formAction)} className="flex flex-col gap-3">
         {state.error && <Alert tone="error">{state.error}</Alert>}
         {state.success && <Alert tone="success">{state.success}</Alert>}
         <Field

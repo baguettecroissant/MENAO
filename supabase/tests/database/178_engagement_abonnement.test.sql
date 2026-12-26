@@ -117,22 +117,27 @@ select app.remind_subscription_term('2027-03-09 10:00+01');
 select results_eq(
   $$ select count(*)::int from public.notifications where type = 'essai_fin_proche' $$, array[1],
   'le rappel des 7 jours n''est pas répété');
+-- Année payée d'avance : 11 mois (contrat, article 7.5).
+update public.subscriptions set periodicite = 'annuel' where stripe_subscription_id = 'sub_a1';
 select app.remind_subscription_term('2027-03-14 10:00+01');
 select results_eq(
-  $$ select count(*)::int from public.notifications where type = 'essai_fin_proche' and data->>'etape' = '1' $$,
-  array[1], 'second rappel la veille du premier paiement');
+  $$ select (data->>'montant_centimes')::int from public.notifications
+     where type = 'essai_fin_proche' and data->>'etape' = '1' $$,
+  array[165000], 'second rappel la veille du premier paiement, une année d''avance : 11 mois');
 
 -- a1 passe actif : rappel de reconduction à partir du 14 novembre 2027.
-update public.subscriptions set status = 'active' where stripe_subscription_id = 'sub_a1';
+-- En Premium payé d'avance la première année : 500 € par mois ensuite (articles 7.3 et 7.5).
+update public.subscriptions set status = 'active', plan_code = 'premium' where stripe_subscription_id = 'sub_a1';
 select app.remind_subscription_term('2027-11-13 10:00+01');
 select results_eq(
   $$ select count(*)::int from public.notifications where type = 'abonnement_reconduction' $$, array[0],
   'pas de rappel de reconduction avant le jour prévu');
 select app.remind_subscription_term('2027-11-20 10:00+01');
 select results_eq(
-  $$ select data->>'echeance', data->>'date_limite' from public.notifications where type = 'abonnement_reconduction' $$,
-  $$ values ('2028-03-15', '2027-12-14') $$,
-  'rappel de reconduction, rattrapé s''il a été manqué, avec l''échéance et la date limite');
+  $$ select data->>'echeance', data->>'date_limite', data->>'periodicite', (data->>'montant_centimes')::int
+     from public.notifications where type = 'abonnement_reconduction' $$,
+  $$ values ('2028-03-15', '2027-12-14', 'mensuel', 50000) $$,
+  'rappel de reconduction, rattrapé s''il a été manqué : échéance, date limite et prix de la 2e année');
 select app.remind_subscription_term('2027-11-21 10:00+01');
 select results_eq(
   $$ select count(*)::int from public.notifications where type = 'abonnement_reconduction' $$, array[1],

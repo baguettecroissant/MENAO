@@ -1,8 +1,8 @@
 import {
   ARTISAN_SIGNUP_DRAFT_KEY,
+  ARTISAN_LEGAL_VERSIONS,
   ARTISAN_SIGNUP_REQUIRED_DOCUMENTS,
   ARTISAN_WELCOME_PATH,
-  LEGAL_DOCUMENT_VERSIONS,
   authErrorKind,
   emptySignupDraft,
   normalizePartnerCode,
@@ -68,7 +68,7 @@ export function clearSignupDraft(): Promise<void> {
 
 const legalVersions = () =>
   Object.fromEntries(
-    ARTISAN_SIGNUP_REQUIRED_DOCUMENTS.map((doc) => [doc, LEGAL_DOCUMENT_VERSIONS[doc]]),
+    ARTISAN_SIGNUP_REQUIRED_DOCUMENTS.map((doc) => [doc, ARTISAN_LEGAL_VERSIONS[doc]]),
   );
 
 /** Lien de l'e-mail de confirmation, ouvert sur le site (« Votre profil est créé »). */

@@ -298,7 +298,7 @@ export function GuestHelpButton() {
             />
             <TextButton
               label={t.guest.privacy}
-              onPress={() => void Linking.openURL(siteLinks.privacy)}
+              onPress={() => void Linking.openURL(siteLinks.proPrivacy)}
             />
             {failure ? <Notice tone="error">{failure}</Notice> : null}
             <FicheButton

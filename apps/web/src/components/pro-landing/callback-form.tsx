@@ -6,6 +6,7 @@ import { Alert, Button, CheckboxField, Field, TextLink, focusRing } from "@/comp
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
 import { requestProCallback } from "@/lib/site/actions";
+import { keepInput } from "@/lib/keep-input";
 
 const f = fr.pro.assistant.callbackForm;
 
@@ -24,7 +25,7 @@ export function CallbackFields({
   const errors = state.fieldErrors ?? {};
   if (state.success) return sent;
   return (
-    <form action={action} className="flex flex-col gap-3" noValidate>
+    <form action={action} onSubmit={keepInput(action)} className="flex flex-col gap-3" noValidate>
       {state.error && <Alert tone="error">{state.error}</Alert>}
       <Field
         label={f.firstName}
@@ -77,7 +78,7 @@ export function CallbackFields({
       />
       <CheckboxField name="consent" id="callback-consent" errors={errors.consent}>
         {f.consent}{" "}
-        <TextLink href="/confidentialite" target="_blank">
+        <TextLink href="/confidentialite-professionnels" target="_blank">
           {f.privacy}
         </TextLink>
       </CheckboxField>

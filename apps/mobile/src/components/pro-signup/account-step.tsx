@@ -27,8 +27,7 @@ import { StepTitle } from "./signup-parts";
 const t = fr.proSignup.account;
 const a = fr.auth;
 
-type Field =
-  "firstName" | "lastName" | "phone" | "email" | "password" | "acceptTerms" | "acceptCgv";
+type Field = "firstName" | "lastName" | "phone" | "email" | "password" | "acceptTerms";
 
 /**
  * Ce qui a été tapé à l'étape « compte », gardé en mémoire le temps du parcours : tout est encore là
@@ -43,7 +42,6 @@ export type AccountEntry = {
   password: string;
   referralCode: string;
   acceptTerms: boolean;
-  acceptCgv: boolean;
   marketingOptIn: boolean;
 };
 
@@ -55,7 +53,6 @@ export const EMPTY_ACCOUNT_ENTRY: AccountEntry = {
   password: "",
   referralCode: "",
   acceptTerms: false,
-  acceptCgv: false,
   marketingOptIn: false,
 };
 
@@ -220,7 +217,7 @@ export function AccountStep({
       )}
       <View>
         <CheckRow
-          label={a.acceptTerms}
+          label={t.acceptTerms}
           checked={values.acceptTerms}
           onChange={(acceptTerms) => onEntry({ acceptTerms })}
         />
@@ -229,25 +226,13 @@ export function AccountStep({
       <View style={styles.links}>
         <LinkText
           label={a.readTerms}
-          onPress={() => WebBrowser.openBrowserAsync(siteLinks.terms)}
+          onPress={() => WebBrowser.openBrowserAsync(siteLinks.proTerms)}
         />
         <LinkText
           label={a.readPrivacy}
-          onPress={() => WebBrowser.openBrowserAsync(siteLinks.privacy)}
+          onPress={() => WebBrowser.openBrowserAsync(siteLinks.proPrivacy)}
         />
       </View>
-      <View>
-        <CheckRow
-          label={t.acceptCgv}
-          checked={values.acceptCgv}
-          onChange={(acceptCgv) => onEntry({ acceptCgv })}
-        />
-        {errors.acceptCgv ? <Text style={styles.error}>{errors.acceptCgv}</Text> : null}
-      </View>
-      <LinkText
-        label={t.readCgv}
-        onPress={() => WebBrowser.openBrowserAsync(siteLinks.cgvArtisans)}
-      />
       <CheckRow
         label={a.marketing}
         checked={values.marketingOptIn}

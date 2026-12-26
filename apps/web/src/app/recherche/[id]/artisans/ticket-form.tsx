@@ -5,6 +5,7 @@ import { LogoMark } from "@/components/brand/logo";
 import { Alert, Button, Field } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { sendProjectToMenao, type TicketState } from "@/lib/project/actions";
+import { keepInput } from "@/lib/keep-input";
 
 const t = fr.search.results.ticket;
 
@@ -33,7 +34,12 @@ export function TicketBlock({ projectId, askEmail }: { projectId: string; askEma
             </Button>
           </div>
         ) : (
-          <form action={action} className="flex max-w-xl flex-col gap-4" noValidate>
+          <form
+            action={action}
+            onSubmit={keepInput(action)}
+            className="flex max-w-xl flex-col gap-4"
+            noValidate
+          >
             {state.error && <Alert tone="error">{state.error}</Alert>}
             <div className="flex flex-col gap-1.5">
               <label htmlFor="ticket-message" className="text-sm font-medium">

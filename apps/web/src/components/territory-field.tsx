@@ -60,7 +60,7 @@ export function TerritoryField({
               return (
                 <li
                   key={code}
-                  className="inline-flex items-center gap-1 rounded-chip bg-primary-soft pl-3 text-primary"
+                  className="inline-flex items-center gap-1 rounded-chip bg-primary-soft pl-3 text-primary-strong"
                 >
                   {nom}
                   <button

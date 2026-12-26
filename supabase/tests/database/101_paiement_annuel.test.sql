@@ -53,7 +53,7 @@ select is(
 -- 150 € au mois + 1 500 € à l'année (125 € par mois) = 275 € de revenu mensuel en plus.
 select is(
   (app.subscription_summary() ->> 'mrr_cents')::int - current_setting('test.mrr_avant')::int,
-  27500, 'revenu mensuel : un abonnement annuel compte pour un douzième de son prix');
+  28750, 'revenu mensuel : un abonnement annuel compte pour un douzième de son prix (11 mois)');
 
 -- L'artisan ne change pas sa périodicité lui-même.
 select pg_temp.connecter('a1010000-0000-4000-8000-000000000001', 'artisan');

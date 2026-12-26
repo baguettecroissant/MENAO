@@ -105,7 +105,8 @@ export const STATIC_PAGES = [
   "/criteres-de-classement",
   "/mentions-legales",
   "/cgu",
-  "/cgv-artisans",
+  "/cgu-professionnels",
   "/confidentialite",
+  "/confidentialite-professionnels",
   "/cookies",
 ] as const;

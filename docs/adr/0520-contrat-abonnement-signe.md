@@ -29,7 +29,7 @@ d'adhésion prévoit une signature, un engagement accepté à part et le prix de
 
 ## Reste à faire
 
-- Remplacer le texte provisoire par le contrat définitif (nouvelle version, sans mise en ligne).
+- Remplacer le texte provisoire par le contrat définitif : fait le 26/12/2026 (ADR 0550).
 - Appliquer automatiquement le prix de la 2e année ; compteur des 500 premiers pour le paiement
   d'avance ; Ultimate d'avance en deux prélèvements.
 - L'écran reste fermé tant que `PAYMENTS_OPEN` est faux (ADR 0387).

@@ -3048,7 +3048,7 @@ export function notificationContent(
               ? "Un client vient de vous laisser un avis 5 étoiles : bravo pour ce travail !"
               : "Merci de votre confiance depuis votre arrivée sur MENAO.",
           "Vous connaissez un artisan qui mérite aussi des clients ? Envoyez-lui votre lien ou votre code de parrainage : il reçoit un cadeau de bienvenue à la validation de son dossier.",
-          "Pour vous, 1 mois d'abonnement offert dès son premier paiement, jusqu'à 12 par an.",
+          "Pour vous, 1 mois d'abonnement offert dès son premier paiement, jusqu'à 10 par an.",
         ],
         quote: null,
         cta: { label: "Parrainer un confrère", url: link("/pro/partager?onglet=parrainage") },

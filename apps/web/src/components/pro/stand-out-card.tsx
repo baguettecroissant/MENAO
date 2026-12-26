@@ -83,7 +83,7 @@ export function StandOutCard({
         </span>
       </div>
 
-      <div className="ob-stand grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18.75rem] lg:gap-5">
+      <div className="ob-stand grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18.75rem] lg:gap-5">
         {/* Jauge : les points de ce bloc déjà gagnés et ceux qui restent. */}
         <div className="ob-kraft flex flex-col gap-2 rounded-input bg-foreground px-4 py-3.5 text-surface">
           <div className="flex flex-col gap-0.5 text-sm sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
@@ -259,6 +259,7 @@ function FichePreview({ preview }: { preview: StandOutPreview }) {
             />
           ) : (
             <span
+              role="img"
               aria-label={t.previewImage}
               className="flex size-13 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-dashed border-border-strong text-muted-foreground"
             >

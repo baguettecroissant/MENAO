@@ -137,8 +137,12 @@ export async function PlanStep({
     const monthlyCents = plan?.prix_mensuel_ht_centimes ?? null;
     // Refonte « Nette » (lot 46, ADR 0315) : la formule et ses agents à gauche, les minutes de
     // voix, les derniers appels et la secrétaire à droite.
+    // Pendant l'inscription (`settings` faux) : l'abonnement et la suite, rien d'autre. Agents, rappels,
+    // minutes et factures attendent « Mon entreprise » (F-380).
     return (
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23.75rem]">
+      <div
+        className={`grid items-start gap-6 ${settings ? "lg:grid-cols-[minmax(0,1fr)_23.75rem]" : ""}`}
+      >
         <div className="flex min-w-0 flex-col gap-4">
           {params.arret === "ok" && <Alert tone="success">{t.term.stopped}</Alert>}
           {params.paiement === "ok" && healthy && <Alert tone="success">{t.free.savedDone}</Alert>}
@@ -167,11 +171,8 @@ export async function PlanStep({
               <dl className="flex flex-col text-[0.90625rem]">
                 <div className="flex justify-between gap-3 border-t border-border py-2.5">
                   <dt className="text-muted-foreground">{t.statusRow}</dt>
-                  <dd
-                    role="status"
-                    className={`text-right font-semibold ${healthy ? "" : "text-danger"}`}
-                  >
-                    {label}
+                  <dd className={`text-right font-semibold ${healthy ? "" : "text-danger"}`}>
+                    <span role="status">{label}</span>
                   </dd>
                 </div>
                 {monthlyCents !== null && (
@@ -243,12 +244,14 @@ export async function PlanStep({
               )}
             </section>
           </Card>
-          <AiAgentsCard
-            state={agentsState}
-            planName={snapshot.subscriptionActive ? (plan?.nom ?? null) : null}
-          />
-          {remindersState?.included && <ClientRemindersCard state={remindersState} />}
-          {menaoInvoices && menaoInvoices.length > 0 && (
+          {settings && (
+            <AiAgentsCard
+              state={agentsState}
+              planName={snapshot.subscriptionActive ? (plan?.nom ?? null) : null}
+            />
+          )}
+          {settings && remindersState?.included && <ClientRemindersCard state={remindersState} />}
+          {settings && menaoInvoices && menaoInvoices.length > 0 && (
             <Card className="flex flex-col gap-3">
               <h2 className="text-lg font-semibold">{t.menaoInvoices.title}</h2>
               <ul className="flex flex-col text-[0.90625rem]">
@@ -282,31 +285,33 @@ export async function PlanStep({
             </Card>
           )}
         </div>
-        <div className="flex flex-col gap-4">
-          <VoiceMinutesCard
-            state={agentsState}
-            topUp={
-              // Recharges fermées jusqu'au lancement (ADR 0387).
-              topUpData && paymentsOpen
-                ? {
-                    offer: firstOffer
-                      ? {
-                          code: firstOffer.code,
-                          minutes: firstOffer.minutes,
-                          priceCents: firstOffer.prix_ht_centimes,
-                          months: firstOffer.validite_mois,
-                        }
-                      : null,
-                    nextExpiry: topUpData.prochaine_echeance ?? null,
-                  }
-                : null
-            }
-            topUpDone={params.recharge === "ok"}
-          />
-          <RecentCallsCard state={agentsState} />
-          {/* Secrétaire dédiée : sa propre rubrique dans le menu (ADR 0244). */}
-          {agentsState.agents.secretary && <SecretaryLinkCard />}
-        </div>
+        {settings && (
+          <div className="flex flex-col gap-4">
+            <VoiceMinutesCard
+              state={agentsState}
+              topUp={
+                // Recharges fermées jusqu'au lancement (ADR 0387).
+                topUpData && paymentsOpen
+                  ? {
+                      offer: firstOffer
+                        ? {
+                            code: firstOffer.code,
+                            minutes: firstOffer.minutes,
+                            priceCents: firstOffer.prix_ht_centimes,
+                            months: firstOffer.validite_mois,
+                          }
+                        : null,
+                      nextExpiry: topUpData.prochaine_echeance ?? null,
+                    }
+                  : null
+              }
+              topUpDone={params.recharge === "ok"}
+            />
+            <RecentCallsCard state={agentsState} />
+            {/* Secrétaire dédiée : sa propre rubrique dans le menu (ADR 0244). */}
+            {agentsState.agents.secretary && <SecretaryLinkCard />}
+          </div>
+        )}
       </div>
     );
   }

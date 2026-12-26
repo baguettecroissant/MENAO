@@ -199,6 +199,8 @@ export const sendQuoteSchema = z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, { error: messages.validUntilInvalid })
       .optional(),
+    /** Case de l'article 12.3 du contrat (F-382), cochée avant chaque envoi. */
+    verified: z.literal(true, { error: messages.quoteNotVerified }),
   })
   .refine(keepsBalance, { error: messages.scheduleNoBalance, path: ["startPercent"] });
 

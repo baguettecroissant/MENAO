@@ -1,12 +1,11 @@
 import { COMPANY } from "./company";
 import type { LegalDocument } from "./types";
 
-// TODO(legal) : texte à faire valider par l'avocat. Restent à ajouter : SIREN, numéro de TVA,
-// téléphone, médiateur de la consommation, informations dues par les plateformes en ligne.
+// TODO(legal) : restent à ajouter le numéro de TVA, le téléphone et le médiateur de la consommation.
 export const mentionsLegales: LegalDocument = {
   title: "Mentions légales",
   // Hébergeur passé de Vercel à Cloudflare (ADR 0407).
-  updatedAt: "2026-12-12",
+  updatedAt: "2026-12-26",
   blocks: [
     { type: "h2", id: "editeur", text: "Éditeur du site" },
     {
@@ -17,7 +16,7 @@ export const mentionsLegales: LegalDocument = {
       type: "list",
       items: [
         `Siège social : ${COMPANY.address}`,
-        `Immatriculation : ${COMPANY.registry}`,
+        `Immatriculation : société ${COMPANY.registry} (SIRET ${COMPANY.siret})`,
         `Contact : ${COMPANY.email}`,
       ],
     },
@@ -57,7 +56,7 @@ export const mentionsLegales: LegalDocument = {
     { type: "h2", id: "donnees", text: "Données personnelles et cookies" },
     {
       type: "p",
-      text: "Voir la [politique de confidentialité](/confidentialite) et la [politique cookies](/cookies).",
+      text: "Voir la [politique de confidentialité](/confidentialite), la [politique de confidentialité des professionnels](/confidentialite-professionnels) et la [politique cookies](/cookies).",
     },
   ],
 };

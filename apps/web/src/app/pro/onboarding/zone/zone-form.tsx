@@ -179,7 +179,7 @@ export function ZoneForm({
               {communes.map((c) => (
                 <li
                   key={c.code}
-                  className="inline-flex items-center gap-1 rounded-chip bg-primary-soft pl-3 text-primary"
+                  className="inline-flex items-center gap-1 rounded-chip bg-primary-soft pl-3 text-primary-strong"
                 >
                   {c.nom}
                   <button

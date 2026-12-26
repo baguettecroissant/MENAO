@@ -73,7 +73,6 @@ test("inscription artisan : adresse mal tapée, corrigée sans rien retaper", as
   await page.getByLabel("Mot de passe").fill(password);
   await page.getByLabel("Téléphone portable").fill("06 39 98 00 05");
   await page.getByLabel(/J'accepte les conditions générales d'utilisation/).check();
-  await page.getByLabel(/J'accepte les conditions générales de vente/).check();
   await create.click();
   await expect(codeSentTo(typo)).toBeVisible();
   await authCodeFor(request, typo);
@@ -108,7 +107,6 @@ test("inscription artisan : adresse mal tapée, corrigée sans rien retaper", as
   await expect(page.getByLabel("Mot de passe")).toHaveValue(password);
   await expect(page.getByLabel("Téléphone portable")).toHaveValue("06 39 98 00 05");
   await expect(page.getByLabel(/J'accepte les conditions générales d'utilisation/)).toBeChecked();
-  await expect(page.getByLabel(/J'accepte les conditions générales de vente/)).toBeChecked();
   await address.fill(email);
   await create.click();
   await expect(codeSentTo(email)).toBeVisible();
@@ -165,7 +163,6 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await page.getByLabel("Mot de passe").fill(password);
   await page.getByLabel("Téléphone portable").fill("06 39 98 00 04");
   await page.getByLabel(/J'accepte les conditions générales d'utilisation/).check();
-  await page.getByLabel(/J'accepte les conditions générales de vente/).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
 
   await page.getByLabel("Code reçu par e-mail").fill(await authCodeFor(request, email));
@@ -309,8 +306,16 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await urssaf.getByLabel("Code de sécurité").fill("URSSAF-0001");
   await urssaf.getByRole("button", { name: "Déposer le document" }).click();
   await expect(urssaf.getByRole("alert")).toContainText("n'est pas accepté");
+  // Vrai document : le code est lu et rempli tout seul (e2e/mock-ai.mjs). Vidé par l'artisan,
+  // l'erreur s'affiche sous le champ ; le fichier et la saisie restent.
   await urssaf.getByLabel("Fichier").setInputFiles(files.pdf);
+  await expect(urssaf.getByLabel("Code de sécurité")).toHaveValue("LU-0001");
+  await urssaf.getByLabel("Code de sécurité").clear();
   await urssaf.getByLabel("Date d'émission").fill(dates.recent);
+  await urssaf.getByRole("button", { name: "Déposer le document" }).click();
+  await expect(urssaf.getByText("Ce champ est obligatoire.")).toBeVisible();
+  await expect(urssaf.getByText(/^Fichier choisi :/)).toBeVisible();
+  await expect(urssaf.getByLabel("Date d'émission")).toHaveValue(dates.recent);
   await urssaf.getByLabel("Code de sécurité").fill("URSSAF-0001");
   await urssaf.getByRole("button", { name: "Déposer le document" }).click();
   await expect(urssaf.getByText("Déposé", { exact: true })).toBeVisible();

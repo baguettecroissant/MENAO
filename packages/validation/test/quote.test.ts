@@ -78,6 +78,7 @@ describe("envoi du devis et réponse du client (F-21)", () => {
         saveDefault: false,
         startDate: "2026-10-20",
         durationDays: "2",
+        verified: true,
       }),
     ).toEqual({
       depositPercent: 30,
@@ -85,12 +86,14 @@ describe("envoi du devis et réponse du client (F-21)", () => {
       saveDefault: false,
       startDate: "2026-10-20",
       durationDays: 2,
+      verified: true,
     });
     const r = sendQuoteSchema.safeParse({
       depositPercent: "100",
       saveDefault: true,
       startDate: "20/10/2026",
       durationDays: "1,5",
+      verified: true,
     });
     expect(r.success).toBe(false);
     if (!r.success) {
@@ -101,8 +104,31 @@ describe("envoi du devis et réponse du client (F-21)", () => {
     }
   });
 
+  it("case du contrat à cocher avant chaque envoi (F-382)", () => {
+    const quote = {
+      depositPercent: "30",
+      saveDefault: false,
+      startDate: "2026-10-20",
+      durationDays: "2",
+    };
+    for (const verified of [false, undefined]) {
+      const r = sendQuoteSchema.safeParse({ ...quote, verified });
+      expect(r.success).toBe(false);
+      if (!r.success) {
+        expect(z.flattenError(r.error).fieldErrors).toEqual({
+          verified: ["Cochez la case pour envoyer le devis."],
+        });
+      }
+    }
+  });
+
   it("échéancier : sans acompte, démarrage, au moins 1 % à la réception (F-146)", () => {
-    const base = { saveDefault: false, startDate: "2026-10-20", durationDays: "2" };
+    const base = {
+      saveDefault: false,
+      startDate: "2026-10-20",
+      durationDays: "2",
+      verified: true,
+    };
     expect(sendQuoteSchema.parse({ ...base, depositPercent: "0" }).depositPercent).toBe(0);
     expect(
       sendQuoteSchema.parse({ ...base, depositPercent: "30", startPercent: "40" }).startPercent,

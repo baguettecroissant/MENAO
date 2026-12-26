@@ -27,7 +27,7 @@ test("parrainage : lien d'un artisan validé, code appliqué à l'inscription, s
   await expect(card).toBeVisible();
   await expect(
     card.getByText(
-      "Un mois offert pour vous dès son premier paiement, jusqu'à 12 par an. Votre confrère reçoit un cadeau de bienvenue.",
+      "Un mois offert pour vous dès son premier paiement, jusqu'à 10 par an. Votre confrère reçoit un cadeau de bienvenue.",
     ),
   ).toBeVisible();
   const link = await card.getByLabel("Votre lien de parrainage").inputValue();

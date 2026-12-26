@@ -9,12 +9,13 @@ import {
 } from "@menao/core";
 import { PASSWORD_MIN_LENGTH } from "@menao/validation";
 import { ArrowRight } from "lucide-react";
-import { useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { PasswordField, PhoneField } from "@/components/form-fields";
 import { OAuthButtons } from "@/components/oauth-buttons";
 import { Alert, Button, CheckboxField, Field, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { signOut } from "@/lib/auth/actions";
+import { useFirstError } from "@/lib/first-error";
 import {
   completeArtisanOAuthSignup,
   continueAsArtisanWithProvider,
@@ -65,7 +66,6 @@ function accountFields(form: FormData) {
     email: value("email"),
     password: value("password"),
     acceptTerms: form.get("acceptTerms") === "on",
-    acceptCgv: form.get("acceptCgv") === "on",
     marketingOptIn: form.get("marketingOptIn") === "on",
     referralCode: value("referralCode"),
   };
@@ -94,6 +94,8 @@ export function AccountStep({
   const [state, setState] = useState<ArtisanSignupState>({});
   const [pending, startTransition] = useTransition();
   const errors = state.fieldErrors ?? {};
+  const formRef = useRef<HTMLFormElement>(null);
+  useFirstError(formRef, state.fieldErrors);
   // Le dirigeant qui s'est reconnu à l'étape « entreprise » n'a pas à retaper son nom.
   const manager = draft.isDirigeant ? draft.company?.managers[0] : undefined;
   // Lien partenaire ou de parrainage suivi (F-59, F-60) : lu dans l'adresse, transmis avec le
@@ -169,6 +171,7 @@ export function AccountStep({
       )}
 
       <form
+        ref={formRef}
         id="artisan-account"
         onSubmit={submit}
         onChange={(e) => remember(e.currentTarget)}
@@ -254,24 +257,12 @@ export function AccountStep({
             errors={errors.acceptTerms}
           >
             {s.acceptTermsBefore}
-            <TextLink href="/cgu" target="_blank">
-              {s.terms}
+            <TextLink href="/cgu-professionnels" target="_blank">
+              {t.terms}
             </TextLink>
             {s.acceptTermsMiddle}
-            <TextLink href="/confidentialite" target="_blank">
+            <TextLink href="/confidentialite-professionnels" target="_blank">
               {s.privacy}
-            </TextLink>
-            .
-          </CheckboxField>
-          <CheckboxField
-            name="acceptCgv"
-            required
-            defaultChecked={saved?.acceptCgv}
-            errors={errors.acceptCgv}
-          >
-            {t.acceptCgvBefore}
-            <TextLink href="/cgv-artisans" target="_blank">
-              {t.cgv}
             </TextLink>
             .
           </CheckboxField>

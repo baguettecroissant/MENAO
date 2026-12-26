@@ -226,8 +226,8 @@ const texts = {
       email: "E-mail professionnel",
       phone: "Téléphone portable",
       phoneHint: "Pour que MENAO et vos clients puissent vous joindre.",
-      acceptCgv: "J'accepte les conditions générales de vente artisans",
-      readCgv: "Lire les conditions de vente artisans",
+      acceptTerms:
+        "J'accepte les conditions générales d'utilisation des professionnels et la politique de confidentialité",
       submit: "Créer mon compte",
       oauthTitle: "Finalisez votre compte",
       oauthLead: "Vous êtes connecté. Complétez vos informations pour créer votre profil.",
@@ -7358,7 +7358,8 @@ const texts = {
     // Engagement d'un an (F-184, ADR 0383, maquette du lot 74), comme « Ma formule » sur le site.
     termTitle: "Votre abonnement",
     term: {
-      awaitingStatus: "Essai gratuit : il démarre à la mise en ligne de votre fiche",
+      awaitingStatus:
+        "Essai gratuit : il démarre au lancement de MENAO, ou à la mise en ligne de votre fiche si elle vient après",
       trialStatus: (date: string) => `Essai gratuit jusqu'au ${date}`,
       engagementRow: "Engagement",
       awaitingEngagement: "12 mois à partir du premier paiement",

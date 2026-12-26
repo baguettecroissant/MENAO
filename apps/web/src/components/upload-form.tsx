@@ -22,6 +22,8 @@ import { fr } from "@/i18n/fr";
 import { processUpload, readDocument } from "@/lib/artisan/actions";
 import { rememberBirthDate } from "@/lib/artisan/birth-date-memo";
 import type { FormState } from "@/lib/auth/form";
+import { useFirstError } from "@/lib/first-error";
+import { keepInput } from "@/lib/keep-input";
 import { discardRaw, resizeImage, uploadRaw } from "@/lib/upload/client";
 
 const t = fr.pro.onboarding.upload;
@@ -276,12 +278,17 @@ export function UploadForm({
     formData.set("path", path);
     formData.set("purpose", purpose);
     const result = await process(prev, formData);
-    // Le formulaire est vidé après l'envoi (React) : le fichier sera choisi de nouveau. Le fichier
-    // brut est retiré par process-upload, ou ici si les champs ont été refusés avant son appel.
-    if (result.fieldErrors) void discardRaw(path);
+    // Un champ à corriger (vide, date dépassée…) : le document déposé et la saisie restent, l'erreur
+    // s'affiche sous le champ. Les vider ici cachait les champs, donc l'erreur, et perdait tout.
+    if (result.fieldErrors) {
+      upload.current = { key: fileKey(file), path: Promise.resolve(path) };
+      return result;
+    }
+    // Sinon le formulaire repart à vide : le fichier brut a été retiré par process-upload.
+    form.current?.reset();
     upload.current = null;
     lastRead.current = {};
-    if (!result.fieldErrors && !result.error) {
+    if (!result.error) {
       framed.current = null;
       setFramedUrl(null);
     }
@@ -296,13 +303,21 @@ export function UploadForm({
     return result;
   }, {});
 
+  useFirstError(form, state.fieldErrors);
+
   const errors = { ...(state.fieldErrors ?? {}), ...readErrors };
   const fileErrorId = errors.file ? `${formId}-file-error` : undefined;
   const fields = typeof children === "function" ? children(errors) : children;
   const expected = readAs ? fr.pro.onboarding.documents.types[readAs] : "";
 
   return (
-    <form ref={form} action={action} className="flex flex-col gap-4" noValidate>
+    <form
+      ref={form}
+      action={action}
+      onSubmit={keepInput(action)}
+      className="flex flex-col gap-4"
+      noValidate
+    >
       {state.error && <Alert tone="error">{state.error}</Alert>}
       {state.success && <Alert tone="success">{state.success}</Alert>}
       {/* Document lu automatiquement : le fichier d'abord, puis les champs pré-remplis. */}

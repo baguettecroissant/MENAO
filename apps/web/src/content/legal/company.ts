@@ -1,13 +1,14 @@
 /**
- * Société éditrice (F-180). Le numéro SIREN, le numéro de TVA et le téléphone seront ajoutés ici
- * après l'immatriculation : les pages légales les reprennent toutes de ce fichier.
+ * Société éditrice (F-180) : les pages légales la reprennent toutes de ce fichier.
  */
-// TODO(legal) : compléter le SIREN, le numéro de TVA et le téléphone dès l'immatriculation.
+// TODO(legal) : ajouter le numéro de TVA et le téléphone (loi du 21 juin 2004, article 6).
 export const COMPANY = {
   name: "MENAO FRANCE",
   form: "société par actions simplifiée au capital de 1 000 euros",
-  address: "470 promenade des Anglais, 06200 Nice",
-  registry: "en cours d'immatriculation au registre du commerce et des sociétés de Nice",
+  address: "C/o Flex-O Nice Aéroport, Air Promenade, 470 promenade des Anglais, 06200 Nice",
+  registry:
+    "immatriculée au registre du commerce et des sociétés de Nice sous le numéro 134 197 516",
+  siret: "134 197 516 00013",
   email: "contact@menao.fr",
   director: "Mickaël Lamare",
 } as const;
