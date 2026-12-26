@@ -1,4 +1,3 @@
-import { Receipt } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -177,13 +176,6 @@ export function MoneyEnsembleView({
                   <dd className="font-bold tabular-nums">{eur(margin.expensesCents)}</dd>
                 </div>
               </dl>
-              <Link
-                href={`${base}/depenses/nouvelle` as Route}
-                className="inline-flex min-h-10 items-center gap-2 self-start rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-              >
-                <Receipt aria-hidden="true" className="size-4" />
-                {t.addExpense}
-              </Link>
             </section>
 
             {/* Marge de mes chantiers (lot 115 B, F-301) : qui rapporte, qui coûte. */}
@@ -204,7 +196,9 @@ export function MoneyEnsembleView({
                         className="-mx-2 flex items-center gap-3 rounded-input px-2 py-3 hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
                       >
                         <span className="flex min-w-0 flex-1 flex-col">
-                          <b className="truncate text-[0.90625rem]">{p.title}</b>
+                          <b className="max-sm:line-clamp-2 sm:truncate text-[0.90625rem]">
+                            {p.title}
+                          </b>
                           <span className="truncate text-[0.78125rem] text-muted-foreground">
                             {t.profitLine(p.clientName, p.expenseCount)}
                           </span>
@@ -239,14 +233,16 @@ export function MoneyEnsembleView({
                 {t.quotesTitle}
               </h3>
               <span className="flex flex-wrap gap-1.5">
-                {(Object.keys(quoteCounts) as (keyof typeof quoteCounts)[]).map((state) => (
-                  <span
-                    key={state}
-                    className={`rounded-chip px-2 py-0.5 text-xs font-bold ${STATE_CHIP[state]}`}
-                  >
-                    {t.stateCount(t.states[state], quoteCounts[state])}
-                  </span>
-                ))}
+                {(Object.keys(quoteCounts) as (keyof typeof quoteCounts)[])
+                  .filter((state) => quoteCounts[state] > 0)
+                  .map((state) => (
+                    <span
+                      key={state}
+                      className={`rounded-chip px-2 py-0.5 text-xs font-bold ${STATE_CHIP[state]}`}
+                    >
+                      {t.stateCount(t.states[state], quoteCounts[state])}
+                    </span>
+                  ))}
               </span>
             </div>
             {recentQuotes.length === 0 ? (
@@ -271,8 +267,10 @@ export function MoneyEnsembleView({
                         className="size-11 rounded-xl"
                       />
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="truncate text-[0.9375rem] font-semibold">{q.title}</span>
-                        <span className="truncate text-[0.8125rem] text-muted-foreground">
+                        <span className="max-sm:line-clamp-2 sm:truncate text-[0.9375rem] font-semibold">
+                          {q.title}
+                        </span>
+                        <span className="max-sm:line-clamp-2 sm:truncate text-[0.8125rem] text-muted-foreground">
                           {[
                             q.clientName,
                             q.status === "envoye" && q.sentAt

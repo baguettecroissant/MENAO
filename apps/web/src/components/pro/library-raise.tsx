@@ -165,12 +165,12 @@ export function LibraryRaise({ works, supplies }: { works: RaiseWork[]; supplies
           <div
             role="radiogroup"
             aria-label={t.rounding}
-            className="flex self-start rounded-pill border border-border bg-surface p-1"
+            className="flex self-start rounded-pill max-sm:self-stretch border border-border bg-surface p-1"
           >
             {RAISE_ROUNDINGS.map((r) => (
               <label
                 key={r}
-                className="flex min-h-10 cursor-pointer items-center rounded-pill px-4 text-[0.9375rem] font-medium whitespace-nowrap has-[:checked]:bg-foreground has-[:checked]:font-semibold has-[:checked]:text-surface has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary"
+                className="flex min-h-10 cursor-pointer items-center rounded-pill px-4 text-[0.9375rem] font-medium whitespace-nowrap has-[:checked]:bg-foreground max-sm:flex-auto max-sm:justify-center max-sm:px-1.5 max-sm:text-[0.8125rem] has-[:checked]:font-semibold has-[:checked]:text-surface has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary"
               >
                 <input
                   type="radio"

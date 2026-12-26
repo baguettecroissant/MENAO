@@ -42,6 +42,7 @@ import {
   NextStepCard,
   SheetChip,
   SheetColumns,
+  SheetFirst,
   SheetHeader,
   SheetPage,
   SheetSection,
@@ -281,15 +282,17 @@ export function ChantierAppointmentView({
           aside={
             <>
               {draftShown && (
-                <QuoteDraftCard
-                  state={draftCard}
-                  requestId={c.id}
-                  chantierId={c.chantier.id}
-                  clientFirstName={clientFirstName}
-                  refresh={{ kind: "chantier", id: c.chantier.id }}
-                  base={base}
-                  example={example}
-                />
+                <SheetFirst>
+                  <QuoteDraftCard
+                    state={draftCard}
+                    requestId={c.id}
+                    chantierId={c.chantier.id}
+                    clientFirstName={clientFirstName}
+                    refresh={{ kind: "chantier", id: c.chantier.id }}
+                    base={base}
+                    example={example}
+                  />
+                </SheetFirst>
               )}
               {appointment && (
                 <SheetSection

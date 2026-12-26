@@ -180,7 +180,12 @@ export function ListRow({
             <span className="line-clamp-2 text-base font-semibold">{title}</span>
             {badge}
           </span>
-          {detail && <span className="truncate text-sm text-muted-foreground">{detail}</span>}
+          {detail && (
+            // Téléphone : deux lignes, pour ne pas couper une date ou une heure.
+            <span className="text-sm text-muted-foreground max-sm:line-clamp-2 sm:truncate">
+              {detail}
+            </span>
+          )}
         </span>
         {context !== undefined && (
           <span className="hidden w-44 shrink-0 truncate text-sm text-muted-foreground md:block">

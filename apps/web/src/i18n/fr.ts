@@ -10533,15 +10533,12 @@ export const fr = {
       // Chiffres de l'envoi au comptable (refonte « Nette », ADR 0253).
       figuresLabel: "Envoi au comptable en chiffres",
       figNext: "Prochain envoi",
-      figNextShort: "prochain envoi",
       figNextOff: "désactivé",
       figNextHint: (period: string) => `automatique, pour ${period}`,
       figNextOffHint: "envoi automatique désactivé",
       figLast: "Dernier envoi",
-      figLastShort: "dernier envoi",
       figLastNone: "aucun envoi pour le moment",
       figMissing: "Dépenses sans pièce",
-      figMissingShort: "sans pièce",
       // Période de « Envoyer maintenant » (F-267) : le compteur concorde avec l'export.
       figMissingHint: (period: string) => `pour ${period} · ajoutez la facture ou le ticket`,
       kinds: { automatique: "Automatique", manuel: "À la main" },
@@ -21144,7 +21141,6 @@ export const fr = {
       marginHint: "Facturé − dépenses (HT)",
       invoiced: "Facturé HT",
       expenses: (n: number) => `Dépenses HT · ${n} pièce${n > 1 ? "s" : ""}`,
-      addExpense: "Ajouter une dépense",
       // « Marge de mes chantiers » (lot 115 B, F-301, ADR 0494).
       profitsTitle: "Marge de mes chantiers",
       profitLine: (client: string | null, n: number) =>
