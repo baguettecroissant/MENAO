@@ -68,6 +68,10 @@ const joinSections = (words: readonly string[]) => {
 };
 const meaning = (value: string) => joinSections(wordsOf(value)).filter((w) => !STOP.has(w));
 
+/** Mots d'un texte qui désignent un ouvrage, au singulier. */
+export const workWords = (value: string): string[] =>
+  meaning(value).filter((word) => !CHATTER.has(word));
+
 type Entry = {
   title: string[];
   keywords: string[];

@@ -133,8 +133,9 @@ describe("mergeWorkIndexes : plusieurs métiers cherchés ensemble", () => {
   });
 
   it("ne refait rien pour un seul métier entier, et supporte l'absence de métier", () => {
-    expect(mergeWorkIndexes([parts[0]!])).toBe(parts[0]);
-    expect(codes(mergeWorkIndexes([parts[0]!], new Set(["plb_wc"])).works)).toEqual(["plb_evier"]);
+    const alone = parts.slice(0, 1);
+    expect(mergeWorkIndexes(alone)).toBe(alone[0]);
+    expect(codes(mergeWorkIndexes(alone, new Set(["plb_wc"])).works)).toEqual(["plb_evier"]);
     expect(searchWorks(mergeWorkIndexes([]), "wc")).toEqual([]);
   });
 });

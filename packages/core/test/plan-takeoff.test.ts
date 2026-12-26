@@ -131,7 +131,9 @@ describe("planTakeoff", () => {
       code: "LOT 01",
       designation: "CARRELEUR",
       lot: "LOT 01 CARRELEUR",
+      trade: "carreleur",
     });
+    expect(new Set(lines.map((l) => l.trade))).toEqual(new Set(["carreleur", "peintre"]));
     expect(lines.filter((l) => l.kind === "titre").map((l) => l.code)).toEqual([
       "LOT 01",
       "LOT 02",

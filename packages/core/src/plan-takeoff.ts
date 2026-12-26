@@ -108,6 +108,8 @@ export type TakeoffWork = Pick<
 
 export type TakeoffLine = {
   kind: "titre" | "poste";
+  /** Métier du lot. */
+  trade: string;
   lot: string;
   code: string;
   designation: string;
@@ -814,6 +816,7 @@ export function planTakeoff(
     const lot = `${code} ${label}`;
     lines.push({
       kind: "titre",
+      trade: trade.code,
       lot,
       code,
       designation: label,
@@ -835,6 +838,7 @@ export function planTakeoff(
     posts.forEach((s, j) => {
       lines.push({
         kind: "poste",
+        trade: trade.code,
         lot,
         code: `${n}.${j + 1}`,
         designation: s.designation.slice(0, 500),

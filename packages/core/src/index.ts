@@ -181,6 +181,7 @@ export * from "./france-map";
 export * from "./library";
 export * from "./catalogue";
 export * from "./catalogue-search";
+export * from "./tender-catalogue";
 export * from "./example-catalogue";
 export * from "./plan-limits";
 export * from "./library-import";
