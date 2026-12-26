@@ -176,7 +176,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
         rows: [
           [
             "Janvier 2027",
-            "Semaine du 4 : formation (démo, objections, inscription accompagnée). Tournées dès le 11. Petits-déjeuners en négoce, réunion avec la CMA 06 (à confirmer). Les contacts venus de la publicité sont rappelés dans l'heure.",
+            "Formation les 4 et 5 (démo, objections, inscription accompagnée), premières tournées dès le 6. Petits-déjeuners en négoce, réunion avec la CMA 06 (à confirmer). Les contacts venus de la publicité sont rappelés dans l'heure.",
           ],
           [
             "Février 2027",
