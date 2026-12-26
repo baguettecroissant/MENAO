@@ -10,6 +10,7 @@
     "../../../packages/core/src/plan-chat-actions": "../../../packages/core/src/plan-chat-actions.ts",
     "../../../packages/core/src/plan-chat-price": "../../../packages/core/src/plan-chat-price.ts",
     "../../../packages/core/src/plan-chat-rooms": "../../../packages/core/src/plan-chat-rooms.ts",
+    "../../../packages/core/src/plan-covered": "../../../packages/core/src/plan-covered.ts",
     "../../../packages/core/src/plan-notes": "../../../packages/core/src/plan-notes.ts",
     "../../../packages/core/src/plan-place": "../../../packages/core/src/plan-place.ts",
     "../../../packages/core/src/plan-reading": "../../../packages/core/src/plan-reading.ts",

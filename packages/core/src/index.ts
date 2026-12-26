@@ -184,6 +184,7 @@ export * from "./plan-symbols";
 export * from "./plan-tiles";
 export * from "./cad-sheet";
 export * from "./plan-measure";
+export * from "./plan-covered";
 export * from "./plan-takeoff";
 export * from "./plan-verify";
 export * from "./plan-chat-calc";

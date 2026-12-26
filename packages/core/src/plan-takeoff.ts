@@ -4,6 +4,7 @@
 // Rien n'est deviné : une mesure absente laisse le poste « à compléter ».
 import type { DpgfUnit } from "./dpgf";
 import type { PlanCountKey, PlanCounts, PlanRoomSource } from "./plan-reading";
+import { type Covered, coveredBy, laidFloor, nameKey } from "./plan-covered";
 import { DEMOLITION_LOT } from "./plan-notes";
 import type { SymbolCount, SymbolKind } from "./plan-symbols";
 import { formatPlanMeasure, PLAN_WORK_UNITS, type PlanWork } from "./plan-works";
@@ -118,6 +119,8 @@ export type TakeoffLine = {
   quantityMilli: number | null;
   source: TakeoffSource | null;
   detail: string | null;
+  /** Ouvrages réunis dans ce poste, un par pièce : leur désignation d'avant. */
+  members?: string[];
 };
 
 /** Conventions de calcul, rappelées dans le détail de chaque poste. */
@@ -203,6 +206,8 @@ const number = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
 /** Millièmes (m², ml, u) en texte : 45 140 → « 45,14 ». */
 const fmt = (milli: number) => number.format(milli / 1000);
 const m2 = (cm2: number) => Math.round(cm2 / 10);
+/** Quantité calculée : deux décimales, comme dans son détail et sur un DPGF (27,13 m²). */
+const rounded = (milli: number) => Math.round(milli / 10) * 10;
 
 type Post = {
   quantityMilli: number | null;
@@ -272,7 +277,7 @@ function areaPost(rooms: readonly TakeoffRoom[]): Post | null {
     (r) => r.areaCm2 !== null,
     "la surface",
     (known) => {
-      const total = known.reduce((s, r) => s + m2(r.areaCm2 ?? 0), 0);
+      const total = rounded(known.reduce((s, r) => s + m2(r.areaCm2 ?? 0), 0));
       return {
         quantityMilli: total,
         source: roomsSource(known, false),
@@ -291,7 +296,7 @@ function skirtingPost(rooms: readonly TakeoffRoom[]): Post | null {
     (known) => {
       const sum = known.reduce((s, r) => s + (r.perimeterMm ?? 0), 0);
       const doors = known.length * TAKEOFF_RULES.doorWidthMm;
-      const total = Math.max(0, sum - doors);
+      const total = rounded(Math.max(0, sum - doors));
       return {
         quantityMilli: total,
         source: roomsSource(known, true),
@@ -313,7 +318,7 @@ function tilePost(all: readonly TakeoffRoom[]): Post | null {
 }
 
 function tileKnown(rooms: readonly TakeoffRoom[]): Post {
-  const total = rooms.reduce((s, r) => s + Math.round(tileMm2(r) / 1000), 0);
+  const total = rounded(rooms.reduce((s, r) => s + tileMm2(r), 0) / 1000);
   const terms = rooms.map(
     (r) =>
       `${r.name} ${fmt(r.perimeterMm ?? 0)} × ${fmt(r.finishes.tileHeightMm ?? TAKEOFF_RULES.bathTileHeightMm)}`,
@@ -352,7 +357,7 @@ function wallPaintKnown(rooms: readonly TakeoffRoom[], windows: number | null): 
   // Fenêtres : surface moyenne (convention), mm² ; pas de déduction si leur nombre manque.
   const windowsMm2 = (windows ?? 0) * TAKEOFF_RULES.windowAreaCm2 * 100;
   const totalMm2 = Math.max(0, gross - tiles - doors - windowsMm2);
-  const total = Math.round(totalMm2 / 1000);
+  const total = rounded(totalMm2 / 1000);
   const parts = [
     `périmètres × hauteurs ${fmt(Math.round(gross / 1000))} m²`,
     tiles ? `faïence ${fmt(Math.round(tiles / 1000))}` : null,
@@ -442,10 +447,13 @@ type Spec = {
    * lot correspond (le plan dit ce qui est prévu, MENAO ne l'ajoute pas une seconde fois).
    */
   replacedBy?: RegExp;
+  members?: string[];
 };
 /** `written` : ouvrages écrits ou mesurés du lot, hors déposes. */
 type Ctx = {
   rooms: readonly TakeoffRoom[];
+  /** Pièces où cet ouvrage n'est pas déjà écrit. */
+  without: (what: Covered, rooms: readonly TakeoffRoom[]) => TakeoffRoom[];
   counts: PlanCounts;
   written: readonly TakeoffWork[];
   symbols: TakeoffSymbols;
@@ -477,18 +485,6 @@ function countedPost(c: SymbolCount): Post {
   };
 }
 
-/** Nom comparé sans accents, casse ni ponctuation. */
-const nameKey = (text: string) =>
-  plain(text)
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-
-/** Pièces qui ont un ouvrage écrit dont la désignation correspond. */
-const roomsWith = (written: readonly TakeoffWork[], pattern: RegExp) =>
-  new Set(
-    written.flatMap((w) => (w.room && pattern.test(nameKey(w.name)) ? [nameKey(w.room)] : [])),
-  );
-
 /**
  * Métiers chiffrés sur des ouvrages mesurés (terrain, toiture, façades) : leur règle n'est qu'un
  * poste d'attente, remplacé par les ouvrages du relevé dès qu'il y en a.
@@ -501,6 +497,82 @@ const MEASURED_TRADES = new Set([
   "terrassier",
   "paysagiste",
 ]);
+
+/**
+ * Ouvrages écrits, pièce par pièce : ce que chacun y couvre déjà. Deux pièces du même nom (« WC » à
+ * chaque étage) : l'ouvrage va à celle dont il a la surface, sinon à la première encore libre.
+ */
+function coveredRooms(works: readonly TakeoffWork[], rooms: readonly TakeoffRoom[]) {
+  const covered = new Map<Covered, Map<TakeoffRoom, TakeoffWork>>();
+  for (const work of works) {
+    if (work.removal || !work.room) continue;
+    const named = rooms.filter((r) => nameKey(r.name) === nameKey(work.room ?? ""));
+    for (const what of coveredBy(work.name)) {
+      // Une peinture à mesurer ne remplace pas la règle, qui sait la calculer.
+      if ((what === "murs" || what === "plafond") && work.quantityMilli === null) continue;
+      const taken = covered.get(what) ?? new Map<TakeoffRoom, TakeoffWork>();
+      const free = named.filter((r) => !taken.has(r));
+      const room =
+        free.find((r) => r.areaCm2 !== null && m2(r.areaCm2) === work.quantityMilli) ?? free[0];
+      if (room) taken.set(room, work);
+      covered.set(what, taken);
+    }
+  }
+  return covered;
+}
+
+/** Même ouvrage écrit dans plusieurs pièces : un seul poste, avec leur total. */
+function workSpecs(works: readonly TakeoffWork[]): Spec[] {
+  const groups = new Map<string, TakeoffWork[]>();
+  works.forEach((w, i) => {
+    const key = w.room ? `${nameKey(w.name)}|${w.kind}` : `seul|${i}`;
+    groups.set(key, [...(groups.get(key) ?? []), w]);
+  });
+  return [...groups.values()].flatMap((group) => {
+    const [first] = group;
+    if (!first) return [];
+    const each = group.map(workSpec);
+    const [model] = each;
+    if (!model || group.length === 1) return each;
+    const places = [...new Set(group.map((w) => w.room ?? ""))];
+    const known = group.filter((w) => w.quantityMilli !== null);
+    const absent = group.filter((w) => w.quantityMilli === null);
+    const total = known.reduce((sum, w) => sum + (w.quantityMilli ?? 0), 0);
+    const tracing = "à mesurer d'un tracé sur le plan";
+    const label = first.kind === "nombre" ? "" : ` ${model.unitLabel}`;
+    const post: Post = known.length
+      ? {
+          quantityMilli: total,
+          source: absent.length
+            ? "partiel"
+            : (WORST_SOURCE.find((s) => each.some((e) => e.post?.source === s)) ?? "calcul"),
+          detail: `${join(known.map((w) => `${w.room} ${fmt(w.quantityMilli ?? 0)}`))} = ${fmt(total)}${label}${
+            absent.length ? ` · sans ${absent.map((w) => w.room).join(", ")} : ${tracing}.` : ""
+          }`,
+        }
+      : { quantityMilli: null, source: "manque", detail: `À compléter : ${tracing}.` };
+    const where = places.length <= 6 ? places.join(", ") : `${places.length} pièces`;
+    return [
+      {
+        ...model,
+        designation: `${first.name} — ${where}`,
+        post,
+        members: each.map((e) => e.designation),
+      },
+    ];
+  });
+}
+
+/** De la moins sûre à la plus sûre : l'origine d'un total est celle de sa mesure la moins sûre. */
+const WORST_SOURCE: readonly TakeoffSource[] = [
+  "photo",
+  "estime",
+  "calcul",
+  "trace",
+  "saisi",
+  "compte",
+  "plan",
+];
 
 /** Poste d'un ouvrage mesuré : la quantité du relevé, son origine et son calcul. */
 function workSpec(w: TakeoffWork): Spec {
@@ -577,21 +649,35 @@ const floorOf = (rooms: readonly TakeoffRoom[], floor: FloorFinish) =>
 const CEILING_POST = "Faux plafond en plaques de plâtre";
 
 const RULES: Record<string, (ctx: Ctx) => Spec[]> = {
-  carreleur: ({ rooms, counts }) => {
+  carreleur: ({ rooms, counts, without }) => {
     const tiled = floorOf(rooms, "carrelage");
     return [
-      spec("Ragréage du sol", "m2", areaPost(tiled)),
-      spec("Carrelage de sol", "m2", areaPost(tiled)),
+      spec("Ragréage du sol", "m2", areaPost(without("ragreage", tiled))),
+      spec("Carrelage de sol", "m2", areaPost(without("sol", tiled))),
       spec(
         "Plinthes carrelage assorties",
         "ml",
-        skirtingPost(tiled.filter((r) => r.finishes.walls !== "faience")),
+        skirtingPost(
+          without(
+            "plinthes",
+            tiled.filter((r) => r.finishes.walls !== "faience"),
+          ),
+        ),
       ),
-      spec("Faïence murale", "m2", tilePost(rooms.filter((r) => r.finishes.walls === "faience"))),
+      spec(
+        "Faïence murale",
+        "m2",
+        tilePost(
+          without(
+            "faience",
+            rooms.filter((r) => r.finishes.walls === "faience"),
+          ),
+        ),
+      ),
       spec(
         "Nettoyage et remise en état du sol existant",
         "m2",
-        areaPost(floorOf(rooms, "existant_nettoyer")),
+        areaPost(without("nettoyage", floorOf(rooms, "existant_nettoyer"))),
       ),
       spec(
         "Étanchéité (SPEC) sous douche",
@@ -600,23 +686,31 @@ const RULES: Record<string, (ctx: Ctx) => Spec[]> = {
       ),
     ];
   },
-  peintre: ({ rooms, counts }) => [
+  peintre: ({ rooms, counts, without }) => [
     spec(
       "Peinture des plafonds",
       "m2",
-      areaPost(rooms.filter((r) => r.finishes.ceiling !== "aucun")),
+      areaPost(
+        without(
+          "plafond",
+          rooms.filter((r) => r.finishes.ceiling !== "aucun"),
+        ),
+      ),
     ),
     spec(
       "Peinture des murs",
       "m2",
       wallPaintPost(
-        rooms.filter((r) => r.finishes.walls !== "aucun"),
+        without(
+          "murs",
+          rooms.filter((r) => r.finishes.walls !== "aucun"),
+        ),
         counts.fenetres,
       ),
     ),
     // Un sol souple se pose sur un support ragréé : même surface (ADR 0334).
     spec("Ragréage sous sol souple", "m2", areaPost(floorOf(rooms, "sol_souple")), /ragreage/),
-    spec("Sol souple", "m2", areaPost(floorOf(rooms, "sol_souple"))),
+    spec("Sol souple", "m2", areaPost(without("sol", floorOf(rooms, "sol_souple")))),
     spec(
       "Peinture des portes intérieures",
       "u",
@@ -624,15 +718,17 @@ const RULES: Record<string, (ctx: Ctx) => Spec[]> = {
       /\bportes?\b/,
     ),
   ],
-  plaquiste: ({ rooms, written }) => {
-    // Faux plafonds écrits pièce par pièce : le total ne garde que les autres pièces en plaque.
-    const covered = roomsWith(written, /plafond/);
+  plaquiste: ({ rooms, without }) => {
     return [
+      // Faux plafonds écrits pièce par pièce : le total ne garde que les autres pièces en plaque.
       spec(
         CEILING_POST,
         "m2",
         areaPost(
-          rooms.filter((r) => r.finishes.ceiling === "plaque" && !covered.has(nameKey(r.name))),
+          without(
+            "faux_plafond",
+            rooms.filter((r) => r.finishes.ceiling === "plaque"),
+          ),
         ),
       ),
       spec(
@@ -647,15 +743,15 @@ const RULES: Record<string, (ctx: Ctx) => Spec[]> = {
       ),
     ];
   },
-  menuisier: ({ rooms, counts }) => {
+  menuisier: ({ rooms, counts, without }) => {
     const wood = floorOf(rooms, "parquet");
     return [
-      spec("Parquet", "m2", areaPost(wood)),
-      spec("Plinthes bois", "ml", skirtingPost(wood)),
+      spec("Parquet", "m2", areaPost(without("sol", wood))),
+      spec("Plinthes bois", "ml", skirtingPost(without("plinthes", wood))),
       spec(
         "Ponçage et finition du parquet existant",
         "m2",
-        areaPost(floorOf(rooms, "parquet_poncer")),
+        areaPost(without("poncage", floorOf(rooms, "parquet_poncer"))),
       ),
       spec(
         "Blocs-portes intérieurs",
@@ -776,6 +872,15 @@ const RULES: Record<string, (ctx: Ctx) => Spec[]> = {
   paysagiste: () => [spec("Aménagement des espaces verts", "m2", toComplete("surface à mesurer."))],
 };
 
+/** Ouvrages dont la surface est celle de la pièce. */
+const OF_THE_FLOOR: readonly Covered[] = [
+  "sol",
+  "ragreage",
+  "poncage",
+  "nettoyage",
+  "faux_plafond",
+];
+
 /**
  * Lots et postes du DPGF, un lot par métier choisi (dans l'ordre donné) : postes calculés avec les
  * pièces, puis ouvrages mesurés du relevé rangés dans ce métier. Les déposes vont dans le lot
@@ -792,13 +897,50 @@ export function planTakeoff(
   symbols: TakeoffSymbols = {},
 ): TakeoffLine[] {
   rooms = withPlanHeight(rooms);
+  const laid = coveredRooms(works, rooms).get("sol");
+  // Le sol écrit sur le plan, ou demandé pour cette pièce, l'emporte sur celui des revêtements.
+  rooms = rooms.map((room) => {
+    const floor = laidFloor(laid?.get(room)?.name ?? "");
+    return room.finishes.floor === "aucun" || !floor || floor === "autre"
+      ? room
+      : { ...room, finishes: { ...room.finishes, floor } };
+  });
+  const covered = coveredRooms(works, rooms);
+  const without: Ctx["without"] = (what, from) => from.filter((r) => !covered.get(what)?.has(r));
+  // Ouvrage écrit sans quantité : la même mesure que la règle qu'il remplace.
+  const places = new Map<TakeoffWork, { room: TakeoffRoom; what: Covered }>();
+  for (const [what, found] of covered) {
+    for (const [room, work] of found) if (!places.has(work)) places.set(work, { room, what });
+  }
+  works = works.map((work) => {
+    const place = places.get(work);
+    if (!place || work.quantityMilli !== null || work.kind !== "surface") return work;
+    const post =
+      place.what === "faience"
+        ? tilePost(place.room.finishes.walls === "faience" ? [place.room] : [])
+        : OF_THE_FLOOR.includes(place.what)
+          ? areaPost([place.room])
+          : null;
+    return !post || post.quantityMilli === null
+      ? work
+      : {
+          ...work,
+          quantityMilli: post.quantityMilli,
+          source: "calcul",
+          uncertain: post.source === "photo" || post.source === "estime",
+          detail:
+            place.what === "faience"
+              ? (post.detail.split(" = ")[0] ?? null)
+              : `Surface de la pièce : ${place.room.name}`,
+        };
+  });
   const ordered = [
     ...trades.filter((t) => t.code === DEMOLITION_LOT),
     ...trades.filter((t) => t.code !== DEMOLITION_LOT),
   ];
   const lots = ordered.map((trade) => {
     if (trade.code === DEMOLITION_LOT) {
-      return { trade, specs: works.filter((w) => w.removal).map(workSpec), empty: false };
+      return { trade, specs: workSpecs(works.filter((w) => w.removal)), empty: false };
     }
     // Une dépose ne va que dans le lot « Démolition » : sans ce lot, elle n'est pas chiffrée.
     const written = works.filter((w) => w.trade === trade.code && !w.removal);
@@ -814,11 +956,11 @@ export function planTakeoff(
       return false;
     };
     const own = trade.code === "peintre" ? written.filter((w) => !painted(w)) : written;
-    const measured = own.map(workSpec);
+    const measured = workSpecs(own);
     const ruled =
       measured.length && MEASURED_TRADES.has(trade.code)
         ? []
-        : (RULES[trade.code]?.({ rooms, counts, written: own, symbols }) ?? []).filter(
+        : (RULES[trade.code]?.({ rooms, without, counts, written: own, symbols }) ?? []).filter(
             (s) =>
               s.post !== null &&
               !(measured.length && s.post.placeholder) &&
@@ -873,6 +1015,7 @@ export function planTakeoff(
         quantityMilli: s.post?.quantityMilli ?? null,
         source: s.post?.source ?? "manque",
         detail: s.post?.detail.slice(0, 1000) ?? null,
+        ...(s.members ? { members: s.members } : {}),
       });
     });
   });
@@ -941,7 +1084,11 @@ export function keepTenderChoices(
   );
   return lines.map((line) => {
     if (line.kind !== "poste") return { line, price: null };
-    const old = saved.get(takeoffPriceKey(line.lot, line.designation, line.unit));
+    // Un poste réuni garde le prix d'un de ses ouvrages, chiffrés un par un auparavant.
+    const names = [line.designation, ...(line.members ?? [])];
+    const old = names.flatMap(
+      (name) => saved.get(takeoffPriceKey(line.lot, name, line.unit)) ?? [],
+    )[0];
     const typed =
       old !== undefined &&
       old.quantity_source === "saisi" &&
@@ -952,7 +1099,7 @@ export function keepTenderChoices(
       (w) =>
         w.trade === line.trade &&
         w.unit === line.unit &&
-        nameKey(w.designation) === nameKey(line.designation),
+        names.some((name) => nameKey(w.designation) === nameKey(name)),
     );
     return {
       line: typed ? { ...line, quantityMilli: old.quantity_milli, source: "saisi" as const } : line,
