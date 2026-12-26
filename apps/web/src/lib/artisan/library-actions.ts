@@ -126,8 +126,8 @@ export async function adaptMenaoWork(code: string): Promise<LibraryResult> {
 }
 
 /**
- * Premier passage (F-147, ADR 0307) : prix de l'heure et coefficient, puis bibliothèque MENAO des
- * métiers choisis (copie dans la bibliothèque de l'entreprise) ou départ depuis les devis.
+ * Premier passage (F-147, ADR 0307) : prix de l'heure et coefficient, puis métiers suivis dans la
+ * bibliothèque MENAO (F-378 : rien n'est copié d'avance) ou départ depuis les devis.
  */
 export async function startLibrary(_prev: FormState, formData: FormData): Promise<FormState> {
   const m = t.menao;
