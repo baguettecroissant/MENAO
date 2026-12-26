@@ -11907,19 +11907,13 @@ export type Database = {
         Args: { p_message_id: string; p_tender_id: string; p_works: Json };
         Returns: number;
       };
-      artisan_add_plan_details: {
-        Args: { p_details: Json; p_tender_id: string };
-        Returns: number;
-      };
+      artisan_add_plan_details: { Args: { p_details: Json; p_tender_id: string }; Returns: number };
       artisan_add_plan_files: { Args: { p_files: Json; p_tender_id: string }; Returns: number };
       artisan_add_plan_measures: {
         Args: { p_measures: Json; p_tender_id: string };
         Returns: number;
       };
-      artisan_add_plan_reading: {
-        Args: { p_reading: Json; p_tender_id: string };
-        Returns: number;
-      };
+      artisan_add_plan_reading: { Args: { p_reading: Json; p_tender_id: string }; Returns: number };
       artisan_add_tender_document: {
         Args: { p_name: string; p_pages: string[]; p_path: string; p_tender_id: string };
         Returns: string;

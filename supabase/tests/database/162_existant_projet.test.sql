@@ -26,8 +26,8 @@ select is(public.artisan_import_plan_symbols((select id from public.tenders wher
     {"file":2,"page":1,"label":"cloisons et menuiseries","role":"projet"},
     {"file":3,"page":1,"label":"inconnu","role":"autre"}]'::jsonb), 0, 'types de plans envoyés');
 select is((select plan_page_labels from public.tenders where name = 'Maison 162'),
-  '[{"file":1,"page":1,"label":"démolition","role":"existant"},
-    {"file":2,"page":1,"label":"cloisons et menuiseries","role":"projet"}]'::jsonb,
+  '[{"file":1,"page":1,"label":"démolition","role":"existant","counts":{}},
+    {"file":2,"page":1,"label":"cloisons et menuiseries","role":"projet","counts":{}}]'::jsonb,
   'type nettoyé et rôle gardés, rôle inconnu écarté');
 
 select * from finish();
