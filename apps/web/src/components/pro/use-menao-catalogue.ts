@@ -114,9 +114,15 @@ const NO_PRICES: readonly OwnMenaoPrice[] = [];
  * Les ouvrages MENAO des métiers de l'entreprise, à ses prix, sans ceux qu'elle a adaptés : pour
  * eux, c'est sa version qui est proposée. Rien tant que la base n'a pas le catalogue complet.
  */
-export function useQuoteShelf(menao: QuoteMenao | null | undefined): QuoteShelf | null {
+export function useQuoteShelf(
+  menao: QuoteMenao | null | undefined,
+  /** Métiers lus aussi, même si l'entreprise ne les suit pas : ceux du lot à chiffrer (F-400). */
+  also: readonly string[] = EMPTY,
+): QuoteShelf | null {
   const read = useWideCatalogues(
-    menao ? menao.trades.filter((tr) => tr.mine).map((tr) => tr.code) : null,
+    menao
+      ? menao.trades.filter((tr) => tr.mine || also.includes(tr.code)).map((tr) => tr.code)
+      : null,
     menao ? menao.trades.map((tr) => tr.code) : EMPTY,
   );
   const catalogues = useMemo(() => {

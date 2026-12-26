@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import { StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { TenderLine } from "@/lib/artisan/tenders";
+import { FindPrice } from "./tender-price-finder";
 
 const t = fr.pro.tenders.source;
 const TONES = { devis: "success", bibliotheque: "primary", menao: "primary" } as const;
@@ -36,7 +37,15 @@ export function TenderPriceBadge(props: Props) {
  * D'où viennent la quantité et le prix, sur une seule ligne qui s'ouvre : l'artisan juge si
  * l'ouvrage repris répond bien au poste, sans que chaque poste prenne trois lignes.
  */
-export function TenderLineDetail({ quantity, ...props }: Props & { quantity: boolean }) {
+export function TenderLineDetail({
+  quantity,
+  onFind,
+  ...props
+}: Props & {
+  quantity: boolean;
+  /** L'ouvrage repris ne convient pas : en choisir un autre (F-400). */
+  onFind?: ((post: TenderLine) => void) | undefined;
+}) {
   const { price_reference, quantity_detail } = props.line;
   const work = proposedBy(props) === "menao" ? price_reference : null;
   const measured = quantity ? quantity_detail : null;
@@ -61,6 +70,11 @@ export function TenderLineDetail({ quantity, ...props }: Props & { quantity: boo
       </summary>
       <div className="mt-1 flex flex-col gap-1 pl-[1.125rem] leading-relaxed">
         {work && <p>{t.menaoWork(work)}</p>}
+        {work && onFind && (
+          <span>
+            <FindPrice post={props.line} label={fr.pro.tenders.finder.other} onOpen={onFind} />
+          </span>
+        )}
         {measured && <p>{t.measured(measured)}</p>}
       </div>
     </details>

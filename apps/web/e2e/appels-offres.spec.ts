@@ -50,6 +50,35 @@ async function setReadings(limit: number) {
   expect(response.ok).toBe(true);
 }
 
+/** Un ouvrage dans la bibliothèque de la carreleuse, le temps d'un essai ; `null` l'en retire. */
+async function setOwnWork(priceCents: number | null) {
+  const headers = {
+    apikey: SERVICE_KEY,
+    Authorization: `Bearer ${SERVICE_KEY}`,
+    "Content-Type": "application/json",
+    Prefer: "return=minimal",
+  };
+  const designation = "Barre de seuil fictive en aluminium";
+  const removed = await fetch(
+    `${SUPABASE_URL}/rest/v1/artisan_works?artisan_id=eq.${ARTISAN}&designation=eq.${encodeURIComponent(designation)}`,
+    { method: "DELETE", headers },
+  );
+  expect(removed.ok).toBe(true);
+  if (priceCents === null) return;
+  const added = await fetch(`${SUPABASE_URL}/rest/v1/artisan_works`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      artisan_id: ARTISAN,
+      designation,
+      unit: "u",
+      manual_price_cents: priceCents,
+      source: "manuel",
+    }),
+  });
+  expect(added.ok).toBe(true);
+}
+
 async function signIn(page: Page) {
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill("carreleur-nice@example.test");
@@ -116,7 +145,20 @@ test("appels d'offres : formule Ultimate, DPGF lu, chiffré, rendu en Excel et e
   await page.getByLabel("Votre quantité : Carrelage sol grès cérame 60 x 60, RDC").fill("77,4");
   await page.getByLabel("Prix unitaire HT : Ragréage du sol, RDC").fill("18");
   await page.getByLabel("Prix unitaire HT : Carrelage sol grès cérame 60 x 60, RDC").fill("74");
-  await page.getByLabel("Prix unitaire HT : Seuils et barres de transition").fill("35");
+  // « Trouver un prix » (F-400) : deux ouvrages de sa bibliothèque pour une unité du poste.
+  await setOwnWork(1750);
+  const seuils = "Seuils et barres de transition";
+  await page.getByRole("button", { name: `Trouver un prix pour « ${seuils} »` }).click();
+  const finder = page.getByRole("dialog", { name: "Trouver un prix" });
+  await expect(finder.getByText("Proches de ce poste")).toBeVisible({ timeout: 20_000 });
+  await finder.getByRole("checkbox", { name: /Barre de seuil fictive/ }).click();
+  await finder.getByLabel(/^Quantité de « Barre de seuil fictive/).fill("2");
+  await finder.getByRole("button", { name: /^Reprendre 35,00/ }).click();
+  await expect(page.getByLabel(`Prix unitaire HT : ${seuils}`)).toHaveValue("35,00");
+  await expect(
+    page.getByRole("button", { name: `Trouver un prix pour « ${seuils} »` }),
+  ).toHaveCount(0);
+  await setOwnWork(null);
   await expect(page.getByText("Modifications non enregistrées")).toBeVisible();
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByText("Enregistré.")).toBeVisible();

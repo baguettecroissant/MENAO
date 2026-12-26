@@ -456,7 +456,12 @@ export function TendersScreen() {
         <RequestsTabs current="appels" />
 
         {data.included ? (
-          <TenderNewForm artisanId={artisanId} trades={data.trades} myTrades={data.myTrades} />
+          <TenderNewForm
+            artisanId={artisanId}
+            trades={data.trades}
+            myTrades={data.myTrades}
+            compact={data.tenders.length > 0}
+          />
         ) : (
           <Card className="flex flex-col gap-3">
             <CardTitle title={t.locked.title} description={t.locked.body} />

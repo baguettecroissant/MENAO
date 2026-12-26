@@ -179,10 +179,11 @@ describe("planTakeoff", () => {
       ["Production d'eau chaude", 1000, "calcul"],
       ["Alimentations et évacuations", 1000, "calcul"],
       // Plombier / chauffagiste (F-272) : le chauffage suit dans le même lot.
-      ["Surface chauffée", 112460, "photo"],
       ["Émetteurs de chauffage", 6000, "calcul"],
       ["Générateur de chaleur", 1000, "calcul"],
     ]);
+    // La surface à chauffer aide à choisir l'appareil : elle n'est pas un poste à chiffrer (F-400).
+    expect(lines.at(-1)?.detail).toMatch(/Surface à chauffer : .* = 112,46 m²\.$/);
   });
 
   it("électricité : un point lumineux par pièce habitable, prises au minimum de la norme", () => {
@@ -232,11 +233,11 @@ describe("takeoffFigures", () => {
     ]);
     expect(takeoffFigures(lines)).toEqual({
       lots: 2,
-      // Trois postes de chauffage dans le lot du plombier / chauffagiste (F-272).
-      posts: 15,
+      // Deux postes de chauffage dans le lot du plombier / chauffagiste (F-272).
+      posts: 14,
       // Seule l'étanchéité sous douche reste vide : les deux postes forfaitaires sont renseignés.
       missing: 1,
-      photo: 4,
+      photo: 3,
       estimated: 0,
       partial: 0,
       counted: 0,

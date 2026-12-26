@@ -511,6 +511,14 @@ export function PlanWorks({
                 >
                   <td className="py-2.5 pr-2 pl-5 align-middle font-semibold max-md:p-0">
                     {d.name}
+                    {/* Trois ouvrages du même nom se distinguent par leur pièce. */}
+                    {d.work?.room && (
+                      <span
+                        className={`block text-[0.8125rem] font-normal text-muted-foreground ${notes ? "md:hidden" : ""}`}
+                      >
+                        {d.work.room}
+                      </span>
+                    )}
                   </td>
                   <td className={`${cell} text-muted-foreground max-md:hidden`}>
                     {notes ? (d.work?.room ?? "—") : w.kinds[d.kind]}

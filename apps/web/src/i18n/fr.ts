@@ -12600,6 +12600,19 @@ export const fr = {
           n > 1 ? `${n} postes retirés par l'architecte` : "1 poste retiré par l'architecte",
       },
       // DPGF contrôlé avec les plans (F-387, ADR 0556).
+      // Prix d'un poste « à chiffrer », pris dans les bibliothèques (F-400, ADR 0569).
+      finder: {
+        open: "Trouver un prix",
+        openFor: (post: string) => `Trouver un prix pour « ${post} »`,
+        other: "Choisir un autre ouvrage",
+        back: "Retour au DPGF",
+        near: "Proches de ce poste",
+        none: "Rien d'approchant. Cherchez un ouvrage par son nom.",
+        perUnit: (unit: string) =>
+          unit ? `Quantités pour 1 ${unit} de ce poste.` : "Quantités pour ce poste.",
+        submit: (price: string | null) => (price ? `Reprendre ${price} HT` : "Choisir un ouvrage"),
+        failed: "Vos ouvrages n'ont pas pu être lus. Réessayez.",
+      },
       // Poste ajouté à la main dans un DPGF reçu (F-388).
       addPost: {
         open: "Ajouter un poste",
