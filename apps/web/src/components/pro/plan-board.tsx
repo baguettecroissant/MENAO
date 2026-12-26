@@ -13,7 +13,7 @@ import {
   type SavedMark,
 } from "@menao/core";
 import { CheckCircle2, HelpCircle, ZoomIn, ZoomOut, type LucideIcon } from "lucide-react";
-import { useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import type { PlanFileLink, PlanPageNames } from "@/components/pro/plan-viewer";
 import { Button, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -90,18 +90,22 @@ export function usePlanBoard({
   saved,
   names = {},
   initialTool,
-  initialImage,
+  initialImages = [],
+  knownScale,
 }: {
   files: readonly PlanFileLink[];
   traces: readonly PlanTrace[];
   saved: readonly SavedMark[];
   names?: PlanPageNames;
   initialTool: BoardTool;
-  initialImage?: number;
+  /** Plans à montrer d'abord, le meilleur en tête : le premier qui s'affiche ici est ouvert. */
+  initialImages?: readonly number[];
+  /** Échelle d'une page déjà calée ailleurs, en mm par pixel. */
+  knownScale?: (file: number, page: number) => number | null;
 }) {
   const images = measurableImages(files, names);
   const [current, setCurrent] = useState(
-    images.find((f) => f.index === initialImage)?.index ?? images[0]?.index ?? 0,
+    initialImages.find((index) => images.some((f) => f.index === index)) ?? images[0]?.index ?? 0,
   );
   const [sizes, setSizes] = useState<Record<number, { width: number; height: number }>>({});
   const [calibrated, setCalibrated] = useState<Record<number, { mmPerPx: number; cm: string }>>({});
@@ -115,7 +119,13 @@ export function usePlanBoard({
   const size = trace ? { width: trace.width, height: trace.height } : sizes[current];
   const mmPerPx =
     calibrated[current]?.mmPerPx ??
-    (trace ? trace.umPerPx / 1000 : file ? scaleFromMarks(saved, file.file, file.page) : null);
+    (trace
+      ? trace.umPerPx / 1000
+      : file
+        ? (scaleFromMarks(saved, file.file, file.page) ??
+          knownScale?.(file.file, file.page) ??
+          null)
+        : null);
   const kind = KIND_OF[tool];
 
   function reset(next?: BoardTool) {
@@ -219,6 +229,17 @@ export function PlanBoard({
   const drag = useRef<{ point: number; x: number; y: number; moved: boolean } | null>(null);
   const [zoom, setZoom] = useState<(typeof ZOOMS)[number]>(1);
   const svg = useRef<SVGSVGElement>(null);
+  // L'onglet du plan ouvert reste en vue, même au bout d'un long dossier.
+  const tabs = useRef<HTMLDivElement>(null);
+  const openPlan = board.current;
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const tab = tabs.current?.querySelector<HTMLElement>("[aria-pressed=true]");
+      if (!tabs.current || !tab) return;
+      tabs.current.scrollLeft = tab.offsetLeft - (tabs.current.clientWidth - tab.offsetWidth) / 2;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [openPlan]);
   if (!file) return null;
   const last = points[points.length - 1];
   const picking = (tool === "contour" && !editing) || tool === "piece";
@@ -342,7 +363,10 @@ export function PlanBoard({
         </span>
       </div>
       {board.images.length > 1 && (
-        <div className="flex gap-1 overflow-x-auto border-b border-border px-3 py-2">
+        <div
+          ref={tabs}
+          className="relative flex shrink-0 gap-1 overflow-x-auto border-b border-border px-3 py-2"
+        >
           {board.images.map((f) => (
             <button
               key={f.index}

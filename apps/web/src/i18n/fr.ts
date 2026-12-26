@@ -11966,8 +11966,7 @@ export const fr = {
           hints: {
             echelle:
               "Cliquez les deux bouts d'une cote écrite sur le plan, puis saisissez sa valeur.",
-            surface:
-              "Cliquez chaque angle de la pièce, puis revenez sur le premier point pour fermer.",
+            surface: "Cliquez chaque angle, puis revenez sur le premier point pour fermer.",
             longueur: "Cliquez le début, chaque changement de direction, puis terminez le tracé.",
             comptage: "Cliquez chaque élément à compter, puis terminez.",
             contour: "Cliquez une pièce tracée, déplacez ses points, puis terminez.",
@@ -12641,9 +12640,12 @@ export const fr = {
           longueur: "Longueur",
           volume: "Surface × épaisseur",
           nombre: "Nombre",
+          pente: "Toit en pente",
         },
         height: "Hauteur (m)",
         thickness: "Épaisseur (m)",
+        slope: "Pente (% ou °)",
+        openings: "Portes et fenêtres (m²)",
         roomsTitle: "Pièces du relevé",
         allRooms: "Toutes",
         noRoom: "Aucune",
@@ -12656,6 +12658,7 @@ export const fr = {
         total: "Quantité du poste",
         needHeight: "Indiquez la hauteur.",
         needThickness: "Indiquez l'épaisseur.",
+        needSlope: "Indiquez la pente du toit.",
         empty: "Choisissez une pièce ou tracez.",
         emptyCount: "Touchez sur le plan chaque élément à compter.",
         architect: (quantity: string) => `Architecte : ${quantity}`,

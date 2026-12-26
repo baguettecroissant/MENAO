@@ -11,9 +11,13 @@ import {
   MAX_LINE_MARKS,
   measureMark,
   parseLineMeasure,
+  parseSlope,
+  planPagesFor,
+  scaleFromLines,
   planNameKey,
   roomAmount,
   type LineMark,
+  type LineMeasure,
   type LineWay,
   type PlanMarkKind,
   type PlanPoint,
@@ -55,6 +59,7 @@ const UNITS: Record<LineWay, string> = {
   longueur: "ml",
   volume: "m²",
   nombre: "u",
+  pente: "m²",
 };
 const TOOLS: Record<PlanMarkKind, LucideIcon> = {
   surface: Shapes,
@@ -71,11 +76,14 @@ type Mark = LineMark & { key: string };
  */
 export function LineMeasureDialog({
   post,
+  posts,
   planTenderId,
   onClose,
   onSaved,
 }: {
   post: TenderLine | null;
+  /** Postes du dossier : leurs mesures donnent l'échelle des pages déjà calées. */
+  posts: readonly TenderLine[];
   /** Relevé des plans : le dossier lui-même, ou celui relié au DPGF reçu. */
   planTenderId: string;
   onClose: () => void;
@@ -123,6 +131,7 @@ export function LineMeasureDialog({
           <Loaded
             key={post.id}
             post={post}
+            posts={posts}
             planTenderId={planTenderId}
             onSaved={(quantity) => onSaved(post, quantity)}
           />
@@ -134,10 +143,12 @@ export function LineMeasureDialog({
 
 function Loaded({
   post,
+  posts,
   planTenderId,
   onSaved,
 }: {
   post: TenderLine;
+  posts: readonly TenderLine[];
   planTenderId: string;
   onSaved: (quantityMilli: number | null) => void;
 }) {
@@ -156,7 +167,7 @@ function Loaded({
       </p>
     );
   }
-  return <Measurer post={post} plans={data} onSaved={onSaved} />;
+  return <Measurer post={post} posts={posts} plans={data} onSaved={onSaved} />;
 }
 
 /** Hauteur la plus courante des pièces relevées, proposée pour une paroi. */
@@ -168,31 +179,79 @@ function usualHeight(rooms: LineBoard["rooms"]): number | null {
   return [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 
-/** Plan à montrer d'abord : celui de la pièce nommée par le poste, sinon celui de plus de pièces. */
-function bestImage({ rooms }: LineBoard, post: TenderLine): number | undefined {
+/**
+ * Plans à montrer, le meilleur d'abord : celui de la pièce nommée par le poste ; pour un élément à
+ * compter, un toit ou une façade, celui qui en parle ; sinon celui de plus de pièces.
+ */
+function bestImages({ rooms, names }: LineBoard, post: TenderLine, way: LineWay): number[] {
   const placed = rooms.flatMap((r) =>
     r.file ? [{ key: planNameKey(r.name), image: r.file * 1000 + (r.page ?? 1) }] : [],
   );
   const text = planNameKey(post.designation);
   const named = placed.find((r) => r.key && text.includes(r.key));
-  if (named) return named.image;
   const count = new Map<number, number>();
   for (const { image } of placed) count.set(image, (count.get(image) ?? 0) + 1);
-  return [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const pages = planPagesFor(
+    post.designation,
+    Object.entries(names).map(([index, name]) => ({ index: Number(index), name })),
+  );
+  const byRooms = pages.outside
+    ? []
+    : [...count].sort((a, b) => b[1] - a[1]).map(([image]) => image);
+  return [
+    ...(named ? [named.image] : []),
+    ...(way === "nombre" ? pages.indexes.slice(0, pages.themed) : []),
+    ...byRooms,
+    ...pages.indexes,
+  ];
 }
 
-const metres = (mm: number | null) => (mm ? String(mm / 1000).replace(".", ",") : "");
+const decimal = (value: number) => String(value).replace(".", ",");
+const metres = (mm: number | null) => (mm ? decimal(mm / 1000) : "");
+const typed = (text: string) => Number(text.replace(",", ".").trim());
+
+/** Un chiffre à saisir à côté des tracés : hauteur, épaisseur, pente, ouvertures. */
+function Figure({
+  label,
+  value,
+  onChange,
+  keyboard = "decimal",
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  keyboard?: "decimal" | "text";
+}) {
+  return (
+    <label className="flex items-center justify-between gap-3 text-sm font-semibold">
+      {label}
+      <span className="w-24 shrink-0">
+        <input
+          value={value}
+          inputMode={keyboard}
+          onChange={(event) => onChange(event.target.value)}
+          className={`${inputClasses} !min-h-10 text-right tabular-nums`}
+        />
+      </span>
+    </label>
+  );
+}
 
 function Measurer({
   post,
+  posts,
   plans,
   onSaved,
 }: {
   post: TenderLine;
+  posts: readonly TenderLine[];
   plans: LineBoard;
   onSaved: (quantityMilli: number | null) => void;
 }) {
   const [before] = useState(() => parseLineMeasure(post.quantity_marks));
+  const [measures] = useState<LineMeasure[]>(() =>
+    posts.flatMap((p) => parseLineMeasure(p.quantity_marks) ?? []),
+  );
   const ways = waysOf(post);
   const [way, setWay] = useState<LineWay>(before?.way ?? ways[0] ?? "surface");
   // Un tracé par façon de mesurer : passer de l'une à l'autre ne perd rien.
@@ -201,6 +260,10 @@ function Measurer({
   );
   const [height, setHeight] = useState(
     metres(before?.heightMm ?? (way === "paroi" ? usualHeight(plans.rooms) : null)),
+  );
+  const [slope, setSlope] = useState(before?.slopeBp ? decimal(before.slopeBp / 100) : "");
+  const [openings, setOpenings] = useState(
+    before?.openingsCm2 ? decimal(before.openingsCm2 / 10_000) : "",
   );
   const [count, setCount] = useState(0);
   const [shown, setShown] = useState<string | null>(null);
@@ -217,20 +280,25 @@ function Measurer({
     ].map((r) => planNameKey(r.name)),
   );
   const firstTool = (w: LineWay): BoardTool =>
-    w !== "nombre" && onPlan.size > 0 ? "piece" : lineTool(w);
+    w !== "nombre" && w !== "pente" && onPlan.size > 0 ? "piece" : lineTool(w);
   const board = usePlanBoard({
     files: plans.files,
     traces: plans.traces,
     saved: plans.saved,
     names: plans.names,
     initialTool: firstTool(way),
-    initialImage: before?.marks[0] ? imageOf(before.marks[0]) : bestImage(plans, post),
+    initialImages: before?.marks[0] ? [imageOf(before.marks[0])] : bestImages(plans, post, way),
+    knownScale: (file, page) => scaleFromLines(measures, file, page),
   });
 
-  const heightMm = Math.round(Number(height.replace(",", ".").trim()) * 1000) || null;
+  const heightMm = Math.round(typed(height) * 1000) || null;
+  const slopeBp = way === "pente" ? parseSlope(slope) : null;
+  const openingsCm2 = way === "paroi" ? Math.round(typed(openings) * 10_000) || null : null;
   const measure = {
     way,
     heightMm: lineNeedsHeight(way) ? heightMm : null,
+    slopeBp,
+    openingsCm2,
     marks: marks satisfies LineMark[],
   };
   const done = lineMeasured(measure);
@@ -409,7 +477,7 @@ function Measurer({
         )}
         <aside className="flex w-full flex-col gap-3 lg:w-[23rem] lg:shrink-0 lg:overflow-y-auto">
           <CalibrateCard board={board} next={firstTool(way)} className={card} />
-          {(ways.length > 1 || lineNeedsHeight(way)) && (
+          {(ways.length > 1 || lineNeedsHeight(way) || way === "pente") && (
             <section className={card}>
               {ways.length > 1 && (
                 <div role="group" aria-label={t.waysLabel} className="grid grid-cols-2 gap-1.5">
@@ -427,22 +495,24 @@ function Measurer({
                 </div>
               )}
               {lineNeedsHeight(way) && (
-                <label className="flex items-center justify-between gap-3 text-sm font-semibold">
-                  {way === "volume" ? t.thickness : t.height}
-                  <span className="w-28">
-                    <input
-                      value={height}
-                      inputMode="decimal"
-                      onChange={(event) => setHeight(event.target.value)}
-                      className={`${inputClasses} !min-h-10 text-right tabular-nums`}
-                    />
-                  </span>
-                </label>
+                <Figure
+                  label={way === "volume" ? t.thickness : t.height}
+                  value={height}
+                  onChange={setHeight}
+                />
+              )}
+              {way === "paroi" && (
+                <Figure label={t.openings} value={openings} onChange={setOpenings} />
+              )}
+              {way === "pente" && (
+                // Clavier complet : « ° » n'est pas sur celui des chiffres.
+                <Figure label={t.slope} value={slope} onChange={setSlope} keyboard="text" />
               )}
             </section>
           )}
           {measurable.length > 0 && (
-            <section className={card}>
+            // Un toit se trace : les pièces viennent après.
+            <section className={`${card} ${way === "pente" ? "order-last" : ""}`}>
               <div className="flex items-center justify-between gap-3">
                 <h3 className="font-semibold">{t.roomsTitle}</h3>
                 <button
@@ -573,9 +643,11 @@ function Measurer({
                 ? way === "volume"
                   ? t.needThickness
                   : t.needHeight
-                : way === "nombre"
-                  ? t.emptyCount
-                  : t.empty}
+                : marks.length > 0 && way === "pente" && !slopeBp
+                  ? t.needSlope
+                  : way === "nombre"
+                    ? t.emptyCount
+                    : t.empty}
           </p>
           {error && (
             <p role="alert" className="text-sm font-medium text-danger">

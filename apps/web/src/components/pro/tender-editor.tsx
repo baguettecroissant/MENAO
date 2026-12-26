@@ -888,6 +888,7 @@ export function TenderEditor({
         <Suspense>
           <LineMeasureDialog
             post={measuring}
+            posts={lines}
             planTenderId={planTenderId}
             onClose={() => setMeasuring(null)}
             onSaved={(post, quantityMilli) => {
