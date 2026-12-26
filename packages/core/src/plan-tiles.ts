@@ -13,6 +13,8 @@ export const PLAN_TILE_THRESHOLD = 2600;
 export const MAX_TILES_PER_PLAN = 6;
 /** Zones au plus par lecture, tous plans confondus (taille de la requête, durée, coût). */
 export const MAX_TILES_PER_READING = 24;
+/** Plans envoyés ensemble à la lecture (20 Mo) : sous la limite d'une requête une fois encodés. */
+export const MAX_PLAN_BYTES = 20 * 1024 * 1024;
 /** Recouvrement entre deux zones voisines, en part de la zone : une cote coupée reste lisible. */
 const OVERLAP = 0.12;
 

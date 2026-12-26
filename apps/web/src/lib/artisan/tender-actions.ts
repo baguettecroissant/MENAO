@@ -1,6 +1,5 @@
 "use server";
 
-import { FunctionsHttpError } from "@supabase/supabase-js";
 import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -40,9 +39,12 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /**
  * Nouvel appel d'offres (F-136, ADR 0287) : le fichier de l'architecte est déjà déposé par le
  * navigateur dans « tender-files/<entreprise>/<uuid>.xlsx » ; la base crée l'appel d'offres
- * (formule vérifiée), l'Edge Function tender-sheet lit le DPGF, puis les prix sont proposés.
+ * (formule vérifiée). Le navigateur fait ensuite lire le DPGF (readDpgfInBrowser, F-384).
  */
-export async function createTender(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function createTender(
+  _prev: NewTenderState,
+  formData: FormData,
+): Promise<NewTenderState> {
   const values = {
     name: text(formData, "name")?.trim() ?? "",
     client: text(formData, "client")?.trim() ?? "",
@@ -52,7 +54,7 @@ export async function createTender(_prev: FormState, formData: FormData): Promis
   if (!values.name) return { fieldErrors: { name: [t.errors.name ?? ""] }, values };
   if (!path) return { fieldErrors: { file: [t.errors.file ?? ""] }, values };
 
-  const { supabase, artisanId } = await requireTeamPermission("money");
+  const { supabase } = await requireTeamPermission("money");
   const { data: id, error } = await supabase.rpc("artisan_create_tender", {
     p_name: values.name,
     p_client_name: values.client || undefined,
@@ -67,25 +69,18 @@ export async function createTender(_prev: FormState, formData: FormData): Promis
     };
   }
 
-  const { data, error: readError } = await supabase.functions.invoke<{
-    status: string;
-    posts?: number;
-    warnings?: string[];
-  }>("tender-sheet", { method: "POST", body: { action: "import", tenderId: id } });
-  let status = data?.status ?? "error";
-  if (readError instanceof FunctionsHttpError) {
-    const parsed = (await readError.context.json().catch(() => null)) as { status?: string } | null;
-    status = parsed?.status ?? "error";
-  }
-  const priced = status === "ok" ? await priceTender(supabase, artisanId, id) : 0;
   revalidatePath(BASE);
-  const query = new URLSearchParams({ lecture: status });
-  if (status === "ok") {
-    query.set("postes", String(data?.posts ?? 0));
-    query.set("prix", String(priced));
-    if (data?.warnings?.length) query.set("alertes", data.warnings.join(","));
-  }
-  redirect(`${BASE}/${id}?${query}` as Route);
+  return { tenderId: id };
+}
+
+/** Prix proposés pour un DPGF qui vient d'être lu (F-384) : nombre de postes chiffrés. */
+export async function priceImportedTender(tenderId: string): Promise<number> {
+  const id = z.uuid().safeParse(tenderId);
+  if (!id.success) return 0;
+  const { supabase, artisanId } = await requireTeamPermission("money");
+  const priced = await priceTender(supabase, artisanId, id.data);
+  revalidatePath(BASE);
+  return priced;
 }
 
 const savedLine = z.object({
@@ -247,9 +242,9 @@ const planFile = z.object({
  * fichiers et métiers vérifiés) ; le navigateur fait ensuite lire les plans par l'Edge Function.
  */
 export async function createPlanTender(
-  _prev: PlanTenderState,
+  _prev: NewTenderState,
   formData: FormData,
-): Promise<PlanTenderState> {
+): Promise<NewTenderState> {
   const values = {
     name: text(formData, "name")?.trim() ?? "",
     client: text(formData, "client")?.trim() ?? "",
@@ -294,7 +289,7 @@ export async function createPlanTender(
 }
 
 /** Création d'un appel d'offres depuis les plans : identifiant rendu, lecture à lancer. */
-export type PlanTenderState = FormState & { tenderId?: string };
+export type NewTenderState = FormState & { tenderId?: string };
 
 const savedRoom = z.object({
   id: z.uuid().nullable(),

@@ -1,5 +1,6 @@
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
+import { priceImportedTender } from "./tender-actions";
 
 const BASE = "/pro/demandes/appels-offres";
 
@@ -44,6 +45,46 @@ export function planReadingHref(
   if (status === "ok") {
     query.set("pieces", String(data?.rooms ?? 0));
     if (data?.works) query.set("ouvrages", String(data.works));
+    if (data?.warnings?.length) query.set("alertes", data.warnings.join(","));
+  }
+  return `${BASE}/${tenderId}?${query}`;
+}
+
+type DpgfReading = { status?: string; posts?: number; warnings?: string[] };
+
+/**
+ * Lecture du DPGF de l'architecte (F-384, ADR 0553), lancée par le navigateur comme celle des
+ * plans : un PDF long demande plus de temps que le serveur du site ne peut attendre. Les prix sont
+ * proposés ensuite par le serveur. Renvoie l'adresse de l'appel d'offres avec le résultat.
+ */
+export async function readDpgfInBrowser(tenderId: string): Promise<string> {
+  let status = "error";
+  let data: DpgfReading | null = null;
+  let priced = 0;
+  try {
+    const result = await createClient().functions.invoke<DpgfReading>("tender-sheet", {
+      method: "POST",
+      body: { action: "import", tenderId },
+    });
+    data = result.data;
+    status = data?.status ?? "error";
+    if (result.error instanceof FunctionsHttpError) {
+      const parsed = (await result.error.context.json().catch(() => null)) as {
+        status?: string;
+      } | null;
+      status = parsed?.status ?? "error";
+    }
+  } catch {
+    status = "error";
+  }
+  if (status === "ok") {
+    // Prix momentanément introuvables : le DPGF est lu, l'artisan garde ses postes.
+    priced = await priceImportedTender(tenderId).catch(() => 0);
+  }
+  const query = new URLSearchParams({ lecture: status });
+  if (status === "ok") {
+    query.set("postes", String(data?.posts ?? 0));
+    query.set("prix", String(priced));
     if (data?.warnings?.length) query.set("alertes", data.warnings.join(","));
   }
   return `${BASE}/${tenderId}?${query}`;
