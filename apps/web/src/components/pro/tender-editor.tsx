@@ -301,7 +301,7 @@ export function TenderEditor({
           }
         >
           {showLots && (
-            <nav aria-label={sh.lotsLabel} className="flex flex-col gap-2">
+            <nav aria-label={sh.lotsLabel} className="flex min-w-0 flex-col gap-2">
               <span className="hidden px-1 text-[0.9375rem] font-semibold xl:block">
                 {sh.lotsLabel}
               </span>

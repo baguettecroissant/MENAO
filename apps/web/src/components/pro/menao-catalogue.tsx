@@ -458,7 +458,7 @@ function WorkList({
           {works.map((work) => (
             <li
               key={work.code}
-              className="border-b border-border last:border-b-0 [content-visibility:auto] [contain-intrinsic-size:auto_4rem] 3xl:odd:border-r"
+              className="border-b border-border last:border-b-0 [content-visibility:auto] [contain-intrinsic-size:auto_4rem] 3xl:odd:border-r 3xl:odd:nth-last-2:border-b-0"
             >
               <button
                 type="button"
