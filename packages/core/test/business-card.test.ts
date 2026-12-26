@@ -121,26 +121,33 @@ describe("nom de l'entreprise sur la carte (F-379)", () => {
 });
 
 describe("nom tracé comme sur un plan", () => {
+  /** La valeur attendue à cette place, ou un test qui échoue clairement. */
+  const at = <T>(list: readonly T[], index: number): T => {
+    const value = list[index];
+    if (value === undefined) throw new Error(`Rien à la place ${index}`);
+    return value;
+  };
+
   it("pose une ligne, ses deux traits et la cote sous le nom", () => {
     const plan = cardPlan("JF Plomberie", "Plombier · Climaticien");
     expect(plan.lines.map((line) => line.text)).toEqual(["JF Plomberie"]);
     expect(plan.rules).toHaveLength(2);
     expect(plan.rules[0]).toBeLessThan(plan.dashed);
-    expect(plan.dashed).toBeLessThan(plan.rules[1]!);
-    expect(plan.dimension).toBeGreaterThan(plan.rules[1]!);
-    expect(plan.right).toBeCloseTo(CARD_EDGE + plan.lines[0]!.width);
+    expect(plan.dashed).toBeLessThan(at(plan.rules, 1));
+    expect(plan.dimension).toBeGreaterThan(at(plan.rules, 1));
+    expect(plan.right).toBeCloseTo(CARD_EDGE + at(plan.lines, 0).width);
   });
 
   it("sur deux lignes, trace les deux et reste dans la carte", () => {
     const plan = cardPlan("Menuiserie Ébénisterie des Trois Vallées et Fils", null);
     expect(plan.lines).toHaveLength(2);
     expect(plan.rules).toHaveLength(4);
-    expect(plan.lines[0]!.baseline).toBeLessThan(plan.lines[1]!.baseline);
+    expect(at(plan.lines, 0).baseline).toBeLessThan(at(plan.lines, 1).baseline);
     expect(plan.right).toBeLessThanOrEqual(CARD_W - CARD_EDGE);
   });
 
   it("élargit la cote quand les métiers sont plus longs que le nom", () => {
     const plan = cardPlan("Noé", "Plaquiste · Climaticien · +2");
-    expect(plan.right).toBeGreaterThan(CARD_EDGE + plan.lines[0]!.width);
+    expect(plan.right).toBeGreaterThan(CARD_EDGE + at(plan.lines, 0).width);
   });
 });

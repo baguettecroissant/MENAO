@@ -38,6 +38,12 @@ du 26/12 : « le design laisse à désirer », à moderniser sans trop en faire.
   dernière rangée sur une autre feuille, et le QR code du mémo des conseillers coupé en deux. La même
   règle sert aux trois documents A4 du site (cartes, mémo, relevés) ; mesuré après correction :
   170,0 × 275,1 mm pour dix cartes.
+- **Sur iPhone et iPad, huit cartes par feuille** (variante `ios:`, `A4Page`) : Apple y impose ses
+  marges et un pied de page, qui ne laissent que 181 × 248 mm. Toute marge `@page` y agrandit le
+  document entier : elle n'est donnée qu'aux autres navigateurs. `zoom` n'y réduit pas les lettres :
+  `text-size-adjust` les met à la même échelle. Enfin, un iPhone imprime la mise en page de son
+  écran : les classes `print:` redonnent celle de la feuille. Mesuré : 170,1 × 220,1 mm pour huit
+  cartes, mémo sur une page.
 - Une ancienne adresse `?modele=signature` (ou `sourire`, `bleu`, `label`) retombe sur Relief.
 
 ## Conséquences

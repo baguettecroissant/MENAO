@@ -2,6 +2,7 @@ import { CARD_MODELS, isCardModel } from "@menao/core";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SheetHint } from "@/components/business-card/card-sheet";
 import { CardStudio } from "@/components/business-card/card-studio";
 import { HiddenFicheNotice } from "@/components/pro/share-panel";
 import { sheetCard } from "@/components/pro/sheet";
@@ -67,7 +68,9 @@ export default async function BusinessCardsPage({
             <h2 id="imprimer" className="text-lg">
               {t.printTitle}
             </h2>
-            <p className="text-sm text-label">{t.printHint}</p>
+            <p className="text-sm text-label">
+              <SheetHint text={t.printHint} />
+            </p>
             <p className="text-[0.8125rem] text-muted-foreground">{t.printNoDuplex}</p>
             <PrintButton label={t.print} />
           </section>

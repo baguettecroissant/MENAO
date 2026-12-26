@@ -311,8 +311,8 @@ export const fr = {
       title: "Cartes à imprimer",
       intro:
         "Votre carte, avec votre code et le QR code d'inscription : pour l'artisan qui préfère s'inscrire plus tard.",
-      printHint:
-        "10 cartes de 85 × 55 mm par feuille A4 : imprimez à 100 %, sans mise à l'échelle.",
+      printHint: (cards: number) =>
+        `${cards} cartes de 85 × 55 mm par feuille A4 : imprimez à 100 %, sans mise à l'échelle.`,
       print: "Imprimer la planche",
       // « Cartes et mémo » réunis dans Outils (lot 106, ADR 0453).
       memo: "Le mémo à laisser à l'artisan",
@@ -7883,8 +7883,8 @@ export const fr = {
       title: "Cartes de visite pour vos clients",
       intro:
         "Donnez une carte à chaque client, y compris ceux trouvés hors MENAO : le QR code mène à votre fiche, avec vos réalisations et vos avis vérifiés.",
-      printHint:
-        "Deux pages : les rectos puis les versos, 10 cartes de 85 × 55 mm par feuille A4. Imprimez en recto-verso (bord long), à 100 %, sans mise à l'échelle.",
+      printHint: (cards: number) =>
+        `Deux pages : les rectos puis les versos, ${cards} cartes de 85 × 55 mm par feuille A4. Imprimez en recto-verso (bord long), à 100 %, sans mise à l'échelle.`,
       printNoDuplex:
         "Sans recto-verso : imprimez la page 1, remettez la feuille dans l'imprimante, puis imprimez la page 2.",
       print: "Imprimer la planche",

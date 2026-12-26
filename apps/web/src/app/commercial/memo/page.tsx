@@ -2,6 +2,7 @@ import { PREPARE_ITEMS } from "@menao/core";
 import { ArrowLeft, Check, Clock, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { A4Page } from "@/components/a4-page";
 import { Logo } from "@/components/brand/logo";
 import { QrSvg } from "@/components/pro/share-card";
 import { Alert } from "@/components/ui";
@@ -18,7 +19,9 @@ export const metadata: Metadata = { title: `${t.title} — MENAO`, robots: { ind
 /**
  * Mémo A4 du commercial (lot 60, ADR 0347) : ce que l'artisan prépare et où le trouver, ce que fait
  * le conseiller pendant le rendez-vous, et le QR code d'inscription avec son code. Imprimé depuis
- * le navigateur, hors de la coque de l'espace (comme les cartes, ADR 0205).
+ * le navigateur, hors de la coque de l'espace (comme les cartes, ADR 0205). Les classes `print:`
+ * redonnent la mise en page de la feuille : un iPhone imprime sinon celle de son écran. Ses marges
+ * sont plus grandes : le mémo y est un peu réduit, pour tenir sur une page.
  */
 export default async function CommercialMemoPage() {
   const space = await getCommercialSpace("/commercial/memo");
@@ -31,8 +34,8 @@ export default async function CommercialMemoPage() {
   const qr = link ? qrSvg(link) : null;
 
   return (
-    <main className="print-scale mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10 print:max-w-none print:p-0">
-      <style>{"@page { size: A4; margin: 12mm; }"}</style>
+    <main className="print-scale mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10 print:max-w-none print:p-0 ios:print:[-webkit-text-size-adjust:90%] ios:print:[zoom:0.9]">
+      <A4Page margin={12} />
       <div className="flex flex-col gap-5 print:hidden">
         <Link
           href="/commercial/outils"
@@ -60,14 +63,14 @@ export default async function CommercialMemoPage() {
       {commercial && qr ? (
         <article
           aria-label={t.previewLabel}
-          className="flex flex-col gap-6 rounded-card border border-border bg-surface p-6 shadow-card sm:p-10 print:rounded-none print:border-0 print:p-0 print:shadow-none"
+          className="flex flex-col gap-6 rounded-card border border-border bg-surface p-6 shadow-card sm:p-10 print:gap-5 print:rounded-none print:border-0 print:p-0 print:shadow-none"
         >
           <div className="flex items-center justify-between">
             <Logo />
             <span className="text-sm font-semibold text-muted-foreground">{t.kicker}</span>
           </div>
           <div className="flex flex-col gap-2">
-            <h2 className="text-[1.75rem] leading-tight font-bold tracking-[-0.03em] sm:text-[2.25rem]">
+            <h2 className="text-[1.75rem] leading-tight font-bold tracking-[-0.03em] sm:text-[2.25rem] print:text-[2.25rem]">
               {t.heading}
             </h2>
             <p className="text-label">{t.lead}</p>
@@ -76,16 +79,18 @@ export default async function CommercialMemoPage() {
             {PREPARE_ITEMS.map((item) => (
               <li
                 key={item.key}
-                className="flex flex-col gap-1 border-t border-border py-3 sm:flex-row sm:gap-4"
+                className="flex flex-col gap-1 border-t border-border py-3 sm:flex-row sm:gap-4 print:flex-row print:gap-4 print:py-2.5"
               >
-                <span className="flex items-center gap-3 font-semibold sm:w-56 sm:shrink-0">
+                <span className="flex items-center gap-3 font-semibold sm:w-56 sm:shrink-0 print:w-56 print:shrink-0">
                   <span
                     aria-hidden="true"
                     className="size-5 shrink-0 rounded-[0.375rem] border-2 border-border-strong"
                   />
                   {item.title}
                 </span>
-                <span className="text-sm leading-relaxed text-label sm:pt-0.5">{item.hint}</span>
+                <span className="text-sm leading-relaxed text-label sm:pt-0.5 print:pt-0.5">
+                  {item.hint}
+                </span>
               </li>
             ))}
           </ul>
@@ -108,7 +113,7 @@ export default async function CommercialMemoPage() {
             <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             {t.safety}
           </p>
-          <div className="flex items-center gap-5 rounded-card border border-border p-5">
+          <div className="flex break-inside-avoid items-center gap-5 rounded-card border border-border p-5">
             <QrSvg qr={qr} label={fr.commercialSpace.code.qrAlt} className="size-32 shrink-0" />
             <div className="flex flex-col gap-1.5">
               <p className="text-lg font-bold">{t.scan}</p>

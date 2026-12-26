@@ -2,7 +2,7 @@ import { ArrowLeft, FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdvisorCard } from "@/components/business-card/advisor-card";
-import { CardSheet } from "@/components/business-card/card-sheet";
+import { CardSheet, SheetHint } from "@/components/business-card/card-sheet";
 import { CardStage } from "@/components/business-card/card-stage";
 import { Alert } from "@/components/ui";
 import { env } from "@/env";
@@ -65,7 +65,9 @@ export default async function CommercialCardsPage() {
             />
             <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card">
               <h2 className="text-lg font-semibold">{t.print}</h2>
-              <p className="text-sm text-muted-foreground">{t.printHint}</p>
+              <p className="text-sm text-muted-foreground">
+                <SheetHint text={t.printHint} />
+              </p>
               <PrintButton label={t.print} />
               <Link
                 href="/commercial/memo"

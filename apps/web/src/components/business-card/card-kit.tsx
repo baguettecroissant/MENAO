@@ -12,6 +12,7 @@ import type { QrData } from "@/lib/qr";
  */
 /** Les images débordent de 2 mm tout autour (fond perdu, pour un imprimeur). */
 const BLEED = 10;
+/** 0,7559. Sur iPhone, `zoom` laisse les lettres à leur taille : `CardFace` la leur redonne. */
 const SCALE = (85 * 96) / 25.4 / CARD_W;
 
 export const INK = {
@@ -51,7 +52,10 @@ export function CardFace({
       className="relative h-[55mm] w-[85mm] overflow-hidden text-left [print-color-adjust:exact]"
       style={{ background, WebkitPrintColorAdjust: "exact" }}
     >
-      <div className="absolute top-0 left-0" style={{ width: CARD_W, height: CARD_H, zoom: SCALE }}>
+      <div
+        className="absolute top-0 left-0 ios:[-webkit-text-size-adjust:calc(75.59%*var(--page-zoom,1))]"
+        style={{ width: CARD_W, height: CARD_H, zoom: SCALE }}
+      >
         {picture && (
           // eslint-disable-next-line @next/next/no-img-element -- image précompressée (spec §4.4)
           <img
