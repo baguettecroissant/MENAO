@@ -1,8 +1,10 @@
 import "server-only";
 import {
   ELECTRICAL_SYMBOLS,
+  MAX_PLAN_FILES,
   normalizePlanCounts,
   parseAiAgents,
+  planCoverage,
   proposedFinishes,
   SYMBOL_KINDS,
   symbolCounts,
@@ -155,6 +157,8 @@ export type TenderRoom = {
   floor_note: string | null;
   walls_note: string | null;
   ceiling_note: string | null;
+  /** Ce que dit un plan ajouté après coup (F-392) ; surface null : la pièce n'y est plus. */
+  revision?: RoomRevision | null;
 };
 
 /** Ouvrage mesuré relevé sur les plans (F-158, ADR 0322) : quantité en millièmes de l'unité. */
@@ -172,6 +176,8 @@ export type TenderWork = {
   /** Ouvrage écrit sur le plan (F-159 lot 6) : la pièce où il se trouve, et s'il s'agit d'une dépose. */
   room: string | null;
   removal: boolean;
+  /** Quantité écrite sur un plan ajouté après coup (F-392). */
+  revision?: WorkRevision | null;
 };
 
 export type PlanFileEntry = {
@@ -180,6 +186,8 @@ export type PlanFileEntry = {
   kind: "pdf" | "jpg" | "png";
   /** Pages d'un PDF rendues en images à l'envoi (F-159 lot 4, ADR 0328). */
   pages: { path: string; page: number }[];
+  /** Pages du PDF, y compris celles sans image (F-392). */
+  pageCount: number | null;
 };
 
 /**
@@ -254,6 +262,7 @@ export function planFiles(value: unknown): PlanFileEntry[] {
             path: entry.path,
             name: typeof entry.name === "string" ? entry.name : "Plan",
             kind: entry.kind,
+            pageCount: typeof entry.pageCount === "number" ? entry.pageCount : null,
             pages: (Array.isArray(entry.pages) ? entry.pages : []).flatMap((p: unknown) => {
               const item = p as { path?: unknown; page?: unknown } | null;
               return item && typeof item.path === "string" && typeof item.page === "number"
@@ -286,6 +295,50 @@ export async function planFileLinks(supabase: Client, value: unknown): Promise<P
     url: signed?.[i]?.signedUrl ?? null,
     pages: f.pages.map((p) => ({ page: p.page, url: signed?.[next++]?.signedUrl ?? null })),
   }));
+}
+
+/** Mesure donnée par un plan ajouté, à garder ou non (F-392) ; `file` : numéro du plan. */
+type Revision = { file: number | null; page: number | null };
+export type RoomRevision = Revision & { areaCm2: number | null };
+export type WorkRevision = Revision & { quantityMilli: number };
+
+/**
+ * Où en est la lecture d'un dossier de plans (F-392) : plans pas encore lus, pages lues en détail et
+ * celles qui restent, mesures qu'un plan ajouté contredit. null tant que la base n'a pas la
+ * migration : rien ne s'affiche alors en plus.
+ */
+export async function getPlanDossier(
+  supabase: Client,
+  tender: { id: string; plan_files: unknown; plan_page_labels: unknown },
+) {
+  const [{ data: read, error }, rooms, works] = await Promise.all([
+    supabase.from("tenders").select("plan_files_read").eq("id", tender.id).maybeSingle(),
+    supabase
+      .from("tender_rooms")
+      .select("id, revision")
+      .eq("tender_id", tender.id)
+      .not("revision", "is", null),
+    supabase
+      .from("tender_works")
+      .select("id, revision")
+      .eq("tender_id", tender.id)
+      .not("revision", "is", null),
+  ]);
+  if (error || !read || read.plan_files_read === 0) return null;
+  const files = planFiles(tender.plan_files);
+  const labels = (Array.isArray(tender.plan_page_labels) ? tender.plan_page_labels : []) as {
+    file: number;
+    page: number;
+  }[];
+  const pages = planCoverage(files, read.plan_files_read, labels);
+  return {
+    pages,
+    unread: pages.unread.map((n) => files[n - 1]?.name ?? "Plan"),
+    /** Plans qu'on peut encore ajouter. */
+    room: Math.max(0, MAX_PLAN_FILES - files.length),
+    rooms: new Map((rooms.data ?? []).map((r) => [r.id, r.revision as RoomRevision])),
+    works: new Map((works.data ?? []).map((w) => [w.id, w.revision as WorkRevision])),
+  };
 }
 
 /** Pièces relevées d'un appel d'offres créé depuis les plans (lecture : RLS). */

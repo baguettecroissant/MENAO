@@ -7,7 +7,7 @@
 /** Mêmes limites que les tracés du relevé (plan-measure.ts), vérifiées par un essai. */
 export const CAD_MAX_CONTOUR_POINTS = 40;
 export const CAD_MAX_ROOMS = 60;
-export const CAD_MAX_TRACES = 4;
+export const CAD_MAX_TRACES = 12;
 /** Blocs suivis par page, et places gardées pour chacun. */
 export const CAD_MAX_BLOCKS = 60;
 export const CAD_MAX_PLACES = 600;
@@ -281,7 +281,7 @@ export function cadSymbols(
   });
 }
 
-/** Quatre tracés au plus sont gardés : ceux qui portent le plus de pièces. */
+/** Douze tracés au plus sont gardés (F-392) : ceux qui portent le plus de pièces. */
 export function keptTraces<T extends { rooms: readonly unknown[] }>(traces: readonly T[]): T[] {
   if (traces.length <= CAD_MAX_TRACES) return [...traces];
   const best = [...traces].sort((a, b) => b.rooms.length - a.rooms.length).slice(0, CAD_MAX_TRACES);

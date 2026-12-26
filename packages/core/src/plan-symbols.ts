@@ -587,20 +587,17 @@ export const FIXTURE_COUNTS: readonly [SymbolKind, string][] = [
 ];
 
 /**
- * Comptes des portes, menuiseries extérieures et appareils sanitaires : ils se répètent d'un plan à
- * l'autre (démolition, cloisons, sols…), donc on garde le compte du plan le plus complet, jamais
- * la somme. Seuls les comptes non nuls sont rendus : un appareil non vu reste à compléter.
+ * Portes, menuiseries extérieures et appareils sanitaires d'une page. Ils se répètent d'un plan à
+ * l'autre (démolition, cloisons, sols…) : l'addition par étage est faite ensuite
+ * (`countsAcrossLevels`, plan-additions.ts).
  */
-export function fixtureCounts(
-  pages: readonly { found: readonly FoundSymbol[]; width: number; height: number }[],
-): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const page of pages) {
-    const kept = mergeSymbolReadings(page.found, [], page.width, page.height);
-    for (const [kind, key] of FIXTURE_COUNTS) {
-      const n = kept.filter((s) => s.type === kind).length;
-      if (n > (out[key] ?? 0)) out[key] = n;
-    }
-  }
-  return out;
+export function fixtureCounts(page: {
+  found: readonly FoundSymbol[];
+  width: number;
+  height: number;
+}): Record<string, number> {
+  const kept = mergeSymbolReadings(page.found, [], page.width, page.height);
+  return Object.fromEntries(
+    FIXTURE_COUNTS.map(([kind, name]) => [name, kept.filter((s) => s.type === kind).length]),
+  );
 }

@@ -200,12 +200,13 @@ export function PlanSymbols({
     }`;
 
   return (
-    <div role="form" className="flex flex-col gap-5" aria-label={t.label}>
+    // Le plan passe au-dessus des comptes quand la colonne est trop étroite pour les deux.
+    <div role="form" className="@container flex flex-col gap-5" aria-label={t.label}>
       {state.error && <Alert tone="error">{state.error}</Alert>}
       <p role="status" className="self-end text-xs text-muted-foreground">
         {pending ? t.saving : dirty ? t.unsaved : state.success ? t.saved : t.autosave}
       </p>
-      <div className="flex flex-col items-start gap-5 lg:flex-row">
+      <div className="flex flex-col items-start gap-5 @3xl:flex-row">
         <section className="flex w-full min-w-0 flex-1 flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card">
           <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-3">
             {pages.map((p) => (
@@ -217,13 +218,13 @@ export function PlanSymbols({
                   setCurrent(pageKey(p));
                   setSelected(null);
                 }}
-                className="max-w-56 truncate rounded-pill px-3.5 py-1.5 text-sm font-medium hover:bg-background aria-pressed:bg-foreground aria-pressed:font-semibold aria-pressed:text-surface"
+                className="flex max-w-full rounded-pill px-3.5 py-1.5 text-sm font-medium whitespace-pre hover:bg-background aria-pressed:bg-foreground aria-pressed:font-semibold aria-pressed:text-surface"
               >
-                {t.pageName(
-                  files[p.file - 1]?.name ?? "",
-                  p.page,
-                  files[p.file - 1]?.kind === "pdf",
-                )}
+                {/* Le nom se raccourcit, jamais le numéro de page : c'est lui qui distingue. */}
+                <span className="max-w-40 truncate">
+                  {t.pageFile(files[p.file - 1]?.name ?? "")}
+                </span>
+                {files[p.file - 1]?.kind === "pdf" && <span>{t.pageNumber(p.page)}</span>}
               </button>
             ))}
           </div>
@@ -393,67 +394,51 @@ export function PlanSymbols({
               <p className="p-6 text-sm text-muted-foreground">{t.noImage}</p>
             )}
           </div>
-          <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">{t.note}</p>
+          <p className="flex items-start gap-2 border-t border-border px-4 py-3 text-xs text-muted-foreground">
+            <HelpCircle aria-hidden="true" className="size-4 shrink-0" />
+            <span>
+              {t.note} {t.countedNote}
+            </span>
+          </p>
         </section>
 
-        <aside className="flex w-full flex-col gap-4 lg:w-[22rem] lg:shrink-0">
-          <section className="flex flex-col gap-1 rounded-card border border-border bg-surface p-5 shadow-card">
-            <h2 className="mb-1 text-lg font-semibold">{t.countedTitle}</h2>
-            <ul className="flex flex-col">
-              {FAMILIES.map((f) => (
-                <li
-                  key={f.key}
-                  className="flex items-center gap-2.5 border-t border-border py-2 text-sm"
+        {(doubts.length > 0 || page.lines.length > 0) && (
+          <aside className="flex w-full flex-col gap-4 @3xl:w-[22rem] @3xl:shrink-0">
+            {doubts.length > 0 && (
+              <section className="flex flex-col gap-2 rounded-card border border-border bg-surface p-5 shadow-card">
+                <h2 className="flex items-center gap-2 text-lg font-semibold">
+                  <TriangleAlert aria-hidden="true" className="size-5 text-warning" />
+                  {t.doubtTitle(doubts.length)}
+                </h2>
+                <p className="text-sm text-muted-foreground">{t.doubtText}</p>
+                <button
+                  type="button"
+                  onClick={() => change(items.map((s) => ({ ...s, doubt: false })))}
+                  className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-primary-strong"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="size-2.5 rounded-full"
-                    style={{ background: f.color }}
-                  />
-                  <span className="flex-1">{t.families[f.key]}</span>
-                  <b className="tabular-nums">{familyCount(f)}</b>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-1 flex items-start gap-2 text-sm text-muted-foreground">
-              <HelpCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              {t.countedNote}
-            </p>
-          </section>
-          {doubts.length > 0 && (
-            <section className="flex flex-col gap-2 rounded-card border border-border bg-surface p-5 shadow-card">
-              <h2 className="flex items-center gap-2 text-lg font-semibold">
-                <TriangleAlert aria-hidden="true" className="size-5 text-warning" />
-                {t.doubtTitle(doubts.length)}
-              </h2>
-              <p className="text-sm text-muted-foreground">{t.doubtText}</p>
-              <button
-                type="button"
-                onClick={() => change(items.map((s) => ({ ...s, doubt: false })))}
-                className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-primary-strong"
-              >
-                <CheckCircle2 aria-hidden="true" className="size-4" />
-                {t.doubtDone}
-              </button>
-            </section>
-          )}
-          {page.lines.length > 0 && (
-            <section className="flex flex-col gap-1 rounded-card border border-border bg-surface p-5 shadow-card">
-              <h2 className="mb-1 text-lg font-semibold">{t.legendTitle}</h2>
-              <ul className="flex flex-col">
-                {page.lines.map((line) => (
-                  <li key={line} className="border-t border-border py-1.5 text-sm text-label">
-                    {line}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-1 text-sm text-muted-foreground">{t.legendNote}</p>
-            </section>
-          )}
-        </aside>
+                  <CheckCircle2 aria-hidden="true" className="size-4" />
+                  {t.doubtDone}
+                </button>
+              </section>
+            )}
+            {page.lines.length > 0 && (
+              <section className="flex flex-col gap-1 rounded-card border border-border bg-surface p-5 shadow-card">
+                <h2 className="mb-1 text-lg font-semibold">{t.legendTitle}</h2>
+                <ul className="flex flex-col">
+                  {page.lines.map((line) => (
+                    <li key={line} className="border-t border-border py-1.5 text-sm text-label">
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1 text-sm text-muted-foreground">{t.legendNote}</p>
+              </section>
+            )}
+          </aside>
+        )}
       </div>
 
-      <div className="flex flex-col items-start gap-5 lg:flex-row">
+      <div className="flex flex-col items-start gap-5 @3xl:flex-row">
         <section className="w-full min-w-0 flex-1 overflow-hidden rounded-card border border-border bg-surface shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
             <h2 className="text-lg font-semibold">{t.byRoomTitle}</h2>
@@ -504,7 +489,7 @@ export function PlanSymbols({
           </div>
         </section>
         {hasDpgf && (
-          <aside className="flex w-full flex-col gap-4 lg:w-[22rem] lg:shrink-0">
+          <aside className="flex w-full flex-col gap-4 @3xl:w-[22rem] @3xl:shrink-0">
             <p className="rounded-card border border-border bg-surface p-5 text-sm text-warning shadow-card">
               {t.recreate}
             </p>

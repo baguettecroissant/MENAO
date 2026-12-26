@@ -53,8 +53,8 @@ select throws_ok($$ select public.artisan_create_plan_tender('Doublon', jsonb_bu
   array['carreleur']) $$, '22023', 'Fichier invalide.', 'même image pour deux pages : refusée');
 select throws_ok($$ select public.artisan_create_plan_tender('Trop', jsonb_build_array(
   jsonb_build_object('path', pg_temp.chemin('31', 'pdf'), 'pages', (
-    select jsonb_agg(pg_temp.pg((40 + i)::text, i)) from generate_series(1, 13) i))),
-  array['carreleur']) $$, '22023', 'Fichier invalide.', 'plus de douze pages : refusé');
+    select jsonb_agg(pg_temp.pg((40 + i)::text, i)) from generate_series(1, 25) i))),
+  array['carreleur']) $$, '22023', 'Fichier invalide.', 'plus de vingt-quatre pages : refusé');
 
 -- ---------- Mesure tracée sur la page 2 du PDF ----------
 select is(public.artisan_add_plan_measures(pg_temp.ao(), '[

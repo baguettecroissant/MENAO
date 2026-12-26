@@ -171,6 +171,8 @@ export * from "./cctp-chat";
 export * from "./docx-text";
 export * from "./tender-board";
 export * from "./plan-reading";
+export * from "./plan-additions";
+export * from "./plan-pass";
 export * from "./plan-works";
 export * from "./plan-notes";
 export * from "./plan-control";

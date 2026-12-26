@@ -28,6 +28,24 @@ async function setPlan(plan: "base" | "entreprise") {
   expect(response.ok).toBe(true);
 }
 
+/** Lectures de plans permises dans le mois : ces essais en font dix, plus en cas de nouvel essai. */
+async function setReadings(limit: number) {
+  const response = await fetch(
+    `${SUPABASE_URL}/rest/v1/platform_settings?key=eq.plan_lectures_mois`,
+    {
+      method: "PATCH",
+      headers: {
+        apikey: SERVICE_KEY,
+        Authorization: `Bearer ${SERVICE_KEY}`,
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify({ value: limit }),
+    },
+  );
+  expect(response.ok).toBe(true);
+}
+
 async function signIn(page: Page) {
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill("carreleur-nice@example.test");
@@ -47,7 +65,9 @@ async function downloadPlanSheet(page: Page) {
   return readFileSync(await download.path());
 }
 
+test.beforeAll(() => setReadings(40));
 test.afterAll(async () => {
+  await setReadings(10);
   await setPlan("base");
 });
 
@@ -445,6 +465,49 @@ test("appels d'offres : photo de plan tracée, contours et contrôle de l'estima
   // Rien n'est remplacé : les trois pièces gardent leur surface lue ou calculée.
   await page.getByRole("button", { name: "Corriger Dégagement" }).click();
   await expect(page.getByLabel("Surface (m²) : Dégagement")).toHaveValue("8,22");
+});
+
+// Nouvelle version d'un plan, ajoutée après coup (F-392, ADR 0561) : le relevé et ses corrections
+// restent, la pièce nouvelle s'ajoute, la surface qui change se tranche d'un toucher.
+test("appels d'offres : plan ajouté après coup, pièce nouvelle et surface à trancher", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await signIn(page);
+  await setPlan("entreprise");
+  await page.goto("/pro/demandes/appels-offres");
+  await page.getByRole("radio", { name: /J'ai seulement les plans/ }).click();
+  await page.getByLabel("Nom du projet").fill(`Plan ajouté E2E ${test.info().retry}`);
+  await page.getByLabel("Plans de l'architecte").setInputFiles(files.planPhoto);
+  await page.getByRole("button", { name: "Lire les plans" }).click();
+  await expect(page).toHaveURL(/\?lecture=ok/, { timeout: 30_000 });
+
+  await page.getByRole("button", { name: "Ajouter un plan" }).click();
+  await page.getByLabel("Plans de l'architecte").setInputFiles(files.planAdded);
+  await page.getByRole("button", { name: "Lire ce plan" }).click();
+  await expect(page).toHaveURL(/lecture=ajout/, { timeout: 30_000 });
+  await expect(
+    page.getByText(
+      "Plan lu : 1 pièce ajoutée à votre relevé. 1 mesure change : elle est dans vos points à vérifier.",
+    ),
+  ).toBeVisible();
+  // Le relevé garde la surface d'avant, à côté du nouveau plan.
+  await page.getByRole("button", { name: "Corriger Séjour-cuisine" }).click();
+  await expect(page.getByLabel("Surface (m²) : Séjour-cuisine")).toHaveValue("45,14");
+  await expect(page.getByRole("button", { name: "Corriger Bureau" })).toBeVisible();
+
+  await page.getByRole("link", { name: /points? à vérifier/ }).click();
+  await expect(
+    page.getByText(
+      "« rdc-indice-b.png » donne 47,50 m², votre relevé 45,14 m². Laquelle retenez-vous ?",
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Garder 45,14 m²" })).toBeVisible();
+  await page.getByRole("button", { name: "Prendre 47,50 m²" }).click();
+  await expect(page.getByText("Enregistré automatiquement")).toBeVisible();
+  await page.getByRole("link", { name: "Fermer la vérification" }).click();
+  await page.getByRole("button", { name: "Corriger Séjour-cuisine" }).click();
+  await expect(page.getByLabel("Surface (m²) : Séjour-cuisine")).toHaveValue("47,50");
 });
 
 // Ouvrages écrits sur les plans (F-159 lot 6, ADR 0330) : les notes de l'architecte deviennent des

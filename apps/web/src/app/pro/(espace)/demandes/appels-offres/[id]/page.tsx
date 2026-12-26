@@ -33,6 +33,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { CopySnippet } from "@/components/copy-snippet";
+import { AddPlanButton, PlanUnread } from "@/components/pro/plan-dossier";
 import { PlanFinishes } from "@/components/pro/plan-finishes";
 import { PlanMeasure } from "@/components/pro/plan-measure";
 import { PlanReleve } from "@/components/pro/plan-releve";
@@ -54,6 +55,7 @@ import { requireTeamPermission } from "@/lib/artisan/space";
 import { getTenderDocuments } from "@/lib/artisan/tender-documents";
 import {
   getLinkedDpgf,
+  getPlanDossier,
   getTender,
   getTenderPlans,
   getTenderRooms,
@@ -174,6 +176,13 @@ export default async function TenderPage({
     </section>
   );
 
+  // Plan ajouté après coup (F-392) : proposé à la suite des plans déposés.
+  const unfinished =
+    plan?.dossier && (plan.dossier.unread.length > 0 || plan.dossier.pages.left > 0);
+  const addPlan = plan?.dossier && (
+    <AddPlanButton tenderId={tender.id} artisanId={artisanId} room={plan.dossier.room} />
+  );
+
   // Symboles comptés (lot 55), affichés comme un lot « Électricité » de l'étape « Ce qu'il y a à
   // faire » (lot 56).
   const electricity =
@@ -204,7 +213,13 @@ export default async function TenderPage({
           dueOn={tender.due_on}
           status={tender.status}
           sourceKind={tender.source_kind}
-          badge={check && <GuidePoints state={check} href={verifying ? undefined : verifyHref} />}
+          badge={
+            check &&
+            // Des pages restent à lire : tout n'est pas vérifié.
+            !(check.kind === "ok" && unfinished) && (
+              <GuidePoints state={check} href={verifying ? undefined : verifyHref} />
+            )
+          }
           actions={
             <>
               {/* « Demander à MENAO » (ADR 0347, 0557) : à chaque étape, plans ou DPGF reçu. */}
@@ -266,6 +281,13 @@ export default async function TenderPage({
                 ? t.plan.works.readOk(Number(query.ouvrages), Number(query.pieces ?? 0))
                 : t.plan.readOk(Number(query.pieces ?? 0))}
           </Alert>
+        ) : isPlan && (reading === "ajout" || reading === "suite") ? (
+          <Alert tone="success">
+            {reading === "ajout"
+              ? t.plan.dossier.added(Number(query.pieces ?? 0), Number(query.ouvrages ?? 0))
+              : t.plan.dossier.rest(Number(query.ouvrages ?? 0))}
+            {Number(query.ecarts ?? 0) > 0 && ` ${t.plan.dossier.gaps(Number(query.ecarts))}`}
+          </Alert>
         ) : reading ? (
           <Alert tone="error">
             {isPlan
@@ -313,6 +335,16 @@ export default async function TenderPage({
             trades={plan.trades.filter((tr) => tr.code !== DEMOLITION_LOT)}
           />
         )}
+        {plan?.dossier &&
+          (step === "releve" || step === "ouvrages") &&
+          !measuring &&
+          !verifying && (
+            <PlanUnread
+              tenderId={tender.id}
+              unread={plan.dossier.unread}
+              pages={plan.dossier.pages}
+            />
+          )}
         {plan && step === (withRooms ? "releve" : "ouvrages") && !measuring && !verifying && (
           <GuideFigures
             rooms={plan.rooms.length}
@@ -332,6 +364,7 @@ export default async function TenderPage({
                 traces={plan.traces}
                 verifyHref={plan.points > 0 ? verifyHref : undefined}
                 hasSheet={plan.hasSheet}
+                addPlan={addPlan}
                 canMeasure={plan.files.some((f) =>
                   f.kind === "pdf" ? (f.pages ?? []).some((p) => p.url) : !!f.url,
                 )}
@@ -415,6 +448,7 @@ export default async function TenderPage({
                 measureHref={`/pro/demandes/appels-offres/${tender.id}?etape=mesure`}
                 files={plan.files}
                 pages={plan.pages}
+                addPlan={addPlan}
                 summary={summaryCard}
                 withViewer={!withRooms}
                 hasDpgf={lines.length > 0}
@@ -591,13 +625,16 @@ async function planData(
     plan_marks: unknown;
   },
 ) {
-  const [rooms, works, files, { data: trades }] = await Promise.all([
+  const [allRooms, allWorks, dossier, files, { data: trades }] = await Promise.all([
     getTenderRooms(supabase, tender.id),
     getTenderWorks(supabase, tender.id),
+    getPlanDossier(supabase, tender),
     planFileLinks(supabase, tender.plan_files),
     // Tous les métiers : un ouvrage écrit peut demander un lot qui n'est pas encore coché.
     supabase.from("trades").select("code, label").eq("active", true),
   ]);
+  const rooms = allRooms.map((r) => ({ ...r, revision: dossier?.rooms.get(r.id) ?? null }));
+  const works = allWorks.map((w) => ({ ...w, revision: dossier?.works.get(w.id) ?? null }));
   const figures = planReadingFigures(
     rooms.map((r) => ({
       areaCm2: r.area_cm2,
@@ -763,6 +800,7 @@ async function planData(
       : null,
     figures.toCheck ? { ...warn, text: t.plan.summary.toCheck(figures.toCheck) } : null,
     figures.missing ? { ...warn, text: t.plan.summary.missing(figures.missing) } : null,
+    dossier?.pages.beyond ? { ...warn, text: t.plan.dossier.beyond(dossier.pages.beyond) } : null,
   ].filter((x): x is { icon: typeof CheckCircle2; tone: string; text: string } => x !== null);
   const counts =
     tender.plan_counts && typeof tender.plan_counts === "object"
@@ -792,6 +830,7 @@ async function planData(
     checked: tender.plan_trades.includes(code),
   }));
   return {
+    dossier,
     rooms,
     works,
     traces,

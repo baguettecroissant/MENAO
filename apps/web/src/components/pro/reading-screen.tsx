@@ -1,9 +1,12 @@
 "use client";
 
+import { PLAN_PAGES_PER_PASS } from "@menao/core";
 import { Check } from "lucide-react";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { PlanPages } from "@/lib/artisan/plan-reading-client";
 
 const t = fr.pro.tenders.waiting;
 
@@ -164,18 +167,25 @@ const clock = (seconds: number) =>
  * Écran d'attente pendant la lecture d'un document par l'IA (F-140) : plan qui se dessine ou
  * tableau qui se remplit, étapes qui se cochent avec le temps (l'IA lit tout d'un coup : la
  * dernière reste en cours jusqu'à la réponse, sans pourcentage inventé), durée écoulée et
- * « Le saviez-vous ? ». Au-dessus de la page, jusqu'à la réponse.
+ * « Le saviez-vous ? ». Au-dessus de la page, jusqu'à la réponse. Un long dossier de plans se lit en
+ * plusieurs passages (F-392) : les pages en cours sont dites, et la suite peut attendre.
  */
 export function ReadingScreen({
   kind,
   uploading = false,
   quick = false,
+  pages = null,
+  onLater,
 }: {
   kind: ReadingKind;
   /** Fichiers en cours d'envoi : la première étape reste en cours. */
   uploading?: boolean;
   /** Excel repris sans IA : quelques secondes, étapes plus rapides. */
   quick?: boolean;
+  /** Relevé fait : pages lues en détail et celles qui restent. */
+  pages?: PlanPages | null;
+  /** Continuer sans attendre les dernières pages. */
+  onLater?: () => void;
 }) {
   const titleId = useId();
   // Rendu dans <body> : seulement côté navigateur (le serveur ne connaît pas document).
@@ -205,9 +215,23 @@ export function ReadingScreen({
     return () => clearInterval(timer);
   }, [uploading]);
 
-  const last = copy.steps.length - 1;
+  const steps = pages
+    ? [
+        ...copy.steps,
+        t.pages(
+          pages.read + 1,
+          pages.read + Math.min(PLAN_PAGES_PER_PASS, pages.left),
+          pages.total,
+        ),
+      ]
+    : copy.steps;
+  const last = steps.length - 1;
   const pace = quick ? 5 : 1;
-  const step = uploading ? 0 : Math.min(last, 1 + Math.floor((readingFor * pace) / STEP_MS));
+  const step = uploading
+    ? 0
+    : pages
+      ? last
+      : Math.min(last, 1 + Math.floor((readingFor * pace) / STEP_MS));
   const shown = uploading ? 0 : 1 + Math.floor((readingFor * pace) / ROOM_MS);
 
   if (!inBrowser) return null;
@@ -228,12 +252,12 @@ export function ReadingScreen({
               {copy.title}
             </h2>
             <p className="text-sm text-muted-foreground">
-              {elapsed >= LONG_S ? t.long : quick ? t.quick : t.duration} ·{" "}
+              {pages ? t.passes : elapsed >= LONG_S ? t.long : quick ? t.quick : t.duration} ·{" "}
               <span className="tabular-nums">{clock(elapsed)}</span>
             </p>
           </div>
           <ol className="flex flex-col gap-2.5" aria-live="polite">
-            {copy.steps.map((label, i) => {
+            {steps.map((label, i) => {
               const done = i < step;
               const current = i === step;
               return (
@@ -273,6 +297,11 @@ export function ReadingScreen({
             <span className="font-semibold">{t.factTitle} </span>
             {copy.facts[fact]}
           </p>
+          {onLater && (
+            <Button type="button" variant="secondary" onClick={onLater}>
+              {t.later}
+            </Button>
+          )}
         </div>
       </div>
     </div>,

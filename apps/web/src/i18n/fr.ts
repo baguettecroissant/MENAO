@@ -11400,6 +11400,13 @@ export const fr = {
         quick: "Quelques secondes",
         long: "Un peu plus long que d'habitude, la lecture continue",
         done: "(terminé)",
+        // Long dossier de plans, lu en plusieurs passages (F-392).
+        passes: "Une à deux minutes par passage",
+        pages: (from: number, to: number, total: number) =>
+          to > from
+            ? `Pages ${from} à ${to} sur ${total} : symboles et ouvrages écrits`
+            : `Page ${from} sur ${total} : symboles et ouvrages écrits`,
+        later: "Continuer sans attendre",
         factTitle: "Le saviez-vous ?",
         rooms: [
           { name: "Séjour", area: "28,4 m²" },
@@ -11548,6 +11555,9 @@ export const fr = {
             "Vous avez utilisé les lectures de plans comprises ce mois-ci. Elles reviennent le 1er du mois ; d'ici là, vous pouvez toujours importer un DPGF Excel ou PDF.",
           forbidden: "Les appels d'offres sont inclus dans la formule Ultimate.",
           error: "Les plans n'ont pas pu être lus. Réessayez.",
+          busy: "Une lecture de ce dossier vient de se terminer ailleurs. Voici le relevé à jour.",
+          not_read: "Ces plans n'ont pas encore été lus. Relancez la lecture.",
+          not_found: "Ces fichiers ne sont plus disponibles. Déposez les plans à nouveau.",
         } as Record<string, string>,
         warnings: {
           sans_surfaces:
@@ -11556,6 +11566,51 @@ export const fr = {
           photo: "Des mesures viennent d'une photo de plan : vérifiez-les en priorité.",
         } as Record<string, string>,
         retry: "Relire les plans",
+        // Long dossier, ou plan ajouté après coup (F-392, ADR 0561).
+        dossier: {
+          add: "Ajouter un plan",
+          addTitle: "Ajouter un plan",
+          addText:
+            "Un étage oublié, un plan d'électricité, une nouvelle version : MENAO complète votre relevé sans toucher à vos corrections, et vous signale les mesures qui changent. Cela compte pour une lecture du mois.",
+          close: "Fermer",
+          readAdded: (n: number) => (n > 1 ? `Lire ces ${n} plans` : "Lire ce plan"),
+          unreadLabel: "Reste à lire",
+          unread: (names: string[]) =>
+            names.length > 1
+              ? `${names.length} plans ajoutés, pas encore lus`
+              : `« ${names[0]} » n'est pas encore lu`,
+          unreadText: "Rien de ce plan n'est encore dans votre relevé.",
+          readUnread: (n: number) => (n > 1 ? "Lire ces plans" : "Lire ce plan"),
+          drop: (n: number) => (n > 1 ? "Les retirer" : "Le retirer"),
+          partial: (read: number, total: number) =>
+            `${read} page${read > 1 ? "s" : ""} sur ${total} lue${read > 1 ? "s" : ""} en détail`,
+          partialText: (left: number) =>
+            left > 1
+              ? `Les symboles et les ouvrages écrits des ${left} autres pages ne sont pas encore comptés.`
+              : "Les symboles et les ouvrages écrits de la dernière page ne sont pas encore comptés.",
+          readRest: (left: number) =>
+            left > 1 ? `Lire les ${left} pages restantes` : "Lire la dernière page",
+          beyond: (n: number) =>
+            `${n} page${n > 1 ? "s" : ""} au-delà de la limite : ${n > 1 ? "leurs" : "ses"} symboles et ${n > 1 ? "leurs" : "ses"} ouvrages écrits ne sont pas comptés`,
+          added: (rooms: number, works: number) => {
+            const news = [
+              rooms ? `${rooms} pièce${rooms > 1 ? "s" : ""}` : "",
+              works ? `${works} ouvrage${works > 1 ? "s" : ""}` : "",
+            ].filter(Boolean);
+            const added = `ajouté${works ? "" : "e"}${rooms + works > 1 ? "s" : ""}`;
+            return news.length
+              ? `Plan lu : ${news.join(" et ")} ${added} à votre relevé.`
+              : "Plan lu : aucune pièce ni aucun ouvrage nouveau.";
+          },
+          rest: (works: number) =>
+            works
+              ? `Pages lues : ${works} ouvrage${works > 1 ? "s ajoutés" : " ajouté"} à votre relevé.`
+              : "Pages lues : aucun ouvrage nouveau à ajouter.",
+          gaps: (n: number) =>
+            n > 1
+              ? `${n} mesures changent : elles sont dans vos points à vérifier.`
+              : `${n} mesure change : elle est dans vos points à vérifier.`,
+        },
         summaryTitle: "MENAO a lu vos plans",
         summary: {
           scale: (scale: string) => `Échelle ${scale} lue dans le cartouche`,
@@ -11689,10 +11744,8 @@ export const fr = {
           // Symboles comptés sur les plans (F-159 lot 7, maquette du lot 55).
           symbols: {
             label: "Symboles comptés sur le plan",
-            pageName: (file: string, page: number, pdf: boolean) =>
-              pdf
-                ? `${file.replace(/\.[a-z0-9]+$/i, "")} · page ${page}`
-                : file.replace(/\.[a-z0-9]+$/i, ""),
+            pageFile: (file: string) => file.replace(/\.[a-z0-9]+$/i, ""),
+            pageNumber: (page: number) => ` · page ${page}`,
             familiesLabel: "Types de symboles",
             families: {
               point_lumineux: "Points lumineux",
@@ -11712,7 +11765,6 @@ export const fr = {
             overlayLabel: "Symboles comptés sur le plan",
             noImage: "Image du plan indisponible.",
             note: "Le type choisi est numéroté sur le plan ; les autres restent en points pâles. Chaque symbole est rattaché à la pièce dont il est dans le contour.",
-            countedTitle: "MENAO a compté sur le plan",
             countedNote:
               "MENAO a lu chaque symbole du plan. Vérifiez les comptes : vous restez responsable de vos quantités.",
             doubtTitle: (n: number) => `${n} symbole${n > 1 ? "s" : ""} à vérifier`,
@@ -12052,8 +12104,11 @@ export const fr = {
             estimated: "Surface estimée par MENAO : à vérifier",
             missing: "Surface à mesurer",
             drawing: "Écart avec le dessin de l'architecte",
+            revised: "Autre surface sur le plan ajouté",
+            gone: "Absente du plan ajouté",
           },
           work: {
+            revised: "Autre quantité sur le plan ajouté",
             length: "Longueur à tracer sur le plan",
             wall: "Longueur à tracer sur le plan",
             facade: "Surface de façade à mesurer",
@@ -12078,7 +12133,18 @@ export const fr = {
           // Surface écrite contredite par le dessin AutoCAD (F-385).
           roomGap: (written: string, drawn: string, gap: string, more: boolean) =>
             `L'architecte écrit ${written} m². Son dessin AutoCAD donne ${drawn} m², soit ${gap} m² de ${more ? "plus" : "moins"}. Gardez la surface que vous retenez.`,
-          takeDrawn: "Prendre la surface du dessin",
+          // Deux valeurs pour une mesure : l'une ou l'autre se retient d'un toucher (F-392).
+          take: (value: string) => `Prendre ${value}`,
+          keep: (value: string) => `Garder ${value}`,
+          // Mesure contredite par un plan ajouté après coup (F-392).
+          roomRevised: (plan: string, now: string, before: string) =>
+            `« ${plan} » donne ${now}, votre relevé ${before}. Laquelle retenez-vous\u00a0?`,
+          roomGone: (plan: string) =>
+            `« ${plan} » montre cet étage sans cette pièce. Retirez-la si elle n'existe plus, ou gardez-la.`,
+          workRevised: (plan: string, now: string, before: string) =>
+            `« ${plan} » écrit ${now}, votre relevé ${before}. Laquelle retenez-vous\u00a0?`,
+          removeRoom: "Retirer la pièce",
+          keepRoom: "Garder la pièce",
           workLead: {
             length:
               "Le plan écrit cet ouvrage, pas sa longueur. Tracez-le sur le plan : cliquez ses deux bouts, ou chaque angle.",
@@ -12100,6 +12166,8 @@ export const fr = {
           surface: "Surface",
           quantity: (unit: string) => `Quantité (${unit})`,
           roomPlanHint: "La pièce est surlignée en orange sur le plan.",
+          roomPageHint: "La pièce se trouve sur ce plan.",
+          gonePlanHint: "La pièce n'apparaît pas sur ce plan.",
           symbolPlanHint:
             "En orange, le groupe à recompter ; en bleu, les autres symboles du même type.",
           planHint: "L'ouvrage se trouve sur ce plan.",
