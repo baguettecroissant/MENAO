@@ -32,7 +32,8 @@ import { readDpgfInBrowser, readPlansInBrowser } from "@/lib/artisan/plan-readin
 import { createPlanTender, createTender, type NewTenderState } from "@/lib/artisan/tender-actions";
 import { type FormState, initialFormState } from "@/lib/auth/form";
 import { DPGF_ACCEPT, dpgfKind, uploadDpgf } from "@/lib/upload/dpgf-upload";
-import { MAX_PLANS, uploadPlans } from "@/lib/upload/plan-upload";
+import { isZip, openZip, type OpenZip } from "@/lib/upload/plan-zip";
+import { MAX_PLANS, type PlanPreparation, uploadPlans } from "@/lib/upload/plan-upload";
 
 const t = fr.pro.tenders;
 
@@ -241,7 +242,31 @@ function DpgfTenderForm({ artisanId }: { artisanId: string }) {
   }, [state.tenderId, router, file]);
   const [uploading, setUploading] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
+  // Plusieurs DPGF dans un ZIP : l'artisan dit lequel (F-411).
+  const [zip, setZip] = useState<OpenZip | null>(null);
+  const [opening, setOpening] = useState(false);
   const busy = pending || uploading || reading;
+
+  async function choose(added: File | undefined) {
+    setFileError(null);
+    setZip(null);
+    if (!added || !isZip(added)) return setFile(added ?? null);
+    setOpening(true);
+    const opened = await openZip(added);
+    const dpgfs = opened?.dpgf.filter((path) => dpgfKind({ name: path })) ?? [];
+    if (!opened) setFileError(t.drop.zip.closed);
+    else if (dpgfs.length > 1) setZip({ ...opened, dpgf: dpgfs });
+    else if (dpgfs[0]) await take(opened, dpgfs[0]);
+    else setFileError(t.drop.zip.noDpgf);
+    setOpening(false);
+  }
+
+  async function take(opened: OpenZip, path: string) {
+    const taken = await opened.extract(path);
+    if (!taken) return setFileError(t.drop.zip.closed);
+    setZip(null);
+    setFile(taken);
+  }
 
   async function submit(formData: FormData) {
     setFileError(null);
@@ -281,11 +306,27 @@ function DpgfTenderForm({ artisanId }: { artisanId: string }) {
             id={`${id}-dpgf`}
             label={t.fields.file}
             multiple={false}
-            accept={DPGF_ACCEPT}
-            title={t.drop.choose}
-            hint={t.drop.dpgfHint}
-            onFiles={(files) => setFile(files[0] ?? null)}
+            accept={`${DPGF_ACCEPT},.zip,application/zip`}
+            title={opening ? t.drop.zip.opening : t.drop.choose}
+            hint={t.drop.dpgfZipHint}
+            onFiles={(files) => void choose(files[0])}
           />
+        )}
+        {zip && (
+          <div role="group" aria-label={t.drop.zip.choose} className="flex flex-col gap-2">
+            <p className="text-sm font-semibold">{t.drop.zip.choose}</p>
+            {zip.dpgf.map((path) => (
+              <Button
+                key={path}
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => void take(zip, path)}
+              >
+                <span className="truncate">{path.split("/").at(-1)}</span>
+              </Button>
+            ))}
+          </div>
         )}
         {(fileError ?? state.fieldErrors?.file?.[0]) && (
           <FieldError>{fileError ?? state.fieldErrors?.file?.[0]}</FieldError>
@@ -318,6 +359,7 @@ export function PlanTenderForm({
   const [sending, setSending] = useState<"files" | "tender" | null>(null);
   const { reading, read, progress } = usePlanReading();
   const picker = usePlanPicker(MAX_PLANS);
+  const [preparing, setPreparing] = useState<PlanPreparation | null>(null);
   const [chosen, setChosen] = useState<string[]>(() => [...myTrades]);
   const [showOthers, setShowOthers] = useState(myTrades.length === 0);
   const busy = sending !== null || reading;
@@ -331,11 +373,8 @@ export function PlanTenderForm({
       return;
     }
     setSending("files");
-    const upload = await uploadPlans(
-      artisanId,
-      picker.files,
-      (file) => picker.drawing(file)?.reading,
-    );
+    const upload = await uploadPlans(artisanId, picker.files, picker.ready, setPreparing);
+    setPreparing(null);
     if ("error" in upload) {
       setSending(null);
       picker.setError(upload.error);
@@ -386,7 +425,14 @@ export function PlanTenderForm({
 
   return (
     <form onSubmit={submitNow(submit)} className="flex flex-col gap-5">
-      {busy && <ReadingScreen kind="plan" uploading={sending !== null} {...progress} />}
+      {busy && (
+        <ReadingScreen
+          kind="plan"
+          uploading={sending !== null}
+          preparing={preparing}
+          {...progress}
+        />
+      )}
       {state.error && <Alert tone="error">{state.error}</Alert>}
       {dpgf ? (
         <>
@@ -398,7 +444,7 @@ export function PlanTenderForm({
       ) : (
         <ProjectFields state={state} />
       )}
-      <PlanPicker picker={picker} />
+      <PlanPicker picker={picker} seekDpgf={!dpgf} />
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-semibold">{t.plan.trades}</legend>
         <p className="text-sm text-muted-foreground">{t.plan.tradesHint}</p>

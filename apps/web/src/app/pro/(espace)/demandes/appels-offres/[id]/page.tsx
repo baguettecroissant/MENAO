@@ -129,6 +129,13 @@ export default async function TenderPage({
   // « Mes pièces » ni « Revêtements ».
   const asked = query.etape;
   const withRooms = !!plan && plan.rooms.length > 0;
+  // Lecture manquée, ou plans sans rien à relever : ne jamais dire « lu » ni « vérifié ».
+  const bare =
+    !!plan &&
+    !withRooms &&
+    plan.works.length === 0 &&
+    plan.symbols.length === 0 &&
+    lines.length === 0;
   const step: PlanStep | null = !plan
     ? null
     : asked === "revetements" && withRooms
@@ -150,6 +157,9 @@ export default async function TenderPage({
     ...(withRooms ? (["revetements"] as const) : []),
     ...(lines.length > 0 ? (["dpgf"] as const) : []),
   ];
+  const canMeasure =
+    !!plan &&
+    plan.files.some((f) => (f.kind === "pdf" ? (f.pages ?? []).some((p) => p.url) : !!f.url));
   const summaryList = plan && (
     <>
       <ul className="flex flex-col gap-2.5 text-sm">
@@ -168,15 +178,30 @@ export default async function TenderPage({
           </li>
         )}
       </ul>
-      {plan.rooms.length === 0 && plan.works.length === 0 && (
-        <RereadPlansForm tenderId={tender.id} label={t.plan.retry} />
-      )}
     </>
   );
   const summaryCard = plan && (
     <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card">
-      <h2 className="text-lg font-semibold">{t.plan.summaryTitle}</h2>
+      <h2 className="text-lg font-semibold">{bare ? t.plan.bare.title : t.plan.summaryTitle}</h2>
+      {bare && (
+        <p className="text-sm text-muted-foreground">
+          {t.plan.bare.text} {canMeasure && t.plan.bare.orMeasure}
+        </p>
+      )}
       {summaryList}
+      {!withRooms && plan.works.length === 0 && (
+        <div className="flex flex-wrap items-start gap-2">
+          <RereadPlansForm tenderId={tender.id} label={t.plan.retry} />
+          {bare && canMeasure && (
+            <Link
+              href={`${base}?etape=mesure` as Route}
+              className={buttonClasses({ variant: "secondary", block: false })}
+            >
+              {t.plan.bare.measure}
+            </Link>
+          )}
+        </div>
+      )}
     </section>
   );
 
@@ -220,7 +245,7 @@ export default async function TenderPage({
           badge={
             check ? (
               // Des pages restent à lire : tout n'est pas vérifié.
-              !(check.kind === "ok" && unfinished) && (
+              !(check.kind === "ok" && (unfinished || bare)) && (
                 <GuidePoints state={check} href={verifying ? undefined : verifyHref} />
               )
             ) : replaceable && lines.length > 0 ? (
@@ -248,7 +273,7 @@ export default async function TenderPage({
             </>
           }
         />
-        {plan && step && !verifying && (
+        {plan && step && !verifying && !bare && (
           <PlanSteps
             tenderId={tender.id}
             current={step}
@@ -389,9 +414,7 @@ export default async function TenderPage({
                 verifyHref={plan.points > 0 ? verifyHref : undefined}
                 hasSheet={plan.hasSheet}
                 addPlan={addPlan}
-                canMeasure={plan.files.some((f) =>
-                  f.kind === "pdf" ? (f.pages ?? []).some((p) => p.url) : !!f.url,
-                )}
+                canMeasure={canMeasure}
                 details={
                   <>
                     {summaryList}

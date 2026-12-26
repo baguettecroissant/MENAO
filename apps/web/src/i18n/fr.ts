@@ -11414,6 +11414,7 @@ export const fr = {
           { name: "Chambre 2", area: "11,3 m²" },
         ],
         table: { designation: "Désignation", quantity: "Qté", unit: "U" },
+        preparing: (done: number, total: number) => `Préparation des pages : ${done} sur ${total}`,
         plan: {
           title: "Lecture de vos plans",
           steps: [
@@ -11487,12 +11488,56 @@ export const fr = {
         choosePlans: "Choisir les plans",
         addPlan: "Ajouter un plan",
         dpgfHint: "Excel (.xlsx) ou PDF, 15 Mo au plus, ou glissez-le ici",
-        plansHint: "PDF, DWG, DXF, JPG ou PNG, ou glissez-les ici",
+        dpgfZipHint: "Excel (.xlsx), PDF ou ZIP du dossier, ou glissez-le ici",
+        plansHint: "PDF, DWG, DXF, JPG, PNG ou ZIP du dossier, ou glissez-les ici",
         xlsx: "Excel : MENAO le remplit tel quel",
         pdfDpgf: "PDF",
         pdfPlan: "PDF : exporté du logiciel de l'architecte, les mesures y sont écrites",
         photo: "Photo d'un plan papier : lecture moins sûre, chaque mesure sera à vérifier",
         remove: (name: string) => `Retirer ${name}`,
+        // Dossier de l'architecte en ZIP (F-411, ADR 0580).
+        zip: {
+          opening: "Ouverture du ZIP…",
+          closed:
+            "Ce ZIP ne s'ouvre pas : il est abîmé, protégé par un mot de passe, ou fait plus de 300 Mo.",
+          noPlans:
+            "MENAO n'a reconnu aucun plan dans ce ZIP. Ouvrez-le et déposez les plans un par un.",
+          noDpgf:
+            "MENAO n'a reconnu aucun DPGF dans ce ZIP. Ouvrez-le et déposez le fichier Excel ou PDF.",
+          plans: (n: number, zip: string) =>
+            n > 1 ? `${n} plans pris dans « ${zip} ».` : `Un plan pris dans « ${zip} ».`,
+          rest: (n: number) => (n > 1 ? `Voir ${n} autres fichiers` : "Voir un autre fichier"),
+          dpgfToo: (name: string) =>
+            `Ce ZIP contient aussi le DPGF (« ${name} ») : partez de « J'ai le DPGF de l'architecte », puis ajoutez les plans.`,
+          add: "Ajouter",
+          addNamed: (name: string) => `Ajouter ${name}`,
+          choose: "Plusieurs DPGF dans ce ZIP : lequel chiffrer ?",
+        },
+        // Gros PDF : pages gardées (F-411, ADR 0580).
+        pdf: {
+          reading: "Ouverture du PDF…",
+          info: (pages: number, size: string) => `PDF de ${pages} pages · ${size}`,
+          kept: (kept: number, pages: number, size: string) =>
+            `${kept} page${kept > 1 ? "s" : ""} gardée${kept > 1 ? "s" : ""} sur ${pages} · ${size}`,
+          scanned: "PDF scanné, sans texte : lecture moins sûre, chaque mesure sera à vérifier",
+          closed: "Ce PDF ne s'ouvre pas : il est abîmé ou protégé par un mot de passe.",
+          choose: "Choisir les pages",
+          title: "Pages à lire",
+          lead: "Touchez une page pour la garder ou la retirer. Moins de pages, c'est une lecture plus rapide.",
+          textLeft: (n: number) =>
+            n > 1
+              ? `MENAO a laissé de côté ${n} pages de texte.`
+              : "MENAO a laissé de côté une page de texte.",
+          all: "Tout garder",
+          none: "Tout retirer",
+          page: (n: number) => `Page ${n}`,
+          max: (n: number) => `${n} pages au plus.`,
+          traced: (n: number) =>
+            `MENAO lit toutes ces pages, et peut tracer les pièces sur les ${n} premières.`,
+          keep: (n: number) => (n > 1 ? `Garder ces ${n} pages` : "Garder cette page"),
+          keepNone: "Gardez au moins une page",
+          close: "Fermer",
+        },
         // Dessin AutoCAD, lu dans le navigateur dès son dépôt (F-385, ADR 0554).
         drawing: {
           reading: "Lecture du dessin AutoCAD…",
@@ -11517,8 +11562,6 @@ export const fr = {
       },
       plan: {
         files: "Plans de l'architecte",
-        filesHint:
-          "PDF exporté du logiciel de l'architecte de préférence : les mesures y sont écrites. Une photo d'un plan papier est lue aussi, avec des mesures à vérifier. 10 fichiers au plus, 15 Mo chacun et 20 Mo ensemble.",
         trades: "Lots à préparer",
         tradesHint: "Vos métiers sont cochés. Un lot par métier dans le DPGF.",
         otherTrades: "Un autre métier",
@@ -11528,9 +11571,11 @@ export const fr = {
         errors: {
           files: "Choisissez au moins un plan, en PDF, DWG, DXF, JPG ou PNG.",
           tooMany: "Déposez 10 plans au plus.",
-          tooLarge: "Un plan dépasse 15 Mo.",
+          tooLarge: "Un fichier est trop lourd : 200 Mo au plus pour un PDF, 15 Mo pour une photo.",
           tooLargeTogether:
-            "Les plans dépassent 20 Mo ensemble. Déposez seulement les plans de niveaux et les coupes.",
+            "Ces plans restent trop lourds ensemble. Gardez moins de pages, ou déposez-les en deux fois.",
+          closed: (name: string) =>
+            `« ${name} » ne s'ouvre pas : il est abîmé ou protégé par un mot de passe. Demandez à l'architecte un autre PDF.`,
           trades: "Choisissez au moins un métier.",
         },
         readOk: (rooms: number) =>
@@ -11610,6 +11655,12 @@ export const fr = {
               : `${n} mesure change : elle est dans vos points à vérifier.`,
         },
         summaryTitle: "MENAO a lu vos plans",
+        bare: {
+          title: "Rien n'est encore relevé sur ces plans",
+          text: "La lecture ne s'est pas terminée, ou n'a rien trouvé à relever : relancez-la.",
+          orMeasure: "Vous pouvez aussi mesurer vous-même sur le plan.",
+          measure: "Mesurer sur le plan",
+        },
         summary: {
           scale: (scale: string) => `Échelle ${scale} lue dans le cartouche`,
           read: (n: number) =>
@@ -11955,6 +12006,13 @@ export const fr = {
           scaleFromMarks: "Échelle reprise de vos mesures",
           scaleFromDrawing: "Échelle exacte du dessin AutoCAD",
           scaleMissing: "Échelle à caler",
+          // Échelle écrite dans le cartouche d'un PDF (F-413, ADR 0581).
+          scaleWritten: (n: number) => `Échelle du plan : 1/${n}`,
+          writtenOffer: (n: number) =>
+            `L'échelle 1/${n} est écrite sur ce plan : utilisez-la, ou calez-la sur une cote.`,
+          writtenUse: (n: number) => `Utiliser l'échelle 1/${n}`,
+          writtenCheck:
+            "Contrôlez l'échelle en mesurant une cote que vous connaissez : un plan imprimé en plus petit la fausse.",
           undo: "Annuler le dernier point",
           cancel: "Abandonner le tracé",
           finish: "Terminer le tracé",

@@ -11,12 +11,15 @@ import {
   type PlanPoint,
   type PlanTrace,
   type SavedMark,
+  type WrittenScale,
+  writtenScaleMmPerPx,
 } from "@menao/core";
 import { CheckCircle2, HelpCircle, ZoomIn, ZoomOut, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import type { PlanFileLink, PlanPageNames } from "@/components/pro/plan-viewer";
 import { Button, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { readPageText } from "@/lib/upload/plan-pdf";
 
 const t = fr.pro.tenders.plan.measure;
 const ZOOMS = [1, 1.5, 2, 3] as const;
@@ -52,7 +55,7 @@ function measurableImages(files: readonly PlanFileLink[], names: PlanPageNames) 
   const images = files.flatMap((f, i) =>
     f.kind !== "pdf"
       ? f.url
-        ? [{ from: f.name, url: f.url, file: i + 1, page: 1, index: (i + 1) * 1000 + 1 }]
+        ? [{ from: f.name, url: f.url, pdf: null, file: i + 1, page: 1, index: (i + 1) * 1000 + 1 }]
         : []
       : (f.pages ?? []).flatMap((p) =>
           p.url
@@ -60,6 +63,7 @@ function measurableImages(files: readonly PlanFileLink[], names: PlanPageNames) 
                 {
                   from: files.length > 1 ? f.name : "",
                   url: p.url,
+                  pdf: f.url,
                   file: i + 1,
                   page: p.page,
                   index: (i + 1) * 1000 + p.page,
@@ -108,7 +112,11 @@ export function usePlanBoard({
     initialImages.find((index) => images.some((f) => f.index === index)) ?? images[0]?.index ?? 0,
   );
   const [sizes, setSizes] = useState<Record<number, { width: number; height: number }>>({});
-  const [calibrated, setCalibrated] = useState<Record<number, { mmPerPx: number; cm: string }>>({});
+  // Calée sur une cote (`cm`), ou prise dans le cartouche (`written` : 50 pour 1/50).
+  const [calibrated, setCalibrated] = useState<
+    Record<number, { mmPerPx: number; cm?: string; written?: number }>
+  >({});
+  const [written, setWritten] = useState<Record<number, WrittenScale | null>>({});
   const [tool, setTool] = useState<BoardTool>(initialTool);
   const [points, setPoints] = useState<PlanPoint[]>([]);
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -128,6 +136,24 @@ export function usePlanBoard({
         : null);
   const kind = KIND_OF[tool];
 
+  // Échelle écrite sur la page d'un PDF (F-413, ADR 0581) : cherchée seulement quand il en manque une.
+  const pdf = file?.pdf ?? null;
+  const pageNumber = file?.page ?? 1;
+  const imageWidth = size?.width;
+  const seek = !mmPerPx && !!pdf && !!imageWidth && written[current] === undefined;
+  useEffect(() => {
+    if (!seek || !pdf || !imageWidth) return;
+    let left = false;
+    void readPageText(pdf, pageNumber).then((page) => {
+      if (left) return;
+      const found = page && writtenScaleMmPerPx(page.texts, page, imageWidth);
+      setWritten((all) => ({ ...all, [current]: found }));
+    });
+    return () => {
+      left = true;
+    };
+  }, [seek, pdf, pageNumber, imageWidth, current]);
+
   function reset(next?: BoardTool) {
     setPoints([]);
     setEditing(null);
@@ -143,6 +169,18 @@ export function usePlanBoard({
     size,
     mmPerPx,
     calibratedCm: calibrated[current]?.cm ?? null,
+    /** Échelle du cartouche en service (50 pour 1/50). */
+    writtenInUse: calibrated[current]?.written ?? null,
+    /** Échelle du cartouche à proposer. */
+    writtenOffer: mmPerPx ? null : (written[current]?.scale ?? null),
+    acceptWritten() {
+      const offer = written[current];
+      if (!offer) return;
+      setCalibrated((all) => ({
+        ...all,
+        [current]: { mmPerPx: offer.mmPerPx, written: offer.scale },
+      }));
+    },
     /** Contours tirés du dessin AutoCAD : exacts, à la différence d'un tracé estimé. */
     fromDrawing: trace?.origin === "dwg",
     tool,
@@ -324,20 +362,28 @@ export function PlanBoard({
           ))}
         </div>
         <span className="ml-auto flex flex-wrap items-center gap-3 text-sm">
-          <span
-            className={`inline-flex items-center gap-1.5 font-semibold ${board.mmPerPx ? "text-success" : "text-warning"}`}
-          >
-            {board.mmPerPx && <CheckCircle2 aria-hidden="true" className="size-4" />}
-            {board.calibratedCm !== null
-              ? t.scaleSet(board.calibratedCm)
-              : board.mmPerPx
-                ? fromDrawing
-                  ? t.scaleFromDrawing
-                  : trace
-                    ? t.scaleFromTrace
-                    : t.scaleFromMarks
-                : t.scaleMissing}
-          </span>
+          {board.writtenOffer ? (
+            <Button type="button" size="sm" block={false} onClick={board.acceptWritten}>
+              {t.writtenUse(board.writtenOffer)}
+            </Button>
+          ) : (
+            <span
+              className={`inline-flex items-center gap-1.5 font-semibold ${board.mmPerPx ? "text-success" : "text-warning"}`}
+            >
+              {board.mmPerPx && <CheckCircle2 aria-hidden="true" className="size-4" />}
+              {board.calibratedCm !== null
+                ? t.scaleSet(board.calibratedCm)
+                : board.writtenInUse
+                  ? t.scaleWritten(board.writtenInUse)
+                  : board.mmPerPx
+                    ? fromDrawing
+                      ? t.scaleFromDrawing
+                      : trace
+                        ? t.scaleFromTrace
+                        : t.scaleFromMarks
+                    : t.scaleMissing}
+            </span>
+          )}
           <span className="inline-flex items-center gap-1">
             {(
               [
@@ -384,7 +430,7 @@ export function PlanBoard({
           ))}
         </div>
       )}
-      <div className="max-h-[var(--board-h,42rem)] overflow-auto bg-background">
+      <div className="max-h-[var(--board-h,max(42rem,calc(100dvh-26rem)))] overflow-auto bg-background">
         <div
           className="relative"
           style={{
@@ -561,7 +607,13 @@ export function PlanBoard({
       <p className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-border px-4 py-3 text-sm text-muted-foreground">
         <span className="flex items-center gap-2">
           <HelpCircle aria-hidden="true" className="size-4 shrink-0" />
-          {needsScale ? t.needScale : hint}
+          {needsScale
+            ? board.writtenOffer
+              ? t.writtenOffer(board.writtenOffer)
+              : t.needScale
+            : board.writtenInUse && points.length === 0
+              ? t.writtenCheck
+              : hint}
         </span>
         {board.live && last && <b className="text-foreground">{label(board.live)}</b>}
         {points.length > 0 && (

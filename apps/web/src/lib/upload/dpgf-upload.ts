@@ -10,7 +10,7 @@ const TYPES = {
 export const DPGF_ACCEPT = `.xlsx,.pdf,${TYPES.xlsx},${TYPES.pdf}`;
 
 /** Excel, ou PDF (ADR 0288) ; null pour tout autre fichier. */
-export function dpgfKind(file: File): keyof typeof TYPES | null {
+export function dpgfKind(file: { name: string }): keyof typeof TYPES | null {
   const extension = file.name.toLowerCase().split(".").pop();
   return extension === "xlsx" || extension === "pdf" ? extension : null;
 }

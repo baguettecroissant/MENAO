@@ -1,50 +1,8 @@
-import { zlibSync } from "fflate";
-
 import { apply, scaleOf } from "./geometry";
+import { pdfFile, pdfNumber as n, pdfText } from "./pdf-file";
 import { CAP_HEIGHT, textLayout } from "./text";
 import type { CadShape, Matrix, Pt, Rgb } from "./types";
 import type { CadPage } from "./views";
-
-const ascii = (text: string) => Uint8Array.from(text, (c) => c.charCodeAt(0) & 0xff);
-const n = (value: number) => {
-  const text = value.toFixed(2);
-  return text.endsWith(".00") ? text.slice(0, -3) : text;
-};
-
-/** Caractères de WinAnsi hors du latin de base. */
-const WIN_ANSI: Record<string, number> = {
-  "€": 0x80,
-  "…": 0x85,
-  Œ: 0x8c,
-  "‘": 0x91,
-  "’": 0x92,
-  "“": 0x93,
-  "”": 0x94,
-  "•": 0x95,
-  "–": 0x96,
-  "—": 0x97,
-  œ: 0x9c,
-  "≤": 0x3c,
-  "≥": 0x3e,
-  "∅": 0xd8,
-  "⌀": 0xd8,
-};
-
-/** Texte d'un PDF : caractères de la police, parenthèses protégées. */
-export function pdfText(text: string): string {
-  let out = "";
-  for (const char of text) {
-    let code = char.charCodeAt(0);
-    if (WIN_ANSI[char] !== undefined) code = WIN_ANSI[char];
-    else if (code > 255 || (code > 126 && code < 160) || code < 32) {
-      const base = char.normalize("NFD").charCodeAt(0);
-      code = base >= 32 && base < 127 ? base : 63;
-    }
-    if (code === 40 || code === 41 || code === 92) out += `\\${String.fromCharCode(code)}`;
-    else out += code < 127 ? String.fromCharCode(code) : `\\${code.toString(8).padStart(3, "0")}`;
-  }
-  return `(${out})`;
-}
 
 /** Couleur assez foncée pour se lire sur du blanc : le jaune ou le cyan d'AutoCAD y disparaît. */
 function readable(color: Rgb): Rgb {
@@ -143,57 +101,13 @@ export function writePdf(
   pages: readonly CadPage[],
   options: { attachment: { mark: string; json: string }; footer: (page: CadPage) => string },
 ): Uint8Array {
-  const chunks: Uint8Array[] = [];
-  const offsets: number[] = [];
-  let size = 0;
-  const push = (chunk: Uint8Array) => {
-    chunks.push(chunk);
-    size += chunk.length;
-  };
-  const object = (id: number, head: string, body?: Uint8Array) => {
-    offsets[id] = size;
-    push(ascii(`${id} 0 obj\n${head}\n`));
-    if (body) {
-      push(ascii("stream\n"));
-      push(body);
-      push(ascii("\nendstream\n"));
-    }
-    push(ascii("endobj\n"));
-  };
-  push(ascii("%PDF-1.7\n%\u00e2\u00e3\u00cf\u00d3\n"));
-  const { mark, json } = options.attachment;
-  object(4, `<< /Type /EmbeddedFile ${mark} /Length ${json.length} >>`, ascii(json));
-  const kids = pages.map((_, i) => `${5 + 2 * i} 0 R`).join(" ");
-  object(1, "<< /Type /Catalog /Pages 2 0 R >>");
-  object(2, `<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>`);
-  object(3, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
-  pages.forEach((page, i) => {
-    const id = 5 + 2 * i;
-    // La police est réglée une fois pour toutes : la taille est portée par la matrice du texte.
-    const content = pageContent(page, options.footer(page)).replaceAll("BT\n", "BT /F1 1 Tf\n");
-    object(
-      id,
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(page.width)} ${n(page.height)}] /Resources << /Font << /F1 3 0 R >> >> /Contents ${id + 1} 0 R >>`,
-    );
-    const body = zlibSync(ascii(content), { level: 6 });
-    object(id + 1, `<< /Filter /FlateDecode /Length ${body.length} >>`, body);
-  });
-  const count = 5 + 2 * pages.length;
-  const xref = size;
-  const rows = Array.from(
-    { length: count - 1 },
-    (_, i) => `${String(offsets[i + 1] ?? 0).padStart(10, "0")} 00000 n \n`,
-  ).join("");
-  push(
-    ascii(
-      `xref\n0 ${count}\n0000000000 65535 f \n${rows}trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`,
-    ),
+  return pdfFile(
+    pages.map((page) => ({
+      width: page.width,
+      height: page.height,
+      // La police est réglée une fois pour toutes : la taille est portée par la matrice du texte.
+      content: pageContent(page, options.footer(page)).replaceAll("BT\n", "BT /F1 1 Tf\n"),
+    })),
+    options.attachment,
   );
-  const out = new Uint8Array(size);
-  let at = 0;
-  for (const chunk of chunks) {
-    out.set(chunk, at);
-    at += chunk.length;
-  }
-  return out;
 }

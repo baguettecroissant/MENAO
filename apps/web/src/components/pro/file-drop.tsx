@@ -68,6 +68,7 @@ export function FileItem({
   warn = false,
   onRemove,
   removeLabel,
+  action,
 }: {
   icon: ReactNode;
   name: string;
@@ -75,6 +76,8 @@ export function FileItem({
   warn?: boolean;
   onRemove: () => void;
   removeLabel: string;
+  /** Lien sous le nom (« Choisir les pages »). */
+  action?: ReactNode;
 }) {
   return (
     <li className="flex items-center gap-3 rounded-input border border-border bg-surface px-3.5 py-2.5">
@@ -93,6 +96,7 @@ export function FileItem({
         >
           {info}
         </span>
+        {action}
       </span>
       <button
         type="button"
@@ -108,5 +112,5 @@ export function FileItem({
 
 export const sizeLabel = (bytes: number) =>
   bytes >= 1024 * 1024
-    ? `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} Mo`
-    : `${Math.max(1, Math.round(bytes / 1024))} Ko`;
+    ? `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")}\u00a0Mo`
+    : `${Math.max(1, Math.round(bytes / 1024))}\u00a0Ko`;
