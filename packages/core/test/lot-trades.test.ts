@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEMOLITION_LOT, lotTrades, tradesOfRows } from "../src";
+import { DEMOLITION_LOT, lotTrades, titlesAbove, tradesOfRows } from "../src";
 
 // Lot F-394 (ADR 0563) : le métier d'un lot, d'après son nom. Les lots sont inventés.
 
@@ -92,5 +92,49 @@ describe("tradesOfRows : le métier de chaque ligne d'un DPGF", () => {
     ];
     const trades = tradesOfRows(rows);
     expect([trades[2], trades[4]]).toEqual([["carreleur"], ["peintre"]]);
+  });
+});
+
+describe("titlesAbove : les titres d'une liste filtrée", () => {
+  const line = (code: string | null, designation: string, lot: string | null = null) => ({
+    kind: code === null && designation.startsWith("*") ? ("poste" as const) : ("titre" as const),
+    lot,
+    code,
+    designation,
+  });
+  const kept = (rows: ReturnType<typeof line>[], ...shown: string[]) =>
+    [...titlesAbove(rows, (at) => shown.includes(rows[at]?.designation ?? ""))].map(
+      (at) => rows[at]?.designation,
+    );
+
+  it("garde la chaîne au-dessus du poste, du lot au plus petit titre", () => {
+    const rows = [
+      line("LOT 05", "CARRELAGE", "LOT 05"),
+      line("5.1", "Sols", "LOT 05"),
+      line(null, "*a", "LOT 05"),
+      line("5.2", "Murs", "LOT 05"),
+      line("5.2.1", "Salle de bains", "LOT 05"),
+      line(null, "*b", "LOT 05"),
+      line("LOT 06", "PEINTURE", "LOT 06"),
+      line(null, "*c", "LOT 06"),
+    ];
+    expect(kept(rows, "*b")).toEqual(["CARRELAGE", "Murs", "Salle de bains"]);
+    expect(kept(rows, "*a", "*c")).toEqual(["CARRELAGE", "Sols", "PEINTURE"]);
+    expect(kept(rows)).toEqual([]);
+  });
+
+  it("sans numéro : deux titres qui se suivent s'emboîtent, un métier recommence", () => {
+    const rows = [
+      line(null, "CARRELAGE"),
+      line(null, "Préparation"),
+      line(null, "*a"),
+      line(null, "Pose"),
+      line(null, "*b"),
+      line(null, "PEINTURE"),
+      line(null, "*c"),
+    ];
+    expect(kept(rows, "*a")).toEqual(["CARRELAGE", "Préparation"]);
+    expect(kept(rows, "*b")).toEqual(["CARRELAGE", "Pose"]);
+    expect(kept(rows, "*c")).toEqual(["PEINTURE"]);
   });
 });

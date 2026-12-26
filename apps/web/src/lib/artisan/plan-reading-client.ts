@@ -182,14 +182,18 @@ async function importDpgfTable(tenderId: string, file: File): Promise<DpgfReadin
 }
 
 /** DPGF lu par la fonction : l'Excel de l'architecte, ou un PDF confié au modèle. */
-async function importDpgf(tenderId: string): Promise<DpgfReading> {
+export async function askTenderSheet<T extends { status?: string }>(body: {
+  action: "import" | "read";
+  tenderId: string;
+  path?: string;
+}): Promise<Partial<T>> {
   try {
-    const { data, error } = await createClient().functions.invoke<DpgfReading>("tender-sheet", {
+    const { data, error } = await createClient().functions.invoke<T>("tender-sheet", {
       method: "POST",
-      body: { action: "import", tenderId },
+      body,
     });
     if (error instanceof FunctionsHttpError) {
-      return ((await error.context.json().catch(() => null)) as DpgfReading | null) ?? {};
+      return ((await error.context.json().catch(() => null)) as T | null) ?? {};
     }
     return data ?? {};
   } catch {
@@ -211,7 +215,7 @@ export async function readDpgfInBrowser(
   const pdf = file?.name.toLowerCase().endsWith(".pdf") ? file : null;
   const table = pdf ? await importDpgfTable(tenderId, pdf).catch(() => null) : null;
   if (pdf && !table) onModel?.();
-  const data = table ?? (await importDpgf(tenderId));
+  const data = table ?? (await askTenderSheet<DpgfReading>({ action: "import", tenderId }));
   const query = new URLSearchParams({ lecture: data.status ?? "error" });
   if (data.status === "ok") {
     // Prix momentanément introuvables : le DPGF est lu, l'artisan garde ses postes.

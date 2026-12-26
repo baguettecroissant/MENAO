@@ -72,7 +72,7 @@ export const messages = {
   priceTooHigh: "Prix trop élevé.",
   lineAmountTooHigh: "Montant trop élevé pour une seule ligne.",
   vatRateInvalid: "Taux de TVA invalide.",
-  tooManyLines: "Un devis compte 200 lignes au plus.",
+  tooManyLines: "Un devis compte 500 lignes au plus.",
   discountOne: "Une seule remise : en pourcentage ou en euros.",
   depositInvalid: "Indiquez un acompte entier entre 0 et 99 %.",
   startPercentInvalid: "Indiquez un paiement au démarrage entier entre 0 et 99 %.",

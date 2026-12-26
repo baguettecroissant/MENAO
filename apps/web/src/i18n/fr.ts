@@ -9136,7 +9136,7 @@ export const fr = {
             skipped > 0
               ? `${skipped} poste${skipped > 1 ? "s" : ""} sans quantité ou sans prix laissé${skipped > 1 ? "s" : ""} de côté.`
               : "",
-            truncated > 0 ? `${truncated} au-delà de la limite de 200 lignes.` : "",
+            truncated > 0 ? `${truncated} au-delà de la limite de 500 lignes.` : "",
           ]
             .filter(Boolean)
             .join(" "),
@@ -12540,6 +12540,61 @@ export const fr = {
       // DPGF en PDF lu comme un tableau (F-393, ADR 0562).
       pdfTable: "Un tableau mal découpé\u00a0?",
       rereadPdf: "Le relire avec l'IA",
+      // L'architecte renvoie son DPGF modifié (F-396, ADR 0565).
+      version: {
+        open: "Nouvelle version",
+        title: "Nouvelle version du DPGF",
+        close: "Fermer",
+        intro:
+          "L'architecte vous a renvoyé son DPGF modifié ? Déposez-le : MENAO retrouve chaque poste, garde vos prix et vous montre ce qui change.",
+        field: "Nouveau DPGF de l'architecte",
+        reading: "Lecture et comparaison…",
+        slow: "Ce PDF est lu par l'IA : comptez une minute environ.",
+        otherProject: (found: number, posts: number) =>
+          `${found === 0 ? `Aucun de vos ${posts} postes n'est` : `Seulement ${found} de vos ${posts} postes ${found > 1 ? "sont" : "est"}`} dans ce fichier : vérifiez que c'est bien le même projet.`,
+        unchanged: "Aucun poste ne change : vos quantités et vos prix restent les mêmes.",
+        counts: {
+          same: (n: number) => (n > 1 ? "inchangés" : "inchangé"),
+          changed: (n: number) => (n > 1 ? "modifiés" : "modifié"),
+          added: (n: number) => (n > 1 ? "nouveaux" : "nouveau"),
+          removed: (n: number) => (n > 1 ? "retirés" : "retiré"),
+        },
+        total: "Votre total HT",
+        becomes: "devient",
+        changedTitle: "Modifiés",
+        addedTitle: "Nouveaux",
+        removedTitle: "Retirés par l'architecte",
+        noQuantity: "sans quantité",
+        quantityWas: (before: string, after: string | null) =>
+          after === null ? `Avant : ${before}` : `Avant : ${before}. Maintenant : ${after}.`,
+        ownWas: (own: string) => `Vous aviez retenu ${own}.`,
+        takeOwn: (own: string) => `Reprendre vos ${own}`,
+        takeOwnOf: (own: string, post: string) => `Reprendre vos ${own} pour « ${post} »`,
+        unitWas: (before: string, after: string) =>
+          `Unité changée : ${before}, puis ${after}. Votre prix est à revoir.`,
+        textWas: (text: string) => `Texte d'avant : « ${text} »`,
+        kept: "Vos prix, vos postes ajoutés et votre TVA sont gardés. Le fichier rendu à l'architecte sera cette nouvelle version.",
+        another: "Autre fichier",
+        apply: "Remplacer le DPGF",
+        applying: "Remplacement…",
+        newPost: "Nouveau",
+        changes: (changed: number, added: number, removed: number) =>
+          `${[
+            changed > 0 &&
+              `${changed} poste${changed > 1 ? "s" : ""} modifié${changed > 1 ? "s" : ""}`,
+            added > 0 && `${added} nouveau${added > 1 ? "x" : ""}`,
+            removed > 0 && `${removed} retiré${removed > 1 ? "s" : ""}`,
+          ]
+            .filter(Boolean)
+            .join(", ")}.`,
+        totalWas: (before: string, after: string) =>
+          `Total HT : ${before} avant, ${after} maintenant.`,
+        show: "Voir les changements",
+        seen: "C'est vu",
+        filter: "Modifiés",
+        removedList: (n: number) =>
+          n > 1 ? `${n} postes retirés par l'architecte` : "1 poste retiré par l'architecte",
+      },
       // DPGF contrôlé avec les plans (F-387, ADR 0556).
       // Poste ajouté à la main dans un DPGF reçu (F-388).
       addPost: {

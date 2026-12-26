@@ -9,6 +9,7 @@ import {
   SYMBOL_KINDS,
   symbolCounts,
   tenderCardProgress,
+  type DpgfRevision,
   type PlanSymbol,
   type TakeoffRoom,
   type TenderLineAmounts,
@@ -126,6 +127,22 @@ export type TenderLine = {
   quantity_detail?: string | null;
   /** Poste ajouté par l'artisan dans un DPGF reçu (F-388) : lui seul se retire. */
   added?: boolean;
+  /** Ce que la dernière version de l'architecte a changé (F-396). */
+  revision?: DpgfRevision;
+};
+
+/** Dernière version du DPGF, tant que l'artisan n'a pas dit « C'est vu » (F-396). */
+export type TenderVersion = {
+  at: string;
+  /** Total HT avant le remplacement. */
+  totalHtCents: number | null;
+  removed: {
+    code: string | null;
+    designation: string;
+    unitLabel: string | null;
+    quantityMilli: number | null;
+    unitPriceHtCents: number | null;
+  }[];
 };
 
 /** Pièce relevée sur les plans (F-140, ADR 0291) : surface en cm², périmètre et hauteur en mm. */
@@ -464,7 +481,7 @@ export async function getLinkedDpgf(supabase: Client, planId: string) {
 }
 
 export async function getTender(supabase: Client, id: string) {
-  const [{ data: tender }, { data: lines }, { data: added }] = await Promise.all([
+  const [{ data: tender }, { data: lines }, { data: added }, revised] = await Promise.all([
     supabase
       .from("tenders")
       .select(
@@ -481,13 +498,30 @@ export async function getTender(supabase: Client, id: string) {
       .order("position"),
     // Lus à part : la colonne arrive avec la migration de F-388.
     supabase.from("tender_lines").select("id").eq("tender_id", id).eq("added", true),
+    // De même pour la nouvelle version du DPGF (F-396).
+    supabase
+      .from("tenders")
+      .select("dpgf_version, tender_lines(id, revision)")
+      .eq("id", id)
+      .not("tender_lines.revision", "is", null)
+      .maybeSingle(),
   ]);
   if (!tender) return null;
   const mine = new Set((added ?? []).map((l) => l.id));
+  const revisions = new Map(
+    (revised.data?.tender_lines ?? []).map((l) => [l.id, l.revision as DpgfRevision]),
+  );
   return {
     tender,
-    lines: ((lines ?? []) as TenderLine[]).map((l) => (mine.has(l.id) ? { ...l, added: true } : l)),
+    lines: ((lines ?? []) as TenderLine[]).map((l) => ({
+      ...l,
+      ...(mine.has(l.id) && { added: true }),
+      revision: revisions.get(l.id),
+    })),
     /** La base sait ajouter un poste et appliquer un changement du chat (F-388). */
     editable: added !== null,
+    /** La base sait remplacer le DPGF par sa nouvelle version (F-396). */
+    replaceable: !revised.error,
+    version: (revised.data?.dpgf_version ?? null) as TenderVersion | null,
   };
 }

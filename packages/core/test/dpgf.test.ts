@@ -475,7 +475,7 @@ describe("DPGF repris dans un devis", () => {
   });
 
   it("s'arrête à la limite de lignes d'un devis", () => {
-    const result = tenderQuoteLines(tender, 2000, 199);
+    const result = tenderQuoteLines(tender, 2000, 499);
     expect(result.lines).toHaveLength(1);
     expect(result.truncated).toBe(1);
   });

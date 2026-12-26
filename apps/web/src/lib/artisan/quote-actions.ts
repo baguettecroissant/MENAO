@@ -1,6 +1,12 @@
 "use server";
 
-import { parisToday, parseLineOrigin, quoteStartDateError, quoteValidityError } from "@menao/core";
+import {
+  parisToday,
+  parseLineOrigin,
+  QUOTE_LIMITS,
+  quoteStartDateError,
+  quoteValidityError,
+} from "@menao/core";
 import {
   messages,
   quoteLinesSchema,
@@ -40,7 +46,7 @@ const lineCosts = z
         .transform((value) => parseLineOrigin(value)),
     }),
   )
-  .max(200);
+  .max(QUOTE_LIMITS.maxLines);
 
 /** Retenue de garantie du devis (lot 114, F-299) : schéma partagé avec les réglages (F-308). */
 const quoteRetentionSchema = retentionSchema;

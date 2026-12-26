@@ -48,6 +48,7 @@ import { TenderPlansInvite } from "@/components/pro/tender-control";
 import { TenderEditor } from "@/components/pro/tender-editor";
 import { TenderHeader } from "@/components/pro/tender-header";
 import { TenderSettings } from "@/components/pro/tender-settings";
+import { NewVersionButton } from "@/components/pro/tender-version";
 import { Alert, buttonClasses } from "@/components/ui";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
@@ -91,7 +92,7 @@ export default async function TenderPage({
       .maybeSingle(),
   ]);
   if (!found) notFound();
-  const { tender, lines, editable } = found;
+  const { tender, lines, editable, replaceable } = found;
   const vatOptions = artisan?.assujetti_tva === false ? [0] : [2000, 1000, 550];
   // Passage en devis (ADR 0289) : le client arrive par la fiche publique, en demande directe.
   const pageUrl = artisan?.slug ? artisanPageUrl(env.NEXT_PUBLIC_SITE_URL, artisan.slug) : null;
@@ -215,11 +216,14 @@ export default async function TenderPage({
           status={tender.status}
           sourceKind={tender.source_kind}
           badge={
-            check &&
-            // Des pages restent à lire : tout n'est pas vérifié.
-            !(check.kind === "ok" && unfinished) && (
-              <GuidePoints state={check} href={verifying ? undefined : verifyHref} />
-            )
+            check ? (
+              // Des pages restent à lire : tout n'est pas vérifié.
+              !(check.kind === "ok" && unfinished) && (
+                <GuidePoints state={check} href={verifying ? undefined : verifyHref} />
+              )
+            ) : replaceable && lines.length > 0 ? (
+              <NewVersionButton />
+            ) : null
           }
           actions={
             <>
@@ -545,6 +549,7 @@ export default async function TenderPage({
               compared?.plans ? { plans: compared.plans, project: tender.name, company } : undefined
             }
             editable={editable}
+            version={replaceable ? { artisanId, last: found.version } : undefined}
             written={written}
             tenderId={tender.id}
             lines={lines}

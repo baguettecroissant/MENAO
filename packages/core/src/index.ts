@@ -167,6 +167,7 @@ export * from "./audit";
 export * from "./dpgf";
 export * from "./dpgf-pdf";
 export * from "./dpgf-totals";
+export * from "./dpgf-version";
 export * from "./cctp";
 export * from "./cctp-chat";
 export * from "./docx-text";

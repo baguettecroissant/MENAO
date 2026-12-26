@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  dpgfUnit,
   formatEurosInput,
   formatQuantity,
   headingsOf,
@@ -8,9 +9,11 @@ import {
   parseEuros,
   parseQuantity,
   planControl,
+  type PricedDpgfLine,
   tenderGaps,
   tenderLotProgress,
   tenderTotals,
+  titlesAbove,
 } from "@menao/core";
 import {
   Check,
@@ -23,7 +26,7 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, useActionState, useMemo, useState } from "react";
+import { type ReactNode, useActionState, useMemo, useRef, useState } from "react";
 import { Ring } from "@/components/pro/live/live-kit";
 import { PlanSheetButton } from "@/components/pro/plan-sheet-button";
 import {
@@ -42,6 +45,11 @@ import {
 import { TenderAddedPost, TenderAddPost } from "@/components/pro/tender-add-post";
 import { TenderLineDetail, TenderPriceBadge } from "@/components/pro/tender-price-source";
 import {
+  TenderRevision,
+  TenderVersionBar,
+  TenderVersionDrawer,
+} from "@/components/pro/tender-version";
+import {
   Alert,
   Button,
   Card,
@@ -53,14 +61,14 @@ import {
 import { fr } from "@/i18n/fr";
 import { saveTender } from "@/lib/artisan/tender-actions";
 import type { TenderDocument } from "@/lib/artisan/tender-documents";
-import type { TenderLine } from "@/lib/artisan/tenders";
+import type { TenderLine, TenderVersion } from "@/lib/artisan/tenders";
 import { initialFormState } from "@/lib/auth/form";
 
 const t = fr.pro.tenders;
 const sh = t.board.sheet;
 const ORANGE = "#c2410c";
 const lotKey = (lot: string | null) => lot?.trim() || "";
-type Filter = "toPrice" | "gaps";
+type Filter = "toPrice" | "gaps" | "revised";
 const QUANTITY_TONES = {
   plan: "success",
   calcul: "primary",
@@ -112,6 +120,7 @@ export function TenderEditor({
   control,
   written,
   plansSlot,
+  version,
 }: {
   tenderId: string;
   lines: TenderLine[];
@@ -138,6 +147,8 @@ export function TenderEditor({
   written?: { artisanId: string; documents: TenderDocument[] };
   /** Aucun plan relié : de quoi en ajouter, à côté du cahier des charges (F-395). */
   plansSlot?: ReactNode;
+  /** DPGF reçu : il se remplace par sa nouvelle version (F-396) ; `last` : la dernière, à voir. */
+  version?: { artisanId: string; last: TenderVersion | null };
 }) {
   const fromPlan = sourceKind === "plan";
   const [state, formAction, pending] = useActionState(saveTender, initialFormState);
@@ -222,7 +233,9 @@ export function TenderEditor({
                     p.line.kind === "poste" &&
                     (kind === "toPrice"
                       ? p.quantityMilli === null || p.unitPriceHtCents === null
-                      : isChanged(p)),
+                      : kind === "revised"
+                        ? p.line.revision
+                        : isChanged(p)),
                 )
                 .map((p) => p.line.id),
             ),
@@ -238,11 +251,9 @@ export function TenderEditor({
       )
       .map((p) => p.line.id),
   );
-  const shownLots = new Set(
-    parsed.filter((p) => shownPosts.has(p.line.id)).map((p) => lotKey(p.line.lot)),
-  );
-  const rows = parsed.filter((p) =>
-    p.line.kind === "poste" ? shownPosts.has(p.line.id) : shownLots.has(lotKey(p.line.lot)),
+  const titles = titlesAbove(lines, (at) => shownPosts.has(lines[at]?.id ?? ""));
+  const rows = parsed.filter((p, at) =>
+    p.line.kind === "poste" ? shownPosts.has(p.line.id) : titles.has(at),
   );
   const current = lot === null ? null : lots.find((l) => l.lot === lot);
   const subtotal =
@@ -260,6 +271,7 @@ export function TenderEditor({
         );
   const share = totals.posts > 0 ? totals.priced / totals.posts : 0;
   const showGaps = !fromPlan && gaps.changed > 0;
+  const revised = lines.filter((l) => l.revision).length;
 
   const change = (id: string, field: keyof Draft, value: string) => {
     const line = lines.find((l) => l.id === id);
@@ -305,6 +317,27 @@ export function TenderEditor({
   const showLots = lots.length > 1;
   const cctp = useTenderCctp(written?.documents ?? NO_DOCUMENTS, lines);
   const [cctpView, setCctpView] = useState<CctpView>(null);
+  const postsRef = useRef<HTMLDivElement>(null);
+  // Un prix corrigé à l'écran est celui de l'artisan, même pas encore enregistré.
+  const pricedLines = (): PricedDpgfLine[] =>
+    parsed.map(({ line, quantityMilli, unitPriceHtCents }) => {
+      const proposed = unitPriceHtCents === line.unit_price_ht_cents;
+      return {
+        id: line.id,
+        kind: line.kind,
+        lot: line.lot,
+        code: line.code,
+        designation: line.designation,
+        unit: dpgfUnit(line.unit_label),
+        unitLabel: line.unit_label,
+        architectQuantityMilli: line.architect_quantity_milli,
+        quantityMilli,
+        unitPriceHtCents,
+        priceSource: proposed ? line.price_source : "manuel",
+        priceReference: proposed ? line.price_reference : null,
+        added: line.added,
+      };
+    });
 
   return (
     <div className="flex flex-col gap-6">
@@ -363,6 +396,21 @@ export function TenderEditor({
             {t.riskAmount(money(gaps.underestimatedHtCents))}
           </b>
         </p>
+      )}
+
+      {version?.last && (
+        <TenderVersionBar
+          tenderId={tenderId}
+          version={version.last}
+          lines={lines}
+          totalHtCents={totals.totalHtCents}
+          onShow={() => {
+            setLot(null);
+            pick("revised");
+            postsRef.current?.scrollIntoView({ block: "start" });
+          }}
+          onSeen={() => pick(null)}
+        />
       )}
 
       {control && compared && (
@@ -442,7 +490,10 @@ export function TenderEditor({
             </nav>
           )}
 
-          <div className="min-w-0 overflow-hidden rounded-[1.375rem] border border-border bg-surface shadow-card">
+          <div
+            ref={postsRef}
+            className="min-w-0 scroll-mt-20 overflow-hidden rounded-[1.375rem] border border-border bg-surface shadow-card lg:scroll-mt-6"
+          >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5">
               <p className="text-[0.97rem] font-semibold">
                 {current ? current.name || "—" : sh.allLots}{" "}
@@ -450,10 +501,21 @@ export function TenderEditor({
                   · {sh.lotPosts(current ? current.posts : totals.posts)}
                 </span>
               </p>
-              <span role="group" aria-label={sh.filtersLabel} className="flex gap-1.5">
+              <span role="group" aria-label={sh.filtersLabel} className="flex flex-wrap gap-1.5">
                 <Pill active={filter === null} onClick={() => pick(null)}>
                   {sh.all}
                 </Pill>
+                {(revised > 0 || filter?.kind === "revised") && (
+                  <Pill
+                    active={filter?.kind === "revised"}
+                    onClick={() => pick("revised")}
+                    count={revised}
+                    color={ORANGE}
+                    bg="#fff7ed"
+                  >
+                    {t.version.filter}
+                  </Pill>
+                )}
                 <Pill
                   active={filter?.kind === "toPrice"}
                   onClick={() => pick("toPrice")}
@@ -557,6 +619,11 @@ export function TenderEditor({
                             {line.designation}
                           </span>
                           <span className="mt-1 flex flex-wrap items-center gap-1.5 empty:hidden">
+                            <TenderRevision
+                              line={line}
+                              quantityMilli={quantityMilli}
+                              onTake={(own) => change(line.id, "quantity", formatQuantity(own))}
+                            />
                             <TenderPriceBadge line={line} unitPriceHtCents={unitPriceHtCents} />
                             {origin && (
                               <StatusBadge tone={QUANTITY_TONES[origin]}>
@@ -749,6 +816,21 @@ export function TenderEditor({
           </span>
         </div>
       </form>
+
+      {version && (
+        <TenderVersionDrawer
+          tenderId={tenderId}
+          artisanId={version.artisanId}
+          before={pricedLines}
+          vatRateBp={vat}
+          onReplaced={() => {
+            setEdits({});
+            setDirty(false);
+            setLot(null);
+            setFilter(null);
+          }}
+        />
+      )}
 
       {written && (
         <CctpDrawer

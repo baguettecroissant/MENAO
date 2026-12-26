@@ -18,6 +18,7 @@ import {
   parseQuantity,
   PLAN_COUNT_KEYS,
   PLAN_WORK_KINDS,
+  QUOTE_UNITS,
   SYMBOL_KINDS,
   tenderQuoteLines,
   type TenderQuoteLine,
@@ -77,6 +78,38 @@ export async function priceImportedTender(tenderId: string): Promise<number> {
   const priced = await priceTender(supabase, artisanId, id.data);
   revalidatePath(BASE);
   return priced;
+}
+
+const postsToPrice = z
+  .array(
+    z.object({
+      designation: z.string().max(500),
+      unit: z.enum(QUOTE_UNITS).nullable(),
+      trade: z.array(z.string().max(40)).max(20),
+    }),
+  )
+  .max(1000);
+
+/** Prix proposés pour les postes nouveaux d'un DPGF (F-396), dans l'ordre reçu. */
+export async function priceTenderPosts(posts: unknown): Promise<ReturnType<typeof priceColumns>[]> {
+  const parsed = postsToPrice.safeParse(posts);
+  const { supabase, artisanId } = await requireTeamPermission("money");
+  if (!parsed.success) return [];
+  const priceOf = await loadTenderPricer(supabase, artisanId);
+  return (await priceOf(parsed.data)).map(priceColumns);
+}
+
+/** « C'est vu » : les changements de la dernière version ne sont plus signalés (F-396). */
+export async function dismissTenderVersion(tenderId: string): Promise<FormState> {
+  const id = z.uuid().safeParse(tenderId);
+  if (!id.success) return { error: t.errors.generic };
+  const { supabase } = await requireTeamPermission("money");
+  const { error } = await supabase.rpc("artisan_dismiss_tender_version", {
+    p_tender_id: id.data,
+  });
+  if (error) return { error: error.code === "42501" ? t.errors.forbidden : t.errors.generic };
+  revalidatePath(`${BASE}/${id.data}`);
+  return {};
 }
 
 const savedLine = z.object({
