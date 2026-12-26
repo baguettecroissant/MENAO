@@ -12538,7 +12538,7 @@ export const fr = {
       } as Record<string, string>,
       reread: "Relire le DPGF",
       // DPGF en PDF lu comme un tableau (F-393, ADR 0562).
-      pdfTable: "Parcourez les postes avant de chiffrer. Un tableau mal découpé\u00a0?",
+      pdfTable: "Un tableau mal découpé\u00a0?",
       rereadPdf: "Le relire avec l'IA",
       // DPGF contrôlé avec les plans (F-387, ADR 0556).
       // Poste ajouté à la main dans un DPGF reçu (F-388).
@@ -12613,11 +12613,10 @@ export const fr = {
       control: {
         // Aucun plan relié : proposer d'en ajouter.
         inviteTitle: "Contrôlez ces quantités avec les plans",
-        inviteText:
-          "Déposez les plans du projet : MENAO mesure les pièces, compare avec le DPGF et vous montre ce qui manque.",
+        inviteText: "MENAO mesure les pièces des plans et montre ce qui manque au DPGF.",
         inviteEmptyTitle: "Remplissez les quantités avec les plans",
         inviteEmptyText:
-          "Ce DPGF ne donne pas toutes les quantités. Déposez les plans du projet : MENAO mesure les pièces et remplit les cases vides qu'il sait mesurer.",
+          "MENAO mesure les pièces des plans et remplit les cases vides qu'il sait mesurer.",
         add: "Ajouter les plans",
         existing: "Ou reprendre un relevé déjà fait",
         choose: "Choisir un relevé",
@@ -12645,7 +12644,13 @@ export const fr = {
         absent: (n: number) =>
           n > 1 ? `${n} ouvrages sans ligne au DPGF` : "1 ouvrage sans ligne au DPGF",
         allGood: "Les quantités contrôlées correspondent aux plans.",
-        more: (n: number) => `Voir les ${n} autres écarts`,
+        see: "Détail",
+        close: "Masquer",
+        // Sur la ligne d'un poste.
+        onPlans: (quantity: string) => `Plans : ${quantity}`,
+        takeShort: "Prendre",
+        takeFor: (quantity: string, post: string) =>
+          `Plans : ${quantity}. Prendre pour « ${post} »`,
         columns: { work: "Ouvrage", dpgf: "DPGF", plans: "Plans", gap: "Écart" },
         kinds: {
           sols: "Sols, tous revêtements",
@@ -12745,6 +12750,7 @@ export const fr = {
         progress: (priced: number, posts: number) =>
           `${priced} poste${priced > 1 ? "s" : ""} chiffré${priced > 1 ? "s" : ""} sur ${posts}`,
         noPosts: "DPGF pas encore lu",
+        noPostsPlan: "Plans : le DPGF reste à préparer",
         totalHt: "Total HT",
         dueShort: (date: string) => `Remise le ${date}`,
         sent: "En attente de l'architecte",

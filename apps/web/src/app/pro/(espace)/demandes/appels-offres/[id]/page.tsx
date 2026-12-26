@@ -281,6 +281,14 @@ export default async function TenderPage({
               : Number(query.ouvrages ?? 0) > 0
                 ? t.plan.works.readOk(Number(query.ouvrages), Number(query.pieces ?? 0))
                 : t.plan.readOk(Number(query.pieces ?? 0))}
+            {/* PDF lu comme un tableau (F-393) : le relire avec l'IA s'il est mal découpé. */}
+            {readAsTable && (
+              <>
+                {" "}
+                {t.pdfTable}{" "}
+                <RereadPlansForm tenderId={tender.id} label={t.rereadPdf} kind="dpgf" link />
+              </>
+            )}
           </Alert>
         ) : isPlan && (reading === "ajout" || reading === "suite") ? (
           <Alert tone="success">
@@ -302,19 +310,10 @@ export default async function TenderPage({
             <RereadPlansForm tenderId={tender.id} label={t.reread} kind="dpgf" />
           </div>
         )}
-        {/* PDF lu comme un tableau (F-393) : un mot juste après la lecture ; par l'IA : toujours. */}
-        {tender.source_kind === "pdf" &&
-          lines.length > 0 &&
-          (readAsTable ? (
-            reading === "ok" && (
-              <Alert tone="info">
-                {t.pdfTable}{" "}
-                <RereadPlansForm tenderId={tender.id} label={t.rereadPdf} kind="dpgf" link />
-              </Alert>
-            )
-          ) : (
-            <Alert tone="info">{t.warnings.pdf}</Alert>
-          ))}
+        {/* PDF lu par l'IA : à relire, toujours dit. */}
+        {tender.source_kind === "pdf" && lines.length > 0 && !readAsTable && (
+          <Alert tone="info">{t.warnings.pdf}</Alert>
+        )}
         {warnings.map((w) => (
           <Alert key={w} tone="info">
             {warningTexts[w]}
@@ -519,25 +518,29 @@ export default async function TenderPage({
             written={written}
           />
         )}
-        {compared && !compared.plans && (
-          <TenderPlansInvite
-            artisanId={artisanId}
-            tender={{
-              id: tender.id,
-              name: tender.name,
-              client: tender.client_name,
-              due: tender.due_on,
-            }}
-            trades={compared.trades}
-            myTrades={compared.myTrades}
-            readings={compared.readings}
-            blankQuantities={lines.some(
-              (l) => l.kind === "poste" && l.unit_label && l.architect_quantity_milli === null,
-            )}
-          />
-        )}
         {lines.length > 0 && !plan && (
           <TenderEditor
+            plansSlot={
+              compared &&
+              !compared.plans && (
+                <TenderPlansInvite
+                  artisanId={artisanId}
+                  tender={{
+                    id: tender.id,
+                    name: tender.name,
+                    client: tender.client_name,
+                    due: tender.due_on,
+                  }}
+                  trades={compared.trades}
+                  myTrades={compared.myTrades}
+                  readings={compared.readings}
+                  blankQuantities={lines.some(
+                    (l) =>
+                      l.kind === "poste" && l.unit_label && l.architect_quantity_milli === null,
+                  )}
+                />
+              )
+            }
             control={
               compared?.plans ? { plans: compared.plans, project: tender.name, company } : undefined
             }

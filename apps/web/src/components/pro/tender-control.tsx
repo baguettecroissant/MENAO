@@ -7,22 +7,15 @@ import {
   type PlanControl,
   type PlanControlInput,
 } from "@menao/core";
-import { Check, ChevronDown, CircleAlert, CircleCheck, Mail, Ruler } from "lucide-react";
+import { Check, ChevronDown, CircleAlert, CircleCheck, Mail, Ruler, Upload } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, useActionState, useState } from "react";
+import { type ReactNode, useActionState, useState, useSyncExternalStore } from "react";
 import { CopySnippet } from "@/components/copy-snippet";
 import { TenderAddPost } from "@/components/pro/tender-add-post";
 import { PlanTenderForm, type TradeOption } from "@/components/pro/tender-new-form";
-import {
-  Alert,
-  Button,
-  Card,
-  CardTitle,
-  StatusBadge,
-  buttonClasses,
-  inputClasses,
-} from "@/components/ui";
+import { pieceButton, pieceLabel, TenderPiece } from "@/components/pro/tender-piece";
+import { Alert, Button, StatusBadge, buttonClasses, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { linkTenderPlans } from "@/lib/artisan/tender-actions";
 import { initialFormState } from "@/lib/auth/form";
@@ -35,8 +28,6 @@ const euros = new Intl.NumberFormat("fr-FR", {
   currency: "EUR",
   maximumFractionDigits: 0,
 });
-/** Écarts montrés d'abord : les plus chers ; les autres s'ouvrent d'un clic. */
-const FIRST = 3;
 /** Mesures à regarder de près : pièce sans mesure, photo, échelle, groupe de symboles douteux. */
 const DOUBTFUL = new Set(["partiel", "photo", "estime", "compte_verif"]);
 
@@ -45,6 +36,65 @@ const measure = (milli: number, unit: ControlRow["unit"]) =>
 const signed = (milli: number, unit: ControlRow["unit"]) =>
   `${milli > 0 ? "+" : "−"}${measure(Math.abs(milli), unit)}`;
 const name = (row: ControlRow) => c.kinds[row.kind] ?? row.kind;
+
+/** Adresse finissant par « #controle » : on arrive de la comparaison, son détail est ouvert. */
+const watchHash = (changed: () => void) => {
+  window.addEventListener("hashchange", changed);
+  return () => window.removeEventListener("hashchange", changed);
+};
+
+/** Ce que les plans mesurent pour un poste, à prendre sur sa ligne. */
+export type PlanOffer = { quantityMilli: number; text: string };
+/** Postes dont la quantité manque au DPGF ou s'écarte des plans. */
+export const planOffers = (control: PlanControl | null | undefined): Map<string, PlanOffer> =>
+  new Map(
+    (control?.rows ?? [])
+      .filter((row) => row.status !== "ok")
+      .flatMap((row) =>
+        row.takes.map((x): [string, PlanOffer] => [
+          x.id,
+          {
+            quantityMilli: x.quantityMilli,
+            text: `${DOUBTFUL.has(row.source) ? "≈ " : ""}${measure(x.quantityMilli, row.unit)}`,
+          },
+        ]),
+      ),
+  );
+
+/** Sur la ligne d'un poste (F-395) : la quantité des plans, prise d'un toucher. */
+export function PlanQuantity({
+  offer,
+  post,
+  taken,
+  onTake,
+}: {
+  offer: PlanOffer;
+  post: string;
+  taken: boolean;
+  onTake: () => void;
+}) {
+  if (taken)
+    return (
+      <span className="inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-success">
+        <Check aria-hidden="true" className="size-3.5" />
+        {c.onPlans(offer.text)}
+      </span>
+    );
+  return (
+    <button
+      type="button"
+      onClick={onTake}
+      aria-label={c.takeFor(offer.text, post)}
+      className="inline-flex min-h-8 items-center gap-1.5 rounded-pill border border-[#fed7aa] bg-[#fff7ed] px-3 text-[0.8125rem] font-semibold text-[#c2410c] hover:border-[#c2410c] focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+    >
+      <Ruler aria-hidden="true" className="size-3.5" />
+      {c.onPlans(offer.text)}
+      <span aria-hidden="true" className="underline underline-offset-2">
+        {c.takeShort}
+      </span>
+    </button>
+  );
+}
 
 /** Plans reliés au DPGF : ce qu'ils mesurent, et leur dossier. */
 export type ControlPlans = Omit<PlanControlInput, "lines"> & {
@@ -56,7 +106,8 @@ export type ControlPlans = Omit<PlanControlInput, "lines"> & {
 /**
  * DPGF de l'architecte contrôlé sur ses plans (F-387, ADR 0556) : les quantités trop faibles
  * d'abord, avec leur coût aux prix de l'artisan, puis les cases vides que MENAO sait remplir. Rien
- * ne change sans un clic, et la question à l'architecte est prête à envoyer.
+ * ne change sans un clic, et la question à l'architecte est prête à envoyer. Le résumé suffit pour
+ * chiffrer (F-395) : chaque poste porte sa quantité, le détail s'ouvre d'un clic.
  */
 export function TenderControl({
   tenderId,
@@ -82,7 +133,13 @@ export function TenderControl({
   /** Page d'exemple : pas de dossier de plans à ouvrir. */
   example?: boolean;
 }) {
-  const [all, setAll] = useState(false);
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const arrived = useSyncExternalStore(
+    watchHash,
+    () => window.location.hash === "#controle",
+    () => false,
+  );
+  const opened = choice ?? arrived;
   const [unlinkState, unlink, unlinking] = useActionState(linkTenderPlans, initialFormState);
   const figures = controlFigures(control);
   const planHref = `/pro/demandes/appels-offres/${plans.id}`;
@@ -99,8 +156,6 @@ export function TenderControl({
   const short = open.filter((r) => r.status === "manque").length;
   const absent = open.filter((r) => r.status === "absent");
   const posts = open.filter((r) => r.status !== "absent");
-  // Un seul écart de plus : il s'affiche, plutôt qu'un bouton pour l'ouvrir.
-  const shown = all || posts.length <= FIRST + 1 ? posts : posts.slice(0, FIRST);
   const headline = [
     short > 0 ? c.missing(short) : null,
     figures.empty > 0 ? c.empty(figures.empty) : null,
@@ -108,14 +163,33 @@ export function TenderControl({
     figures.over > 0 ? c.over(figures.over) : null,
   ].filter((x): x is string => x !== null);
 
+  const band = figures.missingHtCents > 0 || fillable.length > 0;
+  const toggle = control.rows.length > 0 && (
+    <Button
+      type="button"
+      variant="secondary"
+      size="sm"
+      block={false}
+      aria-expanded={opened}
+      aria-controls="controle-detail"
+      onClick={() => setChoice(!opened)}
+    >
+      {opened ? c.close : c.see}
+      <ChevronDown
+        aria-hidden="true"
+        className={`size-4 transition-transform ${opened ? "rotate-180" : ""}`}
+      />
+    </Button>
+  );
+
   return (
     <section
       id="controle"
       aria-labelledby="controle-titre"
-      className="scroll-mt-6 overflow-hidden rounded-[1.375rem] border border-border bg-surface shadow-card"
+      className="scroll-mt-20 lg:scroll-mt-6 overflow-hidden rounded-[1.375rem] border border-border bg-surface shadow-card"
     >
-      <div className="flex flex-col items-start justify-between gap-x-6 gap-y-3 px-5 py-4 sm:flex-row">
-        <div className="flex min-w-0 flex-1 items-start gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
+        <div className="flex min-w-0 flex-1 basis-64 items-start gap-3">
           <span
             aria-hidden="true"
             className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary-strong"
@@ -131,14 +205,7 @@ export function TenderControl({
             )}
           </div>
         </div>
-        {!example && (
-          <Link
-            href={planHref as Route}
-            className="text-sm font-semibold text-primary-strong underline-offset-2 hover:underline"
-          >
-            {c.openPlans}
-          </Link>
-        )}
+        {!band && toggle}
       </div>
 
       {!plans.read || (control.rows.length === 0 && !control.floorsToChoose) ? (
@@ -147,114 +214,22 @@ export function TenderControl({
         </p>
       ) : null}
 
-      {(figures.missingHtCents > 0 || fillable.length > 0) && (
+      {band && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#fed7aa] bg-[#fff7ed] px-5 py-3.5">
-          <b className="font-display text-xl tabular-nums" style={{ color: ORANGE }}>
+          <b className="font-display text-xl tabular-nums max-sm:text-lg" style={{ color: ORANGE }}>
             {figures.missingHtCents > 0
               ? c.amount(euros.format(Math.round(figures.missingHtCents / 100)))
               : c.empty(fillable.length)}
           </b>
-          {fillable.length > 0 && (
-            <Button type="button" size="sm" block={false} onClick={() => onTake(fillable)}>
-              {c.takeAll(fillable.length)}
-            </Button>
-          )}
+          <span className="flex flex-wrap items-center gap-2">
+            {fillable.length > 0 && (
+              <Button type="button" size="sm" block={false} onClick={() => onTake(fillable)}>
+                {c.takeAll(fillable.length)}
+              </Button>
+            )}
+            {toggle}
+          </span>
         </div>
-      )}
-
-      {posts.length > 0 && (
-        <>
-          <div
-            aria-hidden="true"
-            className="hidden grid-cols-[minmax(0,1fr)_4.5rem_5rem_5rem_9.5rem] xl:grid-cols-[minmax(0,1fr)_7rem_8.5rem_7.5rem_11rem] gap-4 border-t border-border bg-background px-5 py-2.5 text-xs font-semibold tracking-[0.04em] text-muted-foreground uppercase md:grid"
-          >
-            <span>{c.columns.work}</span>
-            <span className="text-right">{c.columns.dpgf}</span>
-            <span className="text-right">{c.columns.plans}</span>
-            <span className="text-right">{c.columns.gap}</span>
-            <span />
-          </div>
-          <ul>
-            {shown.map((row) => (
-              <Row key={row.kind} row={row} taken={taken(row)} onTake={() => onTake(row.takes)} />
-            ))}
-          </ul>
-          {shown.length < posts.length && (
-            <button
-              type="button"
-              onClick={() => setAll(true)}
-              className="flex w-full items-center justify-between gap-2 border-t border-border px-5 py-3.5 text-left text-sm font-semibold text-primary-strong hover:bg-background"
-            >
-              {c.more(posts.length - shown.length)}
-              <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
-            </button>
-          )}
-        </>
-      )}
-
-      {absent.length > 0 && (
-        <details className="group border-t border-border">
-          <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3.5 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-            <CircleAlert aria-hidden="true" className="size-4 shrink-0" style={{ color: ORANGE }} />
-            <span className="shrink-0">{c.absent(absent.length)}</span>
-            <span className="truncate font-normal text-muted-foreground group-open:invisible">
-              {absent.map(name).join(", ")}
-            </span>
-            <ChevronDown
-              aria-hidden="true"
-              className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
-            />
-          </summary>
-          <ul>
-            {absent.map((row) => (
-              <Row
-                key={row.kind}
-                row={row}
-                action={
-                  lots && (
-                    <TenderAddPost
-                      tenderId={tenderId}
-                      lots={lots}
-                      lot={null}
-                      found={{
-                        designation: name(row),
-                        quantity: formatQuantity(row.planMilli),
-                        unit: row.unit,
-                      }}
-                    />
-                  )
-                }
-              />
-            ))}
-          </ul>
-        </details>
-      )}
-
-      {ok.length > 0 && (
-        <details className="group border-t border-border">
-          <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3.5 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-            <CircleCheck aria-hidden="true" className="size-4 text-success" />
-            {c.okTitle(ok.length)}
-            <ChevronDown
-              aria-hidden="true"
-              className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180"
-            />
-          </summary>
-          <ul className="border-t border-border">
-            {ok.map((row) => (
-              <li
-                key={row.kind}
-                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 border-b border-border px-5 py-2.5 text-sm last:border-b-0"
-              >
-                <span className="font-medium">{name(row)}</span>
-                <span className="text-muted-foreground tabular-nums">
-                  {c.columns.dpgf} {measure(row.dpgfMilli ?? 0, row.unit)} · {c.columns.plans}{" "}
-                  {measure(row.planMilli, row.unit)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </details>
       )}
 
       {control.floorsToChoose && (
@@ -271,28 +246,128 @@ export function TenderControl({
         </p>
       )}
 
-      {open.some((r) => r.status !== "vide") && (
-        <AskArchitect rows={open} project={project} company={company} />
-      )}
+      <div id="controle-detail" hidden={control.rows.length > 0 && !opened}>
+        {posts.length > 0 && (
+          <>
+            <div
+              aria-hidden="true"
+              className="hidden grid-cols-[minmax(0,1fr)_4.5rem_5rem_5rem_9.5rem] xl:grid-cols-[minmax(0,1fr)_7rem_8.5rem_7.5rem_11rem] gap-4 border-t border-border bg-background px-5 py-2.5 text-xs font-semibold tracking-[0.04em] text-muted-foreground uppercase md:grid"
+            >
+              <span>{c.columns.work}</span>
+              <span className="text-right">{c.columns.dpgf}</span>
+              <span className="text-right">{c.columns.plans}</span>
+              <span className="text-right">{c.columns.gap}</span>
+              <span />
+            </div>
+            <ul>
+              {posts.map((row) => (
+                <Row key={row.kind} row={row} taken={taken(row)} onTake={() => onTake(row.takes)} />
+              ))}
+            </ul>
+          </>
+        )}
 
-      {plans.read && control.unchecked > 0 && control.rows.length > 0 && (
-        <p className="border-t border-border bg-background px-5 py-3 text-sm text-muted-foreground">
-          {c.unchecked(control.unchecked)}
-        </p>
-      )}
-      {!example && (
-        <form action={unlink} className="border-t border-border px-5 py-2.5">
-          <input type="hidden" name="tenderId" value={tenderId} />
-          <button
-            type="submit"
-            disabled={unlinking}
-            className="min-h-9 text-[0.8125rem] font-semibold text-muted-foreground hover:text-foreground"
+        {absent.length > 0 && (
+          <details className="group border-t border-border">
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3.5 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+              <CircleAlert
+                aria-hidden="true"
+                className="size-4 shrink-0"
+                style={{ color: ORANGE }}
+              />
+              <span className="shrink-0">{c.absent(absent.length)}</span>
+              <span className="truncate font-normal text-muted-foreground group-open:invisible">
+                {absent.map(name).join(", ")}
+              </span>
+              <ChevronDown
+                aria-hidden="true"
+                className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+              />
+            </summary>
+            <ul>
+              {absent.map((row) => (
+                <Row
+                  key={row.kind}
+                  row={row}
+                  action={
+                    lots && (
+                      <TenderAddPost
+                        tenderId={tenderId}
+                        lots={lots}
+                        lot={null}
+                        found={{
+                          designation: name(row),
+                          quantity: formatQuantity(row.planMilli),
+                          unit: row.unit,
+                        }}
+                      />
+                    )
+                  }
+                />
+              ))}
+            </ul>
+          </details>
+        )}
+
+        {ok.length > 0 && (
+          <details className="group border-t border-border">
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3.5 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+              <CircleCheck aria-hidden="true" className="size-4 text-success" />
+              {c.okTitle(ok.length)}
+              <ChevronDown
+                aria-hidden="true"
+                className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180"
+              />
+            </summary>
+            <ul className="border-t border-border">
+              {ok.map((row) => (
+                <li
+                  key={row.kind}
+                  className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 border-b border-border px-5 py-2.5 text-sm last:border-b-0"
+                >
+                  <span className="font-medium">{name(row)}</span>
+                  <span className="text-muted-foreground tabular-nums">
+                    {c.columns.dpgf} {measure(row.dpgfMilli ?? 0, row.unit)} · {c.columns.plans}{" "}
+                    {measure(row.planMilli, row.unit)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+
+        {open.some((r) => r.status !== "vide") && (
+          <AskArchitect rows={open} project={project} company={company} />
+        )}
+
+        {plans.read && control.unchecked > 0 && control.rows.length > 0 && (
+          <p className="border-t border-border bg-background px-5 py-3 text-sm text-muted-foreground">
+            {c.unchecked(control.unchecked)}
+          </p>
+        )}
+        {!example && (
+          <form
+            action={unlink}
+            className="flex flex-wrap items-center gap-x-5 border-t border-border px-5 py-2.5 text-[0.8125rem] font-semibold"
           >
-            {c.unlink}
-          </button>
-          {unlinkState.error && <Alert tone="error">{unlinkState.error}</Alert>}
-        </form>
-      )}
+            <input type="hidden" name="tenderId" value={tenderId} />
+            <Link
+              href={planHref as Route}
+              className="inline-flex min-h-9 items-center text-primary-strong underline-offset-2 hover:underline"
+            >
+              {c.openPlans}
+            </Link>
+            <button
+              type="submit"
+              disabled={unlinking}
+              className="min-h-9 text-muted-foreground hover:text-foreground"
+            >
+              {c.unlink}
+            </button>
+            {unlinkState.error && <Alert tone="error">{unlinkState.error}</Alert>}
+          </form>
+        )}
+      </div>
     </section>
   );
 }
@@ -471,7 +546,7 @@ function AskArchitect({
   );
 }
 
-/** Aucun plan relié : en déposer, ou reprendre un relevé déjà fait. */
+/** Aucun plan relié : en déposer, ou reprendre un relevé déjà fait. Une ligne, ouverte d'un clic. */
 export function TenderPlansInvite({
   artisanId,
   tender,
@@ -491,50 +566,61 @@ export function TenderPlansInvite({
 }) {
   const [state, link, pending] = useActionState(linkTenderPlans, initialFormState);
   return (
-    <Card id="controle" className="flex scroll-mt-6 flex-col gap-4">
-      <CardTitle
-        title={blankQuantities ? c.inviteEmptyTitle : c.inviteTitle}
-        description={blankQuantities ? c.inviteEmptyText : c.inviteText}
-      />
-      <details className="group">
-        <summary
-          className={`${buttonClasses({ block: false })} cursor-pointer list-none group-open:hidden [&::-webkit-details-marker]:hidden`}
+    <details
+      id="controle"
+      className="group scroll-mt-20 lg:scroll-mt-6 rounded-[1.375rem] border border-border bg-surface shadow-card lg:open:col-span-2"
+    >
+      <summary className="flex h-full cursor-pointer list-none group-open:h-auto items-center justify-between gap-x-6 gap-y-3 px-5 py-4 max-sm:gap-x-3 max-sm:px-4 max-sm:py-3 sm:flex-wrap [&::-webkit-details-marker]:hidden">
+        <TenderPiece
+          icon={<Ruler className="size-5" />}
+          title={blankQuantities ? c.inviteEmptyTitle : c.inviteTitle}
         >
-          <Ruler aria-hidden="true" className="size-4" />
-          {c.add}
-        </summary>
+          {blankQuantities ? c.inviteEmptyText : c.inviteText}
+        </TenderPiece>
+        <span
+          className={`${buttonClasses({ variant: blankQuantities ? "primary" : "secondary", block: false })} ${pieceButton} group-open:hidden`}
+        >
+          <Upload aria-hidden="true" className="size-4" />
+          <span className={pieceLabel}>{c.add}</span>
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className="hidden size-5 shrink-0 rotate-180 text-muted-foreground group-open:block"
+        />
+      </summary>
+      <div className="flex flex-col gap-4 px-5 pb-5">
         <PlanTenderForm artisanId={artisanId} trades={trades} myTrades={myTrades} dpgf={tender} />
-      </details>
-      {readings.length > 0 && (
-        <form action={link} className="flex flex-col gap-2 border-t border-border pt-4">
-          <input type="hidden" name="tenderId" value={tender.id} />
-          <label htmlFor="releve-existant" className="text-sm font-semibold">
-            {c.existing}
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <select
-              id="releve-existant"
-              name="planId"
-              required
-              defaultValue=""
-              className={`${inputClasses} !w-auto max-w-full min-w-60 flex-1 sm:flex-none`}
-            >
-              <option value="" disabled>
-                {c.choose}
-              </option>
-              {readings.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
+        {readings.length > 0 && (
+          <form action={link} className="flex flex-col gap-2 border-t border-border pt-4">
+            <input type="hidden" name="tenderId" value={tender.id} />
+            <label htmlFor="releve-existant" className="text-sm font-semibold">
+              {c.existing}
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <select
+                id="releve-existant"
+                name="planId"
+                required
+                defaultValue=""
+                className={`${inputClasses} !w-auto max-w-full min-w-60 flex-1 sm:flex-none`}
+              >
+                <option value="" disabled>
+                  {c.choose}
                 </option>
-              ))}
-            </select>
-            <Button type="submit" variant="secondary" block={false} disabled={pending}>
-              {c.link}
-            </Button>
-          </div>
-          {state.error && <Alert tone="error">{state.error}</Alert>}
-        </form>
-      )}
-    </Card>
+                {readings.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+              <Button type="submit" variant="secondary" block={false} disabled={pending}>
+                {c.link}
+              </Button>
+            </div>
+            {state.error && <Alert tone="error">{state.error}</Alert>}
+          </form>
+        )}
+      </div>
+    </details>
   );
 }

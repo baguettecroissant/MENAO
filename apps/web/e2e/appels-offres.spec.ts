@@ -236,7 +236,13 @@ test("appels d'offres : DPGF contrôlé par les plans, quantité reprise, questi
   // 62 m² au DPGF pour le RDC ; 45,14 + 8,22 = 53,36 m² sur les plans.
   const row = control.getByRole("listitem").filter({ hasText: "Carrelage de sol" });
   await expect(row).toContainText("62 m²");
-  await row.getByRole("button", { name: "Prendre 53,36 m²" }).click();
+  await expect(row.getByRole("button", { name: "Prendre 53,36 m²" })).toBeVisible();
+  // La même quantité se prend sur la ligne du poste (F-395).
+  await page
+    .getByRole("button", {
+      name: "Plans : 53,36 m². Prendre pour « Carrelage sol grès cérame 60 x 60, RDC »",
+    })
+    .click();
   await expect(row.getByText("Quantité reprise")).toBeVisible();
   await expect(
     page.getByLabel("Votre quantité : Carrelage sol grès cérame 60 x 60, RDC"),
@@ -288,6 +294,9 @@ test("appels d'offres : DPGF contrôlé par les plans, quantité reprise, questi
   await page.getByRole("button", { name: "Confirmer le retrait" }).click();
   await expect(cctp.getByText("Ajouter le CCTP")).toBeVisible({ timeout: 20_000 });
 
+  // Le détail du contrôle est replié : les postes d'abord (F-395).
+  await expect(control.getByRole("button", { name: "Retirer les plans" })).toBeHidden();
+  await control.getByRole("button", { name: "Détail" }).click();
   await control.getByRole("button", { name: "Retirer les plans" }).click();
   await expect(page.getByText("Ajouter les plans", { exact: true })).toBeVisible();
 });

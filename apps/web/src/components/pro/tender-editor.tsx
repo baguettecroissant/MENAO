@@ -33,7 +33,12 @@ import {
   TenderCctpBar,
   useTenderCctp,
 } from "@/components/pro/tender-cctp";
-import { type ControlPlans, TenderControl } from "@/components/pro/tender-control";
+import {
+  type ControlPlans,
+  PlanQuantity,
+  planOffers,
+  TenderControl,
+} from "@/components/pro/tender-control";
 import { TenderAddedPost, TenderAddPost } from "@/components/pro/tender-add-post";
 import { TenderLineDetail, TenderPriceBadge } from "@/components/pro/tender-price-source";
 import {
@@ -106,6 +111,7 @@ export function TenderEditor({
   editable = false,
   control,
   written,
+  plansSlot,
 }: {
   tenderId: string;
   lines: TenderLine[];
@@ -130,6 +136,8 @@ export function TenderEditor({
   control?: { plans: ControlPlans; project: string; company: string };
   /** Cahier des charges (F-391) : l'article de l'architecte sous chaque poste. */
   written?: { artisanId: string; documents: TenderDocument[] };
+  /** Aucun plan relié : de quoi en ajouter, à côté du cahier des charges (F-395). */
+  plansSlot?: ReactNode;
 }) {
   const fromPlan = sourceKind === "plan";
   const [state, formAction, pending] = useActionState(saveTender, initialFormState);
@@ -283,6 +291,7 @@ export function TenderEditor({
       }),
     [plans, parsed, headings],
   );
+  const offers = useMemo(() => planOffers(compared), [compared]);
   const payload = JSON.stringify(
     parsed
       .filter((p) => p.line.kind === "poste")
@@ -299,10 +308,11 @@ export function TenderEditor({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Repères : avancement en anneau, total, puis les écarts seulement s'il y en a (F-389). */}
+      {/* Repères : avancement en anneau, total, puis les écarts seulement s'il y en a (F-389). Sur
+          téléphone, la barre du bas les dit déjà : les postes arrivent plus vite (F-395). */}
       <section
         aria-label={t.figuresLabel}
-        className={`grid grid-cols-2 gap-px overflow-hidden rounded-[1.375rem] border border-border bg-border shadow-card ${
+        className={`grid grid-cols-2 gap-px max-md:hidden overflow-hidden rounded-[1.375rem] border border-border bg-border shadow-card ${
           showGaps ? "lg:grid-cols-3" : ""
         }`}
       >
@@ -371,15 +381,22 @@ export function TenderEditor({
         />
       )}
 
-      {written && (
-        <TenderCctpBar
-          tenderId={tenderId}
-          artisanId={written.artisanId}
-          documents={written.documents}
-          cctp={cctp}
-          posts={totals.posts}
-          onOpen={setCctpView}
-        />
+      {(plansSlot || written) && (
+        <div
+          className={plansSlot && written ? "grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4" : ""}
+        >
+          {plansSlot}
+          {written && (
+            <TenderCctpBar
+              tenderId={tenderId}
+              artisanId={written.artisanId}
+              documents={written.documents}
+              cctp={cctp}
+              posts={totals.posts}
+              onOpen={setCctpView}
+            />
+          )}
+        </div>
       )}
 
       <form
@@ -433,50 +450,30 @@ export function TenderEditor({
                   · {sh.lotPosts(current ? current.posts : totals.posts)}
                 </span>
               </p>
-              <span className="flex flex-wrap items-center gap-2">
-                <span role="group" aria-label={sh.filtersLabel} className="flex gap-1.5">
-                  <Pill active={filter === null} onClick={() => pick(null)}>
-                    {sh.all}
-                  </Pill>
+              <span role="group" aria-label={sh.filtersLabel} className="flex gap-1.5">
+                <Pill active={filter === null} onClick={() => pick(null)}>
+                  {sh.all}
+                </Pill>
+                <Pill
+                  active={filter?.kind === "toPrice"}
+                  onClick={() => pick("toPrice")}
+                  count={totals.toPrice}
+                  color="#b45309"
+                  bg="var(--color-warning-soft)"
+                >
+                  {sh.toPrice}
+                </Pill>
+                {(showGaps || filter?.kind === "gaps") && (
                   <Pill
-                    active={filter?.kind === "toPrice"}
-                    onClick={() => pick("toPrice")}
-                    count={totals.toPrice}
-                    color="#b45309"
-                    bg="var(--color-warning-soft)"
+                    active={filter?.kind === "gaps"}
+                    onClick={() => pick("gaps")}
+                    count={gaps.changed}
+                    color={ORANGE}
+                    bg="#fff7ed"
                   >
-                    {sh.toPrice}
+                    {sh.gaps}
                   </Pill>
-                  {(showGaps || filter?.kind === "gaps") && (
-                    <Pill
-                      active={filter?.kind === "gaps"}
-                      onClick={() => pick("gaps")}
-                      count={gaps.changed}
-                      color={ORANGE}
-                      bg="#fff7ed"
-                    >
-                      {sh.gaps}
-                    </Pill>
-                  )}
-                </span>
-                <label className="flex items-center gap-2 text-sm font-semibold whitespace-nowrap">
-                  {t.vat}
-                  <select
-                    name="vat"
-                    value={vat}
-                    onChange={(e) => {
-                      setVat(Number(e.target.value));
-                      setDirty(true);
-                    }}
-                    className={`${inputClasses} !min-h-9 !w-auto !py-1`}
-                  >
-                    {vatOptions.map((rate) => (
-                      <option key={rate} value={rate}>
-                        {t.vatOptions[rate]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                )}
               </span>
             </div>
             <div className="overflow-x-auto">
@@ -538,6 +535,7 @@ export function TenderEditor({
                         ? lineTotalHtCents(quantityMilli, unitPriceHtCents)
                         : null;
                     const origin = fromPlan ? originOf(row) : null;
+                    const offer = offers.get(line.id);
                     return (
                       <tr
                         key={line.id}
@@ -564,6 +562,16 @@ export function TenderEditor({
                               <StatusBadge tone={QUANTITY_TONES[origin]}>
                                 {t.plan.quantitySource[origin]}
                               </StatusBadge>
+                            )}
+                            {offer && (
+                              <PlanQuantity
+                                offer={offer}
+                                post={line.designation}
+                                taken={quantityMilli === offer.quantityMilli}
+                                onTake={() =>
+                                  change(line.id, "quantity", formatQuantity(offer.quantityMilli))
+                                }
+                              />
                             )}
                             {line.added && editable && (
                               <TenderAddedPost
@@ -652,47 +660,74 @@ export function TenderEditor({
                 <p className="px-4 py-6 text-sm text-muted-foreground">{sh.none}</p>
               )}
             </div>
-            {(subtotal !== null || editable || fromPlan) && (
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border bg-background px-4 py-2 text-sm">
-                {editable && (
-                  <TenderAddPost
-                    tenderId={tenderId}
-                    lots={lots.map((l) => ({ key: l.lot, name: l.name }))}
-                    lot={lot}
-                  />
-                )}
-                {/* Dossier fait depuis des plans : un ouvrage oublié s'ajoute au relevé. */}
-                {fromPlan && !example && (
-                  <Link
-                    href={`${base}?etape=ouvrages` as Route}
-                    className="inline-flex items-center gap-1.5 py-1 font-semibold text-primary-strong"
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 border-t border-border bg-background px-4 py-2.5 text-sm">
+              {editable && (
+                <TenderAddPost
+                  tenderId={tenderId}
+                  lots={lots.map((l) => ({ key: l.lot, name: l.name }))}
+                  lot={lot}
+                />
+              )}
+              {/* Dossier fait depuis des plans : un ouvrage oublié s'ajoute au relevé. */}
+              {fromPlan && !example && (
+                <Link
+                  href={`${base}?etape=ouvrages` as Route}
+                  className="inline-flex items-center gap-1.5 py-1 font-semibold text-primary-strong"
+                >
+                  <Plus aria-hidden="true" className="size-4" />
+                  {t.plan.works.add}
+                </Link>
+              )}
+              {subtotal !== null && (
+                <p className="flex gap-2.5 py-1">
+                  {sh.subtotal} <b className="tabular-nums">{money(subtotal)}</b>
+                </p>
+              )}
+              {/* La TVA de l'offre et le total TTC se lisent ensemble, avant de rendre (F-395). */}
+              <span className="flex flex-wrap items-center gap-x-6 gap-y-1.5 md:ml-auto">
+                <label className="flex items-center gap-2 text-sm font-semibold whitespace-nowrap">
+                  {t.vat}
+                  <select
+                    name="vat"
+                    value={vat}
+                    onChange={(e) => {
+                      setVat(Number(e.target.value));
+                      setDirty(true);
+                    }}
+                    className={`${inputClasses} !min-h-9 !w-auto !py-1`}
                   >
-                    <Plus aria-hidden="true" className="size-4" />
-                    {t.plan.works.add}
-                  </Link>
-                )}
-                {subtotal !== null && (
-                  <p className="ml-auto flex gap-2.5 py-1">
-                    {sh.subtotal} <b className="tabular-nums">{money(subtotal)}</b>
-                  </p>
-                )}
-              </div>
-            )}
+                    {vatOptions.map((rate) => (
+                      <option key={rate} value={rate}>
+                        {t.vatOptions[rate]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <span className="font-semibold whitespace-nowrap tabular-nums">
+                  {t.figures.totalTtc(money(totals.totalTtcCents))}
+                </span>
+              </span>
+            </div>
           </div>
         </div>
         {state.error && <Alert tone="error">{state.error}</Alert>}
         {state.success && !dirty && <Alert tone="success">{state.success}</Alert>}
 
-        {/* Barre du bas toujours visible (lot 103) : total, ce qui manque, enregistrer et rendre. */}
-        <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[1.25rem] bg-foreground px-5 py-3.5 text-surface shadow-[0_20px_40px_-20px_rgb(17_23_40/0.7)]">
-          <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <b className="font-display text-[1.375rem] font-extrabold tabular-nums">
+        {/* Barre du bas toujours visible (lot 103) : total, ce qui manque, enregistrer et rendre. Sur
+            téléphone, un geste à la fois : enregistrer s'il le faut, sinon rendre. */}
+        <div className="sticky bottom-3 z-10 flex items-center justify-between gap-3 rounded-[1.25rem] bg-foreground px-5 py-3.5 text-surface max-md:px-4 max-md:py-2.5 md:flex-wrap shadow-[0_20px_40px_-20px_rgb(17_23_40/0.7)]">
+          <span className="flex flex-wrap items-baseline gap-x-4 max-md:min-w-0 max-md:flex-col md:gap-y-1">
+            <b className="font-display text-[1.375rem] font-extrabold whitespace-nowrap tabular-nums max-md:text-lg">
               {sh.totalHt(money(totals.totalHtCents))}
             </b>
-            <span className="text-sm opacity-75">
+            <span className={`text-sm opacity-75 max-md:text-xs ${dirty ? "max-md:hidden" : ""}`}>
               {sh.missing(totals.toPrice, fromPlan ? 0 : gaps.changed)}
             </span>
-            {dirty && <span className="text-sm font-semibold text-[#fdba74]">{t.unsaved}</span>}
+            {dirty && (
+              <span className="text-sm font-semibold text-[#fdba74] max-md:text-xs">
+                {t.unsaved}
+              </span>
+            )}
           </span>
           <span className="flex flex-wrap items-center gap-2">
             <Button
@@ -700,10 +735,14 @@ export function TenderEditor({
               variant="secondary"
               disabled={pending || invalid || example}
               block={false}
+              className={dirty ? "" : "max-md:hidden"}
             >
               {t.save}
             </Button>
-            <a href="#rendre" className={`${buttonClasses({ block: false })} gap-2`}>
+            <a
+              href="#rendre"
+              className={`${buttonClasses({ block: false })} gap-2 ${dirty ? "max-md:hidden" : ""}`}
+            >
               <Send aria-hidden="true" className="size-4" />
               {t.board.handIn}
             </a>
@@ -722,7 +761,7 @@ export function TenderEditor({
         />
       )}
 
-      <Card id="rendre" className="flex scroll-mt-6 flex-col gap-4">
+      <Card id="rendre" className="flex scroll-mt-20 lg:scroll-mt-6 flex-col gap-4">
         <CardTitle
           title={fromPlan ? t.plan.check.title : t.exportTitle}
           description={dirty ? t.saveFirst : undefined}
