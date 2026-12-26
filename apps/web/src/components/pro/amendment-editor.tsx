@@ -47,6 +47,7 @@ import { OnsiteSignButton, OnsiteSignDrawer } from "@/components/pro/onsite-sign
 import { QuoteDictation } from "@/components/pro/quote-dictation";
 import type { AfterLine, LineFormHandle } from "@/components/pro/quote-line-form";
 import { type QuoteNotice, QuoteToast, money, vatLabel } from "@/components/pro/quote-ui";
+import { useQuoteShelf } from "@/components/pro/use-menao-catalogue";
 import {
   SheetChip,
   SheetColumns,
@@ -226,6 +227,7 @@ export function AmendmentEditor({
   const [notice, setNotice] = useState<QuoteNotice | null>(null);
   // Articles déjà chiffrés (bibliothèque et anciens devis), proposés pendant la saisie (F-377).
   const { data: articles = NO_ARTICLES } = useQuery({ ...quoteArticlesQuery, enabled: editable });
+  const menao = useQuoteShelf(articles.menao);
   const [onsite, setOnsite] = useState(false);
   const [pending, start] = useTransition();
   const [paymentMode, setPaymentMode] = useState<AmendmentPaymentMode>(
@@ -550,6 +552,7 @@ export function AmendmentEditor({
                 defaultVat={defaultVat}
                 works={articles.works}
                 past={articles.past}
+                menao={menao}
                 onOpen={openLine}
                 onAdd={addLine}
                 onDirection={(direction) =>

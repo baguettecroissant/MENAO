@@ -36,6 +36,7 @@ import { fr } from "@/i18n/fr";
 import { toIsoDate } from "@/lib/dates";
 import { formatCents, formatVatRate } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
+import { useQuoteShelf } from "@/lib/menao-catalogue";
 import { sharePdf } from "@/lib/pdf";
 import {
   FREE_INVOICE_MAX_LINES,
@@ -108,13 +109,15 @@ function FreeInvoice({
   const [errors, setErrors] = useState<{ client?: string; subject?: string; lines?: string }>({});
   const [numero, setNumero] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
-  const [sources = NO_SOURCES] = useQuoteSources(true);
-  const past = useMemo(() => pastQuotes(sources ?? NO_SOURCES, ""), [sources]);
+  const [loaded, reloadSources] = useQuoteSources(true);
+  const sources = loaded ?? NO_SOURCES;
+  const past = useMemo(() => pastQuotes(sources, ""), [sources]);
+  const menao = useQuoteShelf(sources.menao, reloadSources);
 
   const rates = setup.vatRates;
   // Régime de TVA changé depuis l'ouverture : le taux choisi peut ne plus exister.
   const vat = rates.includes(pickedVat) ? pickedVat : setup.vatRateBp;
-  const works = sources?.works ?? [];
+  const works = sources.works;
   const totals = quoteTotals(lines);
   const subject = title ?? lines[0]?.designation ?? "";
   const opened = sheet?.kind === "edit" ? lines.find((l) => l.key === sheet.key) : undefined;
@@ -349,6 +352,7 @@ function FreeInvoice({
         defaultVat={vat}
         works={works}
         past={past}
+        menao={menao}
         onSubmit={(line, _cost, next) => {
           if (opened) {
             setLines((current) =>
@@ -384,6 +388,7 @@ function FreeInvoice({
         onClose={close}
         works={works}
         past={past}
+        menao={menao}
         submitLabel={t.addArticles}
         onAdd={(picked) => {
           append(picked.map(({ line }) => ({ ...line, vatRateBp: vat })));

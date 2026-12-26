@@ -16,3 +16,6 @@ export const LIBRARY_AFTER_ACTION = [
   "supprime",
   "depart",
 ];
+
+/** Ceux qui parlent des ouvrages de l'entreprise : l'écran s'ouvre sur « Mes ouvrages » (F-378). */
+export const LIBRARY_OWN_ACTIONS = ["importe", "annule", "factures", "hausse", "supprime"];

@@ -1,4 +1,5 @@
 import {
+  type CatalogueWork,
   DEFAULT_UNIT,
   type LibraryQuoteLine,
   type LineOrigin,
@@ -8,6 +9,7 @@ import {
   QUOTE_UNIT_LABEL_MAX_LENGTH,
   type QuoteLineType,
   type QuoteUnit,
+  catalogueQuoteLine,
   formatQuantity,
   guessLineType,
   lineTotalHtCents,
@@ -26,6 +28,7 @@ import {
   ChevronUp,
   Copy,
   FileText,
+  LibraryBig,
   Plus,
   Trash2,
 } from "lucide-react-native";
@@ -48,6 +51,7 @@ import { fr } from "@/i18n/fr";
 import { formatCents, formatVatRate } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
 import type { AppWork } from "@/lib/library";
+import type { QuoteShelf } from "@/lib/menao-catalogue";
 import { Chip } from "@/ui";
 import { FramedInput } from "@/ui/framed-input";
 import { theme } from "@/ui/theme";
@@ -128,6 +132,8 @@ type LineFormProps = {
   sections?: readonly string[];
   works?: readonly AppWork[];
   past?: readonly { sentOn: string; lines: readonly QuoteLineInput[] }[];
+  /** Bibliothèque MENAO (F-378), proposée après ses propres articles. */
+  menao?: QuoteShelf | null;
   /** Coût privé de la ligne (« Vous seul ») : proposé à qui voit la marge. */
   showCost?: boolean;
   /**
@@ -198,6 +204,7 @@ function LineForm({
   sections = [],
   works = [],
   past = [],
+  menao = null,
   showCost = false,
   kind = "quote",
   header,
@@ -313,7 +320,9 @@ function LineForm({
         ? t.hourlyRate
         : t.unitPrice;
   const suggestions =
-    suggesting && initial === null ? suggestQuoteLines(form.designation, { works, past }) : [];
+    suggesting && initial === null
+      ? suggestQuoteLines(form.designation, { works, past, menao: menao?.index ?? null })
+      : [];
 
   function typeDesignation(text: string) {
     if (picked.current) return;
@@ -388,6 +397,23 @@ function LineForm({
     }
     const line = work.lines[0];
     if (line) fill(line, { unitCostCents: line.unitCostCents, workId: line.workId });
+  }
+
+  /** Ouvrage MENAO à ses prix ; sans prix de l'heure réglé, il reste le prix à taper. */
+  function pickMenao(work: CatalogueWork) {
+    const priced = menao?.price(work) ?? null;
+    const line = priced ? catalogueQuoteLine(priced) : null;
+    fill(
+      line ?? {
+        type: "autre",
+        designation: work.designation,
+        description: work.description ?? "",
+        unit: work.unit,
+        unitPriceHtCents: 0,
+      },
+      { unitCostCents: line?.unitCostCents ?? null, workId: null },
+    );
+    if (!line) priceRef.current?.focus();
   }
 
   function restart(count: number) {
@@ -531,6 +557,21 @@ function LineForm({
                   price={work.pricing.priceCents}
                   unit={work.unit}
                   onPress={() => pickWork(work)}
+                />
+              );
+            }
+            if (suggestion.kind === "menao") {
+              const { work } = suggestion;
+              return (
+                <Suggestion
+                  key={`m-${work.code}`}
+                  icon={LibraryBig}
+                  title={work.designation}
+                  titleLines={3}
+                  detail={fr.proLibrary.views.menao}
+                  price={menao?.price(work)?.pricing.priceCents}
+                  unit={work.unit}
+                  onPress={() => pickMenao(work)}
                 />
               );
             }
@@ -871,6 +912,7 @@ function quickAmount({ quantityMilli, unitPriceHtCents: price, unit }: QuickLine
 function Suggestion({
   icon: Icon,
   title,
+  titleLines = 2,
   detail,
   price,
   unit,
@@ -878,6 +920,8 @@ function Suggestion({
 }: {
   icon: typeof BookOpen;
   title: string;
+  /** Un ouvrage MENAO se distingue souvent par la fin de son nom. */
+  titleLines?: number;
   detail: string;
   price?: number | null;
   unit?: string;
@@ -891,7 +935,7 @@ function Suggestion({
     >
       <Icon size={17} color={colors["primary-strong"]} />
       <View style={styles.grow}>
-        <Text style={styles.suggestionTitle} numberOfLines={2}>
+        <Text style={styles.suggestionTitle} numberOfLines={titleLines}>
           {title}
         </Text>
         <Text style={styles.small}>{detail}</Text>

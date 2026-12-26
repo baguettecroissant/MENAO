@@ -142,7 +142,7 @@ export const CHAT_TOOLS: ChatTool[] = [
   {
     name: "chercher_bibliotheque",
     description:
-      "Cherche dans la bibliothèque de l'artisan les fournitures (prix d'achat) et les ouvrages (prix de vente, pose) qui correspondent à un mot. Les ouvrages viennent de sa bibliothèque et de ses anciens devis, classés comme dans son DPGF : le premier est le prix que le DPGF reprend.",
+      "Cherche dans la bibliothèque de l'artisan les fournitures (prix d'achat) et les ouvrages (prix de vente, pose) qui correspondent à un mot. Un ouvrage marqué « dpgf » est au prix que le DPGF reprend dans cette unité : celui de l'artisan (bibliothèque, ancien devis), sinon celui de la bibliothèque MENAO à ses réglages. Les autres sont ses lignes ressemblantes.",
     input_schema: {
       type: "object",
       properties: { texte: str("Par exemple « BA13 » ou « cloison »") },

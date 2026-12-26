@@ -8735,6 +8735,7 @@ export const fr = {
       articles: {
         back: "Retour au devis",
         search: "Rechercher l'article",
+        sources: "Où piocher",
         inQuotes: (n: number) => `Dans ${n} de vos devis`,
         empty: "Aucun article pour l'instant. Ils arrivent avec vos devis.",
         add: (designation: string) => `Ajouter « ${designation} »`,
@@ -9110,6 +9111,8 @@ export const fr = {
           removed: "Retiré",
           libraryPrice: "Prix de vos ouvrages",
           quotePrice: "Prix de vos devis",
+          menaoPrice: "Bibliothèque MENAO",
+          menaoWork: (name: string) => `D'après l'ouvrage «\u00a0${name}\u00a0»`,
           toPrice: "Prix à compléter",
           keepPrice: "Prix gardé",
           pick: (designation: string) => `Garder : ${designation}`,
@@ -10558,12 +10561,18 @@ export const fr = {
         n > 0
           ? `Votre bibliothèque est déjà remplie : ${n} ouvrage${n > 1 ? "s" : ""} repris de vos devis, au dernier prix. Ajoutez un coût quand vous voulez, pour voir votre marge.`
           : "Votre bibliothèque est prête : ajoutez vos ouvrages, ou ils viendront de vos prochains devis.",
-      views: { ouvrages: "Ouvrages", fournitures: "Fournitures" },
+      views: {
+        menao: "Bibliothèque MENAO",
+        ouvrages: "Mes ouvrages",
+        fournitures: "Fournitures",
+      },
       viewsLabel: "Contenu de la bibliothèque",
       search: "Rechercher",
       searchLabel: "Rechercher dans la bibliothèque",
       newWork: "Nouvel ouvrage",
       empty: "Aucun ouvrage pour l'instant. Ils arrivent avec vos devis, ou créez le premier.",
+      emptyMenao:
+        "Aucun ouvrage à vous pour l'instant. Ils arrivent avec vos devis, quand vous adaptez un ouvrage MENAO, ou créez le premier.",
       noResult: "Aucun ouvrage ne correspond.",
       columns: {
         work: "Ouvrage",
@@ -10860,7 +10869,7 @@ export const fr = {
           "Des ouvrages prêts à chiffrer pour vos métiers : désignation, unité, TVA, temps de pose et fournitures.",
         tradesLabel: "Vos métiers, repris de votre fiche",
         tradesHint: (n: number) =>
-          `${n} ouvrage${n > 1 ? "s" : ""} copié${n > 1 ? "s" : ""} dans votre bibliothèque, modifiables. Temps de pose et quantités sont des repères MENAO.`,
+          `${n.toLocaleString("fr-FR")} ouvrage${n > 1 ? "s" : ""} prêt${n > 1 ? "s" : ""} à chiffrer, à vos prix. Temps de pose et quantités sont des repères MENAO, que vous adaptez.`,
         importTitle: "Importer mon catalogue",
         importText:
           "Un fichier Excel ou CSV : désignation, unité, prix. Nous reconnaissons les colonnes.",
@@ -10899,10 +10908,81 @@ export const fr = {
         wherePoseText: " : repère MENAO de temps par unité × votre prix de l'heure.",
         whereSupplies: "Fournitures",
         whereSuppliesText:
-          " : votre prix d'achat × votre coefficient. Tant qu'il manque, la fourchette des prix publics constatés en ligne, quand elle est disponible.",
+          " : votre prix d'achat × votre coefficient. Tant qu'il manque, le milieu des prix publics relevés par MENAO.",
         whereOwn:
-          "Un artisan achète souvent moins cher : remplacez une fourniture par votre prix d'achat, et la fourchette laisse place à votre prix.",
+          "Vous achetez souvent moins cher : donnez votre prix d'achat une seule fois, tous les ouvrages qui utilisent cette fourniture suivent.",
         whereNote: "Ce sont des repères, pas des prix conseillés : vous fixez vos prix.",
+      },
+      // Bibliothèque MENAO complète (F-378, ADR 0548) : métiers, familles, recherche, fiche.
+      catalogue: {
+        search: (n: number) =>
+          n > 0 ? `Chercher parmi ${n.toLocaleString("fr-FR")} ouvrages` : "Chercher un ouvrage",
+        searchLabel: "Chercher dans la bibliothèque MENAO",
+        works: (n: number) => `${n.toLocaleString("fr-FR")} ouvrage${n > 1 ? "s" : ""}`,
+        common: "Tous métiers",
+        others: "Autres métiers",
+        exampleTrade: "Plombier / chauffagiste",
+        familiesLabel: "Familles d'ouvrages",
+        familyLabel: "Famille",
+        essentials: "Les plus courants",
+        noFamily: "Autres ouvrages",
+        results: (n: number, query: string) =>
+          `${n} résultat${n > 1 ? "s" : ""} pour « ${query.trim()} »`,
+        firstResults: (n: number) => `Les ${n} plus proches. Un mot de plus précise la recherche.`,
+        noResult: (query: string) => `Rien pour « ${query.trim()} » dans vos métiers.`,
+        noResultHint: "Essayez un mot plus simple, ou créez votre propre ouvrage.",
+        loading: "Ouverture de la bibliothèque…",
+        failed: "La bibliothèque MENAO n'a pas pu s'ouvrir.",
+        retry: "Réessayer",
+        hours: (h: string) => `${h} h`,
+        adapted: "Adapté",
+        widen: "Chercher aussi dans les autres métiers",
+        widening: "Recherche dans les autres métiers…",
+        rates: {
+          title: "Vos prix",
+          hour: "Prix de l'heure",
+          coef: "Coefficient fournitures",
+          save: "Enregistrer",
+          saving: "Enregistrement…",
+          live: "Tous les prix suivent. Enregistrez pour les garder.",
+          missing: "Donnez votre prix de l'heure : tous vos prix s'affichent.",
+          set: "Le donner",
+          invalid: "Prix de l'heure ou coefficient à vérifier (coefficient de 0,5 à 10).",
+        },
+        sheet: {
+          back: "Fermer la fiche",
+          per: (unit: string) => `HT / ${unit}`,
+          ttc: (price: string, rate: string) => `${price} TTC, TVA à ${rate}`,
+          vat: (rate: string) => `TVA à ${rate}`,
+          range: (low: string, high: string) => `Selon vos prix d'achat : de ${low} à ${high}.`,
+          how: "Comment ce prix est fait",
+          labor: "Pose",
+          laborDetail: (h: string, price: string) => `${h} h × ${price}`,
+          supplies: "Fournitures",
+          suppliesDetail: (coef: string) => `prix d'achat × ${coef}`,
+          noSupplies: "Aucune fourniture : seul le temps compte.",
+          margin: "Marge",
+          list: "Les fournitures",
+          listLead: "Votre prix d'achat remplace le prix public, ici et dans tous les ouvrages.",
+          price: (name: string) => `Prix d'achat HT ${deMot(name)}`,
+          each: (unit: string) => `€ / ${unit}`,
+          public: "Prix public",
+          own: "Votre prix",
+          reset: (name: string) => `Revenir au prix public ${deMot(name)}`,
+          priceInvalid: "Prix à vérifier.",
+          description: "Texte proposé au client",
+          reference: "Référence",
+          adapt: "Adapter cet ouvrage",
+          adapting: "Copie…",
+          adaptHint:
+            "Une copie entre dans vos ouvrages : temps, fournitures et prix, tout se change.",
+          open: "Ouvrir mon ouvrage",
+          openHint: "Cet ouvrage est déjà dans les vôtres. Le devis propose votre version.",
+          error: "L'ouvrage n'a pas pu être copié. Réessayez.",
+          priceError: "Ce prix n'a pas pu être enregistré. Réessayez.",
+        },
+        where: "D'où viennent ces prix ?",
+        pricesOn: (date: string) => `Prix publics relevés le ${date}.`,
       },
       count: (shown: number, total: number, withCost: number) =>
         `${shown} ouvrage${shown > 1 ? "s" : ""} sur ${total} · coût renseigné pour ${withCost}`,
@@ -11371,7 +11451,7 @@ export const fr = {
       modes: {
         legend: "Ce que l'architecte vous a envoyé",
         dpgf: "J'ai le DPGF de l'architecte",
-        dpgfHint: "Son tableau en Excel ou en PDF : MENAO le lit et reprend vos prix.",
+        dpgfHint: "Son tableau en Excel ou en PDF : MENAO le lit et propose les prix.",
         plans: "J'ai seulement les plans",
         plansHint:
           "MENAO relève les pièces et les mesures sur les plans, puis prépare le DPGF de vos lots.",
@@ -11382,7 +11462,7 @@ export const fr = {
         title: "Comment ça marche",
         dpgf: [
           "MENAO lit le DPGF de l'architecte : lots, postes, unités et quantités.",
-          "Il propose pour chaque poste votre prix habituel, repris de votre bibliothèque ou de vos devis.",
+          "Il propose un prix à chaque poste qu'il reconnaît : le vôtre d'abord, sinon celui de la bibliothèque MENAO.",
           "Vous vérifiez les quantités et ajustez vos prix.",
           "Vous rendez le DPGF dans le fichier de l'architecte, avec un PDF, et vous passez en devis.",
         ],
@@ -12259,7 +12339,7 @@ export const fr = {
         generic: "Une erreur est survenue. Réessayez.",
       } as Record<string, string>,
       importOk: (posts: number, priced: number) =>
-        `DPGF lu : ${posts} poste${posts > 1 ? "s" : ""}, dont ${priced} avec un prix repris de vos devis.`,
+        `DPGF lu : ${posts} poste${posts > 1 ? "s" : ""}, dont ${priced} avec un prix proposé.`,
       importStatus: {
         no_header:
           "MENAO n'a pas trouvé le tableau du DPGF (colonnes « Désignation », « Unité », « Quantité », « Prix »). Vérifiez le fichier.",
@@ -12387,9 +12467,11 @@ export const fr = {
       source: {
         devis: "Vos devis",
         bibliotheque: "Bibliothèque",
+        menao: "Bibliothèque MENAO",
         manuel: "Saisi",
         none: "À chiffrer",
         reference: (designation: string) => `Repris de votre ligne « ${designation} »`,
+        menaoWork: (designation: string) => `D'après l'ouvrage «\u00a0${designation}\u00a0»`,
       },
       vat: "TVA de l'offre",
       vatOptions: { 2000: "20 %", 1000: "10 %", 550: "5,5 %", 0: "Non applicable" } as Record<
@@ -12416,7 +12498,7 @@ export const fr = {
       deleteConfirm: "Le DPGF et vos prix seront supprimés. Vos devis ne changent pas.",
       deleteYes: "Oui, supprimer",
       responsibility:
-        "C'est un forfait : vous restez responsable de vos quantités. MENAO propose vos prix habituels, vérifiez-les avant d'envoyer.",
+        "C'est un forfait : vous restez responsable de vos quantités. MENAO propose des prix, vérifiez-les avant d'envoyer.",
       // Passage en devis MENAO (F-138, ADR 0289) : le client passe par la fiche de l'artisan.
       toQuote: {
         title: "Passer en devis MENAO",

@@ -109,8 +109,9 @@ export async function loadExpensePriceChanges(
     .eq("expense_id", expenseId)
     .not("unit_price_ht_cents", "is", null);
   if (!lines?.length) return null;
-  const library = await loadLibrary(supabase, { seed: false });
-  if (library.supplies.length === 0) return null;
+  // Bibliothèque illisible : la fiche de la dépense s'affiche quand même, sans cette carte.
+  const library = await loadLibrary(supabase, { seed: false }).catch(() => null);
+  if (!library || library.supplies.length === 0) return null;
   const prices = await loadInvoicePrices(supabase, library);
   const { changes, trend } = invoiceChangesFor(prices.changes, new Set(lines.map((l) => l.id)));
   if (!trend) return null;

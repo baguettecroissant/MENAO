@@ -17,7 +17,7 @@ import { NewQuoteButton } from "@/components/pro/clients/new-quote-drawer";
 import { ExpenseInbox } from "@/components/pro/expense-inbox";
 import { ExpenseList } from "@/components/pro/expense-list";
 import { InvoiceList } from "@/components/pro/invoice-list";
-import { LibraryView } from "@/components/pro/library-view";
+import { type LibraryTab, LibraryView } from "@/components/pro/library-view";
 import { MenaoLibraryStart } from "@/components/pro/menao-library-start";
 import { MoneyEnsembleView } from "@/components/pro/live/money-ensemble-view";
 import { PaymentMoment } from "@/components/pro/live/payment-moment";
@@ -31,7 +31,11 @@ import { fr } from "@/i18n/fr";
 import { carnetKey, fetchCarnet } from "@/lib/artisan/clients-data";
 import { syncEInvoices } from "@/lib/artisan/einvoice-actions";
 import { einvoiceKey, fetchEInvoiceConnection } from "@/lib/artisan/einvoice-data";
-import { LIBRARY_AFTER_ACTION, libraryQuery } from "@/lib/artisan/library-queries";
+import {
+  LIBRARY_AFTER_ACTION,
+  LIBRARY_OWN_ACTIONS,
+  libraryQuery,
+} from "@/lib/artisan/library-queries";
 import {
   MONEY_KEY,
   advancedAccountingKey,
@@ -352,16 +356,27 @@ export function LibraryScreen() {
       </MoneyFrame>
     );
   }
+  // La bibliothèque MENAO d'abord (F-378) ; une recherche venue d'ailleurs ou le retour d'une
+  // action parlent de ses propres ouvrages.
+  const asked = params.get("vue");
+  const aboutMine = params.has("q") || LIBRARY_OWN_ACTIONS.some((name) => params.has(name));
+  const tab: LibraryTab =
+    asked === "fournitures"
+      ? "fournitures"
+      : data.catalogue && (asked === "menao" || (asked !== "ouvrages" && !aboutMine))
+        ? "menao"
+        : "ouvrages";
   const importedCount = count(params.get("importe"), 5);
   const facturesCount = count(params.get("factures"), 3);
   return (
     <MoneyFrame>
       <LibraryView
         library={data.library}
-        view={params.get("vue") === "fournitures" ? "fournitures" : "ouvrages"}
+        view={tab}
         query={(params.get("q") ?? "").slice(0, 100)}
         metier={params.get("metier")}
-        labels={data.labels}
+        trades={data.trades}
+        catalogue={data.catalogue}
         raise={data.raise}
         invoicePrices={{
           changes: data.invoicePrices.changes.length,

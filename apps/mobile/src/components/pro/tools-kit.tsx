@@ -5,6 +5,7 @@ import { useState, type ReactNode, type Ref } from "react";
 import {
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -37,6 +38,7 @@ const { colors, font, radius, spacing } = theme;
 function FieldFrame({
   label,
   labelRight,
+  labelHidden = false,
   hint,
   error,
   style,
@@ -44,6 +46,8 @@ function FieldFrame({
 }: {
   label: string;
   labelRight?: ReactNode;
+  /** Libellé lu par les lecteurs d'écran, mais pas montré (place comptée dans une feuille). */
+  labelHidden?: boolean;
   hint?: string;
   error?: string;
   style?: StyleProp<ViewStyle>;
@@ -51,7 +55,7 @@ function FieldFrame({
 }) {
   return (
     <View style={[styles.field, style]}>
-      {labelRight ? (
+      {labelHidden ? null : labelRight ? (
         <View style={styles.labelRow}>
           <Text style={[styles.label, styles.labelGrow]}>{label}</Text>
           {labelRight}
@@ -137,6 +141,7 @@ export function FieldPair({ children }: { children: ReactNode }) {
 /** Champ qui ouvre une liste de choix dans une feuille du bas (chantier, catégorie, type). */
 export function SelectField<V extends string>({
   label,
+  labelHidden,
   value,
   options,
   onChange,
@@ -146,8 +151,10 @@ export function SelectField<V extends string>({
   initiallyOpen = false,
 }: {
   label: string;
+  labelHidden?: boolean;
   value: V;
-  options: readonly { value: V; label: string }[];
+  /** `group` : intertitre au-dessus de sa première option (familles d'ouvrages par métier). */
+  options: readonly { value: V; label: string; group?: string }[];
   onChange: (value: V) => void;
   hint?: string;
   error?: string;
@@ -156,9 +163,10 @@ export function SelectField<V extends string>({
   initiallyOpen?: boolean;
 }) {
   const [open, setOpen] = useState(initiallyOpen);
-  const current = options.find((o) => o.value === value)?.label ?? "";
+  const selected = options.find((o) => o.value === value);
+  const current = [selected?.label, selected?.group].filter(Boolean).join(" · ");
   return (
-    <FieldFrame label={label} hint={hint} error={error} style={style}>
+    <FieldFrame label={label} labelHidden={labelHidden} hint={hint} error={error} style={style}>
       <Pressable
         role="button"
         aria-label={t.selectLabel(label, current)}
@@ -181,10 +189,12 @@ export function SelectField<V extends string>({
         <ChevronDown size={18} color={colors["muted-foreground"]} />
       </Pressable>
       <BottomSheet visible={open} onClose={() => setOpen(false)} title={label} closeLabel={t.close}>
-        <View role="radiogroup" aria-label={label}>
+        {/* Longue liste (familles d'ouvrages) : elle défile dans la feuille. */}
+        <ScrollView role="radiogroup" aria-label={label} style={styles.options}>
           {options.map((option, i) => {
             const on = option.value === value;
-            return (
+            const heading = option.group !== options[i - 1]?.group ? option.group : undefined;
+            const row = (
               <Pressable
                 key={option.value}
                 role="radio"
@@ -197,7 +207,7 @@ export function SelectField<V extends string>({
                 }}
                 style={({ pressed }) => [
                   styles.option,
-                  i > 0 && styles.optionBorder,
+                  i > 0 && !heading && styles.optionBorder,
                   pressed && styles.pressed,
                 ]}
               >
@@ -205,8 +215,18 @@ export function SelectField<V extends string>({
                 {on ? <Check size={18} color={colors["primary-strong"]} strokeWidth={2.6} /> : null}
               </Pressable>
             );
+            return heading ? (
+              <View key={option.value}>
+                <Text role="heading" style={styles.optionGroup}>
+                  {heading}
+                </Text>
+                {row}
+              </View>
+            ) : (
+              row
+            );
           })}
-        </View>
+        </ScrollView>
       </BottomSheet>
     </FieldFrame>
   );
@@ -573,6 +593,14 @@ const styles = StyleSheet.create({
   selectText: { flex: 1, fontFamily: font.regular, fontSize: 16, color: colors.foreground },
   dateBox: { justifyContent: "center", alignItems: "flex-start", paddingHorizontal: spacing(1) },
   pressed: { opacity: 0.7 },
+  options: { flexGrow: 0, flexShrink: 1 },
+  optionGroup: {
+    paddingTop: spacing(4),
+    paddingBottom: spacing(1),
+    fontFamily: font.semibold,
+    fontSize: 13,
+    color: colors["muted-foreground"],
+  },
   option: {
     flexDirection: "row",
     alignItems: "center",

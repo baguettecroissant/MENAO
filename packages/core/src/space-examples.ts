@@ -1791,14 +1791,14 @@ export type ExampleTenderLine = {
   architect_quantity_milli: number | null;
   quantity_milli: number | null;
   unit_price_ht_cents: number | null;
-  price_source: "devis" | "manuel" | "bibliotheque" | null;
+  price_source: "devis" | "manuel" | "bibliotheque" | "menao" | null;
   price_reference: string | null;
 };
 
 /**
  * Appels d'offres d'exemple (ADR 0365) : trois dossiers (en cours, envoyé, retenu) et le DPGF du
- * premier, reçu en Excel : deux lots, des prix repris de la bibliothèque et d'anciens devis, deux
- * postes à chiffrer et un poste où l'artisan compte plus que l'architecte.
+ * premier, reçu en Excel : deux lots, des prix repris de sa bibliothèque, d'anciens devis et de la
+ * bibliothèque MENAO, un poste à chiffrer et un autre où l'artisan compte plus que l'architecte.
  */
 export function exampleTenders(now: Date = new Date()): {
   tenders: ExampleTender[];
@@ -1895,7 +1895,17 @@ export function exampleTenders(now: Date = new Date()): {
         "bibliotheque",
         "Alimentation en cuivre 16 mm",
       ),
-      post("1", "1.3", "Évacuations en PVC", "ml", 40_000, 40_000, null),
+      post(
+        "1",
+        "1.3",
+        "Évacuations en PVC",
+        "ml",
+        40_000,
+        40_000,
+        2_650,
+        "menao",
+        "Évacuation en PVC 40 mm, pose apparente sur colliers",
+      ),
       post(
         "1",
         "1.4",

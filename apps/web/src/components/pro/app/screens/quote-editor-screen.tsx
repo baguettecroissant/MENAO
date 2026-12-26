@@ -8,6 +8,7 @@ import { PageLoading } from "@/components/page-loading";
 import { LogoPrompt } from "@/components/pro/logo-prompt";
 import { QuoteEditor, type StoredQuote, editorContent } from "@/components/pro/quote-editor";
 import { QuoteHeader } from "@/components/pro/quote-header";
+import { useQuoteShelf } from "@/components/pro/use-menao-catalogue";
 import { fr } from "@/i18n/fr";
 import { PRO_KEY } from "@/lib/artisan/agenda-queries";
 import { ficheKey, ficheQuery } from "@/lib/artisan/fiche-queries";
@@ -43,6 +44,7 @@ function EditorScreen({ id, view }: { id: string; view: EditorView }) {
   const queryClient = useQueryClient();
   // Bibliothèque et lignes d'anciens devis : lues d'avance, proposées dès la première lettre.
   const { data: articles } = useQuery(quoteArticlesQuery);
+  const menao = useQuoteShelf(articles?.menao);
   // Les données fraîches servent tout de suite (TVA, formule…), mais l'éditeur ne repart de leurs
   // lignes que si elles diffèrent de ce qu'il montre, et une fois libre (aucune modification à
   // enregistrer, ni ligne ni tiroir ouverts) : rien de saisi n'est jamais effacé.
@@ -128,6 +130,7 @@ function EditorScreen({ id, view }: { id: string; view: EditorView }) {
         chantierId={id}
         {...view.editor}
         works={articles?.works}
+        menao={menao}
         onStateChange={setEditor}
         onSaved={onSaved}
         onStored={onStored}

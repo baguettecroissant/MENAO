@@ -1,9 +1,10 @@
 import "server-only";
-import { type LibraryQuoteLine, workQuoteLines } from "@menao/core";
+import { COMMON_TRADE, type LibraryQuoteLine, workQuoteLines } from "@menao/core";
 import type { QuoteLineInput } from "@menao/validation";
 import { fr } from "@/i18n/fr";
 import type { createClient } from "@/lib/supabase/server";
-import { type Library, loadLibrary } from "./library";
+import { type Library, loadLibrary, loadMenaoTrades } from "./library";
+import { ownMenaoPrices } from "./menao-catalogue";
 import type { QuoteArticles, QuoteWork } from "./quote-articles-query";
 import { EDITOR_LINE_COLUMNS, editorLine } from "./quote-lines";
 
@@ -71,9 +72,10 @@ export async function loadQuoteArticles(
   supabase: Client,
   artisanId: string,
 ): Promise<QuoteArticles> {
-  const [library, past] = await Promise.all([
+  const [library, past, { trades, catalogue }] = await Promise.all([
     loadLibrary(supabase, { seed: false }),
     pastQuoteLines(supabase, artisanId),
+    loadMenaoTrades(supabase, artisanId),
   ]);
   return {
     works: library.works.flatMap((w): QuoteWork[] => {
@@ -84,5 +86,17 @@ export async function loadQuoteArticles(
         : [];
     }),
     past,
+    menao: catalogue
+      ? {
+          trades: [
+            ...trades.filter((tr) => tr.mine),
+            { code: COMMON_TRADE, label: fr.pro.library.catalogue.common, mine: true },
+            ...trades.filter((tr) => !tr.mine),
+          ].map(({ code, label, mine }) => ({ code, label, mine })),
+          settings: library.settings,
+          own: ownMenaoPrices(library.supplies),
+          adapted: library.works.flatMap((w) => (w.menao_code ? [w.menao_code] : [])),
+        }
+      : null,
   };
 }

@@ -118,9 +118,9 @@ Deno.serve(
             .eq("id", chantier.client_id as string)
             .maybeSingle()
         : Promise.resolve({ data: null }),
-      // Prix de l'entreprise seulement (bibliothèque, anciens devis), sans la bibliothèque MENAO.
-      loadReferences(admin, chantier.artisan_id as string, []).then(
-        (r) => r.refs.filter((ref) => ref.source !== "menao"),
+      // Ses ouvrages, ses anciens devis, puis les ouvrages MENAO proches de ce qu'il a dicté.
+      loadReferences(admin, chantier.artisan_id as string, transcript).then(
+        (r) => r.refs,
         () => [],
       ),
     ]);

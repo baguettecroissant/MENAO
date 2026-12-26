@@ -9,6 +9,7 @@ import {
   parseQuantity,
   quoteRows,
   suggestQuoteLines,
+  indexWorks,
 } from "../src";
 
 // Lot F-377 : une ligne de devis tapée le plus vite possible, sans IA ni réseau.
@@ -273,5 +274,36 @@ describe("ranger en glissant une ligne", () => {
     expect(dropQuoteRow(lines, 0, 3)).toEqual(lines);
     expect(dropQuoteRow(lines, 2, 2)).toEqual(lines);
     expect(drop(1, 99)).toEqual(["[Salle de bains]", "b", "[Cuisine]", "c", "[-]", "d", "a"]);
+  });
+});
+
+describe("suggestQuoteLines : la bibliothèque MENAO complète ses propres articles (F-378)", () => {
+  const menao = indexWorks([
+    { designation: "Pose d'une prise 16 A encastrée", unit: "u", keywords: ["pc"] },
+    { designation: "Remplacement d'une prise 16 A", unit: "u", keywords: ["changer prise"] },
+    { designation: "Prise étanche en saillie", unit: "u", keywords: ["dehors"] },
+    { designation: "Prise de sol", unit: "u", keywords: [] },
+  ]);
+  const works = ["Prise simple", "Prise double", "Prise triple", "Prise USB", "Prise TV"].map(
+    (designation) => ({ designation, unit: "u" }),
+  );
+  const kinds = (text: string, mine = works) =>
+    suggestQuoteLines(text, { works: mine, past: [], menao }).map((s) => s.kind);
+
+  it("ses articles d'abord, deux places au moins pour MENAO", () => {
+    expect(kinds("prise")).toEqual(["work", "work", "work", "menao", "menao"]);
+    expect(kinds("prise", works.slice(0, 1))).toEqual(["work", "menao", "menao", "menao", "menao"]);
+    expect(kinds("prise tv")).toEqual(["work"]);
+  });
+
+  it("comprend les mots du chantier, et n'affiche jamais deux fois le même article", () => {
+    expect(kinds("pc", [])).toEqual(["menao"]);
+    const same = [{ designation: "Prise de sol", unit: "u" }];
+    expect(kinds("prise de sol", same)).toEqual(["work"]);
+  });
+
+  it("la ligne tapée d'un trait reste la première proposition", () => {
+    expect(kinds("3 prises à 22,50 €", [])[0]).toBe("quick");
+    expect(kinds("3 prises à 22,50 €", [])).toContain("menao");
   });
 });
