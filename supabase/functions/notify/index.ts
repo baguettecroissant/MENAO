@@ -4,6 +4,7 @@
 // journalisée (CLAUDE.md règle 11). ADR 0017, 0078, 0201.
 // Jour de l'ouverture des demandes (lot 117, ADR 0501) : « C'est ouvert », un seul e-mail ou push
 // par alerte « Me prévenir », puis l'alerte est effacée.
+import { PUSH_CATEGORIES, pushCategoryFor } from "../../../packages/core/src/push-actions.ts";
 import { messagePushContent, notificationContent } from "../../../packages/emails/src/content.ts";
 import { launchAlertPush } from "../../../packages/emails/src/launch-alert.ts";
 import { smsContent } from "../../../packages/emails/src/sms.ts";
@@ -151,6 +152,7 @@ async function sendPushes(admin: ReturnType<typeof adminClient>) {
         body: content.preview,
         link: content.cta.url || "/",
         extra: paymentMomentExtra(n),
+        category: pushCategoryFor(n.type),
       },
     };
   });
@@ -164,13 +166,16 @@ async function sendMessagePushes(admin: ReturnType<typeof adminClient>) {
   const targets = ((data ?? []) as ClaimedMessagePush[]).map((n) => ({
     id: n.id,
     tokens: n.tokens,
-    message: messagePushContent({
-      chantierId: n.chantier_id,
-      auteur: n.auteur,
-      destinataire: n.destinataire,
-      kind: n.kind,
-      apercu: n.apercu,
-    }),
+    message: {
+      ...messagePushContent({
+        chantierId: n.chantier_id,
+        auteur: n.auteur,
+        destinataire: n.destinataire,
+        kind: n.kind,
+        apercu: n.apercu,
+      }),
+      category: PUSH_CATEGORIES.message,
+    },
   }));
   return pushBatch(admin, targets, "complete_message_push");
 }

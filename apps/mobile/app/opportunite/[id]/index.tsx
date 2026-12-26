@@ -1,7 +1,7 @@
 import { isExampleId, roadMinutes, timeLeft, shortTitle } from "@menao/core";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { CalendarDays, Check, CircleHelp, Flag } from "lucide-react-native";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ExampleLock } from "@/components/examples";
 import { ClientReputationCard } from "@/components/pro/client-reputation-card";
@@ -49,10 +49,22 @@ const { spacing } = theme;
  */
 function OpportunityScreen() {
   // Distance et métier transmis par la liste (case « Trajet », tuile sans photo).
-  const { id, km, metier } = useLocalSearchParams<{ id: string; km?: string; metier?: string }>();
+  // « Accepter » dans la notification (F-381) : la feuille des créneaux s'ouvre toute seule.
+  const { id, km, metier, accepter } = useLocalSearchParams<{
+    id: string;
+    km?: string;
+    metier?: string;
+    accepter?: string;
+  }>();
   const load = useCallback(() => loadOpportunity(id), [id]);
   const [opportunity] = useFocusData(load, undefined, opportunityScreenKey(id));
   const [proposing, setProposing] = useState(false);
+  useEffect(() => {
+    if (accepter !== "1") return;
+    // Écran bien arrivé : l'iPhone perd une feuille ouverte pendant la transition.
+    const timer = setTimeout(() => setProposing(true), 700);
+    return () => clearTimeout(timer);
+  }, [accepter]);
 
   if (opportunity === undefined) {
     return (
@@ -207,7 +219,7 @@ function OpportunityScreen() {
         )}
       </View>
       <ProposeSlotsSheet
-        visible={proposing}
+        visible={proposing && open}
         requestId={r.id}
         client={r.client.first_name}
         phone={r.status === "acceptee" ? r.client.phone : null}

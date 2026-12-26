@@ -154,6 +154,8 @@ export type PushMessage = {
    * identifiant et type de la notification, champs utiles à l'écran.
    */
   extra?: Record<string, unknown>;
+  /** Boutons de la notification (F-381) ; ignorés par une application plus ancienne. */
+  category?: string;
 };
 
 /**
@@ -208,6 +210,7 @@ export class ExpoPushProvider implements PushProvider {
             title: m.title,
             body: m.body,
             data: { ...m.extra, link: m.link },
+            ...(m.category ? { categoryId: m.category } : {}),
             sound: "default",
             priority: "high",
           })),

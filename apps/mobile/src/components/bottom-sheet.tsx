@@ -19,6 +19,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
+import { useDismissable } from "@/lib/dismiss-sheets";
 import { KeyboardShift, useKeyboardHeight } from "@/ui/keyboard";
 import { theme } from "@/ui/theme";
 
@@ -72,6 +73,8 @@ export function BottomSheet({
   closeLabel: string;
   children: ReactNode;
 }) {
+  // Comme un appui à côté : une saisie en cours n'est pas perdue.
+  useDismissable(visible, onBackdrop);
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   /** Reste montée le temps de redescendre. */

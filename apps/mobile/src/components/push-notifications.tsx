@@ -1,11 +1,19 @@
+import { pushActionTarget } from "@menao/core";
 import * as Notifications from "expo-notifications";
 import * as WebBrowser from "expo-web-browser";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import { env } from "@/lib/env";
 import { appRouteForSitePath, sitePageForPath } from "@/lib/links";
+import { dismissSheets } from "@/lib/dismiss-sheets";
+import { keepReply } from "@/lib/notification-reply";
 import { paymentMomentHref } from "@/lib/payment-moment";
-import { isVisibleConversationLink, pushSupported, registerDevice } from "@/lib/push";
+import {
+  isVisibleConversationLink,
+  pushSupported,
+  registerDevice,
+  registerPushActions,
+} from "@/lib/push";
 import { useSession } from "@/lib/session";
 import { useUnread } from "@/lib/unread";
 
@@ -26,11 +34,27 @@ if (pushSupported) {
 }
 
 /**
- * Écran concerné par la notification touchée : le moment « paiement reçu » pour un paiement reçu
- * par l'artisan, sinon le lien de l'e-mail, sinon le centre de notifications.
+ * Écran concerné par la notification touchée : le bouton choisi (F-381), le moment « paiement
+ * reçu » pour un paiement reçu par l'artisan, sinon le lien de l'e-mail, sinon le centre de
+ * notifications.
  */
 function openNotification(response: Notifications.NotificationResponse) {
+  dismissSheets();
   const data = response.notification.request.content.data;
+  // Bouton touché dans la notification (F-381) : proposer ses créneaux, ou envoyer la réponse.
+  const target = pushActionTarget(response.actionIdentifier, data?.link, response.userText);
+  if (target?.kind === "accept") {
+    router.push({
+      pathname: "/opportunite/[id]",
+      params: { id: target.requestId, accepter: "1" },
+    });
+    return;
+  }
+  if (target?.kind === "reply") {
+    keepReply(target.chantierId, target.text);
+    router.push(`/conversation/${target.chantierId}`);
+    return;
+  }
   // Paiement reçu par l'artisan : son moment en plein écran (lot 101, ADR 0443).
   const moment =
     typeof data?.notificationId === "string"
@@ -64,6 +88,10 @@ export function PushNotifications() {
   useEffect(() => {
     if (signedIn && userId) void registerDevice();
   }, [signedIn, userId]);
+
+  useEffect(() => {
+    void registerPushActions();
+  }, []);
 
   useEffect(() => {
     if (!pushSupported) return;

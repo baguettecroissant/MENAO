@@ -6524,6 +6524,14 @@ const texts = {
   },
   /** Notifications push (F-41) : invitation à les activer sur l'accueil. */
   push: {
+    /** Boutons dans la notification elle-même (F-381). */
+    actions: {
+      accept: "Accepter",
+      view: "Voir",
+      reply: "Répondre",
+      send: "Envoyer",
+      placeholder: "Votre message",
+    },
     title: "Ne manquez rien de vos chantiers",
     text: "Recevez une notification pour vos rendez-vous, devis, paiements et messages, même application fermée.",
     enable: "Activer les notifications",

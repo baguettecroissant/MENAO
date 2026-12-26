@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fr } from "@/i18n/fr";
+import { useDismissable } from "@/lib/dismiss-sheets";
 import { theme } from "@/ui/theme";
 
 const t = fr.photoViewer;
@@ -34,6 +35,7 @@ export function PhotoViewer({
   index: number | null;
   onClose: () => void;
 }) {
+  useDismissable(index !== null, onClose);
   return (
     <Modal
       visible={index !== null}

@@ -1,6 +1,8 @@
 import Constants from "expo-constants";
+import { PUSH_ACTIONS, PUSH_CATEGORIES } from "@menao/core";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
+import { fr } from "@/i18n/fr";
 import { supabase } from "./supabase";
 
 /** Notifications push sur iPhone et Android seulement (pas sur la version web de l'application). */
@@ -45,6 +47,33 @@ async function ensureAndroidChannel() {
     name: "MENAO",
     importance: Notifications.AndroidImportance.HIGH,
   });
+}
+
+/**
+ * Boutons des notifications (F-381, ADR 0551), déclarés au téléphone à chaque ouverture. Ils ouvrent
+ * l'application : un téléphone verrouillé demande d'abord Face ID ou le code.
+ */
+export async function registerPushActions(): Promise<void> {
+  if (!pushSupported) return;
+  const t = fr.push.actions;
+  const options = { opensAppToForeground: true };
+  try {
+    // L'un après l'autre : déclarés ensemble, le second effaçait le premier (iPhone).
+    await Notifications.setNotificationCategoryAsync(PUSH_CATEGORIES.request, [
+      { identifier: PUSH_ACTIONS.accept, buttonTitle: t.accept, options },
+      { identifier: PUSH_ACTIONS.view, buttonTitle: t.view, options },
+    ]);
+    await Notifications.setNotificationCategoryAsync(PUSH_CATEGORIES.message, [
+      {
+        identifier: PUSH_ACTIONS.reply,
+        buttonTitle: t.reply,
+        textInput: { submitButtonTitle: t.send, placeholder: t.placeholder },
+        options,
+      },
+    ]);
+  } catch {
+    // Sans boutons, la notification s'ouvre au toucher comme avant.
+  }
 }
 
 /**
