@@ -444,7 +444,7 @@ function ScheduleBars({
 }) {
   const s = fr.proLive.schedule;
   return (
-    <div className="flex flex-col gap-3">
+    <div className="@container flex flex-col gap-3">
       <h3 className="text-sm font-semibold">{s.title}</h3>
       <ol className="flex gap-1.5">
         {tranches.map((tr) => {
@@ -471,7 +471,9 @@ function ScheduleBars({
               <span aria-hidden="true" className="flex flex-col gap-0.5">
                 <span className="text-[0.8125rem] font-semibold">
                   {name}{" "}
-                  <span className="font-medium text-muted-foreground">{tr.percent}&nbsp;%</span>
+                  <span className="font-medium text-muted-foreground @max-xs:block">
+                    {tr.percent}&nbsp;%
+                  </span>
                 </span>
                 <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                   {amount}
