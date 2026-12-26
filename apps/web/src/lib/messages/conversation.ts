@@ -5,6 +5,7 @@ import { fr } from "@/i18n/fr";
 import { signedUrlMap } from "@/lib/chantier/storage";
 import { formatDayFull, formatDayTime, formatTime } from "@/lib/format";
 import type { createClient } from "@/lib/supabase/server";
+import { mustRead } from "@/lib/supabase/must-read";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 const parisDay = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" });
@@ -46,11 +47,13 @@ export async function loadConversation(
   chantierId: string,
   before: string | null = null,
 ): Promise<ConversationPage> {
-  const { data } = await supabase.rpc("chantier_messages", {
-    p_chantier_id: chantierId,
-    ...(before ? { p_before: before } : {}),
-    p_limit: CONVERSATION_PAGE + 1,
-  });
+  const data = await mustRead(() =>
+    supabase.rpc("chantier_messages", {
+      p_chantier_id: chantierId,
+      ...(before ? { p_before: before } : {}),
+      p_limit: CONVERSATION_PAGE + 1,
+    }),
+  );
   const all = data ?? [];
   const hasOlder = all.length > CONVERSATION_PAGE;
   const rows = hasOlder ? all.slice(1) : all;

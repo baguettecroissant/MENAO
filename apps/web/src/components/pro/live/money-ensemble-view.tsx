@@ -59,7 +59,8 @@ export function MoneyEnsembleView({
   const { margin } = ensemble;
   const activity = revenue.activity;
   return (
-    <main className="flex-1">
+    // Largeur mesurée sur la page, menu déduit : sur iPad, les cartes passent l'une sous l'autre.
+    <main className="@container flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 pt-5 pb-10 sm:px-6">
         <h2 className="sr-only">{t.title}</h2>
         {notice}
@@ -131,8 +132,10 @@ export function MoneyEnsembleView({
           />
         </div>
 
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
-          <div className="flex min-w-0 flex-col gap-5">
+        <div className="grid grid-cols-1 items-start gap-5 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
+          <div
+            className={`grid min-w-0 grid-cols-1 items-start gap-5 ${chantierProfits.length > 0 ? "@2xl:grid-cols-2 @4xl:grid-cols-1" : ""}`}
+          >
             {/* Marge du mois : factures HT − dépenses HT. */}
             <section aria-labelledby="argent-marge" className={`${card} flex flex-col gap-3.5 p-5`}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">

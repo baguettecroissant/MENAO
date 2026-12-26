@@ -1,6 +1,7 @@
 import { SECRETARY_CALL_COLUMNS, parseSecretaryRelay, secretaryVoice } from "@menao/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { mustRead } from "@/lib/supabase/must-read";
 import { SecretaryCallSheet } from "@/components/pro/secretary-call-sheet";
 import { fr } from "@/i18n/fr";
 import { requireTeamPermission } from "@/lib/artisan/space";
@@ -19,12 +20,14 @@ export default async function SecretaryCallPage({
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const { supabase, artisanId, company } = await requireTeamPermission("secretary");
-  const [{ data: call }, { data: settings }] = await Promise.all([
-    supabase
-      .from("secretary_calls")
-      .select(`${SECRETARY_CALL_COLUMNS}, call_id, details, transcript`)
-      .eq("id", id)
-      .maybeSingle(),
+  const [call, { data: settings }] = await Promise.all([
+    mustRead(() =>
+      supabase
+        .from("secretary_calls")
+        .select(`${SECRETARY_CALL_COLUMNS}, call_id, details, transcript`)
+        .eq("id", id)
+        .maybeSingle(),
+    ),
     supabase.from("secretary_settings").select("voice").eq("artisan_id", artisanId).maybeSingle(),
   ]);
   if (!call) notFound();

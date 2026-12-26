@@ -160,7 +160,7 @@ export function QuotePresentation({ initial }: { initial: QuoteSettingsView["pre
   ];
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_28rem]">
+    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_28rem]">
       <Card className="flex flex-col gap-5">
         <div className="flex flex-col gap-1">
           <h2 className="text-lg">{t.title}</h2>
@@ -311,7 +311,7 @@ export function QuotePresentation({ initial }: { initial: QuoteSettingsView["pre
         </div>
       </Card>
 
-      <div className="flex flex-col items-center gap-3 rounded-card bg-[linear-gradient(160deg,#f4f1ea,#e6e1d4)] px-4 pt-5 pb-6 lg:sticky lg:top-4">
+      <div className="flex flex-col items-center gap-3 rounded-card bg-[linear-gradient(160deg,#f4f1ea,#e6e1d4)] px-4 pt-5 pb-6 xl:sticky xl:top-4">
         <span className="flex items-center gap-2 text-[0.8125rem] font-bold tracking-wide text-muted-foreground uppercase">
           <Eye aria-hidden="true" className="size-4" />
           {t.previewTitle}

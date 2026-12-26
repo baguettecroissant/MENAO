@@ -26,6 +26,8 @@ const SPAM_HINT =
 export const fr = {
   /** Écran de chargement affiché dès le clic, le temps que la page arrive (ADR 0404). */
   pageLoading: "Chargement de la page…",
+  /** Sous l'écran de chargement, quand la page tarde vraiment (F-406). */
+  pageLate: { text: "C'est plus long que prévu.", retry: "Réessayer" },
   /** Cadrage de la photo de profil avant l'envoi (ADR 0202). */
   avatarFramer: {
     title: "Cadrer votre photo",
@@ -9288,7 +9290,6 @@ export const fr = {
     // Listes de l'espace pro (ADR 0189) : menu « … » des actions secondaires.
     lists: {
       more: "Plus d'actions",
-      add: "Ajouter",
       search: "Rechercher",
     },
     // Envoi au comptable (F-63, ADR 0187) : factures et dépenses de la période, par un lien sécurisé.
@@ -11949,6 +11950,7 @@ export const fr = {
             longueur: "Longueur",
             comptage: "Compter",
             contour: "Corriger un contour",
+            piece: "Prendre une pièce",
           } as Record<string, string>,
           toolsLabel: "Outils de mesure",
           scaleSet: (cm: string) => `Échelle calée : ${cm} cm`,
@@ -11964,11 +11966,11 @@ export const fr = {
           hints: {
             echelle:
               "Cliquez les deux bouts d'une cote écrite sur le plan, puis saisissez sa valeur.",
-            surface:
-              "Cliquez chaque angle de la pièce, puis revenez sur le premier point pour fermer.",
+            surface: "Cliquez chaque angle, puis revenez sur le premier point pour fermer.",
             longueur: "Cliquez le début, chaque changement de direction, puis terminez le tracé.",
             comptage: "Cliquez chaque élément à compter, puis terminez.",
             contour: "Cliquez une pièce tracée, déplacez ses points, puis terminez.",
+            piece: "Touchez une pièce pour l'ajouter ; touchez-la encore pour la retirer.",
           } as Record<string, string>,
           needScale: "Calez d'abord l'échelle pour mesurer une surface ou une longueur.",
           noImage:
@@ -12209,32 +12211,108 @@ export const fr = {
           introTitle: "Que voulez-vous faire ?",
           intro:
             "Un métré, un prix, une durée, un changement dans le DPGF : MENAO fait le calcul et vous montre d'où vient chaque chiffre.",
+          // Les questions du métier remplacent les générales (`chatIdeas`, F-408).
           examples: {
-            plans: [
+            plans: {
+              general: [
+                [
+                  "Mesurer",
+                  "Peinture des murs et des plafonds, pièce par pièce, ouvertures déduites",
+                ],
+                ["Chiffrer", "Chiffre la pose du carrelage, avec les heures et les achats"],
+              ],
+              common: [
+                ["Prévoir", "Combien de jours à deux pour ce chantier ?"],
+                ["Contrôler", "Que reste-t-il à vérifier sur ces plans ?"],
+              ],
+            },
+            dpgf: {
+              general: [],
+              common: [
+                ["Chiffrer", "Chiffre les postes sans prix"],
+                ["Contrôler", "Que manque-t-il dans ce DPGF ?"],
+                ["Prévoir", "Combien de jours à deux pour ce chantier ?"],
+                ["Changer", "Augmente tous les prix de 5 %"],
+              ],
+            },
+            both: {
+              general: [
+                [
+                  "Mesurer",
+                  "Peinture des murs et des plafonds, pièce par pièce, ouvertures déduites",
+                ],
+              ],
+              common: [
+                ["Contrôler", "Quels postes sont sous-estimés par rapport aux plans ?"],
+                ["Chiffrer", "Chiffre les postes sans prix"],
+                ["Prévoir", "Combien de jours à deux pour ce chantier ?"],
+              ],
+            },
+          } as Record<
+            "plans" | "dpgf" | "both",
+            { general: [string, string][]; common: [string, string][] }
+          >,
+          tradeExamples: {
+            electricien: [
+              ["Compter", "Combien de prises, d'interrupteurs et de points lumineux ?"],
+              ["Chiffrer", "Chiffre l'appareillage, avec les heures et les achats"],
+            ],
+            plombier: [
+              ["Compter", "Combien de WC, de lavabos et de douches à poser ?"],
+              ["Chiffrer", "Chiffre la pose des sanitaires, avec les heures et les achats"],
+            ],
+            macon: [
+              ["Calculer", "Quel volume de béton pour une dalle de 12 cm au rez-de-chaussée ?"],
+              ["Calculer", "Combien de m³ de gravats à évacuer, foisonnement compris ?"],
+            ],
+            climaticien: [
+              ["Mesurer", "Surface et volume de chaque pièce à climatiser"],
+              ["Chiffrer", "Chiffre un multisplit pour le séjour et les chambres"],
+            ],
+            peintre: [
               [
                 "Mesurer",
                 "Peinture des murs et des plafonds, pièce par pièce, ouvertures déduites",
               ],
+              ["Calculer", "Combien de litres de peinture en deux couches ?"],
+            ],
+            plaquiste: [
               ["Calculer", "Combien de plaques de BA13 pour les cloisons ?"],
+              ["Mesurer", "Surface des plafonds, pièce par pièce"],
+            ],
+            carreleur: [
               ["Chiffrer", "Chiffre la pose du carrelage, avec les heures et les achats"],
+              ["Calculer", "Combien de carreaux de 60 × 60 pour les sols, chutes comprises ?"],
+            ],
+            menuisier: [
+              ["Compter", "Combien de portes et de fenêtres à poser ?"],
               ["Changer", "Passe toutes les chambres en parquet"],
             ],
-            dpgf: [
-              ["Chiffrer", "Chiffre les postes sans prix"],
-              ["Contrôler", "Que manque-t-il dans ce DPGF ?"],
-              ["Prévoir", "Combien de jours à deux pour ce chantier ?"],
-              ["Changer", "Augmente tous les prix de 5 %"],
+            couvreur: [
+              ["Calculer", "Quelle est la surface réelle du toit, pente comprise ?"],
+              ["Chiffrer", "Chiffre la couverture en tuiles, avec les heures et les achats"],
             ],
-            both: [
-              ["Contrôler", "Quels postes sont sous-estimés par rapport aux plans ?"],
-              ["Chiffrer", "Chiffre les postes sans prix"],
-              [
-                "Mesurer",
-                "Peinture des murs et des plafonds, pièce par pièce, ouvertures déduites",
-              ],
-              ["Prévoir", "Combien de jours à deux pour ce chantier ?"],
+            etancheur: [
+              ["Calculer", "Surface d'étanchéité de la toiture-terrasse, relevés compris"],
+              ["Chiffrer", "Chiffre l'étanchéité, avec les heures et les achats"],
             ],
-          } as Record<"plans" | "dpgf" | "both", [string, string][]>,
+            facadier: [
+              ["Mesurer", "Surface des façades, portes et fenêtres déduites"],
+              ["Calculer", "Combien de sacs d'enduit pour les façades ?"],
+            ],
+            serrurier: [
+              ["Mesurer", "Quelle longueur de garde-corps sur ces plans ?"],
+              ["Chiffrer", "Chiffre les garde-corps, avec les heures et les achats"],
+            ],
+            terrassier: [
+              ["Calculer", "Quel volume de terre à évacuer, foisonnement compris ?"],
+              ["Calculer", "Combien de camions pour évacuer les terres ?"],
+            ],
+            paysagiste: [
+              ["Mesurer", "Surface de terrasse et de jardin autour de la maison"],
+              ["Chiffrer", "Chiffre la clôture, avec les heures et les achats"],
+            ],
+          } as Record<string, [string, string][]>,
           // Travail en cours, dit étape par étape.
           working: "MENAO travaille",
           start: "Lecture du dossier",
@@ -12246,6 +12324,9 @@ export const fr = {
             peinture: "Calcul de la peinture",
             carrelage: "Calcul du carrelage",
             plinthes: "Calcul des plinthes",
+            toiture: "Calcul du toit",
+            volume: "Calcul des volumes",
+            conditionnement: "Calcul des fournitures",
             chercher_bibliotheque: "Recherche des ouvrages",
             chiffrer_ouvrages: "Chiffrage",
             chiffrer: "Chiffrage des fournitures",
@@ -12373,6 +12454,14 @@ export const fr = {
           walls: "Murs",
           ceiling: "Plafond",
           tileHeight: "Faïence (m)",
+          // Pièces réglées ensemble (F-402, ADR 0571).
+          group: {
+            fieldOf: (label: string, rooms: string) => `${label} de plusieurs pièces : ${rooms}`,
+            names: (first: string, others: number) => `${first} et ${others} autres`,
+            detail: (count: number, area: string | null) =>
+              [`${count} pièces`, area].filter(Boolean).join(" · "),
+            mixed: "Selon la pièce",
+          },
           // Revêtements lus sur le plan (F-159 lot 6, PR B, maquette du lot 54).
           read: {
             counts: (read: number, toChoose: number, proposed: number) =>
@@ -12612,6 +12701,53 @@ export const fr = {
           unit ? `Quantités pour 1 ${unit} de ce poste.` : "Quantités pour ce poste.",
         submit: (price: string | null) => (price ? `Reprendre ${price} HT` : "Choisir un ouvrage"),
         failed: "Vos ouvrages n'ont pas pu être lus. Réessayez.",
+      },
+      // Quantité d'un poste mesurée sur les plans (F-404, ADR 0573).
+      lineMeasure: {
+        open: "Mesurer sur le plan",
+        legend: "La règle mesure la quantité sur le plan.",
+        again: "Revoir la mesure",
+        openFor: (post: string) => `Mesurer sur le plan « ${post} »`,
+        back: "Retour au DPGF",
+        loading: "Ouverture des plans…",
+        unread: "Les plans n'ont pas pu être lus. Réessayez.",
+        failed: "La mesure n'a pas pu être enregistrée. Réessayez.",
+        waysLabel: "Façon de mesurer",
+        ways: {
+          surface: "Surface",
+          paroi: "Longueur × hauteur",
+          longueur: "Longueur",
+          volume: "Surface × épaisseur",
+          nombre: "Nombre",
+          pente: "Toit en pente",
+        },
+        height: "Hauteur (m)",
+        thickness: "Épaisseur (m)",
+        slope: "Pente (% ou °)",
+        openings: "Portes et fenêtres (m²)",
+        roomsTitle: "Pièces du relevé",
+        allRooms: "Toutes",
+        noRoom: "Aucune",
+        marksTitle: "Vos tracés",
+        noMark: "Tracez sur le plan : la mesure s'ajoute ici.",
+        markName: "Nom du tracé",
+        markPlaceholder: "Nom (facultatif)",
+        minus: "À déduire",
+        minusFor: (name: string) => `Déduire ${name || "ce tracé"}`,
+        total: "Quantité du poste",
+        needHeight: "Indiquez la hauteur.",
+        needThickness: "Indiquez l'épaisseur.",
+        needSlope: "Indiquez la pente du toit.",
+        empty: "Choisissez une pièce ou tracez.",
+        emptyCount: "Touchez sur le plan chaque élément à compter.",
+        architect: (quantity: string) => `Architecte : ${quantity}`,
+        current: (quantity: string) => `Pour l'instant : ${quantity}`,
+        take: "Prendre cette quantité",
+        taking: "Enregistrement…",
+        drop: "Retirer la mesure",
+        dropShort: "Retirer",
+        noImage:
+          "Ce PDF ne s'affiche pas ici. Cochez les pièces, ou déposez-le de nouveau pour tracer dessus.",
       },
       // Poste ajouté à la main dans un DPGF reçu (F-388).
       addPost: {
@@ -12921,10 +13057,70 @@ export const fr = {
       exportExcelMenaoHint:
         "Un classeur avec les postes du PDF, les quantités du DPGF et les vôtres, vos prix et les totaux.",
       exportExcelHint:
-        "Son fichier, avec vos quantités et vos prix ; ses formules et sa mise en page sont gardées. Une feuille « Écarts MENAO » liste les quantités changées.",
-      exportExcelAdded: "Les postes que vous avez ajoutés sont sur leur propre feuille.",
+        "Son fichier, rempli avec vos quantités et vos prix. Une feuille « Écarts MENAO » liste vos changements.",
+      exportExcelAdded: "Vos postes ajoutés ont leur feuille.",
       exportPdf: "PDF à joindre à l'offre",
       exportPdfHint: "Avec votre logo, vos mentions et le rappel des quantités du DPGF.",
+      // Mémoire technique en Word (F-401, ADR 0570).
+      memo: {
+        title: "Mémoire technique",
+        tile: "Mémoire technique en Word",
+        tileHint: "Écrit avec votre dossier et votre entreprise. Vous le finissez dans Word.",
+        intro:
+          "MENAO reprend vos lots, vos ouvrages, le CCTP et votre fiche. Vérifiez ces quelques points.",
+        close: "Fermer",
+        loading: "MENAO rassemble votre dossier…",
+        loadError: "Votre dossier n'a pas pu être lu. Réessayez dans un instant.",
+        retry: "Réessayer",
+        lots: "Lots et durées",
+        lotsHint: "En jours ouvrés, d'après le temps de pose de vos ouvrages.",
+        noLots: "Cochez au moins un lot.",
+        lotName: "Travaux",
+        days: (lot: string) => `Durée en jours : ${lot}`,
+        daysUnit: "j",
+        untimed: (count: number, posts: number) =>
+          count === posts
+            ? "Temps inconnu, à remplir"
+            : `${count} ${count > 1 ? "postes" : "poste"} sans temps connu`,
+        total: (days: number) => `${days} ${days > 1 ? "jours" : "jour"} en tout`,
+        workers: "Personnes sur le chantier",
+        start: "Début possible",
+        team: "Votre équipe",
+        teamHint: "Une personne par ligne : nom, rôle, expérience.",
+        equipment: "Votre matériel",
+        equipmentHint: "Cochez ce que vous apportez.",
+        moreEquipment: (count: number) => `Voir ${count} de plus`,
+        addEquipment: "Ajouter un matériel",
+        add: "Ajouter",
+        references: "Chantiers de référence",
+        referencesHint: "Un par ligne : travaux, ville, année.",
+        download: "Télécharger en Word",
+        working: "MENAO écrit votre mémoire…",
+        done: (todos: number) =>
+          todos > 0
+            ? `Téléchargé. ${todos} ${todos > 1 ? "passages en jaune restent" : "passage en jaune reste"} à compléter dans Word.`
+            : "Téléchargé. Relisez-le avant de l'envoyer.",
+        error: "Le document n'a pas pu être fabriqué. Réessayez.",
+        // Repris dans le document.
+        leaderLine: (name: string) => `${name}, à la tête de l'entreprise`,
+        number: (number: string) => `n° ${number}`,
+        area: (squareMetres: string) => `${squareMetres} m²`,
+        proofs: {
+          decennale: "Assurance décennale",
+          rcPro: "Responsabilité civile professionnelle",
+          rge: (name: string) => `Qualification RGE ${name}`.trim(),
+        },
+        facts: {
+          legalName: "Raison sociale",
+          form: "Forme juridique",
+          siret: "SIRET",
+          address: "Siège",
+          trades: "Métiers",
+          since: "Création",
+          experience: "Expérience",
+          years: (years: number) => `${years} ${years > 1 ? "ans" : "an"} de métier`,
+        },
+      },
       download: "Télécharger",
       saveFirst: "Enregistrez vos modifications avant de télécharger.",
       edit: "Modifier",

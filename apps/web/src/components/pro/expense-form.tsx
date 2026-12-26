@@ -243,7 +243,7 @@ export function ExpenseForm({
     <form
       action={formAction}
       noValidate
-      className="grid items-start gap-6 pb-10 lg:grid-cols-[minmax(0,1fr)_27.5rem]"
+      className="grid items-start gap-6 pb-10 xl:grid-cols-[minmax(0,1fr)_27.5rem]"
     >
       <input type="hidden" name="documentPath" value={document?.path ?? ""} />
       {pieceId && <input type="hidden" name="pieceId" value={pieceId} />}
@@ -385,7 +385,7 @@ export function ExpenseForm({
                   setDragging(false);
                   void choose(event.dataTransfer.files?.[0]);
                 }}
-                className={`flex min-h-72 flex-col lg:min-h-[27.5rem] items-center justify-center gap-3.5 rounded-card border-2 border-dashed p-6 text-center transition-colors ${
+                className={`flex min-h-72 flex-col xl:min-h-[27.5rem] items-center justify-center gap-3.5 rounded-card border-2 border-dashed p-6 text-center transition-colors ${
                   dragging
                     ? "border-primary bg-primary-softer"
                     : "border-border-strong bg-background"
@@ -419,8 +419,8 @@ export function ExpenseForm({
                 <p className="text-[0.8125rem] text-muted-foreground">{f.document.dropHint}</p>
               </div>
               <p className="self-center text-[0.8125rem] text-muted-foreground">
-                <span className="lg:hidden">{f.document.noDocumentBelow}</span>
-                <span className="hidden lg:inline">{f.document.noDocument}</span>
+                <span className="xl:hidden">{f.document.noDocumentBelow}</span>
+                <span className="hidden xl:inline">{f.document.noDocument}</span>
               </p>
             </>
           )}

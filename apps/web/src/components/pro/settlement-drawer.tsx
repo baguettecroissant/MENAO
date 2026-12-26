@@ -72,7 +72,14 @@ export function SettlementButton({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button type="button" variant={variant} size="sm" block={false} onClick={() => setOpen(true)}>
+      <Button
+        type="button"
+        variant={variant}
+        size="sm"
+        block={false}
+        className="whitespace-nowrap"
+        onClick={() => setOpen(true)}
+      >
         <HandCoins aria-hidden="true" className="size-4" />
         {t.open}
       </Button>

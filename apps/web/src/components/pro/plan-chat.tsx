@@ -1,6 +1,6 @@
 "use client";
 
-import { planNameKey, type PlanTrace } from "@menao/core";
+import { chatIdeas, firstPlanPage, planNameKey, type PlanTrace } from "@menao/core";
 import { ArrowUp, Check, HelpCircle, Map as MapIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Drawer } from "@/components/drawer";
@@ -89,6 +89,7 @@ export function PlanChat({
   traces,
   lots,
   fromPlans,
+  trades,
 }: {
   tenderId: string;
   initialMessages: PlanChatMessage[];
@@ -99,6 +100,8 @@ export function PlanChat({
   lots: { key: string; label: string }[];
   /** DPGF calculé des plans, et non reçu de l'architecte. */
   fromPlans: boolean;
+  /** Métiers du dossier : les premières questions proposées parlent d'eux. */
+  trades: string[];
 }) {
   const [messages, setMessages] = useState(initialMessages);
   const [quota, setQuota] = useState(initialQuota);
@@ -107,10 +110,15 @@ export function PlanChat({
   const [steps, setSteps] = useState<PlanChatStep[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
-  const [view, setView] = useState<PlanView>(() => ({
-    file: (traces[0]?.file ?? 1) - 1,
-    page: traces[0]?.page ?? 1,
-  }));
+  const [view, setView] = useState<PlanView>(() => {
+    const [traced] = traces;
+    if (traced) return { file: traced.file - 1, page: traced.page ?? 1 };
+    const named = files.flatMap((f, i) =>
+      (f.pages ?? []).map((p) => ({ index: i * 1000 + p.page, name: p.name ?? "" })),
+    );
+    const first = firstPlanPage(named) ?? 1;
+    return { file: Math.floor(first / 1000), page: first % 1000 };
+  });
   /** Réponse et pièce que l'artisan regarde ; à défaut, la dernière réponse. */
   const [looked, setLooked] = useState<{ id: string; room: string } | null>(null);
   const [planOpen, setPlanOpen] = useState(false);
@@ -277,7 +285,11 @@ export function PlanChat({
     <PlanViewer files={files} view={view} onView={setView} hint={c.planHint} overlay={overlay} />
   );
 
-  const examples = c.examples[fromPlans ? "plans" : hasPlans ? "both" : "dpgf"];
+  const examples = chatIdeas(
+    c.examples[fromPlans ? "plans" : hasPlans ? "both" : "dpgf"],
+    trades,
+    c.tradeExamples,
+  );
   const suites = !busy && !lastAnswer?.result?.question ? (lastAnswer?.result?.suites ?? []) : [];
 
   return (

@@ -454,6 +454,17 @@
    comme sur iPhone et iPad, imprime 1 px sur 0,8 point au lieu de 0,75 : sans cette correction, tout
    sort 6,7 % trop grand et déborde sur une autre feuille. `--page-zoom` la rappelle à ce qui est
    réduit à l'intérieur : sur iPhone, `zoom` ne réduit pas les lettres, il faut le leur dire. */
+/* Page qui tarde (F-406) : l'issue n'apparaît, au clavier aussi, qu'au bout de 12 secondes. */
+.page-late {
+  visibility: hidden;
+  animation: page-late 0s linear 12s forwards;
+}
+@keyframes page-late {
+  to {
+    visibility: visible;
+  }
+}
+
 @utility print-scale {
   @media print {
     @supports (font: -apple-system-body) {

@@ -56,6 +56,17 @@ export function PageLoading({
             ))}
           </div>
         ))}
+        {/* Lecture en panne ou réseau coupé (F-406) : après 12 s, une issue au lieu d'attendre. */}
+        <p className="page-late sticky bottom-4 z-10 flex flex-wrap items-center justify-center gap-x-3 self-center rounded-card border border-border bg-surface px-5 text-sm text-muted-foreground shadow-raised">
+          {fr.pageLate.text}
+          {/* Adresse vide : la page où l'on est, relue en entier (même sans JavaScript). */}
+          <a
+            href=""
+            className="inline-flex min-h-touch items-center rounded-md font-semibold text-primary-strong hover:underline focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+          >
+            {fr.pageLate.retry}
+          </a>
+        </p>
       </div>
     </Root>
   );

@@ -59,7 +59,7 @@ export function ClientsView({ carnet }: { carnet: Carnet }) {
       : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-app flex-col gap-4 px-4 pt-5 pb-10 sm:px-6">
+    <main className="mx-auto flex w-full max-w-app flex-col gap-4 px-4 pt-5 pb-10 sm:px-6">
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-0 flex-1 basis-64">
           <Search
@@ -198,7 +198,7 @@ export function ClientsView({ carnet }: { carnet: Carnet }) {
       {panel?.kind === "quote" && (
         <NewQuoteDrawer clientId={panel.id} onClose={() => setPanel(null)} />
       )}
-    </div>
+    </main>
   );
 }
 

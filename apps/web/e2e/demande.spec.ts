@@ -232,8 +232,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   const previewUrl = proPage.url();
   await proPage.goto("/pro/tableau-de-bord");
   const upcoming = proPage.getByRole("region", { name: "À venir" });
-  await expect(upcoming.getByText("Visite", { exact: true }).first()).toBeVisible();
-  await expect(upcoming.getByText("16h30").first()).toBeVisible();
+  await expect(upcoming.getByText(/^Visite · .+ · 16h30$/)).toBeVisible();
 
   // Le particulier voit son chantier (rendez-vous, agenda) et les coordonnées de l'artisan.
   await page.reload();

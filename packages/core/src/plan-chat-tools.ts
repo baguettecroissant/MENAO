@@ -24,7 +24,7 @@ export const CHAT_TOOLS: ChatTool[] = [
   {
     name: "calculer",
     description:
-      "Fait un calcul exact (+ − × ÷ et parenthèses) avec des valeurs nommées. À utiliser pour tout calcul qui n'a pas d'outil dédié : ne calcule jamais de tête.",
+      "Fait un calcul exact (+ − × ÷, parenthèses, racine(x), cos(x), sin(x), tan(x) en degrés, arrondi_sup(x), pi) avec des valeurs nommées. À utiliser pour tout calcul qui n'a pas d'outil dédié : ne calcule jamais de tête.",
     input_schema: {
       type: "object",
       properties: {
@@ -160,6 +160,67 @@ export const CHAT_TOOLS: ChatTool[] = [
         },
       },
       required: ["perimetre_m", "largeurs_portes_m"],
+    },
+  },
+  {
+    name: "toiture",
+    description:
+      "Toit en pente : un plan le montre à plat. Donne la surface réelle, la surface avec chutes, le nombre de tuiles ou d'ardoises et la longueur du rampant (chevrons). Un appel par pente différente.",
+    input_schema: {
+      type: "object",
+      properties: {
+        surface_a_plat_m2: num("Surface vue de dessus, débords compris (m²)"),
+        pente_pourcent: num("Pente en %, si elle est donnée ainsi"),
+        pente_degres: num("Pente en degrés, si elle est donnée ainsi"),
+        chutes_pourcent: num("Chutes et recoupes (%)"),
+        elements_au_m2: num("Tuiles ou ardoises au m², d'après le fabricant ou l'artisan"),
+        portee_a_plat_m: num("Distance à plat de l'égout au faîtage (m), pour le rampant"),
+      },
+      required: ["surface_a_plat_m2"],
+    },
+  },
+  {
+    name: "volume",
+    description:
+      "Terrassement, tranchée, béton, chape, gravats, remblai : volume en place, volume foisonné, poids et nombre de camions.",
+    input_schema: {
+      type: "object",
+      properties: {
+        parties: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              longueur_m: num("Longueur (m)"),
+              largeur_m: num("Largeur (m)"),
+              surface_m2: num("Surface (m²), à la place de la longueur et de la largeur"),
+              epaisseur_m: num("Épaisseur ou profondeur (m)"),
+              nombre: int("Nombre de parties identiques (1 par défaut)"),
+            },
+            required: ["epaisseur_m"],
+          },
+        },
+        foisonnement_pourcent: num("Foisonnement (%) : terres ou gravats à évacuer"),
+        densite_kg_m3: num("Masse d'un m³ en place (kg)"),
+        camion_m3: num("Contenance d'un camion ou d'une benne (m³)"),
+      },
+      required: ["parties"],
+    },
+  },
+  {
+    name: "conditionnement",
+    description:
+      "Sacs, pots, rouleaux, palettes : besoin d'un produit d'après sa consommation, puis nombre de conditionnements entiers. Enduit, colle, ragréage, isolant, membrane, mortier…",
+    input_schema: {
+      type: "object",
+      properties: {
+        quantite: num("Surface, longueur ou nombre à couvrir"),
+        consommation: num("Consommation pour une unité et une couche (kg/m², l/m², m²/m²…)"),
+        couches: int("Nombre de couches ou de passes (1 par défaut)"),
+        pertes_pourcent: num("Pertes, chutes et recouvrements (%)"),
+        contenu: num("Contenu d'un conditionnement, dans l'unité de la consommation"),
+      },
+      required: ["quantite", "consommation", "contenu"],
     },
   },
   {
@@ -513,6 +574,35 @@ export type ChatCall =
       };
     }
   | { tool: "plinthes"; input: { perimeterMm: number; doorWidthsMm: number[] } }
+  | {
+      tool: "toiture";
+      input: {
+        flatCm2: number;
+        slopeBp: number;
+        wastePercent: number;
+        piecesPerM2Milli: number | null;
+        runMm: number | null;
+      };
+    }
+  | {
+      tool: "volume";
+      input: {
+        parts: { areaCm2: number; depthMm: number; count: number }[];
+        swellPercent: number | null;
+        kgPerM3: number | null;
+        truckMilliM3: number | null;
+      };
+    }
+  | {
+      tool: "conditionnement";
+      input: {
+        baseMilli: number;
+        perUnitMilli: number;
+        coats: number;
+        wastePercent: number;
+        packMilli: number;
+      };
+    }
   | { tool: "mesurer"; names: string[]; level: string | null; heightMm: number | null }
   | { tool: "chercher_bibliotheque"; texts: string[]; trade: string | null }
   | {
@@ -562,6 +652,10 @@ const isObj = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
 const n = (v: unknown, min: number, max: number): number | null =>
   typeof v === "number" && Number.isFinite(v) && v >= min && v <= max ? v : null;
+/** Valeur facultative : null si elle n'est pas donnée, undefined si elle est hors bornes. */
+const maybe = (v: unknown, min: number, max: number): number | null | undefined =>
+  v === undefined || v === null ? null : (n(v, min, max) ?? undefined);
+const milli = (x: number) => Math.round(x * 1000);
 const text = (v: unknown, max: number): string | null =>
   typeof v === "string" && v.trim() && v.trim().length <= max ? v.trim() : null;
 const mm = (m: number) => Math.round(m * 1000);
@@ -744,6 +838,95 @@ export function parseChatCall(name: string, input: unknown): Parsed {
         call: {
           tool: "plinthes",
           input: { perimeterMm: mm(per), doorWidthsMm: doors.map((x) => mm(x as number)) },
+        },
+      };
+    }
+    case "toiture": {
+      const flat = n(v.surface_a_plat_m2, 0.1, 100_000);
+      const percent = maybe(v.pente_pourcent, 0.1, 1000);
+      const degrees = maybe(v.pente_degres, 0.1, 84);
+      const waste = maybe(v.chutes_pourcent, 0, 50);
+      const pieces = maybe(v.elements_au_m2, 0.1, 500);
+      const run = maybe(v.portee_a_plat_m, 0.1, 100);
+      if (flat === null || waste === undefined || pieces === undefined || run === undefined)
+        return fail("toiture invalide");
+      if (
+        percent === undefined ||
+        degrees === undefined ||
+        (percent === null) === (degrees === null)
+      )
+        return fail("donne la pente, en % ou en degrés, une seule des deux");
+      return {
+        ok: true,
+        call: {
+          tool: "toiture",
+          input: {
+            flatCm2: cm2(flat),
+            slopeBp: Math.round(
+              (percent ?? Math.tan(((degrees ?? 0) * Math.PI) / 180) * 100) * 100,
+            ),
+            wastePercent: waste ?? 0,
+            piecesPerM2Milli: pieces === null ? null : milli(pieces),
+            runMm: run === null ? null : mm(run),
+          },
+        },
+      };
+    }
+    case "volume": {
+      const list = Array.isArray(v.parties) ? v.parties.filter(isObj) : [];
+      const parts = list.map((p) => {
+        const area = maybe(p.surface_m2, 0.001, 1_000_000);
+        const length = maybe(p.longueur_m, 0.01, 10_000);
+        const width = maybe(p.largeur_m, 0.01, 10_000);
+        const depth = n(p.epaisseur_m, 0.001, 50);
+        const count = maybe(p.nombre, 1, 10_000);
+        const m2 = area ?? (length && width ? length * width : null);
+        return m2 === null || depth === null || count === undefined
+          ? null
+          : { areaCm2: cm2(m2), depthMm: mm(depth), count: Math.round(count ?? 1) };
+      });
+      if (parts.length === 0 || parts.length > 60 || parts.some((p) => p === null))
+        return fail(
+          "volume invalide : une épaisseur, et une surface ou une longueur et une largeur",
+        );
+      const swell = maybe(v.foisonnement_pourcent, 0, 100);
+      const density = maybe(v.densite_kg_m3, 10, 10_000);
+      const truck = maybe(v.camion_m3, 0.1, 100);
+      if (swell === undefined || density === undefined || truck === undefined)
+        return fail("foisonnement, densité ou camion invalide");
+      return {
+        ok: true,
+        call: {
+          tool: "volume",
+          input: {
+            parts: parts.filter((p) => p !== null),
+            swellPercent: swell,
+            kgPerM3: density,
+            truckMilliM3: truck === null ? null : milli(truck),
+          },
+        },
+      };
+    }
+    case "conditionnement": {
+      const base = n(v.quantite, 0.001, 1_000_000);
+      const per = n(v.consommation, 0.001, 10_000);
+      const pack = n(v.contenu, 0.001, 100_000);
+      const coats = maybe(v.couches, 1, 20);
+      const waste = maybe(v.pertes_pourcent, 0, 100);
+      if (base === null || per === null || pack === null)
+        return fail("il faut la quantité, la consommation et le contenu d'un conditionnement");
+      if (coats === undefined || waste === undefined) return fail("couches ou pertes invalides");
+      return {
+        ok: true,
+        call: {
+          tool: "conditionnement",
+          input: {
+            baseMilli: milli(base),
+            perUnitMilli: milli(per),
+            coats: Math.round(coats ?? 1),
+            wastePercent: waste ?? 0,
+            packMilli: milli(pack),
+          },
         },
       };
     }
@@ -973,6 +1156,41 @@ export function tileForModel(r: { areaWithWasteCm2: number; tiles: number; boxes
     cartons: r.boxes,
   };
 }
+
+export function roofForModel(r: {
+  factorMilli: number;
+  areaCm2: number;
+  areaWithWasteCm2: number;
+  pieces: number | null;
+  rafterMm: number | null;
+}) {
+  return {
+    coefficient: r.factorMilli / 1000,
+    surface_reelle_m2: r2(r.areaCm2 / 10_000),
+    surface_avec_chutes_m2: r2(r.areaWithWasteCm2 / 10_000),
+    elements: r.pieces,
+    rampant_m: r.rafterMm === null ? null : r2(r.rafterMm / 1000),
+  };
+}
+
+export function volumeForModel(r: {
+  volumeMilli: number;
+  looseMilli: number | null;
+  kg: number | null;
+  trucks: number | null;
+}) {
+  return {
+    volume_en_place_m3: r2(r.volumeMilli / 1000),
+    volume_foisonne_m3: r.looseMilli === null ? null : r2(r.looseMilli / 1000),
+    tonnes: r.kg === null ? null : r2(r.kg / 1000),
+    camions: r.trucks,
+  };
+}
+
+export const packsForModel = (r: { needMilli: number; packs: number }) => ({
+  besoin: r2(r.needMilli / 1000),
+  conditionnements: r.packs,
+});
 
 export function priceForModel(r: {
   lines: { label: string; quantityMilli: number; totalCents: number | null }[];

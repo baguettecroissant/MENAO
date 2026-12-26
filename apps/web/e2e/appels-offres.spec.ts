@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { strToU8, zipSync } from "fflate";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { files } from "./fixtures";
 
 // Appels d'offres (F-136, ADR 0287) : la carreleuse du seed passe le temps du test en formule
@@ -362,6 +362,41 @@ test("appels d'offres : DPGF contrôlé par les plans, quantité reprise, questi
   await page.keyboard.press("Escape");
   await cctp.getByText("1 ouvrage du cahier des charges sans poste au DPGF").click();
   await expect(cctp.getByRole("button", { name: "5.9 Trappes de visite" })).toBeVisible();
+
+  // Mémoire technique (F-401) : écrit avec le dossier, le CCTP et l'entreprise, sans aucun prix.
+  await page.getByRole("button", { name: /Mémoire technique en Word/ }).click();
+  const memo = page.getByRole("dialog", { name: "Mémoire technique" });
+  await memo.getByLabel("Personnes sur le chantier").fill("3", { timeout: 30_000 });
+  await memo
+    .getByLabel(/^Durée en jours/)
+    .first()
+    .fill("4");
+  await memo.getByLabel("Ajouter un matériel").fill("Scie cloche diamantée");
+  await memo.getByRole("button", { name: "Ajouter", exact: true }).click();
+  await memo.getByLabel("Chantiers de référence").fill("Maison fictive, Exempleville, 2026");
+  const [word] = await Promise.all([
+    page.waitForEvent("download"),
+    memo.getByRole("button", { name: "Télécharger en Word" }).click(),
+  ]);
+  expect(word.suggestedFilename()).toMatch(/^Mémoire technique - Maison contrôlée E2E \d\.docx$/);
+  await expect(memo.getByRole("status")).toContainText("à compléter dans Word");
+  const written = strFromU8(
+    unzipSync(new Uint8Array(readFileSync(await word.path())))["word/document.xml"] ??
+      new Uint8Array(),
+  );
+  // « 3 personnes » ne se coupe pas en fin de ligne : espace insécable.
+  expect(written).toContain("3\u00a0personnes");
+  expect(written).toContain("Scie cloche diamantée");
+  expect(written).toContain("Maison fictive, Exempleville, 2026");
+  expect(written).toContain("classement U4 P3 E3 C2");
+  expect(written).not.toContain("€");
+  // Les réglages de l'entreprise reviennent au dossier suivant.
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await page.getByRole("button", { name: /Mémoire technique en Word/ }).click();
+  await expect(memo.getByLabel("Personnes sur le chantier")).toHaveValue("3", { timeout: 30_000 });
+  await page.keyboard.press("Escape");
+
   await cctp.getByRole("button", { name: "Consulter" }).click();
   await page.getByRole("button", { name: "Retirer", exact: true }).click();
   await page.getByRole("button", { name: "Confirmer le retrait" }).click();
@@ -441,6 +476,16 @@ test("appels d'offres : plans lus, relevé corrigé, DPGF créé puis exporté a
   await expect(page).toHaveURL(/etape=revetements/);
   await expect(page.getByLabel("Sol : Palier")).toHaveValue("parquet");
   await expect(page.getByLabel("Murs : WC")).toHaveValue("faience");
+  // Séjour et dégagement se règlent ensemble ; une exception s'ouvre pièce par pièce (F-402).
+  const together = page.getByLabel(/^Sol de plusieurs pièces : Séjour/);
+  await together.selectOption("sol_souple");
+  await expect(page.getByLabel("Sol : Dégagement")).toHaveValue("sol_souple");
+  await expect(page.getByLabel("Sol : Dégagement")).toBeHidden();
+  await page.getByRole("button", { name: /^2 pièces/ }).click();
+  await page.getByLabel("Sol : Dégagement").selectOption("parquet");
+  await expect(together.locator("option:checked")).toHaveText("Selon la pièce");
+  await together.selectOption("carrelage");
+  await expect(page.getByLabel("Sol : Dégagement")).toHaveValue("carrelage");
   await page.getByRole("button", { name: "Créer le DPGF" }).click();
   await expect(page.getByText(/^DPGF créé : 1 lot, 5 postes, dont 1 à compléter/)).toBeVisible({
     timeout: 20_000,
@@ -567,6 +612,49 @@ test("appels d'offres : photo de plan tracée, contours et contrôle de l'estima
   // Rien n'est remplacé : les trois pièces gardent leur surface lue ou calculée.
   await page.getByRole("button", { name: "Corriger Dégagement" }).click();
   await expect(page.getByLabel("Surface (m²) : Dégagement")).toHaveValue("8,22");
+
+  // Un poste du DPGF se mesure sur ce plan (F-404) : une pièce touchée, moins un rectangle tracé.
+  await page.goto(`${new URL(page.url()).pathname}?etape=revetements`);
+  await page.getByRole("button", { name: "Créer le DPGF" }).click();
+  const floor = page.getByLabel("Votre quantité : Carrelage de sol");
+  await expect(floor).toBeVisible({ timeout: 20_000 });
+  const before = await floor.inputValue();
+  const measure = page.getByRole("button", { name: "Mesurer sur le plan « Carrelage de sol »" });
+  await measure.click();
+  const sheet = page.getByRole("dialog", { name: "Carrelage de sol" });
+  const plan = sheet.getByRole("img", { name: "Plan à mesurer" });
+  await expect(plan).toBeVisible({ timeout: 20_000 });
+  const box = await plan.boundingBox();
+  if (!box) throw new Error("plan introuvable");
+  const at = (x: number, y: number) =>
+    page.mouse.click(box.x + x * box.width, box.y + y * box.height);
+  await at(0.6, 0.25);
+  await expect(sheet.getByRole("checkbox", { name: /^Dégagement/ })).toBeChecked();
+  await expect(sheet.getByRole("status")).toHaveText(/^8,22 m²$/);
+  await sheet.getByRole("button", { name: "Surface", exact: true }).first().click();
+  for (const [x, y] of [
+    [0.2, 0.15],
+    [0.325, 0.15],
+    [0.325, 0.3167],
+    [0.2, 0.3167],
+  ] as const) {
+    await at(x, y);
+  }
+  await sheet.getByRole("button", { name: "Terminer le tracé" }).click();
+  await sheet.getByLabel("Nom du tracé").fill("Trémie");
+  await sheet.getByRole("checkbox", { name: "Déduire Trémie" }).check();
+  await expect(sheet.getByRole("status")).toHaveText(/^7,2\d m²$/);
+  await sheet.getByRole("button", { name: "Prendre cette quantité" }).click();
+  await expect(sheet).toBeHidden({ timeout: 20_000 });
+  await expect(floor).toHaveValue(/^7,2/);
+  const posts = page.getByRole("table", { name: "Postes du DPGF" });
+  await expect(posts.getByText("Tracé à la main", { exact: true })).toBeVisible();
+  // Rouverte, la mesure est là ; retirée, le calcul de MENAO revient.
+  await measure.click();
+  await expect(sheet.getByLabel("Nom du tracé")).toHaveValue("Trémie");
+  await sheet.getByRole("button", { name: "Retirer la mesure" }).click();
+  await expect(sheet).toBeHidden({ timeout: 20_000 });
+  await expect(floor).toHaveValue(before);
 });
 
 // Nouvelle version d'un plan, ajoutée après coup (F-392, ADR 0561) : le relevé et ses corrections
@@ -860,7 +948,8 @@ test("appels d'offres : PDF de plans, page tracée et mesurable comme une photo"
 
   // Les deux pages se mesurent à la main.
   await page.getByRole("link", { name: "Mesurer sur le plan" }).click();
-  await expect(page.getByRole("button", { name: /plans-exemple\.pdf · Page 2/ })).toBeVisible();
+  // Chaque plan porte le nom lu dessus (F-404).
+  await expect(page.getByRole("button", { name: /^Plan de niveau( · Page 2)?$/ })).toBeVisible();
   await expect(page.getByRole("img", { name: "Plan à mesurer" })).toBeVisible();
 });
 
@@ -884,9 +973,12 @@ test("appels d'offres : demander à MENAO, métré calculé et précision demand
   await page.getByRole("link", { name: "Demander à MENAO" }).click();
   await expect(page).toHaveURL(/\/demander$/);
   await expect(page.getByText(/^Question \d+ sur 40 ce mois$/)).toBeVisible();
-  await page
-    .getByRole("button", { name: "Combien de plaques de BA13 pour les cloisons ?" })
-    .click();
+  await expect(
+    page.getByRole("button", { name: "Combien de jours à deux pour ce chantier ?" }),
+  ).toBeVisible();
+  const box = page.getByLabel("Écrivez votre demande…");
+  await box.fill("Combien de plaques de BA13 pour les cloisons ?");
+  await box.press("Enter");
   // 10,58 ml × 2,50 m × 2 faces × 1,05 ÷ 3 m² = 18,5 → 19 plaques (ratio Placo, ADR 0345).
   await expect(
     page.getByText("Il vous faut 19 plaques BA13 pour 10,58 ml de cloisons."),
@@ -904,7 +996,6 @@ test("appels d'offres : demander à MENAO, métré calculé et précision demand
   await expect(doubts).toContainText("Chiffres non recalculés par MENAO : 7,58");
   await expect(page.getByRole("button", { name: "Excel" })).toBeVisible();
 
-  const box = page.getByLabel("Écrivez votre demande…");
   await box.fill("Et la peinture des murs ?");
   await box.press("Enter");
   await expect(page.getByText("Une précision avant de calculer")).toBeVisible({ timeout: 30_000 });

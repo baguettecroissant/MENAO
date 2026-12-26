@@ -18,8 +18,6 @@ import {
   symbolCounts,
   verifyProgress,
   drawingGaps,
-  savedMarks,
-  type StoredMark,
   measuredInDrawing,
   traceControl,
   type PlanPage,
@@ -64,8 +62,10 @@ import {
   getTenderRooms,
   getTenderWorks,
   planFileLinks,
+  planPageNames,
   planSymbolPages,
   planSymbols,
+  tenderMarks,
 } from "@/lib/artisan/tenders";
 
 const t = fr.pro.tenders;
@@ -209,7 +209,7 @@ export default async function TenderPage({
 
   return (
     <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-4 px-4 py-4 sm:gap-6 sm:px-6 sm:py-10">
         <TenderHeader
           backHref="/pro/demandes/appels-offres"
           name={tender.name}
@@ -233,10 +233,15 @@ export default async function TenderPage({
               {(plan || (editable && lines.length > 0)) && (
                 <Link
                   href={`${base}/demander` as Route}
-                  className={`${buttonClasses({ variant: "dark", block: false })} gap-2`}
+                  className={`${buttonClasses({ variant: "dark", block: false })} gap-2 max-sm:min-h-11 max-sm:px-4`}
                 >
                   <MessagesSquare aria-hidden="true" className="size-4" />
-                  {t.plan.chat.open}
+                  <span>
+                    {t.plan.chat.open.split(" ")[0]}
+                    <span className="max-sm:sr-only">
+                      {t.plan.chat.open.slice(t.plan.chat.open.indexOf(" "))}
+                    </span>
+                  </span>
                 </Link>
               )}
               <TenderSettings tender={tender} />
@@ -351,6 +356,7 @@ export default async function TenderPage({
             rooms={plan.rooms.map((r) => ({ id: r.id, name: r.name }))}
             trades={plan.trades.filter((tr) => tr.code !== DEMOLITION_LOT)}
             saved={plan.marks}
+            names={planPageNames(tender.plan_page_labels)}
           />
         )}
         {plan?.dossier &&
@@ -523,6 +529,7 @@ export default async function TenderPage({
               <QuantitiesCheck tenderId={tender.id} checked={!!tender.quantities_checked_at} />
             }
             hasSheet={plan.hasSheet}
+            measurable={found.measurable}
             written={written}
           />
         )}
@@ -554,6 +561,7 @@ export default async function TenderPage({
             }
             editable={editable}
             version={replaceable ? { artisanId, last: found.version } : undefined}
+            measurable={found.measurable}
             written={written}
             tenderId={tender.id}
             lines={lines}
@@ -652,7 +660,7 @@ async function planData(
     getTenderRooms(supabase, tender.id),
     getTenderWorks(supabase, tender.id),
     getPlanDossier(supabase, tender),
-    planFileLinks(supabase, tender.plan_files),
+    planFileLinks(supabase, tender.plan_files, tender.plan_page_labels),
     // Tous les métiers : un ouvrage écrit peut demander un lot qui n'est pas encore coché.
     supabase.from("trades").select("code, label").eq("active", true),
   ]);
@@ -860,25 +868,7 @@ async function planData(
     control,
     controlMean,
     // Mesures déjà prises à la main (F-399), à revoir et corriger sur le plan.
-    marks: savedMarks({
-      marks: (Array.isArray(tender.plan_marks) ? tender.plan_marks : []) as StoredMark[],
-      rooms: rooms.map((r) => ({
-        id: r.id,
-        name: r.name,
-        areaCm2: r.area_cm2,
-        perimeterMm: r.perimeter_mm,
-        source: r.source,
-      })),
-      works: works.map((w) => ({
-        name: w.name,
-        kind: w.kind,
-        quantityMilli: w.quantity_milli,
-        source: w.source,
-        tradeCode: w.trade_code,
-        file: w.file_index,
-        page: w.page,
-      })),
-    }),
+    marks: tenderMarks(tender.plan_marks, rooms, works),
     // Plan métré (F-386) : au moins une pièce, un symbole ou une mesure placés sur un plan.
     hasSheet:
       traces.some((x) => x.rooms.length > 0) ||

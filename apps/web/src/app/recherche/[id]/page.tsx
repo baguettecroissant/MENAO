@@ -8,6 +8,7 @@ import {
 } from "@menao/core";
 import type { Metadata, Route } from "next";
 import { notFound, redirect } from "next/navigation";
+import { mustRead } from "@/lib/supabase/must-read";
 import { RequestSteps } from "@/components/project/request-steps";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -31,13 +32,15 @@ export default async function ProjectReviewPage({
   if (!UUID.test(id)) notFound();
 
   const supabase = await createClient();
-  const { data: project } = await supabase
-    .from("projects")
-    .select(
-      "id, description, analyzed_at, ai_analysis, ai_confidence, trade_code, lieu_type, room_codes, work_type_codes, surface, budget, parent_project_id, suggested_lots, lot_trades, ville_code_insee, ville_nom, code_postal, adresse, date_mode, date_souhaitee, urgence, urgence_manuelle, preferred_artisan_id",
-    )
-    .eq("id", id)
-    .maybeSingle();
+  const project = await mustRead(() =>
+    supabase
+      .from("projects")
+      .select(
+        "id, description, analyzed_at, ai_analysis, ai_confidence, trade_code, lieu_type, room_codes, work_type_codes, surface, budget, parent_project_id, suggested_lots, lot_trades, ville_code_insee, ville_nom, code_postal, adresse, date_mode, date_souhaitee, urgence, urgence_manuelle, preferred_artisan_id",
+      )
+      .eq("id", id)
+      .maybeSingle(),
+  );
   if (!project) notFound();
   // Lot d'un chantier à plusieurs métiers (ADR 0167) : ses critères sont ceux du chantier.
   if (project.parent_project_id) redirect(`/recherche/${project.parent_project_id}` as Route);

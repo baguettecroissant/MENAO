@@ -1271,6 +1271,42 @@ export type Database = {
           },
         ];
       };
+      artisan_memo_settings: {
+        Row: {
+          artisan_id: string;
+          equipment: string[];
+          site_references: string;
+          team: string;
+          updated_at: string;
+          workers: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          equipment?: string[];
+          site_references?: string;
+          team?: string;
+          updated_at?: string;
+          workers?: number;
+        };
+        Update: {
+          artisan_id?: string;
+          equipment?: string[];
+          site_references?: string;
+          team?: string;
+          updated_at?: string;
+          workers?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "artisan_memo_settings_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: true;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       artisan_photos: {
         Row: {
           artisan_id: string;
@@ -9904,6 +9940,7 @@ export type Database = {
           price_reference: string | null;
           price_source: string | null;
           quantity_detail: string | null;
+          quantity_marks: Json | null;
           quantity_milli: number | null;
           quantity_source: string | null;
           revision: Json | null;
@@ -9926,6 +9963,7 @@ export type Database = {
           price_reference?: string | null;
           price_source?: string | null;
           quantity_detail?: string | null;
+          quantity_marks?: Json | null;
           quantity_milli?: number | null;
           quantity_source?: string | null;
           revision?: Json | null;
@@ -9947,6 +9985,7 @@ export type Database = {
           price_reference?: string | null;
           price_source?: string | null;
           quantity_detail?: string | null;
+          quantity_marks?: Json | null;
           quantity_milli?: number | null;
           quantity_source?: string | null;
           revision?: Json | null;
@@ -12210,6 +12249,10 @@ export type Database = {
       };
       artisan_log_call: { Args: { p_request_id: string }; Returns: undefined };
       artisan_mark_badges_seen: { Args: Record<PropertyKey, never>; Returns: undefined };
+      artisan_measure_tender_line: {
+        Args: { p_detail?: string; p_line_id: string; p_marks?: Json; p_quantity_milli?: number };
+        Returns: string;
+      };
       artisan_menao_catalogue: { Args: { p_trade_code: string }; Returns: Json };
       artisan_menao_trades: {
         Args: Record<PropertyKey, never>;

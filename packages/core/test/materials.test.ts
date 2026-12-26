@@ -5,8 +5,11 @@ import {
   paintTakeoff,
   partitionTakeoff,
   priceSupplies,
+  packsTakeoff,
+  roofTakeoff,
   skirtingTakeoff,
   tileTakeoff,
+  volumeTakeoff,
 } from "../src/materials";
 
 describe("partitionTakeoff", () => {
@@ -100,6 +103,67 @@ describe("paintTakeoff", () => {
     });
     expect(r.wallsCm2).toBe(132_000);
     expect(r.litresMilli).toBeNull();
+  });
+});
+
+describe("toit, volumes et conditionnements (F-408)", () => {
+  it("un toit : surface réelle, chutes, tuiles et longueur du rampant", () => {
+    const r = roofTakeoff({
+      flatCm2: 450_000,
+      slopeBp: 3000,
+      wastePercent: 5,
+      piecesPerM2Milli: 12_000,
+      runMm: 5000,
+    });
+    expect(r.factorMilli).toBe(1044);
+    expect(r.areaCm2).toBe(469_814); // 45 m² × √(1 + 0,30²)
+    expect(r.areaWithWasteCm2).toBe(493_305);
+    expect(r.pieces).toBe(592); // 49,33 m² × 12
+    expect(r.rafterMm).toBe(5220);
+    const bare = roofTakeoff({ flatCm2: 100_000, slopeBp: 10_000, wastePercent: 0 });
+    expect(bare).toMatchObject({ areaCm2: 141_421, pieces: null, rafterMm: null });
+  });
+  it("un volume : en place, foisonné, poids et camions", () => {
+    const r = volumeTakeoff({
+      parts: [
+        { areaCm2: 60_000, depthMm: 800, count: 1 }, // 12,00 × 0,50 × 0,80 m
+        { areaCm2: 10_000, depthMm: 600, count: 4 }, // 4 plots de 1 m²
+      ],
+      swellPercent: 25,
+      kgPerM3: 1800,
+      truckMilliM3: 8000,
+    });
+    expect(r).toEqual({ volumeMilli: 7200, looseMilli: 9000, kg: 12_960, trucks: 2 });
+    expect(volumeTakeoff({ parts: [{ areaCm2: 500_000, depthMm: 120, count: 1 }] })).toEqual({
+      volumeMilli: 6000,
+      looseMilli: null,
+      kg: null,
+      trucks: null,
+    });
+  });
+  it("des camions sans foisonnement se comptent sur le volume en place", () => {
+    const parts = [{ areaCm2: 100_000, depthMm: 1000, count: 1 }];
+    expect(volumeTakeoff({ parts, truckMilliM3: 5000 }).trucks).toBe(2);
+  });
+  it("un conditionnement : besoin avec pertes, arrondi au sac entier", () => {
+    expect(
+      packsTakeoff({
+        baseMilli: 60_000,
+        perUnitMilli: 4500,
+        coats: 1,
+        wastePercent: 5,
+        packMilli: 25_000,
+      }),
+    ).toEqual({ needMilli: 283_500, packs: 12 }); // 60 m² × 4,5 kg + 5 % en sacs de 25 kg
+    expect(
+      packsTakeoff({
+        baseMilli: 100_000,
+        perUnitMilli: 100,
+        coats: 2,
+        wastePercent: 0,
+        packMilli: 10_000,
+      }),
+    ).toEqual({ needMilli: 20_000, packs: 2 });
   });
 });
 

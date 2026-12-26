@@ -37,7 +37,7 @@ type Match = Found & { sure: boolean };
 export type CctpView = { title: string; match: Match } | "search" | null;
 
 /** Page du document, sauf pour Word : sa mise en page change d'un ordinateur à l'autre. */
-const pageOf = ({ document, article }: Pick<Found, "document" | "article">) =>
+export const pageOf = ({ document, article }: Pick<Found, "document" | "article">) =>
   document.kind === "pdf" ? article.page : null;
 const articleName = (article: CctpArticle) =>
   [article.code, article.title].filter(Boolean).join(" ") || t.page(article.page);

@@ -2,6 +2,7 @@ import "server-only";
 import { parseChantierTeam, type ChantierTeamMember } from "@menao/core";
 import { parseArtisanChantierDetail, type ArtisanChantierDetail } from "@menao/validation";
 import type { createClient } from "@/lib/supabase/server";
+import { mustRead } from "@/lib/supabase/must-read";
 
 /**
  * Détail d'un chantier de l'artisan (F-18, F-22) : demande d'origine, état, date de démarrage,
@@ -13,8 +14,9 @@ export async function getChantierDetail(
   supabase: Awaited<ReturnType<typeof createClient>>,
   chantierId: string,
 ): Promise<ChantierDetail | null> {
-  const { data } = await supabase.rpc("artisan_chantier_detail", { p_chantier_id: chantierId });
-  return parseArtisanChantierDetail(data);
+  return parseArtisanChantierDetail(
+    await mustRead(() => supabase.rpc("artisan_chantier_detail", { p_chantier_id: chantierId })),
+  );
 }
 
 /**

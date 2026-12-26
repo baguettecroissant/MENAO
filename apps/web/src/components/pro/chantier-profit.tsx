@@ -42,7 +42,7 @@ export function ChantierProfitCard({ profit }: { profit: ChantierProfit }) {
   return (
     <section
       aria-labelledby="rentabilite-chantier"
-      className={`${card} flex flex-col gap-3.5 px-5 py-5 sm:px-[1.375rem]`}
+      className={`${card} @container flex flex-col gap-3.5 px-5 py-5 sm:px-[1.375rem]`}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 id="rentabilite-chantier" className="font-sans text-base font-bold tracking-normal">
@@ -53,7 +53,8 @@ export function ChantierProfitCard({ profit }: { profit: ChantierProfit }) {
           {t.onlyYou}
         </span>
       </div>
-      <dl className="flex flex-col gap-3.5 sm:flex-row">
+      {/* Carte étroite (téléphone, iPad couché) : une ligne par chiffre, tous lisibles. */}
+      <dl className="flex flex-col gap-2 @lg:flex-row @lg:gap-3.5">
         <Tile
           label={t.signedHt}
           value={profitEuro(profit.signedHtCents)}
@@ -132,12 +133,20 @@ function Tile({
   noteClassName?: string;
 }) {
   return (
-    <div className={`flex flex-1 flex-col gap-0.5 rounded-2xl px-4 py-3.5 ${className}`}>
+    <div
+      className={`flex flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-2xl px-4 py-3 @lg:flex-col @lg:items-start @lg:justify-start @lg:py-3.5 ${className}`}
+    >
       <dt className={`text-[0.78125rem] ${labelClassName}`}>{label}</dt>
-      <dd className="font-display text-[1.625rem] leading-tight font-extrabold tracking-[-0.03em] tabular-nums">
+      <dd className="font-display text-[1.375rem] leading-tight font-extrabold @lg:text-[1.625rem] tracking-[-0.03em] tabular-nums">
         {value}
       </dd>
-      {note && <dd className={`text-[0.78125rem] font-semibold ${noteClassName}`}>{note}</dd>}
+      {note && (
+        <dd
+          className={`basis-full text-right text-[0.78125rem] font-semibold @lg:basis-auto @lg:text-left ${noteClassName}`}
+        >
+          {note}
+        </dd>
+      )}
     </div>
   );
 }
@@ -167,7 +176,7 @@ export function ChantierExpensesCard({
   return (
     <section
       aria-labelledby="depenses-chantier"
-      className={`${card} flex flex-col px-5 pt-[1.125rem] pb-1.5 sm:px-[1.375rem]`}
+      className={`${card} @container flex flex-col px-5 pt-[1.125rem] pb-1.5 sm:px-[1.375rem]`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
         <h2 id="depenses-chantier" className="font-sans text-base font-bold tracking-normal">
@@ -203,7 +212,7 @@ export function ChantierExpensesCard({
                       {expense.supplier_name ? `${expense.title} · ${date}` : date}
                     </span>
                   </span>
-                  <span className="hidden shrink-0 rounded-pill bg-[#eceae4] px-2.5 py-1 text-[0.78125rem] font-bold whitespace-nowrap text-label sm:inline-flex">
+                  <span className="hidden shrink-0 rounded-pill bg-[#eceae4] px-2.5 py-1 text-[0.78125rem] font-bold whitespace-nowrap text-label @lg:inline-flex">
                     {fr.pro.expenses.kinds[expense.kind]}
                   </span>
                   <b className="w-[6.25rem] shrink-0 text-right text-[0.90625rem] tabular-nums">

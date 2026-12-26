@@ -282,6 +282,78 @@ export function skirtingTakeoff(input: { perimeterMm: number; doorWidthsMm: read
   return { lengthMm: Math.max(0, input.perimeterMm - doors) };
 }
 
+/** Longueur du pan de toit pour un mètre à plat ; pente en centièmes de pour cent. */
+export const slopeFactor = (slopeBp: number) => Math.sqrt(1 + (slopeBp / 10_000) ** 2);
+
+/** Toit en pente (F-408) : surface réelle d'un pan mesuré à plat, chutes, tuiles, rampant. */
+export function roofTakeoff(input: {
+  flatCm2: number;
+  slopeBp: number;
+  wastePercent: number;
+  /** Tuiles ou ardoises au m², en millièmes. */
+  piecesPerM2Milli?: number | null;
+  /** De l'égout au faîtage, à plat : donne la longueur du rampant. */
+  runMm?: number | null;
+}) {
+  positive(input.flatCm2, "surface");
+  positive(input.slopeBp, "pente");
+  const factor = slopeFactor(input.slopeBp);
+  const areaCm2 = Math.round(input.flatCm2 * factor);
+  const areaWithWasteCm2 = Math.round((areaCm2 * (100 + input.wastePercent)) / 100);
+  return {
+    factorMilli: Math.round(factor * 1000),
+    areaCm2,
+    areaWithWasteCm2,
+    pieces: input.piecesPerM2Milli
+      ? ceilDiv(areaWithWasteCm2 * input.piecesPerM2Milli, 10_000_000)
+      : null,
+    rafterMm: input.runMm ? Math.round(input.runMm * factor) : null,
+  };
+}
+
+/** Terre, béton, gravats, chape (F-408) : volume en place, foisonné, poids et camions. */
+export function volumeTakeoff(input: {
+  parts: readonly { areaCm2: number; depthMm: number; count: number }[];
+  swellPercent?: number | null;
+  kgPerM3?: number | null;
+  truckMilliM3?: number | null;
+}) {
+  // cm² × mm = 0,1 cm³ ; un litre en vaut 10 000.
+  const volumeMilli = Math.round(
+    input.parts.reduce((sum, p) => sum + (p.areaCm2 * p.depthMm * p.count) / 10_000, 0),
+  );
+  positive(volumeMilli, "volume");
+  const looseMilli = input.swellPercent
+    ? Math.round((volumeMilli * (100 + input.swellPercent)) / 100)
+    : null;
+  return {
+    volumeMilli,
+    looseMilli,
+    // Le poids ne change pas quand la terre foisonne.
+    kg: input.kgPerM3 ? Math.round((volumeMilli * input.kgPerM3) / 1000) : null,
+    trucks: input.truckMilliM3 ? ceilDiv(looseMilli ?? volumeMilli, input.truckMilliM3) : null,
+  };
+}
+
+/** Sacs, pots, rouleaux, palettes (F-408) : besoin avec pertes, puis conditionnements entiers. */
+export function packsTakeoff(input: {
+  /** Surface, longueur ou nombre à couvrir, en millièmes. */
+  baseMilli: number;
+  /** Consommation pour une unité et une couche, en millièmes. */
+  perUnitMilli: number;
+  coats: number;
+  wastePercent: number;
+  /** Contenu d'un conditionnement, dans l'unité de la consommation, en millièmes. */
+  packMilli: number;
+}) {
+  positive(input.packMilli, "conditionnement");
+  const needMilli = Math.round(
+    (((input.baseMilli * input.perUnitMilli) / 1000) * input.coats * (100 + input.wastePercent)) /
+      100,
+  );
+  return { needMilli, packs: ceilDiv(needMilli, input.packMilli) };
+}
+
 export type SupplyToPrice = {
   label: string;
   /** Quantité entière (plaques, rails…) ou en millièmes (kg, ml…). */

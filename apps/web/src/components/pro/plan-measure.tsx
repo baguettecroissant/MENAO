@@ -4,10 +4,7 @@ import {
   contourText,
   formatPlanMeasure,
   measureMark,
-  parseContour,
   planNameKey,
-  scaleFromCalibration,
-  scaleFromMarks,
   type PlanMarkKind,
   type PlanMarkMeasure,
   type PlanPoint,
@@ -23,13 +20,20 @@ import {
   Ruler,
   Spline,
   X,
-  ZoomIn,
-  ZoomOut,
+  type LucideIcon,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useActionState, useRef, useState, type PointerEvent } from "react";
-import type { PlanFileLink } from "@/components/pro/plan-viewer";
+import { useActionState, useState } from "react";
+import {
+  CalibrateCard,
+  imageOf,
+  PlanBoard,
+  usePlanBoard,
+  type BoardMark,
+  type BoardTool,
+} from "@/components/pro/plan-board";
+import type { PlanFileLink, PlanPageNames } from "@/components/pro/plan-viewer";
 import { Alert, Button, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { addPlanMeasures } from "@/lib/artisan/tender-actions";
@@ -37,15 +41,13 @@ import { initialFormState } from "@/lib/auth/form";
 
 const t = fr.pro.tenders.plan.measure;
 
-type Tool = "echelle" | "surface" | "longueur" | "comptage" | "contour";
-const TOOLS: { tool: Tool; icon: typeof Ruler }[] = [
+const TOOLS: { tool: BoardTool; icon: LucideIcon }[] = [
   { tool: "echelle", icon: Ruler },
   { tool: "surface", icon: Layers },
   { tool: "longueur", icon: Spline },
   { tool: "comptage", icon: Plus },
   { tool: "contour", icon: Pencil },
 ];
-const ZOOMS = [1, 1.5, 2, 3] as const;
 
 type Measure = {
   key: string;
@@ -77,8 +79,6 @@ function label(m: PlanMarkMeasure): string {
 /** Même mesure, sans le périmètre : une ligne de liste. */
 const short = (m: PlanMarkMeasure) =>
   m.kind === "surface" ? `${formatPlanMeasure(Math.round(m.areaCm2 / 10))} m²` : label(m);
-/** Image d'une mesure : fichier × 1 000 + page. */
-const imageOf = (m: { file: number; page: number }) => m.file * 1000 + m.page;
 
 /**
  * Métré à la main sur le plan (F-159 lot 3, ADR 0327), maquette du lot 53 (planche 2) : la photo du
@@ -93,6 +93,7 @@ export function PlanMeasure({
   rooms,
   trades,
   saved,
+  names,
 }: {
   tenderId: string;
   /** Plans déposés, avec leur lien signé ; seules les photos se mesurent. */
@@ -102,38 +103,10 @@ export function PlanMeasure({
   trades: { code: string; label: string }[];
   /** Mesures à la main déjà au relevé (F-399). */
   saved: SavedMark[];
+  names: PlanPageNames;
 }) {
   const [state, formAction, pending] = useActionState(addPlanMeasures, initialFormState);
-  // Images mesurables : les photos, et les pages de PDF rendues en images (ADR 0328). `index`
-  // les distingue (fichier × 1 000 + page).
-  const images = files.flatMap((f, i) =>
-    f.kind !== "pdf"
-      ? f.url
-        ? [{ name: f.name, url: f.url, file: i + 1, page: 1, index: (i + 1) * 1000 + 1 }]
-        : []
-      : (f.pages ?? []).flatMap((p) =>
-          p.url
-            ? [
-                {
-                  name: `${f.name} · ${fr.pro.tenders.plan.viewerPage(p.page)}`,
-                  url: p.url,
-                  file: i + 1,
-                  page: p.page,
-                  index: (i + 1) * 1000 + p.page,
-                },
-              ]
-            : [],
-        ),
-  );
-  const [current, setCurrent] = useState(images[0]?.index ?? 0);
-  const [sizes, setSizes] = useState<Record<number, { width: number; height: number }>>({});
-  const [calibrated, setCalibrated] = useState<Record<number, { mmPerPx: number; cm: string }>>({});
-  const [tool, setTool] = useState<Tool>("surface");
-  const [points, setPoints] = useState<PlanPoint[]>([]);
-  const [editing, setEditing] = useState<{ roomId: string | null; name: string } | null>(null);
-  const [drag, setDrag] = useState<number | null>(null);
-  const [zoom, setZoom] = useState<(typeof ZOOMS)[number]>(1);
-  const [value, setValue] = useState("");
+  const board = usePlanBoard({ files, traces, saved, names, initialTool: "surface" });
   const [draft, setDraft] = useState<{
     kind: PlanMarkKind;
     points: PlanPoint[];
@@ -144,102 +117,33 @@ export function PlanMeasure({
   const [measures, setMeasures] = useState<Measure[]>([]);
   const [count, setCount] = useState(0);
   const [shown, setShown] = useState<string | null>(null);
-  const svg = useRef<SVGSVGElement>(null);
 
-  const file = images.find((f) => f.index === current);
-  const trace = traces.find((x) => x.file === file?.file && (x.page ?? 1) === file.page);
-  const size = trace ? { width: trace.width, height: trace.height } : sizes[current];
-  // Contours tirés du dessin AutoCAD : exacts, à la différence d'un tracé estimé.
-  const fromDrawing = trace?.origin === "dwg";
-  const mmPerPx =
-    calibrated[current]?.mmPerPx ??
-    (trace ? trace.umPerPx / 1000 : file ? scaleFromMarks(saved, file.file, file.page) : null);
-  const kind: PlanMarkKind | null =
-    tool === "surface" || tool === "contour" ? "surface" : tool === "echelle" ? null : tool;
-  const live = kind && points.length ? measureMark(kind, points, mmPerPx) : null;
-  const needsScale = (tool === "surface" || tool === "longueur" || tool === "contour") && !mmPerPx;
+  const { file, current } = board;
 
-  /** Taille de l'image affichée, dès qu'elle est connue. */
-  function sized({ naturalWidth: width, naturalHeight: height }: HTMLImageElement) {
-    if (!width || !height) return;
-    setSizes((all) =>
-      all[current]?.width === width && all[current].height === height
-        ? all
-        : { ...all, [current]: { width, height } },
-    );
-  }
-
-  function reset(next?: Tool) {
-    setPoints([]);
-    setEditing(null);
-    setDrag(null);
-    setValue("");
-    if (next) setTool(next);
-  }
-
-  /** Position d'un clic dans les pixels de l'image. */
-  function at(event: { clientX: number; clientY: number }): PlanPoint | null {
-    const box = svg.current?.getBoundingClientRect();
-    if (!box || !size || box.width === 0) return null;
-    return {
-      x: ((event.clientX - box.left) / box.width) * size.width,
-      y: ((event.clientY - box.top) / box.height) * size.height,
-    };
-  }
-
-  function finish(done: PlanPoint[]) {
-    if (!kind || !measureMark(kind, done, mmPerPx)) return;
-    const room = editing?.roomId ?? "";
+  function finish(
+    kind: PlanMarkKind,
+    points: PlanPoint[],
+    editing: { roomId: string | null; name: string } | null,
+  ) {
     setDraft({
       kind,
-      points: done,
+      points,
       name: editing?.name ?? (kind === "surface" ? "" : (t.defaults[kind] ?? "")),
-      roomId: room,
+      roomId: editing?.roomId ?? "",
       trade: "",
     });
-    reset();
-  }
-
-  function click(event: PointerEvent<SVGSVGElement>) {
-    if (drag !== null || draft || needsScale) return;
-    const p = at(event);
-    if (!p || !size) return;
-    if (tool === "contour" && !editing) return;
-    if (tool === "echelle") {
-      setPoints((list) => (list.length >= 2 ? [p] : [...list, p]));
-      return;
-    }
-    if (tool === "surface" && points.length >= 3) {
-      // Retour sur le premier point : le contour se ferme (14 px à l'écran).
-      const first = points[0];
-      const box = svg.current?.getBoundingClientRect();
-      const near =
-        first && box ? Math.hypot(p.x - first.x, p.y - first.y) * (box.width / size.width) : 99;
-      if (near <= 14) return finish(points);
-    }
-    setPoints((list) => [...list, p]);
   }
 
   /** Corriger un contour, tracé par MENAO ou à la main : il devient un tracé à retoucher. */
-  function pick(name: string, parsed: PlanPoint[] | null) {
-    if (tool !== "contour" || editing || !parsed) return;
+  function pick(name: string, contour: PlanPoint[]) {
     const room = rooms.find((r) => planNameKey(r.name) === planNameKey(name));
-    setEditing({ roomId: room?.id ?? null, name: room?.name ?? name });
-    setPoints(parsed);
-  }
-
-  function calibrate() {
-    const [a, b] = points;
-    const cm = Number(value.replace(",", ".").trim());
-    const scale = a && b && cm > 0 ? scaleFromCalibration(a, b, Math.round(cm * 10)) : null;
-    if (!scale) return;
-    setCalibrated((all) => ({ ...all, [current]: { mmPerPx: scale, cm: value.trim() } }));
-    reset("surface");
+    board.setEditing({ roomId: room?.id ?? null, name: room?.name ?? name });
+    board.setPoints(contour);
   }
 
   function addDraft() {
     if (!draft) return;
-    const measure = measureMark(draft.kind, draft.points, mmPerPx);
+    const measure = measureMark(draft.kind, draft.points, board.mmPerPx);
     const room = rooms.find((r) => r.id === draft.roomId);
     const name = (room?.name ?? draft.name).trim();
     if (!measure || !name) return;
@@ -298,20 +202,13 @@ export function PlanMeasure({
     );
   }
 
-  const path = (list: readonly PlanPoint[]) => list.map((p) => `${p.x},${p.y}`).join(" ");
   // Une pièce retracée cache son contour d'avant, celui de MENAO comme celui tracé à la main.
   const redone = new Set(measures.flatMap((m) => m.roomId ?? []));
   const before = saved.filter((m) => !m.roomId || !redone.has(m.roomId));
   const byHand = new Set(before.flatMap((m) => (m.kind === "surface" ? planNameKey(m.name) : [])));
-  const drawn: {
-    key: string;
-    kind: PlanMarkKind;
-    name: string;
-    points: PlanPoint[];
-    saved?: true;
-  }[] = [
+  const drawn: BoardMark[] = [
     ...before.flatMap((m) =>
-      imageOf(m) === current && !(editing && m.roomId === editing.roomId)
+      imageOf(m) === current && !(board.editing && m.roomId === board.editing.roomId)
         ? [{ key: m.key, kind: m.kind, name: m.name, points: m.points, saved: true as const }]
         : [],
     ),
@@ -321,7 +218,6 @@ export function PlanMeasure({
   const card = "flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card";
   const field = `${inputClasses} !min-h-10 w-full px-2.5 text-sm`;
   const caption = "flex flex-col gap-1 text-xs font-semibold text-muted-foreground";
-  const last = points[points.length - 1];
 
   return (
     <form action={submit} className="flex flex-col gap-4">
@@ -333,277 +229,28 @@ export function PlanMeasure({
         ← {t.back}
       </Link>
       <div className="flex flex-col items-start gap-5 lg:flex-row">
-        <section
-          aria-label={t.boardLabel}
-          className="flex w-full min-w-0 flex-1 flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card"
-        >
-          <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2.5">
-            <div role="toolbar" aria-label={t.toolsLabel} className="flex flex-wrap gap-2">
-              {TOOLS.map(({ tool: item, icon: Icon }) => (
-                <button
-                  key={item}
-                  type="button"
-                  aria-pressed={tool === item}
-                  onClick={() => reset(item)}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-input border border-border bg-surface px-3 text-sm font-semibold hover:bg-background aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-surface"
-                >
-                  <Icon aria-hidden="true" className="size-4" />
-                  {t.tools[item]}
-                </button>
-              ))}
-            </div>
-            <span className="ml-auto flex flex-wrap items-center gap-3 text-sm">
-              <span
-                className={`inline-flex items-center gap-1.5 font-semibold ${mmPerPx ? "text-success" : "text-warning"}`}
-              >
-                {mmPerPx && <CheckCircle2 aria-hidden="true" className="size-4" />}
-                {calibrated[current]
-                  ? t.scaleSet(calibrated[current].cm)
-                  : mmPerPx
-                    ? fromDrawing
-                      ? t.scaleFromDrawing
-                      : trace
-                        ? t.scaleFromTrace
-                        : t.scaleFromMarks
-                    : t.scaleMissing}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                {(
-                  [
-                    [ZoomOut, t.zoomOut, -1],
-                    [ZoomIn, t.zoomIn, 1],
-                  ] as const
-                ).map(([Icon, name, step]) => (
-                  <button
-                    key={name}
-                    type="button"
-                    aria-label={name}
-                    onClick={() =>
-                      setZoom(
-                        ZOOMS[
-                          Math.min(ZOOMS.length - 1, Math.max(0, ZOOMS.indexOf(zoom) + step))
-                        ] ?? 1,
-                      )
-                    }
-                    className="rounded-full p-1.5 text-muted-foreground hover:bg-background hover:text-foreground"
-                  >
-                    <Icon aria-hidden="true" className="size-4" />
-                  </button>
-                ))}
-              </span>
-            </span>
-          </div>
-          {images.length > 1 && (
-            <div className="flex gap-1 overflow-x-auto border-b border-border px-3 py-2">
-              {images.map((f) => (
-                <button
-                  key={f.index}
-                  type="button"
-                  aria-pressed={current === f.index}
-                  onClick={() => {
-                    setCurrent(f.index);
-                    reset();
-                    setDraft(null);
-                  }}
-                  className="max-w-56 truncate rounded-pill px-3.5 py-1.5 text-sm font-medium whitespace-nowrap hover:bg-background aria-pressed:bg-foreground aria-pressed:font-semibold aria-pressed:text-surface"
-                >
-                  {f.name}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="max-h-[42rem] overflow-auto bg-background">
-            <div
-              className="relative"
-              style={{
-                width: `${zoom * 100}%`,
-                aspectRatio: size ? `${size.width} / ${size.height}` : undefined,
-              }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- lien signé du stockage privé. */}
-              <img
-                key={file.index}
-                src={file.url ?? ""}
-                alt={fr.pro.tenders.plan.viewerTitle(file.name)}
-                className={size ? "absolute inset-0 size-full select-none" : "w-full select-none"}
-                draggable={false}
-                // Photo déjà chargée quand la page s'anime : `onLoad` est passé, sa taille se lit ici.
-                ref={(img) => {
-                  if (img?.complete) sized(img);
-                }}
-                onLoad={(event) => sized(event.currentTarget)}
-              />
-              {size && (
-                <svg
-                  ref={svg}
-                  viewBox={`0 0 ${size.width} ${size.height}`}
-                  role="img"
-                  aria-label={t.boardLabel}
-                  className={`absolute inset-0 size-full touch-none ${needsScale ? "cursor-not-allowed" : "cursor-crosshair"}`}
-                  onPointerUp={(event) => {
-                    if (drag !== null) return setDrag(null);
-                    click(event);
-                  }}
-                  onPointerMove={(event) => {
-                    if (drag === null) return;
-                    const p = at(event);
-                    if (p) setPoints((list) => list.map((q, i) => (i === drag ? p : q)));
-                  }}
-                >
-                  {/* Contours tracés par MENAO : à choisir avec « Corriger un contour ». */}
-                  {!editing &&
-                    trace?.rooms.map((room, i) =>
-                      byHand.has(planNameKey(room.name)) ? null : (
-                        <polygon
-                          key={`${i}-${room.name}`}
-                          points={room.contour}
-                          vectorEffect="non-scaling-stroke"
-                          strokeWidth={2}
-                          strokeDasharray={fromDrawing ? undefined : "7 4"}
-                          onPointerUp={(event) => {
-                            if (tool !== "contour") return;
-                            event.stopPropagation();
-                            pick(room.name, parseContour(room.contour, size.width, size.height));
-                          }}
-                          className={`${fromDrawing ? "stroke-success" : "stroke-warning"} ${tool === "contour" ? "cursor-pointer fill-warning-soft/50 hover:fill-warning-soft/80" : `pointer-events-none ${fromDrawing ? "fill-success-soft/20" : "fill-warning-soft/20"}`}`}
-                        />
-                      ),
-                    )}
-                  {/* Mesures déjà prises sur ce plan. */}
-                  {drawn.map((m) =>
-                    m.kind === "surface" ? (
-                      <polygon
-                        key={m.key}
-                        points={path(m.points)}
-                        vectorEffect="non-scaling-stroke"
-                        strokeWidth={shown === m.key ? 4 : 2}
-                        onPointerUp={(event) => {
-                          if (tool !== "contour" || !m.saved || editing) return;
-                          event.stopPropagation();
-                          pick(m.name, m.points);
-                        }}
-                        className={`stroke-primary ${m.saved && tool === "contour" && !editing ? "cursor-pointer fill-primary-soft/50 hover:fill-primary-soft/80" : `pointer-events-none ${shown === m.key ? "fill-primary-soft/80" : "fill-primary-soft/50"}`}`}
-                      />
-                    ) : m.kind === "longueur" ? (
-                      <polyline
-                        key={m.key}
-                        points={path(m.points)}
-                        vectorEffect="non-scaling-stroke"
-                        strokeWidth={shown === m.key ? 7 : 4}
-                        fill="none"
-                        className="pointer-events-none stroke-primary-strong"
-                      />
-                    ) : (
-                      <g key={m.key} className="pointer-events-none">
-                        {m.points.map((p, i) => (
-                          <circle
-                            key={i}
-                            cx={p.x}
-                            cy={p.y}
-                            r={size.width / (shown === m.key ? 110 : 160)}
-                            className="fill-success"
-                          />
-                        ))}
-                      </g>
-                    ),
-                  )}
-                  {/* Tracé en cours. */}
-                  {points.length > 0 &&
-                    (kind === "surface" ? (
-                      <polygon
-                        points={path(points)}
-                        vectorEffect="non-scaling-stroke"
-                        strokeWidth={3}
-                        className="pointer-events-none fill-primary-soft/40 stroke-primary"
-                      />
-                    ) : kind === "comptage" ? null : (
-                      <polyline
-                        points={path(points)}
-                        vectorEffect="non-scaling-stroke"
-                        strokeWidth={3}
-                        fill="none"
-                        className={`pointer-events-none ${tool === "echelle" ? "stroke-success" : "stroke-primary"}`}
-                      />
-                    ))}
-                  {points.map((p, i) => (
-                    <circle
-                      key={i}
-                      cx={p.x}
-                      cy={p.y}
-                      r={size.width / (i === 0 && tool === "surface" ? 130 : 180)}
-                      vectorEffect="non-scaling-stroke"
-                      strokeWidth={3}
-                      onPointerDown={(event) => {
-                        // Le premier point ferme une surface : il ne se déplace qu'en correction.
-                        if (i === 0 && tool === "surface" && points.length >= 3) return;
-                        event.stopPropagation();
-                        setDrag(i);
-                      }}
-                      className={`cursor-grab fill-surface ${tool === "echelle" ? "stroke-success" : kind === "comptage" ? "stroke-success" : "stroke-primary"}`}
-                    />
-                  ))}
-                </svg>
-              )}
-            </div>
-          </div>
-          <p className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-border px-4 py-3 text-sm text-muted-foreground">
-            <span className="flex items-center gap-2">
-              <HelpCircle aria-hidden="true" className="size-4 shrink-0" />
-              {needsScale ? t.needScale : t.hints[tool]}
-            </span>
-            {live && last && <b className="text-foreground">{label(live)}</b>}
-            {points.length > 0 && (
-              <span className="ml-auto flex flex-wrap gap-3 font-semibold">
-                <button type="button" onClick={() => setPoints((list) => list.slice(0, -1))}>
-                  {t.undo}
-                </button>
-                <button type="button" onClick={() => reset()}>
-                  {t.cancel}
-                </button>
-                {kind && live && (tool !== "surface" || editing) && (
-                  <button
-                    type="button"
-                    className="text-primary-strong"
-                    onClick={() => finish(points)}
-                  >
-                    {t.finish}
-                  </button>
-                )}
-              </span>
-            )}
-          </p>
-        </section>
+        <PlanBoard
+          board={board}
+          tools={TOOLS}
+          drawn={drawn}
+          shown={shown}
+          hidden={byHand}
+          blocked={draft !== null}
+          label={label}
+          hint={t.hints[board.tool]}
+          onFinish={finish}
+          onPick={pick}
+          onShow={() => setDraft(null)}
+        />
 
         <aside className={side}>
-          {tool === "echelle" && points.length === 2 && (
-            <section className={card}>
-              <h2 className="text-lg font-semibold">{t.calibrateTitle}</h2>
-              <p className="text-sm text-muted-foreground">{t.calibrateText}</p>
-              <label className={caption}>
-                {t.calibrateValue}
-                <input
-                  value={value}
-                  inputMode="decimal"
-                  autoFocus
-                  onChange={(event) => setValue(event.target.value)}
-                  className={`${field} text-foreground`}
-                />
-              </label>
-              <Button
-                type="button"
-                onClick={calibrate}
-                disabled={!(Number(value.replace(",", ".")) > 0)}
-              >
-                {t.calibrateApply}
-              </Button>
-            </section>
-          )}
+          <CalibrateCard board={board} next="surface" className={card} />
           {draft && (
             <section className={card}>
               <h2 className="text-lg font-semibold">{t.pendingTitle}</h2>
               <p className="text-sm font-semibold">
                 {(() => {
-                  const m = measureMark(draft.kind, draft.points, mmPerPx);
+                  const m = measureMark(draft.kind, draft.points, board.mmPerPx);
                   return m ? label(m) : "";
                 })()}
               </p>
@@ -712,8 +359,7 @@ export function PlanMeasure({
                         onClick={() => {
                           const image = imageOf(m);
                           if (image !== current) {
-                            setCurrent(image);
-                            reset();
+                            board.show(image);
                             setDraft(null);
                           }
                           setShown(shown === m.key ? null : m.key);

@@ -392,22 +392,26 @@ export function TimeGrid({
                 </button>
               );
             })}
-            {absentCols.map((a, col) =>
-              a ? (
+            {absentCols.map((a, col) => {
+              // Une absence de plusieurs jours : une seule barre, son motif se lit en entier.
+              if (!a || (col > 0 && absentCols[col - 1]?.label === a.label)) return null;
+              const next = absentCols.findIndex((x, i) => i > col && x?.label !== a.label);
+              const length = (next < 0 ? days.length : next) - col;
+              return (
                 <div
                   key={`absence-${days[col]}`}
                   className="absolute flex h-6 items-center gap-1.5 overflow-hidden rounded-[0.4375rem] bg-warning-soft px-2.5 text-xs font-bold text-warning"
                   style={{
                     left: `calc(${(col / days.length) * 100}% + 4px)`,
-                    width: `calc(${(1 / days.length) * 100}% - 8px)`,
+                    width: `calc(${(length / days.length) * 100}% - 8px)`,
                     top: 5 + spans.length * 38,
                   }}
                 >
                   <Palmtree aria-hidden="true" className="size-3.5 shrink-0" />
                   <span className="truncate">{a.label || t.kinds.absence}</span>
                 </div>
-              ) : null,
-            )}
+              );
+            })}
           </div>
         </div>
       )}
@@ -496,7 +500,7 @@ export function TimeGrid({
                     <div
                       key={`trajet-${item.id}`}
                       aria-hidden="true"
-                      className="pointer-events-none absolute flex items-center gap-1 overflow-hidden rounded-md px-2 text-[0.6875rem] font-semibold text-muted-foreground"
+                      className="pointer-events-none absolute flex items-center gap-1 overflow-hidden rounded-md px-1 text-[0.6875rem] font-semibold text-muted-foreground"
                       style={{
                         top,
                         height: h,
@@ -540,7 +544,7 @@ export function TimeGrid({
                       // déplace s'ouvre au relâcher du pointeur, s'il n'a pas bougé.
                       if (!movable || e.detail === 0) onSelect(item);
                     }}
-                    className={`absolute z-[1] flex flex-col gap-px overflow-hidden rounded-lg px-2 py-1 text-left text-xs leading-4 transition-shadow focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:outline-none ${
+                    className={`@container absolute z-[1] flex flex-col gap-px overflow-hidden rounded-lg px-1.5 py-1 text-left text-xs leading-4 transition-shadow focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:outline-none ${
                       selectedId === item.id
                         ? "shadow-raised ring-2 ring-foreground ring-offset-2"
                         : "hover:shadow-raised"
@@ -553,9 +557,14 @@ export function TimeGrid({
                       ...look.block,
                     }}
                   >
+                    {/* Case étroite (semaine sur iPad) : le nom sur deux lignes, sans icône. */}
                     <span className="flex min-w-0 items-center gap-1 font-bold">
-                      <Icon aria-hidden="true" className="size-3 shrink-0" />
-                      <span className="truncate">{titleOf(item)}</span>
+                      <Icon aria-hidden="true" className="size-3 shrink-0 @max-[8rem]:hidden" />
+                      <span
+                        className={`truncate ${h >= 50 ? "@max-[8rem]:line-clamp-2 @max-[8rem]:whitespace-normal" : ""}`}
+                      >
+                        {titleOf(item)}
+                      </span>
                       {item.workDay && n === 1 && (
                         <span className="ml-auto shrink-0 text-[0.65rem] opacity-90">
                           {tb.workDay(item.workDay.index, item.workDay.count)}
@@ -564,17 +573,28 @@ export function TimeGrid({
                       {item.confirmation && (
                         <ConfirmationMark
                           value={item.confirmation}
-                          className={item.workDay && n === 1 ? "" : "ml-auto"}
+                          className={`${h >= 34 ? "@max-[8rem]:hidden" : ""} ${item.workDay && n === 1 ? "" : "ml-auto"}`}
                         />
                       )}
                     </span>
                     {h >= 34 && (
-                      <span className="truncate opacity-90 tabular-nums">
-                        {clock(item.startMinutes)} – {clock(item.endMinutes)}
+                      <span className="flex min-w-0 items-center gap-1">
+                        <span className="truncate opacity-90 tabular-nums">
+                          {clock(item.startMinutes)}
+                          <span className="@max-[8rem]:hidden"> – {clock(item.endMinutes)}</span>
+                        </span>
+                        {item.confirmation && (
+                          <ConfirmationMark
+                            value={item.confirmation}
+                            className="ml-auto hidden @max-[8rem]:flex"
+                          />
+                        )}
                       </span>
                     )}
                     {h >= 50 && placeOf(item) && (
-                      <span className="flex min-w-0 items-center gap-1 opacity-90">
+                      <span
+                        className={`flex min-w-0 items-center gap-1 opacity-90 ${h < 82 ? "@max-[8rem]:hidden" : ""}`}
+                      >
                         <MapPin aria-hidden="true" className="size-3 shrink-0" />
                         <span className="truncate">{placeOf(item)}</span>
                       </span>

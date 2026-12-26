@@ -142,7 +142,7 @@ function LevelHero({ xp, levels }: { xp: number; levels: readonly GradeLevel[] }
   return (
     <section
       aria-label={t.levelLong(level)}
-      className="grid items-center gap-7 rounded-card border border-border bg-surface p-5 shadow-card sm:p-7 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-10"
+      className="grid items-center gap-7 rounded-card border border-border bg-surface p-5 shadow-card sm:p-7 xl:grid-cols-[minmax(0,1fr)_17rem] xl:gap-10"
     >
       <div className="flex min-w-0 flex-col gap-5">
         <div className="flex flex-col gap-1">
@@ -173,8 +173,8 @@ function LevelHero({ xp, levels }: { xp: number; levels: readonly GradeLevel[] }
         />
       </div>
       {reward && (
-        <div className="flex flex-col gap-3 border-border max-lg:border-t max-lg:pt-6 lg:border-l lg:pl-8">
-          <span className="flex items-center gap-3.5 lg:flex-col lg:items-start">
+        <div className="flex flex-col gap-3 border-border max-xl:border-t max-xl:pt-6 xl:border-l xl:pl-8">
+          <span className="flex items-center gap-3.5 xl:flex-col xl:items-start">
             <RealObject name="colis" className="size-20" />
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="text-[0.8125rem] text-muted-foreground">

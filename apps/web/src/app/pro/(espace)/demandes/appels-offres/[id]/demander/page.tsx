@@ -1,4 +1,4 @@
-import { DEMOLITION_LOT, type PlanTrace } from "@menao/core";
+import { DEMOLITION_LOT, type PlanTrace, tradesOfRows } from "@menao/core";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -37,7 +37,7 @@ export default async function PlanChatPage({
       ? supabase.from("trades").select("code, label").in("code", trades)
       : { data: null },
   ]);
-  const files = await planFileLinks(supabase, plans?.plan_files ?? []);
+  const files = await planFileLinks(supabase, plans?.plan_files ?? [], plans?.plan_page_labels);
   const lots = fromPlans
     ? trades.map((key) => ({ key, label: labels?.find((x) => x.code === key)?.label ?? key }))
     : [...new Set(lines.flatMap((l) => (l.kind === "poste" ? [l.lot ?? ""] : [])))].map((lot) => ({
@@ -68,6 +68,7 @@ export default async function PlanChatPage({
           traces={traces}
           lots={lots}
           fromPlans={fromPlans}
+          trades={fromPlans ? trades : tradesOfRows(lines).flat()}
         />
       </div>
     </main>

@@ -3,6 +3,9 @@
 import { hashKey, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useEffect } from "react";
 
+/** Lecture du serveur en échec : temps laissé à l'écran pour reprendre la requête à son compte. */
+const SECOND_READ_MS = 500;
+
 /**
  * Premier chargement du document : l'écran du navigateur attend que la page du serveur ait rangé
  * ses données (`Seed`) avant de démarrer, sinon il lancerait sa propre lecture en parallèle de
@@ -66,7 +69,15 @@ export function Seed<T>({
     };
     const state = queryClient.getQueryState(queryKey);
     if (state?.data === undefined && state?.fetchStatus !== "fetching") {
-      void queryClient.prefetchQuery({ queryKey, queryFn: () => seed });
+      void queryClient.prefetchQuery({ queryKey, queryFn: () => seed }).then(() => {
+        // Lecture du serveur en échec (F-406) : l'écran fait la sienne au lieu d'attendre pour rien.
+        // Un instant plus tard : il a repris la main sur la requête.
+        if (queryClient.getQueryState(queryKey)?.status !== "error") return;
+        window.setTimeout(
+          () => void queryClient.refetchQueries({ queryKey, exact: true }),
+          SECOND_READ_MS,
+        );
+      });
       markSeedReady();
       // Page jamais ouverte, atteinte par le serveur après un enregistrement (redirection d'une
       // action) : les autres écrans sont aussi à relire. Au premier chargement, le cache est vide.

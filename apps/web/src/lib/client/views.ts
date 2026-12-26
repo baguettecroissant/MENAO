@@ -28,6 +28,7 @@ import { dayLabel, loadConversation, loadConversationBlock } from "@/lib/message
 import { qrSvg } from "@/lib/qr";
 import { seoCatalog } from "@/lib/site/catalog";
 import type { createClient } from "@/lib/supabase/server";
+import { mustRead } from "@/lib/supabase/must-read";
 
 /**
  * Vues de l'espace client (navigation sans serveur, ADR 0417) : ce qu'affiche chaque écran, lu au
@@ -518,7 +519,7 @@ export type NewRequestView = Awaited<ReturnType<typeof loadNewRequestView>>;
 
 /** Ligne de `particulier_chantiers` pour un chantier du client. */
 async function clientChantier(supabase: Client, id: string) {
-  const { data } = await supabase.rpc("particulier_chantiers", { p_chantier_id: id });
+  const data = await mustRead(() => supabase.rpc("particulier_chantiers", { p_chantier_id: id }));
   return data?.[0] ?? null;
 }
 
@@ -688,28 +689,29 @@ export type ChantierView = Awaited<ReturnType<typeof loadChantierView>>;
 
 /** Devis reçu (F-21) : contenu figé à l'envoi, acompte, facture d'acompte, version suivante. */
 export async function loadQuoteView({ supabase }: Session, id: string) {
-  const [{ data: document }, { data: quote }, { data: deposit }, { data: invoice }] =
-    await Promise.all([
-      supabase.rpc("quote_document", { p_quote_id: id }),
+  const [document, quote, { data: deposit }, { data: invoice }] = await Promise.all([
+    mustRead(() => supabase.rpc("quote_document", { p_quote_id: id })),
+    mustRead(() =>
       supabase
         .from("quotes")
         .select("id, chantier_id, status, valid_until, client_message, signed_at")
         .eq("id", id)
         .maybeSingle(),
-      supabase
-        .from("payments")
-        .select("status, amount_cents, paid_at")
-        .eq("quote_id", id)
-        .eq("kind", "acompte")
-        .in("status", ["en_attente", "en_cours", "paye"])
-        .maybeSingle(),
-      supabase
-        .from("invoices")
-        .select("id, numero")
-        .eq("quote_id", id)
-        .eq("kind", "acompte")
-        .maybeSingle(),
-    ]);
+    ),
+    supabase
+      .from("payments")
+      .select("status, amount_cents, paid_at")
+      .eq("quote_id", id)
+      .eq("kind", "acompte")
+      .in("status", ["en_attente", "en_cours", "paye"])
+      .maybeSingle(),
+    supabase
+      .from("invoices")
+      .select("id, numero")
+      .eq("quote_id", id)
+      .eq("kind", "acompte")
+      .maybeSingle(),
+  ]);
   if (!document || !quote || quote.status === "brouillon") return { kind: "absent" as const };
   const doc = document as unknown as QuoteDocument;
   const data = quotePdfData(doc);

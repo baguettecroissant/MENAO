@@ -111,22 +111,30 @@ export function GuideFigures({
   ].filter((x) => x.n > 0);
   if (tiles.length === 0) return null;
   return (
-    <ul
-      aria-label={g.figures.label}
-      className="flex divide-x divide-border rounded-card border border-border bg-surface shadow-card"
-    >
-      {tiles.map(({ icon: Icon, title, text }) => (
-        <li key={title} className="flex min-w-0 flex-1 items-center gap-3 px-3.5 py-3 sm:px-4">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-input bg-primary-soft text-primary-strong max-sm:hidden">
-            <Icon aria-hidden="true" className="size-5" />
-          </span>
-          <span className="flex min-w-0 flex-col">
-            <b className="text-base leading-tight sm:text-lg">{title}</b>
-            <span className="text-[0.8125rem] leading-snug text-muted-foreground">{text}</span>
-          </span>
-        </li>
-      ))}
-    </ul>
+    <>
+      {/* Téléphone : une ligne suffit, le plan et les pièces d'abord (F-403). */}
+      <p className="text-sm font-semibold sm:hidden">
+        {tiles
+          .map(({ icon, title, text }) => (icon === LayoutGrid ? `${title}, ${text}` : title))
+          .join(" · ")}
+      </p>
+      <ul
+        aria-label={g.figures.label}
+        className="flex divide-x divide-border rounded-card border border-border bg-surface shadow-card max-sm:hidden"
+      >
+        {tiles.map(({ icon: Icon, title, text }) => (
+          <li key={title} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-input bg-primary-soft text-primary-strong">
+              <Icon aria-hidden="true" className="size-5" />
+            </span>
+            <span className="flex min-w-0 flex-col">
+              <b className="text-lg leading-tight">{title}</b>
+              <span className="text-[0.8125rem] leading-snug text-muted-foreground">{text}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

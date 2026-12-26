@@ -9,6 +9,7 @@ import { quoteDocumentModel, quotePdfData, type QuoteDocument } from "@menao/doc
 import { Eye, Mail, Phone } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { mustRead } from "@/lib/supabase/must-read";
 import { ScheduleBar } from "@/components/pro/payment-schedule";
 import { QuotePaper } from "@/components/pro/quote-paper";
 import { ChantierPaymentsCard } from "@/components/pro/chantier-sheet";
@@ -94,7 +95,7 @@ export default async function QuoteLinkPage({ params, searchParams }: PageProps<
   if (!TOKEN.test(token)) notFound();
   const { signature, avenant } = await searchParams;
   const supabase = await createClient();
-  const { data } = await supabase.rpc("client_quote_view", { p_token: token });
+  const data = await mustRead(() => supabase.rpc("client_quote_view", { p_token: token }));
   const view = data as LinkView | null;
 
   if (!view) {

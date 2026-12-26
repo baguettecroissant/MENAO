@@ -6,18 +6,22 @@ import {
   parseAiAgents,
   planCoverage,
   proposedFinishes,
+  savedMarks,
   SYMBOL_KINDS,
   symbolCounts,
   tenderCardProgress,
   type DpgfRevision,
   type PlanSymbol,
+  type SavedMark,
+  type StoredMark,
   type TakeoffRoom,
   type TenderLineAmounts,
   type TenderLotLine,
 } from "@menao/core";
 import type { createClient } from "@/lib/supabase/server";
-import type { PlanFileLink } from "@/components/pro/plan-viewer";
+import type { PlanFileLink, PlanPageNames } from "@/components/pro/plan-viewer";
 import type { ControlPlans } from "@/components/pro/tender-control";
+import { mustRead } from "@/lib/supabase/must-read";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -125,6 +129,8 @@ export type TenderLine = {
     | "compte_verif"
     | null;
   quantity_detail?: string | null;
+  /** Tracés de l'artisan sur les plans, d'où vient la quantité (F-404). */
+  quantity_marks?: unknown;
   /** Poste ajouté par l'artisan dans un DPGF reçu (F-388) : lui seul se retire. */
   added?: boolean;
   /** Ce que la dernière version de l'architecte a changé (F-396). */
@@ -294,9 +300,14 @@ export function planFiles(value: unknown): PlanFileEntry[] {
 
 /**
  * Plans d'un appel d'offres avec leurs liens signés d'une heure (bucket privé, règle 8) : le
- * fichier, puis les pages de PDF rendues en images, en un seul appel.
+ * fichier, puis les pages de PDF rendues en images, en un seul appel. `labels` : nom lu sur chaque
+ * page (`plan_page_labels`), pour s'y retrouver dans un dossier de plusieurs pages.
  */
-export async function planFileLinks(supabase: Client, value: unknown): Promise<PlanFileLink[]> {
+export async function planFileLinks(
+  supabase: Client,
+  value: unknown,
+  labels?: unknown,
+): Promise<PlanFileLink[]> {
   const entries = planFiles(value);
   if (entries.length === 0) return [];
   const { data: signed } = await supabase.storage
@@ -305,13 +316,34 @@ export async function planFileLinks(supabase: Client, value: unknown): Promise<P
       [...entries.map((f) => f.path), ...entries.flatMap((f) => f.pages.map((p) => p.path))],
       3600,
     );
+  const names = planPageNames(labels);
   let next = entries.length;
   return entries.map((f, i) => ({
     name: f.name,
     kind: f.kind,
     url: signed?.[i]?.signedUrl ?? null,
-    pages: f.pages.map((p) => ({ page: p.page, url: signed?.[next++]?.signedUrl ?? null })),
+    pages: f.pages.map((p) => ({
+      page: p.page,
+      url: signed?.[next++]?.signedUrl ?? null,
+      name: names[(i + 1) * 1000 + p.page],
+    })),
   }));
+}
+
+/** Nom de chaque plan lu (« Plan de niveau RDC »), rangé comme les images du métré à la main. */
+export function planPageNames(value: unknown): PlanPageNames {
+  const labels = (Array.isArray(value) ? value : []) as {
+    file?: number;
+    page?: number | null;
+    label?: string;
+  }[];
+  return Object.fromEntries(
+    labels.flatMap(({ file, page, label }) =>
+      file && label?.trim()
+        ? [[file * 1000 + (page ?? 1), label.trim().replace(/^./, (c) => c.toUpperCase())]]
+        : [],
+    ),
+  );
 }
 
 /** Mesure donnée par un plan ajouté, à garder ou non (F-392) ; `file` : numéro du plan. */
@@ -360,25 +392,29 @@ export async function getPlanDossier(
 
 /** Pièces relevées d'un appel d'offres créé depuis les plans (lecture : RLS). */
 export async function getTenderRooms(supabase: Client, id: string): Promise<TenderRoom[]> {
-  const { data } = await supabase
-    .from("tender_rooms")
-    .select(
-      "id, level, name, area_cm2, perimeter_mm, height_mm, wet, habitable, source, file_index, page, uncertain, floor, walls, ceiling, tile_height_mm, floor_note, walls_note, ceiling_note",
-    )
-    .eq("tender_id", id)
-    .order("position");
+  const data = await mustRead(() =>
+    supabase
+      .from("tender_rooms")
+      .select(
+        "id, level, name, area_cm2, perimeter_mm, height_mm, wet, habitable, source, file_index, page, uncertain, floor, walls, ceiling, tile_height_mm, floor_note, walls_note, ceiling_note",
+      )
+      .eq("tender_id", id)
+      .order("position"),
+  );
   return (data ?? []) as TenderRoom[];
 }
 
 /** Ouvrages mesurés d'un appel d'offres créé depuis les plans (lecture : RLS). */
 export async function getTenderWorks(supabase: Client, id: string): Promise<TenderWork[]> {
-  const { data } = await supabase
-    .from("tender_works")
-    .select(
-      "id, name, kind, quantity_milli, source, detail, trade_code, file_index, page, uncertain, room, removal",
-    )
-    .eq("tender_id", id)
-    .order("position");
+  const data = await mustRead(() =>
+    supabase
+      .from("tender_works")
+      .select(
+        "id, name, kind, quantity_milli, source, detail, trade_code, file_index, page, uncertain, room, removal",
+      )
+      .eq("tender_id", id)
+      .order("position"),
+  );
   return (data ?? []) as TenderWork[];
 }
 
@@ -464,7 +500,7 @@ export async function getChatPlans(supabase: Client, id: string) {
     .maybeSingle();
   const { data } = await supabase
     .from("tenders")
-    .select("plan_files, plan_traces")
+    .select("plan_files, plan_traces, plan_page_labels")
     .eq("id", link?.plan_tender_id ?? id)
     .maybeSingle();
   return data;
@@ -480,22 +516,65 @@ export async function getLinkedDpgf(supabase: Client, planId: string) {
   return data ?? [];
 }
 
+/** Mesures déjà prises à la main sur les plans (F-399), à revoir et corriger. */
+export const tenderMarks = (
+  marks: unknown,
+  rooms: readonly TenderRoom[],
+  works: readonly TenderWork[],
+): SavedMark[] =>
+  savedMarks({
+    marks: (Array.isArray(marks) ? marks : []) as StoredMark[],
+    rooms: rooms.map((r) => ({
+      id: r.id,
+      name: r.name,
+      areaCm2: r.area_cm2,
+      perimeterMm: r.perimeter_mm,
+      source: r.source,
+    })),
+    works: works.map((w) => ({
+      name: w.name,
+      kind: w.kind,
+      quantityMilli: w.quantity_milli,
+      source: w.source,
+      tradeCode: w.trade_code,
+      file: w.file_index,
+      page: w.page,
+    })),
+  });
+
+/** Postes mesurés sur les plans (F-404) ; null tant que la base n'a pas la colonne. */
+export async function getLineMarks(
+  supabase: Client,
+  id: string,
+): Promise<Map<string, unknown> | null> {
+  const { data, error } = await supabase
+    .from("tender_lines")
+    .select("id, quantity_marks")
+    .eq("tender_id", id)
+    .not("quantity_marks", "is", null);
+  return error ? null : new Map(data.map((l) => [l.id, l.quantity_marks]));
+}
+
 export async function getTender(supabase: Client, id: string) {
-  const [{ data: tender }, { data: lines }, { data: added }, revised] = await Promise.all([
-    supabase
-      .from("tenders")
-      .select(
-        "id, artisan_id, name, client_name, due_on, status, source_kind, source_name, vat_rate_bp, imported_at, sheet, plan_files, plan_trades, plan_lots_idle, plan_symbols, plan_symbol_legend, plan_page_labels, plan_checks, plan_counts, plan_scale, plan_pages, plan_levels, plan_traces, plan_marks, quantities_checked_at",
-      )
-      .eq("id", id)
-      .maybeSingle(),
-    supabase
-      .from("tender_lines")
-      .select(
-        "id, kind, lot, code, designation, unit_label, architect_quantity_milli, quantity_milli, unit_price_ht_cents, price_source, price_reference, quantity_source, quantity_detail",
-      )
-      .eq("tender_id", id)
-      .order("position"),
+  const [tender, lines, { data: added }, revised, marks] = await Promise.all([
+    mustRead(() =>
+      supabase
+        .from("tenders")
+        .select(
+          "id, artisan_id, name, client_name, due_on, status, source_kind, source_name, vat_rate_bp, imported_at, sheet, plan_files, plan_trades, plan_lots_idle, plan_symbols, plan_symbol_legend, plan_page_labels, plan_checks, plan_counts, plan_scale, plan_pages, plan_levels, plan_traces, plan_marks, quantities_checked_at",
+        )
+        .eq("id", id)
+        .maybeSingle(),
+    ),
+    mustRead(() =>
+      supabase
+        .from("tender_lines")
+        .select(
+          "id, kind, lot, code, designation, unit_label, architect_quantity_milli, quantity_milli, unit_price_ht_cents, price_source, price_reference, quantity_source, quantity_detail",
+        )
+        .eq("tender_id", id)
+        .order("position"),
+    ),
     // Lus à part : la colonne arrive avec la migration de F-388.
     supabase.from("tender_lines").select("id").eq("tender_id", id).eq("added", true),
     // De même pour la nouvelle version du DPGF (F-396).
@@ -505,6 +584,7 @@ export async function getTender(supabase: Client, id: string) {
       .eq("id", id)
       .not("tender_lines.revision", "is", null)
       .maybeSingle(),
+    getLineMarks(supabase, id),
   ]);
   if (!tender) return null;
   const mine = new Set((added ?? []).map((l) => l.id));
@@ -517,7 +597,10 @@ export async function getTender(supabase: Client, id: string) {
       ...l,
       ...(mine.has(l.id) && { added: true }),
       revision: revisions.get(l.id),
+      ...(marks?.has(l.id) && { quantity_marks: marks.get(l.id) }),
     })),
+    /** La base sait garder une quantité mesurée sur les plans (F-404). */
+    measurable: marks !== null,
     /** La base sait ajouter un poste et appliquer un changement du chat (F-388). */
     editable: added !== null,
     /** La base sait remplacer le DPGF par sa nouvelle version (F-396). */

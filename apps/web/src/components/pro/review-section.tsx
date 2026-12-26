@@ -93,21 +93,23 @@ export function ReviewSection({
         <Alert tone="info">{t.reviewHidden(review.moderation_reason)}</Alert>
       )}
       <p className="text-[0.9375rem] leading-relaxed whitespace-pre-line">« {review.comment} »</p>
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 sm:grid-cols-4">
-        {REVIEW_CRITERIA.map((criterion) => {
-          const value = review[criterion];
-          return (
-            value !== null && (
-              <MeterRow
-                key={criterion}
-                label={fr.pro.reviews.short[criterion] ?? r.criteria[criterion]}
-                value={r.percent(value)}
-                percent={value}
-              />
-            )
-          );
-        })}
-      </dl>
+      <div className="@container">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 @lg:grid-cols-4">
+          {REVIEW_CRITERIA.map((criterion) => {
+            const value = review[criterion];
+            return (
+              value !== null && (
+                <MeterRow
+                  key={criterion}
+                  label={fr.pro.reviews.short[criterion] ?? r.criteria[criterion]}
+                  value={r.percent(value)}
+                  percent={value}
+                />
+              )
+            );
+          })}
+        </dl>
+      </div>
       <p className="text-[0.8125rem] text-muted-foreground">
         {fr.pro.reviews.valueForMoney(r.values[review.value_for_money])}
       </p>
