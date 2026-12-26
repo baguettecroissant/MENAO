@@ -287,3 +287,170 @@ describe("workFinder : un poste rédigé par un architecte (F-394)", () => {
     expect(said("Essais et réception des blocs autonomes d'éclairage", "u")).toBeNull();
   });
 });
+
+describe("workFinder : les tournures courantes d'un DPGF (F-409)", () => {
+  const find = workFinder(
+    indexWorks([
+      work("sol_depose", "m2", "Dépose d'un sol PVC ou linoléum collé, colle grattée", "lino"),
+      work("rigole", "m3", "Fouille en rigole à la mini-pelle pour semelles, terres évacuées"),
+      work("enrobe", "m2", "Enrobé noir à chaud de 5 cm, allée ou cour d'accès"),
+      work("epdm", "m2", "Membrane EPDM de 1,2 mm collée sur toute la surface d'un toit plat"),
+      work("isolant", "m2", "Isolant polyuréthane de 100 mm sous étanchéité de toit plat"),
+      work("bicouche", "m2", "Étanchéité bicouche en bitume élastomère, finition ardoisée"),
+      work("bicouche_isolee", "m2", "Toit plat isolé complet : polyuréthane 120 mm et bicouche"),
+      work("rebouchage", "forfait", "Rebouchage d'une ancienne ouverture de porte"),
+      work("ragreage", "m2", "Ragréage autolissant de 3 mm sur sol intérieur, primaire compris"),
+      work("dallage_depose", "m2", "Démolition à la mini-pelle d'un dallage en béton de 15 cm"),
+      work("monocouche", "m2", "Enduit monocouche de façade projeté, finition grattée"),
+      work("stratifie", "m2", "Bardage en panneaux compacts de 8 mm", "bardage, aspect bois"),
+      work("cloison_depose", "m2", "Démolition d'une cloison en plaques de plâtre", "placo"),
+      work("cloison_brique", "m2", "Démolition d'une cloison en brique plâtrière de 5 cm"),
+      work("chape_depose", "m2", "Démolition d'une chape en mortier de 5 à 8 cm d'épaisseur"),
+      work("fenetre_depose", "u", "Dépose et évacuation d'une fenêtre, cadre compris"),
+      work("lavabo_depose", "u", "Dépose d'un lavabo, d'une vasque ou d'un évier"),
+      work("gravats", "m3", "Évacuation de gravats propres, chargement et transport"),
+      work("chape", "m2", "Chape traditionnelle de 5 cm au mortier de ciment"),
+      work("chape_isolee", "m2", "Chape de 6 cm sur isolant polyuréthane de 100 mm"),
+      work("mur", "m2", "Mur en blocs béton creux de 20 cm, monté au mortier"),
+      work("pignon", "m2", "Élévation d'un pignon en blocs béton de 20 cm, coupes en pente"),
+      work("point", "u", "Création d'un point lumineux dans un plafond en plaques de plâtre"),
+      work("hydro", "m2", "Supplément pour une plaque hydrofugée à la place d'une standard"),
+      work("clim", "u", "Climatiseur mural réversible 3,5 kW, fourni et posé"),
+      work("clim_seule", "u", "Pose d'un climatiseur mural mono-split fourni par le client"),
+      work("monobloc", "u", "Climatiseur monobloc réversible sans groupe extérieur, posé", "unité"),
+      work("tube", "ml", "Alimentation en tube multicouche 16 mm, pose apparente"),
+      work("circuit", "u", "Circuit pour chauffe-eau électrique, avec contacteur"),
+      work("gaz", "forfait", "Création d'une alimentation de gaz pour chauffe-eau"),
+      work("seche_mixte", "u", "Sèche-serviettes mixte, eau chaude et résistance électrique"),
+      work("vasque", "u", "Vasque à poser en céramique sur un plan existant, avec mitigeur"),
+      work("toiture", "m2", "Réfection de toiture en tuiles grand moule : dépose et liteaux"),
+      work("toiture_petite", "m2", "Réfection partielle d'une toiture en tuiles à emboîtement"),
+      work("echafaudage", "m2", "Échafaudage de façade, montage, location d'un mois et démontage"),
+    ]),
+  );
+  const found = (designation: string, unit: string) => find({ designation, unit })?.code ?? null;
+
+  it("lit les déposes d'un lot de démolition", () => {
+    expect(found("Dépose de sol souple collé", "m2")).toBe("sol_depose");
+    expect(found("Démolition de cloisons légères, évacuation en décharge", "m2")).toBe(
+      "cloison_depose",
+    );
+    expect(found("Ragréage sous sol souple", "m2")).toBe("ragreage");
+    expect(found("Démolition de chape ciment ép. 5 cm", "m2")).toBe("chape_depose");
+    expect(found("Démolition de dallage béton", "m2")).toBe("dallage_depose");
+    expect(found("Dépose de menuiseries extérieures", "u")).toBe("fenetre_depose");
+    expect(found("Dépose d'appareils sanitaires et mise en décharge", "u")).toBe("lavabo_depose");
+    expect(found("Évacuation des gravois à la décharge publique", "m3")).toBe("gravats");
+  });
+
+  it("dit l'ouvrage courant sous son autre nom", () => {
+    expect(found("Point lumineux en plafond sur simple allumage", "u")).toBe("point");
+    expect(found("Plaques hydrofuges en pièces humides, plus-value", "m2")).toBe("hydro");
+    expect(found("Mono-split 3,5 kW", "u")).toBe("clim");
+    expect(found("Distribution multicouche Ø 16", "ml")).toBe("tube");
+    expect(found("Alimentation électrique du chauffe-eau", "u")).toBe("circuit");
+    expect(found("Vasque sur plan avec robinetterie", "u")).toBe("vasque");
+    expect(found("Échafaudage de pied", "m2")).toBe("echafaudage");
+    expect(found("Terrassement en rigoles pour semelles", "m3")).toBe("rigole");
+    expect(found("Enrobé à chaud 0/10 ép. 5 cm", "m2")).toBe("enrobe");
+    expect(found("Étanchéité EPDM sur toiture-terrasse", "m2")).toBe("epdm");
+    expect(found("Étanchéité bicouche élastomère sur isolant PIR de 120 mm", "m2")).toBe(
+      "bicouche_isolee",
+    );
+    expect(found("Isolation PUR 100 mm sous étanchéité", "m2")).toBe("isolant");
+    expect(found("Réfection complète de couverture en tuiles mécaniques", "m2")).toBe("toiture");
+  });
+
+  it("ne prend pas un ouvrage plus cher que le poste ne demande pas", () => {
+    expect(found("Chape ciment ép. 6 cm", "m2")).toBe("chape");
+    expect(found("Élévation en blocs béton creux 20 x 20 x 50", "m2")).toBe("mur");
+    expect(found("Sèche-serviettes électrique 750 W", "u")).toBeNull();
+    expect(found("Unité extérieure multisplit", "u")).toBeNull();
+    expect(found("Enduit de façade traditionnel 3 couches", "m2")).toBeNull();
+    expect(found("Bardage bois", "m2")).toBeNull();
+    expect(found("Rebouchages et raccords", "forfait")).toBeNull();
+    // Dans un métier voisin, une énergie que le poste ne dit pas écarte l'ouvrage.
+    const nearby = workFinder(
+      indexWorks([
+        work("gaz", "u", "Création d'une alimentation de gaz pour chauffe-eau, jusqu'à 10 m"),
+      ]),
+      { named: true },
+    );
+    expect(nearby({ designation: "Alimentation chauffe-eau", unit: "u" })).toBeNull();
+    expect(nearby({ designation: "Alimentation gaz du chauffe-eau", unit: "u" })?.code).toBe("gaz");
+  });
+});
+
+describe("workFinder : les autres noms des mêmes ouvrages (F-409)", () => {
+  const find = workFinder(
+    indexWorks([
+      work("thermo", "u", "Chauffe-eau thermodynamique de 200 L, gaines d'air comprises"),
+      work("cumulus", "u", "Chauffe-eau électrique vertical de 200 L, blindé"),
+      work("bac", "m2", "Bac acier laqué 63/100, simple peau, sur pannes ou chevrons"),
+      work("lessivage", "m2", "Lessivage et rinçage de murs et de plafonds avant peinture"),
+      work("plots", "m2", "Dalles de grès de 2 cm, 60 x 60 cm, posées sur plots réglables"),
+      work("caisson", "ml", "Caisson bas de plafond pour gaine de ventilation"),
+      work("extraction", "u", "Caisson d'extraction basse consommation 1 000 m³/h", "caisson vmc"),
+      work(
+        "coffrage",
+        "ml",
+        "Coffrage vertical d'angle à deux faces pour gaine",
+        "descente, plaques de plâtre",
+      ),
+      work("coffrage_h", "ml", "Coffrage horizontal de tuyaux en pied de mur", "plaques de plâtre"),
+      work("couche_15", "m2", "Couche de réglage de 15 cm en grave concassée avant enrobé"),
+      work("couche_20", "m2", "Couche de forme de 20 cm en grave concassée 0/31,5, compactée"),
+      work("flottant_depose", "m2", "Dépose d'un sol flottant et de sa sous-couche"),
+      work("contrecolle", "m2", "Parquet contrecollé chêne de 13 à 15 mm, pose flottante"),
+      work("stratifie", "m2", "Sol stratifié de 8 mm clipsé, pose flottante sur sous-couche"),
+      work("tablette", "ml", "Tablette murale en mélaminé 19 mm sur équerres ou supports"),
+      work("canal", "ml", "Canalisation d'évacuation PVC de 160 mm, posée en tranchée ouverte"),
+      work("longrine", "ml", "Longrine en béton armé pour portail coulissant, scellement compris"),
+      work("semelle", "ml", "Semelle filante en béton armé de 50 x 25 cm, fouille non comprise"),
+      work("dalle", "m2", "Dalle en béton armé de 12 cm sur support prêt, finition talochée"),
+      work("dalle_garage", "m2", "Dalle de garage de 15 cm sur hérisson, surface lissée"),
+      work("desactive", "m2", "Allée d'accès en béton désactivé de 15 cm, fondation comprise"),
+      work("double", "m2", "Cloison 98/48 à double peau, deux plaques BA13 par face"),
+      work("simple", "m2", "Cloison 72/48 en plaques BA13, une plaque par face"),
+      work("raccord", "ml", "Raccord d'enduit au mur après la dépose d'une cloison, au mètre"),
+      work("chemin", "ml", "Chemin de câbles en treillis d'acier, largeur 200 mm, posé"),
+    ]),
+  );
+  const found = (designation: string, unit: string) => find({ designation, unit })?.code ?? null;
+
+  it("retrouve l'ouvrage quand l'architecte le nomme autrement", () => {
+    expect(found("Ballon thermodynamique 200 L", "u")).toBe("thermo");
+    expect(found("Couverture en bac acier simple peau", "m2")).toBe("bac");
+    expect(found("Lessivage des anciens fonds", "m2")).toBe("lessivage");
+    expect(found("Carrelage extérieur sur plots", "m2")).toBe("plots");
+    expect(found("Soffite BA13", "ml")).toBe("caisson");
+    expect(found("Coffre pour gaine VMC", "ml")).toBe("caisson");
+    expect(found("Coffre d'habillage en plaque de plâtre pour descentes, deux faces", "ml")).toBe(
+      "coffrage",
+    );
+    expect(found("Caisson horizontal en plaques de plâtre", "ml")).toBe("coffrage_h");
+    expect(found("Couche de forme GNT 0/31.5 ép. 20 cm", "m2")).toBe("couche_20");
+    expect(found("Dépose de parquet flottant", "m2")).toBe("flottant_depose");
+    expect(found("Étagères en mélaminé", "ml")).toBe("tablette");
+    expect(found("Fourniture et pose de tuyau PVC CR8 DN 160", "ml")).toBe("canal");
+    expect(found("Dallage béton désactivé allée carrossable", "m2")).toBe("desactive");
+    expect(found("Raccords d'enduit après dépose de cloison", "ml")).toBe("raccord");
+    expect(found("Chemin de câbles dalle marine 200 mm", "ml")).toBe("chemin");
+    expect(found("Cloison séparative de 100 mm, doubles plaques BA13 de chaque côté", "m2")).toBe(
+      "double",
+    );
+  });
+
+  it("lit « BA » suivi d'une section, sans prendre la plaque BA13 pour du béton", () => {
+    expect(found("Semelle filante BA 50 x 30", "ml")).toBe("semelle");
+    expect(found("Dalle BA ép. 12 cm sur hérisson", "m2")).toBe("dalle");
+    expect(found("Cloison BA 13", "m2")).toBe("simple");
+  });
+
+  it("ne change pas d'ouvrage au passage", () => {
+    expect(found("Parquet flottant", "m2")).toBe("contrecolle");
+    expect(found("Caisson VMC", "u")).toBe("extraction");
+    // Celle d'un portail comprend le scellement du rail.
+    expect(found("Longrine BA 30 x 40", "ml")).toBeNull();
+  });
+});
