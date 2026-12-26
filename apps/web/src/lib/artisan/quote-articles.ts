@@ -89,9 +89,10 @@ export async function loadQuoteArticles(
     menao: catalogue
       ? {
           trades: [
-            ...trades.filter((tr) => tr.mine).map(({ code, label }) => ({ code, label })),
-            { code: COMMON_TRADE, label: fr.pro.library.catalogue.common },
-          ],
+            ...trades.filter((tr) => tr.mine),
+            { code: COMMON_TRADE, label: fr.pro.library.catalogue.common, mine: true },
+            ...trades.filter((tr) => !tr.mine),
+          ].map(({ code, label, mine }) => ({ code, label, mine })),
           settings: library.settings,
           own: ownMenaoPrices(library.supplies),
           adapted: library.works.flatMap((w) => (w.menao_code ? [w.menao_code] : [])),

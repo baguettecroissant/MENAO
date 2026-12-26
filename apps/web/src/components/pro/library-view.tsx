@@ -1,6 +1,12 @@
 "use client";
 
-import { formatCoefficient, formatRaise, formatRateBp, parisToday } from "@menao/core";
+import {
+  type Catalogue,
+  formatCoefficient,
+  formatRaise,
+  formatRateBp,
+  parisToday,
+} from "@menao/core";
 import { BookOpen, Plus, ReceiptText, Search, TrendingUp, Upload } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -8,7 +14,7 @@ import { useMemo, useState, type MouseEvent } from "react";
 import { ExampleLock } from "@/components/pro/examples";
 import { LibrarySettingsForm } from "@/components/pro/library-settings-form";
 import { LibrarySupplies } from "@/components/pro/library-supplies";
-import { MenaoCatalogue } from "@/components/pro/menao-catalogue";
+import { MenaoCatalogue, MenaoCatalogueBoard } from "@/components/pro/menao-catalogue";
 import { MenaoChip } from "@/components/pro/menao-chip";
 import { RaiseUndo } from "@/components/pro/raise-undo";
 import { ButtonLink, Card, CardTitle, StatusBadge, inputClasses } from "@/components/ui";
@@ -52,6 +58,7 @@ export function LibraryView({
   metier: metierProp,
   trades,
   catalogue = false,
+  sample = null,
   added = null,
   addedTrades = 0,
   imported = null,
@@ -71,6 +78,8 @@ export function LibraryView({
   trades: readonly MenaoTrade[];
   /** Bibliothèque MENAO complète présente dans la base (F-378). */
   catalogue?: boolean;
+  /** Page d'exemple : extrait de la bibliothèque MENAO, à la place du catalogue de la base. */
+  sample?: Catalogue | null;
   added?: number | null;
   addedTrades?: number;
   imported?: { added: number; updated: number } | null;
@@ -118,10 +127,11 @@ export function LibraryView({
     .filter((d): d is string => Boolean(d))
     .sort();
   const latestPublic = works.some(fromRange) ? (publicDates.at(-1) ?? null) : null;
+  const withMenao = catalogue || sample !== null;
   const root = `${base}/bibliotheque`;
   const hrefOf = (next: Filters) => {
     const params = new URLSearchParams();
-    if (catalogue || next.view === "fournitures") params.set("vue", next.view);
+    if (withMenao || next.view === "fournitures") params.set("vue", next.view);
     if (next.query) params.set("q", next.query);
     if (next.metier) params.set("metier", next.metier);
     const qs = params.toString();
@@ -138,6 +148,16 @@ export function LibraryView({
     }
     event.preventDefault();
     apply(next);
+  };
+  const shelf = {
+    trades,
+    settings: library.settings,
+    own: ownPrices,
+    mine: adapted,
+    filters: { query, metier },
+    onFilters: (next: Omit<Filters, "view">) => apply({ view, ...next }),
+    hrefOf: (next: Omit<Filters, "view">) => hrefOf({ view, ...next }),
+    workHref: (id: string) => `${root}/${id}` as Route,
   };
   const tabFilters = (v: Filters["view"]): Filters => ({ view: v, query: "", metier: null });
   const chipFilters = (value: string | null): Filters => ({ view, query, metier: value });
@@ -227,7 +247,7 @@ export function LibraryView({
             aria-label={t.viewsLabel}
             className="flex gap-1 rounded-pill border border-border bg-surface p-1 max-sm:w-full max-sm:overflow-x-auto max-sm:[scrollbar-width:none]"
           >
-            {(catalogue
+            {(withMenao
               ? (["menao", "ouvrages", "fournitures"] as const)
               : (["ouvrages", "fournitures"] as const)
             ).map((v) => (
@@ -303,17 +323,15 @@ export function LibraryView({
         </div>
 
         {view === "menao" ? (
-          <MenaoCatalogue
-            trades={trades}
-            settings={library.settings}
-            own={ownPrices}
-            mine={adapted}
-            filters={{ query, metier }}
-            onFilters={(next) => apply({ view, ...next })}
-            hrefOf={(next) => hrefOf({ view, ...next })}
-            workHref={(id) => `${root}/${id}` as Route}
-            locked={example}
-          />
+          sample ? (
+            <MenaoCatalogueBoard
+              {...shelf}
+              read={{ catalogues: [sample], loading: false, failed: false, retry: () => {} }}
+              locked
+            />
+          ) : (
+            <MenaoCatalogue {...shelf} />
+          )
         ) : (
           <div className="grid items-start gap-5 lg:grid-cols-[1fr_20rem]">
             <section className="flex min-w-0 flex-col gap-4">

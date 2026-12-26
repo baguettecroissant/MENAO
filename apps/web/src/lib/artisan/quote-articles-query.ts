@@ -15,8 +15,8 @@ export type QuoteWork = {
 
 /** De quoi chiffrer la bibliothèque MENAO dans un devis (F-378) ; les ouvrages se lisent à part. */
 export type QuoteMenao = {
-  /** Métiers de l'entreprise, puis les ouvrages de tous les métiers. */
-  trades: { code: string; label: string }[];
+  /** Ses métiers, les ouvrages de tous les métiers, puis les autres métiers. */
+  trades: { code: string; label: string; mine: boolean }[];
   settings: LibrarySettings;
   /** Prix d'achat de l'entreprise pour des fournitures MENAO. */
   own: OwnMenaoPrice[];

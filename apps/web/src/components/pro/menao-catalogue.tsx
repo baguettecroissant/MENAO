@@ -12,15 +12,16 @@ import type { Route } from "next";
 import Link from "next/link";
 import { type MouseEvent, useDeferredValue, useMemo, useState } from "react";
 import { TradeTools } from "@/components/objects/trade-tools";
-import { Button, inputClasses } from "@/components/ui";
+import { Button, Select, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { setMenaoSupplyPrice } from "@/lib/artisan/library-actions";
 import { type MenaoTrade, type OwnMenaoPrice, followedTrades } from "@/lib/artisan/menao-catalogue";
 import { reachServer } from "@/lib/reach-server";
 import { MenaoRatesBar, useMenaoRates } from "./menao-rates";
+import { WidenSearch } from "./menao-widen";
 import { MenaoWorkSheet } from "./menao-work-sheet";
 import { money, unitText } from "./quote-ui";
-import { type CatalogueRead, useCatalogues, usePricedShelf } from "./use-menao-catalogue";
+import { type CatalogueRead, usePricedShelf, useWideCatalogues } from "./use-menao-catalogue";
 
 const t = fr.pro.library.catalogue;
 const m = fr.pro.library.menao;
@@ -66,9 +67,10 @@ type Props = {
  */
 export function MenaoCatalogue(props: Props) {
   const { trades, filters } = props;
-  const read = useCatalogues([
-    ...new Set([...followedTrades(trades), tradeShown(trades, filters.metier)]),
-  ]);
+  const read = useWideCatalogues(
+    [...new Set([...followedTrades(trades), tradeShown(trades, filters.metier)])],
+    [...trades.map((tr) => tr.code), COMMON_TRADE],
+  );
   return <MenaoCatalogueBoard {...props} read={read} />;
 }
 
@@ -160,9 +162,13 @@ export function MenaoCatalogueBoard({
     return result.error;
   }
 
-  const tradeCards = [
+  const cards = [
     ...followed,
     ...trades.filter((tr) => !tr.mine && (others || tr.code === trade)),
+    // Absents de l'extrait montré en exemple.
+    ...(!locked || shelf.catalogues.has(COMMON_TRADE)
+      ? [{ code: COMMON_TRADE, label: t.common, works: 0 }]
+      : []),
   ];
 
   return (
@@ -201,7 +207,7 @@ export function MenaoCatalogueBoard({
         aria-label={m.filtersLabel}
         className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
       >
-        {[...tradeCards, { code: COMMON_TRADE, label: t.common, works: 0 }].map((tr) => {
+        {cards.map((tr) => {
           const count = shelf.catalogues.get(tr.code)?.works.length ?? tr.works;
           return (
             <Link
@@ -277,6 +283,8 @@ export function MenaoCatalogueBoard({
               ) : null
             }
             onOpen={setOpen}
+            widen={searching ? (shelf.widen ?? null) : null}
+            widening={searching && shelf.widening === true}
           />
         </div>
       )}
@@ -341,17 +349,17 @@ function Families({
     <>
       <label className="flex flex-col gap-1.5 text-[0.8125rem] font-semibold text-label lg:hidden">
         {t.familyLabel}
-        <select
+        <Select
           value={value ?? ""}
           onChange={(event) => onChange(event.target.value || null)}
-          className={`${inputClasses} min-h-12! bg-surface! text-base font-semibold`}
+          className="min-h-12! bg-surface! text-base font-semibold"
         >
           {options.map((o) => (
             <option key={o.label} value={o.name ?? ""}>
               {`${o.label} (${o.count})`}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <nav
         aria-label={t.familiesLabel}
@@ -389,6 +397,8 @@ function WorkList({
   placeOf,
   empty,
   onOpen,
+  widen,
+  widening,
 }: {
   title: string;
   hint: string | null;
@@ -400,6 +410,9 @@ function WorkList({
   placeOf: ((work: PricedCatalogueWork) => string) | null;
   empty: React.ReactNode;
   onOpen: (code: string) => void;
+  /** « Chercher aussi dans les autres métiers », sous les réponses d'une recherche. */
+  widen: (() => void) | null;
+  widening: boolean;
 }) {
   if (loading) {
     return (
@@ -491,6 +504,11 @@ function WorkList({
           ))}
         </ul>
       )}
+      <WidenSearch
+        widen={widen}
+        widening={widening}
+        className="rounded-b-card border-t border-border"
+      />
     </div>
   );
 }

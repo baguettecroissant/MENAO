@@ -17,9 +17,10 @@ import { Check, Plus, Search } from "lucide-react";
 import type { Route } from "next";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { Drawer, DrawerFooter } from "@/components/drawer";
-import { Button, TextLink, inputClasses } from "@/components/ui";
+import { Button, Select, TextLink, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { QuoteWork } from "@/lib/artisan/quote-articles-query";
+import { WidenSearch } from "./menao-widen";
 import type { PrivateCost } from "./quote-line-form";
 import { type PastLines, Segmented, knownUnit, money, unitText } from "./quote-ui";
 import type { QuoteShelf } from "./use-menao-catalogue";
@@ -53,7 +54,8 @@ const shelfKey = (shelf: Shelf) => `${shelf.trade}|${shelf.family ?? ""}`;
 
 /** Rayons de chaque métier : les plus courants d'abord, puis ses familles. */
 function shelvesOf(menao: QuoteShelf) {
-  return menao.trades.flatMap(({ code, label }) => {
+  return menao.trades.flatMap(({ code, label, mine }) => {
+    if (!mine) return [];
     const works = menao.catalogues.get(code)?.works ?? [];
     if (works.length === 0) return [];
     return [
@@ -309,7 +311,7 @@ function Articles({
         />
       </div>
       {shared && shelf && shelves.length > 0 && asked.trim().length < 2 && (
-        <select
+        <Select
           aria-label={tc.familyLabel}
           value={shelfKey(shelf)}
           onChange={(event) => {
@@ -319,7 +321,7 @@ function Articles({
             if (next) setPicking(next.shelf);
             setShown(PAGE);
           }}
-          className={`${inputClasses} text-base font-semibold`}
+          className="text-base font-semibold"
         >
           {shelves.map((s) => (
             <optgroup key={s.label} label={s.label}>
@@ -330,7 +332,7 @@ function Articles({
               ))}
             </optgroup>
           ))}
-        </select>
+        </Select>
       )}
       {shared && !shared.loading && shared.settings.hourPriceCents === null && (
         <p className="rounded-input bg-primary-softer px-4 py-3 text-sm leading-snug">
@@ -405,6 +407,13 @@ function Articles({
           })}
           {articles.length > shown && <li ref={more} aria-hidden="true" className="h-px" />}
         </ul>
+      )}
+      {shared && asked.trim().length > 1 && (
+        <WidenSearch
+          widen={shared.widen ?? null}
+          widening={shared.widening === true}
+          className="rounded-input"
+        />
       )}
       <DrawerFooter>
         <Button type="submit" size="lg" disabled={picked.length === 0 || wrong}>

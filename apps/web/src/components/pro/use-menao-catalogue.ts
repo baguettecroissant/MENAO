@@ -11,7 +11,7 @@ import {
   priceCatalogue,
 } from "@menao/core";
 import { useQueries } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { type OwnMenaoPrice, catalogueQuery } from "@/lib/artisan/menao-catalogue";
 import type { QuoteMenao } from "@/lib/artisan/quote-articles-query";
 
@@ -20,6 +20,9 @@ export type CatalogueRead = {
   loading: boolean;
   failed: boolean;
   retry: () => void;
+  /** Lit aussi les métiers que l'entreprise ne suit pas ; rien : c'est fait, ou inutile. */
+  widen?: (() => void) | null;
+  widening?: boolean;
 };
 
 export type MenaoShelf = Omit<CatalogueRead, "catalogues"> & {
@@ -34,7 +37,7 @@ export type MenaoShelf = Omit<CatalogueRead, "catalogues"> & {
 const EMPTY: readonly string[] = [];
 
 /** Bibliothèque MENAO des métiers demandés (F-378), lue une fois par jour et gardée en mémoire. */
-export function useCatalogues(trades: readonly string[] | null): CatalogueRead {
+function useCatalogues(trades: readonly string[] | null): CatalogueRead {
   return useQueries({
     queries: (trades ?? EMPTY).map((trade) => catalogueQuery(trade)),
     combine: (results) => ({
@@ -46,9 +49,28 @@ export function useCatalogues(trades: readonly string[] | null): CatalogueRead {
   });
 }
 
+/**
+ * Les métiers de l'entreprise d'abord. Tous les autres se lisent à la demande, quand une recherche
+ * n'y suffit pas : ils arrivent ensemble, la liste ne bouge qu'une fois.
+ */
+export function useWideCatalogues(
+  near: readonly string[] | null,
+  every: readonly string[],
+): CatalogueRead {
+  const [wide, setWide] = useState(false);
+  const base = useCatalogues(near);
+  const all = useCatalogues(wide ? every : EMPTY);
+  const more = near !== null && every.some((code) => !near.includes(code));
+  return {
+    ...(wide && !all.loading ? all : base),
+    widen: more && !wide ? () => setWide(true) : null,
+    widening: wide && all.loading,
+  };
+}
+
 /** Recherche et prix : tout se calcule ici, sans aller-retour, dès qu'un réglage change. */
 export function usePricedShelf(
-  { catalogues, loading, failed, retry }: CatalogueRead,
+  { catalogues, loading, failed, retry, widen = null, widening = false }: CatalogueRead,
   settings: LibrarySettings,
   own: readonly OwnMenaoPrice[],
 ): MenaoShelf {
@@ -75,8 +97,10 @@ export function usePricedShelf(
       loading,
       failed,
       retry,
+      widen,
+      widening,
     }),
-    [catalogues, index, priced, loading, failed, retry],
+    [catalogues, index, priced, loading, failed, retry, widen, widening],
   );
 }
 
@@ -90,23 +114,19 @@ const NO_PRICES: readonly OwnMenaoPrice[] = [];
  * eux, c'est sa version qui est proposée. Rien tant que la base n'a pas le catalogue complet.
  */
 export function useQuoteShelf(menao: QuoteMenao | null | undefined): QuoteShelf | null {
-  const { catalogues, loading, failed, retry } = useCatalogues(
-    menao ? menao.trades.map((tr) => tr.code) : null,
+  const read = useWideCatalogues(
+    menao ? menao.trades.filter((tr) => tr.mine).map((tr) => tr.code) : null,
+    menao ? menao.trades.map((tr) => tr.code) : EMPTY,
   );
-  const read = useMemo((): CatalogueRead => {
+  const catalogues = useMemo(() => {
     const adapted = new Set(menao?.adapted);
-    return {
-      catalogues: catalogues.map((c) => ({
-        ...c,
-        works: c.works.filter((w) => !adapted.has(w.code)),
-      })),
-      loading,
-      failed,
-      retry,
-    };
-  }, [catalogues, loading, failed, retry, menao?.adapted]);
+    return read.catalogues.map((c) => ({
+      ...c,
+      works: c.works.filter((w) => !adapted.has(w.code)),
+    }));
+  }, [read.catalogues, menao?.adapted]);
   const shelf = usePricedShelf(
-    read,
+    { ...read, catalogues },
     menao?.settings ?? DEFAULT_LIBRARY_SETTINGS,
     menao?.own ?? NO_PRICES,
   );

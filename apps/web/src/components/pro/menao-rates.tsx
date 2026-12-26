@@ -146,7 +146,7 @@ export function MenaoRatesBar({ rates, locked = false }: { rates: MenaoRates; lo
           </Button>
         )}
       </div>
-      <p role="status" className="text-[0.8125rem] leading-snug text-muted-foreground">
+      <p role="status" className="text-[0.8125rem] leading-snug text-muted-foreground empty:-mt-2">
         {!rates.valid
           ? t.invalid
           : rates.settings.hourPriceCents === null
