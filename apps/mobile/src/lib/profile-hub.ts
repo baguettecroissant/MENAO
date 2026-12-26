@@ -47,6 +47,8 @@ export type ProfileHub = {
   trade: string | null;
   /** Tous les métiers de la fiche, dans son ordre (carte de visite, point 131 du test de A à Z). */
   trades: string[];
+  /** Code du premier métier : l'outil dessiné sur la carte de visite (F-379). */
+  tradeCode: string | null;
   /** Téléphone du compte (E.164), pour la carte de visite (lot 17). */
   phone: string | null;
   city: string | null;
@@ -195,6 +197,7 @@ export async function loadProfileHub(): Promise<ProfileHub | null> {
     // Métier principal en tête, au féminin si l'artisan l'a choisi (F-270).
     trade: profile.trades[0] ? tradeTitle(profile.trades[0], profile.feminine) : null,
     trades: profile.trades.map((trade) => tradeTitle(trade, profile.feminine)),
+    tradeCode: profile.trades[0]?.code ?? null,
     phone: account.data?.phone ?? null,
     city: profile.zone.city,
     gradeLevel: level,

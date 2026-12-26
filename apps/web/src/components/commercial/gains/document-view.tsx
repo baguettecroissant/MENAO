@@ -23,7 +23,7 @@ export function DocumentView({
 }) {
   const showInvoice = type === "facture" && statement.invoice?.mode !== "deposee";
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 bg-background px-4 py-8 sm:px-6 sm:py-10 print:max-w-none print:bg-white print:p-0">
+    <main className="print-scale mx-auto flex w-full max-w-4xl flex-col gap-6 bg-background px-4 py-8 sm:px-6 sm:py-10 print:max-w-none print:bg-white print:p-0">
       <style>{"@page { size: A4; margin: 14mm; }"}</style>
       <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
         <Link

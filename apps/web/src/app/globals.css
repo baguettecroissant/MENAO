@@ -432,6 +432,17 @@
   font-weight: 650;
 }
 
+/* Documents A4 à leur vraie taille (cartes de visite, mémo, relevés). Le moteur de Safari, sur Mac
+   comme sur iPhone et iPad, imprime 1 px sur 0,8 point au lieu de 0,75 : sans cette correction, tout
+   sort 6,7 % trop grand et déborde sur une autre feuille. */
+@utility print-scale {
+  @media print {
+    @supports (font: -apple-system-body) {
+      zoom: 0.9375;
+    }
+  }
+}
+
 /* Refonte « Nette », back-office (ADR 0259) : tableaux des listes et des fiches. En-têtes en
    petites capitales grises, lignes séparées par un filet, survol beige. */
 .app-nette .admin-table thead {

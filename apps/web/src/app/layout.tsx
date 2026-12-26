@@ -29,7 +29,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* Feuille de style d'une ancienne version introuvable : un rechargement (ADR 0486). */}
         <script dangerouslySetInnerHTML={{ __html: STYLE_RECOVERY_SCRIPT }} />
       </head>
-      <body className="flex min-h-dvh flex-col">{children}</body>
+      {/* Pas de hauteur minimale à l'impression : une feuille blanche suivait les documents A4. */}
+      <body className="flex min-h-dvh flex-col print:min-h-0">{children}</body>
     </html>
   );
 }

@@ -1,6 +1,6 @@
 # ADR 0299 — Cartes de visite : quatre modèles aux couleurs de MENAO, recto et verso
 
-- Statut : accepté (13/11/2026)
+- Statut : accepté (13/11/2026), modèles remplacés par l'ADR 0549 (26/12/2026)
 - Fonctionnalité : F-144 (remplace les modèles Nuit, Clair et Sobre de l'ADR 0263)
 
 ## Contexte
