@@ -283,16 +283,12 @@ export async function createPlanTender(
       values,
     };
   }
-  // Plans ajoutés à un DPGF (F-387) : reliés tout de suite. En cas de refus, les plans restent un
-  // dossier à part, et la lecture s'ouvre dessus.
+  // Plans ajoutés à un DPGF (F-387) : reliés par le navigateur avec la lecture. Reliés ici, la page
+  // du DPGF se rafraîchirait aussitôt et ce formulaire disparaîtrait avant de lancer la lecture.
   const dpgf = z.uuid().safeParse(text(formData, "dpgf"));
-  const linked =
-    dpgf.success &&
-    !(await supabase.rpc("artisan_link_tender_plans", { p_tender_id: dpgf.data, p_plan_id: id }))
-      .error;
   // La lecture (souvent plus d'une minute) est lancée ensuite par le navigateur (F-264).
   revalidatePath(BASE);
-  return { tenderId: id, comparedTo: linked ? dpgf.data : undefined };
+  return { tenderId: id, comparedTo: dpgf.success ? dpgf.data : undefined };
 }
 
 /** Relie un DPGF à un relevé de plans déjà fait, ou retire le lien (F-387, ADR 0556). */
@@ -314,8 +310,8 @@ export async function linkTenderPlans(_prev: FormState, formData: FormData): Pro
 }
 
 /**
- * Création d'un appel d'offres : identifiant rendu, lecture à lancer. `comparedTo` : DPGF auquel les
- * plans viennent d'être reliés (F-387), où revenir après la lecture.
+ * Création d'un appel d'offres : identifiant rendu, lecture à lancer. `comparedTo` : DPGF auquel
+ * relier les plans (F-387), où revenir après la lecture.
  */
 export type NewTenderState = FormState & { tenderId?: string; comparedTo?: string };
 

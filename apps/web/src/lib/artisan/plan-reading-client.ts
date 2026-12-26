@@ -14,10 +14,20 @@ type PlanReading = { status?: string; rooms?: number; works?: number; warnings?:
  */
 export async function readPlansInBrowser(
   tenderId: string,
-  /** DPGF relié à ces plans (F-387) : on y revient quand la lecture a réussi. */
+  /** DPGF à relier à ces plans (F-387) : on y revient quand la lecture a réussi. */
   comparedTo?: string,
 ): Promise<string> {
   const supabase = createClient();
+  // Relié avant la lecture : elle peut être quittée en route. Refusé, les plans restent un dossier
+  // à part et la lecture s'ouvre dessus.
+  const linked =
+    comparedTo !== undefined &&
+    !(
+      await supabase.rpc("artisan_link_tender_plans", {
+        p_tender_id: comparedTo,
+        p_plan_id: tenderId,
+      })
+    ).error;
   let status = "error";
   let data: PlanReading | null = null;
   try {
@@ -36,7 +46,7 @@ export async function readPlansInBrowser(
   } catch {
     status = "error";
   }
-  if (comparedTo && status === "ok") return `${BASE}/${comparedTo}?plans=ok#controle`;
+  if (linked && status === "ok") return `${BASE}/${comparedTo}?plans=ok#controle`;
   return planReadingHref(tenderId, status, data);
 }
 
