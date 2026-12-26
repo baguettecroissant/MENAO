@@ -25,6 +25,10 @@ fonction reste refusé, et rien n'est évalué comme du code.
 Consommation, densité et contenance viennent de l'artisan, du CCTP ou du fabricant. Une hypothèse courante
 s'écrit dans « À vérifier ».
 
+Le début de conversation suit le dossier : les questions proposées sont celles de ses métiers (`chatIdeas`),
+et le plan s'ouvre sur le premier plan de niveau, pas sur la page de garde (`firstPlanPage`). La visionneuse
+affiche le nom lu sur chaque page.
+
 ## Conséquences
 
 - Aucune migration. La fonction `plan-chat` est à redéployer.

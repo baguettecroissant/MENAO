@@ -200,6 +200,7 @@ export * from "./plan-chat-view";
 export * from "./plan-chat-price";
 export * from "./plan-chat-actions";
 export * from "./plan-chat-check";
+export * from "./plan-chat-ideas";
 export * from "./france-map";
 export * from "./library";
 export * from "./catalogue";

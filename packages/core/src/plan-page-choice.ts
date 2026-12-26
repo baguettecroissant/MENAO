@@ -72,3 +72,12 @@ export function planPagesFor(
     outside: OUTSIDE.test(post),
   };
 }
+
+/** Page montrée à l'ouverture d'un dossier : le premier plan de niveau, jamais la page de garde. */
+export function firstPlanPage(pages: readonly { index: number; name: string }[]): number | null {
+  const plans = pages
+    .map((p) => ({ index: p.index, name: searchText(p.name) }))
+    .filter((p) => !NOT_A_PLAN.test(p.name))
+    .sort((a, b) => a.index - b.index);
+  return (plans.find((p) => /\bniveau\b/.test(p.name)) ?? plans[0])?.index ?? null;
+}

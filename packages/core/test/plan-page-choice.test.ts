@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planPagesFor } from "../src/plan-page-choice";
+import { firstPlanPage, planPagesFor } from "../src/plan-page-choice";
 
 const PAGES = [
   "Page de garde",
@@ -62,5 +62,22 @@ describe("planPagesFor : le plan où un poste se mesure", () => {
     expect(planPagesFor("Spot encastré", two)).toMatchObject({ indexes: [1002, 1003], themed: 2 });
     expect(planPagesFor("Spot encastré", PAGES).indexes).toHaveLength(PAGES.length);
     expect(planPagesFor("Spot encastré", [])).toMatchObject({ indexes: [], themed: 0 });
+  });
+});
+
+describe("firstPlanPage : le plan montré à l'ouverture", () => {
+  it("passe la page de garde et prend le premier plan de niveau", () => {
+    expect(firstPlanPage(PAGES)).toBe(1002);
+    expect(firstPlanPage([...PAGES].reverse())).toBe(1002);
+  });
+  it("à défaut, la première page qui montre un plan ; sinon rien", () => {
+    expect(
+      firstPlanPage([
+        { index: 1001, name: "Sommaire" },
+        { index: 1002, name: "Coupe" },
+      ]),
+    ).toBe(1002);
+    expect(firstPlanPage([{ index: 1001, name: "Page de garde" }])).toBeNull();
+    expect(firstPlanPage([])).toBeNull();
   });
 });

@@ -973,9 +973,12 @@ test("appels d'offres : demander à MENAO, métré calculé et précision demand
   await page.getByRole("link", { name: "Demander à MENAO" }).click();
   await expect(page).toHaveURL(/\/demander$/);
   await expect(page.getByText(/^Question \d+ sur 40 ce mois$/)).toBeVisible();
-  await page
-    .getByRole("button", { name: "Combien de plaques de BA13 pour les cloisons ?" })
-    .click();
+  await expect(
+    page.getByRole("button", { name: "Combien de jours à deux pour ce chantier ?" }),
+  ).toBeVisible();
+  const box = page.getByLabel("Écrivez votre demande…");
+  await box.fill("Combien de plaques de BA13 pour les cloisons ?");
+  await box.press("Enter");
   // 10,58 ml × 2,50 m × 2 faces × 1,05 ÷ 3 m² = 18,5 → 19 plaques (ratio Placo, ADR 0345).
   await expect(
     page.getByText("Il vous faut 19 plaques BA13 pour 10,58 ml de cloisons."),
@@ -993,7 +996,6 @@ test("appels d'offres : demander à MENAO, métré calculé et précision demand
   await expect(doubts).toContainText("Chiffres non recalculés par MENAO : 7,58");
   await expect(page.getByRole("button", { name: "Excel" })).toBeVisible();
 
-  const box = page.getByLabel("Écrivez votre demande…");
   await box.fill("Et la peinture des murs ?");
   await box.press("Enter");
   await expect(page.getByText("Une précision avant de calculer")).toBeVisible({ timeout: 30_000 });

@@ -300,9 +300,14 @@ export function planFiles(value: unknown): PlanFileEntry[] {
 
 /**
  * Plans d'un appel d'offres avec leurs liens signés d'une heure (bucket privé, règle 8) : le
- * fichier, puis les pages de PDF rendues en images, en un seul appel.
+ * fichier, puis les pages de PDF rendues en images, en un seul appel. `labels` : nom lu sur chaque
+ * page (`plan_page_labels`), pour s'y retrouver dans un dossier de plusieurs pages.
  */
-export async function planFileLinks(supabase: Client, value: unknown): Promise<PlanFileLink[]> {
+export async function planFileLinks(
+  supabase: Client,
+  value: unknown,
+  labels?: unknown,
+): Promise<PlanFileLink[]> {
   const entries = planFiles(value);
   if (entries.length === 0) return [];
   const { data: signed } = await supabase.storage
@@ -311,12 +316,17 @@ export async function planFileLinks(supabase: Client, value: unknown): Promise<P
       [...entries.map((f) => f.path), ...entries.flatMap((f) => f.pages.map((p) => p.path))],
       3600,
     );
+  const names = planPageNames(labels);
   let next = entries.length;
   return entries.map((f, i) => ({
     name: f.name,
     kind: f.kind,
     url: signed?.[i]?.signedUrl ?? null,
-    pages: f.pages.map((p) => ({ page: p.page, url: signed?.[next++]?.signedUrl ?? null })),
+    pages: f.pages.map((p) => ({
+      page: p.page,
+      url: signed?.[next++]?.signedUrl ?? null,
+      name: names[(i + 1) * 1000 + p.page],
+    })),
   }));
 }
 
@@ -490,7 +500,7 @@ export async function getChatPlans(supabase: Client, id: string) {
     .maybeSingle();
   const { data } = await supabase
     .from("tenders")
-    .select("plan_files, plan_traces")
+    .select("plan_files, plan_traces, plan_page_labels")
     .eq("id", link?.plan_tender_id ?? id)
     .maybeSingle();
   return data;

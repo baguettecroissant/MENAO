@@ -12211,32 +12211,108 @@ export const fr = {
           introTitle: "Que voulez-vous faire ?",
           intro:
             "Un métré, un prix, une durée, un changement dans le DPGF : MENAO fait le calcul et vous montre d'où vient chaque chiffre.",
+          // Les questions du métier remplacent les générales (`chatIdeas`, F-408).
           examples: {
-            plans: [
+            plans: {
+              general: [
+                [
+                  "Mesurer",
+                  "Peinture des murs et des plafonds, pièce par pièce, ouvertures déduites",
+                ],
+                ["Chiffrer", "Chiffre la pose du carrelage, avec les heures et les achats"],
+              ],
+              common: [
+                ["Prévoir", "Combien de jours à deux pour ce chantier ?"],
+                ["Contrôler", "Que reste-t-il à vérifier sur ces plans ?"],
+              ],
+            },
+            dpgf: {
+              general: [],
+              common: [
+                ["Chiffrer", "Chiffre les postes sans prix"],
+                ["Contrôler", "Que manque-t-il dans ce DPGF ?"],
+                ["Prévoir", "Combien de jours à deux pour ce chantier ?"],
+                ["Changer", "Augmente tous les prix de 5 %"],
+              ],
+            },
+            both: {
+              general: [
+                [
+                  "Mesurer",
+                  "Peinture des murs et des plafonds, pièce par pièce, ouvertures déduites",
+                ],
+              ],
+              common: [
+                ["Contrôler", "Quels postes sont sous-estimés par rapport aux plans ?"],
+                ["Chiffrer", "Chiffre les postes sans prix"],
+                ["Prévoir", "Combien de jours à deux pour ce chantier ?"],
+              ],
+            },
+          } as Record<
+            "plans" | "dpgf" | "both",
+            { general: [string, string][]; common: [string, string][] }
+          >,
+          tradeExamples: {
+            electricien: [
+              ["Compter", "Combien de prises, d'interrupteurs et de points lumineux ?"],
+              ["Chiffrer", "Chiffre l'appareillage, avec les heures et les achats"],
+            ],
+            plombier: [
+              ["Compter", "Combien de WC, de lavabos et de douches à poser ?"],
+              ["Chiffrer", "Chiffre la pose des sanitaires, avec les heures et les achats"],
+            ],
+            macon: [
+              ["Calculer", "Quel volume de béton pour une dalle de 12 cm au rez-de-chaussée ?"],
+              ["Calculer", "Combien de m³ de gravats à évacuer, foisonnement compris ?"],
+            ],
+            climaticien: [
+              ["Mesurer", "Surface et volume de chaque pièce à climatiser"],
+              ["Chiffrer", "Chiffre un multisplit pour le séjour et les chambres"],
+            ],
+            peintre: [
               [
                 "Mesurer",
                 "Peinture des murs et des plafonds, pièce par pièce, ouvertures déduites",
               ],
+              ["Calculer", "Combien de litres de peinture en deux couches ?"],
+            ],
+            plaquiste: [
               ["Calculer", "Combien de plaques de BA13 pour les cloisons ?"],
+              ["Mesurer", "Surface des plafonds, pièce par pièce"],
+            ],
+            carreleur: [
               ["Chiffrer", "Chiffre la pose du carrelage, avec les heures et les achats"],
+              ["Calculer", "Combien de carreaux de 60 × 60 pour les sols, chutes comprises ?"],
+            ],
+            menuisier: [
+              ["Compter", "Combien de portes et de fenêtres à poser ?"],
               ["Changer", "Passe toutes les chambres en parquet"],
             ],
-            dpgf: [
-              ["Chiffrer", "Chiffre les postes sans prix"],
-              ["Contrôler", "Que manque-t-il dans ce DPGF ?"],
-              ["Prévoir", "Combien de jours à deux pour ce chantier ?"],
-              ["Changer", "Augmente tous les prix de 5 %"],
+            couvreur: [
+              ["Calculer", "Quelle est la surface réelle du toit, pente comprise ?"],
+              ["Chiffrer", "Chiffre la couverture en tuiles, avec les heures et les achats"],
             ],
-            both: [
-              ["Contrôler", "Quels postes sont sous-estimés par rapport aux plans ?"],
-              ["Chiffrer", "Chiffre les postes sans prix"],
-              [
-                "Mesurer",
-                "Peinture des murs et des plafonds, pièce par pièce, ouvertures déduites",
-              ],
-              ["Prévoir", "Combien de jours à deux pour ce chantier ?"],
+            etancheur: [
+              ["Calculer", "Surface d'étanchéité de la toiture-terrasse, relevés compris"],
+              ["Chiffrer", "Chiffre l'étanchéité, avec les heures et les achats"],
             ],
-          } as Record<"plans" | "dpgf" | "both", [string, string][]>,
+            facadier: [
+              ["Mesurer", "Surface des façades, portes et fenêtres déduites"],
+              ["Calculer", "Combien de sacs d'enduit pour les façades ?"],
+            ],
+            serrurier: [
+              ["Mesurer", "Quelle longueur de garde-corps sur ces plans ?"],
+              ["Chiffrer", "Chiffre les garde-corps, avec les heures et les achats"],
+            ],
+            terrassier: [
+              ["Calculer", "Quel volume de terre à évacuer, foisonnement compris ?"],
+              ["Calculer", "Combien de camions pour évacuer les terres ?"],
+            ],
+            paysagiste: [
+              ["Mesurer", "Surface de terrasse et de jardin autour de la maison"],
+              ["Chiffrer", "Chiffre la clôture, avec les heures et les achats"],
+            ],
+          } as Record<string, [string, string][]>,
           // Travail en cours, dit étape par étape.
           working: "MENAO travaille",
           start: "Lecture du dossier",

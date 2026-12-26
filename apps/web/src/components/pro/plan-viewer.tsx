@@ -10,7 +10,7 @@ export type PlanFileLink = {
   kind: "pdf" | "jpg" | "png";
   url: string | null;
   /** Pages d'un PDF rendues en images à l'envoi (ADR 0328) : affichées avec leurs contours. */
-  pages?: { page: number; url: string | null }[];
+  pages?: { page: number; url: string | null; name?: string }[];
 };
 
 /** Nom des plans lus, par image : fichier × 1 000 + page. */
@@ -80,12 +80,14 @@ export function PlanViewer({
         )}
         {file?.kind === "pdf" && rendered.length > 0 && (
           <span className="ml-auto flex flex-wrap items-center gap-1 text-sm">
+            {pageImage?.name && <span className="mr-2 font-semibold">{pageImage.name}</span>}
             {rendered.map((p) => (
               <button
                 key={p.page}
                 type="button"
                 aria-pressed={p.page === view.page}
-                aria-label={t.viewerPage(p.page)}
+                aria-label={[t.viewerPage(p.page), p.name].filter(Boolean).join(" · ")}
+                title={p.name}
                 onClick={() => onView({ file: view.file, page: p.page })}
                 className="min-w-8 rounded-pill px-2 py-1 font-medium text-muted-foreground hover:bg-background aria-pressed:bg-foreground aria-pressed:font-semibold aria-pressed:text-surface"
               >

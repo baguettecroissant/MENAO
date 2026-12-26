@@ -660,7 +660,7 @@ async function planData(
     getTenderRooms(supabase, tender.id),
     getTenderWorks(supabase, tender.id),
     getPlanDossier(supabase, tender),
-    planFileLinks(supabase, tender.plan_files),
+    planFileLinks(supabase, tender.plan_files, tender.plan_page_labels),
     // Tous les métiers : un ouvrage écrit peut demander un lot qui n'est pas encore coché.
     supabase.from("trades").select("code, label").eq("active", true),
   ]);
