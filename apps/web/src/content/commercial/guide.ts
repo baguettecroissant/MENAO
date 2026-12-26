@@ -900,7 +900,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
       { type: "h2", id: "parrainage", text: "Le parrainage entre artisans" },
       {
         type: "p",
-        text: "Un artisan MENAO qui parraine un confrère gagne **un mois offert** au premier paiement de son filleul, 12 par an au plus. Le filleul reçoit **un cadeau de bienvenue** à la validation de son dossier : un t-shirt ou une casquette MENAO. Le parrain trouve son code et son QR code dans son espace.",
+        text: "Un artisan MENAO qui parraine un confrère gagne **un mois offert** au premier paiement de son filleul, 10 par an au plus. Le filleul reçoit **un cadeau de bienvenue** à la validation de son dossier : un t-shirt ou une casquette MENAO. Le parrain trouve son code et son QR code dans son espace.",
       },
       {
         type: "p",

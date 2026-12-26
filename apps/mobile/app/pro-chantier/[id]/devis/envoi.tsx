@@ -1,4 +1,5 @@
 import {
+  QUOTE_SEND_STATEMENT,
   QUOTE_VALIDITY_CHOICES,
   formatRateBp,
   parisToday,
@@ -64,6 +65,7 @@ function QuoteSendScreen() {
   const [validity, setValidity] = useState<number | "autre" | null>(null);
   const [otherDate, setOtherDate] = useState<string | null>(null);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const [verified, setVerified] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -95,6 +97,7 @@ function QuoteSendScreen() {
       startDate: startDate ?? "",
       durationDays: duration,
       validUntil: validUntil ?? undefined,
+      verified,
     });
     if (!parsed.success) {
       const fields = z.flattenError(parsed.error).fieldErrors;
@@ -129,7 +132,7 @@ function QuoteSendScreen() {
           tall
           onPress={submit}
           loading={pending}
-          disabled={invalid || !validUntil}
+          disabled={invalid || !validUntil || !verified}
         />
       }
     >
@@ -295,6 +298,11 @@ function QuoteSendScreen() {
           {ctx.chantier.summary ? <Text style={styles.small}>{ctx.chantier.summary}</Text> : null}
         </View>
         <Text style={styles.notice}>{s.clientNotice}</Text>
+      </FicheCard>
+
+      {/* Article 12.3 du contrat (F-382) : cochée à chaque envoi, jamais d'avance. */}
+      <FicheCard padding={4}>
+        <CheckRow label={QUOTE_SEND_STATEMENT} checked={verified} onChange={setVerified} />
       </FicheCard>
     </FicheScreen>
   );

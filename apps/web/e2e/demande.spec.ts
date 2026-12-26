@@ -288,6 +288,9 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await expect(sending.getByText(/27,55\s€/).first()).toBeVisible();
   await sending.getByLabel("Date de début prévisionnelle").fill(day(10));
   await sending.getByLabel("Durée estimée (en jours)").fill("2");
+  // Contrat, article 12.3 (F-382) : rien ne part sans la case cochée.
+  await expect(sending.getByRole("button", { name: "Envoyer le devis" })).toBeDisabled();
+  await sending.getByLabel(/^Les prix et quantités proposés par MENAO/).check();
   await sending.getByRole("button", { name: "Envoyer le devis" }).click();
   await expect(proPage).toHaveURL(/\/pro\/devis\?onglet=envoyes/);
   await expect(proPage.getByText("Votre devis a bien été envoyé à Dominique Test.")).toBeVisible();
@@ -342,6 +345,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await sendingV2.getByRole("radio", { name: /Mon échéancier par défaut/ }).check();
   await sendingV2.getByLabel("Date de début prévisionnelle").fill(day(12));
   await sendingV2.getByLabel("Durée estimée (en jours)").fill("2");
+  await sendingV2.getByLabel(/^Les prix et quantités proposés par MENAO/).check();
   await sendingV2.getByRole("button", { name: "Envoyer le devis" }).click();
   await expect(proPage.getByText(/N° DEVIS-\d{4}-0001-v2/)).toBeVisible();
 

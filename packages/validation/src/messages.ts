@@ -76,6 +76,7 @@ export const messages = {
   discountOne: "Une seule remise : en pourcentage ou en euros.",
   depositInvalid: "Indiquez un acompte entier entre 0 et 99 %.",
   startPercentInvalid: "Indiquez un paiement au démarrage entier entre 0 et 99 %.",
+  quoteNotVerified: "Cochez la case pour envoyer le devis.",
   scheduleNoBalance: "Gardez au moins 1 % à payer à la réception des travaux.",
   startDateRequired: "Choisissez la date de début prévisionnelle.",
   startDatePast: "La date de début doit être postérieure à aujourd'hui.",

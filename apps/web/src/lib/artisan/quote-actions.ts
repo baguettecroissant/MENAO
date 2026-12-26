@@ -398,6 +398,7 @@ export async function sendQuote(
     validUntil: values.validUntil || undefined,
     startPercent: text(formData, "startPercent") ?? undefined,
     saveDefault: checkbox(formData, "saveDefault"),
+    verified: checkbox(formData, "verified"),
   });
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
   const dateError = quoteStartDateError(parsed.data.startDate, parisToday());

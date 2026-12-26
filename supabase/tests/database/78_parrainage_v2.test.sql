@@ -1,5 +1,5 @@
 -- Parrainage V2 (F-60, ADR 0154) : au premier paiement du filleul, un mois offert au parrain seul,
--- 12 par année civile au plus ; cadeau de bienvenue du filleul à la validation de son dossier,
+-- 10 par année civile au plus ; cadeau de bienvenue du filleul à la validation de son dossier,
 -- choisi une fois (ticket pour l'équipe) ; parrain et filleul de la même entreprise (même SIREN) :
 -- parrainage annulé ; lecture du cadeau par le filleul et l'équipe ; back-office. Données fictives.
 begin;
@@ -109,7 +109,7 @@ select is((select status::text from public.artisan_referrals where id = 'c782000
 select is_empty($$ select 1 from public.artisan_free_months where referral_id = 'c7820000-0000-4000-8000-000000000004' $$,
   'même SIREN au paiement : aucun mois offert');
 
--- ---------- Plafond : 12 mois offerts par année civile ----------
+-- ---------- Plafond : 10 mois offerts par année civile ----------
 insert into auth.users (id, email, is_anonymous, email_confirmed_at, raw_app_meta_data, raw_user_meta_data)
 select ('c7800000-0000-4000-8001-' || lpad(i::text, 12, '0'))::uuid, format('parr78.f%s@example.test', i),
   false, now(), '{"role":"artisan"}', '{}'
@@ -118,21 +118,21 @@ insert into public.artisans (id, user_id, status, zone_mode, assujetti_tva)
 select ('c7810000-0000-4000-8001-' || lpad(i::text, 12, '0'))::uuid,
   ('c7800000-0000-4000-8001-' || lpad(i::text, 12, '0'))::uuid, 'brouillon', 'communes', true
 from generate_series(1, 12) i;
--- 11 filleuls déjà récompensés cette année, plus celui du dessus : 12 mois.
+-- 9 filleuls déjà récompensés cette année, plus celui du dessus : 10 mois (contrat, article 3.7).
 insert into public.artisan_referrals (id, referrer_artisan_id, referred_artisan_id, status, rewarded_at)
 select ('c7820000-0000-4000-8001-' || lpad(i::text, 12, '0'))::uuid, 'c7810000-0000-4000-8000-000000000001',
   ('c7810000-0000-4000-8001-' || lpad(i::text, 12, '0'))::uuid, 'recompense', now()
-from generate_series(1, 11) i;
+from generate_series(1, 9) i;
 insert into public.artisan_free_months (artisan_id, referral_id)
 select 'c7810000-0000-4000-8000-000000000001', ('c7820000-0000-4000-8001-' || lpad(i::text, 12, '0'))::uuid
-from generate_series(1, 11) i;
+from generate_series(1, 9) i;
 insert into public.artisan_referrals (id, referrer_artisan_id, referred_artisan_id) values
   ('c7820000-0000-4000-8001-000000000012', 'c7810000-0000-4000-8000-000000000001', 'c7810000-0000-4000-8001-000000000012');
 insert into public.subscriptions (artisan_id, stripe_customer_id, stripe_subscription_id, status) values
   ('c7810000-0000-4000-8001-000000000012', 'cus_parr78_12', 'sub_parr78_douzieme', 'active');
 
-select is(app.referrer_months_this_year('c7810000-0000-4000-8000-000000000001'), 12, '12 mois gagnés cette année');
-select ok(public.record_subscription_payment('sub_parr78_douzieme'), 'paiement d''un 13e filleul');
+select is(app.referrer_months_this_year('c7810000-0000-4000-8000-000000000001'), 10, '10 mois gagnés cette année');
+select ok(public.record_subscription_payment('sub_parr78_douzieme'), 'paiement d''un 11e filleul');
 select is((select status::text from public.artisan_referrals where id = 'c7820000-0000-4000-8001-000000000012'),
   'recompense', 'plafond atteint : parrainage tout de même récompensé');
 select is_empty($$ select 1 from public.artisan_free_months where referral_id = 'c7820000-0000-4000-8001-000000000012' $$,
@@ -143,8 +143,8 @@ update public.artisan_free_months set created_at = now() - interval '1 year'
 where referral_id = 'c7820000-0000-4000-8001-000000000001';
 select pg_temp.connecter('c7800000-0000-4000-8000-000000000001', 'artisan');
 set local role authenticated;
-select is((public.my_referral() ->> 'months_this_year')::int, 11, 'parrain : 11 mois cette année');
-select is((public.my_referral() ->> 'months_earned')::int, 12, 'parrain : 12 mois en tout');
+select is((public.my_referral() ->> 'months_this_year')::int, 9, 'parrain : 9 mois cette année');
+select is((public.my_referral() ->> 'months_earned')::int, 10, 'parrain : 10 mois en tout');
 select ok(public.my_welcome_gift() is null, 'parrain inscrit sans parrain : pas de cadeau');
 select is_empty($$ select 1 from public.artisan_welcome_gifts $$, 'parrain : ne voit pas le cadeau de son filleul');
 select throws_ok($$ select public.choose_welcome_gift('casquette', null, 'Prénom Nom', '1 rue', '06000', 'Nice') $$,

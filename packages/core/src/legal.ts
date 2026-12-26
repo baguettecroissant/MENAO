@@ -20,6 +20,13 @@ export const ARTISAN_LEGAL_VERSIONS = {
   cgv_artisan: "2026-12-26-cgu-professionnels",
 } as const;
 
+/**
+ * Case que l'artisan coche avant chaque envoi d'un devis : mots exacts de l'article 12.3 de son
+ * contrat (F-382). Ne pas les reformuler sans changer le contrat.
+ */
+export const QUOTE_SEND_STATEMENT =
+  "Les prix et quantités proposés par MENAO sont estimatifs. J’ai vérifié ce devis et j’en suis seul responsable.";
+
 export type LegalDocument = keyof typeof ARTISAN_LEGAL_VERSIONS;
 
 export const SIGNUP_REQUIRED_DOCUMENTS = [

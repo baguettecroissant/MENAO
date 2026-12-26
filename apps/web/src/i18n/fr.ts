@@ -13751,7 +13751,7 @@ export const fr = {
             },
             {
               q: "Comment fonctionne le parrainage d'un confrère ?",
-              a: "Partagez votre lien, votre QR code ou votre code de parrainage depuis « Ma vitrine › Partager ». Vous gagnez un mois offert dès le premier paiement de votre confrère, jusqu'à 12 mois par an, et il reçoit un cadeau de bienvenue (t-shirt ou casquette MENAO) à la validation de son dossier.",
+              a: "Partagez votre lien, votre QR code ou votre code de parrainage depuis « Ma vitrine › Partager ». Vous gagnez un mois offert dès le premier paiement de votre confrère, jusqu'à 10 mois par an, et il reçoit un cadeau de bienvenue (t-shirt ou casquette MENAO) à la validation de son dossier.",
             },
           ],
         },
@@ -18952,7 +18952,7 @@ export const fr = {
     referrals: {
       title: "Parrainages",
       intro:
-        "Artisans inscrits avec le code d'un confrère. Au premier paiement du filleul, le parrain gagne un mois offert (12 par an au plus). Le filleul reçoit un cadeau de bienvenue à la validation de son dossier : sa demande arrive dans les tickets (« Récompense »).",
+        "Artisans inscrits avec le code d'un confrère. Au premier paiement du filleul, le parrain gagne un mois offert (10 par an au plus). Le filleul reçoit un cadeau de bienvenue à la validation de son dossier : sa demande arrive dans les tickets (« Récompense »).",
       how: "Chaque artisan validé reçoit un code de 8 caractères à sa première visite de « Mon profil », avec le lien menao.fr/p/<code>/pro. Le confrère qui s'inscrit par ce lien, ou en saisissant le code, devient son filleul.",
       summary: {
         pending: "En attente",
