@@ -9,7 +9,7 @@ fallait ouvrir l'appli, retrouver la demande, puis accepter. Même chose pour r�
 
 ## Décision
 
-- Nouvelle demande : deux boutons, « Accepter » et « Voir ». « Accepter » ouvre la demande avec la feuille des trois
+- Nouvelle demande et ses rappels : deux boutons, « Accepter » et « Voir ». « Accepter » ouvre la demande avec la feuille des trois
   créneaux déjà affichée : l'artisan vérifie les heures et envoie. Rien n'est proposé au client sans ce dernier geste.
 - Message : un bouton « Répondre » avec un champ. Le texte part comme un message ordinaire à l'ouverture de la
   conversation ; s'il ne part pas (réseau coupé), il revient dans le champ avec l'erreur.

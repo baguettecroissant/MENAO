@@ -10,9 +10,11 @@ export type PushCategory = (typeof PUSH_CATEGORIES)[keyof typeof PUSH_CATEGORIES
 
 export const PUSH_ACTIONS = { accept: "accepter", view: "voir", reply: "repondre" } as const;
 
-/** Boutons d'une notification du centre, d'après son type ; rien pour les autres. */
+/** Boutons d'une notification, d'après son type : demande reçue et ses rappels, rien d'autre. */
 export function pushCategoryFor(type: string): PushCategory | undefined {
-  return type === "nouvelle_demande" ? PUSH_CATEGORIES.request : undefined;
+  return type === "nouvelle_demande" || type === "demande_relance"
+    ? PUSH_CATEGORIES.request
+    : undefined;
 }
 
 export type PushActionTarget =

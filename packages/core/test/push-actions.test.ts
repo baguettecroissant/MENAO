@@ -9,8 +9,9 @@ import {
 const ID = "0a1b2c3d-0000-4000-8000-000000000001";
 
 describe("boutons des notifications (F-381)", () => {
-  it("nouvelle demande : boutons « Accepter » et « Voir » ; les autres types n'en ont pas", () => {
+  it("nouvelle demande et ses rappels : boutons « Accepter » et « Voir » ; les autres types n'en ont pas", () => {
     expect(pushCategoryFor("nouvelle_demande")).toBe(PUSH_CATEGORIES.request);
+    expect(pushCategoryFor("demande_relance")).toBe(PUSH_CATEGORIES.request);
     expect(pushCategoryFor("devis_signe")).toBeUndefined();
   });
 
