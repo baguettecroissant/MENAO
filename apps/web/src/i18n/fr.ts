@@ -21144,7 +21144,6 @@ export const fr = {
       marginHint: "Facturé − dépenses (HT)",
       invoiced: "Facturé HT",
       expenses: (n: number) => `Dépenses HT · ${n} pièce${n > 1 ? "s" : ""}`,
-      addExpense: "Ajouter une dépense",
       // « Marge de mes chantiers » (lot 115 B, F-301, ADR 0494).
       profitsTitle: "Marge de mes chantiers",
       profitLine: (client: string | null, n: number) =>

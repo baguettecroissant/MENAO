@@ -126,7 +126,7 @@ export function MoneyFollowUp({
                             <span className="flex min-w-0 flex-col">
                               <Link
                                 href={`${base}/chantiers/${item.chantierId}` as Route}
-                                className="truncate font-semibold hover:underline"
+                                className="font-semibold hover:underline max-sm:line-clamp-2 sm:truncate"
                               >
                                 {item.chantier}
                               </Link>
@@ -208,7 +208,7 @@ export function MoneyFollowUp({
                                 href={`/factures/${item.invoiceId}/pdf`}
                                 target="_blank"
                                 rel="noopener"
-                                className="truncate font-semibold hover:underline"
+                                className="font-semibold hover:underline max-sm:line-clamp-2 sm:truncate"
                               >
                                 {item.client || item.title}
                               </a>
@@ -302,7 +302,7 @@ export function MoneyFollowUp({
                     <span className="flex min-w-0 flex-col">
                       <Link
                         href={`${base}/chantiers/${item.chantierId}` as Route}
-                        className="truncate text-sm font-semibold hover:underline"
+                        className="text-sm font-semibold hover:underline max-sm:line-clamp-2 sm:truncate"
                       >
                         {item.chantier}
                       </Link>
@@ -360,7 +360,7 @@ export function MoneyRefunds({
             <span className="flex min-w-0 flex-col">
               <Link
                 href={`${base}/chantiers/${item.chantierId}` as Route}
-                className="truncate text-sm font-semibold hover:underline"
+                className="text-sm font-semibold hover:underline max-sm:line-clamp-2 sm:truncate"
               >
                 {item.client || item.chantier}
               </Link>
