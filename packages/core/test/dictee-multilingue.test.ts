@@ -45,9 +45,21 @@ const refs: VoiceReference[] = [
     id: "M1",
     source: "menao",
     unitPriceHtCents: 9900,
+    unitCostCents: 6100,
+    vatRateBp: 550,
+    workId: null,
+    designation: "Cloison 72/48, laine de verre 45 mm",
+    description: "Une plaque par face, bandes et ponçage compris. Hors peinture.",
+    unit: "m2",
+  },
+  {
+    id: "M2",
+    source: "menao",
+    unitPriceHtCents: null,
     unitCostCents: null,
     vatRateBp: 1000,
     workId: null,
+    unit: "m2",
   },
   {
     id: "B2",
@@ -91,15 +103,65 @@ describe("dictée multilingue (F-292)", () => {
     expect(devis).toMatchObject({ unitPriceHtCents: 5000, priceSource: "devis", vatRateBp: 2000 });
   });
 
-  it("jamais de prix inventé : référence inconnue, sans prix ou de la bibliothèque MENAO", () => {
+  it("jamais de prix inventé : référence inconnue ou sans prix", () => {
     const lines = normalizeVoiceLines(
-      [raw({ ref: "B9" }), raw({ ref: "B2" }), raw({ ref: "M1" })],
+      [raw({ ref: "B9" }), raw({ ref: "B2" }), raw({ ref: "M2", unite: "m2" })],
       opts,
     );
     for (const l of lines) {
       expect(l.unitPriceHtCents).toBe(0);
       expect(l.priceSource).toBeUndefined();
     }
+  });
+
+  it("ouvrage de la bibliothèque MENAO : prix, coût et contenu, au taux du devis (F-378)", () => {
+    const [l] = normalizeVoiceLines(
+      [raw({ designation: "Cloison en placo", unite: "m2", quantite: 12, ref: "M1" })],
+      opts,
+    );
+    expect(l).toMatchObject({
+      designation: "Cloison en placo",
+      description: "Une plaque par face, bandes et ponçage compris. Hors peinture.",
+      unitPriceHtCents: 9900,
+      unitCostCents: 6100,
+      workId: null,
+      vatRateBp: 1000,
+      priceSource: "menao",
+      priceFrom: "Cloison 72/48, laine de verre 45 mm",
+    });
+  });
+
+  it("ouvrage MENAO : ce que l'artisan a précisé reste, sans la description du catalogue", () => {
+    const [l] = normalizeVoiceLines(
+      [raw({ unite: "m2", description: "Côté cuisine", ref: "M1" })],
+      opts,
+    );
+    expect(l?.description).toBe("Côté cuisine");
+  });
+
+  it("prix repris seulement dans la même unité : le mètre et le mètre linéaire se valent", () => {
+    const priced = (unit: string, unite: string) => {
+      const [l] = normalizeVoiceLines([raw({ unite, ref: "R" })], {
+        ...opts,
+        references: [
+          {
+            id: "R",
+            source: "bibliotheque",
+            unitPriceHtCents: 1000,
+            unitCostCents: null,
+            vatRateBp: null,
+            workId: null,
+            unit,
+          },
+        ],
+      });
+      return l?.unitPriceHtCents;
+    };
+    expect(priced("m2", "u")).toBe(0);
+    expect(priced("h", "forfait")).toBe(0);
+    expect(priced("m2", "m2")).toBe(1000);
+    expect(priced("ml", "m")).toBe(1000);
+    expect(priced("u", "forfait")).toBe(1000);
   });
 
   it("prix dicté : gardé, la référence est ignorée", () => {

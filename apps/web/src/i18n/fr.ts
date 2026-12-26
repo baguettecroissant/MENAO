@@ -9119,6 +9119,8 @@ export const fr = {
           removed: "Retiré",
           libraryPrice: "Prix de vos ouvrages",
           quotePrice: "Prix de vos devis",
+          menaoPrice: "Bibliothèque MENAO",
+          menaoWork: (name: string) => `D'après l'ouvrage « ${name} »`,
           toPrice: "Prix à compléter",
           keepPrice: "Prix gardé",
           pick: (designation: string) => `Garder : ${designation}`,

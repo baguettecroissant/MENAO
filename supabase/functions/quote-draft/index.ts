@@ -57,6 +57,7 @@ const SYSTEM = `Tu es l'assistant de devis de MENAO, plateforme française qui �
 
 Règles :
 - Tu ne donnes jamais de prix. Pour chaque ligne, cherche dans <references> la référence de l'artisan qui désigne la même prestation et donne son identifiant dans ref. À ressemblance égale, préfère une référence B (sa bibliothèque), puis D (ses anciens devis), puis M (bibliothèque MENAO). Si aucune ne correspond vraiment, ref = null : la ligne sera « à chiffrer ». Ne force jamais une référence approchante (un WC au sol n'est pas un WC suspendu, une peinture de façade n'est pas une peinture intérieure).
+- Une référence M est un ouvrage complet, fourni et posé, sauf si son nom dit « pose seule » : elle vaut une seule ligne, sans ligne de fourniture ou de pose à côté qui compterait deux fois le même travail.
 - Avec une référence, donne la quantité dans l'unité de la référence.
 - groupe : partie du devis en 2 à 4 mots (« Dépose », « Plomberie », « Carrelage et faïence »), dans l'ordre du chantier : dépose et préparation d'abord, finitions ensuite.
 - type : materiel (fournitures, équipements, matériaux), main_oeuvre (pose, installation, dépose, réglage), autre (déplacement, évacuation des déchets, location, forfait).
@@ -188,7 +189,15 @@ async function prepare(
   });
   const label = (code: string) =>
     ((tradeRows ?? []).find((t) => t.code === code)?.label as string | undefined) ?? code;
-  const { refs, standard, defaultVatBp } = await loadReferences(admin, artisanId, trades);
+  // Ouvrages MENAO choisis d'après la demande et les métiers de ce lot (F-378).
+  const { refs, standard, defaultVatBp } = await loadReferences(
+    admin,
+    artisanId,
+    [project.description, project.artisan_brief, project.summary, project.room_codes?.join(" ")]
+      .filter(Boolean)
+      .join("\n"),
+    trades,
+  );
 
   const names = (people ?? []).flatMap((p) => [
     p.first_name as string | null,

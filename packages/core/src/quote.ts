@@ -574,7 +574,10 @@ export function normalizeDictationLanguage(value: unknown): string | null {
   return m ? (m[1] ?? null) : null;
 }
 
-/** Référence de prix de l'entreprise que la dictée peut reprendre (bibliothèque, anciens devis). */
+/**
+ * Référence de prix que la dictée peut reprendre : bibliothèque et anciens devis de l'entreprise,
+ * puis ouvrage MENAO chiffré avec ses réglages (F-378).
+ */
 export type VoiceReference = {
   id: string;
   source: "bibliotheque" | "devis" | "menao";
@@ -582,10 +585,15 @@ export type VoiceReference = {
   unitCostCents: number | null;
   vatRateBp: number | null;
   workId: string | null;
+  /** Unité du prix : rien n'est repris quand la dictée compte autrement. */
+  unit?: string;
+  /** Ouvrage MENAO : son nom est montré avec le prix, sa description dit ce qu'il comprend. */
+  designation?: string;
+  description?: string | null;
 };
 
 /** Prix repris d'une ligne dictée, montré à l'artisan avant d'appliquer (absent : prix dicté ou à compléter). */
-export type VoicePriceSource = "bibliotheque" | "devis";
+export type VoicePriceSource = VoiceReference["source"];
 
 /** Ligne telle que décrite par quoteFromVoiceJsonSchema (prix en euros, TVA en %). */
 export type RawVoiceLine = {
@@ -619,12 +627,20 @@ export type VoiceLine = {
   keepPrice?: true;
   /** Ligne modifiée sans taux dicté : son taux reste. */
   keepVat?: true;
-  /** Prix repris (F-292) de la bibliothèque ou d'un ancien devis ; absent : dicté ou à compléter. */
+  /** Prix repris (F-292) d'une référence ; absent : dicté ou à compléter. */
   priceSource?: VoicePriceSource;
+  /** Nom de l'ouvrage MENAO dont vient le prix, montré avant d'appliquer. */
+  priceFrom?: string;
   /** Coût privé et ouvrage de la bibliothèque repris avec le prix. */
   unitCostCents?: number | null;
   workId?: string | null;
 };
+
+/** Ligne dictée prête pour le devis, sans les champs qui ne servent qu'à la vérifier. */
+export type AppliedVoiceLine = Omit<
+  VoiceLine,
+  "replaces" | "keepPrice" | "keepVat" | "priceSource" | "priceFrom"
+>;
 
 const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: "null" }] });
 
@@ -663,6 +679,13 @@ export function quoteFromVoiceJsonSchema() {
 }
 
 const VAT_FROM_PERCENT: Record<string, number> = { "5.5": 550, "10": 1000, "20": 2000 };
+
+const UNIT_FAMILIES: Record<string, string> = { m: "ml", forfait: "u" };
+
+/** Même façon de compter : mètre et mètre linéaire se valent, unité et forfait aussi. */
+const sameUnit = (reference: string | undefined, unit: string) =>
+  reference === undefined ||
+  (UNIT_FAMILIES[reference] ?? reference) === (UNIT_FAMILIES[unit] ?? unit);
 
 /**
  * Lignes prêtes pour l'éditeur : quantités et prix en entiers, unité et taux contrôlés.
@@ -733,12 +756,12 @@ export function normalizeVoiceLines(
       (r.prix_unitaire_ht === null || r.prix_unitaire_ht === undefined) &&
       line.replaces === undefined
     ) {
-      // Jamais de prix inventé : seulement un prix de l'entreprise elle-même.
+      // Jamais de prix inventé : celui d'une référence, dans la même unité, ou rien.
       const ref = typeof r.ref === "string" ? refs.get(r.ref.trim()) : undefined;
       const price = ref?.unitPriceHtCents ?? 0;
       if (
         ref &&
-        ref.source !== "menao" &&
+        sameUnit(ref.unit, unit) &&
         price > 0 &&
         price <= QUOTE_LIMITS.maxUnitPriceCents &&
         lineTotalHtCents(quantityMilli, price) <= QUOTE_LIMITS.maxLineTotalCents
@@ -747,7 +770,13 @@ export function normalizeVoiceLines(
         line.priceSource = ref.source;
         line.unitCostCents = ref.unitCostCents;
         line.workId = ref.workId;
-        if (
+        if (ref.source === "menao") {
+          // Le client lit ce que ce prix comprend ; l'ouvrage prend le taux du devis (F-265).
+          if (ref.designation) line.priceFrom = ref.designation;
+          if (!line.description && ref.description) {
+            line.description = ref.description.slice(0, QUOTE_LIMITS.descriptionMaxLength);
+          }
+        } else if (
           options.assujettiTva &&
           dictatedVat === undefined &&
           (VAT_RATES_BP as readonly number[]).includes(ref.vatRateBp ?? -1)
@@ -804,16 +833,23 @@ export function applyVoiceLines<T extends VoiceTarget>(
   removes: readonly number[] = [],
 ): {
   updates: { index: number; line: T }[];
-  added: Omit<VoiceLine, "replaces" | "keepPrice" | "keepVat" | "priceSource">[];
+  added: AppliedVoiceLine[];
   /** Lignes du devis retirées (F-292), index à partir de 0, jamais une ligne modifiée. */
   removed: number[];
 } {
   const updates: { index: number; line: T }[] = [];
-  const added: Omit<VoiceLine, "replaces" | "keepPrice" | "keepVat" | "priceSource">[] = [];
+  const added: AppliedVoiceLine[] = [];
   for (const v of voice) {
     const current = v.replaces === undefined ? undefined : existing[v.replaces];
     if (!current || v.replaces === undefined) {
-      const { replaces: _r, keepPrice: _p, keepVat: _v, priceSource: _s, ...line } = v;
+      const {
+        replaces: _r,
+        keepPrice: _p,
+        keepVat: _v,
+        priceSource: _s,
+        priceFrom: _f,
+        ...line
+      } = v;
       added.push(line);
       continue;
     }

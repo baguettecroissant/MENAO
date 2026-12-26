@@ -1,7 +1,7 @@
 // Références de prix d'une entreprise (F-235, ADR 0433), partagées par le brouillon de devis et
 // la dictée (F-292) : bibliothèque de l'entreprise chiffrée avec ses réglages, derniers prix de ses
-// anciens devis, bibliothèque MENAO de ses métiers. Le modèle ne voit jamais ces prix : il choisit
-// une référence, @menao/core pose le prix.
+// anciens devis, puis ouvrages de la bibliothèque MENAO utiles au texte lu (F-378, ADR 0548). Le
+// modèle ne voit jamais ces prix : il choisit une référence, @menao/core pose le prix.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   DEFAULT_LIBRARY_SETTINGS,
@@ -17,6 +17,7 @@ import {
   type StandardLine,
   latestPreviousLines,
 } from "../../../packages/core/src/quote-draft.ts";
+import { relevantMenaoWorks } from "./menao-catalogue.ts";
 
 const MAX_LIBRARY = 200;
 const MAX_PREVIOUS = 120;
@@ -31,16 +32,35 @@ type WorkRow = {
   vat_rate_bp: number;
   manual_price_cents: number | null;
   price_pick: string;
-  menao_work_id: string | null;
+  menao_works: { code: string } | null;
 };
 
 const PICKS: readonly PricePick[] = ["bas", "milieu", "haut"];
 
-/** Réglages de chiffrage, bibliothèque, anciens devis et bibliothèque MENAO de l'entreprise. */
+/** Métiers suivis dans la bibliothèque MENAO, sinon ceux de la fiche de l'entreprise. */
+async function followedTrades(admin: SupabaseClient, artisanId: string): Promise<string[]> {
+  const [{ data: picked }, { data: own }] = await Promise.all([
+    admin
+      .from("artisan_pricing_settings")
+      .select("library_trades")
+      .eq("artisan_id", artisanId)
+      .maybeSingle(),
+    admin.from("artisan_trades").select("trade_code").eq("artisan_id", artisanId),
+  ]);
+  const chosen = (picked?.library_trades as string[] | undefined) ?? [];
+  return chosen.length ? chosen : (own ?? []).map((row) => row.trade_code as string);
+}
+
+/**
+ * Réglages de chiffrage, bibliothèque, anciens devis et bibliothèque MENAO de l'entreprise.
+ * `text` : demande du client ou dictée, pour ne garder que les ouvrages MENAO qui s'y rapportent.
+ * `trades` : métiers à y chercher ; absents, ceux que l'entreprise suit.
+ */
 export async function loadReferences(
   admin: SupabaseClient,
   artisanId: string,
-  trades: readonly string[],
+  text: string,
+  trades?: readonly string[],
 ): Promise<{
   refs: DraftReference[];
   settings: LibrarySettings;
@@ -49,49 +69,54 @@ export async function loadReferences(
   defaultVatBp: number | null;
 }> {
   const since = new Date(Date.now() - 365 * 86_400_000).toISOString();
-  const [{ data: s }, { data: works }, { data: supplies }, { data: previous }, { data: extra }] =
-    await Promise.all([
-      admin
-        .from("artisan_pricing_settings")
-        .select(
-          "hour_cost_cents, hour_price_cents, supply_coef_bp, margin_alert_bp, price_max_age_months, default_vat_bp",
-        )
-        .eq("artisan_id", artisanId)
-        .maybeSingle(),
-      admin
-        .from("artisan_works")
-        .select(
-          "id, designation, description, unit, line_type, vat_rate_bp, manual_price_cents, price_pick, menao_work_id",
-        )
-        .eq("artisan_id", artisanId)
-        .order("updated_at", { ascending: false })
-        .limit(MAX_LIBRARY),
-      admin
-        .from("artisan_supplies")
-        .select(
-          "id, purchase_price_cents, waste_bp, menao_supplies(price_min_cents, price_max_cents)",
-        )
-        .eq("artisan_id", artisanId)
-        .limit(2000),
-      admin
-        .from("quote_lines")
-        .select(
-          "designation, description, unit, type, unit_price_ht_cents, vat_rate_bp, quotes!inner(artisan_id, status, created_at)",
-        )
-        .eq("quotes.artisan_id", artisanId)
-        .neq("quotes.status", "brouillon")
-        .gte("quotes.created_at", since)
-        .order("created_at", { ascending: false })
-        .limit(600),
-      admin
-        .from("artisan_draft_lines")
-        .select(
-          "designation, line_type, unit, quantity_milli, unit_price_ht_cents, unit_cost_cents",
-        )
-        .eq("artisan_id", artisanId)
-        .eq("active", true)
-        .order("position"),
-    ]);
+  const [
+    { data: s },
+    { data: works },
+    { data: supplies },
+    { data: previous },
+    { data: extra },
+    menaoTrades,
+  ] = await Promise.all([
+    admin
+      .from("artisan_pricing_settings")
+      .select(
+        "hour_cost_cents, hour_price_cents, supply_coef_bp, margin_alert_bp, price_max_age_months, default_vat_bp",
+      )
+      .eq("artisan_id", artisanId)
+      .maybeSingle(),
+    admin
+      .from("artisan_works")
+      .select(
+        "id, designation, description, unit, line_type, vat_rate_bp, manual_price_cents, price_pick, menao_works(code)",
+      )
+      .eq("artisan_id", artisanId)
+      .order("updated_at", { ascending: false })
+      .limit(MAX_LIBRARY),
+    admin
+      .from("artisan_supplies")
+      .select(
+        "id, purchase_price_cents, waste_bp, menao_supplies(code, price_min_cents, price_max_cents)",
+      )
+      .eq("artisan_id", artisanId)
+      .limit(2000),
+    admin
+      .from("quote_lines")
+      .select(
+        "designation, description, unit, type, unit_price_ht_cents, vat_rate_bp, quotes!inner(artisan_id, status, created_at)",
+      )
+      .eq("quotes.artisan_id", artisanId)
+      .neq("quotes.status", "brouillon")
+      .gte("quotes.created_at", since)
+      .order("created_at", { ascending: false })
+      .limit(600),
+    admin
+      .from("artisan_draft_lines")
+      .select("designation, line_type, unit, quantity_milli, unit_price_ht_cents, unit_cost_cents")
+      .eq("artisan_id", artisanId)
+      .eq("active", true)
+      .order("position"),
+    trades ? Promise.resolve([...trades]) : followedTrades(admin, artisanId),
+  ]);
 
   const settings: LibrarySettings = s
     ? {
@@ -106,7 +131,7 @@ export async function loadReferences(
   const refs: DraftReference[] = [];
 
   // 1. Bibliothèque de l'entreprise : prix et coût calculés comme sur le site.
-  const workRows = (works ?? []) as WorkRow[];
+  const workRows = (works ?? []) as unknown as WorkRow[];
   const { data: components } = workRows.length
     ? await admin
         .from("artisan_work_components")
@@ -116,12 +141,21 @@ export async function loadReferences(
           workRows.map((w) => w.id),
         )
     : { data: [] };
+  // Prix d'achat donnés par l'entreprise : ils valent aussi pour les ouvrages MENAO.
+  const own = new Map<string, { priceCents: number; wasteBp: number }>();
   const supplyMap = new Map<string, LibrarySupply>(
     (supplies ?? []).map((row) => {
       const menao = row.menao_supplies as unknown as {
+        code: string;
         price_min_cents: number | null;
         price_max_cents: number | null;
       } | null;
+      if (menao && row.purchase_price_cents !== null) {
+        own.set(menao.code, {
+          priceCents: row.purchase_price_cents as number,
+          wasteBp: row.waste_bp as number,
+        });
+      }
       return [
         row.id as string,
         {
@@ -149,7 +183,7 @@ export async function loadReferences(
   }
   const adopted = new Set<string>();
   for (const w of workRows) {
-    if (w.menao_work_id) adopted.add(w.menao_work_id);
+    if (w.menao_works) adopted.add(w.menao_works.code);
     const pick = PICKS.find((p) => p === w.price_pick) ?? "milieu";
     const pricing = workPricing(
       w.manual_price_cents,
@@ -200,73 +234,29 @@ export async function loadReferences(
     }),
   );
 
-  // 3. Bibliothèque MENAO des métiers de la demande et de l'entreprise, chiffrée avec ses réglages
-  // (prix de l'heure, coefficient, prix publics des fournitures quand ils sont connus).
-  if (trades.length) {
-    const { data: menaoWorks } = await admin
-      .from("menao_works")
-      .select("id, designation, description, unit, vat_rate_bp, hours_milli")
-      .in("trade_code", [...trades])
-      .eq("active", true)
-      .order("position")
-      .limit(MAX_MENAO);
-    const fresh = (menaoWorks ?? []).filter((w) => !adopted.has(w.id as string));
-    const { data: parts } = fresh.length
-      ? await admin
-          .from("menao_work_components")
-          .select(
-            "work_id, supply_id, quantity_milli, menao_supplies(price_min_cents, price_max_cents)",
-          )
-          .in(
-            "work_id",
-            fresh.map((w) => w.id as string),
-          )
-      : { data: [] };
-    const menaoSupplies = new Map<string, LibrarySupply>();
-    const menaoComponents = new Map<string, WorkComponent[]>();
-    for (const p of parts ?? []) {
-      const price = p.menao_supplies as unknown as {
-        price_min_cents: number | null;
-        price_max_cents: number | null;
-      } | null;
-      menaoSupplies.set(p.supply_id as string, {
-        id: p.supply_id as string,
-        purchasePriceCents: null,
-        wasteBp: 0,
-        publicRange:
-          price?.price_min_cents != null && price.price_max_cents != null
-            ? { minCents: price.price_min_cents, maxCents: price.price_max_cents }
-            : null,
-      });
-      const list = menaoComponents.get(p.work_id as string) ?? [];
-      list.push({
-        kind: "fourniture",
-        supplyId: p.supply_id as string,
-        quantityMilli: p.quantity_milli as number,
-        costCents: null,
-      });
-      menaoComponents.set(p.work_id as string, list);
-    }
-    fresh.forEach((w, i) => {
-      const components: WorkComponent[] = [
-        { kind: "heures", supplyId: null, quantityMilli: w.hours_milli as number, costCents: null },
-        ...(menaoComponents.get(w.id as string) ?? []),
-      ];
-      const pricing = workPricing(null, components, settings, menaoSupplies);
-      refs.push({
-        id: `M${i + 1}`,
-        source: "menao",
-        designation: w.designation as string,
-        description: w.description as string | null,
-        unit: w.unit as DraftReference["unit"],
-        type: "autre",
-        unitPriceHtCents: pricing.priceCents,
-        unitCostCents: pricing.costCents,
-        vatRateBp: w.vat_rate_bp as number,
-        workId: null,
-      });
-    });
-  }
+  // 3. Bibliothèque MENAO : seulement les ouvrages utiles au texte, chiffrés avec ses réglages.
+  const menao = await relevantMenaoWorks(admin, {
+    trades: menaoTrades,
+    text,
+    settings,
+    own,
+    adopted,
+    max: MAX_MENAO,
+  });
+  menao.forEach((w, i) =>
+    refs.push({
+      id: `M${i + 1}`,
+      source: "menao",
+      designation: w.designation,
+      description: w.description,
+      unit: w.unit as DraftReference["unit"],
+      type: "autre",
+      unitPriceHtCents: w.pricing.priceCents,
+      unitCostCents: w.pricing.costCents,
+      vatRateBp: w.vatRateBp,
+      workId: null,
+    }),
+  );
 
   const standard: StandardLine[] = (extra ?? []).map((l) => ({
     designation: l.designation as string,

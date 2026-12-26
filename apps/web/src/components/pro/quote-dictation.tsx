@@ -7,6 +7,7 @@ import {
   VOICE_MAX_LINES,
   type VoiceExistingLine,
   type VoiceLine,
+  type VoicePriceSource,
   formatQuantity,
   isDictationLanguage,
 } from "@menao/core";
@@ -32,6 +33,12 @@ import { useMicLevel } from "@/lib/project/use-mic-level";
 const t = fr.pro.quote.dictation;
 const tl = t.language;
 const tr = t.review;
+/** D'où vient un prix qui n'a pas été dicté. */
+const PRICE_SOURCES: Record<VoicePriceSource, string> = {
+  bibliotheque: tr.libraryPrice,
+  devis: tr.quotePrice,
+  menao: tr.menaoPrice,
+};
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 const money = (cents: number) => euros.format(cents / 100);
 
@@ -350,16 +357,13 @@ export function QuoteDictation({
               const tag = line.replaces === undefined ? tr.added : tr.updated;
               // Sans prix dicté ni repris : « Prix à compléter », pas « 0,00 € ».
               const priced = !line.keepPrice && line.unitPriceHtCents > 0;
-              const price =
-                line.priceSource === "bibliotheque"
-                  ? tr.libraryPrice
-                  : line.priceSource === "devis"
-                    ? tr.quotePrice
-                    : line.keepPrice
-                      ? tr.keepPrice
-                      : line.unitPriceHtCents === 0
-                        ? tr.toPrice
-                        : null;
+              const price = line.priceSource
+                ? PRICE_SOURCES[line.priceSource]
+                : line.keepPrice
+                  ? tr.keepPrice
+                  : line.unitPriceHtCents === 0
+                    ? tr.toPrice
+                    : null;
               return (
                 <ReviewRow
                   key={key}
@@ -372,6 +376,7 @@ export function QuoteDictation({
                     priced ? ` × ${money(line.unitPriceHtCents)}` : ""
                   }`}
                   price={price}
+                  from={line.priceFrom ? tr.menaoWork(line.priceFrom) : null}
                   priceTone={
                     line.priceSource
                       ? "taken"
@@ -640,6 +645,7 @@ function ReviewRow({
   tone,
   detail,
   price,
+  from = null,
   priceTone,
   amount,
 }: {
@@ -650,6 +656,8 @@ function ReviewRow({
   tone: keyof typeof TONES;
   detail: string;
   price: string | null;
+  /** Ouvrage de la bibliothèque MENAO dont vient le prix. */
+  from?: string | null;
   priceTone: "taken" | "missing" | "plain";
   amount: string | null;
 }) {
@@ -686,6 +694,7 @@ function ReviewRow({
               </span>
             )}
           </span>
+          {from && <span className="text-xs text-muted-foreground">{from}</span>}
         </span>
         {amount && <span className="text-sm font-semibold whitespace-nowrap">{amount}</span>}
       </label>
