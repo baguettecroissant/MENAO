@@ -3,7 +3,7 @@ import { planNameKey } from "./plan-measure";
 
 /**
  * Points à vérifier d'un appel d'offres créé depuis les plans (F-159, lot 56, ADR 0343) : pièces
- * estimées ou sans surface, ouvrages d'un lot sans quantité, types de symboles avec un groupe
+ * estimées, sans surface ou contredites par le dessin AutoCAD (F-385), ouvrages d'un lot sans quantité, types de symboles avec un groupe
  * douteux. L'artisan les valide un par un ; la base garde, pour chaque point validé, la valeur
  * validée (`tenders.plan_checks`). Un point est fait tant que la valeur n'a pas changé depuis : une
  * nouvelle lecture qui donne une autre surface le rouvre.
@@ -15,6 +15,8 @@ export type VerifyRoom = {
   height_mm: number | null;
   source: string;
   uncertain: boolean;
+  /** Surface du dessin AutoCAD quand elle contredit celle écrite (`drawingGaps`, F-385). */
+  drawnCm2?: number | null;
 };
 
 export type VerifyWork = {
@@ -40,9 +42,10 @@ export type VerifyPoint =
       done: boolean;
       id: string;
       name: string;
-      /** Pourquoi : estimée par MENAO, ou sans surface. */
-      reason: "estimated" | "missing";
+      /** Pourquoi : sans surface, surface écrite contredite par le dessin, ou estimée par MENAO. */
+      reason: "missing" | "drawing" | "estimated";
       areaCm2: number | null;
+      drawnCm2: number | null;
       heightMm: number | null;
     }
   | {
@@ -113,16 +116,18 @@ export function planVerifyPoints({
     const key = roomKeys[i] ?? verifyRoomKey(r.name);
     const missing = r.area_cm2 === null;
     const estimated = ROOM_ESTIMATED.has(r.source) || r.uncertain;
+    const drawnCm2 = r.drawnCm2 ?? null;
     const done = !missing && checkedAs(checks, key, r.area_cm2);
-    if (!missing && !estimated && !done) return;
+    if (!missing && !estimated && drawnCm2 === null && !done) return;
     points.push({
       key,
       kind: "room",
       done,
       id: r.id,
       name: r.name,
-      reason: missing ? "missing" : "estimated",
+      reason: missing ? "missing" : drawnCm2 !== null ? "drawing" : "estimated",
       areaCm2: r.area_cm2,
+      drawnCm2,
       heightMm: r.height_mm,
     });
   });

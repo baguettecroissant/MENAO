@@ -301,6 +301,211 @@ export function electricalPages(
   }));
 }
 
+// ---------------------------------------------------------------------------------------------
+// Symboles d'un dessin AutoCAD (F-385, ADR 0554)
+// ---------------------------------------------------------------------------------------------
+
+/** Blocs d'une page de dessin, en pixels de son image (cadSymbols, cad-sheet.ts). */
+export type DrawnBlocks = {
+  file: number;
+  page: number;
+  blocks: readonly {
+    /** Type dit par le nom du bloc ; null s'il est muet (« E-14 »). */
+    type: string | null;
+    block: string;
+    at: readonly { id: number; x: number; y: number }[];
+  }[];
+};
+export type DrawnSymbol = { id: number; type: SymbolKind; block: string; x: number; y: number };
+/** Symboles posés sur une page du dessin. */
+export type DrawnPage = { file: number; page: number; symbols: DrawnSymbol[] };
+
+type CountedPage = {
+  file: number;
+  page: number;
+  width: number;
+  height: number;
+  symbols: readonly (FoundSymbol & { doubt: boolean })[];
+};
+type Spot = { x: number; y: number };
+
+const isKind = (type: string | null): type is SymbolKind =>
+  (SYMBOL_KINDS as readonly (string | null)[]).includes(type);
+
+/** Écart toléré entre le centre lu sur l'image et celui du dessin. */
+const near = (page: { width: number; height: number }) => Math.max(page.width, page.height) * 0.015;
+
+/** Paires les plus proches entre deux listes, chacune servie une fois, à moins de `radius`. */
+function closest(a: readonly Spot[], b: readonly Spot[], radius: number): [number, number][] {
+  const all = a
+    .flatMap((p, i) => b.map((q, j) => ({ i, j, d: Math.hypot(p.x - q.x, p.y - q.y) })))
+    .filter((c) => c.d <= radius)
+    .sort((c, d) => c.d - d.d);
+  const usedA = new Set<number>();
+  const usedB = new Set<number>();
+  return all.flatMap(({ i, j }): [number, number][] => {
+    if (usedA.has(i) || usedB.has(j)) return [];
+    usedA.add(i);
+    usedB.add(j);
+    return [[i, j]];
+  });
+}
+
+/**
+ * Symboles posés dans le dessin. Un bloc au nom muet prend le type que la lecture de l'image donne
+ * à la plupart de ses exemplaires : reconnu à quelques endroits, il est compté partout.
+ */
+export function drawnSymbols(
+  read: readonly CountedPage[],
+  drawing: readonly DrawnBlocks[],
+): DrawnPage[] {
+  const pages = drawing.flatMap((d) => {
+    const page = read.find((r) => r.file === d.file && r.page === d.page);
+    return page ? [{ ...d, seen: page }] : [];
+  });
+  // Exemplaires de chaque bloc muet, et types lus à leur place.
+  const votes = new Map<string, { placed: number; types: Map<SymbolKind, number> }>();
+  const name = (file: number, block: string) => `${file} ${block}`;
+  for (const { file, blocks, seen } of pages) {
+    const named = blocks.flatMap((b) => (isKind(b.type) ? b.at : []));
+    const taken = new Set(closest(seen.symbols, named, near(seen)).map(([i]) => i));
+    const free = seen.symbols.filter((_, i) => !taken.has(i));
+    for (const { type, block, at } of blocks) {
+      if (isKind(type)) continue;
+      const vote = votes.get(name(file, block)) ?? { placed: 0, types: new Map() };
+      const hits = closest(free, at, near(seen));
+      // Une page que la lecture a manquée ne dit rien contre le bloc.
+      if (hits.length === 0) continue;
+      vote.placed += at.length;
+      for (const [i] of hits) {
+        const kind = free[i]?.type;
+        if (kind) vote.types.set(kind, (vote.types.get(kind) ?? 0) + 1);
+      }
+      votes.set(name(file, block), vote);
+    }
+  }
+  const learned = new Map<string, SymbolKind>();
+  for (const [block, { placed, types }] of votes) {
+    const [best] = [...types].sort((a, b) => b[1] - a[1]);
+    if (best && best[1] >= 2 && best[1] >= 0.6 * placed) learned.set(block, best[0]);
+  }
+  return pages.map(({ file, page, blocks, seen }) => {
+    const symbols: DrawnSymbol[] = [];
+    for (const { type, block, at } of blocks) {
+      const kind = isKind(type) ? type : learned.get(name(file, block));
+      if (!kind) continue;
+      for (const spot of at) {
+        // Deux blocs emboîtés au même endroit ne font qu'un symbole.
+        const twin = symbols.some(
+          (s) =>
+            s.block !== block &&
+            FAMILY[s.type] === FAMILY[kind] &&
+            Math.hypot(s.x - spot.x, s.y - spot.y) < near(seen) / 4,
+        );
+        if (!twin) symbols.push({ ...spot, type: kind, block });
+      }
+    }
+    return { file, page, symbols };
+  });
+}
+
+/**
+ * Lecture d'une page corrigée par son dessin. Le dessin fait foi pour ce qu'il porte ; ce que
+ * l'image montre en plus (symbole tracé sans bloc) est gardé « à vérifier ».
+ */
+export function withDrawnSymbols(
+  page: CountedPage,
+  drawn: readonly DrawnSymbol[],
+): (FoundSymbol & { doubt: boolean })[] {
+  if (drawn.length === 0) return [...page.symbols];
+  const out = drawn.map((d) => ({
+    type: d.type,
+    x: d.x,
+    y: d.y,
+    room: null as string | null,
+    doubt: false,
+  }));
+  for (const family of new Set(page.symbols.map((s) => FAMILY[s.type]))) {
+    const seen = page.symbols.filter((s) => FAMILY[s.type] === family);
+    const placed = drawn.filter((d) => FAMILY[d.type] === family);
+    const pairs = closest(seen, placed, near(page));
+    for (const [i, j] of pairs) {
+      const target = out[drawn.indexOf(placed[j] as DrawnSymbol)];
+      if (target) target.room = seen[i]?.room ?? null;
+    }
+    const matched = new Set(pairs.map(([i]) => i));
+    out.push(
+      ...seen
+        .filter((_, i) => !matched.has(i))
+        .slice(0, Math.max(0, seen.length - placed.length))
+        .map((s) => ({ ...s, doubt: true })),
+    );
+  }
+  return out;
+}
+
+/**
+ * Pages à compter quand un même dessin est montré sur plusieurs feuilles : chaque symbole n'est
+ * compté qu'une fois, sur la feuille qui en montre le plus.
+ */
+export function countedOnce(pages: readonly DrawnPage[]): DrawnPage[] {
+  const seen = new Set<string>();
+  const kept = [...pages]
+    .sort((a, b) => b.symbols.length - a.symbols.length)
+    .map((p) => ({
+      ...p,
+      symbols: p.symbols.filter((s) => {
+        const id = `${p.file} ${s.id}`;
+        if (seen.has(id)) return false;
+        seen.add(id);
+        return true;
+      }),
+    }));
+  return pages.flatMap((p) => {
+    const page = kept.find((k) => k.file === p.file && k.page === p.page);
+    // Feuille dont tous les symboles sont déjà comptés ailleurs : elle ne compte plus.
+    return page && (page.symbols.length > 0 || p.symbols.length === 0) ? [page] : [];
+  });
+}
+
+const KIND_NAMES: Record<SymbolKind, string> = {
+  point_lumineux: "point lumineux",
+  spot: "spot encastré",
+  applique: "applique",
+  prise: "prise de courant",
+  prise_specialisee: "prise spécialisée",
+  interrupteur: "interrupteur",
+  detecteur: "détecteur",
+  commande_volet: "commande de volet",
+  prise_rj45_tv: "prise RJ45 ou TV",
+  tableau: "tableau électrique",
+  vmc: "bouche de VMC",
+  radiateur: "radiateur",
+  wc: "WC",
+  lavabo: "lavabo",
+  douche: "douche",
+  baignoire: "baignoire",
+  evier: "évier",
+  porte: "porte",
+  fenetre: "fenêtre",
+};
+
+/** Convention du dessin : ce que représente chaque bloc compté, du plus fréquent au plus rare. */
+export function drawnLegend(symbols: readonly DrawnSymbol[]): string[] {
+  const blocks = new Map<string, { type: SymbolKind; count: number }>();
+  for (const { block, type } of symbols) {
+    const entry = blocks.get(block) ?? { type, count: 0 };
+    entry.count++;
+    blocks.set(block, entry);
+  }
+  return [...blocks]
+    .sort((a, b) => b[1].count - a[1].count)
+    .map(
+      ([block, { type, count }]) =>
+        `Bloc « ${block} » = ${KIND_NAMES[type]} (${count} dans le dessin)`,
+    );
+}
+
 /** Dimensions d'une image JPEG ou PNG lues dans son en-tête, sinon null. */
 export function imageSize(bytes: Uint8Array): { width: number; height: number } | null {
   const at = (i: number) => bytes[i] ?? 0;

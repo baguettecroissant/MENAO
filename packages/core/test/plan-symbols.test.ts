@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  countedOnce,
+  type DrawnBlocks,
+  drawnLegend,
+  drawnSymbols,
   ELECTRICAL_SYMBOLS,
   fixtureCounts,
   imageSize,
@@ -11,6 +15,7 @@ import {
   symbolZoneGrid,
   symbolZoneScale,
   type PlanSymbol,
+  withDrawnSymbols,
 } from "../src/plan-symbols";
 
 const raw = (...symboles: { type: string; x: number; y: number; piece?: string }[]) => ({
@@ -214,5 +219,108 @@ describe("fixtureCounts", () => {
         },
       ]),
     ).toEqual({ portes: 3, wc: 1, douches: 1 });
+  });
+});
+
+describe("symboles d'un dessin AutoCAD", () => {
+  type Symbols = Parameters<typeof withDrawnSymbols>[0]["symbols"];
+  const seen = (type: string, x: number, y: number, room: string | null = null) =>
+    ({ type, x, y, room, doubt: false }) as Symbols[number];
+  const page = (symbols: Symbols, over = {}) => ({
+    file: 1,
+    page: 1,
+    width: 2000,
+    height: 1000,
+    symbols,
+    ...over,
+  });
+  const at = (from: number, ...xs: number[]) => xs.map((x, i) => ({ id: from + i, x, y: 100 }));
+  const blocks = (list: DrawnBlocks["blocks"], over = {}): DrawnBlocks => ({
+    file: 1,
+    page: 1,
+    blocks: list,
+    ...over,
+  });
+
+  it("compte chaque bloc nommé, même quand la lecture en a manqué", () => {
+    const read = page([seen("prise", 105, 98, "Séjour"), seen("prise", 497, 103)]);
+    const [drawn] = drawnSymbols(
+      [read],
+      [blocks([{ type: "prise", block: "PC_16A", at: at(1, 100, 300, 500) }])],
+    );
+    expect(withDrawnSymbols(read, drawn?.symbols ?? [])).toEqual([
+      { type: "prise", x: 100, y: 100, room: "Séjour", doubt: false },
+      { type: "prise", x: 300, y: 100, room: null, doubt: false },
+      { type: "prise", x: 500, y: 100, room: null, doubt: false },
+    ]);
+    expect(drawnLegend(drawn?.symbols ?? [])).toEqual([
+      "Bloc « PC_16A » = prise de courant (3 dans le dessin)",
+    ]);
+  });
+
+  it("identifie un bloc au nom muet par ce que la lecture reconnaît à sa place", () => {
+    const read = page([
+      seen("interrupteur", 100, 105),
+      seen("interrupteur", 200, 100),
+      seen("prise", 900, 100),
+    ]);
+    const muet = blocks([
+      { type: null, block: "E-14", at: at(1, 100, 200, 300) },
+      // Une chaise sur quinze près d'une prise n'en fait pas une prise.
+      { type: null, block: "CHAISE", at: at(50, 900, 1000, 1100, 1200) },
+    ]);
+    const autre = blocks([{ type: null, block: "E-14", at: at(9, 700) }], { page: 2 });
+    const pages = drawnSymbols([read, page([], { page: 2 })], [muet, autre]);
+    expect(pages.map((p) => p.symbols.map((s) => [s.type, s.x]))).toEqual([
+      [
+        ["interrupteur", 100],
+        ["interrupteur", 200],
+        ["interrupteur", 300],
+      ],
+      [["interrupteur", 700]],
+    ]);
+  });
+
+  it("garde « à vérifier » ce que l'image montre sans bloc, sans compter deux fois", () => {
+    const [drawn] = drawnSymbols(
+      [page([])],
+      [blocks([{ type: "prise", block: "PC", at: at(1, 100, 300) }])],
+    );
+    const more = [seen("prise", 101, 100), seen("prise", 299, 100), seen("prise", 900, 400)];
+    const list = withDrawnSymbols(page([...more, seen("spot", 600, 600)]), drawn?.symbols ?? []);
+    expect(list.filter((s) => s.doubt).map((s) => [s.type, s.x])).toEqual([
+      ["prise", 900],
+      ["spot", 600],
+    ]);
+    // Mal placée par la lecture : autant de prises que le dessin, aucune en plus.
+    const moved = [seen("prise", 101, 100), seen("prise", 700, 400)];
+    expect(withDrawnSymbols(page(moved), drawn?.symbols ?? [])).toHaveLength(2);
+    // Page sans bloc reconnu : la lecture reste telle quelle.
+    expect(withDrawnSymbols(page(more), [])).toEqual(more);
+  });
+
+  it("ne compte qu'une fois deux blocs emboîtés et un dessin montré sur deux feuilles", () => {
+    const [drawn] = drawnSymbols(
+      [page([])],
+      [
+        blocks([
+          { type: "prise", block: "PC", at: at(1, 100, 300) },
+          { type: "prise", block: "PRISE 2P+T", at: at(5, 101, 301) },
+        ]),
+      ],
+    );
+    expect(drawn?.symbols.map((s) => s.block)).toEqual(["PC", "PC"]);
+    const symbol = (id: number) => ({ id, type: "prise" as const, block: "PC", x: id, y: 1 });
+    const sheets = [
+      { file: 1, page: 1, symbols: [symbol(1), symbol(2)] },
+      { file: 1, page: 2, symbols: [symbol(1), symbol(2), symbol(3)] },
+      { file: 1, page: 3, symbols: [] },
+      { file: 2, page: 1, symbols: [symbol(1)] },
+    ];
+    expect(countedOnce(sheets).map((p) => [p.file, p.page, p.symbols.length])).toEqual([
+      [1, 2, 3],
+      [1, 3, 0],
+      [2, 1, 1],
+    ]);
   });
 });

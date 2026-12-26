@@ -14,6 +14,7 @@ import {
   normalizePlanReading,
   planReadingJsonSchema,
 } from "../../../packages/core/src/plan-reading.ts";
+import { cadSheetNote, type CadSheet } from "../../../packages/core/src/cad-sheet.ts";
 import { planTileLabel, type PlanTile } from "../../../packages/core/src/plan-tiles.ts";
 import {
   PLAN_PAGE_TYPES,
@@ -163,6 +164,8 @@ export type PlanFile = {
   tiles?: PlanFileTile[];
   /** Pages d'un PDF rendues en images par le navigateur (ADR 0328) : tracées, pas relues. */
   pageImages?: { page: number; bytes: Uint8Array }[];
+  /** Mesures jointes à un PDF tiré d'un fichier AutoCAD (ADR 0554). */
+  drawing?: CadSheet | null;
 };
 
 /** Raisonnement de la lecture des plans : plus poussé que le réglage par défaut des autres usages. */
@@ -204,6 +207,7 @@ export function planUserContent(
             },
           },
     );
+    if (file.drawing) content.push({ type: "text", text: cadSheetNote(file.drawing, i + 1) });
     // Zones agrandies de la photo, lues à la pleine résolution du modèle.
     for (const tile of file.tiles ?? []) {
       content.push({ type: "text", text: `Fichier ${i + 1}, ${planTileLabel(tile)}, agrandie.` });

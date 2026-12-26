@@ -76,6 +76,7 @@ const nextConfig: NextConfig = {
   // Paquets internes du monorepo publiés en TypeScript source.
   transpilePackages: [
     "@menao/core",
+    "@menao/cad",
     "@menao/validation",
     "@menao/ui-tokens",
     "@menao/db",

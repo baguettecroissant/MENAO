@@ -172,6 +172,7 @@ export * from "./plan-works";
 export * from "./plan-notes";
 export * from "./plan-symbols";
 export * from "./plan-tiles";
+export * from "./cad-sheet";
 export * from "./plan-measure";
 export * from "./plan-takeoff";
 export * from "./plan-verify";

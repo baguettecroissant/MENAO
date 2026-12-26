@@ -15,6 +15,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@menao/cad": "workspace:^",
     "@menao/core": "workspace:^",
     "@menao/db": "workspace:^",
     "@menao/documents": "workspace:^",

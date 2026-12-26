@@ -20,6 +20,13 @@ import { withCors } from "../_shared/cors.ts";
 import { env } from "../_shared/env.ts";
 import { readDpgfPdf } from "./pdf.ts";
 import {
+  cadSymbols,
+  cadTraces,
+  keptTraces,
+  readCadSheet,
+} from "../../../packages/core/src/cad-sheet.ts";
+import {
+  completeFromDrawing,
   estimatesFromTraces,
   type PlanTrace,
   traceTargets,
@@ -41,6 +48,11 @@ import { TRACE_TIMEOUT_MS, tracePlan } from "./contours.ts";
 import { NOTES_TIMEOUT_MS, readPlanNotes } from "./notes.ts";
 import { readPlanSymbols, SYMBOLS_TIMEOUT_MS } from "./symbols.ts";
 import {
+  countedOnce,
+  type DrawnBlocks,
+  drawnLegend,
+  type DrawnPage,
+  drawnSymbols,
   ELECTRICAL_SYMBOLS,
   electricalPages,
   fixtureCounts,
@@ -50,7 +62,9 @@ import {
   mergeSymbolReadings,
   normalizeSymbols,
   type PlanSymbol,
+  type SymbolKind,
   symbolsInRooms,
+  withDrawnSymbols,
 } from "../../../packages/core/src/plan-symbols.ts";
 import { type PlanFile, type PlanFileTile, readPlans } from "./plan.ts";
 import {
@@ -294,6 +308,12 @@ function xlsxResponse(output: ArrayBuffer, filename: string): Response {
 const FUNCTION_BUDGET_MS = 140_000;
 /** En dessous, la seconde lecture des symboles sur les zones agrandies n'est pas lancée. */
 const MIN_ZONE_MS = 45_000;
+
+/** Symboles électriques d'une page de dessin dont le nom du bloc dit le type. */
+const namedElectrical = (page: DrawnBlocks | undefined) =>
+  (page?.blocks ?? [])
+    .filter((b) => (ELECTRICAL_SYMBOLS as readonly (string | null)[]).includes(b.type))
+    .reduce((n, b) => n + b.at.length, 0);
 /** En dessous, il ne reste pas le temps de tracer : le relevé est rendu sans estimation. */
 const MIN_TRACE_MS = 35_000;
 
@@ -423,7 +443,9 @@ async function readTenderPlans(
       if (!MAGIC.jpg.every((byte, i) => pageBytes[i] === byte)) continue;
       pageImages.push({ page, bytes: pageBytes });
     }
-    files.push({ kind, bytes, tiles, pageImages });
+    // Plan converti depuis un fichier AutoCAD (ADR 0554) : le PDF porte les mesures du dessin.
+    const drawing = kind === "pdf" ? readCadSheet(bytes) : null;
+    files.push({ kind, bytes, tiles, pageImages, drawing });
   }
 
   // Métiers de l'appel d'offres (codes de la table des métiers) : lots où ranger les ouvrages.
@@ -469,11 +491,26 @@ async function readTenderPlans(
         .catch(() => null),
     ),
   );
+  // Blocs posés dans un dessin AutoCAD (ADR 0554) : ils disent le compte exact des symboles.
+  const sizes = images.flatMap(({ file, page, bytes }) => {
+    const size = imageSize(bytes);
+    return size ? [{ file, page, ...size }] : [];
+  });
+  const drawnBlocks = files.flatMap((file, i) =>
+    file.drawing ? cadSymbols(file.drawing, i + 1, sizes) : [],
+  );
+  const isElectrical = (s: { type: SymbolKind }) => ELECTRICAL_SYMBOLS.includes(s.type);
   // Symboles (ADR 0336) : une lecture du plan entier par image, en même temps que le reste.
   const symbolsPending = Promise.all(
-    images.slice(0, MAX_NOTE_IMAGES).map(async (image) => {
+    images.map(async (image, index) => {
       const size = imageSize(image.bytes);
       if (!size) return null;
+      const drawn = drawnBlocks.find((d) => d.file === image.file && d.page === image.page);
+      // Lecture manquée ou de trop : le dessin suffit à compter ses blocs.
+      const alone = drawn
+        ? { file: image.file, page: image.page, ...size, found: [], zoneFound: null, legend: [] }
+        : null;
+      if (index >= MAX_NOTE_IMAGES) return alone;
       const raw = await readPlanSymbols(
         admin,
         image.bytes,
@@ -482,16 +519,17 @@ async function readTenderPlans(
         size.height,
         Math.min(SYMBOLS_TIMEOUT_MS, FUNCTION_BUDGET_MS - 25_000),
       ).catch(() => null);
-      if (!raw) return null;
+      if (!raw) return alone;
       const found = normalizeSymbols(raw, size.width, size.height);
       // Seconde lecture sur les zones agrandies (ADR 0338) : seulement pour un plan qui porte des
-      // symboles électriques, et s'il reste le temps de la faire.
+      // symboles électriques, que son dessin ne nomme pas, et s'il reste le temps de la faire.
       const zones = symbolZones.filter((z) => z.file === image.file && z.page === image.page);
       const left = FUNCTION_BUDGET_MS - (Date.now() - started) - 10_000;
       let zoneFound: FoundSymbol[] | null = null;
       if (
         zones.length > 0 &&
         left >= MIN_ZONE_MS &&
+        namedElectrical(drawn) < 5 &&
         found.filter((f) => ELECTRICAL_SYMBOLS.includes(f.type)).length >= 5
       ) {
         const read = await Promise.all(
@@ -539,9 +577,14 @@ async function readTenderPlans(
   if (reading.status !== "ok") {
     return json({ status: reading.status }, reading.status === "unavailable" ? 503 : 422);
   }
+  // Pièces mesurées dans le dessin AutoCAD : exactes, elles remplissent les surfaces non écrites.
+  const drawn = files.flatMap((file, i) =>
+    file.drawing ? cadTraces(file.drawing, i + 1, sizes) : [],
+  );
+  const rooms = completeFromDrawing(reading.rooms, drawn);
   const { error } = await supabase.rpc("artisan_import_plan_reading", {
     p_tender_id: tender.id,
-    p_rooms: reading.rooms,
+    p_rooms: rooms,
     p_counts: reading.counts,
     p_scale: reading.scale,
     p_works: reading.works,
@@ -573,11 +616,17 @@ async function readTenderPlans(
     .filter((n): n is PlanNoteImage => n !== null)
     .map((n) => ({ file: n.file, page: n.page, role: planPageRole(n.raw.type_plan) }));
   const budget = FUNCTION_BUDGET_MS - (Date.now() - started);
+  // Une page dont le dessin donne déjà les pièces n'est pas tracée par l'IA.
+  const drawnPages = projectPages(drawn, roles);
+  const targets = traceTargets(projectPages(images, roles), reading.pages).filter(
+    (image) =>
+      !drawnPages.some((t) => t.rooms.length > 0 && t.file === image.file && t.page === image.page),
+  );
   const traced =
-    budget < MIN_TRACE_MS
+    budget < MIN_TRACE_MS || targets.length === 0
       ? []
       : await Promise.all(
-          traceTargets(projectPages(images, roles), reading.pages).map((image) =>
+          targets.map((image) =>
             tracePlan(
               admin,
               image.bytes,
@@ -587,7 +636,7 @@ async function readTenderPlans(
               // Pièces relevées sur cette image (photo : page 1) : le tracé les cherche par leur nom.
               [
                 ...new Set(
-                  reading.rooms
+                  rooms
                     .filter((r) => r.file === image.file && (r.page ?? 1) === image.page)
                     .map((r) => r.name),
                 ),
@@ -595,15 +644,19 @@ async function readTenderPlans(
             ).catch(() => null),
           ),
         );
-  const traces = traced.filter((trace): trace is PlanTrace => trace !== null);
+  const byAi = traced.filter((trace): trace is PlanTrace => trace !== null);
+  const traces = [
+    ...drawnPages.filter((t) => !byAi.some((x) => x.file === t.file && x.page === t.page)),
+    ...byAi,
+  ].sort((a, b) => a.file - b.file || a.page - b.page);
   // Tracés gardés et pièces sans surface estimées ; toujours appelé, pour effacer d'anciens tracés.
   const estimates = estimatesFromTraces(
-    reading.rooms.map((r) => ({ name: r.name, file: r.file, page: r.page, areaCm2: r.areaCm2 })),
+    rooms.map((r) => ({ name: r.name, file: r.file, page: r.page, areaCm2: r.areaCm2 })),
     traces,
   );
   const { data: estimated, error: traceError } = await supabase.rpc("artisan_import_plan_traces", {
     p_tender_id: tender.id,
-    p_traces: traces,
+    p_traces: keptTraces(traces),
     p_estimates: estimates,
   });
   if (traceError) console.error("tender-sheet : tracés refusés", traceError.code);
@@ -617,34 +670,58 @@ async function readTenderPlans(
   }));
   // Symboles des plans d'électricité, rattachés aux pièces tracées ; toujours enregistrés, pour
   // effacer ceux d'une lecture précédente.
-  const read = (await symbolsPending).filter((r) => r !== null);
-  const electrical = (found: readonly FoundSymbol[]) =>
-    found.filter((f) => ELECTRICAL_SYMBOLS.includes(f.type));
-  const projectRead = projectPages(read, allRoles);
-  const kept = electricalPages(
-    projectRead.map((r) => ({
-      file: r.file,
-      page: r.page,
-      planType: String(
-        noted.find((n) => n.file === r.file && n.page === r.page)?.raw.type_plan ?? "",
+  const read = (await symbolsPending)
+    .filter((r) => r !== null)
+    .map((r) => ({
+      ...r,
+      symbols: mergeSymbolReadings(
+        r.found,
+        (r.zoneFound ?? []).filter(isElectrical),
+        r.width,
+        r.height,
       ),
-      electrical: electrical(r.found).length,
-    })),
+    }));
+  const planType = (p: { file: number; page: number }) =>
+    String(noted.find((n) => n.file === p.file && n.page === p.page)?.raw.type_plan ?? "");
+  const projectRead = projectPages(read, allRoles);
+  // Un même symbole du dessin peut être montré sur plusieurs feuilles : compté une fois, de
+  // préférence sur celle de l'électricité.
+  const drawnAll = drawnSymbols(read, drawnBlocks);
+  const drawnElectrical = countedOnce(
+    drawnAll
+      .filter((d) => projectRead.some((r) => r.file === d.file && r.page === d.page))
+      .map((d) => ({ ...d, symbols: d.symbols.filter(isElectrical) }))
+      .sort(
+        (a, b) => Number(/[eé]lectri/i.test(planType(b))) - Number(/[eé]lectri/i.test(planType(a))),
+      ),
+  );
+  const drawnOn = (pages: readonly DrawnPage[], r: { file: number; page: number }) =>
+    pages.find((d) => d.file === r.file && d.page === r.page)?.symbols ?? [];
+  const kept = electricalPages(
+    projectRead
+      .filter(
+        (r) =>
+          !drawnAll.some((d) => d.file === r.file && d.page === r.page) ||
+          drawnElectrical.some((d) => d.file === r.file && d.page === r.page),
+      )
+      .map((r) => ({
+        file: r.file,
+        page: r.page,
+        planType: planType(r),
+        electrical: Math.max(
+          r.found.filter(isElectrical).length,
+          drawnOn(drawnElectrical, r).length,
+        ),
+      })),
   );
   const symbols: PlanSymbol[] = symbolsInRooms(
     read
       .filter((r) => kept.some((k) => k.file === r.file && k.page === r.page))
       .flatMap((r) =>
-        mergeSymbolReadings(
-          electrical(r.found),
-          electrical(r.zoneFound ?? []),
-          r.width,
-          r.height,
-        ).map((s) => ({
-          ...s,
-          file: r.file,
-          page: r.page,
-        })),
+        withDrawnSymbols(
+          { ...r, symbols: r.symbols.filter(isElectrical) },
+          drawnOn(drawnElectrical, r),
+        ).map((s) => ({ ...s, file: r.file, page: r.page })),
       ),
     traces,
   ).slice(0, MAX_SYMBOLS);
@@ -656,7 +733,10 @@ async function readTenderPlans(
       page: r.page,
       width: r.width,
       height: r.height,
-      lines: r.legend,
+      lines: [
+        ...drawnLegend(drawnOn(drawnElectrical, r)).map((l) => l.slice(0, 160)),
+        ...r.legend,
+      ].slice(0, 12),
     }));
   const { error: symbolsError } = await supabase.rpc("artisan_import_plan_symbols", {
     p_tender_id: tender.id,
@@ -664,7 +744,16 @@ async function readTenderPlans(
     p_legend: legend,
     // Portes, menuiseries et appareils sanitaires (ADR 0339) : compte du plan le plus complet,
     // repris là où le relevé n'a rien.
-    p_counts: fixtureCounts(projectRead),
+    p_counts: fixtureCounts(
+      projectRead.map((r) => ({
+        width: r.width,
+        height: r.height,
+        found: withDrawnSymbols(
+          { ...r, symbols: r.symbols.filter((s) => !isElectrical(s)) },
+          drawnOn(drawnAll, r).filter((s) => !isElectrical(s)),
+        ),
+      })),
+    ),
     // Type de chaque plan lu et son rôle, pour le résumé « MENAO a lu vos plans ».
     p_page_labels: noted.map((n) => ({
       file: n.file,
@@ -676,7 +765,7 @@ async function readTenderPlans(
   if (symbolsError) console.error("tender-sheet : symboles refusés", symbolsError.code);
   const noteWorks = planNoteWorks(
     noted,
-    reading.rooms.map((room, i) => {
+    rooms.map((room, i) => {
       const estimate = estimates.find((e) => e.position === i + 1);
       return {
         name: room.name,
@@ -703,7 +792,7 @@ async function readTenderPlans(
     else written = typeof added === "number" ? added : 0;
   }
   // Revêtements écrits par pièce (ADR 0331) : notes gardées, étape « Revêtements » pré-remplie.
-  const finishes = planRoomNotes(noted, reading.rooms).flatMap((notes, i) =>
+  const finishes = planRoomNotes(noted, rooms).flatMap((notes, i) =>
     notes
       ? [
           {
@@ -726,7 +815,7 @@ async function readTenderPlans(
   return json({
     status: "ok",
     estimated: typeof estimated === "number" ? estimated : 0,
-    rooms: reading.rooms.length,
+    rooms: rooms.length,
     works: reading.works.length + written,
     symbols: symbolsError ? 0 : symbols.length,
     warnings: reading.warnings,

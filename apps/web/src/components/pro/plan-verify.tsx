@@ -28,6 +28,8 @@ const v = fr.pro.tenders.plan.verify;
 const families = fr.pro.tenders.plan.works.symbols.families as Record<string, string>;
 const units = fr.pro.tenders.plan.works.units;
 
+const squareMetres = (cm2: number) => formatPlanMeasure(Math.round(cm2 / 10));
+
 /** Ce qu'il faut faire pour un point, en une ligne (liste « À vérifier » et « Ensuite »). */
 function pointText(p: VerifyPoint, lotLabels: Record<string, string>) {
   if (p.kind === "room") return { title: p.name, detail: v.room[p.reason] };
@@ -418,9 +420,11 @@ function PointStep({
     point.kind === "work" && point.room
       ? rooms.find((r) => planNameKey(r.name) === planNameKey(point.room!))
       : undefined;
+  // Surface du dessin AutoCAD, quand elle contredit celle écrite sur le plan.
+  const drawn = point.kind === "room" && point.drawnCm2 ? squareMetres(point.drawnCm2) : null;
   const heightOf = (mm: number | null | undefined) => (mm ? formatPlanMeasure(mm) : "");
   const [area, setArea] = useState(() =>
-    point.kind === "room" && point.areaCm2 ? formatPlanMeasure(Math.round(point.areaCm2 / 10)) : "",
+    point.kind === "room" && point.areaCm2 ? squareMetres(point.areaCm2) : "",
   );
   const [height, setHeight] = useState(() =>
     heightOf(point.kind === "room" ? point.heightMm : (workRoom?.height_mm ?? null)),
@@ -486,7 +490,15 @@ function PointStep({
   if (point.kind === "room") {
     eyebrow = v.eyebrowRoom;
     title = v.roomTitle(point.name);
-    lead = v.roomLead[point.reason];
+    lead =
+      point.reason === "drawing" && point.drawnCm2 !== null && point.areaCm2 !== null
+        ? v.roomGap(
+            squareMetres(point.areaCm2),
+            squareMetres(point.drawnCm2),
+            squareMetres(Math.abs(point.drawnCm2 - point.areaCm2)),
+            point.drawnCm2 > point.areaCm2,
+          )
+        : v.roomLead[point.reason === "missing" ? "missing" : "estimated"];
   } else if (point.kind === "work") {
     eyebrow = [lotLabels[point.lot] ?? point.lot, point.room].filter(Boolean).join(" · ");
     title = point.name;
@@ -501,7 +513,9 @@ function PointStep({
   // Ce qui est dessiné sur le plan : la pièce, le tracé en cours, ou les symboles du type.
   const roomShape =
     point.kind === "room" && trace && size
-      ? trace.rooms.find((r) => planNameKey(r.name) === planNameKey(point.name))
+      ? (trace.rooms.find(
+          (r) => planNameKey(r.name) === planNameKey(point.name) && r.areaCm2 === point.drawnCm2,
+        ) ?? trace.rooms.find((r) => planNameKey(r.name) === planNameKey(point.name)))
       : undefined;
   const roomPoints =
     roomShape && size ? parseContour(roomShape.contour, size.width, size.height) : null;
@@ -591,6 +605,17 @@ function PointStep({
           </span>
           <h2 className="text-xl leading-snug font-semibold">{title}</h2>
           <p className="text-sm text-label">{lead}</p>
+
+          {drawn && area !== drawn && (
+            <button
+              type="button"
+              onClick={() => setArea(drawn)}
+              className={buttonClasses({ variant: "secondary", size: "sm" })}
+            >
+              <Ruler aria-hidden="true" className="size-4" />
+              {v.takeDrawn}
+            </button>
+          )}
 
           {point.kind === "room" && (
             <div className="grid grid-cols-2 gap-3">

@@ -5,7 +5,9 @@ import {
   formatQuantity,
   PLAN_COUNT_KEYS,
   parseQuantity,
-  planNameKey,
+  drawingGaps,
+  measuredInDrawing,
+  pairTraces,
   type PlanTrace,
 } from "@menao/core";
 import { Check, ChevronDown, HelpCircle, Plus, Ruler, X } from "lucide-react";
@@ -105,13 +107,19 @@ function changed(d: Draft): boolean {
 }
 
 /** État d'une pièce, trois seulement (lot 56) : lu sur le plan, votre valeur, estimé, à compléter. */
-function stateOf(d: Draft): GuideStateKind {
+function stateOf(
+  d: Draft,
+  traces: readonly PlanTrace[],
+  drawnCm2: number | null = null,
+): GuideStateKind {
   if (changed(d)) return "mine";
   const r = d.room;
   if (!r || r.area_cm2 === null) return "todo";
   if (r.source === "saisi" || r.source === "trace") return "mine";
+  if (drawnCm2 !== null) return "gap";
   if (r.source === "estime" || r.source === "photo" || r.uncertain) return "est";
-  return "ok";
+  const { area_cm2: areaCm2, source, file_index: file, page } = r;
+  return measuredInDrawing({ areaCm2, source, file, page }, traces) ? "drawn" : "ok";
 }
 
 /** Détail d'une mesure, au survol de sa pastille. */
@@ -124,6 +132,34 @@ function detailOf(d: Draft): string | undefined {
   if (r.source === "trace") return t.source.trace;
   if (r.source === "plan") return t.source.plan(r.page);
   return undefined;
+}
+
+/** Pièce telle que le tracé la cherche : son plan et sa surface. */
+const tracedAs = (r: TenderRoom | null | undefined) => ({
+  file: r?.file_index ?? null,
+  page: r?.page ?? null,
+  areaCm2: r?.area_cm2 ?? null,
+});
+const roomOf = (d: Draft) => ({ name: d.name, ...tracedAs(d.room) });
+
+/** Pastille d'une pièce ; `drawnCm2` : surface du dessin AutoCAD quand elle contredit celle écrite. */
+function StateOf({
+  draft,
+  traces,
+  drawnCm2,
+}: {
+  draft: Draft;
+  traces: readonly PlanTrace[];
+  drawnCm2: number | null;
+}) {
+  const kind = stateOf(draft, traces, drawnCm2);
+  const title =
+    kind === "gap" && drawnCm2 !== null
+      ? t.measure.drawnArea(formatPlanMeasure(Math.round(drawnCm2 / 10)))
+      : kind === "drawn"
+        ? undefined
+        : detailOf(draft);
+  return <GuideState kind={kind} title={title} />;
 }
 
 /**
@@ -178,6 +214,14 @@ export function PlanReleve({
   }
 
   const parsed = useMemo(() => drafts.map(parse), [drafts]);
+  // Surfaces écrites que le dessin AutoCAD contredit (F-385).
+  const gaps = useMemo(() => {
+    const drawn = drawingGaps(
+      rooms.map((r) => ({ ...tracedAs(r), name: r.name, source: r.source })),
+      traces,
+    );
+    return new Map(rooms.map((r, i) => [r.id, drawn[i] ?? null]));
+  }, [rooms, traces]);
   const invalid =
     parsed.some(
       (p) =>
@@ -219,13 +263,15 @@ export function PlanReleve({
   // Une photo n'a qu'une page ; un PDF affiche la page choisie.
   const shownPage = files[view.file]?.kind === "pdf" ? view.page : 1;
   const trace = traces.find((x) => x.file === view.file + 1 && (x.page ?? 1) === shownPage);
+  // Deux pièces du même nom (deux « WC ») ont chacune leur contour.
+  const placed = pairTraces(drafts.map(roomOf), traces);
   const overlay: PlanOverlay | null = trace
     ? {
         width: trace.width,
         height: trace.height,
         anchors: trace.anchors,
         shapes: trace.rooms.map((traced, i) => {
-          const draft = drafts.find((d) => planNameKey(d.name) === planNameKey(traced.name));
+          const draft = drafts[placed.findIndex((x) => x?.contour === traced.contour)];
           return {
             key: `${i}-${traced.name}`,
             points: traced.contour,
@@ -242,8 +288,8 @@ export function PlanReleve({
     heights.sort(
       (a, b) => heights.filter((h) => h === b).length - heights.filter((h) => h === a).length,
     )[0] ?? null;
-  const estimated = drafts.filter((d) => stateOf(d) === "est").length;
-  const missing = drafts.filter((d) => stateOf(d) === "todo").length;
+  const estimated = drafts.filter((d) => stateOf(d, traces) === "est").length;
+  const missing = drafts.filter((d) => stateOf(d, traces) === "todo").length;
   const countSummary = PLAN_COUNT_KEYS.filter((k) =>
     /^\d{1,3}$/.test((countDrafts[k] ?? "").trim()),
   )
@@ -270,15 +316,23 @@ export function PlanReleve({
               <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 {(
                   [
-                    ["border-primary bg-primary-soft", t.measure.legendMeasured],
+                    [
+                      "border-primary bg-primary-soft",
+                      trace?.origin === "dwg" ? g.states.drawn : t.measure.legendMeasured,
+                    ],
                     ["border-dashed border-warning bg-warning-soft", t.measure.legendEstimated],
                   ] as const
-                ).map(([style, label]) => (
-                  <span key={label} className="inline-flex items-center gap-1.5">
-                    <span aria-hidden="true" className={`size-3.5 rounded-sm border-2 ${style}`} />
-                    {label}
-                  </span>
-                ))}
+                )
+                  .slice(0, trace?.origin === "dwg" ? 1 : 2)
+                  .map(([style, label]) => (
+                    <span key={label} className="inline-flex items-center gap-1.5">
+                      <span
+                        aria-hidden="true"
+                        className={`size-3.5 rounded-sm border-2 ${style}`}
+                      />
+                      {label}
+                    </span>
+                  ))}
               </span>
             )
           }
@@ -316,7 +370,11 @@ export function PlanReleve({
                       <b className="min-w-0 flex-1 text-[0.9375rem] leading-snug break-words">
                         {name}
                       </b>
-                      <GuideState kind={stateOf(d)} title={detailOf(d)} />
+                      <StateOf
+                        draft={d}
+                        traces={traces}
+                        drawnCm2={d.room ? (gaps.get(d.room.id) ?? null) : null}
+                      />
                       <b className="w-[5.5rem] text-right tabular-nums">
                         {d.area ? `${d.area} m²` : "—"}
                       </b>

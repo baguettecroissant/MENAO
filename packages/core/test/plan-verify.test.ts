@@ -66,6 +66,16 @@ describe("planVerifyPoints", () => {
     expect(planVerifyPoints({ rooms: saisie, works: [] })).toEqual([]);
   });
 
+  it("signale une surface écrite que le dessin AutoCAD contredit, jusqu'à ce qu'il soit tranché", () => {
+    const written = room({ area_cm2: 310_000, drawnCm2: 294_000 });
+    const [point] = planVerifyPoints({ rooms: [written], works: [] });
+    expect(point).toMatchObject({ reason: "drawing", areaCm2: 310_000, drawnCm2: 294_000 });
+    expect(point?.done).toBe(false);
+    const kept = { ...written, source: "saisi", drawnCm2: null };
+    const checks = { [verifyRoomKey("Séjour")]: 310_000 };
+    expect(planVerifyPoints({ rooms: [kept], works: [], checks })[0]?.done).toBe(true);
+  });
+
   it("garde les ouvrages d'un lot sans quantité, démolition d'abord, puis l'ordre des lots", () => {
     const points = planVerifyPoints({
       rooms: [],
