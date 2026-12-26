@@ -1,18 +1,17 @@
+import { drawBrandQr, type QrDrawing } from "@menao/core";
 import { toQR } from "toqr";
 
+/** Corrections d'erreur de `toqr` : basse (7 %) et haute (30 %). */
+const LOW = 1;
+const HIGH = 2;
+
 /**
- * QR code d'une adresse, en tracé SVG (un carré par module), avec une marge de 4 modules : même
- * calcul que le site (`apps/web/src/lib/qr.ts`).
+ * QR code d'une adresse, à la marque MENAO : même dessin que sur le site (ADR 0429, 0549). Avec le
+ * symbole au centre, la correction d'erreur est haute ; sans lui (très petit format), le code compte
+ * moins de modules, donc des modules plus gros.
  */
-export function qrPath(text: string): { size: number; path: string } {
-  const modules = toQR(text);
+export function brandQr(text: string, { symbol = true }: { symbol?: boolean } = {}): QrDrawing {
+  const modules = toQR(text, symbol ? HIGH : LOW);
   const side = Math.sqrt(modules.length);
-  const margin = 4;
-  let path = "";
-  for (let y = 0; y < side; y++) {
-    for (let x = 0; x < side; x++) {
-      if (modules[y * side + x]) path += `M${x + margin} ${y + margin}h1v1h-1z`;
-    }
-  }
-  return { size: side + margin * 2, path };
+  return drawBrandQr(side, (x, y) => modules[y * side + x] === 1, symbol);
 }

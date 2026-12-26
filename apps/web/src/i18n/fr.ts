@@ -311,18 +311,17 @@ export const fr = {
       title: "Cartes à imprimer",
       intro:
         "Votre carte, avec votre code et le QR code d'inscription : pour l'artisan qui préfère s'inscrire plus tard.",
-      printHint:
-        "10 cartes de 85 × 55 mm par feuille A4 : imprimez à 100 %, sans mise à l'échelle.",
+      printHint: (cards: number) =>
+        `${cards} cartes de 85 × 55 mm par feuille A4 : imprimez à 100 %, sans mise à l'échelle.`,
       print: "Imprimer la planche",
       // « Cartes et mémo » réunis dans Outils (lot 106, ADR 0453).
       memo: "Le mémo à laisser à l'artisan",
       back: "Outils",
       role: "Conseiller MENAO",
-      codeLine: (code: string) => `Code : ${code}`,
+      codeLine: (code: string) => `Code ${code}`,
       scan: "Inscription des artisans",
       unavailable: "Vos cartes seront disponibles quand votre accès sera actif.",
       previewLabel: "Aperçu de votre carte",
-      format: "Format carte de visite : 85 × 55 mm.",
     },
     // Mémo A4 à laisser à l'artisan (lot 60, ADR 0347) ; la liste vient de @menao/core.
     memo: {
@@ -7883,38 +7882,32 @@ export const fr = {
     businessCards: {
       title: "Cartes de visite pour vos clients",
       intro:
-        "Donnez une carte à chaque client, y compris ceux trouvés hors MENAO : le QR code mène à votre fiche, avec vos réalisations et vos avis vérifiés.",
-      printHint:
-        "Deux pages : les rectos puis les versos, 10 cartes de 85 × 55 mm par feuille A4. Imprimez en recto-verso (bord long), à 100 %, sans mise à l'échelle.",
+        "Donnez une carte à chaque client, y compris ceux trouvés hors MENAO : le QR code mène à votre fiche, avec vos réalisations et vos avis vérifiés.",
+      printHint: (cards: number) =>
+        `Deux pages : les rectos puis les versos, ${cards} cartes de 85 × 55 mm par feuille A4. Imprimez en recto-verso (bord long), à 100 %, sans mise à l'échelle.`,
       printNoDuplex:
-        "Sans recto-verso : imprimez la page 1, remettez la feuille dans l'imprimante, puis imprimez la page 2.",
+        "Sans recto-verso : imprimez la page 1, remettez la feuille dans l'imprimante, puis imprimez la page 2.",
       print: "Imprimer la planche",
       // Refonte « Nette » (ADR 0253).
       printTitle: "Imprimer",
       screenTitle: "Ou montrez-la à l'écran",
       screenText:
-        "Dans l'application, Ma vitrine puis Partager : votre client scanne le QR code avec son téléphone.",
+        "Dans l'application, Ma vitrine puis Partager : votre client scanne le QR code avec son téléphone.",
       back: "Partager",
       unavailable: "Vos cartes seront disponibles quand votre fiche sera visible des particuliers.",
       qrAlt: "QR code de votre fiche MENAO",
       scan: "Mes réalisations et mes avis vérifiés",
-      // Modèles aux couleurs de MENAO (ADR 0263).
       verified: "Artisan vérifié",
       modelTitle: "Modèle",
-      // Modèles du lot 39 (ADR 0299), recto et verso.
+      // Quatre papiers (F-379, ADR 0549), recto et verso.
       models: {
-        signature: {
-          label: "Signature",
-          text: "Le dégradé bleu nuit de MENAO, le symbole en filigrane.",
-        },
-        sourire: { label: "Sourire", text: "Le sourire du logo traverse la carte en bleu." },
-        bleu: { label: "Bleu vif", text: "Tout en bleu MENAO, votre nom en grand." },
-        label: { label: "Label", text: "Crème et quadrillé, le sceau « Artisan vérifié »." },
+        relief: { label: "Relief", text: "L'outil de votre métier sort du papier blanc." },
+        nuit: { label: "Nuit", text: "Le même relief, sur un papier bleu nuit." },
+        affiche: { label: "Affiche", text: "Votre nom en très grand, sur le bleu MENAO." },
+        plan: { label: "Plan", text: "Votre nom tracé et coté comme sur un plan." },
       },
       faces: { recto: "Recto", verso: "Verso" },
       previewTitle: "Votre carte",
-      scanHint: "Scannez pour voir ma fiche MENAO et me demander un devis.",
-      seal: "ARTISAN VÉRIFIÉ · MENAO · ARTISAN VÉRIFIÉ · MENAO ·",
     },
     publicProfile: {
       // Adresse publique de la fiche, choix pour Google et badge pour son site (F-61, ADR 0144).

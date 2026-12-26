@@ -35,8 +35,8 @@ function Lines({
         <thead>
           <tr className="text-[0.6875rem] tracking-[0.04em] text-muted-foreground uppercase">
             <th className="pb-1.5 font-semibold">{c.artisan}</th>
-            <th className="pb-1.5 font-semibold max-sm:hidden">{c.prime}</th>
-            <th className="pb-1.5 font-semibold max-sm:hidden">{c.acquired}</th>
+            <th className="pb-1.5 font-semibold max-sm:hidden print:table-cell">{c.prime}</th>
+            <th className="pb-1.5 font-semibold max-sm:hidden print:table-cell">{c.acquired}</th>
             <th className="pb-1.5 text-right font-semibold whitespace-nowrap">{c.amount}</th>
           </tr>
         </thead>
@@ -53,12 +53,16 @@ function Lines({
               <tr key={i} className="break-inside-avoid border-t border-border">
                 <td className="py-2 pr-2">
                   {line.artisan}
-                  <span className="block text-xs text-label sm:hidden">
+                  <span className="block text-xs text-label sm:hidden print:hidden">
                     {prime} · <span className="whitespace-nowrap">{acquired}</span>
                   </span>
                 </td>
-                <td className="py-2 pr-2 whitespace-nowrap text-label max-sm:hidden">{prime}</td>
-                <td className="py-2 pr-2 whitespace-nowrap text-label max-sm:hidden">{acquired}</td>
+                <td className="py-2 pr-2 whitespace-nowrap text-label max-sm:hidden print:table-cell">
+                  {prime}
+                </td>
+                <td className="py-2 pr-2 whitespace-nowrap text-label max-sm:hidden print:table-cell">
+                  {acquired}
+                </td>
                 <td className="py-2 text-right whitespace-nowrap tabular-nums">
                   {line.amount_cents != null ? money(line.amount_cents) : "—"}
                 </td>
@@ -104,7 +108,7 @@ export function StatementSheet({ statement }: { statement: Statement }) {
           )}
         </p>
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 print:grid-cols-2">
         <div>
           <b>{t.agent}</b>
           <br />
@@ -164,7 +168,7 @@ export function InvoiceSheet({ statement }: { statement: Statement }) {
         {seller.vat_number && <span>{t.vatNumber(seller.vat_number)}</span>}
         <span>{seller.address}</span>
       </div>
-      <div className="flex flex-col justify-between gap-4 sm:flex-row">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row print:flex-row">
         <div>
           <h1 className="text-[1.625rem] font-bold tracking-tight">
             {invoice ? t.invoiceTitle(number) : t.draftTitle}
@@ -175,7 +179,7 @@ export function InvoiceSheet({ statement }: { statement: Statement }) {
             </p>
           )}
         </div>
-        <div className="sm:text-right">
+        <div className="sm:text-right print:text-right">
           <b>{t.billedTo}</b>
           <br />
           {COMPANY.name}

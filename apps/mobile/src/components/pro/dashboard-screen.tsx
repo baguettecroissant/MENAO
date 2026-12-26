@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   View,
+  type LayoutChangeEvent,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
@@ -213,6 +214,9 @@ export function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
   const { y, covered, onScroll } = useBayScroll(HEAD);
+  /** Haut du contenu, en points depuis le haut de la page. */
+  const [top, setTop] = useState(0);
+  const measure = (event: LayoutChangeEvent) => setTop(Math.round(event.nativeEvent.layout.y));
   const examples = useExamplesActive();
   // Place dans l'entreprise (ADR 0241) : l'ouvrier voit ses rendez-vous et ses chantiers ; le chef,
   // tout sauf ce qui revient au patron (dossier, paiements en ligne, avis, grade, parrainage).
@@ -263,7 +267,14 @@ export function DashboardScreen() {
           />
         }
       >
-        <Bay horizon={insets.top + 58} y={y} />
+        {/* Sans photo de chantier en tête, la ville s'arrête derrière la première carte. */}
+        <Bay
+          horizon={insets.top + 58}
+          y={y}
+          end={
+            top && data && (position === "ouvrier" || !data.hero) ? top + spacing(16) : undefined
+          }
+        />
         <View style={styles.head}>
           <TabHeader
             onPhoto
@@ -278,13 +289,13 @@ export function DashboardScreen() {
         ) : data === null ? (
           <Notice tone="error">{t.error}</Notice>
         ) : position === "ouvrier" ? (
-          <Animated.View entering={reveal} style={styles.revealed}>
+          <Animated.View entering={reveal} style={styles.revealed} onLayout={measure}>
             {examples ? null : <PushPrompt />}
             <Upcoming appointments={data.appointments} />
             <Kpi label={t.worker.chantiers} value={t.worker.open} href="/pro/chantiers" wide />
           </Animated.View>
         ) : (
-          <Animated.View entering={reveal} style={styles.revealed}>
+          <Animated.View entering={reveal} style={styles.revealed} onLayout={measure}>
             {/* Compte suspendu sans document en cause : l'alerte générique reste. */}
             {data.suspended && !data.renewals.some((r) => r.daysLeft < 0) ? (
               <Notice tone="error">{t.suspended}</Notice>
@@ -312,7 +323,11 @@ export function DashboardScreen() {
               </Cascade>
             ) : null}
             <Cascade index={1}>
-              <DayTimeline items={data.day} currentId={data.currentDayItemId} />
+              <DayTimeline
+                items={data.day}
+                currentId={data.currentDayItemId}
+                onScene={!data.hero}
+              />
             </Cascade>
             {/* Appels pris par la secrétaire, encore à traiter (ADR 0362) : patron et chef d'équipe. */}
             {secretaryTodo && secretaryTodo.count > 0 && teamCan(position, "secretary") ? (

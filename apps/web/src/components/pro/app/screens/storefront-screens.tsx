@@ -144,6 +144,7 @@ export function ShareScreen() {
       <SharePanel
         publicHidden={data.publicHidden}
         card={data.card}
+        printedCard={data.printedCard}
         referral={data.referral}
         webPresence={data.webPresence}
         focus={params.get("onglet") === "parrainage" ? "referral" : "card"}

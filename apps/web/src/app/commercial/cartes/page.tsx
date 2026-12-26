@@ -1,11 +1,9 @@
 import { ArrowLeft, FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  BusinessCard,
-  BusinessCardSheet,
-  BusinessCardZoom,
-} from "@/components/pro/business-card-sheet";
+import { AdvisorCard } from "@/components/business-card/advisor-card";
+import { CardSheet, SheetHint } from "@/components/business-card/card-sheet";
+import { CardStage } from "@/components/business-card/card-stage";
 import { Alert } from "@/components/ui";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
@@ -20,8 +18,8 @@ export const metadata: Metadata = { title: `${t.title} — MENAO`, robots: { ind
 
 /**
  * Cartes du commercial (ADR 0205, « Carte du commercial avec son code » du kit terrain) : nom,
- * « Conseiller MENAO », téléphone, code et QR code d'inscription. Planche A4 imprimée depuis le
- * navigateur, hors de la coque de l'espace (même planche que les cartes des artisans, ADR 0161).
+ * « Conseiller MENAO », téléphone, code et QR code d'inscription, sur la carte « Nice » qui n'est
+ * qu'à eux (ADR 0549). Planche A4 imprimée depuis le navigateur, hors de la coque de l'espace.
  */
 export default async function CommercialCardsPage() {
   const space = await getCommercialSpace("/commercial/cartes");
@@ -31,59 +29,45 @@ export default async function CommercialCardsPage() {
     [space.account.firstName, space.account.lastName].filter(Boolean).join(" ").trim() ||
     commercial?.nom ||
     "";
-  const host = new URL(env.NEXT_PUBLIC_SITE_URL).host;
-  const card =
-    link && commercial
-      ? {
-          name,
-          person: t.role,
-          trade: t.codeLine(commercial.code),
-          phone: space.phone ? formatPhone(space.phone) : null,
-          host,
-        }
-      : null;
   const qr = link ? qrSvg(link, { withCompact: true }) : null;
+  const card = commercial && {
+    name,
+    role: `${t.role} · ${t.codeLine(commercial.code)}`,
+    phone: space.phone ? formatPhone(space.phone) : null,
+  };
+  const texts = { qrAlt: fr.commercialSpace.code.qrAlt, scan: t.scan };
+  const faces = fr.pro.businessCards.faces;
+  const recto = card && qr && <AdvisorCard card={card} qr={qr} texts={texts} />;
+  const verso = card && qr && <AdvisorCard face="verso" card={card} qr={qr} texts={texts} />;
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10 print:max-w-none print:p-0">
-      <style>{"@page { size: A4; margin: 10mm; }"}</style>
-      <div className="flex flex-col gap-5 print:hidden">
+    <main className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 pt-5 pb-12 sm:px-6 sm:pt-8 lg:px-10 print:block print:max-w-none print:p-0">
+      <div className="flex flex-col gap-4 print:hidden">
         <Link
           href="/commercial/outils"
-          className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
+          className="inline-flex min-h-10 items-center gap-1.5 self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
           {t.back}
         </Link>
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-[1.875rem] leading-tight font-bold tracking-[-0.03em] sm:text-[2.25rem]">
-            {t.title}
-          </h1>
-          <p className="text-[0.9375rem] text-muted-foreground">{t.intro}</p>
+          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
+          <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
         </div>
-        {card && qr ? (
-          // Maquette du lot 38 : la carte en grand, l'impression et son conseil à droite.
-          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-            <section
-              aria-label={t.previewLabel}
-              className="flex flex-col items-center gap-4 overflow-hidden rounded-card border border-border bg-surface px-4 py-8 shadow-card sm:py-10"
-            >
-              <BusinessCardZoom className="rounded-[2mm] shadow-raised">
-                <BusinessCard
-                  model="signature"
-                  card={card}
-                  qr={qr}
-                  qrAlt={fr.commercialSpace.code.qrAlt}
-                  scan={t.scan}
-                  scanHint={null}
-                  uid="apercu"
-                />
-              </BusinessCardZoom>
-              <p className="text-[0.8125rem] text-muted-foreground">{t.format}</p>
-            </section>
+        {recto && verso ? (
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem] 3xl:grid-cols-[minmax(0,1fr)_26rem]">
+            <CardStage
+              label={t.previewLabel}
+              faces={faces}
+              recto={recto}
+              verso={verso}
+              className="lg:min-h-[min(100dvh-14rem,64rem)]"
+            />
             <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card">
               <h2 className="text-lg font-semibold">{t.print}</h2>
-              <p className="text-sm text-muted-foreground">{t.printHint}</p>
+              <p className="text-sm text-muted-foreground">
+                <SheetHint text={t.printHint} />
+              </p>
               <PrintButton label={t.print} />
               <Link
                 href="/commercial/memo"
@@ -99,17 +83,7 @@ export default async function CommercialCardsPage() {
         )}
       </div>
 
-      {card && qr && (
-        <div className="hidden print:block">
-          <BusinessCardSheet
-            card={card}
-            qr={qr}
-            qrAlt={fr.commercialSpace.code.qrAlt}
-            scan={t.scan}
-            scanHint={null}
-          />
-        </div>
-      )}
+      {recto && verso && <CardSheet label={t.title} faces={faces} recto={recto} verso={verso} />}
     </main>
   );
 }

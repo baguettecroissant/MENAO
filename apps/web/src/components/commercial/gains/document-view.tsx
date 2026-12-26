@@ -1,6 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { A4Page } from "@/components/a4-page";
 import { PrintButton } from "@/app/pro/cartes-de-visite/print-button";
 import { fr } from "@/i18n/fr";
 import type { Statement } from "@/lib/commercial/gains";
@@ -23,8 +24,8 @@ export function DocumentView({
 }) {
   const showInvoice = type === "facture" && statement.invoice?.mode !== "deposee";
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 bg-background px-4 py-8 sm:px-6 sm:py-10 print:max-w-none print:bg-white print:p-0">
-      <style>{"@page { size: A4; margin: 14mm; }"}</style>
+    <main className="print-scale mx-auto flex w-full max-w-4xl flex-col gap-6 bg-background px-4 py-8 sm:px-6 sm:py-10 print:max-w-none print:bg-white print:p-0">
+      <A4Page margin={14} />
       <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
         <Link
           href={back as Route}

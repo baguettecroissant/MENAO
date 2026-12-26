@@ -444,6 +444,28 @@
   font-weight: 650;
 }
 
+/* Navigateurs d'iPhone et d'iPad, quelle que soit leur marque : ils ont tous le moteur de Safari. */
+@custom-variant ios {
+  @supports (-webkit-touch-callout: none) {
+    @slot;
+  }
+}
+/* Documents A4 à leur vraie taille (cartes de visite, mémo, relevés). Le moteur de Safari, sur Mac
+   comme sur iPhone et iPad, imprime 1 px sur 0,8 point au lieu de 0,75 : sans cette correction, tout
+   sort 6,7 % trop grand et déborde sur une autre feuille. `--page-zoom` la rappelle à ce qui est
+   réduit à l'intérieur : sur iPhone, `zoom` ne réduit pas les lettres, il faut le leur dire. */
+@utility print-scale {
+  @media print {
+    @supports (font: -apple-system-body) {
+      --page-zoom: 0.9375;
+      zoom: 0.9375;
+    }
+    @supports (-webkit-touch-callout: none) {
+      -webkit-text-size-adjust: 93.75%;
+    }
+  }
+}
+
 /* Refonte « Nette », back-office (ADR 0259) : tableaux des listes et des fiches. En-têtes en
    petites capitales grises, lignes séparées par un filet, survol beige. */
 .app-nette .admin-table thead {

@@ -404,6 +404,7 @@ export function exampleProfileHub(
     company: profile.company_name,
     trade: profile.trades[0]?.label ?? null,
     trades: profile.trades.map((trade) => trade.label),
+    tradeCode: profile.trades[0]?.code ?? null,
     phone: null,
     city: profile.zone.city,
     gradeLevel: facts.level,

@@ -76,6 +76,7 @@ export * from "./admin-queue";
 export * from "./admin-review";
 export * from "./partners";
 export * from "./referral";
+export * from "./brand-qr";
 export * from "./business-card";
 export * from "./trade-title";
 export * from "./menao-score";
