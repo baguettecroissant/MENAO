@@ -10,7 +10,6 @@ import {
   ArrowRight,
   Camera,
   ChevronRight,
-  Clock,
   MapPin,
   Minus,
   TrendingDown,
@@ -49,7 +48,7 @@ const cardLink =
   "rounded-card border border-border bg-surface shadow-card transition-shadow hover:shadow-raised focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
 
 /** Colonne de l'accueil : même bord que l'en-tête, la première carte mord sur les toits. */
-const COLUMN = "mx-auto w-full max-w-app px-4 sm:px-6 lg:px-10";
+const COLUMN = "mx-auto w-full max-w-app px-4 sm:px-6 xl:px-10";
 
 /** Date, « Bonjour », une phrase et les boutons, en blanc sur la baie (F-354). */
 function Hello({
@@ -339,7 +338,7 @@ export function DashboardView({
           {todo && (
             <TodoCards items={todo} base={base} windows={live.requestWindows} now={live.now} />
           )}
-          <div className="grid grid-cols-1 items-start gap-[1.125rem] lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 items-start gap-x-[1.125rem] gap-y-7 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <section aria-labelledby="ce-mois" className="flex min-w-0 flex-col gap-3">
               <HomeSectionTitle id="ce-mois" title={fr.proLive.home.monthTitle} />
               <MonthCard
@@ -470,22 +469,15 @@ function UpcomingSection({
                 <DayLeaf iso={a.startsAt} className="w-12" />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="line-clamp-2 leading-snug font-semibold">{a.title}</span>
-                  <span className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-                    <span>{t.kinds[a.kind]}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{formatDayLong(a.startsAt)}</span>
-                    <span className="inline-flex items-center gap-1">
-                      <Clock aria-hidden="true" className="size-3.5" />
-                      {formatTime(a.startsAt)}
-                    </span>
+                  <span className="text-sm text-muted-foreground">
+                    {[t.kinds[a.kind], formatDayLong(a.startsAt), formatTime(a.startsAt)].join(
+                      " · ",
+                    )}
                   </span>
                   {a.place && (
-                    <span className="flex items-start gap-1 truncate text-sm text-muted-foreground">
-                      <MapPin
-                        aria-hidden="true"
-                        className="mt-0.5 size-3.5 shrink-0 text-primary"
-                      />
-                      {a.place}
+                    <span className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
+                      <MapPin aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
+                      <span className="truncate">{a.place}</span>
                     </span>
                   )}
                 </span>
@@ -526,7 +518,7 @@ export function WorkerDashboardView({
       </SiteHead>
       <div className={`${COLUMN} relative flex flex-col gap-7 pt-6 pb-8 sm:pt-0 sm:pb-10`}>
         {/* Refonte « Nette » (lot 46, ADR 0315) : chantiers à gauche, rendez-vous à droite. */}
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23.75rem]">
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_23.75rem]">
           <Section title={t.worker.chantiers}>
             {chantiers.length === 0 ? (
               <p className="rounded-card border border-border bg-surface px-6 py-10 text-center text-sm text-muted-foreground shadow-card">

@@ -457,79 +457,81 @@ export function MonthCard({
     : null;
   const share = month.against ? Math.min(100, month.against.percent) : 0;
   return (
-    <div
-      className={`grid grid-cols-1 gap-6 px-5 py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] md:items-end md:px-6 ${card}`}
-    >
-      <div className="flex flex-col gap-2.5">
-        <span className="text-[0.9375rem] font-semibold">{t.collectedIn(monthName)}</span>
-        <span className="font-display text-[2.5rem] leading-none font-bold tracking-[-0.03em] tabular-nums sm:text-[2.875rem]">
-          {euros.format(month.cents / 100)}
-        </span>
-        {month.against && (
-          <span
-            role="meter"
-            aria-label={
-              month.against.kind === "depasse"
-                ? t.against.depasse(month.previousMonth)
-                : t.against.en_cours(month.against.percent, month.previousMonth)
-            }
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={share}
-            className="h-2 overflow-hidden rounded-pill bg-background"
-          >
+    // Colonnes et taille du montant suivent la largeur de la carte, pas celle de l'écran : sur iPad
+    // couché, le menu prend sa part et le montant doit rester entier.
+    <div className={`@container ${card}`}>
+      <div className="grid grid-cols-1 gap-6 px-5 py-5 @xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] @xl:items-end @xl:px-6 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+        <div className="flex flex-col gap-2.5">
+          <span className="text-[0.9375rem] font-semibold">{t.collectedIn(monthName)}</span>
+          <span className="font-display text-[2.5rem] leading-none font-bold tracking-[-0.03em] whitespace-nowrap tabular-nums @xl:text-[2.125rem] @[40rem]:text-[2.5rem] @3xl:text-[2.875rem]">
+            {euros.format(month.cents / 100)}
+          </span>
+          {month.against && (
             <span
-              className={`block h-full rounded-pill ${month.against.kind === "depasse" ? "bg-gradient-to-r from-primary to-success" : "bg-primary"}`}
-              style={{ width: `${share}%` }}
-            />
-          </span>
-        )}
-        {month.against && (
-          <span className="text-[0.84rem] leading-snug font-semibold">
-            <span className={month.against.kind === "depasse" ? "text-success" : "text-label"}>
-              {month.against.kind === "depasse"
-                ? t.against.depasse(month.previousMonth)
-                : t.against.en_cours(month.against.percent, month.previousMonth)}
-            </span>
-            <br />
-            <span className="font-medium text-muted-foreground">
-              {t.previousMonth(month.previousMonth, euros.format(month.previousCents / 100))}
-            </span>
-          </span>
-        )}
-        <dl className="mt-1 grid grid-cols-2 gap-2.5 border-t border-border pt-3">
-          <div>
-            <dt className="text-[0.8125rem] text-muted-foreground">{t.upcoming}</dt>
-            <dd className="font-display text-[1.375rem] font-bold tabular-nums">
-              {roundEuros.format(Math.round(upcomingCents / 100))}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-[0.8125rem] text-muted-foreground">{t.toCollect}</dt>
-            <dd className="font-display text-[1.375rem] font-bold tabular-nums">
-              {roundEuros.format(Math.round(toCollectCents / 100))}
-            </dd>
-          </div>
-        </dl>
-      </div>
-      <div className="flex flex-col gap-2">
-        <span className="flex items-center justify-between gap-3 text-[0.8125rem] text-muted-foreground">
-          <span>
-            {month.since && sinceName
-              ? t.since(sinceName, roundEuros.format(Math.round(month.since.cents / 100)))
-              : null}
-          </span>
-          {moneyHref && (
-            <Link
-              href={moneyHref as Route}
-              className={`inline-flex items-center gap-1 rounded-md font-semibold text-primary-strong hover:underline ${focusRing}`}
+              role="meter"
+              aria-label={
+                month.against.kind === "depasse"
+                  ? t.against.depasse(month.previousMonth)
+                  : t.against.en_cours(month.against.percent, month.previousMonth)
+              }
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={share}
+              className="h-2 overflow-hidden rounded-pill bg-background"
             >
-              {t.money}
-              <ChevronRight aria-hidden="true" className="size-3.5" />
-            </Link>
+              <span
+                className={`block h-full rounded-pill ${month.against.kind === "depasse" ? "bg-gradient-to-r from-primary to-success" : "bg-primary"}`}
+                style={{ width: `${share}%` }}
+              />
+            </span>
           )}
-        </span>
-        <RevenueBars bars={month.bars} height={150} />
+          {month.against && (
+            <span className="text-[0.84rem] leading-snug font-semibold">
+              <span className={month.against.kind === "depasse" ? "text-success" : "text-label"}>
+                {month.against.kind === "depasse"
+                  ? t.against.depasse(month.previousMonth)
+                  : t.against.en_cours(month.against.percent, month.previousMonth)}
+              </span>
+              <br />
+              <span className="font-medium text-muted-foreground">
+                {t.previousMonth(month.previousMonth, euros.format(month.previousCents / 100))}
+              </span>
+            </span>
+          )}
+          <dl className="mt-1 grid grid-cols-2 gap-2.5 border-t border-border pt-3">
+            <div>
+              <dt className="text-[0.8125rem] text-muted-foreground">{t.upcoming}</dt>
+              <dd className="font-display text-[1.375rem] font-bold tabular-nums">
+                {roundEuros.format(Math.round(upcomingCents / 100))}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[0.8125rem] text-muted-foreground">{t.toCollect}</dt>
+              <dd className="font-display text-[1.375rem] font-bold tabular-nums">
+                {roundEuros.format(Math.round(toCollectCents / 100))}
+              </dd>
+            </div>
+          </dl>
+        </div>
+        <div className="flex flex-col gap-2">
+          <span className="flex items-center justify-between gap-3 text-[0.8125rem] text-muted-foreground">
+            <span>
+              {month.since && sinceName
+                ? t.since(sinceName, roundEuros.format(Math.round(month.since.cents / 100)))
+                : null}
+            </span>
+            {moneyHref && (
+              <Link
+                href={moneyHref as Route}
+                className={`inline-flex items-center gap-1 rounded-md font-semibold text-primary-strong hover:underline ${focusRing}`}
+              >
+                {t.money}
+                <ChevronRight aria-hidden="true" className="size-3.5" />
+              </Link>
+            )}
+          </span>
+          <RevenueBars bars={month.bars} height={150} />
+        </div>
       </div>
     </div>
   );
@@ -559,7 +561,7 @@ export function WatchColumn({
   extra?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-1">
       {renewals.map((r) => {
         const name = t.documentNames[r.type as keyof typeof t.documentNames] ?? r.type;
         return (
@@ -663,7 +665,7 @@ export function WatchColumn({
           <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
         </Link>
       )}
-      {extra}
+      {extra && <div className="md:col-span-2 xl:col-span-1">{extra}</div>}
     </div>
   );
 }

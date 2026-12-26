@@ -563,7 +563,7 @@ export function JournalTimelineCard({
   const dayLabel = (day: string, at: string) =>
     day === today ? st.today : day === yesterday ? st.yesterday : formatDayLong(at);
   return (
-    <section aria-labelledby="journal-title" className={sheetCard}>
+    <section aria-labelledby="journal-title" className={`@container ${sheetCard}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 id="journal-title" className="text-lg sm:text-xl">
           {t.journal.title}
@@ -577,7 +577,7 @@ export function JournalTimelineCard({
       </div>
       {intro && <p className="text-sm text-muted-foreground">{intro}</p>}
       {(photoAction || messageAction) && (
-        <div className="grid items-start gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-3 @lg:grid-cols-2">
           {photoAction}
           {messageAction}
         </div>

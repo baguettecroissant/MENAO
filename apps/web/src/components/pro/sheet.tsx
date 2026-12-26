@@ -18,7 +18,7 @@ export const sheetCard =
 export function SheetPage({ children }: { children: ReactNode }) {
   return (
     <main className="flex flex-1 flex-col">
-      <div className="mx-auto flex w-full max-w-app flex-1 flex-col gap-6 px-4 pt-5 pb-0 sm:px-6 sm:pt-8 lg:px-10 lg:pb-12">
+      <div className="mx-auto flex w-full max-w-app flex-1 flex-col gap-6 px-4 pt-5 pb-0 sm:px-6 sm:pt-8 lg:pb-12 xl:px-10">
         {children}
       </div>
     </main>

@@ -9,14 +9,13 @@ import {
   type ExpenseStatus,
   type EInvoiceConnectionView,
 } from "@menao/core";
-import { Plus, Search } from "lucide-react";
-import type { Route } from "next";
+import { Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { ListFilters, ListHeader, ListPanel, ListRow, type ListTone } from "@/components/list-kit";
 import { MoreMenu } from "@/components/more-menu";
 import { MiniSheet } from "@/components/objects/sheet";
-import { ButtonLink, inputClasses } from "@/components/ui";
+import { inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatCentsSigned } from "@/lib/format";
 import { ExampleBadge, ExampleLock } from "./examples";
@@ -154,10 +153,6 @@ export function ExpenseList({
                         },
                   ]}
                 />
-                <ButtonLink href={`${base}/depenses/nouvelle` as Route}>
-                  <Plus aria-hidden="true" className="size-4" />
-                  {fr.pro.lists.add}
-                </ButtonLink>
               </div>
             </ExampleLock>
           }
