@@ -226,7 +226,12 @@ export async function pdfPageViews(
   quality = 0.85,
   /** Pages découpées aussi en zones agrandies (seconde lecture des symboles, ADR 0338). */
   zonePages = 0,
-): Promise<{ page: number; blob: Blob; zones: SymbolZoneView[] }[]> {
+  maxPages = MAX_PDF_PAGE_IMAGES,
+): Promise<{
+  views: { page: number; blob: Blob; zones: SymbolZoneView[] }[];
+  /** Pages du PDF, y compris celles qui n'ont pas d'image ; 0 si le PDF est illisible. */
+  pageCount: number;
+}> {
   try {
     const pdfjs = await import("pdfjs-dist");
     pdfjs.GlobalWorkerOptions.workerSrc = new URL(
@@ -236,7 +241,8 @@ export async function pdfPageViews(
     const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
     const document_ = await task.promise;
     const views: { page: number; blob: Blob; zones: SymbolZoneView[] }[] = [];
-    const count = Math.min(document_.numPages, MAX_PDF_PAGE_IMAGES);
+    const pageCount = document_.numPages;
+    const count = Math.min(pageCount, maxPages);
     for (let number = 1; number <= count; number++) {
       const page = await document_.getPage(number);
       const base = page.getViewport({ scale: 1 });
@@ -265,9 +271,9 @@ export async function pdfPageViews(
       page.cleanup();
     }
     await task.destroy();
-    return views;
+    return { views, pageCount };
   } catch {
-    return [];
+    return { views: [], pageCount: 0 };
   }
 }
 

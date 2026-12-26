@@ -37,7 +37,7 @@ function pointText(p: VerifyPoint, lotLabels: Record<string, string>) {
     const room = p.room ? ` · ${p.room}` : "";
     return {
       title: `${p.name}${room}`,
-      detail: v.work[p.hint ?? "none"] ?? v.work.none!,
+      detail: v.work[p.revisedMilli === null ? (p.hint ?? "none") : "revised"] ?? v.work.none!,
       lot: lotLabels[p.lot] ?? p.lot,
     };
   }
@@ -213,6 +213,21 @@ function PlanPane({
 const field = `${inputClasses} !min-h-11 w-full px-3 text-right tabular-nums`;
 const caption = "flex flex-col gap-1 text-sm font-semibold text-label";
 
+/** Deux réponses côte à côte ; l'une sous l'autre quand la place manque. */
+const half = "flex-1 px-3 whitespace-nowrap";
+
+/** Mesure à lire : « 1 310,00 m² », « 3 u ». */
+const measured = (value: number, unit: string, digits = 2) =>
+  `${value.toLocaleString("fr-FR", { minimumFractionDigits: digits, maximumFractionDigits: 2 })} ${unit}`;
+
+/** Réponse à un point : la valeur retenue, ou la pièce à retirer du relevé. */
+type PointAnswer = {
+  target?: string;
+  value?: number | null;
+  heightMm?: number | null;
+  remove?: string;
+};
+
 /** Saisie d'une mesure : « 2,70 » → millièmes ; vide ou invalide → null. */
 const milliOf = (text: string) => (text.trim() ? parseQuantity(text) : null);
 
@@ -272,7 +287,7 @@ export function PlanVerifier({
     else setFinished(true);
   }
 
-  function validate(values: { target?: string; value?: number | null; heightMm?: number | null }) {
+  function validate(values: PointAnswer) {
     if (!point) return;
     const formData = new FormData();
     formData.set("tenderId", tenderId);
@@ -280,6 +295,7 @@ export function PlanVerifier({
     if (values.target) formData.set("target", values.target);
     if (values.value != null) formData.set("value", String(values.value));
     if (values.heightMm != null) formData.set("heightMm", String(values.heightMm));
+    if (values.remove) formData.set("remove", values.remove);
     startTransition(() => formAction(formData));
     goNext(point.key);
   }
@@ -295,7 +311,7 @@ export function PlanVerifier({
           {v.close}
         </Link>
         {point && <b className="text-[0.9375rem]">{v.position(index + 1, total)}</b>}
-        <span role="status" className="text-sm text-muted-foreground">
+        <span role="status" className="text-sm text-muted-foreground max-sm:sr-only">
           {pending ? v.saving : v.saved}
         </span>
       </div>
@@ -407,11 +423,7 @@ function PointStep({
   pending: boolean;
   nav: React.ReactNode;
   upcoming: { title: string; detail: string }[];
-  onValidate: (values: {
-    target?: string;
-    value?: number | null;
-    heightMm?: number | null;
-  }) => void;
+  onValidate: (values: PointAnswer) => void;
 }) {
   const room = point.kind === "room" ? rooms.find((r) => r.id === point.id) : undefined;
   const work = point.kind === "work" ? works.find((w) => w.id === point.id) : undefined;
@@ -420,8 +432,22 @@ function PointStep({
     point.kind === "work" && point.room
       ? rooms.find((r) => planNameKey(r.name) === planNameKey(point.room!))
       : undefined;
-  // Surface du dessin AutoCAD, quand elle contredit celle écrite sur le plan.
-  const drawn = point.kind === "room" && point.drawnCm2 ? squareMetres(point.drawnCm2) : null;
+  // Deux valeurs pour une mesure : celle du relevé et l'autre, d'un plan ajouté (F-392) ou
+  // du dessin AutoCAD. L'une ou l'autre se retient d'un toucher.
+  const other =
+    point.kind === "room"
+      ? (point.revisedCm2 ?? point.drawnCm2)
+      : point.kind === "work"
+        ? point.revisedMilli
+        : null;
+  const measureText = (n: number) =>
+    point.kind === "room"
+      ? measured(n / 10_000, "m²")
+      : point.kind === "work"
+        ? measured(n / 1000, units[point.workKind] ?? "", point.workKind === "nombre" ? 0 : 2)
+        : "";
+  const gone = point.kind === "room" && point.reason === "gone";
+  const choice = other !== null || gone;
   const heightOf = (mm: number | null | undefined) => (mm ? formatPlanMeasure(mm) : "");
   const [area, setArea] = useState(() =>
     point.kind === "room" && point.areaCm2 ? squareMetres(point.areaCm2) : "",
@@ -430,7 +456,9 @@ function PointStep({
     heightOf(point.kind === "room" ? point.heightMm : (workRoom?.height_mm ?? null)),
   );
   const [length, setLength] = useState("");
-  const [quantity, setQuantity] = useState("");
+  const [quantity, setQuantity] = useState(() =>
+    point.kind === "work" && point.quantityMilli ? formatPlanMeasure(point.quantityMilli) : "",
+  );
   const [line, setLine] = useState<PlanPoint[]>([]);
 
   // Page à montrer : celle de la pièce ou de l'ouvrage, sinon la première page comptée.
@@ -442,8 +470,10 @@ function PointStep({
           ),
         ) ?? symbolPages[0])
       : undefined;
-  const where =
-    point.kind === "room"
+  const revision = room?.revision ?? work?.revision;
+  const where = revision
+    ? { file: revision.file ?? 1, page: revision.page ?? 1 }
+    : point.kind === "room"
       ? { file: room?.file_index ?? 1, page: room?.page ?? 1 }
       : point.kind === "work"
         ? { file: work?.file_index ?? 1, page: work?.page ?? 1 }
@@ -484,6 +514,7 @@ function PointStep({
       (point.kind !== "room" || heightOk) &&
       (hint !== "wall" || heightOk));
 
+  const planName = files[where.file - 1]?.name ?? "";
   let eyebrow: string;
   let title: string;
   let lead: string;
@@ -491,18 +522,25 @@ function PointStep({
     eyebrow = v.eyebrowRoom;
     title = v.roomTitle(point.name);
     lead =
-      point.reason === "drawing" && point.drawnCm2 !== null && point.areaCm2 !== null
-        ? v.roomGap(
-            squareMetres(point.areaCm2),
-            squareMetres(point.drawnCm2),
-            squareMetres(Math.abs(point.drawnCm2 - point.areaCm2)),
-            point.drawnCm2 > point.areaCm2,
-          )
-        : v.roomLead[point.reason === "missing" ? "missing" : "estimated"];
+      point.reason === "revised" && point.revisedCm2 !== null && point.areaCm2 !== null
+        ? v.roomRevised(planName, measureText(point.revisedCm2), measureText(point.areaCm2))
+        : point.reason === "gone"
+          ? v.roomGone(planName)
+          : point.reason === "drawing" && point.drawnCm2 !== null && point.areaCm2 !== null
+            ? v.roomGap(
+                squareMetres(point.areaCm2),
+                squareMetres(point.drawnCm2),
+                squareMetres(Math.abs(point.drawnCm2 - point.areaCm2)),
+                point.drawnCm2 > point.areaCm2,
+              )
+            : v.roomLead[point.reason === "missing" ? "missing" : "estimated"];
   } else if (point.kind === "work") {
     eyebrow = [lotLabels[point.lot] ?? point.lot, point.room].filter(Boolean).join(" · ");
     title = point.name;
-    lead = v.workLead[hint ?? "none"] ?? v.workLead.none!;
+    lead =
+      point.revisedMilli !== null && point.quantityMilli !== null
+        ? v.workRevised(planName, measureText(point.revisedMilli), measureText(point.quantityMilli))
+        : (v.workLead[hint ?? "none"] ?? v.workLead.none!);
   } else {
     const label = families[point.type] ?? point.type;
     eyebrow = v.eyebrowSymbol;
@@ -576,7 +614,11 @@ function PointStep({
         ? v.traceHint
         : v.noScale
       : point.kind === "room"
-        ? v.roomPlanHint
+        ? roomPoints
+          ? v.roomPlanHint
+          : gone
+            ? v.gonePlanHint
+            : v.roomPageHint
         : point.kind === "symbol"
           ? v.symbolPlanHint
           : v.planHint;
@@ -595,7 +637,7 @@ function PointStep({
       >
         {overlay}
       </PlanPane>
-      <div className="flex w-full flex-col gap-4 lg:w-[23rem] lg:shrink-0">
+      <div className="flex w-full flex-col gap-4 lg:w-[18.5rem] lg:shrink-0 xl:w-[23rem]">
         <section
           aria-label={title}
           className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-card"
@@ -605,17 +647,6 @@ function PointStep({
           </span>
           <h2 className="text-xl leading-snug font-semibold">{title}</h2>
           <p className="text-sm text-label">{lead}</p>
-
-          {drawn && area !== drawn && (
-            <button
-              type="button"
-              onClick={() => setArea(drawn)}
-              className={buttonClasses({ variant: "secondary", size: "sm" })}
-            >
-              <Ruler aria-hidden="true" className="size-4" />
-              {v.takeDrawn}
-            </button>
-          )}
 
           {point.kind === "room" && (
             <div className="grid grid-cols-2 gap-3">
@@ -705,24 +736,56 @@ function PointStep({
             </Link>
           )}
 
-          <Button
-            type="button"
-            disabled={pending || !valid}
-            onClick={() =>
-              onValidate(
-                point.kind === "symbol"
-                  ? {}
-                  : {
-                      target: point.id,
-                      value,
-                      heightMm: point.kind === "room" ? heightMm : null,
-                    },
-              )
-            }
-          >
-            <Check aria-hidden="true" className="size-4" />
-            {point.kind === "symbol" ? v.confirm : v.validate}
-          </Button>
+          <div className={choice ? "flex flex-wrap gap-2.5" : "contents"}>
+            {choice && point.kind !== "symbol" && (
+              <Button
+                type="button"
+                variant="secondary"
+                block={false}
+                className={half}
+                disabled={pending || (!gone && !heightOk)}
+                onClick={() =>
+                  onValidate(
+                    gone
+                      ? { remove: point.id }
+                      : {
+                          target: point.id,
+                          value: other,
+                          heightMm: point.kind === "room" ? heightMm : null,
+                        },
+                  )
+                }
+              >
+                {gone ? v.removeRoom : v.take(measureText(other ?? 0))}
+              </Button>
+            )}
+            <Button
+              type="button"
+              block={!choice}
+              className={choice ? half : undefined}
+              disabled={pending || !valid}
+              onClick={() =>
+                onValidate(
+                  point.kind === "symbol"
+                    ? {}
+                    : {
+                        target: point.id,
+                        value,
+                        heightMm: point.kind === "room" ? heightMm : null,
+                      },
+                )
+              }
+            >
+              {!choice && <Check aria-hidden="true" className="size-4" />}
+              {point.kind === "symbol"
+                ? v.confirm
+                : gone
+                  ? v.keepRoom
+                  : other !== null && value
+                    ? v.keep(measureText(value))
+                    : v.validate}
+            </Button>
+          </div>
           {nav}
         </section>
         {upcoming.length > 0 && (
@@ -731,10 +794,10 @@ function PointStep({
             {upcoming.map((u) => (
               <p
                 key={`${u.title}-${u.detail}`}
-                className="flex justify-between gap-3 border-t border-border py-2 text-sm"
+                className="flex flex-col border-t border-border py-2 text-sm"
               >
-                <span className="min-w-0 truncate">{u.title}</span>
-                <span className="shrink-0 text-muted-foreground">{u.detail}</span>
+                <span className="font-medium break-words">{u.title}</span>
+                <span className="text-muted-foreground">{u.detail}</span>
               </p>
             ))}
           </section>

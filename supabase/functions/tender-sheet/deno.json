@@ -1,6 +1,9 @@
 {
   "nodeModulesDir": "none",
   "imports": {
+    "../../../packages/core/src/plan-additions": "../../../packages/core/src/plan-additions.ts",
+    "../../../packages/core/src/plan-notes": "../../../packages/core/src/plan-notes.ts",
+    "../../../packages/core/src/plan-symbols": "../../../packages/core/src/plan-symbols.ts",
     "@anthropic-ai/sdk": "npm:@anthropic-ai/sdk@0.128.0",
     "@supabase/supabase-js": "npm:@supabase/supabase-js@2.117.3",
     "exceljs": "npm:exceljs@4.4.0",

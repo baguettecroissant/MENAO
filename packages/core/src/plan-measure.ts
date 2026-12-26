@@ -120,9 +120,9 @@ export function measureGapBp(estimated: number, reference: number): number | nul
 /** Plus grande image dont les coordonnées rendues par le modèle sont celles de ses pixels. */
 export const TRACE_MAX_SIDE = 2576;
 export const TRACE_MAX_PIXELS = 3_600_000;
-/** Pièces tracées au plus sur une image, et images tracées au plus par lecture. */
+/** Pièces tracées au plus sur une image, et images tracées au plus par passage de lecture. */
 export const MAX_TRACED_ROOMS = 60;
-export const MAX_TRACED_FILES = 4;
+export const MAX_TRACED_FILES = 6;
 
 /** Une image peut-elle être tracée sans que le modèle la réduise ? */
 export function traceable(width: number, height: number): boolean {
@@ -397,21 +397,23 @@ export function traceControl(
   });
 }
 
-/** Pages d'un PDF rendues en images à l'envoi, au plus (F-159 lot 4, ADR 0328). */
-export const MAX_PDF_PAGE_IMAGES = 12;
+/** Pages d'un PDF rendues en images à l'envoi, au plus (ADR 0328, portées de 12 à 24 : F-392). */
+export const MAX_PDF_PAGE_IMAGES = 24;
 
 /**
  * Images à tracer : celles des pages reconnues comme plans de niveau par la lecture ; si la
- * lecture n'en désigne aucune parmi les images, les premières images. Quatre au plus.
+ * lecture n'en désigne aucune, les images dont elle n'a pas dit le type. Six au plus par passage.
  */
 export function traceTargets<T extends { file: number; page: number }>(
   images: readonly T[],
   pages: readonly { file: number; page: number; type: string }[],
 ): T[] {
-  const levels = images.filter((image) =>
-    pages.some((p) => p.type === "niveau" && p.file === image.file && p.page === image.page),
-  );
-  return (levels.length ? levels : [...images]).slice(0, MAX_TRACED_FILES);
+  const typeOf = (image: T) =>
+    pages.find((p) => p.file === image.file && p.page === image.page)?.type;
+  const named = pages.some((p) => p.type === "niveau");
+  return images
+    .filter((image) => (named ? typeOf(image) === "niveau" : typeOf(image) === undefined))
+    .slice(0, MAX_TRACED_FILES);
 }
 
 /** Dimensions d'une image JPEG lues dans son en-tête (marqueur SOF), sinon null. */

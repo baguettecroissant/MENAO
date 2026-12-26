@@ -179,6 +179,7 @@ export function PlanReleve({
   canMeasure = false,
   verifyHref,
   hasSheet = false,
+  addPlan,
 }: {
   tenderId: string;
   rooms: TenderRoom[];
@@ -194,6 +195,8 @@ export function PlanReleve({
   verifyHref?: string;
   /** Quelque chose est placé sur les plans : le plan métré se télécharge (F-386). */
   hasSheet?: boolean;
+  /** « Ajouter un plan » (F-392) ; caché tant qu'une correction n'est pas enregistrée. */
+  addPlan?: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(savePlanRooms, initialFormState);
   const [drafts, setDrafts] = useState<Draft[]>(() => rooms.map(toDraft));
@@ -292,6 +295,16 @@ export function PlanReleve({
     heights.sort(
       (a, b) => heights.filter((h) => h === b).length - heights.filter((h) => h === a).length,
     )[0] ?? null;
+  // Plusieurs étages : les pièces se suivent par étage, un plan ajouté après coup compris (F-392).
+  const levels = [...new Set(drafts.map((d) => d.room?.level ?? ""))].sort(
+    (a, b) => Number(a === "") - Number(b === ""),
+  );
+  const ordered = levels.flatMap((level) =>
+    drafts
+      .map((draft, at) => ({ draft, at }))
+      .filter(({ draft }) => (draft.room?.level ?? "") === level)
+      .map((entry, n) => ({ ...entry, heading: n === 0 && levels.length > 1 ? level : "" })),
+  );
   const estimated = drafts.filter((d) => stateOf(d, traces) === "est").length;
   const missing = drafts.filter((d) => stateOf(d, traces) === "todo").length;
   const countSummary = PLAN_COUNT_KEYS.filter((k) =>
@@ -315,34 +328,46 @@ export function PlanReleve({
           onView={setView}
           hint={g.roomsHint}
           overlay={overlay}
+          add={!dirty && addPlan}
           note={
-            overlay && (
-              <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                {(
-                  [
+            <>
+              {overlay && (
+                <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  {(
                     [
-                      "border-primary bg-primary-soft",
-                      trace?.origin === "dwg" ? g.states.drawn : t.measure.legendMeasured,
-                    ],
-                    ["border-dashed border-warning bg-warning-soft", t.measure.legendEstimated],
-                  ] as const
-                )
-                  .slice(0, trace?.origin === "dwg" ? 1 : 2)
-                  .map(([style, label]) => (
-                    <span key={label} className="inline-flex items-center gap-1.5">
-                      <span
-                        aria-hidden="true"
-                        className={`size-3.5 rounded-sm border-2 ${style}`}
-                      />
-                      {label}
-                    </span>
-                  ))}
-              </span>
-            )
+                      [
+                        "border-primary bg-primary-soft",
+                        trace?.origin === "dwg" ? g.states.drawn : t.measure.legendMeasured,
+                      ],
+                      ["border-dashed border-warning bg-warning-soft", t.measure.legendEstimated],
+                    ] as const
+                  )
+                    .slice(0, trace?.origin === "dwg" ? 1 : 2)
+                    .map(([style, label]) => (
+                      <span key={label} className="inline-flex items-center gap-1.5">
+                        <span
+                          aria-hidden="true"
+                          className={`size-3.5 rounded-sm border-2 ${style}`}
+                        />
+                        {label}
+                      </span>
+                    ))}
+                </span>
+              )}
+              {canMeasure && !dirty && (
+                <Link
+                  href={`/pro/demandes/appels-offres/${tenderId}?etape=mesure` as Route}
+                  className="ml-auto inline-flex min-h-8 items-center gap-1.5 font-semibold text-primary-strong hover:underline"
+                >
+                  <Ruler aria-hidden="true" className="size-4" />
+                  {t.measure.open}
+                </Link>
+              )}
+            </>
           }
         />
 
-        <aside className="flex w-full flex-col gap-4 lg:w-[24rem] lg:shrink-0">
+        <aside className="flex w-full flex-col gap-4 lg:w-[18.5rem] lg:shrink-0 xl:w-[24rem]">
           <section className="flex flex-col rounded-card border border-border bg-surface p-5 shadow-card">
             <div className="mb-1 flex items-baseline justify-between gap-3">
               <h2 className="text-lg font-semibold">{g.roomsTitle}</h2>
@@ -353,12 +378,17 @@ export function PlanReleve({
               )}
             </div>
             <ul aria-label={t.roomsLabel} className="flex flex-col">
-              {drafts.map((d, i) => {
+              {ordered.map(({ draft: d, at: i, heading }) => {
                 const p = parsed[i];
                 const name = d.name || t.columns.name;
                 const isOpen = open === d.key;
                 return (
                   <li key={d.key} className="border-t border-border">
+                    {heading && (
+                      <p className="pt-3 pb-0.5 text-xs font-semibold text-muted-foreground">
+                        {heading}
+                      </p>
+                    )}
                     <button
                       type="button"
                       aria-expanded={isOpen}
@@ -372,8 +402,8 @@ export function PlanReleve({
                       }`}
                     >
                       {/* Téléphone : l'étiquette passe sous le nom, qui garde ses mots entiers. */}
-                      <span className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2.5">
-                        <b className="max-w-full min-w-0 text-[0.9375rem] leading-snug break-words sm:flex-1">
+                      <span className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2.5 lg:flex-col lg:items-start lg:gap-1 xl:flex-row xl:items-center xl:gap-2.5">
+                        <b className="max-w-full min-w-0 text-[0.9375rem] leading-snug break-words sm:flex-1 lg:flex-none xl:flex-1">
                           {name}
                         </b>
                         <StateOf
@@ -581,15 +611,6 @@ export function PlanReleve({
           missing ? g.roomsMissing(missing) : estimated ? g.roomsEstimated(estimated) : undefined
         }
       >
-        {canMeasure && (
-          <Link
-            href={`/pro/demandes/appels-offres/${tenderId}?etape=mesure` as Route}
-            className={buttonClasses({ variant: "secondary", block: false })}
-          >
-            <Ruler aria-hidden="true" className="size-4" />
-            {t.measure.open}
-          </Link>
-        )}
         {verifyHref && !dirty && (
           <Link
             href={verifyHref as Route}

@@ -226,6 +226,31 @@ function planReading() {
   });
 }
 
+// Plan ajouté après coup (F-392, ADR 0561), reconnu aux pièces déjà relevées jointes à la demande :
+// le séjour a changé, une pièce du même étage est nouvelle ; les autres ne sont pas sur ce plan.
+function addedPlanReading() {
+  const piece = (nom, surface_m2) => ({
+    fichier: 1,
+    page: 1,
+    niveau: "RDC",
+    nom,
+    surface_m2,
+    longueur_m: null,
+    largeur_m: null,
+    perimetre_m: 14,
+    hauteur_m: 2.5,
+    humide: false,
+    habitable: true,
+    certitude: "sure",
+  });
+  return JSON.stringify({
+    ...JSON.parse(planReading()),
+    pieces: [piece("Séjour-cuisine", 47.5), piece("Dégagement", 8.22), piece("Bureau", 9.6)],
+    comptes: [],
+    pages: [{ fichier: 1, page: 1, type: "niveau" }],
+  });
+}
+
 // Plan de terrain (F-158, ADR 0322), rendu quand l'appel d'offres compte le lot du terrassier :
 // aucune pièce, des ouvrages mesurés ; un volume à calculer avec des valeurs lues, une quantité
 // qui n'est pas écrite.
@@ -587,17 +612,19 @@ async function handle(req, res) {
                   ? notesReading(content)
                   : text.includes("Liste chaque symbole")
                     ? symbolsReading(content)
-                    : text.includes("<plan>")
-                      ? /<metiers>[^<]*terrassier/.test(text)
-                        ? terrainReading()
-                        : planReading()
-                      : document
-                        ? documentReading(content)
-                        : text.includes("<saisie>")
-                          ? needSuggestion(text)
-                          : text.includes("<dictee>")
-                            ? quoteLines()
-                            : analysis(text, body?.model ?? ""),
+                    : text.includes("<pieces_deja_relevees>")
+                      ? addedPlanReading()
+                      : text.includes("<plan>")
+                        ? /<metiers>[^<]*terrassier/.test(text)
+                          ? terrainReading()
+                          : planReading()
+                        : document
+                          ? documentReading(content)
+                          : text.includes("<saisie>")
+                            ? needSuggestion(text)
+                            : text.includes("<dictee>")
+                              ? quoteLines()
+                              : analysis(text, body?.model ?? ""),
         },
       ],
       stop_reason: "end_turn",

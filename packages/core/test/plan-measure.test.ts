@@ -222,8 +222,8 @@ describe("métré à la main", () => {
 });
 
 describe("pages de PDF (F-159, lot 4)", () => {
-  it("trace les pages reconnues comme plans de niveau, quatre au plus", () => {
-    const images = [1, 2, 3, 4, 5, 6].map((page) => ({ file: 1, page }));
+  it("trace les pages reconnues comme plans de niveau, six au plus", () => {
+    const images = [1, 2, 3, 4, 5, 6, 7].map((page) => ({ file: 1, page }));
     const pages = [
       { file: 1, page: 1, type: "masse" },
       { file: 1, page: 2, type: "niveau" },
@@ -231,8 +231,13 @@ describe("pages de PDF (F-159, lot 4)", () => {
       { file: 1, page: 4, type: "coupe" },
     ];
     expect(traceTargets(images, pages).map((x) => x.page)).toEqual([2, 3]);
-    // Aucune page de niveau parmi les images : les premières images.
-    expect(traceTargets(images, []).map((x) => x.page)).toEqual([1, 2, 3, 4]);
+    // Suite d'un long dossier : ses plans de niveau sont ailleurs, rien à tracer ici.
+    expect(traceTargets(images.slice(3), pages)).toEqual([]);
+    // Aucun plan de niveau reconnu : les premières images dont le type n'est pas dit.
+    expect(traceTargets(images, []).map((x) => x.page)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(traceTargets(images.slice(0, 2), [{ file: 1, page: 1, type: "masse" }])).toEqual([
+      { file: 1, page: 2 },
+    ]);
     expect(traceTargets([], pages)).toEqual([]);
   });
   it("garde la page d'un tracé et préfère celle où la pièce a été lue", () => {

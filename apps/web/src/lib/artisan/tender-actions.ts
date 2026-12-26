@@ -10,6 +10,7 @@ import {
   CEILING_FINISHES,
   dpgfUnit,
   FLOOR_FINISHES,
+  MAX_PDF_PAGE_IMAGES,
   MAX_PLAN_MARKS,
   MAX_WORK_MILLI,
   normalizePlanCounts,
@@ -204,7 +205,9 @@ const planFile = z.object({
     )
     .max(6)
     .default([]),
-  // Pages d'un PDF rendues en images par le navigateur (F-159 lot 4, ADR 0328).
+  // Pages d'un PDF rendues en images par le navigateur (F-159 lot 4, ADR 0328), et leur nombre
+  // en tout (F-392).
+  pageCount: z.number().int().min(1).max(9999).optional(),
   pages: z
     .array(
       z.object({
@@ -212,7 +215,7 @@ const planFile = z.object({
         page: z.number().int().min(1).max(999),
       }),
     )
-    .max(12)
+    .max(MAX_PDF_PAGE_IMAGES)
     .default([]),
   // Zones agrandies d'une image de plan, seconde lecture des symboles (F-159 lot 7, ADR 0338) :
   // rectangle en pixels de l'image du plan (vue d'ensemble ou page rendue).
@@ -284,6 +287,46 @@ export async function createPlanTender(
   // La lecture (souvent plus d'une minute) est lancée ensuite par le navigateur (F-264).
   revalidatePath(BASE);
   return { tenderId: id, comparedTo: dpgf.success ? dpgf.data : undefined };
+}
+
+/**
+ * Plans ajoutés à un relevé déjà fait (F-392) : déposés par le navigateur, enregistrés à la suite des
+ * autres ; le navigateur les fait lire ensuite. Rien n'est rafraîchi ici : la page changerait
+ * pendant que son tiroir lance la lecture.
+ */
+export async function addPlanFiles(tenderId: string, files: unknown): Promise<FormState> {
+  const id = z.uuid().safeParse(tenderId);
+  const plans = z.array(planFile).min(1).max(10).safeParse(files);
+  if (!id.success || !plans.success) return { error: t.plan.errors.files };
+  const { supabase } = await requireTeamPermission("money");
+  const { error } = await supabase.rpc("artisan_add_plan_files", {
+    p_tender_id: id.data,
+    p_files: plans.data,
+  });
+  if (!error) return {};
+  return {
+    error:
+      error.code === "42501"
+        ? t.errors.forbidden
+        : error.code === "22023"
+          ? error.message
+          : t.errors.generic,
+  };
+}
+
+/** Retire les plans ajoutés mais pas lus, et leurs fichiers (F-392). */
+export async function dropUnreadPlans(tenderId: string): Promise<FormState> {
+  const id = z.uuid().safeParse(tenderId);
+  if (!id.success) return { error: t.errors.generic };
+  const { supabase } = await requireTeamPermission("money");
+  const { data: paths, error } = await supabase.rpc("artisan_drop_unread_plans", {
+    p_tender_id: id.data,
+  });
+  if (error) return { error: error.code === "42501" ? t.errors.forbidden : t.errors.generic };
+  // Fichiers restés en trop : sans lien depuis le dossier, ils ne gênent pas l'artisan.
+  if (paths.length) await supabase.storage.from("tender-files").remove(paths);
+  revalidatePath(`${BASE}/${id.data}`);
+  return {};
 }
 
 /** Relie un DPGF à un relevé de plans déjà fait, ou retire le lien (F-387, ADR 0556). */
@@ -452,6 +495,8 @@ const checkedPoint = z.object({
  * note le point fait ; la vérification des quantités du DPGF est à refaire.
  */
 export async function checkPlanPoint(_prev: FormState, formData: FormData): Promise<FormState> {
+  // Pièce absente d'un plan ajouté (F-392) : l'artisan la retire de son relevé.
+  if (text(formData, "remove")) return removePlanRoom(formData);
   const optional = (name: string) => text(formData, name) || null;
   const point = checkedPoint.safeParse({
     tenderId: text(formData, "tenderId"),
@@ -473,6 +518,21 @@ export async function checkPlanPoint(_prev: FormState, formData: FormData): Prom
     return { error: error.code === "42501" ? t.errors.forbidden : t.plan.verify.error };
   }
   revalidatePath(`${BASE}/${point.data.tenderId}`);
+  return { success: t.plan.verify.saved };
+}
+
+async function removePlanRoom(formData: FormData): Promise<FormState> {
+  const ids = z
+    .object({ tenderId: z.uuid(), room: z.uuid() })
+    .safeParse({ tenderId: text(formData, "tenderId"), room: text(formData, "remove") });
+  if (!ids.success) return { error: t.plan.verify.invalid };
+  const { supabase } = await requireTeamPermission("money");
+  const { error } = await supabase.rpc("artisan_remove_plan_room", {
+    p_tender_id: ids.data.tenderId,
+    p_room_id: ids.data.room,
+  });
+  if (error) return { error: error.code === "42501" ? t.errors.forbidden : t.plan.verify.error };
+  revalidatePath(`${BASE}/${ids.data.tenderId}`);
   return { success: t.plan.verify.saved };
 }
 

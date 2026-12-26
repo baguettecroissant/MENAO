@@ -34,6 +34,7 @@ export function PlanViewer({
   hint,
   note,
   overlay,
+  add,
 }: {
   files: PlanFileLink[];
   view: PlanView;
@@ -43,6 +44,8 @@ export function PlanViewer({
   note?: ReactNode;
   /** Contours tracés sur l'image affichée (photo seulement). */
   overlay?: PlanOverlay | null;
+  /** « Ajouter un plan », à la suite des onglets. */
+  add?: ReactNode;
 }) {
   const file = files[view.file];
   // PDF dont les pages ont été rendues en images : la page s'affiche comme une photo.
@@ -68,6 +71,7 @@ export function PlanViewer({
             </button>
           ))}
         </div>
+        {add}
         {file?.kind === "pdf" && rendered.length === 0 && (
           <span className="ml-auto text-sm text-muted-foreground">{t.viewerPage(view.page)}</span>
         )}

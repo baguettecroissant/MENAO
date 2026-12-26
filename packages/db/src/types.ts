@@ -10016,6 +10016,7 @@ export type Database = {
           page: number | null;
           perimeter_mm: number | null;
           position: number;
+          revision: Json | null;
           source: string;
           tender_id: string;
           tile_height_mm: number | null;
@@ -10040,6 +10041,7 @@ export type Database = {
           page?: number | null;
           perimeter_mm?: number | null;
           position: number;
+          revision?: Json | null;
           source: string;
           tender_id: string;
           tile_height_mm?: number | null;
@@ -10063,6 +10065,7 @@ export type Database = {
           page?: number | null;
           perimeter_mm?: number | null;
           position?: number;
+          revision?: Json | null;
           source?: string;
           tender_id?: string;
           tile_height_mm?: number | null;
@@ -10092,6 +10095,7 @@ export type Database = {
           position: number;
           quantity_milli: number | null;
           removal: boolean;
+          revision: Json | null;
           room: string | null;
           source: string;
           tender_id: string;
@@ -10109,6 +10113,7 @@ export type Database = {
           position: number;
           quantity_milli?: number | null;
           removal?: boolean;
+          revision?: Json | null;
           room?: string | null;
           source: string;
           tender_id: string;
@@ -10125,6 +10130,7 @@ export type Database = {
           position?: number;
           quantity_milli?: number | null;
           removal?: boolean;
+          revision?: Json | null;
           room?: string | null;
           source?: string;
           tender_id?: string;
@@ -10160,6 +10166,7 @@ export type Database = {
           plan_checks: NonNullable<Json>;
           plan_counts: NonNullable<Json>;
           plan_files: NonNullable<Json>;
+          plan_files_read: number;
           plan_levels: NonNullable<Json>;
           plan_lots_idle: string[];
           plan_marks: NonNullable<Json>;
@@ -10192,6 +10199,7 @@ export type Database = {
           plan_checks?: NonNullable<Json>;
           plan_counts?: NonNullable<Json>;
           plan_files?: NonNullable<Json>;
+          plan_files_read?: number;
           plan_levels?: NonNullable<Json>;
           plan_lots_idle?: string[];
           plan_marks?: NonNullable<Json>;
@@ -10223,6 +10231,7 @@ export type Database = {
           plan_checks?: NonNullable<Json>;
           plan_counts?: NonNullable<Json>;
           plan_files?: NonNullable<Json>;
+          plan_files_read?: number;
           plan_levels?: NonNullable<Json>;
           plan_lots_idle?: string[];
           plan_marks?: NonNullable<Json>;
@@ -11898,8 +11907,17 @@ export type Database = {
         Args: { p_message_id: string; p_tender_id: string; p_works: Json };
         Returns: number;
       };
+      artisan_add_plan_details: {
+        Args: { p_details: Json; p_tender_id: string };
+        Returns: number;
+      };
+      artisan_add_plan_files: { Args: { p_files: Json; p_tender_id: string }; Returns: number };
       artisan_add_plan_measures: {
         Args: { p_measures: Json; p_tender_id: string };
+        Returns: number;
+      };
+      artisan_add_plan_reading: {
+        Args: { p_reading: Json; p_tender_id: string };
         Returns: number;
       };
       artisan_add_tender_document: {
@@ -12089,6 +12107,7 @@ export type Database = {
       artisan_dismiss_expense_piece: { Args: { p_piece_id: string }; Returns: string };
       artisan_dismiss_menao_library: { Args: Record<PropertyKey, never>; Returns: undefined };
       artisan_dismiss_transfer: { Args: { p_notice_id: string }; Returns: string };
+      artisan_drop_unread_plans: { Args: { p_tender_id: string }; Returns: string[] };
       artisan_expense_inbound_address: { Args: Record<PropertyKey, never>; Returns: string };
       artisan_fix_appointment: {
         Args: { p_date: string; p_request_id: string; p_time: string };
@@ -12315,6 +12334,10 @@ export type Database = {
         Returns: string;
       };
       artisan_remove_logo: { Args: Record<PropertyKey, never>; Returns: string };
+      artisan_remove_plan_room: {
+        Args: { p_room_id: string; p_tender_id: string };
+        Returns: undefined;
+      };
       artisan_remove_tender_document: { Args: { p_document_id: string }; Returns: string };
       artisan_remove_tender_line: { Args: { p_line_id: string }; Returns: undefined };
       artisan_renew_quote: { Args: { p_quote_id: string }; Returns: string };

@@ -193,32 +193,29 @@ describe("zones agrandies", () => {
 
 describe("fixtureCounts", () => {
   const at = (type: string, x: number, y: number) => ({ type, x, y, room: null }) as never;
-  it("garde le compte du plan le plus complet, jamais la somme, et rien de nul", () => {
+  it("compte les appareils d'une page, un symbole lu deux fois une seule fois", () => {
     expect(
-      fixtureCounts([
-        {
-          width: 2000,
-          height: 1500,
-          found: [
-            at("porte", 100, 100),
-            at("porte", 400, 100),
-            at("wc", 900, 400),
-            at("prise", 5, 5),
-          ],
-        },
-        {
-          width: 2000,
-          height: 1500,
-          found: [
-            at("porte", 100, 102),
-            at("porte", 400, 100),
-            at("porte", 800, 600),
-            at("porte", 802, 601),
-            at("douche", 940, 590),
-          ],
-        },
-      ]),
-    ).toEqual({ portes: 3, wc: 1, douches: 1 });
+      fixtureCounts({
+        width: 2000,
+        height: 1500,
+        found: [
+          at("porte", 100, 102),
+          at("porte", 400, 100),
+          at("porte", 800, 600),
+          at("porte", 802, 601),
+          at("douche", 940, 590),
+          at("prise", 5, 5),
+        ],
+      }),
+    ).toEqual({
+      portes: 3,
+      fenetres: 0,
+      wc: 0,
+      lavabos: 0,
+      douches: 1,
+      baignoires: 0,
+      eviers: 0,
+    });
   });
 });
 

@@ -104,6 +104,7 @@ export function PlanWorks({
   files,
   pages,
   summary,
+  addPlan,
   withViewer,
   hasDpgf,
   verify,
@@ -128,6 +129,8 @@ export function PlanWorks({
   pages: PlanPageInfo[];
   /** « MENAO a lu vos plans » (rendu par la page). */
   summary: ReactNode;
+  /** « Ajouter un plan » (F-392) ; caché tant qu'une correction n'est pas enregistrée. */
+  addPlan?: ReactNode;
   withViewer: boolean;
   hasDpgf: boolean;
   /** Carte « À vérifier » du parcours guidé (lot 56, rendue par la page). */
@@ -329,7 +332,7 @@ export function PlanWorks({
     ...trade,
     count: drafts.filter((d) => d.trade === trade.code).length,
   }));
-  const side = "flex w-full flex-col gap-4 lg:w-[22rem] lg:shrink-0";
+  const side = "flex w-full flex-col gap-4 lg:w-[18.5rem] lg:shrink-0 xl:w-[22rem]";
   const head = "px-2 py-2.5";
   const cell = "px-2 py-2.5 align-middle";
   const field = `${inputClasses} !min-h-10 w-full px-2.5 text-sm`;
@@ -730,6 +733,7 @@ export function PlanWorks({
             onView={setView}
             hint={w.viewerHint}
             note={current && <span>{w.pageType(w.pageTypes[current.type] ?? current.type)}</span>}
+            add={!dirty && addPlan}
           />
           <div className={side}>
             {summary}

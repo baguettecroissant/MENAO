@@ -4,6 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { type ChatCctp, chatCctp } from "../../../packages/core/src/cctp-chat.ts";
 import type { DpgfUnit } from "../../../packages/core/src/dpgf.ts";
+import { planCoverage } from "../../../packages/core/src/plan-additions.ts";
 import type { ActionLine, ActionRoom } from "../../../packages/core/src/plan-chat-actions.ts";
 import { PLAN_ADDED_UNITS } from "../../../packages/core/src/plan-chat-dpgf.ts";
 import type { MeasuredRoom } from "../../../packages/core/src/plan-chat-rooms.ts";
@@ -176,7 +177,7 @@ function planFiles(raw: unknown): PlanFileRef[] {
 
 /** Plans d'un relevé : pièces, ouvrages écrits, éléments comptés, symboles. */
 async function readPlans(asUser: SupabaseClient, planId: string) {
-  const [{ data: tender }, { data: rooms }, { data: works }] = await Promise.all([
+  const [{ data: tender }, { data: rooms }, { data: works }, added] = await Promise.all([
     asUser
       .from("tenders")
       .select("plan_trades, plan_counts, plan_symbols, plan_page_labels, plan_scale, plan_files")
@@ -194,8 +195,68 @@ async function readPlans(asUser: SupabaseClient, planId: string) {
       .select("name, kind, quantity_milli, source, trade_code, room, removal, file_index, page")
       .eq("tender_id", planId)
       .order("position"),
+    readAdditions(asUser, planId),
   ]);
-  return tender ? { tender, rooms: rooms ?? [], works: works ?? [] } : null;
+  return tender ? { tender, rooms: rooms ?? [], works: works ?? [], added } : null;
+}
+
+/** Plans lus et mesures qu'un plan ajouté contredit (F-392) ; null tant que la base ne les a pas. */
+async function readAdditions(asUser: SupabaseClient, planId: string) {
+  const revised = (table: "tender_rooms" | "tender_works", columns: string) =>
+    asUser.from(table).select(columns).eq("tender_id", planId).not("revision", "is", null);
+  const [{ data: read }, rooms, works] = await Promise.all([
+    asUser.from("tenders").select("plan_files_read").eq("id", planId).maybeSingle(),
+    revised("tender_rooms", "name, area_cm2, revision"),
+    revised("tender_works", "name, kind, quantity_milli, revision"),
+  ]);
+  if (!read) return null;
+  return {
+    filesRead: Number(read.plan_files_read),
+    rooms: list(rooms.data),
+    works: list(works.data),
+  };
+}
+
+/** Ce que le relevé ne dit pas encore : pages non lues, mesures à trancher. */
+function additionsText({ tender, added }: Plans): string[] {
+  if (!added) return [];
+  const files = list(tender.plan_files).map((f) => ({
+    kind: String(f.kind ?? ""),
+    pages: list(f.pages).map((p) => ({ page: Number(p.page) || 1 })),
+    pageCount: typeof f.pageCount === "number" ? f.pageCount : null,
+  }));
+  const seen = list(tender.plan_page_labels).map((l) => ({
+    file: Number(l.file),
+    page: Number(l.page),
+  }));
+  const { unread, total, read } = planCoverage(files, added.filesRead, seen);
+  const at = (r: Record<string, unknown>) => `plan ${r.file ?? "?"} p.${r.page ?? 1}`;
+  const revisions = [
+    ...added.rooms.map((r) => {
+      const revision = (r.revision ?? {}) as Record<string, unknown>;
+      return revision.areaCm2 === null
+        ? `${r.name} : absente du ${at(revision)}`
+        : `${r.name} : ${r.area_cm2 === null ? "?" : n(Number(r.area_cm2) / 10_000)} m² au relevé, ${n(Number(revision.areaCm2) / 10_000)} m² sur le ${at(revision)}`;
+    }),
+    ...added.works.map((w) => {
+      const revision = (w.revision ?? {}) as Record<string, unknown>;
+      const unit = WORK_UNITS[String(w.kind)] ?? "";
+      return `${w.name} : ${w.quantity_milli === null ? "?" : n(Number(w.quantity_milli) / 1000)} ${unit} au relevé, ${n(Number(revision.quantityMilli) / 1000)} ${unit} sur le ${at(revision)}`;
+    }),
+  ];
+  return [
+    ...(unread.length ? [`PLANS DÉPOSÉS MAIS PAS LUS : ${unread.join(", ")}`] : []),
+    ...(read < total
+      ? [
+          `PAGES LUES EN DÉTAIL : ${read} sur ${total}. Symboles et ouvrages écrits des autres pages ne sont PAS comptés ci-dessous : le dire, ou regarder la page.`,
+        ]
+      : []),
+    ...(revisions.length
+      ? [
+          `MESURES QU'UN PLAN AJOUTÉ CONTREDIT (l'artisan doit trancher)\n${cut(revisions.join("\n"), 3000)}`,
+        ]
+      : []),
+  ];
 }
 
 type Plans = NonNullable<Awaited<ReturnType<typeof readPlans>>>;
@@ -220,7 +281,17 @@ function plansText({ tender, rooms, works }: Plans, files: readonly PlanFileRef[
     );
   }
   if (list(tender.plan_page_labels).length > 0) {
-    out.push(`TYPES DE PLANS\n${cut(JSON.stringify(tender.plan_page_labels), 1500)}`);
+    out.push(
+      `TYPES DE PLANS\n${cut(
+        list(tender.plan_page_labels)
+          .map(
+            (l) =>
+              `${l.file} p.${l.page} : ${l.label || "?"}${l.role === "existant" ? " (existant)" : ""}`,
+          )
+          .join("\n"),
+        2500,
+      )}`,
+    );
   }
   if (tender.plan_scale) out.push(`ÉCHELLE ÉCRITE : ${tender.plan_scale}`);
   const m = (value: number | null, by: number) => (value === null ? "?" : n(value / by));
@@ -481,7 +552,7 @@ export async function readDossier(
       ? "DOSSIER : relevé fait depuis les plans de l'artisan ; le DPGF en est calculé."
       : `DOSSIER : DPGF reçu de l'architecte${plans ? ", avec les plans du même projet" : ", sans plans reliés"}.`,
     `LOTS OÙ AJOUTER UN OUVRAGE : ${lots.map((l) => l.label).join(" ; ") || "aucun"}`,
-    ...(plans ? plansText(plans, files) : []),
+    ...(plans ? [...plansText(plans, files), ...additionsText(plans)] : []),
     ...(!own && plans ? controlText(rows, plans) : []),
     ...dpgfText(rows, (tender.vat_rate_bp as number | null) ?? 2000),
     ...(cctp ? [cctp.summary] : []),

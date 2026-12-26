@@ -3,8 +3,8 @@ import { planNameKey } from "./plan-measure";
 
 /**
  * Points à vérifier d'un appel d'offres créé depuis les plans (F-159, lot 56, ADR 0343) : pièces
- * estimées, sans surface ou contredites par le dessin AutoCAD (F-385), ouvrages d'un lot sans quantité, types de symboles avec un groupe
- * douteux. L'artisan les valide un par un ; la base garde, pour chaque point validé, la valeur
+ * estimées, sans surface, contredites par le dessin AutoCAD (F-385) ou par un plan ajouté après coup
+ * (F-392), ouvrages d'un lot sans quantité, types de symboles avec un groupe douteux. L'artisan les valide un par un ; la base garde, pour chaque point validé, la valeur
  * validée (`tenders.plan_checks`). Un point est fait tant que la valeur n'a pas changé depuis : une
  * nouvelle lecture qui donne une autre surface le rouvre.
  */
@@ -17,6 +17,8 @@ export type VerifyRoom = {
   uncertain: boolean;
   /** Surface du dessin AutoCAD quand elle contredit celle écrite (`drawingGaps`, F-385). */
   drawnCm2?: number | null;
+  /** Ce que dit un plan ajouté après coup (F-392) ; surface null : la pièce n'y est plus. */
+  revision?: { areaCm2: number | null } | null;
 };
 
 export type VerifyWork = {
@@ -27,6 +29,8 @@ export type VerifyWork = {
   trade_code: string | null;
   room: string | null;
   removal: boolean;
+  /** Quantité écrite sur un plan ajouté après coup (F-392). */
+  revision?: { quantityMilli: number } | null;
 };
 
 /** Type de symbole compté : combien, et s'il reste un groupe douteux. */
@@ -42,10 +46,15 @@ export type VerifyPoint =
       done: boolean;
       id: string;
       name: string;
-      /** Pourquoi : sans surface, surface écrite contredite par le dessin, ou estimée par MENAO. */
-      reason: "missing" | "drawing" | "estimated";
+      /**
+       * Pourquoi : un plan ajouté donne une autre surface ou ne montre plus la pièce, sans surface,
+       * surface écrite contredite par le dessin, ou estimée par MENAO.
+       */
+      reason: "revised" | "gone" | "missing" | "drawing" | "estimated";
       areaCm2: number | null;
       drawnCm2: number | null;
+      /** Surface du plan ajouté. */
+      revisedCm2: number | null;
       heightMm: number | null;
     }
   | {
@@ -59,6 +68,8 @@ export type VerifyPoint =
       lot: string;
       workKind: string;
       quantityMilli: number | null;
+      /** Quantité du plan ajouté, à garder ou non. */
+      revisedMilli: number | null;
       /** Ce qu'il faut mesurer sur le plan. */
       hint: "length" | "wall" | "facade" | "area" | null;
     }
@@ -117,17 +128,28 @@ export function planVerifyPoints({
     const missing = r.area_cm2 === null;
     const estimated = ROOM_ESTIMATED.has(r.source) || r.uncertain;
     const drawnCm2 = r.drawnCm2 ?? null;
-    const done = !missing && checkedAs(checks, key, r.area_cm2);
-    if (!missing && !estimated && drawnCm2 === null && !done) return;
+    const revision = r.revision ?? null;
+    // Un plan ajouté rouvre le point, même validé : l'artisan garde l'ancienne valeur ou la change.
+    const done = !missing && revision === null && checkedAs(checks, key, r.area_cm2);
+    if (!missing && !estimated && drawnCm2 === null && revision === null && !done) return;
     points.push({
       key,
       kind: "room",
       done,
       id: r.id,
       name: r.name,
-      reason: missing ? "missing" : drawnCm2 !== null ? "drawing" : "estimated",
+      reason: revision
+        ? revision.areaCm2 === null
+          ? "gone"
+          : "revised"
+        : missing
+          ? "missing"
+          : drawnCm2 !== null
+            ? "drawing"
+            : "estimated",
       areaCm2: r.area_cm2,
       drawnCm2,
+      revisedCm2: revision?.areaCm2 ?? null,
       heightMm: r.height_mm,
     });
   });
@@ -145,8 +167,12 @@ export function planVerifyPoints({
     .map((w, i) => ({ w, key: workKeys[i] ?? verifyWorkKey(w.name, w.room), i }))
     .sort((a, b) => rank(lotOf(a.w)) - rank(lotOf(b.w)) || a.i - b.i)
     .forEach(({ w, key }) => {
-      const done = w.quantity_milli !== null && checkedAs(checks, key, w.quantity_milli);
-      if (w.quantity_milli !== null && !done) return;
+      const revisedMilli = w.revision?.quantityMilli ?? null;
+      const done =
+        w.quantity_milli !== null &&
+        revisedMilli === null &&
+        checkedAs(checks, key, w.quantity_milli);
+      if (w.quantity_milli !== null && revisedMilli === null && !done) return;
       points.push({
         key,
         kind: "work",
@@ -157,7 +183,8 @@ export function planVerifyPoints({
         lot: lotOf(w),
         workKind: w.kind,
         quantityMilli: w.quantity_milli,
-        hint: noteMeasureHint(w.name, w.kind),
+        revisedMilli,
+        hint: revisedMilli === null ? noteMeasureHint(w.name, w.kind) : null,
       });
     });
 

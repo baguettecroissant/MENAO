@@ -162,8 +162,6 @@ export type PlanFile = {
   kind: "pdf" | "jpg" | "png";
   bytes: Uint8Array;
   tiles?: PlanFileTile[];
-  /** Pages d'un PDF rendues en images par le navigateur (ADR 0328) : tracées, pas relues. */
-  pageImages?: { page: number; bytes: Uint8Array }[];
   /** Mesures jointes à un PDF tiré d'un fichier AutoCAD (ADR 0554). */
   drawing?: CadSheet | null;
 };
@@ -175,10 +173,14 @@ export type PlanFileReading =
   | ({ status: "ok" } & PlanReading & PlanWorksReading)
   | { status: "unavailable" | "too_long" | "unreadable" | "not_plan" };
 
-/** Message envoyé au modèle : les fichiers numérotés, puis la demande ; aussi pour l'évaluation. */
+/**
+ * Message envoyé au modèle : les fichiers numérotés, puis la demande ; aussi pour l'évaluation.
+ * `known` : pièces déjà relevées, quand ces plans complètent un dossier (F-392).
+ */
 export function planUserContent(
   files: PlanFile[],
   trades: readonly string[] = [],
+  known: string | null = null,
 ): Anthropic.ContentBlockParam[] {
   const content: Anthropic.ContentBlockParam[] = [];
   files.forEach((file, i) => {
@@ -220,14 +222,24 @@ export function planUserContent(
   content.push({ type: "text", text: "<plan>Plans à relever pour un appel d'offres.</plan>" });
   // Codes des métiers de l'appel d'offres (table des métiers, lettres et tirets) : lots possibles.
   content.push({ type: "text", text: `<metiers>${trades.join(", ")}</metiers>` });
+  if (known) {
+    content.push({
+      type: "text",
+      text: `Ces plans complètent un dossier déjà relevé. Relève chaque pièce qu'ils montrent, comme d'habitude ; quand c'est une pièce déjà relevée, reprends son nom et son niveau à l'identique.\n<pieces_deja_relevees>${known.replace(/[<>]/g, " ")}</pieces_deja_relevees>`,
+    });
+  }
   return content;
 }
 
-/** Lit les plans déposés (`trades` : métiers de l'appel d'offres) ; journalise les métriques. */
+/**
+ * Lit les plans déposés (`trades` : métiers de l'appel d'offres) ; journalise les métriques.
+ * `known` : pièces déjà relevées ; un plan ajouté peut alors n'en montrer aucune (électricité).
+ */
 export async function readPlans(
   admin: SupabaseClient,
   files: PlanFile[],
   trades: readonly string[] = [],
+  known: string | null = null,
 ): Promise<PlanFileReading> {
   const llm = llmConfig();
   if (!llm) {
@@ -239,7 +251,7 @@ export async function readPlans(
   const run: AiRun = { function_name: "read-plan", model, outcome: "erreur", latency_ms: 0 };
   const started = Date.now();
   try {
-    const content = planUserContent(files, trades);
+    const content = planUserContent(files, trades, known);
     const reasoning = reasoningFor(model);
     // 16 000 jetons au plus : sous le seuil où le SDK exige une réponse en flux.
     // Lecture longue (plans en images, raisonnement) : délai propre, sous la limite de la fonction.
@@ -288,7 +300,7 @@ export async function readPlans(
     // Un plan de terrain n'a aucune pièce : il est accepté dès qu'il porte des ouvrages mesurés.
     if (
       reading.warnings.includes("pas_un_plan") ||
-      (reading.rooms.length === 0 && measured.works.length === 0)
+      (known === null && reading.rooms.length === 0 && measured.works.length === 0)
     ) {
       run.outcome = "peu_sur";
       return { status: "not_plan" };

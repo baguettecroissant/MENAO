@@ -1,9 +1,7 @@
 "use client";
 
-import type { Route } from "next";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { ReadingScreen } from "@/components/pro/reading-screen";
+import { usePlanReading } from "@/components/pro/use-plan-reading";
 import { Button } from "@/components/ui";
 import { readDpgfInBrowser, readPlansInBrowser } from "@/lib/artisan/plan-reading-client";
 
@@ -21,23 +19,22 @@ export function RereadPlansForm({
   label: string;
   kind?: "plan" | "dpgf";
 }) {
-  const router = useRouter();
-  const [pending, setPending] = useState(false);
+  const { reading, read, progress } = usePlanReading();
   return (
     <>
-      {pending && <ReadingScreen kind={kind} />}
+      {reading && <ReadingScreen kind={kind} {...progress} />}
       <Button
         type="button"
         variant="secondary"
         block={false}
-        disabled={pending}
-        onClick={() => {
-          setPending(true);
-          void (kind === "dpgf" ? readDpgfInBrowser : readPlansInBrowser)(tenderId).then((href) => {
-            router.push(href as Route);
-            router.refresh();
-          });
-        }}
+        disabled={reading}
+        onClick={() =>
+          read((options) =>
+            kind === "dpgf"
+              ? readDpgfInBrowser(tenderId)
+              : readPlansInBrowser(tenderId, undefined, options),
+          )
+        }
       >
         {label}
       </Button>

@@ -52,6 +52,38 @@ describe("planVerifyPoints", () => {
     expect(points.every((p) => !p.done)).toBe(true);
   });
 
+  it("un plan ajouté rouvre le point, même validé, et garde les deux valeurs", () => {
+    const [revised, gone] = planVerifyPoints({
+      rooms: [
+        room({ revision: { areaCm2: 280_000 } }),
+        room({ id: "r2", name: "Bureau", revision: { areaCm2: null } }),
+      ],
+      works: [],
+      checks: { [verifyRoomKey("Séjour")]: 250_000 },
+    });
+    expect(revised).toMatchObject({
+      reason: "revised",
+      done: false,
+      areaCm2: 250_000,
+      revisedCm2: 280_000,
+    });
+    expect(gone).toMatchObject({ reason: "gone", done: false, revisedCm2: null });
+  });
+
+  it("un plan ajouté propose une autre quantité pour un ouvrage", () => {
+    const [point] = planVerifyPoints({
+      rooms: [],
+      works: [work({ quantity_milli: 12_000, revision: { quantityMilli: 14_500 } })],
+      checks: { [verifyWorkKey("Cloison BA13 de 7 cm", "Entrée")]: 12_000 },
+    });
+    expect(point).toMatchObject({
+      done: false,
+      quantityMilli: 12_000,
+      revisedMilli: 14_500,
+      hint: null,
+    });
+  });
+
   it("une pièce validée reste faite tant que sa surface n'a pas changé", () => {
     const key = verifyRoomKey("WC");
     const rooms = [room({ id: "r2", name: "WC", source: "estime", area_cm2: 18_000 })];

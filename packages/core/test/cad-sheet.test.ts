@@ -1,3 +1,4 @@
+import { MAX_KEPT_TRACES } from "../src/plan-additions";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -14,7 +15,6 @@ import {
   measuredInDrawing,
   keptTraces,
   MAX_CONTOUR_POINTS,
-  MAX_TRACED_FILES,
   MAX_TRACED_ROOMS,
   pairTraces,
   parseCadSheet,
@@ -78,7 +78,7 @@ describe("fiche d'un plan AutoCAD", () => {
     expect([CAD_MAX_CONTOUR_POINTS, CAD_MAX_ROOMS, CAD_MAX_TRACES]).toEqual([
       MAX_CONTOUR_POINTS,
       MAX_TRACED_ROOMS,
-      MAX_TRACED_FILES,
+      MAX_KEPT_TRACES,
     ]);
   });
 
@@ -164,13 +164,13 @@ describe("fiche d'un plan AutoCAD", () => {
   });
 
   it("garde les tracés qui portent le plus de pièces, dans l'ordre des pages", () => {
-    const pages = [0, 3, 1, 5, 2].map((n, i) =>
+    const pages = [0, 3, 1, 5, 2, 1, 1, 1, 1, 1, 1, 1, 1].map((n, i) =>
       trace(
         Array.from({ length: n }, (_, k) => traced(`P${k}`, 1000)),
         { page: i + 1 },
       ),
     );
-    expect(keptTraces(pages).map((t) => t.page)).toEqual([2, 3, 4, 5]);
+    expect(keptTraces(pages).map((t) => t.page)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     expect(keptTraces(pages.slice(0, 2)).map((t) => t.page)).toEqual([1, 2]);
   });
 
