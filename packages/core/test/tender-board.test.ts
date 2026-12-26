@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  sortTenders,
   tenderDaysLeft,
   tenderListFigures,
   tenderCardProgress,
@@ -131,5 +132,35 @@ describe("tenderCardProgress", () => {
         2000,
       ),
     ).toEqual({ posts: 3, priced: 2, totalHtCents: 77000, lots: ["Plomberie sanitaire"] });
+  });
+});
+
+describe("sortTenders", () => {
+  it("met la remise la plus proche d'abord, puis sans date, puis en retard, puis les rendus", () => {
+    const row = (id: string, status: string, due_on: string | null = null) => ({
+      id,
+      status,
+      due_on,
+    });
+    const rows = [
+      row("perdu", "perdu"),
+      row("retard", "en_cours", "2026-12-01"),
+      row("sans-1", "en_cours"),
+      row("loin", "en_cours", "2027-01-20"),
+      row("envoye", "envoye", "2026-12-08"),
+      row("sans-2", "en_cours"),
+      row("aujourdhui", "en_cours", "2026-12-07"),
+      row("retenu", "retenu"),
+    ];
+    expect(sortTenders(rows, now).map((r) => r.id)).toEqual([
+      "aujourdhui",
+      "loin",
+      "sans-1",
+      "sans-2",
+      "retard",
+      "retenu",
+      "envoye",
+      "perdu",
+    ]);
   });
 });

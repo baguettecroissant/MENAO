@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  sortTenders,
   TENDER_DUE_URGENT_DAYS,
   tenderDaysLeft,
   tenderListFigures,
@@ -54,7 +55,9 @@ export function TenderList({
   const counts = Object.fromEntries(
     TENDER_STATUSES.map((s) => [s, tenders.filter((r) => r.status === s).length]),
   ) as Record<TenderStatus, number>;
-  const shown = filter ? tenders.filter((r) => r.status === filter) : tenders;
+  const sorted = sortTenders(tenders, now);
+  const shown = filter ? sorted.filter((r) => r.status === filter) : sorted;
+  const present = TENDER_STATUSES.filter((s) => counts[s] > 0);
 
   const cells = [
     { value: String(figures.toSubmit), label: b.toSubmit, warn: false },
@@ -95,26 +98,29 @@ export function TenderList({
             </div>
           ))}
         </dl>
-        <div role="group" aria-label={b.filtersLabel} className="flex flex-wrap gap-2">
-          <FilterPill
-            active={filter === null}
-            onClick={() => setFilter(null)}
-            count={tenders.length}
-          >
-            {b.all}
-          </FilterPill>
-          {TENDER_STATUSES.filter((s) => counts[s] > 0).map((s) => (
+        {/* Un seul état : rien à filtrer. */}
+        {present.length > 1 && (
+          <div role="group" aria-label={b.filtersLabel} className="flex flex-wrap gap-2">
             <FilterPill
-              key={s}
-              active={filter === s}
-              onClick={() => setFilter(s)}
-              count={counts[s]}
-              tone={tenderTone(s)}
+              active={filter === null}
+              onClick={() => setFilter(null)}
+              count={tenders.length}
             >
-              {b.filters[s]}
+              {b.all}
             </FilterPill>
-          ))}
-        </div>
+            {present.map((s) => (
+              <FilterPill
+                key={s}
+                active={filter === s}
+                onClick={() => setFilter(s)}
+                count={counts[s]}
+                tone={tenderTone(s)}
+              >
+                {b.filters[s]}
+              </FilterPill>
+            ))}
+          </div>
+        )}
       </div>
 
       {shown.length === 0 ? (

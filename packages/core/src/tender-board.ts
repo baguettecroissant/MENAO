@@ -44,6 +44,30 @@ export function tenderListFigures(
   return { toSubmit, nextDueDays, submitted, won };
 }
 
+const STATUS_ORDER = ["en_cours", "retenu", "envoye", "perdu"];
+
+/**
+ * Ordre de la liste : ce qui reste à rendre, la remise la plus proche d'abord, puis les dossiers sans
+ * date, puis ceux dont la date est passée ; ensuite les dossiers retenus, envoyés et perdus. À
+ * égalité, l'ordre reçu (le plus récent d'abord).
+ */
+export function sortTenders<T extends { status: string; due_on: string | null }>(
+  rows: readonly T[],
+  now: Date = new Date(),
+): T[] {
+  const rank = (row: T): [number, number] => {
+    const status = STATUS_ORDER.indexOf(row.status);
+    if (status > 0) return [status, 0];
+    const days = tenderDaysLeft(row.due_on, now);
+    if (days === null) return [0, 1_000_000];
+    return [0, days >= 0 ? days : 2_000_000 - days];
+  };
+  return rows
+    .map((row) => ({ row, rank: rank(row) }))
+    .sort((a, b) => a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1])
+    .map(({ row }) => row);
+}
+
 export type TenderLotLine = {
   kind: "titre" | "poste";
   lot: string | null;

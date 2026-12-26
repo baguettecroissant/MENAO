@@ -81,9 +81,7 @@ export function TenderNewForm({
           onSelect={() => setMode("plans")}
         />
       </div>
-      {mode === null ? (
-        <p className="text-sm text-muted-foreground">{t.newChoose}</p>
-      ) : (
+      {mode !== null && (
         <div className="grid items-start gap-6 motion-safe:animate-menao-fade-up lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div className="flex flex-col gap-5 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
             {mode === "dpgf" ? (

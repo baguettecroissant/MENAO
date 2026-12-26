@@ -12848,7 +12848,6 @@ export const fr = {
               .join(" · "),
         },
       },
-      newChoose: "Choisissez ce que l'architecte vous a envoyé : le formulaire s'ouvre ici.",
       columns: { project: "Projet", status: "Suivi", due: "Remise", total: "Total HT" },
       dueOn: (date: string) => `remise le ${date}`,
       status: {
