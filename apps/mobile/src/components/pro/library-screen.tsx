@@ -51,8 +51,9 @@ type LibraryData = {
  * Bibliothèque et métiers du catalogue MENAO (F-147) ; une fois le premier passage fait, la hausse
  * annulable et les prix repérés dans les factures (F-149).
  */
-const load = async (): Promise<LibraryData | null> => {
+const load = async (): Promise<LibraryData | "dossier" | null> => {
   const [library, menao] = await Promise.all([loadLibrary({ seed: true }), loadMenaoTrades()]);
+  if (menao === "dossier") return menao;
   if (!library || !menao) return null;
   if (!library.onboarded) {
     return { library, menao, raise: null, invoices: { changed: 0, fresh: 0 } };
@@ -90,11 +91,11 @@ export function LibraryScreen({ switcher }: { switcher: ReactNode }) {
       </Screen>
     );
   }
-  if (data === null) {
+  if (data === null || data === "dossier") {
     return (
       <Screen>
         {header}
-        <Notice tone="error">{t.failed}</Notice>
+        <Notice tone={data ? "info" : "error"}>{data ? t.notValidated : t.failed}</Notice>
       </Screen>
     );
   }

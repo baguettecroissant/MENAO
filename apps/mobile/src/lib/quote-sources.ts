@@ -61,7 +61,7 @@ export const SHOWN_QUOTES = 12;
 async function loadQuoteSources(): Promise<QuoteSources | null> {
   if (examplesActive()) return NO_SOURCES;
   const artisanId = await myArtisanKey();
-  const [library, menao, { data: quotes }, { data: templates }] = await Promise.all([
+  const [library, found, { data: quotes }, { data: templates }] = await Promise.all([
     loadLibrary(),
     loadMenaoTrades(),
     supabase
@@ -80,6 +80,7 @@ async function loadQuoteSources(): Promise<QuoteSources | null> {
       .order("updated_at", { ascending: false }),
   ]);
   if (!library || !quotes) return null;
+  const menao = found === "dossier" ? null : found;
   const trades = menao?.trades ?? [];
   return {
     menao: menao?.catalogue

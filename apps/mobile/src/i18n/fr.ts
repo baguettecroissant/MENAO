@@ -4667,6 +4667,7 @@ const texts = {
     editOnComputer:
       "Les ouvrages, fournitures et réglages de chiffrage se modifient sur ordinateur, dans Argent › Devis › Mes ouvrages.",
     failed: "La bibliothèque n'a pas pu être chargée. Réessayez.",
+    notValidated: "Votre bibliothèque s'ouvre dès que MENAO a validé votre dossier.",
     // Bibliothèque MENAO complète (F-378, ADR 0548) : mêmes textes que le site.
     catalogue: {
       search: (n: number) =>

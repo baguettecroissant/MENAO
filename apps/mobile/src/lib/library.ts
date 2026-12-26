@@ -301,12 +301,15 @@ export type MenaoTrades = { trades: MenaoTrade[]; catalogue: boolean };
 
 /** Fonction absente de la base : elle n'a pas encore reçu la bibliothèque complète. */
 const NOT_THERE = "PGRST202";
+/** Refus de la base : le dossier de l'entreprise n'est pas encore validé. */
+const REFUSED = "42501";
 
 /**
  * Métiers de la bibliothèque MENAO (F-147, F-378) : nombre d'ouvrages par métier, et ceux que
- * l'entreprise suit (choisis au premier passage, sinon ceux de sa fiche). Null : lecture impossible.
+ * l'entreprise suit (choisis au premier passage, sinon ceux de sa fiche). « dossier » : pas avant
+ * la validation du dossier. Null : lecture impossible.
  */
-export async function loadMenaoTrades(): Promise<MenaoTrades | null> {
+export async function loadMenaoTrades(): Promise<MenaoTrades | "dossier" | null> {
   if (examplesActive()) {
     const { trade, works } = EXAMPLE_CATALOGUE;
     const label = fr.proLibrary.catalogue.exampleTrade;
@@ -314,6 +317,7 @@ export async function loadMenaoTrades(): Promise<MenaoTrades | null> {
   }
   const { data, error } = await supabase.rpc("artisan_menao_trades");
   if (!error) return { trades: data, catalogue: data.length > 0 };
+  if (error.code === REFUSED) return "dossier";
   if (error.code !== NOT_THERE) return null;
   const artisanId = await myArtisanKey();
   const [works, mine, labels] = await Promise.all([
