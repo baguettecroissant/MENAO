@@ -22,7 +22,10 @@ export function TenderPriceBadge(props: Props) {
   if (!source) return <StatusBadge tone="neutral">{t.manuel}</StatusBadge>;
   const { price_reference } = props.line;
   return (
-    <span title={price_reference && source !== "menao" ? t.reference(price_reference) : undefined}>
+    <span
+      title={price_reference && source !== "menao" ? t.reference(price_reference) : undefined}
+      className="whitespace-nowrap"
+    >
       <StatusBadge tone={TONES[source]}>{t[source]}</StatusBadge>
     </span>
   );
@@ -33,7 +36,7 @@ export function TenderPriceWork(props: Props) {
   const { price_reference } = props.line;
   if (!price_reference || proposedBy(props) !== "menao") return null;
   return (
-    <span className="mt-1 block max-w-md text-xs font-normal text-muted-foreground">
+    <span className="mt-1 block max-w-2xl text-xs font-normal text-muted-foreground">
       {t.menaoWork(price_reference)}
     </span>
   );

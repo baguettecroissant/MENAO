@@ -345,7 +345,7 @@ export function TenderEditor({
                     onClick={() => pick("toPrice")}
                     count={totals.toPrice}
                     color="#b45309"
-                    bg="#fdf0c8"
+                    bg="var(--color-warning-soft)"
                   >
                     {sh.toPrice}
                   </Pill>
@@ -382,7 +382,7 @@ export function TenderEditor({
               </span>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[46rem] text-left text-sm">
+              <table className="w-full min-w-[44rem] text-left text-sm">
                 <caption className="sr-only">{t.table.label}</caption>
                 <thead className="border-b border-border text-xs tracking-[0.04em] text-muted-foreground uppercase">
                   <tr>

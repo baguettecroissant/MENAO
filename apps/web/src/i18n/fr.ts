@@ -9120,7 +9120,7 @@ export const fr = {
           libraryPrice: "Prix de vos ouvrages",
           quotePrice: "Prix de vos devis",
           menaoPrice: "Bibliothèque MENAO",
-          menaoWork: (name: string) => `D'après l'ouvrage « ${name} »`,
+          menaoWork: (name: string) => `D'après l'ouvrage «\u00a0${name}\u00a0»`,
           toPrice: "Prix à compléter",
           keepPrice: "Prix gardé",
           pick: (designation: string) => `Garder : ${designation}`,
@@ -11459,7 +11459,7 @@ export const fr = {
       modes: {
         legend: "Ce que l'architecte vous a envoyé",
         dpgf: "J'ai le DPGF de l'architecte",
-        dpgfHint: "Son tableau en Excel ou en PDF : MENAO le lit et reprend vos prix.",
+        dpgfHint: "Son tableau en Excel ou en PDF : MENAO le lit et propose les prix.",
         plans: "J'ai seulement les plans",
         plansHint:
           "MENAO relève les pièces et les mesures sur les plans, puis prépare le DPGF de vos lots.",
@@ -11470,7 +11470,7 @@ export const fr = {
         title: "Comment ça marche",
         dpgf: [
           "MENAO lit le DPGF de l'architecte : lots, postes, unités et quantités.",
-          "Il propose pour chaque poste votre prix habituel, repris de votre bibliothèque ou de vos devis.",
+          "Il propose un prix à chaque poste qu'il reconnaît : le vôtre d'abord, sinon celui de la bibliothèque MENAO.",
           "Vous vérifiez les quantités et ajustez vos prix.",
           "Vous rendez le DPGF dans le fichier de l'architecte, avec un PDF, et vous passez en devis.",
         ],
@@ -12347,7 +12347,7 @@ export const fr = {
         generic: "Une erreur est survenue. Réessayez.",
       } as Record<string, string>,
       importOk: (posts: number, priced: number) =>
-        `DPGF lu : ${posts} poste${posts > 1 ? "s" : ""}, dont ${priced} avec un prix repris de vos devis.`,
+        `DPGF lu : ${posts} poste${posts > 1 ? "s" : ""}, dont ${priced} avec un prix proposé.`,
       importStatus: {
         no_header:
           "MENAO n'a pas trouvé le tableau du DPGF (colonnes « Désignation », « Unité », « Quantité », « Prix »). Vérifiez le fichier.",
@@ -12479,7 +12479,7 @@ export const fr = {
         manuel: "Saisi",
         none: "À chiffrer",
         reference: (designation: string) => `Repris de votre ligne « ${designation} »`,
-        menaoWork: (designation: string) => `D'après l'ouvrage « ${designation} »`,
+        menaoWork: (designation: string) => `D'après l'ouvrage «\u00a0${designation}\u00a0»`,
       },
       vat: "TVA de l'offre",
       vatOptions: { 2000: "20 %", 1000: "10 %", 550: "5,5 %", 0: "Non applicable" } as Record<
@@ -12506,7 +12506,7 @@ export const fr = {
       deleteConfirm: "Le DPGF et vos prix seront supprimés. Vos devis ne changent pas.",
       deleteYes: "Oui, supprimer",
       responsibility:
-        "C'est un forfait : vous restez responsable de vos quantités. MENAO propose vos prix habituels, vérifiez-les avant d'envoyer.",
+        "C'est un forfait : vous restez responsable de vos quantités. MENAO propose des prix, vérifiez-les avant d'envoyer.",
       // Passage en devis MENAO (F-138, ADR 0289) : le client passe par la fiche de l'artisan.
       toQuote: {
         title: "Passer en devis MENAO",

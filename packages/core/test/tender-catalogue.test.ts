@@ -34,6 +34,8 @@ const WORKS = [
   work("cloison_depose", "m2", "Démolition d'une cloison en plaques de plâtre", "placo"),
   work("cloison_double", "m2", "Cloison 98/48 à double peau, avec laine de verre 45 mm"),
   work("cloison_phonique", "m2", "Cloison phonique 98/48 à double peau, laine 45 mm", "", true),
+  work("joints", "m2", "Traitement des joints de plaques de plâtre, bandes et enduit"),
+  work("lissage", "m2", "Enduit de lissage en deux passes, prêt à peindre", "", true),
   work("mur_peint", "m2", "Peinture mate sur murs, impression et deux couches", "", true),
   work("mur_pret", "m2", "Deux couches de peinture mate sur murs déjà préparés"),
   work("plafond_peint", "m2", "Peinture mate sur plafond, impression et deux couches"),
@@ -115,6 +117,12 @@ describe("workFinder : l'ouvrage qui répond à un poste d'appel d'offres", () =
     expect(answer("Cloison 98/48 double parement", "m2")).toBe("cloison_double");
     expect(answer("Cloison 98/48", "m2")).toBe("cloison_double");
     expect(answer("Cloison 98/48 double parement phonique", "m2")).toBe("cloison_phonique");
+  });
+
+  it("prend « bandes et enduits » pour les joints des plaques, pas pour un lissage", () => {
+    expect(answer("Bandes et enduit de finition des joints", "m2")).toBe("joints");
+    expect(answer("Bandes + enduits", "m2")).toBe("joints");
+    expect(answer("Enduit de lissage", "m2")).toBe("lissage");
   });
 
   it("lit ce que l'ouvrage ne comprend pas", () => {

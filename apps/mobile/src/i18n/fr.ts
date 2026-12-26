@@ -3789,7 +3789,7 @@ const texts = {
         libraryPrice: "Prix de vos ouvrages",
         quotePrice: "Prix de vos devis",
         menaoPrice: "Bibliothèque MENAO",
-        menaoWork: (name: string) => `D'après l'ouvrage « ${name} »`,
+        menaoWork: (name: string) => `D'après l'ouvrage «\u00a0${name}\u00a0»`,
         toPrice: "Prix à compléter",
         keepPrice: "Prix gardé",
         pick: (designation: string) => `Garder : ${designation}`,

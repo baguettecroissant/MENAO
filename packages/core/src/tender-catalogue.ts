@@ -48,6 +48,7 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\bSEL\b/g, "étanchéité liquide"],
   [/\bPSE\b/g, "polystyrène"],
   [/\bdoubles? parements?\b/gi, "double peau"],
+  [/\bbandes? (?:et|\+) enduits?\b/gi, "bandes à joints"],
   [
     /(\b(?:PVC|cuivre|PER|multicouche|diam[èe]tre)|Ø|\bdiam\.?) ?(\d{2,3})(?= |$)(?! ?(?:mm|cm|x|[+/])(?: |\d|$))/gi,
     "$1 $2 mm",
