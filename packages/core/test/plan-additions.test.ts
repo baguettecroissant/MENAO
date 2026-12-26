@@ -11,6 +11,7 @@ import {
   mergeAddedRooms,
   mergeAddedWorks,
   pageLevels,
+  existingPages,
   pagesToRead,
   planCoverage,
   planLevelKey,
@@ -336,6 +337,16 @@ describe("pages lues", () => {
     pageCount,
   });
 
+  it("ramène les pages lues à celles qui existent", () => {
+    const niveau = (file: number, page: number) => ({ file, page, type: "niveau" });
+    const files = [{ kind: "jpg" }, { kind: "pdf", pageCount: 3 }, { kind: "pdf" }];
+    // Photo : une seule page, même si la lecture en numérote deux autres.
+    expect(existingPages([niveau(1, 2), niveau(1, 3)], files)).toEqual([niveau(1, 1)]);
+    expect(existingPages([niveau(2, 3), niveau(2, 4), niveau(3, 9), niveau(4, 1)], files)).toEqual([
+      niveau(2, 3),
+      niveau(3, 9),
+    ]);
+  });
   it("liste les pages qui restent, dans l'ordre des plans", () => {
     const files = [pdf(2), { kind: "jpg" }];
     expect(pagesToRead(files, [{ file: 1, page: 1 }])).toEqual([

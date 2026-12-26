@@ -399,6 +399,25 @@ export function planPagePlaces(files: readonly FileWithPages[]): PlanPagePlace[]
   );
 }
 
+/**
+ * Pages dont la lecture donne le type, ramenées à celles qui existent : le modèle se trompe parfois
+ * de numéro. Une photo ou un PDF d'une page n'a que sa page 1.
+ */
+export function existingPages<T extends PlanPagePlace>(
+  pages: readonly T[],
+  files: readonly FileWithPages[],
+): T[] {
+  const out: T[] = [];
+  for (const p of pages) {
+    const file = files[p.file - 1];
+    if (!file) continue;
+    const count = file.kind === "pdf" ? (file.pageCount ?? Infinity) : 1;
+    const place = count === 1 ? { ...p, page: 1 } : p;
+    if (place.page <= count && !out.some((x) => samePlace(x, place))) out.push(place);
+  }
+  return out;
+}
+
 /** Pages encore à lire en détail, dans l'ordre, sans dépasser `MAX_DETAILED_PAGES` au total. */
 export function pagesToRead(
   files: readonly FileWithPages[],

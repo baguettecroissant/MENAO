@@ -28,6 +28,24 @@ async function setPlan(plan: "base" | "entreprise") {
   expect(response.ok).toBe(true);
 }
 
+/** Lectures de plans permises dans le mois : ces essais en font dix, plus en cas de nouvel essai. */
+async function setReadings(limit: number) {
+  const response = await fetch(
+    `${SUPABASE_URL}/rest/v1/platform_settings?key=eq.plan_lectures_mois`,
+    {
+      method: "PATCH",
+      headers: {
+        apikey: SERVICE_KEY,
+        Authorization: `Bearer ${SERVICE_KEY}`,
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify({ value: limit }),
+    },
+  );
+  expect(response.ok).toBe(true);
+}
+
 async function signIn(page: Page) {
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill("carreleur-nice@example.test");
@@ -47,7 +65,9 @@ async function downloadPlanSheet(page: Page) {
   return readFileSync(await download.path());
 }
 
+test.beforeAll(() => setReadings(40));
 test.afterAll(async () => {
+  await setReadings(10);
   await setPlan("base");
 });
 

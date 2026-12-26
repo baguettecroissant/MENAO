@@ -10,6 +10,7 @@ import {
   keptTraces,
 } from "../../../packages/core/src/cad-sheet.ts";
 import {
+  existingPages,
   addsLevel,
   followCounts,
   knownRoomsText,
@@ -588,7 +589,10 @@ async function readFiles(
     ...item,
     file: item.file === null ? null : item.file + from,
   });
-  const pages = reading.pages.map((p) => ({ ...p, file: p.file + from }));
+  const pages = existingPages(
+    reading.pages.map((p) => ({ ...p, file: p.file + from })),
+    entries,
+  );
   // Pièces mesurées dans le dessin AutoCAD : exactes, elles remplissent les surfaces non écrites.
   const drawn = [...drawings].flatMap(([file, sheet]) => cadTraces(sheet, file, sizes));
   const rooms = completeFromDrawing(reading.rooms.map(shift), drawn);
