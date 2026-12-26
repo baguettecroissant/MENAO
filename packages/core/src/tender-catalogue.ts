@@ -1,19 +1,12 @@
 /**
- * Prix d'un poste d'appel d'offres pris dans la bibliothèque MENAO (F-378, ADR 0548), quand
- * l'entreprise n'a encore ni ouvrage ni devis à elle qui y réponde.
+ * L'ouvrage qui répond à un poste d'appel d'offres (F-378, ADR 0548), dans la bibliothèque MENAO
+ * ou parmi les lignes de l'entreprise. L'ordre de recherche est dans tender-prices.ts.
  *
  * La règle est sévère : un poste laissé « à chiffrer » vaut mieux que le prix d'un autre ouvrage.
  * Il faut la même unité, le même objet, le même geste (pose, dépose, réparation), le même endroit
  * et la même matière, une taille voisine, puis l'essentiel des mots du poste.
  */
-import {
-  indexWorks,
-  type SearchableWork,
-  searchText,
-  type WorkIndex,
-  workWords,
-} from "./catalogue-search";
-import { COMMON_TRADE, type PricedCatalogueWork } from "./catalogue";
+import { type SearchableWork, searchText, type WorkIndex, workWords } from "./catalogue-search";
 
 export type TenderPost = { designation: string; unit: string | null };
 export type TenderWork = SearchableWork & { unit: string };
@@ -47,8 +40,21 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\bbac (?:à|de) douche\b/gi, "receveur de douche"],
   [/\bpellets?\b/gi, "granulés"],
   [/\bSEL\b/g, "étanchéité liquide"],
+  [/\bPSE\b/g, "polystyrène"],
+  [
+    /(\b(?:PVC|cuivre|PER|multicouche|diam[èe]tre)|Ø|\bdiam\.?) ?(\d{2,3})(?= |$)(?! ?(?:mm|cm|x|[+/])(?: |\d|$))/gi,
+    "$1 $2 mm",
+  ],
+  [/\bPC(?= ?(?:\d{2} ?A\b|2P))/g, "prise de courant "],
+  // L'eau froide ou l'eau chaude ne change pas le tube.
+  [/\bE[FC]S? ?[/+&-] ?E[FC]S?\b/g, ""],
   [/\bvtx\b/gi, "vantaux"],
   [/\bOF\b/g, ""],
+  // Le support habituel n'est pas l'ouvrage : « Ragréage sur dalle en béton armé ».
+  [
+    / sur (?:une? |la )?(?:dalle|chape|support)(?: (?:en )?(?:béton(?: armé)?|ciment))?(?= |$)/gi,
+    "",
+  ],
   // Composition d'un vitrage : « 4/16/4 ».
   [/\b\d{1,2}(?:\.\d)?\/\d{1,2}\/\d{1,2}(?:\.\d)?\b/g, ""],
   [/\bimpression (?:\+|et) (?=(?:2|deux|3|trois) couches)/gi, "peinture, impression et "],
@@ -61,7 +67,7 @@ const ranged = (designation: string) => designation.normalize("NFC").replace(TO,
 /** Où se fait l'ouvrage, sans rien dire de lui : « — Salle d'eau », « Localisation : chambres ». */
 const WHERE = /\s—\s.*$|\blocalisation\b.*$/is;
 /** Le nom du poste en toutes lettres ; « E.P. » vaut « EP ». */
-const spelledOut = (designation: string): string =>
+export const spelledOut = (designation: string): string =>
   SHORT_FORMS.reduce(
     (text, [short, full]) => text.replace(short, full),
     ranged(designation.replace(WHERE, "")).replace(/\b([A-Z])\.([A-Z])\.?(?![A-Za-z])/g, "$1$2"),
@@ -69,7 +75,7 @@ const spelledOut = (designation: string): string =>
 
 /** Formules d'un cahier des charges, qui ne disent rien de l'ouvrage. */
 const PADDING = setOf(
-  "fourniture fourni fournie fournir pose posee colle collee mise oeuvre compris comprise comprenant inclus type genre suivant selon plan cctp article lot ouvrage ensemble ens dito idem toute sujetion prevoir creer creation realiser realisation installer installation poser execution confection place traditionnel standard classique acrylique interieur interieure existant existante diametre diam dn epaisseur ep hauteur ht h largeur longueur dimension format jusque x",
+  "fourniture fourni fournie fournir pose posee colle collee mise oeuvre compris comprise comprenant inclus type genre suivant selon plan cctp article lot ouvrage ensemble ens dito idem toute sujetion prevoir creer cree creee creation realiser realisation installer installation poser execution confection place traditionnel standard classique acrylique appareillage blanc blanche interieur interieure existant existante diametre diam dn epaisseur ep hauteur ht h largeur longueur dimension format jusque x",
 );
 
 /** En tête d'un nom, avant l'objet : « Création d'une prise », « Dépose de cloisons ». */
@@ -80,6 +86,9 @@ const LEADS = setOf(
 const VAGUE = setOf(
   "bloc alimentation canalisation reseau systeme kit element appareil unite groupe module panneau plaque bande ligne equipement amenagement",
 );
+
+/** Parmi eux, ceux qui nomment pourtant la chose entière : un bloc-porte est une porte. */
+const WHOLE = setOf("bloc kit systeme appareil equipement");
 
 /**
  * Le geste, dit en tête du nom. Un remplacement se compare à une pose ; une dépose, une
@@ -157,6 +166,8 @@ const OTHER_NAMES: ReadonlyMap<string | undefined, ReadonlySet<string>> = new Ma
     isolation: "isolant",
     isolant: "isolation",
     isole: "isolant isolante isolation laine",
+    vitre: "verre vitrage",
+    vitree: "verre vitrage",
   }).map(([matter, names]) => [workWords(matter)[0], setOf(names)]),
 );
 /** Ce qui suit complète l'objet sans le nommer : « Douche à l'italienne avec siphon ». */
@@ -169,13 +180,16 @@ const DEMANDS = [
   /\bamiante/,
   /\b(?:mur|murs) porteurs?\b/,
 ];
+/** Un autre objet, dit en deux mots : l'ouvrage doit les dire aussi. */
+const OTHER_THINGS =
+  /\b(?:fenetres? de toit|portes? de (?:garage|cave|placard|service)|double flux|air (?:eau|air))\b/;
 /** Qualités qui font le prix : demandées par le poste, l'ouvrage doit les dire. */
 const QUALITIES = setOf(
-  "etanche antiderapant antiderapante motorise motorisee acoustique phonique hydrofuge hydrofugee chauffant chauffante thermostatique inertie ossature rampant exotique venant vinyle stratifie stratifiee contrecolle contrecollee massif massive isole isolee",
+  "etanche antiderapant antiderapante motorise motorisee acoustique phonique hydrofuge hydrofugee chauffant chauffante thermostatique inertie ossature rampant exotique venant vinyle stratifie stratifiee contrecolle contrecollee massif massive isole isolee vitre vitree galandage",
 );
 /** Conditions particulières de l'ouvrage : à éviter quand le poste n'en parle pas. */
 const PARTICULAR =
-  /\b(?:supplementaires?|au plafond|rampant|diagonale|etroite?|acces|en pente|apres|enterree?|d exterieur|fer forge|ilot|sureleve|toiture jardin|wc suspendu|ecran immediat|haut de gamme|a bancher|exotique|mixte|connectee?|tendue?|repliable|de cave|sur (?:une? |l )?ancienne?|(?:cloison|bati support|rail) existante?|renforcee?|par (?:marche|point|niveau|metre|jour|mois|element|semaine|personne))\b/g;
+  /\b(?:supplementaires?|au plafond|rampant|diagonale|etroite?|acces|en pente|apres|enterree?|d exterieur|fer forge|ilot|sureleve|toiture jardin|wc suspendu|ecran immediat|haut de gamme|a bancher|exotique|mixte|connectee?|tendue?|repliable|de cave|sur (?:une? |l )?ancien(?:ne)?|(?:cloison|bati support|rail) existante?|renforcee?|par (?:marche|point|niveau|metre|jour|mois|element|semaine|personne))\b/g;
 /** Ce qui accompagne un appareil sans être lui. */
 const ACCESSORIES = setOf("support socle bac housse cache coffre fixation attente");
 /** Sans engin : bien plus cher, à ne retenir que si le poste le dit. */
@@ -251,6 +265,7 @@ function sizesOf(designation: string): Sizes {
     designation
       .replace(/[øØ⌀]/g, " diametre ")
       .replace(/×/g, " x ")
+      .replace(/(\d(?: ?[cm]?m)?)x(?=\d)/gi, "$1 x ")
       // « Laine 140 + 75 mm » : deux couches, 215 mm en tout.
       .replace(/\b(\d{2,3}) ?\+ ?(\d{2,3})(?= ?mm)/g, both),
   )
@@ -296,7 +311,9 @@ function sizesOf(designation: string): Sizes {
     .replace(/[a-z]+/g, (word) => (COUNTED.includes(word) ? `${COUNTED.indexOf(word) + 1}` : word));
   for (const [, less, from, value = "", thing = ""] of counted.matchAll(COUNT)) {
     if (NOT_COUNTED.test(thing)) continue;
-    add(thing.replace(/(?:s|x|il)$/, ""), from ? { min: +from, max: +value } : span(less, +value));
+    // « EI 60 à 2 vantaux » n'est pas une fourchette.
+    const range = from && +from < +value ? { min: +from, max: +value } : span(less, +value);
+    add(thing.replace(/(?:s|x|il)$/, ""), range);
   }
   return { scales, formats, words };
 }
@@ -324,8 +341,17 @@ function sizeGap(post: Sizes, work: Sizes): number | null {
     const round = scale === "diametre" && across.length > 0;
     const long = scale === "longueur" || (scale === "diametre" && !round);
     const given = round ? across : long ? [...lengths, ...across] : work.scales.get(scale);
-    const closest = Math.min(...(given ?? []).flatMap((w) => asked.map((a) => gap(a, w))));
-    if (!keep(closest, long && closest >= OTHER_DIMENSION)) return null;
+    // « Paroi de 90 cm en verre de 8 mm » : chaque mesure du poste a la sienne dans l'ouvrage.
+    const pairs = asked
+      .flatMap((a) => (given ?? []).map((w) => ({ a, w, apart: gap(a, w) })))
+      .sort((one, other) => one.apart - other.apart);
+    const matched = new Set<Span>();
+    for (const { a, w, apart } of pairs) {
+      if (matched.has(a) || matched.has(w)) continue;
+      matched.add(a).add(w);
+      if (!keep(apart, long && apart >= OTHER_DIMENSION)) return null;
+    }
+    if (asked.some((a) => !matched.has(a))) keep(Infinity, false);
   }
   if (!post.formats.length) return widest;
   if (work.formats.length) {
@@ -399,6 +425,8 @@ const unitOf = (unit: string) => (unit === "m" ? "ml" : unit);
 const MIN_COVERAGE = 0.6;
 /** La même, dans un métier voisin : le risque de confondre deux ouvrages y est plus grand. */
 const NEIGHBOUR_COVERAGE = 0.75;
+/** La même, pour une ligne de l'entreprise qui ne dit rien de plus : « Ragréage », « Chape 5 cm ». */
+const PLAIN_COVERAGE = 0.4;
 /** En dessous, un nom d'un seul mot (« Parafoudre ») désigne assez l'ouvrage. */
 const FEW = 4;
 /** Un mot-clé partagé par trop d'ouvrages (« cuisine ») ne désigne pas l'objet. */
@@ -406,11 +434,12 @@ const RARE = 0.012;
 
 /**
  * Prépare un catalogue, puis rend l'ouvrage qui répond à un poste, ou rien. `named` : seulement un
- * ouvrage dont le nom dit l'objet du poste, sans passer par les mots-clés.
+ * ouvrage dont le nom dit l'objet du poste, sans passer par les mots-clés. `own` : les lignes de
+ * l'entreprise elle-même.
  */
 export function workFinder<W extends TenderWork>(
   index: WorkIndex<W>,
-  { named = false }: { named?: boolean } = {},
+  { named = false, own: mine = false }: { named?: boolean; own?: boolean } = {},
 ): (post: TenderPost) => W | null {
   const total = index.works.length;
   const works = index.works.flatMap((work, at) => {
@@ -450,8 +479,12 @@ export function workFinder<W extends TenderWork>(
       byStart.set(startOf(word), saying.add(work));
     }
   }
+  // « Faïence murale », « Carrelage de sol » : l'entreprise n'écrit pas ce qui va de soi.
+  const partly = mine ? new Set([...MATTER, ...USUAL]) : MATTER;
   // Une mesure ou un mot inconnu du catalogue (une marque, un local) départage, sans décider.
+  // Quelques lignes d'entreprise ne disent pas quels mots sont rares : ils pèsent tous autant.
   const weigh = (word: string) => {
+    if (mine) return /^\d/.test(word) ? 0.5 : 1;
     const count = index.frequency.get(word);
     const weight = Math.log(1 + total / (count ?? 1));
     if (/^\d/.test(word)) return Math.min(weight, 1.5);
@@ -479,7 +512,7 @@ export function workFinder<W extends TenderWork>(
     // Une matière partagée ne fait pas le même ouvrage : elle compte pour moitié.
     const wanted = kept.map(
       (word) =>
-        [word, weigh(word) * (has(essential, word) && !MATTER.has(word) ? 1 : 0.5)] as const,
+        [word, weigh(word) * (has(essential, word) && !partly.has(word) ? 1 : 0.5)] as const,
     );
     const whole = wanted.reduce((sum, [, weight]) => sum + weight, 0);
     const size = sizesOf(designation);
@@ -497,8 +530,12 @@ export function workFinder<W extends TenderWork>(
       const apart = sizeGap(size, own.size);
       if (apart === null) return null;
       if (DEMANDS.some((d) => (d.test(text) ? !d.test(all) : d.test(name)))) return null;
+      const [other] = OTHER_THINGS.exec(text) ?? [];
+      if (other && !all.includes(other.replace(/^(fenetre|porte)s/, "$1"))) return null;
       // « Groupe VMC » : le groupe seul, pas l'installation.
       if (PIECES.has(lead) && !has([...entry.title, ...entry.keywords], lead)) return null;
+      // « Alimentation d'une pompe à chaleur » n'est pas la pompe à chaleur.
+      if (mine && VAGUE.has(lead) && !WHOLE.has(lead) && !has(entry.title, lead)) return null;
       // « Tableau d'un T3 » : la taille du logement compte.
       if (HOME.test(text) && !HOME.test(name)) return null;
       if (BY_HAND.test(name) && !BY_HAND.test(text)) return null;
@@ -540,11 +577,15 @@ export function workFinder<W extends TenderWork>(
       if (compound && !compound.test(all)) return null;
       // « Sans isolant » nomme l'isolant pour dire qu'il manque.
       if (lacks(name).some((word) => has(asked, word) && !has(lacks(text), word))) return null;
-      if (lacks(text).some((word) => has(own.main, word) && !has(lacks(name), word))) return null;
+      if (lacks(text).some((word) => has(entry.title, word) && !has(lacks(name), word)))
+        return null;
       const special = (name.replace("metre supplementaire", "").match(PARTICULAR) ?? []).some(
         (condition) => !text.includes(condition),
       );
       if (special && (named || alone)) return null;
+      const forgotten = (text.match(PARTICULAR) ?? []).some(
+        (condition) => !name.includes(condition),
+      );
       // « Équipement de six radiateurs » ne chiffre pas un radiateur.
       const counted = [...own.size.scales].find(([thing]) => sameWord(thing, own.object));
       if (
@@ -563,20 +604,26 @@ export function workFinder<W extends TenderWork>(
         else if (has(entry.description, word)) found += weight * 0.4;
       }
       const coverage = found / whole;
-      if (coverage < (named ? NEIGHBOUR_COVERAGE : MIN_COVERAGE)) return null;
       let common = 0;
       let extra = 0;
       for (const word of new Set(entry.title)) {
         if (has(asked, word)) common += weigh(word);
-        else if (!PADDING.has(word)) extra += weigh(word) * (own.main.includes(word) ? 1 : 0.5);
+        else if (!PADDING.has(word) && !text.includes(word)) {
+          extra += weigh(word) * (own.main.includes(word) ? 1 : 0.5);
+        }
       }
+      const sizes = asked.filter((word) => size.words.has(word));
+      const exact = sizes.length > 0 && sizes.every((word) => has(entry.title, word));
+      const least = mine && !extra ? PLAIN_COVERAGE : named ? NEIGHBOUR_COVERAGE : MIN_COVERAGE;
+      if (coverage < least) return null;
       return (
         coverage +
         0.35 * (common / (common + extra || 1)) +
-        (work.essential ? 0.06 : 0) -
+        (work.essential ? 0.06 : 0) +
+        (exact ? 0.07 : 0) -
         1.2 * Math.log(apart) -
         0.05 * unasked -
-        (special ? 0.13 : 0) -
+        (special || forgotten ? 0.13 : 0) -
         (REPLACEMENT.test(name) === replaces ? 0 : 0.35) -
         (says(entry.title, head) ? 0 : 0.2) -
         (says(asked, own.object) ? 0 : 0.1)
@@ -665,88 +712,15 @@ export function workFinder<W extends TenderWork>(
 }
 
 /**
- * Métiers dont le travail se recoupe : un lot de peinture comprend souvent les sols souples, que
- * le catalogue range chez le carreleur.
+ * Deux noms du même ouvrage disent le même objet : « Volet roulant » n'est ni l'alimentation d'un
+ * volet, ni sa peinture.
  */
-const NEIGHBOURS: Readonly<Record<string, readonly string[]>> = {
-  electricien: ["climaticien", "plombier"],
-  plombier: ["climaticien", "electricien"],
-  climaticien: ["plombier", "electricien"],
-  macon: ["terrassier", "facadier", "carreleur"],
-  peintre: ["carreleur", "plaquiste", "facadier"],
-  plaquiste: ["peintre", "menuisier"],
-  carreleur: ["macon", "plombier"],
-  menuisier: ["serrurier", "plaquiste", "carreleur"],
-  couvreur: ["etancheur", "macon"],
-  etancheur: ["couvreur", "macon"],
-  facadier: ["macon", "peintre", "couvreur"],
-  serrurier: ["menuisier", "paysagiste"],
-  terrassier: ["macon", "paysagiste", "electricien"],
-  paysagiste: ["terrassier", "macon", "menuisier", "serrurier"],
-};
-/** Le lot « Démolition » d'un plan (`DEMOLITION_LOT`) dépose les ouvrages de plusieurs métiers. */
-const LOT_TRADES: Readonly<Record<string, readonly string[]>> = {
-  demolition: [
-    "macon",
-    "plaquiste",
-    "plombier",
-    "carreleur",
-    "menuisier",
-    "electricien",
-    "peintre",
-  ],
-};
-
-/** Prix proposé pour un poste, avec l'ouvrage MENAO dont il vient. */
-export type MenaoTenderPrice = { unitPriceHtCents: number; reference: string };
-
-/**
- * Prix de la bibliothèque MENAO, aux réglages de l'entreprise, pour les postes d'un DPGF : d'abord
- * dans le métier du lot (à défaut, ceux de l'entreprise), puis, pour les postes restés sans prix,
- * dans les métiers voisins, où l'ouvrage doit se nommer comme le poste. `worksOf` rend le
- * catalogue chiffré d'un métier ; il n'est demandé qu'au besoin, une fois par métier.
- */
-export async function menaoTenderPrices(
-  posts: readonly (TenderPost & { trade?: string | null })[],
-  trades: readonly string[],
-  worksOf: (trade: string) => Promise<readonly PricedCatalogueWork[]>,
-): Promise<(MenaoTenderPrice | null)[]> {
-  const prices = posts.map((): MenaoTenderPrice | null => null);
-  const asked = new Map<string, Promise<readonly PricedCatalogueWork[]>>();
-  const catalogue = async (codes: readonly string[]) => {
-    const lists = codes.map((code) => {
-      const works = asked.get(code) ?? worksOf(code);
-      asked.set(code, works);
-      return works;
-    });
-    return (await Promise.all(lists)).flat().filter((w) => (w.pricing.priceCents ?? 0) > 0);
-  };
-  const search = async (at: readonly number[], codes: readonly string[], named: boolean) => {
-    const works = at.length && codes.length ? await catalogue(codes) : [];
-    if (!works.length) return at;
-    const find = workFinder(indexWorks(works), { named });
-    return at.filter((rank) => {
-      const post = posts[rank];
-      const work = post && find(post);
-      const price = work?.pricing.priceCents;
-      if (work && price) prices[rank] = { unitPriceHtCents: price, reference: work.designation };
-      return !prices[rank];
-    });
-  };
-  const lots = new Map<string, number[]>();
-  posts.forEach(({ trade }, rank) => {
-    const lot = trade ?? "";
-    lots.set(lot, [...(lots.get(lot) ?? []), rank]);
-  });
-  for (const [lot, ranks] of lots) {
-    const own = LOT_TRADES[lot] ?? (lot ? [lot] : [...new Set(trades)]);
-    const left = await search(ranks, [...own, COMMON_TRADE], false);
-    const near = new Set(own.flatMap((code) => NEIGHBOURS[code] ?? []));
-    await search(
-      left,
-      [...near].filter((code) => !own.includes(code)),
-      true,
-    );
-  }
-  return prices;
+export function sameThing(one: string, other: string): boolean {
+  const [a, b] = [one, other].map((name) => objectOf(workWords(spelledOut(name))));
+  if (!a?.object || !b?.object) return false;
+  const sameLead = sameWord(a.lead, b.lead);
+  // « Alimentation multicouche 16 » ne nomme pas le tube.
+  if (sameLead && (VAGUE.has(a.object) || VAGUE.has(b.object))) return true;
+  const itself = (lead: string) => WHOLE.has(lead) || sameWord(lead, a.object);
+  return sameWord(a.object, b.object) && (sameLead || (itself(a.lead) && itself(b.lead)));
 }

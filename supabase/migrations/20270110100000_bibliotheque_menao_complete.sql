@@ -5,7 +5,7 @@
 -- plus copié d'avance chez l'artisan : il se consulte et s'utilise tel quel, dans la bibliothèque
 -- comme dans un devis, au prix calculé avec SES réglages. Un ouvrage n'est copié que pour l'adapter.
 --
--- Contenu : chargé par scripts/bibliotheque/charger.mjs, jamais enregistré dans le dépôt (public).
+-- Contenu : chargé par un outil gardé hors du dépôt, qui est public.
 -- Les 35 ouvrages de la première version restent ici : ils servent aux essais automatiques et
 -- laissent la place au catalogue complet dès qu'il est chargé.
 --

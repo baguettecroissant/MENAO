@@ -1,12 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import {
-  DEMOLITION_LOT,
-  indexWorks,
-  menaoTenderPrices,
-  type PricedCatalogueWork,
-  type TenderWork,
-  workFinder,
-} from "../src";
+import { describe, expect, it } from "vitest";
+import { indexWorks, sameThing, type TenderWork, workFinder } from "../src";
 
 // Lot F-378 : un poste d'appel d'offres prend le prix d'un ouvrage MENAO, ou rien. Le catalogue
 // est inventé : celui de MENAO reste dans la base.
@@ -72,6 +65,8 @@ describe("workFinder : l'ouvrage qui répond à un poste d'appel d'offres", () =
     ).toBe("prise");
     expect(answer("F. et P. de chauffe-eau électrique 200 litres", "u")).toBe("ballon_200");
     expect(answer("Percement de mur", "u")).toBe("carottage");
+    expect(answer("F&P appareillage PC 16A+T encastrée blanc", "u")).toBe("prise");
+    expect(answer("Peinture mate sur murs, sur support ciment", "m2")).toBe("mur_peint");
   });
 
   it("ne change jamais d'unité, sauf un appareil seul compté au forfait", () => {
@@ -166,87 +161,54 @@ describe("workFinder : l'ouvrage qui répond à un poste d'appel d'offres", () =
   });
 });
 
-describe("menaoTenderPrices : le métier du lot, puis les métiers voisins", () => {
-  const priced = (code: string, unit: string, designation: string, priceCents: number | null) =>
-    ({
-      ...work(code, unit, designation),
-      trade: "",
-      pricing: { priceCents },
-    }) as unknown as PricedCatalogueWork;
-  const shelves: Record<string, PricedCatalogueWork[]> = {
-    peintre: [priced("p", "m2", "Peinture mate sur murs, impression et deux couches", 2400)],
-    carreleur: [
-      priced("c", "m2", "Sol souple PVC en rouleau collé", 4100),
-      priced("s", "u", "Seau de colle", null),
-    ],
-    commun: [priced("n", "forfait", "Nettoyage de fin de travaux d'un logement", 26_000)],
-  };
-  const worksOf = () => vi.fn(async (trade: string) => shelves[trade] ?? []);
+describe("workFinder : les lignes de l'entreprise elle-même", () => {
+  const lines = [
+    work("ragreage", "m2", "Ragréage", "", true),
+    work("faience", "m2", "Faïence salle de bain", "", true),
+    work("porte", "u", "Porte intérieure isoplane posée", "", true),
+    work("clim", "u", "Climatisation monosplit 3,5 kW", "", true),
+    work("pac", "u", "Pompe à chaleur air-air multisplit 8 kW", "", true),
+  ];
+  const own = workFinder(indexWorks(lines), { own: true });
+  const line = (designation: string, unit: string) => own({ designation, unit })?.code ?? null;
 
-  it("rend le prix et le nom de l'ouvrage, dans l'ordre des postes", async () => {
-    const load = worksOf();
-    const posts = [
-      { designation: "Peinture mate sur murs", unit: "m2" },
-      { designation: "Poste inconnu", unit: "m2" },
-      { designation: "Nettoyage d'un logement en fin de travaux", unit: "forfait" },
-    ];
-    expect(await menaoTenderPrices(posts, ["peintre"], load)).toEqual([
-      { unitPriceHtCents: 2400, reference: "Peinture mate sur murs, impression et deux couches" },
-      null,
-      { unitPriceHtCents: 26_000, reference: "Nettoyage de fin de travaux d'un logement" },
-    ]);
+  it("se contente d'un nom court, qui ne dit rien d'autre que le poste", () => {
+    expect(line("Ragréage autolissant épaisseur 5 mm", "m2")).toBe("ragreage");
+    expect(find({ designation: "Ragréage autolissant épaisseur 5 mm", unit: "m2" })).toBeNull();
   });
 
-  it("n'ouvre les métiers voisins que pour les postes restés sans prix", async () => {
-    const load = worksOf();
-    await menaoTenderPrices(
-      [{ designation: "Peinture mate sur murs", unit: "m2" }],
-      ["peintre"],
-      load,
+  it("ne prend pas la ligne d'un autre ouvrage aux mots voisins", () => {
+    expect(line("Butée de porte", "u")).toBeNull();
+    expect(line("Dépose de faïence", "m2")).toBeNull();
+    expect(line("Climatisation bi-split 5 kW", "u")).toBeNull();
+    expect(line("Porte à galandage 83 cm", "u")).toBeNull();
+    expect(line("Pompe à chaleur air/eau 8 kW", "u")).toBeNull();
+    expect(line("Alimentation d'une pompe à chaleur 8 kW", "u")).toBeNull();
+  });
+
+  it("pèse les mots pareil, que l'entreprise ait quelques lignes ou cent", () => {
+    const many = Array.from({ length: 100 }, (_, n) =>
+      work(`x${n}`, "ml", `Ligne ${n} sans suite`),
     );
-    expect(load.mock.calls.map(([trade]) => trade)).toEqual(["peintre", "commun"]);
+    const large = workFinder(indexWorks([...lines, ...many]), { own: true });
+    for (const post of [
+      { designation: "Ragréage autolissant épaisseur 5 mm", unit: "m2" },
+      { designation: "Butée de porte", unit: "u" },
+    ]) {
+      expect(large(post)?.code).toBe(own(post)?.code);
+    }
+  });
+});
 
-    const [floor] = await menaoTenderPrices(
-      [{ designation: "Sol souple PVC collé", unit: "m2" }],
-      ["peintre"],
-      load,
+describe("sameThing : deux noms du même ouvrage", () => {
+  it("compare l'objet, pas les mots voisins", () => {
+    expect(sameThing("Porte intérieure isoplane", "Bloc-porte intérieur à âme alvéolaire")).toBe(
+      true,
     );
-    expect(floor?.unitPriceHtCents).toBe(4100);
-    expect(load.mock.calls.map(([trade]) => trade)).toContain("carreleur");
-  });
-
-  it("cherche dans le métier du lot, et n'ouvre chaque métier qu'une fois", async () => {
-    const load = worksOf();
-    const posts = ["peintre", "carreleur"].map((trade) => ({
-      designation: "Peinture mate sur murs",
-      unit: "m2",
-      trade,
-    }));
-    const [own, other] = await menaoTenderPrices(posts, ["plombier"], load);
-    expect(own?.unitPriceHtCents).toBe(2400);
-    expect(other).toBeNull();
-    const asked = load.mock.calls.map(([trade]) => trade);
-    expect(asked).toHaveLength(new Set(asked).size);
-    expect(asked).toEqual(expect.arrayContaining(["peintre", "carreleur", "commun"]));
-  });
-
-  it("cherche les déposes d'un plan chez tous les métiers concernés", async () => {
-    const load = vi.fn(async (trade: string) =>
-      trade === "plombier" ? [priced("d", "u", "Dépose d'une baignoire", 20_000)] : [],
+    expect(sameThing("Alimentation multicouche 16", "Alimentation en tube multicouche 16 mm")).toBe(
+      true,
     );
-    const posts = [
-      { designation: "Baignoire à déposer — Salle d'eau", unit: "u", trade: DEMOLITION_LOT },
-    ];
-    expect(await menaoTenderPrices(posts, ["plaquiste"], load)).toEqual([
-      { unitPriceHtCents: 20_000, reference: "Dépose d'une baignoire" },
-    ]);
-    expect(load).not.toHaveBeenCalledWith(DEMOLITION_LOT);
-  });
-
-  it("ne propose rien sans prix ni sans catalogue", async () => {
-    const posts = [{ designation: "Seau de colle", unit: "u" }];
-    expect(await menaoTenderPrices(posts, ["carreleur"], worksOf())).toEqual([null]);
-    expect(await menaoTenderPrices(posts, ["carreleur"], async () => [])).toEqual([null]);
-    expect(await menaoTenderPrices([], ["carreleur"], worksOf())).toEqual([]);
+    expect(sameThing("Volet roulant électrique", "Alimentation d'un volet roulant")).toBe(false);
+    expect(sameThing("Faux plafond BA13", "Peinture de plafond neuf")).toBe(false);
   });
 });
