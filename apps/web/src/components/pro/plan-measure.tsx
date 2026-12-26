@@ -214,13 +214,13 @@ export function PlanMeasure({
     ),
     ...measures.filter((m) => m.image === current),
   ];
-  const side = "flex w-full flex-col gap-4 lg:w-[22rem] lg:shrink-0";
+  const side = "flex w-full flex-col gap-4 @4xl:w-[22rem] @4xl:shrink-0";
   const card = "flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card";
   const field = `${inputClasses} !min-h-10 w-full px-2.5 text-sm`;
   const caption = "flex flex-col gap-1 text-xs font-semibold text-muted-foreground";
 
   return (
-    <form action={submit} className="flex flex-col gap-4">
+    <form action={submit} className="@container flex flex-col gap-4">
       {state.error && <Alert tone="error">{state.error}</Alert>}
       <Link
         href={back}
@@ -228,7 +228,7 @@ export function PlanMeasure({
       >
         ← {t.back}
       </Link>
-      <div className="flex flex-col items-start gap-5 lg:flex-row">
+      <div className="flex flex-col items-start gap-5 @4xl:flex-row">
         <PlanBoard
           board={board}
           tools={TOOLS}

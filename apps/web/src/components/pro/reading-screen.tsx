@@ -173,6 +173,7 @@ const clock = (seconds: number) =>
 export function ReadingScreen({
   kind,
   uploading = false,
+  preparing = null,
   quick = false,
   pages = null,
   onLater,
@@ -180,6 +181,8 @@ export function ReadingScreen({
   kind: ReadingKind;
   /** Fichiers en cours d'envoi : la première étape reste en cours. */
   uploading?: boolean;
+  /** Pages des plans préparées avant l'envoi : un gros dossier prend un moment (F-411). */
+  preparing?: { done: number; total: number } | null;
   /** Excel repris sans IA : quelques secondes, étapes plus rapides. */
   quick?: boolean;
   /** Relevé fait : pages lues en détail et celles qui restent. */
@@ -224,7 +227,11 @@ export function ReadingScreen({
           pages.total,
         ),
       ]
-    : copy.steps;
+    : uploading && preparing && preparing.total > 1
+      ? copy.steps.map((label, i) =>
+          i === 0 ? t.preparing(preparing.done, preparing.total) : label,
+        )
+      : copy.steps;
   const last = steps.length - 1;
   const pace = quick ? 5 : 1;
   const step = uploading
@@ -262,7 +269,7 @@ export function ReadingScreen({
               const current = i === step;
               return (
                 <li
-                  key={label}
+                  key={i}
                   aria-current={current ? "step" : undefined}
                   className={`flex items-center gap-2.5 text-sm ${
                     current

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { cadToPdf } from "../src/convert";
 import { signedArea } from "../src/geometry";
 import { roomLabels, roomName, writtenArea } from "../src/labels";
-import { pdfText } from "../src/pdf";
+import { pdfText } from "../src/pdf-file";
 import { readCad } from "../src/read";
 import { symbolKind } from "../src/symbols";
 import type { CadShape } from "../src/types";

@@ -6,7 +6,7 @@ export type { Drawing } from "./worker";
 const TIMEOUT_MS = 90_000;
 
 /** Plan d'architecte au format AutoCAD (DWG ou DXF). */
-export const isDrawing = (file: File) => /\.(dwg|dxf)$/i.test(file.name);
+export const isDrawing = (file: { name: string }) => /\.(dwg|dxf)$/i.test(file.name);
 
 /**
  * Lit un DWG ou un DXF dans le navigateur (F-385, ADR 0554), à l'écart de la page : le fichier de

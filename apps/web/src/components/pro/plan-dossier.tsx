@@ -10,7 +10,7 @@ import { Alert, Button, FieldError } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { type PlanPages, readMorePlansInBrowser } from "@/lib/artisan/plan-reading-client";
 import { addPlanFiles, dropUnreadPlans } from "@/lib/artisan/tender-actions";
-import { uploadPlans } from "@/lib/upload/plan-upload";
+import { type PlanPreparation, uploadPlans } from "@/lib/upload/plan-upload";
 
 const d = fr.pro.tenders.plan.dossier;
 
@@ -101,6 +101,7 @@ export function AddPlanButton({
 }) {
   const [open, setOpen] = useState(false);
   const [sending, setSending] = useState(false);
+  const [preparing, setPreparing] = useState<PlanPreparation | null>(null);
   const picker = usePlanPicker(room);
   const reading = usePlanReading();
   if (room === 0) return null;
@@ -108,11 +109,8 @@ export function AddPlanButton({
   async function submit() {
     picker.setError(null);
     setSending(true);
-    const upload = await uploadPlans(
-      artisanId,
-      picker.files,
-      (file) => picker.drawing(file)?.reading,
-    );
+    const upload = await uploadPlans(artisanId, picker.files, picker.ready, setPreparing);
+    setPreparing(null);
     const saved = "error" in upload ? upload : await addPlanFiles(tenderId, upload.files);
     setSending(false);
     if (saved.error !== undefined) {
@@ -128,7 +126,12 @@ export function AddPlanButton({
   return (
     <>
       {(sending || reading.reading) && (
-        <ReadingScreen kind="plan" uploading={sending} {...reading.progress} />
+        <ReadingScreen
+          kind="plan"
+          uploading={sending}
+          preparing={preparing}
+          {...reading.progress}
+        />
       )}
       <button
         type="button"

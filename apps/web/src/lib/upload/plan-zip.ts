@@ -1,0 +1,60 @@
+import { sortArchive, type SortedArchive, zipEntryName } from "@menao/core";
+
+/**
+ * Dossier reçu en ZIP (F-411, ADR 0580), ouvert dans le navigateur : rien d'autre que les fichiers
+ * retenus ne quitte l'ordinateur.
+ */
+
+/** Au-delà, l'ordinateur ou le téléphone peinerait à l'ouvrir. */
+const MAX_ZIP_BYTES = 300 * 1024 * 1024;
+
+const TYPES: Record<string, string> = {
+  pdf: "application/pdf",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+};
+
+export const isZip = (file: File) => /\.zip$/i.test(file.name);
+
+export type OpenZip = SortedArchive & {
+  /** Fichier sorti du ZIP ; null s'il est abîmé ou protégé. */
+  extract: (path: string) => Promise<File | null>;
+};
+
+/** Contenu d'un ZIP, trié ; null s'il ne s'ouvre pas. */
+export async function openZip(zip: File): Promise<OpenZip | null> {
+  if (zip.size > MAX_ZIP_BYTES) return null;
+  try {
+    const { unzipSync } = await import("fflate");
+    const bytes = new Uint8Array(await zip.arrayBuffer());
+    // Nom lisible → nom écrit dans le ZIP, pour retrouver le fichier.
+    const written = new Map<string, string>();
+    unzipSync(bytes, {
+      filter: ({ name }) => {
+        written.set(zipEntryName(name), name);
+        return false;
+      },
+    });
+    return {
+      ...sortArchive([...written.keys()]),
+      extract: async (path) => {
+        // Un fichier à la fois, en laissant l'écran respirer entre deux.
+        await new Promise((done) => setTimeout(done));
+        try {
+          const raw = written.get(path);
+          const data = raw && unzipSync(bytes, { filter: ({ name }) => name === raw })[raw];
+          if (!data) return null;
+          const name = path.split("/").at(-1) ?? path;
+          const extension = name.toLowerCase().split(".").at(-1) ?? "";
+          return new File([Uint8Array.from(data)], name, { type: TYPES[extension] ?? "" });
+        } catch {
+          return null;
+        }
+      },
+    };
+  } catch {
+    return null;
+  }
+}
