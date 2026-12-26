@@ -9,6 +9,8 @@ import { fr } from "@/i18n/fr";
 
 const t = fr.pro.space;
 
+type PhoneActions = Readonly<Record<string, readonly ("add" | "primary")[]>>;
+
 /** Rubriques regroupées du menu (ADR 0188) et leurs onglets (adresse sous l'espace pro). */
 const SECTIONS = {
   // « Argent » : grand titre et phrase d'introduction au-dessus des onglets (ADR 0247).
@@ -23,6 +25,9 @@ const SECTIONS = {
     add: t.moneyAddExpense,
     // Pages rattachées à un onglet : la bibliothèque d'ouvrages fait partie des devis.
     aliases: { bibliotheque: "devis" } as Readonly<Record<string, string>>,
+    // Téléphone : chaque onglet ne montre que son ajout (ADR 0579). Factures et Clients ont le leur
+    // dans la page.
+    phone: { argent: ["add", "primary"], devis: ["primary"], depenses: ["add"] } as PhoneActions,
   },
   // « Ma vitrine » : même en-tête (ADR 0250), onglet « Partager » (ADR 0447).
   vitrine: {
@@ -33,6 +38,7 @@ const SECTIONS = {
     settings: null,
     add: null,
     aliases: {} as Readonly<Record<string, string>>,
+    phone: {} as PhoneActions,
   },
 } as const;
 
@@ -63,7 +69,7 @@ export function SectionTabs({
   primary?: ReactNode;
 }) {
   const pathname = usePathname();
-  const { label, tabs, intro, width, settings, add, aliases } = SECTIONS[section];
+  const { label, tabs, intro, width, settings, add, aliases, phone } = SECTIONS[section];
   const entries = Object.entries(tabs).filter(([slug]) => !hidden.includes(slug));
   const slugHere = pathname.startsWith(`${base}/`) ? pathname.slice(base.length + 1) : null;
   const activeTab = slugHere ? (aliases[slugHere] ?? slugHere) : null;
@@ -76,6 +82,10 @@ export function SectionTabs({
   const addLink = real ? add : null;
   const primaryAction = real ? primary : null;
   const onSettings = settingsItems.some((item) => item.slug === slugHere);
+  // Téléphone : la phrase ne se lit qu'une fois, sur le premier onglet ; un seul ajout tient à côté
+  // du titre.
+  const first = activeTab === entries[0]?.[0];
+  const onPhone = (activeTab && phone[activeTab]) || [];
   // Téléphone : l'onglet ouvert se voit en entier, même le dernier de la rangée.
   const nav = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -86,14 +96,16 @@ export function SectionTabs({
   if (!onSettings && !entries.some(([slug]) => slug === activeTab)) return null;
   return (
     <div className={`mx-auto flex w-full flex-col gap-5 px-4 pt-6 sm:px-6 sm:pt-8 ${width}`}>
-      <div className="relative flex flex-wrap items-end justify-between gap-4">
+      <div className="relative flex flex-wrap items-end justify-between gap-4 max-sm:min-h-11 max-sm:items-center">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{label}</h1>
-          <p className="text-base text-label">{intro}</p>
+          <p className={`text-base text-label ${first ? "" : "max-sm:hidden"}`}>{intro}</p>
         </div>
         {(settingsItems.length > 0 || addLink || primaryAction) && (
-          // Téléphone : les réglages à droite du titre, les deux ajouts côte à côte en dessous.
-          <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1 max-sm:*:justify-center">
+          // Téléphone : les réglages à droite du titre ; deux ajouts passent côte à côte en dessous.
+          <div
+            className={`flex flex-wrap gap-2 ${onPhone.length > 1 ? "max-sm:w-full max-sm:*:flex-1 max-sm:*:justify-center" : "max-sm:mr-[3.25rem]"}`}
+          >
             {settings && settingsItems.length > 0 && (
               <SettingsMenu
                 label={settings.label}
@@ -104,13 +116,19 @@ export function SectionTabs({
             {addLink && (
               <Link
                 href={`${base}/${addLink.slug}` as Route}
-                className={`${pill} border border-border bg-surface text-foreground hover:bg-background`}
+                className={`${pill} border border-border bg-surface text-foreground hover:bg-background ${onPhone.includes("add") ? "" : "max-sm:hidden"}`}
               >
                 <Plus aria-hidden="true" className="size-4 max-sm:hidden" />
                 {addLink.label}
               </Link>
             )}
-            {primaryAction}
+            {primaryAction && (
+              <div
+                className={`flex max-sm:*:flex-1 max-sm:*:justify-center ${onPhone.includes("primary") ? "" : "max-sm:hidden"}`}
+              >
+                {primaryAction}
+              </div>
+            )}
           </div>
         )}
       </div>

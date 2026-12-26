@@ -118,7 +118,7 @@ export function LibraryImport({
             <div
               role="radiogroup"
               aria-label={t.kindTitle}
-              className="flex flex-wrap gap-1 self-start rounded-pill border border-border bg-surface p-1"
+              className="flex flex-wrap gap-1 self-start rounded-pill border border-border bg-surface p-1 max-sm:flex-col max-sm:self-stretch max-sm:rounded-[1.75rem]"
             >
               {(["ouvrages", "fournitures"] as const).map((k) => (
                 <button
@@ -381,17 +381,19 @@ export function LibraryImport({
 
 function Steps({ step }: { step: number }) {
   return (
-    <ol aria-label={t.stepsLabel} className="flex flex-wrap items-center gap-3">
+    <ol aria-label={t.stepsLabel} className="flex flex-wrap items-center gap-3 max-sm:gap-1.5">
       {t.steps.map((name, i) => {
         const n = i + 1;
         const done = n < step;
         const on = n === step;
         return (
-          <li key={name} className="flex items-center gap-3">
-            {i > 0 && <span aria-hidden="true" className="h-px w-9 bg-border-strong" />}
+          <li key={name} className="flex items-center gap-3 max-sm:gap-1.5">
+            {i > 0 && (
+              <span aria-hidden="true" className="h-px w-9 bg-border-strong max-sm:w-1.5" />
+            )}
             <span
               aria-current={on ? "step" : undefined}
-              className={`inline-flex items-center gap-2 text-sm ${on ? "font-bold" : "font-medium"} ${on || done ? "text-foreground" : "text-muted-foreground"}`}
+              className={`inline-flex items-center gap-2 text-sm max-sm:gap-1.5 ${on ? "font-bold" : "font-medium"} ${on || done ? "text-foreground" : "text-muted-foreground"}`}
             >
               <span
                 className={`inline-flex size-6 items-center justify-center rounded-full text-[0.78125rem] font-bold ${

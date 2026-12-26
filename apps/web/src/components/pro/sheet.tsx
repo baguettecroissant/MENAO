@@ -182,13 +182,21 @@ export function Countdown({
   );
 }
 
-/** Deux colonnes en grand écran (contenu, puis colonne de droite), une seule sur téléphone. */
+/** Une carte de la colonne de droite qui passe en tête de la fiche sur une seule colonne. */
+export function SheetFirst({ children }: { children: ReactNode }) {
+  return <div className="flex min-w-0 flex-col empty:hidden max-lg:order-first">{children}</div>;
+}
+
+/**
+ * Deux colonnes en grand écran (contenu, puis colonne de droite), une seule sur téléphone, où
+ * `SheetFirst` fait passer l'action attendue avant le reste (F-410, ADR 0579).
+ */
 export function SheetColumns({ main, aside }: { main: ReactNode; aside: ReactNode }) {
   return (
     // iPad à l'horizontale : le menu prend sa part, la colonne de droite se resserre (F-353).
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_22rem] 3xl:grid-cols-[minmax(0,1fr)_26rem]">
-      <div className="flex min-w-0 flex-col gap-6">{main}</div>
-      <div className="flex min-w-0 flex-col gap-6">{aside}</div>
+    <div className="items-start gap-6 max-lg:flex max-lg:flex-col max-lg:items-stretch lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_22rem] 3xl:grid-cols-[minmax(0,1fr)_26rem]">
+      <div className="min-w-0 max-lg:contents lg:flex lg:flex-col lg:gap-6">{main}</div>
+      <div className="min-w-0 max-lg:contents lg:flex lg:flex-col lg:gap-6">{aside}</div>
     </div>
   );
 }

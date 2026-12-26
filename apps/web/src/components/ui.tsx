@@ -378,7 +378,7 @@ export function RadioGroup({
                 extra ? "border-primary in-[.app-nette]:border-foreground" : "border-border"
               }`}
             >
-              <label className="flex min-h-12 cursor-pointer items-center gap-3 px-4 text-[0.9375rem] in-[.app-nette]:min-h-13 in-[.app-nette]:font-semibold in-[.ob-page]:py-2.5">
+              <label className="flex min-h-12 cursor-pointer items-center gap-3 px-4 text-[0.9375rem] in-[.app-nette]:min-h-13 in-[.app-nette]:py-2 in-[.app-nette]:font-semibold in-[.ob-page]:py-2.5">
                 <input
                   type="radio"
                   name={name}
