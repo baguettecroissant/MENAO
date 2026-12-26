@@ -1,13 +1,7 @@
-import { type Catalogue, COMMON_TRADE, parseCatalogue } from "@menao/core";
+import { type Catalogue, type OwnMenaoPrice, parseCatalogue } from "@menao/core";
 import { queryOptions } from "@tanstack/react-query";
 import { PRO_KEY } from "./agenda-queries";
 import type { SupplyRow } from "./library";
-
-/** Métier du catalogue : nombre d'ouvrages, et s'il fait partie de ceux que l'entreprise suit. */
-export type MenaoTrade = { code: string; label: string; works: number; mine: boolean };
-
-/** Prix d'achat de l'entreprise pour une fourniture MENAO : code, prix, perte. */
-export type OwnMenaoPrice = [string, { priceCents: number; wasteBp: number }];
 
 const DAY = 24 * 60 * 60_000;
 
@@ -30,12 +24,6 @@ export const catalogueQuery = (trade: string) =>
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-
-/** Métiers suivis par l'entreprise, puis les ouvrages de tous les métiers. */
-export const followedTrades = (trades: readonly MenaoTrade[]): string[] => [
-  ...trades.filter((t) => t.mine).map((t) => t.code),
-  COMMON_TRADE,
-];
 
 /**
  * Prix d'achat déjà donnés par l'entreprise pour des fournitures MENAO : ils passent avant le

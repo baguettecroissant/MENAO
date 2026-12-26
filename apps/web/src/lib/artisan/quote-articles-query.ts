@@ -1,7 +1,6 @@
-import type { LibraryQuoteLine, LibrarySettings } from "@menao/core";
+import type { LibraryQuoteLine, LibrarySettings, OwnMenaoPrice } from "@menao/core";
 import type { QuoteLineInput } from "@menao/validation";
 import { LIBRARY_KEY } from "./library-queries";
-import type { OwnMenaoPrice } from "./menao-catalogue";
 
 /** Ouvrage de la bibliothèque proposé dans un devis : son prix et ses lignes, coût privé compris. */
 export type QuoteWork = {

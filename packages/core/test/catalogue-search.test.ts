@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { indexWorks, relevantWorks, searchWorks } from "../src";
+import { indexWorks, mergeWorkIndexes, relevantWorks, searchWorks } from "../src";
 
 // Lot F-378 : retrouver un ouvrage de la bibliothèque MENAO avec les mots du chantier.
 
@@ -97,5 +97,44 @@ describe("relevantWorks : les ouvrages utiles à une demande écrite en françai
     expect(names).toEqual(["Création d'une prise de courant 16 A"]);
     const all = relevantWorks(index, "prise prise prise", 50);
     expect(new Set(all).size).toBe(all.length);
+  });
+});
+
+describe("mergeWorkIndexes : plusieurs métiers cherchés ensemble", () => {
+  const coded = (code: string, designation: string, keywords: string[] = []) => ({
+    code,
+    ...work(designation, keywords),
+  });
+  const plumber = [
+    coded("plb_wc", "Pose d'un WC suspendu", ["toilettes"]),
+    coded("plb_evier", "Pose d'un évier"),
+  ];
+  const tiler = [
+    coded("car_sol", "Carrelage collé au sol", ["toilettes"]),
+    coded("car_plinthe", "Pose de plinthes en carrelage"),
+  ];
+  const parts = [indexWorks(plumber), indexWorks(tiler)];
+  const codes = (list: readonly { code: string }[]) => list.map((w) => w.code);
+
+  it("donne les mêmes réponses qu'une préparation d'un seul bloc", () => {
+    const whole = indexWorks([...plumber, ...tiler]);
+    const merged = mergeWorkIndexes(parts);
+    for (const query of ["pose", "toilettes", "carrelage", "carelage", "évier"]) {
+      expect(codes(searchWorks(merged, query))).toEqual(codes(searchWorks(whole, query)));
+    }
+    expect(merged.frequency).toEqual(whole.frequency);
+    expect(codes(merged.works)).toEqual(["plb_wc", "plb_evier", "car_sol", "car_plinthe"]);
+  });
+
+  it("laisse de côté les ouvrages que l'artisan a adaptés", () => {
+    const merged = mergeWorkIndexes(parts, new Set(["plb_wc", "car_plinthe"]));
+    expect(codes(merged.works)).toEqual(["plb_evier", "car_sol"]);
+    expect(codes(searchWorks(merged, "toilettes"))).toEqual(["car_sol"]);
+  });
+
+  it("ne refait rien pour un seul métier entier, et supporte l'absence de métier", () => {
+    expect(mergeWorkIndexes([parts[0]!])).toBe(parts[0]);
+    expect(codes(mergeWorkIndexes([parts[0]!], new Set(["plb_wc"])).works)).toEqual(["plb_evier"]);
+    expect(searchWorks(mergeWorkIndexes([]), "wc")).toEqual([]);
   });
 });

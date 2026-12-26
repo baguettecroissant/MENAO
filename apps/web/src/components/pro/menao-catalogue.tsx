@@ -3,8 +3,11 @@
 import {
   COMMON_TRADE,
   type LibrarySettings,
+  type MenaoTrade,
+  type OwnMenaoPrice,
   type PricedCatalogueWork,
   catalogueFamilies,
+  followedTrades,
   searchWorks,
 } from "@menao/core";
 import { ChevronRight, Plus, Search } from "lucide-react";
@@ -15,7 +18,6 @@ import { TradeTools } from "@/components/objects/trade-tools";
 import { Button, Select, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { setMenaoSupplyPrice } from "@/lib/artisan/library-actions";
-import { type MenaoTrade, type OwnMenaoPrice, followedTrades } from "@/lib/artisan/menao-catalogue";
 import { reachServer } from "@/lib/reach-server";
 import { MenaoRatesBar, useMenaoRates } from "./menao-rates";
 import { WidenSearch } from "./menao-widen";

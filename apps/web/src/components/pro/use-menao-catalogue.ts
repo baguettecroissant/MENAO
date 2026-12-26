@@ -5,6 +5,7 @@ import {
   type CatalogueWork,
   DEFAULT_LIBRARY_SETTINGS,
   type LibrarySettings,
+  type OwnMenaoPrice,
   type PricedCatalogueWork,
   type WorkIndex,
   indexWorks,
@@ -12,7 +13,7 @@ import {
 } from "@menao/core";
 import { useQueries } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { type OwnMenaoPrice, catalogueQuery } from "@/lib/artisan/menao-catalogue";
+import { catalogueQuery } from "@/lib/artisan/menao-catalogue";
 import type { QuoteMenao } from "@/lib/artisan/quote-articles-query";
 
 export type CatalogueRead = {

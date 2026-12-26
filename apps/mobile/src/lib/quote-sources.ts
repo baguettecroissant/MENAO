@@ -1,3 +1,4 @@
+import { COMMON_TRADE } from "@menao/core";
 import {
   type QuoteLineInput,
   type ReusableQuoteLine,
@@ -8,7 +9,8 @@ import {
 import { useCallback } from "react";
 import { fr } from "@/i18n/fr";
 import { examplesActive } from "./examples";
-import { type AppWork, loadLibrary, loadQuoteCosts } from "./library";
+import { type AppWork, loadLibrary, loadMenaoTrades, loadQuoteCosts } from "./library";
+import type { QuoteMenao } from "./menao-catalogue";
 import { editorLine } from "./pro-quotes";
 import { supabase } from "./supabase";
 import { myArtisanKey } from "./team";
@@ -41,9 +43,11 @@ export type QuoteSources = {
   works: AppWork[];
   quotes: SentQuote[];
   templates: QuoteTemplate[];
+  /** Bibliothèque MENAO (F-378) ; rien tant que la base n'a pas le catalogue complet. */
+  menao: QuoteMenao | null;
 };
 
-export const NO_SOURCES: QuoteSources = { works: [], quotes: [], templates: [] };
+export const NO_SOURCES: QuoteSources = { works: [], quotes: [], templates: [], menao: null };
 
 /** Devis envoyés relus pour les propositions, et ceux que l'on montre à reprendre. */
 const SENT_QUOTES = 30;
@@ -52,13 +56,14 @@ export const SHOWN_QUOTES = 12;
 /**
  * Tout ce qui évite de retaper une ligne (F-377) : la bibliothèque, les derniers devis envoyés et
  * les modèles de l'entreprise. Lu une fois à l'ouverture de l'éditeur : les propositions pendant la
- * frappe viennent ensuite sans réseau.
+ * frappe viennent ensuite sans réseau. Null : lecture impossible, l'éditeur garde les précédentes.
  */
-async function loadQuoteSources(): Promise<QuoteSources> {
+async function loadQuoteSources(): Promise<QuoteSources | null> {
   if (examplesActive()) return NO_SOURCES;
   const artisanId = await myArtisanKey();
-  const [library, { data: quotes }, { data: templates }] = await Promise.all([
+  const [library, menao, { data: quotes }, { data: templates }] = await Promise.all([
     loadLibrary(),
+    loadMenaoTrades(),
     supabase
       .from("quotes")
       .select(
@@ -74,10 +79,24 @@ async function loadQuoteSources(): Promise<QuoteSources> {
       .select("id, name, lines, discount_percent_bp, note")
       .order("updated_at", { ascending: false }),
   ]);
+  if (!library || !quotes) return null;
+  const trades = menao?.trades ?? [];
   return {
+    menao: menao?.catalogue
+      ? {
+          trades: [
+            ...trades.filter((tr) => tr.mine),
+            { code: COMMON_TRADE, label: fr.proLibrary.catalogue.common, mine: true },
+            ...trades.filter((tr) => !tr.mine),
+          ].map(({ code, label, mine }) => ({ code, label, mine })),
+          settings: library.settings,
+          own: library.own,
+          adapted: library.works.flatMap((work) => (work.menaoCode ? [work.menaoCode] : [])),
+        }
+      : null,
     // Un ouvrage sans prix n'a pas de ligne à proposer.
-    works: (library?.works ?? []).filter((work) => work.lines.length > 0),
-    quotes: (quotes ?? []).map((q) => {
+    works: library.works.filter((work) => work.lines.length > 0),
+    quotes: quotes.map((q) => {
       const lines = [...q.quote_lines].sort((a, b) => a.position - b.position);
       return {
         id: q.id,

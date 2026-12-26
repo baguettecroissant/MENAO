@@ -60,6 +60,17 @@ export type PricedCatalogueWork = CatalogueWork & {
 
 /** Prix d'achat de l'artisan pour une fourniture MENAO : prix et perte, par code. */
 export type OwnSupplyPrices = ReadonlyMap<string, { priceCents: number; wasteBp: number }>;
+/** Le même, tel qu'il voyage de la base à l'écran. */
+export type OwnMenaoPrice = [string, { priceCents: number; wasteBp: number }];
+
+/** Métier du catalogue : nombre d'ouvrages, et s'il fait partie de ceux que l'entreprise suit. */
+export type MenaoTrade = { code: string; label: string; works: number; mine: boolean };
+
+/** Métiers suivis par l'entreprise, puis les ouvrages de tous les métiers. */
+export const followedTrades = (trades: readonly MenaoTrade[]): string[] => [
+  ...trades.filter((t) => t.mine).map((t) => t.code),
+  COMMON_TRADE,
+];
 
 const isPart = (value: unknown): value is [number, number] =>
   Array.isArray(value) && Number.isInteger(value[0]) && Number.isInteger(value[1]);
@@ -111,18 +122,42 @@ const suppliesOf = (catalogue: Catalogue, own: OwnSupplyPrices): Map<string, Lib
     }),
   );
 
+/**
+ * Prix d'un ouvrage à la demande : sur un téléphone, seuls les ouvrages montrés sont chiffrés, et
+ * chacun une seule fois.
+ */
+export function cataloguePricer(
+  catalogue: Catalogue,
+  settings: LibrarySettings,
+  own: OwnSupplyPrices = new Map(),
+): (code: string) => PricedCatalogueWork | null {
+  const supplies = suppliesOf(catalogue, own);
+  const works = new Map(catalogue.works.map((w) => [w.code, w]));
+  const done = new Map<string, PricedCatalogueWork>();
+  return (code) => {
+    const known = done.get(code);
+    if (known) return known;
+    const entry = works.get(code);
+    if (!entry) return null;
+    const { parts, ...work } = entry;
+    const priced = {
+      ...work,
+      trade: catalogue.trade,
+      pricing: workPricing(null, componentsOf({ ...work, parts }, catalogue), settings, supplies),
+    };
+    done.set(code, priced);
+    return priced;
+  };
+}
+
 /** Tous les ouvrages d'un métier, chiffrés avec les réglages de l'artisan. */
 export function priceCatalogue(
   catalogue: Catalogue,
   settings: LibrarySettings,
   own: OwnSupplyPrices = new Map(),
 ): PricedCatalogueWork[] {
-  const supplies = suppliesOf(catalogue, own);
-  return catalogue.works.map(({ parts, ...work }) => ({
-    ...work,
-    trade: catalogue.trade,
-    pricing: workPricing(null, componentsOf({ ...work, parts }, catalogue), settings, supplies),
-  }));
+  const price = cataloguePricer(catalogue, settings, own);
+  return catalogue.works.flatMap((w) => price(w.code) ?? []);
 }
 
 export type CataloguePart = {
@@ -199,6 +234,38 @@ export function catalogueFamilies<W extends { family?: string | null }>(
   }
   return [...families].map(([name, list]) => ({ name, works: list }));
 }
+
+/** Rayon du catalogue : un métier, et une de ses familles (rien : les ouvrages courants). */
+export type CatalogueShelf = { trade: string; family: string | null };
+
+export type CatalogueShelfOption = { shelf: CatalogueShelf; label: string; count: number };
+
+/** Rayons d'un métier : les plus courants d'abord, puis ses familles dans l'ordre du catalogue. */
+export function catalogueShelves(
+  catalogue: Pick<Catalogue, "trade" | "works">,
+  labels: { essentials: string; other: string },
+): CatalogueShelfOption[] {
+  const { trade, works } = catalogue;
+  const essentials = works.filter((w) => w.essential).length;
+  return [
+    ...(essentials > 0
+      ? [{ shelf: { trade, family: null }, label: labels.essentials, count: essentials }]
+      : []),
+    ...catalogueFamilies(works, labels.other).map((f) => ({
+      shelf: { trade, family: f.name },
+      label: f.name,
+      count: f.works.length,
+    })),
+  ];
+}
+
+/** Ouvrages d'un rayon ; `other` : le nom donné aux ouvrages sans famille. */
+export const shelfWorks = <W extends Pick<CatalogueEntry, "essential" | "family">>(
+  works: readonly W[],
+  shelf: CatalogueShelf,
+  other: string,
+): W[] =>
+  works.filter((w) => (shelf.family === null ? w.essential : (w.family || other) === shelf.family));
 
 /** Ligne de devis d'un ouvrage du catalogue, pour une unité ; rien tant que son prix est inconnu. */
 export function catalogueQuoteLine(

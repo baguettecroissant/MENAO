@@ -3,10 +3,14 @@ import {
   type Catalogue,
   catalogueFamilies,
   catalogueParts,
+  cataloguePricer,
   catalogueQuoteLine,
+  catalogueShelves,
   DEFAULT_LIBRARY_SETTINGS,
+  followedTrades,
   parseCatalogue,
   priceCatalogue,
+  shelfWorks,
 } from "../src";
 
 // Lot F-378 : la bibliothèque MENAO est commune, les prix sont ceux de chaque artisan.
@@ -79,6 +83,50 @@ describe("priceCatalogue : le prix vient des réglages de l'artisan", () => {
     // 78 € + (5 € + 30 × 0,50 € + 10 % de perte) × 1,30.
     expect(prise?.pricing.priceCents).toBe(7800 + 650 + 2145);
     expect(prise?.pricing.computedPriceCents).toBe(prise?.pricing.priceCents);
+  });
+});
+
+describe("cataloguePricer : un ouvrage chiffré à la demande", () => {
+  it("donne le même prix que la liste entière, une seule fois calculé", () => {
+    const price = cataloguePricer(catalogue, settings);
+    expect(price("ele_o_prise")).toEqual(priceCatalogue(catalogue, settings)[0]);
+    expect(price("ele_o_prise")).toBe(price("ele_o_prise"));
+    expect(price("inconnu")).toBeNull();
+  });
+});
+
+describe("catalogueShelves, shelfWorks, followedTrades : où chercher", () => {
+  const labels = { essentials: "Les plus courants", other: "Autres ouvrages" };
+
+  it("les plus courants d'abord, puis les familles du catalogue", () => {
+    expect(catalogueShelves(catalogue, labels)).toEqual([
+      { shelf: { trade: "electricien", family: null }, label: "Les plus courants", count: 1 },
+      { shelf: { trade: "electricien", family: "Prises" }, label: "Prises", count: 1 },
+      {
+        shelf: { trade: "electricien", family: "Autres ouvrages" },
+        label: "Autres ouvrages",
+        count: 1,
+      },
+    ]);
+    const plain = { ...catalogue, works: catalogue.works.slice(1) };
+    expect(catalogueShelves(plain, labels).map((s) => s.label)).toEqual(["Autres ouvrages"]);
+  });
+
+  it("rend les ouvrages du rayon", () => {
+    const codes = (family: string | null) =>
+      shelfWorks(catalogue.works, { trade: "electricien", family }, labels.other).map(
+        (w) => w.code,
+      );
+    expect(codes(null)).toEqual(["ele_o_prise"]);
+    expect(codes("Prises")).toEqual(["ele_o_prise"]);
+    expect(codes("Autres ouvrages")).toEqual(["ele_o_sans_prix"]);
+  });
+
+  it("les métiers suivis, puis les ouvrages de tous les métiers", () => {
+    const trade = (code: string, mine: boolean) => ({ code, label: code, works: 1, mine });
+    expect(
+      followedTrades([trade("electricien", true), trade("macon", false), trade("peintre", true)]),
+    ).toEqual(["electricien", "peintre", "commun"]);
   });
 });
 

@@ -331,6 +331,7 @@ export function ListRow({
   leading,
   statusBelow = false,
   valueBelow = false,
+  titleLines,
   busy = false,
   disabled = false,
 }: {
@@ -354,6 +355,8 @@ export function ListRow({
    * largeur (liste des devis, où la vignette en prend déjà).
    */
   valueBelow?: boolean;
+  /** Lignes du titre au plus ; sinon deux, ou trois à côté d'une vignette. */
+  titleLines?: number;
   busy?: boolean;
   disabled?: boolean;
 }) {
@@ -379,7 +382,7 @@ export function ListRow({
       ) : null}
       <View style={[styles.texts, pill && styles.textsPill]}>
         {/* Avec une vignette (devis, lot 101), le titre et la ligne d'infos gardent plus de place. */}
-        <Text style={styles.rowTitle} numberOfLines={leading ? 3 : 2}>
+        <Text style={styles.rowTitle} numberOfLines={titleLines ?? (leading ? 3 : 2)}>
           {title}
         </Text>
         {detail ? (

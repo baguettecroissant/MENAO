@@ -2,6 +2,7 @@
 
 import {
   type Catalogue,
+  type MenaoTrade,
   formatCoefficient,
   formatRaise,
   formatRateBp,
@@ -20,7 +21,7 @@ import { RaiseUndo } from "@/components/pro/raise-undo";
 import { ButtonLink, Card, CardTitle, StatusBadge, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { Library, LibraryWork } from "@/lib/artisan/library";
-import { type MenaoTrade, ownMenaoPrices } from "@/lib/artisan/menao-catalogue";
+import { ownMenaoPrices } from "@/lib/artisan/menao-catalogue";
 
 const t = fr.pro.library;
 const m = t.menao;

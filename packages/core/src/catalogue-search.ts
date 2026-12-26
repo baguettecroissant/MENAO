@@ -100,6 +100,33 @@ export function indexWorks<W extends SearchableWork>(works: readonly W[]): WorkI
   return { works, entries, frequency };
 }
 
+/**
+ * Plusieurs métiers cherchés ensemble, chacun préparé une seule fois (sur un téléphone, préparer
+ * tout le catalogue d'un bloc se verrait). `except` : ouvrages laissés de côté, par code.
+ */
+export function mergeWorkIndexes<W extends SearchableWork & { code: string }>(
+  indexes: readonly WorkIndex<W>[],
+  except: ReadonlySet<string> = new Set(),
+): WorkIndex<W> {
+  const only = indexes[0];
+  if (indexes.length === 1 && only && except.size === 0) return only;
+  const frequency = new Map<string, number>();
+  const works: W[] = [];
+  const entries: Entry[] = [];
+  for (const index of indexes) {
+    for (const [word, count] of index.frequency) {
+      frequency.set(word, (frequency.get(word) ?? 0) + count);
+    }
+    index.works.forEach((work, at) => {
+      const entry = index.entries[at];
+      if (!entry || except.has(work.code)) return;
+      works.push(work);
+      entries.push(entry);
+    });
+  }
+  return { works, entries, frequency };
+}
+
 /** Poids d'un mot cherché dans un champ : mot entier, début de mot, puis morceau de mot. */
 function wordScore(words: readonly string[], asked: string, exact: number, start: number): number {
   let best = 0;

@@ -1,16 +1,16 @@
 "use client";
 
 import {
-  type CatalogueWork,
-  COMMON_TRADE,
+  type CatalogueShelf,
   articlePicks,
-  catalogueFamilies,
   catalogueQuoteLine,
+  catalogueShelves,
   formatQuantity,
   isQuantityFormula,
   lineTotalHtCents,
   parseQuantity,
   searchWorks,
+  shelfWorks,
 } from "@menao/core";
 import type { QuoteLineInput } from "@menao/validation";
 import { Check, Plus, Search } from "lucide-react";
@@ -47,33 +47,16 @@ const PAGE = 40;
 /** Réponses de la bibliothèque MENAO à une recherche. */
 const MAX_FOUND = 80;
 
-/** Rayon de la bibliothèque MENAO : un métier, et une de ses familles (rien : les courants). */
-type Shelf = { trade: string; family: string | null };
+const shelfKey = (shelf: CatalogueShelf) => `${shelf.trade}|${shelf.family ?? ""}`;
 
-const shelfKey = (shelf: Shelf) => `${shelf.trade}|${shelf.family ?? ""}`;
-
-/** Rayons de chaque métier : les plus courants d'abord, puis ses familles. */
-function shelvesOf(menao: QuoteShelf) {
-  return menao.trades.flatMap(({ code, label, mine }) => {
-    if (!mine) return [];
-    const works = menao.catalogues.get(code)?.works ?? [];
-    if (works.length === 0) return [];
-    return [
-      {
-        label,
-        options: [
-          ...(works.some((w) => w.essential)
-            ? [{ shelf: { trade: code, family: null }, label: tc.essentials }]
-            : []),
-          ...catalogueFamilies(works, tc.noFamily).map((f) => ({
-            shelf: { trade: code, family: f.name as string | null },
-            label: f.name,
-          })),
-        ],
-      },
-    ];
+/** Rayons de chaque métier suivi. */
+const shelvesOf = (menao: QuoteShelf) =>
+  menao.trades.flatMap(({ code, label, mine }) => {
+    const catalogue = mine ? menao.catalogues.get(code) : undefined;
+    if (!catalogue || catalogue.works.length === 0) return [];
+    const labels = { essentials: tc.essentials, other: tc.noFamily };
+    return [{ label, options: catalogueShelves(catalogue, labels) }];
   });
-}
 
 /** Ouvrages MENAO à ses prix, sous la même forme que ses articles ; aucun sans prix. */
 function menaoArticles(menao: QuoteShelf, works: readonly { code: string }[]): Article[] {
@@ -206,7 +189,7 @@ function Articles({
   const none = works.length === 0 && past.every((q) => q.lines.length === 0);
   /** Rayon regardé : ses articles, ou la bibliothèque MENAO quand il n'a encore rien à lui. */
   const [source, setSource] = useState<"mine" | "menao">(none ? "menao" : "mine");
-  const [picking, setPicking] = useState<Shelf | null>(null);
+  const [picking, setPicking] = useState<CatalogueShelf | null>(null);
   const shelves = useMemo(() => (menao ? shelvesOf(menao) : []), [menao]);
   const shelf = picking ?? shelves[0]?.options[0]?.shelf ?? null;
   const shared = menao !== null && source === "menao" ? menao : null;
@@ -215,12 +198,9 @@ function Articles({
     if (asked.trim().length > 1) {
       return menaoArticles(shared, searchWorks(shared.index, asked, MAX_FOUND));
     }
-    const list: CatalogueWork[] = (shelf ? (shared.catalogues.get(shelf.trade)?.works ?? []) : [])
-      .filter((w) =>
-        shelf?.family === null ? w.essential : (w.family || tc.noFamily) === shelf?.family,
-      )
-      .map((w) => ({ ...w, trade: shelf?.trade ?? COMMON_TRADE }));
-    return menaoArticles(shared, list);
+    if (!shelf) return [];
+    const shelved = shared.catalogues.get(shelf.trade)?.works ?? [];
+    return menaoArticles(shared, shelfWorks(shelved, shelf, tc.noFamily));
   }, [works, past, asked, shared, shelf]);
   const wrong = picked.some((p) => parseQuantity(p.quantity) === null);
 

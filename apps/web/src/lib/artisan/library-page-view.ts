@@ -1,12 +1,11 @@
 import "server-only";
-import { formatCoefficient } from "@menao/core";
+import { formatCoefficient, type MenaoTrade } from "@menao/core";
 import type { ComponentProps } from "react";
 import type { MenaoLibraryStart } from "@/components/pro/menao-library-start";
 import type { createClient } from "@/lib/supabase/server";
 import { loadLibrary, loadMenaoTrades, type Library } from "./library";
 import { loadInvoicePrices, type InvoicePrices } from "./library-invoices";
 import { loadUndoableRaise, type UndoableRaise } from "./library-raise";
-import type { MenaoTrade } from "./menao-catalogue";
 import { planRights } from "./plan-rights";
 
 type Client = Awaited<ReturnType<typeof createClient>>;

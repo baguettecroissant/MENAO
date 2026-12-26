@@ -4,7 +4,10 @@ import { BookOpen, ReceiptText, TrendingUp } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ListFilters, ListGroup, ListRow, ListSearch } from "@/components/list-kit";
+import { FicheButton } from "@/components/pro/fiche-kit";
+import { MenaoCatalogue } from "@/components/pro/menao-catalogue";
 import { MenaoLibraryStart } from "@/components/pro/menao-library-start";
+import { Segmented } from "@/components/segmented";
 import { ListRowsSkeleton } from "@/components/skeletons";
 import { TabHeader } from "@/components/tab-header";
 import { fr } from "@/i18n/fr";
@@ -15,7 +18,7 @@ import {
   filterWorks,
   loadLibrary,
   loadMenaoTrades,
-  type StartTrade,
+  type MenaoTrades,
 } from "@/lib/library";
 import {
   loadInvoiceCounts,
@@ -30,11 +33,14 @@ import { theme } from "@/ui/theme";
 const { colors, font } = theme;
 const t = fr.proLibrary;
 const units = fr.proQuote.unitsShort as Record<string, string>;
+/** Ouvrages montrés d'un coup, puis à chaque « Voir les suivants ». */
+const PAGE = 60;
 const shortDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR");
 
 type LibraryData = {
   library: AppLibrary;
-  trades: StartTrade[];
+  /** Métiers de la bibliothèque MENAO (F-147, F-378). */
+  menao: MenaoTrades;
   /** Dernière hausse encore annulable (F-149, lot 44). */
   raise: UndoableRaise | null;
   /** Prix d'achat repérés dans les factures (F-149, lot 44). */
@@ -42,22 +48,17 @@ type LibraryData = {
 };
 
 /**
- * Bibliothèque, et pour le premier passage les métiers du catalogue MENAO (F-147) ; ensuite la
- * hausse annulable et les prix repérés dans les factures (F-149).
+ * Bibliothèque et métiers du catalogue MENAO (F-147) ; une fois le premier passage fait, la hausse
+ * annulable et les prix repérés dans les factures (F-149).
  */
 const load = async (): Promise<LibraryData | null> => {
-  const library = await loadLibrary({ seed: true });
-  if (!library) return null;
+  const [library, menao] = await Promise.all([loadLibrary({ seed: true }), loadMenaoTrades()]);
+  if (!library || !menao) return null;
   if (!library.onboarded) {
-    return {
-      library,
-      trades: await loadMenaoTrades(),
-      raise: null,
-      invoices: { changed: 0, fresh: 0 },
-    };
+    return { library, menao, raise: null, invoices: { changed: 0, fresh: 0 } };
   }
   const [raise, invoices] = await Promise.all([loadUndoableRaise(), loadInvoiceCounts()]);
-  return { library, trades: [], raise, invoices };
+  return { library, menao, raise, invoices };
 };
 
 const until = (iso: string) =>
@@ -69,14 +70,14 @@ const until = (iso: string) =>
   });
 
 /**
- * Bibliothèque d'ouvrages dans l'onglet Argent (F-141, ADR 0293, 0294), comme sur le site : chaque
- * ouvrage avec son prix et sa marge (taux de marque), recherche. Remplie avec les anciens devis à
- * la première ouverture. Ouvrages, fournitures et réglages se modifient sur ordinateur.
+ * Bibliothèque d'ouvrages dans l'onglet Argent (F-141, ADR 0293, 0294), comme sur le site : la
+ * bibliothèque MENAO d'abord (F-378), à ses prix ; à côté, ses propres ouvrages avec leur prix et
+ * leur marge (taux de marque), remplis avec les anciens devis à la première ouverture. Ses
+ * ouvrages, ses fournitures et ses autres réglages se modifient sur ordinateur.
  */
 export function LibraryScreen({ switcher }: { switcher: ReactNode }) {
   const [data, reload] = useFocusData(load, undefined, "tab:bibliotheque");
-  const [query, setQuery] = useState("");
-  const [trade, setTrade] = useState("tous");
+  const [view, setView] = useState<"menao" | "ouvrages">("menao");
   const [added, setAdded] = useState<number | null>(null);
   const examples = useExamplesActive();
   const header = <TabHeader title={fr.tabs.money}>{switcher}</TabHeader>;
@@ -97,13 +98,13 @@ export function LibraryScreen({ switcher }: { switcher: ReactNode }) {
       </Screen>
     );
   }
-  const { library } = data;
+  const { library, menao } = data;
   // Premier passage (F-147) ; jamais en mode exemples, où rien ne s'écrit en base.
-  if (!library.onboarded && !examples && data.trades.length > 0) {
+  if (!library.onboarded && !examples && menao.trades.length > 0) {
     return (
       <MenaoLibraryStart
         header={header}
-        trades={data.trades}
+        trades={menao.trades}
         devisCount={library.works.length}
         hourPriceCents={library.settings.hourPriceCents}
         coefBp={library.settings.supplyCoefBp}
@@ -114,11 +115,6 @@ export function LibraryScreen({ switcher }: { switcher: ReactNode }) {
       />
     );
   }
-  const menaoCount = library.works.filter((w) => w.source === "menao").length;
-  const tradeOf = new Map(library.trades.map((tr) => [tr.code, tr.label]));
-  const works = filterWorks(library.works, query).filter((w) =>
-    trade === "tous" ? true : trade === "miens" ? w.source !== "menao" : w.tradeCode === trade,
-  );
   return (
     <Screen>
       {header}
@@ -152,12 +148,63 @@ export function LibraryScreen({ switcher }: { switcher: ReactNode }) {
           onPress={() => router.push("/pro-prix-factures")}
         />
       ) : null}
+      {menao.catalogue ? (
+        <Segmented
+          label={t.viewsLabel}
+          options={[
+            { value: "menao", label: t.views.menao },
+            { value: "ouvrages", label: t.views.ouvrages(library.works.length) },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+      ) : null}
+      {menao.catalogue && view === "menao" ? (
+        <MenaoCatalogue
+          trades={menao.trades}
+          library={library}
+          onSaved={reload}
+          locked={examples}
+        />
+      ) : (
+        <OwnWorks
+          library={library}
+          empty={menao.catalogue ? t.emptyMenao : t.empty}
+          locked={examples}
+        />
+      )}
+    </Screen>
+  );
+}
+
+/** Ses propres ouvrages : prix, marge, recherche et filtre par métier d'origine. */
+function OwnWorks({
+  library,
+  empty,
+  locked,
+}: {
+  library: AppLibrary;
+  empty: string;
+  /** Mode exemples : pas de hausse des prix. */
+  locked: boolean;
+}) {
+  const [query, setQuery] = useState("");
+  const [trade, setTrade] = useState("tous");
+  /** Un catalogue importé compte parfois des centaines d'ouvrages : la suite vient à la demande. */
+  const [count, setCount] = useState(PAGE);
+  const menaoCount = library.works.filter((w) => w.source === "menao").length;
+  const tradeOf = new Map(library.trades.map((tr) => [tr.code, tr.label]));
+  const works = filterWorks(library.works, query).filter((w) =>
+    trade === "tous" ? true : trade === "miens" ? w.source !== "menao" : w.tradeCode === trade,
+  );
+  return (
+    <>
       {library.works.length > 0 ? (
         <View style={styles.searchRow}>
           <View style={styles.searchGrow}>
             <ListSearch value={query} onChangeText={setQuery} placeholder={t.search} />
           </View>
-          {!examples ? (
+          {!locked ? (
             <Pressable
               role="button"
               aria-label={t.raise.title}
@@ -184,12 +231,12 @@ export function LibraryScreen({ switcher }: { switcher: ReactNode }) {
         />
       ) : null}
       {library.works.length === 0 ? (
-        <Body muted>{t.empty}</Body>
+        <Body muted>{empty}</Body>
       ) : works.length === 0 ? (
         <Body muted>{t.noResult}</Body>
       ) : (
         <ListGroup>
-          {works.map((w) => {
+          {works.slice(0, count).map((w) => {
             const { priceCents, marginCents, markupBp } = w.pricing;
             const unit = units[w.unit] ?? w.unit;
             if (w.source === "menao") {
@@ -242,11 +289,18 @@ export function LibraryScreen({ switcher }: { switcher: ReactNode }) {
           })}
         </ListGroup>
       )}
+      {works.length > count ? (
+        <FicheButton
+          label={t.catalogue.more(Math.min(works.length - count, PAGE))}
+          variant="secondary"
+          onPress={() => setCount((n) => n + PAGE)}
+        />
+      ) : null}
       {library.publicPricesOn ? (
         <Body muted>{t.sourceFooter(shortDate(library.publicPricesOn))}</Body>
       ) : null}
       <Body muted>{t.editOnComputer}</Body>
-    </Screen>
+    </>
   );
 }
 

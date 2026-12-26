@@ -8,6 +8,7 @@ import {
   type LineOrigin,
   type LibrarySettings,
   type LibrarySupply,
+  type MenaoTrade,
   type PricePick,
   type QuoteUnit,
   type WorkComponent,
@@ -16,7 +17,6 @@ import {
 } from "@menao/core";
 import { allRows } from "@/lib/supabase/all-rows";
 import type { createClient } from "@/lib/supabase/server";
-import type { MenaoTrade } from "./menao-catalogue";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -248,7 +248,9 @@ export function pricedLibrary(
  * (ADR 0294) : après un changement d'ouvrage, de réglage ou de fourniture.
  */
 export async function refreshWorkPrices(supabase: Client): Promise<void> {
-  const library = await loadLibrary(supabase, { seed: false });
+  // Bibliothèque lue en partie seulement : mieux vaut les prix d'avant que des prix faux.
+  const library = await loadLibrary(supabase, { seed: false }).catch(() => null);
+  if (!library) return;
   const changed = library.works
     .filter((w) => (w.price_cents ?? null) !== w.pricing.priceCents)
     .map((w) => ({ id: w.id, priceCents: w.pricing.priceCents }));

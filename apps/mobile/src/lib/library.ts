@@ -1,10 +1,13 @@
 import {
   DEFAULT_LIBRARY_SETTINGS,
+  EXAMPLE_CATALOGUE,
   exampleLibrary,
   isExampleId,
   type LibraryQuoteLine,
   type LibrarySettings,
   type LineOrigin,
+  type MenaoTrade,
+  type OwnMenaoPrice,
   parseLineOrigin,
   type LibrarySupply,
   type PriceRange,
@@ -14,7 +17,9 @@ import {
   workQuoteLines,
 } from "@menao/core";
 import { fr } from "@/i18n/fr";
+import { allRows } from "./all-rows";
 import { examplesActive } from "./examples";
+import { refreshWorkPrices } from "./library-prices";
 import { supabase } from "./supabase";
 import { myArtisanKey } from "./team";
 
@@ -33,8 +38,9 @@ export type AppWork = {
   detailed: boolean;
   composed: boolean;
   source: "devis" | "manuel" | "menao" | "import";
-  /** Métier de l'ouvrage MENAO d'origine (F-147). */
+  /** Métier et code de l'ouvrage MENAO d'origine (F-147, F-378). */
   tradeCode: string | null;
+  menaoCode: string | null;
   pricing: WorkPricing;
   /** Fourchette indicative quand le prix en découle (ni prix à la main, ni prix d'achat complets). */
   range: PriceRange | null;
@@ -51,9 +57,12 @@ export type AppLibrary = {
   trades: { code: string; label: string }[];
   /** Date du relevé de prix publics le plus récent (fournitures MENAO). */
   publicPricesOn: string | null;
+  /** Ses prix d'achat pour des fournitures MENAO : ils valent dans tout le catalogue (F-378). */
+  own: OwnMenaoPrice[];
 };
 
 type MenaoSupplyJoin = {
+  code: string;
   price_min_cents: number | null;
   price_max_cents: number | null;
   price_on: string | null;
@@ -64,40 +73,49 @@ const plain = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").to
 /**
  * Bibliothèque de l'entreprise (F-141, ADR 0293, 0294), comme sur le site : ouvrages, prix et
  * marges calculés par @menao/core (RLS : patron et chef d'équipe). `seed` : remplissage initial
- * avec les anciens devis, une seule fois.
+ * avec les anciens devis, une seule fois. Null : lecture impossible, même en partie.
  */
 export async function loadLibrary({
   seed = false,
 }: { seed?: boolean } = {}): Promise<AppLibrary | null> {
   if (examplesActive()) return exampleAppLibrary();
   const { data: seeded } = seed ? await supabase.rpc("artisan_seed_library") : { data: null };
-  const [settingsRes, suppliesRes, worksRes, componentsRes] = await Promise.all([
+  const [settingsRes, supplyRows, workRows, componentRows] = await Promise.all([
     supabase
       .from("artisan_pricing_settings")
       .select(
         "hour_cost_cents, hour_price_cents, supply_coef_bp, margin_alert_bp, price_max_age_months, library_onboarded_at",
       )
       .maybeSingle(),
-    supabase
-      .from("artisan_supplies")
-      .select(
-        "id, purchase_price_cents, waste_bp, menao_supplies(price_min_cents, price_max_cents, price_on)",
-      )
-      .limit(2000),
-    supabase
-      .from("artisan_works")
-      .select(
-        "id, designation, description, unit, line_type, vat_rate_bp, detailed, manual_price_cents, source, price_pick, menao_works(trade_code)",
-      )
-      .order("designation")
-      .limit(2000),
-    supabase
-      .from("artisan_work_components")
-      .select("work_id, kind, supply_id, quantity_milli, cost_cents")
-      .order("position")
-      .limit(20000),
+    allRows((from, to) =>
+      supabase
+        .from("artisan_supplies")
+        .select(
+          "id, purchase_price_cents, waste_bp, menao_supplies(code, price_min_cents, price_max_cents, price_on)",
+        )
+        .order("id")
+        .range(from, to),
+    ),
+    allRows((from, to) =>
+      supabase
+        .from("artisan_works")
+        .select(
+          "id, designation, description, unit, line_type, vat_rate_bp, detailed, manual_price_cents, source, price_pick, menao_works(code, trade_code)",
+        )
+        .order("designation")
+        .order("id")
+        .range(from, to),
+    ),
+    allRows((from, to) =>
+      supabase
+        .from("artisan_work_components")
+        .select("work_id, kind, supply_id, quantity_milli, cost_cents")
+        .order("work_id")
+        .order("position")
+        .range(from, to),
+    ),
   ]);
-  if (worksRes.error) return null;
+  if (settingsRes.error || !supplyRows || !workRows || !componentRows) return null;
   const s = settingsRes.data;
   const settings: LibrarySettings = s
     ? {
@@ -109,9 +127,13 @@ export async function loadLibrary({
       }
     : DEFAULT_LIBRARY_SETTINGS;
   const publicDates: string[] = [];
+  const own: OwnMenaoPrice[] = [];
   const supplies = new Map<string, LibrarySupply>(
-    (suppliesRes.data ?? []).map((x) => {
+    supplyRows.map((x) => {
       const m = x.menao_supplies as MenaoSupplyJoin;
+      if (m && x.purchase_price_cents !== null) {
+        own.push([m.code, { priceCents: x.purchase_price_cents, wasteBp: x.waste_bp }]);
+      }
       const ranged = m && m.price_min_cents !== null && m.price_max_cents !== null;
       if (ranged && m.price_on) publicDates.push(m.price_on);
       return [
@@ -127,16 +149,15 @@ export async function loadLibrary({
       ];
     }),
   );
-  const byWork = new Map<string, NonNullable<typeof componentsRes.data>>();
-  for (const c of componentsRes.data ?? []) {
-    byWork.set(c.work_id, [...(byWork.get(c.work_id) ?? []), c]);
-  }
+  const byWork = new Map<string, typeof componentRows>();
+  for (const c of componentRows) byWork.set(c.work_id, [...(byWork.get(c.work_id) ?? []), c]);
   const labels = {
     supplies: fr.proQuote.library.suppliesSuffix,
     labor: fr.proQuote.library.laborSuffix,
   };
-  const works = (worksRes.data ?? []).map((w): AppWork => {
+  const works = workRows.map((w): AppWork => {
     const parts = byWork.get(w.id) ?? [];
+    const menao = w.menao_works as { code: string; trade_code: string | null } | null;
     const pricing = workPricing(
       w.manual_price_cents,
       parts.map((c) => ({
@@ -163,7 +184,8 @@ export async function loadLibrary({
       detailed: w.detailed,
       composed: parts.length > 0,
       source: w.source as AppWork["source"],
-      tradeCode: (w.menao_works as { trade_code: string } | null)?.trade_code ?? null,
+      tradeCode: menao?.trade_code ?? null,
+      menaoCode: menao?.code ?? null,
       pricing,
       range,
       lines: workQuoteLines(
@@ -190,6 +212,7 @@ export async function loadLibrary({
     works,
     trades: trades.filter((tr) => codes.has(tr.code)),
     publicPricesOn: works.some((w) => w.range) ? (publicDates.sort().at(-1) ?? null) : null,
+    own,
   };
 }
 
@@ -220,6 +243,7 @@ function exampleAppLibrary(): AppLibrary {
     seeded: null,
     trades: [],
     publicPricesOn: null,
+    own: [],
     works: example.works.map((w): AppWork => {
       const parts = example.components.filter((c) => c.work_id === w.id);
       const pricing = workPricing(
@@ -241,6 +265,7 @@ function exampleAppLibrary(): AppLibrary {
         composed: parts.length > 0,
         source: w.source,
         tradeCode: null,
+        menaoCode: null,
         pricing,
         range: null,
         lines: workQuoteLines(
@@ -271,31 +296,49 @@ async function tradeLabels(): Promise<{ code: string; label: string }[]> {
   return data ?? [];
 }
 
-export type StartTrade = { code: string; label: string; count: number; mine: boolean };
+/** Métiers de la bibliothèque MENAO ; `catalogue` : elle est complète dans la base (F-378). */
+export type MenaoTrades = { trades: MenaoTrade[]; catalogue: boolean };
+
+/** Fonction absente de la base : elle n'a pas encore reçu la bibliothèque complète. */
+const NOT_THERE = "PGRST202";
 
 /**
- * Premier passage (F-147) : métiers du catalogue MENAO, avec leur nombre d'ouvrages, ceux de la
- * fiche de l'entreprise cochés d'avance.
+ * Métiers de la bibliothèque MENAO (F-147, F-378) : nombre d'ouvrages par métier, et ceux que
+ * l'entreprise suit (choisis au premier passage, sinon ceux de sa fiche). Null : lecture impossible.
  */
-export async function loadMenaoTrades(): Promise<StartTrade[]> {
+export async function loadMenaoTrades(): Promise<MenaoTrades | null> {
+  if (examplesActive()) {
+    const { trade, works } = EXAMPLE_CATALOGUE;
+    const label = fr.proLibrary.catalogue.exampleTrade;
+    return { trades: [{ code: trade, label, works: works.length, mine: true }], catalogue: true };
+  }
+  const { data, error } = await supabase.rpc("artisan_menao_trades");
+  if (!error) return { trades: data, catalogue: data.length > 0 };
+  if (error.code !== NOT_THERE) return null;
   const artisanId = await myArtisanKey();
-  const [{ data: works }, { data: mine }, labels] = await Promise.all([
-    supabase.from("menao_works").select("trade_code").eq("active", true).limit(5000),
+  const [works, mine, labels] = await Promise.all([
+    supabase.from("menao_works").select("trade_code").eq("active", true).limit(1000),
     supabase.from("artisan_trades").select("trade_code").eq("artisan_id", artisanId),
     tradeLabels(),
   ]);
-  const counts = new Map<string, number>();
-  for (const w of works ?? []) counts.set(w.trade_code, (counts.get(w.trade_code) ?? 0) + 1);
-  const own = new Set((mine ?? []).map((m) => m.trade_code));
-  return labels
-    .filter((l) => counts.has(l.code))
-    .map((l) => ({ ...l, count: counts.get(l.code) ?? 0, mine: own.has(l.code) }));
+  if (works.error || mine.error) return null;
+  const own = new Set(mine.data.map((m) => m.trade_code));
+  return {
+    trades: labels
+      .map((l) => ({
+        ...l,
+        works: works.data.filter((w) => w.trade_code === l.code).length,
+        mine: own.has(l.code),
+      }))
+      .filter((l) => l.works > 0),
+    catalogue: false,
+  };
 }
 
 /**
- * Premier passage (F-147, ADR 0307) : prix de l'heure et coefficient, puis copie de la
- * bibliothèque MENAO des métiers choisis, ou départ depuis les devis. Rend le nombre d'ouvrages
- * copiés, ou un message d'erreur.
+ * Premier passage (F-147, ADR 0307) : prix de l'heure et coefficient, puis métiers suivis dans la
+ * bibliothèque MENAO, ou départ depuis les devis. Rend le nombre d'ouvrages copiés (seulement si la
+ * base n'a que la première version, sans catalogue), ou un message d'erreur.
  */
 export async function startLibrary(input: {
   choice: "menao" | "devis";
@@ -313,13 +356,56 @@ export async function startLibrary(input: {
   if (settingsError) return { ok: false, error: t.error };
   if (input.choice === "devis") {
     const { error } = await supabase.rpc("artisan_dismiss_menao_library");
-    return error ? { ok: false, error: t.error } : { ok: true, added: 0 };
+    if (error) return { ok: false, error: t.error };
+    await refreshWorkPrices();
+    return { ok: true, added: 0 };
   }
-  const { data, error } = await supabase.rpc("artisan_adopt_menao_library", {
-    p_trade_codes: input.trades,
-  });
+  // Bibliothèque complète (F-378) : les métiers suivis suffisent, rien n'est copié.
+  const picked = { p_trade_codes: input.trades };
+  const opened = await supabase.rpc("artisan_open_menao_library", picked);
+  const { data, error } =
+    opened.error?.code === NOT_THERE
+      ? await supabase.rpc("artisan_adopt_menao_library", picked)
+      : { data: 0, error: opened.error };
   if (error) return { ok: false, error: error.code === "22023" ? error.message : t.error };
+  await refreshWorkPrices();
   return { ok: true, added: data ?? 0 };
+}
+
+/**
+ * Prix de l'heure et coefficient, depuis la bibliothèque MENAO (F-378) : les autres réglages
+ * restent. Rend faux si rien n'a été enregistré.
+ */
+export async function saveMenaoRates(rates: {
+  hourPriceCents: number | null;
+  supplyCoefBp: number;
+}): Promise<boolean> {
+  const { error } = await supabase.from("artisan_pricing_settings").upsert({
+    artisan_id: await myArtisanKey(),
+    hour_price_cents: rates.hourPriceCents,
+    supply_coef_bp: rates.supplyCoefBp,
+  });
+  if (error) return false;
+  await refreshWorkPrices();
+  return true;
+}
+
+/**
+ * Son prix d'achat pour une fourniture de la bibliothèque MENAO (F-378) ; null : retour au prix
+ * public. Il compte dans tous les ouvrages qui utilisent cette fourniture, les siens compris.
+ */
+export async function setMenaoSupplyPrice(
+  code: string,
+  priceCents: number | null,
+): Promise<boolean> {
+  const { error } = await supabase.rpc("artisan_set_menao_supply_price", {
+    p_code: code,
+    // Vide : retour au prix public. Les types générés ne disent pas qu'un argument peut l'être.
+    p_price_cents: priceCents as number,
+  });
+  if (error) return false;
+  await refreshWorkPrices();
+  return true;
 }
 
 /** Ouvrages dont la désignation contient tous les mots cherchés. */
