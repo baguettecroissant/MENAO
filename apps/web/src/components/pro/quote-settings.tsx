@@ -820,7 +820,7 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
         ? t.summary.vatNone
         : t.summary.vat(vatChoice?.rate ?? `${vatBp / 100} %`),
     t.summary.validity(fr.pro.quote.send.validityLabel(validityDays)),
-    sample.schedule.map((tranche) => tranche.percent).join(" / "),
+    sample.schedule.map((tranche) => tranche.percent).join("\u00a0/\u00a0"),
     t.summary.reminder(days),
     ...(retention
       ? [t.summary.retention(retention.mode === "retenue" ? retention.percent : null)]
