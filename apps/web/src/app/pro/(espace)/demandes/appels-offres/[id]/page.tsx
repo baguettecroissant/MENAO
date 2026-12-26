@@ -209,7 +209,7 @@ export default async function TenderPage({
 
   return (
     <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-4 px-4 py-4 sm:gap-6 sm:px-6 sm:py-10">
         <TenderHeader
           backHref="/pro/demandes/appels-offres"
           name={tender.name}
@@ -233,10 +233,15 @@ export default async function TenderPage({
               {(plan || (editable && lines.length > 0)) && (
                 <Link
                   href={`${base}/demander` as Route}
-                  className={`${buttonClasses({ variant: "dark", block: false })} gap-2`}
+                  className={`${buttonClasses({ variant: "dark", block: false })} gap-2 max-sm:min-h-11 max-sm:px-4`}
                 >
                   <MessagesSquare aria-hidden="true" className="size-4" />
-                  {t.plan.chat.open}
+                  <span>
+                    {t.plan.chat.open.split(" ")[0]}
+                    <span className="max-sm:sr-only">
+                      {t.plan.chat.open.slice(t.plan.chat.open.indexOf(" "))}
+                    </span>
+                  </span>
                 </Link>
               )}
               <TenderSettings tender={tender} />

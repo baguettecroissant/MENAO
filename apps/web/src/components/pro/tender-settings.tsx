@@ -32,10 +32,10 @@ export function TenderSettings({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`${buttonClasses({ variant: "secondary", block: false })} gap-2`}
+        className={`${buttonClasses({ variant: "secondary", block: false })} gap-2 max-sm:min-h-11 max-sm:px-3.5`}
       >
         <Pencil aria-hidden="true" className="size-4" />
-        {t.edit}
+        <span className="max-sm:sr-only">{t.edit}</span>
       </button>
       <Drawer open={open} onClose={() => setOpen(false)} title={t.editTitle} backLabel={t.close}>
         {/* Monté à l'ouverture : le formulaire repart toujours des valeurs enregistrées. */}
