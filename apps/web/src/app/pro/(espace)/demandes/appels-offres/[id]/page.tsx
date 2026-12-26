@@ -351,6 +351,9 @@ export default async function TenderPage({
         {tender.source_kind === "pdf" && lines.length > 0 && !readAsTable && (
           <Alert tone="info">{t.warnings.pdf}</Alert>
         )}
+        {!isPlan && lines.length > 0 && Number(query.cctp ?? 0) > 0 && (
+          <Alert tone="error">{t.cctp.missed(Number(query.cctp))}</Alert>
+        )}
         {warnings.map((w) => (
           <Alert key={w} tone="info">
             {warningTexts[w]}

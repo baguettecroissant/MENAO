@@ -4,6 +4,7 @@ import { DraftingCompass, Image as ImageIcon, Loader2, Map as MapIcon } from "lu
 import { useId, useState } from "react";
 import { DropZone, FileItem, sizeLabel } from "@/components/pro/file-drop";
 import { PlanPagesDrawer } from "@/components/pro/plan-pages";
+import { Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { type PlanPdfInfo, readPlanPdf } from "@/lib/upload/plan-pdf";
 import { isZip, openZip, type OpenZip } from "@/lib/upload/plan-zip";
@@ -22,7 +23,7 @@ type DrawingState = { reading: Promise<DrawingResult>; result?: DrawingResult };
 type PdfState = { reading: Promise<PlanPdfInfo | null>; info?: PlanPdfInfo | null };
 
 /** ZIP déposé : ce qui en a été pris, et les fichiers qu'il peut encore donner. */
-type ZipState = { name: string; taken: number; rest: string[]; zip: OpenZip };
+type ZipState = { file: File; taken: number; rest: string[]; zip: OpenZip };
 
 /** À partir de là, l'artisan peut choisir les pages à lire. */
 const PAGES_TO_CHOOSE = 8;
@@ -82,7 +83,7 @@ export function usePlanPicker(max: number) {
     addPlans(taken);
     const more = [...zip.plans.slice(room), ...zip.twins, ...zip.others, ...zip.dpgf, ...zip.cctp];
     const rest = more.filter((path) => planKind({ name: path }));
-    setZips((list) => [...list, { name: file.name, taken: taken.length, rest, zip }]);
+    setZips((list) => [...list, { file, taken: taken.length, rest, zip }]);
     return taken.length;
   }
 
@@ -140,11 +141,13 @@ export function usePlanPicker(max: number) {
 /** Plans choisis, ce que chacun contient, et la zone de dépôt. */
 export function PlanPicker({
   picker,
-  seekDpgf = false,
+  onZip,
+  onUseDpgf,
 }: {
   picker: ReturnType<typeof usePlanPicker>;
-  /** Dire qu'un ZIP contient aussi un DPGF : l'artisan gagne à partir de lui. */
-  seekDpgf?: boolean;
+  onZip?: (zip: File) => void;
+  /** Un ZIP contient aussi un DPGF : l'artisan gagne à partir de lui. */
+  onUseDpgf?: (zip: File) => void;
 }) {
   const id = useId();
   const { files } = picker;
@@ -217,13 +220,17 @@ export function PlanPicker({
           picker.opening ? t.drop.zip.opening : files.length ? t.drop.addPlan : t.drop.choosePlans
         }
         hint={t.drop.plansHint}
-        onFiles={(added) => void picker.add(added)}
+        onFiles={(added) => {
+          const zip = added.find(isZip);
+          if (zip) onZip?.(zip);
+          void picker.add(added);
+        }}
       />
       {picker.zips.map((state, i) => (
         <ZipContent
-          key={`${state.name}-${i}`}
+          key={`${state.file.name}-${i}`}
           state={state}
-          seekDpgf={seekDpgf}
+          onUseDpgf={onUseDpgf}
           onAdd={picker.addFromZip}
         />
       ))}
@@ -245,21 +252,28 @@ export function PlanPicker({
 /** Ce que MENAO a pris d'un ZIP, et ce qu'il y a laissé. */
 function ZipContent({
   state,
-  seekDpgf,
+  onUseDpgf,
   onAdd,
 }: {
   state: ZipState;
-  seekDpgf: boolean;
+  onUseDpgf?: (zip: File) => void;
   onAdd: (state: ZipState, path: string) => Promise<void>;
 }) {
   const z = t.drop.zip;
   return (
     <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-      <p>{state.taken ? z.plans(state.taken, state.name) : z.noPlans}</p>
-      {seekDpgf && state.zip.dpgf[0] && (
-        <p className="font-semibold text-warning">
-          {z.dpgfToo(state.zip.dpgf[0].split("/").at(-1) ?? "")}
-        </p>
+      <p>{state.taken ? z.plans(state.taken, state.file.name) : z.noPlans}</p>
+      {onUseDpgf && state.zip.dpgf[0] && (
+        <div className="my-1 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-input bg-primary-soft px-3.5 py-3 text-foreground">
+          <p className="min-w-0 flex-1 basis-64 break-words">
+            {state.zip.dpgf.length > 1
+              ? z.dpgfsToo(state.zip.dpgf.length)
+              : z.dpgfToo(state.zip.dpgf[0].split("/").at(-1) ?? "")}
+          </p>
+          <Button type="button" size="sm" block={false} onClick={() => onUseDpgf(state.file)}>
+            {z.useDpgf}
+          </Button>
+        </div>
       )}
       {state.rest.length > 0 && (
         <details>

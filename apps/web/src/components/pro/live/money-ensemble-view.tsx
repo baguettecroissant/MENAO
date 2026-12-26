@@ -67,13 +67,13 @@ export function MoneyEnsembleView({
         {/* Le mois en cours face au mois précédent entier, barres des derniers mois. */}
         <section
           aria-labelledby="argent-mois"
-          className={`${card} grid grid-cols-1 items-end gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-8`}
+          className={`${card} grid grid-cols-1 items-end gap-6 p-5 sm:p-6 @2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] @5xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] @5xl:gap-8`}
         >
           <div className="flex flex-col gap-2.5">
             <h3 id="argent-mois" className="text-[0.9375rem] font-bold">
               {t.collectedIn(month)}
             </h3>
-            <p className="font-display text-[2.5rem] leading-none font-bold tracking-[-0.03em] tabular-nums sm:text-[3.25rem]">
+            <p className="font-display text-[2.5rem] leading-none font-bold tracking-[-0.03em] whitespace-nowrap tabular-nums @5xl:text-[3.25rem]">
               {eur(ensemble.monthCents)}
             </p>
             {ensemble.against && (

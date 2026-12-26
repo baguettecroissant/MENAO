@@ -1,6 +1,7 @@
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { readDpgfTable } from "@/lib/upload/dpgf-table";
+import { attachTenderDocument } from "@/lib/upload/tender-document";
 import { priceImportedTender } from "./tender-actions";
 
 const BASE = "/pro/demandes/appels-offres";
@@ -204,14 +205,28 @@ export async function askTenderSheet<T extends { status?: string }>(body: {
 /**
  * Lecture du DPGF de l'architecte (F-384, ADR 0553), lancée par le navigateur comme celle des
  * plans : un PDF long demande plus de temps que le serveur du site ne peut attendre. `file` : le PDF
- * qui vient d'être déposé, lu comme un tableau d'abord ; `onModel` : il part au modèle, plus lent.
+ * qui vient d'être déposé, lu comme un tableau d'abord ; `onModel` : il part au modèle, plus lent ;
+ * `pieces` : cahiers des charges sortis du même ZIP, joints pendant la lecture (F-412).
  * Les prix sont proposés ensuite par le serveur. Renvoie l'adresse de l'appel d'offres avec le
  * résultat.
  */
 export async function readDpgfInBrowser(
   tenderId: string,
-  { file, onModel }: { file?: File | null; onModel?: () => void } = {},
+  {
+    file,
+    onModel,
+    pieces,
+  }: {
+    file?: File | null;
+    onModel?: () => void;
+    pieces?: { artisanId: string; files: readonly File[] };
+  } = {},
 ): Promise<string> {
+  const attached = Promise.all(
+    (pieces?.files ?? []).map((piece) =>
+      attachTenderDocument(tenderId, pieces?.artisanId ?? "", piece).catch(() => "upload"),
+    ),
+  );
   const pdf = file?.name.toLowerCase().endsWith(".pdf") ? file : null;
   const table = pdf ? await importDpgfTable(tenderId, pdf).catch(() => null) : null;
   if (pdf && !table) onModel?.();
@@ -224,5 +239,7 @@ export async function readDpgfInBrowser(
     query.set("prix", String(priced));
     if (data.warnings?.length) query.set("alertes", data.warnings.join(","));
   }
+  const missed = (await attached).filter(Boolean).length;
+  if (missed) query.set("cctp", String(missed));
   return `${BASE}/${tenderId}?${query}`;
 }

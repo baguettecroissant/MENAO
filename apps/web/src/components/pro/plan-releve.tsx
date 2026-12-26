@@ -317,11 +317,11 @@ export function PlanReleve({
   const caption = "flex flex-col gap-1 text-xs font-semibold text-muted-foreground";
 
   return (
-    <form action={submit} className="flex flex-col gap-5">
+    <form action={submit} className="@container flex flex-col gap-5">
       {state.error && <Alert tone="error">{state.error}</Alert>}
       {state.success && !dirty && <Alert tone="success">{state.success}</Alert>}
 
-      <div className="flex flex-col items-start gap-5 lg:flex-row">
+      <div className="flex flex-col items-start gap-5 @4xl:flex-row">
         <PlanViewer
           files={files}
           view={view}
@@ -367,7 +367,7 @@ export function PlanReleve({
           }
         />
 
-        <aside className="flex w-full flex-col gap-4 lg:w-[18.5rem] lg:shrink-0 xl:w-[24rem]">
+        <aside className="flex w-full flex-col gap-4 @4xl:w-[24rem] @4xl:shrink-0">
           <section className="flex flex-col rounded-card border border-border bg-surface p-5 shadow-card">
             <div className="mb-1 flex items-baseline justify-between gap-3">
               <h2 className="text-lg font-semibold">{g.roomsTitle}</h2>
@@ -402,8 +402,8 @@ export function PlanReleve({
                       }`}
                     >
                       {/* Téléphone : l'étiquette passe sous le nom, qui garde ses mots entiers. */}
-                      <span className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2.5 lg:flex-col lg:items-start lg:gap-1 xl:flex-row xl:items-center xl:gap-2.5">
-                        <b className="max-w-full min-w-0 text-[0.9375rem] leading-snug break-words sm:flex-1 lg:flex-none xl:flex-1">
+                      <span className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2.5">
+                        <b className="max-w-full min-w-0 text-[0.9375rem] leading-snug break-words sm:flex-1">
                           {name}
                         </b>
                         <StateOf
