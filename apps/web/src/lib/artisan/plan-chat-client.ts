@@ -1,4 +1,5 @@
 import { FunctionsHttpError } from "@supabase/supabase-js";
+import { readEvents } from "@/lib/event-stream";
 import { createClient } from "@/lib/supabase/client";
 import type { PlanChatReply } from "./plan-chat-actions";
 
@@ -12,23 +13,14 @@ async function readSteps(
   response: Response,
   onStep: (step: PlanChatStep) => void,
 ): Promise<PlanChatReply | null> {
-  const reader = response.body?.getReader();
-  if (!reader) return null;
-  const decoder = new TextDecoder();
-  let text = "";
-  for (;;) {
-    const { done, value } = await reader.read();
-    text += decoder.decode(value, { stream: !done });
-    const events = text.split("\n\n");
-    text = done ? "" : (events.pop() ?? "");
-    for (const event of events) {
-      if (!event.startsWith("data: ")) continue;
-      const { type, ...data } = JSON.parse(event.slice(6)) as { type: string };
-      if (type === "fin") return data as PlanChatReply;
-      if (type === "etape") onStep(data as PlanChatStep);
-    }
-    if (done) return null;
-  }
+  let reply: PlanChatReply | null = null;
+  await readEvents(response, ({ type, ...data }) => {
+    if (type === "etape") onStep(data as PlanChatStep);
+    if (type !== "fin") return false;
+    reply = data as PlanChatReply;
+    return true;
+  });
+  return reply;
 }
 
 /**

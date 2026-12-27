@@ -1,0 +1,20 @@
+{
+  "nodeModulesDir": "none",
+  "imports": {
+    "../../../packages/core/src/agenda": "../../../packages/core/src/agenda.ts",
+    "../../../packages/core/src/agenda-day": "../../../packages/core/src/agenda-day.ts",
+    "../../../packages/core/src/appointment": "../../../packages/core/src/appointment.ts",
+    "../../../packages/core/src/artisan-assistant": "../../../packages/core/src/artisan-assistant.ts",
+    "../../../packages/core/src/invoice": "../../../packages/core/src/invoice.ts",
+    "../../../packages/core/src/money-overview": "../../../packages/core/src/money-overview.ts",
+    "../../../packages/core/src/payment": "../../../packages/core/src/payment.ts",
+    "../../../packages/core/src/retention": "../../../packages/core/src/retention.ts",
+    "../../../packages/core/src/situation": "../../../packages/core/src/situation.ts",
+    "../../../packages/core/src/space-agent-actions": "../../../packages/core/src/space-agent-actions.ts",
+    "../../../packages/core/src/space-agent-tools": "../../../packages/core/src/space-agent-tools.ts",
+    "../../../packages/core/src/team": "../../../packages/core/src/team.ts",
+    "@anthropic-ai/sdk": "npm:@anthropic-ai/sdk@0.128.0",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.117.3",
+    "zod": "npm:zod@4.6.5"
+  }
+}

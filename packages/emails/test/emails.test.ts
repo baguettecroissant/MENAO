@@ -1887,6 +1887,24 @@ describe("messages de la secrétaire dédiée (ADR 0232)", () => {
   });
 });
 
+describe("rappel de l'assistante personnelle (ADR 0590)", () => {
+  const ctx = { siteUrl: "https://menao.example", firstName: "Paul" };
+
+  it("les mots de l'artisan, et le chantier concerné quand il y en a un", () => {
+    const c = notificationContent(
+      "assistante_rappel",
+      { texte: "Commander les rails", chantier_id: "abc", titre: "Salle de bain" },
+      ctx,
+    );
+    expect(c.subject).toBe("Rappel : Commander les rails");
+    expect(c.paragraphs[1]).toContain("« Salle de bain »");
+    expect(c.cta.url).toBe("https://menao.example/pro/chantiers/abc");
+    const alone = notificationContent("assistante_rappel", { texte: "Rappeler la mairie" }, ctx);
+    expect(alone.quote).toBe("Rappeler la mairie");
+    expect(alone.cta.url).toBe("https://menao.example/pro/tableau-de-bord");
+  });
+});
+
 describe("synthèse du mois de l'agent comptable (ADR 0237)", () => {
   const ctx = { siteUrl: "https://menao.example", firstName: "Paul" };
   const eur = (cents: number) =>

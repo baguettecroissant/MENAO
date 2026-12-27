@@ -246,3 +246,6 @@ export * from "./device-label";
 export * from "./signup-help";
 export * from "./signup-demo";
 export * from "./read-failure";
+export * from "./space-agent-tools";
+export * from "./space-agent-actions";
+export * from "./space-agent-context";

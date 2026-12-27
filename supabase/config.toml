@@ -559,6 +559,10 @@ verify_jwt = false
 [functions.plan-chat]
 verify_jwt = true
 
+# Assistante personnelle de l'artisan (F-422, ADR 0590) : jeton Supabase exigé.
+[functions.artisan-agent]
+verify_jwt = true
+
 # Secrétaire vocale (ADR 0225) : appelée par Vapi, sans jeton Supabase ; secret partagé
 # (en-tête X-Vapi-Secret) vérifié dans la fonction.
 [functions.voice-assistant]

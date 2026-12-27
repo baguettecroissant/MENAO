@@ -24,6 +24,8 @@ import { AvailabilityScreen } from "@/components/agenda/availability-screen";
 import { EmptyState } from "@/components/empty-state";
 import { PageLoading } from "@/components/page-loading";
 import { AccountantSettingsForm } from "@/components/pro/accountant-settings";
+import { AgentInvite } from "@/components/pro/agent/agent-invite";
+import { useAgentAvailable } from "@/components/pro/agent/use-agent";
 import { ArtisanAssistant } from "@/components/pro/artisan-assistant";
 import { MoneyFigures } from "@/components/pro/money-figures";
 import { RequestsTabs } from "@/components/pro/requests-tabs";
@@ -220,22 +222,26 @@ export function TeamScreen() {
 }
 
 /**
- * « Aide et support » de l'espace artisan (F-86, ADR 0236) : l'assistant, qui connaît l'espace et
+ * « Aide et support » de l'espace artisan (F-86, ADR 0236) : l'assistante, qui connaît l'espace et
  * le compte de l'artisan, puis le contact de l'équipe. Aucune donnée à lire.
  */
 export function HelpScreen() {
   const t = fr.pro.helpCenter;
   const { teamPosition } = useProSpace();
+  // L'assistante personnelle (ADR 0590) remplace l'assistant de cette page dès qu'elle est en service.
+  const agent = useAgentAvailable();
   // Refonte « Nette » (ADR 0253) : l'assistant à gauche, le contact à droite.
   return (
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
-          <p className="text-[0.9375rem] text-label sm:text-base">{t.subtitle}</p>
+          <p className="text-[0.9375rem] text-label sm:text-base">
+            {agent ? fr.pro.agent.help.subtitle : t.subtitle}
+          </p>
         </div>
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
-          <ArtisanAssistant />
+          {agent ? <AgentInvite /> : <ArtisanAssistant />}
           <div className="flex flex-col gap-4">
             <section aria-labelledby="ecrire" className={sheetCard}>
               <div className="flex items-center gap-3">
