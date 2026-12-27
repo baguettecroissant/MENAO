@@ -726,7 +726,7 @@ export function WeekScreen() {
                               {i + 1}. {tip.title}
                             </b>
                             <p className="text-[0.84375rem] leading-relaxed text-label">
-                              {tip.text}
+                              {frenchSpacing(tip.text)}
                             </p>
                             <p className="text-xs text-muted-foreground italic">{tip.source}</p>
                           </li>
