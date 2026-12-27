@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   SECRETARY_CALL_ANALYSIS_JSON_SCHEMA,
   callAppointment,
+  callAppointmentState,
+  callMissed,
   callDurationLabel,
   callOutcome,
   callReason,
@@ -13,6 +15,7 @@ import {
   maskCallerPhone,
   mergeCallOutcome,
   nationalCallerPhone,
+  outcomeAtEnd,
   outcomeFromAnalysis,
   outcomeFromMessage,
   parseCallAnalysis,
@@ -68,6 +71,28 @@ describe("issue de l'appel", () => {
     expect(outcomeFromAnalysis("rendez_vous")).toBe("message");
     expect(outcomeFromAnalysis("autre")).toBe("sans_suite");
     expect(outcomeFromAnalysis(undefined)).toBe("sans_suite");
+  });
+
+  it("appel non pris : à rappeler, plus fort que « sans suite », plus faible que le reste (F-423)", () => {
+    expect(isSecretaryTodoOutcome("manque")).toBe(true);
+    expect(mergeCallOutcome("sans_suite", "manque")).toBe("manque");
+    expect(mergeCallOutcome("manque", "demarchage")).toBe("demarchage");
+    expect(mergeCallOutcome("manque", "message")).toBe("message");
+    // L'analyse d'une conversation ne conclut jamais « non pris ».
+    expect(outcomeFromAnalysis("manque")).toBe("sans_suite");
+  });
+
+  it("à la fin de l'appel : aucun client perdu, même sans analyse (F-423)", () => {
+    const end = (analysis: "urgent" | "sans_suite" | null, spoke: boolean, callerKnown: boolean) =>
+      outcomeAtEnd({ analysis, spoke, callerKnown });
+    expect(end("urgent", true, true)).toBe("urgent");
+    expect(end("sans_suite", true, true)).toBe("sans_suite");
+    // La personne a parlé mais l'analyse a échoué : message à lire.
+    expect(end(null, true, true)).toBe("message");
+    expect(end(null, true, false)).toBe("message");
+    // Elle a raccroché sans parler : à rappeler, si le numéro est connu.
+    expect(end(null, false, true)).toBe("manque");
+    expect(end(null, false, false)).toBe("sans_suite");
   });
 
   it("à traiter : urgent, rendez-vous et message seulement", () => {
@@ -301,6 +326,47 @@ describe("lignes lues par l'espace de l'artisan", () => {
     expect(callAppointment({ secretary_messages: [] })).toBeNull();
     expect(callReason(row)).toBe("Rappel après 18 h");
     expect(callReason({ secretary_messages: [] })).toBeNull();
+  });
+
+  it("rendez-vous déplacé ou retiré de l'agenda depuis l'appel (F-423)", () => {
+    const posed = (slot?: { starts_at: string } | null) => ({
+      secretary_messages: [
+        {
+          kind: "rendez_vous",
+          reason: "Devis",
+          appointment_at: "2026-12-17T13:00:00+00:00",
+          urgent: false,
+          ...(slot === undefined ? {} : { artisan_blocked_slots: slot }),
+        },
+      ],
+    });
+    expect(callAppointmentState(posed())).toEqual({
+      state: "pose",
+      at: "2026-12-17T13:00:00+00:00",
+    });
+    expect(callAppointmentState(posed({ starts_at: "2026-12-17T13:00:00Z" }))?.state).toBe("pose");
+    const moved = posed({ starts_at: "2026-12-18T08:00:00+00:00" });
+    expect(callAppointmentState(moved)).toEqual({
+      state: "deplace",
+      at: "2026-12-18T08:00:00+00:00",
+    });
+    expect(callAppointment(moved)).toBe("2026-12-18T08:00:00+00:00");
+    expect(callAppointmentState(posed(null))).toEqual({
+      state: "retire",
+      at: "2026-12-17T13:00:00+00:00",
+    });
+    // Retiré : plus rien à voir dans l'agenda, on rappelle.
+    expect(callAppointment(posed(null))).toBeNull();
+    expect(callAppointmentState({ secretary_messages: [] })).toBeNull();
+  });
+
+  it("pourquoi un appel n'a pas été pris, et combien de fois (F-423)", () => {
+    const missed = (details: unknown) => callMissed({ outcome: "manque", details });
+    expect(missed({ raison: "pause" })).toEqual({ reason: "pause", times: 1 });
+    expect(missed({ raison: "non_inclus", fois: 3 })).toEqual({ reason: "non_inclus", times: 3 });
+    expect(missed({})).toEqual({ reason: "raccroche", times: 1 });
+    expect(missed(null)).toEqual({ reason: "raccroche", times: 1 });
+    expect(callMissed({ outcome: "message", details: { raison: "pause" } })).toBeNull();
   });
 
   it("détails et conversation lus défensivement", () => {

@@ -15,7 +15,12 @@ import {
   secretaryUrgentResult,
   spokenCompanyName,
   spokenSymbols,
+  secretaryGreetingNoted,
+  secretaryInstructions,
   secretaryGreetingToSave,
+  secretaryNight,
+  secretaryPlace,
+  smsAlphabet,
   secretaryTransferBrief,
   secretaryUrgentDestination,
   secretaryUrgentSms,
@@ -166,6 +171,74 @@ describe("urgences : où transférer (F-277)", () => {
   });
 });
 
+describe("lieu d'une visite (F-423)", () => {
+  it("adresse et commune, sans la répéter ; la commune seule ; rien", () => {
+    expect(secretaryPlace(" 12 rue de la Paix ", "Nice")).toBe("12 rue de la Paix, Nice");
+    expect(secretaryPlace("12 rue de la Paix, NICE", "Nice")).toBe("12 rue de la Paix, NICE");
+    expect(secretaryPlace(null, "Nice")).toBe("Nice");
+    expect(secretaryPlace("12 rue de la Paix", null)).toBe("12 rue de la Paix");
+    expect(secretaryPlace(null, undefined)).toBeNull();
+    expect(secretaryPlace("a".repeat(200), "Nice")).toHaveLength(120);
+  });
+});
+
+describe("urgence la nuit : prévenir sans faire sonner (F-423)", () => {
+  it("de 22 h à 7 h, heure de Paris, été comme hiver", () => {
+    expect(secretaryNight(new Date("2026-12-11T20:59:00Z"))).toBe(false); // 21 h 59
+    expect(secretaryNight(new Date("2026-12-11T21:00:00Z"))).toBe(true); // 22 h
+    expect(secretaryNight(new Date("2026-12-12T05:59:00Z"))).toBe(true); // 6 h 59
+    expect(secretaryNight(new Date("2026-12-12T06:00:00Z"))).toBe(false); // 7 h
+    expect(secretaryNight(new Date("2027-07-01T20:30:00Z"))).toBe(true); // 22 h 30 l'été
+    expect(secretaryNight(new Date("2027-07-01T05:00:00Z"))).toBe(false); // 7 h l'été
+  });
+
+  it("pas de transfert la nuit, sauf si l'artisan le demande", () => {
+    const base = {
+      enabled: true,
+      urgentPhone: "+33622222222",
+      forwardLine: null,
+      forwardMode: null,
+      caller: null,
+    };
+    expect(secretaryUrgentDestination({ ...base, night: true })).toBeNull();
+    expect(secretaryUrgentDestination({ ...base, night: true, atNight: true })).toBe(
+      "+33622222222",
+    );
+    expect(secretaryUrgentDestination({ ...base, night: false })).toBe("+33622222222");
+  });
+});
+
+describe("première phrase : l'échange est noté par écrit (F-423)", () => {
+  it("dite avant la question, par défaut comme avec une phrase personnelle", () => {
+    expect(
+      secretaryGreetingNoted("Plomberie Paul, bonjour ! Ici Claire. Que puis-je faire pour vous ?"),
+    ).toBe(
+      "Plomberie Paul, bonjour ! Ici Claire. Notre échange est noté par écrit. Que puis-je faire pour vous ?",
+    );
+    expect(secretaryGreetingNoted("Allô, Plomberie Paul !")).toBe(
+      "Allô, Plomberie Paul ! Notre échange est noté par écrit.",
+    );
+  });
+
+  it("jamais deux fois", () => {
+    const already = "Plomberie Paul, bonjour. Cet appel est noté par écrit. Je vous écoute ?";
+    expect(secretaryGreetingNoted(already)).toBe(already);
+  });
+
+  it("avec la fermeture : une seule question, à la fin", () => {
+    expect(
+      secretaryGreetingWhenClosed(
+        secretaryGreetingNoted(
+          "Plomberie Paul, bonjour ! Ici Claire. Que puis-je faire pour vous ?",
+        ),
+        "fermé jusqu'à lundi huit heures",
+      ),
+    ).toBe(
+      "Plomberie Paul, bonjour ! Ici Claire. Notre échange est noté par écrit. Nous sommes fermés jusqu'à lundi huit heures, mais je peux quand même vous aider. Que puis-je faire pour vous ?",
+    );
+  });
+});
+
 describe("SMS de la secrétaire (F-277)", () => {
   it("portable français seulement (06, 07)", () => {
     expect(isFrenchMobile("+33612345678")).toBe(true);
@@ -177,7 +250,7 @@ describe("SMS de la secrétaire (F-277)", () => {
 
   it("confirmation au client, au nom de l'entreprise", () => {
     expect(secretaryCallerSms({ company: "Plomberie Ludovic", kind: "message" })).toBe(
-      "Plomberie Ludovic : c'est noté, nous vous rappelons rapidement.",
+      "Plomberie Ludovic : votre message est bien transmis, nous vous rappellerons.",
     );
     expect(
       secretaryCallerSms({
@@ -185,20 +258,67 @@ describe("SMS de la secrétaire (F-277)", () => {
         kind: "rendez_vous",
         at: new Date("2026-12-17T13:00:00Z"),
       }),
-    ).toBe("Plomberie Ludovic : RDV confirmé jeudi 17 déc. à 14 h.");
+    ).toBe("Plomberie Ludovic : RDV noté jeudi 17 déc. à 14 h.");
     expect(
       secretaryCallerSms({
         company: "Plomberie Ludovic",
         kind: "rendez_vous",
         at: new Date("2026-12-01T08:30:00Z"),
       }),
-    ).toBe("Plomberie Ludovic : RDV confirmé mardi 1er déc. à 9 h 30.");
+    ).toBe("Plomberie Ludovic : RDV noté mardi 1er déc. à 9 h 30.");
     expect(secretaryCallerSms({ company: "", kind: "message" })).toBe(
-      "Votre artisan : c'est noté, nous vous rappelons rapidement.",
+      "Votre artisan : votre message est bien transmis, nous vous rappellerons.",
     );
     expect(
       secretaryCallerSms({ company: "X".repeat(120), kind: "message" }).length,
     ).toBeLessThanOrEqual(SECRETARY_SMS_MAX);
+  });
+
+  it("rendez-vous : le lieu et le numéro où prévenir, tant qu'ils tiennent en un SMS (F-423)", () => {
+    const at = new Date("2027-01-05T08:00:00Z");
+    expect(
+      secretaryCallerSms({
+        company: "Plomberie Ludovic",
+        kind: "rendez_vous",
+        at,
+        place: "12 rue de la Paix, Nice",
+        phone: "+33612345678",
+      }),
+    ).toBe(
+      "Plomberie Ludovic : RDV noté mardi 5 janv. à 9 h, 12 rue de la Paix, Nice. Un contretemps ? Appelez le 06 12 34 56 78.",
+    );
+    // Adresse trop longue : retirée, le numéro reste.
+    const long = secretaryCallerSms({
+      company: "Plomberie Ludovic",
+      kind: "rendez_vous",
+      at,
+      place: "Résidence les Terrasses de la Méditerranée, bâtiment C, 1240 chemin de la Colle",
+      phone: "+33612345678",
+    });
+    expect(long).toBe(
+      "Plomberie Ludovic : RDV noté mardi 5 janv. à 9 h. Un contretemps ? Appelez le 06 12 34 56 78.",
+    );
+  });
+
+  it("reste dans l'alphabet des SMS : une seule lettre hors alphabet en ferait deux (F-423)", () => {
+    expect(smsAlphabet("Août, façade, forêt, œuvre… « ici » l’évier – 3 €")).toBe(
+      'Aout, facade, foret, oeuvre... "ici" l\'évier - 3 €',
+    );
+    expect(
+      secretaryCallerSms({
+        company: "Façades d'Azur",
+        kind: "rendez_vous",
+        at: new Date("2027-08-03T07:00:00Z"),
+      }),
+    ).toBe("Facades d'Azur : RDV noté mardi 3 aout à 9 h.");
+    expect(
+      secretaryUrgentSms({
+        name: "Mme Lefêvre",
+        city: null,
+        reason: "dégât des eaux",
+        phone: null,
+      }),
+    ).toBe("Urgence : Mme Lefevre, dégat des eaux - numéro masqué, voir l'appli");
   });
 
   it("urgence à l'artisan : qui, où, quoi, le numéro à rappeler ; 160 caractères au plus", () => {
@@ -336,5 +456,27 @@ describe("fermeture annoncée dès la première phrase (F-279)", () => {
     expect(secretaryGreetingWhenClosed("Plomberie Paul, bonjour !", "")).toBe(
       "Plomberie Paul, bonjour !",
     );
+  });
+});
+
+describe("consigne du moment (F-424)", () => {
+  it("après les consignes de tous les jours, avec sa date de fin", () => {
+    expect(secretaryInstructions({ instructions: "Pas de prix au téléphone." })).toBe(
+      "Pas de prix au téléphone.",
+    );
+    expect(
+      secretaryInstructions({
+        instructions: "Pas de prix au téléphone.",
+        notice: "Urgences seulement",
+        until: "2027-08-15",
+      }),
+    ).toBe("Pas de prix au téléphone. En ce moment, jusqu'au 15 août inclus : Urgences seulement");
+    expect(secretaryInstructions({ notice: "Fermé", until: "2027-05-01" })).toBe(
+      "En ce moment, jusqu'au 1er mai inclus : Fermé",
+    );
+    expect(secretaryInstructions({ notice: "Chantier en retard" })).toBe(
+      "En ce moment : Chantier en retard",
+    );
+    expect(secretaryInstructions({})).toBe("");
   });
 });

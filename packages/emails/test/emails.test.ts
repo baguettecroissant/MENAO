@@ -1885,6 +1885,30 @@ describe("messages de la secrétaire dédiée (ADR 0232)", () => {
     expect(c.subject).toBe("Urgent : nouveau message de Marc");
     expect(c.title).toBe("Message urgent");
   });
+
+  it("ouvre la fiche de l'appel quand elle est connue (F-423)", () => {
+    const c = notificationContent("secretaire_message", { type: "message", appel_id: "abc" }, ctx);
+    expect(c.cta.url).toBe("https://menao.example/pro/secretaire/appels/abc");
+  });
+
+  it("appel non pris : à rappeler, sans numéro dans le message (F-423)", () => {
+    const paused = notificationContent(
+      "secretaire_message",
+      { type: "manque", raison: "pause", appel_id: "abc" },
+      ctx,
+    );
+    expect(paused.title).toBe("Appel à rappeler");
+    expect(paused.paragraphs[1]).toContain("en pause");
+    expect(paused.cta.url).toBe("https://menao.example/pro/secretaire/appels/abc");
+    const hungUp = notificationContent("secretaire_message", { type: "manque" }, ctx);
+    expect(hungUp.paragraphs[1]).toContain("raccroché");
+  });
+
+  it("ligne encore renvoyée sans secrétaire : le code qui la débranche (F-423)", () => {
+    const c = notificationContent("secretaire_message", { type: "ligne", code: "##004#" }, ctx);
+    expect(c.title).toBe("Votre ligne est encore renvoyée");
+    expect(c.paragraphs[2]).toContain("##004#");
+  });
 });
 
 describe("rappel de l'assistante personnelle (ADR 0590)", () => {

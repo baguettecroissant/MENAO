@@ -1,9 +1,8 @@
 import { settingsHref } from "@/lib/artisan/settings-paths";
 import {
+  callAppointmentState,
+  callMissed,
   callReason,
-  callRequestPath,
-  callRequestText,
-  smsHref,
   type SecretaryCallOutcome,
   type SecretaryCallRow,
   type VoiceGauge,
@@ -11,7 +10,6 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { TextLink } from "@/components/ui";
-import { env } from "@/env";
 import { fr } from "@/i18n/fr";
 import { formatDayTimeInline, formatTime, formatTimeAgo } from "@/lib/format";
 
@@ -27,6 +25,7 @@ export const OUTCOME_TONES: Record<
   rendez_vous: "primary",
   message: "neutral",
   demarchage: "warning",
+  manque: "danger",
   sans_suite: "neutral",
 };
 
@@ -46,24 +45,21 @@ export function callWhen(iso: string, now: Date = new Date()): string {
 export const agendaWeekHref = (base: string, at: string) =>
   `${base}/agenda?semaine=${parisDay.format(new Date(at))}` as Route;
 
-/**
- * « Créer la demande » (F-276) : aucune création de demande par l'artisan n'existe ; le client
- * reçoit par SMS (envoyé par l'artisan depuis son téléphone) le lien de sa demande directe déjà
- * décrite, qu'il vérifie et envoie lui-même (ADR 0472). Null sans numéro ni description.
- */
-export function callRequestSms(
-  call: SecretaryCallRow,
-  artisanId: string,
-  company: string,
-): string | null {
-  const description = callRequestText({
-    summary: call.summary,
-    reason: callReason(call),
-    city: call.city,
-  });
-  if (!call.caller_phone || !description || !artisanId) return null;
-  const url = `${env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "")}${callRequestPath(artisanId, company, description)}`;
-  return smsHref(call.caller_phone, c.requestSms(company, url));
+/** Résumé d'un appel ; non pris : la raison, et combien de fois ce numéro a essayé (F-423). */
+export function callText(call: SecretaryCallRow): string {
+  const missed = callMissed(call);
+  if (missed)
+    return [c.missed[missed.reason], c.missed.times(missed.times)].filter(Boolean).join(" ");
+  const reason = callReason(call);
+  return call.summary ?? (reason ? `« ${reason} »` : c.noSummary);
+}
+
+/** Rendez-vous de l'appel, tel qu'il est maintenant dans l'agenda : posé, déplacé ou retiré. */
+export function callAppointmentText(call: SecretaryCallRow): string | null {
+  const appointment = callAppointmentState(call);
+  if (!appointment) return null;
+  const when = formatDayTimeInline(appointment.at);
+  return appointment.state === "pose" ? when : c.appointment[appointment.state](when);
 }
 
 /**
@@ -223,59 +219,6 @@ export function SecretaryDutyChips({
       >
         {c.dutiesEdit}
       </Link>
-    </section>
-  );
-}
-
-/**
- * « Ce qu'elle fait pour vous » en détail (maquette « Ma secrétaire », F-277, ADR 0473), dans les
- * réglages : les règles avec leur explication, puis ses consignes.
- */
-export function SecretaryDuties({
-  il,
-  rules,
-  instructions,
-}: {
-  /** « elle » ou « il » : accordé à la voix choisie. */
-  il: string;
-  rules: ReturnType<typeof secretaryDutyRules>;
-  instructions: string | null;
-}) {
-  const d = c.duties;
-  const all = instructions?.trim()
-    ? [
-        ...rules,
-        { on: true, color: "#2f4ad8", title: d.instructions, text: `« ${instructions.trim()} »` },
-      ]
-    : rules;
-  return (
-    <section
-      aria-labelledby="secretaire-fait-detail"
-      className="flex flex-col gap-3.5 rounded-[1.5rem] bg-surface p-[1.375rem] shadow-card"
-    >
-      <h2 id="secretaire-fait-detail" className="text-lg font-extrabold">
-        {d.title(il)}
-      </h2>
-      <ul className="flex flex-col gap-3.5">
-        {all.map((rule) => (
-          <li key={rule.title + rule.color} className="flex items-start gap-3">
-            <span
-              aria-hidden="true"
-              className={`mt-1.5 size-2.5 shrink-0 rounded-full ${rule.on ? "" : "bg-border-strong"}`}
-              style={rule.on ? { backgroundColor: rule.color } : undefined}
-            />
-            <span className="flex flex-col gap-0.5">
-              <strong className={`text-sm ${rule.on ? "" : "text-muted-foreground"}`}>
-                {rule.title}
-              </strong>
-              <span className="text-[0.8125rem] leading-snug text-label">
-                {rule.text}
-                {!rule.on && <span className="sr-only"> ({d.off})</span>}
-              </span>
-            </span>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

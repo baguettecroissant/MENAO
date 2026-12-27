@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  SECRETARY_INSTRUCTIONS_MAX,
   SECRETARY_SPOKEN_NAME_MAX,
   SECRETARY_VOICE_KEYS,
   isForwardMode,
@@ -15,7 +16,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { VoiceSession } from "@/components/assistant/voice-call";
 import { fr } from "@/i18n/fr";
-import { checkbox, text, type FormState } from "@/lib/auth/form";
+import { text, type FormState } from "@/lib/auth/form";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.pro.onboarding.plans.secretary;
@@ -45,66 +46,80 @@ export async function prepareSecretaryCall(): Promise<VoiceSession> {
 
 const settingsSchema = z.object({
   displayName: z.string().max(80),
-  visitMinutes: z.coerce
-    .number()
-    .pipe(z.union([z.literal(30), z.literal(60), z.literal(90), z.literal(120)])),
-  instructions: z.string().max(600),
-  // Voix de la secrétaire (F-273) ; absente : la voix déjà choisie est gardée.
-  voice: z.enum(SECRETARY_VOICE_KEYS).or(z.literal("")),
-  greeting: z.string().max(400),
-  urgentPhone: z.string().max(40),
+  canBook: z.boolean(),
+  visitMinutes: z.union([z.literal(30), z.literal(60), z.literal(90), z.literal(120)]),
+  instructions: z.string().max(SECRETARY_INSTRUCTIONS_MAX),
+  voice: z.enum(SECRETARY_VOICE_KEYS),
+  /** Null : la phrase par défaut, qui suit le nom et la voix. */
+  greeting: z.string().max(400).nullable(),
   spokenName: z.string().max(SECRETARY_SPOKEN_NAME_MAX),
+  transferUrgent: z.boolean(),
+  /** Absent : la base ne connaît pas encore ce réglage (F-423). */
+  transferNight: z.boolean().optional(),
+  /** Vide : la ligne branchée. */
+  urgentPhone: z.string().max(40),
+  smsCaller: z.boolean(),
+  screenSpam: z.boolean(),
+  announceClosed: z.boolean(),
 });
+export type SecretaryValues = z.infer<typeof settingsSchema>;
 
-export async function saveSecretarySettings(
-  _prev: FormState,
-  formData: FormData,
-): Promise<FormState> {
-  const values = {
-    displayName: text(formData, "displayName") ?? "",
-    visitMinutes: text(formData, "visitMinutes") ?? "60",
-    instructions: text(formData, "instructions") ?? "",
-    voice: text(formData, "voice") ?? "",
-    greeting: text(formData, "greeting") ?? "",
-    urgentPhone: text(formData, "urgentPhone") ?? "",
-    spokenName: text(formData, "spokenName") ?? "",
-  };
+/**
+ * Réglages de la secrétaire, enregistrés à chaque changement (F-424, ADR 0592) : toutes les
+ * valeurs partent ensemble, la dernière envoyée l'emporte.
+ */
+export async function saveSecretary(
+  values: SecretaryValues,
+  company: string,
+): Promise<{ error?: string }> {
   const parsed = settingsSchema.safeParse(values);
-  if (!parsed.success) return { error: fr.errors.generic, values };
-  // Lot 4 (F-277, ADR 0473) : la phrase par défaut n'est pas gardée (elle suit le nom et la voix) ;
-  // portable des urgences relu en E.164, vide pour reprendre la ligne branchée, absent s'il n'est
-  // pas affiché (urgences coupées) : gardé.
-  const company = parsed.data.displayName.trim() || (text(formData, "company") ?? "");
+  if (!parsed.success) return { error: fr.errors.generic };
+  const v = parsed.data;
+  const urgentPhone = v.urgentPhone.trim() ? phoneToE164(v.urgentPhone) : "";
+  if (urgentPhone === null) return { error: t.urgentPhoneInvalid };
+  // La phrase par défaut n'est pas gardée : elle suit le nom et la voix (ADR 0473).
   const greeting = secretaryGreetingToSave(
-    parsed.data.greeting,
-    company,
-    secretaryVoice(parsed.data.voice).name,
+    v.greeting ?? "",
+    v.displayName.trim() || company,
+    secretaryVoice(v.voice).name,
   );
-  const rawPhone = text(formData, "urgentPhone");
-  let urgentPhone: string | undefined;
-  if (rawPhone !== undefined) {
-    urgentPhone = rawPhone.trim() ? (phoneToE164(rawPhone) ?? "invalide") : "";
-    if (urgentPhone === "invalide") return { error: t.urgentPhoneInvalid, values };
-  }
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_secretary_settings", {
-    p_display_name: parsed.data.displayName,
-    p_can_book: checkbox(formData, "canBook"),
-    p_visit_minutes: parsed.data.visitMinutes,
-    p_instructions: parsed.data.instructions,
-    p_voice: parsed.data.voice || undefined,
+    p_display_name: v.displayName,
+    p_can_book: v.canBook,
+    p_visit_minutes: v.visitMinutes,
+    p_instructions: v.instructions,
+    p_voice: v.voice,
     p_greeting: greeting ?? "",
-    p_transfer_urgent: checkbox(formData, "transferUrgent"),
+    p_transfer_urgent: v.transferUrgent,
     p_urgent_phone: urgentPhone,
-    p_sms_caller: checkbox(formData, "smsCaller"),
-    p_screen_spam: checkbox(formData, "screenSpam"),
-    p_announce_closed: checkbox(formData, "announceClosed"),
-    // F-279 : vide, le nom affiché est lu (sans « & » ni signe lu de travers).
-    p_spoken_name: parsed.data.spokenName.trim(),
+    p_sms_caller: v.smsCaller,
+    p_screen_spam: v.screenSpam,
+    p_announce_closed: v.announceClosed,
+    p_spoken_name: v.spokenName.trim(),
+    ...(v.transferNight === undefined ? {} : { p_transfer_night: v.transferNight }),
   });
-  if (error) return { error: error.code === "22023" ? error.message : fr.errors.generic, values };
+  if (error) return { error: error.code === "22023" ? error.message : fr.errors.generic };
   for (const path of PATHS) revalidatePath(path);
-  return { success: t.saved };
+  return {};
+}
+
+/** « En ce moment » (F-424) : une consigne qui s'arrête à sa date ; vide pour l'effacer. */
+export async function saveSecretaryNotice(
+  notice: string,
+  until: string,
+): Promise<{ error?: string }> {
+  if (notice.length > 300 || (until !== "" && !z.iso.date().safeParse(until).success)) {
+    return { error: fr.errors.generic };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("secretary_set_notice", {
+    p_notice: notice,
+    p_until: until || undefined,
+  });
+  if (error) return { error: error.code === "22023" ? error.message : fr.errors.generic };
+  for (const path of PATHS) revalidatePath(path);
+  return {};
 }
 
 // ---------------------------------------------------------------------------

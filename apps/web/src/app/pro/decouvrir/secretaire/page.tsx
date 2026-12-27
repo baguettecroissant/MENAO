@@ -1,4 +1,9 @@
-import { exampleProfile, exampleSecretary, exampleSecretaryCalls } from "@menao/core";
+import {
+  HOURS_PRESETS,
+  exampleProfile,
+  exampleSecretary,
+  exampleSecretaryCalls,
+} from "@menao/core";
 import type { Metadata } from "next";
 import { SecretaryView, secretaryViewName } from "@/components/pro/secretary-view";
 import { fr } from "@/i18n/fr";
@@ -27,11 +32,20 @@ export default async function ExampleSecretaryPage({
       gauge={example.gauge}
       topUps={false}
       settings={example.settings}
-      hours
-      artisanId=""
+      hours={[...HOURS_PRESETS.semaine]}
+      trades={["plombier"]}
+      extras={{ transferNight: false, notice: null, noticeUntil: null }}
       todo={calls.calls.filter((c) => !c.done_at && c.outcome !== "demarchage")}
       all={calls.calls}
       week={calls.week}
+      line={{
+        // Numéro réservé à la fiction (Arcep).
+        line: "+33639980001",
+        mode: "sans_reponse",
+        target: null,
+        verifiedAt: calls.calls.at(-1)?.started_at ?? null,
+        paused: false,
+      }}
       base={EXAMPLES_BASE}
       example
     />

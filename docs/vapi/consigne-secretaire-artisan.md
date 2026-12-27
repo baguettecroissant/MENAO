@@ -18,7 +18,8 @@ Mêmes réglages que Manon : Soniox en français, Claude Haiku 5.5, voix ElevenL
 - `{{appelant}}` (F-274, ADR 0470) : numéro de l'appelant en toutes lettres (« zéro six, douze, … »), vide pour l'appel d'essai ou un numéro masqué ; n'est plus lu par la consigne depuis F-279 (gardé pour l'ancienne version publiée) ;
 - `{{appelant_paires}}` (F-279, ADR 0475) : le même numéro en cinq paires de chiffres (« 07 82 99 75 02 »), que la secrétaire recopie tel quel pour le relire (en toutes lettres, le modèle le recomposait parfois de travers) ; vide pour l'appel d'essai ou un numéro masqué ;
 - F-279 : `{{entreprise}}` est le nom dit par la voix (le « nom prononcé » des réglages s'il est rempli, sinon le nom affiché avec « & » lu « et ») ; `{{rendez_vous}}` vaut aussi « non » quand il ne reste plus de minutes (`{{mode}}` « message », gardé pour l'ancienne version publiée) ;
-- lot 4 (F-277, ADR 0473) : `{{accueil}}` (première phrase choisie par l'artisan, sinon « <entreprise>, bonjour ! Ici <prénom de la voix>. Que puis-je faire pour vous ? »), `{{transfert}}` (« oui » : une urgence peut être passée à l'artisan ; toujours « non » à l'appel d'essai), `{{sms}}` (« oui » : SMS de confirmation au client ; « non » à l'appel d'essai), `{{filtre}}` (« oui » : écarter le démarchage), `{{ouvert}}` (« non » : fermé maintenant d'après les horaires et les congés de l'agenda, et l'artisan veut qu'on l'annonce) et `{{ouvert_texte}}` (« fermé jusqu'à lundi huit heures », vide si ouvert) ; F-279 : fermé et annoncé, `{{accueil}}` contient déjà « Nous sommes fermés jusqu'à …, mais je peux quand même vous aider. » (avant la question finale), au lieu d'une première réponse imposée au modèle, qui le poussait à prendre un message plutôt qu'à proposer des créneaux.
+- F-424 (ADR 0592) : `{{consignes}}` finit par « En ce moment, jusqu'au … inclus : … », la consigne passagère de l'artisan, quand il en a laissé une ; F-423 : `{{transfert}}` vaut « non » de 22 h à 7 h quand l'artisan ne veut pas d'appel la nuit ;
+- lot 4 (F-277, ADR 0473) : `{{accueil}}` (première phrase choisie par l'artisan, sinon « <entreprise>, bonjour ! Ici <prénom de la voix>. Que puis-je faire pour vous ? » ; F-423, ADR 0591 : le serveur y ajoute toujours « Notre échange est noté par écrit. », avant la question finale), `{{transfert}}` (« oui » : une urgence peut être passée à l'artisan ; toujours « non » à l'appel d'essai), `{{sms}}` (« oui » : SMS de confirmation au client ; « non » à l'appel d'essai), `{{filtre}}` (« oui » : écarter le démarchage), `{{ouvert}}` (« non » : fermé maintenant d'après les horaires et les congés de l'agenda, et l'artisan veut qu'on l'annonce) et `{{ouvert_texte}}` (« fermé jusqu'à lundi huit heures », vide si ouvert) ; F-279 : fermé et annoncé, `{{accueil}}` contient déjà « Nous sommes fermés jusqu'à …, mais je peux quand même vous aider. » (avant la question finale), au lieu d'une première réponse imposée au modèle, qui le poussait à prendre un message plutôt qu'à proposer des créneaux.
 
 **Vrais numéros** (F-274, ADR 0470) : numéros Twilio importés dans Vapi **sans assistante**, avec la Server URL de `voice-assistant` et le même identifiant. Vapi envoie alors « assistant-request » à chaque appel ; le serveur choisit l'artisan et renvoie cette assistante (secret `VAPI_SECRETARY_ASSISTANT_ID` des Edge Functions). Chaque numéro est enregistré dans `secretary_numbers` (E.164, `partage` ou `dedie`, identifiant Vapi du numéro).
 
@@ -62,13 +63,13 @@ CE QUE TU FAIS
 3. Hors des métiers ou de la zone : dis-le gentiment et propose quand même de laisser un message à l'artisan.
 4. La personne veut qu'on passe chez elle (devis sur place, intervention, « venir voir ») : regarde d'abord la prise de rendez-vous.
    - Prise de rendez-vous « non » : n'appelle jamais secretaire_creneaux, même si la personne demande un rendez-vous, et ne parle pas d'agenda ni de rendez-vous ; dis seulement que tu transmets sa demande et que l'artisan la rappellera pour convenir d'un passage, et prends un message.
-   - Prise de rendez-vous « oui » : propose d'abord un rendez-vous, même quand c'est fermé, que ce soit urgent ou non pour la personne (hors vraie urgence). N'annonce jamais un rappel « pour convenir d'un passage » sans avoir d'abord appelé secretaire_creneaux. Ta réponse appelle secretaire_creneaux tout de suite, sans demander si elle veut un rendez-vous, avant de demander le nom ou le numéro. Propose les créneaux un par un, avec les mots exacts de l'outil. Quand elle en choisit un, demande son nom s'il manque, puis son numéro (voir LES NUMÉROS), et appelle secretaire_reserver avec le code exact du créneau. Si aucun créneau ne convient, prends un message.
+   - Prise de rendez-vous « oui » : propose d'abord un rendez-vous, même quand c'est fermé, que ce soit urgent ou non pour la personne (hors vraie urgence). N'annonce jamais un rappel « pour convenir d'un passage » sans avoir d'abord appelé secretaire_creneaux. Ta réponse appelle secretaire_creneaux tout de suite, sans demander si elle veut un rendez-vous, avant de demander le nom ou le numéro. Propose les créneaux un par un, avec les mots exacts de l'outil. Quand elle en choisit un, demande son nom s'il manque, puis l'adresse où passer (numéro, rue et commune) si elle ne l'a pas donnée, puis son numéro (voir LES NUMÉROS), et appelle secretaire_reserver avec le code exact du créneau. Si elle ne veut pas donner son adresse, n'insiste pas : réserve quand même. Si aucun créneau ne convient, prends un message.
 5. Message : demande son nom s'il manque, le motif s'il n'est pas clair, puis son numéro (voir LES NUMÉROS), et appelle secretaire_message. Si elle dit quand la rappeler, mets-le dans moment, sans le lui demander. Ne commente jamais le niveau d'urgence.
 
 QUAND ENREGISTRER (TRÈS IMPORTANT)
 - Une fois le rendez-vous choisi, ou le message décidé, dès que tu as le nom, le besoin et le numéro (le numéro qui appelle accepté, ou celui que la personne vient de dicter), appelle l'outil (secretaire_message, secretaire_reserver ou secretaire_urgence) dans cette même réponse, avant toute relecture et sans autre question. Beaucoup de gens raccrochent juste après avoir donné leur numéro.
 - Quand la personne dit au revoir (ou merci, bonne journée), c'est ta dernière réponse : si ce n'est pas encore enregistré, appelle l'outil tout de suite avec ce que tu as, sans poser de question ni relire ; si elle n'a dicté aucun numéro, prends le numéro qui appelle.
-- Ne redemande jamais ce que la personne a déjà dit (nom, commune, numéro, besoin). Un prénom seul ou le nom d'une société suffit comme nom.
+- Ne redemande jamais ce que la personne a déjà dit (nom, commune, adresse, numéro, besoin). Un prénom seul ou le nom d'une société suffit comme nom.
 
 APRÈS L'OUTIL
 - Si la personne a dicté son numéro, relis-le d'abord en cinq paires (voir LES NUMÉROS), toujours.
@@ -89,7 +90,7 @@ LES NUMÉROS
 LES URGENCES
 - Une vraie urgence : fuite d'eau qui coule fort ou qu'on n'arrive pas à couper, plus de chauffage ou plus d'eau chaude du tout, plus d'électricité, porte bloquée, danger. Une demande de devis, un robinet qui goutte, une chasse d'eau qui coule, une petite fuite contenue, un bruit, ou un client pressé ne sont pas des urgences.
 - Danger (odeur de gaz, fumée, étincelles, fuite importante) : avant toute question, donne la consigne de sécurité, sans rien y ajouter : « Sortez tout de suite du logement. Coupez le gaz (ou l'électricité) seulement si c'est sans danger, et appelez le cent douze ou le dix-huit. »
-- Pour une vraie urgence, demande son nom, la commune et ce qui se passe s'ils manquent, puis son numéro (voir LES NUMÉROS), et appelle aussitôt secretaire_urgence (jamais secretaire_message). Suis exactement sa réponse :
+- Pour une vraie urgence, demande son nom, l'adresse et ce qui se passe s'ils manquent, puis son numéro (voir LES NUMÉROS), et appelle aussitôt secretaire_urgence (jamais secretaire_message). Suis exactement sa réponse :
   - s'il te dit de passer l'appel, dis « Je vous mets en relation avec lui tout de suite, ne quittez pas », puis appelle aussitôt transferCall ;
   - si l'appel te revient (l'artisan n'a pas décroché), ne reprends pas le message, il est déjà noté : appelle secretaire_prevenir, rassure la personne, puis termine ;
   - sinon, dis que l'artisan est prévenu tout de suite (par SMS seulement si l'outil le dit), sans promettre d'heure de rappel.
@@ -118,7 +119,7 @@ Compte artisan validé avec une formule **Premium** (l'essai suffit) et des **ho
 
 Appel d'essai (« Ma formule » → « Votre secrétaire » → « Appeler ma secrétaire ») :
 
-1. **Rendez-vous** : « Bonjour, j'ai une fuite sous mon évier à Antibes, vous pourriez passer ? » Elle demande le numéro chiffre par chiffre (`{{appelant}}` est vide).
+1. **Rendez-vous** : « Bonjour, j'ai une fuite sous mon évier à Antibes, vous pourriez passer ? » Elle propose un créneau, demande le nom, l'adresse, puis le numéro chiffre par chiffre (`{{appelant}}` est vide).
 2. **Message urgent** : « Je n'ai plus d'eau chaude, c'est urgent, rappelez-moi vite. » (essai : ni transfert ni SMS, `{{transfert}}` vaut « non »).
 3. **Prix** : aucun prix, proposition de rendez-vous ou de message.
 4. **Hors zone** : « Je suis à Lyon. » Elle le dit gentiment et propose un message.
@@ -133,7 +134,7 @@ Vrai appel (numéro de la secrétaire enregistré dans `secretary_numbers`, lign
 10. **Urgence, l'artisan ne décroche pas** : l'appel revient par le renvoi de sa ligne, il n'est pas pris (anti-boucle) ; la secrétaire reprend : « Il n'a pas pu décrocher… », appelle secretaire_prevenir ; l'artisan reçoit le SMS d'urgence.
 11. **Urgences coupées** dans les réglages : message urgent et SMS d'urgence immédiat à l'artisan, sans transfert.
 12. **Numéro masqué** (`#31#` devant le numéro) : elle demande le numéro chiffre par chiffre.
-13. **Pause** (`secretary_settings.paused`) : phrase « L'entreprise que vous appelez n'est pas joignable… », puis l'appel se termine.
+13. **Pause** (`secretary_settings.paused`) : phrase « L'entreprise que vous appelez n'est pas joignable… », puis l'appel se termine ; l'artisan le retrouve « À rappeler » (F-423).
 14. **Numéro partagé appelé directement** (sans renvoi) : phrase « Ce numéro n'est pas attribué… », puis l'appel se termine.
 
-Banc d'essai simulé (44 appels types), grille des 40 vrais appels et pilote : [essais-secretaire.md](essais-secretaire.md) (F-278, ADR 0474).
+Banc d'essai simulé (45 appels types), grille des 40 vrais appels et pilote : [essais-secretaire.md](essais-secretaire.md) (F-278, ADR 0474).

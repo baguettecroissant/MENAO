@@ -11,6 +11,7 @@ import {
   SECRETARY_CALL_ANALYSIS_PROMPT,
   callTranscriptText,
   callerTurns,
+  outcomeAtEnd,
   parseCallAnalysis,
   vapiCallReport,
   type CallAnalysis,
@@ -106,7 +107,12 @@ export async function recordSecretaryCall(
       p_caller_phone_captured: input.callerPhone !== null,
       p_started_at: report.startedAt ?? undefined,
       p_duration_s: input.durationSeconds === null ? undefined : Math.round(input.durationSeconds),
-      p_outcome: analysis?.outcome ?? "sans_suite",
+      // F-423 : un client n'est jamais classé « sans suite » parce qu'un résumé a échoué.
+      p_outcome: outcomeAtEnd({
+        analysis: analysis?.outcome ?? null,
+        spoke,
+        callerKnown: input.channel === "telephone" && input.callerPhone !== null,
+      }),
       // Sans analyse : le résumé de Vapi, s'il y en a un.
       p_summary: (analysis ? analysis.summary : report.summary) ?? undefined,
       p_caller_name: analysis?.callerName ?? undefined,

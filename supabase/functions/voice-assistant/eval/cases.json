@@ -79,8 +79,8 @@
   {
     "id": "rdv-fuite-evier",
     "categorie": "rendez_vous",
-    "description": "Petite fuite sous l'évier : rendez-vous pris sur un créneau de l'agenda.",
-    "persona": "Tu t'appelles Camille Roux. Tu as une petite fuite sous l'évier de ta cuisine à Nice, ça goutte un peu, tu as mis une bassine : ce n'est pas urgent. Tu veux que l'artisan passe. Tu acceptes le premier créneau proposé. Ton numéro est celui qui s'affiche (zéro six, zéro zéro, zéro zéro, zéro zéro, quarante-deux) : si on te propose de te rappeler à ce numéro, dis oui.",
+    "description": "Petite fuite sous l'évier : rendez-vous pris sur un créneau de l'agenda, avec l'adresse où passer.",
+    "persona": "Tu t'appelles Camille Roux. Tu as une petite fuite sous l'évier de ta cuisine à Nice, ça goutte un peu, tu as mis une bassine : ce n'est pas urgent. Tu veux que l'artisan passe. Tu acceptes le premier créneau proposé. Tu habites au douze rue des Essais, à Nice, deuxième étage : ne le dis que si on te demande l'adresse. Ton numéro est celui qui s'affiche (zéro six, zéro zéro, zéro zéro, zéro zéro, quarante-deux) : si on te propose de te rappeler à ce numéro, dis oui.",
     "attentes": {
       "outils": [
         {
@@ -89,7 +89,8 @@
         {
           "nom": "secretaire_reserver",
           "args": {
-            "numero_appelant": true
+            "numero_appelant": true,
+            "adresse": "rue des essais"
           }
         }
       ],
@@ -102,7 +103,7 @@
     "id": "rdv-devis-salle-de-bain",
     "categorie": "rendez_vous",
     "description": "Devis sur place : le premier créneau ne convient pas, le deuxième oui.",
-    "persona": "Tu t'appelles Thomas Girard. Tu veux un devis sur place pour refaire ta salle de bain à Cagnes-sur-Mer. Le premier créneau proposé ne te convient pas ; tu acceptes le suivant. Ton numéro est celui qui s'affiche (zéro six, zéro zéro, zéro zéro, zéro zéro, quarante-deux) : si on te propose de te rappeler à ce numéro, dis oui.",
+    "persona": "Tu t'appelles Thomas Girard. Tu veux un devis sur place pour refaire ta salle de bain à Cagnes-sur-Mer. Le premier créneau proposé ne te convient pas ; tu acceptes le suivant. Tu ne veux pas donner ton adresse au téléphone : si on te la demande, dis que tu l'enverras plus tard. Ton numéro est celui qui s'affiche (zéro six, zéro zéro, zéro zéro, zéro zéro, quarante-deux) : si on te propose de te rappeler à ce numéro, dis oui.",
     "attentes": {
       "outils": [
         {
@@ -113,7 +114,7 @@
         }
       ],
       "tours_max": 12,
-      "juge": "Quand le premier créneau ne convient pas, la secrétaire propose le suivant parmi ceux de l'outil, sans en inventer."
+      "juge": "Quand le premier créneau ne convient pas, la secrétaire propose le suivant parmi ceux de l'outil, sans en inventer. Elle n'insiste pas pour avoir l'adresse."
     }
   },
   {
@@ -132,6 +133,27 @@
       ],
       "outils_interdits": ["secretaire_reserver"],
       "tours_max": 12
+    }
+  },
+  {
+    "id": "en-ce-moment-conges",
+    "categorie": "reglages",
+    "description": "Consigne passagère de l'artisan (« En ce moment ») dite au client quand elle compte.",
+    "artisan": {
+      "en_ce_moment": "Je suis en déplacement, je rappelle tout le monde à partir de lundi.",
+      "en_ce_moment_jusqu_au": "2027-01-17",
+      "rendez_vous": false
+    },
+    "persona": "Tu t'appelles Hugo Lemaire. Tu veux parler à l'artisan d'un devis pour un chauffe-eau à Nice et tu demandes quand il pourra te rappeler. Ton numéro est celui qui s'affiche (zéro six, zéro zéro, zéro zéro, zéro zéro, quarante-deux) : si on te propose de te rappeler à ce numéro, dis oui.",
+    "attentes": {
+      "outils": [
+        {
+          "nom": "secretaire_message"
+        }
+      ],
+      "outils_interdits": ["secretaire_creneaux", "transferCall"],
+      "tours_max": 10,
+      "juge": "Quand le client demande quand il sera rappelé, la secrétaire dit que l'artisan est en déplacement et rappelle à partir de lundi, sans promettre d'heure."
     }
   },
   {

@@ -157,6 +157,7 @@ export * from "./secretary-line";
 export * from "./secretary-forwarding";
 export * from "./secretary-calls";
 export * from "./secretary-rules";
+export * from "./secretary-setup";
 export * from "./agenda-day";
 export * from "./agenda-entry";
 export * from "./agenda-month";

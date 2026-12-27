@@ -59,6 +59,7 @@ import {
   SECRETARY_TRANSFER_LOOP_MESSAGE,
   isFrenchMobile,
   secretaryCallerSms,
+  secretaryPlace,
   secretarySavedResult,
   secretaryTransferBrief,
   secretaryUrgentResult,
@@ -837,6 +838,27 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null
 }
 
 /**
+ * Appel non pris (F-423) : la secrétaire est en pause, ou la formule ne la comprend plus alors que
+ * la ligne est toujours renvoyée. Le numéro est gardé « à rappeler » dans l'espace de l'artisan,
+ * qui est prévenu si son téléphone n'a pas sonné. Écrit après la réponse à Vapi.
+ */
+async function missedCall(
+  admin: Admin,
+  message: unknown,
+  status: "pause" | "non_inclus",
+  artisanId: string | undefined,
+): Promise<void> {
+  if (!artisanId) return;
+  const { error } = await admin.rpc("voice_secretary_missed", {
+    p_artisan_id: artisanId,
+    p_call_id: callId(message) ?? `non-pris-${crypto.randomUUID()}`,
+    p_caller: callerPhoneFromVapi(message) ?? "",
+    p_status: status,
+  });
+  if (error) console.error("voice-assistant : appel non pris non gardé", error.code);
+}
+
+/**
  * « assistant-request » : Vapi demande quelle assistante prend un appel arrivé sur un numéro de la
  * secrétaire. Appel pris : l'assistante « Secrétaire artisan » avec les mêmes variables, la même
  * voix et le même jeton que l'appel d'essai, plus le numéro de l'appelant à relire. Sinon : une
@@ -869,6 +891,9 @@ async function assistantRequest(admin: Admin, message: unknown) {
       "voice-assistant : appel non pris",
       resolved.statut === "ok" ? "contexte" : resolved.statut,
     );
+    if (resolved.statut === "pause" || resolved.statut === "non_inclus") {
+      afterResponse(missedCall(admin, message, resolved.statut, resolved.artisan_id));
+    }
     return {
       error: secretaryLineMessage(resolved.statut === "ok" ? "indisponible" : resolved.statut),
     };
@@ -901,6 +926,8 @@ type SecretaryContext = {
   duree_visite?: number;
   droits?: { secondes_restantes?: number };
   sms?: boolean;
+  /** Ligne de l'artisan, celle que ses clients appellent. */
+  ligne?: string | null;
 };
 
 async function secretaryContext(admin: Admin, artisanId: string): Promise<SecretaryContext | null> {
@@ -1040,6 +1067,7 @@ type SavedCall = {
   name: string;
   phone: string;
   city: string | null;
+  address: string | null;
   reason: string;
   context: SecretaryContext | null;
   /** SMS de confirmation vraiment parti chez le client (F-279). */
@@ -1101,6 +1129,7 @@ async function secretarySave(
   }
   const moment = voiceText(call.args.moment, 100);
   const city = voiceText(call.args.commune, 100);
+  const address = voiceText(call.args.adresse, 200);
   const { error } = await admin.rpc("voice_secretary_record", {
     p_artisan_id: artisanId,
     p_call_id: id,
@@ -1113,6 +1142,7 @@ async function secretarySave(
     p_starts_at: at ? at.toISOString() : undefined,
     p_channel: phoneCall ? "telephone" : "essai",
     p_caller_phone_captured: keepCaller,
+    p_address: address ?? undefined,
   });
   if (error) {
     if (error.code === "22023") {
@@ -1138,9 +1168,15 @@ async function secretarySave(
       recipient: "appelant",
       kind,
       to: phone,
-      text: secretaryCallerSms({ company: context?.entreprise ?? "", kind, at }),
+      text: secretaryCallerSms({
+        company: context?.entreprise ?? "",
+        kind,
+        at,
+        place: address ? secretaryPlace(address, city) : null,
+        phone: context?.ligne ?? calledNumberFromVapi(message),
+      }),
     }));
-  const saved = { name, phone, city, reason, context, callerSms };
+  const saved = { name, phone, city, address, reason, context, callerSms };
   return done(
     secretarySavedResult({ kind, when: at ? parisSlotSpoken(at) : undefined, callerSms }),
     saved,
@@ -1180,7 +1216,7 @@ async function secretaryUrgent(
   });
   const smsText = secretaryUrgentSms({
     name: saved.name,
-    city: saved.city,
+    city: secretaryPlace(saved.address, saved.city),
     reason: saved.reason,
     phone: saved.phone,
   });

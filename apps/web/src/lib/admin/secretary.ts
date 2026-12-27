@@ -24,6 +24,8 @@ const pilotSchema = z.object({
     rendez_vous: n,
     message: n,
     demarchage: n,
+    // Appels non pris (F-423) : absents tant que la base ne les compte pas.
+    manque: n.default(0),
     sans_suite: n,
   }),
   transferts_aboutis: n,

@@ -268,6 +268,7 @@ const OUTCOME: Record<string, string> = {
   rendez_vous: "rendez-vous pris",
   message: "message",
   demarchage: "démarchage",
+  manque: "appel non pris, à rappeler",
   sans_suite: "sans suite",
 };
 export const agentCallOutcome = (outcome: string) => OUTCOME[outcome] ?? outcome;

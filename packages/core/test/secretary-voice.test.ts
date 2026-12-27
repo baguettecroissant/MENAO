@@ -50,6 +50,8 @@ describe("voix de la secrétaire (F-273, ADR 0469)", () => {
       provider: "11labs",
       voiceId: marcel?.voiceId,
       model: "eleven_flash_v2_5",
+      // F-423 : langue imposée, sinon la voix prend parfois l'accent anglais.
+      language: "fr",
       chunkPlan: { formatPlan: { enabled: false } },
     });
     expect(secretaryVoiceOverride("???").voiceId).toBe(secretaryVoice("claire").voiceId);

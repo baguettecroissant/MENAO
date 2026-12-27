@@ -136,7 +136,7 @@ export async function loadAccount(input: {
           .select("id, caller_name, caller_phone, city, outcome, summary, started_at, done_at")
           .eq("artisan_id", artisanId)
           .is("done_at", null)
-          .in("outcome", ["urgent", "rendez_vous", "message"])
+          .in("outcome", ["urgent", "rendez_vous", "message", "manque"])
           .order("started_at", { ascending: false })
           .limit(15)
       : nothing,

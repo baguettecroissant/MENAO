@@ -181,6 +181,9 @@ export function voiceToolDefinitions() {
           numero_appelant: numeroAppelant,
           motif: text("Objet du rendez-vous, en une phrase, avec les mots du client."),
           commune: text("Commune des travaux, si elle a été donnée."),
+          adresse: text(
+            "Adresse où passer (numéro et rue, étage ou code s'ils sont donnés), avec les mots du client.",
+          ),
         },
         required: ["creneau", "nom", "motif"],
       },
@@ -223,6 +226,7 @@ export function voiceToolDefinitions() {
           numero_appelant: numeroAppelant,
           motif: text("Ce qui se passe, en une phrase courte, avec les mots du client."),
           commune: text("Commune de l'intervention."),
+          adresse: text("Adresse de l'intervention (numéro et rue), si elle est donnée."),
         },
         required: ["nom", "motif"],
       },

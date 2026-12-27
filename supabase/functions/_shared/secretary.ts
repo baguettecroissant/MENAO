@@ -11,7 +11,10 @@ import {
 } from "../../../packages/core/src/secretary-voice.ts";
 import {
   secretaryGreeting,
+  secretaryGreetingNoted,
   secretaryGreetingWhenClosed,
+  secretaryInstructions,
+  secretaryNight,
   secretaryUrgentDestination,
   spokenCompanyName,
   spokenSymbols,
@@ -32,12 +35,17 @@ export type SecretaryCallContext = {
   horaires?: unknown;
   absences?: unknown;
   consignes?: string | null;
+  /** « En ce moment » (F-424), avec sa date de fin. */
+  en_ce_moment?: string | null;
+  en_ce_moment_jusqu_au?: string | null;
   rendez_vous?: boolean;
   voix?: string;
   droits?: unknown;
   /** Lot 4 (F-277) : réglages de la maquette validée. */
   accueil?: string | null;
   urgences?: boolean;
+  /** F-423 : passer aussi les urgences la nuit (22 h à 7 h). */
+  urgences_nuit?: boolean;
   numero_urgence?: string | null;
   ligne?: string | null;
   mode_renvoi?: "sans_reponse" | "toujours" | null;
@@ -88,6 +96,8 @@ export function secretaryRuleVariables(
     forwardLine: context.ligne ?? null,
     forwardMode: context.mode_renvoi ?? null,
     caller: options.caller ?? null,
+    night: secretaryNight(now),
+    atNight: context.urgences_nuit === true,
   });
   const opening = artisanOpening({
     hours: contextHours(context.horaires),
@@ -100,10 +110,13 @@ export function secretaryRuleVariables(
     // F-279 : nom dit par la voix (nom prononcé, sinon sans « & » ni signe lu de travers), et la
     // fermeture annoncée dès la première phrase plutôt que par le modèle.
     accueil: secretaryGreetingWhenClosed(
-      secretaryGreeting(
-        spokenSymbols(context.accueil),
-        spokenCompanyName(context.entreprise, context.nom_prononce),
-        secretaryVoice(context.voix).name,
+      // F-423 : « Notre échange est noté par écrit. », promis au contrat, dit à chaque appelant.
+      secretaryGreetingNoted(
+        secretaryGreeting(
+          spokenSymbols(context.accueil),
+          spokenCompanyName(context.entreprise, context.nom_prononce),
+          secretaryVoice(context.voix).name,
+        ),
       ),
       closedText,
     ),
@@ -148,7 +161,12 @@ export async function secretaryCallSetup(
     metiers: context.metiers || "non précisés",
     zone: context.zone || "non précisée",
     horaires: hours || "non renseignés",
-    consignes: context.consignes || "aucune",
+    consignes:
+      secretaryInstructions({
+        instructions: context.consignes,
+        notice: context.en_ce_moment,
+        until: context.en_ce_moment_jusqu_au,
+      }) || "aucune",
     rendez_vous:
       context.rendez_vous === false || !hours || rights.remainingSeconds <= 0 ? "non" : "oui",
     mode: rights.remainingSeconds > 0 ? "complet" : "message",

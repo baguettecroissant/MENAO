@@ -52,11 +52,31 @@ export function secretaryGreeting(
 export function secretaryGreetingWhenClosed(greeting: string, closedText: string): string {
   const closed = clean(closedText);
   if (!closed) return greeting;
-  const sentence = `Nous sommes ${closed.replace(/^fermé(?=\s|$)/, "fermés")}, mais je peux quand même vous aider.`;
+  return beforeQuestion(
+    greeting,
+    `Nous sommes ${closed.replace(/^fermé(?=\s|$)/, "fermés")}, mais je peux quand même vous aider.`,
+  );
+}
+
+/** Une phrase de plus, avant la question finale de la première phrase s'il y en a une. */
+function beforeQuestion(greeting: string, sentence: string): string {
   const question = /^(.*[.!])\s+([^.!?]+\?)$/.exec(clean(greeting));
   return question
     ? `${question[1]} ${sentence} ${question[2]}`
     : `${clean(greeting)} ${sentence}`.trim();
+}
+
+/** Dit à chaque appelant dès la première phrase : l'échange est gardé par écrit (contrat, 3.7). */
+export const SECRETARY_NOTED_SENTENCE = "Notre échange est noté par écrit.";
+
+/**
+ * Première phrase avec l'information de l'appelant (F-423) : elle précède la question finale, et ne
+ * se répète pas si l'artisan l'a déjà écrite dans sa phrase.
+ */
+export function secretaryGreetingNoted(greeting: string): string {
+  return /noté par écrit/i.test(greeting)
+    ? greeting
+    : beforeQuestion(greeting, SECRETARY_NOTED_SENTENCE);
 }
 
 /**
@@ -147,14 +167,41 @@ export function secretaryUrgentResult(input: { artisanSms: boolean; callerSms: b
   return `Message urgent transmis : l'artisan le reçoit tout de suite${how}. Dis au client que l'artisan est prévenu, sans promettre d'heure de rappel. ${sms}`;
 }
 
+/**
+ * Lieu d'une visite : l'adresse et la commune, sans répéter la commune si l'adresse la dit déjà ;
+ * la commune seule sinon (même règle que `app.secretary_place`). Au plus 120 caractères.
+ */
+export function secretaryPlace(
+  address: string | null | undefined,
+  city: string | null | undefined,
+): string | null {
+  const a = clean(address);
+  const c = clean(city);
+  const parts = [a, a.toLowerCase().includes(c.toLowerCase()) ? "" : c].filter(Boolean);
+  return parts.join(", ").slice(0, 120).trim() || null;
+}
+
 /** Portable français (06 ou 07), seul à recevoir un SMS. */
 export function isFrenchMobile(phone: string | null | undefined): boolean {
   return typeof phone === "string" && /^\+33[67]\d{8}$/.test(phone);
 }
 
+/** La nuit, de 22 h à 7 h heure de Paris (même règle que `app.secretary_night`). */
+export function secretaryNight(at: Date): boolean {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "Europe/Paris",
+      hourCycle: "h23",
+      hour: "2-digit",
+    }).format(at),
+  );
+  return hour >= 22 || hour < 7;
+}
+
 /**
  * Numéro où passer une urgence : le portable choisi, sinon la ligne renvoyée. Aucun si le réglage
- * est coupé, si c'est le numéro de l'appelant, ou si c'est la ligne renvoyée en permanence (l'appel
+ * est coupé, la nuit (F-423 : l'artisan est prévenu sans que son téléphone sonne, sauf s'il demande
+ * les urgences la nuit), si c'est le numéro de l'appelant, ou si c'est la ligne renvoyée en permanence (l'appel
  * reviendrait aussitôt à la secrétaire).
  */
 export function secretaryUrgentDestination(input: {
@@ -163,8 +210,12 @@ export function secretaryUrgentDestination(input: {
   forwardLine: string | null;
   forwardMode: "sans_reponse" | "toujours" | null;
   caller: string | null;
+  /** L'appel arrive la nuit (`secretaryNight`). */
+  night?: boolean;
+  /** Réglage « me passer les urgences la nuit ». */
+  atNight?: boolean;
 }): string | null {
-  if (!input.enabled) return null;
+  if (!input.enabled || (input.night && !input.atNight)) return null;
   const destination = input.urgentPhone ?? input.forwardLine;
   if (!destination || destination === input.caller) return null;
   if (destination === input.forwardLine && input.forwardMode === "toujours") return null;
@@ -210,22 +261,69 @@ function shortParisDate(at: Date): string {
   return `${weekday} ${day === 1 ? "1er" : day} ${MONTHS_SHORT[month - 1]} à ${Number(parts.hour)} h${minutes}`;
 }
 
+/** Lettres absentes de l'alphabet GSM et leur remplaçante. */
+const SMS_LETTERS: Record<string, string> = {
+  â: "a",
+  ê: "e",
+  ë: "e",
+  î: "i",
+  ï: "i",
+  ô: "o",
+  û: "u",
+  ç: "c",
+  œ: "oe",
+  Â: "A",
+  À: "A",
+  È: "E",
+  Ê: "E",
+  Î: "I",
+  Ô: "O",
+  Û: "U",
+  Œ: "Oe",
+  "’": "'",
+  "…": "...",
+  "–": "-",
+  "—": "-",
+};
+
+/**
+ * Texte ramené à l'alphabet des SMS (F-423) : une seule lettre qui n'y est pas (ê, ç, û, « … ») et
+ * le message passe de 160 à 70 caractères, donc à deux ou trois SMS. É, è, à, ù et é y sont.
+ */
+export function smsAlphabet(text: string): string {
+  return text
+    .replace(/[\u00a0\u202f]/g, " ")
+    .replace(/«\s*/g, '"')
+    .replace(/\s*»/g, '"')
+    .replace(/[âêëîïôûçœÂÀÈÊÎÔÛŒ’…–—]/g, (c) => SMS_LETTERS[c] ?? c);
+}
+
 const companyName = (company: string) => clean(company).slice(0, 40).trim() || "Votre artisan";
 
 /**
- * SMS de confirmation au client après un message ou un rendez-vous, au nom de l'entreprise.
+ * SMS de confirmation au client après un message ou un rendez-vous, au nom de l'entreprise. Le
+ * rendez-vous dit aussi où et quel numéro appeler en cas de contretemps (F-423) ; l'adresse, puis
+ * le numéro, sont retirés s'ils ne tiennent pas en un SMS. Jamais le motif de l'appel.
  * TODO(legal) : SMS de service sans mention STOP, envoyé tout de suite, même le soir.
  */
 export function secretaryCallerSms(input: {
   company: string;
   kind: "message" | "rendez_vous";
   at?: Date | null;
+  /** Lieu de la visite (« 12 rue de la Paix, Nice »). */
+  place?: string | null;
+  /** Ligne de l'artisan, celle que le client a appelée (E.164). */
+  phone?: string | null;
 }): string {
-  const name = companyName(input.company);
+  const name = smsAlphabet(companyName(input.company));
   if (input.kind === "rendez_vous" && input.at) {
-    return `${name} : RDV confirmé ${shortParisDate(input.at)}.`;
+    const head = `${name} : RDV noté ${smsAlphabet(shortParisDate(input.at))}`;
+    const place = smsAlphabet(clean(input.place));
+    const call = input.phone ? ` Un contretemps ? Appelez le ${displayPhone(input.phone)}.` : "";
+    const options = [place ? `${head}, ${place}.${call}` : "", `${head}.${call}`, `${head}.`];
+    return options.find((o) => o && o.length <= SECRETARY_SMS_MAX) ?? `${head}.`;
   }
-  return `${name} : c'est noté, nous vous rappelons rapidement.`;
+  return `${name} : votre message est bien transmis, nous vous rappellerons.`;
 }
 
 const displayPhone = (e164: string) =>
@@ -241,14 +339,13 @@ export function secretaryUrgentSms(input: {
   reason: string;
   phone: string | null;
 }): string {
-  const head = ["Urgence :", [clean(input.name), clean(input.city)].filter(Boolean).join(", ")]
-    .join(" ")
-    .concat(", ");
+  const who = [clean(input.name), clean(input.city)].filter(Boolean).join(", ");
+  const head = smsAlphabet(`Urgence : ${who}, `);
   const tail = input.phone
     ? ` - rappelez au ${displayPhone(input.phone)}`
     : " - numéro masqué, voir l'appli";
   const room = SECRETARY_SMS_MAX - head.length - tail.length;
-  let reason = clean(input.reason);
+  let reason = smsAlphabet(clean(input.reason));
   // « ... » plutôt que « … », absent de l'alphabet GSM (le SMS passerait à 70 caractères).
   if (reason.length > room) reason = `${reason.slice(0, Math.max(room - 3, 0)).trimEnd()}...`;
   return `${head}${reason}${tail}`.slice(0, SECRETARY_SMS_MAX);
@@ -305,4 +402,27 @@ export function parseSecretaryRelay(raw: unknown): {
     callerSms: sms(r.sms_appelant),
     urgentSms: sms(r.sms_artisan),
   };
+}
+
+/**
+ * Consignes lues pendant l'appel (F-424) : celles de tous les jours, puis « En ce moment » avec sa
+ * date de fin. La base ne rend plus « En ce moment » une fois la date passée.
+ */
+export function secretaryInstructions(input: {
+  instructions?: string | null;
+  notice?: string | null;
+  /** AAAA-MM-JJ, compris. */
+  until?: string | null;
+}): string {
+  const always = clean(input.instructions);
+  const notice = clean(input.notice);
+  if (!notice) return always;
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(input.until ?? "")
+    ? new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" })
+        .format(new Date(`${input.until}T00:00:00Z`))
+        .replace(/^1 /, "1er ")
+    : "";
+  return [always, `En ce moment${day ? `, jusqu'au ${day} inclus` : ""} : ${notice}`]
+    .filter(Boolean)
+    .join(" ");
 }

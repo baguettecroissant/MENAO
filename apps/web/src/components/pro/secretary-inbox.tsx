@@ -1,15 +1,12 @@
 "use client";
 
 import {
-  callAppointment,
   callOutcome,
-  callReason,
   isSecretaryTodoOutcome,
-  maskCallerPhone,
-  secretaryCallPrimary,
+  nationalCallerPhone,
   type SecretaryCallRow,
 } from "@menao/core";
-import { CalendarDays, MessageSquareText, Phone } from "lucide-react";
+import { Phone } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -18,13 +15,19 @@ import { EmptyState } from "@/components/empty-state";
 import { ExampleLock } from "@/components/pro/examples";
 import { SecretaryCallToggle } from "@/components/pro/secretary-call-forms";
 import {
+  KnownCallerLine,
+  SecretaryCallNext,
+  type CallContext,
+} from "@/components/pro/secretary-call-next";
+import {
   OUTCOME_TONES,
-  agendaWeekHref,
-  callRequestSms,
+  callAppointmentText,
+  callText,
   callWhen,
 } from "@/components/pro/secretary-calls";
 import { SheetChip } from "@/components/pro/sheet";
 import { fr } from "@/i18n/fr";
+import type { CallLink, KnownCaller } from "@/lib/artisan/secretary-people";
 import { firstOfMonth, formatTime } from "@/lib/format";
 
 const c = fr.pro.secretaryCalls;
@@ -79,19 +82,21 @@ export function SecretaryInbox({
   view,
   todo,
   all,
-  artisanId,
-  company,
-  base,
+  callers,
+  links,
+  context,
   example,
 }: {
   view: SecretaryInboxView;
   todo: SecretaryCallRow[];
   all: SecretaryCallRow[];
-  artisanId: string;
-  company: string;
-  base: string;
+  /** Clients reconnus à leur numéro, et ce qui est né de chaque appel (F-424). */
+  callers: Record<string, KnownCaller>;
+  links: Record<string, CallLink>;
+  context: CallContext;
   example: boolean;
 }) {
+  const { base } = context;
   const router = useRouter();
   const rows =
     view === "tous" ? all : view === "traites" ? all.filter((call) => call.done_at) : todo;
@@ -161,6 +166,7 @@ export function SecretaryInbox({
                     <CallRow
                       key={call.id}
                       call={call}
+                      known={call.caller_phone ? callers[call.caller_phone]?.name : null}
                       active={selected?.id === call.id}
                       onOpen={() => open(call)}
                     />
@@ -187,14 +193,14 @@ export function SecretaryInbox({
       </section>
       <aside
         aria-label={c.detailLabel}
-        className="hidden flex-col gap-3.5 rounded-[1.5rem] bg-surface p-[1.375rem] shadow-card lg:sticky lg:top-24 lg:flex"
+        className="@container hidden flex-col gap-3.5 rounded-[1.5rem] bg-surface p-[1.375rem] shadow-card lg:sticky lg:top-24 lg:flex"
       >
         {selected ? (
           <CallDetail
             call={selected}
-            artisanId={artisanId}
-            company={company}
-            base={base}
+            caller={selected.caller_phone ? callers[selected.caller_phone] : undefined}
+            link={links[selected.id]}
+            context={context}
             example={example}
           />
         ) : (
@@ -208,16 +214,18 @@ export function SecretaryInbox({
 /** Une ligne compacte : pastille, nom, étiquette, heure, puis le résumé sur une ligne. */
 function CallRow({
   call,
+  known,
   active,
   onOpen,
 }: {
   call: SecretaryCallRow;
+  /** Nom du client reconnu, quand il ne l'a pas dit. */
+  known: string | null | undefined;
   active: boolean;
   onOpen: () => void;
 }) {
   const outcome = callOutcome(call);
-  const name = call.caller_name ?? c.anonymous;
-  const reason = callReason(call);
+  const name = callerName(call, known);
   const tone = OUTCOME_TONES[outcome];
   const dot =
     tone === "danger"
@@ -247,42 +255,35 @@ function CallRow({
               {formatTime(call.started_at)}
             </span>
           </span>
-          <span className="truncate text-sm text-label">
-            {call.summary ?? (reason ? `« ${reason} »` : c.noSummary)}
-          </span>
+          <span className="truncate text-sm text-label">{callText(call)}</span>
         </span>
       </button>
     </li>
   );
 }
 
-/** Détail de l'appel choisi (grand écran) : résumé, actions, et la fiche complète. */
+/** Nom dit pendant l'appel, sinon celui du client reconnu, sinon son numéro. */
+function callerName(call: SecretaryCallRow, known: string | null | undefined): string {
+  return call.caller_name ?? known ?? (nationalCallerPhone(call.caller_phone) || c.anonymous);
+}
+
+/** Détail de l'appel choisi (grand écran) : qui, quoi, puis la suite à donner. */
 function CallDetail({
   call,
-  artisanId,
-  company,
-  base,
+  caller,
+  link,
+  context,
   example,
 }: {
   call: SecretaryCallRow;
-  artisanId: string;
-  company: string;
-  base: string;
+  caller: KnownCaller | undefined;
+  link: CallLink | undefined;
+  context: CallContext;
   example: boolean;
 }) {
   const outcome = callOutcome(call);
-  const appointment = callAppointment(call);
-  const primary = secretaryCallPrimary(outcome, appointment, call.caller_phone);
-  const name = call.caller_name ?? c.anonymous;
-  const reason = callReason(call);
-  const request = isSecretaryTodoOutcome(outcome) ? callRequestSms(call, artisanId, company) : null;
-  const meta = [
-    call.city,
-    call.caller_phone ? maskCallerPhone(call.caller_phone) : c.hiddenNumber,
-    call.channel === "essai" ? c.trial : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const appointment = callAppointmentText(call);
+  const meta = [call.city, call.channel === "essai" ? c.trial : null].filter(Boolean).join(" · ");
   return (
     <>
       <div className="flex items-center gap-2">
@@ -290,46 +291,51 @@ function CallDetail({
         <span className="ml-auto text-[0.8125rem] text-label">{callWhen(call.started_at)}</span>
       </div>
       <div className="flex flex-col gap-1">
-        <h2 className="text-[1.375rem] font-extrabold">{name}</h2>
-        <span className="text-sm text-label">{meta}</span>
+        <h2 className="text-[1.375rem] font-extrabold">{callerName(call, caller?.name)}</h2>
+        {meta && <span className="text-sm text-label">{meta}</span>}
+        {/* Le numéro en entier : c'est ce qu'on vient chercher ici (F-423). */}
+        <span className="text-[0.9375rem] font-semibold tabular-nums">
+          {nationalCallerPhone(call.caller_phone) || c.hiddenNumber}
+        </span>
+        {caller && <KnownCallerLine caller={caller} base={context.base} />}
       </div>
-      <p className="text-[0.9375rem] leading-relaxed">
-        {call.summary ?? (reason ? `« ${reason} »` : c.noSummary)}
-      </p>
+      <p className="text-[0.9375rem] leading-relaxed">{callText(call)}</p>
+      {appointment && (
+        <p className="rounded-xl bg-primary-softer px-3.5 py-2.5 text-sm">
+          <span className="text-label">{c.sheet.details.appointment} : </span>
+          <strong>{appointment}</strong>
+        </p>
+      )}
       <ExampleLock locked={example}>
-        <div className="flex flex-wrap items-center gap-2">
-          {primary === "rdv" && appointment ? (
-            <Link href={agendaWeekHref(base, appointment)} className={primaryPill}>
-              <CalendarDays aria-hidden="true" className="size-4" />
-              {c.seeAppointment}
-            </Link>
-          ) : primary === "rappeler" && call.caller_phone ? (
+        <div className="grid grid-cols-1 gap-2 @[24rem]:flex @[24rem]:flex-wrap @[24rem]:items-center">
+          {call.caller_phone && (
             <a href={`tel:${call.caller_phone}`} className={primaryPill}>
               <Phone aria-hidden="true" className="size-4" />
               {c.callBack}
             </a>
-          ) : null}
-          {request && (
-            <a href={request} title={c.createRequestHint} className={outlinePill}>
-              <MessageSquareText aria-hidden="true" className="size-4" />
-              {c.createRequest}
-            </a>
           )}
+          <SecretaryCallNext
+            // Un tiroir ouvert ne suit pas d'un appel à l'autre.
+            key={call.id}
+            call={call}
+            caller={caller}
+            link={link}
+            context={context}
+            className={outlinePill}
+          />
           {(isSecretaryTodoOutcome(outcome) || call.done_at) && (
-            <span className="ml-auto">
-              <SecretaryCallToggle
-                id={call.id}
-                done={Boolean(call.done_at)}
-                labels={{ done: c.markDone, todo: c.markTodo }}
-                className={donePill}
-              />
-            </span>
+            <SecretaryCallToggle
+              id={call.id}
+              done={Boolean(call.done_at)}
+              labels={{ done: c.markDone, todo: c.markTodo }}
+              className={donePill}
+            />
           )}
         </div>
       </ExampleLock>
       {!example && (
         <Link
-          href={`${base}/secretaire/appels/${call.id}` as Route}
+          href={`${context.base}/secretaire/appels/${call.id}` as Route}
           className="border-t border-border pt-3 text-sm font-semibold text-primary-strong hover:underline focus-visible:underline focus-visible:outline-none"
         >
           {c.openSheet}

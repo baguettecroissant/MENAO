@@ -122,16 +122,18 @@ select is(public.voice_secretary_resolve('+33970021999', '+33493021901'),
 select is(public.voice_secretary_resolve('+33970021904', '+33493021901'),
   '{"statut": "numero_inconnu"}'::jsonb, 'numéro coupé : refusé');
 select is(public.voice_secretary_resolve('+33970021903', null),
-  '{"statut": "non_inclus"}'::jsonb, 'formule sans secrétaire : appel non pris, sans rien dire de l''artisan');
+  '{"statut": "non_inclus", "artisan_id": "c2191000-0000-4000-8000-000000000004"}'::jsonb,
+  'formule sans secrétaire : appel non pris, l''artisan connu du serveur (F-423)');
 select is(public.voice_secretary_resolve('+33970021901', '+33493021904'),
-  '{"statut": "non_inclus"}'::jsonb, 'ligne renvoyée d''un artisan sans secrétaire : non pris');
+  '{"statut": "non_inclus", "artisan_id": "c2191000-0000-4000-8000-000000000004"}'::jsonb,
+  'ligne renvoyée d''un artisan sans secrétaire : non pris');
 reset role;
 
 -- Formule sans ligne : non prise.
 update public.plans set limites = jsonb_set(limites, '{agents,lignes}', '0') where code = 'premium';
 set local role service_role;
 select is(public.voice_secretary_resolve('+33970021901', '+33493021901'),
-  '{"statut": "non_inclus"}'::jsonb, 'formule sans ligne : non pris');
+  '{"statut": "non_inclus", "artisan_id": "c2191000-0000-4000-8000-000000000001"}'::jsonb, 'formule sans ligne : non pris');
 reset role;
 update public.plans set limites = jsonb_set(limites, '{agents,lignes}', '1') where code = 'premium';
 
@@ -139,7 +141,7 @@ update public.plans set limites = jsonb_set(limites, '{agents,lignes}', '1') whe
 update public.secretary_settings set paused = true where artisan_id = 'c2191000-0000-4000-8000-000000000001';
 set local role service_role;
 select is(public.voice_secretary_resolve('+33970021901', '+33493021901'),
-  '{"statut": "pause"}'::jsonb, 'secrétaire en pause : appel non pris');
+  '{"statut": "pause", "artisan_id": "c2191000-0000-4000-8000-000000000001"}'::jsonb, 'secrétaire en pause : appel non pris');
 reset role;
 update public.secretary_settings set paused = false where artisan_id = 'c2191000-0000-4000-8000-000000000001';
 
@@ -147,7 +149,7 @@ update public.secretary_settings set paused = false where artisan_id = 'c2191000
 update public.artisans set status = 'suspendu' where id = 'c2191000-0000-4000-8000-000000000001';
 set local role service_role;
 select is(public.voice_secretary_resolve('+33970021902', null),
-  '{"statut": "non_inclus"}'::jsonb, 'artisan suspendu : appel non pris');
+  '{"statut": "non_inclus", "artisan_id": "c2191000-0000-4000-8000-000000000001"}'::jsonb, 'artisan suspendu : appel non pris');
 reset role;
 update public.artisans set status = 'valide' where id = 'c2191000-0000-4000-8000-000000000001';
 

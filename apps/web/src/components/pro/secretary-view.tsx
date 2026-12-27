@@ -1,30 +1,31 @@
 import {
   secretaryLineState,
+  secretarySetup,
+  secretaryStatus,
   secretaryVoice,
   secretaryWords,
+  type HoursRange,
   type SecretaryCallRow,
   type SecretaryLine,
+  type SecretaryStatus,
   type VoiceGauge,
 } from "@menao/core";
-import { AlertCircle, ArrowLeft, Check, Phone, Play, Settings } from "lucide-react";
+import { ArrowLeft, Check, Phone, Play, Settings } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { ExampleLock } from "@/components/pro/examples";
 import { VoiceAvatar } from "@/components/pro/secretary-voice-avatar";
 import {
-  SecretaryDuties,
   SecretaryDutyChips,
   SecretaryWeek,
   secretaryDutyRules,
 } from "@/components/pro/secretary-calls";
+import { SecretaryPauseButton, SecretaryTestCall } from "@/components/pro/secretary-forms";
 import { SecretaryInbox } from "@/components/pro/secretary-inbox";
-import {
-  SecretaryPauseButton,
-  SecretarySettingsForm,
-  SecretaryTestCall,
-} from "@/components/pro/secretary-forms";
-import { sheetCard } from "@/components/pro/sheet";
+import { SecretarySettings } from "@/components/pro/secretary-settings";
+import { SecretarySetupCard } from "@/components/pro/secretary-setup";
 import { fr } from "@/i18n/fr";
+import type { CallLink, KnownCaller, SecretaryExtras } from "@/lib/artisan/secretary-people";
 import { firstOfMonth, formatPhone } from "@/lib/format";
 
 const t = fr.pro.secretaryPage;
@@ -37,7 +38,25 @@ const verifiedDay = new Intl.DateTimeFormat("fr-FR", {
   timeZone: "Europe/Paris",
 });
 
+/** Pastille de l'avatar : verte seulement quand elle répond vraiment (F-424). */
+const STATUS_DOTS: Record<SecretaryStatus, string> = {
+  en_service: "bg-[#22c55e]",
+  attente: "bg-warning",
+  non_branchee: "bg-border-strong",
+  pause: "bg-danger",
+};
+const NO_LINE: SecretaryLine = {
+  line: null,
+  mode: null,
+  target: null,
+  verifiedAt: null,
+  paused: false,
+};
+
 export type SecretaryViewName = "a-traiter" | "traites" | "tous" | "reglages";
+
+const visitChoice = (minutes: number | undefined) =>
+  minutes === 30 || minutes === 90 || minutes === 120 ? minutes : 60;
 
 /** Vue lue dans `?vue=`. */
 export function secretaryViewName(vue: string | string[] | null | undefined): SecretaryViewName {
@@ -53,7 +72,8 @@ export function secretaryViewName(vue: string | string[] | null | undefined): Se
  * semaine, les appels en cartes (À traiter ou Tous les appels, maquette « Ma secrétaire ») et
  * « Ce qu'elle fait pour vous ». V2 (F-280, maquette « V2 simplifiée ») : un interrupteur et un
  * bouton « Réglages » en haut, les chiffres sur une ligne, ce qu'elle fait en pastilles, puis la
- * boîte de réception ; la ligne, l'essai et le détail des règles passent dans les réglages.
+ * boîte de réception ; la ligne et l'essai passent dans les réglages. F-424 (ADR 0592) : ce qu'il
+ * reste à faire pour qu'elle réponde vient d'abord, et l'état ne dit « en service » que si c'est vrai.
  */
 export function SecretaryView({
   view,
@@ -63,11 +83,15 @@ export function SecretaryView({
   topUps,
   settings,
   hours,
-  artisanId,
+  trades = [],
   todo,
   all,
   week,
   line,
+  callers = {},
+  links = {},
+  extras = null,
+  patron = true,
   base = "/pro",
   example = false,
 }: {
@@ -94,9 +118,9 @@ export function SecretaryView({
     /** F-279 : nom écrit comme il se prononce (voix seulement). */
     spoken_name?: string | null;
   } | null;
-  hours: boolean;
-  /** Artisan : lien de la demande proposée au client (« Créer la demande »). */
-  artisanId: string;
+  hours: HoursRange[];
+  /** Métiers, pour les consignes à cocher. */
+  trades?: string[];
   /** Appels à traiter, puis tous les appels (F-276). */
   todo: SecretaryCallRow[];
   all: SecretaryCallRow[];
@@ -104,6 +128,13 @@ export function SecretaryView({
   week: { appels: number; rendez_vous: number; demarchages: number };
   /** Ligne renvoyée (F-275, ADR 0471) ; absente dans les exemples. */
   line?: SecretaryLine;
+  /** Clients reconnus, et ce qui est né de chaque appel (F-424). */
+  callers?: Record<string, KnownCaller>;
+  links?: Record<string, CallLink>;
+  /** Réglages récents ; null tant que la base ne les a pas. */
+  extras?: SecretaryExtras;
+  /** Devis et carnet : le patron seulement. */
+  patron?: boolean;
   /** Racine des liens : `/pro`, ou les pages d'exemples (ADR 0364). */
   base?: string;
   /** Exemple : boutons visibles mais inactifs. */
@@ -111,12 +142,9 @@ export function SecretaryView({
 }) {
   const canBook = settings?.can_book ?? true;
   const visit = (ts.visitChoices[settings?.visit_minutes ?? 60] ?? "").replace(/^1 heure$/, "1 h");
-  const paused = gauge.level === "epuise";
-  // Pause choisie par l'artisan (F-275) : pastille rouge et phrase d'explication.
-  const linePaused = line?.paused ?? false;
-  const lineState = line ? secretaryLineState(line) : "non_branchee";
-  // Prénom choisi par l'artisan ; sans prénom, « votre secrétaire » dans les phrases.
-  const who = settings?.display_name?.trim() || b.generic;
+  // Les exemples montrent une secrétaire en service, sans ligne.
+  const status: SecretaryStatus = line ? secretaryStatus(line) : "en_service";
+  const setup = secretarySetup({ hours: hours.length > 0, line: line ?? NO_LINE });
   // Voix choisie (F-273) : les phrases s'accordent à son genre (« Elle »/« Il », « la »/« le »).
   const voice = secretaryVoice(settings?.voice);
   const words = secretaryWords(voice.key);
@@ -130,13 +158,12 @@ export function SecretaryView({
       screenSpam: settings?.screen_spam ?? true,
       announceClosed: settings?.announce_closed ?? true,
     },
-    hours,
+    hours: hours.length > 0,
     visit,
     screened: week.demarchages,
   });
   const home = `${base}/secretaire`;
   const settingsHref = `${home}?vue=reglages`;
-  const brancher = `${base}/secretaire/brancher`;
   const darkPill =
     "inline-flex min-h-11 items-center justify-center gap-2 rounded-pill bg-foreground px-[1.125rem] text-sm font-semibold text-background hover:opacity-90 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
   const outlinePill =
@@ -146,129 +173,124 @@ export function SecretaryView({
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
         {/* V2 (F-280) : la secrétaire, son état, l'interrupteur et un seul bouton « Réglages ». */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-4 sm:gap-4">
+          <div className="flex min-w-0 flex-1 basis-52 items-center gap-3 sm:gap-4">
             <span aria-hidden="true" className="relative flex size-14 shrink-0">
               {/* F-273 : l'avatar de la voix choisie remplace l'initiale. */}
               <VoiceAvatar voice={voice} className="size-14" />
               <span
-                className={`absolute right-0 bottom-0 size-3.5 rounded-full border-[3px] border-background ${paused || linePaused ? "bg-danger" : "bg-[#22c55e]"}`}
+                className={`absolute right-0 bottom-0 size-3.5 rounded-full border-[3px] border-background ${STATUS_DOTS[status]}`}
               />
             </span>
             <div className="flex min-w-0 flex-col gap-1">
-              {/* F-275 (maquette « Main ») : la voix répond pour vous, et son état sur la ligne. */}
               <h1 className="text-[1.75rem] leading-[1.05] sm:text-[2rem]">
-                {tl.headTitle(voice.name)}
+                {status === "en_service" ? tl.headTitle(voice.name) : tl.headTitleOff(voice.name)}
               </h1>
               <p className="max-w-xl text-sm text-label">
                 {!line
                   ? t.lead(name)
-                  : linePaused
+                  : status === "pause"
                     ? tl.statusPaused(words.il)
-                    : lineState === "verifiee" && line.mode
+                    : status === "en_service" && line.mode
                       ? tl.statusOn(line.mode, voice.tone)
-                      : lineState === "attente"
+                      : status === "attente"
                         ? tl.statusWaiting
                         : tl.statusOff(words.il)}
               </p>
+              {line && gauge.level === "epuise" && (
+                <p className="max-w-xl text-sm font-medium text-warning">{t.noMinutes(words.il)}</p>
+              )}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {line && !example && <SecretaryPauseButton paused={linePaused} name={voice.name} />}
+            {/* Rien à mettre en pause tant que la ligne n'est pas branchée. */}
+            {line && !example && status !== "non_branchee" && (
+              <SecretaryPauseButton paused={line.paused} name={voice.name} />
+            )}
             {view === "reglages" ? (
-              <Link href={home as Route} className={outlinePill}>
+              <Link href={home as Route} className={`${outlinePill} max-sm:w-11 max-sm:!px-0`}>
                 <ArrowLeft aria-hidden="true" className="size-4" />
-                {tl.backToCalls}
+                <span className="max-sm:sr-only">{tl.backToCalls}</span>
               </Link>
             ) : (
-              <Link href={settingsHref as Route} className={darkPill}>
-                <Settings aria-hidden="true" className="size-4" />
-                {tl.settingsButton}
+              // Sur téléphone, l'icône seule : elle tient à côté du nom.
+              <Link href={settingsHref as Route} className={`${darkPill} max-sm:w-11 max-sm:!px-0`}>
+                <Settings aria-hidden="true" className="size-4 max-sm:size-5" />
+                <span className="max-sm:sr-only">{tl.settingsButton}</span>
               </Link>
             )}
           </div>
         </div>
 
-        {/* Bandeau seulement quand la ligne demande une action (vérifier ou brancher). */}
-        {line && !example && !linePaused && lineState !== "verifiee" && view !== "reglages" && (
-          <div
-            role="status"
-            className="flex flex-wrap items-center gap-3 rounded-2xl border border-warning/40 bg-warning-soft px-4 py-3 text-sm"
-          >
-            <AlertCircle aria-hidden="true" className="size-[1.125rem] shrink-0 text-warning" />
-            <span className="min-w-0 flex-[1_1_16rem]">
-              <strong>{lineState === "attente" ? tl.bannerWaitingTitle : tl.bannerOffTitle}</strong>{" "}
-              {lineState === "attente"
-                ? tl.bannerWaitingText(words.il)
-                : tl.bannerOffText(words.il)}
-            </span>
-            <Link
-              href={(lineState === "attente" ? `${brancher}?verifier=1` : brancher) as Route}
-              className="font-semibold underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
-            >
-              {lineState === "attente" ? tl.bannerWaitingAction : tl.connect}
-            </Link>
-          </div>
+        {line && !example && status !== "pause" && setup.next && view !== "reglages" && (
+          <SecretarySetupCard
+            steps={setup.steps}
+            next={setup.next}
+            name={voice.name}
+            il={words.il}
+            la={words.le}
+            available={line.target !== null}
+            base={base}
+          />
         )}
 
         {view === "reglages" ? (
-          <div className="grid items-start gap-[1.125rem] lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <section className={sheetCard}>
-              <h2 className="text-lg">{ts.settingsTitle}</h2>
-              {!hours && <p className="text-sm text-warning">{ts.noHours(words.il)}</p>}
-              <ExampleLock locked={example} note>
-                <SecretarySettingsForm
-                  settings={{
-                    displayName: settings?.display_name ?? null,
-                    canBook,
-                    visitMinutes: settings?.visit_minutes ?? 60,
-                    instructions: settings?.instructions ?? null,
-                    voice: voice.key,
-                    greeting: settings?.greeting ?? null,
-                    transferUrgent: settings?.transfer_urgent ?? true,
-                    urgentPhone: settings?.urgent_phone ?? null,
-                    smsCaller: settings?.sms_caller ?? true,
-                    screenSpam: settings?.screen_spam ?? true,
-                    announceClosed: settings?.announce_closed ?? true,
-                    spokenName: settings?.spoken_name ?? null,
-                  }}
-                  fallbackName={company}
-                  forwardLine={line?.line ?? null}
-                />
-              </ExampleLock>
-            </section>
-            <aside className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 items-start gap-[1.125rem] lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            {/* Sur téléphone, la ligne et l'essai d'abord : c'est ce qu'on vient vérifier. */}
+            <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:order-last">
               <LineCard line={line} base={base} example={example} Il={words.Il} />
               <section
                 id="entendre"
                 aria-labelledby="entendre-titre"
-                className="flex flex-col gap-3 rounded-card border border-border bg-surface px-[1.125rem] py-4 shadow-card"
+                className="flex scroll-mt-24 flex-wrap items-center gap-3.5 rounded-[1.5rem] bg-surface p-5 shadow-card"
               >
-                <div className="flex items-center gap-3.5">
-                  <span
-                    aria-hidden="true"
-                    className="flex size-[2.875rem] shrink-0 items-center justify-center rounded-[0.9rem] bg-background text-label"
-                  >
-                    <Play className="size-5" />
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <h2 id="entendre-titre" className="font-sans text-[0.95rem] font-semibold">
-                      {b.hearTitle(who)}
-                    </h2>
-                    <span className="text-[0.8125rem] text-label">{b.hearHint(words.le)}</span>
-                  </span>
-                </div>
+                <span
+                  aria-hidden="true"
+                  className="flex size-[2.875rem] shrink-0 items-center justify-center rounded-[0.9rem] bg-background text-label"
+                >
+                  <Play className="size-5" />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <h2 id="entendre-titre" className="font-sans text-[0.95rem] font-semibold">
+                    {b.hearTitle(voice.name)}
+                  </h2>
+                  <span className="text-[0.8125rem] text-label">{b.hearHint(words.le)}</span>
+                </span>
                 <ExampleLock locked={example}>
                   <SecretaryTestCall soft={b.tryShort} />
                 </ExampleLock>
               </section>
-              {/* F-277 (ADR 0473) : ce qu'elle fait, d'après ses réglages réels. */}
-              <SecretaryDuties
-                il={words.il}
-                rules={rules}
-                instructions={settings?.instructions ?? null}
-              />
             </aside>
+            <section aria-labelledby="secretaire-reglages" className="flex min-w-0 flex-col gap-1">
+              <h2 id="secretaire-reglages" className="text-lg font-extrabold">
+                {ts.settingsTitle}
+              </h2>
+              <ExampleLock locked={example} note>
+                <SecretarySettings
+                  settings={{
+                    displayName: settings?.display_name ?? "",
+                    canBook,
+                    visitMinutes: visitChoice(settings?.visit_minutes),
+                    instructions: settings?.instructions ?? "",
+                    voice: voice.key,
+                    greeting: settings?.greeting ?? null,
+                    spokenName: settings?.spoken_name ?? "",
+                    transferUrgent: settings?.transfer_urgent ?? true,
+                    transferNight: extras?.transferNight,
+                    urgentPhone: settings?.urgent_phone ? formatPhone(settings.urgent_phone) : "",
+                    smsCaller: settings?.sms_caller ?? true,
+                    screenSpam: settings?.screen_spam ?? true,
+                    announceClosed: settings?.announce_closed ?? true,
+                  }}
+                  extras={extras}
+                  company={company}
+                  hours={hours}
+                  trades={trades}
+                  forwardLine={line?.line ?? null}
+                  base={base}
+                />
+              </ExampleLock>
+            </section>
           </div>
         ) : (
           <>
@@ -279,9 +301,15 @@ export function SecretaryView({
               view={view}
               todo={todo}
               all={all}
-              artisanId={artisanId}
-              company={company}
-              base={base}
+              callers={callers}
+              links={links}
+              context={{
+                company,
+                base,
+                patron,
+                visitMinutes: settings?.visit_minutes ?? 60,
+                canBook: extras !== null,
+              }}
               example={example}
             />
           </>
@@ -359,7 +387,7 @@ function LineCard({
         <>
           <p className="text-[1.375rem] font-bold">{tl.notConnected}</p>
           <p className="text-sm leading-normal text-primary-soft">{tl.offText(Il)}</p>
-          {!example && (
+          {!example && line?.target && (
             <Link
               href={href as Route}
               className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-pill bg-primary px-[1.125rem] text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
