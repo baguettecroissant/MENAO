@@ -1,4 +1,4 @@
-import { availability, parisToday, respondsFast } from "@menao/core";
+import { availability, companyInitials, parisToday, respondsFast } from "@menao/core";
 import { BadgeCheck, Clock, ExternalLink, HeartHandshake } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -10,7 +10,7 @@ import { fr } from "@/i18n/fr";
 import type { ArtisanProfile } from "@/lib/project/artisans";
 import "../site-decors/site-decors.css";
 import { formatProfileDay } from "./format";
-import { FrontWall, HungPhotos, initialsOf } from "./front-wall";
+import { FrontWall, HungPhotos } from "./front-wall";
 import { PhotoGallery } from "./photo-gallery";
 import { ProfileGuarantees } from "./profile-guarantees";
 import { ScoreBreakdown, ScoreTape } from "./profile-score";
@@ -237,7 +237,7 @@ export function ProfileBody({
                 <ul className="fp-partners">
                   {profile.partners.map((partner) => (
                     <li key={partner.id}>
-                      <EnamelPlate text={initialsOf(partner.name)} className="w-14 shrink-0" />
+                      <EnamelPlate text={companyInitials(partner.name)} className="w-14 shrink-0" />
                       <span className="grid min-w-0">
                         <ArtisanName artisan={partner} className="break-words" />
                         {partner.trade && (

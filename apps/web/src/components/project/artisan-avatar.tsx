@@ -1,3 +1,5 @@
+import { companyInitials } from "@menao/core";
+
 /** Photo de l'artisan, ou ses initiales s'il n'en a pas. */
 export function ArtisanAvatar({
   url,
@@ -13,11 +15,7 @@ export function ArtisanAvatar({
     // eslint-disable-next-line @next/next/no-img-element -- images non optimisées par Vercel (spec §4.4)
     return <img src={url} alt="" className={`${dims} shrink-0 rounded-full object-cover`} />;
   }
-  const initials = name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? "")
-    .join("");
+  const initials = companyInitials(name);
   return (
     <span
       aria-hidden="true"

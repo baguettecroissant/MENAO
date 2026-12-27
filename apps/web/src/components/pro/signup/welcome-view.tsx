@@ -1,3 +1,4 @@
+import { companyInitials } from "@menao/core";
 import { ArrowRight, Check, Clock, MapPin } from "lucide-react";
 import type { ReactNode } from "react";
 import { Alert, ButtonLink } from "@/components/ui";
@@ -8,18 +9,6 @@ import "./welcome.css";
 
 const t = fr.pro.signUp.welcome;
 const b = t.blocks;
-
-/** Initiales de l'entreprise pour l'aperçu de la fiche (« Plomberie des Oliviers » → « PO »). */
-function initials(name: string): string {
-  return (
-    name
-      .split(/\s+/)
-      .filter((w) => w.length > 2 && !/^(des|les|aux|sur)$/i.test(w))
-      .slice(0, 2)
-      .map((w) => w.charAt(0).toUpperCase())
-      .join("") || "M"
-  );
-}
 
 /**
  * « Votre profil est créé » (F-348) : la porte bleue s'ouvre sur la cour, l'enseigne de l'artisan
@@ -54,7 +43,7 @@ export function WelcomeView({
 
       <section className="sw-sign">
         <span aria-hidden="true" className="sw-initials">
-          {initials(name)}
+          {companyInitials(name) || "M"}
         </span>
         <span className="flex min-w-0 flex-col">
           <span className="sw-name">{name}</span>

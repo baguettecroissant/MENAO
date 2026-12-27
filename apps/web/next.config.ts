@@ -35,7 +35,9 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self)" },
+  // Micro : dictée et messages vocaux. Position : tournée et « Près de moi » des conseillers (F-441) ;
+  // le navigateur demande toujours l'accord de la personne.
+  { key: "Permissions-Policy", value: "camera=(), geolocation=(self), microphone=(self)" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "Content-Security-Policy", value: csp },
 ];

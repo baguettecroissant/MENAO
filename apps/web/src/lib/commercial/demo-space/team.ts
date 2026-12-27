@@ -10,6 +10,8 @@ import { DEMO_PACE, demoId, demoPortfolio, workday } from "./portfolio";
 
 /** Artisans validés par le reste de l'équipe depuis le début. */
 const TEAM_VALIDATED = 262;
+/** L'objectif du lancement : 500 artisans validés à cette date. */
+const LAUNCH_GOAL = "2027-03-31";
 
 /** « Ma semaine » (ADR 0381) : huit lundis, la semaine en cours en dernier. */
 export function demoPace() {
@@ -239,7 +241,7 @@ export function demoLaunchPlan() {
     {
       titre: "500 artisans validés",
       categorie: "pilotage",
-      due: 45,
+      due: today < LAUNCH_GOAL ? LAUNCH_GOAL : 45,
       jalon: true,
       team: true,
     },

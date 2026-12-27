@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  companyInitials,
   prospectTradeCodes,
   preparedSignupMessage,
   sireneDisplayName,
@@ -58,20 +59,11 @@ function Steps({ index }: { index: number }) {
 const formatSiret = (siret: string) =>
   siret.replace(/^(\d{3})(\d{3})(\d{3})(\d{5})$/, "$1 $2 $3 $4");
 
-/** Deux initiales pour la plaque : « Lenoir Plomberie » → LP. */
-const initials = (name: string | null) =>
-  (name ?? "")
-    .split(/[\s'’-]+/)
-    .filter((word) => /^\p{L}/u.test(word))
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase())
-    .join("");
-
 function CompanySummary({ company }: { company: ArtisanSignupCompany }) {
   return (
     <section className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
       <div className="flex items-start gap-3">
-        <EnamelPlate text={initials(company.name)} className="w-12 shrink-0" />
+        <EnamelPlate text={companyInitials(company.name ?? "")} className="w-12 shrink-0" />
         <span className="flex min-w-0 flex-col">
           <span className="text-[1.0625rem] font-semibold">
             {company.name ?? formatSiret(company.siret)}

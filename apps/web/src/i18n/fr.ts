@@ -1091,7 +1091,7 @@ export const fr = {
       virement: "Virement",
       virementPlanned: (day: string) => `Prévu le ${day}`,
       virementDone: (day: string) => `Fait le ${day}`,
-      cta: "Voir le relevé et émettre ma facture",
+      cta: "Voir le relevé et facturer",
       ctaShort: "Relevé et facture",
       ctaView: "Voir le relevé et ma facture",
     },

@@ -48,6 +48,7 @@ import { initialFormState } from "@/lib/auth/form";
 import { saveProspectReport } from "@/lib/commercial/prospect-actions";
 import { formatDay } from "@/lib/format";
 import { invokeFunction } from "@/lib/project/client";
+import { frenchSpacing } from "@/lib/site/typography";
 import { createClient } from "@/lib/supabase/client";
 
 const c = fr.commercialCopilot;
@@ -243,7 +244,7 @@ function BriefPanel({
                     {i + 1}
                   </span>
                   <span>
-                    <span className="font-medium">{a.title}</span> — {a.detail}
+                    <span className="font-medium">{a.title}</span> — {frenchSpacing(a.detail)}
                   </span>
                 </li>
               ))}
@@ -254,7 +255,7 @@ function BriefPanel({
               {brief.objections.map((o, i) => (
                 <div key={i} className="flex flex-col gap-0.5 text-sm leading-relaxed">
                   <dt className="font-medium">« {o.objection.replace(/^«\s*|\s*»$/g, "")} »</dt>
-                  <dd className="text-muted-foreground">{o.answer}</dd>
+                  <dd className="text-muted-foreground">{frenchSpacing(o.answer)}</dd>
                 </div>
               ))}
             </dl>
