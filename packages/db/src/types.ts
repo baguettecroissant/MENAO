@@ -12825,10 +12825,7 @@ export type Database = {
       assistant_clear: { Args: Record<PropertyKey, never>; Returns: undefined };
       assistant_drop_action: { Args: { p_action_id: string }; Returns: undefined };
       assistant_drop_reminder: { Args: { p_id: string }; Returns: undefined };
-      assistant_edit_action: {
-        Args: { p_action_id: string; p_text: string };
-        Returns: undefined;
-      };
+      assistant_edit_action: { Args: { p_action_id: string; p_text: string }; Returns: undefined };
       assistant_forget: { Args: { p_id: string }; Returns: undefined };
       assistant_run_action: { Args: { p_action_id: string; p_text?: string }; Returns: Json };
       assistant_undo_action: { Args: { p_action_id: string }; Returns: undefined };
