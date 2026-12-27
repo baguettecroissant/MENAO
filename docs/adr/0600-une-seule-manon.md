@@ -1,6 +1,6 @@
 # ADR 0600 : une seule Manon, au téléphone et dans MENAO (F-432)
 
-- Statut : proposé
+- Statut : accepté (accord de l'utilisateur le 27/12/2026)
 - Date : 2026-12-27
 
 ## Contexte
