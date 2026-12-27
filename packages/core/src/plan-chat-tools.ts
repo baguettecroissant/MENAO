@@ -246,7 +246,7 @@ export const CHAT_TOOLS: ChatTool[] = [
   {
     name: "chiffrer_ouvrages",
     description:
-      "Chiffre des ouvrages posés, par leur code : quantité × prix de vente, heures de pose, durée du chantier et fournitures à acheter. Le détail s'affiche tout seul sous ta réponse. Rappelle l'outil avec TOUS les ouvrages si tu corriges : le dernier chiffrage compte.",
+      "Chiffre des ouvrages posés, par leur code : quantité × prix de vente (fourniture et pose comprises), heures de pose, durée du chantier et fournitures à acheter (déjà dans le prix de vente : pour les commandes, jamais à ajouter). Le détail s'affiche tout seul sous ta réponse. Rappelle l'outil avec TOUS les ouvrages si tu corriges : le dernier chiffrage compte.",
     input_schema: {
       type: "object",
       properties: {
