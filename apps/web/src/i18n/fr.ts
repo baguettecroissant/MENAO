@@ -4207,10 +4207,10 @@ export const fr = {
       plus_50: "Surface > 50 m²",
     },
     surfacesShort: {
-      moins_10: "< 10 m²",
-      "10_20": "10 à 20 m²",
-      "20_50": "20 à 50 m²",
-      plus_50: "> 50 m²",
+      moins_10: "<\u00a010\u00a0m²",
+      "10_20": "10 à 20\u00a0m²",
+      "20_50": "20 à 50\u00a0m²",
+      plus_50: ">\u00a050\u00a0m²",
     },
     // Budget approximatif, en euros TTC (ADR 0163).
     budgets: {

@@ -96,7 +96,8 @@ export function SheetHeader({
         {backLabel}
       </Link>
       <header className="flex flex-wrap items-end justify-between gap-5">
-        <div className="flex min-w-0 max-w-2xl flex-col gap-2.5">
+        {/* Le titre cède de la place au compte à rebours ou aux boutons avant de les renvoyer dessous. */}
+        <div className="flex max-w-2xl min-w-0 flex-[1_1_20rem] flex-col gap-2.5">
           {chips && <div className="flex flex-wrap items-center gap-2">{chips}</div>}
           <h1 className="text-[1.875rem] leading-[1.08] sm:text-[2.5rem] sm:leading-[1.05]">
             {title}
