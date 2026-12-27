@@ -4,6 +4,7 @@ import { parseArtisanProfile } from "@menao/validation";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { z } from "zod";
+import { mustRead } from "@/lib/supabase/must-read";
 import { createPublicClient } from "@/lib/supabase/public";
 
 const pageSchema = z.object({
@@ -20,7 +21,9 @@ const pageSchema = z.object({
  */
 export const getArtisanPage = cache(async (slug: string) => {
   if (!isArtisanSlug(slug)) return null;
-  const { data } = await createPublicClient().rpc("artisan_public_page", { p_slug: slug });
+  const data = await mustRead(() =>
+    createPublicClient().rpc("artisan_public_page", { p_slug: slug }),
+  );
   const profile = parseArtisanProfile(data);
   const page = pageSchema.safeParse(data);
   if (!profile || !page.success) return null;
@@ -37,17 +40,16 @@ export const getArtisanPage = cache(async (slug: string) => {
 
 /** Derniers avis publiés de l'artisan (F-28). */
 export async function getArtisanPageReviews(artisanId: string) {
-  const { data } = await createPublicClient().rpc("artisan_public_reviews", {
-    p_artisan_id: artisanId,
-    p_limit: 20,
-  });
+  const data = await mustRead(() =>
+    createPublicClient().rpc("artisan_public_reviews", { p_artisan_id: artisanId, p_limit: 20 }),
+  );
   return data ?? [];
 }
 
 /** Adresses des fiches publiques : plan du site et liens des pages métier × ville. */
 export const artisanPages = unstable_cache(
   async () => {
-    const { data } = await createPublicClient().rpc("public_artisan_pages");
+    const data = await mustRead(() => createPublicClient().rpc("public_artisan_pages"));
     return data ?? [];
   },
   ["artisan-pages"],

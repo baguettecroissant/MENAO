@@ -23,7 +23,9 @@ export const REQUESTS_OPENING_TAG = "requests-opening";
 
 const readOpening = unstable_cache(
   async () => {
-    const { data } = await createPublicClient().rpc("requests_opening");
+    const { data, error } = await createPublicClient().rpc("requests_opening");
+    // Une panne n'est pas une réponse : la date déjà en cache reste (F-417, ADR 0586).
+    if (error) throw new Error("requests_opening");
     return data ?? null;
   },
   ["requests-opening"],

@@ -6,6 +6,7 @@ import { SignupFrame } from "@/components/pro/signup/signup-frame";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { createClient } from "@/lib/supabase/server";
+import { mustRead } from "@/lib/supabase/must-read";
 import { createPublicClient } from "@/lib/supabase/public";
 
 const t = fr.commercialField.preparedLanding;
@@ -34,9 +35,9 @@ export default async function PreparedSignupPage({
 }: PageProps<"/pro/inscription/preparee/[cle]">) {
   const { cle } = await params;
   const supabase = await createClient();
-  const { data } = PREPARED_SIGNUP_KEY_PATTERN.test(cle)
-    ? await supabase.rpc("prepared_signup_open", { p_key: cle })
-    : { data: null };
+  const data = PREPARED_SIGNUP_KEY_PATTERN.test(cle)
+    ? await mustRead(() => supabase.rpc("prepared_signup_open", { p_key: cle }))
+    : null;
   const parsed = openedSchema.safeParse(data);
 
   if (!parsed.success) {

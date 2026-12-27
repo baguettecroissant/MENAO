@@ -9936,6 +9936,7 @@ export type Database = {
           id: string;
           kind: string;
           lot: string | null;
+          option: boolean | null;
           position: number;
           price_reference: string | null;
           price_source: string | null;
@@ -9959,6 +9960,7 @@ export type Database = {
           id?: string;
           kind: string;
           lot?: string | null;
+          option?: boolean | null;
           position: number;
           price_reference?: string | null;
           price_source?: string | null;
@@ -9981,6 +9983,7 @@ export type Database = {
           id?: string;
           kind?: string;
           lot?: string | null;
+          option?: boolean | null;
           position?: number;
           price_reference?: string | null;
           price_source?: string | null;
@@ -12566,6 +12569,10 @@ export type Database = {
         Args: { p_chantier_id: string; p_received_on: string };
         Returns: string;
       };
+      artisan_set_tender_options: {
+        Args: { p_base: string[]; p_options: string[]; p_tender_id: string };
+        Returns: undefined;
+      };
       artisan_set_work_prices: { Args: { p_prices: Json }; Returns: undefined };
       artisan_settle_invoice: {
         Args: {
@@ -13671,6 +13678,25 @@ export type Database = {
           zone_radius_km: number;
         }[];
       };
+      public_artisans_for_trade: {
+        Args: { p_limit?: number; p_trade_code: string };
+        Returns: {
+          artisan_id: string;
+          available_from: string;
+          available_now: boolean;
+          avatar_path: string;
+          code_insee: string;
+          display_name: string;
+          experience_years: number;
+          feminine: boolean;
+          specialties: Json;
+          verified: boolean;
+          zone_city: string;
+          zone_communes: string[];
+          zone_mode: Database["public"]["Enums"]["zone_mode"];
+          zone_radius_km: number;
+        }[];
+      };
       public_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       quote_document: { Args: { p_quote_id: string }; Returns: Json };
       quote_draft_claim: {
@@ -14114,6 +14140,7 @@ export type Database = {
       };
       settle_voice_quote_drafts: { Args: { p_chantier_id: string }; Returns: undefined };
       siret_registered: { Args: { p_siret: string }; Returns: boolean };
+      situation_by_line: { Args: Record<PropertyKey, never>; Returns: boolean };
       skip_artisan_blocked_slot_day: { Args: { p_day: string; p_id: string }; Returns: undefined };
       staff_decide_request_report: {
         Args: { p_confirm: boolean; p_note?: string; p_report_id: string };

@@ -23,6 +23,8 @@ export type PricedDpgfLine = {
   priceReference: string | null;
   /** Poste ajouté par l'entreprise. */
   added?: boolean;
+  /** Choix de l'artisan : en option ou dans le total (F-414). */
+  option?: boolean | null;
 };
 
 /** Ce qui a changé sur un poste depuis la version d'avant. */
@@ -53,6 +55,8 @@ export type DpgfVersionLine = {
   priceReference: string | null;
   sheetRow: number | null;
   added: boolean;
+  /** Choix de l'artisan sur la ligne d'avant, gardé par la base (F-414). */
+  option?: boolean | null;
   revision: DpgfRevision | null;
 };
 
@@ -252,6 +256,7 @@ export function compareDpgf(
     return {
       ...line,
       previousId: from.id,
+      ...(typeof from.option === "boolean" && { option: from.option }),
       quantityMilli: sameUnit ? (kept ?? row.quantityMilli) : row.quantityMilli,
       ...(sameUnit && {
         unitPriceHtCents: from.unitPriceHtCents,

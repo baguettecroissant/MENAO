@@ -23,6 +23,7 @@ import {
   PLAN_WORK_KINDS,
   QUOTE_UNITS,
   SYMBOL_KINDS,
+  markOptions,
   tenderQuoteLines,
   type TenderQuoteLine,
   WALL_FINISHES,
@@ -30,6 +31,7 @@ import {
 import { rebuildPlanDpgf } from "./plan-dpgf";
 import { loadTenderPricer, priceColumns, priceTender } from "./tender-prices";
 import { requireTeamPermission } from "./space";
+import { getOptions } from "./tenders";
 
 const t = fr.pro.tenders;
 const units = fr.pro.quote.unitsShort;
@@ -222,6 +224,35 @@ export async function updateTender(formData: FormData): Promise<void> {
   revalidatePath(`${BASE}/${id.data}`);
 }
 
+/** Suite donnée à l'offre, d'un seul bouton (F-415) : le reste de la fiche ne change pas. */
+export async function setTenderStatus(
+  tenderId: string,
+  status: "envoye" | "retenu" | "perdu",
+): Promise<{ error?: string }> {
+  const parsed = z
+    .object({ id: z.uuid(), status: z.enum(["envoye", "retenu", "perdu"]) })
+    .safeParse({ id: tenderId, status });
+  if (!parsed.success) return { error: t.next.error };
+  const { supabase } = await requireTeamPermission("money");
+  const { data: tender } = await supabase
+    .from("tenders")
+    .select("name, client_name, due_on")
+    .eq("id", parsed.data.id)
+    .maybeSingle();
+  if (!tender) return { error: t.next.error };
+  const { error } = await supabase.rpc("artisan_update_tender", {
+    p_tender_id: parsed.data.id,
+    p_name: tender.name,
+    p_client_name: tender.client_name ?? undefined,
+    p_due_on: tender.due_on ?? undefined,
+    p_status: parsed.data.status,
+  });
+  if (error) return { error: t.next.error };
+  revalidatePath(BASE);
+  revalidatePath(`${BASE}/${parsed.data.id}`);
+  return {};
+}
+
 /** Suppression de l'appel d'offres, de ses lignes et des fichiers de l'architecte (DPGF ou plans). */
 export async function deleteTender(formData: FormData): Promise<void> {
   const id = z.uuid().safeParse(text(formData, "tenderId"));
@@ -248,27 +279,31 @@ export async function tenderLinesForQuote(
   const id = z.uuid().safeParse(tenderId);
   if (!id.success) return { ok: false, error: t.errors.generic ?? "" };
   const { supabase, artisanId } = await requireTeamPermission("money");
-  const [{ data: tender }, { data: rows }, { data: artisan }] = await Promise.all([
+  const [{ data: tender }, { data: rows }, { data: artisan }, options] = await Promise.all([
     supabase.from("tenders").select("vat_rate_bp").eq("id", id.data).maybeSingle(),
     supabase
       .from("tender_lines")
-      .select("kind, lot, code, designation, unit, quantity_milli, unit_price_ht_cents")
+      .select("id, kind, lot, code, designation, unit, quantity_milli, unit_price_ht_cents")
       .eq("tender_id", id.data)
       .order("position"),
     supabase.from("artisans").select("assujetti_tva").eq("id", artisanId).maybeSingle(),
+    getOptions(supabase, [id.data]),
   ]);
   if (!tender) return { ok: false, error: t.errors.generic ?? "" };
   const vat = artisan?.assujetti_tva === false ? 0 : tender.vat_rate_bp;
   const result = tenderQuoteLines(
-    (rows ?? []).map((r) => ({
-      kind: r.kind as "titre" | "poste",
-      lot: r.lot,
-      code: r.code,
-      designation: r.designation,
-      unit: r.unit,
-      quantityMilli: r.quantity_milli,
-      unitPriceHtCents: r.unit_price_ht_cents,
-    })),
+    markOptions(
+      (rows ?? []).map((r) => ({
+        kind: r.kind as "titre" | "poste",
+        lot: r.lot,
+        code: r.code,
+        designation: r.designation,
+        unit: r.unit,
+        quantityMilli: r.quantity_milli,
+        unitPriceHtCents: r.unit_price_ht_cents,
+        option: options?.get(r.id),
+      })),
+    ),
     vat,
     Math.max(0, Math.floor(existingLines)),
   );
@@ -849,6 +884,28 @@ export async function removeTenderPost(
   const { supabase } = await requireTeamPermission("money");
   const { error } = await supabase.rpc("artisan_remove_tender_line", { p_line_id: lineId });
   if (error) return { error: error.code === "22023" ? error.message : t.addPost.error };
+  revalidatePath(`${BASE}/${tenderId}`);
+  return {};
+}
+
+const optionPosts = z.array(z.uuid()).max(1000);
+/** Options et variantes (F-414) : postes hors du total, et ceux que l'artisan ramène dans l'offre. */
+export async function setTenderOptions(
+  tenderId: string,
+  options: string[],
+  base: string[],
+): Promise<{ error?: string }> {
+  const chosen = z
+    .object({ id: z.uuid(), options: optionPosts, base: optionPosts })
+    .safeParse({ id: tenderId, options, base });
+  if (!chosen.success) return { error: t.options.error };
+  const { supabase } = await requireTeamPermission("money");
+  const { error } = await supabase.rpc("artisan_set_tender_options", {
+    p_tender_id: chosen.data.id,
+    p_options: chosen.data.options,
+    p_base: chosen.data.base,
+  });
+  if (error) return { error: t.options.error };
   revalidatePath(`${BASE}/${tenderId}`);
   return {};
 }

@@ -5,7 +5,10 @@ import {
   dpgfVersionShare,
   formatQuantity,
   lineTotalHtCents,
+  markOptions,
+  type OptionLine,
   type PricedDpgfLine,
+  type TenderLineAmounts,
   tenderTotals,
 } from "@menao/core";
 import { ArrowRight, ChevronRight, History, LoaderCircle, RefreshCw } from "lucide-react";
@@ -188,8 +191,8 @@ export function TenderVersionDrawer({
   );
 }
 
-const totalOf = (lines: Parameters<typeof tenderTotals>[0], vatRateBp: number) =>
-  tenderTotals(lines, vatRateBp).totalHtCents;
+const totalOf = (lines: readonly (TenderLineAmounts & OptionLine)[], vatRateBp: number) =>
+  tenderTotals(markOptions(lines), vatRateBp).totalHtCents;
 
 /** Ce qui change, avant de remplacer : quatre nombres, le total, puis chaque poste concerné. */
 function VersionSummary({

@@ -269,7 +269,7 @@ export async function loadSituationSetup(chantierId: string): Promise<SituationS
     await Promise.all([
       supabase
         .from("quote_lines")
-        .select("section, total_ht_cents, vat_rate_bp, is_option")
+        .select("position, section, total_ht_cents, vat_rate_bp, is_option")
         .eq("quote_id", quote.id),
       supabase
         .from("invoices")
@@ -334,6 +334,7 @@ export async function loadSituationSetup(chantierId: string): Promise<SituationS
     allowed: parseAiAgents(agents).agents.situations,
     number: previous.length + 1,
     lines: (lines.data ?? []).map((l) => ({
+      position: l.position,
       section: l.section,
       totalHtCents: l.total_ht_cents,
       vatRateBp: l.vat_rate_bp,

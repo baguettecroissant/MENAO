@@ -2,6 +2,7 @@
  * PDF du DPGF chiffré (F-136, ADR 0287) : données renvoyées par tender_document, mises en forme
  * pour le dessin (tender-pdf.ts). Montants recalculés aux règles des devis.
  */
+import { tenderOptionGroups, tenderOptions } from "../../core/src/dpgf-options.ts";
 import { lineTotalHtCents, quoteTotals } from "../../core/src/quote.ts";
 import { dateLong, money, quantity, vatRate, winAnsi } from "./format.ts";
 import { type QuoteDocument, issuerData } from "./quote-data.ts";
@@ -28,6 +29,8 @@ export type TenderDocument = {
     unit_price_ht_cents: number | null;
     /** Poste ajouté par l'entreprise (F-388) ; absent avant sa migration. */
     added?: boolean;
+    /** Choix de l'entreprise (F-414) : en option ou non ; absent avant sa migration. */
+    option?: boolean | null;
   }[];
   issuer: QuoteDocument["issuer"];
 };
@@ -48,6 +51,8 @@ export const TENDER_TEXTS = {
   },
   architectQuantity: (value: string) => `DPGF : ${value}`,
   addedPost: "Poste ajouté par l'entreprise",
+  option: "En option, hors du total",
+  options: "Options et variantes, hors du total",
   toPrice: "à chiffrer",
   totalHt: "Total HT",
   vat: (rate: string) => `TVA ${rate}`,
@@ -78,12 +83,14 @@ export type TenderPdfData = {
     quantity: string;
     /** Quantité du DPGF de l'architecte, quand l'entreprise l'a changée. */
     architectQuantity: string | null;
-    /** Sous la désignation : poste ajouté par l'entreprise. */
+    /** Sous la désignation : poste ajouté par l'entreprise, ou en option. */
     note: string | null;
     unitPrice: string;
     total: string;
   }[];
   totals: [label: string, value: string][];
+  /** Options et variantes, une par une : nom et montant HT. */
+  options: [label: string, value: string][];
   notes: string[];
   footer: string;
   filename: string;
@@ -95,8 +102,9 @@ export function tenderPdfData(doc: TenderDocument): TenderPdfData {
   const rate = vatExempt ? 0 : doc.tender.vat_rate_bp;
   let changed = 0;
   const added = doc.lines.filter((l) => l.added).length;
-  const priced: { quantityMilli: number; unitPriceHtCents: number; vatRateBp: number }[] = [];
-  const rows = doc.lines.map((l) => {
+  const isOption = tenderOptions(doc.lines);
+  const priced: Parameters<typeof quoteTotals>[0][number][] = [];
+  const rows = doc.lines.map((l, i) => {
     if (l.kind === "titre") {
       return {
         kind: l.kind,
@@ -116,7 +124,12 @@ export function tenderPdfData(doc: TenderDocument): TenderPdfData {
       qty !== null && l.architect_quantity_milli !== null && qty !== l.architect_quantity_milli;
     if (differs) changed++;
     if (qty !== null && price !== null) {
-      priced.push({ quantityMilli: qty, unitPriceHtCents: price, vatRateBp: rate });
+      priced.push({
+        quantityMilli: qty,
+        unitPriceHtCents: price,
+        vatRateBp: rate,
+        isOption: isOption[i],
+      });
     }
     return {
       kind: l.kind,
@@ -128,7 +141,7 @@ export function tenderPdfData(doc: TenderDocument): TenderPdfData {
         differs && l.architect_quantity_milli !== null
           ? winAnsi(T.architectQuantity(quantity(l.architect_quantity_milli)))
           : null,
-      note: l.added ? winAnsi(T.addedPost) : null,
+      note: isOption[i] ? winAnsi(T.option) : l.added ? winAnsi(T.addedPost) : null,
       unitPrice: price === null ? winAnsi(T.toPrice) : money(price),
       total: qty !== null && price !== null ? money(lineTotalHtCents(qty, price)) : "",
     };
@@ -154,6 +167,20 @@ export function tenderPdfData(doc: TenderDocument): TenderPdfData {
         [T.totalTtc, money(totals.totalTtcCents)],
       ] as [string, string][]
     ).map(([label, value]) => [winAnsi(label), value]),
+    options: tenderOptionGroups(doc.lines).map(({ name: option, posts }) => {
+      const amounts = posts.flatMap((at) => {
+        const line = doc.lines[at];
+        return line && line.quantity_milli !== null && line.unit_price_ht_cents !== null
+          ? [lineTotalHtCents(line.quantity_milli, line.unit_price_ht_cents)]
+          : [];
+      });
+      // Une option à moitié chiffrée n'a pas encore de prix à donner.
+      const ready = amounts.length === posts.length;
+      return [
+        winAnsi(option),
+        ready ? `${money(amounts.reduce((sum, x) => sum + x, 0))} HT` : winAnsi(T.toPrice),
+      ];
+    }),
     notes: [
       ...(vatExempt ? [T.vatExempt] : []),
       ...(changed > 0 ? [T.changed(changed)] : []),

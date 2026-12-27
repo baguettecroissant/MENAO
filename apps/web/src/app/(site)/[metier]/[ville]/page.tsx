@@ -17,7 +17,7 @@ import { TradeHead, TradeWorks } from "@/components/site-decors/trades/trade-par
 import { ButtonLink, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { artisanPages } from "@/lib/site/artisans";
-import { cityArtisans, seoCatalog } from "@/lib/site/catalog";
+import { cityArtisans, cityCounts, seoCatalog, warmCityArtisans } from "@/lib/site/catalog";
 import { nearestCommunes } from "@/lib/site/commune-coords";
 import { absoluteUrl, CITY_INDEX_MIN_ARTISANS } from "@/lib/site/seo";
 import { ORGANIZATION_ID } from "@/lib/site/structured-data";
@@ -35,6 +35,7 @@ export const dynamicParams = false;
 
 export async function generateStaticParams() {
   const { trades, communes } = await seoCatalog();
+  await warmCityArtisans();
   return trades.flatMap((tr) => communes.map((c) => ({ metier: tr.code, ville: c.slug })));
 }
 
@@ -43,11 +44,6 @@ async function load(metier: string, ville: string) {
   const trade = trades.find((tr) => tr.code === metier);
   const commune = communes.find((c) => c.slug === ville);
   return trade && commune ? { trade, commune, trades, communes } : null;
-}
-
-/** Nombre d'artisans visibles par commune ou par métier (requêtes en cache, ADR 0268). */
-async function counts(pairs: readonly { trade: string; codeInsee: string }[]) {
-  return Promise.all(pairs.map(async (p) => (await cityArtisans(p.trade, p.codeInsee)).length));
 }
 
 export async function generateMetadata({
@@ -94,10 +90,9 @@ export default async function TradeCityPage({ params }: PageProps<"/[metier]/[vi
   // Communes voisines et autres métiers, avec le vrai nombre d'artisans (ADR 0268).
   const neighbours = nearestCommunes(commune.code_insee, communes, 6);
   const otherTrades = trades.filter((tr) => tr.code !== trade.code);
-  const [neighbourCounts, tradeCounts] = await Promise.all([
-    counts(neighbours.map((c) => ({ trade: trade.code, codeInsee: c.code_insee }))),
-    counts(otherTrades.map((tr) => ({ trade: tr.code, codeInsee: commune.code_insee }))),
-  ]);
+  const counts = await cityCounts();
+  const neighbourCounts = neighbours.map((c) => counts[`${trade.code}/${c.code_insee}`] ?? 0);
+  const tradeCounts = otherTrades.map((tr) => counts[`${tr.code}/${commune.code_insee}`] ?? 0);
   const tradesWithArtisans = otherTrades.filter((_, i) => (tradeCounts[i] ?? 0) > 0);
 
   const supabase = createPublicClient();

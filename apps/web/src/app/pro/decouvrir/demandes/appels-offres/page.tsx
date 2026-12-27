@@ -21,6 +21,7 @@ export default async function ExampleTendersPage() {
     lines.map((l) => ({
       kind: l.kind,
       lot: l.lot,
+      code: l.code,
       designation: l.designation,
       quantityMilli: l.quantity_milli,
       architectQuantityMilli: l.architect_quantity_milli,

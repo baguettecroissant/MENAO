@@ -12,6 +12,7 @@ import { fr } from "@/i18n/fr";
 import { seoCatalog } from "@/lib/site/catalog";
 import { sharedAs } from "@/lib/site/images";
 import { frenchSpacing } from "@/lib/site/typography";
+import { mustRead } from "@/lib/supabase/must-read";
 import { createPublicClient } from "@/lib/supabase/public";
 
 const t = fr.partnerPage;
@@ -26,8 +27,9 @@ export function generateStaticParams() {
 async function load(raw: string) {
   const code = normalizePartnerCode(raw);
   if (!code) return null;
-  const { data } = await createPublicClient().rpc("partner_page", { p_code: code });
-  return parsePartnerPage(data);
+  return parsePartnerPage(
+    await mustRead(() => createPublicClient().rpc("partner_page", { p_code: code })),
+  );
 }
 
 export async function generateMetadata({

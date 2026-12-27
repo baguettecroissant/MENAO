@@ -36,14 +36,14 @@ function SupplyForm({
   const name = supply?.designation ?? t.designation;
   const of = (label: string) => fr.pro.library.work.fieldOf(label, name);
   return (
-    <li className="flex flex-col gap-2 border-t border-border px-4 py-3 first:border-t-0">
+    <li className="@container flex flex-col gap-2 border-t border-border px-4 py-3 first:border-t-0">
       <form
         action={formAction}
         onSubmit={keepInput(formAction)}
-        className="grid items-end gap-x-2 gap-y-2.5 sm:grid-cols-6"
+        className="grid grid-cols-2 items-end gap-x-2 gap-y-2.5 @lg:grid-cols-4 @5xl:grid-cols-6"
       >
         <input type="hidden" name="id" value={supply?.id ?? ""} />
-        <label className={`${cap} sm:col-span-3`}>
+        <label className={`${cap} col-span-2 @5xl:col-span-3`}>
           {t.designation}
           <input
             name="designation"
@@ -64,7 +64,7 @@ function SupplyForm({
             className={cell}
           />
         </label>
-        <label className={`${cap} sm:col-span-2`}>
+        <label className={`${cap} @5xl:col-span-2`}>
           {t.supplier}
           <input
             name="supplier"
@@ -105,7 +105,7 @@ function SupplyForm({
             className={`${cell} text-right tabular-nums`}
           />
         </label>
-        <label className={`${cap} sm:col-span-2`}>
+        <label className={`${cap} @5xl:col-span-2`}>
           {t.priceOn}
           <input
             name="priceOn"
@@ -133,7 +133,7 @@ function SupplyForm({
           variant={supply ? "secondary" : "primary"}
           disabled={pending}
           block={false}
-          className="min-h-10"
+          className={`col-span-full min-h-10 justify-self-end whitespace-nowrap @max-lg:justify-self-stretch ${supply ? "@5xl:col-span-1 @5xl:justify-self-stretch" : ""}`}
         >
           {supply ? t.save : t.add}
         </Button>

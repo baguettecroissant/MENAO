@@ -6,6 +6,10 @@
  * Calculs en centimes exacts (BigInt). TODO(legal) : résorption des acomptes et arrondis à faire
  * valider par l'expert-comptable.
  *
+ * Poste par poste (F-416, ADR 0585) : dès qu'un poste a son propre avancement (clé `ligne:<n>`),
+ * toute la situation se lit poste par poste, et le fait de chaque poste est arrondi au centime. Le
+ * tableau joint à la facture tombe alors juste, ligne à ligne.
+ *
  * Avenants signés (lot 112 F2, F-296, ADR 0489) : une partie par avenant (ses plus-values, sans la
  * remise du devis, avancement en % jamais en baisse, clé `avenant:<id>`) ; ses moins-values sont
  * déduites en entier dès la première situation qui suit sa signature ; son acompte payé est repris
@@ -16,6 +20,8 @@
 import type { VatPart } from "./invoice";
 
 export type SituationLine = {
+  /** Rang de la ligne dans le devis : son avancement propre a la clé `ligne:<rang>`. */
+  position?: number;
   /** Partie du devis ; null pour les lignes sans partie. */
   section: string | null;
   totalHtCents: number;
@@ -36,6 +42,95 @@ export type SituationGroup = {
 export const SITUATION_MAX_PERCENT = 100;
 
 const keyOf = (section: string | null) => section?.trim() ?? "";
+
+const LINE_PREFIX = "ligne:";
+
+/** Clé de l'avancement d'un poste. */
+export const situationLineKey = (position: number) => `${LINE_PREFIX}${position}`;
+
+/** Vrai si l'avancement est suivi poste par poste, et non partie par partie. */
+export function situationByLine(progress: Readonly<Record<string, number>>): boolean {
+  return Object.keys(progress).some((key) => key.startsWith(LINE_PREFIX));
+}
+
+const clampPercent = (value: number | undefined) =>
+  Math.min(SITUATION_MAX_PERCENT, Math.max(0, Math.trunc(value ?? 0)));
+
+/** Avancement cumulé d'un poste : le sien, sinon celui de sa partie. */
+export function situationLinePercent(
+  line: SituationLine,
+  progress: Readonly<Record<string, number>>,
+): number {
+  const own = line.position === undefined ? undefined : progress[situationLineKey(line.position)];
+  return clampPercent(own ?? progress[keyOf(line.section)]);
+}
+
+/** Fait HT d'un poste, arrondi au centime. */
+export function situationDoneHtCents(totalHtCents: number, percent: number): number {
+  return roundSigned(BigInt(totalHtCents) * BigInt(percent), 100n);
+}
+
+/**
+ * Avancement d'une partie dont les postes n'avancent pas ensemble : moyenne pondérée par les
+ * montants, arrondie à l'entier inférieur (100 % seulement si tout est fait).
+ */
+export function situationPartPercent(
+  key: string,
+  lines: readonly SituationLine[],
+  progress: Readonly<Record<string, number>>,
+): number {
+  let ht = 0n;
+  let done = 0n;
+  for (const line of lines) {
+    if (line.isOption || keyOf(line.section) !== key) continue;
+    ht += BigInt(line.totalHtCents);
+    done += BigInt(line.totalHtCents) * BigInt(situationLinePercent(line, progress));
+  }
+  return ht > 0n ? Number(done / ht) : 0;
+}
+
+/**
+ * Avancement poste par poste tiré d'un avancement par partie : chaque poste prend celui de sa
+ * partie, sans jamais reculer. Les parties des avenants gardent le leur.
+ */
+export function situationProgressByLine(
+  lines: readonly SituationLine[],
+  progress: Readonly<Record<string, number>>,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  const parts = new Set(lines.map((line) => keyOf(line.section)));
+  for (const [key, value] of Object.entries(progress)) {
+    if (!key.startsWith(LINE_PREFIX) && !parts.has(key)) out[key] = value;
+  }
+  for (const line of lines) {
+    if (line.isOption || line.position === undefined || line.totalHtCents <= 0) continue;
+    out[situationLineKey(line.position)] = situationLinePercent(line, progress);
+  }
+  return out;
+}
+
+/**
+ * Avancement saisi partie par partie (application) sur un chantier déjà suivi poste par poste : les
+ * postes en retard d'une partie avancée la rattrapent, aucun ne recule. Même règle que la base.
+ */
+export function situationCatchUp(
+  lines: readonly SituationLine[],
+  previous: Readonly<Record<string, number>>,
+  parts: Readonly<Record<string, number>>,
+): Record<string, number> {
+  if (!situationByLine(previous)) return { ...parts };
+  const out = situationProgressByLine(lines, { ...previous, ...parts });
+  for (const line of lines) {
+    if (line.position === undefined) continue;
+    const key = situationLineKey(line.position);
+    if (out[key] === undefined) continue;
+    const before = situationLinePercent(line, previous);
+    const part = clampPercent(parts[keyOf(line.section)]);
+    const raised = part > clampPercent(previous[keyOf(line.section)]);
+    out[key] = raised ? Math.max(before, part) : before;
+  }
+  return out;
+}
 
 /** Parties du devis, dans l'ordre de leur première ligne ; options exclues, parties vides omises. */
 export function situationGroups(lines: readonly SituationLine[]): SituationGroup[] {
@@ -108,7 +203,10 @@ export type SituationInput = {
   quoteTotalTtcCents: number;
   /** Acomptes payés (signature et démarrage), TTC. */
   depositsTtcCents: number;
-  /** Avancement cumulé par partie (clé de `situationGroups`), en % entiers ; absent = 0. */
+  /**
+   * Avancement cumulé en % entiers, par partie (clé de `situationGroups`) ou par poste
+   * (`situationLineKey`) ; absent = 0.
+   */
   progress: Readonly<Record<string, number>>;
   /** Parts de TVA de toutes les situations déjà émises. */
   previous: readonly VatPart[];
@@ -134,8 +232,8 @@ export type SituationAmounts = {
 };
 
 /**
- * Montants d'une situation. Pour chaque taux : travaux faits HT (lignes × avancement de leur
- * partie), ramenés à la base du devis après remise, puis diminués de la part des acomptes
+ * Montants d'une situation. Pour chaque taux : travaux faits HT (lignes × leur avancement, ou celui
+ * de leur partie), ramenés à la base du devis après remise, puis diminués de la part des acomptes
  * (× (TTC − acomptes) ÷ TTC). Avenants : plus-values × avancement de leur partie × (TTC des plus −
  * acompte de l'avenant) ÷ TTC des plus, arrondi par avenant et par taux, moins les moins-values en
  * entier. TVA du cumul arrondie au centime (la moitié loin de zéro) ; la situation facture le cumul
@@ -144,9 +242,8 @@ export type SituationAmounts = {
 export function situationAmounts(input: SituationInput): SituationAmounts {
   const total = BigInt(Math.max(0, input.quoteTotalTtcCents));
   const deposits = BigInt(Math.min(Math.max(0, input.depositsTtcCents), input.quoteTotalTtcCents));
-  const pct = (key: string) =>
-    Math.min(SITUATION_MAX_PERCENT, Math.max(0, Math.trunc(input.progress[key] ?? 0)));
-  const percentOf = (section: string | null) => pct(keyOf(section));
+  const pct = (key: string) => clampPercent(input.progress[key]);
+  const byLine = situationByLine(input.progress);
   const amendments = input.amendments ?? [];
 
   const lines = new Map<number, bigint>();
@@ -156,11 +253,15 @@ export function situationAmounts(input: SituationInput): SituationAmounts {
   for (const line of input.lines) {
     if (line.isOption) continue;
     const ht = BigInt(line.totalHtCents);
-    const p = BigInt(percentOf(line.section));
+    const p = situationLinePercent(line, input.progress);
+    // Poste par poste : le fait de chaque poste est d'abord arrondi au centime.
+    const made = byLine
+      ? BigInt(situationDoneHtCents(line.totalHtCents, p)) * 100n
+      : ht * BigInt(p);
     lines.set(line.vatRateBp, (lines.get(line.vatRateBp) ?? 0n) + ht);
-    done.set(line.vatRateBp, (done.get(line.vatRateBp) ?? 0n) + ht * p);
+    done.set(line.vatRateBp, (done.get(line.vatRateBp) ?? 0n) + made);
     gross += line.totalHtCents;
-    work += ht * p;
+    work += made;
   }
 
   // Avenants : part cumulée par taux (plus-values faites, acompte repris) et moins-values.
@@ -249,7 +350,9 @@ export function situationAmounts(input: SituationInput): SituationAmounts {
       gross > 0 ? Math.min(SITUATION_MAX_PERCENT, Number(positiveWork / BigInt(gross))) : 0,
     complete:
       groups.length > 0 &&
-      groups.every((g) => percentOf(g.title) === SITUATION_MAX_PERCENT) &&
+      groups.every(
+        (g) => situationPartPercent(g.key, input.lines, input.progress) === SITUATION_MAX_PERCENT,
+      ) &&
       parts.every((p) => p.plusHtCents <= 0 || p.percent === SITUATION_MAX_PERCENT),
     amendments: parts,
     moinsHtCents,

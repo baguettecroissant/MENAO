@@ -15,6 +15,7 @@ import {
   type TextItem,
 } from "./pdf-layout.ts";
 import { drawTable, totalsPiece } from "./pdf-table.ts";
+import { drawSituationDetail, situationDetail } from "./situation-detail.ts";
 import { documentTheme, drawHeader, drawParties, repeatHeader } from "./pdf-theme.ts";
 import { QUOTE_TEXTS } from "./quote-model.ts";
 
@@ -93,6 +94,10 @@ export async function drawInvoice(
     }),
   });
   for (const mention of m.mentions) c.paragraph(mention, 8, { color: COLOR.muted, whole: true });
+
+  // Situation suivie poste par poste (F-416) : son tableau, sur les pages suivantes.
+  const detail = situationDetail(data);
+  if (detail) drawSituationDetail(c, theme, detail);
 
   drawFooters(doc, fonts, theme, { footer: m.footer });
 }

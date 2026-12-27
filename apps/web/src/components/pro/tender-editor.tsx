@@ -6,12 +6,14 @@ import {
   formatQuantity,
   headingsOf,
   lineTotalHtCents,
+  markOptions,
   parseEuros,
   parseQuantity,
   planControl,
   type PricedDpgfLine,
   tenderGaps,
   tenderLotProgress,
+  tenderOptionGroups,
   tenderTotals,
   titlesAbove,
   tradesOfRows,
@@ -22,6 +24,7 @@ import {
   Download,
   FileSpreadsheet,
   FileText,
+  ListChecks,
   NotebookPen,
   Plus,
   Ruler,
@@ -53,6 +56,12 @@ import { MeasureButton, waysOf } from "@/components/pro/line-measure-button";
 import { FindPrice, TenderPriceFinder } from "@/components/pro/tender-price-finder";
 import { TenderLineDetail, TenderPriceBadge } from "@/components/pro/tender-price-source";
 import {
+  QuoteTile,
+  TenderFollowUp,
+  type TenderNext,
+  TenderWon,
+} from "@/components/pro/tender-next";
+import {
   TenderRevision,
   TenderVersionBar,
   TenderVersionDrawer,
@@ -75,6 +84,12 @@ import { initialFormState } from "@/lib/auth/form";
 
 const LineMeasureDialog = lazy(() =>
   import("@/components/pro/line-measure").then((m) => ({ default: m.LineMeasureDialog })),
+);
+const TenderOptions = lazy(() =>
+  import("@/components/pro/tender-options").then((m) => ({ default: m.TenderOptions })),
+);
+const NewQuoteDrawer = lazy(() =>
+  import("@/components/pro/clients/new-quote-drawer").then((m) => ({ default: m.NewQuoteDrawer })),
 );
 const TenderMemo = lazy(() =>
   import("@/components/pro/tender-memo").then((m) => ({ default: m.TenderMemo })),
@@ -139,6 +154,8 @@ export function TenderEditor({
   plansSlot,
   version,
   measurable = false,
+  optionable = false,
+  next,
 }: {
   tenderId: string;
   lines: TenderLine[];
@@ -169,6 +186,10 @@ export function TenderEditor({
   version?: { artisanId: string; last: TenderVersion | null };
   /** La base garde une quantité mesurée sur les plans (F-404). */
   measurable?: boolean;
+  /** La base garde les options choisies par l'artisan (F-414). */
+  optionable?: boolean;
+  /** Suite de l'offre : rendue, obtenue, passée en devis (F-415). */
+  next?: TenderNext;
 }) {
   const fromPlan = sourceKind === "plan";
   const [state, formAction, pending] = useActionState(saveTender, initialFormState);
@@ -183,6 +204,7 @@ export function TenderEditor({
     [lines, edits],
   );
   const [dirty, setDirty] = useState(false);
+  const [quoting, setQuoting] = useState(false);
 
   const parsed = useMemo(
     () =>
@@ -194,8 +216,18 @@ export function TenderEditor({
       }),
     [lines, drafts],
   );
+  // Options et variantes (F-414) : chiffrées comme le reste, hors du total.
+  const [optional, options] = useMemo(
+    () =>
+      [
+        new Set(markOptions(lines).flatMap((l) => (l.isOption ? [l.id] : []))),
+        tenderOptionGroups(lines),
+      ] as const,
+    [lines],
+  );
   const amounts = parsed.map((p) => ({
     kind: p.line.kind,
+    isOption: optional.has(p.line.id),
     quantityMilli: p.quantityMilli,
     architectQuantityMilli: p.line.architect_quantity_milli,
     unitPriceHtCents: p.unitPriceHtCents,
@@ -272,6 +304,14 @@ export function TenderEditor({
       .map((p) => p.line.id),
   );
   const titles = titlesAbove(lines, (at) => shownPosts.has(lines[at]?.id ?? ""));
+  // Poste en option sous un titre de l'offre de base : l'étiquette est sur sa ligne.
+  const alone = new Set<string>();
+  for (const { title, posts } of options) {
+    // Le titre qui annonce l'option se lit au-dessus de ses postes, même s'il ouvre d'autres titres.
+    if (title !== null && posts.some((at) => shownPosts.has(lines[at]?.id ?? "")))
+      titles.add(title);
+    if (title === null) for (const at of posts) alone.add(lines[at]?.id ?? "");
+  }
   const rows = parsed.filter((p, at) =>
     p.line.kind === "poste" ? shownPosts.has(p.line.id) : titles.has(at),
   );
@@ -283,6 +323,7 @@ export function TenderEditor({
           (sum, p) =>
             p.line.kind === "poste" &&
             lotKey(p.line.lot) === lot &&
+            !optional.has(p.line.id) &&
             p.quantityMilli !== null &&
             p.unitPriceHtCents !== null
               ? sum + lineTotalHtCents(p.quantityMilli, p.unitPriceHtCents)
@@ -319,9 +360,10 @@ export function TenderEditor({
             unitLabel: p.line.unit_label,
             quantityMilli: p.line.architect_quantity_milli,
             unitPriceHtCents: p.unitPriceHtCents,
+            isOption: optional.has(p.line.id),
           })),
       }),
-    [plans, parsed, headings],
+    [plans, parsed, headings, optional],
   );
   const offers = useMemo(() => planOffers(compared), [compared]);
   const payload = JSON.stringify(
@@ -340,6 +382,8 @@ export function TenderEditor({
   const postsRef = useRef<HTMLDivElement>(null);
   /** Tiroir du mémoire technique (F-401). */
   const [memo, setMemo] = useState(false);
+  /** Tiroir des options et variantes (F-414). */
+  const [choosing, setChoosing] = useState(false);
   /** Poste dont l'artisan cherche le prix (F-400). */
   const [finding, setFinding] = useState<TenderLine | null>(null);
   /** Poste que l'artisan mesure sur les plans (F-404), les siens ou ceux reliés au DPGF reçu. */
@@ -365,11 +409,29 @@ export function TenderEditor({
         priceSource: proposed ? line.price_source : "manuel",
         priceReference: proposed ? line.price_reference : null,
         added: line.added,
+        option: line.option,
       };
     });
+  const optionRows = () =>
+    parsed.map(({ line, quantityMilli, unitPriceHtCents }) => ({
+      id: line.id,
+      kind: line.kind,
+      lot: line.lot,
+      code: line.code,
+      designation: line.designation,
+      added: line.added,
+      isOption: optional.has(line.id),
+      amountCents:
+        quantityMilli !== null && unitPriceHtCents !== null
+          ? lineTotalHtCents(quantityMilli, unitPriceHtCents)
+          : null,
+    }));
 
   return (
     <div className="flex flex-col gap-6">
+      {next?.status === "retenu" && (
+        <TenderWon chantierId={next.chantierId} disabled={dirty} onQuote={() => setQuoting(true)} />
+      )}
       {/* Repères : avancement en anneau, total, puis les écarts seulement s'il y en a (F-389). Sur
           téléphone, la barre du bas les dit déjà : les postes arrivent plus vite (F-395). */}
       <section
@@ -612,7 +674,12 @@ export function TenderEditor({
                             colSpan={fromPlan ? 6 : 7}
                             className="max-md:block px-4 py-2.5 text-left font-semibold"
                           >
-                            {[line.code, line.designation].filter(Boolean).join(" ")}
+                            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                              {[line.code, line.designation].filter(Boolean).join(" ")}
+                              {optional.has(line.id) && (
+                                <StatusBadge tone="primary">{t.options.badge}</StatusBadge>
+                              )}
+                            </span>
                           </th>
                         </tr>
                       );
@@ -656,6 +723,10 @@ export function TenderEditor({
                               quantityMilli={quantityMilli}
                               onTake={(own) => change(line.id, "quantity", formatQuantity(own))}
                             />
+                            {/* Sous un titre en option, son étiquette suffit. */}
+                            {alone.has(line.id) && (
+                              <StatusBadge tone="primary">{t.options.badge}</StatusBadge>
+                            )}
                             <TenderPriceBadge line={line} unitPriceHtCents={unitPriceHtCents} />
                             {origin && (
                               <StatusBadge tone={QUANTITY_TONES[origin]}>
@@ -765,7 +836,9 @@ export function TenderEditor({
                             }`}
                           />
                         </td>
-                        <td className="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums max-md:flex max-md:min-h-10 max-md:min-w-20 max-md:items-center max-md:justify-end max-md:p-0">
+                        <td
+                          className={`px-4 py-3 text-right whitespace-nowrap tabular-nums max-md:flex ${optional.has(line.id) ? "text-muted-foreground" : "font-semibold"} max-md:min-h-10 max-md:min-w-20 max-md:items-center max-md:justify-end max-md:p-0`}
+                        >
                           {total === null ? "—" : money(total)}
                         </td>
                       </tr>
@@ -784,6 +857,17 @@ export function TenderEditor({
                   lots={lots.map((l) => ({ key: l.lot, name: l.name }))}
                   lot={lot}
                 />
+              )}
+              {optionable && !example && (
+                <button
+                  type="button"
+                  onClick={() => setChoosing(true)}
+                  className={`inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-primary-strong ${focusRing}`}
+                >
+                  <ListChecks aria-hidden="true" className="size-4" />
+                  {t.options.open}
+                  {totals.options > 0 && ` (${totals.options})`}
+                </button>
               )}
               {/* Dossier fait depuis des plans : un ouvrage oublié s'ajoute au relevé. */}
               {fromPlan && !example && (
@@ -843,8 +927,13 @@ export function TenderEditor({
             <b className="font-display text-[1.375rem] font-extrabold whitespace-nowrap tabular-nums max-md:text-lg">
               {sh.totalHt(money(totals.totalHtCents))}
             </b>
-            <span className={`text-sm opacity-75 max-md:text-xs ${dirty ? "max-md:hidden" : ""}`}>
-              {sh.missing(totals.toPrice, fromPlan ? 0 : gaps.changed)}
+            <span
+              className={`flex flex-col text-sm max-md:text-xs ${dirty ? "max-md:hidden" : ""}`}
+            >
+              <span className="opacity-75">
+                {sh.missing(totals.toPrice, fromPlan ? 0 : gaps.changed)}
+              </span>
+              {totals.options > 0 && <span>{t.options.amount(money(totals.optionsHtCents))}</span>}
             </span>
             {dirty && (
               <span className="text-sm font-semibold text-[#fdba74] max-md:text-xs">
@@ -930,6 +1019,30 @@ export function TenderEditor({
           onView={setCctpView}
         />
       )}
+
+      <Drawer
+        side
+        open={choosing}
+        onClose={() => setChoosing(false)}
+        title={t.options.title}
+        backLabel={t.options.close}
+      >
+        {choosing && (
+          <Suspense
+            fallback={
+              <p role="status" className="text-sm text-muted-foreground">
+                {t.memo.loading}
+              </p>
+            }
+          >
+            <TenderOptions
+              tenderId={tenderId}
+              rows={optionRows()}
+              onSaved={() => setChoosing(false)}
+            />
+          </Suspense>
+        )}
+      </Drawer>
 
       <Drawer
         side
@@ -1024,24 +1137,53 @@ export function TenderEditor({
             <Download aria-label={t.download} className="size-4 shrink-0" />
           </a>
         </div>
-        <button
-          type="button"
-          onClick={() => setMemo(true)}
-          disabled={dirty || exportLocked || example}
-          className={`flex items-start gap-3 rounded-input border border-border p-4 text-left hover:border-primary/40 disabled:pointer-events-none disabled:opacity-50 ${focusRing}`}
-        >
-          <NotebookPen aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary-strong" />
-          <span className="flex flex-1 flex-col gap-1">
-            <span className="font-semibold">{t.memo.tile}</span>
-            <span className="text-sm text-muted-foreground">{t.memo.tileHint}</span>
-          </span>
-          <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
-        </button>
+        <div className={next ? "grid gap-3 md:grid-cols-2" : "contents"}>
+          <button
+            type="button"
+            onClick={() => setMemo(true)}
+            disabled={dirty || exportLocked || example}
+            className={`flex items-start gap-3 rounded-input border border-border p-4 text-left hover:border-primary/40 disabled:pointer-events-none disabled:opacity-50 ${focusRing}`}
+          >
+            <NotebookPen
+              aria-hidden="true"
+              className="mt-0.5 size-5 shrink-0 text-primary-strong"
+            />
+            <span className="flex flex-1 flex-col gap-1">
+              <span className="font-semibold">{t.memo.tile}</span>
+              <span className="text-sm text-muted-foreground">{t.memo.tileHint}</span>
+            </span>
+            <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+          </button>
+          {next && (
+            <QuoteTile
+              chantierId={next.chantierId}
+              disabled={dirty || exportLocked}
+              onQuote={() => setQuoting(true)}
+            />
+          )}
+        </div>
         {hasSheet && <PlanSheetButton tenderId={tenderId} />}
         <p className="text-sm text-muted-foreground">
           {fromPlan ? t.plan.check.stillOpen : t.responsibility}
         </p>
+        {next && !exportLocked && (
+          <TenderFollowUp
+            tenderId={tenderId}
+            status={next.status}
+            onWon={() => {
+              if (!dirty && !next.chantierId) setQuoting(true);
+            }}
+          />
+        )}
       </Card>
+      {next && quoting && (
+        <Suspense>
+          <NewQuoteDrawer
+            tender={{ id: tenderId, name: next.name }}
+            onClose={() => setQuoting(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

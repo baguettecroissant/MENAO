@@ -43,8 +43,10 @@ export async function updateSession(request: NextRequest) {
      * le retire des cookies. Un appel réseau : seulement sur les pages invité.
      */
     async sessionClosed() {
-      const { data: user } = await supabase.auth.getUser();
+      const { data: user, error } = await supabase.auth.getUser();
       if (user.user) return false;
+      // Pas de réponse, ou panne du service : on ne sait pas, donc on ne déconnecte pas (F-417).
+      if (!error?.status || error.status >= 500) return false;
       await supabase.auth.signOut({ scope: "local" });
       return true;
     },

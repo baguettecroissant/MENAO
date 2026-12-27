@@ -9,6 +9,7 @@ import {
   firstOfMonth,
   formatSiret,
   FORMES_JURIDIQUES,
+  markOptions,
   MEMO_MAX_WORKERS,
   type MemoLine,
   parisToday,
@@ -326,18 +327,21 @@ export async function loadMemo(supabase: Client, id: string): Promise<MemoPayloa
       proofs,
     },
     companyTrades: (trades ?? []).map((row) => row.trade_code),
-    lines: lines.map((l) => ({
-      id: l.id,
-      kind: l.kind,
-      lot: l.lot,
-      code: l.code,
-      designation: l.designation,
-      unitLabel: l.unit_label,
-      quantityMilli: l.quantity_milli,
-      unitPriceHtCents: l.unit_price_ht_cents,
-      work: l.price_source === "devis" ? null : l.price_reference,
-      hoursMilli: hours.get(l.id) ?? null,
-    })),
+    // Le mémoire décrit l'offre de base : ni ouvrage ni durée pour une option (F-414).
+    lines: markOptions(lines)
+      .filter((l) => !l.isOption)
+      .map((l) => ({
+        id: l.id,
+        kind: l.kind,
+        lot: l.lot,
+        code: l.code,
+        designation: l.designation,
+        unitLabel: l.unit_label,
+        quantityMilli: l.quantity_milli,
+        unitPriceHtCents: l.unit_price_ht_cents,
+        work: l.price_source === "devis" ? null : l.price_reference,
+        hoursMilli: hours.get(l.id) ?? null,
+      })),
     rooms:
       area > 0
         ? {

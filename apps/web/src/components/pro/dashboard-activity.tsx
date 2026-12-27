@@ -386,7 +386,7 @@ export function QuotesCard({
             <li key={q.quoteId}>
               <Row href={chantierHref(q.chantierId)}>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-semibold">{q.title}</span>
+                  <span className="line-clamp-2 min-w-0 font-semibold text-pretty">{q.title}</span>
                   <span className="truncate text-sm text-muted-foreground">
                     {[q.clientName, q.sentAt ? t.quotes.sentOn(formatDay(q.sentAt)) : null]
                       .filter(Boolean)
@@ -441,7 +441,9 @@ export function InProgressCard({
                 <Row href={chantierHref(c.chantierId)}>
                   <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                      <span className="truncate font-semibold">{shortTitle(c.title)}</span>
+                      <span className="line-clamp-2 min-w-0 font-semibold text-pretty">
+                        {shortTitle(c.title)}
+                      </span>
                       <span className="rounded-chip bg-primary-soft px-2 py-0.5 text-xs font-bold text-primary-strong">
                         {fr.pro.chantiers.status[c.status]}
                       </span>
@@ -494,7 +496,7 @@ export function ReceivablesCard({
             <li key={r.chantierId}>
               <Row href={chantierHref(r.chantierId)}>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-semibold">{r.title}</span>
+                  <span className="line-clamp-2 min-w-0 font-semibold text-pretty">{r.title}</span>
                   {r.clientName && (
                     <span className="truncate text-sm text-muted-foreground">{r.clientName}</span>
                   )}

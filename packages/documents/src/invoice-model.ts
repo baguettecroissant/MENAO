@@ -25,6 +25,7 @@
  * substitution et délai de libération (loi du 16 juillet 1971), à faire valider.
  */
 import type { DocumentStyle } from "../../core/src/document-style.ts";
+import type { QuoteUnit } from "../../core/src/quote.ts";
 import type { OperationCategory } from "../../core/src/vat-regime.ts";
 import { dateLong, money, vatRate, winAnsi, winAnsiLines } from "./format.ts";
 import {
@@ -146,7 +147,23 @@ export type InvoicePdfData = {
       periodHtCents: number;
       /** Travaux de l'avenant faits à ce jour, HT. */
       workHtCents: number;
+      /** Moins-values de l'avenant ; absent avant le tableau poste par poste. */
+      moinsHtCents?: number;
       moinsPeriodHtCents: number;
+    }[];
+    /** Situation suivie poste par poste (F-416) : le tableau joint à la facture. */
+    lines?: {
+      section: string | null;
+      designation: string;
+      quantityMilli: number;
+      unit: QuoteUnit;
+      unitLabel?: string | null;
+      unitPriceHtCents: number;
+      htCents: number;
+      percent: number;
+      /** Fait à ce jour, puis fait aux situations précédentes. */
+      workHtCents: number;
+      previousHtCents: number;
     }[];
   };
   /** Retenue de garantie (lot 114) figée à l'émission, ou caution bancaire (simple mention). */
@@ -269,6 +286,7 @@ export const INVOICE_TEXTS = {
     `Avenant n° ${n}${date ? ` du ${date}` : ""} : avancement de ${before} % à ${now} % (fait : ${done} HT sur ${market} HT)`,
   situationAmendmentMoins: (n: number, date: string | null) =>
     `Avenant n° ${n}${date ? ` du ${date}` : ""} : moins-values déduites`,
+  situationDetailed: "Détail poste par poste : voir le tableau joint, pages suivantes.",
   situationNote: "Le montant de cette situation sera déduit de la facture de solde.",
   balanceHt: "Solde HT",
   balanceVat: (rate: string) => `TVA ${rate} sur le solde`,
@@ -454,6 +472,7 @@ export function invoiceDocumentModel(d: InvoicePdfData): InvoiceDocumentModel {
                         ),
                       ]
                     : []),
+                  ...(d.situation?.lines?.length ? [T.situationDetailed] : []),
                   T.situationNote,
                   ...(d.paidOn ? [] : [T.latePayment]),
                 ]

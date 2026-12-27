@@ -102,6 +102,40 @@ describe("DPGF chiffré : données du PDF", () => {
     expect(own.notes.join(" ")).toContain("1 poste a été ajouté");
   });
 
+  it("chiffre une option à part : jamais dans le total", () => {
+    const base = doc.lines.slice(0, 3);
+    const option = (designation: string, unit_price_ht_cents: number | null) => ({
+      ...(doc.lines[2] as TenderDocument["lines"][number]),
+      code: null,
+      designation,
+      quantity_milli: 10_000,
+      architect_quantity_milli: 10_000,
+      unit_price_ht_cents,
+    });
+    const title = (designation: string) => ({
+      ...(doc.lines[0] as TenderDocument["lines"][number]),
+      code: null,
+      designation,
+    });
+    const own = tenderPdfData({
+      ...doc,
+      lines: [
+        ...base,
+        title("PSE 1 — Terrasse"),
+        option("Dalles sur plots", 9000),
+        title("PSE 2 — Garage"),
+        option("Peinture de sol", null),
+      ],
+    });
+    expect(own.totals).toEqual(data.totals);
+    expect(own.options).toEqual([
+      ["PSE 1 — Terrasse", `900,00${NBSP}€ HT`],
+      ["PSE 2 — Garage", "à chiffrer"],
+    ]);
+    expect(own.rows[4]?.note).toBe("En option, hors du total");
+    expect(data.options).toEqual([]);
+  });
+
   it("nomme le fichier d'après le projet", () => {
     expect(data.filename).toBe("DPGF-Maison-individuelle-Mougins.pdf");
   });

@@ -1077,6 +1077,8 @@ export type SavedTenderLine = {
   price_reference: string | null;
   /** Mesurée par l'artisan sur les plans (F-404). */
   quantity_marks?: object | null;
+  /** Choix de l'artisan : en option ou dans l'offre de base (F-414). */
+  option?: boolean | null;
 };
 type KeptPrice = { cents: number; source: string; reference: string | null };
 
@@ -1096,7 +1098,7 @@ export function keepTenderChoices(
     unit: string;
     price: KeptPrice | null;
   }[] = [],
-): { line: TakeoffLine; price: KeptPrice | null }[] {
+): { line: TakeoffLine; price: KeptPrice | null; option?: boolean | null }[] {
   const saved = new Map(
     previous
       .filter((l) => l.kind === "poste")
@@ -1150,6 +1152,7 @@ export function keepTenderChoices(
               reference: old.price_reference,
             }
           : (chosen?.price ?? null),
+      ...(old && typeof old.option === "boolean" && { option: old.option }),
     };
   });
 }

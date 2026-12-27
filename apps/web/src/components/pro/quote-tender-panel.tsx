@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
-import { useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { tenderLinesForQuote } from "@/lib/artisan/tender-actions";
@@ -19,11 +19,14 @@ export type TenderLines = Extract<Awaited<ReturnType<typeof tenderLinesForQuote>
 export function QuoteTenderPanel({
   tenders,
   lineCount,
+  start = null,
   onLines,
 }: {
   tenders: readonly QuoteTender[];
   /** Lignes déjà au devis : la limite d'un devis en tient compte. */
   lineCount: number;
+  /** Venu de l'appel d'offres (F-415) : ses postes arrivent sans autre geste. */
+  start?: string | null;
   onLines: (result: TenderLines) => void;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +43,14 @@ export function QuoteTenderPanel({
       else onLines(result);
     });
   }
+
+  const started = useRef(false);
+  const begin = useEffectEvent(() => {
+    if (!start || started.current) return;
+    started.current = true;
+    take(start);
+  });
+  useEffect(() => begin(), []);
 
   return (
     <div className="flex flex-col gap-4">

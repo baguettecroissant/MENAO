@@ -8,6 +8,7 @@ import { TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDayLong, formatTime } from "@/lib/format";
 import { solidHyphens } from "@/lib/site/typography";
+import { mustRead } from "@/lib/supabase/must-read";
 import { createPublicClient } from "@/lib/supabase/public";
 
 const t = fr.visitConfirmation;
@@ -36,9 +37,9 @@ const viewSchema = z.object({
  */
 export default async function VisitConfirmationPage({ params }: PageProps<"/r/[code]">) {
   const { code } = await params;
-  const { data } = VISIT_CONFIRMATION_CODE.test(code)
-    ? await createPublicClient().rpc("visit_confirmation", { p_code: code })
-    : { data: null };
+  const data = VISIT_CONFIRMATION_CODE.test(code)
+    ? await mustRead(() => createPublicClient().rpc("visit_confirmation", { p_code: code }))
+    : null;
   const parsed = viewSchema.safeParse(data);
 
   if (!parsed.success) {

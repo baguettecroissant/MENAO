@@ -4,6 +4,7 @@ import { fr } from "@/i18n/fr";
 import { oauthProviders } from "@/lib/auth/oauth";
 import { baseTradesLimit } from "@/lib/artisan/plan-limits";
 import { sharedAs } from "@/lib/site/images";
+import { mustRead } from "@/lib/supabase/must-read";
 import { createPublicClient } from "@/lib/supabase/public";
 
 export const metadata: Metadata = {
@@ -18,10 +19,12 @@ export const revalidate = 3600;
 /** Inscription artisan en un seul parcours (ADR 0110). */
 export default async function ArtisanSignUpPage() {
   const supabase = createPublicClient();
-  const [{ data: trades }, { data: base }] = await Promise.all([
-    supabase.from("trades").select("code, label").eq("active", true).order("sort_order"),
+  const [trades, base] = await Promise.all([
+    mustRead(() =>
+      supabase.from("trades").select("code, label").eq("active", true).order("sort_order"),
+    ),
     // Limite de métiers de la formule de Base (ADR 0290), comme la base à l'inscription.
-    supabase.from("plans").select("limites").eq("code", "base").maybeSingle(),
+    mustRead(() => supabase.from("plans").select("limites").eq("code", "base").maybeSingle()),
   ]);
   return (
     <ArtisanSignupFlow

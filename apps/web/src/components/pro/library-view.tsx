@@ -334,171 +334,176 @@ export function LibraryView({
             <MenaoCatalogue {...shelf} />
           )
         ) : (
-          <div className="grid items-start gap-5 lg:grid-cols-[1fr_20rem]">
-            <section className="flex min-w-0 flex-col gap-4">
-              {view === "ouvrages" && tradeFilters.length > 0 && (
-                <nav aria-label={m.filtersLabel} className="flex flex-wrap gap-1.5">
-                  {[
-                    { value: null, label: m.all(library.works.length) },
-                    ...tradeFilters.map((l) => ({ value: l.code, label: l.label })),
-                    {
-                      value: "miens",
-                      label: m.mine(library.works.length - menaoWorks.length),
-                    },
-                  ].map((f) => (
-                    <Link
-                      key={f.value ?? "tous"}
-                      href={hrefOf(chipFilters(f.value))}
-                      data-nav="local"
-                      onClick={filterClick(chipFilters(f.value))}
-                      aria-current={filter === f.value ? "page" : undefined}
-                      className="flex min-h-9 items-center rounded-pill border border-border bg-surface px-3.5 text-sm font-medium whitespace-nowrap hover:bg-background aria-[current=page]:border-foreground aria-[current=page]:bg-foreground aria-[current=page]:font-semibold aria-[current=page]:text-surface"
-                    >
-                      {f.label}
-                    </Link>
-                  ))}
-                </nav>
-              )}
-              {view === "fournitures" ? (
+          <div className="@container">
+            <div className="grid items-start gap-5 @4xl:grid-cols-[1fr_20rem]">
+              <section className="flex min-w-0 flex-col gap-4">
+                {view === "ouvrages" && tradeFilters.length > 0 && (
+                  <nav aria-label={m.filtersLabel} className="flex flex-wrap gap-1.5">
+                    {[
+                      { value: null, label: m.all(library.works.length) },
+                      ...tradeFilters.map((l) => ({ value: l.code, label: l.label })),
+                      {
+                        value: "miens",
+                        label: m.mine(library.works.length - menaoWorks.length),
+                      },
+                    ].map((f) => (
+                      <Link
+                        key={f.value ?? "tous"}
+                        href={hrefOf(chipFilters(f.value))}
+                        data-nav="local"
+                        onClick={filterClick(chipFilters(f.value))}
+                        aria-current={filter === f.value ? "page" : undefined}
+                        className="flex min-h-9 items-center rounded-pill border border-border bg-surface px-3.5 text-sm font-medium whitespace-nowrap hover:bg-background aria-[current=page]:border-foreground aria-[current=page]:bg-foreground aria-[current=page]:font-semibold aria-[current=page]:text-surface"
+                      >
+                        {f.label}
+                      </Link>
+                    ))}
+                  </nav>
+                )}
+                {view === "fournitures" ? (
+                  <ExampleLock locked={example} note>
+                    <LibrarySupplies
+                      supplies={library.supplies}
+                      today={parisToday()}
+                      maxAgeMonths={library.settings.priceMaxAgeMonths}
+                    />
+                  </ExampleLock>
+                ) : library.works.length === 0 ? (
+                  <p className="rounded-card border border-border bg-surface p-6 text-sm text-muted-foreground">
+                    {catalogue ? t.emptyMenao : t.empty}
+                  </p>
+                ) : works.length === 0 ? (
+                  <p className="rounded-card border border-border bg-surface p-6 text-sm text-muted-foreground">
+                    {t.noResult}
+                  </p>
+                ) : (
+                  <div
+                    // Tableau plus large que le téléphone : il se fait défiler aussi au clavier.
+                    tabIndex={0}
+                    role="group"
+                    aria-label={t.title}
+                    className="overflow-x-auto rounded-card border border-border bg-surface shadow-card focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                  >
+                    <table className="w-full min-w-[40rem] text-left text-sm">
+                      <caption className="sr-only">{t.title}</caption>
+                      <thead className="border-b border-border bg-background text-[0.8125rem] text-muted-foreground">
+                        <tr>
+                          <th scope="col" className="px-4 py-3 font-semibold">
+                            {t.columns.work}
+                          </th>
+                          <th scope="col" className="px-2 py-3 font-semibold">
+                            {t.columns.unit}
+                          </th>
+                          <th scope="col" className="px-2 py-3 text-right font-semibold">
+                            {m.pose}
+                          </th>
+                          <th scope="col" className="px-2 py-3 text-right font-semibold">
+                            {menaoWorks.length ? m.indicative : t.columns.price}
+                          </th>
+                          <th scope="col" className="px-2 py-3 font-semibold">
+                            {t.columns.margin}
+                          </th>
+                          <th scope="col" className="px-4 py-3 font-semibold">
+                            {t.columns.origin}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {works.map((w) => (
+                          <tr key={w.id} className="border-t border-border hover:bg-background">
+                            <td className="px-4 py-3">
+                              {example ? (
+                                <span className="font-semibold">{w.designation}</span>
+                              ) : (
+                                <Link
+                                  href={`${root}/${w.id}` as Route}
+                                  className="font-semibold hover:underline"
+                                >
+                                  {w.designation}
+                                </Link>
+                              )}
+                              {w.trade_code && tradeOf.has(w.trade_code) && (
+                                <span className="block text-[0.78125rem] text-muted-foreground">
+                                  {tradeOf.get(w.trade_code)}
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-2 py-3 text-muted-foreground">
+                              {units[w.unit] ?? w.unit}
+                            </td>
+                            <td className="px-2 py-3 text-right whitespace-nowrap text-muted-foreground tabular-nums">
+                              {w.pricing.labor.hoursMilli > 0
+                                ? hours(w.pricing.labor.hoursMilli)
+                                : "—"}
+                            </td>
+                            <td className="px-2 py-3 text-right font-semibold whitespace-nowrap tabular-nums">
+                              {fromRange(w) && w.pricing.range
+                                ? `${money(w.pricing.range.lowCents)} – ${money(w.pricing.range.highCents)}`
+                                : w.pricing.priceCents === null
+                                  ? "—"
+                                  : money(w.pricing.priceCents)}
+                            </td>
+                            <td className="px-2 py-3 whitespace-nowrap">
+                              {w.pricing.marginCents === null || w.pricing.markupBp === null ? (
+                                <StatusBadge tone="neutral">{t.costMissing}</StatusBadge>
+                              ) : (
+                                <StatusBadge
+                                  tone={w.pricing.marginCents < 0 ? "danger" : "success"}
+                                >
+                                  {money(w.pricing.marginCents)} ·{" "}
+                                  {formatRateBp(w.pricing.markupBp)}
+                                </StatusBadge>
+                              )}
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              {w.source === "menao" ? (
+                                <MenaoChip />
+                              ) : (
+                                <StatusBadge tone={w.components.length ? "primary" : "neutral"}>
+                                  {w.components.length ? t.origin.compose : t.origin[w.source]}
+                                </StatusBadge>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-border px-4 py-3 text-sm text-muted-foreground">
+                      <span>{t.count(works.length, library.works.length, withCost)}</span>
+                      {latestPublic && (
+                        <span className="text-xs">{m.sourceFooter(shortDate(latestPublic))}</span>
+                      )}
+                    </p>
+                  </div>
+                )}
+              </section>
+              <div className="flex flex-col gap-4">
+                {menaoWorks.length > 0 && (
+                  <Card className="flex flex-col gap-2.5">
+                    <CardTitle title={m.whereTitle} />
+                    <p className="text-sm leading-normal text-label">
+                      <b>{m.wherePose}</b>
+                      {m.wherePoseText}
+                    </p>
+                    <p className="text-sm leading-normal text-label">
+                      <b>{m.whereSupplies}</b>
+                      {m.whereSuppliesText}
+                    </p>
+                    <p className="text-sm leading-normal text-label">{m.whereOwn}</p>
+                    <p className="rounded-input bg-background px-3 py-2.5 text-sm text-muted-foreground">
+                      {m.whereNote}
+                    </p>
+                  </Card>
+                )}
                 <ExampleLock locked={example} note>
-                  <LibrarySupplies
-                    supplies={library.supplies}
-                    today={parisToday()}
-                    maxAgeMonths={library.settings.priceMaxAgeMonths}
+                  <LibrarySettingsForm
+                    hourCostCents={library.settings.hourCostCents}
+                    hourPriceCents={library.settings.hourPriceCents}
+                    coef={formatCoefficient(library.settings.supplyCoefBp)}
+                    alertBp={library.settings.marginAlertBp}
                   />
                 </ExampleLock>
-              ) : library.works.length === 0 ? (
-                <p className="rounded-card border border-border bg-surface p-6 text-sm text-muted-foreground">
-                  {catalogue ? t.emptyMenao : t.empty}
-                </p>
-              ) : works.length === 0 ? (
-                <p className="rounded-card border border-border bg-surface p-6 text-sm text-muted-foreground">
-                  {t.noResult}
-                </p>
-              ) : (
-                <div
-                  // Tableau plus large que le téléphone : il se fait défiler aussi au clavier.
-                  tabIndex={0}
-                  role="group"
-                  aria-label={t.title}
-                  className="overflow-x-auto rounded-card border border-border bg-surface shadow-card focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-                >
-                  <table className="w-full min-w-[40rem] text-left text-sm">
-                    <caption className="sr-only">{t.title}</caption>
-                    <thead className="border-b border-border bg-background text-[0.8125rem] text-muted-foreground">
-                      <tr>
-                        <th scope="col" className="px-4 py-3 font-semibold">
-                          {t.columns.work}
-                        </th>
-                        <th scope="col" className="px-2 py-3 font-semibold">
-                          {t.columns.unit}
-                        </th>
-                        <th scope="col" className="px-2 py-3 text-right font-semibold">
-                          {m.pose}
-                        </th>
-                        <th scope="col" className="px-2 py-3 text-right font-semibold">
-                          {menaoWorks.length ? m.indicative : t.columns.price}
-                        </th>
-                        <th scope="col" className="px-2 py-3 font-semibold">
-                          {t.columns.margin}
-                        </th>
-                        <th scope="col" className="px-4 py-3 font-semibold">
-                          {t.columns.origin}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {works.map((w) => (
-                        <tr key={w.id} className="border-t border-border hover:bg-background">
-                          <td className="px-4 py-3">
-                            {example ? (
-                              <span className="font-semibold">{w.designation}</span>
-                            ) : (
-                              <Link
-                                href={`${root}/${w.id}` as Route}
-                                className="font-semibold hover:underline"
-                              >
-                                {w.designation}
-                              </Link>
-                            )}
-                            {w.trade_code && tradeOf.has(w.trade_code) && (
-                              <span className="block text-[0.78125rem] text-muted-foreground">
-                                {tradeOf.get(w.trade_code)}
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-2 py-3 text-muted-foreground">
-                            {units[w.unit] ?? w.unit}
-                          </td>
-                          <td className="px-2 py-3 text-right whitespace-nowrap text-muted-foreground tabular-nums">
-                            {w.pricing.labor.hoursMilli > 0
-                              ? hours(w.pricing.labor.hoursMilli)
-                              : "—"}
-                          </td>
-                          <td className="px-2 py-3 text-right font-semibold whitespace-nowrap tabular-nums">
-                            {fromRange(w) && w.pricing.range
-                              ? `${money(w.pricing.range.lowCents)} – ${money(w.pricing.range.highCents)}`
-                              : w.pricing.priceCents === null
-                                ? "—"
-                                : money(w.pricing.priceCents)}
-                          </td>
-                          <td className="px-2 py-3 whitespace-nowrap">
-                            {w.pricing.marginCents === null || w.pricing.markupBp === null ? (
-                              <StatusBadge tone="neutral">{t.costMissing}</StatusBadge>
-                            ) : (
-                              <StatusBadge tone={w.pricing.marginCents < 0 ? "danger" : "success"}>
-                                {money(w.pricing.marginCents)} · {formatRateBp(w.pricing.markupBp)}
-                              </StatusBadge>
-                            )}
-                          </td>
-                          <td className="px-4 py-3 whitespace-nowrap">
-                            {w.source === "menao" ? (
-                              <MenaoChip />
-                            ) : (
-                              <StatusBadge tone={w.components.length ? "primary" : "neutral"}>
-                                {w.components.length ? t.origin.compose : t.origin[w.source]}
-                              </StatusBadge>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-border px-4 py-3 text-sm text-muted-foreground">
-                    <span>{t.count(works.length, library.works.length, withCost)}</span>
-                    {latestPublic && (
-                      <span className="text-xs">{m.sourceFooter(shortDate(latestPublic))}</span>
-                    )}
-                  </p>
-                </div>
-              )}
-            </section>
-            <div className="flex flex-col gap-4">
-              {menaoWorks.length > 0 && (
-                <Card className="flex flex-col gap-2.5">
-                  <CardTitle title={m.whereTitle} />
-                  <p className="text-sm leading-normal text-label">
-                    <b>{m.wherePose}</b>
-                    {m.wherePoseText}
-                  </p>
-                  <p className="text-sm leading-normal text-label">
-                    <b>{m.whereSupplies}</b>
-                    {m.whereSuppliesText}
-                  </p>
-                  <p className="text-sm leading-normal text-label">{m.whereOwn}</p>
-                  <p className="rounded-input bg-background px-3 py-2.5 text-sm text-muted-foreground">
-                    {m.whereNote}
-                  </p>
-                </Card>
-              )}
-              <ExampleLock locked={example} note>
-                <LibrarySettingsForm
-                  hourCostCents={library.settings.hourCostCents}
-                  hourPriceCents={library.settings.hourPriceCents}
-                  coef={formatCoefficient(library.settings.supplyCoefBp)}
-                  alertBp={library.settings.marginAlertBp}
-                />
-              </ExampleLock>
+              </div>
             </div>
           </div>
         )}

@@ -2,9 +2,9 @@ import {
   parseAiAgents,
   quoteRetentionFrom,
   type SituationAmendment,
-  type SituationLine,
   type VatPart,
 } from "@menao/core";
+import type { SituationPost } from "@/components/pro/situation-parts";
 import { fr } from "@/i18n/fr";
 import type { AgendaClient } from "./agenda-data";
 import { MONEY_KEY } from "./money-data";
@@ -18,7 +18,10 @@ export type SituationSetup = {
   allowed: boolean;
   /** Numéro de la prochaine situation. */
   number: number;
-  lines: SituationLine[];
+  /** Lignes du devis signé, dans leur ordre. */
+  lines: SituationPost[];
+  /** La base accepte un avancement poste par poste (F-416, ADR 0585). */
+  byLine: boolean;
   quoteVat: VatPart[];
   quoteTotalTtcCents: number;
   depositsTtcCents: number;
@@ -54,7 +57,7 @@ export async function fetchSituationSetup(
   supabase: AgendaClient,
   chantierId: string,
 ): Promise<SituationSetup> {
-  const [{ data: quote, error }, { data: agents }] = await Promise.all([
+  const [{ data: quote, error }, { data: agents }, byLine] = await Promise.all([
     supabase
       .from("quotes")
       .select("id, total_ttc_cents, vat_breakdown, retention_mode, retention_percent")
@@ -64,13 +67,16 @@ export async function fetchSituationSetup(
       .limit(1)
       .maybeSingle(),
     supabase.rpc("my_ai_agents"),
+    // Absente tant que la migration n'est pas installée : on reste par partie.
+    supabase.rpc("situation_by_line"),
   ]);
   if (error || !quote) throw new Error(error?.message ?? "devis signé introuvable");
   const [lines, situations, payments, amendments, amendmentPayments, retained] = await Promise.all([
     supabase
       .from("quote_lines")
-      .select("section, total_ht_cents, vat_rate_bp, is_option")
-      .eq("quote_id", quote.id),
+      .select("position, section, designation, total_ht_cents, vat_rate_bp, is_option")
+      .eq("quote_id", quote.id)
+      .order("position"),
     supabase
       .from("invoices")
       .select("vat_breakdown, situation:document->situation")
@@ -123,8 +129,11 @@ export async function fetchSituationSetup(
   return {
     allowed: parseAiAgents(agents).agents.situations,
     number: previous.length + 1,
+    byLine: byLine.data === true,
     lines: (lines.data ?? []).map((l) => ({
+      position: l.position,
       section: l.section,
+      designation: l.designation,
       totalHtCents: l.total_ht_cents,
       vatRateBp: l.vat_rate_bp,
       isOption: l.is_option,

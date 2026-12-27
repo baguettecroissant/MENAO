@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { PartnerSpaceView } from "@/components/partner/partner-space-view";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
+import { mustRead } from "@/lib/supabase/must-read";
 import { createPublicClient } from "@/lib/supabase/public";
 
 const t = fr.partnerSpace;
@@ -27,7 +28,9 @@ export default async function PartnerSpacePage({
 }: PageProps<"/espace-partenaire/[jeton]">) {
   const { jeton } = await params;
   if (!TOKEN.test(jeton)) notFound();
-  const { data } = await createPublicClient().rpc("partner_dashboard", { p_token: jeton });
+  const data = await mustRead(() =>
+    createPublicClient().rpc("partner_dashboard", { p_token: jeton }),
+  );
   const dashboard = parsePartnerDashboard(data);
   if (!dashboard) notFound();
   return <PartnerSpaceView dashboard={dashboard} site={env.NEXT_PUBLIC_SITE_URL} />;

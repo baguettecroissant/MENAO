@@ -179,7 +179,7 @@ describe("données du devis (quote_document)", () => {
     expect(addressLines("Lieu-dit Les Pins", null, null)).toEqual(["Lieu-dit Les Pins"]);
     expect(addressLines(null, "06000", "Nice")).toEqual(["06000 Nice"]);
     expect(addressLines(null, null, null)).toEqual([]);
-    expect(phoneNumber("+33612345678")).toBe("06 12 34 56 78");
+    expect(phoneNumber("+33612345678")).toBe("06\u00a012\u00a034\u00a056\u00a078");
     expect(phoneNumber("+41790000000")).toBe("+41790000000");
   });
 });
