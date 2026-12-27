@@ -34,9 +34,11 @@ import { AnalysisScreen } from "@/components/analysis-screen";
 import { DictationButton } from "@/components/dictation-button";
 import { PhotoThumbnails } from "@/components/photo-thumbnails";
 import { ActionSubmit } from "@/components/pro/action-kit";
-import { FicheScreen, FicheTag, type FicheTone } from "@/components/pro/fiche-kit";
+import { FicheTag, type FicheTone } from "@/components/pro/fiche-kit";
 import { IconSquare } from "@/components/pro/tools-kit";
 import { PillRow } from "@/components/request-kit";
+import { SceneScreen } from "@/components/scene/scene-screen";
+import { SearchWall } from "@/components/scene/wall-arts";
 import { TradeShortcuts } from "@/components/trade-shortcuts";
 import { fr } from "@/i18n/fr";
 import { AiProgress } from "@/components/ai-progress";
@@ -66,6 +68,9 @@ type PhotoDraft =
 const p = fr.search.proposals;
 // Icônes des cartes d'avantages, dans l'ordre des textes (comme sur le site).
 const FEATURE_ICONS = [Sparkles, Clock, ShieldCheck, BadgeCheck];
+
+/** Hauteur du mur sous l'heure : l'accroche à côté du retour, puis le titre sur deux lignes. */
+const HERO = 136;
 
 /** Délai compris qui annonce une urgence : pastille orange, comme la maquette. */
 const URGENT = /urgen/i;
@@ -319,7 +324,31 @@ export default function Recherche() {
   const help = needHelpLevel(description);
   return (
     <View style={styles.page}>
-      <FicheScreen
+      <SceneScreen
+        logo={false}
+        sunny
+        tight
+        strip={HERO}
+        art={(box) => (
+          <>
+            <SearchWall box={box} />
+            <View style={[styles.hero, { top: box.inset }]}>
+              <View style={styles.tagline}>
+                <Text style={styles.taglineText}>{fr.search.tagline}</Text>
+              </View>
+              <Text
+                role="heading"
+                aria-level={1}
+                numberOfLines={2}
+                adjustsFontSizeToFit
+                maxFontSizeMultiplier={1.1}
+                style={styles.title}
+              >
+                {`${fr.search.titleStart}\n${fr.search.titleAccent}`}
+              </Text>
+            </View>
+          </>
+        )}
         footer={
           <ActionSubmit
             label={rehire && params.nom ? fr.search.submitDirect(params.nom) : fr.search.submit}
@@ -329,15 +358,6 @@ export default function Recherche() {
           />
         }
       >
-        <View style={styles.hero}>
-          <Text role="heading" aria-level={1} style={styles.title}>
-            {fr.search.titleStart} <Text style={styles.accent}>{fr.search.titleAccent}</Text>
-          </Text>
-          <View style={styles.tagline}>
-            <Sparkles size={15} color={colors["primary-strong"]} />
-            <Text style={styles.taglineText}>{fr.search.tagline}</Text>
-          </View>
-        </View>
         {rehire && params.nom ? <Notice tone="info">{fr.search.rehire(params.nom)}</Notice> : null}
         {failure && <Notice tone="error">{failure}</Notice>}
         <View style={[styles.box, focused && styles.boxFocused, urgent && styles.boxUrgent]}>
@@ -594,7 +614,7 @@ export default function Recherche() {
             );
           })}
         </View>
-      </FicheScreen>
+      </SceneScreen>
       {phase !== "idle" && (
         <AnalysisScreen
           photos={phase === "photos"}
@@ -612,17 +632,18 @@ export default function Recherche() {
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  hero: { gap: spacing(2) },
+  hero: { position: "absolute", left: spacing(5), right: spacing(5) },
   title: {
+    marginTop: spacing(3),
     fontFamily: font.display,
-    fontSize: 32,
-    lineHeight: 34,
-    letterSpacing: -0.96,
+    fontSize: 27,
+    lineHeight: 30,
+    letterSpacing: -1.1,
     color: colors.foreground,
   },
-  accent: { color: colors.primary },
-  tagline: { flexDirection: "row", alignItems: "center", gap: spacing(1.5) },
-  taglineText: { fontFamily: font.medium, fontSize: 14, color: colors["primary-strong"] },
+  // À côté du bouton de retour.
+  tagline: { height: 48, justifyContent: "center", paddingLeft: 40 + spacing(2) },
+  taglineText: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
   box: {
     gap: spacing(3),
     padding: spacing(4),

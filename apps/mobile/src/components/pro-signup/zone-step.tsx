@@ -91,12 +91,14 @@ export function ZoneStep({
         onChange={chooseMode}
       />
       {mode === "rayon" && base ? (
-        <ZoneMap
-          lon={base.lon}
-          lat={base.lat}
-          radiusKm={draft.radiusKm}
-          label={fromSeat && draft.company?.city ? draft.company.city : t.address}
-        />
+        <View style={styles.print}>
+          <ZoneMap
+            lon={base.lon}
+            lat={base.lat}
+            radiusKm={draft.radiusKm}
+            label={fromSeat && draft.company?.city ? draft.company.city : t.address}
+          />
+        </View>
       ) : null}
       {mode === "rayon" ? (
         <ChoiceGroup<number>
@@ -131,6 +133,13 @@ export function ZoneStep({
 }
 
 const styles = StyleSheet.create({
+  // La carte imprimée, comme sur le site.
+  print: {
+    padding: 8,
+    borderRadius: 6,
+    backgroundColor: "#fffdf6",
+    boxShadow: "0 1px 2px rgba(60, 44, 14, 0.28), 0 18px 34px -18px rgba(60, 44, 14, 0.55)",
+  },
   base: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
   baseText: { flex: 1, gap: 2 },
   baseTitle: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },

@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react-native";
+import { Plus } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
@@ -16,8 +16,8 @@ const { colors, font, radius, spacing } = theme;
 /** Question fréquente dépliable (aide de l'artisan, ADR 0129 ; aide du particulier, ADR 0361). */
 export function Question({ question, answer }: { question: string; answer: string }) {
   const [open, setOpen] = useState(false);
-  const chevron = useAnimatedStyle(() => ({
-    transform: [{ rotate: withTiming(open ? "180deg" : "0deg", { duration: 200 }) }],
+  const sign = useAnimatedStyle(() => ({
+    transform: [{ rotate: withTiming(open ? "45deg" : "0deg", { duration: 200 }) }],
   }));
   return (
     <View style={styles.item}>
@@ -33,8 +33,8 @@ export function Question({ question, answer }: { question: string; answer: strin
         style={styles.question}
       >
         <Text style={styles.questionText}>{question}</Text>
-        <Animated.View style={chevron}>
-          <ChevronDown size={20} color={colors["muted-foreground"]} />
+        <Animated.View style={sign}>
+          <Plus size={20} color={colors["primary-strong"]} />
         </Animated.View>
       </Tappable>
       {open ? (

@@ -1,13 +1,23 @@
 import { useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ChevronLeft } from "lucide-react-native";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import {
   Pressable,
   StyleSheet,
   useWindowDimensions,
   View,
   type ScrollViewInstance,
+  type ViewInstance,
 } from "react-native";
 import Animated, {
   FadeIn,
@@ -31,6 +41,10 @@ const { colors, radius, spacing } = theme;
 export const SHEET_ROUND = 30;
 /** Voile sombre en haut de la photo : l'heure et le logo, en blanc, restent lisibles. */
 const SHADE = 128;
+/** Rangée du retour, sous l'heure. */
+const BAR = 48;
+/** Fondu au-dessus du bouton du bas. */
+const FADE = 26;
 
 export type SceneBox = {
   width: number;
@@ -39,6 +53,15 @@ export type SceneBox = {
   /** Barre d'état du téléphone : rien d'important dessous. */
   inset: number;
 };
+
+/**
+ * Champ de recherche touché : il remonte sous l'heure, ses résultats tiennent au-dessus du clavier.
+ * `null` : le champ est quitté, la page revient en haut.
+ */
+const Raise = createContext<(field: RefObject<ViewInstance | null> | null) => void>(
+  () => undefined,
+);
+export const useRaiseField = () => use(Raise);
 
 /**
  * Écran d'entrée de la nouvelle identité (F-355), comme la connexion et l'inscription du site sur
@@ -50,6 +73,10 @@ export function SceneScreen({
   hang,
   strip = 164,
   logo = true,
+  sunny = false,
+  live = false,
+  tight = false,
+  list: givenList,
   back = true,
   onBack = goBack,
   right,
@@ -63,6 +90,14 @@ export function SceneScreen({
   /** Hauteur visible de la photo sous la barre d'état. */
   strip?: number;
   logo?: boolean;
+  /** Photo claire : l'heure reste sombre, sans voile. */
+  sunny?: boolean;
+  /** Le décor se touche (interphone). */
+  live?: boolean;
+  /** Feuille remontée sous une photo qui porte déjà le titre. */
+  tight?: boolean;
+  /** La liste, pour la faire défiler depuis l'écran. */
+  list?: RefObject<ScrollViewInstance | null>;
   back?: boolean;
   onBack?: () => void;
   /** En haut à droite (« Besoin d'aide ? »). */
@@ -77,18 +112,38 @@ export function SceneScreen({
   const insets = useSafeAreaInsets();
   const edge = insets.top + strip;
   const box: SceneBox = { width: window.width, height: edge + SHEET_ROUND, inset: insets.top };
-  const list = useRef<ScrollViewInstance | null>(null);
+  const ownList = useRef<ScrollViewInstance | null>(null);
+  const list = givenList ?? ownList;
   const y = useSharedValue(0);
   const [covered, setCovered] = useState(false);
   const focused = useIsFocused();
   useLayoutEffect(() => {
     if (page !== undefined) list.current?.scrollTo({ y: 0, animated: false });
-  }, [page]);
+  }, [page, list]);
+  // Place laissée sous la page pendant une recherche, pour que le champ puisse monter.
+  const [room, setRoom] = useState(0);
+  const raise = useCallback(
+    (field: RefObject<ViewInstance | null> | null) => {
+      setRoom(field ? window.height * 0.6 : 0);
+      if (!field) {
+        list.current?.scrollTo({ y: 0, animated: true });
+        return;
+      }
+      // Une fois le clavier monté : la page a alors sa hauteur définitive.
+      setTimeout(() => {
+        field.current?.measureInWindow((_x, top) => {
+          const to = y.get() + top - insets.top - BAR - spacing(3);
+          list.current?.scrollTo({ y: Math.max(0, to), animated: true });
+        });
+      }, 280);
+    },
+    [insets.top, window.height, y, list],
+  );
   const onScroll = useAnimatedScrollHandler((event) => {
     y.set(event.contentOffset.y);
   });
   useAnimatedReaction(
-    () => y.get() > strip,
+    () => y.get() > strip - BAR,
     (now, before) => {
       if (before !== null && now !== before) scheduleOnRN(setCovered, now);
     },
@@ -103,7 +158,7 @@ export function SceneScreen({
   return (
     <View style={styles.page}>
       {/* Un écran posé par-dessus reprend la barre d'état, en sombre. */}
-      {focused ? <StatusBar style={covered ? "dark" : "light"} /> : null}
+      {focused ? <StatusBar style={covered || sunny ? "dark" : "light"} /> : null}
       <KeyboardShift active={Boolean(footer)}>
         <Animated.ScrollView
           ref={list}
@@ -115,11 +170,17 @@ export function SceneScreen({
           contentContainerStyle={styles.content}
         >
           <Animated.View
-            pointerEvents="none"
+            pointerEvents={live ? "box-none" : "none"}
             style={[styles.photo, { width: box.width, height: box.height }, photo]}
           >
             {art(box)}
-            <Svg width={box.width} height={SHADE} style={styles.top}>
+            <Svg
+              width={box.width}
+              height={SHADE}
+              pointerEvents="none"
+              style={styles.top}
+              opacity={sunny ? 0 : 1}
+            >
               <Defs>
                 <LinearGradient id="haut" x1="0" y1="0" x2="0" y2="1">
                   <Stop offset="0" stopColor="#04122e" stopOpacity="0.62" />
@@ -135,13 +196,14 @@ export function SceneScreen({
           <View
             style={[
               styles.sheet,
+              tight && styles.sheetTight,
               {
                 marginTop: edge,
-                paddingBottom: (footer ? 0 : insets.bottom) + spacing(10),
+                paddingBottom: (footer ? 0 : insets.bottom) + spacing(10) + room,
               },
             ]}
           >
-            {children}
+            <Raise value={raise}>{children}</Raise>
           </View>
           {hang ? (
             <Animated.View
@@ -162,6 +224,16 @@ export function SceneScreen({
         </Animated.ScrollView>
         {footer ? (
           <View style={[styles.footer, { paddingBottom: insets.bottom + spacing(3) }]}>
+            {/* Le bouton reste sous le pouce ; la feuille s'estompe derrière lui. */}
+            <Svg width={box.width} height={FADE} pointerEvents="none" style={styles.fade}>
+              <Defs>
+                <LinearGradient id="bas" x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0" stopColor={colors.background} stopOpacity="0" />
+                  <Stop offset="1" stopColor={colors.background} stopOpacity="1" />
+                </LinearGradient>
+              </Defs>
+              <Rect width={box.width} height={FADE} fill="url(#bas)" />
+            </Svg>
             {footer}
           </View>
         ) : null}
@@ -171,7 +243,7 @@ export function SceneScreen({
           entering={FadeIn.duration(160)}
           exiting={FadeOut.duration(160)}
           pointerEvents="none"
-          style={[styles.shade, { height: insets.top }]}
+          style={[styles.shade, { height: insets.top + (back || right ? BAR + spacing(1) : 0) }]}
         />
       ) : null}
       {back ? (
@@ -218,16 +290,16 @@ const styles = StyleSheet.create({
     borderTopRightRadius: SHEET_ROUND,
     backgroundColor: colors.background,
   },
+  sheetTight: { paddingTop: spacing(4), paddingHorizontal: spacing(4) },
   logo: { position: "absolute", left: spacing(5) },
   logoBack: { left: spacing(4) + 40 + spacing(3) },
   footer: {
     gap: spacing(2.5),
     paddingHorizontal: spacing(5),
-    paddingTop: spacing(3),
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    paddingTop: spacing(2),
+    backgroundColor: colors.background,
   },
+  fade: { position: "absolute", top: -FADE, left: 0 },
   shade: {
     position: "absolute",
     top: 0,

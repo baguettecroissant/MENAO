@@ -7915,6 +7915,7 @@ const texts = {
     },
     contact: {
       title: "Écrire à l'équipe MENAO",
+      short: "Nous écrire",
       lead: "La réponse arrive dans l'application",
       intro: "Nous vous répondons ici et par e-mail.",
       about: "C'est à propos de…",
