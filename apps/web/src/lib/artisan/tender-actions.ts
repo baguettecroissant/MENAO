@@ -7,7 +7,10 @@ import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
 import {
+  BUILDING_KEYS,
+  BUILDING_TRADES,
   CEILING_FINISHES,
+  contourText,
   dpgfUnit,
   FLOOR_FINISHES,
   lineMeasured,
@@ -19,6 +22,7 @@ import {
   parseEuros,
   parseLineMeasure,
   parseQuantity,
+  parseSavedBuilding,
   PLAN_COUNT_KEYS,
   PLAN_WORK_KINDS,
   QUOTE_UNITS,
@@ -781,6 +785,56 @@ export async function addPlanMeasures(_prev: FormState, formData: FormData): Pro
   }
   revalidatePath(`${BASE}/${id.data}`);
   redirect(`${BASE}/${id.data}?etape=releve&mesures=${count ?? measures.data.length}` as Route);
+}
+
+const buildingWork = z.object({
+  building: z.enum(BUILDING_KEYS),
+  name: z.string().trim().min(1).max(120),
+  kind: z.enum(PLAN_WORK_KINDS),
+  quantityMilli: z.number().int().min(1).max(MAX_WORK_MILLI),
+  source: z.literal("calcul"),
+  detail: z.string().trim().max(300).nullable(),
+  trade: z.enum(BUILDING_TRADES),
+  file: z.number().int().min(1).max(10).nullable(),
+  page: z.number().int().min(1).max(999).nullable(),
+});
+
+/**
+ * Le bâtiment (F-434, ADR 0601) : contour, mesures et postes choisis. Les quantités sont celles que
+ * l'artisan a sous les yeux, calculées par packages/core ; la base remplace les postes d'avant sans
+ * toucher à ceux qu'il a corrigés à la main.
+ */
+export async function savePlanBuilding(_prev: FormState, formData: FormData): Promise<FormState> {
+  const b = t.plan.building;
+  const id = z.uuid().safeParse(text(formData, "tenderId"));
+  let raw: { building?: unknown; works?: unknown } = {};
+  try {
+    raw = {
+      building: JSON.parse(text(formData, "building") ?? "null"),
+      works: JSON.parse(text(formData, "works") ?? "[]"),
+    };
+  } catch {
+    raw = {};
+  }
+  const saved = parseSavedBuilding(raw.building);
+  const works = z.array(buildingWork).max(BUILDING_KEYS.length).safeParse(raw.works);
+  if (!id.success || !saved || !works.success) return { error: b.invalid };
+  const { contour } = saved;
+  const { supabase } = await requireTeamPermission("money");
+  const { data: count, error } = await supabase.rpc("artisan_save_plan_building", {
+    p_tender_id: id.data,
+    p_building: {
+      ...saved.building,
+      contour: contour && { ...contour, points: contourText(contour.points) },
+      off: saved.off,
+    },
+    p_works: works.data,
+  });
+  if (error) {
+    return { error: error.code === "42501" ? t.errors.forbidden : b.invalid };
+  }
+  revalidatePath(`${BASE}/${id.data}`);
+  redirect(`${BASE}/${id.data}?etape=ouvrages&batiment=${count ?? works.data.length}` as Route);
 }
 
 const finish = z.object({

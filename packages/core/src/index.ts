@@ -196,6 +196,7 @@ export * from "./plan-written-scale";
 export * from "./cad-sheet";
 export * from "./plan-measure";
 export * from "./plan-marks";
+export * from "./plan-building";
 export * from "./plan-covered";
 export * from "./finish-groups";
 export * from "./line-measure";

@@ -3,6 +3,7 @@ import { Layers } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BuildingEntry, PlanBuilding } from "@/components/pro/plan-building";
 import { PlanUnread } from "@/components/pro/plan-dossier";
 import { PlanFinishes } from "@/components/pro/plan-finishes";
 import { GuideBar, GuideFigures, NextLabel } from "@/components/pro/plan-guide";
@@ -59,6 +60,8 @@ export function PlanWorkspace({
   dpgf: ReactNode;
 }) {
   const { step, withRooms, bare, measuring, verifying, reachable, canMeasure } = stage;
+  // Un outil ouvert occupe tout l'écran de l'étape.
+  const working = measuring || verifying || stage.building;
   const to = (etape: string) => `${base}?etape=${etape}${keep}` as Route;
   const verifyHref = to("verifier");
   const summaryList = (
@@ -165,10 +168,21 @@ export function PlanWorkspace({
           names={planPageNames(pageLabels)}
         />
       )}
-      {plan.dossier && (step === "releve" || step === "ouvrages") && !measuring && !verifying && (
+      {stage.building && plan.building && (
+        <PlanBuilding
+          tenderId={tenderId}
+          building={plan.building}
+          works={plan.works}
+          files={plan.files}
+          traces={plan.traces}
+          marks={plan.marks}
+          names={planPageNames(pageLabels)}
+        />
+      )}
+      {plan.dossier && (step === "releve" || step === "ouvrages") && !working && (
         <PlanUnread tenderId={tenderId} unread={plan.dossier.unread} pages={plan.dossier.pages} />
       )}
-      {step === (withRooms ? "releve" : "ouvrages") && !measuring && !verifying && (
+      {step === (withRooms ? "releve" : "ouvrages") && !working && (
         <GuideFigures
           rooms={plan.rooms.length}
           areaM2={plan.areaM2}
@@ -176,7 +190,7 @@ export function PlanWorkspace({
           symbols={plan.symbols.length}
         />
       )}
-      {step === "releve" && !measuring && !verifying && (
+      {step === "releve" && !working && (
         <>
           {withRooms ? (
             <PlanReleve
@@ -244,8 +258,11 @@ export function PlanWorkspace({
           )}
         </>
       )}
-      {step === "ouvrages" && !measuring && !verifying && (
+      {step === "ouvrages" && !working && (
         <>
+          {plan.building && (
+            <BuildingEntry building={plan.building} works={plan.works} href={to("batiment")} />
+          )}
           {plan.works.length === 0 && plan.symbols.length === 0 && (
             <div className="max-w-xl">{summaryCard}</div>
           )}

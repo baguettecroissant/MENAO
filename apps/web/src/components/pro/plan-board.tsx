@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  insertOnEdge,
   measureMark,
   parseContour,
   planNameKey,
@@ -37,6 +38,8 @@ export type BoardMark = {
   minus?: boolean;
 };
 type Editing = { roomId: string | null; name: string };
+/** Le contour du bâtiment n'est pas une pièce : il se corrige sans nom. */
+export const OUTLINE: Editing = { roomId: null, name: "" };
 
 const KIND_OF: Record<BoardTool, PlanMarkKind | null> = {
   echelle: null,
@@ -96,6 +99,7 @@ export function usePlanBoard({
   initialTool,
   initialImages = [],
   knownScale,
+  initialOutline,
 }: {
   files: readonly PlanFileLink[];
   traces: readonly PlanTrace[];
@@ -106,6 +110,8 @@ export function usePlanBoard({
   initialImages?: readonly number[];
   /** Échelle d'une page déjà calée ailleurs, en mm par pixel. */
   knownScale?: (file: number, page: number) => number | null;
+  /** Contour déjà fermé, ouvert à la correction sur le premier plan (F-434). */
+  initialOutline?: PlanPoint[];
 }) {
   const images = measurableImages(files, names);
   const [current, setCurrent] = useState(
@@ -118,8 +124,8 @@ export function usePlanBoard({
   >({});
   const [written, setWritten] = useState<Record<number, WrittenScale | null>>({});
   const [tool, setTool] = useState<BoardTool>(initialTool);
-  const [points, setPoints] = useState<PlanPoint[]>([]);
-  const [editing, setEditing] = useState<Editing | null>(null);
+  const [points, setPoints] = useState<PlanPoint[]>(initialOutline ?? []);
+  const [editing, setEditing] = useState<Editing | null>(initialOutline ? OUTLINE : null);
   const [value, setValue] = useState("");
 
   const file = images.find((f) => f.index === current);
@@ -222,6 +228,9 @@ export type PlanBoardState = ReturnType<typeof usePlanBoard>;
 
 const path = (list: readonly PlanPoint[]) => list.map((p) => `${p.x},${p.y}`).join(" ");
 
+/** Hauteur de la planche, sauf avis contraire de l'écran (« --board-h »). */
+const BOARD_HEIGHT = "max(42rem, 100dvh - 26rem)";
+
 /** Le plan et ses outils : images, échelle, zoom, contours de MENAO, mesures prises, tracé en cours. */
 export function PlanBoard({
   board,
@@ -236,10 +245,13 @@ export function PlanBoard({
   onFinish,
   onPick,
   onShow,
+  onTool,
+  outline,
+  fit = false,
   className = "",
 }: {
   board: PlanBoardState;
-  tools: readonly { tool: BoardTool; icon: LucideIcon }[];
+  tools: readonly { tool: BoardTool; icon: LucideIcon; label?: string }[];
   /** Mesures déjà prises sur l'image affichée. */
   drawn: readonly BoardMark[];
   /** Mesure mise en avant. */
@@ -258,7 +270,13 @@ export function PlanBoard({
   /** Un contour touché, avec l'outil « Pièce » ou « Corriger un contour ». */
   onPick?: (name: string, points: PlanPoint[]) => void;
   /** Autre plan ou autre page. */
-  onShow?: () => void;
+  onShow?: (image: number) => void;
+  /** Autre outil. */
+  onTool?: (tool: BoardTool) => void;
+  /** Contour du bâtiment (F-434) : les pièces restent visibles dessous, et il s'efface d'un geste. */
+  outline?: { clear: string; onClear: () => void };
+  /** Plan montré en entier, même quand la planche est plus large que haute. */
+  fit?: boolean;
   className?: string;
 }) {
   const { file, size, tool, kind, points, setPoints, editing, trace, fromDrawing, needsScale } =
@@ -309,8 +327,8 @@ export function PlanBoard({
 
   function finish(done: PlanPoint[]) {
     if (!kind || !measureMark(kind, done, board.mmPerPx)) return;
-    onFinish(kind, done, editing);
     board.reset();
+    onFinish(kind, done, editing);
   }
 
   function click(event: PointerEvent<SVGSVGElement>) {
@@ -329,7 +347,8 @@ export function PlanBoard({
         first && box ? Math.hypot(p.x - first.x, p.y - first.y) * (box.width / size.width) : 99;
       if (near <= (event.pointerType === "touch" ? 24 : 14)) return finish(points);
     }
-    setPoints((list) => [...list, p]);
+    // Contour fermé que l'on corrige : le point se glisse sur le côté le plus proche.
+    setPoints((list) => (editing && kind === "surface" ? insertOnEdge(list, p) : [...list, p]));
   }
 
   function pick(event: PointerEvent, name: string, contour: PlanPoint[] | null) {
@@ -345,7 +364,7 @@ export function PlanBoard({
     >
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2.5">
         <div role="toolbar" aria-label={t.toolsLabel} className="flex flex-wrap gap-2">
-          {tools.map(({ tool: item, icon: Icon }) => (
+          {tools.map(({ tool: item, icon: Icon, label: name }) => (
             <button
               key={item}
               type="button"
@@ -353,11 +372,12 @@ export function PlanBoard({
               onClick={() => {
                 drag.current = null;
                 board.reset(item);
+                onTool?.(item);
               }}
               className="inline-flex min-h-10 items-center gap-1.5 rounded-input border border-border bg-surface px-3 text-sm font-semibold hover:bg-background aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-surface"
             >
               <Icon aria-hidden="true" className="size-4" />
-              {t.tools[item]}
+              {name ?? t.tools[item]}
             </button>
           ))}
         </div>
@@ -421,7 +441,7 @@ export function PlanBoard({
               onClick={() => {
                 drag.current = null;
                 board.show(f.index);
-                onShow?.();
+                onShow?.(f.index);
               }}
               className="max-w-64 shrink-0 truncate rounded-pill px-3.5 py-1.5 text-sm font-medium whitespace-nowrap hover:bg-background aria-pressed:bg-foreground aria-pressed:font-semibold aria-pressed:text-surface"
             >
@@ -432,9 +452,12 @@ export function PlanBoard({
       )}
       <div className="max-h-[var(--board-h,max(42rem,calc(100dvh-26rem)))] overflow-auto bg-background">
         <div
-          className="relative"
+          className="relative mx-auto"
           style={{
-            width: `${zoom * 100}%`,
+            width:
+              fit && size
+                ? `calc(min(100%, var(--board-h, ${BOARD_HEIGHT}) * ${size.width / size.height}) * ${zoom})`
+                : `${zoom * 100}%`,
             aspectRatio: size ? `${size.width} / ${size.height}` : undefined,
           }}
         >
@@ -499,7 +522,7 @@ export function PlanBoard({
               }}
             >
               {/* Contours tracés par MENAO : à choisir, ou à corriger. */}
-              {!editing &&
+              {(!editing || outline) &&
                 trace?.rooms.map((room, i) => {
                   const key = planNameKey(room.name);
                   if (hidden?.has(key)) return null;
@@ -616,7 +639,19 @@ export function PlanBoard({
               : hint}
         </span>
         {board.live && last && <b className="text-foreground">{label(board.live)}</b>}
-        {points.length > 0 && (
+        {outline && editing && points.length > 0 && (
+          <button
+            type="button"
+            className="ml-auto font-semibold"
+            onClick={() => {
+              board.reset();
+              outline.onClear();
+            }}
+          >
+            {outline.clear}
+          </button>
+        )}
+        {points.length > 0 && !(outline && editing) && (
           <span className="ml-auto flex flex-wrap gap-3 font-semibold">
             <button type="button" onClick={() => setPoints((list) => list.slice(0, -1))}>
               {t.undo}
@@ -640,10 +675,12 @@ export function PlanBoard({
 export function CalibrateCard({
   board,
   next,
+  onDone,
   className,
 }: {
   board: PlanBoardState;
   next: BoardTool;
+  onDone?: () => void;
   className: string;
 }) {
   if (board.tool !== "echelle" || board.points.length !== 2) return null;
@@ -663,7 +700,10 @@ export function CalibrateCard({
       </label>
       <Button
         type="button"
-        onClick={() => board.calibrate(next)}
+        onClick={() => {
+          board.calibrate(next);
+          onDone?.();
+        }}
         disabled={!(Number(board.value.replace(",", ".")) > 0)}
       >
         {t.calibrateApply}

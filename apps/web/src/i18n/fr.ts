@@ -12220,6 +12220,80 @@ export const fr = {
               `${n} quantité${n > 1 ? "s" : ""} non écrite${n > 1 ? "s" : ""} sur le plan : à compléter`,
           },
         },
+        // Le bâtiment en un contour (F-434).
+        building: {
+          title: "Le bâtiment",
+          entryTitle: "Le bâtiment en un contour",
+          entryText: (trades: string[]) =>
+            `Suivez une fois les murs extérieurs : les quantités se calculent pour ${new Intl.ListFormat("fr").format(trades.map((x) => x.toLowerCase()))}.`,
+          entrySaved: (area: string, perimeter: string, posts: number) =>
+            `${area} m² au sol, ${perimeter} ml de murs extérieurs · ${posts > 0 ? `${posts} poste${posts > 1 ? "s" : ""} au relevé` : "aucun poste au relevé"}`,
+          entryOpen: "Tracer le bâtiment",
+          entryEdit: "Modifier",
+          leadProposed:
+            "MENAO a suivi l'extérieur des murs d'après vos pièces. Déplacez un point s'il le faut, puis donnez vos hauteurs : les quantités suivent.",
+          leadTraced: "Déplacez un point ou changez une mesure : les quantités suivent.",
+          leadDraw:
+            "Cliquez chaque angle extérieur du bâtiment sur le plan, ou saisissez sa surface et son périmètre.",
+          hintEdit: "Déplacez un point, ou cliquez sur un côté pour en ajouter un.",
+          hintDraw:
+            "Cliquez chaque angle extérieur du bâtiment, puis revenez sur le premier pour fermer.",
+          tool: "Contour",
+          clear: "Retracer",
+          noImage:
+            "Aucun plan de ce dossier ne se mesure à l'écran : saisissez la surface et le périmètre du bâtiment.",
+          sizeTitle: "Mesures",
+          proposedNote:
+            "Étages, hauteurs, ouvertures et cloisons viennent de vos plans quand ils y sont : corrigez-les.",
+          fields: {
+            area: "Surface au sol",
+            perimeter: "Périmètre extérieur",
+            wall: "Épaisseur des murs",
+            levels: "Niveaux",
+            facade: "Hauteur des façades",
+            room: "Hauteur sous plafond",
+            openings: "Portes et fenêtres",
+            partitions: "Longueur des cloisons",
+            trenchWidth: "Largeur des fouilles",
+            trenchDepth: "Profondeur des fouilles",
+            slope: "Pente",
+            overhang: "Débord du toit",
+            gutters: "Gouttières",
+          },
+          roofTitle: "Toiture",
+          roofs: { pente: "En pente", terrasse: "Toit plat" },
+          pansLabel: "Nombre de pans",
+          pans: (n: number) => `${n} pans`,
+          slopeUnit: "Unité de la pente",
+          lengthTitle: (ml: string) => `${ml} m mesurés : à quoi servent-ils ?`,
+          lengthPartitions: "À ajouter aux cloisons",
+          lengthGutters: "À ajouter aux gouttières",
+          lengthNone: "À rien",
+          resultTitle: "Quantités calculées",
+          resultEmpty: "Fermez le contour du bâtiment : les quantités s'affichent ici.",
+          needs: {
+            hauteur: "Donner la hauteur des façades",
+            hauteur_pieces: "Donner la hauteur sous plafond",
+            ouvertures: "Vérifier les ouvertures",
+            cloisons: "Donner la longueur des cloisons",
+            toiture: "Choisir la toiture",
+            pente: "Donner la pente",
+            pans: "Choisir le nombre de pans",
+            gouttieres: "Donner la longueur des gouttières",
+            fondations: "Donner largeur et profondeur",
+          } as Record<string, string>,
+          twin: (name: string, quantity: string | null) =>
+            `Déjà au relevé : ${name}${quantity ? `, ${quantity}` : ""}`,
+          back: "Retour",
+          submit: (n: number) =>
+            n > 0 ? `Ajouter ${n} poste${n > 1 ? "s" : ""}` : "Enregistrer le contour",
+          saving: "Enregistrement…",
+          saved: (n: number) =>
+            n > 0
+              ? `${n} poste${n > 1 ? "s" : ""} du bâtiment ${n > 1 ? "sont" : "est"} au relevé.`
+              : "Le contour du bâtiment est enregistré.",
+          invalid: "Une mesure du bâtiment n'est pas valable. Vérifiez-la, puis réessayez.",
+        },
         // Plan métré à télécharger (F-386).
         sheet: {
           label: "Plan métré en PDF",
