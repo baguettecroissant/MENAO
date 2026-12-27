@@ -49,6 +49,8 @@ export type AgentTurn = {
   /** Écran regardé et gestes de la dernière réponse. */
   context: string;
   question: string;
+  /** Demande venue de l'application (`fromApplication`). */
+  inApp?: boolean;
   /** Ce que l'artisan a écrit lui-même : sa demande et la précédente. */
   asked: string;
   now: Date;
@@ -85,7 +87,7 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
   const started = Date.now();
   const tools = agentToolsFor(position);
   const system: Anthropic.TextBlockParam[] = [
-    { type: "text", text: agentGuide(), cache_control: { type: "ephemeral" } },
+    { type: "text", text: agentGuide(input.inApp), cache_control: { type: "ephemeral" } },
   ];
   const messages: Anthropic.MessageParam[] = [
     ...input.history,

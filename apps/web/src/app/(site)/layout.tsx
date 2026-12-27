@@ -12,7 +12,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <SiteHeader />
-      <div className="flex-1">{children}</div>
+      <div className="site-page flex-1">{children}</div>
       <SiteFooter />
       <SiteAnalytics />
     </>

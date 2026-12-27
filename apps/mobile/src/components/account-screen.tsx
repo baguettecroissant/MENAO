@@ -315,11 +315,6 @@ export function AccountScreen({ title = t.title }: { title?: string }) {
       </SettingsSection>
       {exportFailed ? <Notice tone="error">{t.data.error}</Notice> : null}
 
-      {artisan ? (
-        // CLAUDE.md règle 10 : aucun bouton ni lien d'achat de l'abonnement artisan.
-        <Notice tone="info">{t.subscriptionText}</Notice>
-      ) : null}
-
       <SettingsSection>
         <SettingsRow
           icon={Trash2}

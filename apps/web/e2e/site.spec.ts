@@ -314,6 +314,27 @@ test("badges App Store et Google Play : pied de page, accueil et page Pro (ADR 0
   ).toBeVisible();
 });
 
+test("page ouverte depuis l'application : ni menu, ni pied de page, ni lien vers les formules (F-442)", async ({
+  page,
+}) => {
+  const forbidden = page.locator('a[href="/pro"], a[href^="/pro/"]').filter({ visible: true });
+  for (const path of ["/cgu", "/cgu-professionnels", "/garanties", "/metiers"]) {
+    await page.goto(`${path}?appli=1`);
+    await expect(page.getByRole("heading", { level: 1 }).first(), path).toBeVisible();
+    await expect(page.getByRole("banner"), path).toBeHidden();
+    await expect(page.getByRole("contentinfo"), path).toBeHidden();
+    await expect(forbidden, path).toHaveCount(0);
+  }
+  // Une page ouverte ensuite, dans le même onglet, reste dans ce mode.
+  await page.goto("/confidentialite");
+  await expect(page.getByRole("contentinfo")).toBeHidden();
+  // Un visiteur du site garde le menu et le pied de page.
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto("/cgu");
+  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(page.getByRole("contentinfo")).toBeVisible();
+});
+
 test("pages légales : conditions d'utilisation, confidentialité et cookies (F-180)", async ({
   page,
 }) => {

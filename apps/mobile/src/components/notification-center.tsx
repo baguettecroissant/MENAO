@@ -33,7 +33,7 @@ import {
 import { CheckRow, IconSquare } from "@/components/pro/tools-kit";
 import { Segmented } from "@/components/segmented";
 import { fr } from "@/i18n/fr";
-import { env } from "@/lib/env";
+import { sitePage } from "@/lib/env";
 import { formatAgo } from "@/lib/format";
 import { appRouteForSitePath } from "@/lib/links";
 import {
@@ -70,7 +70,7 @@ function open(item: NotificationItem, artisan: boolean) {
   }
   const route = appRouteForSitePath(item.link);
   if (route) router.push(route);
-  else if (!artisan) WebBrowser.openBrowserAsync(`${env.siteUrl}${item.link}`);
+  else if (!artisan) WebBrowser.openBrowserAsync(sitePage(item.link));
 }
 
 /**

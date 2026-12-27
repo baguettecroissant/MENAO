@@ -67,21 +67,18 @@ export function SavedState() {
   );
 }
 
-/** Carte « créer vite » : icône sur fond coloré, titre (pastille facultative), phrase. */
+/** Carte « créer vite » : icône sur fond coloré, titre, phrase. */
 export function QuickCard({
   icon: Icon,
   title,
   hint,
   tone = "primary",
-  badge,
   onPress,
 }: {
   icon: LucideIcon;
   title: string;
   hint: string;
   tone?: "primary" | "neutral";
-  /** Pastille d'information (« Premium ») : jamais de lien d'achat (règle 10). */
-  badge?: string;
   onPress: () => void;
 }) {
   const primary = tone === "primary";
@@ -97,10 +94,7 @@ export function QuickCard({
         <Icon size={20} color={primary ? colors["primary-strong"] : colors.label} />
       </View>
       <View style={styles.quickText}>
-        <View style={styles.quickTitleRow}>
-          <Text style={styles.quickTitle}>{title}</Text>
-          {badge ? <Text style={styles.badge}>{badge}</Text> : null}
-        </View>
+        <Text style={styles.quickTitle}>{title}</Text>
         <Text style={styles.quickHint}>{hint}</Text>
       </View>
     </Tappable>
@@ -346,17 +340,6 @@ const styles = StyleSheet.create({
   quickIconPrimary: { backgroundColor: colors["primary-soft"] },
   quickIconNeutral: { backgroundColor: "#f1f2f5" },
   quickText: { flex: 1, gap: 2 },
-  quickTitleRow: { flexDirection: "row", alignItems: "center", gap: spacing(1.5) },
   quickTitle: { flexShrink: 1, fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
   quickHint: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
-  badge: {
-    overflow: "hidden",
-    borderRadius: radius.chip,
-    backgroundColor: colors["primary-soft"],
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    fontFamily: font.bold,
-    fontSize: 11,
-    color: colors["primary-strong"],
-  },
 });

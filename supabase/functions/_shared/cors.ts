@@ -22,6 +22,13 @@ function corsHeaders(req: Request): Record<string, string> {
   };
 }
 
+/**
+ * Demande envoyée par l'application du téléphone : supabase-js l'annonce lui-même. Rien à ajouter
+ * côté application, les versions déjà installées sont donc reconnues.
+ */
+export const fromApplication = (req: Request): boolean =>
+  (req.headers.get("x-client-info") ?? "").includes("react-native");
+
 /** Enveloppe un gestionnaire : répond aux OPTIONS et ajoute les en-têtes CORS aux réponses. */
 export function withCors(handler: (req: Request) => Promise<Response>) {
   return async (req: Request): Promise<Response> => {
