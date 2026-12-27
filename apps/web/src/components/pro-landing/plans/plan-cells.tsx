@@ -5,7 +5,7 @@ import {
   FileCheck,
   Inbox,
   LayoutGrid,
-  Phone,
+  ConciergeBell,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -20,7 +20,7 @@ const c = t.compare;
 /** Icône de chaque rubrique du comparatif (ADR 0368) ; une rubrique nouvelle prend la grille. */
 const GROUP_ICONS: Record<string, LucideIcon> = {
   "Demandes de chantier": Inbox,
-  "Manon, votre assistante personnelle": Phone,
+  "Manon, votre assistante personnelle": ConciergeBell,
   "Devis et plans": FileCheck,
   "Votre argent": Euro,
   "Chantiers, équipe et visibilité": Users,
