@@ -16,6 +16,7 @@ import { fr } from "@/i18n/fr";
 import { sharedAs } from "@/lib/site/images";
 import { loadPricing, proObjections } from "@/lib/site/pro-plans";
 import { frenchSpacing } from "@/lib/site/typography";
+import { mustRead } from "@/lib/supabase/must-read";
 import { createPublicClient } from "@/lib/supabase/public";
 
 const t = fr.pro.landing;
@@ -52,13 +53,15 @@ export const revalidate = 3600;
  * choisit dès le bandeau, puis l'inscription reprend à l'étape suivante.
  */
 export default async function CampaignPage() {
-  const [{ pricingPlans, baseCents }, { data: trades }] = await Promise.all([
+  const [{ pricingPlans, baseCents }, trades] = await Promise.all([
     loadPricing(),
-    createPublicClient()
-      .from("trades")
-      .select("code, label")
-      .eq("active", true)
-      .order("sort_order"),
+    mustRead(() =>
+      createPublicClient()
+        .from("trades")
+        .select("code, label")
+        .eq("active", true)
+        .order("sort_order"),
+    ),
   ]);
   const objections = proObjections().slice(0, 4);
   const base = pricingPlans.find((plan) => plan.ouverte) ?? pricingPlans[0];

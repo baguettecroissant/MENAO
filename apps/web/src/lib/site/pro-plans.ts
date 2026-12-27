@@ -1,6 +1,7 @@
 import { parseLaunchOffer, planComparison, planMonthlyRequests, planCardPoints } from "@menao/core";
 import type { PricingPlan } from "@/components/pro-landing/pricing-plans";
 import { fr } from "@/i18n/fr";
+import { mustRead } from "@/lib/supabase/must-read";
 import { createPublicClient } from "@/lib/supabase/public";
 import { planAgentsLine } from "./plan-agents";
 
@@ -12,16 +13,21 @@ const avantagesOf = (value: unknown): string[] =>
  * /pro et /pro/formules (ADR 0265), avec la ligne des assistants IA de chaque formule.
  */
 export async function loadPricing() {
-  const [{ data: plans }, { data: features }, { data: launchOffer }] = await Promise.all([
-    createPublicClient()
-      .from("plans")
-      .select(
-        "code, nom, accroche, prix_mensuel_ht_centimes, prix_reference_ht_centimes, avantages, points, ouverte, recommandee, limites",
-      )
-      .order("ordre"),
-    createPublicClient().from("plan_features").select("categorie, libelle, detail, valeurs, ordre"),
+  const supabase = createPublicClient();
+  const [plans, features, launchOffer] = await Promise.all([
+    mustRead(() =>
+      supabase
+        .from("plans")
+        .select(
+          "code, nom, accroche, prix_mensuel_ht_centimes, prix_reference_ht_centimes, avantages, points, ouverte, recommandee, limites",
+        )
+        .order("ordre"),
+    ),
+    mustRead(() =>
+      supabase.from("plan_features").select("categorie, libelle, detail, valeurs, ordre"),
+    ),
     // Offre de lancement (F-233, ADR 0431) : places restantes, relues à chaque régénération.
-    createPublicClient().rpc("launch_offer"),
+    mustRead(() => supabase.rpc("launch_offer")),
   ]);
   const pricingPlans: PricingPlan[] = (plans ?? []).map((plan) => ({
     code: plan.code,

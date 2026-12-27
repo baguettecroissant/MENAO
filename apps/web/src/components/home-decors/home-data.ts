@@ -1,6 +1,7 @@
 import "server-only";
 import { fr } from "@/i18n/fr";
 import { seoCatalog } from "@/lib/site/catalog";
+import { mustRead } from "@/lib/supabase/must-read";
 import { createPublicClient } from "@/lib/supabase/public";
 import type { HomeData } from "./home-landing";
 
@@ -8,12 +9,14 @@ const faq = fr.pages.faq;
 
 /** Contenu de l'accueil (ADR 0264) : métiers et communes du catalogue, formule d'entrée, questions. */
 export async function homeData(): Promise<HomeData> {
-  const [{ trades, communes }, { data: plans }] = await Promise.all([
+  const [{ trades, communes }, plans] = await Promise.all([
     seoCatalog(),
-    createPublicClient()
-      .from("plans")
-      .select("nom, prix_mensuel_ht_centimes, ouverte")
-      .order("ordre"),
+    mustRead(() =>
+      createPublicClient()
+        .from("plans")
+        .select("nom, prix_mensuel_ht_centimes, ouverte")
+        .order("ordre"),
+    ),
   ]);
   const entry = plans?.find((plan) => plan.ouverte);
   return {

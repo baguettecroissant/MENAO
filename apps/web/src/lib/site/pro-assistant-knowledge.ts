@@ -1,6 +1,7 @@
 import "server-only";
 import { annualPriceCents, monthlyEquivalentCents, planComparison } from "@menao/core";
 import { fr } from "@/i18n/fr";
+import { mustRead } from "@/lib/supabase/must-read";
 import { createPublicClient } from "@/lib/supabase/public";
 
 const t = fr.pro.landing;
@@ -20,12 +21,17 @@ const avantagesOf = (value: unknown): string[] =>
  * qu'à partir de ce texte : il suit le site sans copie à tenir à jour.
  */
 export async function proAssistantKnowledge(): Promise<string> {
-  const [{ data: plans }, { data: features }] = await Promise.all([
-    createPublicClient()
-      .from("plans")
-      .select("code, nom, accroche, prix_mensuel_ht_centimes, avantages, ouverte")
-      .order("ordre"),
-    createPublicClient().from("plan_features").select("categorie, libelle, detail, valeurs, ordre"),
+  const supabase = createPublicClient();
+  const [plans, features] = await Promise.all([
+    mustRead(() =>
+      supabase
+        .from("plans")
+        .select("code, nom, accroche, prix_mensuel_ht_centimes, avantages, ouverte")
+        .order("ordre"),
+    ),
+    mustRead(() =>
+      supabase.from("plan_features").select("categorie, libelle, detail, valeurs, ordre"),
+    ),
   ]);
   const planList = plans ?? [];
   const comparison = planComparison(
