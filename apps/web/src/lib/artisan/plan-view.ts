@@ -1,4 +1,7 @@
 import {
+  BUILDING_TRADES,
+  buildingFromReading,
+  buildingPages,
   DEMOLITION_LOT,
   drawingGaps,
   ELECTRICAL_SYMBOLS,
@@ -6,7 +9,9 @@ import {
   isWrittenWork,
   joineryParts,
   measuredInDrawing,
+  normalizePlanCounts,
   noteLots,
+  parseSavedBuilding,
   planNoteFigures,
   planPageTypes,
   planReadingFigures,
@@ -61,6 +66,7 @@ export function planView({
   dossier,
   files,
   trades,
+  building,
 }: {
   tender: PlanTender;
   rooms: TenderRoom[];
@@ -69,6 +75,8 @@ export function planView({
   files: PlanFileLink[];
   /** Tous les métiers : un ouvrage écrit peut demander un lot qui n'est pas encore coché. */
   trades: { code: string; label: string }[];
+  /** Bâtiment enregistré (F-434) ; undefined si la base ne sait pas encore le garder. */
+  building?: unknown;
 }) {
   const figures = planReadingFigures(
     rooms.map((r) => ({
@@ -264,6 +272,11 @@ export function planView({
     ...lot(code),
     checked: tender.plan_trades.includes(code),
   }));
+  const marks = tenderMarks(tender.plan_marks, rooms, works);
+  // Dans l'ordre du chantier : la terre, les murs, puis le reste.
+  const buildingTrades = BUILDING_TRADES.filter((code) => tender.plan_trades.includes(code)).map(
+    lot,
+  );
   return {
     dossier,
     rooms,
@@ -272,7 +285,25 @@ export function planView({
     control,
     controlMean,
     // Mesures déjà prises à la main (F-399), à revoir et corriger sur le plan.
-    marks: tenderMarks(tender.plan_marks, rooms, works),
+    marks,
+    // Le bâtiment (F-434) : son contour donne les postes de ces métiers.
+    building:
+      building === undefined || buildingTrades.length === 0
+        ? null
+        : {
+            trades: buildingTrades,
+            saved: parseSavedBuilding(building),
+            pages: buildingPages({
+              traces,
+              marks,
+              rooms: rooms.map((r) => ({ file: r.file_index, page: r.page })),
+            }),
+            known: buildingFromReading({
+              rooms: rooms.map((r) => ({ name: r.name, level: r.level, heightMm: r.height_mm })),
+              windows: normalizePlanCounts(tender.plan_counts).fenetres,
+              levels,
+            }),
+          },
     // Plan métré (F-386) : au moins une pièce, un symbole ou une mesure placés sur un plan.
     hasSheet:
       traces.some((x) => x.rooms.length > 0) ||
@@ -316,10 +347,11 @@ export type PlanView = ReturnType<typeof planView>;
  */
 export function planStage(plan: PlanView, hasDpgf: boolean, asked: string | undefined) {
   const withRooms = plan.rooms.length > 0;
+  const building = asked === "batiment" && plan.building !== null;
   const step: PlanStep =
     asked === "revetements" && withRooms
       ? "revetements"
-      : asked === "ouvrages" || (!withRooms && (asked === "releve" || !hasDpgf))
+      : asked === "ouvrages" || building || (!withRooms && (asked === "releve" || !hasDpgf))
         ? "ouvrages"
         : asked === "releve" || asked === "mesure" || !hasDpgf
           ? "releve"
@@ -338,6 +370,8 @@ export function planStage(plan: PlanView, hasDpgf: boolean, asked: string | unde
     bare: !withRooms && plan.works.length === 0 && plan.symbols.length === 0 && !hasDpgf,
     // Métré à la main (F-159 lot 3) : un écran du relevé, sur les photos de plans.
     measuring: asked === "mesure",
+    // Le bâtiment en un contour (F-434) : un écran de l'étape « Ce qu'il y a à faire ».
+    building,
     // Vérifier point par point (lot 56, ADR 0343) : un écran à part, sans les étapes.
     verifying: asked === "verifier",
     canMeasure: plan.files.some((f) =>

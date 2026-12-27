@@ -3,8 +3,12 @@ import { useEffect, useState } from "react";
 /** Hauteur occupée en bas de l'écran, au droit de la sonnette, par une barre d'action ou un bouton. */
 function dockHeight(): number {
   const bottom = window.innerHeight;
+  // Sous toute la sonnette : sur un grand écran, la page centrée s'arrête avant le bord.
+  const bell = document.querySelector(".agent-bell")?.getBoundingClientRect();
+  const right = window.innerWidth - 46;
+  const across = bell ? [right, bell.left + bell.width / 2, bell.left + 8] : [right];
   for (const up of [6, 48]) {
-    for (const start of document.elementsFromPoint(window.innerWidth - 46, bottom - up)) {
+    for (const start of across.flatMap((x) => document.elementsFromPoint(x, bottom - up))) {
       if (start.closest("[data-agent]")) continue;
       for (let node: Element | null = start; node && node !== document.body;) {
         const { position, bottom: anchor } = getComputedStyle(node);

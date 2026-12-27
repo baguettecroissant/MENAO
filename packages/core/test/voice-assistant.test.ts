@@ -12,6 +12,7 @@ import {
   slotCode,
   sameSecret,
   spokenEmail,
+  dictatedPhone,
   spokenPhoneToE164,
   voiceCallSeconds,
   voiceText,
@@ -93,6 +94,28 @@ describe("secrétaire vocale (ADR 0225)", () => {
     "zéro six, trente-neuf, banane, quarante et un, quinze",
   ])("numéro en lettres invalide « %s »", (spoken) => {
     expect(spokenPhoneToE164(spoken)).toBeNull();
+  });
+
+  it.each([
+    // Une paire oubliée, une paire de trop, un chiffre oublié : c'est le numéro qui appelle.
+    ["zéro six, trente-neuf, quarante et un, quinze", "+33639984115"],
+    [
+      "zéro six, trente-neuf, trente-neuf, quatre-vingt-dix-huit, quarante et un, quinze",
+      "+33639984115",
+    ],
+    ["06 39 98 4 15", "+33639984115"],
+    // Un autre numéro complet reste celui qui est dicté.
+    ["zéro quatre, quatre-vingt-treize, douze, trente-quatre, cinquante-six", "+33493123456"],
+  ])("numéro qui appelle, dicté « %s » → %s", (spoken, e164) => {
+    expect(dictatedPhone(spoken, "+33639984115")).toBe(e164);
+  });
+
+  it("numéro dicté de travers : redemandé s'il ne ressemble pas à celui qui appelle", () => {
+    expect(dictatedPhone("06 39 98 41", "+33639984115")).toBeNull();
+    expect(dictatedPhone("07 12 71 81", "+33639984115")).toBeNull();
+    expect(dictatedPhone("41 15", "+33639984115")).toBeNull();
+    expect(dictatedPhone("banane", "+33639984115")).toBeNull();
+    expect(dictatedPhone("06 39 98 4 15", null)).toBeNull();
   });
 
   it.each(["123", "06 12", "0012345", "", "abc"])("numéro invalide « %s »", (spoken) => {

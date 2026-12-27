@@ -105,7 +105,12 @@ export type TakeoffSymbols = Partial<Record<SymbolKind, SymbolCount>>;
 export type TakeoffWork = Pick<
   PlanWork,
   "name" | "kind" | "quantityMilli" | "source" | "detail" | "trade" | "page" | "uncertain"
-> & { room?: string | null; removal?: boolean };
+> & {
+  room?: string | null;
+  removal?: boolean;
+  /** Poste tiré du contour du bâtiment (F-434) : il ne dit rien des autres postes de son lot. */
+  building?: boolean;
+};
 
 export type TakeoffLine = {
   kind: "titre" | "poste";
@@ -751,11 +756,13 @@ const RULES: Record<string, (ctx: Ctx) => Spec[]> = {
         "Cloisons de distribution",
         "m2",
         toComplete("longueur des cloisons à mesurer sur le plan."),
+        /cloison/,
       ),
       spec(
         "Doublage isolant des murs extérieurs",
         "m2",
         toComplete("murs extérieurs à distinguer sur le plan."),
+        /doublage/,
       ),
     ];
   },
@@ -873,24 +880,46 @@ const RULES: Record<string, (ctx: Ctx) => Spec[]> = {
         ),
       ),
     ),
-    spec("Dallage et fondations", "m2", toComplete("emprise du bâtiment à mesurer.")),
-    spec("Murs en maçonnerie", "m2", toComplete("murs à mesurer sur les plans et façades.")),
+    spec(
+      "Dallage et fondations",
+      "m2",
+      toComplete("emprise du bâtiment à mesurer."),
+      /dallage|fondation/,
+    ),
+    spec(
+      "Murs en maçonnerie",
+      "m2",
+      toComplete("murs à mesurer sur les plans et façades."),
+      /\bmurs\b/,
+    ),
   ],
   // Couvreur / charpentier (F-272).
   couvreur: () => [
-    spec("Charpente", "m2", toComplete("surface de toiture à mesurer.")),
-    spec("Couverture", "m2", toComplete("surface de toiture à mesurer.")),
-    spec("Gouttières et descentes", "ml", toComplete("linéaire à mesurer.")),
+    spec("Charpente", "m2", toComplete("surface de toiture à mesurer."), /charpente/),
+    spec("Couverture", "m2", toComplete("surface de toiture à mesurer."), /couverture/),
+    spec("Gouttières et descentes", "ml", toComplete("linéaire à mesurer."), /gouttiere/),
   ],
   etancheur: () => [
-    spec("Étanchéité des toitures-terrasses", "m2", toComplete("surface à mesurer.")),
-    spec("Relevés d'étanchéité", "ml", toComplete("linéaire à mesurer.")),
+    spec(
+      "Étanchéité des toitures-terrasses",
+      "m2",
+      toComplete("surface à mesurer."),
+      /^etancheite/,
+    ),
+    spec("Relevés d'étanchéité", "ml", toComplete("linéaire à mesurer."), /releve/),
   ],
   facadier: () => [
-    spec("Ravalement des façades", "m2", toComplete("surface des façades à mesurer.")),
+    spec(
+      "Ravalement des façades",
+      "m2",
+      toComplete("surface des façades à mesurer."),
+      /ravalement|peinture|enduit/,
+    ),
   ],
   serrurier: () => [spec("Garde-corps", "ml", toComplete("linéaire à mesurer."))],
-  terrassier: () => [spec("Terrassement", "m3", toComplete("volume à calculer."))],
+  terrassier: () => [
+    spec("Terrassement", "m3", toComplete("volume à calculer."), /decapage|fouille/),
+  ],
   paysagiste: () => [spec("Aménagement des espaces verts", "m2", toComplete("surface à mesurer."))],
 };
 
@@ -907,9 +936,10 @@ const OF_THE_FLOOR: readonly Covered[] = [
  * Lots et postes du DPGF, un lot par métier choisi (dans l'ordre donné) : postes calculés avec les
  * pièces, puis ouvrages mesurés du relevé rangés dans ce métier. Les déposes vont dans le lot
  * « Démolition », en tête, quand il est demandé (`DEMOLITION_LOT` parmi les métiers). Dès qu'un
- * lot a des ouvrages écrits, les postes d'attente de sa règle sont retirés. Un lot sans rien sur
- * les plans (démolition sans dépose, métier chiffré sur ouvrages mesurés sans ouvrage) n'est pas
- * créé, sauf s'il ne resterait aucun lot : il garde alors un poste « à compléter ».
+ * lot a des ouvrages écrits, les postes d'attente de sa règle sont retirés ; ceux du contour du
+ * bâtiment ne retirent que les leurs. Un lot sans rien sur les plans (démolition sans dépose, métier
+ * chiffré sur ouvrages mesurés sans ouvrage) n'est pas créé, sauf s'il ne resterait aucun lot : il
+ * garde alors un poste « à compléter ».
  */
 export function planTakeoff(
   rooms: readonly TakeoffRoom[],
@@ -978,21 +1008,25 @@ export function planTakeoff(
       return false;
     };
     const own = trade.code === "peintre" ? written.filter((w) => !painted(w)) : written;
-    const measured = workSpecs(own);
+    // Le bâtiment d'abord, dans l'ordre du chantier : les murs avant la chape.
+    const built = workSpecs(own.filter((w) => w.building));
+    const measured = workSpecs(own.filter((w) => !w.building));
+    // Le contour du bâtiment ne remplace que les postes d'attente qu'il mesure.
+    const settled = measured.length > 0;
     const ruled =
-      measured.length && MEASURED_TRADES.has(trade.code)
+      settled && MEASURED_TRADES.has(trade.code)
         ? []
         : (RULES[trade.code]?.({ rooms, without, counts, written: own, symbols }) ?? []).filter(
             (s) =>
               s.post !== null &&
-              !(measured.length && s.post.placeholder) &&
+              !(settled && s.post.placeholder) &&
               !(s.replacedBy && own.some((w) => s.replacedBy?.test(nameKey(w.name)))),
           );
     return {
       trade,
-      specs: [...ruled, ...measured],
+      specs: [...built, ...ruled, ...measured],
       // Rien sur les plans : aucun ouvrage, et la règle du métier n'est qu'un poste d'attente.
-      empty: measured.length === 0 && MEASURED_TRADES.has(trade.code),
+      empty: built.length + measured.length === 0 && MEASURED_TRADES.has(trade.code),
     };
   });
   const kept = lots.filter((lot) => lot.specs.length > 0 && !lot.empty);

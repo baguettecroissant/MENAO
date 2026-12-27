@@ -181,20 +181,18 @@ export function ListRow({
             {badge}
           </span>
           {detail && (
-            // Téléphone : deux lignes, pour ne pas couper une date ou une heure.
-            <span className="text-sm text-muted-foreground max-sm:line-clamp-2 sm:truncate">
-              {detail}
-            </span>
+            // Deux lignes au plus (téléphone, iPad) : ne pas couper une date, une heure ou un avoir.
+            <span className="line-clamp-2 text-sm text-muted-foreground">{detail}</span>
           )}
         </span>
         {context !== undefined && (
-          <span className="hidden w-44 shrink-0 truncate text-sm text-muted-foreground md:block">
-            {context}
+          <span className="hidden w-44 shrink-0 md:block xl:w-60 3xl:w-80">
+            <span className="line-clamp-2 text-sm text-muted-foreground">{context}</span>
           </span>
         )}
         {(value !== undefined || status) && (
           <span
-            className={`flex shrink-0 flex-col items-end gap-1 text-right ${visual ? `max-sm:flex-row-reverse max-sm:items-center ${value === undefined ? "max-sm:justify-end" : "max-sm:justify-between"}` : ""}`}
+            className={`flex shrink-0 flex-col items-end gap-1 text-right xl:min-w-36 ${visual ? `max-sm:flex-row-reverse max-sm:items-center ${value === undefined ? "max-sm:justify-end" : "max-sm:justify-between"}` : ""}`}
           >
             {value !== undefined && (
               <span className="font-display text-base font-bold tabular-nums">{value}</span>

@@ -860,7 +860,8 @@ function query(rows: Row[], write?: (row: Row) => unknown) {
       kept = [write?.(row) as Row];
       return chain;
     },
-    update: () => query([]),
+    // La ligne corrigée existe toujours.
+    update: () => query([{}]),
     delete: () => query([]),
     maybeSingle: () => {
       result = (found) => found[0] ?? null;

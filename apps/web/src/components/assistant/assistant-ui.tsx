@@ -207,9 +207,9 @@ export function Chips({
             key={item}
             type="button"
             onClick={() => onPick(item)}
-            className={`min-h-10 rounded-pill border border-primary/25 bg-primary-soft px-3.5 text-left text-sm text-primary-strong transition hover:border-primary/50 active:scale-[0.98] ${focusRing}`}
+            className={`min-h-10 rounded-pill border border-primary/25 bg-primary-soft px-3.5 py-1.5 text-left text-sm text-primary-strong transition hover:border-primary/50 active:scale-[0.98] ${focusRing}`}
           >
-            {item}
+            {frenchSpacing(item)}
           </button>
         ))}
       </div>

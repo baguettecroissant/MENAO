@@ -59,6 +59,8 @@ for (const variable of [
   // F-425 : la personne reconnue par son numéro, et la date du jour.
   "client",
   "aujourdhui",
+  // F-437 : la conduite à tenir pour une visite, écrite par le serveur.
+  "regle_visite",
 ]) {
   if (!`${firstMessage}\n${systemPrompt}`.includes(`{{${variable}}}`)) {
     throw new Error(`Variable {{${variable}}} absente de la consigne`);

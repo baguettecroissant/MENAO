@@ -43,7 +43,9 @@ export function CompanyIbanLine({
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-[0.9rem] font-medium">{t.iban}</span>
-          <span className="font-mono text-[0.78rem] break-all text-muted-foreground">
+          <span
+            className={`text-[0.78rem] text-muted-foreground ${iban ? "font-mono break-all" : ""}`}
+          >
             {iban ? formatIban(iban) : t.ibanHint}
           </span>
         </span>

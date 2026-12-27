@@ -117,6 +117,7 @@ export async function rebuildPlanDpgf(
         uncertain: w.uncertain,
         room: w.room,
         removal: w.removal,
+        building: !!w.building,
       })),
       // Symboles électriques comptés sur les plans (ADR 0336) : comptes par type et par pièce.
       symbolCounts(

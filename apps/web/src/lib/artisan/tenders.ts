@@ -1,9 +1,11 @@
 import "server-only";
 import {
+  buildingMeasures,
   ELECTRICAL_SYMBOLS,
   MAX_PLAN_FILES,
   normalizePlanCounts,
   parseAiAgents,
+  parseSavedBuilding,
   planCoverage,
   proposedFinishes,
   savedMarks,
@@ -207,6 +209,8 @@ export type TenderWork = {
   removal: boolean;
   /** Quantité écrite sur un plan ajouté après coup (F-392). */
   revision?: WorkRevision | null;
+  /** Poste tiré du contour du bâtiment (F-434). */
+  building?: string | null;
 };
 
 export type PlanFileEntry = {
@@ -412,16 +416,38 @@ export async function getTenderRooms(supabase: Client, id: string): Promise<Tend
 
 /** Ouvrages mesurés d'un appel d'offres créé depuis les plans (lecture : RLS). */
 export async function getTenderWorks(supabase: Client, id: string): Promise<TenderWork[]> {
-  const data = await mustRead(() =>
+  const [data, { data: fromBuilding }] = await Promise.all([
+    mustRead(() =>
+      supabase
+        .from("tender_works")
+        .select(
+          "id, name, kind, quantity_milli, source, detail, trade_code, file_index, page, uncertain, room, removal",
+        )
+        .eq("tender_id", id)
+        .order("position"),
+    ),
+    // Lus à part : la colonne arrive avec la migration de F-434.
     supabase
       .from("tender_works")
-      .select(
-        "id, name, kind, quantity_milli, source, detail, trade_code, file_index, page, uncertain, room, removal",
-      )
+      .select("id, building")
       .eq("tender_id", id)
-      .order("position"),
-  );
-  return (data ?? []) as TenderWork[];
+      .not("building", "is", null),
+  ]);
+  const building = new Map((fromBuilding ?? []).map((w) => [w.id, w.building]));
+  return ((data ?? []) as TenderWork[]).map((w) => ({
+    ...w,
+    building: building.get(w.id) ?? null,
+  }));
+}
+
+/** Bâtiment enregistré (F-434) ; undefined tant que la base n'a pas la colonne. */
+export async function getPlanBuilding(supabase: Client, id: string): Promise<unknown> {
+  const { data, error } = await supabase
+    .from("tenders")
+    .select("plan_building")
+    .eq("id", id)
+    .maybeSingle();
+  return error ? undefined : (data?.plan_building ?? null);
 }
 
 /**
@@ -447,15 +473,17 @@ export async function getTenderPlans(
       .limit(50);
     return { plans: null, readings: data ?? [] };
   }
-  const [{ data: plan }, rooms] = await Promise.all([
+  const [{ data: plan }, rooms, drawn] = await Promise.all([
     supabase
       .from("tenders")
       .select("id, plan_counts, plan_symbols")
       .eq("id", link.plan_tender_id)
       .maybeSingle(),
     getTenderRooms(supabase, link.plan_tender_id),
+    getPlanBuilding(supabase, link.plan_tender_id),
   ]);
   if (!plan) return { plans: null, readings: [] };
+  const saved = parseSavedBuilding(drawn);
   const counts = normalizePlanCounts(plan.plan_counts);
   const symbols = symbolCounts(
     planSymbols(plan.plan_symbols).filter((x) => ELECTRICAL_SYMBOLS.includes(x.type)),
@@ -466,12 +494,14 @@ export async function getTenderPlans(
       id: plan.id,
       read:
         rooms.length > 0 ||
+        saved !== null ||
         Object.values(counts).some((n) => n !== null) ||
         Object.keys(symbols).length > 0,
       rooms: rooms.map((r) => takeoffRoom(r)),
       counts,
       symbols,
       floorsKnown: rooms.length > 0 && rooms.every((r) => !r.habitable || r.floor !== null),
+      building: saved ? buildingMeasures(saved.building) : drawn === undefined ? undefined : null,
     },
   };
 }

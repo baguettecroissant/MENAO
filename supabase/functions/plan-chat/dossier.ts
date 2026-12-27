@@ -9,6 +9,7 @@ import { planCoverage } from "../../../packages/core/src/plan-additions.ts";
 import type { ActionLine, ActionRoom } from "../../../packages/core/src/plan-chat-actions.ts";
 import { PLAN_ADDED_UNITS } from "../../../packages/core/src/plan-chat-dpgf.ts";
 import type { MeasuredRoom } from "../../../packages/core/src/plan-chat-rooms.ts";
+import { buildingMeasures, parseSavedBuilding } from "../../../packages/core/src/plan-building.ts";
 import { planControl } from "../../../packages/core/src/plan-control.ts";
 import { headingsOf } from "../../../packages/core/src/plan-place.ts";
 import { normalizePlanCounts } from "../../../packages/core/src/plan-reading.ts";
@@ -193,7 +194,7 @@ function planFiles(raw: unknown): PlanFileRef[] {
 
 /** Plans d'un relevé : pièces, ouvrages écrits, éléments comptés, symboles. */
 async function readPlans(asUser: SupabaseClient, planId: string) {
-  const [{ data: tender }, { data: rooms }, { data: works }, added] = await Promise.all([
+  const [{ data: tender }, { data: rooms }, { data: works }, added, outline] = await Promise.all([
     asUser
       .from("tenders")
       .select("plan_trades, plan_counts, plan_symbols, plan_page_labels, plan_scale, plan_files")
@@ -212,8 +213,11 @@ async function readPlans(asUser: SupabaseClient, planId: string) {
       .eq("tender_id", planId)
       .order("position"),
     readAdditions(asUser, planId),
+    // À part : la base n'a pas encore cette colonne partout (F-434).
+    asUser.from("tenders").select("plan_building").eq("id", planId).maybeSingle(),
   ]);
-  return tender ? { tender, rooms: rooms ?? [], works: works ?? [], added } : null;
+  const building = parseSavedBuilding(outline.data?.plan_building)?.building ?? null;
+  return tender ? { tender, rooms: rooms ?? [], works: works ?? [], added, building } : null;
 }
 
 /** Plans lus et mesures qu'un plan ajouté contredit (F-392) ; null tant que la base ne les a pas. */
@@ -427,6 +431,7 @@ function controlText(lines: readonly LineRow[], plans: Plans): string[] {
       ),
     ),
     floorsKnown: rooms.length > 0 && plans.rooms.every((r) => !r.habitable || r.floor !== null),
+    building: plans.building && buildingMeasures(plans.building),
   });
   const gaps = rows.filter((row) => row.status !== "ok");
   if (rows.length === 0) return [];

@@ -89,6 +89,7 @@ import {
   sameSecret,
   slotCode,
   spokenEmail,
+  dictatedPhone,
   spokenPhoneToE164,
   usualPriceSpoken,
   verifyVoiceQuoteSession,
@@ -955,6 +956,8 @@ type SecretaryContext = {
   sms?: boolean;
   /** Ligne de l'artisan, celle que ses clients appellent. */
   ligne?: string | null;
+  /** « En ce moment » (F-424), rappelé au client qui laisse un message. */
+  en_ce_moment?: string | null;
 };
 
 async function secretaryContext(admin: Admin, artisanId: string): Promise<SecretaryContext | null> {
@@ -1219,7 +1222,11 @@ async function secretarySave(
       "Le numéro qui appelle est masqué : demande le numéro chiffre par chiffre, puis rappelle l'outil avec telephone.",
     );
   }
-  const phone = keepCaller ? captured : spokenPhoneToE164(call.args.telephone);
+  // Aucun numéro dicté (la personne raccroche) : celui qui appelle, plutôt qu'un message perdu.
+  const phone =
+    keepCaller || !voiceText(call.args.telephone, 200)
+      ? captured
+      : dictatedPhone(call.args.telephone, captured);
   const name = voiceText(call.args.nom, 80);
   const reason = voiceText(call.args.motif, 400);
   if (!phone) return fail("Numéro invalide : redemande les dix chiffres.");
@@ -1246,7 +1253,7 @@ async function secretarySave(
     p_urgent: options.urgent === true || call.args.urgent === true,
     p_starts_at: at ? at.toISOString() : undefined,
     p_channel: phoneCall ? "telephone" : "essai",
-    p_caller_phone_captured: keepCaller,
+    p_caller_phone_captured: keepCaller || phone === captured,
     p_address: address ?? undefined,
   });
   if (error) {
@@ -1283,7 +1290,12 @@ async function secretarySave(
     }));
   const saved = { name, phone, city, address, reason, context, callerSms };
   return done(
-    secretarySavedResult({ kind, when: at ? parisSlotSpoken(at) : undefined, callerSms }),
+    secretarySavedResult({
+      kind,
+      when: at ? parisSlotSpoken(at) : undefined,
+      callerSms,
+      notice: context?.en_ce_moment,
+    }),
     saved,
   );
 }

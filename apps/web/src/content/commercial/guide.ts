@@ -298,6 +298,10 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
       },
       {
         type: "p",
+        text: "**S'il fait du gros œuvre, de la façade ou de la toiture** : ouvrez [la maison d'exemple](/pro/decouvrir/demandes/appels-offres/00000000-0000-4000-8000-00000000e9b0?etape=batiment). Changez la pente du toit ou la hauteur des murs : toutes les quantités suivent. Puis ouvrez [le DPGF de son architecte](/pro/decouvrir/demandes/appels-offres/00000000-0000-4000-8000-00000000e9c0#controle) : MENAO y trouve les pignons oubliés et la toiture comptée à plat.",
+      },
+      {
+        type: "p",
         text: "**Montrer l'inscription** : Outils › Montrer l'appli › « Montrer l'inscription ». Les 10 étapes, avec une entreprise fictive et des papiers d'exemple : rien n'est enregistré.",
       },
       {

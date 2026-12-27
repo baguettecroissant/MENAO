@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  type Building,
+  buildingKind,
+  buildingMeasures,
   type ControlLine,
   controlFigures,
   controlKind,
   defaultFinishes,
+  EMPTY_BUILDING,
   headingsOf,
   planControl,
   type PlanControlInput,
@@ -499,5 +503,210 @@ describe("endroit d'une ligne : niveaux et pièces", () => {
       "Extérieurs",
       null,
     ]);
+  });
+});
+
+// Maison de 12 × 8 m hors tout, un étage, toit à deux pans : F-435.
+const house = (over: Partial<Building> = {}): Building => ({
+  ...EMPTY_BUILDING,
+  areaCm2: 960_000,
+  perimeterMm: 40_000,
+  sidesMm: [12_000, 8_000],
+  levels: 2,
+  facadeMm: 5_500,
+  roomMm: 2_500,
+  openingsCm2: 240_000,
+  partitionsMm: 38_000,
+  roof: "pente",
+  slopeValue: 30,
+  pans: 2,
+  overhangMm: 0,
+  trenchWidthMm: 500,
+  trenchDepthMm: 800,
+  ...over,
+});
+
+describe("buildingKind", () => {
+  it.each([
+    ["Décapage de la terre végétale sur 20 cm", "m²", "terre_vegetale"],
+    ["Fouilles en rigole pour fondations", "m3", "fouilles"],
+    ["Semelles filantes en béton armé", "ml", "fondations"],
+    ["Dallage béton armé ép. 13 cm sur hérisson", "m²", "dallage"],
+    ["Plancher poutrelles hourdis 16+4", "m²", "planchers"],
+    ["Murs en agglos creux de 20 cm", "m²", "murs_exterieurs"],
+    ["Maçonnerie de briques à joints minces, compris linteaux", "m2", "murs_exterieurs"],
+    ["Doublage collé 13+120 sur murs périphériques", "m²", "doublages"],
+    ["Cloisons de distribution 72/48", "m²", "cloisons"],
+    ["Cloisons en carreaux de plâtre de 7 cm", "m²", "cloisons"],
+    ["Enduit monocouche gratté des façades", "m²", "facades"],
+    ["Peinture des façades, deux couches", "m²", "facades"],
+    ["Échafaudage de pied, montage et démontage", "m²", "echafaudage"],
+    ["Charpente en fermettes industrielles", "m²", "charpente"],
+    ["Couverture en tuiles romanes, compris liteaux", "m²", "couverture"],
+    ["Gouttières demi-rondes en zinc", "ml", "gouttieres"],
+    ["Étanchéité bicouche élastomère", "m²", "etancheite"],
+    ["Relevés d'étanchéité", "ml", "releves"],
+    ["Fourniture et pose de doublage collé PSE 100+13", "m²", "doublages"],
+    ["Réalisation d'un dallage sur film polyane et isolant", "m²", "dallage"],
+    ["Couverture en tuiles canal posées sur liteaux", "m²", "couverture"],
+  ])("%s", (designation, unit, kind) => {
+    expect(buildingKind(designation, unit)).toEqual({ kind, apart: false });
+  });
+
+  it.each([
+    ["Démolition de cloisons", "m²"],
+    ["Dépose de la couverture existante", "m²"],
+    ["Peinture des murs", "m²"],
+    ["Peinture sur cloisons neuves", "m²"],
+    ["Parois de douche", "m²"],
+    ["Isolant sous dallage", "m²"],
+    ["Film polyane sous dallage", "m²"],
+    ["Treillis soudé du dallage", "m²"],
+    ["Carrelage sur dalle béton", "m²"],
+    ["Écran sous toiture", "m²"],
+    ["Rives en tuiles", "ml"],
+    ["Étanchéité sous carrelage des douches", "m²"],
+    ["Murs de refend intérieurs", "m²"],
+    ["Mur de soutènement", "m²"],
+    ["Étanchéité des murs enterrés", "m²"],
+    ["Plancher chauffant basse température", "m²"],
+    ["Descentes d'eaux pluviales", "ml"],
+    ["Charpente", "ens"],
+    ["Remblais des fouilles", "m3"],
+    ["Isolation des combles", "m²"],
+    ["Impression et deux couches acrylique velours sur murs", "m²"],
+    ["Lessivage des murs", "m²"],
+    ["Rejointoiement de murs en pierre à la chaux", "m²"],
+    ["Ragréage sur dalle béton", "m²"],
+    ["Remplacement de tuiles cassées", "m²"],
+    ["Cloison à démolir", "m²"],
+    ["Doublages et cloisons", "m²"],
+    ["Fourniture de terre végétale", "m²"],
+    ["Dallage pierre naturelle sur lit de sable", "m²"],
+    ["Murs de douche en grès cérame", "m²"],
+    ["Plancher de combles en dalles de 22 mm", "m²"],
+    ["Fouille en trou pour une cuve", "m3"],
+  ])("ne reconnaît pas « %s »", (designation, unit) => {
+    expect(buildingKind(designation, unit)).toBeNull();
+  });
+
+  it("met à part les variantes et les ouvrages extérieurs", () => {
+    expect(buildingKind("Variante : murs en briques", "m²")).toEqual({
+      kind: "murs_exterieurs",
+      apart: true,
+    });
+    expect(buildingKind("Couverture en tuiles de l'abri de jardin", "m²")?.apart).toBe(true);
+  });
+});
+
+describe("contrôle du gros œuvre (F-435)", () => {
+  const building = buildingMeasures(house());
+
+  it("compare murs, dalle et toiture au bâtiment mesuré", () => {
+    const rows = rowsOf({
+      building,
+      lines: [
+        line("Dallage béton armé", "m²", 88),
+        line("Murs en agglos de 20", "m²", 150, 65),
+        line("Couverture en tuiles", "m²", 100, 60),
+        line("Gouttières en zinc", "ml", 24),
+      ],
+    });
+    // Emprise 96 m², 84,36 m² entre les murs : les deux façons de mesurer sont justes.
+    expect(rows.dallage?.status).toBe("ok");
+    // 40,00 × 5,50 − 24 + 9,60 m² de pignons.
+    expect(rows.murs_exterieurs).toMatchObject({
+      status: "manque",
+      unit: "m2",
+      planMilli: 205_600,
+      gapMilli: 55_600,
+      valueHtCents: 361_400,
+    });
+    expect(rows.murs_exterieurs?.takes).toHaveLength(1);
+    expect(rows.couverture?.status).toBe("ok");
+    expect(rows.gouttieres?.status).toBe("ok");
+  });
+
+  it("admet des murs comptés sans déduire les ouvertures", () => {
+    const rows = rowsOf({ building, lines: [line("Murs en agglos", "m²", 229.6)] });
+    expect(rows.murs_exterieurs?.status).toBe("ok");
+    const over = rowsOf({ building, lines: [line("Murs en agglos", "m²", 300)] });
+    expect(over.murs_exterieurs?.status).toBe("trop");
+  });
+
+  it("ne parle pas de surplus quand la mesure n'est qu'un minimum", () => {
+    // Fondations : les refends s'ajoutent au tour du bâtiment.
+    const lines = [line("Semelles filantes", "ml", 62)];
+    expect(rowsOf({ building, lines }).fondations).toBeUndefined();
+    const short = rowsOf({ building, lines: [line("Semelles filantes", "ml", 25)] });
+    expect(short.fondations?.status).toBe("manque");
+    // Sans débord connu, une couverture plus grande n'est pas un écart.
+    const open = buildingMeasures(house({ overhangMm: null }));
+    const roof = rowsOf({ building: open, lines: [line("Couverture en tuiles", "m²", 118)] });
+    expect(roof.couverture).toBeUndefined();
+  });
+
+  it("remplit les cases vides de l'architecte", () => {
+    const empty = line("Cloisons de distribution", "m²", null);
+    const row = rowsOf({ building, lines: [empty] }).cloisons;
+    expect(row).toMatchObject({ status: "vide", planMilli: 95_000 });
+    expect(row?.takes).toEqual([{ id: empty.id, quantityMilli: 95_000 }]);
+  });
+
+  it("se tait si plusieurs lignes couvrent peut-être la même surface", () => {
+    const lines = [
+      line("Enduit d'imperméabilisation des façades", "m²", 206),
+      line("Peinture des façades", "m²", 206),
+    ];
+    expect(rowsOf({ building, lines }).facades).toBeUndefined();
+  });
+
+  it("signale les gouttières et les relevés oubliés", () => {
+    const roof = rowsOf({ building, lines: [line("Couverture en tuiles", "m²", 100)] });
+    expect(roof.gouttieres).toMatchObject({ status: "absent", planMilli: 24_000 });
+    const said = rowsOf({
+      building,
+      lines: [line("Couverture en tuiles", "m²", 100), line("Zinguerie, l'ensemble", "ens", 1)],
+    });
+    expect(said.gouttieres).toBeUndefined();
+    const flat = buildingMeasures(house({ roof: "terrasse" }));
+    const terrace = rowsOf({ building: flat, lines: [line("Étanchéité bicouche", "m²", 86)] });
+    expect(terrace.releves?.status).toBe("absent");
+    expect(terrace.couverture).toBeUndefined();
+  });
+
+  it("ne juge pas une seule façade", () => {
+    const lines = [line("Enduit monocouche, façade sud", "m²", 60)];
+    expect(rowsOf({ building, lines }).facades).toBeUndefined();
+  });
+
+  it("suit les niveaux du DPGF", () => {
+    const rooms = [room("Séjour", 40, { level: "RDC" }), room("Chambre", 40, { level: "R+1" })];
+    const at = (heading: string, quantity: number) => ({
+      ...line("Murs en agglos", "m²", quantity),
+      heading,
+    });
+    // Un seul niveau : rien à en dire. Les deux : le total se compare.
+    expect(rowsOf({ building, rooms, lines: [at("RDC", 100)] }).murs_exterieurs).toBeUndefined();
+    const both = rowsOf({ building, rooms, lines: [at("RDC", 100), at("Étage", 105)] });
+    expect(both.murs_exterieurs?.status).toBe("ok");
+    // La dalle n'a qu'un niveau, son titre ne la restreint pas.
+    const slab = { ...line("Dallage béton", "m²", 50), heading: "RDC" };
+    expect(rowsOf({ building, rooms, lines: [slab] }).dallage?.status).toBe("manque");
+  });
+
+  it("sans bâtiment mesuré, rien ne change", () => {
+    const { rows, unchecked } = control({ lines: [line("Murs en agglos", "m²", 150)] });
+    expect(rows).toEqual([]);
+    expect(unchecked).toBe(1);
+  });
+
+  it("propose de tracer le bâtiment quand le DPGF en parle", () => {
+    const lines = [line("Murs en agglos", "m²", 150)];
+    expect(control({ lines, building: null }).buildingToDraw).toBe(true);
+    expect(control({ lines }).buildingToDraw).toBe(false);
+    expect(control({ lines, building }).buildingToDraw).toBe(false);
+    const paint = [line("Peinture des murs", "m²", 150)];
+    expect(control({ lines: paint, building: null }).buildingToDraw).toBe(false);
   });
 });

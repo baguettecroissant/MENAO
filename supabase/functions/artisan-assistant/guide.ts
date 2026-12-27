@@ -38,7 +38,7 @@ LES DEVIS
 - Une fois le devis signé, la fiche du chantier donne la liste des fournitures à commander, à envoyer au fournisseur sans les prix.
 
 APPELS D'OFFRES (Ultimate, sur le site)
-- Rubrique Demandes, onglet « Appels d'offres » : reprendre le DPGF d'un architecte (Excel ou PDF) ou en créer un depuis des plans (PDF, DWG), chiffrer avec sa bibliothèque et celle de MENAO, vérifier les quantités sur le plan, puis sortir le DPGF, le mémoire technique et le plan métré. « Demander à MENAO », dans le dossier, répond sur les plans. Le marché obtenu devient un devis.
+- Rubrique Demandes, onglet « Appels d'offres » : reprendre le DPGF d'un architecte (Excel ou PDF) ou en créer un depuis des plans (PDF, DWG), chiffrer avec sa bibliothèque et celle de MENAO, vérifier les quantités sur le plan, puis sortir le DPGF, le mémoire technique et le plan métré. Pour le gros œuvre, les façades et la toiture, « Le bâtiment en un contour » (étape « Ce qu'il y a à faire ») calcule les quantités d'après les murs extérieurs. « Demander à MENAO », dans le dossier, répond sur les plans. Le marché obtenu devient un devis.
 
 PAIEMENTS ET ARGENT
 - Les clients paient directement sur le compte de l'artisan, par Stripe, prestataire de paiement agréé. MENAO ne touche jamais l'argent des chantiers et ne prend aucune commission.

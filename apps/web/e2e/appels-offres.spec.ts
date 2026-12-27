@@ -1024,6 +1024,75 @@ test("appels d'offres : pièce tracée à la main sur le plan, ajoutée au relev
   ).toHaveText("Cellier");
 });
 
+// Le bâtiment en un contour (F-434, ADR 0601) : MENAO le propose d'après les pièces tracées,
+// l'artisan donne ses mesures, et les postes du maçon et du couvreur arrivent au relevé.
+test("appels d'offres : le bâtiment en un contour, postes calculés puis au relevé", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await signIn(page);
+  await setPlan("entreprise");
+  await page.goto("/pro/demandes/appels-offres");
+
+  await page.getByRole("radio", { name: /J'ai seulement les plans/ }).click();
+  await page.getByLabel("Nom du projet").fill(`Bâtiment E2E ${test.info().retry}`);
+  await page.getByLabel("Plans de l'architecte").setInputFiles(files.planPhoto);
+  await page.getByRole("button", { name: "Un autre métier" }).click();
+  await page.getByRole("checkbox", { name: "Maçon" }).click();
+  await page.getByRole("checkbox", { name: /^Couvreur/ }).click();
+  await page.getByRole("button", { name: "Lire les plans" }).click();
+  await expect(page).toHaveURL(/\/pro\/demandes\/appels-offres\/[0-9a-f-]{36}\?lecture=ok/, {
+    timeout: 30_000,
+  });
+  await page.goto(`${new URL(page.url()).pathname}?etape=ouvrages`);
+  await page.getByRole("link", { name: "Tracer le bâtiment" }).click();
+  await expect(page).toHaveURL(/etape=batiment/);
+
+  // Contour proposé autour des pièces, puis retracé à la main : 6,00 × 4,00 m.
+  await expect(page.getByText("MENAO a suivi l'extérieur des murs")).toBeVisible();
+  const area = page.getByLabel("Surface au sol");
+  await expect(area).toHaveValue(/^2\d,\d\d$/);
+  await page.getByRole("button", { name: "Retracer" }).click();
+  await expect(area).toHaveValue("");
+  const board = page.getByRole("img", { name: "Plan à mesurer" });
+  await board.scrollIntoViewIfNeeded();
+  const box = await board.boundingBox();
+  if (!box) throw new Error("plan introuvable");
+  for (const [x, y] of [
+    [0.125, 0.1667],
+    [0.875, 0.1667],
+    [0.875, 0.8333],
+    [0.125, 0.8333],
+    [0.125, 0.1667],
+  ] as const) {
+    await page.mouse.click(box.x + x * box.width, box.y + y * box.height);
+  }
+  await expect(area).toHaveValue(/^(23,9|24,0)\d$/);
+  await area.fill("24");
+
+  // Une mesure qui manque se demande : le poste mène à son champ.
+  await page.getByRole("button", { name: "Donner la hauteur des façades" }).click();
+  await expect(page.getByLabel("Hauteur des façades")).toBeFocused();
+  await page.getByLabel("Hauteur des façades").fill("2,8");
+  await page.getByText("En pente", { exact: true }).click();
+  await page.getByText("4 pans", { exact: true }).click();
+  await page.getByLabel("Pente", { exact: true }).fill("30");
+  await expect(page.getByText(/^24,00 m² au sol × 1,044 \(pente 30 %\)$/).first()).toBeVisible();
+  await page.getByRole("checkbox", { name: /^Fondations filantes/ }).uncheck();
+  await page.getByRole("button", { name: /^Ajouter \d+ postes$/ }).click();
+  await expect(page).toHaveURL(/etape=ouvrages&batiment=/, { timeout: 20_000 });
+  await expect(page.getByText(/postes du bâtiment sont au relevé\.$/)).toBeVisible();
+
+  // Rouvert, il a tout gardé, jusqu'au poste écarté.
+  await page
+    .getByRole("region", { name: "Le bâtiment" })
+    .getByRole("link", { name: "Modifier" })
+    .click();
+  await expect(page.getByLabel("Hauteur des façades")).toHaveValue("2,80");
+  await expect(page.getByRole("checkbox", { name: /^Fondations filantes/ })).not.toBeChecked();
+  await expect(page.getByRole("checkbox", { name: /^Couverture en tuiles/ })).toBeChecked();
+});
+
 // Pages de PDF (F-159 lot 4, ADR 0328) : le navigateur rend chaque page en image ; la page de
 // niveau est tracée, affichée avec ses contours, et mesurable à la main comme une photo.
 test("appels d'offres : PDF de plans, page tracée et mesurable comme une photo", async ({
