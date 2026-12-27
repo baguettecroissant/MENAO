@@ -87,7 +87,7 @@ test.describe("secrétaire au téléphone", () => {
 
     // Mise en route : les horaires courants se posent d'un toucher.
     await expect(
-      page.getByRole("heading", { name: /étapes et Claire répond pour vous/ }),
+      page.getByRole("heading", { name: /étapes et Manon répond pour vous/ }),
     ).toBeVisible();
     await page.getByRole("button", { name: /^Du lundi au vendredi/ }).click();
     await expect(page.getByRole("heading", { name: /^Deux étapes/ })).toBeVisible();

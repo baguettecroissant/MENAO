@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BellRing, Check, PenLine, ReceiptText } from "lucide-react";
+import { RealObject } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 import { frenchSpacing } from "@/lib/site/typography";
 
@@ -111,10 +112,33 @@ function Reminders() {
   );
 }
 
-const CARDS = [Call, Draft, Receipt, Reminders];
+/** Manon dans MENAO (F-432) : ce qu'on lui a demandé, et ce qui est fait. */
+function Chat() {
+  return (
+    <>
+      <span className="flex items-center gap-3">
+        <RealObject name="sonnette" className="size-11 shrink-0" />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="font-bold">{t.chat.name}</span>
+          <span className="text-sm text-muted-foreground">{t.chat.role}</span>
+        </span>
+      </span>
+      {t.chat.turns.map((turn) => (
+        <span key={turn.ask} className="flex flex-col gap-2">
+          <span className="self-end rounded-2xl rounded-br-md bg-foreground px-3.5 py-2 text-[0.9375rem] text-surface">
+            {turn.ask}
+          </span>
+          <Done>{turn.done}</Done>
+        </span>
+      ))}
+    </>
+  );
+}
+
+const CARDS = [Call, Chat, Draft, Receipt, Reminders];
 
 /**
- * Les quatre assistants (F-348). Grand écran : la liste à gauche, et la carte de l'assistant choisi
+ * Les assistants (F-348). Grand écran : la liste à gauche, et la carte de l'assistant choisi
  * au-dessus du chantier ; la liste avance seule tant que rien n'est choisi, s'arrête au survol et au
  * clavier, et ne bouge pas si la personne a demandé moins de mouvement (la barre d'avancement, en
  * CSS, donne le rythme). Téléphone : une carte par écran, à faire glisser.
@@ -140,7 +164,7 @@ export function AgentsStage() {
       ref={list}
       data-auto={auto || undefined}
       data-seen={seen || undefined}
-      className="pl-agents -mx-5 flex snap-x snap-mandatory [scrollbar-width:none] scroll-px-5 gap-3 overflow-x-auto px-5 pb-2 sm:-mx-10 sm:scroll-px-10 sm:px-10 lg:static lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:p-0 [&::-webkit-scrollbar]:hidden"
+      className="pl-agents -mx-5 flex snap-x snap-mandatory [scrollbar-width:none] scroll-px-5 gap-3 overflow-x-auto px-5 pb-2 sm:-mx-10 sm:scroll-px-10 sm:px-10 lg:static lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:p-0 [&::-webkit-scrollbar]:hidden"
     >
       {t.items.map((item, i) => {
         const Card = CARDS[i];
@@ -150,7 +174,7 @@ export function AgentsStage() {
             data-on={i === active || undefined}
             className="pl-agent group/agent flex w-[min(21.5rem,84vw)] shrink-0 snap-start flex-col gap-5 rounded-[1.75rem] bg-(--agent-chip) p-3 pb-6 lg:block lg:w-auto lg:rounded-none lg:bg-transparent lg:p-0"
           >
-            <div className="px-3 lg:relative lg:overflow-hidden lg:rounded-[1.25rem] lg:px-6 lg:py-[1.125rem] lg:transition-colors lg:duration-300 lg:group-data-on/agent:bg-(--agent-on) lg:hover:bg-(--agent-hover)">
+            <div className="px-3 lg:relative lg:overflow-hidden lg:rounded-[1.25rem] lg:px-6 lg:py-3 lg:transition-colors lg:duration-300 lg:group-data-on/agent:bg-(--agent-on) lg:hover:bg-(--agent-hover)">
               <h3 className="text-[1.375rem] leading-tight font-bold tracking-[-0.02em] lg:text-2xl">
                 <button
                   type="button"

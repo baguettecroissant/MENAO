@@ -37,7 +37,7 @@ const { colors, font, spacing } = theme;
 // Mêmes icônes de rubrique que le comparatif du site (ADR 0368).
 const GROUP_ICONS: Record<string, LucideIcon> = {
   "Demandes de chantier": Inbox,
-  "Manon, votre secrétaire": Phone,
+  "Manon, votre assistante personnelle": Phone,
   "Devis et plans": FileCheck,
   "Votre argent": Euro,
   "Chantiers, équipe et visibilité": Users,

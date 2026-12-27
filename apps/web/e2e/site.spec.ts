@@ -180,9 +180,7 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
   await expect(
     comparison.getByRole("rowheader", { name: /^Demandes reçues par mois/ }),
   ).toBeVisible();
-  await expect(
-    comparison.getByRole("rowheader", { name: /^Manon, secrétaire au téléphone/ }),
-  ).toBeVisible();
+  await expect(comparison.getByRole("rowheader", { name: /^Manon au téléphone/ })).toBeVisible();
   await expect(
     comparison.getByRole("rowheader", { name: /^Signature électronique du client/ }),
   ).toBeVisible();
@@ -198,9 +196,7 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
   await expect(page.getByRole("rowheader", { name: "Dictée intelligente du devis" })).toBeVisible();
   await page.getByRole("link", { name: /^Secrétaire téléphonique/ }).click();
   await expect(page).toHaveURL(/\/pro\/secretaire-telephonique$/);
-  await expect(
-    page.getByRole("rowheader", { name: "Manon, secrétaire au téléphone" }),
-  ).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: "Manon au téléphone" })).toBeVisible();
 
   await page.goto("/contact");
   await page.getByLabel("Votre adresse e-mail").fill(`contact-${Date.now()}@example.test`);

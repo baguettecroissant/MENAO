@@ -36,8 +36,8 @@ const HOURS: ArtisanHours[] = [1, 2, 3, 4, 5].flatMap((weekday) => [
 
 describe("phrase d'accueil de la secrétaire (F-277, ADR 0473)", () => {
   it("phrase par défaut : entreprise et prénom de la voix", () => {
-    expect(defaultSecretaryGreeting("Plomberie Ludovic", "Claire")).toBe(
-      "Plomberie Ludovic, bonjour ! Ici Claire. Que puis-je faire pour vous ?",
+    expect(defaultSecretaryGreeting("Plomberie Ludovic", "Manon")).toBe(
+      "Plomberie Ludovic, bonjour ! Ici Manon. Que puis-je faire pour vous ?",
     );
     expect(defaultSecretaryGreeting("  ", "Marcel")).toBe(
       "Bonjour ! Ici Marcel. Que puis-je faire pour vous ?",
@@ -62,14 +62,14 @@ describe("phrase d'accueil de la secrétaire (F-277, ADR 0473)", () => {
   it("à l'enregistrement : la phrase par défaut n'est pas gardée (elle suit le nom et la voix)", () => {
     expect(
       secretaryGreetingToSave(
-        "Plomberie Ludovic, bonjour !  Ici Claire. Que puis-je faire pour vous ?",
+        "Plomberie Ludovic, bonjour !  Ici Manon. Que puis-je faire pour vous ?",
         "Plomberie Ludovic",
-        "Claire",
+        "Manon",
       ),
     ).toBeNull();
-    expect(secretaryGreetingToSave("", "Plomberie Ludovic", "Claire")).toBeNull();
-    expect(secretaryGreetingToSave(" Allô, ici Claire ! ", "Plomberie Ludovic", "Claire")).toBe(
-      "Allô, ici Claire !",
+    expect(secretaryGreetingToSave("", "Plomberie Ludovic", "Manon")).toBeNull();
+    expect(secretaryGreetingToSave(" Allô, ici Manon ! ", "Plomberie Ludovic", "Manon")).toBe(
+      "Allô, ici Manon !",
     );
   });
 });
@@ -212,9 +212,9 @@ describe("urgence la nuit : prévenir sans faire sonner (F-423)", () => {
 describe("première phrase : l'échange est noté par écrit (F-423)", () => {
   it("dite avant la question, par défaut comme avec une phrase personnelle", () => {
     expect(
-      secretaryGreetingNoted("Plomberie Paul, bonjour ! Ici Claire. Que puis-je faire pour vous ?"),
+      secretaryGreetingNoted("Plomberie Paul, bonjour ! Ici Manon. Que puis-je faire pour vous ?"),
     ).toBe(
-      "Plomberie Paul, bonjour ! Ici Claire. Notre échange est noté par écrit. Que puis-je faire pour vous ?",
+      "Plomberie Paul, bonjour ! Ici Manon. Notre échange est noté par écrit. Que puis-je faire pour vous ?",
     );
     expect(secretaryGreetingNoted("Allô, Plomberie Paul !")).toBe(
       "Allô, Plomberie Paul ! Notre échange est noté par écrit.",
@@ -230,12 +230,12 @@ describe("première phrase : l'échange est noté par écrit (F-423)", () => {
     expect(
       secretaryGreetingWhenClosed(
         secretaryGreetingNoted(
-          "Plomberie Paul, bonjour ! Ici Claire. Que puis-je faire pour vous ?",
+          "Plomberie Paul, bonjour ! Ici Manon. Que puis-je faire pour vous ?",
         ),
         "fermé jusqu'à lundi huit heures",
       ),
     ).toBe(
-      "Plomberie Paul, bonjour ! Ici Claire. Notre échange est noté par écrit. Nous sommes fermés jusqu'à lundi huit heures, mais je peux quand même vous aider. Que puis-je faire pour vous ?",
+      "Plomberie Paul, bonjour ! Ici Manon. Notre échange est noté par écrit. Nous sommes fermés jusqu'à lundi huit heures, mais je peux quand même vous aider. Que puis-je faire pour vous ?",
     );
   });
 });
@@ -460,11 +460,11 @@ describe("fermeture annoncée dès la première phrase (F-279)", () => {
   it("phrase par défaut : avant la question finale", () => {
     expect(
       secretaryGreetingWhenClosed(
-        "Marchetti Plâtrerie et Clim, bonjour ! Ici Claire. Que puis-je faire pour vous ?",
+        "Marchetti Plâtrerie et Clim, bonjour ! Ici Manon. Que puis-je faire pour vous ?",
         "fermé jusqu'à lundi huit heures",
       ),
     ).toBe(
-      "Marchetti Plâtrerie et Clim, bonjour ! Ici Claire. Nous sommes fermés jusqu'à lundi huit heures, mais je peux quand même vous aider. Que puis-je faire pour vous ?",
+      "Marchetti Plâtrerie et Clim, bonjour ! Ici Manon. Nous sommes fermés jusqu'à lundi huit heures, mais je peux quand même vous aider. Que puis-je faire pour vous ?",
     );
   });
 

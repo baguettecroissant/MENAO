@@ -25,14 +25,23 @@ select is(
   0,
   'les paiements en ligne restent dans Base');
 
--- Rubrique de Manon (ADR 0265, renommée par l'ADR 0368) : alignée sur les droits des formules
--- (ADR 0231).
+-- Rubrique de Manon (ADR 0265, renommée par les ADR 0368 et 0600) : alignée sur les droits des
+-- formules (ADR 0231).
 select is(
-  (select count(*)::int from public.plan_features where categorie = 'Manon, votre secrétaire'), 6,
-  'comparatif : 6 lignes « Manon, votre secrétaire »');
+  (select count(*)::int from public.plan_features where categorie = 'Manon, votre assistante personnelle'), 7,
+  'comparatif : 7 lignes « Manon, votre assistante personnelle »');
+select is(
+  (select valeurs from public.plan_features where libelle = 'Manon dans MENAO'),
+  '{"base": true, "premium": true, "entreprise": true}'::jsonb,
+  'Manon dans MENAO : dans toutes les formules');
+select is(
+  (select jsonb_agg(p ->> 'fort') from public.plans, jsonb_array_elements(points) p
+   where code = 'base' and p ->> 'fort' like 'Manon%'),
+  '["Manon, votre assistante"]'::jsonb,
+  'carte de Base : Manon citée une seule fois');
 select is(
   (select valeurs ->> 'base' from public.plan_features
-   where categorie = 'Manon, votre secrétaire' and libelle = 'Manon, secrétaire au téléphone'),
+   where categorie = 'Manon, votre assistante personnelle' and libelle = 'Manon au téléphone'),
   'false',
   'Manon au téléphone : pas dans Base, comme plans.limites.agents.secretaire');
 

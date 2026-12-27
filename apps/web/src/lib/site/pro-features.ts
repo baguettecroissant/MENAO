@@ -24,9 +24,10 @@ export const PRO_FEATURES = [
   {
     slug: "secretaire-telephonique",
     included: [
-      "Manon, secrétaire au téléphone",
+      "Manon dans MENAO",
+      "Manon au téléphone",
       "Minutes de voix incluses par mois",
-      "Lignes de secrétaire",
+      "Lignes téléphoniques",
       "Devis préparé en conversation avec Manon",
       "Rappels de rendez-vous à vos clients",
       "Recharges de minutes",

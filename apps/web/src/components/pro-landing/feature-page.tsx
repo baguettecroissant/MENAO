@@ -7,6 +7,7 @@ import { FEATURE_DEMOS } from "@/components/site-decors/pro/feature-demos";
 import { FeatureSteps } from "@/components/site-decors/pro/feature-steps";
 import { FEATURE_SHOTS } from "@/components/site-decors/pro/shots";
 import { ToolCards } from "@/components/site-decors/pro/tool-cards";
+import { ManonInside } from "@/components/site-decors/pro/manon-inside";
 import { RuleRows } from "@/components/site-decors/rule-rows";
 import { SceneHero } from "@/components/site-decors/scene-hero";
 import { ButtonLink, focusRing } from "@/components/ui";
@@ -91,6 +92,8 @@ export async function FeaturePage({ slug }: { slug: ProFeatureSlug }) {
           steps={text.steps}
           demos={FEATURE_DEMOS[slug]}
         />
+
+        {slug === "secretaire-telephonique" && <ManonInside id="fonction-menao" />}
 
         <section
           aria-labelledby="fonction-gains"

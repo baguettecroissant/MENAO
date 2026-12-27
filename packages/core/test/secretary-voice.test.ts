@@ -13,11 +13,11 @@ import {
 } from "../src";
 
 describe("voix de la secrétaire (F-273, ADR 0469)", () => {
-  it("quatre voix, deux de femme puis deux d'homme, Claire par défaut", () => {
+  it("quatre voix, deux de femme puis deux d'homme, Manon par défaut", () => {
     expect(SECRETARY_VOICES.map((v) => v.key)).toEqual(["claire", "lucie", "marcel", "alexandre"]);
     expect(SECRETARY_VOICES.map((v) => v.key)).toEqual([...SECRETARY_VOICE_KEYS]);
     expect(SECRETARY_VOICES.map((v) => `${v.name} ${v.tone} ${v.gender}`)).toEqual([
-      "Claire posée f",
+      "Manon posée f",
       "Lucie souriante f",
       "Marcel chaleureux m",
       "Alexandre calme m",
