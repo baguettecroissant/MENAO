@@ -14121,7 +14121,7 @@ export type Database = {
       };
       settle_voice_quote_drafts: { Args: { p_chantier_id: string }; Returns: undefined };
       siret_registered: { Args: { p_siret: string }; Returns: boolean };
-      situation_by_line: { Args: never; Returns: boolean };
+      situation_by_line: { Args: Record<PropertyKey, never>; Returns: boolean };
       skip_artisan_blocked_slot_day: { Args: { p_day: string; p_id: string }; Returns: undefined };
       staff_decide_request_report: {
         Args: { p_confirm: boolean; p_note?: string; p_report_id: string };
