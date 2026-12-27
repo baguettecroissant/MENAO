@@ -123,8 +123,9 @@ function WeekBars({
                   style={{ height: `${Math.max(2, (w.valides / max) * 100)}%` }}
                 />
               </div>
-              {/* Téléphone : le jour au-dessus du mois, sinon huit dates élargissent la page. */}
-              <span className="text-center text-[0.6875rem] leading-tight text-muted-foreground sm:whitespace-nowrap">
+              {/* Téléphone : le jour au-dessus du mois, sinon huit dates élargissent la page ; même
+                  hauteur pour toutes, sinon les barres ne partent pas de la même ligne. */}
+              <span className="text-center text-[0.6875rem] leading-tight text-muted-foreground max-sm:h-7 sm:whitespace-nowrap">
                 {launchDayMonth(w.semaine)}
               </span>
             </div>

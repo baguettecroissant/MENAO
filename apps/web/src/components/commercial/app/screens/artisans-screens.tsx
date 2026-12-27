@@ -2,6 +2,7 @@
 
 import {
   artisanCallTip,
+  companyInitials,
   formatFrenchPhone,
   searchMarks,
   sireneDisplayName,
@@ -88,15 +89,6 @@ const ATTENTION_TONE: Record<ArtisanAttention, Tone> = {
   calme: "neutral",
 };
 
-const initials = (name: string) =>
-  name
-    .replace(/\b(SARL|SAS|SASU|EURL|EI|SA)\b/gi, "")
-    .split(/[\s'’-]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? "")
-    .join("");
-
 function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
     <span
@@ -147,7 +139,7 @@ function ArtisanLine({ row, first }: { row: ArtisanRow; first: boolean }) {
         href={`/commercial/artisans/${row.id}` as Route}
         className="flex items-center gap-3 px-4 py-3 hover:bg-primary-softer focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none focus-visible:ring-inset"
       >
-        <EnamelPlate text={initials(name)} className="w-11 shrink-0" />
+        <EnamelPlate text={companyInitials(name)} className="w-11 shrink-0" />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <b className="truncate text-[0.9375rem]">{name}</b>
           <span className="truncate text-[0.8125rem] text-muted-foreground">
@@ -949,7 +941,7 @@ export function SearchScreen() {
                         }
                         className="flex items-center gap-3 px-4 py-3 hover:bg-primary-softer"
                       >
-                        <EnamelPlate text={initials(r.nom)} className="w-11 shrink-0" />
+                        <EnamelPlate text={companyInitials(r.nom)} className="w-11 shrink-0" />
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                           <b className="truncate text-[0.9375rem]">{r.nom}</b>
                           <span className="truncate text-[0.8125rem] text-muted-foreground">

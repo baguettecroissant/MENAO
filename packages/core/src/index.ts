@@ -13,6 +13,7 @@ export * from "./onboarding-guide";
 export * from "./files";
 export * from "./expiry";
 export * from "./company-documents";
+export * from "./company-initials";
 export * from "./billing";
 export * from "./plans";
 export * from "./launch-offer";

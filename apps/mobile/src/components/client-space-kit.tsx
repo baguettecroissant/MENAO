@@ -1,4 +1,4 @@
-import { CLIENT_GAUGE_STEPS, tradeDomain } from "@menao/core";
+import { CLIENT_GAUGE_STEPS, companyInitials, tradeDomain } from "@menao/core";
 import { CLIENT_HOME_BLUE, tradeColor } from "@menao/ui-tokens";
 import type { LucideIcon } from "lucide-react-native";
 import { useId, useState } from "react";
@@ -58,13 +58,7 @@ export function ArtisanAvatar({
 }) {
   const shape = { width: size, height: size, borderRadius: size / 2 };
   if (url) return <AvatarImage uri={url} style={shape} />;
-  const initials = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word.charAt(0))
-    .join("")
-    .toUpperCase();
+  const initials = companyInitials(name);
   return (
     <View style={[shape, styles.initialsFrame]}>
       <Text style={[styles.initials, { fontSize: Math.round(size * 0.34) }]}>{initials}</Text>

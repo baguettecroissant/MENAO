@@ -1,7 +1,8 @@
-import type {
-  CompanyDocumentLine,
-  EInvoiceConnectionView,
-  MonitoredDocumentType,
+import {
+  companyInitials,
+  type CompanyDocumentLine,
+  type EInvoiceConnectionView,
+  type MonitoredDocumentType,
 } from "@menao/core";
 import type { WelcomeGift } from "@menao/validation";
 import {
@@ -319,13 +320,7 @@ function Logo({ url, name }: { url: string | null; name: string }) {
       />
     );
   }
-  const initials =
-    name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 3)
-      .map((w) => w[0]?.toUpperCase())
-      .join("") || "·";
+  const initials = companyInitials(name, 3) || "·";
   return <EnamelPlate text={initials} className="w-24 shrink-0 sm:w-28" />;
 }
 

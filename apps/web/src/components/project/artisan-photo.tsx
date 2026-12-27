@@ -1,4 +1,4 @@
-import { isLogoImagePath } from "@menao/core";
+import { companyInitials, isLogoImagePath } from "@menao/core";
 import { LogoMark } from "@/components/brand/logo";
 
 /** Photo de l'artisan en grand (cartes et fiche) ; à défaut, dégradé MENAO et initiales. */
@@ -19,11 +19,7 @@ export function ArtisanPhoto({
     // eslint-disable-next-line @next/next/no-img-element -- images non optimisées par Vercel (spec §4.4)
     return <img src={url} alt="" className={`${fit} ${className}`} />;
   }
-  const initials = name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? "")
-    .join("");
+  const initials = companyInitials(name);
   // Dans un grand cadre (cartes, fiche) : initiales dans un médaillon blanc et toit du logo en
   // filigrane ; dans une pastille (messages, menus), les initiales seules.
   return (

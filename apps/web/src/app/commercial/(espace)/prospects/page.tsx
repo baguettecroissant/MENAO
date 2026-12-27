@@ -200,7 +200,7 @@ export default async function CommercialProspectsPage({
                 </label>
                 <Search
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-subtle-foreground"
+                  className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-subtle-foreground max-sm:hidden"
                 />
                 <input
                   id="prospect-search"
@@ -209,14 +209,16 @@ export default async function CommercialProspectsPage({
                   defaultValue={query ?? ""}
                   maxLength={100}
                   placeholder={t.list.searchPlaceholder}
-                  className={`${inputClasses} min-h-11 rounded-[0.875rem] bg-surface pl-11`}
+                  className={`${inputClasses} min-h-11 rounded-[0.875rem] bg-surface sm:pl-11`}
                 />
               </div>
               <button
                 type="submit"
-                className="inline-flex min-h-11 shrink-0 items-center rounded-button bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-button bg-primary text-sm font-medium text-primary-foreground hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:px-4"
               >
-                {t.list.search}
+                {/* Téléphone : la loupe seule, pour lire en entier ce qu'on peut chercher. */}
+                <Search aria-hidden="true" className="size-5 sm:hidden" />
+                <span className="max-sm:sr-only">{t.list.search}</span>
               </button>
             </form>
 

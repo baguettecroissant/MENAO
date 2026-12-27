@@ -53,6 +53,11 @@ test("terrain : bien démarrer, quiz, tournée, suite d'une visite et bilan", as
     .getByRole("link", { name: "Tournée" })
     .click();
   await expect(page.getByRole("heading", { name: "Ma tournée", level: 2 })).toBeVisible();
+  // « Autour de moi » est déjà choisi : un toucher demande la position, puis propose (F-441).
+  await page.context().grantPermissions(["geolocation"]);
+  await page.context().setGeolocation({ latitude: 43.7031, longitude: 7.2661 });
+  await page.getByRole("button", { name: "Proposer une tournée" }).click();
+  await expect(page.getByRole("heading", { name: /arrêts? proposés?/ })).toBeVisible();
   await page.getByRole("button", { name: "Depuis une commune" }).click();
   await page.getByRole("combobox").selectOption("NICE");
   await page.getByRole("button", { name: "Maçons" }).click();

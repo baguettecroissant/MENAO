@@ -1,4 +1,4 @@
-import { isLogoImagePath } from "@menao/core";
+import { companyInitials, isLogoImagePath } from "@menao/core";
 import type { CSSProperties, ReactNode } from "react";
 import { EnamelPlate } from "../objects/enamel-plate";
 import { SunnyWall } from "../site-decors/wall/sunny-wall";
@@ -15,13 +15,6 @@ const hex = (wall: string) =>
     .split(" ")
     .map((part) => Number(part).toString(16).padStart(2, "0"))
     .join("")}`;
-
-export const initialsOf = (name: string) =>
-  name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() ?? "")
-    .join("");
 
 /**
  * Le mur devant chez l'artisan (F-358), à la couleur de son métier : ce qu'on y accroche, puis ce
@@ -76,7 +69,7 @@ export function HungPhotos({
           <img src={avatar} alt="" decoding="async" />
         </span>
       ) : (
-        <EnamelPlate text={initialsOf(name)} className="front-plate" />
+        <EnamelPlate text={companyInitials(name)} className="front-plate" />
       )}
       {photos.slice(0, 2).map((url) => (
         <span key={url} className="front-frame front-work">

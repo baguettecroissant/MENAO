@@ -58,30 +58,39 @@ export function TourPlanner({ starts }: { starts: TourStart[] }) {
         : null;
   const route = start && stops ? routeMeters(start, stops) : null;
 
-  function locate() {
+  /** Position du téléphone ; sans elle, on passe au choix d'une commune, avec l'explication. */
+  function locate(): Promise<GeoPoint | null> {
     setMode("geo");
     setGeoError(false);
-    if (!("geolocation" in navigator)) return setGeoError(true);
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLocating(false);
-        setGeo({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-      },
-      () => {
+    return new Promise((resolve) => {
+      const denied = () => {
         setLocating(false);
         setGeoError(true);
         setMode("commune");
-      },
-      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 120_000 },
-    );
+        resolve(null);
+      };
+      if (!("geolocation" in navigator)) return denied();
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => {
+          const point = { lat: coords.latitude, lng: coords.longitude };
+          setLocating(false);
+          setGeo(point);
+          resolve(point);
+        },
+        denied,
+        { enableHighAccuracy: false, timeout: 10_000, maximumAge: 120_000 },
+      );
+    });
   }
 
-  function propose() {
-    if (!start) return;
+  /** « Autour de moi » est déjà choisi : un seul toucher demande la position, puis propose. */
+  async function propose() {
     setMessage(null);
+    const from = start ?? (mode === "geo" ? await locate() : null);
+    if (!from) return;
     startTransition(async () => {
-      const result = await proposeTour({ ...start, trades, duration: dur });
+      const result = await proposeTour({ ...from, trades, duration: dur });
       if (result.status === "ok") {
         setStops(result.stops);
         setOthers(result.others);
@@ -123,7 +132,12 @@ export function TourPlanner({ starts }: { starts: TourStart[] }) {
             {t.where}
           </legend>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={locate} className={chip(mode === "geo")}>
+            <button
+              type="button"
+              aria-pressed={mode === "geo"}
+              onClick={() => void locate()}
+              className={chip(mode === "geo")}
+            >
               {locating ? (
                 <LoaderCircle aria-hidden="true" className="mr-1.5 size-4 animate-spin" />
               ) : (
@@ -133,6 +147,7 @@ export function TourPlanner({ starts }: { starts: TourStart[] }) {
             </button>
             <button
               type="button"
+              aria-pressed={mode === "commune"}
               onClick={() => setMode("commune")}
               className={chip(mode === "commune")}
             >
@@ -207,8 +222,8 @@ export function TourPlanner({ starts }: { starts: TourStart[] }) {
         type="button"
         block={false}
         className="self-start"
-        disabled={!start || !trades.length || pending}
-        onClick={propose}
+        disabled={(mode === "commune" && !start) || !trades.length || locating || pending}
+        onClick={() => void propose()}
       >
         {pending && !stops ? (
           <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
