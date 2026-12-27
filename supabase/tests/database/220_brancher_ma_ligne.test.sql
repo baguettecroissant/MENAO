@@ -117,7 +117,8 @@ update public.secretary_settings set line_verified_at = null, paused = true
   where artisan_id = 'c2201000-0000-4000-8000-000000000001';
 set local role service_role;
 select is(public.voice_secretary_resolve('+33970022001', '+33493022002', '+33612340000'),
-  '{"statut": "pause"}'::jsonb, 'en pause : non pris');
+  '{"statut": "pause", "artisan_id": "c2201000-0000-4000-8000-000000000001"}'::jsonb,
+  'en pause : non pris, l''artisan est connu pour garder l''appel');
 reset role;
 select isnt((select line_verified_at from public.secretary_settings
   where artisan_id = 'c2201000-0000-4000-8000-000000000001'), null, 'en pause, le renvoi est quand même vérifié');
