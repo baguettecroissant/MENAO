@@ -1,6 +1,6 @@
 # Mise en production de MENAO
 
-État réel de la production et liste de ce qu'il reste à faire avant l'ouverture complète. **Relevé le 21/12/2026, complété les 22 et 25/12/2026** à partir du code, de la base de production et des tableaux de bord. À tenir à jour : cocher au fur et à mesure et dater chaque relevé.
+État réel de la production et liste de ce qu'il reste à faire avant l'ouverture complète. **Relevé le 21/12/2026, complété les 22, 25 et 27/12/2026** à partir du code, de la base de production et des tableaux de bord. À tenir à jour : cocher au fur et à mesure et dater chaque relevé.
 
 **Qui fait quoi**
 - **Toi** : comptes, dépenses, mots de passe, codes de vérification, décisions d'associés.
@@ -12,22 +12,23 @@
 
 ---
 
-## 1. Où en est-on (21/12/2026, complété le 25/12/2026)
+## 1. Où en est-on (21/12/2026, complété le 27/12/2026)
 
 | Domaine | État |
 |---|---|
 | **Site menao.fr** | En ligne, branché sur la **production** depuis le 21/12/2026. Vitrine ouverte et indexable (`SITE_OPEN = true`, ADR 0387). |
 | **Demandes de devis** | Fermées. Ouverture réglée au **1er avril 2027** (`requests_opening`, ADR 0501), modifiable depuis le back-office. |
 | **Paiements** | Ouverts dans le code le 22/12/2026 (`PAYMENTS_OPEN = true`, `packages/core/src/launch.ts`). |
-| **Base** | Toutes les migrations appliquées (dernière : `20270101000100`), 56 tâches planifiées, 22 espaces de stockage, coffre `menao_notify_url` et `menao_notify_secret` en place. Données réelles seulement : réglages, prospects, un administrateur, deux artisans. |
-| **Fonctions** | 50 fonctions déployées. |
+| **Base** | Toutes les migrations appliquées (dernière : `20270130100000`, le 27/12/2026), 61 tâches planifiées, 23 espaces de stockage. Structure comparée à celle de staging le 27/12/2026 : identique, coffre `menao_notify_url` et `menao_notify_secret` en place. Données réelles, plus la démonstration des commerciaux. |
+| **Fonctions** | 54 fonctions déployées, dont `artisan-agent` (l'assistante de l'espace artisan) depuis le 27/12/2026. |
+| **Bibliothèque d'ouvrages** | 4 323 ouvrages actifs, chargés hors du dépôt (données dans `medias/bibliotheque`, hors Git). |
 | **Connexion** | E-mail (envoi par Resend), Google et Apple actifs. Google ouvert à tous, nom et logo MENAO validés le 22/12/2026 (projet `menao-511802`). Réglages alignés sur staging le 22/12/2026. |
 | **Stripe** | Clés **réelles** en place, remises le 25/12/2026 (voir § 6). Webhooks (abonnements et Connect, 7 événements chacun) essayés le 25/12/2026, prix des 3 formules et de la recharge créés. Carte et prélèvement SEPA actifs. Compte bancaire rattaché, virements quotidiens, fuseau de Paris, logo et e-mail d'assistance en place (22/12/2026). **Paiements et virements activés par Stripe le 22/12/2026**, identité du représentant validée ; Stripe vérifie encore l'adresse du site. |
 | **Formules** | Base 150 €, Premium 350 €, Ultimate (`entreprise`) 950 € HT par mois, toutes ouvertes. |
 | **Signature (DocuSeal)** | Webhook **live** vers la production, signé en HMAC, essai reçu. Mais la clé API est encore celle du **mode test** : voir § 2. |
 | **E-mails (Resend)** | Clé de production en place, remise le 25/12/2026 (voir § 6). Le webhook `email.received` (factures reçues par e-mail) pointe vers la production, mais la fonction reste fermée (`factures_email_actives = false`). |
 | **SMS (Brevo)** | Compte MENAO FRANCE, clé et expéditeur « MENAO » posés. **Aucun crédit SMS** : rien ne part. |
-| **Secrétaire vocale (Vapi)** | Assistantes, outils et numéro 04 15 87 07 84 branchés sur la production. Aucun numéro encore attribué à un artisan. Staging n'a plus de voix. |
+| **Secrétaire vocale (Vapi)** | Assistantes, outils et numéro 04 15 87 07 84 branchés sur la production. Consigne et huit outils de la secrétaire publiés le 27/12/2026 (ADR 0604). Numéro partagé enregistré dans `secretary_numbers` le 27/12/2026 : un artisan Premium ou Ultimate peut y renvoyer sa ligne. Un appel direct, sans renvoi, n'est rattaché à personne : une phrase, puis la ligne raccroche. Staging n'a plus de voix. |
 | **IA** | Claude en direct (`ANTHROPIC_API_KEY`, ADR 0518), Mistral pour la transcription. |
 | **Notifications push** | Web push (clés VAPID) prêt. Appli : sans jeton Expo, facultatif. |
 | **Facture électronique (SuperPDP)** | Pas branchée en production (après la banque et le contrat). |
@@ -111,7 +112,7 @@ Le workflow GitHub de Cloudflare ne déploie rien (pas de jeton `CLOUDFLARE_API_
 
 **Retour en arrière** : `wrangler rollback` vers la version précédente.
 
-Les fonctions Supabase se déploient à part (`supabase functions deploy … --project-ref ffidtbwxiyqybyfdqmkj --use-api`), et les migrations avec `supabase db push` sur le projet de production. Toujours vérifier deux fois le projet visé.
+Les fonctions Supabase se déploient à part (`supabase functions deploy … --project-ref ffidtbwxiyqybyfdqmkj --use-api`), et les migrations avec `supabase db push` sur le projet de production. Toujours vérifier deux fois le projet visé. Ordre : migrations, bibliothèque, fonctions, puis consigne Vapi (`scripts/vapi-publier-secretaire.mjs --outils`), car la consigne lit des variables envoyées par les fonctions.
 
 ---
 
