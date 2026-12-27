@@ -39,6 +39,11 @@ apps/mobile/android/
 credentials.json
 google-services.json
 
+# --- Règles de apps/web/.gitignore ---
+.open-next/
+.wrangler/
+.dev.vars*
+
 # --- Règles de supabase/.gitignore ---
 .env.keys
 .env.local
@@ -54,5 +59,7 @@ apps/mobile/app/apercu-*.tsx
 supabase/
 docs/
 apps/web/public/
+apps/web/src/
+apps/web/scripts/
 apps/web/e2e/
 apps/mobile/store/

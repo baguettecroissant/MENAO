@@ -618,10 +618,15 @@ export default function Recherche() {
       {phase !== "idle" && (
         <AnalysisScreen
           photos={phase === "photos"}
+          text={description}
+          shots={photos.map((photo) => photo.uri)}
+          urgencyExcerpt={detectedUrgency?.excerpt ?? null}
           understood={{
             trade: trades.find((t) => t.code === (trade ?? understood?.trade))?.label ?? null,
             city: understood?.city ?? null,
             timing: understood?.timing ?? null,
+            room: understood?.room ?? null,
+            surface: understood?.surface ?? null,
           }}
           urgent={urgent}
         />

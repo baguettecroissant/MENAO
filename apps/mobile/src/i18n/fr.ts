@@ -1822,6 +1822,7 @@ const texts = {
       ],
       photosStep: "Envoi de vos photos",
       // Refonte de l'écran (F-128, F-130) : ce qui est déjà compris de la demande.
+      yourText: "Votre description",
       understoodTitle: "Ce que nous avons compris",
       understood: { trade: "Métier", place: "Lieu", timing: "Délai" },
       pending: "Travaux…",
