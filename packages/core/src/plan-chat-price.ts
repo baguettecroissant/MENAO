@@ -103,6 +103,10 @@ const completed = (work: ChatWork, like: ChatWork | null | undefined): ChatWork 
 /** Une fourniture vendue à la pièce s'achète entière. */
 const WHOLE = new Set(["u", "forfait", "unite", "piece"]);
 
+/** Quantité à commander (millièmes) : à la pièce entière, sinon au centième, toujours au-dessus. */
+export const toBuyMilli = (milli: number, unit: string): number =>
+  WHOLE.has(unit) ? Math.ceil(milli / 1000 - 1e-6) * 1000 : Math.ceil(milli / 10 - 1e-6) * 10;
+
 export function priceChatWorks({
   works,
   crew,
@@ -144,9 +148,7 @@ export function priceChatWorks({
   const hours = timed.length > 0 ? r2(hoursMilli / 1000) : null;
   const buys = [...supplies.values()]
     .map(({ part, milli }) => {
-      const quantity = WHOLE.has(part.unit)
-        ? Math.ceil(milli / 1000 - 1e-6)
-        : Math.ceil(milli / 10 - 1e-6) / 100;
+      const quantity = toBuyMilli(milli, part.unit) / 1000;
       return {
         libelle: part.designation,
         quantite: quantity,

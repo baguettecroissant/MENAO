@@ -1,8 +1,6 @@
 import "server-only";
 import {
-  COMMON_TRADE,
   DOCUMENT_COLORS,
-  DEFAULT_LIBRARY_SETTINGS,
   documentStyle,
   dpgfUnit,
   experienceYearsOf,
@@ -13,11 +11,7 @@ import {
   MEMO_MAX_WORKERS,
   type MemoLine,
   parisToday,
-  parseCatalogue,
-  type PricedCatalogueWork,
-  priceCatalogue,
-  searchText,
-  tenderPricer,
+  priceOrigin,
   tradesOfRows,
 } from "@menao/core";
 import type { MemoData } from "@menao/documents/memo-docx";
@@ -25,7 +19,7 @@ import { phoneNumber } from "@menao/documents";
 import { fr } from "@/i18n/fr";
 import { documentLogoUrl } from "@/lib/documents/logo";
 import type { createClient } from "@/lib/supabase/server";
-import { loadLibrary, loadMenaoTrades } from "./library";
+import { worksOfLines } from "./line-works";
 import { getTender, getTenderRooms, type TenderLine } from "./tenders";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -66,70 +60,26 @@ async function hoursByLine(
   lines: readonly TenderLine[],
 ): Promise<Map<string, number>> {
   const hours = new Map<string, number>();
-  const posts = lines.filter((l) => l.kind === "poste" && l.unit_price_ht_cents !== null);
-  if (posts.length === 0) return hours;
-  const [library, { trades, catalogue }] = await Promise.all([
-    loadLibrary(supabase, { seed: false }).catch(() => null),
-    loadMenaoTrades(supabase, artisanId),
-  ]);
-  const byWork = new Map<string, number>();
-  const learn = (designation: string, hoursMilli: number) => {
-    const key = searchText(designation);
-    if (hoursMilli > 0 && !byWork.has(key)) byWork.set(key, hoursMilli);
-  };
-  for (const work of library?.works ?? []) learn(work.designation, work.pricing.labor.hoursMilli);
-
-  // Seul le temps compte ici : un prix de l'heure à régler ne doit pas cacher les ouvrages.
-  const settings = { ...(library?.settings ?? DEFAULT_LIBRARY_SETTINGS), hourPriceCents: 5000 };
-  const read = new Map<string, Promise<PricedCatalogueWork[]>>();
-  const worksOf = (trade: string) => {
-    const known = read.get(trade);
-    if (known) return known;
-    const works = Promise.resolve(
-      supabase.rpc("artisan_menao_catalogue", { p_trade_code: trade }),
-    ).then(({ data, error }) => {
-      const found = error ? [] : priceCatalogue(parseCatalogue(data, trade), settings);
-      for (const work of found) learn(work.designation, work.hoursMilli);
-      return found;
-    });
-    read.set(trade, works);
-    return works;
-  };
-  const lineTrades = tradesOfRows(lines);
-  const tradesOf = new Map(lines.map((line, at) => [line.id, lineTrades[at] ?? []]));
-  const give = () => {
-    for (const { id, price_reference } of posts) {
-      const found = price_reference ? byWork.get(searchText(price_reference)) : undefined;
-      if (found) hours.set(id, found);
-    }
-  };
-  give();
-  if (!catalogue) return hours;
-  const codes = trades.map((trade) => trade.code);
-  const near = new Set([...lineTrades.flat(), COMMON_TRADE]);
-  const missing = () => posts.some((l) => l.price_source === "menao" && !hours.has(l.id));
-  // Les métiers des lots d'abord ; les autres seulement si un ouvrage repris n'y est pas.
-  for (const some of [codes.filter((c) => near.has(c)), codes.filter((c) => !near.has(c))]) {
-    if (!missing()) break;
-    await Promise.all([...some, COMMON_TRADE].map(worksOf));
-    give();
-  }
-  const left = posts.filter((l) => !hours.has(l.id));
-  const followed = trades.filter((trade) => trade.mine).map((trade) => trade.code);
-  const found = await tenderPricer(
-    [],
-    followed,
-    worksOf,
-  )(
-    left.map((l) => ({
-      designation: l.designation,
-      unit: dpgfUnit(l.unit_label ?? ""),
-      trade: tradesOf.get(l.id),
-    })),
+  const trades = tradesOfRows(lines);
+  const posts = lines.flatMap((line, at) =>
+    line.kind === "poste" && line.unit_price_ht_cents !== null
+      ? [{ ...line, trades: trades[at] }]
+      : [],
   );
-  left.forEach((line, at) => {
-    const time = byWork.get(searchText(found[at]?.reference ?? ""));
-    if (time) hours.set(line.id, time);
+  const works = await worksOfLines(
+    supabase,
+    artisanId,
+    posts.map((line) => ({
+      designation: line.designation,
+      unit: dpgfUnit(line.unit_label ?? ""),
+      origin: priceOrigin(line.price_source, line.price_reference),
+      trades: line.trades,
+    })),
+    { near: true },
+  );
+  posts.forEach(({ id }, at) => {
+    const time = works[at]?.work.hoursMilli;
+    if (time) hours.set(id, time);
   });
   return hours;
 }

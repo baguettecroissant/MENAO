@@ -17,6 +17,7 @@
     "./plan-pdf": "./src/plan-pdf.ts",
     "./memo-docx": "./src/memo-docx.ts",
     "./docx": "./src/docx.ts",
+    "./csv": "./src/csv.ts",
     "./preview": "./src/quote-preview.ts"
   },
   "scripts": {

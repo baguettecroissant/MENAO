@@ -62,6 +62,7 @@ import {
 } from "./chantier-sheet";
 import { ExampleLock } from "./examples";
 import { OnsitePaymentNotice } from "./onsite-signature";
+import { PurchaseListRow } from "./purchase-list-drawer";
 import { ReceptionButton, SettlementButton } from "./settlement-drawer";
 import { SituationButton } from "./situation-drawer";
 import {
@@ -534,6 +535,11 @@ export function ArtisanFollowUpView({
               {shownTab === "argent" && profit ? (
                 <>
                   <ChantierProfitCard profit={profit} />
+                  <PurchaseListRow
+                    href={`/pro/chantiers/${id}/fournitures`}
+                    hint={fr.pro.purchases.fromQuote}
+                    className="rounded-card border border-border bg-surface px-5 py-4 shadow-card sm:px-[1.375rem]"
+                  />
                   <ChantierExpensesCard chantierId={id} expenses={profit.expenses} />
                 </>
               ) : shownTab === "suivi" ? (

@@ -4,6 +4,7 @@
  */
 import type { DpgfUnit } from "./dpgf";
 import { QUOTE_LIMITS, QUOTE_SECTION_MAX_LENGTH, lineTotalHtCents, quoteTotals } from "./quote";
+import type { LineOrigin } from "./quote-draft";
 
 export type TenderLineAmounts = {
   kind: "titre" | "poste";
@@ -98,6 +99,12 @@ export type TenderPostForQuote = {
   quantityMilli: number | null;
   unitPriceHtCents: number | null;
   isOption?: boolean;
+  /** Ouvrage dont vient le prix : il suit la ligne, avec son coût et ses fournitures (F-421). */
+  priceSource?: string | null;
+  priceReference?: string | null;
+  /** Ouvrage de la bibliothèque de l'entreprise, et son coût. */
+  workId?: string | null;
+  unitCostCents?: number | null;
 };
 
 export type TenderQuoteLine = {
@@ -112,7 +119,29 @@ export type TenderQuoteLine = {
   vatRateBp: number;
   /** En option dans le DPGF : le devis la montre au client, hors du total. */
   isOption?: boolean;
+  /** Privés, jamais lus par le client : la marge du devis et la liste de fournitures. */
+  unitCostCents: number | null;
+  workId: string | null;
+  origin: LineOrigin | null;
 };
+
+/** Ouvrage dont vient le prix d'un poste ; rien pour un prix tapé à la main. */
+export function priceOrigin(
+  priceSource: string | null | undefined,
+  priceReference: string | null | undefined,
+): LineOrigin | null {
+  const source = (["bibliotheque", "devis", "menao"] as const).find((s) => s === priceSource);
+  if (!source || !priceReference) return null;
+  return {
+    source,
+    group: null,
+    estimated: false,
+    extract: null,
+    quantityNote: null,
+    priceRef: priceReference,
+    verified: true,
+  };
+}
 
 /**
  * Lignes de devis tirées d'un DPGF chiffré : les postes avec une quantité et un prix, désignation
@@ -161,6 +190,9 @@ export function tenderQuoteLines(
       unitPriceHtCents: p.unitPriceHtCents,
       vatRateBp,
       ...(p.isOption ? { isOption: true } : {}),
+      unitCostCents: p.unitCostCents ?? null,
+      workId: p.workId ?? null,
+      origin: priceOrigin(p.priceSource, p.priceReference),
     });
   }
   return { lines, skipped, truncated };
