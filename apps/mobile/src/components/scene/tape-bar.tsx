@@ -29,19 +29,6 @@ export function TapeBar({
   /** « Étape 2 sur 5 ». */
   text: string;
 }) {
-  const reduced = useReducedMotion();
-  const [width, setWidth] = useState(0);
-  const length = useSharedValue(0);
-  const target = (width * step) / total;
-  useEffect(() => {
-    length.set(
-      reduced
-        ? target
-        : withTiming(target, { duration: 900, easing: Easing.bezier(0.3, 1.25, 0.5, 1) }),
-    );
-  }, [target, reduced, length]);
-  const ribbon = useAnimatedStyle(() => ({ width: Math.max(0, length.get()) }));
-  const hook = useAnimatedStyle(() => ({ transform: [{ translateX: length.get() - 3 }] }));
   return (
     <View style={styles.block}>
       <View style={styles.row}>
@@ -54,29 +41,53 @@ export function TapeBar({
         aria-valuemin={1}
         aria-valuemax={total}
         aria-valuenow={step}
-        style={styles.track}
-        onLayout={(event) => setWidth(Math.round(event.nativeEvent.layout.width))}
       >
-        {width > 0 ? (
-          <>
-            <Animated.View style={[styles.ribbon, ribbon]}>
-              <Ribbon width={width} />
-            </Animated.View>
-            <Animated.View style={[styles.hook, hook]}>
-              <Svg width={HOOK} height={TAPE + 6}>
-                <Defs>
-                  <LinearGradient id="crochet" x1="0" y1="0" x2="1" y2="0">
-                    <Stop offset="0" stopColor="#f0f2f5" />
-                    <Stop offset="0.55" stopColor="#aeb5bf" />
-                    <Stop offset="1" stopColor="#7d858f" />
-                  </LinearGradient>
-                </Defs>
-                <Rect width={HOOK} height={TAPE + 6} rx={1.6} fill="url(#crochet)" />
-              </Svg>
-            </Animated.View>
-          </>
-        ) : null}
+        <Tape share={step / total} />
       </View>
+    </View>
+  );
+}
+
+/** Le mètre ruban, déroulé jusqu'à `share` (0 à 1) de sa longueur. Décor : la valeur est écrite. */
+export function Tape({ share }: { share: number }) {
+  const reduced = useReducedMotion();
+  const [width, setWidth] = useState(0);
+  const length = useSharedValue(0);
+  const target = width * share;
+  useEffect(() => {
+    length.set(
+      reduced
+        ? target
+        : withTiming(target, { duration: 900, easing: Easing.bezier(0.3, 1.25, 0.5, 1) }),
+    );
+  }, [target, reduced, length]);
+  const ribbon = useAnimatedStyle(() => ({ width: Math.max(0, length.get()) }));
+  const hook = useAnimatedStyle(() => ({ transform: [{ translateX: length.get() - 3 }] }));
+  return (
+    <View
+      aria-hidden
+      style={styles.track}
+      onLayout={(event) => setWidth(Math.round(event.nativeEvent.layout.width))}
+    >
+      {width > 0 ? (
+        <>
+          <Animated.View style={[styles.ribbon, ribbon]}>
+            <Ribbon width={width} />
+          </Animated.View>
+          <Animated.View style={[styles.hook, hook]}>
+            <Svg width={HOOK} height={TAPE + 6}>
+              <Defs>
+                <LinearGradient id="crochet" x1="0" y1="0" x2="1" y2="0">
+                  <Stop offset="0" stopColor="#f0f2f5" />
+                  <Stop offset="0.55" stopColor="#aeb5bf" />
+                  <Stop offset="1" stopColor="#7d858f" />
+                </LinearGradient>
+              </Defs>
+              <Rect width={HOOK} height={TAPE + 6} rx={1.6} fill="url(#crochet)" />
+            </Svg>
+          </Animated.View>
+        </>
+      ) : null}
     </View>
   );
 }

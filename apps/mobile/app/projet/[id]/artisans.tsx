@@ -24,6 +24,9 @@ import { theme } from "@/ui/theme";
 const t = fr.results;
 const s = fr.selection;
 const { colors, font, spacing } = theme;
+/** Ajoute un artisan à la sélection s'il reste une place. */
+const addWithin = (list: string[], artisanId: string, places: number) =>
+  list.includes(artisanId) || list.length >= places ? list : [...list, artisanId];
 
 /**
  * Artisans proposés pour le projet (F-09) : fiche de chacun, et sélection de 3 artisans au plus
@@ -34,7 +37,16 @@ const { colors, font, spacing } = theme;
  * 3 » et bouton d'envoi).
  */
 export default function ProjetArtisans() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // « Sélectionner cet artisan », depuis sa fiche : il revient coché, dans son métier (`lot`).
+  const {
+    id,
+    choisi,
+    lot: chosenLot,
+  } = useLocalSearchParams<{
+    id: string;
+    choisi?: string;
+    lot?: string;
+  }>();
   const [data, setData] = useState<
     { results: ProjectResults | null; requests: ProjectRequests } | undefined
   >(undefined);
@@ -62,21 +74,31 @@ export default function ProjetArtisans() {
       if (preselect) preselected.current = true;
       setSelected((current) => {
         const kept = current.filter((a) => !requests.requested.has(a));
-        return preselect && !kept.includes(chosen) ? [chosen, ...kept] : kept;
+        const next = preselect && !kept.includes(chosen) ? [chosen, ...kept] : kept;
+        return choisi && !chosenLot && !requests.requested.has(choisi)
+          ? addWithin(next, choisi, requests.slots)
+          : next;
       });
       setLotSelected((current) =>
         Object.fromEntries(
-          (results?.lots ?? []).map((lot) => [
-            lot.id,
-            (current[lot.id] ?? []).filter((a) => !lot.requested.has(a)),
-          ]),
+          (results?.lots ?? []).map((lot) => {
+            const kept = (current[lot.id] ?? []).filter((a) => !lot.requested.has(a));
+            const places = Math.min(lot.slots, MAX_ARTISANS_PER_REQUEST);
+            return [
+              lot.id,
+              choisi && chosenLot === lot.id && !lot.requested.has(choisi)
+                ? addWithin(kept, choisi, places)
+                : kept,
+            ];
+          }),
         ),
       );
+      if (choisi) router.setParams({ choisi: undefined, lot: undefined });
     });
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, choisi, chosenLot]);
   useFocusEffect(load);
 
   if (data === undefined) return <FicheSkeleton />;
@@ -186,6 +208,7 @@ export default function ProjetArtisans() {
           pathname: "/projet/[id]/artisan/[artisanId]",
           params: {
             id: lot.id,
+            root: id,
             artisanId: artisan.id,
             canRequest: lot.slots > 0 && !lot.requested.has(artisan.id) ? "1" : "0",
           },

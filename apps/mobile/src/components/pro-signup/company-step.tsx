@@ -11,10 +11,9 @@ import { ArrowLeftRight, Building2, ChevronRight, CircleCheck } from "lucide-rea
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { Easing, Keyframe } from "react-native-reanimated";
 import { FicheButton, FicheTag } from "@/components/pro/fiche-kit";
 import { IconSquare, ToolField } from "@/components/pro/tools-kit";
-import { PaperCard, PaperRule } from "@/components/scene/paper-card";
+import { PaperCard, PaperRule, PaperStamp } from "@/components/scene/paper-card";
 import { fr } from "@/i18n/fr";
 import { searchCompanies, type CompanySuggestion } from "@/lib/artisan-signup";
 import { LinkText, Notice, Tappable } from "@/ui";
@@ -23,16 +22,6 @@ import { ChoiceGroup, Muted, SearchField, StepTitle } from "./signup-parts";
 
 const t = fr.proSignup.company;
 const { colors, font, spacing } = theme;
-
-/** Le tampon tombe sur la fiche. */
-const STAMPED = new Keyframe({
-  0: { opacity: 0, transform: [{ scale: 1.9 }, { rotate: "-7deg" }] },
-  100: {
-    opacity: 1,
-    transform: [{ scale: 1 }, { rotate: "-7deg" }],
-    easing: Easing.bezier(0.3, 1.4, 0.5, 1),
-  },
-});
 
 type Search =
   | { status: "idle" }
@@ -268,10 +257,7 @@ function CompanyCard({
         <View style={styles.cardHead}>
           <Text style={styles.cardName}>{company.name ?? t.manualName}</Text>
           {company.name ? (
-            <Animated.View entering={STAMPED.duration(400).delay(250)} style={styles.stamp}>
-              <CircleCheck size={16} color={colors.success} strokeWidth={2.5} />
-              <Text style={styles.stampText}>{t.active}</Text>
-            </Animated.View>
+            <PaperStamp icon={CircleCheck} text={t.active} style={styles.stamp} />
           ) : null}
         </View>
         {form || company.creationYear ? (
@@ -371,19 +357,7 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   cardMeta: { marginTop: 4, fontFamily: font.regular, fontSize: 15, color: colors.label },
-  stamp: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    marginRight: -4,
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    borderWidth: 2,
-    borderRadius: 6,
-    borderColor: colors.success,
-    transform: [{ rotate: "-7deg" }],
-  },
-  stampText: { fontFamily: font.display, fontSize: 15, color: colors.success },
+  stamp: { marginRight: -4 },
   change: {
     flexDirection: "row",
     alignItems: "center",

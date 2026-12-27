@@ -1,6 +1,6 @@
 /**
  * Mur de la maison de chaque métier (pages métier, F-03) : on arrive devant chez l'artisan comme
- * on a quitté la page de son métier. Trois composantes « r g b ».
+ * on a quitté la page de son métier. Pour le site et l'application. Trois composantes « r g b ».
  */
 const TRADE_WALLS: Partial<Record<string, string>> = {
   carreleur: "239 233 222",
@@ -21,4 +21,12 @@ const TRADE_WALLS: Partial<Record<string, string>> = {
 /** Métier sans maison : l'enduit clair des pages sobres. */
 const PLAIN = "243 218 180";
 
-export const tradeWall = (code: string | null | undefined) => (code && TRADE_WALLS[code]) || PLAIN;
+export const tradeWall = (code: string | null | undefined): string =>
+  (code && TRADE_WALLS[code]) || PLAIN;
+
+/** La même couleur en `#f3dab4` : barre d'état du téléphone, écrans de l'application. */
+export const tradeWallHex = (code: string | null | undefined): string =>
+  `#${tradeWall(code)
+    .split(" ")
+    .map((part) => Number(part).toString(16).padStart(2, "0"))
+    .join("")}`;

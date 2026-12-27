@@ -42,7 +42,7 @@ export const SHEET_ROUND = 30;
 /** Voile sombre en haut de la photo : l'heure et le logo, en blanc, restent lisibles. */
 const SHADE = 128;
 /** Rangée du retour, sous l'heure. */
-const BAR = 48;
+export const BAR = 48;
 /** Fondu au-dessus du bouton du bas. */
 const FADE = 26;
 
@@ -222,47 +222,77 @@ export function SceneScreen({
             </View>
           ) : null}
         </Animated.ScrollView>
-        {footer ? (
-          <View style={[styles.footer, { paddingBottom: insets.bottom + spacing(3) }]}>
-            {/* Le bouton reste sous le pouce ; la feuille s'estompe derrière lui. */}
-            <Svg width={box.width} height={FADE} pointerEvents="none" style={styles.fade}>
-              <Defs>
-                <LinearGradient id="bas" x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0" stopColor={colors.background} stopOpacity="0" />
-                  <Stop offset="1" stopColor={colors.background} stopOpacity="1" />
-                </LinearGradient>
-              </Defs>
-              <Rect width={box.width} height={FADE} fill="url(#bas)" />
-            </Svg>
-            {footer}
-          </View>
-        ) : null}
+        {footer ? <SceneFooter>{footer}</SceneFooter> : null}
       </KeyboardShift>
-      {covered ? (
-        <Animated.View
-          entering={FadeIn.duration(160)}
-          exiting={FadeOut.duration(160)}
-          pointerEvents="none"
-          style={[styles.shade, { height: insets.top + (back || right ? BAR + spacing(1) : 0) }]}
-        />
-      ) : null}
-      {back ? (
-        <Pressable
-          role="button"
-          aria-label={fr.nav.back}
-          onPress={onBack}
-          hitSlop={8}
-          style={({ pressed }) => [
-            styles.back,
-            { top: insets.top + spacing(1) },
-            pressed && styles.pressed,
-          ]}
-        >
-          <ChevronLeft size={24} color={colors.foreground} strokeWidth={2.2} />
-        </Pressable>
-      ) : null}
+      {covered ? <SceneShade bar={back || Boolean(right)} /> : null}
+      {back ? <SceneBack onPress={onBack} /> : null}
       {right ? <View style={[styles.right, { top: insets.top + spacing(1) }]}>{right}</View> : null}
     </View>
+  );
+}
+
+/** Bouton principal, sous le pouce : la page s'estompe derrière lui. */
+export function SceneFooter({
+  color = colors.background,
+  children,
+}: {
+  color?: string;
+  children: ReactNode;
+}) {
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={[styles.footer, { paddingBottom: insets.bottom + spacing(3), backgroundColor: color }]}
+    >
+      <Svg width={width} height={FADE} pointerEvents="none" style={styles.fade}>
+        <Defs>
+          <LinearGradient id="bas" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={color} stopOpacity="0" />
+            <Stop offset="1" stopColor={color} stopOpacity="1" />
+          </LinearGradient>
+        </Defs>
+        <Rect width={width} height={FADE} fill="url(#bas)" />
+      </Svg>
+      {children}
+    </View>
+  );
+}
+
+/** Bandeau sous l'heure et le retour, dès que la page passe dessous. */
+export function SceneShade({ color, bar = true }: { color?: string; bar?: boolean }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Animated.View
+      entering={FadeIn.duration(160)}
+      exiting={FadeOut.duration(160)}
+      pointerEvents="none"
+      style={[
+        styles.shade,
+        { height: insets.top + (bar ? BAR + spacing(1) : 0) },
+        color ? { backgroundColor: color, borderBottomWidth: 0 } : null,
+      ]}
+    />
+  );
+}
+
+/** Retour, en bouton rond posé sur la photo. */
+export function SceneBack({ onPress = goBack }: { onPress?: () => void }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Pressable
+      role="button"
+      aria-label={fr.nav.back}
+      onPress={onPress}
+      hitSlop={8}
+      style={({ pressed }) => [
+        styles.back,
+        { top: insets.top + spacing(1) },
+        pressed && styles.pressed,
+      ]}
+    >
+      <ChevronLeft size={24} color={colors.foreground} strokeWidth={2.2} />
+    </Pressable>
   );
 }
 
@@ -297,7 +327,6 @@ const styles = StyleSheet.create({
     gap: spacing(2.5),
     paddingHorizontal: spacing(5),
     paddingTop: spacing(2),
-    backgroundColor: colors.background,
   },
   fade: { position: "absolute", top: -FADE, left: 0 },
   shade: {

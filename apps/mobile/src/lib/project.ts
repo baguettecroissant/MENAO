@@ -402,6 +402,7 @@ export type ProjectResults = {
 
 /** « Résumé de mon besoin » (maquettes) : métier, ville, date souhaitée et photos du projet. */
 export type NeedSummary = {
+  tradeCode: string;
   tradeLabel: string;
   city: string | null;
   dateMode: Database["public"]["Enums"]["project_date_mode"];
@@ -432,6 +433,7 @@ export async function loadNeedSummary(projectId: string): Promise<NeedSummary | 
     .eq("code", project.trade_code)
     .maybeSingle();
   return {
+    tradeCode: project.trade_code,
     tradeLabel: trade?.label ?? project.trade_code,
     city: project.ville_nom,
     dateMode: project.date_mode,

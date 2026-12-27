@@ -2022,10 +2022,17 @@ const texts = {
     experienceValue: (years: number) => (years <= 1 ? `${years} an` : `${years} ans`),
     zone: "Zone d'intervention",
     unavailable: "Indisponible pour le moment",
-    // Cartes d'informations de la fiche (maquette « Fiche artisan ») : valeur courte. Badge
-    // « Répond en moyenne en moins de 2 h » (ADR 0160), absent au-delà.
-    responseLabel: "Répond en moyenne",
-    fastResponse: "En moins de 2\u00a0h",
+    insurance: "Assurance décennale",
+    insuranceValue: "Vérifiée par MENAO",
+    insuranceRcPro: "Assurance",
+    insuranceRcProValue: "RC Pro vérifiée par MENAO",
+    // Badge du temps de réponse moyen (ADR 0160), absent au-delà de 2 h.
+    fastResponse: "Répond en moyenne en moins de 2\u00a0h",
+    // Choix d'un artisan depuis sa fiche (lot 48, ADR 0317), comme sur le site.
+    projectTitle: "Votre projet",
+    select: "Sélectionner cet artisan",
+    selectHint: "Jusqu'à 3 artisans par demande.",
+    requestOnly: "Lui envoyer une demande à lui seul",
     // Réseau du parrainage (ADR 0161).
     recommendedBy: (name: string) => `Recommandé par ${name}`,
     partners: "Artisans partenaires",
@@ -2036,7 +2043,7 @@ const texts = {
     seeLess: "Voir moins",
     about: (name: string) => `À propos ${deMot(name)}`,
     expertise: "Expertises",
-    guarantees: "Garanties & assurances",
+    guarantees: "Garanties & Assurances",
     verifiedBadge: "Assuré et vérifié",
     verifiedTitle: "Assuré et vérifié par MENAO",
     verifiedDetail: (exempt: boolean) =>
@@ -2053,8 +2060,7 @@ const texts = {
     certificationDetail: (numero: string, date: string) =>
       `N° ${numero} · valable jusqu'au ${date}`,
     rgeTitle: "Reconnu Garant de l'Environnement (RGE)",
-    rgeDetail: (domains: string) =>
-      `Vérifié dans l'annuaire officiel des entreprises RGE : ${domains}`,
+    rgeDetail: "Vérifié dans l'annuaire officiel des entreprises RGE",
     score: "Score MENAO",
     scoreOutOf: "/ 100",
     scoreParts: {
@@ -2086,7 +2092,9 @@ const texts = {
       n <= 1 ? "Calculé sur 1 avis vérifié" : `Calculé sur ${n} avis vérifiés`,
     recent: "Chantiers récents",
     reviews: "Derniers avis clients",
-    reviewsEmpty: "Pas encore d'avis vérifié.",
+    reviewsRule:
+      "Seuls les clients ayant réalisé un chantier via MENAO peuvent noter un artisan, une fois les travaux réceptionnés.",
+    showAllReviews: (n: number) => `Afficher les ${n} avis`,
     receivedOn: (date: string) => `Chantier réceptionné le ${date}`,
     replyFrom: (name: string) => `Réponse ${deMot(name)}`,
     notFound: "Cet artisan n'est plus disponible.",
