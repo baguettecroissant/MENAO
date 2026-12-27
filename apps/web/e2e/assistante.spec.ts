@@ -36,7 +36,7 @@ test("assistante : gestes faits, annulés, préparés puis confirmés d'un mot",
   await expect(manon.getByText("Zone d'intervention : Antibes.")).toBeVisible();
   await expect(manon.getByRole("link", { name: "Ouvrir ma zone" })).toBeVisible();
   await ask("Combien je facture 12 m² de faïence ?");
-  await expect(manon.getByText(/^(Prix de vente HT|Aucun ouvrage trouvé)/)).toBeVisible();
+  await expect(manon.getByText("Prix de vente HT")).toBeVisible();
 
   // Un rappel : visible dans « Rappels et mémoire », et supprimable.
   await ask("Rappelle-moi les rails");
