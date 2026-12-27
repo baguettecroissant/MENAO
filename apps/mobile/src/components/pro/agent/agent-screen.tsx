@@ -14,6 +14,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AccessibilityInfo,
   Linking,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -39,9 +40,18 @@ import { AgentMemory } from "./agent-memory";
 const t = fr.proAgent;
 const { colors, font, radius, spacing } = theme;
 
-/** Un onglet se retrouve dessous ; un écran s'ouvre par-dessus, et Retour ramène à la discussion. */
+const MAPS = Platform.OS === "ios" ? "apple" : "google";
+
+/**
+ * Un onglet se retrouve dessous ; un écran s'ouvre par-dessus, et Retour ramène à la discussion ;
+ * un itinéraire part dans la carte du téléphone.
+ */
 const openScreen = (href: string) =>
-  /^\/pro(?:\/|$|\?)/.test(href) ? router.dismissTo(href as Href) : router.push(href as Href);
+  href.startsWith("https:")
+    ? void Linking.openURL(href).catch(() => undefined)
+    : /^\/pro(?:\/|$|\?)/.test(href)
+      ? router.dismissTo(href as Href)
+      : router.push(href as Href);
 
 /** Ce que demande l'artisan : bulle bleu nuit, à droite. */
 function Asked({ text }: { text: string }) {
@@ -125,7 +135,7 @@ function Reply({
     : message.content;
   const waiting = agentConfirmable(message, agent.textOf);
   const links = (message.result?.ouvrir ?? []).flatMap((link) => {
-    const href = agentRoute(link);
+    const href = agentRoute(link, MAPS);
     return href ? [{ ...link, href }] : [];
   });
   return (

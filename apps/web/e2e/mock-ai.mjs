@@ -660,6 +660,9 @@ function agent(body) {
     );
   }
   if (/zone/i.test(question)) return call(["voir_entreprise", {}]);
+  if (/gasoil/i.test(question)) {
+    return call(["noter_depense", { montant: 45, objet: "Gasoil", categorie: "carburant" }]);
+  }
   if (/combien je facture/i.test(question)) {
     return call(["trouver_prix", { texte: "pose de faïence", quantite: 12 }]);
   }

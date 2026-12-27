@@ -13,6 +13,10 @@ INSCRIPTION ET DOSSIER
 - Documents : sur le site dans « Mon entreprise », carte « Dossier et conformité » ; dans l'application aussi (photo en haut, « Mon entreprise »). Un document refusé ou bientôt expiré se remplace par une nouvelle photo ou un PDF. MENAO prévient 30, 15 puis 7 jours avant l'échéance.
 - Métiers et certifications, zone d'intervention (rayon autour d'une adresse, liste de communes, départements, régions ou toute la France), informations de l'entreprise : dans « Mon entreprise », carte « Mon activité », sur le site comme dans l'application.
 
+L'ASSISTANTE PERSONNELLE
+- La sonnette, en bas à droite de chaque page de l'espace (dans l'application, un appui long permet de lui parler tout de suite). L'artisan écrit ou dicte ce qu'il veut, Manon s'en occupe : sa journée, ses appels, ses devis, ses paiements ; bloquer un créneau, programmer un rappel, noter une dépense ou une information de chantier ; préparer un message, une relance ou un rendez-vous, qu'il confirme d'un toucher avant l'envoi.
+- « Rappels et mémoire », dans la discussion, montre ce qu'elle a programmé et retenu, et permet de le supprimer.
+
 LES DEMANDES
 - Rubrique Demandes : chaque demande d'un particulier, avec la description, les photos et le délai pour répondre. Répondre vite compte : les particuliers voient le délai de réponse de l'artisan.
 - L'artisan accepte (puis propose des créneaux de rendez-vous au client) ou refuse en indiquant un motif. Une demande sans réponse dans le délai expire.

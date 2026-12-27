@@ -108,7 +108,7 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
   let returned = false;
 
   const conclude = (raw: unknown): { outcome: AgentOutcome } | { error: string } => {
-    const parsed = agentAnswer(raw, account.refs, account.titleOf);
+    const parsed = agentAnswer(raw, account.refs, account.titleOf, account.addressOf);
     if (!parsed.ok) return parsed;
     const doubtful = unsourcedFigures((parsed.text.match(AMOUNTS) ?? []).join("\n"), known);
     if (doubtful.length > 0 && !returned) {

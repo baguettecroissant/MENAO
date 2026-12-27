@@ -23,7 +23,9 @@ import { territoryLabel, type ZoneMode } from "./zone-territories";
 
 const join = (parts: readonly (string | null | undefined | false)[], by = " | ") =>
   parts.filter(Boolean).join(by);
-const many = (count: number, one: string, more = `${one}s`) => `${count} ${count > 1 ? more : one}`;
+/** « 1 facture », « 3 factures ». */
+export const agentCount = (count: number, one: string, more = `${one}s`) =>
+  `${count} ${count > 1 ? more : one}`;
 const NUMBER = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 });
 const UNITS: Record<DpgfUnit, string> = {
   u: "u",
@@ -78,7 +80,7 @@ export function agentTenderLine(
               ? " (date passée)"
               : days === 0
                 ? " (aujourd'hui)"
-                : ` (dans ${many(days, "jour")})`
+                : ` (dans ${agentCount(days, "jour")})`
         }`
       : tender.status === "en_cours"
         ? "sans date de remise"
@@ -159,12 +161,12 @@ export function agentTenderText(input: {
     agentTenderLine(tender, input.refs, input.now),
     posts.length === 0
       ? "Aucun poste : le bordereau n'est pas encore importé."
-      : `${many(totals.priced, "poste chiffré", "postes chiffrés")} sur ${totals.posts}. Offre de base : ${agentEuros(totals.totalHtCents)} HT, ${agentEuros(totals.totalTtcCents)} TTC.`,
+      : `${agentCount(totals.priced, "poste chiffré", "postes chiffrés")} sur ${totals.posts}. Offre de base : ${agentEuros(totals.totalHtCents)} HT, ${agentEuros(totals.totalTtcCents)} TTC.`,
     totals.options
-      ? `Options et variantes, hors du total : ${many(totals.options, "poste")}, ${agentEuros(totals.optionsHtCents)} HT.`
+      ? `Options et variantes, hors du total : ${agentCount(totals.options, "poste")}, ${agentEuros(totals.optionsHtCents)} HT.`
       : null,
     gaps.changed
-      ? `Quantités changées par l'artisan : ${many(gaps.changed, "poste")}${gaps.underestimated ? `, dont ${gaps.underestimated} au-dessus de l'architecte (${agentEuros(gaps.underestimatedHtCents)} HT de plus)` : ""}.`
+      ? `Quantités changées par l'artisan : ${agentCount(gaps.changed, "poste")}${gaps.underestimated ? `, dont ${gaps.underestimated} au-dessus de l'architecte (${agentEuros(gaps.underestimatedHtCents)} HT de plus)` : ""}.`
       : null,
     documents.length ? `Pièces du dossier : ${documents.join(" ; ")}.` : null,
     wanted
@@ -382,7 +384,7 @@ export function agentCompanyText(c: AgentCompany, now: Date): string {
         c.siret ? `SIRET ${c.siret}` : null,
         c.vatNumber ? `TVA ${c.vatNumber}` : null,
         c.address,
-        c.experienceYears ? `${many(c.experienceYears, "an")} d'expérience` : null,
+        c.experienceYears ? `${agentCount(c.experienceYears, "an")} d'expérience` : null,
       ],
       ", ",
     ),
@@ -401,7 +403,7 @@ export function agentCompanyText(c: AgentCompany, now: Date): string {
             d.endsOn && left !== null
               ? left < 0
                 ? `échéance passée depuis le ${agentDay(d.endsOn, today)}`
-                : `valable jusqu'au ${agentDay(d.endsOn, today)}${left <= 60 ? ` (${left === 0 ? "aujourd'hui" : `dans ${many(left, "jour")}`})` : ""}`
+                : `valable jusqu'au ${agentDay(d.endsOn, today)}${left <= 60 ? ` (${left === 0 ? "aujourd'hui" : `dans ${agentCount(left, "jour")}`})` : ""}`
               : null,
           ])}`;
         })
@@ -431,7 +433,7 @@ export function agentCompanyText(c: AgentCompany, now: Date): string {
       ? `Demandes reçues ce mois-ci : ${c.usage.requests}${c.usage.requestLimit ? ` sur ${c.usage.requestLimit}` : ", sans limite"}.`
       : null,
     c.team
-      ? `Équipe : ${many(c.team.used, "compte utilisé", "comptes utilisés")} sur ${c.team.seats}, le patron compris${
+      ? `Équipe : ${agentCount(c.team.used, "compte utilisé", "comptes utilisés")} sur ${c.team.seats}, le patron compris${
           c.team.members.length
             ? `\n${c.team.members
                 .map(

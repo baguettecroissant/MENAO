@@ -1,4 +1,4 @@
-import { addressWithPlace, parisDateTime, smsHref, type Route } from "@menao/core";
+import { addressWithPlace, agentRouteUrl, parisDateTime, smsHref, type Route } from "@menao/core";
 import { router } from "expo-router";
 import {
   CalendarDays,
@@ -15,7 +15,7 @@ import {
   XCircle,
 } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { fr } from "@/i18n/fr";
 import { confirmationBadge } from "@/lib/agenda-view";
@@ -336,7 +336,7 @@ export function ItemSheet({
                 Navigation,
                 () => {
                   void Linking.openURL(
-                    `https://maps.apple.com/?daddr=${encodeURIComponent(where)}`,
+                    agentRouteUrl(where, Platform.OS === "ios" ? "apple" : "google"),
                   );
                 },
                 true,

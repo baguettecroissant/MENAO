@@ -149,7 +149,10 @@ function Reply({
             <Link
               key={href}
               href={href as Route}
-              onClick={onNavigate}
+              // La carte s'ouvre à côté : la conversation reste là.
+              {...(href.startsWith("https:")
+                ? { target: "_blank", rel: "noreferrer" }
+                : { onClick: onNavigate })}
               title={titre}
               className={`inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold hover:bg-background ${focusRing}`}
             >

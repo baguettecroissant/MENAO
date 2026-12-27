@@ -14,6 +14,9 @@ import {
   agentInstant,
   agentMatches,
   agentRefs,
+  agentRouteUrl,
+  agentQuery,
+  agentSaid,
   agentSituationText,
   agentTime,
   agentToolsFor,
@@ -47,6 +50,8 @@ const ids = {
   rappel: "00000000-0000-4000-8000-0000000000e7",
   memoire: "00000000-0000-4000-8000-0000000000e8",
   visite: "00000000-0000-4000-8000-0000000000e9",
+  karim: "00000000-0000-4000-8000-0000000000aa",
+  lea: "00000000-0000-4000-8000-0000000000ab",
 };
 const chantier = (over: Partial<AgentChantier> = {}): AgentChantier => ({
   id: ids.martin,
@@ -109,6 +114,7 @@ function book(): AgentBook {
   b.absences.set(ids.conges, { label: "Congés", startsOn: "2027-02-08", endsOn: "2027-02-12" });
   b.rappels.set(ids.rappel, { text: "Appeler le fournisseur", at: "2026-12-28T08:00:00Z" });
   b.memoire.set(ids.memoire, "Pas de rendez-vous le vendredi");
+  b.equipe.set(ids.karim, "Karim Benali").set(ids.lea, "Léa Roche");
   b.impayes.push({ chantierId: ids.leroy, tranche: "solde", cents: 123_450 });
   return b;
 }
@@ -141,6 +147,8 @@ for (const [kind, id] of [
   ["absence", ids.conges],
   ["rappel", ids.rappel],
   ["memoire", ids.memoire],
+  ["equipier", ids.karim],
+  ["equipier", ids.lea],
 ] as const) {
   refs.ref(kind, id);
 }
@@ -199,6 +207,8 @@ describe("outils ouverts selon la place", () => {
     expect(names("chef")).toContain("bloquer_creneau");
     expect(names("chef")).not.toContain("voir_argent");
     expect(names("chef")).not.toContain("dicter_devis");
+    expect(names("chef")).not.toContain("noter_depense");
+    expect(names("chef")).toContain("affecter_equipe");
     expect(names("chef")).not.toContain("repondre_avis");
     expect(names("ouvrier")).toEqual([
       "voir_chantier",
@@ -274,6 +284,9 @@ describe("gestes directs demandés par l'artisan lui-même", () => {
     expect(agentAskedFor("absence", "Je suis en congés du 8 au 12 février")).toBe(true);
     expect(agentAskedFor("absence", "Résume les appels")).toBe(false);
     expect(agentAskedFor("bloquer", "Résume les appels")).toBe(true);
+    expect(agentAskedFor("depense", "J'ai pris 45 € de gasoil")).toBe(true);
+    expect(agentAskedFor("depense", "230 euros chez le grossiste, chantier Martin")).toBe(true);
+    expect(agentAskedFor("depense", "Lis-moi les messages de Camille")).toBe(false);
   });
 
   it("un nouveau geste ne remplace que celui du même objet", () => {
@@ -546,6 +559,92 @@ describe("gestes : dans l'espace, faits aussitôt", () => {
     ).toEqual(["lucie@example.test"]);
   });
 
+  it("dépense dite en passant : la TVA ne se devine pas", () => {
+    const fuel = one("noter_depense", { montant: 45, objet: "Gasoil", categorie: "carburant" });
+    expect(fuel.direct).toBe(true);
+    expect(fuel.args).toEqual({
+      depense: {
+        title: "Gasoil",
+        category: "carburant",
+        kind: "ticket",
+        issued_on: "2026-12-27",
+        paid_on: "2026-12-27",
+        total_ht_cents: 4_500,
+        total_tva_cents: 0,
+        notes: "TVA à compléter avec le ticket.",
+      },
+    });
+    expect(fuel.view.details).toEqual([
+      "45\u00a0€ TTC · Gasoil",
+      "Carburant et déplacements · aujourd'hui",
+      "TVA à compléter avec le ticket",
+    ]);
+
+    const pipes = one("noter_depense", {
+      montant: 230.4,
+      objet: "Tubes et raccords",
+      fournisseur: "Grossiste du port",
+      categorie: "materiaux",
+      chantier: C,
+      date: "2026-12-26",
+      a_payer_le: "2027-01-31",
+      tva: 20,
+    });
+    expect(pipes.args).toEqual({
+      chantier_id: ids.martin,
+      depense: {
+        title: "Tubes et raccords",
+        supplier_name: "Grossiste du port",
+        category: "materiaux",
+        kind: "ticket",
+        issued_on: "2026-12-26",
+        due_on: "2027-01-31",
+        chantier_id: ids.martin,
+        total_ht_cents: 19_200,
+        total_tva_cents: 3_840,
+      },
+    });
+    expect(pipes.view.chantier).toBe(ids.martin);
+    expect(pipes.view.details).toContain("Chantier : Salle de bain");
+    expect(pipes.view.details.at(-1)).toBe("Dont TVA 38,40\u00a0€");
+
+    expect(error("noter_depense", { montant: 0, objet: "Gasoil" })).toContain("montant");
+    expect(error("noter_depense", { montant: "45 €", objet: "Gasoil" })).toContain("montant");
+    expect(error("noter_depense", { montant: 45, objet: "Gasoil", date: "2026-12-28" })).toContain(
+      "aujourd'hui ou avant",
+    );
+    expect(error("noter_depense", { montant: 45, objet: "Gasoil", tva: 19.6 })).toContain("tva");
+    expect(
+      error("noter_depense", { montant: 45, objet: "Gasoil", a_payer_le: "2026-12-20" }),
+    ).toContain("après l'achat");
+  });
+
+  it("équipe d'un chantier : lue d'abord, confirmée, noms en clair", () => {
+    const K = refs.ref("equipier", ids.karim);
+    const R = refs.ref("equipier", ids.lea);
+    expect(error("affecter_equipe", { chantier: C, ajouter: [K] })).toContain("voir_chantier");
+    const read = () => {
+      const b = book();
+      b.chantiers.set(ids.martin, chantier({ team: [ids.lea] }));
+      return b;
+    };
+    const move = one("affecter_equipe", { chantier: C, ajouter: [K, R], retirer: [R] }, read());
+    expect(move.kind).toBe("equipe");
+    expect(move.direct).toBe(false);
+    // Léa y est déjà : rien à ajouter pour elle.
+    expect(move.args).toEqual({
+      chantier_id: ids.martin,
+      ajouter: [ids.karim],
+      retirer: [ids.lea],
+    });
+    expect(move.view.details).toContain("Sur le chantier : Karim Benali");
+    expect(move.view.details).toContain("Retiré du chantier : Léa Roche");
+    const same = prepare("affecter_equipe", { chantier: C, ajouter: [R] }, read());
+    expect(same.ok ? "" : same.error).toContain("rien à changer");
+    const wrong = prepare("affecter_equipe", { chantier: C, ajouter: ["E-ffff"] }, read());
+    expect(wrong.ok ? "" : wrong.error).toContain("repère d'équipe inconnu");
+  });
+
   it("genres connus de la base", () => {
     expect(new Set(AGENT_ACTION_KINDS).size).toBe(AGENT_ACTION_KINDS.length);
   });
@@ -602,6 +701,30 @@ describe("réponse", () => {
       },
     });
     expect(agentAnswer({ texte: "  " }, refs).ok).toBe(false);
+  });
+
+  it("itinéraire : l'adresse suit, sinon la fiche du chantier", () => {
+    const open = (address: string | null) => {
+      const out = agentAnswer(
+        { texte: "C'est parti.", ouvrir: [{ ecran: "itineraire", repere: C }] },
+        refs,
+        () => "Camille Martin",
+        () => address,
+      );
+      return out.ok ? out.result.ouvrir : null;
+    };
+    expect(open("3 rue du Modèle, 06600 Antibes")).toEqual([
+      {
+        ecran: "itineraire",
+        id: ids.martin,
+        titre: "Camille Martin",
+        adresse: "3 rue du Modèle, 06600 Antibes",
+      },
+    ]);
+    expect(open(null)).toEqual([{ ecran: "chantier", id: ids.martin, titre: "Camille Martin" }]);
+    expect(agentRouteUrl("3 rue & cour", "google")).toBe(
+      "https://www.google.com/maps/dir/?api=1&destination=3%20rue%20%26%20cour",
+    );
   });
 });
 
@@ -752,6 +875,17 @@ describe("situation donnée au modèle", () => {
     agenda: { items: [], hours: [], absences: [] },
   };
 
+  it("dit les statuts en français, avec leurs accents", () => {
+    expect(["signe", "paye", "demarrage", "envoyee"].map(agentSaid)).toEqual([
+      "signé",
+      "payé",
+      "paiement au démarrage",
+      "attend sa réponse",
+    ]);
+    // Déjà lisible, ou absent.
+    expect([agentSaid("solde"), agentSaid(null)]).toEqual(["solde", ""]);
+  });
+
   it("courte, datée, avec un repère par chose", () => {
     const text = agentSituationText(situation, book(), refs).replace(/[\u00a0\u202f]/g, " ");
     expect(text).toContain(
@@ -768,7 +902,9 @@ describe("situation donnée au modèle", () => {
     expect(text).toContain(
       `[${C}] Salle de bain | Camille Martin | visite prévue ou faite, devis à envoyer`,
     );
-    expect(text).toContain("envoyé il y a 6 jours | pas encore ouvert | 1 234,50 € TTC");
+    // Reçu la veille à 19 h, lu à 8 h : moins de 24 heures, mais « hier ».
+    expect(text).toContain("Salle de bain | 2 à lire | hier | dernier message");
+    expect(text).toContain("envoyé il y a 7 jours | pas encore ouvert | 1 234,50 € TTC");
     expect(text).toContain("Pas de rendez-vous le vendredi");
     expect(text).toContain("horaires de travail pas encore réglés");
     expect(text).toContain("lundi 28 décembre à 9 h : Appeler le fournisseur");
@@ -794,5 +930,17 @@ describe("recherche", () => {
     expect(find("Durand Paul")).toEqual([]);
     expect(find("06 12 34 56 78")).toEqual(["Hélène Durand"]);
     expect(find("e")).toEqual([]);
+  });
+
+  it("comme on parle : civilité et mots de liaison ne gênent pas", () => {
+    expect(find("Mme Durand")).toEqual(["Hélène Durand"]);
+    expect(find("Monsieur Leroy")).toEqual(["Paul Leroy"]);
+    expect(find("M. Leroy")).toEqual(["Paul Leroy"]);
+    expect(find("chez Mme. Hélène DURAND")).toEqual(["Hélène Durand"]);
+    expect(agentQuery("Mme Lambert")).toBe("Lambert");
+    expect(agentQuery("facture de M. Leroy")).toBe("facture de Leroy");
+    // Un mot qui commence comme une civilité reste entier ; une civilité seule aussi.
+    expect(agentQuery("Mmebou Mrani")).toBe("Mmebou Mrani");
+    expect(agentQuery("Madame")).toBe("Madame");
   });
 });
