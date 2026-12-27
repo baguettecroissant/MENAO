@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { parisDateTime } from "../src/agenda";
-import { EXAMPLE_IDS, exampleAgendaItems, exampleRequests } from "../src/space-examples";
+import {
+  EXAMPLE_IDS,
+  exampleAgendaItems,
+  exampleLibrary,
+  exampleRequests,
+} from "../src/space-examples";
 import {
   EXAMPLE_AGENT_IDEAS,
   exampleAgentNext,
@@ -39,6 +44,18 @@ describe("assistante de l'espace d'exemples (F-426)", () => {
     expect(replies["Relance mes devis sans réponse"]?.answer).toMatch(/1\s861,20\s€/);
     // 840 € signés, 30 % d'acompte payés.
     expect(replies["Qui ne m'a pas encore payé ?"]?.answer).toMatch(/Claire Besson.*588\s€/);
+    // DPGF d'exemple : 7 postes chiffrés sur 8, 12 ml de cuivre de plus à 25,65 €.
+    expect(replies["Où en est mon appel d'offres ?"]?.answer).toMatch(
+      /salles de bains est à rendre mercredi 13 janvier, dans 9 jours\. 7 postes sur 8.*calorifugeage des réseaux.*307,80\s€ HT de plus/s,
+    );
+    // Bibliothèque d'exemple : 607,70 € et 4 h par WC suspendu.
+    const toilet = exampleLibrary(FORMATION).components.find(
+      (c) => c.kind === "heures" && c.label === "Pose et raccordement",
+    );
+    expect(toilet?.quantity_milli).toBe(4_000);
+    expect(replies["Combien je facture quatre WC suspendus ?"]?.answer).toMatch(
+      /^607,70\s€ HT.*4 h.*2\s430,80\s€ HT et 16 h/,
+    );
     expect(replies["Résume-moi ma dernière demande"]?.ouvrir).toEqual([
       {
         ecran: "demande",

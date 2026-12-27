@@ -26,6 +26,7 @@ import {
   type AgentSituation,
   agentSituationText,
 } from "../../../packages/core/src/space-agent-context.ts";
+import { agentTenderList } from "../../../packages/core/src/space-agent-company.ts";
 import {
   type AgentCall,
   type AgentRefKind,
@@ -33,6 +34,7 @@ import {
   type AgentRefs,
 } from "../../../packages/core/src/space-agent-tools.ts";
 import { teamCan, type TeamPosition } from "../../../packages/core/src/team.ts";
+import { priceReader, readCompany, readProfits, readTender, readTenders } from "./company.ts";
 import type { AgentThread } from "./session.ts";
 
 type Row = Record<string, unknown>;
@@ -84,6 +86,8 @@ export type AgentAccount = {
 };
 
 export async function loadAccount(input: {
+  /** Droits du serveur : pour la seule bibliothèque MENAO, commune à tous. */
+  admin: SupabaseClient;
   asUser: SupabaseClient;
   userId: string;
   artisanId: string;
@@ -114,6 +118,7 @@ export async function loadAccount(input: {
     clients,
     calls,
     hours,
+    tenders,
   ] = await Promise.all([
     asUser.rpc("my_assistant_context"),
     asUser.from("profiles").select("first_name").eq("user_id", input.userId).maybeSingle(),
@@ -146,7 +151,10 @@ export async function loadAccount(input: {
           .select("weekday, start_time, end_time")
           .eq("artisan_id", artisanId)
       : nothing,
+    can("money") ? readTenders(asUser) : [],
   ]);
+  const dossiers = new Map(tenders.map((t) => [t.id, t]));
+  const priceOf = priceReader(input.admin, asUser, artisanId);
 
   // Carnet des choses connues : chantiers d'abord, le reste s'y rattache.
   const people = new Map(rows(clients).map((c) => [String(c.client_id), c]));
@@ -356,6 +364,7 @@ export async function loadAccount(input: {
     conversations: rows(conversations) as unknown as AgentSituation["conversations"],
     quotes: rows(quotes) as unknown as AgentSituation["quotes"],
     money: overview,
+    tenders: tenders.filter((t) => t.status === "en_cours"),
     calls: rows(calls) as unknown as AgentSituation["calls"],
     agenda: firstDays ?? { items: [], hours: workHours, absences: [] },
     agendaMissing: firstDays === null,
@@ -397,45 +406,47 @@ export async function loadAccount(input: {
       case "voir_chantier": {
         const c = chantierOf(call);
         if (!c) return unknown("chantier");
-        const [detail, days, notes, messages, quoteRows, paid, dictation] = await Promise.all([
-          asUser.rpc("artisan_chantier_detail", { p_chantier_id: c.id }),
-          asUser
-            .from("chantier_work_slots")
-            .select("starts_at, ends_at")
-            .eq("chantier_id", c.id)
-            .order("starts_at")
-            .limit(60),
-          asUser
-            .from("chantier_notes")
-            .select("body, created_at")
-            .eq("chantier_id", c.id)
-            .order("created_at", { ascending: false })
-            .limit(10),
-          talk(c.id, 8),
-          can("money")
-            ? asUser
-                .from("quotes")
-                .select(
-                  "id, status, numero, version, total_ht_cents, total_ttc_cents, sent_at, signed_at, valid_until, start_date, duration_days, client_message, quote_lines(position, section, designation, quantity_milli, unit, unit_label, unit_price_ht_cents, is_option)",
-                )
-                .eq("chantier_id", c.id)
-                .order("version", { ascending: false })
-                .limit(2)
-            : nothing,
-          can("money")
-            ? asUser
-                .from("payments")
-                .select("kind, status, amount_cents, paid_at, method")
-                .eq("chantier_id", c.id)
-            : nothing,
-          can("money")
-            ? asUser
-                .from("quote_dictations")
-                .select("transcript")
-                .eq("chantier_id", c.id)
-                .maybeSingle()
-            : nothing,
-        ]);
+        const [detail, days, notes, messages, quoteRows, paid, dictation, profits] =
+          await Promise.all([
+            asUser.rpc("artisan_chantier_detail", { p_chantier_id: c.id }),
+            asUser
+              .from("chantier_work_slots")
+              .select("starts_at, ends_at")
+              .eq("chantier_id", c.id)
+              .order("starts_at")
+              .limit(60),
+            asUser
+              .from("chantier_notes")
+              .select("body, created_at")
+              .eq("chantier_id", c.id)
+              .order("created_at", { ascending: false })
+              .limit(10),
+            talk(c.id, 8),
+            can("money")
+              ? asUser
+                  .from("quotes")
+                  .select(
+                    "id, status, numero, version, total_ht_cents, total_ttc_cents, sent_at, signed_at, valid_until, start_date, duration_days, client_message, quote_lines(position, section, designation, quantity_milli, unit, unit_label, unit_price_ht_cents, is_option)",
+                  )
+                  .eq("chantier_id", c.id)
+                  .order("version", { ascending: false })
+                  .limit(2)
+              : nothing,
+            can("money")
+              ? asUser
+                  .from("payments")
+                  .select("kind, status, amount_cents, paid_at, method")
+                  .eq("chantier_id", c.id)
+              : nothing,
+            can("money")
+              ? asUser
+                  .from("quote_dictations")
+                  .select("transcript")
+                  .eq("chantier_id", c.id)
+                  .maybeSingle()
+              : nothing,
+            can("money") ? readProfits(asUser, c.id) : [],
+          ]);
         if (detail.error || !detail.data) return unknown("chantier");
         const raw = detail.data as {
           client?: { phone?: unknown };
@@ -472,6 +483,7 @@ export async function loadAccount(input: {
                   )
                   .join(" ; ")}`
               : null,
+            profits[0] ? `Rentabilité : ${profits[0].text}.` : null,
             rows(days).length
               ? `Jours de travaux : ${rows(days)
                   .map((d) => agentInstant(String(d.starts_at)))
@@ -512,7 +524,7 @@ export async function loadAccount(input: {
 
       case "chercher": {
         const query = String(call.input.texte).trim().slice(0, 80);
-        const [messages, invoices, past] = await Promise.all([
+        const [messages, invoices, past, expenses] = await Promise.all([
           query.length >= 2
             ? asUser.rpc("search_my_messages", { p_query: query, p_limit: 10 })
             : nothing,
@@ -535,6 +547,14 @@ export async function loadAccount(input: {
                 .eq("artisan_id", artisanId)
                 .order("started_at", { ascending: false })
                 .limit(200)
+            : nothing,
+          can("money")
+            ? asUser
+                .from("expenses")
+                .select("supplier_name, title, total_ttc_cents, issued_on, chantier_id")
+                .eq("artisan_id", artisanId)
+                .order("issued_on", { ascending: false })
+                .limit(500)
             : nothing,
         ]);
         const sites = agentMatches([...book.chantiers.values()], query, (c) => [
@@ -565,6 +585,13 @@ export async function loadAccount(input: {
           s(c.summary),
         ]);
         rang.forEach(register);
+        const spent = agentMatches(rows(expenses), query, (e) => [
+          s(e.supplier_name),
+          s(e.title),
+          book.chantiers.get(String(e.chantier_id))?.title,
+          book.chantiers.get(String(e.chantier_id))?.client,
+        ]);
+        const offers = agentMatches(tenders, query, (t) => [t.name, t.client]);
         const parts = [
           ["Chantiers", sites.slice(0, 12).map((c) => agentChantierLine(c, refs, now))],
           [
@@ -594,6 +621,16 @@ export async function loadAccount(input: {
                   `- ${i.numero} (${i.kind}) | ${agentEuros(Number(i.total_ttc_cents))} TTC | ${i.issued_on} | ${s(i.paid_on) ? `réglée le ${i.paid_on}` : s(i.payment_id) ? "réglée" : "règlement non noté"} | ${book.chantiers.get(String(i.chantier_id))?.title ?? ""}`,
               ),
           ],
+          [
+            `Dépenses, ${agentEuros(spent.reduce((sum, e) => sum + (n(e.total_ttc_cents) ?? 0), 0))} TTC en tout`,
+            spent
+              .slice(0, 10)
+              .map(
+                (e) =>
+                  `- ${e.issued_on} | ${s(e.supplier_name) ?? s(e.title) ?? ""} | ${e.total_ttc_cents === null ? "montant inconnu" : `${agentEuros(Number(e.total_ttc_cents))} TTC`} | ${book.chantiers.get(String(e.chantier_id))?.title ?? "sans chantier"}`,
+              ),
+          ],
+          ["Appels d'offres", agentTenderList(offers.slice(0, 8), refs, now)],
           [
             "Appels",
             rang
@@ -679,7 +716,7 @@ export async function loadAccount(input: {
       }
 
       case "voir_argent": {
-        const [invoices, expenses] = await Promise.all([
+        const [invoices, expenses, profits] = await Promise.all([
           asUser
             .from("invoices")
             .select("numero, kind, total_ttc_cents, issued_on, due_on, paid_on, chantier_id")
@@ -694,6 +731,7 @@ export async function loadAccount(input: {
             .eq("artisan_id", artisanId)
             .order("issued_on", { ascending: false })
             .limit(12),
+          readProfits(asUser, null),
         ]);
         if (!overview)
           return { result: "argent illisible pour le moment", step: null, failed: true };
@@ -731,6 +769,15 @@ export async function loadAccount(input: {
                 )
                 .join("\n") || "aucune"
             }`,
+            profits.length
+              ? `Rentabilité des derniers chantiers :\n${profits
+                  .slice(0, 8)
+                  .map((p) => {
+                    const c = site(p.chantierId);
+                    return `- ${c ? `[${refs.ref("chantier", c.id)}] ${c.title} | ${c.client ?? ""} | ` : ""}${p.text}`;
+                  })
+                  .join("\n")}`
+              : null,
           ]
             .filter(Boolean)
             .join("\n"),
@@ -798,6 +845,36 @@ export async function loadAccount(input: {
         };
       }
 
+      case "voir_appels_offres": {
+        const ref = s(call.input.appel_offres);
+        if (!ref) {
+          return {
+            result: agentTenderList(tenders, refs, now).join("\n") || "Aucun appel d'offres.",
+            step: null,
+          };
+        }
+        const id = refs.id("appel_offres", ref);
+        const tender = id ? dossiers.get(id) : null;
+        if (!tender) return unknown("appel_offres");
+        const query = s(call.input.texte)?.slice(0, 80) ?? null;
+        const result = await readTender(asUser, tender, query, refs, now);
+        return result
+          ? { result, step: tender.name }
+          : { result: "appel d'offres illisible pour le moment", step: null, failed: true };
+      }
+
+      case "trouver_prix": {
+        const query = String(call.input.texte).trim().slice(0, 120);
+        return { result: await priceOf(query, n(call.input.quantite)), step: query };
+      }
+
+      case "voir_entreprise": {
+        const result = await readCompany(asUser, artisanId, now);
+        return result
+          ? { result, step: null }
+          : { result: "dossier illisible pour le moment", step: null, failed: true };
+      }
+
       default:
         return { result: "ce n'est pas une lecture", step: null, failed: true };
     }
@@ -815,6 +892,8 @@ export async function loadAccount(input: {
           ? (book.demandes.get(id)?.client ?? null)
           : kind === "appel"
             ? (book.appels.get(id)?.caller ?? null)
-            : null,
+            : kind === "appel_offres"
+              ? (dossiers.get(id)?.name ?? null)
+              : null,
   };
 }

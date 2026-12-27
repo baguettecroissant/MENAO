@@ -26,10 +26,11 @@ export const AGENT_REF_LETTERS = {
   rappel: "R",
   memoire: "M",
   geste: "G",
+  appel_offres: "O",
 } as const;
 export type AgentRefKind = keyof typeof AGENT_REF_LETTERS;
 
-const REF = /\b[CDVKNSBXRMG]-[0-9a-f]{4,32}\b/g;
+const REF = /\b[CDVKNSBXRMGO]-[0-9a-f]{4,32}\b/g;
 
 /**
  * Repères d'une question : lettre et fin de l'identifiant, donc les mêmes d'une question à
@@ -65,7 +66,7 @@ export type AgentRefs = ReturnType<typeof agentRefs>;
 export function withoutAgentRefs(text: string): string {
   return text
     .replace(
-      /[ \u00a0]?[([]\s*[CDVKNSBXRMG]-[0-9a-f]{4,32}(?:\s*,\s*[CDVKNSBXRMG]-[0-9a-f]{4,32})*\s*[)\]]/g,
+      /[ \u00a0]?[([]\s*[CDVKNSBXRMGO]-[0-9a-f]{4,32}(?:\s*,\s*[CDVKNSBXRMGO]-[0-9a-f]{4,32})*\s*[)\]]/g,
       "",
     )
     .replace(REF, "")
@@ -109,13 +110,14 @@ export const AGENT_SCREENS = [
 ] as const;
 export type AgentScreen = (typeof AGENT_SCREENS)[number];
 
-/** Écran d'un chantier, d'une demande, d'une conversation, d'un devis à préparer ou d'un appel. */
+/** Écran d'une chose précise : chantier, demande, conversation, devis, appel, appel d'offres. */
 export const AGENT_ITEM_SCREENS = [
   "chantier",
   "demande",
   "conversation",
   "preparer_devis",
   "appel",
+  "appel_offres",
 ] as const;
 export type AgentItemScreen = (typeof AGENT_ITEM_SCREENS)[number];
 
@@ -203,6 +205,30 @@ const TOOLS = [
   tool(
     "voir_avis",
     "Derniers avis publiés, avec les réponses de l'artisan et ceux qui en attendent une.",
+  ),
+  tool(
+    "voir_appels_offres",
+    "Appels d'offres de l'entreprise : tous ses dossiers avec leur date de remise ou, avec un repère, un dossier en entier (total, lots, postes sans prix, pièces). Avec un texte en plus : les postes du bordereau qui portent ces mots, avec quantité et prix.",
+    {
+      appel_offres: str("Repère du dossier (O-…), pour le lire en entier"),
+      texte: str("Un ou deux mots à retrouver dans les postes de ce dossier (« carrelage »)"),
+    },
+  ),
+  tool(
+    "trouver_prix",
+    "Prix de vente HT, temps de travail et fournitures d'un ouvrage : sa bibliothèque, ses anciens devis, puis la bibliothèque MENAO chiffrée à ses tarifs. À utiliser dès qu'il demande un prix, un temps de pose ou ce qu'il facture d'habitude.",
+    {
+      texte: str("L'ouvrage, en quelques mots de métier (« pose carrelage sol 60x60 »)"),
+      quantite: {
+        type: "number",
+        description: "Quantité, si elle est donnée : le montant et le temps sont alors calculés",
+      },
+    },
+    ["texte"],
+  ),
+  tool(
+    "voir_entreprise",
+    "Dossier de l'entreprise : SIRET, adresse, assurances et papiers avec leurs numéros et leurs échéances, métiers, zone, tarifs, demandes reçues ce mois-ci, équipe.",
   ),
   // Vers le client : préparé, l'artisan confirme.
   tool(
@@ -448,7 +474,7 @@ const TOOLS = [
           type: "object",
           properties: {
             ecran: { type: "string", enum: [...AGENT_ITEM_SCREENS, ...AGENT_SCREENS] },
-            repere: str("Repère de la chose à ouvrir (C-…, D-… ou S-…), pour un écran précis"),
+            repere: str("Repère de la chose à ouvrir (C-…, D-…, S-… ou O-…), pour un écran précis"),
           },
           required: ["ecran"],
         },
@@ -471,6 +497,9 @@ export type AgentToolName =
   | "voir_argent"
   | "voir_appels"
   | "voir_avis"
+  | "voir_appels_offres"
+  | "trouver_prix"
+  | "voir_entreprise"
   | "envoyer_message"
   | "proposer_creneaux"
   | "fixer_rendez_vous"
@@ -523,6 +552,9 @@ const PERMISSION: Partial<Record<AgentToolName, TeamPermission>> = {
   regler_secretaire: "secretary",
   appel_traite: "secretary",
   voir_argent: "money",
+  voir_appels_offres: "money",
+  trouver_prix: "money",
+  voir_entreprise: "dossier",
   relancer: "money",
   dicter_devis: "money",
   nouveau_chantier: "money",
@@ -550,6 +582,9 @@ const READS: ReadonlySet<AgentToolName> = new Set<AgentToolName>([
   "voir_argent",
   "voir_appels",
   "voir_avis",
+  "voir_appels_offres",
+  "trouver_prix",
+  "voir_entreprise",
 ]);
 export const isAgentRead = (name: AgentToolName) => READS.has(name);
 
@@ -653,6 +688,7 @@ const ITEM_REF: Record<AgentItemScreen, AgentRefKind> = {
   preparer_devis: "chantier",
   demande: "demande",
   appel: "appel",
+  appel_offres: "appel_offres",
 };
 
 /** Réponse mise au propre : texte sans mise en forme ni repère, écrans connus, suites courtes. */

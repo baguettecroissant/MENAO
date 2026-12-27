@@ -66,7 +66,8 @@ export type ChatLibrary = {
   hourCostCents: () => Promise<number | null>;
 };
 
-const ORIGINS = {
+/** Provenance d'un prix, dite au modèle. */
+export const ORIGINS = {
   menao: "bibliothèque MENAO",
   bibliotheque: "bibliothèque de l'artisan",
   devis: "devis de l'artisan",

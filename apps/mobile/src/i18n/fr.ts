@@ -8068,6 +8068,11 @@ const texts = {
       voir_argent: () => "Je regarde vos paiements",
       voir_appels: () => "Je relis les appels",
       voir_avis: () => "Je relis vos avis",
+      voir_appels_offres: (what: string | null) =>
+        what ? `Je relis l'appel d'offres : ${what}` : "Je relis vos appels d'offres",
+      trouver_prix: (what: string | null) =>
+        what ? `Je cherche un prix : ${what}` : "Je cherche un prix",
+      voir_entreprise: () => "Je relis votre dossier",
       confirmer_gestes: () => "Je m'en occupe",
       annuler_geste: () => "J'annule",
     } as Record<string, string | ((what: string | null) => string)>,
@@ -8087,6 +8092,7 @@ const texts = {
       conversation: "Ouvrir la conversation",
       preparer_devis: "Préparer le devis",
       appel: "Ouvrir l'appel",
+      appel_offres: "Ouvrir l'appel d'offres",
       accueil: "Ouvrir l'accueil",
       demandes: "Ouvrir mes demandes",
       chantiers: "Ouvrir mes chantiers",

@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { ButtonLink, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDateNumeric } from "@/lib/format";
+import { frenchSpacing } from "@/lib/site/typography";
 import { createClient } from "@/lib/supabase/server";
 import { EmptyState } from "@/components/empty-state";
 
@@ -45,7 +46,7 @@ export default async function ExchangesPage() {
           <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
             {t.title}
           </h1>
-          <p className="text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
+          <p className="text-[0.9375rem] text-label sm:text-base">{frenchSpacing(t.intro)}</p>
         </div>
         <ButtonLink href="/contact" size="md" className="shrink-0 self-start sm:self-auto">
           <Mail aria-hidden="true" className="size-4" />
@@ -84,7 +85,9 @@ export default async function ExchangesPage() {
                         {t.statuses[ticket.status]}
                       </StatusBadge>
                     </div>
-                    <p className="truncate font-semibold">{ticket.subject ?? t.untitled}</p>
+                    <p className="line-clamp-2 font-semibold">
+                      {frenchSpacing(ticket.subject ?? t.untitled)}
+                    </p>
                     {ticket.message && isOwnExchange(ticket.type) && (
                       <p className="line-clamp-2 text-sm text-muted-foreground">{ticket.message}</p>
                     )}

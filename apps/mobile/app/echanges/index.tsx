@@ -60,7 +60,7 @@ function Row({ exchange }: { exchange: Exchange }) {
       style={styles.row}
     >
       <View style={styles.rowText}>
-        <Text style={styles.subject} numberOfLines={1}>
+        <Text style={styles.subject} numberOfLines={2}>
           {exchange.title}
         </Text>
         {exchange.message ? (
