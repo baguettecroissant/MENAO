@@ -11056,8 +11056,8 @@ export const fr = {
         displayLineHint: "La composition reste privée",
         displayDetail: "Détaillé",
         displayDetailHint: "Fournitures et main d'œuvre séparées",
-        displayNote:
-          "Dépannage, réparation, entretien : un décompte détaillé peut être exigé. Point à faire confirmer.",
+        // TODO(legal) : devis détaillé en dépannage, réparation et entretien, à faire confirmer.
+        displayNote: "Dépannage, réparation, entretien : un décompte détaillé peut être exigé.",
         compoTitle: "Composition",
         private: "Visible par vous seul",
         element: "Élément",
@@ -11102,6 +11102,7 @@ export const fr = {
         hoursLine: (hours: string, price: string) => `Main d'œuvre ${hours} h × ${price}`,
         otherLine: (cost: string, coef: string) => `Autres frais ${cost} × ${coef}`,
         salePrice: "Prix de vente HT",
+        barPrice: (price: string) => `${price} HT`,
         margin: (amount: string) => `Marge ${amount}`,
         rate: (rate: string) => `${rate} du prix`,
         loss: "Vendu à perte",

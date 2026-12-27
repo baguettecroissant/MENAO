@@ -26,6 +26,7 @@ import { MenaoChip } from "@/components/pro/menao-chip";
 import { saveWork } from "@/lib/artisan/library-actions";
 import type { ComponentRow, SupplyRow, WorkRow } from "@/lib/artisan/library";
 import { initialFormState } from "@/lib/auth/form";
+import { keepInput } from "@/lib/keep-input";
 
 const t = fr.pro.library.work;
 const shortDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR");
@@ -197,18 +198,25 @@ export function WorkEditor({
         : undefined) ||
     (t.kinds[d.kind] ?? "");
 
+  const priceText =
+    range && manual === null
+      ? `${money(range.lowCents)} – ${money(range.highCents)}`
+      : pricing.priceCents === null
+        ? "—"
+        : money(pricing.priceCents);
+
   return (
     <form
-      action={(formData) => {
+      onSubmit={keepInput((formData) => {
         formData.set("id", work?.id ?? "");
         formData.set("payload", payload);
         formAction(formData);
-      }}
+      })}
       className="grid items-start gap-5 lg:grid-cols-[1fr_20rem]"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 lg:col-span-2">
         <h1 className="text-[1.75rem] leading-[1.05] sm:text-[2.25rem]">{title}</h1>
-        <div className="flex flex-col items-end gap-1">
+        <div className="flex flex-col items-end gap-1 max-lg:hidden">
           <Button type="submit" block={false} disabled={pending || invalid}>
             {t.save}
           </Button>
@@ -216,8 +224,11 @@ export function WorkEditor({
         </div>
       </div>
       <div className="flex min-w-0 flex-col gap-5">
-        {state.error && <Alert tone="error">{state.error}</Alert>}
-        {state.success && <Alert tone="success">{state.success}</Alert>}
+        {(state.error || state.success) && (
+          <div className="max-lg:hidden">
+            <Alert tone={state.error ? "error" : "success"}>{state.error || state.success}</Alert>
+          </div>
+        )}
         <Card className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
             <CardTitle title={t.clientTitle} />
@@ -319,7 +330,7 @@ export function WorkEditor({
           </fieldset>
         </Card>
 
-        <Card className="flex flex-col gap-0 overflow-hidden p-0 sm:p-0">
+        <Card className="flex flex-col gap-0 overflow-hidden !p-0">
           <div className="flex items-center justify-between gap-3 px-5 py-4">
             <h2 className="text-lg font-semibold">{t.compoTitle}</h2>
             <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
@@ -588,11 +599,7 @@ export function WorkEditor({
               className={`font-bold whitespace-nowrap tabular-nums ${range && manual === null ? "text-[1.375rem]" : "text-2xl"}`}
               aria-live="polite"
             >
-              {range && manual === null
-                ? `${money(range.lowCents)} – ${money(range.highCents)}`
-                : pricing.priceCents === null
-                  ? "—"
-                  : money(pricing.priceCents)}
+              {priceText}
             </span>
           </div>
           {range && (
@@ -694,6 +701,21 @@ export function WorkEditor({
             </p>
           ) : null}
         </Card>
+      </div>
+
+      {/* Téléphone et iPad debout : le prix et « Enregistrer » restent sous la main (F-418). */}
+      <div className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:px-6 lg:hidden">
+        {(state.error || state.success || (invalid && designation.trim())) && (
+          <p
+            className={`basis-full text-sm font-semibold ${state.success && !invalid ? "text-success" : "text-danger"}`}
+          >
+            {state.error || (invalid ? t.invalid : state.success)}
+          </p>
+        )}
+        <span className="min-w-0 font-bold tabular-nums">{t.barPrice(priceText)}</span>
+        <Button type="submit" block={false} disabled={pending || invalid}>
+          {t.save}
+        </Button>
       </div>
     </form>
   );
