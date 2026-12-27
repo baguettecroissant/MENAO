@@ -14,6 +14,8 @@ import {
   agentInstant,
   agentMatches,
   agentRefs,
+  agentQuery,
+  agentSaid,
   agentSituationText,
   agentTime,
   agentToolsFor,
@@ -752,6 +754,17 @@ describe("situation donnée au modèle", () => {
     agenda: { items: [], hours: [], absences: [] },
   };
 
+  it("dit les statuts en français, avec leurs accents", () => {
+    expect(["signe", "paye", "demarrage", "envoyee"].map(agentSaid)).toEqual([
+      "signé",
+      "payé",
+      "paiement au démarrage",
+      "attend sa réponse",
+    ]);
+    // Déjà lisible, ou absent.
+    expect([agentSaid("solde"), agentSaid(null)]).toEqual(["solde", ""]);
+  });
+
   it("courte, datée, avec un repère par chose", () => {
     const text = agentSituationText(situation, book(), refs).replace(/[\u00a0\u202f]/g, " ");
     expect(text).toContain(
@@ -768,7 +781,9 @@ describe("situation donnée au modèle", () => {
     expect(text).toContain(
       `[${C}] Salle de bain | Camille Martin | visite prévue ou faite, devis à envoyer`,
     );
-    expect(text).toContain("envoyé il y a 6 jours | pas encore ouvert | 1 234,50 € TTC");
+    // Reçu la veille à 19 h, lu à 8 h : moins de 24 heures, mais « hier ».
+    expect(text).toContain("Salle de bain | 2 à lire | hier | dernier message");
+    expect(text).toContain("envoyé il y a 7 jours | pas encore ouvert | 1 234,50 € TTC");
     expect(text).toContain("Pas de rendez-vous le vendredi");
     expect(text).toContain("horaires de travail pas encore réglés");
     expect(text).toContain("lundi 28 décembre à 9 h : Appeler le fournisseur");
@@ -794,5 +809,17 @@ describe("recherche", () => {
     expect(find("Durand Paul")).toEqual([]);
     expect(find("06 12 34 56 78")).toEqual(["Hélène Durand"]);
     expect(find("e")).toEqual([]);
+  });
+
+  it("comme on parle : civilité et mots de liaison ne gênent pas", () => {
+    expect(find("Mme Durand")).toEqual(["Hélène Durand"]);
+    expect(find("Monsieur Leroy")).toEqual(["Paul Leroy"]);
+    expect(find("M. Leroy")).toEqual(["Paul Leroy"]);
+    expect(find("chez Mme. Hélène DURAND")).toEqual(["Hélène Durand"]);
+    expect(agentQuery("Mme Lambert")).toBe("Lambert");
+    expect(agentQuery("facture de M. Leroy")).toBe("facture de Leroy");
+    // Un mot qui commence comme une civilité reste entier ; une civilité seule aussi.
+    expect(agentQuery("Mmebou Mrani")).toBe("Mmebou Mrani");
+    expect(agentQuery("Madame")).toBe("Madame");
   });
 });

@@ -16,6 +16,7 @@ import {
 import { freeRangesOn, placeAgendaItem } from "./agenda-day";
 import { parisLocalToDate } from "./appointment";
 import { artisanAccountText } from "./artisan-assistant";
+import { daysUntil } from "./expiry";
 import type { MoneyOverview } from "./money-overview";
 import {
   agentDay,
@@ -25,7 +26,7 @@ import {
   type AgentBook,
   type AgentChantier,
 } from "./space-agent-actions";
-import { agentTenderList, type AgentTender } from "./space-agent-company";
+import { agentCount, agentTenderList, type AgentTender } from "./space-agent-company";
 import type { AgentRefs } from "./space-agent-tools";
 import type { TeamPosition } from "./team";
 
@@ -296,10 +297,34 @@ export function agentChantierLine(
   ])}`;
 }
 
-/** Jours passés depuis une date : « il y a 3 jours », « aujourd'hui ». */
+const SAID: Record<string, string> = {
+  envoye: "envoyé",
+  signe: "signé",
+  refuse: "refusé",
+  revision_demandee: "modification demandée par le client",
+  remplace: "remplacé par une nouvelle version",
+  en_attente: "en attente",
+  en_cours: "en cours",
+  paye: "payé",
+  echoue: "échoué",
+  annule: "annulé",
+  demarrage: "paiement au démarrage",
+  acompte_avenant: "acompte de l'avenant",
+  retenue: "retenue de garantie",
+  envoyee: "attend sa réponse",
+  acceptee: "acceptée",
+  refusee: "refusée",
+  expiree: "expirée",
+  annulee: "annulée",
+  a_verifier: "en vérification",
+};
+/** Statut ou nature d'un devis, d'un paiement ou d'une demande, en français. */
+export const agentSaid = (code: unknown): string => SAID[String(code)] ?? String(code ?? "");
+
+/** Jours de calendrier passés, à Paris : hier à 18 h, c'est « hier », même à 8 h du matin. */
 function since(iso: string | null, now: Date): string | null {
   if (!iso) return null;
-  const days = Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000);
+  const days = -daysUntil(parisDateTime(new Date(iso)).date, parisDateTime(now).date);
   return days < 1 ? "aujourd'hui" : days === 1 ? "hier" : `il y a ${days} jours`;
 }
 
@@ -408,7 +433,7 @@ export function agentSituationText(
       ...more(open.length, MAX_CHANTIERS, "chantiers"),
     ]),
     chantiers.length > open.length
-      ? `${chantiers.length - open.length} chantiers clôturés, annulés ou refusés : utilise chercher.`
+      ? `${agentCount(chantiers.length - open.length, "chantier terminé, annulé ou refusé", "chantiers terminés, annulés ou refusés")} : utilise chercher.`
       : null,
     section("DEVIS À FINIR", [
       ...drafts.slice(0, MAX_ROWS).map(quoteLine),
@@ -456,6 +481,16 @@ const fold = (value: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
+const CIVILITY = /(^|[^\p{L}])(?:m\.|mr\.?|mme\.?|mlle\.?|monsieur|madame|mademoiselle)(?=\s|$)/giu;
+/** Ce qui est cherché, sans la civilité : « Mme Lambert » retrouve « Sophie Lambert ». */
+export function agentQuery(said: string): string {
+  const text = said.trim();
+  return text.replace(CIVILITY, "$1").replace(/\s+/g, " ").trim() || text;
+}
+
+/** Mots de liaison, qui ne disent rien de ce qui est cherché. */
+const LINKS = new Set("au aux chez de des du en et la le les pour sur un une".split(" "));
+
 /** Lignes qui contiennent tous les mots cherchés, sans accents ni majuscules ; les chiffres se
  * comparent sans espaces (« 06 12 » trouve « +33612… »). */
 export function agentMatches<T>(
@@ -463,9 +498,11 @@ export function agentMatches<T>(
   query: string,
   textOf: (row: T) => readonly (string | null | undefined)[],
 ): T[] {
-  const words = fold(query)
+  const all = fold(agentQuery(query))
     .split(/[^\p{L}\p{N}]+/u)
     .filter((w) => w.length > 1);
+  const telling = all.filter((w) => !LINKS.has(w));
+  const words = telling.length > 0 ? telling : all;
   const digits = query.replace(/\D/g, "").replace(/^0/, "");
   return rows.filter((row) => {
     const text = fold(textOf(row).filter(Boolean).join(" "));
