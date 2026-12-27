@@ -330,53 +330,6 @@
   }
 }
 
-/* ---------- Simulateur de commission ---------- */
-
-.pl-range {
-  --thumb: 1.75rem;
-  appearance: none;
-  height: 2.75rem;
-  cursor: pointer;
-  background: linear-gradient(
-      90deg,
-      var(--color-primary) calc(var(--fill) * 1%),
-      var(--color-border) calc(var(--fill) * 1%)
-    )
-    0 50% / 100% 0.5rem no-repeat;
-  border-radius: 0.25rem;
-}
-.pl-range::-webkit-slider-thumb {
-  appearance: none;
-  width: var(--thumb);
-  height: var(--thumb);
-  border: 3px solid var(--color-surface);
-  border-radius: 9999px;
-  background: var(--color-primary);
-  box-shadow: 0 2px 10px rgb(17 23 40 / 0.28);
-  transition: transform 0.15s ease-out;
-}
-.pl-range::-moz-range-thumb {
-  box-sizing: border-box;
-  width: var(--thumb);
-  height: var(--thumb);
-  border: 3px solid var(--color-surface);
-  border-radius: 9999px;
-  background: var(--color-primary);
-  box-shadow: 0 2px 10px rgb(17 23 40 / 0.28);
-}
-.pl-range:active::-webkit-slider-thumb {
-  transform: scale(1.12);
-}
-.pl-range:focus-visible {
-  outline: none;
-}
-.pl-range:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 5px rgb(72 105 246 / 0.3);
-}
-.pl-range:focus-visible::-moz-range-thumb {
-  box-shadow: 0 0 0 5px rgb(72 105 246 / 0.3);
-}
-
 /* Écran de 27 pouces : la section garde ses proportions, en plus grand. */
 @media (min-width: 120rem) {
   .pl-grow {
