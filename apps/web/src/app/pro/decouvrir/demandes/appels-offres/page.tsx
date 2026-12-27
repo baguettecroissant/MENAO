@@ -1,4 +1,12 @@
-import { examplePlanLines, examplePlanTender, exampleTenders } from "@menao/core";
+import {
+  exampleHouseBuilding,
+  exampleHouseDpgf,
+  exampleHouseLines,
+  exampleHouseTender,
+  examplePlanLines,
+  examplePlanTender,
+  exampleTenders,
+} from "@menao/core";
 import type { Metadata } from "next";
 import { RequestsTabs } from "@/components/pro/requests-tabs";
 import { TenderList } from "@/components/pro/tender-list";
@@ -11,17 +19,23 @@ const t = fr.pro.tenders;
 export const metadata: Metadata = { title: `${t.title} — MENAO` };
 
 /**
- * Appels d'offres d'exemple (ADR 0365) : un dossier tiré de plans (ADR 0588), un DPGF reçu en Excel
- * à chiffrer, et deux dossiers rendus. Le dépôt n'est pas proposé ici : rien n'est envoyé ni lu.
+ * Appels d'offres d'exemple (ADR 0365) : un appartement et une maison tirés de plans (ADR 0588 et
+ * 0603), le DPGF de la maison à contrôler, un DPGF reçu en Excel et deux dossiers rendus. Le dépôt n'est pas proposé ici : rien n'est envoyé ni lu.
  */
 export default async function ExampleTendersPage() {
   await requireExampleViewer();
   const { tenders, lines } = exampleTenders();
-  // Le dossier tiré de plans (F-420), puis celui reçu en Excel : tous deux s'ouvrent, et montrent
-  // leur avancement et leur total comme en vrai (lot 103, ADR 0445).
+  // Les dossiers tirés de plans (F-420, F-436), puis ceux reçus en Excel : tous s'ouvrent, et
+  // montrent leur avancement et leur total comme en vrai (lot 103, ADR 0445).
   const [excel, ...others] = tenders;
+  const house = exampleHouseDpgf();
   const open = [
     { ...examplePlanTender(), progress: exampleProgress(examplePlanLines()) },
+    {
+      ...exampleHouseTender(),
+      progress: exampleProgress(exampleHouseLines(exampleHouseBuilding(""))),
+    },
+    { ...house.tender, progress: exampleProgress(house.lines) },
     ...(excel ? [{ ...excel, progress: exampleProgress(lines) }] : []),
   ];
   return (

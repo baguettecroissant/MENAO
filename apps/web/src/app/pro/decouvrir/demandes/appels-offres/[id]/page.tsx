@@ -1,5 +1,12 @@
-import { EXAMPLE_PLAN_TENDER_ID, exampleTenders } from "@menao/core";
-import { MessagesSquare } from "lucide-react";
+import {
+  EXAMPLE_HOUSE_DPGF_ID,
+  EXAMPLE_HOUSE_TENDER_ID,
+  EXAMPLE_PLAN_TENDER_ID,
+  exampleHouseDpgf,
+  exampleHouseMeasures,
+  exampleTenders,
+} from "@menao/core";
+import { FileSpreadsheet, MessagesSquare } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,11 +17,12 @@ import { TenderHeader } from "@/components/pro/tender-header";
 import { ExampleTenderPlace } from "@/components/pro/tender-place";
 import { buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { examplePlanDossier } from "@/lib/artisan/example-plan";
+import { exampleHouseDossier, examplePlanDossier } from "@/lib/artisan/example-plan";
 import { EXAMPLES_BASE, requireExampleViewer } from "@/lib/artisan/examples";
 import { planStage } from "@/lib/artisan/plan-view";
 
 const t = fr.pro.tenders;
+const LIST = `${EXAMPLES_BASE}/demandes/appels-offres`;
 
 export const metadata: Metadata = { title: `${t.title} — MENAO` };
 
@@ -29,18 +37,20 @@ export default async function ExampleTenderPage({
 }: PageProps<"/pro/decouvrir/demandes/appels-offres/[id]">) {
   const { id } = await params;
   await requireExampleViewer();
-  if (id === EXAMPLE_PLAN_TENDER_ID) {
+  if (id === EXAMPLE_PLAN_TENDER_ID || id === EXAMPLE_HOUSE_TENDER_ID) {
     const { etape, choix } = (await searchParams) as Record<string, string | undefined>;
-    return <ExamplePlans step={etape} asked={choix} />;
+    return <ExamplePlans house={id === EXAMPLE_HOUSE_TENDER_ID} step={etape} asked={choix} />;
   }
-  const { tenders, lines } = exampleTenders();
-  const [tender] = tenders;
+  // DPGF de l'architecte de la maison (F-436) : contrôlé sur ses plans, comme un vrai.
+  const house = id === EXAMPLE_HOUSE_DPGF_ID ? exampleHouseDpgf() : null;
+  const received = exampleTenders();
+  const { tender, lines } = house ?? { tender: received.tenders[0], lines: received.lines };
   if (!tender || tender.id !== id) notFound();
   return (
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
         <TenderHeader
-          backHref={`${EXAMPLES_BASE}/demandes/appels-offres`}
+          backHref={LIST}
           name={tender.name}
           clientName={tender.client_name}
           dueOn={tender.due_on}
@@ -48,32 +58,57 @@ export default async function ExampleTenderPage({
           sourceKind="xlsx"
           actions={<ExampleBadge />}
         />
-        <TenderEditor
-          tenderId={tender.id}
-          lines={lines}
-          vatRateBp={1000}
-          vatOptions={[2000, 1000, 550]}
-          sourceKind="xlsx"
-          example
-        />
+        <ExampleTenderPlace base={LIST} choices="">
+          <TenderEditor
+            tenderId={tender.id}
+            lines={lines}
+            vatRateBp={house ? 2000 : 1000}
+            vatOptions={[2000, 1000, 550]}
+            sourceKind="xlsx"
+            control={
+              house
+                ? {
+                    plans: {
+                      ...exampleHouseMeasures(),
+                      id: EXAMPLE_HOUSE_TENDER_ID,
+                      read: true,
+                    },
+                    project: tender.name,
+                    company: "",
+                  }
+                : undefined
+            }
+            example
+          />
+        </ExampleTenderPlace>
       </div>
     </main>
   );
 }
 
 /**
- * Dossier tiré de plans (F-420, ADR 0588) : les vrais écrans, sur un appartement fictif. Un
- * revêtement changé recalcule le DPGF ; rien ne s'enregistre, aucune IA n'est appelée.
+ * Dossier tiré de plans : les vrais écrans, sur un appartement (F-420, ADR 0588) ou une maison
+ * (F-436, ADR 0603) fictifs. Un revêtement ou une mesure du bâtiment changés recalculent le DPGF ;
+ * rien ne s'enregistre, aucune IA n'est appelée.
  */
-function ExamplePlans({ step, asked }: { step: string | undefined; asked: string | undefined }) {
-  const { tender, choices, plan, lines } = examplePlanDossier(asked);
-  const list = `${EXAMPLES_BASE}/demandes/appels-offres`;
-  const base = `${list}/${tender.id}`;
+function ExamplePlans({
+  house,
+  step,
+  asked,
+}: {
+  house: boolean;
+  step: string | undefined;
+  asked: string | undefined;
+}) {
+  const { tender, choices, plan, lines } = house
+    ? exampleHouseDossier(asked)
+    : examplePlanDossier(asked);
+  const base = `${LIST}/${tender.id}`;
   return (
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-4 px-4 py-4 sm:gap-6 sm:px-6 sm:py-10">
         <TenderHeader
-          backHref={list}
+          backHref={LIST}
           name={tender.name}
           clientName={tender.client_name}
           dueOn={tender.due_on}
@@ -85,17 +120,29 @@ function ExamplePlans({ step, asked }: { step: string | undefined; asked: string
               <span className="max-sm:hidden">
                 <ExampleBadge />
               </span>
-              <Link
-                href={`${base}/demander${choices ? `?choix=${choices}` : ""}` as Route}
-                className={`${buttonClasses({ variant: "dark", block: false })} gap-2 max-sm:min-h-11 max-sm:px-4`}
-              >
-                <MessagesSquare aria-hidden="true" className="size-4" />
-                {t.plan.chat.open}
-              </Link>
+              {/* La discussion d'exemple porte sur l'appartement. */}
+              {!house && (
+                <Link
+                  href={`${base}/demander${choices ? `?choix=${choices}` : ""}` as Route}
+                  className={`${buttonClasses({ variant: "dark", block: false })} gap-2 max-sm:min-h-11 max-sm:px-4`}
+                >
+                  <MessagesSquare aria-hidden="true" className="size-4" />
+                  {t.plan.chat.open}
+                </Link>
+              )}
             </>
           }
         />
-        <ExampleTenderPlace base={list} choices={choices}>
+        {house && (
+          <Link
+            href={`${LIST}/${EXAMPLE_HOUSE_DPGF_ID}#controle` as Route}
+            className="inline-flex items-center gap-2 text-sm font-semibold text-primary-strong underline-offset-2 hover:underline"
+          >
+            <FileSpreadsheet aria-hidden="true" className="size-4 shrink-0" />
+            {t.control.plansOf(exampleHouseDpgf().tender.name)}
+          </Link>
+        )}
+        <ExampleTenderPlace base={LIST} choices={choices}>
           <PlanWorkspace
             tenderId={tender.id}
             base={base}
@@ -111,7 +158,8 @@ function ExamplePlans({ step, asked }: { step: string | undefined; asked: string
                 key={choices}
                 tenderId={tender.id}
                 lines={lines}
-                vatRateBp={1000}
+                // Une maison neuve est à 20 %, une rénovation à 10 %.
+                vatRateBp={house ? 2000 : 1000}
                 vatOptions={[2000, 1000, 550]}
                 sourceKind="plan"
                 example

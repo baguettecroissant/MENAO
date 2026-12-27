@@ -8,13 +8,13 @@ import {
   type PlanControlInput,
 } from "@menao/core";
 import { Check, ChevronDown, CircleAlert, CircleCheck, Mail, Ruler, Upload } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useActionState, useState, useSyncExternalStore } from "react";
 import { CopySnippet } from "@/components/copy-snippet";
 import { TenderAddPost } from "@/components/pro/tender-add-post";
 import { PlanTenderForm, type TradeOption } from "@/components/pro/tender-new-form";
 import { pieceButton, pieceLabel, TenderPiece } from "@/components/pro/tender-piece";
+import { useTenderPlace } from "@/components/pro/tender-place";
 import { Alert, Button, StatusBadge, buttonClasses, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { linkTenderPlans } from "@/lib/artisan/tender-actions";
@@ -119,7 +119,6 @@ export function TenderControl({
   project,
   company,
   lots = null,
-  example = false,
 }: {
   tenderId: string;
   plans: ControlPlans;
@@ -131,8 +130,6 @@ export function TenderControl({
   company: string;
   /** Lots du DPGF, quand un ouvrage oublié peut s'y ajouter (F-388). */
   lots?: { key: string; name: string }[] | null;
-  /** Page d'exemple : pas de dossier de plans à ouvrir. */
-  example?: boolean;
 }) {
   const [choice, setChoice] = useState<boolean | null>(null);
   const arrived = useSyncExternalStore(
@@ -143,7 +140,7 @@ export function TenderControl({
   const opened = choice ?? arrived;
   const [unlinkState, unlink, unlinking] = useActionState(linkTenderPlans, initialFormState);
   const figures = controlFigures(control);
-  const planHref = `/pro/demandes/appels-offres/${plans.id}`;
+  const { example, tenderHref } = useTenderPlace();
   const ok = control.rows.filter((r) => r.status === "ok");
   const order = { manque: 0, vide: 1, absent: 2, trop: 3, ok: 4 } as const;
   const open = control.rows
@@ -247,14 +244,12 @@ export function TenderControl({
               className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-5 py-3.5 text-sm"
             >
               <span>{text}</span>
-              {!example && (
-                <Link
-                  href={`${planHref}?etape=${step}` as Route}
-                  className="font-semibold text-primary-strong underline-offset-2 hover:underline"
-                >
-                  {link}
-                </Link>
-              )}
+              <Link
+                href={tenderHref(plans.id, step)}
+                className="font-semibold text-primary-strong underline-offset-2 hover:underline"
+              >
+                {link}
+              </Link>
             </p>
           ),
       )}
@@ -358,18 +353,18 @@ export function TenderControl({
             {c.unchecked(control.unchecked)}
           </p>
         )}
-        {!example && (
-          <form
-            action={unlink}
-            className="flex flex-wrap items-center gap-x-5 border-t border-border px-5 py-2.5 text-[0.8125rem] font-semibold"
+        <form
+          action={unlink}
+          className="flex flex-wrap items-center gap-x-5 border-t border-border px-5 py-2.5 text-[0.8125rem] font-semibold"
+        >
+          <input type="hidden" name="tenderId" value={tenderId} />
+          <Link
+            href={tenderHref(plans.id)}
+            className="inline-flex min-h-9 items-center text-primary-strong underline-offset-2 hover:underline"
           >
-            <input type="hidden" name="tenderId" value={tenderId} />
-            <Link
-              href={planHref as Route}
-              className="inline-flex min-h-9 items-center text-primary-strong underline-offset-2 hover:underline"
-            >
-              {c.openPlans}
-            </Link>
+            {c.openPlans}
+          </Link>
+          {!example && (
             <button
               type="submit"
               disabled={unlinking}
@@ -377,9 +372,9 @@ export function TenderControl({
             >
               {c.unlink}
             </button>
-            {unlinkState.error && <Alert tone="error">{unlinkState.error}</Alert>}
-          </form>
-        )}
+          )}
+          {unlinkState.error && <Alert tone="error">{unlinkState.error}</Alert>}
+        </form>
       </div>
     </section>
   );

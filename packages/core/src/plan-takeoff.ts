@@ -1008,10 +1008,11 @@ export function planTakeoff(
       return false;
     };
     const own = trade.code === "peintre" ? written.filter((w) => !painted(w)) : written;
-    const measured = workSpecs(own);
+    // Le bâtiment d'abord, dans l'ordre du chantier : les murs avant la chape.
+    const built = workSpecs(own.filter((w) => w.building));
+    const measured = workSpecs(own.filter((w) => !w.building));
     // Le contour du bâtiment ne remplace que les postes d'attente qu'il mesure.
-    const onlyBuilding = own.length > 0 && own.every((w) => w.building);
-    const settled = measured.length > 0 && !onlyBuilding;
+    const settled = measured.length > 0;
     const ruled =
       settled && MEASURED_TRADES.has(trade.code)
         ? []
@@ -1023,9 +1024,9 @@ export function planTakeoff(
           );
     return {
       trade,
-      specs: [...ruled, ...measured],
+      specs: [...built, ...ruled, ...measured],
       // Rien sur les plans : aucun ouvrage, et la règle du métier n'est qu'un poste d'attente.
-      empty: measured.length === 0 && MEASURED_TRADES.has(trade.code),
+      empty: built.length + measured.length === 0 && MEASURED_TRADES.has(trade.code),
     };
   });
   const kept = lots.filter((lot) => lot.specs.length > 0 && !lot.empty);

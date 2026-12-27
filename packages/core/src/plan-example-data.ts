@@ -1,7 +1,8 @@
 /**
- * Appartement de 3 pièces de l'espace d'exemples (F-420, ADR 0588) : cotes intérieures en
- * centimètres, une seule source pour le relevé, les contours et le dessin du plan
- * (`apps/web/scripts/plan-exemple.mjs`). Aucun import : le script lit ce fichier tel quel.
+ * Plans de l'espace d'exemples : l'appartement de 3 pièces (F-420, ADR 0588) et la maison de
+ * plain-pied (F-436, ADR 0603). Cotes intérieures en centimètres, une seule source pour le relevé,
+ * les contours et le dessin (`apps/web/scripts/plan-exemple.mjs`). Aucun import : le script lit ce
+ * fichier tel quel.
  */
 
 type Point = readonly [number, number];
@@ -83,8 +84,8 @@ export const EXAMPLE_PLAN_ROOMS: readonly ExamplePlanRoom[] = [
   { name: "Chambre 2", points: box(650, 540, 1100, 860), floor: "Parquet chêne" },
 ];
 
-/** Portes intérieures : charnière, largeur, sens du mur et côté du débattement (dessin seulement). */
-export const EXAMPLE_PLAN_DOORS: readonly {
+/** Porte : charnière, sens du mur et côté du débattement (dessin seulement). */
+export type ExamplePlanDoor = {
   /** Coin haut gauche du passage, en cm. */
   at: Point;
   wall: "horizontal" | "vertical";
@@ -92,8 +93,11 @@ export const EXAMPLE_PLAN_DOORS: readonly {
   hinge: "start" | "end";
   /** Débat vers le haut ou la gauche, sinon vers le bas ou la droite. */
   before?: boolean;
+  /** Porte d'un mur extérieur. */
   entrance?: boolean;
-}[] = [
+};
+
+export const EXAMPLE_PLAN_DOORS: readonly ExamplePlanDoor[] = [
   { at: [90, 530], wall: "horizontal", hinge: "start", before: true },
   { at: [500, 430], wall: "vertical", hinge: "end", before: true },
   { at: [540, 400], wall: "horizontal", hinge: "start", before: true },
@@ -105,12 +109,14 @@ export const EXAMPLE_PLAN_DOORS: readonly {
   { at: [-30, 640], wall: "vertical", hinge: "start", entrance: true },
 ];
 
-/** Fenêtres : début et largeur sur un mur extérieur, en cm. */
-export const EXAMPLE_PLAN_WINDOWS: readonly {
-  side: "top" | "right";
+/** Fenêtre : début et largeur sur un mur extérieur, en cm. */
+export type ExamplePlanWindow = {
+  side: "top" | "right" | "bottom";
   from: number;
   size: number;
-}[] = [
+};
+
+export const EXAMPLE_PLAN_WINDOWS: readonly ExamplePlanWindow[] = [
   { side: "top", from: 130, size: 240 },
   { side: "top", from: 575, size: 120 },
   { side: "top", from: 865, size: 140 },
@@ -213,4 +219,52 @@ export const EXAMPLE_PLAN_SYMBOLS: readonly (readonly [SymbolName, readonly Poin
     ],
   ],
   ["tableau", [[14, 820]]],
+];
+
+/** Maison de plain-pied : 12,00 × 9,00 m hors tout, toit à deux pans. */
+export const EXAMPLE_HOUSE_SHEET = {
+  ...EXAMPLE_PLAN_SHEET,
+  width: 2760,
+  height: 2320,
+  inside: { width: 1140, height: 840 },
+} as const;
+
+export const EXAMPLE_HOUSE_ROOMS: readonly ExamplePlanRoom[] = [
+  { name: "Chambre 1", points: box(0, 0, 330, 350), floor: "Parquet" },
+  { name: "Chambre 2", points: box(340, 0, 670, 350), floor: "Parquet" },
+  { name: "Salle de bains", points: box(680, 0, 910, 350), wet: true, floor: "Carrelage" },
+  { name: "Cellier", points: box(920, 0, 1140, 190), secondary: true, floor: "Carrelage" },
+  {
+    name: "WC",
+    points: box(920, 200, 1140, 350),
+    secondary: true,
+    wet: true,
+    floor: "Carrelage",
+  },
+  { name: "Entrée", points: box(0, 360, 1140, 470), secondary: true, floor: "Carrelage" },
+  { name: "Séjour et cuisine", points: box(0, 480, 760, 840), floor: "Carrelage" },
+  { name: "Chambre 3", points: box(770, 480, 1140, 840), floor: "Parquet" },
+];
+
+export const EXAMPLE_HOUSE_DOORS: readonly ExamplePlanDoor[] = [
+  { at: [230, 350], wall: "horizontal", hinge: "end", before: true },
+  { at: [350, 350], wall: "horizontal", hinge: "start", before: true },
+  { at: [800, 350], wall: "horizontal", hinge: "end", before: true },
+  { at: [930, 350], wall: "horizontal", hinge: "start", before: true },
+  { at: [140, 470], wall: "horizontal", hinge: "start" },
+  { at: [790, 470], wall: "horizontal", hinge: "start" },
+  { at: [-30, 373], wall: "vertical", hinge: "start", entrance: true },
+  { at: [1140, 90], wall: "vertical", hinge: "end", entrance: true, before: true },
+];
+
+/** Hauteur d'une porte d'un mur extérieur, en cm. */
+export const EXAMPLE_HOUSE_DOOR = { width: 83, height: 215 } as const;
+
+export const EXAMPLE_HOUSE_WINDOWS: readonly (ExamplePlanWindow & { height: number })[] = [
+  { side: "top", from: 105, size: 120, height: 125 },
+  { side: "top", from: 445, size: 120, height: 125 },
+  { side: "top", from: 765, size: 60, height: 75 },
+  { side: "right", from: 600, size: 120, height: 125 },
+  { side: "bottom", from: 90, size: 240, height: 215 },
+  { side: "bottom", from: 430, size: 240, height: 215 },
 ];

@@ -5,6 +5,7 @@
 
 import { scaleFromMarks, type SavedMark } from "./plan-marks";
 import {
+  contourText,
   markPoints,
   parseContour,
   polygonAreaPx,
@@ -896,6 +897,13 @@ export type SavedBuilding = {
   contour: BuildingContour | null;
   off: BuildingKey[];
 };
+
+/** Bâtiment dans la forme de la base (tenders.plan_building) : `parseSavedBuilding` à l'envers. */
+export const savedBuildingRow = ({ building, contour, off }: SavedBuilding) => ({
+  ...building,
+  contour: contour && { ...contour, points: contourText(contour.points) },
+  off,
+});
 
 export function parseSavedBuilding(value: unknown): SavedBuilding | null {
   const building = parseBuilding(value);

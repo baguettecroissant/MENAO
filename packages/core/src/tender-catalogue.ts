@@ -102,6 +102,8 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   ],
   [/\b(?:revêtements? de )?sols? souples?\b/gi, "sol PVC"],
   [/\btuiles? mécaniques?\b/gi, "tuiles à emboîtement"],
+  // Une tuile est en terre cuite, sauf si l'architecte écrit « béton ».
+  [/\b((?:couvertures?|toitures?)\b[^,;]*?\btuiles?\b[^,;]*?) (?:en |de )?terre cuite\b/gi, "$1"],
   [/\bfaîtages? à sec en tuiles?\b/gi, "faîtage à sec"],
   [/\bbéton moulé\b/gi, "béton"],
   [/\bdallages? (?:en )?(?=béton désactivé)/gi, "allée en "],

@@ -331,14 +331,14 @@ describe("bâtiment et DPGF", () => {
 
   it("remplace ses postes d'attente, et garde les autres « à compléter »", () => {
     expect(names("macon", works(["dallage", "fondations"]))).toEqual([
-      "Murs en maçonnerie ?",
       "Semelles filantes en béton armé, fouille non comprise 36000",
       "Dallage sur terre-plein 80000",
+      "Murs en maçonnerie ?",
     ]);
     expect(names("macon", works(["dallage", "fondations", "murs"]))).toHaveLength(3);
     expect(names("facadier", works(["echafaudage"]))).toEqual([
-      "Ravalement des façades ?",
       "Échafaudage de façade 201600",
+      "Ravalement des façades ?",
     ]);
     // Tout mesuré, aucun poste d'attente ne reste à côté du même poste, calculé.
     const known: Building = {
