@@ -1,4 +1,6 @@
 import {
+  callAppointmentState,
+  callMissed,
   callReason,
   callRequestPath,
   callRequestText,
@@ -21,6 +23,7 @@ export const OUTCOME_TONES: Record<SecretaryCallOutcome, FicheTone> = {
   rendez_vous: "primary",
   message: "neutral",
   demarchage: "warning",
+  manque: "danger",
   sans_suite: "neutral",
 };
 
@@ -28,6 +31,26 @@ export const OUTCOME_TONES: Record<SecretaryCallOutcome, FicheTone> = {
 export function callWhen(iso: string, now: Date = new Date()): string {
   if (now.getTime() - new Date(iso).getTime() < 3_600_000) return formatAgo(iso, now);
   return `${formatDayLabel(iso, now)} · ${formatTime(iso)}`;
+}
+
+/** Résumé d'un appel ; non pris : la raison, et combien de fois ce numéro a essayé (F-423). */
+export function callText(call: SecretaryCallRow): string {
+  const t = fr.proSecretaryCalls;
+  const missed = callMissed(call);
+  if (missed)
+    return [t.missed[missed.reason], t.missed.times(missed.times)].filter(Boolean).join(" ");
+  const reason = callReason(call);
+  return call.summary ?? (reason ? `« ${reason} »` : t.noSummary);
+}
+
+/** Rendez-vous de l'appel, tel qu'il est maintenant dans l'agenda : posé, déplacé ou retiré. */
+export function callAppointmentText(call: SecretaryCallRow): string | null {
+  const appointment = callAppointmentState(call);
+  if (!appointment) return null;
+  const when = `${formatDayLabel(appointment.at)} · ${formatTime(appointment.at)}`;
+  return appointment.state === "pose"
+    ? when
+    : fr.proSecretaryCalls.appointment[appointment.state](when);
 }
 
 /**

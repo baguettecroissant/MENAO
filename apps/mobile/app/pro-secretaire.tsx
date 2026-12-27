@@ -3,10 +3,11 @@ import {
   SECRETARY_SPOKEN_NAME_MAX,
   SECRETARY_VOICES,
   callOutcome,
-  callReason,
   defaultSecretaryGreeting,
   isSecretaryTodoOutcome,
+  nationalCallerPhone,
   secretaryGreeting,
+  secretaryGreetingNoted,
   secretaryLineState,
   secretaryVoice,
   secretaryWords,
@@ -50,7 +51,7 @@ import { env } from "@/lib/env";
 import { useExamplesActive } from "@/lib/examples";
 import { formatDayLabel, formatDayMonth, formatTime } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
-import { OUTCOME_TONES } from "@/lib/secretary-calls";
+import { OUTCOME_TONES, callText } from "@/lib/secretary-calls";
 import {
   loadSecretary,
   markSecretaryCall,
@@ -215,8 +216,14 @@ function Head({ secretary, onSettings }: { secretary: Included; onSettings: () =
           style={[
             styles.lineDot,
             {
-              backgroundColor:
-                paused || secretary.gauge.level === "epuise" ? colors.danger : "#22c55e",
+              // Verte seulement quand elle répond vraiment ; les exemples n'ont pas de ligne.
+              backgroundColor: paused
+                ? colors.danger
+                : !line || state === "verifiee"
+                  ? "#22c55e"
+                  : state === "attente"
+                    ? colors.warning
+                    : colors["border-strong"],
             },
           ]}
         />
@@ -256,7 +263,8 @@ function PauseSwitch({
   const [busy, setBusy] = useState(false);
   const examples = useExamplesActive();
   const { line } = secretary;
-  if (!line || examples) return null;
+  // Rien à mettre en pause tant que la ligne n'est pas branchée (F-424).
+  if (!line || examples || secretaryLineState(line) === "non_branchee") return null;
   const paused = line.paused;
   const name = secretaryVoice(secretary.settings.voice).name;
 
@@ -411,8 +419,7 @@ function CallRow({
   const examples = useExamplesActive();
   const outcome = callOutcome(call);
   const done = call.done_at !== null;
-  const reason = callReason(call);
-  const name = call.caller_name ?? tc.anonymous;
+  const name = call.caller_name ?? (nationalCallerPhone(call.caller_phone) || tc.anonymous);
   const tone = OUTCOME_TONES[outcome];
 
   async function toggle() {
@@ -452,7 +459,7 @@ function CallRow({
               <Text style={[styles.meta, styles.callWhen]}>{formatTime(call.started_at)}</Text>
             </View>
             <Text style={styles.rowSummary} numberOfLines={1}>
-              {call.summary ?? (reason ? `« ${reason} »` : tc.noSummary)}
+              {callText(call)}
             </Text>
           </View>
         </Tappable>
@@ -611,7 +618,7 @@ function Settings({
       <VoicePicker
         value={values.voice}
         onChange={(voice) => set({ voice })}
-        preview={secretaryGreeting(values.greeting, company, voiceName)}
+        preview={secretaryGreetingNoted(secretaryGreeting(values.greeting, company, voiceName))}
       />
       {/* Lot 4 (F-277, ADR 0473, maquette « Réglages ») : première phrase, cinq interrupteurs. */}
       <View style={styles.block}>

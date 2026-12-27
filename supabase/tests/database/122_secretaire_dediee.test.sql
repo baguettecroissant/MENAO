@@ -64,6 +64,12 @@ select is((public.voice_secretary_context('c1221000-0000-4000-8000-000000000001'
   'durée d''un rendez-vous');
 
 -- ---------- Rendez-vous et messages ----------
+-- Un rendez-vous tient dans les horaires de l'artisan (F-423).
+reset role;
+insert into public.artisan_hours (artisan_id, weekday, start_time, end_time)
+select 'c1221000-0000-4000-8000-000000000001'::uuid, d, time '08:00', time '18:00' from generate_series(1, 7) d
+on conflict do nothing;
+set local role service_role;
 select throws_ok(
   $$ select public.voice_secretary_record('c1221000-0000-4000-8000-000000000001', 'appel-c122-1', 'rendez_vous',
        'Léa Martin', '+33600001220', 'Fuite sous l''évier', 'Antibes', false, now() + interval '30 minutes') $$,
@@ -71,21 +77,21 @@ select throws_ok(
 select lives_ok(
   $$ select public.voice_secretary_record('c1221000-0000-4000-8000-000000000001', 'appel-c122-1', 'rendez_vous',
        'Léa Martin', '+33600001220', 'Fuite sous l''évier', 'Antibes', false,
-       date_trunc('hour', now()) + interval '2 days') $$,
+       (((now() at time zone 'Europe/Paris')::date + 2) + time '09:00') at time zone 'Europe/Paris') $$,
   'rendez-vous pris');
 select is(
   (select count(*)::int from public.artisan_blocked_slots
    where artisan_id = 'c1221000-0000-4000-8000-000000000001'
-     and ends_at - starts_at = interval '90 minutes' and label like 'RDV pris par votre secrétaire%'),
+     and ends_at - starts_at = interval '90 minutes' and label like 'Essai de votre secrétaire%'),
   1, 'créneau bloqué dans l''agenda, durée réglée');
 select throws_ok(
   $$ select public.voice_secretary_record('c1221000-0000-4000-8000-000000000001', 'appel-c122-1', 'rendez_vous',
-       'Léa Martin', '+33600001220', 'Autre chose', null, false, date_trunc('hour', now()) + interval '3 days') $$,
+       'Léa Martin', '+33600001220', 'Autre chose', null, false, (((now() at time zone 'Europe/Paris')::date + 3) + time '09:00') at time zone 'Europe/Paris') $$,
   '22023', 'Un rendez-vous est déjà pris pendant cet appel.', 'un seul rendez-vous par appel');
 select throws_ok(
   $$ select public.voice_secretary_record('c1221000-0000-4000-8000-000000000001', 'appel-c122-2', 'rendez_vous',
        'Marc Durand', '+33600001221', 'Chauffe-eau', null, false,
-       date_trunc('hour', now()) + interval '2 days' + interval '1 hour') $$,
+       (((now() at time zone 'Europe/Paris')::date + 2) + time '10:00') at time zone 'Europe/Paris') $$,
   '22023', 'Créneau déjà pris.', 'créneau qui chevauche : refusé');
 select throws_ok(
   $$ select public.voice_secretary_record('c1221000-0000-4000-8000-000000000001', 'appel-c122-2', 'message',

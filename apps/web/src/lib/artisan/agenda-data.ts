@@ -12,6 +12,8 @@ export type AgendaClient = SupabaseClient<Database>;
 /** Rendez-vous pris par la secrétaire dédiée (ADR 0232), affiché dans le détail du créneau. */
 export type SecretaryAppointment = {
   messageId: string;
+  /** Fiche de l'appel (F-425), pour y revenir depuis l'agenda. */
+  callId: string | null;
   callerName: string;
   callerPhone: string;
   city: string | null;
@@ -184,7 +186,9 @@ export async function fetchAgendaItems(
   if (slotIds.length === 0) return items;
   const { data: messages } = await supabase
     .from("secretary_messages")
-    .select("id, blocked_slot_id, caller_name, caller_phone, city, reason, urgent, created_at")
+    .select(
+      "id, blocked_slot_id, caller_name, caller_phone, city, reason, urgent, created_at, secretary_calls(id)",
+    )
     .in("blocked_slot_id", slotIds);
   const bySlot = new Map((messages ?? []).map((m) => [m.blocked_slot_id, m]));
   return items.map((item) => {
@@ -194,6 +198,7 @@ export async function fetchAgendaItems(
           ...item,
           secretary: {
             messageId: m.id,
+            callId: m.secretary_calls?.id ?? null,
             callerName: m.caller_name,
             callerPhone: m.caller_phone,
             city: m.city,

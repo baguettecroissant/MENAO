@@ -42,6 +42,8 @@ function street(s: CompanySuggestion): string {
 /** Client enregistré, de quoi l'afficher sans attendre la relecture du carnet. */
 export type SavedClient = { id: string; name: string; kind: ClientKind; city: string | null };
 
+export type ClientPrefill = Partial<Pick<Values, "phone" | "adresse" | "villeNom">>;
+
 /** Au clavier, la fiche s'ouvre prête à taper ; au doigt, le clavier attend qu'on touche un champ. */
 const focusFirst = (node: HTMLInputElement | null) => {
   if (node && window.matchMedia("(pointer: fine)").matches) node.focus();
@@ -55,6 +57,7 @@ export function ClientForm({
   client = null,
   initialKind = "particulier",
   typed = "",
+  prefill,
   clientsPro,
   onSaved,
   onCancel,
@@ -63,6 +66,8 @@ export function ClientForm({
   initialKind?: ClientKind;
   /** Nom déjà tapé dans la recherche d'un client : il n'est pas à retaper (F-377). */
   typed?: string;
+  /** Coordonnées déjà connues (appel de la secrétaire, F-424). */
+  prefill?: ClientPrefill;
   /** Clients pros compris dans la formule (Premium et Ultimate). */
   clientsPro: boolean;
   onSaved: (client: SavedClient) => void;
@@ -71,7 +76,7 @@ export function ClientForm({
   const [kind, setKindState] = useState<ClientKind>(client?.kind ?? initialKind);
   const [values, setValues] = useState<Values>(() => ({
     ...fromClient(client),
-    ...(client ? {} : clientFromSearch(typed, initialKind)),
+    ...(client ? {} : { ...clientFromSearch(typed, initialKind), ...prefill }),
   }));
   const [noted, setNoted] = useState(Boolean(client?.notes));
   const [errors, setErrors] = useState<Record<string, string[] | undefined>>({});

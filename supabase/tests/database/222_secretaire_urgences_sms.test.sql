@@ -29,6 +29,8 @@ insert into public.secretary_numbers (e164, kind, artisan_id, vapi_phone_number_
 insert into public.secretary_settings (artisan_id, forward_line, forward_mode) values
   ('c2221000-0000-4000-8000-000000000001', '+33600022201', 'sans_reponse'),
   ('c2221000-0000-4000-8000-000000000004', '+33493022204', 'sans_reponse');
+-- Urgences passées à toute heure : ces essais tournent aussi la nuit (F-423, essai 283 pour la nuit).
+update public.secretary_settings set transfer_night = true;
 
 -- ---------- Structure ----------
 select ok((select relrowsecurity from pg_class where oid = 'public.secretary_transfers'::regclass),

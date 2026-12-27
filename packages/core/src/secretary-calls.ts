@@ -1,7 +1,7 @@
 /**
  * Fiche d'appel de la secrétaire (F-276, ADR 0472). Chaque appel pris par la secrétaire devient une
  * ligne (`secretary_calls`), même sans message : qui a appelé, son issue (urgent, rendez-vous,
- * message, démarchage, sans suite), un résumé en deux ou trois phrases, quelques détails (métier,
+ * message, démarchage, non pris, sans suite), un résumé en deux ou trois phrases, quelques détails (métier,
  * adresse, souhait) et la conversation écrite (jamais l'audio).
  *
  * Ici : numéro masqué dans la liste, issue d'un appel et sa fusion (la base applique le même ordre
@@ -17,12 +17,14 @@ export const SECRETARY_CALL_OUTCOMES = [
   "rendez_vous",
   "message",
   "demarchage",
+  // Appel non pris (F-423) : en pause, hors formule, ou raccroché avant de parler.
+  "manque",
   "sans_suite",
 ] as const;
 export type SecretaryCallOutcome = (typeof SECRETARY_CALL_OUTCOMES)[number];
 
 /** Appels qui attendent l'artisan (liste « À traiter ») : le démarchage et les appels sans suite, non. */
-export const SECRETARY_TODO_OUTCOMES = ["urgent", "rendez_vous", "message"] as const;
+export const SECRETARY_TODO_OUTCOMES = ["urgent", "rendez_vous", "message", "manque"] as const;
 
 export function isSecretaryCallOutcome(value: unknown): value is SecretaryCallOutcome {
   return (SECRETARY_CALL_OUTCOMES as readonly unknown[]).includes(value);
@@ -60,7 +62,24 @@ export function outcomeFromMessage(message: {
  */
 export function outcomeFromAnalysis(value: unknown): SecretaryCallOutcome {
   if (value === "rendez_vous") return "message";
-  return isSecretaryCallOutcome(value) ? value : "sans_suite";
+  return isSecretaryCallOutcome(value) && value !== "manque" ? value : "sans_suite";
+}
+
+/**
+ * Issue à la fin de l'appel (F-423) : celle de l'analyse ; sans analyse, un appelant qui a parlé
+ * laisse un message à lire, et un numéro connu qui a raccroché sans parler est à rappeler. Un
+ * client n'est jamais classé « sans suite » parce qu'un résumé a échoué.
+ */
+export function outcomeAtEnd(input: {
+  analysis: SecretaryCallOutcome | null;
+  /** L'appelant a parlé. */
+  spoke: boolean;
+  /** Son numéro est connu (vrai appel, numéro non masqué). */
+  callerKnown: boolean;
+}): SecretaryCallOutcome {
+  if (input.analysis) return input.analysis;
+  if (input.spoke) return "message";
+  return input.callerKnown ? "manque" : "sans_suite";
 }
 
 /** Bouton principal d'une carte : voir le rendez-vous posé, sinon rappeler (s'il y a un numéro). */
@@ -337,6 +356,11 @@ export type SecretaryCallMessage = {
   reason: string;
   appointment_at: string | null;
   urgent: boolean;
+  /** Créneau posé dans l'agenda : null s'il a été retiré depuis, absent s'il n'est pas lu. */
+  artisan_blocked_slots?: { starts_at: string } | null;
+  /** Changé par le client lui-même en rappelant (F-425) ; absents s'ils ne sont pas lus. */
+  moved_from?: string | null;
+  cancelled_at?: string | null;
 };
 
 /** Un appel de la liste (`secretary_calls` et ses messages), sans la conversation. */
@@ -352,6 +376,7 @@ export type SecretaryCallRow = {
   outcome: string;
   summary: string | null;
   done_at: string | null;
+  details?: unknown;
   secretary_messages: SecretaryCallMessage[];
 };
 
@@ -360,21 +385,62 @@ export type SecretaryCallSheetRow = SecretaryCallRow & { details: unknown; trans
 
 /** Colonnes lues pour la liste (avec les messages rattachés). */
 export const SECRETARY_CALL_COLUMNS =
-  "id, channel, caller_phone, caller_phone_captured, caller_name, city, started_at, duration_s, outcome, summary, done_at, secretary_messages(kind, reason, appointment_at, urgent)";
+  "id, channel, caller_phone, caller_phone_captured, caller_name, city, started_at, duration_s, outcome, summary, done_at, details, secretary_messages(kind, reason, appointment_at, urgent, artisan_blocked_slots(starts_at))";
 
 /** Issue lue en base, bornée aux valeurs connues. */
 export function callOutcome(row: { outcome: string }): SecretaryCallOutcome {
   return isSecretaryCallOutcome(row.outcome) ? row.outcome : "sans_suite";
 }
 
-/** Rendez-vous posé pendant l'appel, s'il y en a un. */
+export type CallAppointment = { state: "pose" | "deplace" | "retire" | "annule"; at: string };
+
+/**
+ * Rendez-vous posé pendant l'appel, tel qu'il est maintenant dans l'agenda (F-423) : `deplace` avec
+ * sa nouvelle date, `retire` avec l'ancienne, `annule` si le client a rappelé pour annuler (F-425).
+ * Null : aucun rendez-vous pris pendant l'appel.
+ */
+export function callAppointmentState(row: {
+  secretary_messages: SecretaryCallMessage[];
+}): CallAppointment | null {
+  // Un rendez-vous retiré puis reposé depuis la fiche (F-424) : celui de l'agenda compte.
+  const posedMessages = row.secretary_messages.filter(
+    (m) => m.kind === "rendez_vous" && m.appointment_at,
+  );
+  const message = posedMessages.find((m) => m.artisan_blocked_slots) ?? posedMessages.at(-1);
+  const posed = message?.appointment_at;
+  if (!message || !posed) return null;
+  if (message.cancelled_at) return { state: "annule", at: posed };
+  const slot = message.artisan_blocked_slots;
+  if (slot === undefined) return { state: "pose", at: posed };
+  if (slot === null) return { state: "retire", at: posed };
+  const moved =
+    Boolean(message.moved_from) || new Date(slot.starts_at).getTime() !== new Date(posed).getTime();
+  return { state: moved ? "deplace" : "pose", at: slot.starts_at };
+}
+
+/** Date du rendez-vous encore dans l'agenda, s'il y en a un. */
 export function callAppointment(row: {
   secretary_messages: SecretaryCallMessage[];
 }): string | null {
-  return (
-    row.secretary_messages.find((m) => m.kind === "rendez_vous" && m.appointment_at)
-      ?.appointment_at ?? null
-  );
+  const appointment = callAppointmentState(row);
+  return appointment && (appointment.state === "pose" || appointment.state === "deplace")
+    ? appointment.at
+    : null;
+}
+
+export type CallMissedReason = "pause" | "non_inclus" | "raccroche";
+
+/** Pourquoi un appel n'a pas été pris, et combien de fois ce numéro a essayé ; null s'il l'a été. */
+export function callMissed(row: {
+  outcome: string;
+  details?: unknown;
+}): { reason: CallMissedReason; times: number } | null {
+  if (row.outcome !== "manque") return null;
+  const r = record(row.details);
+  return {
+    reason: r.raison === "pause" || r.raison === "non_inclus" ? r.raison : "raccroche",
+    times: typeof r.fois === "number" && r.fois > 1 ? Math.floor(r.fois) : 1,
+  };
 }
 
 /** Motif du premier message laissé (repli du résumé). */

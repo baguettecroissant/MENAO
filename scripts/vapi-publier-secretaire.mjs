@@ -4,7 +4,8 @@
 // « Consigne ») et met à jour l'assistante : premier message et message système du modèle. Les
 // autres réglages (voix de repli, transcription, modèle, outils, Server URL) restent inchangés.
 // Avec --outils : met aussi à jour, dans Vapi, la définition des outils de la secrétaire
-// (`voiceToolDefinitions()` de @menao/core), retrouvés par leur nom.
+// (`voiceToolDefinitions()` de @menao/core), retrouvés par leur nom ; ceux qui manquent sont créés et
+// attachés à l'assistante (F-425).
 //
 // Usage (clé privée Vapi lue dans l'environnement, jamais affichée) :
 //   VAPI_PRIVATE_KEY=… node scripts/vapi-publier-secretaire.mjs --id <id de l'assistante> [--outils] [--essai]
@@ -55,6 +56,9 @@ for (const variable of [
   "filtre",
   "ouvert",
   "ouvert_texte",
+  // F-425 : la personne reconnue par son numéro, et la date du jour.
+  "client",
+  "aujourdhui",
 ]) {
   if (!`${firstMessage}\n${systemPrompt}`.includes(`{{${variable}}}`)) {
     throw new Error(`Variable {{${variable}}} absente de la consigne`);
@@ -93,10 +97,27 @@ if (flag("outils")) {
     console.log(`Outils : ${wanted.map((t) => t.name).join(", ")}`);
   } else {
     const tools = await api("GET", "/tool?limit=1000");
+    // Outil manquant (F-425) : créé avec les réglages de serveur d'un outil de la secrétaire déjà en
+    // place (adresse, identifiant, délai), puis attaché à l'assistante.
+    const model = tools.find(
+      (t) => t.type === "function" && t.function?.name === "secretaire_creneaux",
+    );
+    const created = [];
     for (const definition of wanted) {
       const tool = tools.find((t) => t.type === "function" && t.function?.name === definition.name);
       if (!tool) {
-        console.log(`Outil ${definition.name} absent de Vapi : à créer à la main.`);
+        if (!model?.server) {
+          console.log(`Outil ${definition.name} absent de Vapi : à créer à la main.`);
+          continue;
+        }
+        const added = await api("POST", "/tool", {
+          type: "function",
+          async: model.async ?? false,
+          server: model.server,
+          function: definition,
+        });
+        created.push(added.id);
+        console.log(`Outil ${definition.name} créé.`);
         continue;
       }
       await api("PATCH", `/tool/${tool.id}`, { function: { ...tool.function, ...definition } });
@@ -106,6 +127,12 @@ if (flag("outils")) {
     const transfer = tools.find((t) => t.type === "transferCall" && !(t.destinations ?? []).length);
     const assistant = await api("GET", `/assistant/${id}`);
     const attached = assistant.model?.toolIds ?? [];
+    if (created.length && assistant.model) {
+      await api("PATCH", `/assistant/${id}`, {
+        model: { ...assistant.model, toolIds: [...attached, ...created] },
+      });
+      console.log(`${created.length} outil(s) attaché(s) à l'assistante.`);
+    }
     if (!transfer) {
       console.log(
         "Outil « Transfer Call » sans destination absent de Vapi : à créer à la main, puis à attacher.",

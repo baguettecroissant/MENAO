@@ -21,7 +21,9 @@ import type { PublicReview } from "@/components/review/review-list";
 import { fr } from "@/i18n/fr";
 import { agendaBoardData, agendaContext, artisanHours } from "@/lib/artisan/agenda";
 import { artisanActivity, requireProSpace, requireTeamPermission } from "@/lib/artisan/space";
+import { callPeople, secretaryExtras, withVisitChanges } from "@/lib/artisan/secretary-people";
 import { parseArtisanProfile, publicUrl } from "@/lib/project/artisans";
+import { mustRead } from "@/lib/supabase/must-read";
 
 /**
  * Vues des écrans du menu de l'espace pro (navigation sans serveur, ADR 0413, 0414) : ce que
@@ -61,17 +63,21 @@ export type SecretaryScreenView =
   | { kind: "excluded"; patron: boolean }
   | ({ kind: "included" } & Pick<
       SecretaryProps,
-      | "artisanId"
       | "name"
       | "company"
       | "gauge"
       | "topUps"
       | "settings"
       | "hours"
+      | "trades"
       | "todo"
       | "line"
       | "all"
       | "week"
+      | "callers"
+      | "links"
+      | "extras"
+      | "patron"
     >);
 
 export async function loadSecretaryView(): Promise<SecretaryScreenView> {
@@ -83,57 +89,65 @@ export async function loadSecretaryView(): Promise<SecretaryScreenView> {
   if (!agents.agents.secretary) return { kind: "excluded", patron };
 
   // Appels de la secrétaire (F-276, ADR 0472) : à traiter, tous, et chiffres de la semaine.
-  const [
-    { data: settings },
-    { data: todo },
-    { data: all },
-    { count: hours },
-    { data: week },
-    { data: line },
-  ] = await Promise.all([
-    supabase
-      .from("secretary_settings")
-      .select(
-        "display_name, can_book, visit_minutes, instructions, voice, greeting, transfer_urgent, urgent_phone, sms_caller, screen_spam, announce_closed, spoken_name",
-      )
-      .eq("artisan_id", artisanId)
-      .maybeSingle(),
-    supabase
-      .from("secretary_calls")
-      .select(SECRETARY_CALL_COLUMNS)
-      .eq("artisan_id", artisanId)
-      .is("done_at", null)
-      .in("outcome", [...SECRETARY_TODO_OUTCOMES])
-      .order("started_at", { ascending: false })
-      .limit(100),
-    supabase
-      .from("secretary_calls")
-      .select(SECRETARY_CALL_COLUMNS)
-      .eq("artisan_id", artisanId)
-      .order("started_at", { ascending: false })
-      .limit(100),
-    supabase
-      .from("artisan_hours")
-      .select("id", { count: "exact", head: true })
-      .eq("artisan_id", artisanId),
-    supabase.rpc("my_secretary_week"),
+  // Une lecture en échec arrête la page : « aucun appel » ne doit jamais cacher une panne (F-423).
+  const [settings, todo, all, hours, week, line, extras, { data: trades }] = await Promise.all([
+    mustRead(() =>
+      supabase
+        .from("secretary_settings")
+        .select(
+          "display_name, can_book, visit_minutes, instructions, voice, greeting, transfer_urgent, urgent_phone, sms_caller, screen_spam, announce_closed, spoken_name",
+        )
+        .eq("artisan_id", artisanId)
+        .maybeSingle(),
+    ),
+    mustRead(() =>
+      supabase
+        .from("secretary_calls")
+        .select(SECRETARY_CALL_COLUMNS)
+        .eq("artisan_id", artisanId)
+        .is("done_at", null)
+        .in("outcome", [...SECRETARY_TODO_OUTCOMES])
+        .order("started_at", { ascending: false })
+        .limit(100),
+    ),
+    mustRead(() =>
+      supabase
+        .from("secretary_calls")
+        .select(SECRETARY_CALL_COLUMNS)
+        .eq("artisan_id", artisanId)
+        .order("started_at", { ascending: false })
+        .limit(100),
+    ),
+    artisanHours(),
+    mustRead(() => supabase.rpc("my_secretary_week")),
     // Ligne renvoyée, numéro à composer, vérification et pause (F-275, ADR 0471).
-    supabase.rpc("my_secretary_line"),
+    mustRead(() => supabase.rpc("my_secretary_line")),
+    secretaryExtras(supabase, artisanId),
+    supabase.from("artisan_trades").select("trade_code").eq("artisan_id", artisanId),
+  ]);
+  const [{ callers, links }, todoCalls, allCalls] = await Promise.all([
+    callPeople(supabase, [...(todo ?? []), ...(all ?? [])]),
+    withVisitChanges(supabase, todo ?? []),
+    withVisitChanges(supabase, all ?? []),
   ]);
   return {
     kind: "included",
-    artisanId,
     name:
       settings?.display_name?.trim() || space.company || fr.pro.onboarding.plans.secretary.title,
     company: space.company ?? "",
     gauge: voiceGauge(agents),
     topUps: patron && agents.agents.topUps,
     settings: settings ?? null,
-    hours: Boolean(hours),
-    todo: todo ?? [],
-    all: all ?? [],
+    hours,
+    trades: (trades ?? []).map((row) => row.trade_code),
+    todo: todoCalls,
+    all: allCalls,
     week: week?.[0] ?? { appels: 0, rendez_vous: 0, demarchages: 0 },
     line: parseSecretaryLine(line),
+    callers,
+    links,
+    extras,
+    patron,
   };
 }
 

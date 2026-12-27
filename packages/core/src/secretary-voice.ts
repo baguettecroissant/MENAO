@@ -86,6 +86,8 @@ export function secretaryVoiceOverride(key: unknown) {
     provider: v.provider,
     voiceId: v.voiceId,
     model: v.model,
+    // Langue imposée (F-423) : sans elle, la voix glisse parfois vers un accent anglais.
+    language: "fr",
     chunkPlan: { formatPlan: { enabled: false } },
   };
 }

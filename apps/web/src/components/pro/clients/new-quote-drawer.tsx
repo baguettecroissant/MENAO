@@ -24,10 +24,11 @@ import { createClientChantier } from "@/lib/artisan/clients-actions";
 import { reachServer } from "@/lib/reach-server";
 import { createClient } from "@/lib/supabase/client";
 import { useProSpace } from "../app/space-context";
-import { ClientForm } from "./client-form";
+import { ClientForm, type ClientPrefill } from "./client-form";
 
 const t = fr.pro.clients;
 const td = t.drawer;
+const tc = fr.pro.secretaryCalls;
 
 type Step =
   | { kind: "door" }
@@ -59,13 +60,26 @@ export function NewQuoteButton() {
   );
 }
 
+/** Appel de la secrétaire (F-424) : ce qu'elle a noté n'est pas à retaper. */
+export type CallQuote = {
+  name: string;
+  title: string;
+  prefill: ClientPrefill;
+  /** « Ajouter au carnet » : la fiche du client seulement, sans devis. */
+  clientOnly?: boolean;
+  /** Client enregistré ou choisi, puis chantier créé : l'appel s'en souvient. */
+  onAttach: (clientId: string, chantierId?: string) => Promise<void>;
+};
+
 export function NewQuoteDrawer({
   onClose,
   clientId = null,
   start = "door",
   tender,
+  call,
 }: {
   onClose: () => void;
+  call?: CallQuote;
   /** Appel d'offres gagné (F-415) : son nom sert de titre, ses postes chiffrés de lignes. */
   tender?: { id: string; name: string };
   /** Accueil (F-291) : s'ouvre sur le choix du client, la porte « Un de mes clients » déjà prise. */
@@ -81,34 +95,68 @@ export function NewQuoteDrawer({
     queryFn: () => fetchCarnet(supabase),
   });
   const [step, setStep] = useState<Step>(
-    clientId ? { kind: "chantier", clientId } : { kind: tender ? "clients" : start },
+    clientId
+      ? { kind: "chantier", clientId }
+      : call
+        ? { kind: "form", clientKind: "particulier", typed: call.name }
+        : { kind: tender ? "clients" : start },
   );
+  // Fiche ouverte depuis un appel : « Choisir un client de mon carnet » reste à portée.
+  const fromCall = call && step.kind === "form" && step.typed === call.name ? call : undefined;
+  function picked(id: string) {
+    if (!call) return setStep({ kind: "chantier", clientId: id });
+    void call.onAttach(id);
+    if (call.clientOnly) onClose();
+    else setStep({ kind: "chantier", clientId: id });
+  }
   const refresh = () => queryClient.invalidateQueries({ queryKey: carnetKey(artisanId) });
 
   return (
-    <Drawer open onClose={onClose} title={td.title} backLabel={td.back} side>
+    <Drawer
+      open
+      onClose={onClose}
+      title={call?.clientOnly ? tc.addClient : td.title}
+      backLabel={td.back}
+      side
+    >
       {step.kind === "door" && <Doors onMine={() => setStep({ kind: "clients" })} />}
       {step.kind === "clients" && (
         <ClientPicker
           clients={
-            (tender ? carnet?.clients.filter((c) => c.origin === "client") : carnet?.clients) ??
-            null
+            (tender || call
+              ? carnet?.clients.filter((c) => c.origin === "client")
+              : carnet?.clients) ?? null
           }
           clientsPro={carnet?.clientsPro ?? false}
-          onBack={tender ? undefined : () => setStep({ kind: "door" })}
-          onPick={(id) => setStep({ kind: "chantier", clientId: id })}
+          onBack={tender || call ? undefined : () => setStep({ kind: "door" })}
+          lead={call ? null : td.tenderClient}
+          onPick={picked}
           onNew={(clientKind, typed) => setStep({ kind: "form", clientKind, typed })}
         />
+      )}
+      {fromCall && (
+        <div className="-mt-2 flex flex-col items-start gap-1.5">
+          <p className="text-sm text-label">{tc.fromCall}</p>
+          <button
+            type="button"
+            onClick={() => setStep({ kind: "clients" })}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-md text-sm font-semibold text-primary-strong hover:underline focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+          >
+            <Search aria-hidden="true" className="size-4" />
+            {tc.pickInstead}
+          </button>
+        </div>
       )}
       {step.kind === "form" && (
         <ClientForm
           initialKind={step.clientKind}
           clientsPro={carnet?.clientsPro ?? false}
-          onCancel={() => setStep({ kind: "clients" })}
+          onCancel={() => (fromCall ? onClose() : setStep({ kind: "clients" }))}
           typed={step.typed}
+          prefill={call?.prefill}
           onSaved={({ id }) => {
             void refresh();
-            setStep({ kind: "chantier", clientId: id });
+            picked(id);
           }}
         />
       )}
@@ -117,6 +165,7 @@ export function NewQuoteDrawer({
           client={carnet?.clients.find((c) => c.client_id === step.clientId) ?? null}
           clientId={step.clientId}
           tender={tender}
+          call={call}
           onBack={() => setStep({ kind: "clients" })}
         />
       )}
@@ -158,6 +207,7 @@ function ClientPicker({
   clients,
   clientsPro,
   onBack,
+  lead,
   onPick,
   onNew,
 }: {
@@ -165,6 +215,8 @@ function ClientPicker({
   clientsPro: boolean;
   /** Absent : ce tiroir commence ici. */
   onBack?: () => void;
+  /** Phrase à la place du retour. */
+  lead: string | null;
   onPick: (id: string) => void;
   onNew: (kind: ClientKind, typed: string) => void;
 }) {
@@ -175,7 +227,7 @@ function ClientPicker({
       {onBack ? (
         <BackButton label={td.forWho} onClick={onBack} />
       ) : (
-        <p className="-mt-2 text-sm text-label">{td.tenderClient}</p>
+        lead && <p className="-mt-2 text-sm text-label">{lead}</p>
       )}
       <div className="relative">
         <Search
@@ -308,15 +360,17 @@ function ChantierStep({
   client,
   clientId,
   tender,
+  call,
   onBack,
 }: {
   client: CarnetClient | null;
   clientId: string;
   tender?: { id: string; name: string };
+  call?: CallQuote;
   onBack: () => void;
 }) {
   const router = useRouter();
-  const [title, setTitle] = useState(tender?.name ?? "");
+  const [title, setTitle] = useState(tender?.name ?? call?.title ?? "");
   const [other, setOther] = useState(false);
   const [address, setAddress] = useState({ adresse: "", codePostal: "", villeNom: "" });
   const [errors, setErrors] = useState<Record<string, string[] | undefined>>({});
@@ -332,8 +386,11 @@ function ChantierStep({
         createClientChantier(clientId, { title, ...(other ? address : {}) }),
       );
       const from = tender ? `?dpgf=${tender.id}` : "";
-      if (result.ok) router.push(`/pro/chantiers/${result.chantierId}/devis${from}` as Route);
-      else {
+      if (result.ok) {
+        // L'appel se range ; un échec ici ne retient pas le devis.
+        await call?.onAttach(clientId, result.chantierId).catch(() => undefined);
+        router.push(`/pro/chantiers/${result.chantierId}/devis${from}` as Route);
+      } else {
         setErrors(result.fieldErrors ?? {});
         setError(result.error ?? null);
       }

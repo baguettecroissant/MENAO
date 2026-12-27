@@ -107,7 +107,7 @@ select is((pg_temp.pilote('c2241000-0000-4000-8000-000000000001') ->> 'appels_7j
 select is((pg_temp.pilote('c2241000-0000-4000-8000-000000000001') ->> 'appels_30j')::integer, 4,
   'appels des 30 derniers jours');
 select is(pg_temp.pilote('c2241000-0000-4000-8000-000000000001') -> 'issues',
-  '{"urgent": 1, "rendez_vous": 1, "message": 1, "demarchage": 1, "sans_suite": 0}'::jsonb,
+  '{"urgent": 1, "rendez_vous": 1, "message": 1, "demarchage": 1, "manque": 0, "sans_suite": 0}'::jsonb,
   'répartition des issues sur 30 jours');
 select is((pg_temp.pilote('c2241000-0000-4000-8000-000000000001') ->> 'transferts_aboutis')::integer, 1,
   'transferts aboutis');

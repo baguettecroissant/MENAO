@@ -1,4 +1,4 @@
-// Banc d'essai de la secrétaire téléphonique de l'artisan (F-278, ADR 0474) : 44 appels types
+// Banc d'essai de la secrétaire téléphonique de l'artisan (F-278, ADR 0474) : 52 appels types
 // simulés (cases.json), avant les vrais appels. La secrétaire simulée reçoit exactement la consigne
 // publiée dans Vapi (docs/vapi/consigne-secretaire-artisan.md, blocs « Premier message » et
 // « Consigne ») et les variables que voice-assistant envoie à un vrai appel (`secretaryCallSetup`
@@ -35,10 +35,16 @@ import {
 } from "../../../../packages/core/src/secretary-rules.ts";
 import { callerPhoneSpoken } from "../../../../packages/core/src/secretary-line.ts";
 import {
-  nextArtisanSlots,
+  SECRETARY_NO_VISIT_RESULT,
+  parseSecretaryCaller,
+  secretaryChangedResult,
+  secretarySlots,
+  secretarySlotsResult,
+  spokenWish,
+} from "../../../../packages/core/src/secretary-client.ts";
+import {
   parisSlotSpoken,
   parseSlotCode,
-  slotCode,
   spokenPhoneToE164,
   voiceText,
   voiceToolDefinitions,
@@ -73,6 +79,8 @@ type Case = {
     /** Moment de l'appel (ISO), pour les horaires et les congés. */
     maintenant?: string;
   };
+  /** Ce que la base sait de l'appelant (réponse de `voice_secretary_caller`, F-425). */
+  client?: unknown;
   /**
    * Le client raccroche net, sans laisser à la secrétaire le tour qui suit son au revoir (à prévoir
    * aussi dans le persona). Par défaut, la secrétaire garde ce dernier tour.
@@ -231,6 +239,7 @@ async function callSetup(c: Case): Promise<CallSetup> {
       appelant: phone ? callerPhoneSpoken(caller) : "",
       phone,
       caller,
+      client: c.client,
       now,
     },
   );
@@ -242,7 +251,7 @@ function fill(template: string, variables: Record<string, string>): string {
   return template.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, name: string) => variables[name] ?? "");
 }
 
-/** Outils de l'assistante dans Vapi : les six de la secrétaire, transferCall et endCall. */
+/** Outils de l'assistante dans Vapi : les huit de la secrétaire, transferCall et endCall. */
 function secretaryTools(): Anthropic.Tool[] {
   const own = voiceToolDefinitions()
     .filter((t) => t.name.startsWith("secretaire_"))
@@ -316,7 +325,7 @@ function simulateTool(
         return ok(SECRETARY_NO_BOOKING_RESULT);
       }
       if (v.mode !== "complet") return ok(SECRETARY_NO_BOOKING_RESULT);
-      const slots = nextArtisanSlots({
+      const found = secretarySlots({
         hours: (setup.context.horaires as { jour: number; debut: string; fin: string }[]).map(
           (h) => ({ weekday: h.jour, start: h.debut, end: h.fin }),
         ),
@@ -327,17 +336,26 @@ function simulateTool(
         busy: [],
         now: setup.now,
         durationMinutes: 60,
+        wish: spokenWish(input.souhait, setup.now),
       });
-      if (slots.length === 0) {
-        return ok("Aucun créneau libre dans les trois prochaines semaines : prends un message.");
+      return ok(secretarySlotsResult(found));
+    }
+    case "secretaire_deplacer":
+    case "secretaire_annuler": {
+      const { visitAt } = parseSecretaryCaller(c.client);
+      if (!setup.caller || !visitAt) return ok(SECRETARY_NO_VISIT_RESULT);
+      const sms = callerSms(setup.caller);
+      if (name === "secretaire_annuler") {
+        return ok(secretaryChangedResult({ change: "annule", at: visitAt, callerSms: sms }));
       }
-      return ok(
-        `Créneaux libres (heure de Paris), à proposer un par un : ${slots
-          .map((at) => `${parisSlotSpoken(at)} (code ${slotCode(at)})`)
-          .join(
-            " ; ",
-          )}. Pour réserver, appelle secretaire_reserver avec le code exact du créneau choisi.`,
-      );
+      const to = parseSlotCode(input.creneau);
+      if (!to) {
+        return fail("Créneau inconnu : rappelle secretaire_creneaux et utilise un code donné.");
+      }
+      if (v.mode !== "complet" || setup.context.rendez_vous === false) {
+        return ok(SECRETARY_NO_BOOKING_RESULT);
+      }
+      return ok(secretaryChangedResult({ change: "deplace", at: to, callerSms: sms }));
     }
     case "secretaire_reserver": {
       const checked = recordCheck();

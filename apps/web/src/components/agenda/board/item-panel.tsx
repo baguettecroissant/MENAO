@@ -4,6 +4,7 @@ import {
   VISIT_CANCEL_REASONS,
   addressWithPlace,
   parisDateTime,
+  smsHref,
   type Route as TravelRoute,
   type VisitCancelReason,
 } from "@menao/core";
@@ -103,6 +104,7 @@ export function ItemPanel({
   const chantierHref = item.chantierId ? (`${base}/chantiers/${item.chantierId}` as Route) : null;
   const requestHref = item.requestId ? (`${base}/demandes/${item.requestId}` as Route) : null;
   const s = item.secretary;
+  const callHref = s?.callId ? (`${base}/secretaire/appels/${s.callId}` as Route) : null;
   // Appeler et écrire au client d'une visite ou d'un chantier, lus à l'ouverture (F-323).
   const contactable =
     !example &&
@@ -136,10 +138,11 @@ export function ItemPanel({
   ]
     .filter((m) => m >= 5 && m <= 180)
     .sort((a, b) => a - b);
-  const notifiable =
-    canNotify &&
-    Boolean(item.chantierId) &&
-    (item.kind === "visite" || item.kind === "chantier" || item.kind === "demarrage");
+  // « En route » : e-mail et notification pour un client MENAO ; sinon (client du carnet ou de la
+  // secrétaire, sans compte), un SMS prérempli sur le téléphone de l'artisan (F-425).
+  const notifiable = canNotify && Boolean(shown?.canMessage);
+  const smsTo = canNotify && !shown?.canMessage ? phone : null;
+  const arrival = () => formatTime(new Date(Date.now() + minutes * 60_000).toISOString());
 
   function notify() {
     if (!item.chantierId) return;
@@ -147,10 +150,7 @@ export function ItemPanel({
     startTransition(async () => {
       const result = await onMyWay(item.chantierId ?? "", minutes);
       if (result.error) setError(result.error);
-      else
-        onNotified?.(
-          t.board.onMyWay.sent(formatTime(new Date(Date.now() + minutes * 60_000).toISOString())),
-        );
+      else onNotified?.(t.board.onMyWay.sent(arrival()));
     });
   }
 
@@ -283,6 +283,12 @@ export function ItemPanel({
             {tp.openRequest}
           </Link>
         )}
+        {callHref && (
+          <Link href={callHref} className={action}>
+            <ExternalLink aria-hidden="true" className="size-5" />
+            {tp.openCall}
+          </Link>
+        )}
       </div>
 
       {(where || info?.client || s) && (
@@ -325,7 +331,7 @@ export function ItemPanel({
         </p>
       )}
 
-      {notifiable && (
+      {(notifiable || smsTo) && (
         <div className="flex flex-col gap-2.5 rounded-card border border-border p-3.5">
           <p className="flex items-center gap-2 text-sm font-semibold">
             <Send aria-hidden="true" className="size-4" />
@@ -348,10 +354,23 @@ export function ItemPanel({
               </button>
             ))}
           </div>
-          <Button type="button" onClick={notify} disabled={pending}>
-            {t.board.onMyWay.send}
-          </Button>
-          <p className="text-[0.8125rem] text-muted-foreground">{t.board.onMyWay.how}</p>
+          {smsTo ? (
+            <Button
+              type="button"
+              onClick={() => {
+                window.location.href = smsHref(smsTo, t.board.onMyWay.smsText(arrival()));
+              }}
+            >
+              {t.board.onMyWay.sendSms}
+            </Button>
+          ) : (
+            <Button type="button" onClick={notify} disabled={pending}>
+              {t.board.onMyWay.send}
+            </Button>
+          )}
+          <p className="text-[0.8125rem] text-muted-foreground">
+            {smsTo ? t.board.onMyWay.howSms : t.board.onMyWay.how}
+          </p>
         </div>
       )}
 

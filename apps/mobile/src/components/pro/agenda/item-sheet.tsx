@@ -1,4 +1,4 @@
-import { addressWithPlace, parisDateTime, type Route } from "@menao/core";
+import { addressWithPlace, parisDateTime, smsHref, type Route } from "@menao/core";
 import { router } from "expo-router";
 import {
   CalendarDays,
@@ -388,9 +388,7 @@ export function ItemSheet({
             </Text>
           </View>
         ) : null}
-        {canNotify &&
-        item.chantierId &&
-        (item.kind === "visite" || item.kind === "chantier" || item.kind === "demarrage") ? (
+        {canNotify && (shown?.canMessage || phone) ? (
           <View style={styles.box}>
             <Text style={styles.strong}>{tm.title}</Text>
             {onWaySent ? <Notice tone="success">{onWaySent}</Notice> : null}
@@ -423,12 +421,18 @@ export function ItemSheet({
               disabled={pending || onWaySent !== null}
               onPress={() => {
                 const m = minutes ?? travel?.minutes ?? 20;
+                const arrival = formatTime(new Date(Date.now() + m * 60_000).toISOString());
+                // Sans compte MENAO, aucune notification ne part : SMS prérempli (F-425).
+                if (!shown?.canMessage) {
+                  if (phone) void Linking.openURL(smsHref(phone, tm.smsText(arrival)));
+                  return;
+                }
                 setPending(true);
                 setError(null);
                 void onMyWay(item.chantierId ?? "", m).then((failed) => {
                   setPending(false);
                   if (failed) return setError(failed);
-                  const text = tm.sent(formatTime(new Date(Date.now() + m * 60_000).toISOString()));
+                  const text = tm.sent(arrival);
                   setOnWaySent(text);
                   toast.success(text);
                 });
@@ -440,7 +444,7 @@ export function ItemSheet({
               ]}
             >
               <Send size={16} color={colors.surface} />
-              <Text style={styles.sendText}>{tm.send}</Text>
+              <Text style={styles.sendText}>{shown?.canMessage ? tm.send : tm.sendSms}</Text>
             </Pressable>
           </View>
         ) : null}

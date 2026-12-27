@@ -30,7 +30,12 @@ import { useExamplesActive } from "@/lib/examples";
 import { formatDayLabel, formatTime, parisDateTime } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
 import { loadSecretaryCall, markSecretaryCall } from "@/lib/secretary";
-import { OUTCOME_TONES, callRequestSms } from "@/lib/secretary-calls";
+import {
+  OUTCOME_TONES,
+  callAppointmentText,
+  callRequestSms,
+  callText,
+} from "@/lib/secretary-calls";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -75,12 +80,8 @@ function SecretaryCallScreen() {
   if (details.metier) rows.push([s.details.metier, details.metier]);
   if (details.adresse) rows.push([s.details.adresse, details.adresse]);
   if (details.souhait) rows.push([s.details.souhait, details.souhait]);
-  if (appointment) {
-    rows.push([
-      s.details.appointment,
-      `${formatDayLabel(appointment)} · ${formatTime(appointment)}`,
-    ]);
-  }
+  const appointmentText = callAppointmentText(call);
+  if (appointmentText) rows.push([s.details.appointment, appointmentText]);
   if (reason && call.summary) rows.push([s.details.message, `« ${reason} »`]);
   // Transfert d'urgence et SMS de la secrétaire (F-277, ADR 0473).
   const { relay } = sheet;
@@ -173,7 +174,7 @@ function SecretaryCallScreen() {
             {s.understood(voice.name)}
           </Text>
         </View>
-        <Text style={styles.text}>{call.summary ?? (reason ? `« ${reason} »` : tc.noSummary)}</Text>
+        <Text style={styles.text}>{callText(call)}</Text>
         {rows.length > 0 ? (
           <View style={styles.details}>
             {rows.map(([label, value]) => (

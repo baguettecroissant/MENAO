@@ -7581,6 +7581,11 @@ export const fr = {
           send: "Prévenir le client",
           sent: (time: string) => `Le client est prévenu : arrivée vers ${time}.`,
           how: "Par e-mail et notification.",
+          // Client sans compte MENAO : le SMS part du téléphone de l'artisan (F-425).
+          sendSms: "Prévenir par SMS",
+          howSms: "Le message s'ouvre sur votre téléphone, prêt à envoyer.",
+          smsText: (time: string) =>
+            `Bonjour, c'est votre artisan. Je suis en route, j'arrive vers ${time}.`,
         },
         // Déplacement d'un rendez-vous client.
         move: {
@@ -7602,6 +7607,7 @@ export const fr = {
           route: "Itinéraire",
           openChantier: "Ouvrir le chantier",
           openRequest: "Ouvrir la demande",
+          openCall: "Voir l'appel",
           write: "Écrire",
           call: "Appeler",
           edit: "Modifier",
@@ -10023,8 +10029,53 @@ export const fr = {
         rendez_vous: "Rendez-vous",
         message: "Message",
         demarchage: "Démarchage",
+        manque: "À rappeler",
         sans_suite: "Sans suite",
       } as Record<string, string>,
+      // Appel non pris (F-423) : la raison, et combien de fois ce numéro a essayé.
+      missed: {
+        pause: "Appel arrivé pendant la pause de votre secrétaire.",
+        non_inclus: "Appel arrivé alors que votre formule ne comprend plus la secrétaire.",
+        raccroche: "A raccroché sans laisser de message.",
+        times: (n: number) => (n > 1 ? `A essayé ${n} fois.` : ""),
+      },
+      // Rendez-vous déplacé ou retiré de l'agenda depuis l'appel (F-423).
+      appointment: {
+        deplace: (when: string) => `déplacé au ${when}`,
+        retire: (when: string) => `${when}, retiré de votre agenda depuis`,
+        annule: (when: string) => `${when}, annulé par le client`,
+      },
+      // De l'appel au client, au devis et au rendez-vous (F-424).
+      known: {
+        carnet: "Dans votre carnet",
+        menao: "Client MENAO",
+        chantier: (title: string) => `Chantier : ${title}`,
+      },
+      createQuote: "Créer le devis",
+      openChantier: "Ouvrir le chantier",
+      addClient: "Ajouter au carnet",
+      bookAppointment: "Poser un rendez-vous",
+      fromCall: "Repris de l'appel : vérifiez avec votre client avant d'enregistrer.",
+      pickInstead: "Choisir un client de mon carnet",
+      book: {
+        title: "Poser un rendez-vous",
+        close: "Fermer",
+        free: "Vos prochains créneaux libres",
+        freeLoading: "On regarde votre agenda…",
+        date: "Jour",
+        time: "Heure",
+        minutes: "Durée",
+        place: "Adresse du rendez-vous",
+        save: "Poser le rendez-vous",
+        saving: "On l'ajoute à votre agenda…",
+        invalid: "Choisissez un jour et une heure.",
+        doneTitle: "C'est dans votre agenda",
+        doneText: "Le client n'est pas prévenu par MENAO : envoyez-lui la confirmation.",
+        sms: "Confirmer par SMS",
+        smsText: (company: string, when: string, place: string) =>
+          `Bonjour, ici ${company}. Je vous confirme notre rendez-vous le ${when}${place ? `, ${place}` : ""}. À bientôt.`,
+        agenda: "Voir l'agenda",
+      },
       anonymous: "Appelant sans nom",
       hiddenNumber: "numéro masqué",
       trial: "appel d'essai",
@@ -10033,11 +10084,6 @@ export const fr = {
       noSummary: "Pas de résumé pour cet appel.",
       callBack: "Rappeler",
       seeAppointment: "Voir le RDV",
-      createRequest: "Créer la demande",
-      createRequestHint:
-        "Ouvre un SMS au client avec le lien de sa demande déjà décrite : il la vérifie et vous l'envoie.",
-      requestSms: (company: string, url: string) =>
-        `Bonjour, ici ${company}. Suite à votre appel, votre demande est prête : vérifiez-la et envoyez-la-moi ici. ${url}`,
       markDone: "Traité",
       markTodo: "À traiter",
       open: (name: string) => `Ouvrir l'appel de ${name}`,
@@ -10052,7 +10098,7 @@ export const fr = {
         }),
         rdvNoHours: (il: string) => ({
           title: "Pose vos rendez-vous",
-          text: `Renseignez vos horaires : sans eux, ${il} prend un message.`,
+          text: `Renseignez vos horaires : sans eux, ${il} prend seulement des messages.`,
         }),
         rdvOff: { title: "Pas de rendez-vous", text: "Les clients laissent un message." },
         urgence: (il: string) => ({
@@ -10063,7 +10109,10 @@ export const fr = {
           title: "Urgences par SMS",
           text: `${Il} vous prévient tout de suite, sans transférer l'appel.`,
         }),
-        sms: { title: "Confirme par SMS", text: "L'appelant reçoit un récapitulatif à votre nom." },
+        sms: {
+          title: "Confirme par SMS",
+          text: "Votre client reçoit un SMS à votre nom après un message ou un rendez-vous.",
+        },
         smsOff: { title: "Pas de SMS au client", text: "Le client n'est pas prévenu par SMS." },
         demarchage: (screened: number) => ({
           title: "Écarte le démarchage",
@@ -10078,11 +10127,11 @@ export const fr = {
         },
         horaires: (il: string) => ({
           title: "Hors horaires",
-          text: `Le soir et le week-end, ${il} prend un message et l'annonce.`,
+          text: `Le soir et le week-end, ${il} le dit au client, puis prend son message ou un rendez-vous.`,
         }),
         horairesOff: (Il: string) => ({
           title: "Hors horaires",
-          text: `${Il} prend un message, sans annoncer la fermeture.`,
+          text: `${Il} répond comme en journée, sans dire que c'est fermé.`,
         }),
         instructions: "Vos consignes",
         settings: "Tout régler",
@@ -10122,9 +10171,7 @@ export const fr = {
           } as Record<string, string>,
         },
         next: "Et maintenant ?",
-        createRequest: "Créer la demande avec ces infos",
         seeAppointment: "Voir le rendez-vous dans l'agenda",
-        planAppointment: "Poser un rendez-vous",
         markDone: "Marquer comme traité",
         markTodo: "Remettre à traiter",
         conversation: "Lire la conversation",
@@ -10138,49 +10185,25 @@ export const fr = {
         `${name} répond à vos clients quand vous êtes sur un chantier : rendez-vous dans votre agenda ou message transmis tout de suite.`,
       minutes: (n: number) => `${n} min restantes ce mois-ci`,
       // Accordé à la voix choisie (F-273) : « elle » ou « il ».
-      noMinutes: (il: string) => `Plus de minutes ce mois-ci : ${il} ne prend plus d'appels.`,
+      noMinutes: (il: string) =>
+        `Plus de minutes ce mois-ci : ${il} prend encore les messages, sans poser de rendez-vous.`,
       recharge: "Recharger",
-      filters: "Vues de la secrétaire",
       todo: "À traiter",
       history: "Traités",
       settings: "Réglages",
       todoEmpty:
         "Rien à traiter. Quand vous ne pouvez pas décrocher, votre secrétaire prend l'appel : ses messages et rendez-vous arrivent ici.",
       historyEmpty: "Aucun appel traité pour l'instant.",
-      seeAgenda: "Voir dans l'agenda",
-      tryTitle: "L'essayer",
       // Refonte « Nette », lot 4 (ADR 0249) : chiffres clés et carte de la secrétaire.
       figuresLabel: "Chiffres de la secrétaire",
-      toHandle: "À traiter",
-      toHandleShort: "à traiter",
-      toHandleHint: (urgent: number) =>
-        urgent === 0 ? "aucun urgent" : urgent === 1 ? "dont 1 urgent" : `dont ${urgent} urgents`,
-      monthAppointments: "Rendez-vous pris ce mois",
-      monthAppointmentsShort: "rendez-vous ce mois",
-      monthAppointmentsHint: "ajoutés à votre agenda",
-      monthCalls: "Appels pris ce mois",
-      monthCallsHint: "messages et rendez-vous",
-      minutesShort: "min restantes",
-      minutesLabel: "Minutes ce mois-ci",
       minutesOf: (remaining: number, total: number) => `${remaining} / ${total} min`,
-      minutesLeftOf: (remaining: number, total: number) =>
-        `${remaining} min restantes sur ${total}`,
-      answering: "Répond quand vous ne décrochez pas",
-      paused: "Ne prend plus d'appels ce mois-ci",
-      booking: "Rendez-vous",
-      bookingYes: (duration: string) => `Oui, visites ${deMot(duration)}`,
-      bookingNo: "Non, messages seulement",
-      hoursRow: "Horaires",
-      hoursSet: "Renseignés dans l'agenda",
+      paused: "Prend les messages seulement, ce mois-ci",
       hoursMissing: "À renseigner",
-      instructionsRow: "Consignes",
-      noInstructions: "Aucune",
-      settingsLink: "Réglages",
-      rdvTaken: (when: string) => `Rendez-vous pris : ${when}`,
-      toCallBack: "Message à rappeler",
       // « Brancher ma ligne » (F-275, ADR 0471) : en-tête, pause, carte « Votre ligne », parcours.
       line: {
         headTitle: (name: string) => `${name} répond pour vous`,
+        // Tant que la ligne n'est pas branchée et vérifiée, elle ne répond pas (F-424).
+        headTitleOff: (name: string) => `${name}, votre secrétaire`,
         statusOn: (mode: "sans_reponse" | "toujours", tone: string) =>
           mode === "toujours"
             ? `En service sur votre ligne · prend tous vos appels · voix ${tone}`
@@ -10189,22 +10212,42 @@ export const fr = {
         statusOff: (il: string) =>
           `Pas encore sur votre ligne : branchez-la pour qu'${il} prenne vos appels.`,
         statusPaused: (il: string) =>
-          `En pause : ${il} répond seulement une phrase courte, sans prendre de message. Pour que votre téléphone sonne normalement, débranchez votre ligne.`,
+          `En pause : ${il} dit une phrase courte puis raccroche. Les appels arrivent ici, à rappeler.`,
         pause: "Mettre en pause",
-        resume: "Reprendre",
-        tryCall: "L'appeler pour essayer",
         // V2 (F-280) : interrupteur, bouton Réglages, bandeau de la ligne.
         switchOn: "En service",
         switchOff: "En pause",
         switchLabel: (name: string) => `${name} en service`,
         settingsButton: "Réglages",
         backToCalls: "Retour aux appels",
-        bannerWaitingTitle: "Ligne pas encore vérifiée.",
-        bannerWaitingText: (il: string) =>
-          `Faites l'appel de test pour être sûr qu'${il} décroche bien.`,
-        bannerWaitingAction: "Vérifier ma ligne",
-        bannerOffTitle: "Ligne pas encore branchée.",
-        bannerOffText: (il: string) => `Branchez votre numéro pour qu'${il} prenne vos appels.`,
+        // Mise en route (F-424) : ce qu'il reste à faire, une étape à la fois.
+        setup: {
+          title: (left: number, name: string) =>
+            left === 1
+              ? `Une dernière étape pour ${name}`
+              : `${left === 2 ? "Deux" : "Trois"} étapes et ${name} répond pour vous`,
+          done: "fait",
+          horaires: {
+            title: "Vos horaires de rendez-vous",
+            text: (il: string) => `Les moments où ${il} peut proposer une visite à vos clients.`,
+            preset: "Du lundi au vendredi",
+            presetHours: "8\u00a0h à 12\u00a0h, 13\u00a0h\u00a030 à 17\u00a0h\u00a030",
+            other: "Choisir d'autres horaires",
+          },
+          ligne: {
+            title: "Brancher votre ligne",
+            text: "Vous gardez votre numéro, vos clients appellent comme d'habitude.",
+            action: "Brancher ma ligne",
+            unavailable: (la: string) =>
+              `Le numéro de MENAO qui recevra vos appels s'ouvre bientôt. En attendant, réglez-${la} et essayez-${la}.`,
+            tryIt: "L'essayer",
+          },
+          verifier: {
+            title: "Vérifier que ça marche",
+            text: (il: string) => `On appelle votre ligne pour être sûr qu'${il} décroche.`,
+            action: "Vérifier ma ligne",
+          },
+        },
         cardTitle: "Votre ligne",
         verifiedOn: (date: string) => `Branchée et vérifiée le ${date}`,
         waiting: "En attente de vérification",
@@ -10222,7 +10265,6 @@ export const fr = {
         // Parcours en 3 étapes (maquette « Brancher »).
         back: "Retour",
         step: (n: number) => `Étape ${n} sur 3`,
-        stepsLabel: "Avancement",
         modeTitle: (name: string, il: string) => `Quand ${name} doit-${il} décrocher ?`,
         modeLead:
           "Vous gardez votre numéro. Vos clients appellent comme d'habitude, rien ne change pour eux.",
@@ -10240,11 +10282,38 @@ export const fr = {
         lineLabel: "Votre numéro de téléphone",
         lineHint: "Un portable de préférence : le code se tape depuis ce téléphone.",
         lineInvalid: "Indiquez un numéro de téléphone valide, par exemple 06 12 34 56 78.",
-        codeTitle: "Un toucher, et c'est branché",
-        codeLead:
-          "Votre téléphone va ouvrir le clavier avec le bon code déjà tapé. Il ne vous reste qu'à appuyer sur le bouton vert.",
-        codeDesktop: "Tapez ce code sur votre portable puis appuyez sur Appeler.",
+        // Selon le téléphone (F-424) : l'iPhone refuse d'ouvrir un code depuis une page, il se copie.
+        codeTitle: "Le code qui branche votre ligne",
+        codeLead: {
+          android:
+            "Votre téléphone va ouvrir le clavier avec le bon code déjà tapé. Il ne vous reste qu'à appuyer sur le bouton vert.",
+          iphone: "Copiez le code, collez-le dans l'application Téléphone, puis appelez.",
+          ordinateur: "Ce code se compose depuis le téléphone que vous voulez renvoyer.",
+        } as Record<"android" | "iphone" | "ordinateur", string>,
         codeLabel: "Code préparé pour vous",
+        copyCode: "Copier le code",
+        codeCopied: "Code copié",
+        copyFailed: "Copie impossible : restez appuyé sur le code pour le sélectionner.",
+        iphoneSteps: [
+          "Ouvrez l'application Téléphone, puis Clavier.",
+          "Restez appuyé en haut de l'écran, puis touchez Coller.",
+          "Touchez le bouton vert : un message confirme en quelques secondes.",
+        ],
+        scanTitle: "Scannez avec votre portable",
+        scanText: "Le code s'y affiche, prêt à copier. Ou tapez-le à la main.",
+        scanLabel: "QR code qui ouvre cette étape sur votre téléphone",
+        // Changement de mode ou de ligne : l'ancien renvoi ne s'efface pas tout seul (F-424).
+        cancelTitle: "D'abord, annulez l'ancien réglage",
+        cancelText: (mode: "sans_reponse" | "toujours") =>
+          mode === "toujours"
+            ? "Sans cela, votre téléphone continuerait de ne pas sonner."
+            : "Sans cela, l'ancien renvoi resterait en place.",
+        cancelOtherLine: (line: string) =>
+          `À composer depuis l'ancien téléphone, le ${line} : sans cela, il resterait renvoyé vers votre secrétaire.`,
+        thenTitle: "Puis composez le nouveau",
+        targetMissingTitle: "Le branchement ouvre bientôt",
+        targetMissing:
+          "Le numéro de MENAO qui recevra vos appels n'est pas encore ouvert pour votre compte. Un conseiller peut vous dire quand.",
         codeOperators: "Fonctionne chez Orange, SFR, Bouygues et Free",
         activate: "Activer sur mon téléphone",
         helpTitle: "Ligne fixe ou standard ?",
@@ -10275,6 +10344,9 @@ export const fr = {
         doneOff: "Pour la débrancher",
         doneOffValue: "Un toucher, ici",
         customize: (name: string) => `Personnaliser ${name}`,
+        doneNoHours: (il: string) =>
+          `Il reste vos horaires : sans eux, ${il} prend des messages mais pas de rendez-vous.`,
+        doneHours: "Renseigner mes horaires",
         restart: "Recommencer",
         // Débrancher : le code d'annulation d'abord, puis la ligne est oubliée.
         offTitle: "Débrancher ma ligne",
@@ -10284,13 +10356,11 @@ export const fr = {
         offConfirm: "C'est fait, débrancher",
         offCancel: "Garder ma ligne branchée",
         pausedHint: (il: string) =>
-          `En pause, ${il} répond une phrase courte puis raccroche. Pour que votre téléphone sonne normalement, débranchez votre ligne.`,
+          `Une pause suffit pour une journée : ${il} dit une phrase courte puis raccroche, et les appels arrivent dans « À rappeler ». Débranchez pour que votre téléphone sonne normalement.`,
       },
       // Lot 103 (F-247, ADR 0445) : messages en cartes, la secrétaire à droite.
       board: {
         generic: "votre secrétaire",
-        tryName: (name: string) => `Essayer ${name}`,
-        canDo: (name: string) => `Ce ${queMot(name)} sait faire`,
         edit: "Modifier",
         displayName: "Nom affiché",
         instructions: "Vos consignes",
@@ -10298,15 +10368,9 @@ export const fr = {
         // Accordés à la voix choisie (F-273) : « la » ou « le » ; « Claire, posée ».
         hearHint: (la: string) => `Appelez-${la} depuis le site, comme un client`,
         voice: "Voix",
-        voiceValue: (name: string, tone: string) => `${name}, ${tone}`,
         tryShort: "Essayer",
         minutesLeft: "Minutes restantes",
-        minutesValue: (n: number) => `${n}\u00a0min`,
         minutesOf: (total: number) => `sur ${total} ce mois-ci`,
-        rdvTag: "Rendez-vous pris",
-        callBackTag: "À rappeler",
-        visitAdded: (duration: string) => `visite ${deMot(duration)} ajoutée à votre agenda`,
-        messagesLabel: "Messages de la secrétaire",
       },
       notIncluded: {
         title: "Une secrétaire qui répond pour vous",
@@ -16281,7 +16345,7 @@ export const fr = {
             },
             sms: {
               title: "SMS de confirmation au client",
-              text: "Récapitulatif à votre nom après chaque appel.",
+              text: "À votre nom, après un message ou un rendez-vous.",
             },
             demarchage: {
               title: "Écarter le démarchage",
@@ -16291,7 +16355,60 @@ export const fr = {
               title: "Annoncer quand c’est fermé",
               text: "Le soir, le week-end et pendant vos congés.",
             },
+            nuit: {
+              title: "Aussi la nuit",
+              text: "De 22 h à 7 h. Coupé : vous recevez un SMS à la place de l'appel.",
+            },
           } as Record<string, { title: string; text: string }>,
+          // Réglages en trois gestes, enregistrés tout de suite (F-424).
+          quick: {
+            lead: "Chaque changement est enregistré tout de suite.",
+            saving: "Enregistrement…",
+            saved: "Enregistré",
+            notSaved: "Pas enregistré",
+            retry: "Réessayer",
+            edit: "Modifier",
+            choose: "Choisir",
+            close: "Fermer",
+            names: "Son nom et le vôtre",
+            spokenAsk: "Votre nom est mal prononcé ?",
+            bookTitle: "Vos rendez-vous",
+            hours: "Horaires proposés",
+            hoursNone: "Pas encore d'horaires",
+            callTitle: (il: string) => `Pendant l'appel, ${il} peut`,
+            nowTitle: "En ce moment",
+            nowText: "Une consigne qui s'arrête toute seule : congés, retard, urgences seulement…",
+            nowPlaceholder: "Je suis en chantier jusqu'à vendredi, je rappelle le soir.",
+            nowUntil: "Jusqu'au",
+            nowUntilHint: "Vide : jusqu'à ce que vous l'effaciez.",
+            nowClear: "Effacer",
+            nowSave: "Enregistrer",
+            nowOver: (day: string) => `Terminée depuis le ${day}.`,
+            ideasTitle: "Consignes à cocher",
+            ownTitle: "Vos consignes, en entier",
+          },
+          // Phrases prêtes à cocher : elles s'ajoutent aux consignes, modifiables ensuite.
+          ideas: {
+            common: [
+              "Ne donnez aucun prix au téléphone.",
+              "Demandez l'étage et le code d'entrée.",
+              "Demandez si le logement est occupé.",
+              "Dites que je rappelle le soir, après 18 h.",
+              "Pas de rendez-vous le week-end.",
+              "Demandez comment la personne nous a connus.",
+            ],
+            byTrade: {
+              plombier: ["Pour une fuite, demandez de couper l'arrivée d'eau."],
+              climaticien: ["Demandez la marque et l'âge de l'appareil."],
+              electricien: ["Pour une panne, demandez si tout le logement est coupé."],
+              couvreur: ["Demandez s'il y a une infiltration à l'intérieur."],
+              serrurier: ["Demandez si la porte est claquée ou fermée à clé."],
+              menuisier: ["Demandez les dimensions approximatives."],
+              peintre: ["Demandez la surface et l'état des murs."],
+              carreleur: ["Demandez la surface en mètres carrés."],
+              macon: ["Demandez s'il existe un plan ou un permis."],
+            } as Record<string, string[]>,
+          },
           urgentPhone: "Portable pour les urgences",
           urgentPhoneHint: (line: string | null) =>
             line
@@ -16299,7 +16416,7 @@ export const fr = {
               : "Laissé vide : votre ligne branchée.",
           urgentPhoneInvalid: "Ce numéro de portable n'est pas valide.",
           knowTitle: (il: string) => `Ce qu’${il} doit savoir`,
-          knowText: "Horaires, zone et métiers sont repris de votre fiche. Ajoutez vos consignes.",
+          knowText: "Horaires, zone et métiers sont déjà repris de votre fiche.",
           save: "Enregistrer",
           saved: "Réglages enregistrés.",
           noHours: (il: string) =>
@@ -17265,6 +17382,7 @@ export const fr = {
         rendez_vous: "rendez-vous",
         message: "message",
         demarchage: "démarchage",
+        manque: "non pris",
         sans_suite: "sans suite",
       },
       none: "Aucun appel",

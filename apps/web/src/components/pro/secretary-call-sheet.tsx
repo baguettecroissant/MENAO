@@ -1,5 +1,4 @@
 import {
-  callAppointment,
   callDurationLabel,
   callOutcome,
   callReason,
@@ -12,15 +11,21 @@ import {
   type parseSecretaryRelay,
   type SecretaryVoice,
 } from "@menao/core";
-import { ArrowLeft, CalendarDays, MessageSquareText, Phone } from "lucide-react";
+import { ArrowLeft, MessageSquareText, Phone } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SecretaryCallToggle } from "@/components/pro/secretary-call-forms";
-import { OUTCOME_TONES, agendaWeekHref, callRequestSms } from "@/components/pro/secretary-calls";
+import {
+  KnownCallerLine,
+  SecretaryCallNext,
+  type CallContext,
+} from "@/components/pro/secretary-call-next";
+import { OUTCOME_TONES, callAppointmentText, callText } from "@/components/pro/secretary-calls";
 import { VoiceAvatar } from "@/components/pro/secretary-voice-avatar";
 import { SheetChip } from "@/components/pro/sheet";
 import { fr } from "@/i18n/fr";
+import type { CallLink, KnownCaller } from "@/lib/artisan/secretary-people";
 import { formatDayTimeInline, formatTime } from "@/lib/format";
 
 const c = fr.pro.secretaryCalls;
@@ -39,32 +44,35 @@ const nextButton =
 export function SecretaryCallSheet({
   call,
   voice,
-  artisanId,
-  company,
+  caller,
+  link,
+  context,
   relay,
-  base = "/pro",
 }: {
   call: SecretaryCallSheetRow;
   voice: SecretaryVoice;
-  artisanId: string;
-  company: string;
+  /** Client reconnu à son numéro, et ce qui est né de cet appel (F-424). */
+  caller?: KnownCaller;
+  link?: CallLink;
+  context: CallContext;
   /** Transfert d'urgence et SMS de la secrétaire (F-277), absents dans les exemples. */
   relay?: ReturnType<typeof parseSecretaryRelay>;
-  base?: string;
 }) {
+  const { base } = context;
   const outcome = callOutcome(call);
-  const appointment = callAppointment(call);
+  const appointment = callAppointmentText(call);
   const reason = callReason(call);
   const details = parseCallDetails(call.details);
   const turns = parseCallTurns(call.transcript);
-  const name = call.caller_name ?? c.anonymous;
+  const name = call.caller_name ?? caller?.name ?? c.anonymous;
   const duration = callDurationLabel(call.duration_s);
-  const request = isSecretaryTodoOutcome(outcome) ? callRequestSms(call, artisanId, company) : null;
   const rows: [string, ReactNode][] = [];
-  if (details.metier) rows.push([s.details.metier, details.metier]);
+  if (details.metier) {
+    rows.push([s.details.metier, details.metier[0]?.toUpperCase() + details.metier.slice(1)]);
+  }
   if (details.adresse) rows.push([s.details.adresse, details.adresse]);
   if (details.souhait) rows.push([s.details.souhait, details.souhait]);
-  if (appointment) rows.push([s.details.appointment, formatDayTimeInline(appointment)]);
+  if (appointment) rows.push([s.details.appointment, appointment]);
   if (reason && call.summary) rows.push([s.details.message, `« ${reason} »`]);
   if (relay?.transfer) {
     const urgentSms = relay.transfer !== "abouti" && relay.urgentSms;
@@ -101,6 +109,7 @@ export function SecretaryCallSheet({
               .filter(Boolean)
               .join(" · ")}
           </span>
+          {caller && <KnownCallerLine caller={caller} base={base} />}
           {call.caller_phone ? (
             <>
               <span className="flex flex-wrap items-center gap-2 text-base font-semibold tabular-nums">
@@ -140,9 +149,7 @@ export function SecretaryCallSheet({
               {s.understood(voice.name)}
             </h2>
           </div>
-          <p className="text-[0.9375rem] leading-relaxed">
-            {call.summary ?? (reason ? `« ${reason} »` : c.noSummary)}
-          </p>
+          <p className="text-[0.9375rem] leading-relaxed">{callText(call)}</p>
           {rows.length > 0 && (
             <dl className="flex flex-col gap-2 border-t border-border pt-3">
               {rows.map(([label, value]) => (
@@ -160,19 +167,14 @@ export function SecretaryCallSheet({
             <h2 id="appel-suite" className="text-[1.0625rem] font-extrabold">
               {s.next}
             </h2>
-            {request && (
-              <a href={request} title={c.createRequestHint} className={nextButton}>
-                <MessageSquareText aria-hidden="true" className="size-4 shrink-0" />
-                {s.createRequest}
-              </a>
-            )}
-            <Link
-              href={appointment ? agendaWeekHref(base, appointment) : (`${base}/agenda` as Route)}
+            <SecretaryCallNext
+              call={call}
+              caller={caller}
+              link={link}
+              context={context}
               className={nextButton}
-            >
-              <CalendarDays aria-hidden="true" className="size-4 shrink-0" />
-              {appointment ? s.seeAppointment : s.planAppointment}
-            </Link>
+              iconClassName="size-[1.125rem] shrink-0 text-primary-strong"
+            />
             <SecretaryCallToggle
               id={call.id}
               done={Boolean(call.done_at)}

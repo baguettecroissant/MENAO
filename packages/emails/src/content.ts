@@ -2090,11 +2090,66 @@ export function notificationContent(
     }
     case "secretaire_message": {
       // Secrétaire dédiée (ADR 0232) : le numéro du client est dans l'espace de l'artisan, jamais
-      // dans l'e-mail.
+      // dans l'e-mail. F-423 (ADR 0591) : la notification ouvre la fiche de l'appel.
       const rdv = moment(text(data, "rendez_vous"));
-      const isRdv = text(data, "type") === "rendez_vous";
+      const type = text(data, "type");
       const who = [text(data, "prenom"), text(data, "commune")].filter(Boolean).join(", ");
       const urgent = data.urgent === true;
+      const call = text(data, "appel_id");
+      const url = link(call ? `/pro/secretaire/appels/${call}` : "/pro/secretaire");
+      if (type === "ligne") {
+        // Ligne toujours renvoyée alors que la formule ne comprend plus la secrétaire.
+        const code = text(data, "code") ?? "##002#";
+        return {
+          subject: "Un client n'a pas pu vous joindre : votre ligne est encore renvoyée",
+          preview: "Votre ligne renvoie encore vos appels vers la secrétaire MENAO.",
+          title: "Votre ligne est encore renvoyée",
+          paragraphs: [
+            hello(ctx.firstName),
+            "Un client vient d'appeler. Votre ligne renvoie encore vos appels vers la secrétaire MENAO, mais votre formule ne la comprend plus : personne n'a pu lui répondre.",
+            `Pour reprendre vos appels, composez ${code} depuis le téléphone de cette ligne, puis appelez.`,
+          ],
+          quote: null,
+          cta: { label: "Voir l'appel", url },
+        };
+      }
+      if (type === "manque") {
+        return {
+          subject: "Un appel à rappeler",
+          preview: "Quelqu'un a cherché à vous joindre.",
+          title: "Appel à rappeler",
+          paragraphs: [
+            hello(ctx.firstName),
+            text(data, "raison") === "pause"
+              ? "Quelqu'un vous a appelé pendant que votre secrétaire était en pause."
+              : "Quelqu'un vous a appelé et a raccroché avant de parler à votre secrétaire.",
+            "Son numéro est dans votre espace.",
+          ],
+          quote: null,
+          cta: { label: "Voir l'appel", url },
+        };
+      }
+      if (type === "deplace" || type === "annule") {
+        // F-425 (ADR 0593) : le client a changé lui-même son rendez-vous en rappelant.
+        const moved = type === "deplace";
+        const when = rdv ? `${rdv.day} à ${rdv.time}` : null;
+        return {
+          subject: moved
+            ? `Rendez-vous déplacé${when ? ` au ${when}` : ""}${who ? ` avec ${who}` : ""}`
+            : `Rendez-vous annulé${when ? ` : ${when}` : ""}${who ? ` avec ${who}` : ""}`,
+          preview: "Votre agenda est à jour.",
+          title: moved ? "Rendez-vous déplacé" : "Rendez-vous annulé",
+          paragraphs: [
+            hello(ctx.firstName),
+            moved
+              ? `Le client a rappelé et votre secrétaire a déplacé le rendez-vous${when ? ` au ${when}` : ""}. Votre agenda est à jour.`
+              : `Le client a rappelé pour annuler son rendez-vous${when ? ` du ${when}` : ""}. Le créneau est de nouveau libre dans votre agenda.`,
+          ],
+          quote: null,
+          cta: { label: "Voir l'appel", url },
+        };
+      }
+      const isRdv = type === "rendez_vous";
       return {
         subject: isRdv
           ? rdv
@@ -2111,7 +2166,7 @@ export function notificationContent(
           "Le numéro du client est dans votre espace, avec le détail de sa demande.",
         ],
         quote: text(data, "motif"),
-        cta: { label: "Voir le message", url: link("/pro/secretaire") },
+        cta: { label: isRdv ? "Voir le rendez-vous" : "Voir le message", url },
       };
     }
     case "assistante_rappel": {

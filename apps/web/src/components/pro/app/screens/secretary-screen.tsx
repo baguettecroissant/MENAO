@@ -26,11 +26,15 @@ export function SecretaryScreen() {
       topUps={data.topUps}
       settings={data.settings}
       hours={data.hours}
-      artisanId={data.artisanId}
+      trades={data.trades}
       todo={data.todo}
       all={data.all}
       week={data.week}
       line={data.line}
+      callers={data.callers}
+      links={data.links}
+      extras={data.extras}
+      patron={data.patron}
     />
   );
 }

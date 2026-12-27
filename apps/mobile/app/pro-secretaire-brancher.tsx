@@ -1,6 +1,7 @@
 import {
   SECRETARY_CHECK,
   forwardingCodes,
+  forwardingSteps,
   lineCheckOutcome,
   phoneToE164,
   secretaryVoice,
@@ -10,9 +11,9 @@ import {
 } from "@menao/core";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
-import { Check, Phone } from "lucide-react-native";
+import { Check, Copy, Phone } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { FicheButton, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { ToolField } from "@/components/pro/tools-kit";
 import { VoiceAvatar } from "@/components/pro/voice-avatar";
@@ -113,6 +114,12 @@ function Wizard({
   const [number, setNumber] = useState(line.line ? spaced(line.line) : phone ? spaced(phone) : "");
   const [target, setTarget] = useState(line.target);
   const [saved, setSaved] = useState(line.line);
+  // Renvoi en place à l'ouverture : il ne s'efface pas tout seul (F-424).
+  const [before] = useState(
+    line.line && line.mode && line.target
+      ? { line: line.line, mode: line.mode, target: line.target }
+      : null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [check, setCheck] = useState<Check_>({ phase: "idle" });
@@ -121,6 +128,7 @@ function Wizard({
   useEffect(() => () => clearInterval(timer.current), []);
 
   const codes = target ? forwardingCodes(target, mode) : null;
+  const steps = target && saved ? forwardingSteps(before, { line: saved, mode }, target) : null;
   const offCodes = saved && target ? forwardingCodes(target, mode) : null;
   const stepNumber = typeof step === "number" ? step : 3;
 
@@ -240,20 +248,39 @@ function Wizard({
           <Text role="heading" aria-level={2} style={styles.title}>
             {tl.codeTitle}
           </Text>
-          <Text style={styles.lead}>{tl.codeLead}</Text>
-          <View style={styles.codeCard}>
-            <Text style={styles.codeLabel}>{tl.codeLabel}</Text>
-            <Text style={styles.code} selectable>
-              {codes.activation}
-            </Text>
-            <Text style={styles.codeLabel}>{tl.codeOperators}</Text>
-          </View>
-          <FicheButton
+          <Text style={styles.lead}>{IPHONE ? tl.codeLeadIphone : tl.codeLead}</Text>
+          {steps?.cancel && before ? (
+            <>
+              <View style={styles.cancelCard}>
+                <Text style={styles.helpTitle}>{tl.cancelTitle}</Text>
+                <Text style={styles.soft}>
+                  {steps.sameLine
+                    ? tl.cancelText(before.mode)
+                    : tl.cancelOtherLine(spaced(before.line).replaceAll(" ", "\u00a0"))}
+                </Text>
+                <DialCode
+                  code={steps.cancel}
+                  href={
+                    // L'ancienne ligne est un autre téléphone : le code s'y tape, pas ici.
+                    steps.sameLine
+                      ? (forwardingCodes(before.target, before.mode)?.deactivationHref ?? null)
+                      : null
+                  }
+                  label={tl.offCall}
+                />
+              </View>
+              <Text role="heading" aria-level={3} style={styles.helpTitle}>
+                {tl.thenTitle}
+              </Text>
+            </>
+          ) : null}
+          <DialCode
+            code={codes.activation}
+            href={codes.activationHref}
             label={tl.activate}
-            icon={Phone}
-            tall
-            onPress={() => void Linking.openURL(codes.activationHref)}
+            operators
           />
+          {IPHONE ? <IphoneSteps /> : null}
           <View style={styles.helpCard}>
             <Text style={styles.helpTitle}>{tl.helpTitle}</Text>
             <Text style={styles.soft}>{tl.helpText}</Text>
@@ -311,18 +338,12 @@ function Wizard({
           <Text style={styles.lead}>{tl.offLead}</Text>
           {offCodes ? (
             <>
-              <View style={styles.codeCard}>
-                <Text style={styles.codeLabel}>{tl.codeLabel}</Text>
-                <Text style={styles.code} selectable>
-                  {offCodes.deactivation}
-                </Text>
-              </View>
-              <FicheButton
+              <DialCode
+                code={offCodes.deactivation}
+                href={offCodes.deactivationHref}
                 label={tl.offCall}
-                icon={Phone}
-                tall
-                onPress={() => void Linking.openURL(offCodes.deactivationHref)}
               />
+              {IPHONE ? <IphoneSteps /> : null}
             </>
           ) : null}
           <Text style={styles.soft}>{tl.pausedHint(words.il)}</Text>
@@ -336,6 +357,62 @@ function Wizard({
         </View>
       ) : null}
     </FicheScreen>
+  );
+}
+
+const IPHONE = Platform.OS === "ios";
+
+/**
+ * Code à composer. Android ouvre le clavier avec le code déjà tapé ; iOS ignore tout lien d'appel
+ * qui contient « * » ou « # » : le code s'y copie (feuille de partage du téléphone). Sans lien, le
+ * code se tape depuis un autre téléphone.
+ */
+function DialCode({
+  code,
+  href,
+  label,
+  operators = false,
+}: {
+  code: string;
+  href: string | null;
+  label: string;
+  operators?: boolean;
+}) {
+  return (
+    <>
+      <View style={styles.codeCard}>
+        <Text style={styles.codeLabel}>{tl.codeLabel}</Text>
+        <Text style={styles.code} selectable>
+          {code}
+        </Text>
+        {operators ? <Text style={styles.codeLabel}>{tl.codeOperators}</Text> : null}
+      </View>
+      {href === null ? null : IPHONE ? (
+        <FicheButton
+          label={tl.copyCode}
+          icon={Copy}
+          tall
+          onPress={() => {
+            Share.share({ message: code }).catch(() => undefined);
+          }}
+        />
+      ) : (
+        <FicheButton label={label} icon={Phone} tall onPress={() => void Linking.openURL(href)} />
+      )}
+    </>
+  );
+}
+
+function IphoneSteps() {
+  return (
+    <View style={styles.helpCard}>
+      {tl.iphoneSteps.map((step, index) => (
+        <View key={step} style={styles.phoneStep}>
+          <Text style={styles.phoneStepNumber}>{index + 1}</Text>
+          <Text style={styles.phoneStepText}>{step}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -441,6 +518,32 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
     color: colors["primary-foreground"],
     textAlign: "center",
+  },
+  cancelCard: {
+    gap: 10,
+    padding: 16,
+    borderRadius: 20,
+    backgroundColor: colors["warning-soft"],
+  },
+  phoneStep: { flexDirection: "row", gap: 10 },
+  phoneStepNumber: {
+    width: 24,
+    height: 24,
+    lineHeight: 24,
+    borderRadius: 12,
+    overflow: "hidden",
+    textAlign: "center",
+    fontFamily: font.bold,
+    fontSize: 12,
+    color: colors["primary-strong"],
+    backgroundColor: colors["primary-soft"],
+  },
+  phoneStepText: {
+    flex: 1,
+    fontFamily: font.regular,
+    fontSize: 14,
+    lineHeight: 21,
+    color: colors.foreground,
   },
   helpCard: { gap: 10, padding: 16, borderRadius: 20, backgroundColor: colors.surface },
   checkCard: {

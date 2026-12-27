@@ -104,8 +104,8 @@ export function titleOf(item: AgendaItem): string {
   return item.title || kindLabel(item);
 }
 
-/** Lieu affiché : commune de l'appelant pour Manon. */
-export const placeOf = (item: AgendaItem) => (item.secretary ? item.secretary.city : item.place);
+/** Lieu affiché : l'adresse du créneau, sinon la commune de l'appelant pour Manon. */
+export const placeOf = (item: AgendaItem) => item.place ?? item.secretary?.city ?? null;
 
 /** Réponse du client au rappel de la veille (F-333) : « Confirmé », « En attente », « À décaler ». */
 export const confirmationLabel = (c: VisitConfirmation) => t.board.confirmation[c];

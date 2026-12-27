@@ -14,7 +14,14 @@ const t = fr.admin.secretary;
 const count = (n: number) => n.toLocaleString("fr-FR");
 const minutes = (seconds: number) =>
   t.minutes((seconds / 60).toLocaleString("fr-FR", { maximumFractionDigits: 0 }));
-const OUTCOMES = ["urgent", "rendez_vous", "message", "demarchage", "sans_suite"] as const;
+const OUTCOMES = [
+  "urgent",
+  "rendez_vous",
+  "message",
+  "demarchage",
+  "manque",
+  "sans_suite",
+] as const;
 
 function LineCell({ pilot }: { pilot: SecretaryPilot }) {
   return (

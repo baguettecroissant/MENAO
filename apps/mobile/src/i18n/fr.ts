@@ -5261,6 +5261,10 @@ const texts = {
         estimated: (n: number) => `${n} min (estimé)`,
         send: "En route",
         sent: (time: string) => `Le client est prévenu : arrivée vers ${time}.`,
+        // Client sans compte MENAO : le SMS part du téléphone de l'artisan (F-425).
+        sendSms: "Prévenir par SMS",
+        smsText: (time: string) =>
+          `Bonjour, c'est votre artisan. Je suis en route, j'arrive vers ${time}.`,
       },
       // Fiche.
       panel: {
@@ -7548,7 +7552,7 @@ const texts = {
     dutiesEdit: "Modifier",
     statusShortOn: "Répond quand vous ne décrochez pas",
     statusShortAll: "Prend tous vos appels",
-    statusShortPaused: "En pause · répond une phrase courte",
+    statusShortPaused: "En pause · les appels arrivent ici",
     statusShortWaiting: "Ligne en attente de vérification",
     statusShortOff: "Pas encore sur votre ligne",
     allEmpty: "Aucun appel pour l'instant.",
@@ -7557,8 +7561,22 @@ const texts = {
       rendez_vous: "Rendez-vous",
       message: "Message",
       demarchage: "Démarchage",
+      manque: "À rappeler",
       sans_suite: "Sans suite",
     } as Record<string, string>,
+    // Appel non pris (F-423) : la raison, et combien de fois ce numéro a essayé.
+    missed: {
+      pause: "Appel arrivé pendant la pause de votre secrétaire.",
+      non_inclus: "Appel arrivé alors que votre formule ne comprend plus la secrétaire.",
+      raccroche: "A raccroché sans laisser de message.",
+      times: (n: number) => (n > 1 ? `A essayé ${n} fois.` : ""),
+    },
+    // Rendez-vous déplacé ou retiré de l'agenda depuis l'appel (F-423).
+    appointment: {
+      deplace: (when: string) => `déplacé au ${when}`,
+      retire: (when: string) => `${when}, retiré de votre agenda depuis`,
+      annule: (when: string) => `${when}, annulé par le client`,
+    },
     anonymous: "Appelant sans nom",
     hiddenNumber: "numéro masqué",
     trial: "appel d'essai",
@@ -7643,7 +7661,7 @@ const texts = {
     markDone: "Traité",
     markTodo: "À traiter",
     answering: "● Répond quand vous ne décrochez pas",
-    paused: "● Ne prend plus d'appels ce mois-ci",
+    paused: "● Prend les messages seulement, ce mois-ci",
     minutesLabel: "Minutes ce mois-ci",
     minutesOf: (remaining: number, total: number) => `${remaining} / ${total} min`,
     test: {
@@ -7699,7 +7717,7 @@ const texts = {
         },
         sms: {
           title: "SMS de confirmation au client",
-          text: "Récapitulatif à votre nom après chaque appel.",
+          text: "À votre nom, après un message ou un rendez-vous.",
         },
         demarchage: {
           title: "Écarter le démarchage",
@@ -7739,7 +7757,10 @@ const texts = {
         title: "Urgences par SMS",
         text: `${Il} vous prévient tout de suite, sans transférer l’appel.`,
       }),
-      sms: { title: "Confirme par SMS", text: "L’appelant reçoit un récapitulatif à votre nom." },
+      sms: {
+        title: "Confirme par SMS",
+        text: "Votre client reçoit un SMS à votre nom après un message ou un rendez-vous.",
+      },
       smsOff: { title: "Pas de SMS au client", text: "Le client n’est pas prévenu par SMS." },
       demarchage: (screened: number) => ({
         title: "Écarte le démarchage",
@@ -7754,11 +7775,11 @@ const texts = {
       },
       horaires: (il: string) => ({
         title: "Hors horaires",
-        text: `Le soir et le week-end, ${il} prend un message et l’annonce.`,
+        text: `Le soir et le week-end, ${il} le dit au client, puis prend son message ou un rendez-vous.`,
       }),
       horairesOff: (Il: string) => ({
         title: "Hors horaires",
-        text: `${Il} prend un message, sans annoncer la fermeture.`,
+        text: `${Il} répond comme en journée, sans dire que c’est fermé.`,
       }),
     },
     alert: {
@@ -7787,7 +7808,7 @@ const texts = {
       statusOff: (il: string) =>
         `Pas encore sur votre ligne : branchez-la pour qu'${il} prenne vos appels.`,
       statusPaused: (il: string) =>
-        `En pause : ${il} répond seulement une phrase courte, sans prendre de message. Pour que votre téléphone sonne normalement, débranchez votre ligne.`,
+        `En pause : ${il} dit une phrase courte puis raccroche. Les appels arrivent ici, à rappeler.`,
       pause: "Mettre en pause",
       resume: "Reprendre",
       cardTitle: "Votre ligne",
@@ -7821,9 +7842,25 @@ const texts = {
       lineLabel: "Votre numéro de téléphone",
       lineHint: "Un portable de préférence : le code se tape depuis ce téléphone.",
       lineInvalid: "Indiquez un numéro de téléphone valide, par exemple 06 12 34 56 78.",
-      codeTitle: "Un toucher, et c'est branché",
+      codeTitle: "Le code qui branche votre ligne",
       codeLead:
         "Votre téléphone va ouvrir le clavier avec le bon code déjà tapé. Il ne vous reste qu'à appuyer sur le bouton vert.",
+      // iPhone (F-424) : iOS ne compose jamais un code qui contient « * » ou « # » depuis un lien.
+      codeLeadIphone: "Copiez le code, collez-le dans l'application Téléphone, puis appelez.",
+      copyCode: "Copier le code",
+      iphoneSteps: [
+        "Ouvrez l'application Téléphone, puis Clavier.",
+        "Restez appuyé en haut de l'écran, puis touchez Coller.",
+        "Touchez le bouton vert : un message confirme en quelques secondes.",
+      ],
+      cancelTitle: "D'abord, annulez l'ancien réglage",
+      cancelText: (mode: "sans_reponse" | "toujours") =>
+        mode === "toujours"
+          ? "Sans cela, votre téléphone continuerait de ne pas sonner."
+          : "Sans cela, l'ancien renvoi resterait en place.",
+      cancelOtherLine: (line: string) =>
+        `À composer depuis l'ancien téléphone, le ${line} : sans cela, il resterait renvoyé vers votre secrétaire.`,
+      thenTitle: "Puis composez le nouveau",
       codeLabel: "Code préparé pour vous",
       codeOperators: "Fonctionne chez Orange, SFR, Bouygues et Free",
       activate: "Activer sur mon téléphone",
@@ -7863,7 +7900,7 @@ const texts = {
       offConfirm: "C'est fait, débrancher",
       offCancel: "Garder ma ligne branchée",
       pausedHint: (il: string) =>
-        `En pause, ${il} répond une phrase courte puis raccroche. Pour que votre téléphone sonne normalement, débranchez votre ligne.`,
+        `En pause, ${il} dit une phrase courte puis raccroche : les appels arrivent ici, à rappeler. Pour que votre téléphone sonne normalement, débranchez votre ligne.`,
     },
   },
   // Aide du particulier dans l'application (lot 67, ADR 0361) : questions, contact, assistant.

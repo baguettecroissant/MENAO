@@ -7,9 +7,10 @@ function dockHeight(): number {
     for (const start of document.elementsFromPoint(window.innerWidth - 46, bottom - up)) {
       if (start.closest("[data-agent]")) continue;
       for (let node: Element | null = start; node && node !== document.body;) {
-        const { position } = getComputedStyle(node);
+        const { position, bottom: anchor } = getComputedStyle(node);
         const box = node.getBoundingClientRect();
-        const held = position === "fixed" || position === "sticky";
+        // Une colonne qui colle en haut (détail d'un appel) n'est pas une barre du bas.
+        const held = position === "fixed" || (position === "sticky" && anchor !== "auto");
         if (held && box.bottom >= bottom - 32 && box.height < bottom / 2) return bottom - box.top;
         node = node.parentElement;
       }

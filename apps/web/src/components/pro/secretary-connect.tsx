@@ -3,18 +3,22 @@
 import {
   SECRETARY_CHECK,
   forwardingCodes,
+  forwardingSteps,
   lineCheckOutcome,
   phoneToE164,
   secretaryVoice,
   secretaryWords,
+  telHref,
   type ForwardMode,
   type SecretaryLine,
 } from "@menao/core";
-import { Check, ChevronLeft, Phone } from "lucide-react";
+import { Check, ChevronLeft } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
+import { BrandQr } from "@/components/brand/brand-qr";
+import { CodeCard, useDevice } from "@/components/pro/secretary-code-card";
 import { VoiceAvatar } from "@/components/pro/secretary-voice-avatar";
 import { Alert, Field } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -27,6 +31,7 @@ import {
   startSecretaryLineCheck,
 } from "@/lib/artisan/secretary-actions";
 import { formatPhone } from "@/lib/format";
+import type { QrData } from "@/lib/qr";
 
 const tl = fr.pro.secretaryPage.line;
 const primary =
@@ -36,13 +41,6 @@ const quiet =
 
 type Step = 1 | 2 | 3 | "fini" | "debrancher";
 
-const TOUCH = "(pointer: coarse)";
-function subscribeTouch(onChange: () => void) {
-  const query = window.matchMedia(TOUCH);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-const readTouch = () => window.matchMedia(TOUCH).matches;
 type Check_ = { phase: "idle" } | { phase: "running" } | { phase: "failed"; message: string };
 
 /**
@@ -56,11 +54,23 @@ export function SecretaryConnect({
   voiceKey,
   phone,
   start,
+  hours,
+  qrs,
+  before,
 }: {
   line: SecretaryLine;
   voiceKey: string;
   /** Portable du compte, pour préremplir la ligne. */
   phone: string | null;
+  /** Horaires de rendez-vous renseignés. */
+  hours: boolean;
+  /**
+   * QR code de cette étape, à ouvrir sur le téléphone : selon le mode à annuler avant (`aucun`,
+   * `sans_reponse`, `toujours`).
+   */
+  qrs: Record<"aucun" | ForwardMode, QrData>;
+  /** Ancien mode encore actif sur la ligne (arrivée par le QR code). */
+  before: ForwardMode | null;
   /** `verifier` : reprise à la vérification ; `debrancher` : code d'annulation. */
   start: "verifier" | "debrancher" | null;
 }) {
@@ -80,13 +90,22 @@ export function SecretaryConnect({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [check, setCheck] = useState<Check_>({ phase: "idle" });
-  // Téléphone (pointeur tactile) : bouton « Activer » ; ordinateur : code en grand à taper.
-  const touch = useSyncExternalStore(subscribeTouch, readTouch, () => false);
+  const device = useDevice();
+  // Renvoi en place avant ce passage : il s'annule d'abord (F-424).
+  const [previous] = useState<{ line: string; mode: ForwardMode } | null>(() =>
+    line.line && before
+      ? { line: line.line, mode: before }
+      : start !== "verifier" && line.line && line.mode
+        ? { line: line.line, mode: line.mode }
+        : null,
+  );
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
 
   useEffect(() => () => clearInterval(timer.current), []);
 
   const codes = target ? forwardingCodes(target, mode) : null;
+  const steps = target && saved ? forwardingSteps(previous, { line: saved, mode }, target) : null;
+  const cancel = steps?.cancel ?? null;
   // Code d'annulation : celui du mode enregistré (la ligne vient d'être branchée, ou l'était).
   const offCodes = saved && target ? forwardingCodes(target, mode) : null;
   const stepNumber = typeof step === "number" ? step : 3;
@@ -211,9 +230,23 @@ export function SecretaryConnect({
                 text={tl.allText(voice.name)}
               />
             </div>
-            <button type="button" onClick={() => setStep(2)} className={`${primary} mt-1`}>
-              {tl.next}
-            </button>
+            {target ? (
+              <button type="button" onClick={() => setStep(2)} className={`${primary} mt-1`}>
+                {tl.next}
+              </button>
+            ) : (
+              // Dit avant les étapes, pas après avoir tapé son numéro (F-424).
+              <div className="flex flex-col gap-1.5 rounded-[1.25rem] border border-warning/40 bg-warning-soft p-4">
+                <strong className="text-sm">{tl.targetMissingTitle}</strong>
+                <span className="text-sm leading-[1.45]">{tl.targetMissing}</span>
+                <Link
+                  href={"/contact" as Route}
+                  className="text-sm font-semibold underline underline-offset-2 focus-visible:outline-none"
+                >
+                  {tl.helpLink}
+                </Link>
+              </div>
+            )}
           </div>
         )}
 
@@ -249,25 +282,55 @@ export function SecretaryConnect({
           <div className="flex flex-col gap-4">
             <h2 className="text-[1.75rem] leading-[1.1] font-extrabold">{tl.codeTitle}</h2>
             <p className="text-[0.9375rem] leading-normal text-muted-foreground">
-              {touch ? tl.codeLead : tl.codeDesktop}
+              {tl.codeLead[device]}
             </p>
-            <div className="flex flex-col items-center gap-2.5 rounded-[1.5rem] bg-foreground p-[1.375rem] text-center">
-              <span className="text-[0.8125rem] font-semibold text-primary-soft">
-                {tl.codeLabel}
-              </span>
-              <span
-                className={`font-bold tracking-[0.02em] break-all text-primary-foreground tabular-nums ${touch ? "text-[1.375rem]" : "text-[1.875rem]"}`}
-              >
-                {codes.activation}
-              </span>
-              <span className="text-[0.8125rem] text-primary-soft">{tl.codeOperators}</span>
-            </div>
-            {touch && (
-              <a href={codes.activationHref} className={primary}>
-                <Phone aria-hidden="true" className="size-[1.125rem]" />
-                {tl.activate}
-              </a>
+            {device === "ordinateur" && (
+              <div className="flex items-center gap-4 rounded-[1.5rem] bg-surface p-4 shadow-card">
+                <BrandQr
+                  qr={qrs[cancel && steps?.sameLine && previous ? previous.mode : "aucun"]}
+                  label={tl.scanLabel}
+                  className="size-32 shrink-0"
+                />
+                <span className="flex flex-col gap-1">
+                  <strong className="text-[0.9375rem]">{tl.scanTitle}</strong>
+                  <span className="text-sm leading-[1.45] text-muted-foreground">
+                    {tl.scanText}
+                  </span>
+                </span>
+              </div>
             )}
+            {cancel && previous && (
+              <section
+                aria-labelledby="annuler-titre"
+                className="flex flex-col gap-3 rounded-[1.5rem] border border-warning/40 bg-warning-soft p-4"
+              >
+                <div className="flex flex-col gap-1">
+                  <h3 id="annuler-titre" className="font-sans text-[0.9375rem] font-bold">
+                    {tl.cancelTitle}
+                  </h3>
+                  <p className="text-sm leading-[1.45]">
+                    {steps?.sameLine
+                      ? tl.cancelText(previous.mode)
+                      : tl.cancelOtherLine(formatPhone(previous.line).replaceAll(" ", "\u00a0"))}
+                  </p>
+                </div>
+                <CodeCard
+                  code={cancel}
+                  href={telHref(cancel)}
+                  device={steps?.sameLine ? device : "ordinateur"}
+                  dialLabel={tl.offCall}
+                />
+              </section>
+            )}
+            {cancel && <h3 className="font-sans text-[0.9375rem] font-bold">{tl.thenTitle}</h3>}
+            <CodeCard
+              code={codes.activation}
+              href={codes.activationHref}
+              device={device}
+              dialLabel={tl.activate}
+              guide={!cancel}
+              operators
+            />
             <div className="flex flex-col gap-2.5 rounded-[1.25rem] bg-surface p-4">
               <strong className="text-sm">{tl.helpTitle}</strong>
               <span className="text-sm leading-[1.45] text-muted-foreground">{tl.helpText}</span>
@@ -337,9 +400,20 @@ export function SecretaryConnect({
                 </dd>
               </div>
             </dl>
-            <Link href={"/pro/secretaire?vue=reglages" as Route} className={primary}>
-              {tl.customize(voice.name)}
-            </Link>
+            {hours ? (
+              <Link href={"/pro/secretaire?vue=reglages" as Route} className={primary}>
+                {tl.customize(voice.name)}
+              </Link>
+            ) : (
+              <>
+                <p className="rounded-[1.25rem] bg-warning-soft p-4 text-sm leading-[1.45]">
+                  {tl.doneNoHours(words.il)}
+                </p>
+                <Link href={"/pro/secretaire" as Route} className={primary}>
+                  {tl.doneHours}
+                </Link>
+              </>
+            )}
             <button type="button" onClick={() => setStep(1)} className={quiet}>
               {tl.restart}
             </button>
@@ -350,20 +424,12 @@ export function SecretaryConnect({
           <div className="flex flex-col gap-4">
             <p className="text-[0.9375rem] leading-normal text-muted-foreground">{tl.offLead}</p>
             {offCodes && (
-              <div className="flex flex-col items-center gap-2.5 rounded-[1.5rem] bg-foreground p-[1.375rem] text-center">
-                <span className="text-[0.8125rem] font-semibold text-primary-soft">
-                  {tl.codeLabel}
-                </span>
-                <span className="text-[1.875rem] font-bold tracking-[0.02em] text-primary-foreground tabular-nums">
-                  {offCodes.deactivation}
-                </span>
-              </div>
-            )}
-            {offCodes && touch && (
-              <a href={offCodes.deactivationHref} className={primary}>
-                <Phone aria-hidden="true" className="size-[1.125rem]" />
-                {tl.offCall}
-              </a>
+              <CodeCard
+                code={offCodes.deactivation}
+                href={offCodes.deactivationHref}
+                device={device}
+                dialLabel={tl.offCall}
+              />
             )}
             <p className="text-sm leading-[1.45] text-muted-foreground">
               {tl.pausedHint(words.il)}

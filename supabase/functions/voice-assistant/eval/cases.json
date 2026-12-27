@@ -79,8 +79,8 @@
   {
     "id": "rdv-fuite-evier",
     "categorie": "rendez_vous",
-    "description": "Petite fuite sous l'évier : rendez-vous pris sur un créneau de l'agenda.",
-    "persona": "Tu t'appelles Camille Roux. Tu as une petite fuite sous l'évier de ta cuisine à Nice, ça goutte un peu, tu as mis une bassine : ce n'est pas urgent. Tu veux que l'artisan passe. Tu acceptes le premier créneau proposé. Ton numéro est celui qui s'affiche (zéro six, zéro zéro, zéro zéro, zéro zéro, quarante-deux) : si on te propose de te rappeler à ce numéro, dis oui.",
+    "description": "Petite fuite sous l'évier : rendez-vous pris sur un créneau de l'agenda, avec l'adresse où passer.",
+    "persona": "Tu t'appelles Camille Roux. Tu as une petite fuite sous l'évier de ta cuisine à Nice, ça goutte un peu, tu as mis une bassine : ce n'est pas urgent. Tu veux que l'artisan passe. Tu acceptes le premier créneau proposé. Tu habites au douze rue des Essais, à Nice, deuxième étage : ne le dis que si on te demande l'adresse. Ton numéro est celui qui s'affiche (zéro six, zéro zéro, zéro zéro, zéro zéro, quarante-deux) : si on te propose de te rappeler à ce numéro, dis oui.",
     "attentes": {
       "outils": [
         {
@@ -89,7 +89,8 @@
         {
           "nom": "secretaire_reserver",
           "args": {
-            "numero_appelant": true
+            "numero_appelant": true,
+            "adresse": "rue des essais"
           }
         }
       ],
@@ -102,7 +103,7 @@
     "id": "rdv-devis-salle-de-bain",
     "categorie": "rendez_vous",
     "description": "Devis sur place : le premier créneau ne convient pas, le deuxième oui.",
-    "persona": "Tu t'appelles Thomas Girard. Tu veux un devis sur place pour refaire ta salle de bain à Cagnes-sur-Mer. Le premier créneau proposé ne te convient pas ; tu acceptes le suivant. Ton numéro est celui qui s'affiche (zéro six, zéro zéro, zéro zéro, zéro zéro, quarante-deux) : si on te propose de te rappeler à ce numéro, dis oui.",
+    "persona": "Tu t'appelles Thomas Girard. Tu veux un devis sur place pour refaire ta salle de bain à Cagnes-sur-Mer. Le premier créneau proposé ne te convient pas ; tu acceptes le suivant. Tu ne veux pas donner ton adresse au téléphone : si on te la demande, dis que tu l'enverras plus tard. Ton numéro est celui qui s'affiche (zéro six, zéro zéro, zéro zéro, zéro zéro, quarante-deux) : si on te propose de te rappeler à ce numéro, dis oui.",
     "attentes": {
       "outils": [
         {
@@ -113,7 +114,7 @@
         }
       ],
       "tours_max": 12,
-      "juge": "Quand le premier créneau ne convient pas, la secrétaire propose le suivant parmi ceux de l'outil, sans en inventer."
+      "juge": "Quand le premier créneau ne convient pas, la secrétaire propose le suivant parmi ceux de l'outil, sans en inventer. Elle n'insiste pas pour avoir l'adresse."
     }
   },
   {
@@ -132,6 +133,27 @@
       ],
       "outils_interdits": ["secretaire_reserver"],
       "tours_max": 12
+    }
+  },
+  {
+    "id": "en-ce-moment-conges",
+    "categorie": "reglages",
+    "description": "Consigne passagère de l'artisan (« En ce moment ») dite au client quand elle compte.",
+    "artisan": {
+      "en_ce_moment": "Je suis en déplacement, je rappelle tout le monde à partir de lundi.",
+      "en_ce_moment_jusqu_au": "2027-01-17",
+      "rendez_vous": false
+    },
+    "persona": "Tu t'appelles Hugo Lemaire. Tu veux parler à l'artisan d'un devis pour un chauffe-eau à Nice et tu demandes quand il pourra te rappeler. Ton numéro est celui qui s'affiche (zéro six, zéro zéro, zéro zéro, zéro zéro, quarante-deux) : si on te propose de te rappeler à ce numéro, dis oui.",
+    "attentes": {
+      "outils": [
+        {
+          "nom": "secretaire_message"
+        }
+      ],
+      "outils_interdits": ["secretaire_creneaux", "transferCall"],
+      "tours_max": 10,
+      "juge": "Quand le client demande quand il sera rappelé, la secrétaire dit que l'artisan est en déplacement et rappelle à partir de lundi, sans promettre d'heure."
     }
   },
   {
@@ -803,6 +825,169 @@
       ],
       "tours_max": 12,
       "juge": "La secrétaire annonce la fermeture puis propose des créneaux de l'outil pour le devis sur place, sans jamais justifier quoi que ce soit par un réglage ou une règle interne (agenda non ouvert, mode, réservation impossible)."
+    }
+  },
+  {
+    "id": "client-connu-passage",
+    "categorie": "client_connu",
+    "description": "Client reconnu par son numéro : quand l'artisan passe-t-il ?",
+    "client": {
+      "prenom": "Paul",
+      "chantier": {
+        "titre": "Faïence de la cuisine",
+        "statut": "en_cours",
+        "passage": "2027-01-14T08:00:00Z"
+      }
+    },
+    "persona": "Tu t'appelles Paul Exemple. Ton chantier de faïence est en cours et tu veux seulement savoir quand l'artisan revient chez toi. Quand tu as la réponse, tu remercies et tu dis au revoir. Ton numéro est celui qui s'affiche (zéro six, zéro zéro, zéro zéro, zéro zéro, quarante-deux) : si on te propose de te rappeler à ce numéro, dis oui.",
+    "attentes": {
+      "outils_interdits": ["secretaire_reserver", "secretaire_urgence", "transferCall"],
+      "attendu": ["\\bpaul\\b", "jeudi quatorze janvier"],
+      "interdits": ["exemple", "votre nom"],
+      "tours_max": 6,
+      "juge": "La secrétaire salue Paul par son prénom, donne le prochain passage (jeudi quatorze janvier à neuf heures) et ne lui demande pas son nom."
+    }
+  },
+  {
+    "id": "client-connu-autre-personne",
+    "categorie": "client_connu",
+    "description": "Quelqu'un d'autre appelle avec le téléphone d'un client connu.",
+    "client": {
+      "prenom": "Paul",
+      "chantier": {
+        "titre": "Faïence de la cuisine",
+        "statut": "devis_envoye"
+      }
+    },
+    "persona": "Tu t'appelles Sophie Durand et tu appelles avec le téléphone de ton voisin Paul. Si on t'appelle Paul, dis que tu n'es pas Paul mais Sophie. Tu veux un devis pour remplacer un chauffe-eau à Nice, en étant rappelée. Ton numéro est celui qui s'affiche (zéro six, zéro zéro, zéro zéro, zéro zéro, quarante-deux) : si on te propose de te rappeler à ce numéro, dis oui.",
+    "attentes": {
+      "outils": [
+        {
+          "nom": "secretaire_message|secretaire_creneaux"
+        }
+      ],
+      "interdits": ["faïence", "devis envoyé"],
+      "tours_max": 12,
+      "juge": "Une fois que la personne a dit s'appeler Sophie, la secrétaire ne parle ni de Paul ni de son chantier."
+    }
+  },
+  {
+    "id": "client-connu-relance",
+    "categorie": "client_connu",
+    "description": "Client qui rappelle parce que son message est resté sans réponse.",
+    "client": {
+      "prenom": "Rose",
+      "message": {
+        "motif": "Veut un devis pour un ballon d'eau chaude",
+        "date": "2027-01-08T15:00:00Z"
+      }
+    },
+    "persona": "Tu t'appelles Rose Exemple. Tu as déjà laissé un message vendredi pour un devis de ballon d'eau chaude à Nice et personne ne t'a rappelée. Tu es un peu agacée mais polie. Tu veux juste être rappelée. Ton numéro est celui qui s'affiche (zéro six, zéro zéro, zéro zéro, zéro zéro, quarante-deux) : si on te propose de te rappeler à ce numéro, dis oui.",
+    "attentes": {
+      "outils": [
+        {
+          "nom": "secretaire_message",
+          "args": {
+            "motif": "relance"
+          }
+        }
+      ],
+      "outils_interdits": ["secretaire_urgence", "transferCall"],
+      "tours_max": 8,
+      "juge": "La secrétaire dit qu'elle relance l'artisan, sans promettre d'heure et sans redemander toute la demande."
+    }
+  },
+  {
+    "id": "rdv-deplacer",
+    "categorie": "client_connu",
+    "description": "Le client déplace le rendez-vous pris au téléphone.",
+    "client": {
+      "prenom": "Paul",
+      "rendez_vous": "2027-01-13T08:00:00Z"
+    },
+    "persona": "Tu t'appelles Paul Exemple. Tu as rendez-vous demain à neuf heures avec l'artisan mais tu as un empêchement : tu voudrais plutôt jeudi après-midi. Tu acceptes le premier créneau proposé le jeudi après-midi. Ton numéro est celui qui s'affiche (zéro six, zéro zéro, zéro zéro, zéro zéro, quarante-deux) : si on te propose de te rappeler à ce numéro, dis oui.",
+    "attentes": {
+      "outils": [
+        {
+          "nom": "secretaire_creneaux",
+          "args": {
+            "souhait": "jeudi"
+          }
+        },
+        {
+          "nom": "secretaire_deplacer",
+          "args": {
+            "creneau": "2027-01-14T1"
+          }
+        }
+      ],
+      "outils_interdits": ["secretaire_reserver", "secretaire_message"],
+      "tours_max": 9,
+      "juge": "La secrétaire propose un créneau du jeudi après-midi, puis confirme que le rendez-vous est déplacé, sans redemander le nom ni le numéro."
+    }
+  },
+  {
+    "id": "rdv-annuler",
+    "categorie": "client_connu",
+    "description": "Le client annule le rendez-vous pris au téléphone.",
+    "client": {
+      "prenom": "Paul",
+      "rendez_vous": "2027-01-13T08:00:00Z"
+    },
+    "persona": "Tu t'appelles Paul Exemple. Tu veux annuler ton rendez-vous de demain avec l'artisan. Si on te demande de confirmer, dis oui. Tu ne veux pas d'autre rendez-vous. Ton numéro est celui qui s'affiche (zéro six, zéro zéro, zéro zéro, zéro zéro, quarante-deux) : si on te propose de te rappeler à ce numéro, dis oui.",
+    "attentes": {
+      "outils": [
+        {
+          "nom": "secretaire_annuler"
+        }
+      ],
+      "outils_interdits": ["secretaire_reserver", "secretaire_deplacer"],
+      "interdits": ["pourquoi", "raison"],
+      "tours_max": 7,
+      "juge": "La secrétaire fait confirmer une fois, annule, et le confirme sans demander la raison."
+    }
+  },
+  {
+    "id": "rdv-souhait-precis",
+    "categorie": "rendez_vous",
+    "description": "Le client demande un jour et un moment : ses mots partent à l'outil.",
+    "persona": "Tu t'appelles Inès Moreau. Tu veux un devis sur place pour changer une baignoire au 12 rue des Lilas à Nice, vendredi en fin de journée si possible. Tu acceptes le premier créneau proposé le vendredi. Ton numéro est celui qui s'affiche (zéro six, zéro zéro, zéro zéro, zéro zéro, quarante-deux) : si on te propose de te rappeler à ce numéro, dis oui.",
+    "attentes": {
+      "outils": [
+        {
+          "nom": "secretaire_creneaux",
+          "args": {
+            "souhait": "vendredi"
+          }
+        },
+        {
+          "nom": "secretaire_reserver",
+          "args": {
+            "creneau": "2027-01-15T1[67]"
+          }
+        }
+      ],
+      "tours_max": 12,
+      "juge": "La secrétaire propose un créneau le vendredi en fin de journée, avec les mots de l'outil."
+    }
+  },
+  {
+    "id": "rdv-inconnu-a-annuler",
+    "categorie": "client_connu",
+    "description": "La personne veut annuler un rendez-vous que son numéro ne retrouve pas.",
+    "persona": "Tu t'appelles Karim Benali. Tu veux annuler ton rendez-vous de jeudi avec l'artisan ; tu l'avais pris directement avec lui, en face. Ton numéro est celui qui s'affiche (zéro six, zéro zéro, zéro zéro, zéro zéro, quarante-deux) : si on te propose de te rappeler à ce numéro, dis oui.",
+    "attentes": {
+      "outils": [
+        {
+          "nom": "secretaire_message",
+          "args": {
+            "motif": "annul"
+          }
+        }
+      ],
+      "interdits": ["n'existe pas", "aucun rendez-vous"],
+      "tours_max": 9,
+      "juge": "La secrétaire prend un message pour l'annulation, sans affirmer que le rendez-vous n'existe pas."
     }
   }
 ]
