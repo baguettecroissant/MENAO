@@ -15,12 +15,13 @@ const ORDER = ["plans", "releve", "ouvrages", "revetements", "dpgf"] as const;
  * d'un clic. Un plan de terrain n'a aucune pièce : ni « Mes pièces » ni « Revêtements » (lot 52).
  */
 export function PlanSteps({
-  tenderId,
+  href,
   current,
   reachable,
   withRooms = true,
 }: {
-  tenderId: string;
+  /** Adresse d'une étape. */
+  href: (step: PlanStep) => Route;
   current: PlanStep;
   /** Étapes qui peuvent s'ouvrir (relevé fait, DPGF créé). */
   reachable: readonly PlanStep[];
@@ -41,7 +42,7 @@ export function PlanSteps({
         const active = i === index;
         const link =
           step !== "plans" && !active && reachable.includes(step as PlanStep)
-            ? (`/pro/demandes/appels-offres/${tenderId}?etape=${step}` as Route)
+            ? href(step as PlanStep)
             : null;
         const content = (
           <span

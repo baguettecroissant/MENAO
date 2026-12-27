@@ -13,9 +13,10 @@ import {
 import { Check, ChevronDown, HelpCircle, Plus, Ruler, X } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useActionState, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { GuideBar, GuideState, NextLabel, type GuideStateKind } from "@/components/pro/plan-guide";
 import { PlanSheetButton } from "@/components/pro/plan-sheet-button";
+import { useTenderAction, useTenderPlace } from "@/components/pro/tender-place";
 import { Alert, Button, buttonClasses, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import {
@@ -26,7 +27,6 @@ import {
 } from "@/components/pro/plan-viewer";
 import { savePlanRooms } from "@/lib/artisan/tender-actions";
 import type { TenderRoom } from "@/lib/artisan/tenders";
-import { initialFormState } from "@/lib/auth/form";
 
 const t = fr.pro.tenders.plan;
 const g = t.guide;
@@ -198,7 +198,8 @@ export function PlanReleve({
   /** « Ajouter un plan » (F-392) ; caché tant qu'une correction n'est pas enregistrée. */
   addPlan?: ReactNode;
 }) {
-  const [state, formAction, pending] = useActionState(savePlanRooms, initialFormState);
+  const { tenderHref } = useTenderPlace();
+  const [state, formAction, pending] = useTenderAction(savePlanRooms);
   const [drafts, setDrafts] = useState<Draft[]>(() => rooms.map(toDraft));
   const [countDrafts, setCountDrafts] = useState<Record<string, string>>(() =>
     Object.fromEntries(PLAN_COUNT_KEYS.map((k) => [k, counts[k] == null ? "" : String(counts[k])])),
@@ -317,7 +318,11 @@ export function PlanReleve({
   const caption = "flex flex-col gap-1 text-xs font-semibold text-muted-foreground";
 
   return (
-    <form action={submit} className="@container flex flex-col gap-5">
+    // Plan plus grand sur un écran haut (27 pouces), sans pousser « Continuer » hors de la page.
+    <form
+      action={submit}
+      className="@container flex flex-col gap-5 [--plan-h:max(34rem,calc(100dvh-41rem))]"
+    >
       {state.error && <Alert tone="error">{state.error}</Alert>}
       {state.success && !dirty && <Alert tone="success">{state.success}</Alert>}
 
@@ -356,7 +361,7 @@ export function PlanReleve({
               )}
               {canMeasure && !dirty && (
                 <Link
-                  href={`/pro/demandes/appels-offres/${tenderId}?etape=mesure` as Route}
+                  href={tenderHref(tenderId, "mesure")}
                   className="ml-auto inline-flex min-h-8 items-center gap-1.5 font-semibold text-primary-strong hover:underline"
                 >
                   <Ruler aria-hidden="true" className="size-4" />
@@ -630,10 +635,7 @@ export function PlanReleve({
             <NextLabel text={g.toWorks} />
           </Button>
         ) : (
-          <Link
-            href={`/pro/demandes/appels-offres/${tenderId}?etape=ouvrages` as Route}
-            className={buttonClasses({ block: false })}
-          >
+          <Link href={tenderHref(tenderId, "ouvrages")} className={buttonClasses({ block: false })}>
             <NextLabel text={g.toWorks} />
           </Link>
         )}

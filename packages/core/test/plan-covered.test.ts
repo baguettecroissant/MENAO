@@ -114,7 +114,7 @@ describe("planTakeoff : jamais deux fois la même surface", () => {
     const post = planTakeoff(BEDROOMS, COUNTS, [{ code: "menuisier", label: "M" }], works).at(-1);
     expect(post).toMatchObject({
       source: "calcul",
-      detail: "Chambre 1 16,2 + Chambre 2 12,9 + Bureau 11,1 = 40,2 m²",
+      detail: "Chambre 1 : 16,2 + Chambre 2 : 12,9 + Bureau 11,1 = 40,2 m²",
     });
     expect(post?.members).toHaveLength(3);
   });

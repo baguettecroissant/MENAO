@@ -5,6 +5,7 @@ import {
   accountantPeriodRange,
   accountantPreviousSend,
   accountantRangeLabel,
+  EXAMPLE_PLAN_TENDER_ID,
   nextAccountantSendLabel,
   nextAccountantSendPeriod,
   teamCan,
@@ -15,6 +16,8 @@ import {
 } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, CircleAlert, CircleCheck, Eye, Mail } from "lucide-react";
+import type { Route } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect } from "react";
 import { AvailabilityScreen } from "@/components/agenda/availability-screen";
@@ -29,8 +32,9 @@ import { SheetChip, sheetCard } from "@/components/pro/sheet";
 import { TeamInviteForm, TeamMemberActions } from "@/components/pro/team-forms";
 import { TenderList } from "@/components/pro/tender-list";
 import { TenderNewForm } from "@/components/pro/tender-new-form";
-import { ButtonLink, Card, CardTitle } from "@/components/ui";
+import { ButtonLink, CardTitle } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { EXAMPLES_BASE } from "@/lib/artisan/examples-base";
 import {
   accountantQuery,
   availabilityQuery,
@@ -430,6 +434,9 @@ export function AvailabilityPageScreen() {
   );
 }
 
+/** Dossier d'exemple tiré de plans (F-420, ADR 0588). */
+const EXAMPLE_TENDER = `${EXAMPLES_BASE}/demandes/appels-offres/${EXAMPLE_PLAN_TENDER_ID}` as Route;
+
 /**
  * Appels d'offres (F-136, ADR 0287) : onglet de Demandes pour le patron et le chef d'équipe.
  * Formule Ultimate : dépôt du DPGF et liste ; sinon, ce que la formule apporte.
@@ -459,18 +466,56 @@ export function TendersScreen() {
             compact={data.tenders.length > 0}
           />
         ) : (
-          <Card className="flex flex-col gap-3">
-            <CardTitle title={t.locked.title} description={t.locked.body} />
-            <ButtonLink href={settingsHref("formule")} variant="outline" className="self-start">
-              {t.locked.cta}
-            </ButtonLink>
-          </Card>
+          <section className="@container overflow-hidden rounded-card border border-border bg-surface shadow-card">
+            <div className="grid bg-background @3xl:grid-cols-[1fr_1.15fr]">
+              <div className="flex flex-col justify-center gap-4 bg-surface p-5 sm:p-7">
+                <CardTitle title={t.locked.title} description={t.locked.body} />
+                <ul className="flex flex-col gap-2 text-[0.9375rem]">
+                  {t.locked.points.map((point) => (
+                    <li key={point} className="flex items-start gap-2.5">
+                      <CircleCheck
+                        aria-hidden="true"
+                        className="mt-0.5 size-[1.125rem] shrink-0 text-success"
+                      />
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex flex-wrap gap-2.5">
+                  <ButtonLink href={EXAMPLE_TENDER} block={false}>
+                    {t.locked.example}
+                  </ButtonLink>
+                  <ButtonLink href={settingsHref("formule")} variant="outline" block={false}>
+                    {t.locked.cta}
+                  </ButtonLink>
+                </div>
+              </div>
+              <Image
+                src="/images/exemples/appel-offres.webp"
+                alt={t.locked.imageAlt}
+                width={1640}
+                height={928}
+                className="h-auto w-full self-end"
+              />
+            </div>
+          </section>
         )}
 
         {data.tenders.length > 0 ? (
           <TenderList tenders={data.tenders} />
         ) : (
-          data.included && <EmptyState illustration="demandes">{t.empty}</EmptyState>
+          data.included && (
+            <EmptyState
+              illustration="demandes"
+              action={
+                <ButtonLink href={EXAMPLE_TENDER} variant="outline" block={false}>
+                  {t.locked.example}
+                </ButtonLink>
+              }
+            >
+              {t.empty}
+            </EmptyState>
+          )
         )}
       </div>
     </main>

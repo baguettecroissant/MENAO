@@ -16,13 +16,13 @@ import {
 import { AlertTriangle, Check, ChevronLeft, Ruler, X } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { startTransition, useActionState, useRef, useState, type MouseEvent } from "react";
+import { startTransition, useRef, useState, type MouseEvent } from "react";
 import type { PlanFileLink } from "@/components/pro/plan-viewer";
+import { useTenderAction } from "@/components/pro/tender-place";
 import { Alert, Button, buttonClasses, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { checkPlanPoint } from "@/lib/artisan/tender-actions";
 import type { PlanSymbolPage, TenderRoom, TenderWork } from "@/lib/artisan/tenders";
-import { initialFormState } from "@/lib/auth/form";
 
 const v = fr.pro.tenders.plan.verify;
 const families = fr.pro.tenders.plan.works.symbols.families as Record<string, string>;
@@ -264,7 +264,7 @@ export function PlanVerifier({
   closeHref: string;
   electricityHref: string;
 }) {
-  const [state, formAction, pending] = useActionState(checkPlanPoint, initialFormState);
+  const [state, formAction, pending] = useTenderAction(checkPlanPoint);
   const [currentKey, setCurrentKey] = useState<string | null>(
     () => (points.find((p) => !p.done) ?? points[0])?.key ?? null,
   );

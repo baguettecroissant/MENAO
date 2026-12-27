@@ -144,6 +144,7 @@ const KITCHEN = /cuisine|kitchenette/;
 const LIVING = /sejour|salon|living|salle a manger/;
 const BEDROOM = /chambre|bureau|dressing|mezzanine/;
 const CIRCULATION = /entree|degagement|couloir|hall|palier|circulation|escalier/;
+const STORAGE = /rangement|placard|cellier|debarras|dressing|penderie|\blocal\b/;
 
 /** Revêtements proposés pour une pièce, que l'artisan corrige ensuite. */
 export function defaultFinishes(room: {
@@ -264,6 +265,10 @@ function onKnown(
 /** Poste qui n'est pas une mesure : une unité ou un ensemble, à choisir ou à chiffrer. */
 const single = (detail: string): Post => ({ quantityMilli: 1000, source: "calcul", detail });
 
+/** « Séjour 26,14 », mais « Chambre 1 : 13,2 » : un nom qui finit par un chiffre se lit à part. */
+const of = (name: string, value: string | number) =>
+  `${name}${/\d$/.test(name) ? " :" : ""} ${value}`;
+
 function join(terms: readonly string[]): string {
   const shown = terms.slice(0, 12);
   return (
@@ -283,7 +288,7 @@ function areaPost(rooms: readonly TakeoffRoom[]): Post | null {
       return {
         quantityMilli: total,
         source: roomsSource(known, false),
-        detail: `${join(known.map((r) => `${r.name} ${fmt(m2(r.areaCm2 ?? 0))}`))} = ${fmt(total)} m²`,
+        detail: `${join(known.map((r) => of(r.name, fmt(m2(r.areaCm2 ?? 0)))))} = ${fmt(total)} m²`,
       };
     },
   );
@@ -311,7 +316,7 @@ function skirtingPost(rooms: readonly TakeoffRoom[]): Post | null {
       return {
         quantityMilli: total,
         source: roomsSource(known, true),
-        detail: `${join(known.map((r) => `${r.name} ${fmt(r.perimeterMm ?? 0)}`))} − ${known.length} porte${known.length > 1 ? "s" : ""} × ${fmt(TAKEOFF_RULES.doorWidthMm)} = ${fmt(total)} ml`,
+        detail: `${join(known.map((r) => of(r.name, fmt(r.perimeterMm ?? 0))))} − ${known.length} porte${known.length > 1 ? "s" : ""} × ${fmt(TAKEOFF_RULES.doorWidthMm)} = ${fmt(total)} ml`,
       };
     },
   );
@@ -332,7 +337,7 @@ function tileKnown(rooms: readonly TakeoffRoom[]): Post {
   const total = rounded(rooms.reduce((s, r) => s + tileMm2(r), 0) / 1000);
   const terms = rooms.map(
     (r) =>
-      `${r.name} ${fmt(r.perimeterMm ?? 0)} × ${fmt(r.finishes.tileHeightMm ?? TAKEOFF_RULES.bathTileHeightMm)}`,
+      `${of(r.name, fmt(r.perimeterMm ?? 0))} × ${fmt(r.finishes.tileHeightMm ?? TAKEOFF_RULES.bathTileHeightMm)}`,
   );
   return {
     quantityMilli: total,
@@ -419,7 +424,7 @@ function perRoomPost(
   return {
     quantityMilli: total * 1000,
     source: "calcul",
-    detail: `${rule} : ${join(terms.map(([r, n]) => `${r.name} ${n}`))} = ${total}`,
+    detail: `${rule} : ${join(terms.map(([r, n]) => of(r.name, n)))} = ${total}`,
   };
 }
 
@@ -488,7 +493,7 @@ const COUNTED_POSTS: readonly [SymbolKind, string][] = [
 function countedPost(c: SymbolCount): Post {
   const rooms = Object.entries(c.rooms)
     .sort(([a], [b]) => (a === "" ? 1 : b === "" ? -1 : 0))
-    .map(([room, n]) => `${room || "pièce non repérée"} ${n}`);
+    .map(([room, n]) => of(room || "pièce non repérée", n));
   return {
     quantityMilli: c.total * 1000,
     source: c.doubt ? "compte_verif" : "compte",
@@ -557,7 +562,7 @@ function workSpecs(works: readonly TakeoffWork[]): Spec[] {
           source: absent.length
             ? "partiel"
             : (WORST_SOURCE.find((s) => each.some((e) => e.post?.source === s)) ?? "calcul"),
-          detail: `${join(known.map((w) => `${w.room} ${fmt(w.quantityMilli ?? 0)}`))} = ${fmt(total)}${label}${
+          detail: `${join(known.map((w) => of(w.room ?? "", fmt(w.quantityMilli ?? 0))))} = ${fmt(total)}${label}${
             absent.length ? ` · sans ${absent.map((w) => w.room).join(", ")} : ${tracing}.` : ""
           }`,
         }
@@ -797,7 +802,7 @@ const RULES: Record<string, (ctx: Ctx) => Spec[]> = {
       "u",
       perRoomPost(
         habitable(rooms),
-        (r) => (WC.test(plain(r.name)) || CIRCULATION.test(plain(r.name)) ? 0 : 1),
+        (r) => ([WC, CIRCULATION, STORAGE].some((x) => x.test(plain(r.name))) ? 0 : 1),
         "Un émetteur par pièce de vie et salle d'eau",
       ),
       /radiateur|emetteur|convecteur|seche serviette|plancher chauffant/,

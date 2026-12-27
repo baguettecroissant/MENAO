@@ -11465,9 +11465,21 @@ export const fr = {
           ],
         },
       },
+      // Dossier d'exemple tiré de plans (F-420, ADR 0588).
+      example: {
+        notSaved: "C'est un exemple : ce changement n'est pas enregistré.",
+        chat: "Dans l'exemple, touchez une question. Sur vos plans, vous écrivez la vôtre.",
+      },
       locked: {
         title: "Inclus dans la formule Ultimate",
         body: "Déposez le DPGF de l'architecte : MENAO le lit, propose vos prix habituels pour chaque poste, et le remplit au format de l'architecte, avec un PDF prêt à joindre à votre offre.",
+        points: [
+          "Les pièces, les surfaces et les symboles électriques relevés sur vos plans, en PDF ou DWG",
+          "Un DPGF chiffré avec vos prix, chaque quantité expliquée",
+          "Un chat qui calcule, chiffre et corrige votre offre à la demande",
+        ],
+        example: "Voir un exemple",
+        imageAlt: "Un plan d'appartement lu par MENAO, avec la surface de chaque pièce",
         cta: "Voir les formules",
       },
       newTitle: "Nouvel appel d'offres",

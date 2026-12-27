@@ -545,6 +545,20 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
     await page.goto(`/pro/decouvrir/${path}`);
     await expect(page.getByText(text, { exact: false }).first()).toBeVisible();
   }
+  // Appel d'offres tiré de plans (F-420, ADR 0588) : vrais écrans, rien d'enregistré.
+  await page.goto("/pro/decouvrir/demandes/appels-offres");
+  await page.getByRole("link", { name: /Rénovation d'un appartement de 3 pièces/ }).click();
+  await expect(page.getByText("90,54 m² mesurés", { exact: true })).toBeVisible();
+  await page.goto(`${page.url()}?etape=revetements`);
+  await page.getByRole("combobox", { name: /Sol.*WC/ }).selectOption("sol_souple");
+  await page.getByRole("button", { name: "Créer le DPGF" }).click();
+  await expect(page).toHaveURL(/etape=dpgf&choix=/);
+  await expect(page.getByText("LOT 05 MENUISIER").first()).toBeVisible();
+  await page.getByRole("link", { name: "Demander à MENAO" }).click();
+  await page.getByRole("button", { name: "Augmente tous les prix de peinture de 5 %" }).click();
+  await page.getByRole("button", { name: /^Appliquer/ }).click();
+  await page.getByRole("link", { name: "Voir le DPGF" }).click();
+  await expect(page).toHaveURL(/etape=dpgf&choix=.*p10500/);
   await page.goto("/pro/decouvrir/devis");
   await page.getByRole("link", { name: /Remplacement d'un chauffe-eau/ }).click();
   await expect(page.getByText("Chauffe-eau électrique 200 litres").first()).toBeVisible();

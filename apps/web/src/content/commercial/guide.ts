@@ -294,6 +294,10 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
       },
       {
         type: "p",
+        text: "**S'il répond à des architectes** (formule Ultimate) : ouvrez [l'appel d'offres d'exemple](/pro/decouvrir/demandes/appels-offres/00000000-0000-4000-8000-00000000e9a0). Les pièces et les symboles sont déjà relevés sur le plan ; changez un revêtement, créez le DPGF, puis touchez « Demander à MENAO » et choisissez une question. Tout se calcule sous ses yeux.",
+      },
+      {
+        type: "p",
         text: "**Montrer l'inscription** : Outils › Montrer l'appli › « Montrer l'inscription ». Les 10 étapes, avec une entreprise fictive et des papiers d'exemple : rien n'est enregistré.",
       },
       {

@@ -1,10 +1,10 @@
 "use client";
 
 import { type ChatAction, chatActionsDelta } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import { ArrowRight, Check, CheckCircle2 } from "lucide-react";
 import { useState, useTransition } from "react";
+import { useTenderPlace } from "@/components/pro/tender-place";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { applyPlanChat } from "@/lib/artisan/plan-chat-actions";
@@ -133,6 +133,7 @@ export function PlanChatChanges({
   const [error, setError] = useState<string | null>(null);
   const [gone, setGone] = useState<string[]>([]);
   const [applying, startApplying] = useTransition();
+  const place = useTenderPlace();
   const left = actions.flatMap((_, i) => (done.includes(i) ? [] : [i]));
   const picked = left.filter((i) => !off.includes(i));
   const delta = chatActionsDelta(actions.filter((_, i) => picked.includes(i)));
@@ -140,6 +141,11 @@ export function PlanChatChanges({
 
   function apply() {
     setError(null);
+    if (place.example) {
+      place.apply(actions.filter((_, i) => picked.includes(i)));
+      onApplied(picked);
+      return;
+    }
     startApplying(async () => {
       const reply = await applyPlanChat({ tenderId, messageId, actions: picked });
       if ("error" in reply) {
@@ -246,7 +252,7 @@ export function PlanChatChanges({
               {c.done}
             </span>
             <Link
-              href={`/pro/demandes/appels-offres/${tenderId}` as Route}
+              href={place.tenderHref(tenderId, place.example ? "dpgf" : undefined)}
               className="inline-flex min-h-10 items-center gap-1.5 text-primary-strong"
             >
               {c.see}

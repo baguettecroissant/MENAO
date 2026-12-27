@@ -1,8 +1,9 @@
-import { exampleTenders, tenderCardProgress } from "@menao/core";
+import { examplePlanLines, examplePlanTender, exampleTenders } from "@menao/core";
 import type { Metadata } from "next";
 import { RequestsTabs } from "@/components/pro/requests-tabs";
 import { TenderList } from "@/components/pro/tender-list";
 import { fr } from "@/i18n/fr";
+import { exampleProgress } from "@/lib/artisan/example-plan";
 import { EXAMPLES_BASE, requireExampleViewer } from "@/lib/artisan/examples";
 
 const t = fr.pro.tenders;
@@ -10,25 +11,19 @@ const t = fr.pro.tenders;
 export const metadata: Metadata = { title: `${t.title} — MENAO` };
 
 /**
- * Appels d'offres d'exemple (ADR 0365) : trois dossiers, dont un en cours avec son DPGF à
- * chiffrer. Le dépôt d'un DPGF n'est pas proposé ici : rien n'est envoyé ni lu.
+ * Appels d'offres d'exemple (ADR 0365) : un dossier tiré de plans (ADR 0588), un DPGF reçu en Excel
+ * à chiffrer, et deux dossiers rendus. Le dépôt n'est pas proposé ici : rien n'est envoyé ni lu.
  */
 export default async function ExampleTendersPage() {
   await requireExampleViewer();
   const { tenders, lines } = exampleTenders();
-  // Lot 103 (ADR 0445) : le premier dossier montre son avancement et son total, comme en vrai.
-  const progress = tenderCardProgress(
-    lines.map((l) => ({
-      kind: l.kind,
-      lot: l.lot,
-      code: l.code,
-      designation: l.designation,
-      quantityMilli: l.quantity_milli,
-      architectQuantityMilli: l.architect_quantity_milli,
-      unitPriceHtCents: l.unit_price_ht_cents,
-    })),
-    1000,
-  );
+  // Le dossier tiré de plans (F-420), puis celui reçu en Excel : tous deux s'ouvrent, et montrent
+  // leur avancement et leur total comme en vrai (lot 103, ADR 0445).
+  const [excel, ...others] = tenders;
+  const open = [
+    { ...examplePlanTender(), progress: exampleProgress(examplePlanLines()) },
+    ...(excel ? [{ ...excel, progress: exampleProgress(lines) }] : []),
+  ];
   return (
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
@@ -40,10 +35,10 @@ export default async function ExampleTendersPage() {
         </div>
         <RequestsTabs current="appels" base={EXAMPLES_BASE} />
         <TenderList
-          tenders={tenders.map((tender, i) => (i === 0 ? { ...tender, progress } : tender))}
+          tenders={[...open, ...others]}
           base={EXAMPLES_BASE}
           example
-          openable={tenders.slice(0, 1).map((tender) => tender.id)}
+          openable={open.map((tender) => tender.id)}
         />
       </div>
     </main>
