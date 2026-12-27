@@ -1,13 +1,14 @@
 "use client";
 
 import { subscriptionPayback } from "@menao/core";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { fr } from "@/i18n/fr";
 import { frenchSpacing } from "@/lib/site/typography";
 import { ClipBoard } from "../site-decors/paper";
 import "../site-decors/enamel.css";
 import bois from "./plans/assets/bois.avif";
 import { PencilRing } from "./plans/pencil";
+import { type ToolDemo, useToolDemo } from "./plans/tool-demo";
 import { ToolSlider } from "./plans/tool-slider";
 import { Rolling } from "./rolling";
 import "./landing.css";
@@ -21,21 +22,33 @@ const euros = new Intl.NumberFormat("fr-FR", {
   maximumFractionDigits: 0,
 });
 
+const JOB = { min: 1000, max: 20000, step: 500, rest: 4500, via: [12000, 2500] } as const;
+const MARGIN = { min: 10, max: 50, step: 5, rest: 25, via: [45, 15] } as const;
+
 type Plan = { code: string; nom: string; monthlyCents: number; recommandee: boolean };
 
 /**
  * Calculateur de rentabilité de /pro/formules (ADR 0265) : la marge d'un chantier moyen comparée
  * au prix mensuel de la formule (calcul dans @menao/core). Aucune promesse de volume de demandes.
  * Posé sur un établi (F-348) : on tire le mètre, on règle le niveau, le compte s'écrit sur la feuille.
+ * Tant que personne n'y a touché, une main le montre (F-440).
  * TODO(legal) : faire relire le libellé et la note.
  */
 export function PaybackCalculator({ id, plans }: { id: string; plans: readonly Plan[] }) {
   const [code, setCode] = useState(
     () => plans.find((plan) => plan.recommandee)?.code ?? plans[0]?.code ?? "",
   );
-  const [job, setJob] = useState(4500);
-  const [margin, setMargin] = useState(25);
+  const [job, setJob] = useState<number>(JOB.rest);
+  const [margin, setMargin] = useState<number>(MARGIN.rest);
   const ids = useId();
+  const tools = useRef<HTMLDivElement>(null);
+  const jobTrack = useRef<HTMLDivElement>(null);
+  const marginTrack = useRef<HTMLDivElement>(null);
+  const demos: readonly ToolDemo[] = [
+    { ...JOB, track: jobTrack, set: setJob },
+    { ...MARGIN, track: marginTrack, set: setMargin },
+  ];
+  const { active, stop, grab } = useToolDemo(tools, demos);
   const plan = plans.find((p) => p.code === code) ?? plans[0];
   if (!plan) return null;
   const result = subscriptionPayback(plan.monthlyCents, job * 100, margin);
@@ -60,14 +73,17 @@ export function PaybackCalculator({ id, plans }: { id: string; plans: readonly P
           </h2>
           <p className="wb-lead">{frenchSpacing(t.text)}</p>
         </div>
-        <div className="wb-tools">
+        <div ref={tools} className="wb-tools">
           <div role="group" aria-label={t.plan} className="wb-plans">
             {plans.map((p) => (
               <button
                 key={p.code}
                 type="button"
                 aria-pressed={p.code === plan.code}
-                onClick={() => setCode(p.code)}
+                onClick={() => {
+                  stop();
+                  setCode(p.code);
+                }}
                 className="enamel"
               >
                 {p.nom}
@@ -80,10 +96,16 @@ export function PaybackCalculator({ id, plans }: { id: string; plans: readonly P
             label={t.job}
             value={job}
             display={`${euros.format(job)} HT`}
-            min={1000}
-            max={20000}
-            step={500}
-            onChange={setJob}
+            min={JOB.min}
+            max={JOB.max}
+            step={JOB.step}
+            onChange={(next) => {
+              stop(0);
+              setJob(next);
+            }}
+            trackRef={jobTrack}
+            demo={active === 0}
+            grab={grab(0)}
           />
           <ToolSlider
             id={`${ids}-margin`}
@@ -91,16 +113,22 @@ export function PaybackCalculator({ id, plans }: { id: string; plans: readonly P
             label={t.margin}
             value={margin}
             display={`${margin} %`}
-            min={10}
-            max={50}
-            step={5}
-            onChange={setMargin}
+            min={MARGIN.min}
+            max={MARGIN.max}
+            step={MARGIN.step}
+            onChange={(next) => {
+              stop(1);
+              setMargin(next);
+            }}
+            trackRef={marginTrack}
+            demo={active === 1}
+            grab={grab(1)}
           />
         </div>
         <div className="wb-sheet">
           <ClipBoard>
             {result && (
-              <div aria-live="polite" className="wb-result">
+              <div aria-live={active === null ? "polite" : "off"} className="wb-result">
                 <p>
                   <span>{t.marginPerJob}</span>
                   <Rolling
