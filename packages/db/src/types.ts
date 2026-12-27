@@ -13678,6 +13678,25 @@ export type Database = {
           zone_radius_km: number;
         }[];
       };
+      public_artisans_for_trade: {
+        Args: { p_limit?: number; p_trade_code: string };
+        Returns: {
+          artisan_id: string;
+          available_from: string;
+          available_now: boolean;
+          avatar_path: string;
+          code_insee: string;
+          display_name: string;
+          experience_years: number;
+          feminine: boolean;
+          specialties: Json;
+          verified: boolean;
+          zone_city: string;
+          zone_communes: string[];
+          zone_mode: Database["public"]["Enums"]["zone_mode"];
+          zone_radius_km: number;
+        }[];
+      };
       public_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       quote_document: { Args: { p_quote_id: string }; Returns: Json };
       quote_draft_claim: {

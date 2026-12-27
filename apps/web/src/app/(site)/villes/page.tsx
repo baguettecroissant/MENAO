@@ -6,7 +6,7 @@ import { CitySign } from "@/components/site-decors/cities/city-sign";
 import { PageClosing } from "@/components/site-decors/page-closing";
 import { NIGHT_STREET } from "@/components/site-decors/shots";
 import { fr } from "@/i18n/fr";
-import { cityArtisans, seoCatalog } from "@/lib/site/catalog";
+import { cityCounts, seoCatalog } from "@/lib/site/catalog";
 import { sharedAs } from "@/lib/site/images";
 
 const t = fr.home;
@@ -27,19 +27,11 @@ export const metadata: Metadata = {
  * d'Azur vue du ciel s'allume ville après ville (F-03).
  */
 export default async function CitiesPage() {
-  const { trades, communes } = await seoCatalog();
-  const covered = await Promise.all(
-    communes.map(async (commune) => ({
-      commune,
-      trades: (
-        await Promise.all(
-          trades.map(async (trade) =>
-            (await cityArtisans(trade.code, commune.code_insee)).length > 0 ? trade : null,
-          ),
-        )
-      ).filter((trade): trade is (typeof trades)[number] => trade !== null),
-    })),
-  );
+  const [{ trades, communes }, counts] = await Promise.all([seoCatalog(), cityCounts()]);
+  const covered = communes.map((commune) => ({
+    commune,
+    trades: trades.filter((trade) => (counts[`${trade.code}/${commune.code_insee}`] ?? 0) > 0),
+  }));
   return (
     <main className="sd-main">
       <Relief
