@@ -1,4 +1,9 @@
-import { SITUATION_MAX_PERCENT, situationAmounts, situationGroups } from "@menao/core";
+import {
+  SITUATION_MAX_PERCENT,
+  situationAmounts,
+  situationCatchUp,
+  situationGroups,
+} from "@menao/core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Lock } from "lucide-react-native";
@@ -33,6 +38,8 @@ const STEPS = [25, 50, 75, 100];
  * avancement (jamais en baisse), ses moins-values « Retiré : déduit en entier », sans curseur.
  * Retenue de garantie du devis signé (lot 114, F-308) : sous le total, la retenue de cette
  * situation puis le net à payer, calculés comme la base ; une caution bancaire est mentionnée.
+ * Chantier commencé poste par poste sur le site (F-416) : une partie avancée ici fait rattraper ses
+ * postes en retard, comme dans la base.
  */
 export default function SituationScreen() {
   const { chantier } = useLocalSearchParams<{ chantier: string }>();
@@ -75,9 +82,10 @@ function SituationForm({ chantierId, setup }: { chantierId: string; setup: Situa
       .filter((a) => a.plusHtCents > 0)
       .map((a) => ({ key: a.key, title: a.label, htCents: a.plusHtCents })),
   ];
-  const [progress, setProgress] = useState<Record<string, number>>(() =>
+  const [filled, setFilled] = useState<Record<string, number>>(() =>
     Object.fromEntries(parts.map((g) => [g.key, setup.previousProgress[g.key] ?? 0])),
   );
+  const progress = situationCatchUp(setup.lines, setup.previousProgress, filled);
   const [dueOn, setDueOn] = useState(dayIn(30));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -105,7 +113,7 @@ function SituationForm({ chantierId, setup }: { chantierId: string; setup: Situa
     previousCents: setup.previousRetentionCents,
     invoiceTtcCents: amounts.totalTtcCents,
   });
-  const raised = parts.some((g) => (progress[g.key] ?? 0) > (setup.previousProgress[g.key] ?? 0));
+  const raised = parts.some((g) => (filled[g.key] ?? 0) > (setup.previousProgress[g.key] ?? 0));
   const amendmentDeposits = setup.amendments.reduce((sum, a) => sum + a.depositsTtcCents, 0);
 
   async function submit() {
@@ -143,8 +151,8 @@ function SituationForm({ chantierId, setup }: { chantierId: string; setup: Situa
           title={g.title ?? t.noSection}
           htCents={g.htCents}
           before={setup.previousProgress[g.key] ?? 0}
-          value={progress[g.key] ?? setup.previousProgress[g.key] ?? 0}
-          onChange={(next) => setProgress((p) => ({ ...p, [g.key]: next }))}
+          value={filled[g.key] ?? setup.previousProgress[g.key] ?? 0}
+          onChange={(next) => setFilled((p) => ({ ...p, [g.key]: next }))}
         />
       ))}
       {setup.amendments.length > 0 ? (
@@ -159,8 +167,8 @@ function SituationForm({ chantierId, setup }: { chantierId: string; setup: Situa
               title={a.label}
               htCents={a.plusHtCents}
               before={setup.previousProgress[a.key] ?? 0}
-              value={progress[a.key] ?? setup.previousProgress[a.key] ?? 0}
-              onChange={(next) => setProgress((p) => ({ ...p, [a.key]: next }))}
+              value={filled[a.key] ?? setup.previousProgress[a.key] ?? 0}
+              onChange={(next) => setFilled((p) => ({ ...p, [a.key]: next }))}
             />
           ) : null}
           {a.moinsHtCents > 0 ? (

@@ -1,27 +1,32 @@
 "use client";
 
 import {
-  SITUATION_MAX_PERCENT,
   netToPayCents,
   parisToday,
   retentionWorkTtcCents,
   situationAmounts,
-  situationRetentionCents,
+  situationByLine,
   situationGroups,
-  type SituationAmendment,
-  type SituationLine,
-  type VatPart,
+  situationLinePercent,
+  situationProgressByLine,
+  situationRetentionCents,
 } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Layers, Lock } from "lucide-react";
 import { useState, useTransition, type FormEvent } from "react";
-import { Drawer } from "@/components/drawer";
-import { Alert, Button, Field, Hint, inputClasses } from "@/components/ui";
+import { Drawer, DrawerFooter } from "@/components/drawer";
+import { Alert, Button, Field, Hint } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { PRO_KEY } from "@/lib/artisan/agenda-queries";
 import { issueSituation } from "@/lib/artisan/money-actions";
-import { fetchSituationSetup, situationSetupKey } from "@/lib/artisan/situation-data";
+import {
+  fetchSituationSetup,
+  situationSetupKey,
+  type SituationSetup,
+} from "@/lib/artisan/situation-data";
 import { createClient } from "@/lib/supabase/client";
+import { Segmented } from "./quote-ui";
+import { PostsPart, ProgressPart } from "./situation-parts";
 
 const t = fr.pro.situation;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -39,7 +44,8 @@ function addDays(day: string, days: number): string {
  * « Facture de situation » (lot 111 C2b, ADR 0483), sur la fiche d'un chantier en cours :
  * avancement cumulé par partie du devis signé, puis par avenant signé (lot 112 F2 : moins-values
  * déduites en entier), aperçu des montants (@menao/core) ; la base refait le calcul, numérote et
- * produit le PDF.
+ * produit le PDF. Au choix, poste par poste (F-416) : un tableau est alors joint à la facture ; une
+ * fois commencé ainsi, le chantier continue poste par poste.
  */
 export function SituationButton({ chantierId }: { chantierId: string }) {
   const [open, setOpen] = useState(false);
@@ -89,31 +95,19 @@ function SituationDrawer({ chantierId, onClose }: { chantierId: string; onClose:
   );
 }
 
-type Setup = {
-  number: number;
-  /** Retenue de garantie du devis (F-308) ; absente des anciens appels : aucune. */
-  retention?:
-    | { mode: "retenue"; percent: number; previousCents: number; creditsCents: number }
-    | { mode: "caution" }
-    | null;
-  lines: SituationLine[];
-  quoteVat: VatPart[];
-  quoteTotalTtcCents: number;
-  depositsTtcCents: number;
-  previousProgress: Record<string, number>;
-  previousVat: VatPart[];
-  /** Avenants signés (lot 112 F2) : une partie chacun, clé `avenant:<id>`. */
-  amendments: (SituationAmendment & { number: number | null })[];
-};
+const sectionOf = (line: { section: string | null }) => line.section?.trim() ?? "";
 
-export function SituationForm({
+/** Au-delà, seule la première partie en cours est dépliée : le reste s'ouvre d'un toucher. */
+const OPEN_POSTS = 12;
+
+function SituationForm({
   chantierId,
   setup,
   onDone,
   onClose,
 }: {
   chantierId: string;
-  setup: Setup;
+  setup: SituationSetup;
   onDone: () => void;
   onClose: () => void;
 }) {
@@ -124,9 +118,23 @@ export function SituationForm({
     ...groups.map((g) => g.key),
     ...setup.amendments.filter((a) => a.plusLines.length > 0).map((a) => a.key),
   ];
-  const [progress, setProgress] = useState<Record<string, number>>(() =>
+  const [parts, setParts] = useState<Record<string, number>>(() =>
     Object.fromEntries(keys.map((key) => [key, setup.previousProgress[key] ?? 0])),
   );
+  // Poste par poste (F-416) : saisie à part, tirée des parties au premier passage. Rien n'est perdu
+  // en changeant d'avis.
+  const posts = setup.lines.filter((l) => !l.isOption && l.totalHtCents > 0);
+  const started = situationByLine(setup.previousProgress);
+  const [byPost, setByPost] = useState<Record<string, number> | null>(() =>
+    started ? situationProgressByLine(setup.lines, setup.previousProgress) : null,
+  );
+  const [byLine, setByLine] = useState(started);
+  const progress = byLine && byPost ? byPost : parts;
+  const change = (values: Record<string, number>) =>
+    byLine ? setByPost((p) => ({ ...p, ...values })) : setParts((p) => ({ ...p, ...values }));
+  const firstOpen = groups.find((g) =>
+    posts.some((l) => sectionOf(l) === g.key && situationLinePercent(l, progress) < 100),
+  )?.key;
   const [dueOn, setDueOn] = useState(() => addDays(parisToday(), 30));
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ numero: string; invoiceId: string | null } | null>(null);
@@ -141,7 +149,12 @@ export function SituationForm({
     previous: setup.previousVat,
     amendments: setup.amendments,
   });
-  const raised = keys.some((key) => (progress[key] ?? 0) > (setup.previousProgress[key] ?? 0));
+  const raised = byLine
+    ? posts.some(
+        (l) => situationLinePercent(l, progress) > situationLinePercent(l, setup.previousProgress),
+      ) ||
+      setup.amendments.some((a) => (progress[a.key] ?? 0) > (setup.previousProgress[a.key] ?? 0))
+    : keys.some((key) => (progress[key] ?? 0) > (setup.previousProgress[key] ?? 0));
   // Retenue de garantie (lot 114) : même calcul que la base à l'émission (F-308).
   const retention =
     setup.retention?.mode === "retenue"
@@ -166,7 +179,7 @@ export function SituationForm({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (amounts.complete) return setError(t.complete);
-    if (!raised || amounts.totalTtcCents <= 0) return setError(t.nothing);
+    if (!raised || amounts.totalTtcCents <= 0) return setError(byLine ? t.nothingLines : t.nothing);
     setError(null);
     startTransition(async () => {
       const result = await issueSituation({ id, chantierId, progress, dueOn });
@@ -202,18 +215,47 @@ export function SituationForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
-      <Hint>{t.intro}</Hint>
+      {setup.byLine && !started && posts.length > 1 && (
+        <Segmented
+          label={t.mode}
+          options={[
+            { value: "parts", label: t.modes.parts },
+            { value: "lines", label: t.modes.lines },
+          ]}
+          value={byLine ? "lines" : "parts"}
+          onChange={(mode) => {
+            if (mode === "lines") {
+              setByPost((p) => p ?? situationProgressByLine(setup.lines, parts));
+            }
+            setByLine(mode === "lines");
+          }}
+        />
+      )}
+      <Hint>{byLine ? `${t.introLines} ${t.linesHint}` : t.intro}</Hint>
       <ul className="flex flex-col gap-4">
-        {groups.map((g) => (
-          <ProgressPart
-            key={g.key}
-            title={g.title ?? t.noSection}
-            htCents={g.htCents}
-            before={setup.previousProgress[g.key] ?? 0}
-            value={progress[g.key] ?? 0}
-            onChange={(value) => setProgress((p) => ({ ...p, [g.key]: value }))}
-          />
-        ))}
+        {groups.map((g) =>
+          byLine ? (
+            <PostsPart
+              key={g.key}
+              title={g.title ?? t.noSection}
+              partKey={g.key}
+              posts={posts.filter((l) => sectionOf(l) === g.key)}
+              progress={progress}
+              previous={setup.previousProgress}
+              defaultOpen={posts.length <= OPEN_POSTS || g.key === firstOpen}
+              onChange={change}
+            />
+          ) : (
+            <ProgressPart
+              key={g.key}
+              title={g.title ?? t.noSection}
+              htCents={g.htCents}
+              before={setup.previousProgress[g.key] ?? 0}
+              value={progress[g.key] ?? 0}
+              onChange={(value) => change({ [g.key]: value })}
+            />
+          ),
+        )}
       </ul>
       {setup.amendments.length > 0 && (
         <section aria-labelledby="situation-avenants" className="flex flex-col gap-3">
@@ -237,7 +279,7 @@ export function SituationForm({
                         htCents={plusHt}
                         before={setup.previousProgress[a.key] ?? 0}
                         value={progress[a.key] ?? 0}
-                        onChange={(value) => setProgress((p) => ({ ...p, [a.key]: value }))}
+                        onChange={(value) => change({ [a.key]: value })}
                       />,
                     ]
                   : []),
@@ -325,63 +367,24 @@ export function SituationForm({
       />
       <Hint>{t.notice}</Hint>
       {error && <Alert tone="error">{error}</Alert>}
-      <Button type="submit" size="lg" disabled={pending || amounts.complete || !raised}>
-        {pending ? t.saving : t.submit}
-      </Button>
+      <DrawerFooter>
+        <div className="flex items-center justify-between gap-4">
+          <p className="min-w-0 text-sm text-muted-foreground">
+            {retention > 0 ? t.netToPay : t.amountTtc}
+            <output className="block text-lg leading-tight font-bold text-foreground tabular-nums">
+              {euro(netToPayCents(amounts.totalTtcCents, retention))}
+            </output>
+          </p>
+          <Button
+            type="submit"
+            size="lg"
+            block={false}
+            disabled={pending || amounts.complete || !raised}
+          >
+            {pending ? t.saving : t.submit}
+          </Button>
+        </div>
+      </DrawerFooter>
     </form>
-  );
-}
-
-/** Une partie (du devis ou d'un avenant) : avancement cumulé en %, jamais en baisse. */
-function ProgressPart({
-  title,
-  htCents,
-  before,
-  value,
-  onChange,
-}: {
-  title: string;
-  htCents: number;
-  before: number;
-  value: number;
-  onChange: (value: number) => void;
-}) {
-  const set = (next: number) =>
-    onChange(Math.min(SITUATION_MAX_PERCENT, Math.max(before, Math.round(next) || 0)));
-  return (
-    <li className="flex flex-col gap-2 rounded-card border border-border p-3.5">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 truncate font-semibold">{title}</span>
-        <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-          {euro(htCents)} HT
-        </span>
-      </div>
-      <div className="flex items-center gap-3">
-        <input
-          type="range"
-          min={0}
-          max={SITUATION_MAX_PERCENT}
-          step={5}
-          value={value}
-          aria-label={t.progressOf(title)}
-          onChange={(e) => set(Number(e.target.value))}
-          className="min-w-0 flex-1 accent-foreground"
-        />
-        <label className="flex shrink-0 items-center gap-1 text-[0.9375rem] tabular-nums">
-          <input
-            type="number"
-            inputMode="numeric"
-            min={before}
-            max={SITUATION_MAX_PERCENT}
-            value={value}
-            aria-label={t.progressOf(title)}
-            onChange={(e) => set(Number(e.target.value))}
-            className={`${inputClasses} !min-h-10 w-[4.5rem] !px-2 text-right tabular-nums`}
-          />
-          %
-        </label>
-      </div>
-      {before > 0 && <span className="text-xs text-muted-foreground">{t.already(before)}</span>}
-    </li>
   );
 }

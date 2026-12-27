@@ -9726,6 +9726,19 @@ export const fr = {
       intro:
         "Indiquez l'avancement de chaque partie du devis, depuis le début du chantier. Seule la différence avec la situation précédente est facturée.",
       noSection: "Travaux",
+      // F-416 : poste par poste, avec un tableau joint à la facture.
+      mode: "Suivi de l'avancement",
+      modes: { parts: "Par partie", lines: "Poste par poste" },
+      introLines:
+        "Cochez les postes finis, ou indiquez leur avancement depuis le début du chantier. Seule la différence avec la situation précédente est facturée.",
+      linesHint:
+        "Un tableau joint à la facture montre chaque poste : l'architecte le vérifie vite.",
+      posts: (n: number) => (n > 1 ? `${n} postes` : "1 poste"),
+      finished: (title: string) => `Poste fini : ${title}`,
+      allFinished: "Tout est fini dans cette partie",
+      alreadyShort: (percent: number) => `déjà\u00a0${percent}\u00a0%`,
+      amountTtc: "Montant TTC",
+      nothingLines: "Augmentez l'avancement d'au moins un poste.",
       progressOf: (title: string) => `Avancement : ${title}`,
       already: (percent: number) => `Déjà facturé : ${percent} %`,
       work: (amount: string, percent: number) =>

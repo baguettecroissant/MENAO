@@ -4,6 +4,7 @@
  */
 import { documentStyle } from "../../core/src/document-style.ts";
 import type { VatPart } from "../../core/src/invoice.ts";
+import type { QuoteUnit } from "../../core/src/quote.ts";
 import type { AmendmentDocument } from "./amendment-data.ts";
 import { money, quantity, unit, vatRate, winAnsi } from "./format.ts";
 import type {
@@ -137,6 +138,19 @@ export type InvoiceDocument = {
     }[];
     moins_period_ht_cents?: number;
     amendment_deposits_ttc_cents?: number;
+    /** Suivie poste par poste (F-416) : chaque poste, dans l'ordre du devis. */
+    lines?: {
+      section: string | null;
+      designation: string;
+      quantity_milli: number;
+      unit: QuoteUnit;
+      unit_label: string | null;
+      unit_price_ht_cents: number;
+      ht_cents: number;
+      percent: number;
+      work_ht_cents: number;
+      previous_ht_cents: number;
+    }[];
   };
   /**
    * Facture de solde avec avenants signés (lot 112 F1, ADR 0488) : chaque avenant (montants
@@ -256,7 +270,24 @@ export function invoicePdfData(doc: InvoiceDocument): InvoicePdfData {
                     percent: a.percent,
                     periodHtCents: a.period_ht_cents,
                     workHtCents: a.work_ht_cents,
+                    moinsHtCents: a.moins_ht_cents,
                     moinsPeriodHtCents: a.moins_period_ht_cents,
+                  })),
+                }
+              : {}),
+            ...(doc.situation.lines?.length
+              ? {
+                  lines: doc.situation.lines.map((l) => ({
+                    section: l.section,
+                    designation: l.designation,
+                    quantityMilli: l.quantity_milli,
+                    unit: l.unit,
+                    unitLabel: l.unit_label,
+                    unitPriceHtCents: l.unit_price_ht_cents,
+                    htCents: l.ht_cents,
+                    percent: l.percent,
+                    workHtCents: l.work_ht_cents,
+                    previousHtCents: l.previous_ht_cents,
                   })),
                 }
               : {}),
