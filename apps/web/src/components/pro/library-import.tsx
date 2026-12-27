@@ -112,46 +112,48 @@ export function LibraryImport({
       <Steps step={step} />
       {error && <Alert tone="error">{error}</Alert>}
       {step === 1 && (
-        <div className="grid items-start gap-5 lg:grid-cols-[1fr_20rem]">
-          <Card className="flex flex-col gap-4">
-            <CardTitle title={t.kindTitle} />
-            <div
-              role="radiogroup"
-              aria-label={t.kindTitle}
-              className="flex flex-wrap gap-1 self-start rounded-pill border border-border bg-surface p-1 max-sm:flex-col max-sm:self-stretch max-sm:rounded-[1.75rem]"
-            >
-              {(["ouvrages", "fournitures"] as const).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  role="radio"
-                  aria-checked={kind === k}
-                  onClick={() => setKind(k)}
-                  className="min-h-10 rounded-pill px-4 text-sm font-medium aria-checked:bg-foreground aria-checked:font-semibold aria-checked:text-surface"
-                >
-                  {t.kinds[k]}
-                </button>
-              ))}
-            </div>
-            <DropZone busy={pending} onFile={onFile} />
-            <p className="rounded-input bg-background px-3 py-2.5 text-sm text-muted-foreground">
-              {t.dropNote}
-            </p>
-          </Card>
-          <Card className="flex flex-col gap-2.5">
-            <CardTitle title={t.knownTitle} description={t.knownLead} />
-            <dl className="text-sm">
-              {t.known.map(([k, v]) => (
-                <div
-                  key={k}
-                  className="flex justify-between gap-3 border-t border-border py-2 first:border-t-0"
-                >
-                  <dt className="font-semibold">{k}</dt>
-                  <dd className="text-right text-muted-foreground">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </Card>
+        <div className="@container">
+          <div className="grid items-start gap-5 @4xl:grid-cols-[1fr_20rem]">
+            <Card className="flex flex-col gap-4">
+              <CardTitle title={t.kindTitle} />
+              <div
+                role="radiogroup"
+                aria-label={t.kindTitle}
+                className="flex gap-1 self-start rounded-pill border border-border bg-surface p-1 max-sm:flex-col max-sm:self-stretch max-sm:rounded-[1.75rem]"
+              >
+                {(["ouvrages", "fournitures"] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="radio"
+                    aria-checked={kind === k}
+                    onClick={() => setKind(k)}
+                    className="min-h-10 rounded-pill px-4 text-sm font-medium aria-checked:bg-foreground aria-checked:font-semibold aria-checked:text-surface"
+                  >
+                    {t.kinds[k]}
+                  </button>
+                ))}
+              </div>
+              <DropZone busy={pending} onFile={onFile} />
+              <p className="rounded-input bg-background px-3 py-2.5 text-sm text-muted-foreground">
+                {t.dropNote}
+              </p>
+            </Card>
+            <Card className="flex flex-col gap-2.5">
+              <CardTitle title={t.knownTitle} description={t.knownLead} />
+              <dl className="text-sm">
+                {t.known.map(([k, v]) => (
+                  <div
+                    key={k}
+                    className="flex justify-between gap-3 border-t border-border py-2 first:border-t-0"
+                  >
+                    <dt className="font-semibold">{k}</dt>
+                    <dd className="text-right text-muted-foreground">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Card>
+          </div>
         </div>
       )}
 
@@ -268,110 +270,114 @@ export function LibraryImport({
             <Figure value={check.existing} label={t.figures.existing} />
             <Figure value={check.issueCount} label={t.figures.issues} warn />
           </div>
-          <div className="grid items-start gap-5 lg:grid-cols-[1fr_20rem]">
-            <div className="flex min-w-0 flex-col gap-[1.125rem]">
-              {check.existing > 0 && (
-                <Card className="flex flex-col gap-3">
-                  <CardTitle
-                    title={t.existingTitle(check.existing, kind)}
-                    description={t.existingLead}
-                  />
-                  <div role="radiogroup" className="grid gap-3 sm:grid-cols-2">
-                    <Choice
-                      on={update}
-                      onSelect={() => setUpdate(true)}
-                      title={t.update}
-                      hint={t.updateHint(kind)}
+          <div className="@container">
+            <div className="grid items-start gap-5 @4xl:grid-cols-[1fr_20rem]">
+              <div className="flex min-w-0 flex-col gap-[1.125rem]">
+                {check.existing > 0 && (
+                  <Card className="flex flex-col gap-3">
+                    <CardTitle
+                      title={t.existingTitle(check.existing, kind)}
+                      description={t.existingLead}
                     />
-                    <Choice
-                      on={!update}
-                      onSelect={() => setUpdate(false)}
-                      title={t.keep}
-                      hint={t.keepHint}
-                    />
-                  </div>
-                </Card>
-              )}
-              {check.issueCount > 0 && (
-                <section className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
-                  <div className="px-4 py-4">
-                    <h2 className="text-lg font-semibold">{t.issuesTitle(check.issueCount)}</h2>
-                    <p className="mt-1 text-[0.84375rem] text-muted-foreground">{t.issuesLead}</p>
-                  </div>
-                  <table className="w-full text-sm">
-                    <tbody>
-                      {check.issues.map((issue) => (
-                        <tr key={issue.line} className="border-t border-border">
-                          <td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground">
-                            {t.line(issue.line)}
-                          </td>
-                          <td className="px-2 py-2.5 font-semibold">{issue.designation || "—"}</td>
-                          <td className="px-4 py-2.5 text-warning">
-                            {t.reasons[issue.reason]?.(issue.value) ?? ""}
-                          </td>
-                        </tr>
+                    <div role="radiogroup" className="grid gap-3 sm:grid-cols-2">
+                      <Choice
+                        on={update}
+                        onSelect={() => setUpdate(true)}
+                        title={t.update}
+                        hint={t.updateHint(kind)}
+                      />
+                      <Choice
+                        on={!update}
+                        onSelect={() => setUpdate(false)}
+                        title={t.keep}
+                        hint={t.keepHint}
+                      />
+                    </div>
+                  </Card>
+                )}
+                {check.issueCount > 0 && (
+                  <section className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
+                    <div className="px-4 py-4">
+                      <h2 className="text-lg font-semibold">{t.issuesTitle(check.issueCount)}</h2>
+                      <p className="mt-1 text-[0.84375rem] text-muted-foreground">{t.issuesLead}</p>
+                    </div>
+                    <table className="w-full text-sm">
+                      <tbody>
+                        {check.issues.map((issue) => (
+                          <tr key={issue.line} className="border-t border-border">
+                            <td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground">
+                              {t.line(issue.line)}
+                            </td>
+                            <td className="px-2 py-2.5 font-semibold">
+                              {issue.designation || "—"}
+                            </td>
+                            <td className="px-4 py-2.5 text-warning">
+                              {t.reasons[issue.reason]?.(issue.value) ?? ""}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {check.issueCount > check.issues.length && (
+                      <p className="border-t border-border px-4 py-3 text-sm text-muted-foreground">
+                        {t.issuesMore(check.issueCount - check.issues.length)}
+                      </p>
+                    )}
+                  </section>
+                )}
+              </div>
+              <Card className="flex flex-col gap-2.5">
+                <CardTitle title={t.summaryTitle} />
+                {check.fresh + check.existing === 0 ? (
+                  <p className="text-sm text-muted-foreground">{t.nothing}</p>
+                ) : (
+                  <>
+                    <dl className="text-sm">
+                      {check.sample.map((s) => (
+                        <div
+                          key={`${s.designation}-${s.unit}`}
+                          className="flex justify-between gap-3 border-t border-border py-2 first:border-t-0"
+                        >
+                          <dt>{s.designation}</dt>
+                          <dd className="font-bold whitespace-nowrap">
+                            {money(s.priceCents)} / {units[s.unit] ?? s.unit}
+                          </dd>
+                        </div>
                       ))}
-                    </tbody>
-                  </table>
-                  {check.issueCount > check.issues.length && (
-                    <p className="border-t border-border px-4 py-3 text-sm text-muted-foreground">
-                      {t.issuesMore(check.issueCount - check.issues.length)}
+                    </dl>
+                    <p className="text-[0.8125rem] text-muted-foreground">
+                      {[
+                        t.summaryMore(check.fresh - check.sample.length),
+                        kind === "ouvrages" ? t.vatNote : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
                     </p>
-                  )}
-                </section>
-              )}
+                    <Button
+                      type="button"
+                      onClick={onImport}
+                      disabled={pending || (check.fresh === 0 && !(update && check.existing > 0))}
+                    >
+                      {check.fresh === 0
+                        ? t.updateButton(check.existing)
+                        : t.importButton(check.fresh, kind)}
+                    </Button>
+                    {update && check.existing > 0 && (
+                      <p className="text-center text-[0.78125rem] text-muted-foreground">
+                        {t.updateNote(check.existing)}
+                      </p>
+                    )}
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setCheck(null)}
+                  className="self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
+                >
+                  ← {t.back}
+                </button>
+              </Card>
             </div>
-            <Card className="flex flex-col gap-2.5">
-              <CardTitle title={t.summaryTitle} />
-              {check.fresh + check.existing === 0 ? (
-                <p className="text-sm text-muted-foreground">{t.nothing}</p>
-              ) : (
-                <>
-                  <dl className="text-sm">
-                    {check.sample.map((s) => (
-                      <div
-                        key={`${s.designation}-${s.unit}`}
-                        className="flex justify-between gap-3 border-t border-border py-2 first:border-t-0"
-                      >
-                        <dt>{s.designation}</dt>
-                        <dd className="font-bold whitespace-nowrap">
-                          {money(s.priceCents)} / {units[s.unit] ?? s.unit}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p className="text-[0.8125rem] text-muted-foreground">
-                    {[
-                      t.summaryMore(check.fresh - check.sample.length),
-                      kind === "ouvrages" ? t.vatNote : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                  </p>
-                  <Button
-                    type="button"
-                    onClick={onImport}
-                    disabled={pending || (check.fresh === 0 && !(update && check.existing > 0))}
-                  >
-                    {check.fresh === 0
-                      ? t.updateButton(check.existing)
-                      : t.importButton(check.fresh, kind)}
-                  </Button>
-                  {update && check.existing > 0 && (
-                    <p className="text-center text-[0.78125rem] text-muted-foreground">
-                      {t.updateNote(check.existing)}
-                    </p>
-                  )}
-                </>
-              )}
-              <button
-                type="button"
-                onClick={() => setCheck(null)}
-                className="self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
-              >
-                ← {t.back}
-              </button>
-            </Card>
           </div>
         </>
       )}
