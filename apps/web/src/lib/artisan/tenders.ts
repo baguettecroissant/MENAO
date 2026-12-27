@@ -1,9 +1,11 @@
 import "server-only";
 import {
+  buildingMeasures,
   ELECTRICAL_SYMBOLS,
   MAX_PLAN_FILES,
   normalizePlanCounts,
   parseAiAgents,
+  parseSavedBuilding,
   planCoverage,
   proposedFinishes,
   savedMarks,
@@ -471,15 +473,17 @@ export async function getTenderPlans(
       .limit(50);
     return { plans: null, readings: data ?? [] };
   }
-  const [{ data: plan }, rooms] = await Promise.all([
+  const [{ data: plan }, rooms, drawn] = await Promise.all([
     supabase
       .from("tenders")
       .select("id, plan_counts, plan_symbols")
       .eq("id", link.plan_tender_id)
       .maybeSingle(),
     getTenderRooms(supabase, link.plan_tender_id),
+    getPlanBuilding(supabase, link.plan_tender_id),
   ]);
   if (!plan) return { plans: null, readings: [] };
+  const saved = parseSavedBuilding(drawn);
   const counts = normalizePlanCounts(plan.plan_counts);
   const symbols = symbolCounts(
     planSymbols(plan.plan_symbols).filter((x) => ELECTRICAL_SYMBOLS.includes(x.type)),
@@ -490,12 +494,14 @@ export async function getTenderPlans(
       id: plan.id,
       read:
         rooms.length > 0 ||
+        saved !== null ||
         Object.values(counts).some((n) => n !== null) ||
         Object.keys(symbols).length > 0,
       rooms: rooms.map((r) => takeoffRoom(r)),
       counts,
       symbols,
       floorsKnown: rooms.length > 0 && rooms.every((r) => !r.habitable || r.floor !== null),
+      building: saved ? buildingMeasures(saved.building) : drawn === undefined ? undefined : null,
     },
   };
 }

@@ -3,6 +3,7 @@
 // ouvrages reconnus sans ambiguïté sont comparés ; le reste est annoncé « non contrôlé », jamais
 // donné pour juste.
 import { dpgfUnit } from "./dpgf";
+import type { BuildingKey, BuildingMeasure } from "./plan-building";
 import { roomsOfPlace } from "./plan-place";
 import type { PlanCounts } from "./plan-reading";
 import {
@@ -14,7 +15,7 @@ import {
   type TakeoffSymbols,
 } from "./plan-takeoff";
 
-export const CONTROL_KINDS = [
+const ROOM_KINDS = [
   "sols",
   "carrelage",
   "parquet",
@@ -37,7 +38,26 @@ export const CONTROL_KINDS = [
   "interrupteurs",
   "rj45",
 ] as const;
-export type ControlKind = (typeof CONTROL_KINDS)[number];
+type RoomKind = (typeof ROOM_KINDS)[number];
+
+/** Gros œuvre et enveloppe (F-435), comparés au bâtiment mesuré. */
+export type BuildingControlKind =
+  | "terre_vegetale"
+  | "fouilles"
+  | "fondations"
+  | "dallage"
+  | "murs_exterieurs"
+  | "planchers"
+  | "doublages"
+  | "cloisons"
+  | "facades"
+  | "echafaudage"
+  | "charpente"
+  | "couverture"
+  | "gouttieres"
+  | "etancheite"
+  | "releves";
+export type ControlKind = RoomKind | BuildingControlKind;
 
 export type ControlLine = {
   id: string;
@@ -64,7 +84,7 @@ export type ControlRowLine = {
 
 export type ControlRow = {
   kind: ControlKind;
-  unit: "m2" | "ml" | "u";
+  unit: "m2" | "ml" | "m3" | "u";
   /** Total des lignes du DPGF ; null sans ligne, ou quand l'architecte a laissé une case vide. */
   dpgfMilli: number | null;
   planMilli: number;
@@ -98,6 +118,8 @@ export type PlanControl = {
   unchecked: number;
   /** Sols du DPGF impossibles à comparer tant que le sol de chaque pièce n'est pas choisi. */
   floorsToChoose: boolean;
+  /** Le DPGF a du gros œuvre ou de la toiture, et le bâtiment n'est pas encore tracé. */
+  buildingToDraw: boolean;
 };
 
 const words = (text: string) =>
@@ -118,7 +140,7 @@ const APART =
 /** Ce que la ligne comprend en plus ne dit pas ce qu'elle est. */
 const INCLUDED = / (y compris|compris|incluant|inclus|avec|hors) .*$/;
 
-type Rule = { kind: ControlKind; unit: ControlRow["unit"]; yes: RegExp; no?: RegExp };
+type Rule = { kind: RoomKind; unit: ControlRow["unit"]; yes: RegExp; no?: RegExp };
 
 /** Première règle qui reconnaît la ligne : de l'ouvrage le plus précis au plus général. */
 const RULES: readonly Rule[] = [
@@ -150,7 +172,7 @@ const RULES: readonly Rule[] = [
     kind: "carrelage",
     unit: "m2",
     yes: / (carrelages?|carreaux|gres cerame|dallage gres) /,
-    no: / (murs?|mural|murale|muraux) /,
+    no: / (murs?|mural|murale|muraux|platre) /,
   },
   { kind: "sols", unit: "m2", yes: / (revetements? de sols?|sols? finis?) / },
   {
@@ -229,7 +251,7 @@ const RULES: readonly Rule[] = [
 export function controlKind(
   designation: string,
   unitLabel: string | null,
-): { kind: ControlKind; apart: boolean } | null {
+): { kind: RoomKind; apart: boolean } | null {
   const text = words(designation).replace(INCLUDED, " ");
   if (HEAD_APART.test(text)) return null;
   const unit = dpgfUnit(unitLabel);
@@ -241,7 +263,7 @@ export function controlKind(
 }
 
 /** Postes du métré de MENAO (planTakeoff) qui mesurent chaque ouvrage. */
-const MEASURED_BY: Record<ControlKind, readonly string[]> = {
+const MEASURED_BY: Record<RoomKind, readonly string[]> = {
   sols: ["Carrelage de sol", "Parquet", "Sol souple"],
   carrelage: ["Carrelage de sol"],
   parquet: ["Parquet"],
@@ -269,7 +291,7 @@ const MEASURED_BY: Record<ControlKind, readonly string[]> = {
  * Ouvrages du même lot : la ligne de l'un permet de signaler l'absence de l'autre. Les sols n'y sont
  * pas : le parquet et le carrelage vont souvent dans deux lots, dont l'artisan ne reçoit qu'un.
  */
-const FAMILIES: readonly (readonly ControlKind[])[] = [
+const FAMILIES: readonly (readonly RoomKind[])[] = [
   ["murs", "plafonds"],
   ["wc", "lavabos", "douches", "baignoires", "eviers"],
   ["points_lumineux", "prises", "interrupteurs"],
@@ -291,7 +313,7 @@ function skirtingFloors(line: ControlLine): readonly Floor[] | null {
 }
 
 /** Écart admis, en dix-millièmes : arrondis et façons de métrer ; un nombre doit être le même. */
-function tolerance(kind: ControlKind, unit: ControlRow["unit"], source: TakeoffSource): number {
+function tolerance(kind: RoomKind, unit: ControlRow["unit"], source: TakeoffSource): number {
   if (unit === "u") return 0;
   const estimated = source === "estime" || source === "photo";
   // Murs : les ouvertures ne sont pas déduites par tous (petites baies, tableaux).
@@ -329,6 +351,11 @@ export type PlanControlInput = {
   symbols: TakeoffSymbols;
   /** Revêtement de sol connu pour chaque pièce : les sols se comparent alors un par un. */
   floorsKnown: boolean;
+  /**
+   * Bâtiment mesuré sur les plans (`buildingMeasures`) : le gros œuvre se compare aussi. Null : pas
+   * encore tracé ; absent : la base ne le connaît pas.
+   */
+  building?: readonly BuildingMeasure[] | null;
 };
 
 const TRADES = ["carreleur", "peintre", "menuisier", "plombier", "electricien"].map((code) => ({
@@ -354,13 +381,46 @@ export function planControl(input: PlanControlInput): PlanControl {
   return { ...base, rows, unchecked: input.lines.length - checked };
 }
 
-function compareWithPlans({
+function compareWithPlans(input: PlanControlInput): PlanControl {
+  const outer = input.building?.length ? compareWithBuilding(input, input.building) : null;
+  const inner = compareWithRooms(
+    outer ? { ...input, lines: input.lines.filter((l) => !outer.lines.has(l)) } : input,
+  );
+  const rows = [...(outer?.rows ?? []), ...inner.rows];
+  const checked = rows.reduce((n, r) => n + r.lines.length, 0);
+  return {
+    ...inner,
+    rows,
+    unchecked: input.lines.length - checked,
+    buildingToDraw:
+      input.building === null &&
+      input.lines.some((l) => buildingKind(l.designation, l.unitLabel)?.apart === false),
+  };
+}
+
+const asRow = (l: ControlLine): ControlRowLine => ({
+  id: l.id,
+  code: l.code,
+  designation: l.designation,
+  quantityMilli: l.quantityMilli,
+});
+
+/** Un écart au prix de l'artisan : moyenne de ses prix sur ces lignes ; null sans prix. */
+function worth(own: readonly ControlLine[], gapMilli: number): number | null {
+  const priced = own.filter((l) => l.unitPriceHtCents !== null && (l.quantityMilli ?? 0) > 0);
+  const weight = priced.reduce((total, l) => total + (l.quantityMilli ?? 0), 0);
+  if (!weight) return null;
+  const sum = priced.reduce((t, l) => t + (l.unitPriceHtCents ?? 0) * (l.quantityMilli ?? 0), 0);
+  return Math.round((Math.abs(gapMilli) * (sum / weight)) / 1000);
+}
+
+function compareWithRooms({
   lines,
   rooms,
   counts,
   symbols,
   floorsKnown,
-}: PlanControlInput): PlanControl {
+}: PlanControlInput): Pick<PlanControl, "rows" | "floorsToChoose"> {
   const takeoffOf = (from: readonly TakeoffRoom[]) =>
     // Fenêtres comptées sur tous les plans : elles ne se déduisent pas d'une partie des pièces.
     planTakeoff(
@@ -380,7 +440,7 @@ function compareWithPlans({
     );
   const whole = takeoffOf(rooms);
   let skirtingFloorsWanted: readonly Floor[] | null = null;
-  const measureOf = (kind: ControlKind, from: readonly TakeoffRoom[]): Measure | null =>
+  const measureOf = (kind: RoomKind, from: readonly TakeoffRoom[]): Measure | null =>
     kind === "plinthes"
       ? skirtingFloorsWanted && skirtingOf(from, skirtingFloorsWanted)
       : sum(
@@ -393,12 +453,12 @@ function compareWithPlans({
             })),
         );
 
-  const groups = new Map<ControlKind, ControlLine[]>();
-  const aside = new Map<ControlKind, ControlLine[]>();
+  const groups = new Map<RoomKind, ControlLine[]>();
+  const aside = new Map<RoomKind, ControlLine[]>();
   // Pièces dont parle chaque ligne ; null : toute la construction.
   const places = new Map<ControlLine, readonly TakeoffRoom[] | null>();
   // Ouvrages demandés pour un endroit que ces plans ne montrent pas : jamais annoncés absents.
-  const elsewhere = new Set<ControlKind>();
+  const elsewhere = new Set<RoomKind>();
   for (const line of lines) {
     const found = controlKind(line.designation, line.unitLabel);
     if (!found) continue;
@@ -425,8 +485,8 @@ function compareWithPlans({
     elsewhere.add(kind);
   }
   // Ouvrages réunis : une ligne « murs » d'un total « murs et plafonds » n'en mesure qu'une part.
-  const mixed = new Set<ControlKind>();
-  const merge = (from: readonly ControlKind[], into: ControlKind) => {
+  const mixed = new Set<RoomKind>();
+  const merge = (from: readonly RoomKind[], into: RoomKind) => {
     if (from.some((k) => groups.has(k))) mixed.add(into);
     for (const map of [groups, aside]) {
       const all = [...from, into].flatMap((k) => map.get(k) ?? []);
@@ -447,7 +507,7 @@ function compareWithPlans({
     for (const k of FLOORS) groups.delete(k);
   } else if (groups.has("sols") || !floorsKnown) merge(FLOORS, "sols");
 
-  const wanted = new Set<ControlKind>(groups.keys());
+  const wanted = new Set<RoomKind>(groups.keys());
   for (const family of FAMILIES) {
     if (family.some((k) => groups.has(k))) for (const kind of family) wanted.add(kind);
   }
@@ -467,14 +527,7 @@ function compareWithPlans({
   } else if (floorsKnown) {
     skirtingFloorsWanted = FLOORS.filter((k) => scopes.some((x) => x?.includes(k)));
   }
-  const asRow = (l: ControlLine): ControlRowLine => ({
-    id: l.id,
-    code: l.code,
-    designation: l.designation,
-    quantityMilli: l.quantityMilli,
-  });
-
-  const rows = CONTROL_KINDS.filter((k) => wanted.has(k)).flatMap((kind): ControlRow[] => {
+  const rows = ROOM_KINDS.filter((k) => wanted.has(k)).flatMap((kind): ControlRow[] => {
     const own = groups.get(kind) ?? [];
     if (own.length === 0 && elsewhere.has(kind)) return [];
     // Un ouvrage sans ligne se cherche là où ses voisins sont demandés : les plafonds de l'étage
@@ -511,11 +564,6 @@ function compareWithPlans({
     })();
     // Total partiel (une pièce sans mesure) : il prouve un oubli, jamais un surplus.
     if (state === "trop" && measure.source === "partiel") return [];
-    const priced = own.filter((l) => l.unitPriceHtCents !== null && (l.quantityMilli ?? 0) > 0);
-    const weight = priced.reduce((total, l) => total + (l.quantityMilli ?? 0), 0);
-    const price = weight
-      ? priced.reduce((t, l) => t + (l.unitPriceHtCents ?? 0) * (l.quantityMilli ?? 0), 0) / weight
-      : null;
     const takes = ((): ControlRow["takes"] => {
       if (state === "ok" || own.length === 0) return [];
       if (own.length === 1) return own.map((l) => ({ id: l.id, quantityMilli: measure.milli }));
@@ -549,15 +597,250 @@ function compareWithPlans({
             : rooms
                 .filter((room) => !from.includes(room) && (measureOf(kind, [room])?.milli ?? 0) > 0)
                 .map((room) => room.name),
-        valueHtCents:
-          price === null || state === "ok" || state === "vide"
-            ? null
-            : Math.round((Math.abs(gapMilli) * price) / 1000),
+        valueHtCents: state === "ok" || state === "vide" ? null : worth(own, gapMilli),
       },
     ];
   });
-  const checked = rows.reduce((n, r) => n + r.lines.length, 0);
-  return { rows, unchecked: lines.length - checked, floorsToChoose };
+  return { rows, floorsToChoose };
+}
+
+type OuterRule = {
+  kind: BuildingControlKind;
+  key: BuildingKey;
+  unit: BuildingMeasure["unit"];
+  yes: RegExp;
+  no?: RegExp;
+  /** Ouvrage partagé entre niveaux et pièces ; les autres n'ont qu'un endroit possible. */
+  placed?: true;
+};
+
+/**
+ * La ligne commence par l'ouvrage : « Murs en agglos », « Réalisation d'un dallage ». Le citer ne
+ * suffit pas, « Peinture sur murs » ou « Isolant sous dallage » n'en montent pas un.
+ */
+const starts = (work: string) =>
+  new RegExp(
+    `^ (?:(?:fourniture|pose|realisation|execution|mise en oeuvre|construction|location|montage|travaux|refection|complete|et|de|d|du|des|la|le|les|l|un|une|variante|option|pse|[0-9]+) )*(?:${work}) `,
+  );
+
+const OUTER_RULES: readonly OuterRule[] = [
+  { kind: "terre_vegetale", key: "decapage", unit: "m2", yes: starts("decapage .*terres?") },
+  {
+    kind: "fouilles",
+    key: "fouilles",
+    unit: "m3",
+    yes: starts("fouilles?|terrassements? .*(rigoles?|fondations?|semelles?)"),
+    no: / (puits|reseaux?|tranchees?|pleine masse|trous?|cuves?|regards?|massifs?) /,
+  },
+  {
+    kind: "fondations",
+    key: "fondations",
+    unit: "ml",
+    yes: starts("fondations?|semelles? filantes?"),
+    no: / (longrines?|puits|pieux|micropieux|isolees?) /,
+  },
+  {
+    kind: "releves",
+    key: "releves",
+    unit: "ml",
+    yes: starts("releves? .*(etancheite|acroteres?|bitum\\w*)|etancheite .*(releves?|acroteres?)"),
+  },
+  {
+    kind: "etancheite",
+    key: "terrasse",
+    unit: "m2",
+    yes: starts(
+      "etancheite .*(bicouche|monocouche|multicouche|bitum\\w*|elastomere|epdm|pvc|toitures?|toits?|terrasses?)|bicouche|membranes? (epdm|pvc|bitum\\w*)",
+    ),
+    no: / (murs?|enterres?|soubassements?|fondations?|carrelage|douches?|balcons?|bassins?|releves?|liquide) /,
+  },
+  {
+    kind: "facades",
+    key: "ravalement",
+    unit: "m2",
+    yes: starts(
+      "ravalements?|enduits? .*(facades?|exterieurs?)|enduits? monocouche|peintures? .*facades?|facades? .*(enduits?|peintures?)",
+    ),
+    no: / (tableaux|soubassements?|isolation|ite|bardages?|bandeaux|appuis?|modenatures?|debords?|sous faces?|placards?|balcons?|loggias?) /,
+    placed: true,
+  },
+  {
+    kind: "echafaudage",
+    key: "echafaudage",
+    unit: "m2",
+    yes: starts("echafaudages?"),
+    no: / (roulants?|interieurs?) /,
+  },
+  {
+    kind: "doublages",
+    key: "doublage",
+    unit: "m2",
+    yes: starts("doublages?|contre cloisons?"),
+    no: / (plafonds?|rampants?|combles?|gaines?|placards?|(et|ou) cloisons?) /,
+    placed: true,
+  },
+  {
+    kind: "cloisons",
+    key: "cloisons",
+    unit: "m2",
+    yes: starts("cloisons?"),
+    no: / (vitrees?|amovibles?|mobiles?|sanitaires?|douches?|separatives?|baignoires?|placards?|(et|ou) (contre cloisons?|doublages?)) /,
+    placed: true,
+  },
+  {
+    kind: "dallage",
+    key: "dallage",
+    unit: "m2",
+    yes: starts("dallages?|dalles? (en )?(beton|portee|sur terre plein)"),
+    no: / (gres|carrelage|pierres?|sable|paves?|terrasses?|exterieure?s?|plots?|etages?|allees?|trottoirs?|quartz) /,
+  },
+  {
+    kind: "planchers",
+    key: "plancher",
+    unit: "m2",
+    yes: starts("planchers?|dalles? hautes?"),
+    no: / (bois|parquets?|chauffants?|rafraichissants?|techniques?|bas|osb|vide sanitaire|coupe feu|caillebotis|secs?|combles|solives|lambourdes|tole|phoniques?) /,
+  },
+  {
+    kind: "charpente",
+    key: "charpente",
+    unit: "m2",
+    yes: starts("charpentes?|fermettes?"),
+    no: / (metalliques?|pergolas?|existante?s?) /,
+  },
+  {
+    kind: "couverture",
+    key: "couverture",
+    unit: "m2",
+    yes: starts("couvertures?|tuiles?|ardoises?|bacs? aciers?"),
+    no: / (provisoire|bache|piscine|existante?s?|cassees?) /,
+  },
+  {
+    kind: "gouttieres",
+    key: "gouttieres",
+    unit: "ml",
+    yes: starts("gouttieres?|cheneaux?|cheneau"),
+    no: / descentes? /,
+  },
+  {
+    kind: "murs_exterieurs",
+    key: "murs",
+    unit: "m2",
+    yes: starts(
+      "murs?|maconneries?|elevations?|parpaings?|agglos?|agglomeres?|briques?|blocs? (de )?beton",
+    ),
+    no: / (peintures?|enduits?|refends?|soubassements?|soutenement|clotures?|interieure?s?|enterres?|vide sanitaire|murets?|papier|toile|faiences?|carrelage|revetements?|bardages?|piscine|rideaux?|lambris|cloisons?|apparentes?|impression|escaliers?|douches?|bassins?|claustras?|magnetique) /,
+    placed: true,
+  },
+];
+
+const OUTER_APART =
+  /^ pse | (variante|option|optionnel|pse n|tranche|plus value|moins value|abris?|annexes?|piscine|pool house|garages?|carports?|auvents?|locaux? poubelles?) /;
+/** Ouvrage à défaire, ou repris par endroits : la surface du bâtiment n'en dit rien. */
+const OUTER_NOT = / (demoli\w*|deposer?|deposee?s?|remplacer|partielle?s?|reprises?|raccords?) /;
+/** « Façade sud », « pignon ouest » : une face seulement. */
+const ONE_SIDE =
+  / (nord|sud|est|ouest|pignons?|facades? (principale|arriere|laterale|avant|rue|cour)) /;
+
+/** Ouvrage de gros œuvre ou d'enveloppe d'une ligne du DPGF ; null si rien ne le dit sûrement. */
+export function buildingKind(
+  designation: string,
+  unitLabel: string | null,
+): { kind: BuildingControlKind; apart: boolean } | null {
+  const text = words(designation).replace(INCLUDED, " ");
+  if (OUTER_NOT.test(text)) return null;
+  const unit = dpgfUnit(unitLabel);
+  const measured = unit === "m" ? "ml" : unit;
+  const rule = OUTER_RULES.find(
+    (r) => r.unit === measured && r.yes.test(text) && !r.no?.test(text),
+  );
+  return rule ? { kind: rule.kind, apart: OUTER_APART.test(words(designation)) } : null;
+}
+
+/**
+ * Ouvrages qu'un autre appelle toujours, souvent oubliés : signalés seulement si aucune ligne du
+ * DPGF n'en parle, même « compris ».
+ */
+const FORGOTTEN: Partial<
+  Record<BuildingControlKind, { after: BuildingControlKind; said: RegExp }>
+> = {
+  gouttieres: {
+    after: "couverture",
+    said: / (gouttieres?|cheneaux?|cheneau|zingueries?|nantaises?|eaux pluviales|eaux? de pluie|ep|descentes?) /,
+  },
+  releves: { after: "etancheite", said: / (releves?|acroteres?) / },
+};
+
+/** Arrondis et façons de métrer, en plus de la fourchette de chaque ouvrage. */
+const OUTER_TOLERANCE = 0.05;
+
+function compareWithBuilding(
+  { lines, rooms }: PlanControlInput,
+  building: readonly BuildingMeasure[],
+): { rows: ControlRow[]; lines: ReadonlySet<ControlLine> } {
+  const seen = new Set<ControlLine>();
+  const groups = new Map<BuildingControlKind, ControlLine[]>();
+  const aside = new Map<BuildingControlKind, ControlLine[]>();
+  for (const line of lines) {
+    const found = buildingKind(line.designation, line.unitLabel);
+    if (!found) continue;
+    seen.add(line);
+    const into = found.apart ? aside : groups;
+    into.set(found.kind, [...(into.get(found.kind) ?? []), line]);
+  }
+  const flat = rooms.map((r) => ({ ...r, level: null }));
+
+  const rows = OUTER_RULES.flatMap(({ kind, key, unit, placed }): ControlRow[] => {
+    const measure = building.find((m) => m.key === key);
+    if (!measure) return [];
+    const own = groups.get(kind) ?? [];
+    const row = (status: ControlRow["status"], dpgfMilli: number | null): ControlRow => {
+      const gapMilli = status === "vide" ? 0 : measure.milli - (dpgfMilli ?? 0);
+      const [only] = own;
+      return {
+        kind,
+        unit,
+        dpgfMilli,
+        planMilli: measure.milli,
+        gapMilli,
+        status,
+        takes:
+          only && own.length === 1 && status !== "ok"
+            ? [{ id: only.id, quantityMilli: measure.milli }]
+            : [],
+        source: measure.highMilli === null ? "partiel" : "calcul",
+        detail: measure.detail,
+        lines: own.map(asRow),
+        apart: (aside.get(kind) ?? []).map(asRow),
+        outside: [],
+        valueHtCents: status === "manque" || status === "trop" ? worth(own, gapMilli) : null,
+      };
+    };
+    if (own.length === 0) {
+      const link = FORGOTTEN[kind];
+      return link &&
+        groups.has(link.after) &&
+        !lines.some((l) => link.said.test(words(l.designation)))
+        ? [row("absent", null)]
+        : [];
+    }
+    // Lignes d'une partie de la construction : leur total ne dit rien du reste.
+    const places = own.map((l) =>
+      roomsOfPlace(l.designation, l.heading ?? null, placed ? rooms : flat),
+    );
+    const partly =
+      places.every((x) => x !== null) &&
+      (rooms.length === 0 || new Set(places.flatMap((x) => x ?? [])).size < rooms.length);
+    if (partly || own.some((l) => ONE_SIDE.test(words(l.designation)))) return [];
+    if (own.some((l) => l.quantityMilli === null)) return [row("vide", null)];
+    const total = own.reduce((sum, l) => sum + (l.quantityMilli ?? 0), 0);
+    if (total < measure.lowMilli * (1 - OUTER_TOLERANCE)) return [row("manque", total)];
+    if (total <= (measure.highMilli ?? measure.milli) * (1 + OUTER_TOLERANCE))
+      return [row("ok", total)];
+    // Un minimum ne prouve pas un surplus ; deux lignes couvrent peut-être la même surface.
+    return measure.highMilli === null || own.length > 1 ? [] : [row("trop", total)];
+  });
+  return { rows, lines: seen };
 }
 
 /** Plinthes des pièces revêtues de ces sols, sauf celles faïencées. */

@@ -782,6 +782,78 @@ export function buildingPosts(b: Building, trades: readonly string[]): BuildingP
   return posts;
 }
 
+/** Mesure du bâtiment et fourchette admise : deux façons justes de métrer ne font pas un écart. */
+export type BuildingMeasure = {
+  key: BuildingKey;
+  unit: "m2" | "ml" | "m3";
+  milli: number;
+  /** Ce que compte au moins un métré juste : dans œuvre, ouvertures déduites… */
+  lowMilli: number;
+  /** Au plus : hors tout, ouvertures non déduites. Null : la mesure n'est qu'un minimum. */
+  highMilli: number | null;
+  detail: string;
+};
+
+/** Quantités du bâtiment qui se comparent à celles d'un DPGF (F-435), tous métiers. */
+export function buildingMeasures(b: Building): BuildingMeasure[] {
+  const strip = (b.perimeterMm * b.wallMm) / 1000 - (4 * b.wallMm * b.wallMm) / 1000;
+  const inner = b.areaCm2 / 10 - strip;
+  const opened = (b.openingsCm2 ?? 0) / 10;
+  /** Ouvertures inconnues : elles expliquent jusqu'au quart d'un mur. */
+  const walled = (milli: number) => (b.openingsCm2 === null ? milli * 0.75 : milli);
+  const plain = b.overhangMm === null;
+  const range = (key: BuildingKey, milli: number): [number, number | null] => {
+    switch (key) {
+      // Surlargeurs, refends et dépassements s'ajoutent au tour du bâtiment.
+      case "decapage":
+      case "fouilles":
+      case "echafaudage":
+        return [milli, null];
+      case "fondations":
+        return [milli - 4 * b.wallMm, null];
+      case "dallage":
+        return [inner, milli];
+      case "plancher":
+        return [inner * (b.levels - 1), milli];
+      case "murs":
+      case "ravalement":
+        // Pignons d'un toit pas encore décrit, ou d'un bâtiment sans côtés simples.
+        return [
+          walled(milli),
+          b.roof === "terrasse" || b.pans === 4 || (b.pans === 2 && b.sidesMm)
+            ? milli + opened
+            : null,
+        ];
+      case "doublage":
+        return [walled(milli), milli + opened];
+      case "cloisons":
+        return [milli * 0.85, milli];
+      case "charpente":
+      case "couverture":
+      case "gouttieres":
+        return [milli, plain ? null : milli];
+      case "terrasse":
+        return [milli, b.areaCm2 / 10];
+      case "releves":
+        return [milli, b.perimeterMm];
+    }
+  };
+  return buildingPosts(b, BUILDING_TRADES).flatMap(({ key, kind, quantityMilli, detail }) => {
+    if (quantityMilli === null) return [];
+    const [low, high] = range(key, quantityMilli);
+    return [
+      {
+        key,
+        unit: kind === "surface" ? "m2" : kind === "volume" ? "m3" : "ml",
+        milli: quantityMilli,
+        lowMilli: Math.round(low),
+        highMilli: high === null ? null : Math.round(high),
+        detail: detail ?? "",
+      },
+    ];
+  });
+}
+
 /**
  * Valeurs déjà lues ailleurs, à proposer : étages et hauteur sous plafond du relevé, ouvertures
  * d'après les fenêtres comptées (à la règle du métré), hauteur des façades d'après les altitudes.

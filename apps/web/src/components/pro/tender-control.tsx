@@ -209,7 +209,8 @@ export function TenderControl({
         {!band && toggle}
       </div>
 
-      {!plans.read || (control.rows.length === 0 && !control.floorsToChoose) ? (
+      {!plans.read ||
+      (control.rows.length === 0 && !control.floorsToChoose && !control.buildingToDraw) ? (
         <p className="border-t border-border px-5 py-4 text-sm text-label">
           {plans.read ? c.nothing : c.notRead}
         </p>
@@ -233,18 +234,29 @@ export function TenderControl({
         </div>
       )}
 
-      {control.floorsToChoose && (
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-5 py-3.5 text-sm">
-          <span>{c.floors}</span>
-          {!example && (
-            <Link
-              href={`${planHref}?etape=revetements` as Route}
-              className="font-semibold text-primary-strong underline-offset-2 hover:underline"
+      {(
+        [
+          [control.floorsToChoose, c.floors, "revetements", c.floorsLink],
+          [control.buildingToDraw, c.building, "batiment", c.buildingLink],
+        ] as const
+      ).map(
+        ([shown, text, step, link]) =>
+          shown && (
+            <p
+              key={step}
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-5 py-3.5 text-sm"
             >
-              {c.floorsLink}
-            </Link>
-          )}
-        </p>
+              <span>{text}</span>
+              {!example && (
+                <Link
+                  href={`${planHref}?etape=${step}` as Route}
+                  className="font-semibold text-primary-strong underline-offset-2 hover:underline"
+                >
+                  {link}
+                </Link>
+              )}
+            </p>
+          ),
       )}
 
       <div id="controle-detail" hidden={control.rows.length > 0 && !opened}>
