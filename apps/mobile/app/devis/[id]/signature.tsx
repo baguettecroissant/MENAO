@@ -6,7 +6,8 @@ import { Pressable, StyleSheet, Text } from "react-native";
 import { z } from "zod";
 import { ConsentList, type ConsentItem } from "@/components/consents";
 import { ActionScreen, ActionSubmit, JourneySteps } from "@/components/pro/action-kit";
-import { FicheCard, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
+import { FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
+import { PaperSheet } from "@/components/paper-sheet";
 import { fr } from "@/i18n/fr";
 import { providerLinks, siteLinks } from "@/lib/env";
 import { formatCents } from "@/lib/format";
@@ -130,7 +131,7 @@ export default function QuoteSignatureScreen() {
         />
       }
     >
-      <FicheCard padding={4.5} gap={1}>
+      <PaperSheet style={styles.sheet}>
         {quote.data.numero ? (
           <Text style={styles.number}>{t.signature.number(quote.data.numero)}</Text>
         ) : null}
@@ -138,6 +139,12 @@ export default function QuoteSignatureScreen() {
           {formatCents(quote.data.totals.totalTtcCents)}
         </Text>
         <Text style={styles.small}>{t.signature.ttc(quote.data.issuer.name)}</Text>
+        {quote.model.scheduleLines.map((line) => (
+          <Text key={line} style={styles.line}>
+            {line}
+          </Text>
+        ))}
+        <Text style={[styles.line, styles.dates]}>{quote.model.datesLine}</Text>
         <Pressable
           role="link"
           hitSlop={8}
@@ -149,16 +156,8 @@ export default function QuoteSignatureScreen() {
         >
           <Text style={styles.link}>{t.signature.reread}</Text>
         </Pressable>
-      </FicheCard>
+      </PaperSheet>
       {pdfFailed ? <Notice tone="error">{fr.pdf.failed}</Notice> : null}
-      <FicheCard padding={4} gap={1.5}>
-        {quote.model.scheduleLines.map((line) => (
-          <Text key={line} style={styles.line}>
-            • {line}
-          </Text>
-        ))}
-        <Text style={styles.small}>{quote.model.datesLine}</Text>
-      </FicheCard>
       <ConsentList
         items={items}
         checked={checked}
@@ -178,7 +177,13 @@ export default function QuoteSignatureScreen() {
 }
 
 const styles = StyleSheet.create({
-  number: { fontFamily: font.semibold, fontSize: 13, color: colors["muted-foreground"] },
+  sheet: {
+    gap: spacing(1),
+    paddingTop: spacing(8),
+    paddingHorizontal: spacing(5),
+    paddingBottom: spacing(5),
+  },
+  number: { fontFamily: font.semibold, fontSize: 13, color: colors.label },
   total: {
     fontFamily: font.display,
     fontSize: 34,
@@ -193,8 +198,18 @@ const styles = StyleSheet.create({
     color: colors["muted-foreground"],
   },
   center: { textAlign: "center" },
-  line: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
-  reread: { alignSelf: "flex-start", marginTop: spacing(1.5) },
+  line: {
+    marginTop: spacing(2),
+    paddingTop: spacing(3),
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    fontFamily: font.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.foreground,
+  },
+  dates: { color: colors.label },
+  reread: { alignSelf: "flex-start", marginTop: spacing(3) },
   link: {
     fontFamily: font.semibold,
     fontSize: 14,

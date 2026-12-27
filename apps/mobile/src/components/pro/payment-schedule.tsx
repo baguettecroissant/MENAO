@@ -160,7 +160,7 @@ export function TrancheRow({
   );
 }
 
-/** Frise du client : étape faite (coche verte), en cours (violet) ou à venir (cercle vide). */
+/** Frise du client : étape faite (coche verte), en cours (bleu) ou à venir (cercle vide). */
 export function PaymentTimeline({
   steps,
 }: {
@@ -174,7 +174,7 @@ export function PaymentTimeline({
             style={[
               styles.stepDot,
               step.state === "done" && { backgroundColor: colors.success },
-              step.state === "now" && { backgroundColor: colors.violet },
+              step.state === "now" && { backgroundColor: colors.primary },
               step.state === "todo" && styles.stepTodo,
             ]}
           >

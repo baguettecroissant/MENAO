@@ -3,7 +3,8 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { PhotoRow } from "@/components/chantier/photo-row";
-import { FicheButton, NextStepCard } from "@/components/pro/fiche-kit";
+import { ActionCard } from "@/components/chantier/action-card";
+import { FicheButton } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import type { ChantierDetail } from "@/lib/chantiers";
 import { formatCents, formatDateNumeric } from "@/lib/format";
@@ -39,7 +40,7 @@ export function ReceptionBlocks({
       <>
         {retour === "reception" ? <Notice tone="info">{t.processing}</Notice> : null}
         {/* Prochaine étape de la fiche « Nette » (lot 6) : la réception, avec ou sans réserves. */}
-        <NextStepCard title={t.title} text={t.text(c.artisan_name)}>
+        <ActionCard object="cles" title={t.title} text={t.text(c.artisan_name)}>
           <FicheButton
             tall
             label={t.validate}
@@ -56,7 +57,7 @@ export function ReceptionBlocks({
               })
             }
           />
-        </NextStepCard>
+        </ActionCard>
       </>
     );
   }

@@ -74,7 +74,7 @@ export default function ReportProblemScreen() {
       bar={t.bar}
       title={t.reportTitle}
       lead={t.intro}
-      footer={<ActionSubmit label={t.submit} onPress={submit} loading={pending} />}
+      footer={<ActionSubmit danger label={t.submit} onPress={submit} loading={pending} />}
     >
       <FicheCard padding={4} gap={1}>
         <Text style={styles.eyebrow}>{t.chantierLabel}</Text>

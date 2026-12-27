@@ -1,8 +1,8 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Lock } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { ActionScreen, ActionSubmit } from "@/components/pro/action-kit";
+import { StyleSheet, Text } from "react-native";
+import { ActionScreen, ActionSubmit, PayCard } from "@/components/pro/action-kit";
 import { FicheCard, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { PaymentTimeline } from "@/components/pro/payment-schedule";
 import { fr } from "@/i18n/fr";
@@ -14,11 +14,11 @@ import { Notice } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.startPayment;
-const { colors, font, radius, spacing } = theme;
+const { colors, font, spacing } = theme;
 
 /**
  * Paiement au démarrage des travaux (F-146, maquette lot 40), comme sur le site : carte
- * « Travaux commencés » avec la part prévue, frise de l'échéancier, puis Stripe Checkout sur le
+ * « Travaux commencés » avec la frise de l'échéancier, montant du jour, puis Stripe Checkout sur le
  * compte de l'artisan (aucune commission MENAO, règle 12), bouton « Payer … » collé en bas.
  */
 export default function StartPaymentScreen() {
@@ -73,17 +73,13 @@ export default function StartPaymentScreen() {
         )
       }
     >
-      <View style={styles.hero}>
-        <Text style={styles.chip}>{t.chip}</Text>
-        <Text style={styles.heroTitle}>{t.title}</Text>
-        <Text style={styles.heroText}>
-          {t.started(data.startAt ? formatDay(data.startAt) : null, data.percent)}
-        </Text>
-        <Text style={styles.heroAmount}>{amount}</Text>
-      </View>
       {data.inProgress ? <Notice tone="info">{t.inProgress}</Notice> : null}
       {failure ? <Notice tone="error">{failure}</Notice> : null}
       <FicheCard padding={4}>
+        <Text style={styles.chip}>{t.chip}</Text>
+        <Text style={styles.text}>
+          {t.started(data.startAt ? formatDay(data.startAt) : null, data.percent)}
+        </Text>
         <PaymentTimeline
           steps={[
             {
@@ -105,44 +101,34 @@ export default function StartPaymentScreen() {
           ]}
         />
       </FicheCard>
-      <Text style={styles.note}>{t.beneficiary(data.company)}</Text>
-      <Text style={styles.note}>{t.secure}</Text>
+      <PayCard
+        title={fr.balance.today}
+        amount={amount}
+        rows={[{ label: fr.quote.deposit.beneficiaryLabel, value: data.company }]}
+      >
+        <Text style={styles.note}>{t.secure}</Text>
+      </PayCard>
     </ActionScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    gap: spacing(2),
-    padding: spacing(4),
-    borderRadius: radius.card,
-    backgroundColor: colors["violet-soft"],
-  },
   chip: {
     alignSelf: "flex-start",
     overflow: "hidden",
     borderRadius: 999,
-    backgroundColor: colors.violet,
+    backgroundColor: colors["primary-soft"],
     paddingHorizontal: spacing(2.5),
     paddingVertical: spacing(1),
     fontFamily: font.semibold,
     fontSize: 12,
-    color: "#ffffff",
+    color: colors["primary-strong"],
   },
-  heroTitle: { fontFamily: font.display, fontSize: 20, lineHeight: 26, color: colors.foreground },
-  heroText: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
-  heroAmount: {
-    fontFamily: font.display,
-    fontSize: 30,
-    lineHeight: 36,
-    letterSpacing: -0.6,
-    color: colors.foreground,
-  },
+  text: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: colors.label },
   note: {
     fontFamily: font.regular,
-    fontSize: 12.5,
-    lineHeight: 18,
-    textAlign: "center",
+    fontSize: 13,
+    lineHeight: 19,
     color: colors["muted-foreground"],
   },
 });
