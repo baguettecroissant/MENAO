@@ -17,7 +17,8 @@ const TONES = { ouvert: "primary", en_cours: "success", resolu: "neutral" } as c
 
 /**
  * « Mes échanges avec MENAO » dans l'application (lot 67, ADR 0361), comme sur le site : les
- * messages écrits à l'équipe et l'état de chacun ; un toucher ouvre l'échange et ses réponses.
+ * dossiers de la personne et l'état de chacun ; un toucher ouvre l'échange et ses réponses. Un
+ * signalement sur un chantier garde son écran.
  */
 export default function Exchanges() {
   const [exchanges, reload] = useFocusData(loadExchanges);
@@ -49,17 +50,24 @@ function Row({ exchange }: { exchange: Exchange }) {
   return (
     <Tappable
       role="link"
-      aria-label={`${exchange.subject ?? t.untitled}, ${t.statuses[exchange.status]}`}
-      onPress={() => router.push({ pathname: "/echanges/[id]", params: { id: exchange.id } })}
+      aria-label={`${exchange.title}, ${t.statuses[exchange.status]}`}
+      onPress={() =>
+        router.push({
+          pathname: exchange.type === "litige" ? "/signalement/[id]" : "/echanges/[id]",
+          params: { id: exchange.id },
+        })
+      }
       style={styles.row}
     >
       <View style={styles.rowText}>
         <Text style={styles.subject} numberOfLines={1}>
-          {exchange.subject ?? t.untitled}
+          {exchange.title}
         </Text>
-        <Text style={styles.preview} numberOfLines={2}>
-          {exchange.message}
-        </Text>
+        {exchange.message ? (
+          <Text style={styles.preview} numberOfLines={2}>
+            {exchange.message}
+          </Text>
+        ) : null}
         <View style={styles.meta}>
           <FicheTag text={t.statuses[exchange.status]} tone={TONES[exchange.status]} />
           <Text style={styles.date}>{t.sentOn(formatDay(exchange.createdAt))}</Text>

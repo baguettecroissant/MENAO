@@ -1,10 +1,11 @@
+import { isOwnExchange } from "@menao/core";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { TicketReplyForm } from "@/components/dispute/ticket-reply-form";
 import { TicketThread } from "@/components/dispute/ticket-thread";
-import { Alert, StatusBadge } from "@/components/ui";
+import { Alert, ButtonLink, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDateNumeric } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -17,7 +18,8 @@ export const metadata: Metadata = { title: `${t.title} — MENAO`, robots: { ind
 
 /**
  * Un échange avec l'équipe MENAO (ADR 0041) : message d'origine, fil des réponses, et réponse du
- * déclarant tant que l'échange n'est pas clos. Un litige garde sa page (/signalements).
+ * déclarant tant que l'échange n'est pas clos. Un litige garde sa page (/signalements). Le texte
+ * d'un dossier ouvert par MENAO, écrit pour l'équipe, ne s'affiche pas (F-428, ADR 0596).
  */
 export default async function ExchangePage({ params }: PageProps<"/echanges/[id]">) {
   const { id } = await params;
@@ -28,7 +30,7 @@ export default async function ExchangePage({ params }: PageProps<"/echanges/[id]
   const [{ data: ticket }, { data: rows }] = await Promise.all([
     supabase
       .from("tickets")
-      .select("id, type, status, subject, message, created_at")
+      .select("id, type, status, subject, message, project_id, created_at")
       .eq("id", id)
       .eq("user_id", auth.claims.sub)
       .maybeSingle(),
@@ -40,7 +42,7 @@ export default async function ExchangePage({ params }: PageProps<"/echanges/[id]
   ]);
   if (!ticket) notFound();
   if (ticket.type === "litige") redirect(`/signalements/${id}` as Route);
-  const type = ticket.type as keyof typeof t.types;
+  const type = ticket.type;
   const entries = (rows ?? []).map((r) => ({
     id: r.id,
     fromStaff: r.from_staff,
@@ -67,13 +69,21 @@ export default async function ExchangePage({ params }: PageProps<"/echanges/[id]
           <StatusBadge tone={tone[ticket.status]}>{t.statuses[ticket.status]}</StatusBadge>
         </div>
         <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-          {ticket.subject ?? t.types[type] ?? t.untitled}
+          {ticket.subject ?? t.types[type]}
         </h1>
         <p className="text-sm text-muted-foreground">
           {t.sentOn(formatDateNumeric(ticket.created_at))}
         </p>
       </div>
-      {ticket.message && (
+      {type === "demande_sans_reponse" && ticket.project_id && ticket.status !== "resolu" && (
+        <section className="flex flex-col items-start gap-4 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
+          <p className="text-[0.9375rem] leading-relaxed text-label">{t.noAnswer.text}</p>
+          <ButtonLink href={`/recherche/${ticket.project_id}/artisans` as Route} size="md">
+            {t.noAnswer.action}
+          </ButtonLink>
+        </section>
+      )}
+      {ticket.message && isOwnExchange(type) && (
         <section
           aria-labelledby="echange-message"
           className="flex flex-col gap-2 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6"

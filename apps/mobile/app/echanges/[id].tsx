@@ -1,5 +1,5 @@
 import { TICKET_MESSAGE_MAX_LENGTH } from "@menao/core";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Send } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -20,7 +20,8 @@ const TONES = { ouvert: "primary", en_cours: "success", resolu: "neutral" } as c
 
 /**
  * Un échange avec l'équipe MENAO (lot 67, ADR 0361) : le message envoyé, les réponses, et une
- * réponse à écrire tant que l'échange n'est pas clos.
+ * réponse à écrire tant que l'échange n'est pas clos. Une demande restée sans artisan propose d'en
+ * choisir d'autres (F-428, ADR 0596).
  */
 export default function ExchangeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -57,6 +58,7 @@ export default function ExchangeScreen() {
     return `${day} · ${time}`;
   };
   const open = exchange.status !== "resolu";
+  const { projectId } = exchange;
 
   return (
     <FicheScreen
@@ -78,9 +80,24 @@ export default function ExchangeScreen() {
       <View style={styles.tag}>
         <FicheTag text={t.statuses[exchange.status]} tone={TONES[exchange.status]} />
       </View>
-      <PageHead title={exchange.subject ?? t.untitled} />
+      <PageHead title={exchange.title} />
+      {exchange.type === "demande_sans_reponse" && open ? (
+        <View style={styles.noAnswer}>
+          <Text style={styles.noAnswerText}>{t.noAnswer.text}</Text>
+          {projectId ? (
+            <FicheButton
+              label={t.noAnswer.action}
+              onPress={() =>
+                router.push({ pathname: "/projet/[id]/artisans", params: { id: projectId } })
+              }
+            />
+          ) : null}
+        </View>
+      ) : null}
       <View style={styles.thread}>
-        <Bubble mine who={t.you} when={when(exchange.createdAt)} body={exchange.message} />
+        {exchange.message ? (
+          <Bubble mine who={t.you} when={when(exchange.createdAt)} body={exchange.message} />
+        ) : null}
         {exchange.entries.map((entry) => (
           <Bubble
             key={entry.id}
@@ -133,6 +150,13 @@ function Bubble({
 
 const styles = StyleSheet.create({
   tag: { alignSelf: "flex-start" },
+  noAnswer: { gap: spacing(3.5) },
+  noAnswerText: {
+    fontFamily: font.regular,
+    fontSize: 15.5,
+    lineHeight: 23,
+    color: colors.label,
+  },
   thread: { gap: spacing(3) },
   entry: { maxWidth: "88%", gap: 4 },
   entryMine: { alignSelf: "flex-end", alignItems: "flex-end" },

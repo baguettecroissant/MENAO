@@ -1,4 +1,5 @@
-import type { ClientDraft } from "@menao/core";
+import { isOwnExchange, showsInExchanges, type ClientDraft } from "@menao/core";
+import type { Database } from "@menao/db";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { fr } from "@/i18n/fr";
 import { supabase } from "./supabase";
@@ -28,36 +29,42 @@ export async function sendContactMessage(input: {
 
 export type Exchange = {
   id: string;
-  subject: string | null;
-  message: string;
+  type: Database["public"]["Enums"]["ticket_type"];
+  /** Objet écrit par la personne, sinon la nature du dossier. */
+  title: string;
+  /** Ce que la personne a écrit ; null pour un dossier ouvert par MENAO (F-428, ADR 0596). */
+  message: string | null;
   status: "ouvert" | "en_cours" | "resolu";
   createdAt: string;
   /** Réponses de l'équipe MENAO. */
   replies: number;
 };
 
-/** « Mes échanges avec MENAO » : les messages écrits à l'équipe, du plus récent au plus ancien. */
+/** « Mes échanges avec MENAO », du plus récent au plus ancien : les mêmes dossiers que le site. */
 export async function loadExchanges(): Promise<Exchange[] | null> {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return null;
   const { data, error } = await supabase
     .from("tickets")
-    .select("id, status, subject, message, created_at, ticket_messages(from_staff)")
+    .select("id, type, status, subject, message, created_at, ticket_messages(from_staff)")
     .eq("user_id", auth.user.id)
-    .eq("type", "contact")
     .order("created_at", { ascending: false });
   if (error) return null;
-  return (data ?? []).map((row) => ({
-    id: row.id,
-    subject: row.subject,
-    message: row.message ?? "",
-    status: row.status,
-    createdAt: row.created_at,
-    replies: row.ticket_messages.filter((m) => m.from_staff).length,
-  }));
+  return (data ?? [])
+    .map((row) => ({
+      id: row.id,
+      type: row.type,
+      title: row.subject ?? t.exchanges.types[row.type],
+      message: isOwnExchange(row.type) ? row.message : null,
+      status: row.status,
+      createdAt: row.created_at,
+      replies: row.ticket_messages.filter((m) => m.from_staff).length,
+    }))
+    .filter((exchange) => showsInExchanges(exchange.type, exchange.replies > 0));
 }
 
 export type ExchangeDetail = Omit<Exchange, "replies"> & {
+  projectId: string | null;
   entries: { id: string; fromStaff: boolean; body: string; createdAt: string }[];
 };
 
@@ -66,7 +73,7 @@ export async function loadExchange(id: string): Promise<ExchangeDetail | null> {
   const [{ data: ticket }, { data: rows }] = await Promise.all([
     supabase
       .from("tickets")
-      .select("id, type, status, subject, message, created_at")
+      .select("id, type, status, subject, message, project_id, created_at")
       .eq("id", id)
       .maybeSingle(),
     supabase
@@ -75,11 +82,13 @@ export async function loadExchange(id: string): Promise<ExchangeDetail | null> {
       .eq("ticket_id", id)
       .order("created_at"),
   ]);
-  if (!ticket || ticket.type !== "contact") return null;
+  if (!ticket) return null;
   return {
     id: ticket.id,
-    subject: ticket.subject,
-    message: ticket.message ?? "",
+    type: ticket.type,
+    title: ticket.subject ?? t.exchanges.types[ticket.type],
+    message: isOwnExchange(ticket.type) ? ticket.message : null,
+    projectId: ticket.project_id,
     status: ticket.status,
     createdAt: ticket.created_at,
     entries: (rows ?? []).map((r) => ({

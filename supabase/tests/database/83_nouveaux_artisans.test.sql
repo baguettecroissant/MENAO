@@ -63,9 +63,11 @@ select results_eq(
      where type = 'accompagnement' and user_id = 'e8300000-0000-4000-8000-000000000011' $$,
   $$ values ('lot83.a1@example.test', 'Accompagnement : ACCOMP 1', 'ouvert') $$,
   'artisan jamais choisi, 6 demandes en 30 jours : ticket « Accompagnement »');
-select matches(
-  (select message from public.tickets where type = 'accompagnement' and user_id = 'e8300000-0000-4000-8000-000000000011'),
-  '^6 demandes reçues en 30 jours \(2 acceptées, 0 sans réponse\), 0 devis envoyés, aucun devis signé.*\nTéléphone : \+33612345678$',
+select results_eq(
+  $$ select message, contact_phone from public.tickets
+     where type = 'accompagnement' and user_id = 'e8300000-0000-4000-8000-000000000011' $$,
+  $$ values ('6 demandes reçues en 30 jours (2 acceptées, 0 sans réponse), 0 devis envoyés, aucun devis signé depuis l''inscription.',
+    '+33612345678') $$,
   'bilan des demandes et téléphone pour l''appeler');
 select ok(
   (select due_at between now() + interval '47 hours' and now() + interval '49 hours' from public.tickets

@@ -6269,6 +6269,16 @@ export const fr = {
       demande_sans_reponse: "Demande sans réponse",
       faux_particulier: "Signalement d'un faux particulier",
       invitation_artisan: "Invitation d'un artisan",
+      reserves: "Levée des réserves",
+      particulier_a_verifier: "Demande en vérification",
+      accompagnement: "Accompagnement",
+      rappel_pro: "Demande de rappel",
+      demande_signalee: "Demande signalée",
+    },
+    // Demande restée sans artisan (F-428) : le client peut agir sans attendre l'équipe.
+    noAnswer: {
+      text: "Les artisans contactés n'ont pas pu donner suite. Vous pouvez en choisir d'autres dès maintenant, sans tout ressaisir. L'équipe MENAO est prévenue et peut vous aider.",
+      action: "Choisir d'autres artisans",
     },
     statuses: { ouvert: "En attente de réponse", en_cours: "Réponse de l'équipe", resolu: "Clos" },
     untitled: "Sans objet",

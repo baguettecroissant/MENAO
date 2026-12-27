@@ -1,3 +1,4 @@
+import { isOwnExchange, showsInExchanges } from "@menao/core";
 import { ChevronRight, Mail, MessageSquareText } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
@@ -9,26 +10,14 @@ import { createClient } from "@/lib/supabase/server";
 import { EmptyState } from "@/components/empty-state";
 
 const t = fr.exchanges;
-const TYPES = [
-  "contact",
-  "dossier_recherche",
-  "litige",
-  "suppression_compte",
-  "avis",
-  "message",
-  "expertise",
-  "recompense",
-  "demande_sans_reponse",
-  "faux_particulier",
-  "invitation_artisan",
-] as const;
 const tone = { ouvert: "primary", en_cours: "success", resolu: "neutral" } as const;
 
 export const metadata: Metadata = { title: `${t.title} — MENAO`, robots: { index: false } };
 
 /**
  * « Mes échanges avec MENAO » (F-42, ADR 0041) : messages de la page Contact, dossiers de
- * recherche, signalements et demande de suppression du compte, avec la réponse de l'équipe.
+ * recherche, signalements et demande de suppression du compte, avec la réponse de l'équipe. Un
+ * dossier ouvert par MENAO n'y montre jamais son texte, écrit pour l'équipe (F-428, ADR 0596).
  */
 export default async function ExchangesPage() {
   const supabase = await createClient();
@@ -40,9 +29,13 @@ export default async function ExchangesPage() {
       "id, type, status, subject, message, created_at, ticket_messages(from_staff, created_at)",
     )
     .eq("user_id", auth.claims.sub)
-    .in("type", TYPES)
     .order("created_at", { ascending: false });
-  const tickets = data ?? [];
+  const tickets = (data ?? []).filter((ticket) =>
+    showsInExchanges(
+      ticket.type,
+      ticket.ticket_messages.some((m) => m.from_staff),
+    ),
+  );
 
   return (
     // Refonte « Nette » (ADR 0258) : une liste en carte, le type et l'état en pastilles.
@@ -73,7 +66,6 @@ export default async function ExchangesPage() {
             const lastReply = replies.at(-1);
             const href =
               ticket.type === "litige" ? `/signalements/${ticket.id}` : `/echanges/${ticket.id}`;
-            const type = ticket.type as (typeof TYPES)[number];
             return (
               <li key={ticket.id}>
                 <Link
@@ -86,14 +78,14 @@ export default async function ExchangesPage() {
                   <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-chip bg-background px-2 py-0.5 text-xs font-semibold text-label">
-                        {t.types[type]}
+                        {t.types[ticket.type]}
                       </span>
                       <StatusBadge tone={tone[ticket.status]}>
                         {t.statuses[ticket.status]}
                       </StatusBadge>
                     </div>
                     <p className="truncate font-semibold">{ticket.subject ?? t.untitled}</p>
-                    {ticket.message && (
+                    {ticket.message && isOwnExchange(ticket.type) && (
                       <p className="line-clamp-2 text-sm text-muted-foreground">{ticket.message}</p>
                     )}
                     <p className="text-xs text-muted-foreground">
