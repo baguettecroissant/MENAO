@@ -93,7 +93,7 @@ describe("contenu du devis (F-20)", () => {
       "SASU",
       "SIRET : 12345678900012",
       "TVA intracommunautaire : FR12123456789",
-      "contact@example.test · 06 00 00 00 00",
+      "contact@example.test · 06\u00a000\u00a000\u00a000\u00a000",
     ]);
     expect(m.insuranceLine).toBe(
       "Assurance décennale : Assurances Exemple, contrat n° DEC-123, couverture géographique : France métropolitaine",
