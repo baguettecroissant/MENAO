@@ -103,6 +103,8 @@ export function actionDesk(input: {
 }) {
   const { admin, asUser, userId, refs } = input;
   let position = 0;
+  /** Cartes de cette réponse, à confirmer. */
+  const prepared: StoredAction[] = [];
 
   async function run(id: string): Promise<AgentDone> {
     const { data, error } = await asUser.rpc("assistant_run_action", { p_action_id: id });
@@ -113,7 +115,28 @@ export function actionDesk(input: {
     return { ok: true, status, reversible };
   }
 
+  /** Un texte repris dans la même réponse (message reformulé) corrige sa carte, sans doublon. */
+  async function rewrite(action: AgentAction): Promise<boolean> {
+    if (!action.view.texte) return false;
+    const card = prepared.find((a) => sameAgentTarget(a, action));
+    if (!card) return false;
+    const { data } = await admin
+      .from("assistant_actions")
+      .update({ args: action.args, view: action.view })
+      .eq("id", card.id)
+      .eq("status", "a_confirmer")
+      .select("id")
+      .maybeSingle();
+    if (!data) return false;
+    Object.assign(card, { args: action.args, view: action.view });
+    input.onAction?.({ ...card, message_id: "" });
+    return true;
+  }
+
   async function act(action: AgentAction): Promise<AgentDone> {
+    if (!action.direct && (await rewrite(action))) {
+      return { ok: true, status: "a_confirmer", reversible: false };
+    }
     position++;
     // Un nouveau message ou une nouvelle date remplace ce qui attendait d'être confirmé.
     const replaced = action.direct
@@ -162,16 +185,17 @@ export function actionDesk(input: {
       }
       done = { ok: true, status: "faite", reversible: kept.undo !== null };
     }
-    input.onAction?.({
+    const card: StoredAction = {
       id,
-      message_id: input.messageId,
       kind: action.kind,
       args: action.args,
       view: action.view,
       status: done.status,
       reversible: done.reversible,
       done_at: done.status === "faite" ? new Date().toISOString() : null,
-    });
+    };
+    if (card.status === "a_confirmer") prepared.push(card);
+    input.onAction?.({ ...card, message_id: input.messageId });
     return done;
   }
 

@@ -565,6 +565,7 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await page.getByRole("button", { name: "Détail" }).click();
   await expect(page.getByRole("button", { name: "Prendre 112,88 m²" }).first()).toBeVisible();
   await page.getByRole("link", { name: "Voir les plans" }).click();
+  await expect(page).toHaveURL(/e9b0/);
   await page.goto(`${page.url().split("?")[0]}?etape=batiment`);
   const roofing = page.getByRole("group", { name: "Couvreur" });
   await expect(roofing.getByText("128,10 m²").first()).toBeVisible();

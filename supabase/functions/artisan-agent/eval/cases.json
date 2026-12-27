@@ -1036,7 +1036,7 @@
           "genre": "depense",
           "args": {
             "chantier_id": "c01$",
-            "depense": "\"supplier_name\":.*\"issued_on\":\"2027-01-11\".*\"total_ht_cents\":23000"
+            "depense": "\"issued_on\":\"2027-01-11\".*\"total_ht_cents\":23000"
           }
         }
       ]

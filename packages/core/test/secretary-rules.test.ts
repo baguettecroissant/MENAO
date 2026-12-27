@@ -429,6 +429,19 @@ describe("réponse des outils de la secrétaire : SMS annoncé seulement s'il es
     expect(none).not.toMatch(/par SMS/);
   });
 
+  it("message : la consigne « En ce moment » est rappelée, seulement s'il y en a une", () => {
+    expect(
+      secretarySavedResult({
+        kind: "message",
+        callerSms: false,
+        notice: " Je rappelle à partir\nde lundi. ",
+      }),
+    ).toContain("« Je rappelle à partir de lundi. »");
+    expect(secretarySavedResult({ kind: "message", callerSms: false, notice: "" })).not.toContain(
+      "consigne",
+    );
+  });
+
   it("rendez-vous : le créneau dit, SMS selon l'envoi", () => {
     const text = secretarySavedResult({
       kind: "rendez_vous",
