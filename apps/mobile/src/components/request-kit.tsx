@@ -105,49 +105,6 @@ export function ArtisanAvatar({
   );
 }
 
-export type StepState = "done" | "now" | "next";
-
-/**
- * Étapes numérotées dans une carte (« Envoyée / Réponses / Rendez-vous et devis ») : rond vert
- * coché une fois faite, bleu nuit pour l'étape en cours, contour gris ensuite.
- */
-export function StepList({
-  label,
-  steps,
-}: {
-  /** Nom de la liste, lu par les lecteurs d'écran. */
-  label: string;
-  steps: readonly { title: string; text?: string | null; state: StepState }[];
-}) {
-  return (
-    <View role="list" aria-label={label} style={styles.steps}>
-      {steps.map((step, i) => (
-        <View key={step.title} role="listitem" style={[styles.step, i > 0 && styles.stepBorder]}>
-          <View
-            style={[
-              styles.stepDot,
-              step.state === "done" && styles.stepDone,
-              step.state === "now" && styles.stepNow,
-            ]}
-          >
-            {step.state === "done" ? (
-              <Check size={15} color={colors["primary-foreground"]} strokeWidth={3} />
-            ) : (
-              <Text style={[styles.stepNumber, step.state === "now" && styles.stepNumberNow]}>
-                {i + 1}
-              </Text>
-            )}
-          </View>
-          <View style={styles.stepText}>
-            <Text style={styles.stepTitle}>{step.title}</Text>
-            {step.text ? <Text style={styles.stepBody}>{step.text}</Text> : null}
-          </View>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   pressed: { opacity: 0.75 },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
@@ -193,32 +150,4 @@ const styles = StyleSheet.create({
     backgroundColor: "#9fb1ef",
   },
   avatarText: { fontFamily: font.bold, color: colors["primary-foreground"] },
-  steps: {
-    paddingHorizontal: spacing(4),
-    paddingVertical: spacing(1),
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  step: { flexDirection: "row", alignItems: "flex-start", gap: spacing(3), paddingVertical: 12 },
-  stepBorder: { borderTopWidth: 1, borderTopColor: colors.border },
-  stepDot: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors["border-strong"],
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
-  stepDone: { borderWidth: 0, backgroundColor: colors.success },
-  stepNow: { borderWidth: 0, backgroundColor: colors.foreground },
-  stepNumber: { fontFamily: font.bold, fontSize: 13, color: colors["muted-foreground"] },
-  stepNumberNow: { color: colors["primary-foreground"] },
-  stepText: { flex: 1, gap: 2, paddingTop: 4 },
-  stepTitle: { fontFamily: font.bold, fontSize: 14, lineHeight: 20, color: colors.foreground },
-  stepBody: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
 });
