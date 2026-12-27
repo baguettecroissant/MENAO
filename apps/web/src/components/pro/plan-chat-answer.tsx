@@ -14,6 +14,7 @@ import { ArrowRight, CheckCircle2, FileSpreadsheet, ListPlus, MapPin } from "luc
 import { Fragment, type ReactNode, useId, useState, useTransition } from "react";
 import { Drawer, DrawerFooter } from "@/components/drawer";
 import { PlanChatChanges } from "@/components/pro/plan-chat-changes";
+import { useTenderPlace } from "@/components/pro/tender-place";
 import { Alert, Button, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { PlanChatResult } from "@/lib/artisan/plan-chat";
@@ -176,15 +177,15 @@ function Pricing({
   ].filter((f): f is [string, string, string | null] => !!f);
   return (
     <section aria-label={pr.title} className="flex flex-col">
-      <dl className="mb-3 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-foreground/75 text-surface sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none">
+      <dl className="mb-3 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-foreground/75 text-surface sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-[1.5fr]">
         {figures.map(([label, value, hint], i) => (
           <div
             key={label}
-            className={`flex flex-col gap-0.5 bg-foreground px-4 py-3 ${i === 0 && figures.length % 2 ? "col-span-2 sm:col-span-1" : ""}`}
+            className={`flex flex-col gap-0.5 bg-foreground px-4 py-3 whitespace-nowrap sm:px-3.5 ${i === 0 && figures.length % 2 ? "col-span-2 sm:col-span-1" : ""}`}
           >
             <dt className="text-xs opacity-75">{label}</dt>
             <dd
-              className={`font-display font-extrabold tabular-nums ${i === 0 ? "text-2xl" : "text-lg"}`}
+              className={`font-display font-extrabold tabular-nums ${i === 0 ? "text-2xl sm:text-[1.375rem]" : "text-lg"}`}
             >
               {value}
             </dd>
@@ -423,6 +424,7 @@ export function PlanChatAnswer({
   room: (name: string | null) => { onShow?: () => void; active?: boolean };
   onApplied: (actions: number[]) => void;
 }) {
+  const { tenderHref } = useTenderPlace();
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState<string | null>(null);
   const actions = result?.actions ?? [];
@@ -431,8 +433,7 @@ export function PlanChatAnswer({
   const supplies = pricing ? [] : (result?.fournitures ?? []);
   const lines = result && actions.length === 0 ? chatDpgfLines(result, fromPlans) : [];
   const addable = lots.length > 0 && lines.some((l) => l.unit);
-  const doneAt =
-    added ?? (result?.ajoute_au_dpgf ? `/pro/demandes/appels-offres/${tenderId}` : null);
+  const doneAt = added ?? (result?.ajoute_au_dpgf ? tenderHref(tenderId) : null);
   const table = metre.length > 0 && (
     <Lines items={metre}>
       {(l, i) => (

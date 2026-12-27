@@ -13,14 +13,14 @@ import {
 import { Check, Pencil, Plus, Ruler, X } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useActionState, useMemo, useState, useTransition, type ReactNode } from "react";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { GuideBar, GuideState, NextLabel, type GuideStateKind } from "@/components/pro/plan-guide";
 import { PlanViewer, type PlanFileLink, type PlanView } from "@/components/pro/plan-viewer";
+import { useTenderAction, useTenderPlace } from "@/components/pro/tender-place";
 import { Alert, Button, StatusBadge, buttonClasses, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { savePlanWorks, setPlanLots } from "@/lib/artisan/tender-actions";
 import type { TenderWork } from "@/lib/artisan/tenders";
-import { initialFormState } from "@/lib/auth/form";
 
 const t = fr.pro.tenders.plan;
 const w = t.works;
@@ -90,6 +90,7 @@ function changed(d: Draft): boolean {
  * terminée s'enregistre, et la barre du bas porte un seul « Continuer ».
  */
 const ELECTRICITY = "__electricite";
+const ELECTRICIAN = "electricien";
 export function PlanWorks({
   tenderId,
   works,
@@ -136,7 +137,8 @@ export function PlanWorks({
   /** Carte « À vérifier » du parcours guidé (lot 56, rendue par la page). */
   verify?: ReactNode;
 }) {
-  const [state, formAction, pending] = useActionState(savePlanWorks, initialFormState);
+  const { example } = useTenderPlace();
+  const [state, formAction, pending] = useTenderAction(savePlanWorks);
   const [drafts, setDrafts] = useState<Draft[]>(() => works.map(toDraft));
   const [dirty, setDirty] = useState(false);
   const [added, setAdded] = useState(0);
@@ -194,20 +196,24 @@ export function PlanWorks({
         count: counts.get(code) ?? 0,
         todo: todo.get(code) ?? 0,
       }));
-    // Électricité : un lot comme les autres, juste après la démolition.
-    if (electricity) {
-      const at = list[0]?.code === DEMOLITION_LOT ? 1 : 0;
-      list.splice(at, 0, {
-        code: ELECTRICITY,
-        label: n.electricity,
-        count: electricity.count,
-        todo: electricity.doubt ? 1 : 0,
-      });
-    }
-    return list;
+    if (!electricity) return list.map((tab) => ({ ...tab, symbols: 0 }));
+    // Électricité : un lot comme les autres, juste après la démolition. Les ouvrages écrits de
+    // l'électricien sont dans le même onglet que ses symboles.
+    const written = list.find((tab) => tab.code === ELECTRICIAN);
+    const others = list.filter((tab) => tab !== written).map((tab) => ({ ...tab, symbols: 0 }));
+    others.splice(others[0]?.code === DEMOLITION_LOT ? 1 : 0, 0, {
+      code: ELECTRICITY,
+      label: n.electricity,
+      count: written?.count ?? 0,
+      todo: (written?.todo ?? 0) + (electricity.doubt ? 1 : 0),
+      symbols: electricity.count,
+    });
+    return others;
   }, [drafts, quantities, lotChoices, workTrades, tradeLabels, electricity]);
   const activeLot =
     notes || electricity ? (tabs.find((x) => x.code === lot) ?? tabs[0] ?? null) : null;
+  /** Lot des ouvrages de l'onglet ouvert. */
+  const openLot = activeLot?.code === ELECTRICITY ? ELECTRICIAN : activeLot?.code;
   const guided = !withViewer && !!nextHref;
   const simple = guided && notes;
   const missingCount = quantities.filter((q) => q === null).length;
@@ -230,6 +236,7 @@ export function PlanWorks({
     }
     setChecked(next);
     setLotsError(null);
+    if (example) return;
     startLots(async () => {
       const result = await setPlanLots(tenderId, next);
       if (result.error) setLotsError(result.error);
@@ -368,7 +375,7 @@ export function PlanWorks({
                   name: "",
                   kind: "surface",
                   quantity: "",
-                  trade: activeLot && activeLot.code !== DEMOLITION_LOT ? activeLot.code : "",
+                  trade: openLot && openLot !== DEMOLITION_LOT ? openLot : "",
                 },
               ]);
               setEditing(key);
@@ -401,7 +408,7 @@ export function PlanWorks({
           </thead>
           <tbody className="max-md:block">
             {drafts.map((d, i) => {
-              if (activeLot && lotOf(d) !== activeLot.code) return null;
+              if (activeLot && lotOf(d) !== openLot) return null;
               const quantity = quantities[i];
               const name = d.name || w.columns.name;
               if (editing === d.key) {
@@ -612,7 +619,12 @@ export function PlanWorks({
           >
             <span className="text-sm font-bold">{tab.label}</span>
             <span className="text-xs text-muted-foreground">
-              {tab.code === ELECTRICITY ? n.symbolCount(tab.count) : w.lotCount(tab.count)}
+              {[
+                tab.symbols > 0 && n.symbolCount(tab.symbols),
+                (tab.count > 0 || tab.symbols === 0) && w.lotCount(tab.count),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </span>
             {tab.todo > 0 && (
               <span
@@ -768,10 +780,10 @@ export function PlanWorks({
         {notes || electricity ? (
           <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
             {lotTabs}
+            {(activeLot?.code !== ELECTRICITY || activeLot.count > 0) && table}
             {/* Symboles gardés montés : leur enregistrement automatique survit au changement
                 d'onglet. */}
             {electricity && <div hidden={activeLot?.code !== ELECTRICITY}>{electricity.node}</div>}
-            {activeLot?.code !== ELECTRICITY && table}
           </div>
         ) : (
           table

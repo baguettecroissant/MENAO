@@ -22,9 +22,8 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import {
   CalibrateCard,
   imageOf,
@@ -34,10 +33,10 @@ import {
   type BoardTool,
 } from "@/components/pro/plan-board";
 import type { PlanFileLink, PlanPageNames } from "@/components/pro/plan-viewer";
+import { useTenderAction, useTenderPlace } from "@/components/pro/tender-place";
 import { Alert, Button, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { addPlanMeasures } from "@/lib/artisan/tender-actions";
-import { initialFormState } from "@/lib/auth/form";
 
 const t = fr.pro.tenders.plan.measure;
 
@@ -105,7 +104,8 @@ export function PlanMeasure({
   saved: SavedMark[];
   names: PlanPageNames;
 }) {
-  const [state, formAction, pending] = useActionState(addPlanMeasures, initialFormState);
+  const { tenderHref } = useTenderPlace();
+  const [state, formAction, pending] = useTenderAction(addPlanMeasures);
   const board = usePlanBoard({ files, traces, saved, names, initialTool: "surface" });
   const [draft, setDraft] = useState<{
     kind: PlanMarkKind;
@@ -190,7 +190,7 @@ export function PlanMeasure({
     formAction(formData);
   }
 
-  const back = `/pro/demandes/appels-offres/${tenderId}?etape=releve` as Route;
+  const back = tenderHref(tenderId, "releve");
   if (!file) {
     return (
       <div className="flex max-w-xl flex-col gap-4">
@@ -222,6 +222,7 @@ export function PlanMeasure({
   return (
     <form action={submit} className="@container flex flex-col gap-4">
       {state.error && <Alert tone="error">{state.error}</Alert>}
+      {state.success && <Alert tone="info">{state.success}</Alert>}
       <Link
         href={back}
         className="self-start text-sm font-semibold text-muted-foreground hover:text-foreground"

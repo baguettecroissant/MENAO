@@ -12,9 +12,12 @@ import {
   type CeilingFinish,
   type FloorFinish,
   type WallFinish,
+  withExampleFinishes,
 } from "@menao/core";
+import { useRouter } from "next/navigation";
 import { Fragment, type ReactNode, useActionState, useMemo, useState } from "react";
 import { ChevronDown, HelpCircle } from "lucide-react";
+import { useTenderPlace } from "@/components/pro/tender-place";
 import { Alert, Button, StatusBadge, focusRing, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { createPlanDpgf } from "@/lib/artisan/tender-actions";
@@ -74,7 +77,7 @@ function Choices({
   const walls = sharedValue(drafts.map((d) => d.walls));
   const ceiling = sharedValue(drafts.map((d) => d.ceiling));
   const tiled = drafts.filter((d) => d.walls === "faience");
-  const select = `${inputClasses} !min-h-10 !w-auto !px-2.5 @max-3xl:!w-full`;
+  const select = `${inputClasses} !min-h-10 !w-auto !pr-8 !pl-2.5 @max-3xl:!w-full`;
   // Cadre étroit : une pièce est une fiche, ses choix se lisent sans défiler de côté.
   const caption = "mb-1 block text-xs text-muted-foreground @3xl:hidden";
   const choice = <T extends string>(
@@ -188,6 +191,8 @@ export function PlanFinishes({
   /** DPGF de l'architecte relié à ces plans (F-387) : les choix servent à le contrôler. */
   compareWith?: string;
 }) {
+  const { example, choices, tenderHref } = useTenderPlace();
+  const router = useRouter();
   const [state, formAction, pending] = useActionState(createPlanDpgf, initialFormState);
   const [drafts, setDrafts] = useState<Record<string, Draft>>(() =>
     Object.fromEntries(rooms.map((r) => [r.id, initial(r)])),
@@ -264,6 +269,11 @@ export function PlanFinishes({
   return (
     <form
       action={(formData) => {
+        // Exemple (ADR 0588) : le DPGF est recalculé d'après l'adresse, sans rien enregistrer.
+        if (example) {
+          router.push(tenderHref(tenderId, "dpgf", withExampleFinishes(choices, payload)));
+          return;
+        }
         formData.set("tenderId", tenderId);
         formData.set("finishes", JSON.stringify(payload));
         if (compareWith) formData.set("compareWith", compareWith);

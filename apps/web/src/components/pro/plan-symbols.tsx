@@ -8,20 +8,13 @@ import {
   type SymbolKind,
 } from "@menao/core";
 import { CheckCircle2, HelpCircle, Plus, TriangleAlert, X } from "lucide-react";
-import {
-  startTransition,
-  useActionState,
-  useEffect,
-  useMemo,
-  useState,
-  type MouseEvent,
-} from "react";
+import { startTransition, useEffect, useMemo, useState, type MouseEvent } from "react";
 import type { PlanFileLink } from "@/components/pro/plan-viewer";
+import { useTenderAction, useTenderPlace } from "@/components/pro/tender-place";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { savePlanSymbols } from "@/lib/artisan/tender-actions";
 import type { PlanSymbolPage } from "@/lib/artisan/tenders";
-import { initialFormState } from "@/lib/auth/form";
 
 const t = fr.pro.tenders.plan.works.symbols;
 
@@ -79,7 +72,8 @@ export function PlanSymbols({
   traces: PlanTrace[];
   hasDpgf: boolean;
 }) {
-  const [state, formAction, pending] = useActionState(savePlanSymbols, initialFormState);
+  const { example } = useTenderPlace();
+  const [state, formAction, pending] = useTenderAction(savePlanSymbols);
   const [current, setCurrent] = useState(pages[0] ? pageKey(pages[0]) : "");
   const [family, setFamily] = useState("prise");
   const [mode, setMode] = useState<"voir" | "ajouter" | "retirer">("voir");
@@ -204,7 +198,15 @@ export function PlanSymbols({
     <div role="form" className="@container flex flex-col gap-5" aria-label={t.label}>
       {state.error && <Alert tone="error">{state.error}</Alert>}
       <p role="status" className="self-end text-xs text-muted-foreground">
-        {pending ? t.saving : dirty ? t.unsaved : state.success ? t.saved : t.autosave}
+        {example
+          ? state.success
+          : pending
+            ? t.saving
+            : dirty
+              ? t.unsaved
+              : state.success
+                ? t.saved
+                : t.autosave}
       </p>
       <div className="flex flex-col items-start gap-5 @3xl:flex-row">
         <section className="flex w-full min-w-0 flex-1 flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card">

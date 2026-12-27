@@ -31,7 +31,6 @@ import {
   Send,
   TriangleAlert,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { lazy, type ReactNode, Suspense, useActionState, useMemo, useRef, useState } from "react";
 import { Drawer } from "@/components/drawer";
@@ -66,6 +65,7 @@ import {
   TenderVersionBar,
   TenderVersionDrawer,
 } from "@/components/pro/tender-version";
+import { useTenderPlace } from "@/components/pro/tender-place";
 import {
   Alert,
   Button,
@@ -375,7 +375,8 @@ export function TenderEditor({
         unitPriceHtCents: p.unitPriceHtCents,
       })),
   );
-  const base = `/pro/demandes/appels-offres/${tenderId}`;
+  const place = useTenderPlace();
+  const base = `${place.base}/${tenderId}`;
   const showLots = lots.length > 1;
   const cctp = useTenderCctp(written?.documents ?? NO_DOCUMENTS, lines);
   const [cctpView, setCctpView] = useState<CctpView>(null);
@@ -872,7 +873,7 @@ export function TenderEditor({
               {/* Dossier fait depuis des plans : un ouvrage oublié s'ajoute au relevé. */}
               {fromPlan && !example && (
                 <Link
-                  href={`${base}?etape=ouvrages` as Route}
+                  href={place.tenderHref(tenderId, "ouvrages")}
                   className="inline-flex items-center gap-1.5 py-1 font-semibold text-primary-strong"
                 >
                   <Plus aria-hidden="true" className="size-4" />

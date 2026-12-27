@@ -179,7 +179,8 @@ describe("planTakeoff", () => {
       ["Production d'eau chaude", 1000, "calcul"],
       ["Alimentations et évacuations", 1000, "calcul"],
       // Plombier / chauffagiste (F-272) : le chauffage suit dans le même lot.
-      ["Émetteurs de chauffage", 6000, "calcul"],
+      // Le cellier n'a pas de radiateur.
+      ["Émetteurs de chauffage", 5000, "calcul"],
       ["Générateur de chaleur", 1000, "calcul"],
     ]);
     // La surface à chauffer aide à choisir l'appareil : elle n'est pas un poste à chiffrer (F-400).

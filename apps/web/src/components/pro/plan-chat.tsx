@@ -1,6 +1,13 @@
 "use client";
 
-import { chatIdeas, firstPlanPage, planNameKey, type PlanTrace } from "@menao/core";
+import {
+  chatIdeas,
+  firstPlanPage,
+  frenchSpacing,
+  planNameKey,
+  type ExampleChat,
+  type PlanTrace,
+} from "@menao/core";
 import { ArrowUp, Check, HelpCircle, Map as MapIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Drawer } from "@/components/drawer";
@@ -20,6 +27,8 @@ import { askPlanChatInBrowser, type PlanChatStep } from "@/lib/artisan/plan-chat
 const c = fr.pro.tenders.plan.chat;
 /** Relecture de la conversation pendant l'attente d'une réponse. */
 const POLL_MS = 6000;
+/** Dossier d'exemple : temps d'une étape, pour qu'elle se lise. */
+const STEP_MS = 750;
 /** Étapes montrées pendant l'attente : les dernières. */
 const STEPS_SHOWN = 4;
 
@@ -90,6 +99,7 @@ export function PlanChat({
   lots,
   fromPlans,
   trades,
+  script,
 }: {
   tenderId: string;
   initialMessages: PlanChatMessage[];
@@ -102,6 +112,8 @@ export function PlanChat({
   fromPlans: boolean;
   /** Métiers du dossier : les premières questions proposées parlent d'eux. */
   trades: string[];
+  /** Dossier d'exemple (ADR 0588) : questions prêtes et réponses calculées, sans appel à l'IA. */
+  script?: ExampleChat;
 }) {
   const [messages, setMessages] = useState(initialMessages);
   const [quota, setQuota] = useState(initialQuota);
@@ -152,7 +164,7 @@ export function PlanChat({
   // Pendant l'attente, la conversation enregistrée est relue : la réponse s'affiche dès qu'elle est
   // en base, même si l'appel tarde ou se coupe (F-263, point 122).
   useEffect(() => {
-    if (!asking) return;
+    if (!asking || script) return;
     const known = new Set(messages.map((m) => m.id));
     let stopped = false;
     const timer = setInterval(() => {
@@ -178,6 +190,25 @@ export function PlanChat({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asking, tenderId]);
 
+  /** Réponse du dossier d'exemple : les étapes défilent, puis la réponse s'affiche. */
+  async function play(text: string, mine: number) {
+    const reply = script?.replies[text];
+    if (!reply) return;
+    for (const step of reply.steps) {
+      setSteps((list) => [...list, step]);
+      await new Promise((resolve) => setTimeout(resolve, STEP_MS));
+      if (turn.current !== mine) return;
+    }
+    const createdAt = new Date().toISOString();
+    setAsking(null);
+    setLooked(null);
+    setMessages((list) => [
+      ...list,
+      { id: `${mine}-q`, role: "artisan", content: text, result: null, createdAt },
+      { id: `${mine}`, role: "menao", content: reply.answer, result: reply.result, createdAt },
+    ]);
+  }
+
   function ask(question: string) {
     const text = question.trim();
     if (!text || busy || full) return;
@@ -186,6 +217,10 @@ export function PlanChat({
     setAsking(text);
     setDraft("");
     const mine = ++turn.current;
+    if (script) {
+      void play(text, mine);
+      return;
+    }
     startTransition(async () => {
       const reply = await askPlanChatInBrowser(
         tenderId,
@@ -285,12 +320,19 @@ export function PlanChat({
     <PlanViewer files={files} view={view} onView={setView} hint={c.planHint} overlay={overlay} />
   );
 
-  const examples = chatIdeas(
-    c.examples[fromPlans ? "plans" : hasPlans ? "both" : "dpgf"],
-    trades,
-    c.tradeExamples,
-  );
-  const suites = !busy && !lastAnswer?.result?.question ? (lastAnswer?.result?.suites ?? []) : [];
+  const examples =
+    script?.ideas ??
+    chatIdeas(
+      c.examples[fromPlans ? "plans" : hasPlans ? "both" : "dpgf"],
+      trades,
+      c.tradeExamples,
+    );
+  // Exemple : les questions pas encore posées ; sinon, celles que MENAO propose à la suite.
+  const left =
+    messages.length > 0 &&
+    script?.ideas.map(([, idea]) => idea).filter((x) => !messages.some((m) => m.content === x));
+  const suites =
+    busy || lastAnswer?.result?.question ? [] : left || (lastAnswer?.result?.suites ?? []);
 
   return (
     <div
@@ -321,7 +363,7 @@ export function PlanChat({
                       className="flex h-full w-full flex-col gap-1 rounded-card border border-border bg-surface px-4 py-3.5 text-left shadow-card transition-colors hover:border-primary/50 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:opacity-50"
                     >
                       <span className="text-sm font-semibold text-primary-strong">{verb}</span>
-                      <span className="text-[0.9375rem]">{example}</span>
+                      <span className="text-[0.9375rem]">{frenchSpacing(example)}</span>
                     </button>
                   </li>
                 ))}
@@ -358,7 +400,7 @@ export function PlanChat({
                         disabled={busy || full}
                         onClick={() => ask(choice)}
                       >
-                        {choice}
+                        {frenchSpacing(choice)}
                       </Button>
                     ))}
                   </div>
@@ -393,7 +435,7 @@ export function PlanChat({
                   onClick={() => ask(suite)}
                   className="min-h-10 rounded-[1.25rem] border border-border bg-surface px-4 py-2 text-left text-sm font-semibold hover:border-primary/50 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
                 >
-                  {suite}
+                  {frenchSpacing(suite)}
                 </button>
               ))}
             </div>
@@ -407,40 +449,48 @@ export function PlanChat({
           className="sticky bottom-0 z-20 -mx-4 flex flex-col gap-2 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:px-6 xl:static xl:mx-0 xl:bg-surface xl:px-5 xl:backdrop-blur-none"
         >
           {error && <Alert tone="error">{error}</Alert>}
-          <div className="flex items-end gap-2 rounded-[1.5rem] border border-border bg-input p-1.5 pl-4 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/20">
-            <textarea
-              aria-label={c.placeholder}
-              placeholder={c.placeholder}
-              value={draft}
-              maxLength={2000}
-              rows={1}
-              disabled={full}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  ask(draft);
-                }
-              }}
-              className="field-sizing-content max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2 text-base outline-none"
-            />
-            <Button
-              type="submit"
-              block={false}
-              aria-label={c.send}
-              disabled={busy || full || draft.trim().length < 2}
-              className="!size-10 !min-h-10 shrink-0 !rounded-full !p-0"
-            >
-              <ArrowUp aria-hidden="true" className="size-5" />
-            </Button>
-          </div>
+          {!script && (
+            <div className="flex items-end gap-2 rounded-[1.5rem] border border-border bg-input p-1.5 pl-4 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/20">
+              <textarea
+                aria-label={c.placeholder}
+                placeholder={c.placeholder}
+                value={draft}
+                maxLength={2000}
+                rows={1}
+                disabled={full}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    ask(draft);
+                  }
+                }}
+                className="field-sizing-content max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2 text-base outline-none"
+              />
+              <Button
+                type="submit"
+                block={false}
+                aria-label={c.send}
+                disabled={busy || full || draft.trim().length < 2}
+                className="!size-10 !min-h-10 shrink-0 !rounded-full !p-0"
+              >
+                <ArrowUp aria-hidden="true" className="size-5" />
+              </Button>
+            </div>
+          )}
           <div className="flex min-h-6 items-center justify-between gap-3 text-xs text-muted-foreground">
-            <span>{full ? c.quotaFull(quota.limit) : c.quota(quota.used, quota.limit)}</span>
+            <span className={script ? "text-sm" : undefined}>
+              {script
+                ? fr.pro.tenders.example.chat
+                : full
+                  ? c.quotaFull(quota.limit)
+                  : c.quota(quota.used, quota.limit)}
+            </span>
             {hasPlans && (
               <button
                 type="button"
                 onClick={() => setPlanOpen(true)}
-                className="inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold text-primary-strong xl:hidden"
+                className="inline-flex min-h-8 shrink-0 items-center gap-1.5 text-sm font-semibold whitespace-nowrap text-primary-strong xl:hidden"
               >
                 <MapIcon aria-hidden="true" className="size-4" />
                 {c.plan}
