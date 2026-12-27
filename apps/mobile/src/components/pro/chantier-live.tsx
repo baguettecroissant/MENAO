@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearFill } from "@/components/client-space-kit";
 import { STAGE_TONES } from "@/components/pro/live-kit";
 import { TradeTools } from "@/components/trade-tools";
+import { AgentBell } from "@/components/pro/agent/agent-bell";
 import { fr } from "@/i18n/fr";
 import { goBack } from "@/lib/navigation";
 import { theme } from "@/ui/theme";
@@ -127,6 +128,7 @@ export function ChantierBanner({
             />
           ) : null}
           {onCall ? <RoundButton icon={Phone} label={t.call} onPress={onCall} /> : null}
+          <AgentBell place="photo" />
         </View>
       </View>
       <View style={styles.bannerText}>

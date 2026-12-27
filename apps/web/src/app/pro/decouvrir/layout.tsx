@@ -1,15 +1,17 @@
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/app-shell/app-shell";
+import { ExampleAgent } from "@/components/pro/agent/example-agent";
 import { ExamplesBanner } from "@/components/pro/examples";
 import { requireExampleViewer } from "@/lib/artisan/examples";
 
 /**
  * Espace pro rempli d'exemples (ADR 0184) : ouvert à tout compte artisan, pendant la vérification
  * du dossier comme après la validation, aux commerciaux et à l'équipe pour leurs démos (ADR 0205,
- * ADR 0522). Données fictives, rien n'est lu ni écrit en base.
+ * ADR 0522). Données fictives, rien n'est lu ni écrit en base. L'assistante y répond aussi, à des
+ * demandes prêtes (ADR 0594).
  */
 export default async function ExamplesLayout({ children }: { children: ReactNode }) {
-  const { account, validated, presenter } = await requireExampleViewer();
+  const { account, firstName, validated, presenter } = await requireExampleViewer();
   return (
     <AppShell
       space="exemples"
@@ -18,6 +20,7 @@ export default async function ExamplesLayout({ children }: { children: ReactNode
       topBanner={<ExamplesBanner validated={validated} presenter={presenter} />}
     >
       {children}
+      <ExampleAgent firstName={firstName} />
     </AppShell>
   );
 }

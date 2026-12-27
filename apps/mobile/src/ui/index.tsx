@@ -15,6 +15,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { BlueWash } from "@/components/client-space-kit";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
+import { useBottomSpace } from "./bottom-space";
 import { FramedInput } from "./framed-input";
 import { KeyboardShift } from "./keyboard";
 import { Skeleton, Tappable } from "./motion";
@@ -75,6 +76,7 @@ export function Screen({
   voile?: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  const bottomSpace = useBottomSpace();
   const [refreshing, setRefreshing] = useState(false);
   const metrics = useRef({ offset: 0, viewport: 0, content: 0 });
   const ownList = useRef<ScrollViewInstance | null>(null);
@@ -104,7 +106,11 @@ export function Screen({
       <KeyboardShift active={Boolean(footer)}>
         <ScrollView
           ref={list}
-          contentContainerStyle={[styles.screen, centered && styles.centered]}
+          contentContainerStyle={[
+            styles.screen,
+            centered && styles.centered,
+            { paddingBottom: spacing(5) + bottomSpace },
+          ]}
           keyboardShouldPersistTaps="handled"
           // Le contenu défile au-dessus du clavier : un bouton sous le champ reste joignable ; avec
           // un pied d'écran, c'est l'écran entier qui remonte (F-264).

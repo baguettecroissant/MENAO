@@ -220,6 +220,8 @@ const styles = StyleSheet.create({
   },
   locked: { opacity: 0.55 },
   banner: {
+    // Au-dessus du lavis bleu des écrans, qui remonte quand on tire la page.
+    zIndex: 1,
     backgroundColor: colors.example,
     paddingHorizontal: spacing(4),
     paddingBottom: spacing(2),

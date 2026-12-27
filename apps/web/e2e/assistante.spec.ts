@@ -70,3 +70,31 @@ test("assistante : gestes faits, annulés, préparés puis confirmés d'un mot",
   await manon.getByRole("button", { name: "Ne pas le faire" }).click();
   await expect(manon.getByText("Laissé de côté")).toBeVisible();
 });
+
+test("assistante de l'espace d'exemples : demandes prêtes, rien ne part (F-426)", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await signIn(page);
+  await page.goto("/pro/decouvrir/tableau-de-bord");
+  await page.getByRole("button", { name: "Demander à Manon" }).click();
+  const manon = page.getByRole("dialog", { name: "Discussion avec Manon" });
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    if (/\/functions\/v1\/|\/rpc\/assistant_/.test(request.url())) asked.push(request.url());
+  });
+
+  // Une réponse tirée des écrans d'exemple, puis sa suite : un message à confirmer.
+  await manon.getByRole("button", { name: "Quel est mon prochain rendez-vous ?" }).click();
+  await expect(manon.getByText(/visite chez Marc Fabre/)).toBeVisible();
+  await manon.getByRole("button", { name: "Demande-lui une photo du chauffe-eau" }).click();
+  await manon.getByRole("button", { name: "Envoyer", exact: true }).click();
+  await expect(manon.getByText("Message envoyé à Marc Fabre")).toBeVisible();
+
+  // Panneau fermé puis changement d'écran d'exemple : la discussion suit.
+  await manon.getByRole("link", { name: "Ouvrir l'agenda" }).click();
+  await expect(page).toHaveURL(/\/pro\/decouvrir\/agenda$/);
+  await expect(manon.getByText("Message envoyé à Marc Fabre")).toBeVisible();
+  await expect(manon.getByLabel("Votre demande à Manon")).toHaveCount(0);
+  expect(asked).toEqual([]);
+});

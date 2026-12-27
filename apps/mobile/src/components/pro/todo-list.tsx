@@ -32,7 +32,7 @@ type Line = {
 };
 
 /** Objet de la ligne, ou la feuille du jour pour un rendez-vous. */
-function LineObject({ line: l, size }: { line: Line; size: number }) {
+export function LineObject({ line: l, size }: { line: Line; size: number }) {
   return l.day ? (
     <DayLeaf iso={l.day} width={size * 0.86} />
   ) : (

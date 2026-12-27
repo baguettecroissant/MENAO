@@ -43,6 +43,7 @@ import { loadSecretaryTodo } from "@/lib/secretary";
 import { useFocusData } from "@/lib/use-focus-data";
 import { useUnread } from "@/lib/unread";
 import { Notice, Tappable, useReveal } from "@/ui";
+import { useBottomSpace } from "@/ui/bottom-space";
 import { theme } from "@/ui/theme";
 
 const t = fr.proDashboard;
@@ -212,6 +213,7 @@ export function DashboardScreen() {
   const profile = useProfileSummary();
   const { refresh } = useUnread();
   const insets = useSafeAreaInsets();
+  const bottomSpace = useBottomSpace();
   const [refreshing, setRefreshing] = useState(false);
   const { y, covered, onScroll } = useBayScroll(HEAD);
   /** Haut du contenu, en points depuis le haut de la page. */
@@ -251,7 +253,10 @@ export function DashboardScreen() {
       <Animated.ScrollView
         onScroll={onScroll}
         scrollEventThrottle={16}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing(2) }]}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + spacing(2), paddingBottom: spacing(10) + bottomSpace },
+        ]}
         style={styles.scroll}
         refreshControl={
           <RefreshControl
@@ -429,7 +434,7 @@ const styles = StyleSheet.create({
   scroll: { backgroundColor: "transparent" },
   head: { minHeight: HEAD - spacing(8) },
   todoBlock: { gap: spacing(3) },
-  content: { padding: spacing(4), gap: spacing(6), paddingBottom: spacing(10) },
+  content: { padding: spacing(4), gap: spacing(6) },
   revealed: { gap: spacing(6) },
   kpi: {
     flexGrow: 1,

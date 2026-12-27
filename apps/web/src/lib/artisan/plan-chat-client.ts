@@ -1,5 +1,5 @@
+import { readEvents } from "@menao/core";
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import { readEvents } from "@/lib/event-stream";
 import { createClient } from "@/lib/supabase/client";
 import type { PlanChatReply } from "./plan-chat-actions";
 

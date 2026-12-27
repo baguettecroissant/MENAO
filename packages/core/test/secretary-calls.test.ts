@@ -265,9 +265,9 @@ describe("analyse de l'appel", () => {
 
 describe("fiche d'appel", () => {
   it("durée lisible", () => {
-    expect(callDurationLabel(160)).toBe("2 min 40");
-    expect(callDurationLabel(120)).toBe("2 min");
-    expect(callDurationLabel(42)).toBe("42 s");
+    expect(callDurationLabel(160)).toBe("2\u00a0min\u00a040");
+    expect(callDurationLabel(120)).toBe("2\u00a0min");
+    expect(callDurationLabel(42)).toBe("42\u00a0s");
     expect(callDurationLabel(null)).toBe("");
   });
 

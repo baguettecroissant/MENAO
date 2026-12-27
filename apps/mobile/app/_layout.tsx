@@ -16,6 +16,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AnimatedSplash } from "@/components/animated-splash";
 import { AvatarFramerHost } from "@/components/avatar-framer";
+import { AgentNews } from "@/components/pro/agent/agent-bell";
 import { PhoneCalendarSync } from "@/components/phone-calendar-sync";
 import { PushNotifications } from "@/components/push-notifications";
 import { kv } from "@/lib/kv";
@@ -76,12 +77,15 @@ function Root({ ready }: { ready: boolean }) {
               <Stack screenOptions={{ headerShown: false }}>
                 {/* Moment « paiement reçu » en plein écran (lot 101) : déclaré ici, une seule fois. */}
                 <Stack.Screen name="pro-paiement-recu" options={PAYMENT_MOMENT_OPTIONS} />
+                {/* Discussion avec l'assistante (F-427) : elle monte du bas, comme sur le site. */}
+                <Stack.Screen name="pro-assistante" options={AGENT_OPTIONS} />
               </Stack>
             </BelowExamplesBanner>
           </View>
           <PushNotifications />
           <PhoneCalendarSync />
           <SignupGate />
+          <AgentNews />
           <ToastHost />
           <AvatarFramerHost />
           <SuccessHost />
@@ -121,4 +125,5 @@ const SIGNUP_SCREENS = ["/finaliser-compte", "/pro-inscription"];
 
 const rootStyles = StyleSheet.create({ fill: { flex: 1 } });
 
+const AGENT_OPTIONS = { animation: "slide_from_bottom" } as const;
 const PAYMENT_MOMENT_OPTIONS = { presentation: "fullScreenModal", gestureEnabled: true } as const;

@@ -28,6 +28,7 @@ import { loadInbox, loadResponseStats, type InboxItem } from "@/lib/pro-requests
 import { useUnread } from "@/lib/unread";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Title } from "@/ui";
+import { useBottomSpace } from "@/ui/bottom-space";
 import { theme } from "@/ui/theme";
 import { BlueWash } from "@/components/client-space-kit";
 
@@ -74,6 +75,7 @@ export function RequestsScreen({ tab = false }: { tab?: boolean }) {
   const [examples, reloadExamples] = useFocusData(loadSpaceExamplesShown);
   const { refresh } = useUnread();
   const [refreshing, setRefreshing] = useState(false);
+  const bottomSpace = useBottomSpace();
   // Premières demandes chargées d'avance : les ouvrir est instantané (ADR 0193).
   useEffect(() => {
     if (!rows?.length) return;
@@ -159,7 +161,7 @@ export function RequestsScreen({ tab = false }: { tab?: boolean }) {
         </View>
       )}
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: spacing(10) + bottomSpace }]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -225,7 +227,7 @@ export function RequestsScreen({ tab = false }: { tab?: boolean }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   topBar: { paddingHorizontal: spacing(5), paddingTop: spacing(2) },
-  content: { padding: spacing(5), gap: spacing(4), paddingBottom: spacing(10) },
+  content: { padding: spacing(5), gap: spacing(4) },
   cards: { gap: spacing(3) },
   hint: {
     fontFamily: font.regular,

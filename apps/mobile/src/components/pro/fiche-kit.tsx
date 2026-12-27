@@ -14,6 +14,7 @@ import {
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlueWash } from "@/components/client-space-kit";
+import { AgentBell } from "@/components/pro/agent/agent-bell";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { goBack } from "@/lib/navigation";
@@ -175,7 +176,10 @@ export function FicheScreen({
           ) : (
             <View style={styles.barSpacer} />
           )}
-          <View style={[styles.barButton, right ? styles.barRight : null]}>{right}</View>
+          <View style={[styles.barButton, styles.barRight]}>
+            {right}
+            <AgentBell />
+          </View>
         </View>
       )}
       <KeyboardShift active={Boolean(keyboard)}>{content}</KeyboardShift>
@@ -202,6 +206,11 @@ export function FicheScreen({
         >
           <ChevronLeft size={26} color={colors.foreground} strokeWidth={2.2} />
         </Pressable>
+      ) : null}
+      {floatingBack && back && !band ? (
+        <View style={[styles.floatingBell, { top: insets.top + spacing(1.5) }]}>
+          <AgentBell place="photo" />
+        </View>
       ) : null}
     </SafeAreaView>
   );
@@ -676,7 +685,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   // Action de droite plus large qu'une icône (« Enregistré » de l'éditeur de devis).
-  barRight: { width: "auto", minWidth: theme.touchTarget, paddingHorizontal: spacing(2) },
+  barRight: { flexDirection: "row", width: "auto", minWidth: theme.touchTarget },
   barPressed: { backgroundColor: colors["primary-soft"] },
   barSpacer: { flex: 1 },
   barTitle: {
@@ -695,6 +704,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     boxShadow: "0 6px 16px -4px rgba(17, 23, 40, 0.22)",
   },
+  floatingBell: { position: "absolute", right: spacing(4) },
   footer: {
     flexDirection: "column",
     gap: spacing(2.5),

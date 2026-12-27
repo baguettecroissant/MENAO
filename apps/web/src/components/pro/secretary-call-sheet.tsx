@@ -120,17 +120,17 @@ export function SecretaryCallSheet({
                   </span>
                 )}
               </span>
-              <div className="mt-1 grid grid-cols-2 gap-2">
+              <div className="mt-1 flex flex-wrap gap-2">
                 <a
                   href={`tel:${call.caller_phone}`}
-                  className="flex h-[3.125rem] items-center justify-center gap-2 rounded-pill bg-primary text-[0.9375rem] font-bold text-primary-foreground hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
+                  className="flex h-[3.125rem] flex-auto items-center justify-center gap-2 rounded-pill px-3 bg-primary text-[0.9375rem] font-bold text-primary-foreground hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
                 >
                   <Phone aria-hidden="true" className="size-4" />
                   {c.callBack}
                 </a>
                 <a
                   href={smsHref(call.caller_phone)}
-                  className="flex h-[3.125rem] items-center justify-center gap-2 rounded-pill border border-border bg-surface text-[0.9375rem] font-bold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                  className="flex h-[3.125rem] flex-auto items-center justify-center gap-2 rounded-pill px-3 border border-border bg-surface text-[0.9375rem] font-bold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
                 >
                   <MessageSquareText aria-hidden="true" className="size-4" />
                   {s.sms}

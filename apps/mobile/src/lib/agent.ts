@@ -1,0 +1,128 @@
+import {
+  agentFailure,
+  agentRefusal,
+  createAgentChat,
+  exampleAgentBackend,
+  readAgentAnswer,
+  type AgentBackend,
+  type AgentCard,
+  type AgentChat,
+  type AgentThread,
+  type AgentView,
+} from "@menao/core";
+import { FunctionsHttpError } from "@supabase/supabase-js";
+import { useSyncExternalStore } from "react";
+import { fr } from "@/i18n/fr";
+import { useExamplesActive } from "./examples";
+import { emitLiveChange } from "./live-signal";
+import { useSession } from "./session";
+import { supabase } from "./supabase";
+
+/**
+ * L'assistante personnelle dans l'application (F-427, ADR 0595) : la même discussion que sur le site
+ * (`createAgentChat`, @menao/core), le même fil d'un appareil à l'autre. La base vérifie les droits
+ * à chaque geste.
+ */
+const backend: AgentBackend = {
+  async load() {
+    const { data, error } = await supabase.rpc("my_assistant_thread", {});
+    if (error?.code === "PGRST202" || error?.code === "42501") return null;
+    if (error) throw new Error(`Lecture impossible (${error.code})`);
+    return data as unknown as AgentThread;
+  },
+  async ask(body, on) {
+    const { data, error } = await supabase.functions.invoke<{ status?: string } | Response>(
+      "artisan-agent",
+      { method: "POST", body },
+    );
+    if (error instanceof FunctionsHttpError) {
+      return agentFailure(
+        (await error.context.json().catch(() => null)) as { status?: string } | null,
+      );
+    }
+    if (error || !data) return "error";
+    // Réponse au fil de l'eau : rendue telle quelle, à lire à mesure qu'elle arrive.
+    return "body" in data ? readAgentAnswer(data, on) : agentFailure(data);
+  },
+  async settle(act, id, text) {
+    const { data, error } = await supabase.rpc(
+      act === "run"
+        ? "assistant_run_action"
+        : act === "undo"
+          ? "assistant_undo_action"
+          : "assistant_drop_action",
+      { p_action_id: id, ...(text === undefined ? {} : { p_text: text }) },
+    );
+    if (error) return { refused: agentRefusal(error) };
+    return (data ?? {}) as Pick<AgentCard, "status" | "reversible">;
+  },
+  async edit(id, text) {
+    const { error } = await supabase.rpc("assistant_edit_action", {
+      p_action_id: id,
+      p_text: text,
+    });
+    return error && (agentRefusal(error) ?? "");
+  },
+  async forget(what, id) {
+    await (what === "reminder"
+      ? supabase.rpc("assistant_drop_reminder", { p_id: id })
+      : supabase.rpc("assistant_forget", { p_id: id }));
+  },
+  async clear() {
+    return !(await supabase.rpc("assistant_clear")).error;
+  },
+};
+
+/** Ni espace artisan ni exemples : rien à lire, la sonnette ne s'affiche pas. */
+const silent: AgentBackend = { ...backend, load: () => Promise.resolve(null) };
+
+/** Un geste passé change l'agenda, les messages… : les écrans affichés se relisent. */
+function openChat(from: AgentBackend): AgentChat {
+  const chat = createAgentChat(from, { failed: fr.proAgent.card.failed });
+  let { changes } = chat.view();
+  return {
+    ...chat,
+    subscribe: (listener) =>
+      chat.subscribe(() => {
+        const now = chat.view().changes;
+        if (now !== changes) emitLiveChange();
+        changes = now;
+        listener();
+      }),
+  };
+}
+
+const nobody = openChat(silent);
+/** La discussion en cours, oubliée dès que le compte ou le mode change. */
+let current: { key: string; chat: AgentChat } | null = null;
+
+function chatOf(userId: string | null, artisan: boolean, examples: boolean): AgentChat {
+  if (!userId || !(artisan || examples)) return nobody;
+  const key = `${userId}:${examples}`;
+  if (current?.key !== key) {
+    current = { key, chat: openChat(examples ? exampleAgentBackend() : backend) };
+  }
+  return current.chat;
+}
+
+/** La discussion (`createAgentChat`) et ce qu'elle montre à cet instant. */
+export type Agent = Omit<AgentChat, "initial" | "view" | "subscribe"> & AgentView;
+
+function useChat(): AgentChat {
+  const { session, role } = useSession();
+  const examples = useExamplesActive();
+  // Entreprise encore en vérification : seulement dans les exemples.
+  return chatOf(session?.user.id ?? null, role === "artisan", examples);
+}
+
+export function useAgent(): Agent {
+  const chat = useChat();
+  return { ...chat, ...useSyncExternalStore(chat.subscribe, chat.view, chat.view) };
+}
+
+/** En service sur cette base et pour ce compte. */
+export function useAgentAvailable(): boolean {
+  const chat = useChat();
+  const shown = () => !!chat.view().thread;
+  return useSyncExternalStore(chat.subscribe, shown, shown);
+}
