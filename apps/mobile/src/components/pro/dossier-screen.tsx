@@ -240,7 +240,9 @@ function Round({
       <Icon size={20} color="#ffffff" />
       {count > 0 ? (
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>{count > 9 ? "9+" : count}</Text>
+          <Text allowFontScaling={false} style={styles.badgeText}>
+            {count > 9 ? "9+" : count}
+          </Text>
         </View>
       ) : null}
     </Pressable>

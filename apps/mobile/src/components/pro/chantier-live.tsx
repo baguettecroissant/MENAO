@@ -46,7 +46,9 @@ function RoundButton({
       <Icon size={20} color={colors.foreground} strokeWidth={2.2} />
       {badge > 0 ? (
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>{badge > 9 ? "9+" : String(badge)}</Text>
+          <Text allowFontScaling={false} style={styles.badgeText}>
+            {badge > 9 ? "9+" : String(badge)}
+          </Text>
         </View>
       ) : null}
     </Pressable>

@@ -20,7 +20,14 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet, Switch, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Switch,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
 import { ListGroup } from "@/components/list-kit";
 import { ProgressRing } from "@/components/progress-ring";
@@ -379,8 +386,10 @@ export function LinkLine({
   detail?: string | null;
   href: Href;
 }) {
-  // Une pastille longue (« 2 départements ») passe sous le libellé pour ne pas le couper.
-  const stacked = (status?.text.length ?? 0) > 12;
+  // Une pastille longue (« 2 départements »), ou toute pastille quand le texte est agrandi, passe
+  // sous le libellé pour ne pas le couper.
+  const { fontScale } = useWindowDimensions();
+  const stacked = fontScale > 1.15 || (status?.text.length ?? 0) > 12;
   const tag = status ? <FicheTag text={status.text} tone={status.tone} /> : null;
   return (
     <Tappable

@@ -678,13 +678,17 @@ export function PillTabs<V extends string>({
       >
         <Text
           numberOfLines={1}
+          // Onglets à largeur égale : une grande taille de texte les couperait.
+          maxFontSizeMultiplier={scrollable ? undefined : 1.05}
           style={[styles.tabText, on && styles.tabTextOn, tight && styles.tabTextTight]}
         >
           {o.label}
         </Text>
         {o.badge ? (
           <View style={styles.tabBadge}>
-            <Text style={styles.tabBadgeText}>{o.badge > 9 ? "9+" : o.badge}</Text>
+            <Text allowFontScaling={false} style={styles.tabBadgeText}>
+              {o.badge > 9 ? "9+" : o.badge}
+            </Text>
           </View>
         ) : null}
       </Pressable>

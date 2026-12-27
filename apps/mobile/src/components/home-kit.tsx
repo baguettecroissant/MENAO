@@ -119,7 +119,9 @@ export function HomeHeader({ tone = "brand" }: { tone?: "brand" | "white" }) {
         <Bell size={21} color={colors.foreground} />
         {notifications > 0 ? (
           <View style={styles.bellBadge}>
-            <Text style={styles.bellBadgeText}>{notifications > 9 ? "9+" : notifications}</Text>
+            <Text allowFontScaling={false} style={styles.bellBadgeText}>
+              {notifications > 9 ? "9+" : notifications}
+            </Text>
           </View>
         ) : null}
       </Pressable>
@@ -198,7 +200,9 @@ export function NeedEntry({
       style={({ pressed }) => [styles.tool, tight && styles.toolTight, pressed && styles.pressed]}
     >
       <Icon size={17} color={colors.foreground} />
-      <Text style={styles.toolText}>{label}</Text>
+      <Text maxFontSizeMultiplier={1.05} style={styles.toolText}>
+        {label}
+      </Text>
     </Pressable>
   );
   return (
@@ -234,7 +238,9 @@ export function NeedEntry({
             ]}
           >
             <Siren size={16} color={colors.warning} />
-            <Text style={[styles.toolText, styles.toolUrgentText]}>{h.tools.urgent}</Text>
+            <Text maxFontSizeMultiplier={1.05} style={[styles.toolText, styles.toolUrgentText]}>
+              {h.tools.urgent}
+            </Text>
           </Pressable>
           <View style={styles.spacer} />
           <Pressable

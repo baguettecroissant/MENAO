@@ -254,7 +254,11 @@ export function MonthBars({
               selected={selected === i}
               height={height}
             />
-            <Text style={[styles.monthLabel, b.current && styles.monthLabelCurrent]}>
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1}
+              style={[styles.monthLabel, b.current && styles.monthLabelCurrent]}
+            >
               {formatMonthShort(b.month)}
             </Text>
           </Pressable>
