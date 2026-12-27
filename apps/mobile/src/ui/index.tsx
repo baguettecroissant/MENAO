@@ -457,10 +457,19 @@ export function Card({
   return <View style={[styles.card, tone === "soft" && styles.cardSoft]}>{children}</View>;
 }
 
-export function LinkText({ label, onPress }: { label: string; onPress: () => void }) {
+export function LinkText({
+  label,
+  onPress,
+  light = false,
+}: {
+  label: string;
+  onPress: () => void;
+  /** Sur un fond sombre (table du visiteur). */
+  light?: boolean;
+}) {
   return (
     <Pressable role="link" onPress={onPress} hitSlop={8}>
-      <Text style={styles.link}>{label}</Text>
+      <Text style={[styles.link, light && styles.linkLight]}>{label}</Text>
     </Pressable>
   );
 }
@@ -617,4 +626,5 @@ const styles = StyleSheet.create({
   },
   cardSoft: { backgroundColor: colors["primary-softer"], borderColor: colors["primary-soft"] },
   link: { fontFamily: font.semibold, fontSize: 15, color: colors["primary-strong"] },
+  linkLight: { color: "#ffffff", textDecorationLine: "underline" },
 });

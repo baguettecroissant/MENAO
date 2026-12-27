@@ -2,6 +2,7 @@ import type { OAuthProvider } from "@menao/core";
 import { useState } from "react";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import { deskStyles, useOnTable } from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import { oauthProviders } from "@/lib/env";
 import { signInWithProvider } from "@/lib/oauth";
@@ -27,6 +28,7 @@ export function OAuthButtons({
   onSignedIn: (pending: boolean) => void;
   prepare?: () => Promise<string | null>;
 }) {
+  const onTable = useOnTable();
   const [busy, setBusy] = useState<OAuthProvider | null>(null);
   const [error, setError] = useState<string | null>(null);
   if (oauthProviders.length === 0) return null;
@@ -83,9 +85,9 @@ export function OAuthButtons({
         );
       })}
       <View style={styles.separator}>
-        <View style={styles.line} />
-        <Text style={styles.separatorText}>{t.orEmail}</Text>
-        <View style={styles.line} />
+        <View style={[styles.line, onTable && styles.lineTable]} />
+        <Text style={[styles.separatorText, onTable && deskStyles.whiteLabel]}>{t.orEmail}</Text>
+        <View style={[styles.line, onTable && styles.lineTable]} />
       </View>
     </View>
   );
@@ -150,5 +152,6 @@ const styles = StyleSheet.create({
     marginVertical: spacing(1),
   },
   line: { flex: 1, height: 1, backgroundColor: colors.border },
+  lineTable: { backgroundColor: "rgba(255, 255, 255, 0.4)" },
   separatorText: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
 });

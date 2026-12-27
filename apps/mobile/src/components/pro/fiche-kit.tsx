@@ -18,9 +18,11 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { BlueWash } from "@/components/client-space-kit";
 import { AgentBell } from "@/components/pro/agent/agent-bell";
 import {
+  DeskBack,
   DeskFrame,
   DeskNav,
   DeskSheet,
+  TableFrame,
   deskStyles,
   useDesk,
   useDeskTop,
@@ -111,6 +113,8 @@ export function FicheScreen({
   // Inscription de l'artisan : la chemise bleue ouverte sur l'établi (F-444).
   const desk = useDesk();
   const deskTop = useDeskTop();
+  const table = desk?.look === "wood";
+  const tableTop = spacing(3) + (band ? 0 : insets.top);
   const keyboard = keyboardProp ?? footer !== undefined;
   const [refreshing, setRefreshing] = useState(false);
   // Écran sous la barre d'état (lavis) : un fond crème la couvre dès que le contenu passe dessous,
@@ -136,7 +140,7 @@ export function FicheScreen({
           band ? styles.contentBand : floatingBack ? null : !back ? styles.contentBare : null,
           // Le lavis défile avec la page : l'écran passe alors sous la barre d'état.
           wash && !band ? { paddingTop: insets.top + spacing(1.5) } : null,
-          desk ? { gap: spacing(5), paddingTop: deskTop } : null,
+          desk ? { gap: spacing(5), paddingTop: table ? tableTop : deskTop } : null,
           { paddingBottom: (footer ? 0 : insets.bottom) + spacing(10) },
         ]}
         keyboardShouldPersistTaps="handled"
@@ -165,7 +169,8 @@ export function FicheScreen({
         }
       >
         {wash ? <BlueWash /> : null}
-        {desk && deskNav ? <DeskNav /> : null}
+        {table && !band && back ? <DeskBack /> : null}
+        {desk && !table && deskNav ? <DeskNav /> : null}
         {children}
       </ScrollView>
       {footer ? (
@@ -181,6 +186,13 @@ export function FicheScreen({
       ) : null}
     </>
   );
+  if (table) {
+    return (
+      <TableFrame band={band}>
+        <KeyboardShift active={Boolean(keyboard)}>{content}</KeyboardShift>
+      </TableFrame>
+    );
+  }
   if (desk) {
     return (
       <DeskFrame right={right}>
@@ -471,7 +483,8 @@ export function FicheLink({
   onPress: () => void;
   tone?: "muted" | "danger";
 }) {
-  const color = tone === "danger" ? colors.danger : colors["muted-foreground"];
+  const onDark = useDesk()?.on === "folder";
+  const color = tone === "danger" ? colors.danger : onDark ? "#ffffff" : colors["muted-foreground"];
   return (
     <Pressable
       role="link"

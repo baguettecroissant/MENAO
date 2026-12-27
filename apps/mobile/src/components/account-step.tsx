@@ -1,10 +1,11 @@
 import type { LotSelection } from "@menao/validation";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { OAuthButtons } from "@/components/oauth-buttons";
 import { PageHead } from "@/components/pro/dossier-kit";
 import { CardHeading, FicheCard } from "@/components/pro/fiche-kit";
+import { DeskSheet, useOnTable } from "@/components/scene/desk";
 import { SignInForm } from "@/components/sign-in-form";
 import { SignUpForm } from "@/components/sign-up-form";
 import { fr } from "@/i18n/fr";
@@ -72,7 +73,7 @@ export function AccountStep({
           />
         </FicheCard>
       )}
-      <View style={styles.switch}>
+      <SwitchFrame>
         <Text style={styles.switchTitle}>
           {mode === "signUp" ? r.haveAccountTitle : r.noAccountTitle}
         </Text>
@@ -82,9 +83,21 @@ export function AccountStep({
           variant="secondary"
           onPress={() => setMode(mode === "signUp" ? "signIn" : "signUp")}
         />
-      </View>
+      </SwitchFrame>
     </>
   );
+}
+
+/** « Vous avez déjà un espace ? » : un morceau de carton sur la table du visiteur. */
+function SwitchFrame({ children }: { children: ReactNode }) {
+  if (useOnTable()) {
+    return (
+      <DeskSheet kraft style={styles.kraft}>
+        {children}
+      </DeskSheet>
+    );
+  }
+  return <View style={styles.switch}>{children}</View>;
 }
 
 const styles = StyleSheet.create({
@@ -94,5 +107,6 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors["primary-soft"],
     padding: theme.spacing(4.5),
   },
+  kraft: { gap: theme.spacing(2.5), padding: theme.spacing(4.5) },
   switchTitle: { fontFamily: theme.font.semibold, fontSize: 15, color: theme.colors.foreground },
 });

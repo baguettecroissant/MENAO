@@ -1,4 +1,5 @@
-import { router } from "expo-router";
+import { router, useIsFocused } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { ArrowLeft, ListChecks } from "lucide-react-native";
 import { createContext, use, useMemo, type ComponentType, type ReactNode } from "react";
 import {
@@ -24,6 +25,7 @@ import { theme } from "@/ui/theme";
 const FOLDER: ImageSourcePropType = require("../../../assets/scene/desk-folder.webp");
 const PLANK: ImageSourcePropType = require("../../../assets/scene/desk-plank.webp");
 const CLIP: ImageSourcePropType = require("../../../assets/scene/desk-clip.webp");
+const WOOD: ImageSourcePropType = require("../../../assets/scene/analysis-wood.webp");
 const { font, spacing } = theme;
 
 /** Barre de bouleau, sous l'heure. */
@@ -41,6 +43,8 @@ export const INK = { strong: "#1b2233", label: "#3d3a31", muted: "#625b48" };
 export const LYING = "0 1px 1px rgba(10, 18, 62, 0.34), 0 18px 32px -14px rgba(8, 14, 50, 0.66)";
 
 type Desk = {
+  /** La chemise bleue de l'inscription, ou la table de l'écran d'analyse (demande d'un visiteur). */
+  look: "folder" | "wood";
   /** Nom de l'entreprise, sur l'étiquette de l'onglet. */
   name: string;
   /** Posé directement sur la chemise (écrit en blanc), ou sur une feuille (à l'encre). */
@@ -49,7 +53,7 @@ type Desk = {
 const DeskContext = createContext<Desk | null>(null);
 /** `null` hors du dossier : l'écran garde l'allure du reste de l'espace artisan. */
 export const useDesk = () => use(DeskContext);
-/** Vrai pour un texte écrit à même la chemise. */
+/** Vrai pour un texte écrit à même la chemise, ou la table. */
 export const useOnFolder = () => use(DeskContext)?.on === "folder";
 
 /**
@@ -66,7 +70,10 @@ export function withDesk<P extends object>(
     const { role } = useSession();
     const open = always || role === "artisan_en_attente";
     const name = useCompanyName(open);
-    const desk = useMemo<Desk | null>(() => (open ? { name, on: "folder" } : null), [open, name]);
+    const desk = useMemo<Desk | null>(
+      () => (open ? { look: "folder", name, on: "folder" } : null),
+      [open, name],
+    );
     return (
       <DeskContext value={desk}>
         <Component {...props} />
@@ -75,6 +82,27 @@ export function withDesk<P extends object>(
   }
   return OnDesk;
 }
+
+const TABLE: Desk = { look: "wood", name: "", on: "folder" };
+
+/**
+ * Suite d'une recherche pour un visiteur (F-07, F-09, F-11 ; F-444), comme sur le site : la table
+ * de l'écran d'analyse reste, immobile, et tout s'y pose sur papier : la fiche à vérifier, les
+ * artisans trouvés, la demande à envoyer. Un client connecté garde l'allure de son espace.
+ */
+export function withTable<P extends object>(Component: ComponentType<P>): ComponentType<P> {
+  function OnTable(props: P) {
+    const { signedIn, loading } = useSession();
+    return (
+      <DeskContext value={loading || signedIn ? null : TABLE}>
+        <Component {...props} />
+      </DeskContext>
+    );
+  }
+  return OnTable;
+}
+/** Vrai sur la table du visiteur. */
+export const useOnTable = () => use(DeskContext)?.look === "wood";
 
 /** Hors de la chemise : une feuille du bas de l'écran, par exemple. */
 export function OffDesk({ children }: { children: ReactNode }) {
@@ -154,6 +182,38 @@ export function DeskFrame({ right, children }: { right?: ReactNode; children: Re
         <View style={styles.right}>{right}</View>
       </View>
       {children}
+    </View>
+  );
+}
+
+/** Le bois, assombri pour que les textes blancs s'y lisent ; `band` : le résumé du besoin. */
+export function TableFrame({ band, children }: { band?: ReactNode; children: ReactNode }) {
+  const focused = useIsFocused();
+  const { top: inset } = useSafeAreaInsets();
+  return (
+    <View style={styles.wood}>
+      {focused ? <StatusBar style="light" /> : null}
+      <Image source={WOOD} fadeDuration={0} resizeMode="cover" style={styles.woodPhoto} />
+      <LinearFill
+        stops={[
+          [0, "#260f02", 0.8],
+          [0.26, "#260f02", 0.64],
+          [1, "#260f02", 0.64],
+        ]}
+      />
+      {band}
+      {children}
+      {/* Les feuilles qui défilent sous l'heure se fondent dans l'ombre du haut de la table. */}
+      {band ? null : (
+        <LinearFill
+          style={[styles.woodEdge, { height: inset + spacing(3) }]}
+          stops={[
+            [0, "#2e1505", 0.97],
+            [0.72, "#2e1505", 0.88],
+            [1, "#2e1505", 0],
+          ]}
+        />
+      )}
     </View>
   );
 }
@@ -278,6 +338,9 @@ export const deskStyles = StyleSheet.create({
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: "#2f54af" },
+  wood: { flex: 1, backgroundColor: "#5e2f10" },
+  woodEdge: { bottom: "auto" },
+  woodPhoto: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
   table: { ...StyleSheet.absoluteFill, overflow: "hidden", backgroundColor: "#f3cfa4" },
   below: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: "#2f54af" },
   folder: { position: "absolute", left: 0 },

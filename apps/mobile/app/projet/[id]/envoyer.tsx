@@ -6,6 +6,7 @@ import { AccountStep } from "@/components/account-step";
 import { NeedSummaryBand } from "@/components/need-summary";
 import { FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { RequestForm } from "@/components/request-form";
+import { withTable } from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import { loadNeedSummary, type NeedSummary } from "@/lib/project";
 import { loadSendContext, type SendContext } from "@/lib/requests";
@@ -20,7 +21,9 @@ const r = fr.request;
  * (F-08). Les artisans choisis arrivent dans l'adresse (`artisans`, séparés par des virgules), et
  * ceux des autres métiers du chantier dans `lots` (« <lot>.<artisan> », ADR 0170).
  */
-export default function Envoyer() {
+export default withTable(Envoyer);
+
+function Envoyer() {
   const { id, artisans, lots } = useLocalSearchParams<{
     id: string;
     artisans?: string;
