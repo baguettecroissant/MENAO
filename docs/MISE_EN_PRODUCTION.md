@@ -19,7 +19,7 @@
 | **Site menao.fr** | En ligne, branché sur la **production** depuis le 21/12/2026. Vitrine ouverte et indexable (`SITE_OPEN = true`, ADR 0387). |
 | **Demandes de devis** | Fermées. Ouverture réglée au **1er avril 2027** (`requests_opening`, ADR 0501), modifiable depuis le back-office. |
 | **Paiements** | Ouverts dans le code le 22/12/2026 (`PAYMENTS_OPEN = true`, `packages/core/src/launch.ts`). |
-| **Base** | Toutes les migrations appliquées (dernière : `20270129100000`, le 27/12/2026), 61 tâches planifiées, 23 espaces de stockage. Structure comparée à celle de staging le 27/12/2026 : identique, coffre `menao_notify_url` et `menao_notify_secret` en place. Données réelles, plus la démonstration des commerciaux. |
+| **Base** | Toutes les migrations appliquées (dernière : `20270130100000`, le 27/12/2026), 61 tâches planifiées, 23 espaces de stockage. Structure comparée à celle de staging le 27/12/2026 : identique, coffre `menao_notify_url` et `menao_notify_secret` en place. Données réelles, plus la démonstration des commerciaux. |
 | **Fonctions** | 54 fonctions déployées, dont `artisan-agent` (l'assistante de l'espace artisan) depuis le 27/12/2026. |
 | **Bibliothèque d'ouvrages** | 4 323 ouvrages actifs, chargés hors du dépôt (données dans `medias/bibliotheque`, hors Git). |
 | **Connexion** | E-mail (envoi par Resend), Google et Apple actifs. Google ouvert à tous, nom et logo MENAO validés le 22/12/2026 (projet `menao-511802`). Réglages alignés sur staging le 22/12/2026. |
@@ -28,7 +28,7 @@
 | **Signature (DocuSeal)** | Webhook **live** vers la production, signé en HMAC, essai reçu. Mais la clé API est encore celle du **mode test** : voir § 2. |
 | **E-mails (Resend)** | Clé de production en place, remise le 25/12/2026 (voir § 6). Le webhook `email.received` (factures reçues par e-mail) pointe vers la production, mais la fonction reste fermée (`factures_email_actives = false`). |
 | **SMS (Brevo)** | Compte MENAO FRANCE, clé et expéditeur « MENAO » posés. **Aucun crédit SMS** : rien ne part. |
-| **Secrétaire vocale (Vapi)** | Assistantes, outils et numéro 04 15 87 07 84 branchés sur la production. Consigne et huit outils de la secrétaire publiés le 27/12/2026 (ADR 0604). **Aucun numéro enregistré dans `secretary_numbers` en production** : tant qu'il n'y en a pas, un artisan ne peut pas brancher sa ligne. Staging n'a plus de voix. |
+| **Secrétaire vocale (Vapi)** | Assistantes, outils et numéro 04 15 87 07 84 branchés sur la production. Consigne et huit outils de la secrétaire publiés le 27/12/2026 (ADR 0604). Numéro partagé enregistré dans `secretary_numbers` le 27/12/2026 : un artisan Premium ou Ultimate peut y renvoyer sa ligne. Un appel direct, sans renvoi, n'est rattaché à personne : une phrase, puis la ligne raccroche. Staging n'a plus de voix. |
 | **IA** | Claude en direct (`ANTHROPIC_API_KEY`, ADR 0518), Mistral pour la transcription. |
 | **Notifications push** | Web push (clés VAPID) prêt. Appli : sans jeton Expo, facultatif. |
 | **Facture électronique (SuperPDP)** | Pas branchée en production (après la banque et le contrat). |
