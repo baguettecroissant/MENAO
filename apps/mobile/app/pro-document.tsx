@@ -48,6 +48,7 @@ import {
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice } from "@/ui";
 import { theme } from "@/ui/theme";
+import { DeskGroup, useDesk, withDesk } from "@/components/scene/desk";
 import { withTeamPermission } from "@/components/team-gate";
 
 const t = fr.proDocument;
@@ -144,7 +145,16 @@ function DocumentScreen() {
           text={guide.minutesLeft > 0 ? g.left(guide.minutesLeft) : ""}
         />
       ) : null}
-      <PageHead title={d.documents[type]} lead={exempt || blocked ? null : t.photoHint} />
+      <PageHead
+        title={d.documents[type]}
+        lead={
+          exempt || blocked
+            ? null
+            : type === "decennale" || type === "rc_pro"
+              ? t.photoHint
+              : t.photoHintOther
+        }
+      />
       {blocked}
       {!blocked && registryFailed ? (
         <RegistryRecheck reason={registryFailed} onDone={reload} />
@@ -193,6 +203,7 @@ function DocumentScreen() {
   return (
     <FicheScreen
       right={<SignupHelpButton />}
+      deskNav={!guide}
       footer={
         // Rien à déposer (Kbis vérifié au registre, métier non soumis) : on continue.
         guide ? (
@@ -304,6 +315,7 @@ function DocumentForm({
   // Ce que MENAO a lu dans le document, montré champ par champ, comme sur le site (lot 61).
   const [readFields, setReadFields] = useState<DocumentPrefill>({});
   const insurance = type === "decennale" || type === "rc_pro";
+  const desk = useDesk();
   // Document déposé dès qu'il est choisi, pour sa lecture automatique (ADR 0176), puis réutilisé
   // à l'envoi ; retiré s'il est remplacé ou si l'écran est quitté sans l'envoyer.
   const deposit = useRef<{ photo: PickedPhoto; path: Promise<string | null> } | null>(null);
@@ -417,6 +429,7 @@ function DocumentForm({
   return (
     <FicheScreen
       right={<SignupHelpButton />}
+      deskNav={!guided}
       footer={
         <>
           {failure ? <Notice tone="error">{failure}</Notice> : null}
@@ -451,177 +464,179 @@ function DocumentForm({
       {intro}
       {help ? <DocumentHelpButton type={type} /> : null}
       {help ? <HelpVideoCard id="v05-photo" /> : null}
-      <View style={styles.photoBlock}>
-        {photo ? (
-          <View style={styles.stage}>
-            {photo.pdf ? (
-              <View style={styles.stagePdf}>
-                <View style={styles.page}>
-                  <FileText size={30} color={colors["muted-foreground"]} />
-                </View>
-              </View>
-            ) : (
-              <Image source={{ uri: photo.uri }} style={styles.image} resizeMode="cover" alt="" />
-            )}
-            <View style={styles.retake}>
-              <FicheButton
-                label={t.replace}
-                icon={Camera}
-                variant="secondary"
-                onPress={() => void pick("camera")}
-              />
-            </View>
-          </View>
-        ) : (
-          <View style={[styles.stage, styles.stageEmpty]}>
-            <View style={styles.page}>
-              <FileText size={30} color={colors["muted-foreground"]} />
-            </View>
-          </View>
-        )}
-        {photo ? (
-          <Text style={styles.added}>{photo.pdf ? t.fileReady(photo.pdf.name) : t.added}</Text>
-        ) : (
-          <FicheButton label={t.take} icon={Camera} tall onPress={() => void pick("camera")} />
-        )}
-        <FicheButton
-          label={t.choose}
-          icon={ImageIcon}
-          variant="secondary"
-          onPress={() => void pick("library")}
-        />
-        <FicheButton
-          label={t.chooseFile}
-          icon={FileText}
-          variant="secondary"
-          onPress={() => void pick("file")}
-        />
-      </View>
-      {errors.photo ? <Notice tone="error">{errors.photo}</Notice> : null}
-      {reading?.step === "reading" ? <AiProgress steps={fr.aiProgress.document} /> : null}
-      {reading?.step === "failed" ? <Notice tone="info">{r.failed}</Notice> : null}
-      {reading?.step === "done" ? (
-        <>
-          {reading.warnings.map((warning) => (
-            <Notice key={warning} tone="error">
-              {warning === "autre_document"
-                ? r.otherDocument(d.documents[type])
-                : r.warnings[warning]}
-            </Notice>
-          ))}
-          {reading.filled ? (
-            <SoftBanner text={r.done}>
-              {Object.entries(readFields).map(([field, value]) =>
-                value ? (
-                  <View key={field} style={styles.readRow}>
-                    <Text style={styles.readLabel}>
-                      {type === "urssaf" && field === "numero"
-                        ? t.securityCode
-                        : (r.fields[field] ?? field)}
-                    </Text>
-                    <Text style={styles.readValue}>
-                      {/^\d{4}-\d{2}-\d{2}$/.test(String(value))
-                        ? String(value).split("-").reverse().join("/")
-                        : String(value)}
-                    </Text>
-                    <FicheTag text={r.read} tone="success" />
+      <DeskGroup>
+        <View style={styles.photoBlock}>
+          {photo ? (
+            <View style={[styles.stage, desk && styles.stagePaper]}>
+              {photo.pdf ? (
+                <View style={styles.stagePdf}>
+                  <View style={styles.page}>
+                    <FileText size={30} color={colors["muted-foreground"]} />
                   </View>
-                ) : null,
+                </View>
+              ) : (
+                <Image source={{ uri: photo.uri }} style={styles.image} resizeMode="cover" alt="" />
               )}
-            </SoftBanner>
-          ) : reading.warnings.length === 0 ? (
-            <Notice tone="info">{r.empty}</Notice>
-          ) : null}
-        </>
-      ) : null}
-
-      {/* Parcours guidé : rien à remplir avant d'avoir choisi le document, que MENAO lit. */}
-      {guided && !photo ? null : (
-        <>
-          {type === "kbis" ? (
-            <DateTimeFields
-              date={values.dateEmission}
-              minDate={monthsAgo(KBIS_MAX_AGE_MONTHS)}
-              onDate={(dateEmission) => setValues((v) => ({ ...v, dateEmission }))}
-              dateLabel={t.dateEmission}
-              error={errors.dateEmission}
-            />
-          ) : null}
-          {insurance ? (
-            <>
-              <ToolField
-                label={t.assureur}
-                value={values.assureur}
-                onChangeText={(assureur) => setValues((v) => ({ ...v, assureur }))}
-                error={errors.assureur}
-              />
-              <ToolField
-                label={t.numero}
-                value={values.numero}
-                onChangeText={(numero) => setValues((v) => ({ ...v, numero }))}
-                autoCapitalize="characters"
-                error={errors.numero}
-              />
-              <DateTimeFields
-                date={values.dateFin}
-                minDate={tomorrow()}
-                onDate={(dateFin) => setValues((v) => ({ ...v, dateFin }))}
-                dateLabel={t.dateFin}
-                error={errors.dateFin}
-              />
-            </>
-          ) : null}
-          {type === "decennale" ? (
-            <ToolField
-              label={t.couverture}
-              value={values.couverture}
-              onChangeText={(couverture) => setValues((v) => ({ ...v, couverture }))}
-              placeholder={t.couverturePlaceholder}
-              error={errors.couverture}
-            />
-          ) : null}
-          {type === "decennale" && trades.length > 0 ? (
-            <FicheCard padding={3.5} gap={0}>
-              <Text style={styles.coverageTitle}>{t.coverageLegend}</Text>
-              {trades.map((trade) => (
-                <CheckRow
-                  key={trade.code}
-                  label={trade.label}
-                  checked={covered.has(trade.code)}
-                  onChange={(checked) =>
-                    setCovered((current) => {
-                      const next = new Set(current);
-                      if (checked) next.add(trade.code);
-                      else next.delete(trade.code);
-                      return next;
-                    })
-                  }
+              <View style={styles.retake}>
+                <FicheButton
+                  label={t.replace}
+                  icon={Camera}
+                  variant="secondary"
+                  onPress={() => void pick("camera")}
                 />
-              ))}
-              <Text style={styles.hint}>{t.coverageHint}</Text>
-            </FicheCard>
-          ) : null}
-          {type === "urssaf" ? (
-            <>
+              </View>
+            </View>
+          ) : (
+            <View style={[styles.stage, styles.stageEmpty, desk && styles.stagePaper]}>
+              <View style={styles.page}>
+                <FileText size={30} color={colors["muted-foreground"]} />
+              </View>
+            </View>
+          )}
+          {photo ? (
+            <Text style={styles.added}>{photo.pdf ? t.fileReady(photo.pdf.name) : t.added}</Text>
+          ) : (
+            <FicheButton label={t.take} icon={Camera} tall onPress={() => void pick("camera")} />
+          )}
+          <FicheButton
+            label={t.choose}
+            icon={ImageIcon}
+            variant="secondary"
+            onPress={() => void pick("library")}
+          />
+          <FicheButton
+            label={t.chooseFile}
+            icon={FileText}
+            variant="secondary"
+            onPress={() => void pick("file")}
+          />
+        </View>
+        {errors.photo ? <Notice tone="error">{errors.photo}</Notice> : null}
+        {reading?.step === "reading" ? <AiProgress steps={fr.aiProgress.document} /> : null}
+        {reading?.step === "failed" ? <Notice tone="info">{r.failed}</Notice> : null}
+        {reading?.step === "done" ? (
+          <>
+            {reading.warnings.map((warning) => (
+              <Notice key={warning} tone="error">
+                {warning === "autre_document"
+                  ? r.otherDocument(d.documents[type])
+                  : r.warnings[warning]}
+              </Notice>
+            ))}
+            {reading.filled ? (
+              <SoftBanner text={r.done}>
+                {Object.entries(readFields).map(([field, value]) =>
+                  value ? (
+                    <View key={field} style={styles.readRow}>
+                      <Text style={styles.readLabel}>
+                        {type === "urssaf" && field === "numero"
+                          ? t.securityCode
+                          : (r.fields[field] ?? field)}
+                      </Text>
+                      <Text style={styles.readValue}>
+                        {/^\d{4}-\d{2}-\d{2}$/.test(String(value))
+                          ? String(value).split("-").reverse().join("/")
+                          : String(value)}
+                      </Text>
+                      <FicheTag text={r.read} tone="success" />
+                    </View>
+                  ) : null,
+                )}
+              </SoftBanner>
+            ) : reading.warnings.length === 0 ? (
+              <Notice tone="info">{r.empty}</Notice>
+            ) : null}
+          </>
+        ) : null}
+
+        {/* Parcours guidé : rien à remplir avant d'avoir choisi le document, que MENAO lit. */}
+        {guided && !photo ? null : (
+          <>
+            {type === "kbis" ? (
               <DateTimeFields
                 date={values.dateEmission}
-                minDate={monthsAgo(URSSAF_MAX_AGE_MONTHS)}
+                minDate={monthsAgo(KBIS_MAX_AGE_MONTHS)}
                 onDate={(dateEmission) => setValues((v) => ({ ...v, dateEmission }))}
-                dateLabel={t.dateEmissionUrssaf}
+                dateLabel={t.dateEmission}
                 error={errors.dateEmission}
               />
+            ) : null}
+            {insurance ? (
+              <>
+                <ToolField
+                  label={t.assureur}
+                  value={values.assureur}
+                  onChangeText={(assureur) => setValues((v) => ({ ...v, assureur }))}
+                  error={errors.assureur}
+                />
+                <ToolField
+                  label={t.numero}
+                  value={values.numero}
+                  onChangeText={(numero) => setValues((v) => ({ ...v, numero }))}
+                  autoCapitalize="characters"
+                  error={errors.numero}
+                />
+                <DateTimeFields
+                  date={values.dateFin}
+                  minDate={tomorrow()}
+                  onDate={(dateFin) => setValues((v) => ({ ...v, dateFin }))}
+                  dateLabel={t.dateFin}
+                  error={errors.dateFin}
+                />
+              </>
+            ) : null}
+            {type === "decennale" ? (
               <ToolField
-                label={t.securityCode}
-                value={values.numero}
-                onChangeText={(numero) => setValues((v) => ({ ...v, numero }))}
-                autoCapitalize="characters"
-                hint={t.securityCodeHint}
-                error={errors.numero}
+                label={t.couverture}
+                value={values.couverture}
+                onChangeText={(couverture) => setValues((v) => ({ ...v, couverture }))}
+                placeholder={t.couverturePlaceholder}
+                error={errors.couverture}
               />
-            </>
-          ) : null}
-        </>
-      )}
+            ) : null}
+            {type === "decennale" && trades.length > 0 ? (
+              <FicheCard padding={3.5} gap={0}>
+                <Text style={styles.coverageTitle}>{t.coverageLegend}</Text>
+                {trades.map((trade) => (
+                  <CheckRow
+                    key={trade.code}
+                    label={trade.label}
+                    checked={covered.has(trade.code)}
+                    onChange={(checked) =>
+                      setCovered((current) => {
+                        const next = new Set(current);
+                        if (checked) next.add(trade.code);
+                        else next.delete(trade.code);
+                        return next;
+                      })
+                    }
+                  />
+                ))}
+                <Text style={styles.hint}>{t.coverageHint}</Text>
+              </FicheCard>
+            ) : null}
+            {type === "urssaf" ? (
+              <>
+                <DateTimeFields
+                  date={values.dateEmission}
+                  minDate={monthsAgo(URSSAF_MAX_AGE_MONTHS)}
+                  onDate={(dateEmission) => setValues((v) => ({ ...v, dateEmission }))}
+                  dateLabel={t.dateEmissionUrssaf}
+                  error={errors.dateEmission}
+                />
+                <ToolField
+                  label={t.securityCode}
+                  value={values.numero}
+                  onChangeText={(numero) => setValues((v) => ({ ...v, numero }))}
+                  autoCapitalize="characters"
+                  hint={t.securityCodeHint}
+                  error={errors.numero}
+                />
+              </>
+            ) : null}
+          </>
+        )}
+      </DeskGroup>
       {after}
       <PrivacyNote text={d.privacy} />
     </FicheScreen>
@@ -646,6 +661,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     backgroundColor: PAPER,
   },
+  stagePaper: { borderRadius: 6, backgroundColor: "#f3ead7" },
   stageEmpty: { height: 200, alignItems: "center", justifyContent: "center" },
   stagePdf: { height: 220, alignItems: "center", justifyContent: "center" },
   page: {
@@ -678,4 +694,4 @@ const styles = StyleSheet.create({
 });
 
 // Réservé selon la place dans l'entreprise (ADR 0241).
-export default withTeamPermission("dossier", DocumentScreen);
+export default withDesk(withTeamPermission("dossier", DocumentScreen));

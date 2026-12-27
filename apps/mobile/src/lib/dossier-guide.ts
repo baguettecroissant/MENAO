@@ -6,7 +6,7 @@ import {
   type GuideStepKey,
 } from "@menao/core";
 import { router, type Href } from "expo-router";
-import { loadDossier, type Dossier } from "./artisan-dossier";
+import { loadDossier, readyToSend, submitDossier, type Dossier } from "./artisan-dossier";
 import { PAYMENTS_OPEN } from "@menao/core";
 
 /** Parcours guidé du dossier (ADR 0373, 0374), comme sur le site : mêmes étapes, même ordre. */
@@ -62,6 +62,11 @@ export function guideHref(key: GuideStepKey): Href {
 export async function openNextStep(after: GuideStepKey | null): Promise<boolean> {
   const dossier = await loadDossier();
   if (!dossier) return false;
+  // Charte, pièce d'identité et fiche faites : le dossier part tout seul (ADR 0376).
+  if (readyToSend(dossier) && !(await submitDossier())) {
+    router.replace("/pro-dossier-envoye");
+    return true;
+  }
   const guide = dossierGuide(dossier);
   const next = guide.active ? nextGuideStep(guide.steps, after) : null;
   if (!next) return false;

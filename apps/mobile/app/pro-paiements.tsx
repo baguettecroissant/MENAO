@@ -1,15 +1,17 @@
 import {
   PAYMENTS_OPEN,
   completeConnectPrefill,
+  guidePosition,
   parisToday,
   type ConnectDetails,
   type ConnectTokenPrefill,
 } from "@menao/core";
+import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import { ConnectPrepare } from "@/components/pro/connect-prepare";
-import { PageHead } from "@/components/pro/dossier-kit";
-import { FicheCard, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
+import { PageHead, StepsBar } from "@/components/pro/dossier-kit";
+import { FicheButton, FicheCard, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { MoneyPanel } from "@/components/pro/money-panel";
 import { PaymentsPanel } from "@/components/pro/payments-panel";
 import { StripeChecklist } from "@/components/pro/onboarding-help";
@@ -17,7 +19,9 @@ import { StripeAhead } from "@/components/pro/stripe-ahead";
 import { StripeExplainerCard, StripeExplainerLink } from "@/components/pro/stripe-explainer";
 import { StripeOnboarding } from "@/components/pro/stripe-onboarding";
 import { fr } from "@/i18n/fr";
+import { loadDossier } from "@/lib/artisan-dossier";
 import { forgetBirthDate } from "@/lib/birth-date-memo";
+import { dossierGuide } from "@/lib/dossier-guide";
 import { openHostedPage } from "@/lib/hosted";
 import { uploadIdentityToStripe } from "@/lib/stripe-identity";
 import {
@@ -31,6 +35,7 @@ import { useFocusData } from "@/lib/use-focus-data";
 import { Notice } from "@/ui";
 import { SignupHelpButton } from "@/components/pro/signup-help";
 import { theme } from "@/ui/theme";
+import { withDesk } from "@/components/scene/desk";
 import { withTeamPermission } from "@/components/team-gate";
 import { PaymentsSoonCard } from "@/components/launch-notice";
 
@@ -52,6 +57,10 @@ const personalPrefill = (prefill: ConnectTokenPrefill) =>
  */
 function PaymentsScreen() {
   const [data, reload] = useFocusData(loadPayments);
+  // Pendant l'inscription, la dernière étape du parcours : son rang, et « Plus tard » en bas.
+  const [dossier] = useFocusData(loadDossier);
+  const guide = dossier ? dossierGuide(dossier) : null;
+  const position = guide?.active ? guidePosition(guide.steps, "paiements") : null;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [embedded, setEmbedded] = useState(false);
@@ -126,8 +135,33 @@ function PaymentsScreen() {
   const personal = data?.prefill ? personalPrefill(data.prefill) : false;
   return (
     <>
-      <FicheScreen right={<SignupHelpButton />} onRefresh={reload}>
-        <PageHead title={t.title} />
+      <FicheScreen
+        right={<SignupHelpButton />}
+        onRefresh={reload}
+        deskNav={!position}
+        footer={
+          position && data?.status !== "actif" ? (
+            <FicheButton
+              label={fr.proGuide.sent.later}
+              variant="secondary"
+              tall
+              onPress={() => router.dismissTo("/pro")}
+            />
+          ) : undefined
+        }
+      >
+        {guide && position ? (
+          <StepsBar
+            label={fr.proGuide.step(position.index, position.total, fr.proGuide.names.paiements)}
+            step={position.index}
+            total={position.total}
+            text={guide.minutesLeft > 0 ? fr.proGuide.left(guide.minutesLeft) : ""}
+          />
+        ) : null}
+        <PageHead
+          title={position ? t.signupTitle : t.title}
+          lead={position ? t.signupLead : undefined}
+        />
         {message ? <Notice tone="error">{message}</Notice> : null}
         {data === null ? (
           <Notice tone="error">{t.loadError}</Notice>
@@ -195,4 +229,4 @@ const styles = StyleSheet.create({
 });
 
 // Réservé selon la place dans l'entreprise (ADR 0241).
-export default withTeamPermission("subscription", PaymentsScreen);
+export default withDesk(withTeamPermission("subscription", PaymentsScreen));

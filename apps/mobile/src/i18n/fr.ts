@@ -291,6 +291,93 @@ const texts = {
     },
   },
   /** Parcours guidé du dossier (ADR 0374), comme sur le site (ADR 0373). */
+  /** « Votre inscription » (F-444) : la liste des étapes, mêmes textes que le site (ADR 0376). */
+  proInscription: {
+    home: "Mon inscription",
+    title: "Votre inscription",
+    counter: (done: number, total: number) =>
+      `${done} étape${done > 1 ? "s" : ""} faite${done > 1 ? "s" : ""} sur ${total}`,
+    left: (minutes: number) => `encore ${minutes} min environ`,
+    current: (minutes: number) => `Prochaine étape · ≈ ${minutes} min`,
+    modify: "Modifier",
+    reread: "Relire",
+    company: "Votre entreprise",
+    kbisRegistry: "Kbis vérifié au registre",
+    steps: {
+      entreprise: {
+        title: "Votre entreprise",
+        todo: "À vérifier auprès de l'INSEE avec votre SIRET",
+        done: "Vérifiée auprès de l'INSEE",
+      },
+      metiers: {
+        title: "Vos métiers",
+        todo: "Ceux des demandes que vous voulez recevoir",
+        done: "Choisis",
+      },
+      zone: {
+        title: "Votre zone d'intervention",
+        todo: "Là où vous vous déplacez",
+        done: "Choisie",
+      },
+      charte: {
+        title: "Charte qualité MENAO",
+        todo: "À lire et à signer en ligne",
+        done: "Signée",
+      },
+      kbis: {
+        title: "Kbis ou extrait INSEE/RNE",
+        todo: "De moins de 3 mois",
+        done: "Déposé",
+      },
+      identite: {
+        title: "Pièce d'identité du dirigeant",
+        todo: "Carte d'identité ou passeport, en photo",
+        done: "Déposée",
+      },
+      profil: {
+        title: "Votre fiche",
+        todo: "La présentation est déjà écrite : relisez-la",
+        done: "Présentation enregistrée",
+      },
+      attestations: {
+        title: "Vos attestations",
+        todo: "Décennale, RC Pro, URSSAF ou MSA : déposez celles que vous avez",
+        done: "Déposées",
+      },
+      paiements: {
+        title: "Recevoir vos paiements",
+        todo: "Votre compte Stripe, à votre nom",
+        done: "Compte transmis à Stripe",
+      },
+    },
+    count: (done: number, total: number) => `${done} sur ${total}`,
+    sent: "Dossier transmis à l'équipe MENAO : la vérification a commencé.",
+    online: "Votre fiche en ligne",
+    onlineHint: "Dès que tout est validé par l'équipe MENAO.",
+    barLeft: (n: number) =>
+      n === 1
+        ? "Encore 1 étape avant la mise en ligne"
+        : `Encore ${n} étapes avant la mise en ligne`,
+    barDone: "Tout est fait de votre côté : l'équipe MENAO vérifie votre dossier.",
+    continueWith: (name: string) => `Continuer : ${name}`,
+    /** Noms des étapes dans une phrase. */
+    names: {
+      entreprise: "votre entreprise",
+      metiers: "vos métiers",
+      zone: "votre zone",
+      charte: "la charte",
+      kbis: "votre Kbis",
+      identite: "votre pièce d'identité",
+      profil: "votre fiche",
+      attestations: "vos attestations",
+      paiements: "vos paiements",
+    },
+    resendTitle: "Votre dossier est prêt à repartir",
+    resend: "Renvoyer mon dossier",
+    nextHint: "Tout est enregistré : vous pouvez vous arrêter et reprendre quand vous voulez.",
+    validation:
+      "Votre fiche n'est visible des clients qu'après la validation de votre dossier par l'équipe MENAO. Vous recevez un e-mail dès qu'il est validé.",
+  },
   proGuide: {
     progressLabel: "Avancement du dossier",
     step: (index: number, total: number, name: string) => `Étape ${index} sur ${total} · ${name}`,
@@ -829,6 +916,10 @@ const texts = {
   /** Compte de paiement Stripe (ADR 0124), comme l'étape « Paiements » du site. */
   proPayments: {
     title: "Paiements",
+    // Pendant l'inscription : les mots du site (F-444).
+    signupTitle: "Recevoir les paiements de vos clients",
+    signupLead:
+      "Un compte Stripe à votre nom. Vous pouvez le préparer dès maintenant, sans attendre l'envoi de votre dossier.",
     // « Stripe, c'est quoi ? » (F-185, ADR 0384, maquette du lot 80), comme sur le site.
     explainer: {
       cardTitle: "Stripe, c'est quoi ?",
@@ -1070,6 +1161,9 @@ const texts = {
   proDocuments: {
     title: "Mes documents",
     lead: "Vos documents obligatoires. Renouvelez-les avant leur échéance pour rester visible des particuliers.",
+    // Pendant l'inscription : les mots du site (F-444).
+    signupLead:
+      "Déposez les justificatifs ci-dessous. Ils restent privés : seule l'équipe MENAO peut les consulter pour vérifier votre entreprise.",
     validUntil: (date: string) => `Valable jusqu'au ${date}`,
     expiresIn: (n: number) =>
       n <= 0 ? "Expire aujourd'hui" : n === 1 ? "Expire demain" : `Expire dans ${n} jours`,
@@ -1092,6 +1186,7 @@ const texts = {
   },
   /** Un document du dossier, en photo (ADR 0113) : mêmes champs et contrôles que le site. */
   proDocument: {
+    photoHintOther: "Une photo nette, à plat et bien éclairée, ou le document en PDF.",
     photoHint:
       "Une photo nette, à plat et bien éclairée, ou le fichier PDF reçu de votre assureur.",
     take: "Prendre en photo",
@@ -1222,9 +1317,7 @@ const texts = {
   },
   /** Photo et présentation de la fiche de l'artisan (ADR 0113), comme sur le site. */
   proPublicProfile: {
-    title: "Votre présentation et votre image",
-    // Artisan validé (lot 5, F-332) : le nom de la ligne de Ma vitrine qui y mène.
-    titleValidated: "Ma fiche",
+    title: "Ma fiche",
     // Une seule image, logo ou photo, facultative (ADR 0355), comme sur le site.
     image: {
       title: "Votre image",
@@ -4258,6 +4351,8 @@ const texts = {
     signer: "Signataire",
     edit: "Modifier",
     accepted: "Validé",
+    partTag: "Charte qualité",
+    reread: "Relire la charte",
     error: "La charte n'a pas pu être chargée.",
   },
   /** Score MENAO de l'artisan (ADR 0155), avec les points à gagner : mêmes textes que le site. */

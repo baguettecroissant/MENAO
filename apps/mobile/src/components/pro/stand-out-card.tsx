@@ -12,13 +12,17 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import { Image, StyleSheet, Text, View } from "react-native";
+import { DeskSheet, INK, KraftFace, RULE } from "@/components/scene/desk";
+import { Tape } from "@/components/scene/tape-bar";
 import { fr } from "@/i18n/fr";
 import type { StandOutView } from "@/lib/stand-out-view";
 import { Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proDossier.standOut;
-const { colors, font, spacing, radius } = theme;
+const { colors, font, spacing } = theme;
+/** Encre sur le carton. */
+const KRAFT_INK = "#4a320f";
 
 const ICONS: Record<StandOutKey, LucideIcon> = {
   image: ImageIcon,
@@ -36,14 +40,15 @@ const LINKS: Record<StandOutKey, Href> = {
 
 /**
  * « Pour vous démarquer » (lot 81, ADR 0391), comme sur le site : quatre atouts avec les points
- * du Score MENAO, la jauge, l'aperçu de la fiche et le budget minimum en ligne de réglage.
+ * du Score MENAO, la jauge, l'aperçu de la fiche et le budget minimum en ligne de réglage. Une
+ * feuille du dossier (F-444) : le score au mètre ruban, sur un carton.
  */
 export function StandOutCard({ view }: { view: StandOutView }) {
   const { summary, preview } = view;
   const remaining = displayPoints(summary.remaining);
-  const share = summary.max > 0 ? Math.round((summary.earned / summary.max) * 100) : 0;
+  const share = summary.max > 0 ? summary.earned / summary.max : 0;
   return (
-    <View style={styles.card}>
+    <DeskSheet style={styles.card}>
       <View style={styles.head}>
         <View style={styles.titleRow}>
           <Sparkles size={20} color={colors.primary} />
@@ -56,6 +61,7 @@ export function StandOutCard({ view }: { view: StandOutView }) {
       </View>
 
       <View style={styles.gauge}>
+        <KraftFace />
         <Text style={styles.gaugeLabel}>{t.score}</Text>
         <Text style={styles.gaugeLabel}>
           {remaining > 0 ? (
@@ -67,10 +73,7 @@ export function StandOutCard({ view }: { view: StandOutView }) {
             t.allWon
           )}
         </Text>
-        <View style={styles.bar}>
-          {share > 0 ? <View style={[styles.barDone, { flexGrow: share }]} /> : null}
-          {share < 100 ? <View style={[styles.barLeft, { flexGrow: 100 - share }]} /> : null}
-        </View>
+        <Tape share={share} deep />
         <Text style={styles.gaugeHint}>{t.scoreHint}</Text>
       </View>
 
@@ -82,7 +85,7 @@ export function StandOutCard({ view }: { view: StandOutView }) {
               <Image source={{ uri: preview.imageUrl }} style={styles.ficheImage} />
             ) : (
               <View style={[styles.ficheImage, styles.dashed]} aria-label={t.previewImage}>
-                <ImageIcon size={20} color={colors["muted-foreground"]} />
+                <ImageIcon size={20} color={INK.muted} />
               </View>
             )}
             <View style={styles.ficheNames}>
@@ -147,7 +150,7 @@ export function StandOutCard({ view }: { view: StandOutView }) {
         onPress={() => router.push("/pro-metiers")}
         style={styles.budget}
       >
-        <SlidersHorizontal size={17} color={colors["muted-foreground"]} />
+        <SlidersHorizontal size={17} color={INK.muted} />
         <View style={styles.budgetText}>
           <Text style={styles.budgetTitle}>{t.budgetTitle}</Text>
           <Text style={styles.budgetHint}>
@@ -156,7 +159,7 @@ export function StandOutCard({ view }: { view: StandOutView }) {
         </View>
         <Text style={styles.modify}>{t.modify}</Text>
       </Tappable>
-    </View>
+    </DeskSheet>
   );
 }
 
@@ -210,7 +213,7 @@ function Tile({ item, doneLabel }: { item: StandOutItem; doneLabel: string }) {
             onPress={() => router.push(LINKS[item.key])}
             style={styles.action}
           >
-            <Plus size={16} color={colors.foreground} />
+            <Plus size={16} color={INK.strong} />
             <Text style={styles.actionText}>{texts.action}</Text>
           </Tappable>
         )}
@@ -224,10 +227,6 @@ const styles = StyleSheet.create({
     gap: spacing(4),
     paddingVertical: spacing(4.5),
     paddingHorizontal: spacing(4),
-    borderRadius: radius.card + 4,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
   },
   head: { gap: spacing(1.5) },
   titleRow: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
@@ -236,9 +235,9 @@ const styles = StyleSheet.create({
     fontFamily: font.display,
     fontSize: 24,
     letterSpacing: -0.5,
-    color: colors.foreground,
+    color: INK.strong,
   },
-  lead: { fontFamily: font.regular, fontSize: 14.5, lineHeight: 21, color: colors.label },
+  lead: { fontFamily: font.regular, fontSize: 14.5, lineHeight: 21, color: INK.label },
   count: {
     alignSelf: "flex-start",
     overflow: "hidden",
@@ -254,59 +253,49 @@ const styles = StyleSheet.create({
     gap: spacing(2),
     paddingVertical: 14,
     paddingHorizontal: spacing(4),
-    borderRadius: 14,
-    backgroundColor: colors.foreground,
+    borderRadius: 6,
   },
-  gaugeLabel: { fontFamily: font.semibold, fontSize: 13, color: "rgba(255,255,255,0.75)" },
-  gaugeStrong: { fontFamily: font.bold, color: colors.surface },
+  gaugeLabel: { fontFamily: font.semibold, fontSize: 14, color: KRAFT_INK },
+  gaugeStrong: { fontFamily: font.bold, color: "#2c1c07" },
   gaugeHint: {
     fontFamily: font.regular,
     fontSize: 12.5,
     lineHeight: 18,
-    color: "rgba(255,255,255,0.75)",
-  },
-  bar: { flexDirection: "row", gap: 4, height: 10 },
-  barDone: { borderRadius: 5, backgroundColor: colors["success-soft"] },
-  barLeft: {
-    borderRadius: 5,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: "rgba(255,255,255,0.45)",
-    backgroundColor: "rgba(255,255,255,0.15)",
+    color: KRAFT_INK,
   },
   preview: {
     gap: spacing(3),
     padding: spacing(4),
-    borderRadius: radius.card,
+    borderRadius: 6,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
+    borderColor: RULE,
+    backgroundColor: "#f3ead7",
   },
   previewLabel: {
     fontFamily: font.bold,
     fontSize: 11,
     letterSpacing: 0.66,
-    color: colors["muted-foreground"],
+    color: INK.muted,
   },
   fiche: {
     gap: spacing(2.5),
     padding: 14,
-    borderRadius: 14,
+    borderRadius: 6,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: RULE,
+    backgroundColor: "#fffdf7",
   },
   ficheHead: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
-  ficheImage: { width: 52, height: 52, borderRadius: 14 },
+  ficheImage: { width: 52, height: 52, borderRadius: 6 },
   ficheNames: { flex: 1, minWidth: 0, gap: 2 },
-  ficheName: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
-  ficheSub: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
+  ficheName: { fontFamily: font.semibold, fontSize: 15, color: INK.strong },
+  ficheSub: { fontFamily: font.regular, fontSize: 13, color: INK.muted },
   dashed: {
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1.5,
     borderStyle: "dashed",
-    borderColor: colors["border-strong"],
+    borderColor: "rgba(110, 88, 44, 0.5)",
   },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   badge: {
@@ -321,28 +310,28 @@ const styles = StyleSheet.create({
   badgeSlot: {
     borderWidth: 1.5,
     borderStyle: "dashed",
-    borderColor: colors["border-strong"],
-    color: colors["muted-foreground"],
+    borderColor: "rgba(110, 88, 44, 0.5)",
+    color: INK.muted,
   },
   photos: { flexDirection: "row", gap: 6 },
   photo: { flex: 1, height: 64, borderRadius: 10 },
-  slotText: { fontFamily: font.regular, fontSize: 11.5, color: colors["muted-foreground"] },
-  presentation: { fontFamily: font.regular, fontSize: 13, lineHeight: 19, color: colors.label },
+  slotText: { fontFamily: font.regular, fontSize: 11.5, color: INK.muted },
+  presentation: { fontFamily: font.regular, fontSize: 13, lineHeight: 19, color: INK.label },
   previewHint: {
     fontFamily: font.regular,
     fontSize: 12.5,
     lineHeight: 18,
-    color: colors["muted-foreground"],
+    color: INK.muted,
   },
   tile: {
     gap: spacing(2.5),
     padding: spacing(4),
-    borderRadius: radius.card,
+    borderRadius: 6,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: RULE,
+    backgroundColor: "#fffdf7",
   },
-  tileDone: { backgroundColor: colors.background },
+  tileDone: { backgroundColor: "#f3ead7" },
   tileTop: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -355,7 +344,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.foreground,
+    backgroundColor: INK.strong,
   },
   tileIconDone: { backgroundColor: colors["success-soft"] },
   pill: {
@@ -374,9 +363,9 @@ const styles = StyleSheet.create({
     fontSize: 17,
     lineHeight: 21,
     letterSpacing: -0.2,
-    color: colors.foreground,
+    color: INK.strong,
   },
-  tileText: { fontFamily: font.regular, fontSize: 13.5, lineHeight: 20, color: colors.label },
+  tileText: { fontFamily: font.regular, fontSize: 13.5, lineHeight: 20, color: INK.label },
   tileFoot: {
     flexDirection: "row",
     alignItems: "center",
@@ -386,7 +375,7 @@ const styles = StyleSheet.create({
   },
   doneLabel: { flexDirection: "row", alignItems: "center", gap: 5 },
   doneText: { fontFamily: font.semibold, fontSize: 13, color: colors.success },
-  modify: { fontFamily: font.semibold, fontSize: 13.5, color: colors["muted-foreground"] },
+  modify: { fontFamily: font.semibold, fontSize: 13.5, color: INK.muted },
   action: {
     flexDirection: "row",
     alignItems: "center",
@@ -395,21 +384,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 19,
     borderWidth: 1,
-    borderColor: colors["border-strong"],
-    backgroundColor: colors.surface,
+    borderColor: "rgba(110, 88, 44, 0.5)",
+    backgroundColor: "#fffdf7",
   },
-  actionText: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
+  actionText: { fontFamily: font.semibold, fontSize: 14, color: INK.strong },
   budget: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing(3),
     paddingVertical: spacing(3),
     paddingHorizontal: 14,
-    borderRadius: radius.input,
+    borderRadius: 6,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: RULE,
   },
   budgetText: { flex: 1, minWidth: 0, gap: 1 },
-  budgetTitle: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
-  budgetHint: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
+  budgetTitle: { fontFamily: font.semibold, fontSize: 14, color: INK.strong },
+  budgetHint: { fontFamily: font.regular, fontSize: 13, color: INK.muted },
 });

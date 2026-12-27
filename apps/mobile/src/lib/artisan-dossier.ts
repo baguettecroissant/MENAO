@@ -258,6 +258,15 @@ export async function retryRegistry(): Promise<boolean> {
   return true;
 }
 
+/**
+ * Inscription progressive (ADR 0376) : le dossier part à l'équipe dès qu'il peut partir, sans
+ * bouton « Envoyer », comme sur le site. Après une demande de compléments ou un refus, l'artisan le
+ * renvoie lui-même.
+ */
+export function readyToSend(dossier: Dossier): boolean {
+  return dossier.status === "brouillon" && dossier.refusalReason === null && dossier.canSubmit;
+}
+
 /** Envoi du dossier en vérification (la base refait les contrôles). Message d'erreur, ou null. */
 export async function submitDossier(): Promise<string | null> {
   const { error } = await supabase.rpc("submit_artisan_onboarding");

@@ -1,90 +1,50 @@
 import {
-  CHARTER_RULE_COUNT,
-  PAYMENTS_OPEN,
-  REQUIRED_DOCUMENT_TYPES,
-  connectOnboardingOpen,
-  documentState,
-  dossierGroups,
-  dossierItemCount,
+  attestationsProgress,
+  guideSendSteps,
   nextGuideStep,
-  zoneDemandShown,
-  type DocumentState,
-  type RequiredDocumentType,
+  type GuideStepKey,
 } from "@menao/core";
-import {
-  Building2,
-  Camera,
-  FileText,
-  PenLine,
-  ShieldCheck,
-  Users,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react-native";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { TabHeader } from "@/components/tab-header";
+import { Bell, Lock, ShieldCheck, UserRound, type LucideIcon } from "lucide-react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ExamplesCard } from "@/components/examples";
+import { DeskSheet, deskStyles, INK, withDesk } from "@/components/scene/desk";
+import { Tape } from "@/components/scene/tape-bar";
 import { fr } from "@/i18n/fr";
-import { loadDossier, loadZoneDemand, retryRegistry, submitDossier } from "@/lib/artisan-dossier";
+import {
+  loadDossier,
+  readyToSend,
+  retryRegistry,
+  submitDossier,
+  type Dossier,
+} from "@/lib/artisan-dossier";
 import { dossierGuide, guideHref } from "@/lib/dossier-guide";
-import { useTrades } from "@/lib/trades";
+import { setExamplesActive } from "@/lib/examples";
+import { useUnread } from "@/lib/unread";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Screen, ScreenSkeleton } from "@/ui";
 import { theme } from "@/ui/theme";
-import { ExamplesCard } from "@/components/examples";
-import {
-  DossierChecks,
-  DossierGroup,
-  DossierRow,
-  PrivacyNote,
-  SoftBanner,
-  type DossierTone,
-} from "./dossier-kit";
-import { StandOutCard } from "./stand-out-card";
-import { TestBanner } from "./test-banner";
 import { FicheButton } from "./fiche-kit";
+import { InscriptionList } from "./inscription-list";
 import { HelpVideoCard } from "./onboarding-help";
 import { SignupHelpBar } from "./signup-help";
-import { ProgressBar } from "./tools-kit";
+import { StandOutCard } from "./stand-out-card";
+import { TestBanner } from "./test-banner";
 
-const t = fr.proDossier;
-const g = fr.proGuide;
-const { colors, font, radius, spacing } = theme;
-
-const documentTone: Record<DocumentState, DossierTone> = {
-  missing: "todo",
-  en_attente: "pending",
-  valide: "done",
-  refuse: "danger",
-  a_refaire: "danger",
-};
-
-/** Icône de chaque document : bouclier pour les assurances, feuille pour les autres. */
-const documentIcon: Record<RequiredDocumentType, LucideIcon> = {
-  kbis: FileText,
-  decennale: ShieldCheck,
-  rc_pro: ShieldCheck,
-  identite: FileText,
-  urssaf: FileText,
-};
+const t = fr.proInscription;
+const d = fr.proDossier;
+const { font, spacing } = theme;
 
 /**
- * « Faire vérifier mon entreprise » (ADR 0113), comme sur le site (ADR 0111) : ce qu'il reste à
- * faire avant l'envoi du dossier, chaque élément ouvrant son écran, puis l'envoi. Rien sur la
- * formule ni l'abonnement (règle 10) : MENAO écrit à l'artisan une fois son entreprise vérifiée.
- * Refonte « Nette » (lot 9, maquette « DossierApp ») : carte d'avancement, trois groupes en cartes
- * avec leur compteur (entreprise, documents, fiche), barre du bas avec ce qu'il reste et l'envoi.
- * Comme sur le site (ADR 0353 à 0355) : les paiements s'ouvrent dès le début, le Kbis est relancé
- * au registre tout seul, et l'image de la fiche est facultative, dans « Pour vous démarquer ».
+ * « Votre inscription » (F-444), comme sur le site (ADR 0376, F-348) : un seul parcours jusqu'à la
+ * mise en ligne. Une liste dans l'ordre des étapes, un seul compteur, et en bas le même bouton que
+ * dans les étapes. Le dossier part à l'équipe tout seul dès la charte, la pièce d'identité et la
+ * fiche faites ; « Renvoyer » n'apparaît qu'après un refus ou une demande de compléments. Rien sur
+ * la formule ni l'abonnement (règle 10).
  */
-export function DossierScreen() {
+export const DossierScreen = withDesk(function DossierScreen() {
   const [dossier, reload] = useFocusData(loadDossier);
-  // Demande de la zone (ADR 0182), comme sur le site.
-  const [zoneDemand] = useFocusData(loadZoneDemand);
-  const trades = useTrades();
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   // Contrôle au registre jamais abouti (ADR 0354) : relancé tout seul, puis le dossier est relu.
   const registryPending = dossier?.registryPending === true;
@@ -93,283 +53,265 @@ export function DossierScreen() {
     void retryRegistry().then((retried) => (retried ? reload() : undefined));
   }, [registryPending, reload]);
 
-  if (dossier === undefined) return <ScreenSkeleton />;
+  // Dossier complet resté en brouillon (étapes finies ailleurs) : il part tout de suite.
+  const sending = useRef(false);
+  const ready = dossier ? readyToSend(dossier) : false;
+  const send = useCallback(async () => {
+    if (sending.current) return;
+    sending.current = true;
+    const failure = await submitDossier();
+    sending.current = false;
+    await reload();
+    if (!failure) router.push("/pro-dossier-envoye");
+  }, [reload]);
+  useEffect(() => {
+    if (ready) void send();
+  }, [ready, send]);
+
+  if (dossier === undefined) return <ScreenSkeleton header={<SignupHelpBar />} />;
   if (dossier === null) {
     return (
-      <Screen onRefresh={reload}>
-        <TabHeader title={t.title} />
+      <Screen header={<SignupHelpBar />} onRefresh={reload}>
+        <Head />
         <Notice tone="error">{fr.errors.generic}</Notice>
       </Screen>
     );
   }
+  return <Inscription dossier={dossier} reload={reload} />;
+});
 
-  const { progress, snapshot } = dossier;
+function Inscription({ dossier, reload }: { dossier: Dossier; reload: () => Promise<void> }) {
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const editable = dossier.status === "brouillon" || dossier.status === "refuse";
-  const total = dossierItemCount();
-  const done = total - dossier.itemsLeft;
-  const groups = dossierGroups(snapshot);
-  const profileDone = progress.entreprise && progress.metiers && progress.zone;
-  const count = (g: { done: number; total: number }) => t.progress(g.done, g.total);
+  const sent = dossier.status === "en_verification";
+  const { steps, minutesLeft } = dossierGuide(dossier);
+  const next = nextGuideStep(steps);
+  const done = steps.filter((step) => step.done).length;
+  const left = steps.length - done;
+  const lastSendKey: GuideStepKey | null = sent
+    ? (guideSendSteps(steps).at(-1)?.key ?? null)
+    : null;
+  const kbis = dossier.documents.some(
+    (doc) => doc.type === "kbis" && doc.source === "registre" && doc.status === "valide",
+  );
 
-  async function submit() {
+  async function resend() {
     setSending(true);
     setError(null);
     const failure = await submitDossier();
     setSending(false);
     if (failure) return setError(failure);
-    // « Dossier envoyé » (ADR 0374) : la suite pendant la vérification.
     router.push("/pro-dossier-envoye");
   }
-
-  // Parcours guidé (ADR 0374) : tant qu'il reste une étape, le bouton du bas y mène ; « Mon
-  // dossier » est la vue d'ensemble et l'écran de reprise.
-  const guide = dossierGuide(dossier);
-  const nextStep = guide.active ? nextGuideStep(guide.steps) : null;
 
   return (
     <Screen
       header={<SignupHelpBar />}
+      onRefresh={reload}
       footer={
-        editable ? (
-          <>
-            <Text style={styles.footerText}>
-              {dossier.canSubmit ? t.ready : t.left(dossier.itemsLeft)}
-            </Text>
-            {nextStep && !dossier.canSubmit ? (
-              <FicheButton
-                label={g.continueWith(g.names[nextStep])}
-                tall
-                onPress={() => router.push(guideHref(nextStep))}
-              />
-            ) : (
-              <FicheButton
-                label={t.submit}
-                tall
-                onPress={() => void submit()}
-                loading={sending}
-                disabled={!dossier.canSubmit}
-              />
-            )}
-          </>
-        ) : undefined
+        <>
+          <Text style={styles.note}>{next ? t.barLeft(left) : t.barDone}</Text>
+          {next && next !== "formule" ? (
+            <FicheButton
+              label={t.continueWith(t.names[next])}
+              tall
+              onPress={() => router.push(guideHref(next))}
+            />
+          ) : (
+            // Tout est fait de son côté : l'espace rempli d'exemples, en attendant (ADR 0184).
+            <FicheButton
+              label={fr.proExamples.dossierCard.open}
+              tall
+              onPress={() => setExamplesActive(true)}
+            />
+          )}
+        </>
       }
     >
-      <TabHeader title={editable && dossier.canSubmit ? g.readyTitle : t.title} />
+      <Head />
       {/* Compte d'essai (lot 82, ADR 0392) : tout remplir avec des données fictives. */}
       {editable && dossier.compteEssai ? <TestBanner onFilled={() => void reload()} /> : null}
-      {dossier.status === "en_verification" ? <Notice tone="success">{t.sent}</Notice> : null}
-      {/* Pendant la vérification : l'espace rempli d'exemples (ADR 0184), comme sur le site. */}
-      {dossier.status === "en_verification" ? (
+      {dossier.status === "refuse" ? (
+        <Notice tone="error">{d.refused(dossier.refusalReason)}</Notice>
+      ) : null}
+      {dossier.status === "brouillon" && dossier.refusalReason ? (
+        <Notice tone="error">{d.complement(dossier.refusalReason)}</Notice>
+      ) : null}
+      {error ? <Notice tone="error">{error}</Notice> : null}
+      {editable && dossier.canSubmit && !readyToSend(dossier) ? (
+        <DeskSheet style={styles.resend}>
+          <Text style={styles.resendTitle}>{t.resendTitle}</Text>
+          <FicheButton label={t.resend} onPress={() => void resend()} loading={sending} />
+        </DeskSheet>
+      ) : null}
+
+      <View style={styles.progress}>
+        <View style={styles.counter}>
+          <Text style={styles.count}>{t.counter(done, steps.length)}</Text>
+          {minutesLeft > 0 ? <Text style={styles.left}>{t.left(minutesLeft)}</Text> : null}
+        </View>
+        <View
+          role="progressbar"
+          aria-label={fr.proGuide.progressLabel}
+          aria-valuemin={0}
+          aria-valuemax={steps.length}
+          aria-valuenow={done}
+        >
+          <Tape share={steps.length ? done / steps.length : 0} deep />
+        </View>
+      </View>
+
+      <InscriptionList
+        company={
+          steps.some((step) => step.key === "entreprise")
+            ? null
+            : [dossier.standOut.preview.name, kbis ? t.kbisRegistry : null]
+                .filter(Boolean)
+                .join(" · ")
+        }
+        steps={steps}
+        next={next}
+        attestations={attestationsProgress(dossier.snapshot)}
+        lastSendKey={lastSendKey}
+      />
+
+      {/* Dossier envoyé : l'espace rempli d'exemples, en attendant la validation (ADR 0184). */}
+      {sent && next ? (
         <ExamplesCard
           title={fr.proExamples.dossierCard.title}
           text={fr.proExamples.dossierCard.text}
           action={fr.proExamples.dossierCard.open}
         />
       ) : null}
-      {dossier.status === "refuse" ? (
-        <Notice tone="error">{t.refused(dossier.refusalReason)}</Notice>
-      ) : null}
-      {dossier.status === "brouillon" && dossier.refusalReason ? (
-        <Notice tone="error">{t.complement(dossier.refusalReason)}</Notice>
-      ) : null}
-      {error ? <Notice tone="error">{error}</Notice> : null}
-
-      <View style={styles.progress}>
-        <View style={styles.progressRow}>
-          <Text style={styles.progressLabel}>{t.progressLabel}</Text>
-          <Text style={styles.progressValue}>{t.progress(done, total)}</Text>
-        </View>
-        <ProgressBar value={done} target={total} label={t.progressLabel} color={colors.success} />
-        {editable ? (
-          <Text style={styles.progressHint}>{dossier.canSubmit ? g.readyLead : t.lead}</Text>
-        ) : null}
-      </View>
-
-      {progress.metiers && progress.zone && zoneDemand && zoneDemandShown(zoneDemand.recherches) ? (
-        <SoftBanner
-          icon={Users}
-          title={t.zoneDemand.title}
-          text={t.zoneDemand.body(zoneDemand.recherches, zoneDemand.jours)}
-        >
-          {zoneDemand.metiers.length > 1 ? (
-            <Text style={styles.demandTrades}>
-              {zoneDemand.metiers
-                .map((m) =>
-                  t.zoneDemand.trade(
-                    trades.find((tr) => tr.code === m.metier)?.label ?? m.metier,
-                    m.recherches,
-                  ),
-                )
-                .join(" · ")}
-            </Text>
-          ) : null}
-          <Text style={styles.demandNext}>{t.zoneDemand.next}</Text>
-        </SoftBanner>
-      ) : null}
-
-      {/* Comment se faire aider, tant que l'artisan n'a déposé aucune pièce (le Kbis vérifié au
-          registre, créé à l'inscription, ne compte pas). La vidéo de présentation montre la
-          formule : elle reste sur le site (règle 10, ADR 0524). */}
-      {editable && dossier.documents.every((d) => d.source === "registre") ? (
-        <HelpVideoCard id="v16-aide" />
-      ) : null}
-
-      <DossierGroup title={t.groups.company} count={count(groups.company)}>
-        <DossierRow
-          icon={Building2}
-          title={t.profileTitle}
-          hint={profileDone ? undefined : t.profileTodo}
-          sub={
-            <DossierChecks
-              items={[
-                { label: t.profileParts.entreprise, done: progress.entreprise },
-                { label: t.profileParts.metiers, done: progress.metiers },
-                { label: t.profileParts.zone, done: progress.zone },
-              ]}
-            />
-          }
-          tone={profileDone ? "done" : "todo"}
-          status={profileDone ? t.states.done : t.states.todo}
-          href="/pro-entreprise"
-        />
-        <DossierRow
-          icon={PenLine}
-          title={t.charterTitle}
-          hint={t.charterHint(CHARTER_RULE_COUNT)}
-          tone={progress.charte ? "done" : "todo"}
-          status={progress.charte ? t.states.signed : t.states.todo}
-          href="/pro-charte"
-        />
-      </DossierGroup>
-
-      <DossierGroup title={t.groups.documents} count={count(groups.documents)}>
-        {REQUIRED_DOCUMENT_TYPES.map((type) => {
-          // « Non soumis » à la décennale (ADR 0116) : pas exigée, l'équipe le vérifie.
-          if (type === "decennale" && snapshot.decennaleExempt) {
-            return (
-              <DossierRow
-                key={type}
-                icon={documentIcon[type]}
-                title={t.documents[type]}
-                hint={t.exemptHint}
-                tone="pending"
-                status={t.states.exempt}
-                href={{ pathname: "/pro-document", params: { type } }}
-              />
-            );
-          }
-          const state = documentState(type, snapshot.documents[type]);
-          const refused = dossier.documents.find((d) => d.type === type && d.status === "refuse");
-          // Kbis vérifié au registre, ou vérification impossible (ADR 0217), comme sur le site.
-          const registry =
-            type === "kbis" &&
-            dossier.documents.some((d) => d.type === "kbis" && d.source === "registre");
-          const registryFailed =
-            type === "kbis" &&
-            state === "missing" &&
-            dossier.registryStatus !== null &&
-            dossier.registryStatus !== "verifie";
-          return (
-            <DossierRow
-              key={type}
-              icon={documentIcon[type]}
-              title={t.documents[type]}
-              hint={
-                state === "refuse" && refused?.refusal_reason
-                  ? t.refusedBecause(refused.refusal_reason)
-                  : registry && state === "valide"
-                    ? t.registryHint
-                    : type === "kbis" && registryPending
-                      ? t.registryPendingHint
-                      : registryFailed
-                        ? t.registryFailedHint
-                        : t.documentHints[type]
-              }
-              tone={type === "kbis" && registryPending ? "pending" : documentTone[state]}
-              status={type === "kbis" && registryPending ? t.states.checking : t.states[state]}
-              href={{ pathname: "/pro-document", params: { type } }}
-            />
-          );
-        })}
-      </DossierGroup>
-
-      <DossierGroup title={t.groups.profile} count={count(groups.profile)}>
-        <DossierRow
-          icon={Camera}
-          title={t.profilTitle}
-          hint={t.profilHint}
-          tone={progress.profil ? "done" : "todo"}
-          status={progress.profil ? t.states.done : t.states.todo}
-          href="/pro-profil-public"
-        />
-      </DossierGroup>
-
-      {/* Paiements ouverts dès le début du dossier, comme sur le site (ADR 0353) : un document
-          qui manque ne bloque plus Stripe. Rien sur la formule dans l'application (règle 10). */}
-      {connectOnboardingOpen(dossier.status) ? (
-        <DossierGroup title={t.groups.parallel}>
-          <DossierRow
-            icon={Wallet}
-            title={t.paiementsTitle}
-            hint={t.paiementsHintNow}
-            tone={progress.paiements ? "done" : PAYMENTS_OPEN ? "todo" : "pending"}
-            status={
-              progress.paiements ? t.states.done : PAYMENTS_OPEN ? t.states.openNow : fr.launch.soon
-            }
-            href="/pro-paiements"
-          />
-        </DossierGroup>
-      ) : null}
 
       {/* Facultatif, ouvert et mis en valeur (lot 81, ADR 0391) : rien ici ne retarde le dossier. */}
       <StandOutCard view={dossier.standOut} />
 
-      <PrivacyNote text={t.privacy} />
-      <Text style={styles.after}>{t.after}</Text>
+      {/* Comment se faire aider, tant que l'artisan n'a déposé aucune pièce. La vidéo de
+          présentation montre la formule : elle reste sur le site (règle 10, ADR 0524). */}
+      {editable && dossier.documents.every((doc) => doc.source === "registre") ? (
+        <HelpVideoCard id="v16-aide" />
+      ) : null}
+      <OnFolderNote icon={Lock} text={`${d.privacy} ${t.nextHint}`} />
+      <OnFolderNote icon={ShieldCheck} text={t.validation} strong />
     </Screen>
   );
 }
 
+/** Titre, notifications et compte (d'où l'on se déconnecte), écrits à même la chemise. */
+function Head() {
+  const { notifications } = useUnread();
+  return (
+    <View style={styles.head}>
+      <Text role="heading" aria-level={1} style={styles.title}>
+        {t.title}
+      </Text>
+      <Round
+        icon={Bell}
+        label={fr.notificationCenter.bell(notifications)}
+        count={notifications}
+        onPress={() => router.push("/notifications")}
+      />
+      <Round icon={UserRound} label={fr.proMe.title} onPress={() => router.push("/compte")} />
+    </View>
+  );
+}
+
+function Round({
+  icon: Icon,
+  label,
+  count = 0,
+  onPress,
+}: {
+  icon: LucideIcon;
+  label: string;
+  count?: number;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      role="link"
+      aria-label={label}
+      onPress={onPress}
+      hitSlop={4}
+      style={({ pressed }) => [styles.round, pressed && styles.pressed]}
+    >
+      <Icon size={20} color="#ffffff" />
+      {count > 0 ? (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{count > 9 ? "9+" : count}</Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+function OnFolderNote({
+  icon: Icon,
+  text,
+  strong = false,
+}: {
+  icon: LucideIcon;
+  text: string;
+  strong?: boolean;
+}) {
+  return (
+    <View style={styles.foot}>
+      <Icon size={16} color="#ffffff" />
+      <Text style={[styles.footText, strong ? styles.footStrong : deskStyles.whiteMuted]}>
+        {text}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  progress: {
-    gap: spacing(2.5),
-    padding: spacing(4),
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  progressRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    gap: spacing(3),
-  },
-  progressLabel: { fontFamily: font.bold, fontSize: 15, color: colors.foreground },
-  progressValue: {
+  head: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
+  title: {
+    flex: 1,
     fontFamily: font.display,
-    fontSize: 22,
-    letterSpacing: -0.4,
-    color: colors.foreground,
+    fontSize: 32,
+    lineHeight: 38,
+    letterSpacing: -1.1,
+    color: "#ffffff",
   },
-  progressHint: {
+  round: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255, 255, 255, 0.18)",
+  },
+  pressed: { opacity: 0.7 },
+  badge: {
+    position: "absolute",
+    top: -3,
+    right: -3,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: theme.colors.danger,
+  },
+  badgeText: { fontFamily: font.bold, fontSize: 11, color: "#ffffff" },
+  progress: { gap: spacing(2) },
+  counter: { flexDirection: "row", justifyContent: "space-between", gap: spacing(4) },
+  count: { fontFamily: font.bold, fontSize: 14, color: "#ffffff" },
+  left: { fontFamily: font.semibold, fontSize: 14, color: "rgba(255, 255, 255, 0.88)" },
+  resend: { gap: spacing(3), padding: spacing(5) },
+  resendTitle: { fontFamily: font.semibold, fontSize: 16, color: INK.strong },
+  foot: { flexDirection: "row", alignItems: "flex-start", gap: spacing(2), paddingHorizontal: 4 },
+  footText: { flex: 1, fontFamily: font.regular, fontSize: 14, lineHeight: 20 },
+  footStrong: { fontFamily: font.medium, color: "#ffffff" },
+  note: {
     fontFamily: font.regular,
     fontSize: 13,
     lineHeight: 18,
-    color: colors["muted-foreground"],
-  },
-  demandTrades: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
-  demandNext: { fontFamily: font.semibold, fontSize: 13, color: colors["primary-strong"] },
-  after: {
-    fontFamily: font.regular,
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors["muted-foreground"],
-  },
-  footerText: {
-    fontFamily: font.semibold,
-    fontSize: 13,
     textAlign: "center",
-    color: colors.foreground,
+    color: INK.muted,
   },
 });

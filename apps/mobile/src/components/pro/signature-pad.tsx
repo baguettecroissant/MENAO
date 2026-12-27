@@ -1,12 +1,13 @@
 import { useRef, useState } from "react";
 import { StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Line, Path } from "react-native-svg";
+import { INK, RULE } from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import { LinkText } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proCharter;
-const { colors, font, radius, spacing } = theme;
+const { font, spacing } = theme;
 // Même cadre que le site (600 × 150) : le tracé enregistré ne dépend pas de l'écran.
 const FRAME = { width: 600, height: 150 };
 
@@ -60,11 +61,12 @@ export function SignaturePad({ onChange }: { onChange: (path: string) => void })
           preserveAspectRatio="none"
           pointerEvents="none"
         >
+          <Line x1={36} x2={564} y1={114} y2={114} stroke={RULE} strokeWidth={2} />
           {path ? (
             <Path
               d={path}
               fill="none"
-              stroke="#1f2b6e"
+              stroke="#2341b8"
               strokeWidth={4}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -94,11 +96,9 @@ const styles = StyleSheet.create({
   pad: {
     width: "100%",
     aspectRatio: FRAME.width / FRAME.height,
-    borderRadius: radius.input,
-    borderWidth: 1.5,
-    borderStyle: "dashed",
-    borderColor: colors["border-strong"],
-    backgroundColor: colors.surface,
+    borderRadius: 3,
+    backgroundColor: "#fffefb",
+    boxShadow: "0 0 0 1px rgba(120, 98, 52, 0.28), 0 8px 16px -10px rgba(52, 34, 8, 0.5)",
     overflow: "hidden",
     justifyContent: "center",
     alignItems: "center",
@@ -107,6 +107,6 @@ const styles = StyleSheet.create({
     position: "absolute",
     fontFamily: font.regular,
     fontSize: 14,
-    color: colors["muted-foreground"],
+    color: INK.muted,
   },
 });

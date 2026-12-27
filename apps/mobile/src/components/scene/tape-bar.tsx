@@ -49,7 +49,13 @@ export function TapeBar({
 }
 
 /** Le mètre ruban, déroulé jusqu'à `share` (0 à 1) de sa longueur. Décor : la valeur est écrite. */
-export function Tape({ share }: { share: number }) {
+export function Tape({
+  share,
+  deep = false,
+}: {
+  share: number;
+  /** Creusé dans la chemise bleue du dossier. */ deep?: boolean;
+}) {
   const reduced = useReducedMotion();
   const [width, setWidth] = useState(0);
   const length = useSharedValue(0);
@@ -66,7 +72,7 @@ export function Tape({ share }: { share: number }) {
   return (
     <View
       aria-hidden
-      style={styles.track}
+      style={[styles.track, deep && styles.deep]}
       onLayout={(event) => setWidth(Math.round(event.nativeEvent.layout.width))}
     >
       {width > 0 ? (
@@ -74,7 +80,7 @@ export function Tape({ share }: { share: number }) {
           <Animated.View style={[styles.ribbon, ribbon]}>
             <Ribbon width={width} />
           </Animated.View>
-          <Animated.View style={[styles.hook, hook]}>
+          <Animated.View style={[styles.hook, share <= 0 && styles.hidden, hook]}>
             <Svg width={HOOK} height={TAPE + 6}>
               <Defs>
                 <LinearGradient id="crochet" x1="0" y1="0" x2="1" y2="0">
@@ -122,12 +128,17 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", justifyContent: "space-between", gap: spacing(3) },
   text: { fontFamily: font.semibold, fontSize: 14, color: colors.label },
   track: { height: TAPE, borderRadius: 3, backgroundColor: "rgba(17, 23, 40, 0.08)" },
+  deep: {
+    backgroundColor: "rgba(12, 22, 74, 0.42)",
+    boxShadow: "inset 0 1px 2px rgba(8, 14, 50, 0.5)",
+  },
   ribbon: {
     height: TAPE,
     overflow: "hidden",
     borderTopLeftRadius: 3,
     borderBottomLeftRadius: 3,
   },
+  hidden: { opacity: 0 },
   hook: {
     position: "absolute",
     left: 0,

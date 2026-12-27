@@ -15,6 +15,14 @@ import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlueWash } from "@/components/client-space-kit";
 import { AgentBell } from "@/components/pro/agent/agent-bell";
+import {
+  DeskFrame,
+  DeskNav,
+  DeskSheet,
+  deskStyles,
+  useDesk,
+  useDeskTop,
+} from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { goBack } from "@/lib/navigation";
@@ -58,6 +66,7 @@ export function FicheScreen({
   floatingBack = false,
   voile = true,
   underStatusBar = false,
+  deskNav = true,
   onRefresh,
   children,
 }: {
@@ -88,10 +97,15 @@ export function FicheScreen({
    * crème couvre l'heure dès que le texte passe dessous (F-268, P2-15).
    */
   underStatusBar?: boolean;
+  /** Dossier d'inscription : `false` quand la barre d'étapes porte déjà le retour (F-444). */
+  deskNav?: boolean;
   onRefresh?: () => Promise<unknown>;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  // Inscription de l'artisan : la chemise bleue ouverte sur l'établi (F-444).
+  const desk = useDesk();
+  const deskTop = useDeskTop();
   const keyboard = keyboardProp ?? footer !== undefined;
   const [refreshing, setRefreshing] = useState(false);
   // Écran sous la barre d'état (lavis) : un fond crème la couvre dès que le contenu passe dessous,
@@ -116,6 +130,7 @@ export function FicheScreen({
           band ? styles.contentBand : floatingBack ? null : !back ? styles.contentBare : null,
           // Le lavis défile avec la page : l'écran passe alors sous la barre d'état.
           wash && !band ? { paddingTop: insets.top + spacing(1.5) } : null,
+          desk ? { gap: spacing(5), paddingTop: deskTop } : null,
           { paddingBottom: (footer ? 0 : insets.bottom) + spacing(10) },
         ]}
         keyboardShouldPersistTaps="handled"
@@ -136,7 +151,7 @@ export function FicheScreen({
             <RefreshControl
               refreshing={refreshing}
               onRefresh={refresh}
-              tintColor={colors.primary}
+              tintColor={desk ? "#ffffff" : colors.primary}
               colors={[colors.primary]}
               accessibilityLabel={fr.nav.refreshing}
             />
@@ -144,13 +159,29 @@ export function FicheScreen({
         }
       >
         {wash ? <BlueWash /> : null}
+        {desk && deskNav ? <DeskNav /> : null}
         {children}
       </ScrollView>
       {footer ? (
-        <View style={[styles.footer, { paddingBottom: insets.bottom + spacing(3) }]}>{footer}</View>
+        <View
+          style={[
+            styles.footer,
+            desk && deskStyles.footer,
+            { paddingBottom: insets.bottom + spacing(3) },
+          ]}
+        >
+          {footer}
+        </View>
       ) : null}
     </>
   );
+  if (desk) {
+    return (
+      <DeskFrame right={right}>
+        <KeyboardShift active={Boolean(keyboard)}>{content}</KeyboardShift>
+      </DeskFrame>
+    );
+  }
   return (
     <SafeAreaView
       style={styles.safe}
@@ -218,6 +249,7 @@ export function FicheScreen({
 
 /** Fiche en cours de chargement : barre du haut, titre connu de la liste, cartes grises. */
 export function FicheSkeleton({ title, preview }: { title?: string; preview?: ScreenPreview }) {
+  const desk = useDesk();
   return (
     <FicheScreen title={title}>
       <View role="progressbar" aria-label={fr.nav.loading} aria-busy style={styles.skeleton}>
@@ -232,7 +264,7 @@ export function FicheSkeleton({ title, preview }: { title?: string; preview?: Sc
           <Skeleton width="55%" height={14} />
         )}
         {Array.from({ length: 3 }, (_, i) => (
-          <View key={i} style={[styles.card, styles.skeletonCard]}>
+          <View key={i} style={[styles.card, desk && deskStyles.sheet, styles.skeletonCard]}>
             <Skeleton width="45%" height={18} />
             <Skeleton height={14} />
             <Skeleton width="70%" height={14} />
@@ -307,9 +339,10 @@ export function FicheCard({
   padding?: number;
   gap?: number;
 }) {
-  return (
-    <View style={[styles.card, { padding: spacing(padding), gap: spacing(gap) }]}>{children}</View>
-  );
+  const desk = useDesk();
+  const inside = { padding: spacing(padding), gap: spacing(gap) };
+  if (desk?.on === "folder") return <DeskSheet style={inside}>{children}</DeskSheet>;
+  return <View style={[styles.card, desk && deskStyles.nested, inside]}>{children}</View>;
 }
 
 /** Titre d'une carte (Inter Tight), avec un lien ou un élément à droite. */

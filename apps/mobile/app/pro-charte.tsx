@@ -4,7 +4,6 @@ import {
   CHARTER_SECTIONS,
   CHARTER_TEXT,
   CHARTER_VERSION,
-  ENGAGEMENT_DRAFT,
   ENGAGEMENT_TEXT,
   ENGAGEMENT_VERSION,
   isValidSiret,
@@ -12,21 +11,35 @@ import {
 } from "@menao/core";
 import { charterAcceptanceSchema } from "@menao/validation";
 import { router } from "expo-router";
-import { ArrowDown, ArrowLeft, Check } from "lucide-react-native";
-import { useRef, useState, type ReactNode } from "react";
+import { ArrowDown, Hand } from "lucide-react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
-import { StepsBar } from "@/components/pro/dossier-kit";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from "react-native-reanimated";
 import {
-  CardHeading,
-  FicheButton,
-  FicheCard,
-  FicheRow,
-  FicheTag,
-} from "@/components/pro/fiche-kit";
+  CharterHero,
+  CheerSection,
+  EngagementSheet,
+  MarginSheet,
+  Pile,
+  PrincipleCard,
+  PromisesSheet,
+  Seal,
+  SectionSheet,
+} from "@/components/pro/charter-parts";
+import { StepsBar } from "@/components/pro/dossier-kit";
+import { FicheButton } from "@/components/pro/fiche-kit";
 import { SignaturePad } from "@/components/pro/signature-pad";
 import { SignupHelpBar } from "@/components/pro/signup-help";
 import { HelpVideoCard } from "@/components/pro/onboarding-help";
-import { CheckRow, ToolField } from "@/components/pro/tools-kit";
+import { ToolField } from "@/components/pro/tools-kit";
+import { DeskSheet, INK, withDesk } from "@/components/scene/desk";
+import { DashRule, PencilCheck } from "@/components/scene/pencil";
 import { fr } from "@/i18n/fr";
 import { loadDossier } from "@/lib/artisan-dossier";
 import { openNextStep } from "@/lib/dossier-guide";
@@ -36,21 +49,21 @@ import {
   type CharterAcceptanceRow,
   type CharterState,
 } from "@/lib/charter";
+import { useSession } from "@/lib/session";
 import { useFocusData } from "@/lib/use-focus-data";
 import {
-  Body,
   Notice,
   Screen,
   ScreenSkeleton,
-  Title,
   type ScreenScrollMetrics,
   type ScreenScrollSource,
 } from "@/ui";
 import { theme } from "@/ui/theme";
+import { haptic } from "@/lib/haptics";
 
 const t = fr.proCharter;
 const T = CHARTER_TEXT;
-const { colors, font, radius, spacing } = theme;
+const { colors, font, spacing } = theme;
 const PARIS = "Europe/Paris";
 
 /**
@@ -58,9 +71,12 @@ const PARIS = "Europe/Paris";
  * l'espace artisan (app/pro/_layout.tsx) y renvoie tant que la version en vigueur n'est pas
  * signée. Même texte (packages/core), même contrôle (charterAcceptanceSchema) et même
  * enregistrement (accept_artisan_charter) qu'à l'inscription sur le site (ADR 0104). Lecture
- * partie par partie (ADR 0374) : neuf écrans, le bouton du bas fait avancer.
+ * partie par partie (ADR 0374) : neuf écrans, le bouton du bas fait avancer. Des feuilles posées
+ * sur la chemise du dossier (F-444), à tout moment : la charte est un document qu'on signe.
  */
-export default function CharterScreen() {
+export default withDesk(CharterScreen, { always: true });
+
+function CharterScreen() {
   const [state, reload] = useFocusData(loadCharterState);
   if (state === undefined) return <ScreenSkeleton />;
   if (state === null) {
@@ -70,7 +86,7 @@ export default function CharterScreen() {
       </Screen>
     );
   }
-  if (state.status === "signee") return <CharterDone acceptance={state.acceptance} />;
+  if (state.status === "signee") return <CharterSigned acceptance={state.acceptance} />;
   return <CharterForm defaults={state.defaults} onSigned={reload} />;
 }
 
@@ -88,6 +104,8 @@ const SCREEN_NAMES = [
 ];
 /** Marge sous laquelle le bas de l'écran compte comme atteint. */
 const END_MARGIN = 32;
+/** Le temps de voir les règles se cocher et la feuille partir (F-348). */
+const TICKING_MS = 720;
 
 /**
  * Charte à lire et signer, une partie par écran comme sur le site (ADR 0373, 0374) : le texte de
@@ -102,6 +120,8 @@ function CharterForm({
   defaults: Extract<CharterState, { status: "a_signer" }>["defaults"];
   onSigned: () => void;
 }) {
+  const { role } = useSession();
+  const signup = role === "artisan_en_attente";
   const [screen, setScreen] = useState(0);
   // Parties acceptées, dans l'ordre : les règles des `accepted` premières parties.
   const [accepted, setAccepted] = useState(0);
@@ -123,6 +143,11 @@ function CharterForm({
   const [pending, setPending] = useState(false);
   // Fin de l'écran atteinte : « Lire la suite » devient le bouton qui accepte.
   const [atEnd, setAtEnd] = useState(false);
+  // Règles en train d'être cochées, juste avant la feuille suivante.
+  const [ticking, setTicking] = useState(false);
+  const turn = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(turn.current), []);
+  const reduced = useReducedMotion();
   const scroller = useRef<ScrollViewInstance>(null);
   const metrics = useRef<ScreenScrollMetrics>({ offset: 0, viewport: 0, content: 0 });
   // Après un changement d'écran, on attend la hauteur du nouveau contenu avant de juger.
@@ -138,6 +163,8 @@ function CharterForm({
   }
 
   function go(next: number) {
+    clearTimeout(turn.current);
+    setTicking(false);
     armed.current = false;
     setAtEnd(false);
     setTried(false);
@@ -153,6 +180,7 @@ function CharterForm({
   const reading = screen <= ENGAGEMENT && !atEnd && !sectionAccepted;
 
   function advance() {
+    if (ticking) return;
     if (reading) {
       armed.current = true;
       const m = metrics.current;
@@ -162,6 +190,11 @@ function CharterForm({
     }
     if (screen < PARTS) setAccepted((n) => Math.max(n, screen + 1));
     if (screen === ENGAGEMENT) setEngagement(true);
+    if (screen < PARTS && !sectionAccepted && !reduced) {
+      setTicking(true);
+      turn.current = setTimeout(() => go(screen + 1), TICKING_MS);
+      return;
+    }
     go(screen + 1);
   }
 
@@ -228,7 +261,7 @@ function CharterForm({
                   ? t.readMore
                   : screen === ENGAGEMENT
                     ? ENGAGEMENT_TEXT.agreeTitle
-                    : section && !sectionAccepted
+                    : section && (!sectionAccepted || ticking)
                       ? t.acceptRules(section.rules.length)
                       : t.continueReading
               }
@@ -245,74 +278,53 @@ function CharterForm({
         label={t.part(screen + 1, SCREENS, SCREEN_NAMES[screen] ?? "")}
         step={screen + 1}
         total={SCREENS}
-        text=""
+        text={t.partTag}
+        onBack={screen > 0 ? () => go(screen - 1) : undefined}
+        home={signup && screen > 0}
       />
-      {screen > 0 ? (
-        <Pressable role="button" onPress={() => go(screen - 1)} style={styles.previous} hitSlop={8}>
-          <ArrowLeft size={16} color={colors["primary-strong"]} />
-          <Text style={styles.previousText}>{t.previousPart}</Text>
-        </Pressable>
-      ) : null}
 
       {screen === 0 ? (
         <>
-          <Notice tone="info">{t.intro}</Notice>
-          <HelpVideoCard id="v04-charte" />
-          <View style={styles.hero}>
-            <Text style={styles.eyebrow}>{T.eyebrow}</Text>
-            <Text role="heading" style={styles.heroTitle}>
-              {T.title}
-              <Text style={styles.accent}>{T.titleAccent}</Text>
-            </Text>
-            <Text style={styles.lead}>{T.lead}</Text>
-            <Text style={styles.lead}>{t.howToParts}</Text>
-          </View>
+          {signup ? null : <Notice tone="info">{t.intro}</Notice>}
+          <CharterHero howTo={t.howToParts} />
+          {signup ? <HelpVideoCard id="v04-charte" /> : null}
+          <PrincipleCard />
         </>
       ) : null}
 
       {section ? (
-        <FicheCard padding={4.5} gap={2}>
-          <CardHeading
-            title={`${screen + 1} · ${section.title}`}
-            size={17}
-            right={sectionAccepted ? <FicheTag text={t.accepted} tone="success" /> : null}
-          />
-          <Text style={styles.why}>{section.why}</Text>
-          <View>
-            {section.rules.map((rule, ri) => (
-              <View key={rule.title} style={[styles.rule, styles.rulePlain]}>
-                <Text style={styles.ruleTitle}>
-                  <Text style={styles.code}>{`R${screen + 1}.${ri + 1} · `}</Text>
-                  {rule.title}
-                </Text>
-                <Text style={styles.ruleBody}>{rule.text}</Text>
-              </View>
-            ))}
-          </View>
-        </FicheCard>
+        <Pile key={screen} left={SCREENS - 1 - screen}>
+          <Leaving leaving={ticking}>
+            <SectionSheet
+              section={section}
+              index={screen}
+              accepted={sectionAccepted}
+              ticking={ticking}
+              tag={t.accepted}
+            />
+          </Leaving>
+        </Pile>
       ) : null}
 
       {screen === PROMISES ? (
-        <FicheCard padding={4.5} gap={3}>
-          <CardHeading title={T.promisesTitle} size={17} />
-          <Text style={styles.why}>{T.promisesWhy}</Text>
-          {T.promises.map((promise) => (
-            <Text key={promise.title} style={styles.ruleBody}>
-              <Text style={styles.ruleTitle}>{`${promise.emoji} ${promise.title} : `}</Text>
-              {promise.text}
-            </Text>
-          ))}
-        </FicheCard>
+        <>
+          <Pile left={SCREENS - 1 - screen}>
+            <PromisesSheet index={PARTS + 1} />
+          </Pile>
+          <CheerSection />
+        </>
       ) : null}
 
-      {screen === ENGAGEMENT ? <EngagementBlock /> : null}
+      {screen === ENGAGEMENT ? (
+        <Pile left={SCREENS - 1 - screen}>
+          <EngagementSheet />
+        </Pile>
+      ) : null}
 
       {screen === SIGNATURE ? (
-        <FicheCard padding={4.5} gap={3.5}>
-          <CardHeading title={T.signatureTitle} size={17} />
-          <Text style={styles.why}>{T.signatureWhy}</Text>
+        <MarginSheet icon={Hand} title={T.signatureTitle} why={T.signatureWhy}>
           {editing ? (
-            <>
+            <View style={styles.fields}>
               <ToolField label={t.name} value={name} onChangeText={setName} autoComplete="name" />
               <ToolField label={t.company} value={company} onChangeText={setCompany} />
               <ToolField
@@ -321,54 +333,118 @@ function CharterForm({
                 onChangeText={setSiret}
                 keyboardType="number-pad"
               />
-            </>
+            </View>
           ) : (
-            <View style={styles.signer} accessible aria-label={t.signer}>
-              <View style={styles.signerText}>
-                <Text style={styles.ruleTitle}>{name}</Text>
-                <Text style={styles.why}>
-                  {`${company} · ${t.recap.siret} ${normalizeSiret(siret)}`}
-                </Text>
+            <View>
+              <DashRule />
+              <View style={styles.signer}>
+                <View accessible aria-label={t.signer} style={styles.grow}>
+                  <Text style={styles.strong}>{name}</Text>
+                  <Text style={styles.small}>
+                    {`${company} · ${t.recap.siret} ${normalizeSiret(siret)}`}
+                  </Text>
+                </View>
+                <Pressable role="button" onPress={() => setEditing(true)} hitSlop={12}>
+                  <Text style={styles.link}>{t.edit}</Text>
+                </Pressable>
               </View>
-              <Pressable role="button" onPress={() => setEditing(true)} hitSlop={10}>
-                <Text style={styles.previousText}>{t.edit}</Text>
-              </Pressable>
+              <DashRule />
             </View>
           )}
           <Text style={styles.label}>{t.signature}</Text>
           <SignaturePad onChange={setSignature} />
-          <CheckRow label={T.agreeTitle} checked={agree} onChange={setAgree} />
-          <Text style={styles.why}>{T.agreeText}</Text>
-        </FicheCard>
+          <AgreeRow checked={agree} onChange={setAgree} />
+        </MarginSheet>
       ) : null}
     </Screen>
   );
 }
 
-/** Engagement de l'artisan (ADR 0117), signé avec la charte, comme sur le site. */
-function EngagementBlock({ children }: { children?: ReactNode }) {
-  const E = ENGAGEMENT_TEXT;
+/** Règles cochées, la feuille glisse de la pile. */
+function Leaving({ leaving, children }: { leaving: boolean; children: ReactNode }) {
+  const gone = useSharedValue(0);
+  useEffect(() => {
+    if (leaving) gone.set(withDelay(TICKING_MS - 260, withTiming(1, { duration: 260 })));
+  }, [leaving, gone]);
+  const style = useAnimatedStyle(() => ({
+    opacity: 1 - gone.get(),
+    transform: [{ translateX: `${gone.get() * -9}%` }, { rotate: `${gone.get() * -1.6}deg` }],
+  }));
+  return <Animated.View style={style}>{children}</Animated.View>;
+}
+
+/** Acceptation de la charte : une case qu'on coche au crayon. */
+function AgreeRow({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
   return (
-    <View style={styles.engagement}>
-      <Text role="heading" style={styles.ruleTitle}>
-        {E.title}
-      </Text>
-      {ENGAGEMENT_DRAFT ? <Text style={styles.draft}>{E.draft}</Text> : null}
-      <Body muted>{E.why}</Body>
-      <Text style={styles.ruleTitle}>{E.intro}</Text>
-      {E.items.map((item) => (
-        <View key={item} style={styles.engagementItem}>
-          <Check size={14} color={colors.primary} strokeWidth={3} />
-          <Text style={[styles.ruleBody, styles.engagementText]}>{item}</Text>
-        </View>
+    <Pressable
+      role="checkbox"
+      aria-checked={checked}
+      aria-label={T.agreeTitle}
+      onPress={() => {
+        haptic.select();
+        onChange(!checked);
+      }}
+      style={({ pressed }) => [styles.agree, pressed && styles.pressed]}
+    >
+      <View style={styles.box}>
+        {checked ? (
+          <View style={styles.tick}>
+            <PencilCheck delay={0} />
+          </View>
+        ) : null}
+      </View>
+      <View style={styles.grow}>
+        <Text style={styles.strong}>{T.agreeTitle}</Text>
+        <Text style={styles.small}>{T.agreeText}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+/** Charte signée : le récapitulatif, ou la relecture. */
+function CharterSigned({ acceptance }: { acceptance: CharterAcceptanceRow }) {
+  const [reread, setReread] = useState(false);
+  if (reread) return <CharterText onClose={() => setReread(false)} />;
+  return <CharterDone acceptance={acceptance} onReread={() => setReread(true)} />;
+}
+
+/** La charte entière, déjà acceptée, à relire. */
+function CharterText({ onClose }: { onClose: () => void }) {
+  return (
+    <Screen
+      header={<SignupHelpBar />}
+      footer={<FicheButton label={fr.nav.back} variant="secondary" tall onPress={onClose} />}
+    >
+      {CHARTER_SECTIONS.map((section, i) => (
+        <SectionSheet
+          key={section.id}
+          section={section}
+          index={i}
+          accepted
+          ticking={false}
+          tag={t.accepted}
+        />
       ))}
-      {children}
-    </View>
+      <PromisesSheet index={PARTS + 1} />
+      <EngagementSheet />
+    </Screen>
   );
 }
 
 /** Écran de bienvenue après la signature, avec le récapitulatif, comme sur le site. */
-function CharterDone({ acceptance }: { acceptance: CharterAcceptanceRow }) {
+function CharterDone({
+  acceptance,
+  onReread,
+}: {
+  acceptance: CharterAcceptanceRow;
+  onReread: () => void;
+}) {
   // Pendant l'inscription, la suite du parcours guidé (ADR 0374) : le premier document.
   const [dossier] = useFocusData(loadDossier);
   const draft = dossier?.status === "brouillon" || dossier?.status === "refuse";
@@ -402,122 +478,120 @@ function CharterDone({ acceptance }: { acceptance: CharterAcceptanceRow }) {
     [t.recap.level, T.startLevel],
   ];
   return (
-    <Screen>
-      <View style={styles.done}>
-        <View style={styles.badge}>
-          <Check size={28} color={colors["primary-foreground"]} strokeWidth={2.6} />
-        </View>
+    <Screen header={<SignupHelpBar />}>
+      <StepsBar label={T.doneEyebrow} step={1} total={1} text={t.partTag} home={signup} />
+      <DeskSheet style={styles.done}>
+        <Seal />
         <Text style={styles.eyebrow}>{T.doneEyebrow}</Text>
-        <Title center>{T.doneTitle(acceptance.signer_name.split(" ")[0] ?? null)}</Title>
-        <Body muted center>
-          {T.doneLead}
-        </Body>
-      </View>
-      <FicheCard gap={0}>
-        {recap.map(([label, value]) => (
-          <FicheRow key={label} label={label} value={value} />
-        ))}
-      </FicheCard>
-      <FicheButton
-        label={draft ? t.continueDossier : t.continue}
-        tall
-        onPress={() =>
-          void openNextStep("charte").then((opened) => {
-            if (opened) return;
-            // Artisan validé (lot 5, F-332) : retour à l'écran d'où il vient (Mon entreprise).
-            if (!signup && router.canGoBack()) router.back();
-            else router.replace("/pro");
-          })
-        }
-      />
+        <Text role="heading" aria-level={1} style={styles.doneTitle}>
+          {T.doneTitle(acceptance.signer_name.split(" ")[0] ?? null)}
+        </Text>
+        <Text style={styles.doneLead}>{T.doneLead}</Text>
+        <View style={styles.recap}>
+          {recap.map(([label, value]) => (
+            <View key={label}>
+              <DashRule />
+              <View style={styles.recapRow}>
+                <Text style={styles.small}>{label}</Text>
+                <Text style={styles.recapValue}>{value}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+        <View style={styles.doneActions}>
+          <FicheButton
+            label={draft ? t.continueDossier : t.continue}
+            tall
+            onPress={() =>
+              void openNextStep("charte").then((opened) => {
+                if (opened) return;
+                // Artisan validé (lot 5, F-332) : retour à l'écran d'où il vient (Mon entreprise).
+                if (!signup && router.canGoBack()) router.back();
+                else router.replace("/pro");
+              })
+            }
+          />
+          <Pressable role="button" onPress={onReread} hitSlop={10} style={styles.reread}>
+            <Text style={styles.link}>{t.reread}</Text>
+          </Pressable>
+        </View>
+      </DeskSheet>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { gap: spacing(2) },
-  eyebrow: {
-    fontFamily: font.bold,
-    fontSize: 12,
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
-    color: colors["primary-strong"],
-  },
-  heroTitle: {
-    fontFamily: font.display,
-    fontSize: 30,
-    lineHeight: 33,
-    letterSpacing: -0.9,
-    color: colors.foreground,
-  },
-  accent: { color: colors.primary },
-  lead: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: colors.label },
-  why: {
-    fontFamily: font.regular,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors["muted-foreground"],
-  },
-  rule: { borderTopWidth: 1, borderTopColor: colors.border },
-  rulePlain: { paddingVertical: spacing(3) },
-  footerNote: {
-    fontFamily: font.regular,
-    fontSize: 13,
-    textAlign: "center",
-    color: colors["muted-foreground"],
-  },
-  previous: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing(1.5),
-    alignSelf: "flex-start",
-  },
-  previousText: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
+  grow: { flex: 1, minWidth: 0 },
+  pressed: { opacity: 0.7 },
+  strong: { fontFamily: font.bold, fontSize: 16, lineHeight: 22, color: INK.strong },
+  small: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: INK.muted },
+  label: { fontFamily: font.semibold, fontSize: 14, color: INK.strong },
+  link: { fontFamily: font.bold, fontSize: 14, color: colors["primary-strong"] },
+  footerNote: { fontFamily: font.regular, fontSize: 13, textAlign: "center", color: INK.muted },
+  fields: { gap: spacing(3) },
   signer: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing(3),
-    padding: spacing(3.5),
-    borderRadius: radius.input,
-    backgroundColor: colors.background,
+    paddingVertical: spacing(3),
   },
-  signerText: { flex: 1, gap: 2 },
-  ruleTitle: { fontFamily: font.semibold, fontSize: 15, lineHeight: 21, color: colors.foreground },
-  code: { fontFamily: font.bold, color: colors.foreground },
-  ruleBody: {
-    marginTop: 2,
-    fontFamily: font.regular,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors["muted-foreground"],
+  agree: { flexDirection: "row", alignItems: "flex-start", gap: 14, paddingVertical: spacing(2) },
+  box: {
+    width: 26,
+    height: 26,
+    marginTop: 1,
+    borderWidth: 1.5,
+    borderColor: "#8b826b",
+    borderRadius: 4,
+    backgroundColor: "rgba(255, 255, 255, 0.6)",
+    transform: [{ rotate: "-2.5deg" }],
   },
-  label: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
-  engagement: {
-    gap: spacing(2),
-    padding: spacing(3.5),
-    borderRadius: radius.input,
-    backgroundColor: colors.background,
+  tick: { position: "absolute", right: -9.5, bottom: 1.5 },
+  done: {
+    alignItems: "center",
+    gap: spacing(3),
+    paddingVertical: spacing(7),
+    paddingHorizontal: 20,
   },
-  draft: {
-    alignSelf: "flex-start",
-    overflow: "hidden",
-    paddingHorizontal: spacing(2.5),
-    paddingVertical: spacing(1),
-    borderRadius: radius.pill,
-    backgroundColor: colors["warning-soft"],
-    color: colors.warning,
+  eyebrow: {
+    marginTop: spacing(2),
     fontFamily: font.bold,
     fontSize: 12,
+    letterSpacing: 0.72,
+    textAlign: "center",
+    textTransform: "uppercase",
+    color: colors["primary-strong"],
   },
-  engagementItem: { flexDirection: "row", alignItems: "flex-start", gap: spacing(2) },
-  engagementText: { flex: 1 },
-  done: { alignItems: "center", gap: spacing(3), paddingTop: spacing(4) },
-  badge: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
+  doneTitle: {
+    fontFamily: font.display,
+    fontSize: 30,
+    lineHeight: 37,
+    letterSpacing: -0.9,
+    textAlign: "center",
+    color: INK.strong,
   },
+  doneLead: {
+    fontFamily: font.regular,
+    fontSize: 16,
+    lineHeight: 24,
+    textAlign: "center",
+    color: INK.muted,
+  },
+  recap: { alignSelf: "stretch", marginTop: spacing(2) },
+  recapRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 10,
+    paddingVertical: 10,
+  },
+  recapValue: {
+    flex: 1,
+    fontFamily: font.bold,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "right",
+    color: INK.strong,
+  },
+  doneActions: { alignSelf: "stretch", gap: spacing(3) },
+  reread: { alignSelf: "center", paddingVertical: 6 },
 });

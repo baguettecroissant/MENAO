@@ -20,6 +20,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { useDismissable } from "@/lib/dismiss-sheets";
+import { OffDesk } from "./scene/desk";
 import { KeyboardShift, useKeyboardHeight } from "@/ui/keyboard";
 import { theme } from "@/ui/theme";
 
@@ -150,7 +151,7 @@ export function BottomSheet({
                   </View>
                 </View>
               </GestureDetector>
-              {children}
+              <OffDesk>{children}</OffDesk>
             </Held>
           </Animated.View>
         </Lift>

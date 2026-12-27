@@ -22,6 +22,7 @@ import { loadZone, saveZone, type Zone } from "@/lib/my-company";
 import { useFocusData } from "@/lib/use-focus-data";
 import { LinkText, Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
+import { withDesk } from "@/components/scene/desk";
 import { withTeamPermission } from "@/components/team-gate";
 
 const t = fr.proZone;
@@ -264,4 +265,4 @@ const styles = StyleSheet.create({
 });
 
 // Réservé selon la place dans l'entreprise (ADR 0241).
-export default withTeamPermission("storefront", ZoneScreen);
+export default withDesk(withTeamPermission("storefront", ZoneScreen));

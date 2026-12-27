@@ -1,4 +1,9 @@
-import { PORTFOLIO_MAX_PHOTOS, PRESENTATION_MIN_LENGTH, guidePosition } from "@menao/core";
+import {
+  PORTFOLIO_MAX_PHOTOS,
+  PRESENTATION_MIN_LENGTH,
+  guidePosition,
+  nextGuideStep,
+} from "@menao/core";
 import { router } from "expo-router";
 import { Camera, ImageIcon, ImagePlus, Sparkles, X } from "lucide-react-native";
 import { useState } from "react";
@@ -23,7 +28,7 @@ import {
   savePresentation,
   type Dossier,
 } from "@/lib/artisan-dossier";
-import { dossierGuide } from "@/lib/dossier-guide";
+import { dossierGuide, openNextStep } from "@/lib/dossier-guide";
 import { choosePhotoSource, pickAvatar, pickPhotos, uploadPhoto } from "@/lib/photos";
 import { deletePortfolioPhoto, loadPortfolio, type PortfolioPhoto } from "@/lib/portfolio";
 import { forgetProfileSummary } from "@/lib/profile-summary";
@@ -31,6 +36,7 @@ import { publicUrl } from "@/lib/project";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
+import { withDesk } from "@/components/scene/desk";
 import { withTeamPermission } from "@/components/team-gate";
 
 const t = fr.proPublicProfile;
@@ -77,6 +83,7 @@ function PublicProfileContent({
   const guide = dossier ? dossierGuide(dossier) : null;
   const guided = guide?.active === true;
   const position = guide && guided ? guidePosition(guide.steps, "profil") : null;
+  const next = guide && guided ? nextGuideStep(guide.steps, "profil") : null;
 
   async function save() {
     setSending(true);
@@ -85,8 +92,8 @@ function PublicProfileContent({
     setError(failure ?? undefined);
     if (!failure) {
       toast.success(t.saved);
-      // Dernière étape du parcours guidé (ADR 0374) : retour au dossier, prêt à être envoyé.
-      if (guided) return router.back();
+      // Parcours guidé (ADR 0374) : le dossier part s'il est complet, puis l'étape suivante.
+      if (guided) return void ((await openNextStep("profil")) || router.back());
       void onSaved();
     }
   }
@@ -94,10 +101,13 @@ function PublicProfileContent({
   return (
     <FicheScreen
       right={<SignupHelpButton />}
+      deskNav={!position}
       onRefresh={onSaved}
       footer={
         <>
-          {guided ? <Text style={styles.footerNote}>{g.nextDossier}</Text> : null}
+          {guided ? (
+            <Text style={styles.footerNote}>{next ? g.next(g.names[next]) : g.nextDossier}</Text>
+          ) : null}
           <FicheButton
             label={guided ? g.saveAndContinue : t.save}
             tall
@@ -115,11 +125,8 @@ function PublicProfileContent({
           text={guide.minutesLeft > 0 ? g.left(guide.minutesLeft) : ""}
         />
       ) : null}
-      {/* Artisan validé (lot 5, F-332) : « Ma fiche », le nom de sa ligne dans Ma vitrine. */}
-      <PageHead
-        title={guided || !dossier ? t.title : t.titleValidated}
-        lead={fr.proDossier.profilHint}
-      />
+      {/* « Ma fiche », comme sur le site : aussi le nom de sa ligne dans Ma vitrine (F-332). */}
+      <PageHead title={t.title} lead={guided ? null : fr.proDossier.profilHint} />
       <HelpVideoCard id="v10-profil" />
       <ImageCard
         // Relu après un envoi : le choix suit l'image enregistrée.
@@ -434,4 +441,4 @@ const styles = StyleSheet.create({
 });
 
 // Réservé selon la place dans l'entreprise (ADR 0241).
-export default withTeamPermission("storefront", PublicProfileScreen);
+export default withDesk(withTeamPermission("storefront", PublicProfileScreen));

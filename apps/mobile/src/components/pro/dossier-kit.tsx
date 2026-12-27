@@ -2,6 +2,16 @@ import { router, type Href } from "expo-router";
 import { Check, ChevronRight, Circle, Lock, Sparkles, type LucideIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  DeskBack,
+  DeskHome,
+  DeskSheet,
+  deskStyles,
+  INK,
+  useDesk,
+  useOnFolder,
+} from "@/components/scene/desk";
+import { Tape } from "@/components/scene/tape-bar";
 import { haptic } from "@/lib/haptics";
 import { Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -33,12 +43,13 @@ const TONES: Record<DossierTone, FicheTone> = {
  * petit mot ne reste jamais seul sur la dernière ligne du titre.
  */
 export function PageHead({ title, lead }: { title: string; lead?: string | null }) {
+  const onFolder = useOnFolder();
   return (
     <View style={styles.head}>
-      <Text role="heading" aria-level={1} style={styles.headTitle}>
-        {title.replace(/ (\S{1,8})$/, "\u00a0$1")}
+      <Text role="heading" aria-level={1} style={[styles.headTitle, onFolder && styles.deskTitle]}>
+        {title.replace(/ (\S{1,9})$/, "\u00a0$1")}
       </Text>
-      {lead ? <Text style={styles.headLead}>{lead}</Text> : null}
+      {lead ? <Text style={[styles.headLead, onFolder && styles.deskLead]}>{lead}</Text> : null}
     </View>
   );
 }
@@ -54,8 +65,9 @@ export function DossierGroup({
   count?: string;
   children: ReactNode;
 }) {
-  return (
-    <View style={styles.group}>
+  const desk = useDesk();
+  const content = (
+    <>
       <View style={styles.groupHead}>
         <Text role="heading" style={styles.groupTitle}>
           {title}
@@ -63,8 +75,9 @@ export function DossierGroup({
         {count ? <Text style={styles.groupCount}>{count}</Text> : null}
       </View>
       {children}
-    </View>
+    </>
   );
+  return desk ? <DeskSheet>{content}</DeskSheet> : <View style={styles.group}>{content}</View>;
 }
 
 /**
@@ -136,10 +149,19 @@ export function DossierChecks({ items }: { items: { label: string; done: boolean
 
 /** Mention de confidentialité des documents, avec le cadenas. */
 export function PrivacyNote({ text }: { text: string }) {
+  const desk = useDesk();
+  const white = desk?.on === "folder";
   return (
     <View style={styles.privacy}>
-      <Lock size={15} color={colors["muted-foreground"]} />
-      <Text style={styles.privacyText}>{text}</Text>
+      <Lock size={15} color={white ? "#ffffff" : desk ? INK.muted : colors["muted-foreground"]} />
+      <Text
+        style={[
+          styles.privacyText,
+          white ? deskStyles.whiteMuted : desk ? styles.sheetMuted : null,
+        ]}
+      >
+        {text}
+      </Text>
     </View>
   );
 }
@@ -159,8 +181,11 @@ export function SoftBanner({
   text?: string;
   children?: ReactNode;
 }) {
+  const desk = useDesk();
   return (
-    <View style={[styles.banner, title ? styles.bannerTop : null]}>
+    <View
+      style={[styles.banner, title ? styles.bannerTop : null, desk ? styles.bannerPaper : null]}
+    >
       <IconSquare icon={icon} tone="dark" size={title ? 36 : 32} />
       <View style={styles.bannerBody}>
         {title ? <Text style={styles.bannerTitle}>{title}</Text> : null}
@@ -177,12 +202,44 @@ export function StepsBar({
   step,
   total,
   text,
+  onBack,
+  home = true,
 }: {
   label: string;
   step: number;
   total: number;
   text: string;
+  /** Retour, sur la chemise du dossier : l'étape d'avant plutôt que l'écran d'avant. */
+  onBack?: () => void;
+  /** Lien « Mon inscription », sur la chemise du dossier. */
+  home?: boolean;
 }) {
+  const onFolder = useOnFolder();
+  if (onFolder) {
+    // Comme sur le site (F-348) : le mètre se déroule jusqu'à l'étape en cours.
+    return (
+      <View style={styles.deskSteps}>
+        <View style={styles.deskRow}>
+          <DeskBack onPress={onBack} />
+          <View
+            role="progressbar"
+            aria-label={label}
+            aria-valuemin={1}
+            aria-valuemax={total}
+            aria-valuenow={step}
+            style={styles.deskTape}
+          >
+            <Tape share={step / total} deep />
+          </View>
+          {home ? <DeskHome /> : null}
+        </View>
+        <View style={styles.stepsRow}>
+          <Text style={[styles.stepsText, styles.stepsLabel, deskStyles.whiteLabel]}>{label}</Text>
+          {text ? <Text style={[styles.stepsText, deskStyles.whiteLabel]}>{text}</Text> : null}
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={styles.steps}>
       <View style={styles.stepsRow}>
@@ -241,6 +298,8 @@ const styles = StyleSheet.create({
     letterSpacing: -0.9,
     color: colors.foreground,
   },
+  deskTitle: { fontSize: 32, lineHeight: 34, letterSpacing: -1.1, color: "#ffffff" },
+  deskLead: { fontSize: 16, lineHeight: 24, color: "rgba(255, 255, 255, 0.94)" },
   headLead: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: colors.label },
   group: {
     overflow: "hidden",
@@ -308,8 +367,14 @@ const styles = StyleSheet.create({
   bannerBody: { flex: 1, gap: spacing(1) },
   bannerTitle: { fontFamily: font.bold, fontSize: 15, lineHeight: 21, color: colors.foreground },
   bannerText: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
+  bannerPaper: { borderRadius: 6 },
+  sheetMuted: { color: INK.muted },
+  deskSteps: { gap: spacing(2) },
+  deskRow: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
+  deskTape: { flex: 1 },
   steps: { gap: spacing(2) },
   stepsRow: { flexDirection: "row", justifyContent: "space-between", gap: spacing(3) },
+  stepsLabel: { flexShrink: 1 },
   stepsText: { fontFamily: font.semibold, fontSize: 13, color: colors["muted-foreground"] },
   segments: { flexDirection: "row", gap: 6 },
   segment: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.border },
