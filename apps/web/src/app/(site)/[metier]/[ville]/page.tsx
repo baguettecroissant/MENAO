@@ -17,7 +17,7 @@ import { TradeHead, TradeWorks } from "@/components/site-decors/trades/trade-par
 import { ButtonLink, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { artisanPages } from "@/lib/site/artisans";
-import { cityArtisans, cityCounts, seoCatalog } from "@/lib/site/catalog";
+import { cityArtisans, cityCounts, seoCatalog, warmCityArtisans } from "@/lib/site/catalog";
 import { nearestCommunes } from "@/lib/site/commune-coords";
 import { absoluteUrl, CITY_INDEX_MIN_ARTISANS } from "@/lib/site/seo";
 import { ORGANIZATION_ID } from "@/lib/site/structured-data";
@@ -35,6 +35,7 @@ export const dynamicParams = false;
 
 export async function generateStaticParams() {
   const { trades, communes } = await seoCatalog();
+  await warmCityArtisans();
   return trades.flatMap((tr) => communes.map((c) => ({ metier: tr.code, ville: c.slug })));
 }
 
