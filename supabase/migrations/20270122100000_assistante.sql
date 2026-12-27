@@ -116,16 +116,6 @@ alter table public.ai_runs add constraint ai_runs_function_name_check
 -- Conversation
 -- ---------------------------------------------------------------------------
 
-create function app.paris_month(p_at timestamptz)
-returns date
-language sql
-stable
-set search_path = ''
-as $$
-  select date_trunc('month', p_at at time zone 'Europe/Paris')::date
-$$;
-revoke execute on function app.paris_month(timestamptz) from public, anon, authenticated;
-
 create function app.assistant_quota(p_user uuid)
 returns jsonb
 language sql
