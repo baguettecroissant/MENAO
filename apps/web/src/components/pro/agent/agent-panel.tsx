@@ -20,7 +20,7 @@ import { RealObject } from "@/components/objects/objects";
 import { DictationButton, type DictationState } from "@/components/project/dictation-button";
 import { Button, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { agentHref, type AgentMessage } from "@/lib/artisan/agent-client";
+import { agentHref, type AgentCard, type AgentMessage } from "@/lib/artisan/agent-client";
 import { appTheme } from "@/lib/fonts";
 import { frenchSpacing } from "@/lib/site/typography";
 import { AgentBrief } from "./agent-brief";
@@ -90,6 +90,10 @@ function Working({ step }: { step: AgentStep | null }) {
   );
 }
 
+/** Texte à relire entièrement effacé : rien à envoyer. */
+const emptied = (card: AgentCard, agent: Agent) =>
+  card.view.texte !== undefined && !agent.textOf(card).trim();
+
 function Reply({
   message,
   agent,
@@ -107,7 +111,9 @@ function Reply({
     ? t.failures[agent.failure?.messageId === message.id ? agent.failure.kind : "error"]
     : message.content;
   // Un SMS part du téléphone, un par un : il ne se confirme pas avec les autres.
-  const waiting = message.actions.filter((a) => a.status === "a_confirmer" && a.kind !== "sms");
+  const waiting = message.actions.filter(
+    (a) => a.status === "a_confirmer" && a.kind !== "sms" && !emptied(a, agent),
+  );
   const links = (message.result?.ouvrir ?? []).flatMap((link) => {
     const href = agentHref(link);
     return href ? [{ ...link, href }] : [];
@@ -198,7 +204,7 @@ function Messages({
 
 /** Saisie : dicter tant que rien n'est écrit, envoyer ensuite. Une dictée part aussitôt. */
 function AgentComposer({ agent }: { agent: Agent }) {
-  const [text, setText] = useState("");
+  const { draft: text, setDraft: setText } = agent;
   const [mic, setMic] = useState<DictationState>("idle");
   const [error, setError] = useState<string | null>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);

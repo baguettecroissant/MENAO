@@ -11,8 +11,6 @@ import type { Agent } from "./use-agent";
 
 const t = fr.pro.agent.card;
 
-type Act = (work: () => Promise<string | null>) => Promise<void>;
-
 /** Fait, annulé ou laissé de côté : une ligne, avec de quoi revenir en arrière. */
 function SettledCard({ card, undo, busy }: { card: AgentCard; undo: () => void; busy: boolean }) {
   const { view, status } = card;
@@ -102,15 +100,14 @@ function SmsButtons({ card, text, done }: { card: AgentCard; text: string; done:
  */
 export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
   const { view } = card;
-  const [text, setText] = useState(view.texte ?? "");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const act: Act = async (work) => {
+  const act = async (work: Promise<void>) => {
     setBusy(true);
-    setError(await work());
+    await work;
     setBusy(false);
   };
-  const edited = view.texte !== undefined && text.trim() !== view.texte ? text.trim() : undefined;
+  const text = agent.textOf(card);
+  const error = agent.refusalOf(card);
   const failed = error && (
     <p role="alert" className="text-sm font-medium text-danger">
       {frenchSpacing(error)}
@@ -119,7 +116,7 @@ export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
   if (card.status !== "a_confirmer") {
     return (
       <div className="flex flex-col gap-1.5">
-        <SettledCard card={card} busy={busy} undo={() => void act(() => agent.undo(card))} />
+        <SettledCard card={card} busy={busy} undo={() => void act(agent.undo(card))} />
         {failed}
       </div>
     );
@@ -140,7 +137,8 @@ export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
       {view.texte !== undefined && (
         <textarea
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => agent.setText(card, event.target.value)}
+          onBlur={() => void agent.keepText(card)}
           maxLength={view.max}
           rows={3}
           aria-label={`${t.text} : ${view.titre}`}
@@ -150,17 +148,13 @@ export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
       {failed}
       <div className="flex flex-wrap items-center gap-2">
         {card.kind === "sms" ? (
-          <SmsButtons
-            card={card}
-            text={text.trim()}
-            done={() => void act(() => agent.run(card, edited))}
-          />
+          <SmsButtons card={card} text={text.trim()} done={() => void act(agent.run(card))} />
         ) : (
           <Button
             type="button"
             block={false}
             disabled={busy || (view.texte !== undefined && !text.trim())}
-            onClick={() => void act(() => agent.run(card, edited))}
+            onClick={() => void act(agent.run(card))}
             className="flex-1"
           >
             {view.bouton}
@@ -171,7 +165,7 @@ export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
           variant="ghost"
           block={false}
           disabled={busy}
-          onClick={() => void act(() => agent.drop(card))}
+          onClick={() => void act(agent.drop(card))}
           className="!px-3"
         >
           {t.drop}

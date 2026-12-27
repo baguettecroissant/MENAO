@@ -14,11 +14,11 @@ import { withCors } from "../_shared/cors.ts";
 import { env } from "../_shared/env.ts";
 import { loadAccount } from "./account.ts";
 import { type AgentOutcome, type AgentUsage, askAgent } from "./agent.ts";
-import { actionDesk, type AgentThread, historyOf, threadLimit } from "./session.ts";
+import { actionDesk, type AgentThread, confirmable, historyOf, threadLimit } from "./session.ts";
 
 /** Plafonds de dépense : par personne et par heure, et tous comptes confondus. */
 const MAX_PER_HOUR_USER = 60;
-const MAX_PER_HOUR = 600;
+const MAX_PER_HOUR = 1500;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 type Send = (event: Record<string, unknown>) => void;
@@ -69,24 +69,25 @@ Deno.serve(
     }
     const llm = llmConfig();
     if (!llm) return json({ status: "unavailable" }, 503);
-    const limits = await Promise.all(
-      [
-        [`artisan-agent:user:${user.id}`, MAX_PER_HOUR_USER],
-        ["artisan-agent:all", MAX_PER_HOUR],
-      ].map(([key, max]) =>
-        admin.rpc("consume_rate_limit", { p_key: key, p_max: max, p_window_seconds: 3600 }),
-      ),
-    );
-    if (!limits.every(({ data }) => data === true)) return json({ status: "busy" }, 429);
-
     const asUser = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), {
       global: { headers: { Authorization: `Bearer ${token}` } },
       auth: { persistSession: false },
     });
-    const [team, asked] = await Promise.all([
-      asUser.rpc("my_team_context"),
-      asUser.rpc("assistant_ask", { p_question: question }),
-    ]);
+    const place = parseTeamContext((await asUser.rpc("my_team_context")).data);
+    if (!place?.artisanId) return json({ status: "forbidden" }, 403);
+    // Plafond de la personne d'abord : un compte qui insiste n'entame pas celui de tous.
+    for (const [key, max] of [
+      [`artisan-agent:user:${user.id}`, MAX_PER_HOUR_USER],
+      ["artisan-agent:all", MAX_PER_HOUR],
+    ] as const) {
+      const { data } = await admin.rpc("consume_rate_limit", {
+        p_key: key,
+        p_max: max,
+        p_window_seconds: 3600,
+      });
+      if (data !== true) return json({ status: "busy" }, 429);
+    }
+    const asked = await asUser.rpc("assistant_ask", { p_question: question });
     if (asked.error) {
       const { code } = asked.error;
       if (code === "55P03") return json({ status: "occupee" }, 409);
@@ -97,7 +98,6 @@ Deno.serve(
       );
     }
     const ids = asked.data as { question_id: string; reponse_id: string; artisan_id: string };
-    const place = parseTeamContext(team.data);
 
     return streamed(async (send) => {
       send({ type: "debut", question_id: ids.question_id, reponse_id: ids.reponse_id });
@@ -109,13 +109,13 @@ Deno.serve(
       try {
         const { data } = await asUser.rpc("my_assistant_thread", { p_limit: threadLimit });
         const thread = data as AgentThread;
-        const position = place?.position ?? "ouvrier";
+        const { position } = place;
         const account = await loadAccount({
           asUser,
           userId: user.id,
           artisanId: ids.artisan_id,
           position,
-          company: place?.company ?? null,
+          company: place.company,
           thread,
           now,
         });
@@ -130,8 +130,8 @@ Deno.serve(
           artisanId: ids.artisan_id,
           messageId: ids.reponse_id,
           refs: account.refs,
-          pending: before.flatMap((m) => m.actions),
-          confirmed: agentConfirms(question),
+          known: before.flatMap((m) => m.actions),
+          confirmed: agentConfirms(question) ? confirmable(before, now) : new Set<string>(),
           onAction: (action) => send({ type: "action", action }),
         });
         const site =
@@ -148,6 +148,9 @@ Deno.serve(
             ? `L'artisan a sous les yeux le chantier [${account.refs.ref("chantier", site.id)}] ${site.title}${site.client ? ` (${site.client})` : ""}.`
             : "",
           question,
+          asked: [before.findLast((m) => m.role === "artisan")?.content, question]
+            .filter(Boolean)
+            .join("\n"),
           now,
           usage,
           act: desk.act,

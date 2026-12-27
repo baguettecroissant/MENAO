@@ -41,7 +41,8 @@ $$;
 create function pg_temp.geste(p_kind text, p_args jsonb, uid uuid default 'e2820000-0000-4000-8000-000000000001')
 returns uuid language sql security definer as $$
   insert into public.assistant_actions (message_id, user_id, artisan_id, kind, args, view)
-  select m.id, m.user_id, m.artisan_id, p_kind, p_args, '{"titre": "essai"}'
+  select m.id, m.user_id, m.artisan_id, p_kind, p_args,
+    jsonb_strip_nulls(jsonb_build_object('titre', 'essai', 'texte', p_args -> 'texte'))
   from public.assistant_messages m
   where m.user_id = uid and m.role = 'assistante' order by m.created_at desc limit 1
   returning id
@@ -70,6 +71,14 @@ select throws_ok($$ select public.assistant_ask('Encore ?') $$, '53400', null, '
 reset role;
 update public.platform_settings set value = '600' where key = 'assistante_questions_mois';
 set local role authenticated;
+select public.assistant_ask('Une question sans réponse');
+reset role;
+select is((select questions from public.assistant_usage where user_id = 'e2820000-0000-4000-8000-000000000001'), 2, 'deux questions comptées');
+update public.assistant_messages set status = 'echec' where status = 'en_cours' and user_id = 'e2820000-0000-4000-8000-000000000001';
+select is((select questions from public.assistant_usage where user_id = 'e2820000-0000-4000-8000-000000000001'), 1, 'une réponse qui échoue ne compte pas');
+delete from public.assistant_messages where user_id = 'e2820000-0000-4000-8000-000000000001' and content = 'Une question sans réponse';
+delete from public.assistant_messages where user_id = 'e2820000-0000-4000-8000-000000000001' and status = 'echec';
+set local role authenticated;
 
 -- 2. Rien ne s'écrit en direct, et chacun ne voit que la sienne.
 select throws_ok($$ insert into public.assistant_messages (user_id, artisan_id, role, content)
@@ -78,6 +87,7 @@ select throws_ok($$ insert into public.assistant_messages (user_id, artisan_id, 
 select throws_ok($$ insert into public.assistant_actions (message_id, user_id, artisan_id, kind, args, view)
   select id, user_id, artisan_id, 'pause', '{}', '{}' from public.assistant_messages limit 1 $$,
   '42501', null, 'pas d''écriture directe d''un geste');
+select throws_ok($$ select count(*) from public.assistant_usage $$, '42501', null, 'compteur du mois fermé');
 insert into g values ('pause', pg_temp.geste('pause', '{"en_pause": true}'));
 insert into g values ('message', pg_temp.geste('message',
   '{"chantier_id": "e2824000-0000-4000-8000-000000000001", "texte": "Bonjour, je passe à 9 h."}'));
@@ -104,11 +114,19 @@ select ok(not (select paused from public.artisans where id = 'e2821000-0000-4000
 select is((select status from public.assistant_actions where id = (select id from g where cle = 'pause')), 'annulee', 'geste marqué annulé');
 
 -- 4. Un message part une seule fois, avec le texte relu, et ne s'annule pas.
+select throws_ok($$ select public.assistant_edit_action((select id from g where cle = 'message'), '  ') $$, '22023', null, 'texte vide refusé');
+select lives_ok($$ select public.assistant_edit_action((select id from g where cle = 'message'), 'Bonjour, je passe à 11 h.') $$, 'texte corrigé sur la carte');
+select results_eq($$ select args ->> 'texte', view ->> 'texte', status from public.assistant_actions where id = (select id from g where cle = 'message') $$,
+  $$ values ('Bonjour, je passe à 11 h.'::text, 'Bonjour, je passe à 11 h.'::text, 'a_confirmer'::text) $$, 'gardé, toujours à confirmer');
 select is(public.assistant_run_action((select id from g where cle = 'message'), 'Bonjour, je passe à 10 h.') ->> 'status',
   'faite', 'message envoyé');
 select is(public.assistant_run_action((select id from g where cle = 'message')) ->> 'status', 'faite', 'deuxième toucher sans effet');
 select results_eq($$ select body from public.chantier_messages('e2824000-0000-4000-8000-000000000001') where kind = 'texte' $$,
   $$ values ('Bonjour, je passe à 10 h.'::text) $$, 'un seul message, celui relu');
+select is((select view ->> 'texte' from public.assistant_actions where id = (select id from g where cle = 'message')),
+  'Bonjour, je passe à 10 h.', 'la carte montre le texte parti');
+select throws_ok($$ select public.assistant_edit_action((select id from g where cle = 'message'), 'Trop tard') $$, '22023', null, 'un message parti ne se corrige plus');
+select throws_ok($$ select public.assistant_drop_action((select id from g where cle = 'message')) $$, '22023', 'Ce geste est déjà fait', 'ni ne s''écarte');
 select throws_ok($$ select public.assistant_undo_action((select id from g where cle = 'message')) $$, '22023', null, 'un message envoyé ne s''annule pas');
 
 -- 5. Agenda : bloquer, libérer, absence, jours de travaux.
@@ -122,6 +140,20 @@ select public.assistant_run_action((select id from g where cle = 'liberer'));
 select is((select count(*)::int from public.artisan_blocked_slots where label = 'Médecin'), 0, 'créneau libéré');
 select public.assistant_undo_action((select id from g where cle = 'liberer'));
 select is((select count(*)::int from public.artisan_blocked_slots where label = 'Médecin'), 1, 'libération annulée : le créneau revient');
+reset role;
+insert into public.secretary_calls (call_id, artisan_id, outcome)
+values ('appel-282', 'e2821000-0000-4000-8000-000000000001', 'rendez_vous');
+insert into public.secretary_messages (id, artisan_id, call_id, kind, caller_name, caller_phone, reason, appointment_at, blocked_slot_id)
+select 'e2825000-0000-4000-8000-000000000001', artisan_id, 'appel-282', 'rendez_vous', 'Mme Exemple', '+33600000001', 'Fuite', starts_at, id
+from public.artisan_blocked_slots where label = 'Médecin' and artisan_id = 'e2821000-0000-4000-8000-000000000001';
+set local role authenticated;
+insert into g values ('liberer2', pg_temp.geste('liberer',
+  jsonb_build_object('id', (select id from public.artisan_blocked_slots where label = 'Médecin'))));
+select public.assistant_run_action((select id from g where cle = 'liberer2'));
+select is((select blocked_slot_id from public.secretary_messages where id = 'e2825000-0000-4000-8000-000000000001'), null, 'rendez-vous de la secrétaire retiré');
+select public.assistant_undo_action((select id from g where cle = 'liberer2'));
+select is((select blocked_slot_id from public.secretary_messages where id = 'e2825000-0000-4000-8000-000000000001'),
+  (select id from public.artisan_blocked_slots where label = 'Médecin'), 'remis, le message retrouve son créneau');
 select public.assistant_undo_action((select id from g where cle = 'bloquer'));
 select is((select count(*)::int from public.artisan_blocked_slots where label = 'Médecin'), 0, 'blocage annulé');
 insert into g values ('absence', pg_temp.geste('absence', jsonb_build_object(
@@ -167,6 +199,9 @@ insert into g values ('visite', pg_temp.geste('note_visite',
 select public.assistant_run_action((select id from g where cle = 'visite'));
 select is((select artisan_notes from public.appointments where chantier_id = 'e2824000-0000-4000-8000-000000000001'),
   '20 m² de faïence à déposer', 'note de visite');
+select public.artisan_save_appointment_notes('e2824000-0000-4000-8000-000000000001', '20 m² de faïence à déposer, sol compris');
+select throws_ok($$ select public.assistant_undo_action((select id from g where cle = 'visite')) $$, '22023', null, 'corrigée depuis : la correction reste');
+select public.artisan_save_appointment_notes('e2824000-0000-4000-8000-000000000001', '20 m² de faïence à déposer');
 select public.assistant_undo_action((select id from g where cle = 'visite'));
 select is((select artisan_notes from public.appointments where chantier_id = 'e2824000-0000-4000-8000-000000000001'), null, 'note retirée');
 insert into g values ('note', pg_temp.geste('note_chantier',
@@ -178,6 +213,15 @@ select is((select count(*)::int from public.chantier_notes where body = 'Code du
 insert into g values ('dictee', pg_temp.geste('dictee_devis',
   '{"chantier_id": "e2824000-0000-4000-8000-000000000001", "texte": "Dépose de 20 m² de faïence"}'));
 select public.assistant_run_action((select id from g where cle = 'dictee'));
+insert into g values ('dictee2', pg_temp.geste('dictee_devis',
+  '{"chantier_id": "e2824000-0000-4000-8000-000000000001", "texte": "Pose de 20 m² de carrelage"}'));
+select public.assistant_run_action((select id from g where cle = 'dictee2'));
+reset role;
+select is((select transcript from public.quote_dictations where chantier_id = 'e2824000-0000-4000-8000-000000000001'),
+  E'Dépose de 20 m² de faïence\nPose de 20 m² de carrelage', 'dictée à la suite');
+set local role authenticated;
+select throws_ok($$ select public.assistant_undo_action((select id from g where cle = 'dictee')) $$, '22023', null, 'la première ne s''annule plus seule');
+select public.assistant_undo_action((select id from g where cle = 'dictee2'));
 select public.assistant_undo_action((select id from g where cle = 'dictee'));
 reset role;
 select is((select count(*)::int from public.quote_dictations where chantier_id = 'e2824000-0000-4000-8000-000000000001'), 0, 'dictée posée puis retirée');
@@ -224,6 +268,22 @@ select throws_ok($$ select public.assistant_run_action((select id from g where c
 insert into g values ('ouvrier2', pg_temp.geste('secretaire_consigne', '{"texte": "x"}', 'e2820000-0000-4000-8000-000000000004'));
 select throws_ok($$ select public.assistant_run_action((select id from g where cle = 'ouvrier2')) $$, '42501', null, 'ni sur la secrétaire');
 
+insert into g values ('ouvrier3', pg_temp.geste('rappel', jsonb_build_object('texte', 'Prendre la scie', 'le', now() + interval '1 hour'),
+  'e2820000-0000-4000-8000-000000000004'));
+select public.assistant_run_action((select id from g where cle = 'ouvrier3'));
+
+-- Suspendu : il ne lit plus rien, son rappel attend. Retiré : tout s'efface.
+reset role;
+update public.assistant_reminders set remind_at = now() - interval '1 minute' where body = 'Prendre la scie';
+update public.artisan_members set suspended_at = now(), suspended_reason = 'patron' where user_id = 'e2820000-0000-4000-8000-000000000004';
+select is(app.send_assistant_reminders(), 0, 'membre suspendu : rien ne part');
+set local role authenticated;
+select is((select count(*)::int from public.assistant_messages), 0, 'ni ne se lit');
+reset role;
+update public.artisan_members set suspended_at = null, suspended_reason = null where user_id = 'e2820000-0000-4000-8000-000000000004';
+select is(app.send_assistant_reminders(), 1, 'de retour : le rappel arrive');
+set local role authenticated;
+
 -- 11. Effacer la conversation garde les rappels et la mémoire ; ménage à quatre-vingt-dix jours.
 select pg_temp.connecter('e2820000-0000-4000-8000-000000000001');
 select public.assistant_clear();
@@ -233,9 +293,14 @@ select public.assistant_forget((select id from public.assistant_notes limit 1));
 select is((select count(*)::int from public.assistant_notes), 0, 'oublié');
 reset role;
 select is((select count(*)::int from public.assistant_messages where user_id = 'e2820000-0000-4000-8000-000000000004'), 2, 'celle de l''ouvrier reste');
-update public.assistant_messages set created_at = now() - interval '91 days';
+select cmp_ok((select questions from public.assistant_usage where user_id = 'e2820000-0000-4000-8000-000000000001'), '>', 0, 'le compteur du mois survit à l''effacement');
+delete from public.artisan_members where user_id = 'e2820000-0000-4000-8000-000000000004';
+select is((select count(*)::int from public.assistant_messages where user_id = 'e2820000-0000-4000-8000-000000000004')
+  + (select count(*)::int from public.assistant_reminders where user_id = 'e2820000-0000-4000-8000-000000000004'), 0, 'membre retiré : tout s''efface');
+insert into public.assistant_messages (user_id, artisan_id, role, content, created_at)
+values ('e2820000-0000-4000-8000-000000000001', 'e2821000-0000-4000-8000-000000000001', 'artisan', 'Vieille question', now() - interval '91 days');
 select app.purge_assistant();
-select is((select count(*)::int from public.assistant_messages where user_id = 'e2820000-0000-4000-8000-000000000004'), 0, 'effacée après 90 jours');
+select is((select count(*)::int from public.assistant_messages where user_id = 'e2820000-0000-4000-8000-000000000001'), 0, 'effacée après 90 jours');
 
 -- 12. Fermé sans connexion.
 set local role anon;

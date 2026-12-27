@@ -7,9 +7,10 @@ import {
   type AgentActionView,
   agentInstant,
   agentRefusal,
+  sameAgentTarget,
 } from "../../../packages/core/src/space-agent-actions.ts";
 import type { AgentRefs } from "../../../packages/core/src/space-agent-tools.ts";
-import type { AgentDone } from "./agent.ts";
+import type { AgentDone, AgentSettled } from "./agent.ts";
 
 export type StoredAction = {
   id: string;
@@ -33,6 +34,16 @@ export type AgentThread = {
   rappels: Record<string, unknown>[];
   memoire: Record<string, unknown>[];
 };
+
+/** Passé ce délai, un « oui » ne vaut plus pour la réponse d'avant : la carte reste à toucher. */
+const FRESH_MS = 2 * 3_600_000;
+
+/** Gestes auxquels un « oui » écrit maintenant peut répondre : ceux de la toute dernière réponse. */
+export function confirmable(messages: readonly StoredMessage[], now: Date): Set<string> {
+  const last = messages.findLast((m) => m.role === "assistante");
+  if (!last || now.getTime() - Date.parse(last.created_at) > FRESH_MS) return new Set();
+  return new Set(last.actions.filter((a) => a.status === "a_confirmer").map((a) => a.id));
+}
 
 /** Messages repris pour le contexte. */
 const HISTORY = 12;
@@ -84,10 +95,10 @@ export function actionDesk(input: {
   artisanId: string;
   messageId: string;
   refs: AgentRefs;
-  /** Gestes de la dernière réponse, que l'artisan peut confirmer d'un « oui ». */
-  pending: readonly StoredAction[];
-  /** L'artisan vient de dire oui. */
-  confirmed: boolean;
+  /** Gestes des dernières réponses. */
+  known: readonly StoredAction[];
+  /** Ceux que l'artisan vient de confirmer d'un « oui » ; vide s'il a dit autre chose. */
+  confirmed: ReadonlySet<string>;
   onAction?(action: StoredAction & { message_id: string }): void;
 }) {
   const { admin, asUser, userId, refs } = input;
@@ -96,8 +107,10 @@ export function actionDesk(input: {
   async function run(id: string): Promise<AgentDone> {
     const { data, error } = await asUser.rpc("assistant_run_action", { p_action_id: id });
     if (error) return { ok: false, error: reason(error) };
-    const { reversible } = data as { reversible: boolean };
-    return { ok: true, status: "faite", reversible };
+    const { status, reversible } = data as { status: StoredAction["status"]; reversible: boolean };
+    // Déjà annulé ou écarté ailleurs : rien n'a été fait.
+    if (status !== "faite") return { ok: false, error: "ce geste n'attend plus de confirmation" };
+    return { ok: true, status, reversible };
   }
 
   async function act(action: AgentAction): Promise<AgentDone> {
@@ -105,12 +118,7 @@ export function actionDesk(input: {
     // Un nouveau message ou une nouvelle date remplace ce qui attendait d'être confirmé.
     const replaced = action.direct
       ? []
-      : input.pending.filter(
-          (a) =>
-            a.status === "a_confirmer" &&
-            a.kind === action.kind &&
-            a.view.titre === action.view.titre,
-        );
+      : input.known.filter((a) => a.status === "a_confirmer" && sameAgentTarget(a, action));
     if (replaced.length > 0) {
       await admin
         .from("assistant_actions")
@@ -138,13 +146,21 @@ export function actionDesk(input: {
       .single();
     if (error || !data) return { ok: false, error: "impossible pour le moment" };
     const id = String(data.id);
-    const done: AgentDone = action.direct
+    let done: AgentDone = action.direct
       ? await run(id)
       : { ok: true, status: "a_confirmer", reversible: false };
     if (!done.ok) {
-      // Un geste refusé ne laisse pas de carte.
-      await admin.from("assistant_actions").delete().eq("id", id);
-      return done;
+      // Un geste refusé ne laisse pas de carte. Réponse perdue en route alors qu'il est fait : elle reste.
+      const { data: kept } = await admin
+        .from("assistant_actions")
+        .select("status, undo")
+        .eq("id", id)
+        .maybeSingle();
+      if (kept?.status !== "faite") {
+        await admin.from("assistant_actions").delete().eq("id", id).eq("status", "a_confirmer");
+        return done;
+      }
+      done = { ok: true, status: "faite", reversible: kept.undo !== null };
     }
     input.onAction?.({
       id,
@@ -159,54 +175,66 @@ export function actionDesk(input: {
     return done;
   }
 
-  async function settle(what: "confirmer" | "annuler", list: readonly string[]): Promise<string[]> {
+  async function settle(
+    what: "confirmer" | "annuler",
+    list: readonly string[],
+  ): Promise<AgentSettled> {
     const said: string[] = [];
+    let error = false;
+    const refuse = (line: string) => {
+      error = true;
+      said.push(line);
+    };
     for (const ref of list.slice(0, 12)) {
       const id = refs.id("geste", ref);
-      if (!id) continue;
-      const known = input.pending.find((a) => a.id === id);
-      if (what === "annuler") {
-        const { error } = await asUser.rpc("assistant_undo_action", { p_action_id: id });
-        if (error) {
-          // Pas encore confirmé : il suffit de l'écarter.
-          const { error: dropped } = await asUser.rpc("assistant_drop_action", { p_action_id: id });
-          if (dropped) {
-            said.push(`${ref} : refusé, ${reason(error)}`);
-            continue;
-          }
-        }
-        said.push(`${ref} : annulé`);
-        if (known) {
-          input.onAction?.({
-            ...known,
-            message_id: "",
-            status: error ? "ecartee" : "annulee",
-            reversible: false,
-          });
-        }
+      const known = input.known.find((a) => a.id === id);
+      if (!id || !known) {
+        refuse(`${ref} : aucun geste récent à ce repère`);
         continue;
       }
-      if (!input.confirmed) {
-        said.push(`${ref} : refusé, l'artisan n'a pas dit oui. Il confirme sur la carte.`);
-      } else if (!known || known.status !== "a_confirmer") {
-        said.push(`${ref} : refusé, ce geste n'attend plus de confirmation.`);
+      if (what === "annuler") {
+        // Pas encore confirmé : il s'écarte ; déjà fait : il se défait, si c'est possible.
+        const waiting = known.status === "a_confirmer";
+        const { error: refused } = await asUser.rpc(
+          waiting ? "assistant_drop_action" : "assistant_undo_action",
+          { p_action_id: id },
+        );
+        if (refused) {
+          refuse(`${known.view.titre} : PAS annulé, ${reason(refused)}`);
+          continue;
+        }
+        said.push(`${known.view.titre} : ${waiting ? "écarté" : "annulé"}`);
+        input.onAction?.({
+          ...known,
+          message_id: "",
+          status: waiting ? "ecartee" : "annulee",
+          reversible: false,
+        });
+        continue;
+      }
+      if (known.status !== "a_confirmer") {
+        refuse(`${known.view.titre} : refusé, ce geste n'attend plus de confirmation`);
+      } else if (!input.confirmed.has(id)) {
+        refuse(`${known.view.titre} : PAS fait, l'artisan doit toucher la carte pour confirmer`);
       } else if (known.kind === "sms") {
-        said.push(`${ref} : ce SMS part du téléphone de l'artisan, il doit toucher la carte.`);
+        refuse(`${known.view.titre} : ce SMS part de son téléphone, il doit toucher la carte`);
       } else {
         const done = await run(id);
-        said.push(done.ok ? `${known.view.fait} : fait` : `${ref} : refusé, ${done.error}`);
-        if (done.ok) {
-          input.onAction?.({
-            ...known,
-            message_id: "",
-            status: "faite",
-            reversible: done.reversible,
-            done_at: new Date().toISOString(),
-          });
+        if (!done.ok) {
+          refuse(`${known.view.titre} : refusé, ${done.error}`);
+          continue;
         }
+        said.push(`${known.view.fait} : fait`);
+        input.onAction?.({
+          ...known,
+          message_id: "",
+          status: "faite",
+          reversible: done.reversible,
+          done_at: new Date().toISOString(),
+        });
       }
     }
-    return said;
+    return { said, error };
   }
 
   return { act, settle };

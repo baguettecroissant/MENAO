@@ -51,11 +51,17 @@ export function useAgent(artisanId: string) {
   const pathname = usePathname();
   const key = agentKey(artisanId);
   const busy = useRef(false);
-  // Demande faite pendant qu'elle travaille (« oui, vas-y » dès la carte affichée) : elle suit.
-  const next = useRef<string | null>(null);
+  // Demande faite pendant qu'elle travaille (« oui, vas-y » dès la carte affichée) : elle suit, avec
+  // le chantier regardé à ce moment-là.
+  const next = useRef<{ text: string; site: string | undefined } | null>(null);
   const [waiting, setWaiting] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const [step, setStep] = useState<AgentStep | null>(null);
+  // Panneau fermé ou fil relu : ce qui est écrit et ce qui est corrigé sur les cartes restent.
+  const [draft, setDraft] = useState("");
+  const [texts, setTexts] = useState<Record<string, string>>({});
+  /** Motif du dernier refus de chaque geste. */
+  const [refusals, setRefusals] = useState<Record<string, string | null>>({});
   const [failure, setFailure] = useState<{
     kind: AgentFailure;
     question: string;
@@ -91,21 +97,50 @@ export function useAgent(artisanId: string) {
     router.refresh();
   };
 
-  async function ask(text: string) {
+  /** Texte de la carte : corrigé, sinon celui de l'assistante. */
+  const textOf = (card: AgentCard) => texts[card.id] ?? card.view.texte ?? "";
+  const refuse = (id: string, motive: string | null) =>
+    setRefusals((now) => ({ ...now, [id]: motive }));
+
+  /** Enregistre un texte corrigé : il partira ainsi, que l'on touche la carte ou dise « oui ». */
+  async function keepText(card: AgentCard): Promise<void> {
+    const text = textOf(card).trim();
+    if (card.status !== "a_confirmer" || text === (card.view.texte ?? "")) return;
+    if (!text) return;
+    const { error } = await supabase.rpc("assistant_edit_action", {
+      p_action_id: card.id,
+      p_text: text,
+    });
+    if (error) return refuse(card.id, agentRefusal(error) ?? fr.pro.agent.card.failed);
+    patchCard(card.id, { view: { ...card.view, texte: text } });
+  }
+
+  async function ask(text: string, site = SITE.exec(pathname)?.[1]): Promise<void> {
     const question = text.trim().slice(0, AGENT_QUESTION_MAX_LENGTH);
     if (!question) return;
     if (busy.current) {
-      next.current = next.current ? `${next.current}\n${question}` : question;
-      setWaiting(next.current);
+      next.current = {
+        text: next.current ? `${next.current.text}\n${question}` : question,
+        site,
+      };
+      setWaiting(next.current.text);
       return;
     }
     busy.current = true;
     setAsking(true);
     setStep(null);
     setFailure(null);
+    const cards = queryClient.getQueryData<AgentThread | null>(key)?.messages ?? [];
+    await Promise.all(
+      cards
+        .flatMap((m) => m.actions)
+        .filter((card) => texts[card.id] !== undefined && card.status === "a_confirmer")
+        // Un message vidé n'est plus à envoyer.
+        .map((card) => (textOf(card).trim() ? keepText(card) : drop(card))),
+    );
     await queryClient.cancelQueries({ queryKey: key });
     let ids = { question: `q-${Date.now()}`, answer: `a-${Date.now()}` };
-    const draft = ids;
+    const local = ids;
     patch((all) => [
       ...all,
       message(ids.question, "artisan", question),
@@ -113,7 +148,7 @@ export function useAgent(artisanId: string) {
     ]);
     const failed = await askAgentInBrowser(
       supabase,
-      { question, chantierId: SITE.exec(pathname)?.[1] },
+      { question, chantierId: site },
       {
         onStart: (real) => {
           patch((all) =>
@@ -149,43 +184,62 @@ export function useAgent(artisanId: string) {
         },
       },
     );
-    if (failed && ids === draft) {
+    const unsent = failed !== null && ids === local;
+    if (unsent) {
       // Jamais partie : la demande reste écrite, avec le motif.
-      patch((all) => all.filter((m) => m.id !== draft.question && m.id !== draft.answer));
+      patch((all) => all.filter((m) => m.id !== local.question && m.id !== local.answer));
       setFailure({ kind: failed, question, messageId: null });
     }
     busy.current = false;
     const following = next.current;
     next.current = null;
     setWaiting(null);
-    if (following && !failed) return ask(following);
-    if (following) {
+    if (following && !failed) return ask(following.text, following.site);
+    if (following && unsent) {
       // Rien ne passe : « Réessayer » reprend tout.
-      setFailure((now) => now && { ...now, question: `${now.question}\n${following}` });
+      setFailure((now) => now && { ...now, question: `${now.question}\n${following.text}` });
+    } else if (following) {
+      // Fil coupé, sa réponse arrive encore : la suite revient dans la saisie.
+      setDraft((now) => [now.trim(), following.text].filter(Boolean).join("\n"));
     }
     setAsking(false);
     setStep(null);
     void reloadThread();
   }
 
-  /** Rend le motif du refus, ou `null` quand c'est fait. */
-  const settle = async (
+  /** Fait, annule ou écarte un geste ; un refus reste écrit sur sa carte. */
+  async function settle(
     card: AgentCard,
     rpc: "assistant_run_action" | "assistant_undo_action" | "assistant_drop_action",
-    change: Partial<AgentCard>,
+    status: AgentCard["status"],
     text?: string,
-  ): Promise<string | null> => {
+  ): Promise<void> {
+    refuse(card.id, null);
     const { data, error } = await supabase.rpc(rpc, {
       p_action_id: card.id,
-      ...(rpc === "assistant_run_action" && text !== undefined ? { p_text: text } : {}),
+      ...(text === undefined ? {} : { p_text: text }),
     });
-    if (error) return agentRefusal(error) ?? fr.pro.agent.card.failed;
-    const reversible = (data as { reversible?: boolean } | null)?.reversible ?? false;
-    patchCard(card.id, { ...change, reversible });
+    if (error) return refuse(card.id, agentRefusal(error) ?? fr.pro.agent.card.failed);
+    // Confirmé ou écarté sur un autre appareil : la base dit où en est vraiment le geste.
+    const real = data as { status?: AgentCard["status"]; reversible?: boolean } | null;
+    patchCard(card.id, {
+      status: real?.status ?? status,
+      reversible: real?.reversible ?? false,
+      ...(text === undefined ? {} : { view: { ...card.view, texte: text } }),
+    });
     if (rpc !== "assistant_drop_action") refreshSpace();
     void reloadThread();
-    return null;
+  }
+  const run = (card: AgentCard) => {
+    const text = textOf(card).trim();
+    return settle(
+      card,
+      "assistant_run_action",
+      "faite",
+      card.view.texte !== undefined && text !== card.view.texte ? text : undefined,
+    );
   };
+  const drop = (card: AgentCard) => settle(card, "assistant_drop_action", "ecartee");
 
   const last = thread?.messages.at(-1);
   return {
@@ -199,15 +253,15 @@ export function useAgent(artisanId: string) {
     step,
     failure,
     ask,
-    run: (card: AgentCard, text?: string) =>
-      settle(
-        card,
-        "assistant_run_action",
-        { status: "faite", ...(text === undefined ? {} : { view: { ...card.view, texte: text } }) },
-        text,
-      ),
-    undo: (card: AgentCard) => settle(card, "assistant_undo_action", { status: "annulee" }),
-    drop: (card: AgentCard) => settle(card, "assistant_drop_action", { status: "ecartee" }),
+    draft,
+    setDraft,
+    textOf,
+    setText: (card: AgentCard, text: string) => setTexts((now) => ({ ...now, [card.id]: text })),
+    keepText,
+    refusalOf: (card: AgentCard) => refusals[card.id] ?? null,
+    run,
+    undo: (card: AgentCard) => settle(card, "assistant_undo_action", "annulee"),
+    drop,
     forget: async (what: "reminder" | "note", id: string) => {
       await (what === "reminder"
         ? supabase.rpc("assistant_drop_reminder", { p_id: id })

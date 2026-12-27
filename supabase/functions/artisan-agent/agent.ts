@@ -9,6 +9,7 @@ import {
 } from "../../../packages/core/src/space-agent-actions.ts";
 import {
   agentAnswer,
+  agentAskedFor,
   type AgentResult,
   agentToolsFor,
   type AgentToolName,
@@ -31,6 +32,8 @@ export type AgentStep = { outil: AgentToolName; sujet: string | null };
 /** Geste enregistré : à confirmer par l'artisan, fait, ou refusé par la base. */
 export type AgentDone =
   { ok: true; status: "a_confirmer" | "faite"; reversible: boolean } | { ok: false; error: string };
+/** Ce qui s'est passé pour chaque geste confirmé ou annulé ; `error` : l'un d'eux est refusé. */
+export type AgentSettled = { said: string[]; error: boolean };
 export type AgentOutcome =
   | { kind: "answer"; text: string; result: AgentResult }
   | { kind: "failed"; reason: "timeout" | "invalid" };
@@ -46,12 +49,14 @@ export type AgentTurn = {
   /** Écran regardé et gestes de la dernière réponse. */
   context: string;
   question: string;
+  /** Ce que l'artisan a écrit lui-même : sa demande et la précédente. */
+  asked: string;
   now: Date;
   usage: AgentUsage;
   /** Enregistre un geste, et l'exécute s'il est direct. */
   act(action: AgentAction): Promise<AgentDone>;
   /** Confirme (accord que l'artisan vient de donner) ou défait un geste déjà enregistré. */
-  settle(what: "confirmer" | "annuler", refs: readonly string[]): Promise<string[]>;
+  settle(what: "confirmer" | "annuler", refs: readonly string[]): Promise<AgentSettled>;
   onStep?(step: AgentStep): void;
 };
 
@@ -70,6 +75,9 @@ function withCache(messages: readonly Anthropic.MessageParam[]): Anthropic.Messa
   return [...messages.slice(0, -1), { ...last, content: blocks }];
 }
 
+/** Un texte écrit par un client ne peut pas refermer la situation pour parler à la place d'un autre. */
+const inert = (text: string) => text.replaceAll("<", "‹").replaceAll(">", "›");
+
 type Ran = { content: string; error?: boolean };
 
 export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
@@ -84,8 +92,8 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
     {
       role: "user",
       content: [
-        { type: "text", text: `<situation>\n${account.situation}\n</situation>` },
-        ...(input.context ? [{ type: "text" as const, text: input.context }] : []),
+        { type: "text", text: `<situation>\n${inert(account.situation)}\n</situation>` },
+        ...(input.context ? [{ type: "text" as const, text: inert(input.context) }] : []),
         { type: "text", text: input.question },
       ],
     },
@@ -120,7 +128,7 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
       const out = await account.read(call);
       input.onStep?.({ outil: call.tool, sujet: out.step });
       numbersIn(out.result, known);
-      return { content: out.result, error: out.failed };
+      return { content: inert(out.result), error: out.failed };
     }
     if (call.tool === "confirmer_gestes" || call.tool === "annuler_geste") {
       const list = call.tool === "annuler_geste" ? [call.input.geste] : call.input.gestes;
@@ -128,11 +136,13 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
         (r): r is string => typeof r === "string",
       );
       input.onStep?.({ outil: call.tool, sujet: null });
-      const said = await input.settle(
+      const { said, error } = await input.settle(
         call.tool === "annuler_geste" ? "annuler" : "confirmer",
         refs,
       );
-      return { content: said.join("\n") || "aucun geste à ce repère" };
+      return said.length
+        ? { content: said.join("\n"), error }
+        : { content: "aucun geste à ce repère", error: true };
     }
     const prepared = prepareAgentActions(call, {
       book: account.book,
@@ -142,7 +152,11 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
     if (!prepared.ok) return { content: prepared.error, error: true };
     const lines: string[] = [];
     let error = false;
-    for (const action of prepared.actions) {
+    for (const wanted of prepared.actions) {
+      const action =
+        wanted.direct && !agentAskedFor(wanted.kind, input.asked)
+          ? { ...wanted, direct: false }
+          : wanted;
       if (actions >= MAX_ACTIONS) {
         return { content: "trop de gestes à la fois : fais le reste une autre fois", error: true };
       }
@@ -177,7 +191,7 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
         output_config: { effort: "medium" },
         messages: withCache(messages),
       },
-      { timeout: Math.min(CALL_MS, left), maxRetries: 1 },
+      { timeout: Math.min(CALL_MS, left), maxRetries: left > 2 * CALL_MS ? 1 : 0 },
     );
     const { usage } = response;
     input.usage.inputTokens += Math.round(
@@ -219,7 +233,12 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
     );
     const content: Anthropic.ContentBlockParam[] = [];
     let clean = !cut && reads.size === 0;
-    for (const use of uses) {
+    // La réponse passe en dernier : elle ne vaut que si tout le reste du tour a réussi.
+    const ordered = [
+      ...uses.filter((u) => u.name !== "repondre"),
+      ...uses.filter((u) => u.name === "repondre"),
+    ];
+    for (const use of ordered) {
       let ran: Ran;
       if (cut) {
         ran = { content: "appel coupé : recommence, plus court", error: true };

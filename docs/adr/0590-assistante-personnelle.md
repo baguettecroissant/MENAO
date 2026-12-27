@@ -29,8 +29,9 @@ chaque personne : le patron ne lit pas ceux de son équipe.
 1. dans l'espace et réversibles (créneau, absence, note, rappel, dictée de devis, pause…) : faits
    aussitôt, avec « Annuler » ;
 2. ce qui part chez un client, engage l'entreprise ou ne se défait pas (message, créneaux proposés,
-   rendez-vous, refus, relance, fin de travaux, réponse à un avis, nouveau chantier) : préparés sur une
-   carte, confirmés d'un toucher ou d'un « oui, vas-y » ; le texte d'un message se corrige avant ;
+   rendez-vous, refus, relance, fin de travaux, réponse à un avis, nouveau chantier, consigne donnée à
+   la secrétaire) : préparés sur une carte, confirmés d'un toucher ou d'un « oui, vas-y » ; le texte
+   d'un message se corrige avant, et la correction vaut quelle que soit la façon de confirmer ;
 3. jamais par elle : envoyer ou signer un devis, facturer, encaisser, rembourser, annuler un
    chantier, changer de formule. Elle ouvre l'écran.
 
@@ -38,16 +39,28 @@ Le modèle ne fait que **demander** un geste. Le cœur le vérifie et le rédige
 (`assistant_actions`), et `assistant_run_action` l'exécute par les fonctions métier existantes, avec
 les droits de la personne : `transition_chantier()` et les journaux restent le seul chemin.
 
+**Le modèle ne décide pas de l'accord.** Un « oui » compte si la phrase entière de l'artisan est un
+accord (« tu peux me dire… » n'en est pas un), et seulement pour les gestes de la toute dernière
+réponse, moins de deux heures après ; l'assistante ne propose jamais « oui » en suggestion. Mettre les
+demandes ou la secrétaire en pause, poser une absence ou retenir une habitude ne se fait d'office que
+si les mots de l'artisan le demandent : sinon le geste attend sur une carte. Une consigne glissée dans
+le message d'un client ne suffit donc jamais à agir. Un refus de la base est toujours redit au modèle
+avant sa réponse, et « annulé » ne s'annonce que si la base l'a fait. Un texte corrigé par l'artisan
+après coup ne revient pas à l'ancien.
+
 **Un client de l'entreprise n'est pas sur MENAO** : son message est un SMS prêt, envoyé par le
-téléphone de l'artisan (ou copié sur ordinateur). MENAO n'écrit pas à sa place.
+téléphone de l'artisan (ou copié sur ordinateur). MENAO n'écrit pas à sa place, et la carte d'une
+visite déplacée ou annulée dit que la personne n'est pas prévenue.
 
 **Réponse en flux** : étapes (« Je regarde votre agenda… »), cartes, puis texte. Le modèle est réglable
 (`AI_AGENT_MODEL`), le guide et la consigne sont en cache. Quota : 600 questions par mois et par
-personne (`assistante_questions_mois`), une réponse à la fois.
+personne (`assistante_questions_mois`), une réponse à la fois ; un échec ne compte pas, effacer la
+discussion ne remet pas le compteur à zéro (`assistant_usage`).
 
 **Données** : quatre tables en lecture seule pour l'utilisateur (`assistant_messages`,
 `assistant_actions`, `assistant_reminders`, `assistant_notes`), écrites par des fonctions. Discussion
-effacée après 90 jours, ou d'un toucher. `ai_runs` ne garde que des métriques. Les textes des clients
+effacée après 90 jours, d'un toucher, ou au départ d'un membre de l'équipe ; un membre suspendu ne la
+lit plus. `ai_runs` ne garde que des métriques. Les textes des clients
 sont présentés au modèle comme des données, jamais comme des consignes.
 
 **Rappels** : une tâche toutes les cinq minutes crée la notification `assistante_rappel`.

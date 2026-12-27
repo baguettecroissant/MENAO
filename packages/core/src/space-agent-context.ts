@@ -60,6 +60,9 @@ const clip = (value: string, max: number) => {
 };
 const join = (parts: readonly (string | null | undefined | false)[], by = " | ") =>
   parts.filter(Boolean).join(by);
+/** Texte venu d'ailleurs, sur une ligne : il ne peut pas se faire passer pour une autre ligne. */
+export const agentFlat = (value: string) =>
+  value.trim().replace(/\s*[\r\n\u2028\u2029]+\s*/g, " / ");
 const section = (title: string, lines: readonly string[]) =>
   lines.length ? `${title}\n${lines.join("\n")}` : null;
 
@@ -280,8 +283,8 @@ export function agentChantierLine(
     ? `${new Date(c.visit.startsAt).getTime() > now.getTime() ? "visite prévue" : "visite faite"} ${agentInstant(c.visit.startsAt, today)}`
     : null;
   return `- [${refs.ref("chantier", c.id)}] ${join([
-    c.title,
-    c.client,
+    clip(c.title, 160),
+    c.client ? clip(c.client, 80) : null,
     AGENT_CHANTIER_STATUS[c.status] ?? c.status,
     c.place,
     visit,
@@ -313,7 +316,7 @@ export function agentSituationText(
   const sent = s.quotes.filter((q) => q.status === "envoye");
   const quoteLine = (q: AgentSituation["quotes"][number]) =>
     `- [${refs.ref("devis", q.quote_id)}] ${join([
-      `chantier [${refs.ref("chantier", q.chantier_id)}] ${q.title ?? ""}`,
+      `chantier [${refs.ref("chantier", q.chantier_id)}] ${clip(q.title ?? "", 160)}`,
       q.client_name,
       q.status === "brouillon" ? "brouillon" : join(["envoyé", since(q.sent_at, now)], " "),
       q.status === "envoye" ? (q.open_count ? "ouvert par le client" : "pas encore ouvert") : null,
@@ -323,7 +326,7 @@ export function agentSituationText(
   const talk = (c: AgentSituation["conversations"][number]) =>
     `- [${refs.ref("chantier", c.chantier_id)}] ${join([
       c.other_name,
-      c.title,
+      clip(c.title ?? "", 160),
       `${c.unread} à lire`,
       since(c.last_at, now),
       c.last_body && !c.last_mine
@@ -387,9 +390,9 @@ export function agentSituationText(
         .map(
           (c) =>
             `- [${refs.ref("appel", c.id)}] ${join([
-              c.caller_name ?? "Appelant inconnu",
+              clip(c.caller_name ?? "Appelant inconnu", 80),
               c.caller_phone,
-              c.city,
+              c.city ? clip(c.city, 80) : null,
               agentCallOutcome(c.outcome),
               agentInstant(c.started_at, today.date),
               c.summary ? clip(c.summary, 260) : null,

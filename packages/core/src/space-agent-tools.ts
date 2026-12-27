@@ -236,7 +236,7 @@ const TOOLS = [
   ),
   tool(
     "annuler_visite",
-    "Prépare l'annulation de la visite à venir d'un chantier ; le client est prévenu.",
+    "Prépare l'annulation de la visite à venir d'un chantier ; un client MENAO est prévenu, un client de l'entreprise non.",
     {
       chantier,
       motif: {
@@ -270,7 +270,7 @@ const TOOLS = [
   ),
   tool(
     "prevenir_en_route",
-    "Prépare l'avis « l'artisan est en route » pour un rendez-vous du jour.",
+    "Prépare l'avis « l'artisan est en route » pour un rendez-vous du jour d'un client MENAO (client de l'entreprise : envoyer_message).",
     { chantier, minutes: int("Arrivée dans combien de minutes (5 à 180)") },
     ["chantier", "minutes"],
   ),
@@ -285,19 +285,19 @@ const TOOLS = [
   ),
   tool(
     "confirmer_demarrage",
-    "Prépare la date de démarrage des travaux d'un chantier dont l'acompte est réglé ; le client est prévenu.",
+    "Prépare la date de démarrage des travaux d'un chantier dont l'acompte est réglé ; un client MENAO est prévenu, un client de l'entreprise non.",
     { chantier, date, heure: time },
     ["chantier", "date", "heure"],
   ),
   tool(
     "prevenir_jours_travaux",
-    "Prépare l'envoi au client des jours de travaux inscrits à l'agenda.",
+    "Prépare l'envoi à un client MENAO des jours de travaux inscrits à l'agenda (client de l'entreprise : envoyer_message).",
     { chantier },
     ["chantier"],
   ),
   tool(
     "declarer_travaux_termines",
-    "Prépare la déclaration de fin des travaux d'un chantier en cours ; le client est invité à faire la réception.",
+    "Prépare la déclaration de fin des travaux d'un chantier en cours ; un client MENAO est invité à faire la réception.",
     { chantier },
     ["chantier"],
   ),
@@ -381,7 +381,7 @@ const TOOLS = [
   ),
   tool(
     "dicter_devis",
-    "Garde la dictée du devis d'un chantier : les lignes se préparent quand l'artisan ouvre le devis. Reprends tout ce qu'il a dit (travaux, quantités, prix), sans rien ajouter.",
+    "Garde la dictée du devis d'un chantier, à la suite de celle qui est déjà gardée : les lignes se préparent quand l'artisan ouvre le devis. Reprends tout ce qu'il vient de dire (travaux, quantités, prix), sans rien ajouter.",
     { chantier, texte: str("La dictée") },
     ["chantier", "texte"],
   ),
@@ -553,23 +553,59 @@ const READS: ReadonlySet<AgentToolName> = new Set<AgentToolName>([
 ]);
 export const isAgentRead = (name: AgentToolName) => READS.has(name);
 
-const YES =
-  /^(oui|ouais|ok|okay|d accord|vas y|allez|go|envoie|envoyez|confirme|confirmez|valide|validez|c est bon|c est parfait|parfait|nickel|top|fais le|faites le|tu peux|vous pouvez)( |$)/;
-const BUT =
-  /\b(non|pas|mais|attends|attendez|plutot|change|changez|modifie|remplace|ajoute|enleve|retire|sauf|sans|demain|apres|quand|si)\b/;
-
-/**
- * L'artisan vient de confirmer : phrase courte qui commence par un oui, sans réserve. Seule cette
- * phrase, écrite par lui, autorise l'assistante à envoyer elle-même ce qu'elle a préparé.
- */
-export function agentConfirms(question: string): boolean {
-  const said = question
+/** Sans accents, ponctuation ni majuscules. */
+const bare = (value: string) =>
+  value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
-  return said.length <= 60 && YES.test(said) && !BUT.test(said);
+
+const ACT =
+  "envoyer|confirmer|valider|publier|y aller|le faire|les faire|tout envoyer|tout confirmer";
+/** Un accord qui ne laisse pas de doute. */
+const YES = `oui|ouais|vas y|allez y|go|(?:envoie|envoyez|confirme|confirmez|valide|validez|publie|publiez)(?: (?:le|la|les|lui|leur|tout|ca)){0,2}(?: (?:message|messages|sms|tout))?|(?:fais|faites) (?:le|les|ca)|(?:tu peux|vous pouvez) (?:l |les |la |le |tout )?(?:${ACT})`;
+/** Accord faible : il vaut seul, jamais avec un merci (« ok merci » clôt souvent l'échange). */
+const FINE = "ok|okay|d accord|c est bon|c est parfait";
+/** Ce qui accompagne un accord sans rien y ajouter. */
+const POLITE =
+  "parfait|nickel|top|super|tres bien|bien sur|allez|merci|manon|stp|svp|s il te plait|s il vous plait|les deux|tout";
+const PHRASES = new RegExp(`^(?:(?:${YES}|${FINE}|${POLITE})(?: |$))+$`);
+const STRONG = new RegExp(`(?:^| )(?:${YES})(?: |$)`);
+const WEAK = new RegExp(`(?:^| )(?:${FINE})(?: |$)`);
+
+/**
+ * L'artisan vient de confirmer : sa phrase entière est un accord (« oui, vas-y », « ok, envoie »),
+ * sans rien d'autre. Seule cette phrase, écrite par lui, autorise l'assistante à envoyer elle-même
+ * ce qu'elle a préparé ; « tu peux me dire… », « envoie-moi… » ou « parfait, merci » n'y suffisent pas.
+ */
+export function agentConfirms(question: string): boolean {
+  const said = bare(question);
+  if (said.length > 60 || !PHRASES.test(said)) return false;
+  return STRONG.test(said) || (WEAK.test(said) && !/(?:^| )merci(?: |$)/.test(said));
+}
+
+/** Mots de l'artisan qui demandent bien ce geste. */
+const ASKED: Record<string, RegExp> = {
+  retenir:
+    /\b(retien|retenir|souvien|memoris|note|noter|n oublie|garde en tete|sache|toujours|jamais|d habitude|prefere|par defaut)/,
+  pause:
+    /\b(pause|arret|stop|suspen|coupe|debord|complet|reprend|repris|relance|reactiv|remet|rouvr|nouvelles? demandes?)/,
+  secretaire_pause:
+    /\b(pause|arret|stop|suspen|coupe|etein|allum|reprend|relance|reactiv|remet|branche|debranche)/,
+  absence:
+    /\b(absen|conge|vacance|repos|off|ferme|pas la|dispo|indispo|pont|semaine|malad|arret|part|pars|bloque|formation|week)/,
+};
+
+/**
+ * Geste direct qui change ce que les autres voient ou ce qu'elle retient pour toujours : il se fait
+ * aussitôt si les mots de l'artisan le demandent, sinon il attend sa confirmation. Une consigne
+ * glissée dans le message d'un client ne suffit donc jamais.
+ */
+export function agentAskedFor(kind: string, question: string): boolean {
+  const words = ASKED[kind];
+  return !words || words.test(bare(question));
 }
 
 // ---------------------------------------------------------------------------
@@ -655,7 +691,10 @@ export function agentAnswer(
   }
   const suggestions = (Array.isArray(input.suggestions) ? input.suggestions : [])
     .flatMap((s) => (typeof s === "string" ? [withoutAgentRefs(s).trim()] : []))
-    .filter((s, at, all) => s.length > 1 && s.length <= 80 && all.indexOf(s) === at)
+    // Un accord se donne sur la carte, ou de la main de l'artisan : jamais soufflé.
+    .filter(
+      (s, at, all) => s.length > 1 && s.length <= 80 && all.indexOf(s) === at && !agentConfirms(s),
+    )
     .slice(0, 3);
   return { ok: true, text, result: { ouvrir: links.slice(0, 3), suggestions } };
 }

@@ -61,6 +61,12 @@ test("assistante : gestes faits, annulés, préparés puis confirmés d'un mot",
   // La cliente n'est pas sur MENAO : son message part du téléphone de l'artisane.
   await ask("Préviens ma cliente de mon retard");
   await expect(manon.getByRole("button", { name: "Copier le message" })).toBeVisible();
+  // Un texte corrigé reste corrigé, panneau fermé puis rouvert.
+  const text = manon.getByLabel(/^Texte à relire/).last();
+  await text.fill("Bonjour, j'arrive dans une heure.");
+  await manon.getByRole("button", { name: "Fermer la discussion" }).click();
+  await page.getByRole("button", { name: "Demander à Manon" }).click();
+  await expect(text).toHaveValue("Bonjour, j'arrive dans une heure.");
   await manon.getByRole("button", { name: "Ne pas le faire" }).click();
   await expect(manon.getByText("Laissé de côté")).toBeVisible();
 });

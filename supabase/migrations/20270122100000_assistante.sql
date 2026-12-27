@@ -68,6 +68,16 @@ create table public.assistant_notes (
 create index assistant_notes_user_idx on public.assistant_notes (user_id, created_at);
 create index assistant_notes_artisan_idx on public.assistant_notes (artisan_id);
 
+-- Questions du mois, par personne : effacer la conversation ne remet pas le compteur à zéro.
+create table public.assistant_usage (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  month date not null,
+  questions integer not null default 0 check (questions >= 0),
+  primary key (user_id, month)
+);
+alter table public.assistant_usage enable row level security;
+revoke all on public.assistant_usage from anon, authenticated;
+
 alter table public.assistant_messages enable row level security;
 alter table public.assistant_actions enable row level security;
 alter table public.assistant_reminders enable row level security;
@@ -77,13 +87,17 @@ revoke all on public.assistant_messages, public.assistant_actions,
 grant select on public.assistant_messages, public.assistant_actions,
   public.assistant_reminders, public.assistant_notes to authenticated;
 create policy "assistant_messages : lecture par la personne" on public.assistant_messages
-  for select to authenticated using (user_id = (select auth.uid()));
+  for select to authenticated
+  using (user_id = (select auth.uid()) and artisan_id = (select app.my_artisan_id()));
 create policy "assistant_actions : lecture par la personne" on public.assistant_actions
-  for select to authenticated using (user_id = (select auth.uid()));
+  for select to authenticated
+  using (user_id = (select auth.uid()) and artisan_id = (select app.my_artisan_id()));
 create policy "assistant_reminders : lecture par la personne" on public.assistant_reminders
-  for select to authenticated using (user_id = (select auth.uid()));
+  for select to authenticated
+  using (user_id = (select auth.uid()) and artisan_id = (select app.my_artisan_id()));
 create policy "assistant_notes : lecture par la personne" on public.assistant_notes
-  for select to authenticated using (user_id = (select auth.uid()));
+  for select to authenticated
+  using (user_id = (select auth.uid()) and artisan_id = (select app.my_artisan_id()));
 
 -- Garde-fou de dépense, bien au-delà d'un usage normal ; réglable sans déploiement.
 insert into public.platform_settings (key, value) values ('assistante_questions_mois', '600')
@@ -102,7 +116,17 @@ alter table public.ai_runs add constraint ai_runs_function_name_check
 -- Conversation
 -- ---------------------------------------------------------------------------
 
-create function app.assistant_quota(p_artisan uuid)
+create function app.paris_month(p_at timestamptz)
+returns date
+language sql
+stable
+set search_path = ''
+as $$
+  select date_trunc('month', p_at at time zone 'Europe/Paris')::date
+$$;
+revoke execute on function app.paris_month(timestamptz) from public, anon, authenticated;
+
+create function app.assistant_quota(p_user uuid)
 returns jsonb
 language sql
 stable
@@ -110,11 +134,10 @@ security definer
 set search_path = ''
 as $$
   select jsonb_build_object(
-    'used', (
-      select count(*)::int from public.assistant_messages m
-      where m.artisan_id = p_artisan and m.role = 'artisan'
-        and m.created_at >= (date_trunc('month', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris')
-    ),
+    'used', coalesce((
+      select u.questions from public.assistant_usage u
+      where u.user_id = p_user and u.month = app.paris_month(now())
+    ), 0),
     'limit', coalesce((
       select (s.value #>> '{}')::int from public.platform_settings s
       where s.key = 'assistante_questions_mois' and jsonb_typeof(s.value) = 'number'
@@ -122,6 +145,24 @@ as $$
   )
 $$;
 revoke execute on function app.assistant_quota(uuid) from public, anon, authenticated;
+
+-- Une réponse qui échoue ne compte pas.
+create function app.assistant_refund()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.assistant_usage set questions = greatest(questions - 1, 0)
+  where user_id = new.user_id and month = app.paris_month(new.created_at);
+  return null;
+end;
+$$;
+revoke execute on function app.assistant_refund() from public, anon, authenticated;
+create trigger assistant_messages_refund after update of status on public.assistant_messages
+  for each row when (old.status = 'en_cours' and new.status = 'echec')
+  execute function app.assistant_refund();
 
 -- Entreprise de la personne connectée ; refus pour un compte sans fiche ou un membre suspendu.
 create function app.assistant_artisan()
@@ -168,10 +209,13 @@ begin
   end if;
   update public.assistant_messages set status = 'echec'
   where user_id = v_user and status = 'en_cours';
-  v_quota := app.assistant_quota(v_artisan);
+  v_quota := app.assistant_quota(v_user);
   if (v_quota ->> 'used')::int >= (v_quota ->> 'limit')::int then
     raise exception 'Questions du mois épuisées' using errcode = '53400';
   end if;
+  insert into public.assistant_usage as u (user_id, month, questions)
+  values (v_user, app.paris_month(now()), 1)
+  on conflict (user_id, month) do update set questions = u.questions + 1;
   insert into public.assistant_messages (user_id, artisan_id, role, content)
   values (v_user, v_artisan, 'artisan', btrim(p_question))
   returning id into v_question;
@@ -265,6 +309,7 @@ declare
   v_chantier uuid := (p_args ->> 'chantier_id')::uuid;
   v_id uuid;
   v_text text;
+  v_new text;
   v_old jsonb;
   v_ids jsonb;
   v_flag boolean;
@@ -354,8 +399,12 @@ begin
       if v_old is null then
         raise exception 'Ce créneau n''est plus dans l''agenda' using errcode = '22023';
       end if;
+      -- Rendez-vous pris par la secrétaire : son message retrouvera le créneau s'il est remis.
+      select m.id into v_id from public.secretary_messages m
+      where m.blocked_slot_id = (p_args ->> 'id')::uuid and m.artisan_id = v_artisan
+      limit 1;
       perform public.delete_artisan_blocked_slot((p_args ->> 'id')::uuid);
-      return jsonb_build_object('ligne', v_old);
+      return jsonb_strip_nulls(jsonb_build_object('ligne', v_old, 'message', v_id));
     when 'absence' then
       v_id := public.add_artisan_absence((p_args ->> 'du')::date, (p_args ->> 'au')::date, p_args ->> 'motif');
       return jsonb_build_object('id', v_id);
@@ -389,13 +438,19 @@ begin
     when 'note_visite' then
       select a.artisan_notes into v_text from public.appointments a
       where a.chantier_id = v_chantier order by a.created_at desc limit 1;
-      perform public.artisan_save_appointment_notes(v_chantier,
-        concat_ws(E'\n', nullif(btrim(v_text), ''), p_args ->> 'texte'));
-      return jsonb_build_object('texte', coalesce(v_text, ''));
+      v_new := btrim(concat_ws(E'\n', nullif(btrim(v_text), ''), p_args ->> 'texte'));
+      perform public.artisan_save_appointment_notes(v_chantier, v_new);
+      return jsonb_build_object('texte', coalesce(v_text, ''), 'pose', v_new);
     when 'dictee_devis' then
       select d.transcript into v_text from public.quote_dictations d where d.chantier_id = v_chantier;
-      perform public.artisan_save_dictation(v_chantier, p_args ->> 'texte');
-      return jsonb_build_object('texte', v_text);
+      -- À la suite de ce qui est déjà dicté : rien ne se perd.
+      v_new := btrim(concat_ws(E'\n', nullif(btrim(v_text), ''), p_args ->> 'texte'));
+      if char_length(v_new) > 5000 then
+        raise exception 'La dictée de ce devis dépasse 5 000 caractères : ouvrez le devis pour la reprendre'
+          using errcode = '22023';
+      end if;
+      perform public.artisan_save_dictation(v_chantier, v_new);
+      return jsonb_build_object('texte', v_text, 'pose', v_new);
 
     -- Assistante et secrétaire.
     when 'rappel' then
@@ -456,15 +511,14 @@ begin
         raise exception 'Réservé au patron ou au chef d''équipe' using errcode = '42501';
       end if;
       select s.instructions into v_text from public.secretary_settings s where s.artisan_id = v_artisan;
-      if char_length(concat_ws(E'\n', nullif(btrim(v_text), ''), btrim(p_args ->> 'texte'))) > 600 then
+      v_new := concat_ws(E'\n', nullif(btrim(v_text), ''), btrim(p_args ->> 'texte'));
+      if char_length(v_new) > 600 then
         raise exception 'Les consignes de votre secrétaire dépassent 600 caractères : raccourcissez-les dans ses réglages'
           using errcode = '22023';
       end if;
-      insert into public.secretary_settings (artisan_id, instructions)
-      values (v_artisan, btrim(p_args ->> 'texte'))
-      on conflict (artisan_id) do update
-      set instructions = concat_ws(E'\n', nullif(btrim(v_text), ''), btrim(p_args ->> 'texte')), updated_at = now();
-      return jsonb_build_object('texte', v_text);
+      insert into public.secretary_settings (artisan_id, instructions) values (v_artisan, v_new)
+      on conflict (artisan_id) do update set instructions = v_new, updated_at = now();
+      return jsonb_build_object('texte', v_text, 'pose', v_new);
     else
       raise exception 'Geste inconnu' using errcode = '22023';
   end case;
@@ -484,7 +538,24 @@ declare
   v_artisan uuid := app.assistant_artisan();
   v_id uuid := (p_undo ->> 'id')::uuid;
   v_row jsonb := p_undo -> 'ligne';
+  v_now text;
 begin
+  -- Un texte corrigé depuis ne se remet pas à l'ancien : la correction serait perdue.
+  if p_undo ? 'pose' then
+    case p_kind
+      when 'note_visite' then
+        select a.artisan_notes into v_now from public.appointments a
+        where a.chantier_id = (p_undo ->> 'chantier_id')::uuid order by a.created_at desc limit 1;
+      when 'dictee_devis' then
+        select d.transcript into v_now from public.quote_dictations d
+        where d.chantier_id = (p_undo ->> 'chantier_id')::uuid;
+      else
+        select x.instructions into v_now from public.secretary_settings x where x.artisan_id = v_artisan;
+    end case;
+    if v_now is distinct from p_undo ->> 'pose' then
+      raise exception 'Ce texte a changé depuis : corrigez-le directement dans sa page' using errcode = '22023';
+    end if;
+  end if;
   case p_kind
     when 'bloquer' then
       perform public.delete_artisan_blocked_slot(v_id);
@@ -492,6 +563,9 @@ begin
       insert into public.artisan_blocked_slots
       select b.* from jsonb_populate_record(null::public.artisan_blocked_slots, v_row) b
       where b.artisan_id = app.my_manager_artisan_id();
+      update public.secretary_messages m set blocked_slot_id = (v_row ->> 'id')::uuid
+      where m.id = (p_undo ->> 'message')::uuid and m.artisan_id = app.my_manager_artisan_id()
+        and m.blocked_slot_id is null;
     when 'absence' then
       perform public.delete_artisan_absence(v_id);
     when 'retirer_absence' then
@@ -548,6 +622,29 @@ end;
 $$;
 revoke execute on function app.assistant_undo(text, jsonb) from public, anon, authenticated;
 
+-- Texte relu et corrigé sur la carte : gardé aussitôt, quelle que soit la façon de confirmer.
+create function public.assistant_edit_action(p_action_id uuid, p_text text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_text text := btrim(coalesce(p_text, ''));
+begin
+  if char_length(v_text) not between 1 and 2000 then
+    raise exception 'Le message doit compter entre 1 et 2 000 caractères' using errcode = '22023';
+  end if;
+  update public.assistant_actions
+  set args = args || jsonb_build_object('texte', v_text), view = view || jsonb_build_object('texte', v_text)
+  where id = p_action_id and user_id = (select auth.uid()) and artisan_id = app.assistant_artisan()
+    and status = 'a_confirmer' and args ? 'texte' and view ? 'texte';
+  if not found then
+    raise exception 'Ce message n''attend plus d''être confirmé' using errcode = '22023';
+  end if;
+end;
+$$;
+
 -- Geste confirmé (ou fait d'office par la fonction serveur, avec la session de la personne). Une
 -- seule fois, même touché deux fois. `p_text` : texte relu et corrigé avant l'envoi.
 create function public.assistant_run_action(p_action_id uuid, p_text text default null)
@@ -571,6 +668,7 @@ begin
   end if;
   if nullif(btrim(p_text), '') is not null and a.args ? 'texte' then
     a.args := a.args || jsonb_build_object('texte', btrim(p_text));
+    a.view := a.view || jsonb_build_object('texte', btrim(p_text));
   end if;
   v_undo := app.assistant_run(a.kind, a.args);
   if v_undo is not null then
@@ -579,7 +677,7 @@ begin
       'chantier_id', a.args -> 'chantier_id', 'appel_id', a.args -> 'appel_id'));
   end if;
   update public.assistant_actions
-  set status = 'faite', done_at = now(), undo = v_undo, args = a.args
+  set status = 'faite', done_at = now(), undo = v_undo, args = a.args, view = a.view
   where id = a.id;
   return jsonb_build_object('status', 'faite', 'reversible', v_undo is not null);
 end;
@@ -611,15 +709,21 @@ begin
 end;
 $$;
 
--- « Non merci » : la proposition est écartée.
+-- « Non merci » : la proposition est écartée. Un geste déjà fait ne s'écarte pas, il s'annule.
 create function public.assistant_drop_action(p_action_id uuid)
 returns void
-language sql
+language plpgsql
 security definer
 set search_path = ''
 as $$
+begin
   update public.assistant_actions set status = 'ecartee'
-  where id = p_action_id and user_id = (select auth.uid()) and status = 'a_confirmer'
+  where id = p_action_id and user_id = (select auth.uid()) and artisan_id = app.assistant_artisan()
+    and status in ('a_confirmer', 'ecartee');
+  if not found then
+    raise exception 'Ce geste est déjà fait' using errcode = '22023';
+  end if;
+end;
 $$;
 
 -- Retirés depuis la liste, sans passer par la conversation.
@@ -643,12 +747,14 @@ $$;
 
 revoke execute on function
   public.assistant_ask(text), public.my_assistant_thread(integer, timestamptz), public.assistant_clear(),
-  public.assistant_run_action(uuid, text), public.assistant_undo_action(uuid),
+  public.assistant_edit_action(uuid, text), public.assistant_run_action(uuid, text),
+  public.assistant_undo_action(uuid),
   public.assistant_drop_action(uuid), public.assistant_drop_reminder(uuid), public.assistant_forget(uuid)
   from public, anon;
 grant execute on function
   public.assistant_ask(text), public.my_assistant_thread(integer, timestamptz), public.assistant_clear(),
-  public.assistant_run_action(uuid, text), public.assistant_undo_action(uuid),
+  public.assistant_edit_action(uuid, text), public.assistant_run_action(uuid, text),
+  public.assistant_undo_action(uuid),
   public.assistant_drop_action(uuid), public.assistant_drop_reminder(uuid), public.assistant_forget(uuid)
   to authenticated;
 
@@ -656,7 +762,7 @@ grant execute on function
 -- Rappels et ménage
 -- ---------------------------------------------------------------------------
 
--- Rappels arrivés à l'heure : notification et push. Un ancien membre de l'équipe n'en reçoit plus.
+-- Rappels arrivés à l'heure : notification et push. Ceux d'un membre suspendu attendent son retour.
 create function app.send_assistant_reminders()
 returns integer
 language plpgsql
@@ -670,14 +776,12 @@ begin
   for r in
     select x.* from public.assistant_reminders x
     where x.sent_at is null and x.remind_at <= now()
+      and app.artisan_id_of(x.user_id) = x.artisan_id
     order by x.remind_at
     limit 500
     for update skip locked
   loop
     update public.assistant_reminders set sent_at = now() where id = r.id;
-    if app.artisan_id_of(r.user_id) is distinct from r.artisan_id then
-      continue;
-    end if;
     perform app.notify(r.user_id, 'assistante_rappel', jsonb_build_object(
       'texte', r.body,
       'chantier_id', r.chantier_id,
@@ -691,6 +795,24 @@ $$;
 revoke execute on function app.send_assistant_reminders() from public, anon, authenticated;
 select cron.schedule('menao-rappels-assistante', '*/5 * * * *', 'select app.send_assistant_reminders()');
 
+-- Membre retiré de l'équipe : son assistante s'efface avec sa place.
+create function app.forget_member_assistant()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from public.assistant_messages where user_id = old.user_id and artisan_id = old.artisan_id;
+  delete from public.assistant_reminders where user_id = old.user_id and artisan_id = old.artisan_id;
+  delete from public.assistant_notes where user_id = old.user_id and artisan_id = old.artisan_id;
+  return null;
+end;
+$$;
+revoke execute on function app.forget_member_assistant() from public, anon, authenticated;
+create trigger artisan_members_forget_assistant after delete on public.artisan_members
+  for each row execute function app.forget_member_assistant();
+
 -- La conversation se garde quatre-vingt-dix jours ; un rappel passé aussi.
 create function app.purge_assistant()
 returns void
@@ -700,6 +822,7 @@ set search_path = ''
 as $$
   delete from public.assistant_messages where created_at < now() - interval '90 days';
   delete from public.assistant_reminders where sent_at < now() - interval '90 days';
+  delete from public.assistant_usage where month < app.paris_month(now() - interval '90 days');
 $$;
 revoke execute on function app.purge_assistant() from public, anon, authenticated;
 select cron.schedule('menao-purge-assistante', '47 3 * * *', 'select app.purge_assistant()');

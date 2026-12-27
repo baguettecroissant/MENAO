@@ -143,6 +143,24 @@ export function agentRefusal(error: { code?: string; message?: string }): string
   return ours && message ? message : null;
 }
 
+/** Ce que vise un geste, pour savoir qu'un nouveau remplace celui qui attendait. */
+const TARGETS = ["demande_id", "chantier_id", "rendez_vous_id", "devis_id", "avis_id", "id"];
+
+/** Même genre et même objet : le message corrigé remplace le premier, pas celui d'un autre client. */
+export function sameAgentTarget(
+  a: { kind: string; args: Record<string, unknown>; view: Pick<AgentActionView, "titre"> },
+  b: { kind: string; args: Record<string, unknown>; view: Pick<AgentActionView, "titre"> },
+): boolean {
+  if (a.kind !== b.kind) return false;
+  const key = TARGETS.find((k) => a.args[k] || b.args[k]);
+  return key ? a.args[key] === b.args[key] : a.view.titre === b.view.titre;
+}
+
+/** Client de l'entreprise, sans compte : MENAO ne lui écrit pas. */
+const UNTOLD = "Cette personne n'est pas prévenue : appelez-la";
+const BY_TEXT = "ce client n'a pas de compte MENAO : préviens-le par SMS avec envoyer_message";
+const untold = (c: Pick<AgentChantier, "origin">) => (c.origin === "client" ? [UNTOLD] : []);
+
 export type AgentPrepared = { ok: true; actions: AgentAction[] } | { ok: false; error: string };
 
 // ---------------------------------------------------------------------------
@@ -459,6 +477,7 @@ export function prepareAgentActions(
                 ...about(c),
                 ...(planned ? [`Avant : ${agentInstant(planned.startsAt, today)}`] : []),
                 `${planned ? "Nouveau : " : ""}${said(minutes)}`,
+                ...untold(c),
               ],
               bouton: planned ? "Déplacer le rendez-vous" : "Fixer le rendez-vous",
               chantier: c.id,
@@ -499,7 +518,11 @@ export function prepareAgentActions(
           view: {
             titre: `Annuler la visite chez ${who(c)}`,
             fait: `Visite chez ${who(c)} annulée`,
-            details: [agentInstant(visit.startsAt, today), `Motif : ${CANCEL[reason]}`],
+            details: [
+              agentInstant(visit.startsAt, today),
+              `Motif : ${CANCEL[reason]}`,
+              ...untold(c),
+            ],
             bouton: "Annuler la visite",
             chantier: c.id,
           },
@@ -527,6 +550,7 @@ export function prepareAgentActions(
 
       case "prevenir_en_route": {
         const c = site();
+        if (c.origin === "client") refuse(BY_TEXT);
         const minutes = Number(input.minutes);
         if (!Number.isInteger(minutes) || minutes < 5 || minutes > 180)
           refuse("minutes : de 5 à 180");
@@ -592,7 +616,7 @@ export function prepareAgentActions(
           view: {
             titre: `Démarrage des travaux chez ${who(c)}`,
             fait: `Démarrage chez ${who(c)} confirmé`,
-            details: [...about(c), agentInstant(at, today)],
+            details: [...about(c), agentInstant(at, today), ...untold(c)],
             bouton: "Confirmer la date",
             chantier: c.id,
           },
@@ -602,6 +626,7 @@ export function prepareAgentActions(
 
       case "prevenir_jours_travaux": {
         const c = site();
+        if (c.origin === "client") refuse(BY_TEXT);
         return single({
           kind: "prevenir_jours",
           args: { chantier_id: c.id },
@@ -625,7 +650,10 @@ export function prepareAgentActions(
           view: {
             titre: `Travaux terminés chez ${who(c)}`,
             fait: `Fin des travaux déclarée chez ${who(c)}`,
-            details: [...about(c), "Le client est invité à faire la réception"],
+            details: [
+              ...about(c),
+              ...(c.origin === "client" ? [] : ["Le client est invité à faire la réception"]),
+            ],
             bouton: "Déclarer terminé",
             chantier: c.id,
           },
@@ -760,7 +788,7 @@ export function prepareAgentActions(
             details: [
               agentInstant(it.startsAt, today),
               ...(it.label ? [it.label] : []),
-              ...(it.caller ? ["Cette personne n'est pas prévenue : appelez-la"] : []),
+              ...(it.caller ? [UNTOLD] : []),
             ],
             bouton: it.caller ? "Retirer de l'agenda" : "Libérer",
           },
@@ -904,7 +932,7 @@ export function prepareAgentActions(
           args: { chantier_id: c.id, texte: body },
           view: {
             titre: `Dictée du devis de ${who(c)}`,
-            fait: `Devis de ${who(c)} dicté`,
+            fait: `Dictée ajoutée au devis de ${who(c)}`,
             details: [body, "Ouvrez le devis : les lignes se préparent à partir de la dictée"],
             bouton: "Garder",
             chantier: c.id,
@@ -993,9 +1021,10 @@ export function prepareAgentActions(
               titre: "Consigne pour la secrétaire",
               fait: "Consigne donnée à la secrétaire",
               details: [rule],
-              bouton: "Ajouter",
+              bouton: "Donner la consigne",
             },
-            direct: true,
+            // Elle la suit avec tous les appelants : l'artisan la relit d'abord.
+            direct: false,
           });
         }
         return actions.length ? { ok: true, actions } : refuse("en_pause ou consigne attendu");

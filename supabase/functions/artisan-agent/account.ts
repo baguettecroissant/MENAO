@@ -20,6 +20,7 @@ import {
   type AgentAgenda,
   agentCallOutcome,
   agentChantierLine,
+  agentFlat,
   agentFreeSlots,
   agentMatches,
   type AgentSituation,
@@ -40,8 +41,9 @@ const WORK_MARGIN_MS = 120 * 86_400_000;
 const PERIOD_MAX_DAYS = 35;
 const SLOTS_MAX_DAYS = 60;
 
+/** Texte sur une ligne, `null` s'il est vide : un client ne peut pas imiter une autre ligne. */
 const s = (value: unknown): string | null =>
-  typeof value === "string" && value.trim() ? value.trim() : null;
+  typeof value === "string" && value.trim() ? agentFlat(value) : null;
 const n = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
 const today = (now: Date) =>
@@ -445,7 +447,7 @@ export async function loadAccount(input: {
             (a, b) => Number(a.position) - Number(b.position),
           );
           return [
-            `Devis ${s(q.numero) ?? "sans numéro"} [${refs.ref("devis", String(q.id))}], ${q.status}, ${agentEuros(Number(q.total_ht_cents))} HT, ${agentEuros(Number(q.total_ttc_cents))} TTC${s(q.sent_at) ? `, envoyé ${agentInstant(String(q.sent_at))}` : ""}${s(q.signed_at) ? `, signé ${agentInstant(String(q.signed_at))}` : ""}${s(q.client_message) ? `, message du client : « ${q.client_message} »` : ""}`,
+            `Devis ${s(q.numero) ?? "sans numéro"} [${refs.ref("devis", String(q.id))}], ${q.status}, ${agentEuros(Number(q.total_ht_cents))} HT, ${agentEuros(Number(q.total_ttc_cents))} TTC${s(q.sent_at) ? `, envoyé ${agentInstant(String(q.sent_at))}` : ""}${s(q.signed_at) ? `, signé ${agentInstant(String(q.signed_at))}` : ""}${s(q.client_message) ? `, message du client : « ${s(q.client_message)} »` : ""}`,
             ...(at === 0
               ? items
                   .slice(0, 40)
@@ -477,11 +479,11 @@ export async function loadAccount(input: {
               : null,
             rows(notes).length
               ? `Notes d'équipe :\n${rows(notes)
-                  .map((x) => `- ${x.body}`)
+                  .map((x) => `- ${s(x.body) ?? ""}`)
                   .join("\n")}`
               : null,
             s((dictation.data as Row | null)?.transcript)
-              ? "Une dictée du devis est gardée."
+              ? `Dictée du devis gardée : « ${s((dictation.data as Row | null)?.transcript)} »`
               : null,
             messages.length ? `Derniers messages :\n${messages.join("\n")}` : "Aucun message.",
           ]
@@ -605,7 +607,7 @@ export async function loadAccount(input: {
             "Messages",
             rows(messages).map(
               (m) =>
-                `- [${refs.ref("chantier", String(m.chantier_id))}] ${agentInstant(String(m.created_at))}, ${m.mine ? "l'artisan" : (s(m.other_name) ?? "le client")} : ${String(m.body ?? "").slice(0, 200)}`,
+                `- [${refs.ref("chantier", String(m.chantier_id))}] ${agentInstant(String(m.created_at))}, ${m.mine ? "l'artisan" : (s(m.other_name) ?? "le client")} : ${(s(m.body) ?? "").slice(0, 200)}`,
             ),
           ],
         ] as const;
@@ -789,7 +791,7 @@ export async function loadAccount(input: {
             rows({ data })
               .map(
                 (r) =>
-                  `- [${refs.ref("avis", String(r.id))}] ${s(r.author_name) ?? "Client"} | ${r.score} sur 100 | ${agentInstant(String(r.created_at))} | « ${s(r.comment) ?? ""} » | ${s(r.reply) ? `réponse : « ${r.reply} »` : "sans réponse"}`,
+                  `- [${refs.ref("avis", String(r.id))}] ${s(r.author_name) ?? "Client"} | ${r.score} sur 100 | ${agentInstant(String(r.created_at))} | « ${s(r.comment) ?? ""} » | ${s(r.reply) ? `réponse : « ${s(r.reply)} »` : "sans réponse"}`,
               )
               .join("\n") || "Aucun avis publié.",
           step: null,
