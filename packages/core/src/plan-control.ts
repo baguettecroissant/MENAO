@@ -51,6 +51,8 @@ export type ControlLine = {
   /** Quantité écrite par l'architecte. */
   quantityMilli: number | null;
   unitPriceHtCents: number | null;
+  /** Option ou variante (F-414) : ses quantités s'ajoutent à l'offre de base ou la remplacent. */
+  isOption?: boolean;
 };
 
 export type ControlRowLine = {
@@ -334,7 +336,25 @@ const TRADES = ["carreleur", "peintre", "menuisier", "plombier", "electricien"].
   label: code,
 }));
 
-export function planControl({
+/**
+ * Contrôle du DPGF par les plans. Une option (F-414) complète l'offre de base (« terrasse ») ou en
+ * remplace un ouvrage (« parquet au lieu du carrelage ») : l'offre de base se compare seule, puis
+ * avec les options ; un ouvrage qui tombe juste dans un cas n'est pas un écart.
+ */
+export function planControl(input: PlanControlInput): PlanControl {
+  const base = compareWithPlans({ ...input, lines: input.lines.filter((l) => !l.isOption) });
+  if (!input.lines.some((l) => l.isOption)) return base;
+  const settled = new Map(
+    compareWithPlans(input)
+      .rows.filter((row) => row.status === "ok")
+      .map((row) => [row.kind, row] as const),
+  );
+  const rows = base.rows.map((row) => (row.status === "ok" ? row : (settled.get(row.kind) ?? row)));
+  const checked = rows.reduce((n, row) => n + row.lines.length, 0);
+  return { ...base, rows, unchecked: input.lines.length - checked };
+}
+
+function compareWithPlans({
   lines,
   rooms,
   counts,

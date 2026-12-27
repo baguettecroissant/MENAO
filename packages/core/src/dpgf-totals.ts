@@ -11,9 +11,12 @@ export type TenderLineAmounts = {
   quantityMilli: number | null;
   architectQuantityMilli: number | null;
   unitPriceHtCents: number | null;
+  /** Option ou variante (F-414) : chiffrée à part, jamais dans le total. */
+  isOption?: boolean;
 };
 
 export type TenderTotals = {
+  /** Offre de base : options et variantes exclues. */
   totalHtCents: number;
   totalTvaCents: number;
   totalTtcCents: number;
@@ -21,6 +24,9 @@ export type TenderTotals = {
   /** Postes avec une quantité et un prix. */
   priced: number;
   toPrice: number;
+  /** Options et variantes : nombre de postes et montant HT de ceux qui sont chiffrés. */
+  options: number;
+  optionsHtCents: number;
 };
 
 export function tenderTotals(lines: readonly TenderLineAmounts[], vatRateBp: number): TenderTotals {
@@ -28,6 +34,7 @@ export function tenderTotals(lines: readonly TenderLineAmounts[], vatRateBp: num
   const priced = posts.filter((l) => l.quantityMilli !== null && l.unitPriceHtCents !== null);
   const totals = quoteTotals(
     priced.map((l) => ({
+      isOption: l.isOption,
       quantityMilli: l.quantityMilli ?? 0,
       unitPriceHtCents: l.unitPriceHtCents ?? 0,
       vatRateBp,
@@ -40,6 +47,12 @@ export function tenderTotals(lines: readonly TenderLineAmounts[], vatRateBp: num
     posts: posts.length,
     priced: priced.length,
     toPrice: posts.length - priced.length,
+    options: posts.filter((l) => l.isOption).length,
+    optionsHtCents: priced.reduce(
+      (sum, l) =>
+        l.isOption ? sum + lineTotalHtCents(l.quantityMilli ?? 0, l.unitPriceHtCents ?? 0) : sum,
+      0,
+    ),
   };
 }
 
@@ -84,6 +97,7 @@ export type TenderPostForQuote = {
   unit: DpgfUnit | null;
   quantityMilli: number | null;
   unitPriceHtCents: number | null;
+  isOption?: boolean;
 };
 
 export type TenderQuoteLine = {
@@ -96,6 +110,8 @@ export type TenderQuoteLine = {
   unit: DpgfUnit;
   unitPriceHtCents: number;
   vatRateBp: number;
+  /** En option dans le DPGF : le devis la montre au client, hors du total. */
+  isOption?: boolean;
 };
 
 /**
@@ -144,6 +160,7 @@ export function tenderQuoteLines(
       unit: p.unit ?? "forfait",
       unitPriceHtCents: p.unitPriceHtCents,
       vatRateBp,
+      ...(p.isOption ? { isOption: true } : {}),
     });
   }
   return { lines, skipped, truncated };

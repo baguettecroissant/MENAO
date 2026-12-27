@@ -9867,6 +9867,10 @@ export const fr = {
         backToClients: "Changer de client",
         templateHint:
           "Vos modèles et vos ouvrages vous attendent dans l'éditeur : partez d'un devis vierge ou d'un modèle.",
+        // Depuis un appel d'offres (F-415).
+        tenderClient: "Qui signe et paie ces travaux ? Le maître d'ouvrage, pas l'architecte.",
+        tenderHint:
+          "Les postes chiffrés de l'appel d'offres arrivent dans le devis, un lot par partie.",
       },
       form: {
         newTitle: "Nouveau client",
@@ -12830,6 +12834,27 @@ export const fr = {
         invalid: "Indiquez la désignation, l'unité et la quantité.",
         error: "Le poste n'a pas pu être enregistré. Réessayez.",
       },
+      // Options et variantes, hors du total (F-414, ADR 0583).
+      options: {
+        open: "Options",
+        title: "Options et variantes",
+        hint: "Ce que l'architecte demande à part de son offre de base. Vous le chiffrez aussi, mais hors du total.",
+        badge: "En option",
+        found: "En option dans ce DPGF",
+        none: "MENAO n'a repéré aucune option dans ce DPGF.",
+        more: "Choisir d'autres postes",
+        search: "Chercher un poste",
+        noMatch: "Aucun poste ne correspond.",
+        posts: (n: number) => `${n} poste${n > 1 ? "s" : ""}`,
+        toPrice: "à chiffrer",
+        base: "Offre de base",
+        total: "Options, hors du total",
+        amount: (value: string) => `+ ${value} en option`,
+        save: "Enregistrer",
+        saving: "Enregistrement…",
+        close: "Fermer",
+        error: "Les options n'ont pas pu être enregistrées. Réessayez.",
+      },
       // Cahier des charges (F-391, ADR 0560).
       cctp: {
         title: "Cahier des charges (CCTP)",
@@ -13210,23 +13235,20 @@ export const fr = {
       deleteYes: "Oui, supprimer",
       responsibility:
         "C'est un forfait : vous restez responsable de vos quantités. MENAO propose des prix, vérifiez-les avant d'envoyer.",
-      // Passage en devis MENAO (F-138, ADR 0289) : le client passe par la fiche de l'artisan.
-      toQuote: {
-        title: "Passer en devis MENAO",
-        steps: [
-          "Envoyez à votre client (maître d'ouvrage) le lien de votre fiche MENAO : il décrit ses travaux, la demande n'arrive qu'à vous.",
-          "Acceptez sa demande et fixez le rendez-vous, comme pour toute demande.",
-          "Dans l'éditeur du devis, « Reprendre un DPGF » ajoute ces postes chiffrés : signature en ligne, acompte et chantier suivent.",
-        ],
-        link: "Lien de votre fiche",
-        copy: "Copier",
-        copied: "Copié",
-        email: "Envoyer par e-mail",
-        subject: (project: string) => `Votre devis — ${project}`,
-        body: (project: string, url: string, company: string) =>
-          `Bonjour,\n\nPour recevoir mon devis « ${project} » et le signer en ligne, décrivez vos travaux depuis ma fiche MENAO (votre demande n'arrivera qu'à moi) :\n${url}\n\nBien cordialement,\n${company}`,
-        noPage:
-          "Votre fiche publique n'est pas encore en ligne : complétez votre profil (Ma vitrine) pour obtenir son lien.",
+      // Suite de l'offre (F-415, ADR 0584) : rendue, obtenue ou non, puis passée en devis.
+      next: {
+        tile: "Devis à faire signer en ligne",
+        tileHint: "Vos postes chiffrés, dans un devis au nom de votre client.",
+        started: "Le devis est déjà commencé.",
+        create: "Créer le devis",
+        open: "Ouvrir le chantier",
+        sentAsk: "Offre envoyée à l'architecte ?",
+        sent: "Oui, envoyée",
+        answerAsk: "L'architecte a répondu ?",
+        won: "Marché obtenu",
+        wonHint: "Vos postes chiffrés arrivent dans un devis, à faire signer en ligne.",
+        lost: "Non retenu",
+        error: "Le suivi n'a pas pu être enregistré. Réessayez.",
       },
     },
     partners: {

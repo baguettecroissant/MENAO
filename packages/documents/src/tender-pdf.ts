@@ -4,6 +4,7 @@
  */
 import { PDFDocument } from "pdf-lib";
 import { winAnsi } from "./format.ts";
+import { DOCUMENT_BOTTOM } from "./pdf-ending.ts";
 import {
   CONTENT,
   COLOR,
@@ -64,6 +65,7 @@ export async function renderTenderPdf(
   doc.setLanguage("fr-FR");
   const fonts = await embedFonts(doc);
   const c = new Canvas(doc, fonts);
+  c.bottom = DOCUMENT_BOTTOM;
   const right = PAGE.width - PAGE.margin;
 
   // En-tête : entreprise à gauche, titre et appel d'offres à droite.
@@ -169,6 +171,24 @@ export async function renderTenderPdf(
     c.text(value, right - 125, c.y, last ? 10 : 9, { bold: last, align: "right", width: 120 });
   });
   c.y -= 14;
+
+  // Options et variantes : le prix de chacune, à part de l'offre.
+  if (data.options.length > 0) {
+    c.ensure(46);
+    c.y -= 12;
+    c.text(winAnsi(T.options), PAGE.margin, c.y, 9, { bold: true });
+    c.y -= 6;
+    c.rule();
+    for (const [label, value] of data.options) {
+      const lines = wrap(label, fonts.regular, 8.5, CONTENT - 130);
+      c.ensure(lines.length * 10.5 + 8);
+      lines.forEach((line, i) => c.text(line, PAGE.margin + 4, c.y - 11 - i * 10.5, 8.5));
+      c.text(value, right - 125, c.y - 11, 8.5, { bold: true, align: "right", width: 121 });
+      c.y -= lines.length * 10.5 + 8;
+      c.rule();
+    }
+    c.y -= 6;
+  }
   for (const note of data.notes) c.paragraph(note, 8, { color: COLOR.muted });
 
   // Pied de page sur toutes les pages.

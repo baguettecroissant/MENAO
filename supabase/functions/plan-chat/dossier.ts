@@ -4,6 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { type ChatCctp, chatCctp } from "../../../packages/core/src/cctp-chat.ts";
 import type { DpgfUnit } from "../../../packages/core/src/dpgf.ts";
+import { markOptions } from "../../../packages/core/src/dpgf-options.ts";
 import { planCoverage } from "../../../packages/core/src/plan-additions.ts";
 import type { ActionLine, ActionRoom } from "../../../packages/core/src/plan-chat-actions.ts";
 import { PLAN_ADDED_UNITS } from "../../../packages/core/src/plan-chat-dpgf.ts";
@@ -70,6 +71,8 @@ type LineRow = ActionLine & {
   architectMilli: number | null;
   priceSource: string | null;
   quantitySource: string | null;
+  /** Option ou variante (F-414) : chiffrée à part, hors du total. */
+  isOption: boolean;
   /** Article du cahier des charges qui le décrit. */
   cctp?: string;
 };
@@ -97,6 +100,7 @@ export function lineText(line: LineRow, full = false): string {
     line.quantityMilli === null ? "SANS QUANTITÉ" : `${n(line.quantityMilli / 1000)} ${unit}`,
     line.unitPriceCents === null ? "SANS PRIX" : euros(line.unitPriceCents),
     total === null ? "" : euros(total),
+    line.isOption ? "OPTION, hors du total" : "",
     line.cctp ? `CCTP ${line.cctp}` : "",
   ]
     .filter(Boolean)
@@ -123,29 +127,41 @@ async function readCctp(
 
 /** Lignes du DPGF ; la base en rend 1 000 au plus par lecture, la limite d'un appel d'offres. */
 async function readLines(asUser: SupabaseClient, tenderId: string): Promise<LineRow[]> {
-  const { data } = await asUser
-    .from("tender_lines")
-    .select(
-      "id, position, kind, lot, code, designation, unit, unit_label, architect_quantity_milli, quantity_milli, unit_price_ht_cents, price_source, quantity_source",
-    )
-    .eq("tender_id", tenderId)
-    .order("position")
-    .limit(1000);
-  return (data ?? []).map((l) => ({
-    id: l.id as string,
-    rank: l.position as number,
-    kind: l.kind === "titre" ? ("titre" as const) : ("poste" as const),
-    lot: l.lot as string | null,
-    code: l.code as string | null,
-    designation: l.designation as string,
-    unit: l.unit as DpgfUnit | null,
-    unitLabel: l.unit_label as string | null,
-    architectMilli: l.architect_quantity_milli as number | null,
-    quantityMilli: l.quantity_milli as number | null,
-    unitPriceCents: l.unit_price_ht_cents as number | null,
-    priceSource: l.price_source as string | null,
-    quantitySource: l.quantity_source as string | null,
-  }));
+  const [{ data }, { data: chosen }] = await Promise.all([
+    asUser
+      .from("tender_lines")
+      .select(
+        "id, position, kind, lot, code, designation, unit, unit_label, architect_quantity_milli, quantity_milli, unit_price_ht_cents, price_source, quantity_source",
+      )
+      .eq("tender_id", tenderId)
+      .order("position")
+      .limit(1000),
+    // Options choisies par l'artisan, lues à part : la colonne arrive avec la migration de F-414.
+    asUser
+      .from("tender_lines")
+      .select("id, option")
+      .eq("tender_id", tenderId)
+      .not("option", "is", null),
+  ]);
+  const options = new Map((chosen ?? []).map((l) => [l.id as string, l.option as boolean]));
+  return markOptions(
+    (data ?? []).map((l) => ({
+      id: l.id as string,
+      rank: l.position as number,
+      kind: l.kind === "titre" ? ("titre" as const) : ("poste" as const),
+      lot: l.lot as string | null,
+      code: l.code as string | null,
+      designation: l.designation as string,
+      unit: l.unit as DpgfUnit | null,
+      unitLabel: l.unit_label as string | null,
+      architectMilli: l.architect_quantity_milli as number | null,
+      quantityMilli: l.quantity_milli as number | null,
+      unitPriceCents: l.unit_price_ht_cents as number | null,
+      priceSource: l.price_source as string | null,
+      quantitySource: l.quantity_source as string | null,
+      option: options.get(l.id as string),
+    })),
+  );
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object";
@@ -401,6 +417,7 @@ function controlText(lines: readonly LineRow[], plans: Plans): string[] {
         unitLabel: l.unitLabel,
         quantityMilli: l.architectMilli,
         unitPriceHtCents: l.unitPriceCents,
+        isOption: l.isOption,
       })),
     rooms,
     counts: normalizePlanCounts(plans.tender.plan_counts),
@@ -438,17 +455,27 @@ function dpgfText(lines: readonly LineRow[], vatRateBp: number): string[] {
   const posts = lines.filter((l) => l.kind === "poste");
   if (posts.length === 0) return ["DPGF : pas encore créé."];
   const out: string[] = [];
-  const total = posts.reduce((sum, l) => sum + (amount(l) ?? 0), 0);
+  const sumOf = (rows: readonly LineRow[]) => rows.reduce((sum, l) => sum + (amount(l) ?? 0), 0);
+  const options = posts.filter((l) => l.isOption);
+  const total = sumOf(posts.filter((l) => !l.isOption));
   const unpriced = posts.filter((l) => l.unitPriceCents === null).length;
   const uncounted = posts.filter((l) => l.quantityMilli === null).length;
   out.push(
     `DPGF : ${posts.length} postes, total ${euros(total)} HT, TVA du dossier ${n(vatRateBp / 100)} %, ${unpriced} sans prix, ${uncounted} sans quantité.`,
   );
-  const lots = new Map<string, { posts: number; total: number; unpriced: number }>();
+  if (options.length > 0) {
+    out.push(
+      `OPTIONS ET VARIANTES : ${options.length} postes, ${euros(sumOf(options))} HT, en plus du total ci-dessus. L'architecte lit l'offre de base et chaque option séparément : ne les additionne que si l'artisan le demande.`,
+    );
+  }
+  const lots = new Map<
+    string,
+    { posts: number; total: number; options: number; unpriced: number }
+  >();
   for (const l of posts) {
-    const lot = lots.get(l.lot ?? "") ?? { posts: 0, total: 0, unpriced: 0 };
+    const lot = lots.get(l.lot ?? "") ?? { posts: 0, total: 0, options: 0, unpriced: 0 };
     lot.posts += 1;
-    lot.total += amount(l) ?? 0;
+    lot[l.isOption ? "options" : "total"] += amount(l) ?? 0;
     if (l.unitPriceCents === null) lot.unpriced += 1;
     lots.set(l.lot ?? "", lot);
   }
@@ -457,7 +484,7 @@ function dpgfText(lines: readonly LineRow[], vatRateBp: number): string[] {
       `TOTAUX PAR LOT\n${[...lots]
         .map(
           ([name, lot]) =>
-            `${name || "Sans lot"} : ${euros(lot.total)} HT, ${lot.posts} postes${lot.unpriced ? `, ${lot.unpriced} sans prix` : ""}`,
+            `${name || "Sans lot"} : ${euros(lot.total)} HT, ${lot.posts} postes${lot.options ? `, plus ${euros(lot.options)} en option` : ""}${lot.unpriced ? `, ${lot.unpriced} sans prix` : ""}`,
         )
         .join("\n")}`,
     );
@@ -465,7 +492,10 @@ function dpgfText(lines: readonly LineRow[], vatRateBp: number): string[] {
   const shown: string[] = [];
   let size = 0;
   for (const l of lines) {
-    const text = l.kind === "titre" ? `— ${cut(l.designation, MAX_NAME)}` : lineText(l);
+    const text =
+      l.kind === "titre"
+        ? `— ${cut([l.code, l.designation].filter(Boolean).join(" "), MAX_NAME)}${l.isOption ? " (OPTION)" : ""}`
+        : lineText(l);
     if (size + text.length > MAX_LINES_CHARS) break;
     shown.push(text);
     size += text.length + 1;

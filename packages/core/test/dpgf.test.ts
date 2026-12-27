@@ -298,7 +298,22 @@ describe("totaux et écarts", () => {
       posts: 4,
       priced: 2,
       toPrice: 2,
+      options: 0,
+      optionsHtCents: 0,
     });
+  });
+
+  it("une option se chiffre à part : jamais dans le total, toujours à chiffrer", () => {
+    const optional = lines.map((l, i) => ({ ...l, isOption: i === lines.length - 1 }));
+    const tiles = lines[1] as (typeof lines)[number];
+    const priced = { ...tiles, isOption: true };
+    const totals = tenderTotals([...optional, priced], 2000);
+    expect(totals.posts).toBe(5);
+    expect(totals.options).toBe(2);
+    expect(totals.totalHtCents + totals.optionsHtCents).toBe(
+      tenderTotals([...lines, tiles], 2000).totalHtCents,
+    );
+    expect(totals.optionsHtCents).toBeGreaterThan(0);
   });
 
   it("liste les quantités modifiées et le montant des travaux absents du DPGF", () => {

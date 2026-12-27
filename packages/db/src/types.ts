@@ -9936,6 +9936,7 @@ export type Database = {
           id: string;
           kind: string;
           lot: string | null;
+          option: boolean | null;
           position: number;
           price_reference: string | null;
           price_source: string | null;
@@ -9959,6 +9960,7 @@ export type Database = {
           id?: string;
           kind: string;
           lot?: string | null;
+          option?: boolean | null;
           position: number;
           price_reference?: string | null;
           price_source?: string | null;
@@ -9981,6 +9983,7 @@ export type Database = {
           id?: string;
           kind?: string;
           lot?: string | null;
+          option?: boolean | null;
           position?: number;
           price_reference?: string | null;
           price_source?: string | null;
@@ -12565,6 +12568,10 @@ export type Database = {
       artisan_set_retention_reception: {
         Args: { p_chantier_id: string; p_received_on: string };
         Returns: string;
+      };
+      artisan_set_tender_options: {
+        Args: { p_base: string[]; p_options: string[]; p_tender_id: string };
+        Returns: undefined;
       };
       artisan_set_work_prices: { Args: { p_prices: Json }; Returns: undefined };
       artisan_settle_invoice: {

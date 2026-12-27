@@ -72,24 +72,28 @@ export async function listTenders(supabase: Client): Promise<TenderRow[]> {
   const page = (from: number) =>
     supabase
       .from("tender_lines")
-      .select("tender_id, kind, lot, designation, quantity_milli, unit_price_ht_cents")
+      .select("id, tender_id, kind, lot, code, designation, quantity_milli, unit_price_ht_cents")
       .in("tender_id", ids)
       .order("tender_id")
       .order("position")
       .range(from, from + LINES_PAGE - 1);
+  const chosen = getOptions(supabase, ids);
   const lines: NonNullable<Awaited<ReturnType<typeof page>>["data"]> = [];
   for (let from = 0; from < MAX_LISTED_LINES; from += LINES_PAGE) {
     const { data: part } = await page(from);
     lines.push(...(part ?? []));
     if (!part || part.length < LINES_PAGE) break;
   }
+  const options = await chosen;
   const byTender = new Map<string, (TenderLineAmounts & TenderLotLine)[]>();
   for (const l of lines) {
     const list = byTender.get(l.tender_id) ?? [];
     list.push({
       kind: l.kind === "titre" ? "titre" : "poste",
       lot: l.lot,
+      code: l.code,
       designation: l.designation,
+      option: options?.get(l.id),
       quantityMilli: l.quantity_milli,
       architectQuantityMilli: null,
       unitPriceHtCents: l.unit_price_ht_cents,
@@ -133,6 +137,8 @@ export type TenderLine = {
   quantity_marks?: unknown;
   /** Poste ajouté par l'artisan dans un DPGF reçu (F-388) : lui seul se retire. */
   added?: boolean;
+  /** Choix de l'artisan : en option ou dans l'offre de base (F-414) ; sinon les titres décident. */
+  option?: boolean | null;
   /** Ce que la dernière version de l'architecte a changé (F-396). */
   revision?: DpgfRevision;
 };
@@ -555,8 +561,42 @@ export async function getLineMarks(
   return error ? null : new Map(data.map((l) => [l.id, l.quantity_marks]));
 }
 
+/**
+ * Chantier déjà créé pour ce projet (F-415) : « Créer le devis » lui donne le nom de l'appel
+ * d'offres. Renommé depuis, il n'est pas retrouvé et un autre devis reste possible.
+ */
+export async function getTenderChantier(
+  supabase: Client,
+  artisanId: string,
+  name: string,
+): Promise<string | null> {
+  const { data } = await supabase
+    .from("chantiers")
+    .select("id")
+    .eq("artisan_id", artisanId)
+    .eq("origin", "client")
+    .eq("title", name)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return data?.id ?? null;
+}
+
+/** Options choisies par l'artisan (F-414) ; null tant que la base n'a pas la colonne. */
+export async function getOptions(
+  supabase: Client,
+  ids: readonly string[],
+): Promise<Map<string, boolean> | null> {
+  const { data, error } = await supabase
+    .from("tender_lines")
+    .select("id, option")
+    .in("tender_id", ids)
+    .not("option", "is", null);
+  return error ? null : new Map(data.map((l) => [l.id, l.option === true]));
+}
+
 export async function getTender(supabase: Client, id: string) {
-  const [tender, lines, { data: added }, revised, marks] = await Promise.all([
+  const [tender, lines, { data: added }, revised, marks, options] = await Promise.all([
     mustRead(() =>
       supabase
         .from("tenders")
@@ -585,6 +625,7 @@ export async function getTender(supabase: Client, id: string) {
       .not("tender_lines.revision", "is", null)
       .maybeSingle(),
     getLineMarks(supabase, id),
+    getOptions(supabase, [id]),
   ]);
   if (!tender) return null;
   const mine = new Set((added ?? []).map((l) => l.id));
@@ -596,11 +637,14 @@ export async function getTender(supabase: Client, id: string) {
     lines: ((lines ?? []) as TenderLine[]).map((l) => ({
       ...l,
       ...(mine.has(l.id) && { added: true }),
+      ...(options?.has(l.id) && { option: options.get(l.id) }),
       revision: revisions.get(l.id),
       ...(marks?.has(l.id) && { quantity_marks: marks.get(l.id) }),
     })),
     /** La base sait garder une quantité mesurée sur les plans (F-404). */
     measurable: marks !== null,
+    /** La base garde les options choisies par l'artisan (F-414). */
+    optionable: options !== null,
     /** La base sait ajouter un poste et appliquer un changement du chat (F-388). */
     editable: added !== null,
     /** La base sait remplacer le DPGF par sa nouvelle version (F-396). */

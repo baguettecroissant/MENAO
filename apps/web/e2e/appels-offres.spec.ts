@@ -13,6 +13,8 @@ const ARTISAN = "b0000000-0000-4000-8000-000000000017";
 const DPGF = fileURLToPath(new URL("./fixtures/dpgf-exemple.xlsx", import.meta.url));
 /** Le même, renvoyé modifié : une quantité changée, un poste nouveau, un poste retiré. */
 const DPGF_B = fileURLToPath(new URL("./fixtures/dpgf-exemple-indice-b.xlsx", import.meta.url));
+/** DPGF fictif dont un titre, « PSE 1 », est à chiffrer à part de l'offre. */
+const DPGF_OPTIONS = fileURLToPath(new URL("./fixtures/dpgf-options.xlsx", import.meta.url));
 /** DPGF fictif en PDF, tableau de deux pages au moins : 14 postes, titres et textes sur deux lignes. */
 const DPGF_PDF = fileURLToPath(new URL("./fixtures/dpgf-tableau.pdf", import.meta.url));
 /** Plans fictifs de deux pages (le RDC et l'étage de la maison de l'évaluation). */
@@ -448,6 +450,61 @@ test("appels d'offres : ZIP de l'architecte, DPGF lu, CCTP du lot joint, plans p
   ).toBeVisible();
   await page.getByText("Utiliser ces plans", { exact: true }).click();
   await expect(page.getByText("A01 - Niveaux.pdf")).toBeVisible({ timeout: 20_000 });
+});
+
+// Options et variantes (F-414, ADR 0583) : chiffrées à part, sauf si l'artisan les remet dans l'offre.
+test("appels d'offres : option hors du total, remise dans l'offre, puis marché passé en devis", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await signIn(page);
+  await setPlan("entreprise");
+  await page.goto("/pro/demandes/appels-offres");
+  await page.getByRole("radio", { name: /J'ai le DPGF de l'architecte/ }).click();
+  await page.getByLabel("Nom du projet").fill(`Options E2E ${test.info().retry}`);
+  await page.getByLabel("DPGF de l'architecte", { exact: true }).setInputFiles(DPGF_OPTIONS);
+  await page.getByRole("button", { name: "Lire le DPGF" }).click();
+  await expect(page).toHaveURL(/\/pro\/demandes\/appels-offres\/[0-9a-f-]{36}\?lecture=ok/, {
+    timeout: 30_000,
+  });
+  await page.getByLabel("Prix unitaire HT : Ragréage du sol, séjour").fill("20");
+  await page.getByLabel("Prix unitaire HT : Carrelage grès cérame 60 x 60, séjour").fill("70");
+  await page.getByLabel("Prix unitaire HT : Dalles sur plots, terrasse").fill("90");
+  // 40 × 20 + 40 × 70 = 3 600 € HT ; la PSE, 12 × 90 = 1 080 €, reste à part.
+  await expect(page.getByText(/^3\s600,00\s€ HT$/).first()).toBeVisible();
+  await expect(page.getByText(/^\+ 1\s080,00\s€ en option$/).first()).toBeVisible();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Enregistré.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Options (1)" }).click();
+  const drawer = page.getByRole("dialog", { name: "Options et variantes" });
+  await drawer
+    .getByRole("checkbox", { name: /PSE 1 Terrasse/ })
+    .first()
+    .click();
+  await expect(drawer.getByText(/^4\s680,00\s€ HT$/)).toBeVisible();
+  await drawer.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page.getByText(/^4\s680,00\s€ HT$/).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/^4\s680,00\s€ HT$/).first()).toBeVisible();
+  await expect(page.getByText(/en option$/)).toHaveCount(0);
+
+  // Suite de l'offre (F-415, ADR 0584) : rendue, obtenue, puis devis au nom du maître d'ouvrage.
+  await page.getByRole("button", { name: "Oui, envoyée" }).click();
+  await page.getByRole("button", { name: "Marché obtenu" }).click();
+  const quote = page.getByRole("dialog", { name: "Nouveau devis" });
+  await quote.getByRole("button", { name: "Nouveau particulier" }).click({ timeout: 20_000 });
+  await quote.locator("input[name=firstName]").fill("Camille");
+  await quote.locator("input[name=lastName]").fill("Fictive");
+  await quote.getByRole("button", { name: "Enregistrer le client" }).click();
+  await expect(quote.getByLabel("Titre du chantier")).toHaveValue(/^Options E2E/);
+  await quote.getByRole("button", { name: "Créer le devis" }).click();
+  await expect(page).toHaveURL(/\/pro\/chantiers\/[0-9a-f-]{36}\/devis\?dpgf=/, {
+    timeout: 30_000,
+  });
+  await expect(page.getByText(/^3 postes repris du DPGF/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("5.1.2 Carrelage grès cérame 60 x 60, séjour").first()).toBeVisible();
 });
 
 // DPGF depuis les plans (F-140, ADR 0291, 0292) : plans lus par l'IA (faux serveur en CI), relevé

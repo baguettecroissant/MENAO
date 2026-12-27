@@ -117,6 +117,34 @@ describe("controlKind", () => {
 });
 
 describe("planControl", () => {
+  it("une option complète l'offre de base ou en remplace un ouvrage : jamais un faux écart", () => {
+    const rooms = [room("Séjour", 40), room("Cuisine", 10)].map((r) => ({
+      ...r,
+      finishes: { ...r.finishes, floor: "carrelage" as const },
+    }));
+    const base = line("Carrelage 60x60", "m²", 50);
+    const statuses = (lines: ControlLine[]) => rowsOf({ lines, rooms }).carrelage?.status;
+    // Au lieu du carrelage de base : 50 + 50 m² ne font pas un surplus.
+    expect(statuses([base, { ...line("Carrelage 90x90", "m²", 50), isOption: true }])).toBe("ok");
+    // En plus de l'offre de base : les 10 m² de la cuisine sont bien au DPGF.
+    const partial = line("Carrelage 60x60", "m²", 40);
+    const kitchen = { ...line("Carrelage 60x60 cuisine", "m²", 10), isOption: true };
+    expect(statuses([partial, kitchen])).toBe("ok");
+    // Un vrai oubli reste un écart, et l'option ne compte pas comme contrôlée.
+    const short = control({
+      lines: [
+        line("Carrelage 60x60", "m²", 20),
+        { ...line("Carrelage 90x90", "m²", 5), isOption: true },
+      ],
+      rooms,
+    });
+    expect(short.rows.find((r) => r.kind === "carrelage")).toMatchObject({
+      status: "manque",
+      dpgfMilli: 20_000,
+    });
+    expect(short.unchecked).toBe(1);
+  });
+
   const rooms = [room("Séjour", 36), room("Cuisine", 16), room("Chambre", 25)];
 
   it("trouve la surface oubliée et la chiffre au prix de l'artisan", () => {

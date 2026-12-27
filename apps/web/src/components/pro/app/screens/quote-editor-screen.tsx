@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound, redirect, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { LogoPrompt } from "@/components/pro/logo-prompt";
@@ -52,6 +52,8 @@ function EditorScreen({ id, view }: { id: string; view: EditorView }) {
   const [editor, setEditor] = useState(() => ({ busy: false, content: contentOf(view) }));
   /** Contenu que l'éditeur a lui-même rangé dans le cache : il n'a pas à en repartir. */
   const [own, setOwn] = useState<string | null>(null);
+  // Venu d'un appel d'offres (F-415) : l'éditeur, s'il est vide, reprend ses postes.
+  const fromTender = useSearchParams().get("dpgf");
   // Rappel du logo : il reste à l'écran après l'envoi, le temps de le dire.
   const [logoUserId] = useState(view.logoUserId);
   if (view !== shown.view && !editor.busy) {
@@ -129,6 +131,7 @@ function EditorScreen({ id, view }: { id: string; view: EditorView }) {
         key={shown.version}
         chantierId={id}
         {...view.editor}
+        fromTender={fromTender}
         works={articles?.works}
         menao={menao}
         onStateChange={setEditor}

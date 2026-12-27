@@ -8,6 +8,7 @@ import {
   parseDpgfGrid,
   splitSheetRow,
 } from "../../../packages/core/src/dpgf.ts";
+import { tenderOptions } from "../../../packages/core/src/dpgf-options.ts";
 import { lineTotalHtCents, quoteTotals } from "../../../packages/core/src/quote.ts";
 import { vatRate } from "../../../packages/documents/src/format.ts";
 import { TENDER_TEXTS } from "../../../packages/documents/src/tender-data.ts";
@@ -84,6 +85,8 @@ export type TenderSheetLine = {
   quantity_milli: number | null;
   unit_price_ht_cents: number | null;
   sheet_row: number | null;
+  /** Choix de l'entreprise (F-414) ; absent avant sa migration. */
+  option?: boolean | null;
 };
 
 /**
@@ -232,7 +235,10 @@ const SHEET_TEXTS = {
     planQuantity: "Quantité",
     unitPrice: "Prix unitaire HT",
     total: "Total HT",
+    option: "Option",
   },
+  option: "Option",
+  options: "Options HT, hors du total",
   added: {
     name: "Postes ajoutés MENAO",
     title: "Postes ajoutés par l'entreprise",
@@ -244,12 +250,13 @@ const SHEET_TEXTS = {
  * Classeur MENAO d'un DPGF venu d'un PDF (ADR 0288) ou créé depuis les plans (ADR 0292) : nom de
  * l'entreprise, postes (quantité, prix unitaire, total par formule), puis total HT, TVA et TTC
  * calculés aux règles des devis (packages/core, comme le site et le PDF), écrits en formules avec
- * leur valeur. Depuis les plans, la colonne « Quantité du DPGF » n'a pas lieu d'être : une note le
+ * leur valeur ; options et variantes (F-414) restent hors du total, repérées dans leur colonne.
+ * Depuis les plans, la colonne « Quantité du DPGF » n'a pas lieu d'être : une note le
  * dit à la place.
  */
 export function buildTenderWorkbook(
   name: string,
-  rows: readonly (TenderSheetLine & { kind: string })[],
+  rows: readonly (TenderSheetLine & { kind: "titre" | "poste"; lot?: string | null })[],
   info: TenderWorkbookInfo,
 ): ExcelJS.Workbook {
   const c = SHEET_TEXTS.columns;
@@ -266,14 +273,18 @@ export function buildTenderWorkbook(
   const headers = info.fromPlans
     ? [c.code, c.designation, c.unit, c.planQuantity, c.unitPrice, c.total]
     : [c.code, c.designation, c.unit, c.architectQuantity, c.quantity, c.unitPrice, c.total];
-  sheet.addRow(headers).font = { bold: true };
+  // Options et variantes : marquées dans la dernière colonne, hors du total.
+  const options = tenderOptions(rows);
+  const hasOptions = rows.some((line, i) => line.kind === "poste" && options[i]);
+  sheet.addRow(hasOptions ? [...headers, c.option] : headers).font = { bold: true };
   // Colonnes de la quantité retenue, du prix unitaire et du total (lettres et numéros).
-  const [qCol, pCol, tCol] = info.fromPlans ? ["D", "E", "F"] : ["E", "F", "G"];
+  const [qCol, pCol, tCol, oCol] = info.fromPlans ? ["D", "E", "F", "G"] : ["E", "F", "G", "H"];
   const totalIndex = headers.length;
   const money = '#,##0.00 "€"';
   const first = sheet.rowCount + 1;
-  const priced: { quantityMilli: number; unitPriceHtCents: number; vatRateBp: number }[] = [];
-  for (const line of rows) {
+  const priced: Parameters<typeof quoteTotals>[0][number][] = [];
+  let optionsHtCents = 0;
+  for (const [at, line] of rows.entries()) {
     if (line.kind === "titre") {
       sheet.addRow([line.code, line.designation]).font = { bold: true };
       continue;
@@ -292,9 +303,12 @@ export function buildTenderWorkbook(
     ]);
     const r = row.number;
     const lineTotal = qty !== null && price !== null ? lineTotalHtCents(qty, price) : null;
+    const isOption = options[at] ?? false;
     if (qty !== null && price !== null) {
-      priced.push({ quantityMilli: qty, unitPriceHtCents: price, vatRateBp: rate });
+      priced.push({ quantityMilli: qty, unitPriceHtCents: price, vatRateBp: rate, isOption });
+      if (isOption) optionsHtCents += lineTotal ?? 0;
     }
+    if (isOption) row.getCell(totalIndex + 1).value = SHEET_TEXTS.option;
     row.getCell(totalIndex).value = {
       formula: `IF(AND(ISNUMBER(${qCol}${r}),ISNUMBER(${pCol}${r})),ROUND(${qCol}${r}*${pCol}${r},2),"")`,
       result: lineTotal === null ? "" : lineTotal / 100,
@@ -304,11 +318,13 @@ export function buildTenderWorkbook(
   }
   const last = sheet.rowCount;
   const totals = quoteTotals(priced);
+  const amounts = `${tCol}${first}:${tCol}${last}`;
+  const optionsSum = `SUMIF(${oCol}${first}:${oCol}${last},"${SHEET_TEXTS.option}",${amounts})`;
   const label = (text: string) => [...Array(totalIndex - 2).fill(null), text];
   sheet.addRow([]);
   const ht = sheet.addRow(label(TENDER_TEXTS.totalHt));
   ht.getCell(totalIndex).value = {
-    formula: `SUM(${tCol}${first}:${tCol}${last})`,
+    formula: hasOptions ? `SUM(${amounts})-${optionsSum}` : `SUM(${amounts})`,
     result: totals.totalHtCents / 100,
   };
   const totalRows = [ht];
@@ -325,6 +341,11 @@ export function buildTenderWorkbook(
   const ttc = sheet.addRow(label(TENDER_TEXTS.totalTtc));
   ttc.getCell(totalIndex).value = { formula: ttcFormula, result: totals.totalTtcCents / 100 };
   totalRows.push(ttc);
+  if (hasOptions) {
+    const extra = sheet.addRow(label(SHEET_TEXTS.options));
+    extra.getCell(totalIndex).value = { formula: optionsSum, result: optionsHtCents / 100 };
+    totalRows.push(extra);
+  }
   for (const row of totalRows) {
     row.font = { bold: true };
     row.getCell(totalIndex).numFmt = money;

@@ -177,6 +177,7 @@ export function QuoteEditor({
   conversation = false,
   voiceDraft = null,
   tenders = [],
+  fromTender = null,
   initialCosts = [],
   margin = null,
   requestId = null,
@@ -209,6 +210,8 @@ export function QuoteEditor({
   voiceDraft?: QuoteLineInput[] | null;
   /** Appels d'offres chiffrés de l'entreprise, à reprendre dans le devis (ADR 0289). */
   tenders?: readonly QuoteTender[];
+  /** Appel d'offres d'où vient l'artisan (F-415) : repris tout seul si le devis est vide. */
+  fromTender?: string | null;
   /** Coût privé de chaque ligne enregistrée, dans l'ordre (ADR 0294). */
   initialCosts?: readonly (LineCost | null)[];
   /** Marge affichée (patron et chef d'équipe) et seuil d'alerte facultatif ; null : masquée. */
@@ -272,8 +275,11 @@ export function QuoteEditor({
   // Ce qui est ouvert, dit, ou vient d'arriver.
   const [opened, setOpened] = useState<OpenedLine | null>(null);
   const formHandle = useRef<LineFormHandle>(null);
+  const [tenderToTake, setTenderToTake] = useState(
+    initialLines.length === 0 && tenders.some(({ id }) => id === fromTender) ? fromTender : null,
+  );
   const [panel, setPanel] = useState<"dictation" | "articles" | "templates" | "tender" | null>(
-    null,
+    tenderToTake ? "tender" : null,
   );
   /** Texte dicté : gardé si le tiroir se ferme, vidé une fois ses lignes au devis. */
   const [dictated, setDictated] = useState(savedDictation ?? "");
@@ -619,6 +625,7 @@ export function QuoteEditor({
       posts.map((line) => proposedLine({ ...line, description: line.description ?? "" }, false)),
       t.fromTender.added(posts.length, skipped, truncated),
     );
+    setTenderToTake(null);
     setPanel(null);
   }
 
@@ -1153,12 +1160,20 @@ export function QuoteEditor({
       </Drawer>
       <Drawer
         open={panel === "tender"}
-        onClose={() => setPanel(null)}
+        onClose={() => {
+          setTenderToTake(null);
+          setPanel(null);
+        }}
         title={t.fromTender.label}
         backLabel={te.templatesBack}
       >
         {panel === "tender" && (
-          <QuoteTenderPanel tenders={tenders} lineCount={lines.length} onLines={addTender} />
+          <QuoteTenderPanel
+            tenders={tenders}
+            lineCount={lines.length}
+            start={tenderToTake}
+            onLines={addTender}
+          />
         )}
       </Drawer>
       <Drawer

@@ -30,6 +30,7 @@ import {
   readDpgfSheets,
   readWorkbook,
   type Sheet,
+  type TenderSheetLine,
   type TenderWorkbookInfo,
 } from "./sheet.ts";
 
@@ -262,20 +263,11 @@ async function tenderRows(supabase: SupabaseClient, tenderId: string) {
   const { data } = await supabase
     .from("tender_lines")
     .select(
-      "kind, code, designation, unit_label, architect_quantity_milli, quantity_milli, unit_price_ht_cents, sheet_row",
+      "kind, lot, code, designation, unit_label, architect_quantity_milli, quantity_milli, unit_price_ht_cents, sheet_row, option",
     )
     .eq("tender_id", tenderId)
     .order("position");
-  return (data ?? []) as {
-    kind: string;
-    code: string | null;
-    designation: string;
-    unit_label: string | null;
-    architect_quantity_milli: number | null;
-    quantity_milli: number | null;
-    unit_price_ht_cents: number | null;
-    sheet_row: number | null;
-  }[];
+  return (data ?? []) as (TenderSheetLine & { kind: "titre" | "poste"; lot: string | null })[];
 }
 
 function xlsxResponse(output: ArrayBuffer, filename: string): Response {

@@ -63,8 +63,11 @@ export function NewQuoteDrawer({
   onClose,
   clientId = null,
   start = "door",
+  tender,
 }: {
   onClose: () => void;
+  /** Appel d'offres gagné (F-415) : son nom sert de titre, ses postes chiffrés de lignes. */
+  tender?: { id: string; name: string };
   /** Accueil (F-291) : s'ouvre sur le choix du client, la porte « Un de mes clients » déjà prise. */
   start?: "door" | "clients";
   /** Client déjà choisi (fiche du carnet) : le tiroir s'ouvre sur le chantier. */
@@ -78,7 +81,7 @@ export function NewQuoteDrawer({
     queryFn: () => fetchCarnet(supabase),
   });
   const [step, setStep] = useState<Step>(
-    clientId ? { kind: "chantier", clientId } : { kind: start },
+    clientId ? { kind: "chantier", clientId } : { kind: tender ? "clients" : start },
   );
   const refresh = () => queryClient.invalidateQueries({ queryKey: carnetKey(artisanId) });
 
@@ -87,9 +90,12 @@ export function NewQuoteDrawer({
       {step.kind === "door" && <Doors onMine={() => setStep({ kind: "clients" })} />}
       {step.kind === "clients" && (
         <ClientPicker
-          clients={carnet?.clients ?? null}
+          clients={
+            (tender ? carnet?.clients.filter((c) => c.origin === "client") : carnet?.clients) ??
+            null
+          }
           clientsPro={carnet?.clientsPro ?? false}
-          onBack={() => setStep({ kind: "door" })}
+          onBack={tender ? undefined : () => setStep({ kind: "door" })}
           onPick={(id) => setStep({ kind: "chantier", clientId: id })}
           onNew={(clientKind, typed) => setStep({ kind: "form", clientKind, typed })}
         />
@@ -110,6 +116,7 @@ export function NewQuoteDrawer({
         <ChantierStep
           client={carnet?.clients.find((c) => c.client_id === step.clientId) ?? null}
           clientId={step.clientId}
+          tender={tender}
           onBack={() => setStep({ kind: "clients" })}
         />
       )}
@@ -156,7 +163,8 @@ function ClientPicker({
 }: {
   clients: CarnetClient[] | null;
   clientsPro: boolean;
-  onBack: () => void;
+  /** Absent : ce tiroir commence ici. */
+  onBack?: () => void;
   onPick: (id: string) => void;
   onNew: (kind: ClientKind, typed: string) => void;
 }) {
@@ -164,7 +172,11 @@ function ClientPicker({
   const shown = useMemo(() => matchClients(clients ?? [], query).slice(0, 30), [clients, query]);
   return (
     <div className="flex flex-col gap-4">
-      <BackButton label={td.forWho} onClick={onBack} />
+      {onBack ? (
+        <BackButton label={td.forWho} onClick={onBack} />
+      ) : (
+        <p className="-mt-2 text-sm text-label">{td.tenderClient}</p>
+      )}
       <div className="relative">
         <Search
           aria-hidden="true"
@@ -295,14 +307,16 @@ function BackButton({ label, onClick }: { label: string; onClick: () => void }) 
 function ChantierStep({
   client,
   clientId,
+  tender,
   onBack,
 }: {
   client: CarnetClient | null;
   clientId: string;
+  tender?: { id: string; name: string };
   onBack: () => void;
 }) {
   const router = useRouter();
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(tender?.name ?? "");
   const [other, setOther] = useState(false);
   const [address, setAddress] = useState({ adresse: "", codePostal: "", villeNom: "" });
   const [errors, setErrors] = useState<Record<string, string[] | undefined>>({});
@@ -317,7 +331,8 @@ function ChantierStep({
       const result = await reachServer(
         createClientChantier(clientId, { title, ...(other ? address : {}) }),
       );
-      if (result.ok) router.push(`/pro/chantiers/${result.chantierId}/devis` as Route);
+      const from = tender ? `?dpgf=${tender.id}` : "";
+      if (result.ok) router.push(`/pro/chantiers/${result.chantierId}/devis${from}` as Route);
       else {
         setErrors(result.fieldErrors ?? {});
         setError(result.error ?? null);
@@ -391,7 +406,7 @@ function ChantierStep({
           </div>
         </>
       )}
-      <Hint>{td.templateHint}</Hint>
+      <Hint>{tender ? td.tenderHint : td.templateHint}</Hint>
       <Button type="submit" size="lg" disabled={pending}>
         {pending ? td.creating : td.create}
         {!pending && <ArrowRight aria-hidden="true" className="size-4" />}

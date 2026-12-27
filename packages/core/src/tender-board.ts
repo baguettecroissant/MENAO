@@ -3,6 +3,7 @@
  * lot et chiffres de la liste. Les totaux restent ceux de `tenderTotals` (dpgf-totals.ts).
  */
 import { daysUntil } from "./expiry";
+import { markOptions } from "./dpgf-options";
 import { type TenderLineAmounts, tenderTotals } from "./dpgf-totals";
 import { parisToday } from "./project";
 
@@ -73,6 +74,9 @@ export type TenderLotLine = {
   lot: string | null;
   /** Intitulé de la ligne : celui d'un titre sert de nom au lot quand le lot n'est qu'un numéro. */
   designation?: string | null;
+  code?: string | null;
+  /** Choix de l'artisan : en option ou non (F-414). */
+  option?: boolean | null;
   quantityMilli: number | null;
   unitPriceHtCents: number | null;
 };
@@ -102,12 +106,20 @@ export function tenderLotProgress(
   return [...lots].map(([lot, v]) => ({ lot, name: names.get(lot) ?? lot, ...v }));
 }
 
-/** Ce qu'affiche la carte d'un appel d'offres : avancement, total HT et noms des lots chiffrés. */
+/**
+ * Ce qu'affiche la carte d'un appel d'offres : avancement, total HT de l'offre de base et noms des
+ * lots chiffrés.
+ */
 export function tenderCardProgress(
   lines: readonly (TenderLineAmounts & TenderLotLine)[],
   vatRateBp: number,
 ): { posts: number; priced: number; totalHtCents: number; lots: string[] } {
-  const totals = tenderTotals(lines, vatRateBp);
+  const totals = tenderTotals(
+    markOptions(
+      lines.map((l) => ({ ...l, code: l.code ?? null, designation: l.designation ?? "" })),
+    ),
+    vatRateBp,
+  );
   return {
     posts: totals.posts,
     priced: totals.priced,

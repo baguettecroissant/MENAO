@@ -16,7 +16,7 @@ import { fr } from "@/i18n/fr";
 import type { createClient } from "@/lib/supabase/server";
 import { loadTenderPricer } from "./tender-prices";
 import type { Json } from "@menao/db";
-import { getLineMarks, getTenderRooms, getTenderWorks, planSymbols } from "./tenders";
+import { getLineMarks, getOptions, getTenderRooms, getTenderWorks, planSymbols } from "./tenders";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -34,30 +34,33 @@ export async function rebuildPlanDpgf(
   tenderId: string,
   added: Parameters<typeof keepTenderChoices>[2] = [],
 ): Promise<{ error: string } | { figures: ReturnType<typeof takeoffFigures> }> {
-  const [{ data: tender }, rooms, works, priceOf, { data: saved }, marks] = await Promise.all([
-    supabase
-      .from("tenders")
-      .select("plan_trades, plan_counts, plan_symbols")
-      .eq("id", tenderId)
-      .maybeSingle(),
-    getTenderRooms(supabase, tenderId),
-    getTenderWorks(supabase, tenderId),
-    loadTenderPricer(supabase, artisanId),
-    supabase
-      .from("tender_lines")
-      .select(
-        "id, kind, lot, designation, unit, quantity_milli, quantity_source, quantity_detail, unit_price_ht_cents, price_source, price_reference",
-      )
-      .eq("tender_id", tenderId),
-    getLineMarks(supabase, tenderId),
-  ]);
+  const [{ data: tender }, rooms, works, priceOf, { data: saved }, marks, options] =
+    await Promise.all([
+      supabase
+        .from("tenders")
+        .select("plan_trades, plan_counts, plan_symbols")
+        .eq("id", tenderId)
+        .maybeSingle(),
+      getTenderRooms(supabase, tenderId),
+      getTenderWorks(supabase, tenderId),
+      loadTenderPricer(supabase, artisanId),
+      supabase
+        .from("tender_lines")
+        .select(
+          "id, kind, lot, designation, unit, quantity_milli, quantity_source, quantity_detail, unit_price_ht_cents, price_source, price_reference",
+        )
+        .eq("tender_id", tenderId),
+      getLineMarks(supabase, tenderId),
+      getOptions(supabase, [tenderId]),
+    ]);
   const measuredRooms = rooms.map((r) => ({
     id: r.id,
     name: r.name,
     areaCm2: r.area_cm2,
     perimeterMm: r.perimeter_mm,
   }));
-  const previous = (saved ?? []).map((line) => {
+  const previous = (saved ?? []).map((row) => {
+    const line = { ...row, option: options?.get(row.id) };
     const measure = parseLineMeasure(marks?.get(line.id));
     if (!measure) return line;
     const followed = followRooms(measure, measuredRooms);
@@ -128,11 +131,12 @@ export async function rebuildPlanDpgf(
   const proposals = new Map(posts.map((x, at) => [x.line, proposed[at]]));
   const { error } = await supabase.rpc("artisan_import_plan_lines", {
     p_tender_id: tenderId,
-    p_lines: lines.map(({ line, price }) => {
+    p_lines: lines.map(({ line, price, option }) => {
       const settled = settledPrice(price, proposals.get(line));
       return {
         ...line,
         marks: line.marks as Json | undefined,
+        option,
         unitPriceHtCents: settled?.cents ?? null,
         priceReference: settled?.reference ?? null,
         priceSource: settled?.source ?? null,
