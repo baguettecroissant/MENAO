@@ -8108,7 +8108,7 @@ export const fr = {
       visitPhotos: "Photos de la visite",
       visitPhotosHint: "Votre client les retrouve dans le suivi de son projet.",
       visitPhotoAlt: (n: number) => `Photo de la visite ${n}`,
-      addVisitPhotos: "Ajouter des photos de la visite",
+      addVisitPhotos: "Ajouter des photos",
       visitPhotosAdded: (n: number) =>
         n <= 1 ? "Photo de la visite ajoutée." : `${n} photos de la visite ajoutées.`,
       visitPhotosLimit: "30 photos au plus pour la visite.",

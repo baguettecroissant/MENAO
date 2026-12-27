@@ -18,6 +18,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { VoiceAvatar } from "@/components/pro/secretary-voice-avatar";
 import { Alert, Field } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { solidHyphens } from "@/lib/site/typography";
 import {
   disconnectSecretaryLine,
   readSecretaryLine,
@@ -190,7 +191,7 @@ export function SecretaryConnect({
           <div className="flex flex-col gap-4">
             <VoiceAvatar voice={voice} className="size-[5.5rem] self-center" />
             <h2 className="text-center text-[1.75rem] leading-[1.1] font-extrabold">
-              {tl.modeTitle(voice.name, words.il)}
+              {solidHyphens(tl.modeTitle(voice.name, words.il))}
             </h2>
             <p className="text-center text-[0.9375rem] leading-normal text-muted-foreground">
               {tl.modeLead}

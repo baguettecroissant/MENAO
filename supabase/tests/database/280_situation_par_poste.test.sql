@@ -13,7 +13,7 @@ create function pg_temp.connecter(uid uuid, app_role text) returns void language
 $$;
 insert into public.artisans (id, user_id, status, siret, raison_sociale, forme_juridique_code, adresse_ligne,
   adresse_code_postal, adresse_commune, zone_mode, connect_charges_enabled, assujetti_tva) values
-  ('e2804000-0000-4000-8000-000000000001', 'e2802000-0000-4000-8000-000000000001', 'valide', '00000002800010',
+  ('e2804000-0000-4000-8000-000000000001', 'e2802000-0000-4000-8000-000000000001', 'valide', '00000002800001',
    'PLAQUISTE 280', '5710', '4 RUE DE LA PAIX', '06000', 'NICE', 'communes', true, true);
 insert into public.artisan_documents (artisan_id, type, storage_path, mime_type, size_bytes, date_fin, numero, assureur, couverture, status) values
   ('e2804000-0000-4000-8000-000000000001', 'decennale', 'e2804000/decennale.pdf', 'application/pdf', 1000,
@@ -48,7 +48,7 @@ set local role authenticated;
 select lives_ok(format($$ select public.artisan_record_settlement('e2809000-0000-4000-8000-0000000000a1', %L, 'acompte', 'cheque', current_date) $$,
   current_setting('test.chantier')), 'acompte reçu');
 reset role;
-select is((select amount_cents::bigint from public.payments where quote_id = current_setting('test.devis')::uuid), 188002::bigint, 'acompte de 1 880,02 €');
+select is((select amount_cents::bigint from public.payments where quote_id = current_setting('test.devis')::uuid), 188001::bigint, 'acompte de 1 880,01 €, arrondi à l''unité inférieure');
 select public.transition_chantier(current_setting('test.chantier')::uuid, 'date_confirmee', '{}');
 select public.transition_chantier(current_setting('test.chantier')::uuid, 'demarrage', '{}');
 set local role authenticated;
@@ -108,11 +108,11 @@ select lives_ok(format($$ select public.artisan_issue_situation('e2809000-0000-4
 select results_eq(
   $$ select total_ht_cents, total_tva_cents, retention_cents, (document #>> '{situation,lines,0,previous_ht_cents}')::bigint
      from public.invoices where id = 'e2809000-0000-4000-8000-0000000000c3' $$,
-  $$ values (163567::bigint, 32713::bigint, 14020::bigint, 166667::bigint) $$,
+  $$ values (163568::bigint, 32714::bigint, 14020::bigint, 166667::bigint) $$,
   'seulement la différence, avec le déjà facturé de chaque poste');
 reset role;
 select is(app.quote_balance(current_setting('test.devis')::uuid),
-  626672 - 188002 - (select sum(total_ttc_cents) from public.invoices where quote_id = current_setting('test.devis')::uuid and kind = 'situation')::bigint,
+  626672 - 188001 - (select sum(total_ttc_cents) from public.invoices where quote_id = current_setting('test.devis')::uuid and kind = 'situation')::bigint,
   'reste au solde : total − acompte − situations');
 
 -- ---------- Droits ----------

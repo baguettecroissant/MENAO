@@ -181,9 +181,11 @@ export function TodoList({
               >
                 <TodoObject line={l} className="size-12" />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate text-base font-semibold">{l.title}</span>
+                  <span className="line-clamp-2 text-base font-semibold text-pretty">
+                    {l.title}
+                  </span>
                   {l.detail && (
-                    <span className="truncate text-sm text-muted-foreground">{l.detail}</span>
+                    <span className="line-clamp-2 text-sm text-muted-foreground">{l.detail}</span>
                   )}
                 </span>
                 {button ? (
