@@ -198,6 +198,47 @@ function straighten(points: readonly PlanPoint[]): PlanPoint[] {
   return out;
 }
 
+/**
+ * Côtés droits ramenés sur ceux des pièces : la grille arrondit à la case, le plan donne la cote.
+ * Plusieurs pièces longent un même mur, la plus longue pèse le plus.
+ */
+function settle(
+  points: readonly PlanPoint[],
+  rooms: readonly (readonly PlanPoint[])[],
+  reach: number,
+): PlanPoint[] {
+  const out = points.map((p) => ({ ...p }));
+  for (const [axis, along] of [
+    ["x", "y"],
+    ["y", "x"],
+  ] as const) {
+    const sides = rooms.flatMap((room) =>
+      room.flatMap((p, i) => {
+        const q = room[(i + 1) % room.length];
+        const length = q ? Math.abs(q[along] - p[along]) : 0;
+        if (!q || Math.abs(q[axis] - p[axis]) >= length * 0.05) return [];
+        const from = Math.min(p[along], q[along]);
+        return [{ at: (p[axis] + q[axis]) / 2, from, to: from + length }];
+      }),
+    );
+    out.forEach((p, i) => {
+      const q = out[(i + 1) % out.length];
+      if (!q || p[axis] !== q[axis]) return;
+      const [from, to] = [Math.min(p[along], q[along]), Math.max(p[along], q[along])];
+      let sum = 0;
+      let weight = 0;
+      for (const side of sides) {
+        const shared = Math.min(to, side.to) - Math.max(from, side.from);
+        if (shared <= 0 || Math.abs(side.at - p[axis]) > reach) continue;
+        sum += side.at * shared;
+        weight += shared;
+      }
+      if (weight) p[axis] = q[axis] = Math.round((sum / weight) * 10) / 10;
+    });
+  }
+  return out;
+}
+
 const signedArea = (points: readonly PlanPoint[]) =>
   points.reduce((sum, p, i) => {
     const q = points[(i + 1) % points.length] ?? p;
@@ -287,6 +328,7 @@ export function outlineOfRooms(
     inner = straighten(simplify(edge, tolerance));
   }
   if (inner.length < 3) return null;
+  inner = settle(inner, contours, Math.max(1.5 * cell, 100 / mmPerPx));
 
   const share =
     contours.reduce((sum, r) => sum + polygonAreaPx(r), 0) / Math.max(1, polygonAreaPx(inner));
@@ -528,19 +570,29 @@ export type BuildingPost = {
 const NAMES: Record<BuildingKey, [BuildingPost["trade"], PlanWorkKind, string]> = {
   decapage: ["terrassier", "surface", "Décapage de la terre végétale"],
   fouilles: ["terrassier", "volume", "Fouilles en rigole pour fondations"],
-  fondations: ["macon", "lineaire", "Fondations filantes"],
+  fondations: ["macon", "lineaire", "Fondations filantes, fouille comprise"],
   dallage: ["macon", "surface", "Dallage sur terre-plein"],
   murs: ["macon", "surface", "Murs extérieurs en blocs béton de 20 cm"],
   plancher: ["macon", "surface", "Plancher à poutrelles et entrevous"],
   doublage: ["plaquiste", "surface", "Doublage isolant des murs extérieurs"],
   cloisons: ["plaquiste", "surface", "Cloisons de distribution"],
-  ravalement: ["facadier", "surface", "Ravalement des façades"],
+  ravalement: ["facadier", "surface", "Peinture des façades"],
   echafaudage: ["facadier", "surface", "Échafaudage de façade"],
   charpente: ["couvreur", "surface", "Charpente"],
   couverture: ["couvreur", "surface", "Couverture en tuiles"],
-  gouttieres: ["couvreur", "lineaire", "Gouttières"],
-  terrasse: ["etancheur", "surface", "Étanchéité de la toiture-terrasse"],
+  gouttieres: ["couvreur", "lineaire", "Gouttières en zinc"],
+  terrasse: ["etancheur", "surface", "Étanchéité bicouche de la toiture-terrasse"],
   releves: ["etancheur", "lineaire", "Relevés d'étanchéité"],
+};
+
+/**
+ * Même poste, autre ouvrage selon les lots du dossier : rien n'est compté deux fois. Le terrassier
+ * qui creuse retire la fouille du maçon ; des murs que l'on monte s'enduisent, ils ne se repeignent
+ * pas.
+ */
+const WITH_TRADE: Partial<Record<BuildingKey, [BuildingPost["trade"], string]>> = {
+  fondations: ["terrassier", "Semelles filantes en béton armé, fouille non comprise"],
+  ravalement: ["macon", "Enduit monocouche des façades"],
 };
 
 /** Mots d'un ouvrage déjà au relevé qui font double emploi avec un poste du bâtiment. */
@@ -598,8 +650,10 @@ export function buildingPosts(b: Building, trades: readonly string[]): BuildingP
     key: BuildingKey,
     value: { milli: number; detail: string } | { needs: BuildingNeed },
   ) => {
-    const [trade, kind, name] = NAMES[key];
+    const [trade, kind, alone] = NAMES[key];
     if (!trades.includes(trade)) return;
+    const [other, shared] = WITH_TRADE[key] ?? [];
+    const name = shared && other && trades.includes(other) ? shared : alone;
     const milli = "milli" in value ? hundredth(value.milli) : 0;
     posts.push({
       key,

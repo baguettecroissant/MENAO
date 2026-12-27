@@ -904,7 +904,7 @@ const RULES: Record<string, (ctx: Ctx) => Spec[]> = {
       "Étanchéité des toitures-terrasses",
       "m2",
       toComplete("surface à mesurer."),
-      /etancheite de/,
+      /^etancheite/,
     ),
     spec("Relevés d'étanchéité", "ml", toComplete("linéaire à mesurer."), /releve/),
   ],
@@ -913,7 +913,7 @@ const RULES: Record<string, (ctx: Ctx) => Spec[]> = {
       "Ravalement des façades",
       "m2",
       toComplete("surface des façades à mesurer."),
-      /ravalement/,
+      /ravalement|peinture|enduit/,
     ),
   ],
   serrurier: () => [spec("Garde-corps", "ml", toComplete("linéaire à mesurer."))],
@@ -937,9 +937,9 @@ const OF_THE_FLOOR: readonly Covered[] = [
  * pièces, puis ouvrages mesurés du relevé rangés dans ce métier. Les déposes vont dans le lot
  * « Démolition », en tête, quand il est demandé (`DEMOLITION_LOT` parmi les métiers). Dès qu'un
  * lot a des ouvrages écrits, les postes d'attente de sa règle sont retirés ; ceux du contour du
- * bâtiment ne retirent que les leurs. Un lot sans rien sur
- * les plans (démolition sans dépose, métier chiffré sur ouvrages mesurés sans ouvrage) n'est pas
- * créé, sauf s'il ne resterait aucun lot : il garde alors un poste « à compléter ».
+ * bâtiment ne retirent que les leurs. Un lot sans rien sur les plans (démolition sans dépose, métier
+ * chiffré sur ouvrages mesurés sans ouvrage) n'est pas créé, sauf s'il ne resterait aucun lot : il
+ * garde alors un poste « à compléter ».
  */
 export function planTakeoff(
   rooms: readonly TakeoffRoom[],

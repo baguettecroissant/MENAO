@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  BUILDING_KEYS,
   buildingFromReading,
   buildingPages,
   buildingPosts,
@@ -142,6 +143,15 @@ describe("postes du bâtiment", () => {
       quantityMilli: 183_600,
       detail: "36,00 m × 5,60 m − 18,00 m² d'ouvertures",
     });
+  });
+
+  it("ne compte rien deux fois quand deux lots se partagent un ouvrage", () => {
+    const name = (key: string, trades: string[]) =>
+      buildingPosts(house, trades).find((p) => p.key === key)?.name;
+    expect(name("fondations", ["macon"])).toBe("Fondations filantes, fouille comprise");
+    expect(name("fondations", all)).toMatch(/fouille non comprise/);
+    expect(name("ravalement", ["facadier"])).toBe("Peinture des façades");
+    expect(name("ravalement", all)).toBe("Enduit monocouche des façades");
   });
 
   it("ajoute les pignons d'un toit à deux pans", () => {
@@ -300,8 +310,8 @@ describe("contour corrigé et valeurs proposées", () => {
 });
 
 describe("bâtiment et DPGF", () => {
-  const works = (keys: string[]) =>
-    buildingPosts(house, all)
+  const works = (keys: string[], b = house) =>
+    buildingPosts(b, all)
       .filter((p) => keys.includes(p.key))
       .map((p) => ({
         name: p.name,
@@ -322,7 +332,7 @@ describe("bâtiment et DPGF", () => {
   it("remplace ses postes d'attente, et garde les autres « à compléter »", () => {
     expect(names("macon", works(["dallage", "fondations"]))).toEqual([
       "Murs en maçonnerie ?",
-      "Fondations filantes 36000",
+      "Semelles filantes en béton armé, fouille non comprise 36000",
       "Dallage sur terre-plein 80000",
     ]);
     expect(names("macon", works(["dallage", "fondations", "murs"]))).toHaveLength(3);
@@ -330,6 +340,20 @@ describe("bâtiment et DPGF", () => {
       "Ravalement des façades ?",
       "Échafaudage de façade 201600",
     ]);
+    // Tout mesuré, aucun poste d'attente ne reste à côté du même poste, calculé.
+    const known: Building = {
+      ...house,
+      partitionsMm: 20_000,
+      roof: "pente",
+      slopeValue: 30,
+      pans: 2,
+      trenchWidthMm: 600,
+      trenchDepthMm: 800,
+    };
+    for (const trade of all) {
+      const b: Building = trade === "etancheur" ? { ...known, roof: "terrasse" } : known;
+      expect(names(trade, works([...BUILDING_KEYS], b)).join()).not.toMatch(/\?/);
+    }
   });
 
   it("un ouvrage écrit sur le plan retire toujours tous les postes d'attente", () => {
@@ -346,6 +370,17 @@ describe("bâtiment et DPGF", () => {
     ];
     expect(sameBuildingWork(post(house, "dallage"), listed)?.name).toBe("Dalle béton du garage");
     expect(sameBuildingWork({ key: "cloisons", trade: "plaquiste" }, listed)).toBeNull();
+  });
+
+  it("retombe sur les cotes du plan, pas sur sa grille", () => {
+    const rooms = [box(100, 100, 685, 120), box(100, 250, 150, 297)];
+    const outline = outlineOfRooms(rooms, 10);
+    const xs = outline?.inner.map((p) => p.x) ?? [];
+    const ys = outline?.inner.map((p) => p.y) ?? [];
+    expect([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]).toEqual([
+      100, 785, 100, 547,
+    ]);
+    expect(xs).toContain(250);
   });
 });
 
