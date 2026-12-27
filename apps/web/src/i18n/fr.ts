@@ -10646,6 +10646,8 @@ export const fr = {
       } as Record<string, string>,
       retry: "Réessayer",
       today: "Aujourd'hui",
+      example:
+        "Dans l'exemple, touchez une demande : rien n'est envoyé. Dans votre espace, vous écrivez ou vous dictez.",
       toast: {
         waiting: (count: number) =>
           count === 1 ? "Une chose à confirmer" : `${count} choses à confirmer`,

@@ -10,7 +10,8 @@ import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { AgentMessage } from "@/lib/artisan/agent-client";
 import { frenchSpacing } from "@/lib/site/typography";
-import { useAgent } from "./use-agent";
+import type { AgentExample } from "./agent-panel";
+import { useAgent, type Agent } from "./use-agent";
 import { useDock } from "./use-dock";
 import "./agent.css";
 
@@ -35,15 +36,21 @@ const toConfirm = (m: AgentMessage | undefined) =>
     : 0;
 
 /**
- * L'assistante de l'artisan (F-422, ADR 0590), à portée de main sur chaque page de l'espace : une
- * sonnette de comptoir en bas à droite (⌘K au clavier). Panneau fermé, elle continue et vient dire
- * quand c'est fait. Posée à côté des pages, jamais autour : un contexte qui changerait à l'arrivée
- * de la conversation ferait redessiner en entier une page encore en chargement.
+ * L'assistante de l'artisan (F-422, ADR 0590), à portée de main sur chaque page de l'espace. Posée à
+ * côté des pages, jamais autour : un contexte qui changerait à l'arrivée de la conversation ferait
+ * redessiner en entier une page encore en chargement.
  */
 export function SpaceAgent() {
   const { artisanId } = useProSpace();
+  return <AgentCorner agent={useAgent(artisanId)} />;
+}
+
+/**
+ * Une sonnette de comptoir en bas à droite (⌘K au clavier), qui ouvre la discussion. Panneau fermé,
+ * l'assistante continue et vient dire quand c'est fait.
+ */
+export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentExample }) {
   const pathname = usePathname();
-  const agent = useAgent(artisanId);
   const [open, setOpen] = useState(false);
   // Dernière réponse vue ; `undefined` tant que rien n'a été demandé depuis cette page.
   const [seen, setSeen] = useState<string | null | undefined>(undefined);
@@ -100,7 +107,7 @@ export function SpaceAgent() {
   }, [newsId]);
 
   // Dans une conversation sur téléphone, la sonnette couvrirait les messages : elle monte en en-tête.
-  const inConversation = /^\/pro\/messages\/./.test(pathname);
+  const inConversation = /^\/pro\/(?:decouvrir\/)?messages\/./.test(pathname);
   const top = available && inConversation ? document.getElementById("agent-entete") : null;
   const bell = {
     type: "button",
@@ -164,7 +171,7 @@ export function SpaceAgent() {
       )}
       {available && open && (
         <Suspense>
-          <AgentPanel agent={agent} onClose={hide} />
+          <AgentPanel agent={agent} onClose={hide} example={example} />
         </Suspense>
       )}
     </>

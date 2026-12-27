@@ -6,7 +6,7 @@ import { Button, buttonClasses, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { AgentCard } from "@/lib/artisan/agent-client";
 import { formatPhone } from "@/lib/format";
-import { frenchSpacing } from "@/lib/site/typography";
+import { agentTypography } from "./agent-typography";
 import type { Agent } from "./use-agent";
 
 const t = fr.pro.agent.card;
@@ -21,7 +21,7 @@ function SettledCard({ card, undo, busy }: { card: AgentCard; undo: () => void; 
           {status === "annulee" ? t.undone : t.dropped}
         </span>
         <span className="min-w-0 line-through decoration-border-strong">
-          {frenchSpacing(view.titre)}
+          {agentTypography(view.titre)}
         </span>
       </p>
     );
@@ -32,15 +32,15 @@ function SettledCard({ card, undo, busy }: { card: AgentCard; undo: () => void; 
         <Check aria-hidden="true" className="size-4" strokeWidth={3} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
-        <p className="text-[0.9375rem] font-semibold">{frenchSpacing(view.fait)}</p>
+        <p className="text-[0.9375rem] font-semibold">{agentTypography(view.fait)}</p>
         {view.details.map((line) => (
           <p key={line} className="text-muted-foreground first-letter:uppercase">
-            {frenchSpacing(line)}
+            {agentTypography(line)}
           </p>
         ))}
         {view.texte && (
           <p className="line-clamp-4 whitespace-pre-line text-muted-foreground">
-            {frenchSpacing(`« ${view.texte} »`)}
+            {agentTypography(`« ${view.texte} »`)}
           </p>
         )}
       </div>
@@ -110,7 +110,7 @@ export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
   const error = agent.refusalOf(card);
   const failed = error && (
     <p role="alert" className="text-sm font-medium text-danger">
-      {frenchSpacing(error)}
+      {agentTypography(error)}
     </p>
   );
   if (card.status !== "a_confirmer") {
@@ -124,10 +124,10 @@ export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
   return (
     <div className="flex flex-col gap-3 rounded-[1.125rem] border border-primary/35 bg-surface p-3.5 shadow-card">
       <div className="flex flex-col gap-0.5">
-        <p className="text-[0.9375rem] font-bold">{frenchSpacing(view.titre)}</p>
+        <p className="text-[0.9375rem] font-bold">{agentTypography(view.titre)}</p>
         {view.details.map((line) => (
           <p key={line} className="text-sm text-muted-foreground first-letter:uppercase">
-            {frenchSpacing(line)}
+            {agentTypography(line)}
           </p>
         ))}
         {view.telephone && (
@@ -155,7 +155,7 @@ export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
             block={false}
             disabled={busy || (view.texte !== undefined && !text.trim())}
             onClick={() => void act(agent.run(card))}
-            className="flex-1"
+            className="flex-1 whitespace-nowrap"
           >
             {view.bouton}
           </Button>

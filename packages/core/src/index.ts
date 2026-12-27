@@ -98,6 +98,7 @@ export * from "./space-examples";
 export * from "./plan-example-data";
 export * from "./space-examples-plan";
 export * from "./space-examples-chat";
+export * from "./space-examples-agent";
 export * from "./artisan-activity";
 export * from "./artisan-live";
 export * from "./money-ensemble";

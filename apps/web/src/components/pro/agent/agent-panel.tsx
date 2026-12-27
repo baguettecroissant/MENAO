@@ -1,6 +1,6 @@
 "use client";
 
-import { AGENT_QUESTION_MAX_LENGTH, agentDay, parisToday } from "@menao/core";
+import { AGENT_QUESTION_MAX_LENGTH, agentDay, parisToday, type AgentLink } from "@menao/core";
 import { ArrowLeft, ArrowRight, ArrowUp, BookmarkCheck, X } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -26,6 +26,8 @@ import { frenchSpacing } from "@/lib/site/typography";
 import { AgentBrief } from "./agent-brief";
 import { ActionCard } from "./agent-card";
 import { AgentMemory } from "./agent-memory";
+import { agentTypography } from "./agent-typography";
+import type { BriefProps } from "./brief-view";
 import type { Agent, AgentStep } from "./use-agent";
 
 const t = fr.pro.agent;
@@ -35,13 +37,17 @@ const FRESH_MS = 2 * 3_600_000;
 
 const PHONE_NUMBER = /((?:\+33[\s\u00a0.]?|0)[1-9](?:[\s\u00a0.]?\d{2}){4})(?!\d)/g;
 
-/** « 8 h », « 32 m² » : l'unité ne passe pas seule à la ligne. */
-const UNIT = /(\d) (?=(?:h|min|km|m²|m³|m|€|%)(?![\p{L}\d]))/gu;
+/** Espace d'exemples (ADR 0594) : son point du jour, ses écrans, et des demandes prêtes à toucher. */
+export type AgentExample = {
+  brief: (props: BriefProps) => ReactNode;
+  href: (link: AgentLink) => string | null;
+  /** À la place de la saisie. */
+  note: string;
+};
 
 /** Texte d'une réponse, numéros de téléphone à toucher. */
 function Answer({ text }: { text: string }) {
-  return frenchSpacing(text)
-    .replace(UNIT, "$1\u00a0")
+  return agentTypography(text)
     .split(PHONE_NUMBER)
     .map((part, at) =>
       at % 2 === 1 ? (
@@ -98,11 +104,13 @@ function Reply({
   message,
   agent,
   last,
+  hrefOf,
   onNavigate,
 }: {
   message: AgentMessage;
   agent: Agent;
   last: boolean;
+  hrefOf: AgentExample["href"];
   onNavigate: () => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -115,7 +123,7 @@ function Reply({
     (a) => a.status === "a_confirmer" && a.kind !== "sms" && !emptied(a, agent),
   );
   const links = (message.result?.ouvrir ?? []).flatMap((link) => {
-    const href = agentHref(link);
+    const href = hrefOf(link);
     return href ? [{ ...link, href }] : [];
   });
   return (
@@ -170,11 +178,13 @@ function Messages({
   list,
   agent,
   lastId,
+  hrefOf,
   onNavigate,
 }: {
   list: readonly AgentMessage[];
   agent: Agent;
   lastId: string | undefined;
+  hrefOf: AgentExample["href"];
   onNavigate: () => void;
 }) {
   const today = parisToday();
@@ -195,7 +205,13 @@ function Messages({
             {m.content}
           </Bubble>
         ) : (
-          <Reply message={m} agent={agent} last={m.id === lastId} onNavigate={onNavigate} />
+          <Reply
+            message={m}
+            agent={agent}
+            last={m.id === lastId}
+            hrefOf={hrefOf}
+            onNavigate={onNavigate}
+          />
         )}
       </Fragment>
     );
@@ -303,7 +319,15 @@ function HeaderButton({
  * Discussion avec l'assistante (F-422, ADR 0590) : plein écran sur téléphone ; sur ordinateur, posée
  * en bas à droite sans bloquer la page, qui se met à jour derrière à chaque geste.
  */
-export function AgentPanel({ agent, onClose }: { agent: Agent; onClose: () => void }) {
+export function AgentPanel({
+  agent,
+  onClose,
+  example,
+}: {
+  agent: Agent;
+  onClose: () => void;
+  example?: AgentExample;
+}) {
   const windowRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { closing, close } = usePhoneWindow(windowRef, onClose);
@@ -342,6 +366,11 @@ export function AgentPanel({ agent, onClose }: { agent: Agent; onClose: () => vo
     if (phone) onClose();
   };
   const { failure } = agent;
+  const brief: BriefProps = {
+    onAsk: after.length > 0 ? null : (question) => void agent.ask(question),
+    onNavigate,
+  };
+  const list = { agent, hrefOf: example?.href ?? agentHref, onNavigate };
   return createPortal(
     <div className={appTheme} data-agent>
       <section
@@ -393,16 +422,13 @@ export function AgentPanel({ agent, onClose }: { agent: Agent; onClose: () => vo
                 aria-live="polite"
                 className="flex min-h-full flex-col justify-end gap-3 px-4 py-5 sm:px-5"
               >
-                <Messages list={before} agent={agent} lastId={undefined} onNavigate={onNavigate} />
+                <Messages list={before} lastId={undefined} {...list} />
                 {opened.brief && (
                   <div className={before.length > 0 ? "border-t border-border pt-5" : ""}>
-                    <AgentBrief
-                      onAsk={after.length > 0 ? null : (question) => void agent.ask(question)}
-                      onNavigate={onNavigate}
-                    />
+                    {example ? example.brief(brief) : <AgentBrief {...brief} />}
                   </div>
                 )}
-                <Messages list={after} agent={agent} lastId={last?.id} onNavigate={onNavigate} />
+                <Messages list={after} lastId={last?.id} {...list} />
                 {agent.working && <Working step={agent.step} />}
                 {agent.waiting && (
                   <Bubble role="user" speaker={t.you}>
@@ -431,7 +457,13 @@ export function AgentPanel({ agent, onClose }: { agent: Agent; onClose: () => vo
                 )}
               </div>
             </div>
-            <AgentComposer agent={agent} />
+            {example ? (
+              <p className="border-t border-border bg-surface px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sm text-muted-foreground">
+                {frenchSpacing(example.note)}
+              </p>
+            ) : (
+              <AgentComposer agent={agent} />
+            )}
           </>
         )}
       </section>

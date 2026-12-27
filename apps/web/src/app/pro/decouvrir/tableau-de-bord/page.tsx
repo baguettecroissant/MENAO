@@ -2,12 +2,10 @@ import {
   activityCurrentMonth,
   activityYear,
   activityYears,
-  artisanTodo,
   clientsAwaitingQuote,
   dashboardActivity,
   exampleActivityInput,
   exampleChantier,
-  exampleChantierRows,
   exampleInbox,
   examplePayments,
   laterAppointments,
@@ -19,11 +17,11 @@ import {
   revenueBars,
   requestsAwaitingAnswer,
   revenueTrend,
-  upcomingAgenda,
 } from "@menao/core";
 import type { Metadata } from "next";
 import { DashboardView } from "@/components/pro/dashboard-view";
 import { fr } from "@/i18n/fr";
+import { exampleDay } from "@/lib/artisan/example-dashboard";
 import { EXAMPLES_BASE, requireExampleViewer } from "@/lib/artisan/examples";
 import { formatMonthName } from "@/lib/format";
 
@@ -45,38 +43,7 @@ export default async function ExampleDashboardPage({
   const activityInput = exampleActivityInput(now);
   const years = activityYears(activityInput.payments, now);
   const year = activityYear(typeof annee === "string" ? annee : null, years);
-  const rows = exampleChantierRows(now).map((c) => ({
-    ...c,
-    appointmentAt: c.appointment_at,
-    startAt: c.start_at,
-    particulierId: c.particulier_id,
-  }));
-  const appointments = upcomingAgenda(rows, now, 8).map(({ kind, at, row }) => ({
-    kind,
-    chantierId: row.chantier_id,
-    startsAt: at,
-    title: row.title,
-    place: [row.code_postal, row.ville_nom].filter(Boolean).join(" "),
-  }));
-  const todo = artisanTodo(
-    {
-      requests: requestsAwaitingAnswer(exampleInbox(now), now).map((r) => ({
-        id: r.request_id,
-        expiresAt: r.expires_at,
-        title: r.summary || r.trade_label,
-        place: [r.code_postal, r.ville_nom].filter(Boolean).join(" "),
-      })),
-      appointments: appointments.map((a) => ({ ...a, at: a.startsAt })),
-      // L'éditeur de devis n'a pas d'exemple : pas de « Devis à envoyer ».
-      quotesToSend: [],
-      documentsToRenew: [],
-      urssafMissing: false,
-      paymentsMissing: false,
-      reviewsToAnswer: 0,
-      welcomeGiftToChoose: false,
-    },
-    now,
-  );
+  const { rows, appointments, todo } = exampleDay(now);
   const revenue = monthToDateRevenue(examplePayments(now), now);
   // Lot 102 (ADR 0444) : même accueil « ma journée », la demande la plus pressée en haut.
   const inbox = exampleInbox(now);
