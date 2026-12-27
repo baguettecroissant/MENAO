@@ -52,6 +52,7 @@ export function SecretaryCallNext({
   caller,
   link,
   context,
+  onHold,
   className,
   iconClassName = "size-4 shrink-0",
 }: {
@@ -59,11 +60,17 @@ export function SecretaryCallNext({
   caller: KnownCaller | undefined;
   link: CallLink | undefined;
   context: CallContext;
+  /** Tiroir ouvert ou refermé : la liste garde cet appel sous les yeux en attendant. */
+  onHold?: (held: boolean) => void;
   className: string;
   iconClassName?: string;
 }) {
   const { base, patron, company, visitMinutes, canBook } = context;
-  const [open, setOpen] = useState<"devis" | "client" | "rdv" | null>(null);
+  const [open, setOpened] = useState<"devis" | "client" | "rdv" | null>(null);
+  const setOpen = (drawer: typeof open) => {
+    setOpened(drawer);
+    onHold?.(drawer !== null);
+  };
   const refreshed = useRefreshed(SECRETARY_KEY);
   if (!isSecretaryTodoOutcome(callOutcome(call))) return null;
 

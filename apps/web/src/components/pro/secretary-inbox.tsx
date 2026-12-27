@@ -102,8 +102,10 @@ export function SecretaryInbox({
     view === "tous" ? all : view === "traites" ? all.filter((call) => call.done_at) : todo;
   const [shown, setShown] = useState(SECRETARY_PAGE_SIZE);
   const [picked, setPicked] = useState<string | null>(null);
+  // Rendez-vous posé ou devis créé : l'appel quitte « À traiter » alors que son tiroir est ouvert.
+  const [held, setHeld] = useState<SecretaryCallRow | null>(null);
   const visible = rows.slice(0, shown);
-  const selected = rows.find((call) => call.id === picked) ?? rows[0] ?? null;
+  const selected = held ?? rows.find((call) => call.id === picked) ?? rows[0] ?? null;
   const rest = rows.length - visible.length;
 
   function open(call: SecretaryCallRow) {
@@ -201,6 +203,7 @@ export function SecretaryInbox({
             caller={selected.caller_phone ? callers[selected.caller_phone] : undefined}
             link={links[selected.id]}
             context={context}
+            onHold={(open) => setHeld(open ? selected : null)}
             example={example}
           />
         ) : (
@@ -273,12 +276,14 @@ function CallDetail({
   caller,
   link,
   context,
+  onHold,
   example,
 }: {
   call: SecretaryCallRow;
   caller: KnownCaller | undefined;
   link: CallLink | undefined;
   context: CallContext;
+  onHold: (held: boolean) => void;
   example: boolean;
 }) {
   const outcome = callOutcome(call);
@@ -321,6 +326,7 @@ function CallDetail({
             caller={caller}
             link={link}
             context={context}
+            onHold={onHold}
             className={outlinePill}
           />
           {(isSecretaryTodoOutcome(outcome) || call.done_at) && (

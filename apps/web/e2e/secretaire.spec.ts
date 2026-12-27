@@ -57,8 +57,11 @@ test.describe("secrétaire au téléphone", () => {
     await setArtisanPlan(ARTISAN, "base");
   });
 
-  test("d'un appel au devis et au rendez-vous, puis les réglages", async ({ page }) => {
+  test("d'un appel au devis et au rendez-vous, puis les réglages", async ({ page }, { retry }) => {
     test.setTimeout(150_000);
+    // Un numéro par tentative : la cliente de la première est déjà au carnet.
+    const phone = `+3363998011${retry}`;
+    const said = `06 39 98 01 1${retry}`;
     // Deux essais du même numéro pendant la pause : une seule ligne « à rappeler ».
     for (const n of [1, 2]) {
       await rpc("voice_secretary_missed", {
@@ -73,7 +76,7 @@ test.describe("secrétaire au téléphone", () => {
       p_call_id: "e2e-message",
       p_kind: "message",
       p_caller_name: "Rose Exemple",
-      p_caller_phone: "+33639980101",
+      p_caller_phone: phone,
       p_caller_phone_captured: true,
       p_channel: "telephone",
       p_city: "Antibes",
@@ -95,7 +98,7 @@ test.describe("secrétaire au téléphone", () => {
     // Fiche du message : le devis part de ce que la cliente a dit, sans rien retaper.
     await page.getByRole("button", { name: "Ouvrir l'appel de Rose Exemple" }).click();
     const detail = page.getByRole("complementary", { name: "Détail de l'appel" });
-    await expect(detail.getByText("06 39 98 01 01")).toBeVisible();
+    await expect(detail.getByText(said)).toBeVisible();
     await detail.getByRole("button", { name: "Poser un rendez-vous" }).click();
     const drawer = page.getByRole("dialog");
     await drawer
@@ -103,10 +106,12 @@ test.describe("secrétaire au téléphone", () => {
       .first()
       .click();
     await drawer.getByRole("button", { name: "Poser le rendez-vous" }).click();
+    // L'appel est traité et quitte la liste : la confirmation reste ouverte.
+    await expect(page.getByLabel("Ouvrir l'appel de Rose Exemple")).toHaveCount(0);
     await expect(drawer.getByText("C'est dans votre agenda")).toBeVisible();
     await expect(drawer.getByRole("link", { name: "Confirmer par SMS" })).toHaveAttribute(
       "href",
-      /^sms:\+33639980101/,
+      new RegExp(`^sms:\\${phone}`),
     );
     await drawer.getByRole("button", { name: "Fermer" }).first().click();
 
@@ -115,7 +120,7 @@ test.describe("secrétaire au téléphone", () => {
     await page.getByRole("button", { name: "Ouvrir l'appel de Rose Exemple" }).click();
     await detail.getByRole("button", { name: "Créer le devis" }).click();
     await expect(drawer.getByLabel("Prénom")).toHaveValue("Rose");
-    await expect(drawer.getByLabel("Téléphone")).toHaveValue("06 39 98 01 01");
+    await expect(drawer.getByLabel("Téléphone")).toHaveValue(said);
     await drawer.getByRole("button", { name: "Enregistrer le client" }).click();
     await expect(drawer.getByLabel("Titre du chantier")).toHaveValue(
       "Refaire la faïence de la douche",
@@ -127,7 +132,7 @@ test.describe("secrétaire au téléphone", () => {
     await rpc("voice_secretary_cancel", {
       p_artisan_id: ARTISAN,
       p_call_id: "e2e-annule",
-      p_caller: "+33639980101",
+      p_caller: phone,
     });
     await page.goto("/pro/secretaire");
     await expect(page.getByText(/A annulé son rendez-vous du/).first()).toBeVisible();
