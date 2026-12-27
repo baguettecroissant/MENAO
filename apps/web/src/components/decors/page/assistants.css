@@ -22,6 +22,15 @@
 .wa-wide {
   object-position: 100% 30%;
 }
+/* iPad couché : la photo glisse, l'artisan laisse le mur nu au titre. */
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .wa-scene {
+    --agent-right: 14%;
+  }
+  .wa-wide {
+    object-position: 64% 30%;
+  }
+}
 .wa-tall {
   width: calc(100% - 1.5rem);
   margin: 2.25rem auto 0.75rem;

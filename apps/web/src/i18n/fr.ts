@@ -10375,7 +10375,7 @@ export const fr = {
         displayName: "Nom affiché",
         instructions: "Vos consignes",
         hearTitle: (name: string) => `Entendre ${name}`,
-        // Accordés à la voix choisie (F-273) : « la » ou « le » ; « Claire, posée ».
+        // Accordés à la voix choisie (F-273) : « la » ou « le » ; « Manon, posée ».
         hearHint: (la: string) => `Appelez-${la} depuis le site, comme un client`,
         voice: "Voix",
         tryShort: "Essayer",
@@ -14058,7 +14058,11 @@ export const fr = {
         items: [
           {
             title: "Manon répond au téléphone",
-            text: "Votre secrétaire prend les appels quand vous êtes sur le chantier, note la demande et fixe le rendez-vous dans votre agenda.",
+            text: "Votre assistante prend les appels quand vous êtes sur le chantier, note la demande et fixe le rendez-vous dans votre agenda.",
+          },
+          {
+            title: "Vous lui demandez, elle le fait",
+            text: "Bloquer un après-midi, noter une dépense, préparer un message : dites-le à Manon, elle s'en occupe.",
           },
           {
             title: "Le devis se prépare tout seul",
@@ -14079,6 +14083,30 @@ export const fr = {
         callStatus: "RDV pris",
         callText:
           "Mme Bernard, Antibes : fuite sous l'évier depuis hier. Rendez-vous fixé jeudi à 9h dans votre agenda. Photos demandées par SMS.",
+        // Manon dans MENAO (F-432) : trois demandes, ce qu'elle fait et ce qui attend l'accord.
+        chat: {
+          name: "Manon",
+          role: "Votre assistante",
+          turns: [
+            {
+              ask: "Bloque-moi jeudi après-midi",
+              done: "Créneau bloqué",
+              detail: "Jeudi, de 14\u00a0h à 18\u00a0h",
+            },
+            {
+              ask: "J'ai pris 45\u00a0€ de gasoil",
+              done: "Dépense notée",
+              detail: "45\u00a0€ TTC · Carburant",
+            },
+          ],
+          confirm: {
+            ask: "Préviens Mme Bernard que j'arrive à 9\u00a0h\u00a030",
+            title: "Message à Mme Bernard",
+            text: "Bonjour Madame Bernard, j'arrive chez vous à 9\u00a0h\u00a030. À tout de suite.",
+            send: "Envoyer",
+            skip: "Ne pas le faire",
+          },
+        },
         draftTitle: "Brouillon de devis prêt",
         draftText: "Salle de bain · Antibes : 6 lignes à relire depuis votre catalogue.",
         draftTime: "il y a 1 h",
@@ -14159,13 +14187,13 @@ export const fr = {
             metaDescription:
               "Quand vous êtes sur le chantier, Manon répond à vos clients avec votre nom, vos horaires et votre agenda : rendez-vous pris dans vos créneaux, ou message transmis tout de suite.",
             title: "Manon répond à vos clients quand vous êtes sur le chantier.",
-            lead: "Votre secrétaire dédiée, avec votre nom, vos horaires et votre agenda : rendez-vous pris dans vos créneaux, ou message transmis tout de suite.",
-            availability: "Avec Premium et Ultimate",
-            stepsTitle: "Votre secrétaire, réglée en quelques minutes.",
+            lead: "Votre assistante personnelle, avec votre nom, vos horaires et votre agenda : rendez-vous pris dans vos créneaux, ou message transmis tout de suite.",
+            availability: "Au téléphone avec Premium et Ultimate",
+            stepsTitle: "Au téléphone, réglée en quelques minutes.",
             steps: [
               {
-                title: "Réglez votre secrétaire",
-                text: "Votre nom, vos horaires renseignés dans l'agenda, vos consignes, et si elle peut prendre des rendez-vous de visite.",
+                title: "Réglez ses réponses",
+                text: "Votre nom, vos horaires renseignés dans l'agenda, vos consignes, sa voix parmi quatre, et si elle peut prendre des rendez-vous de visite.",
               },
               {
                 title: "Elle répond quand vous ne décrochez pas",
@@ -14194,8 +14222,8 @@ export const fr = {
                 text: "Rappels de rendez-vous par SMS avec Premium, par appel et SMS avec Ultimate.",
               },
             ],
-            includedTitle: "Avec Premium et Ultimate.",
-            faqTitle: "Vos questions sur la secrétaire.",
+            includedTitle: "Manon, formule par formule.",
+            faqTitle: "Vos questions sur Manon.",
           },
           "acompte-en-ligne": {
             eyebrow: "Acompte en ligne",
@@ -14319,7 +14347,7 @@ export const fr = {
           },
           {
             title: "Manon répond au téléphone",
-            text: "Votre secrétaire prend les appels quand vous êtes sur le chantier et fixe le rendez-vous dans votre agenda.",
+            text: "Votre assistante prend les appels quand vous êtes sur le chantier et fixe le rendez-vous dans votre agenda.",
           },
         ],
         priceFrom: "Dès",
@@ -14343,6 +14371,17 @@ export const fr = {
           { title: "Facture de solde", ref: "FA-2026-032" },
         ],
         review: "« Travail propre, délais tenus. »",
+        // Manon dans MENAO, sur sa page (F-432, ADR 0600).
+        inside: {
+          title: "Dans MENAO, vous lui demandez, elle le fait.",
+          text: "Manon est une intelligence artificielle qui connaît vos chantiers, vos clients, vos devis et votre agenda. Écrivez-lui ou parlez-lui, depuis n'importe quelle page.",
+          points: [
+            "Agenda, rappels, dépenses, notes de chantier : c'est fait tout de suite, et vous pouvez annuler.",
+            "Un message à un client part seulement quand vous l'avez validé.",
+            "Elle n'envoie pas de devis à votre place et ne touche pas à votre argent.",
+          ],
+          availability: "Incluse dès la formule Base",
+        },
         // Écrans d'exemple des pages de fonctions (F-03), aux mots de l'appli.
         settings: ["Votre nom", "Vos horaires", "Vos consignes", "Rendez-vous de visite"],
         share: "30\u00a0%",
@@ -14367,10 +14406,11 @@ export const fr = {
           "Base, Premium ou Ultimate : un abonnement fixe, aucune commission, 2 mois d'essai gratuits. Comparez les formules, les assistants IA et calculez votre rentabilité.",
         breadcrumb: "Formules",
         faqTitle: "Vos questions avant de vous lancer.",
-        agentsWritten: "Assistants écrits : devis dicté, tickets lus, aide",
-        agentsVoice: (minutes: string) => `Manon, secrétaire au téléphone · ${minutes} min / mois`,
+        agentsWritten: "Manon dans MENAO, devis dicté, tickets lus",
+        agentsVoice: (minutes: string) =>
+          `Manon dans MENAO et au téléphone · ${minutes} min / mois`,
         agentsLines: (lines: number, minutes: string) =>
-          `Manon sur ${lines} lignes · ${minutes} min / mois`,
+          `Manon dans MENAO et sur ${lines} lignes · ${minutes} min / mois`,
       },
       calculator: {
         eyebrow: "Rentabilité",
@@ -14628,7 +14668,7 @@ export const fr = {
         // Comparatif repensé (F-175, ADR 0368, maquette lot 70).
         eyebrow: "Comparatif des formules",
         heading: "Premium travaille pendant que vous êtes sur le chantier.",
-        lead: "Toutes les formules reçoivent des demandes vérifiées et encaissent sans commission. Premium ajoute une secrétaire au téléphone, des devis prêts d'avance et le suivi de votre argent.",
+        lead: "Toutes les formules reçoivent des demandes vérifiées et encaissent sans commission. Premium ajoute Manon au téléphone, des devis prêts d'avance et le suivi de votre argent.",
         recommendedBadge: "Meilleur rapport qualité-prix",
         adds: (plan: string, base: string, n: number) =>
           `${plan} : tout ${base}, plus ${n} fonctions.`,

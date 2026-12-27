@@ -24,7 +24,7 @@ export const SECRETARY_TRANSFER_LOOP_SECONDS = 90;
 
 const clean = (value: string | null | undefined) => (value ?? "").replace(/\s+/g, " ").trim();
 
-/** « Plomberie Ludovic, bonjour ! Ici Claire. Que puis-je faire pour vous ? » */
+/** « Plomberie Ludovic, bonjour ! Ici Manon. Que puis-je faire pour vous ? » */
 export function defaultSecretaryGreeting(company: string, voiceName: string): string {
   const name = clean(company);
   const hello = name ? `${name}, bonjour !` : "Bonjour !";
@@ -43,7 +43,7 @@ export function secretaryGreeting(
 
 /**
  * Première phrase quand c'est fermé et que l'artisan veut qu'on l'annonce (F-279) : la fermeture
- * est dite dès le décroché (« … Ici Claire. Nous sommes fermés jusqu'à lundi huit heures, mais je
+ * est dite dès le décroché (« … Ici Manon. Nous sommes fermés jusqu'à lundi huit heures, mais je
  * peux quand même vous aider. Que puis-je faire pour vous ? »), avant la question finale s'il y en a une,
  * sinon à la fin. Vrais appels du 12/12/2026 : annoncée par le modèle dans sa première réponse, elle
  * le poussait à prendre un message au lieu de proposer des créneaux. `closedText` : « fermé jusqu'à

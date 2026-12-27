@@ -22,6 +22,10 @@ const euros = new Intl.NumberFormat("fr-FR", {
 });
 const price = (cents: number) => euros.format(cents / 100);
 
+/** Un libellé au milieu d'une phrase : minuscule au début, sauf pour un nom (Manon, MENAO). */
+const inSentence = (label: string) =>
+  /^(Manon\b|\p{Lu}{2})/u.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1);
+
 /** Téléphone : onglets par formule (la recommandée d'office), ce qui change, puis le commun. */
 export function PlanList({
   plans,
@@ -145,7 +149,7 @@ export function PlanList({
               {c.commonLead(common.length)}{" "}
               {common
                 .slice(0, 6)
-                .map((item) => item.libelle.toLowerCase())
+                .map((item, i) => (i === 0 ? item.libelle : inSentence(item.libelle)))
                 .join(", ")}
               …
             </p>

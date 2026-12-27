@@ -115,7 +115,7 @@ const turns = [
   { role: "system", message: "Consigne secrète", time: 1, secondsFromStart: 0 },
   {
     role: "bot",
-    message: "Plomberie Ludovic, bonjour ! Ici Claire.",
+    message: "Plomberie Ludovic, bonjour ! Ici Manon.",
     time: 2,
     secondsFromStart: 0.5,
   },
@@ -134,7 +134,7 @@ const turns = [
 describe("conversation lue dans le rapport de fin d'appel de Vapi", () => {
   it("garde la secrétaire et l'appelant, sans consigne ni outils", () => {
     expect(vapiCallTurns({ artifact: { messages: turns } })).toEqual([
-      { role: "secretaire", text: "Plomberie Ludovic, bonjour ! Ici Claire." },
+      { role: "secretaire", text: "Plomberie Ludovic, bonjour ! Ici Manon." },
       { role: "appelant", text: "Bonjour, j'ai une fuite sous l'évier." },
       { role: "secretaire", text: "Je comprends." },
     ]);

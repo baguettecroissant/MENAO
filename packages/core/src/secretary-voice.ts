@@ -1,7 +1,8 @@
 /**
  * Voix de la secrétaire de l'artisan (F-273, ADR 0469). Quatre voix ElevenLabs au choix, deux de
- * femme et deux d'homme ; « Claire » par défaut. Un seul modèle d'assistante dans Vapi (ADR 0232) :
- * la voix choisie passe en surcharge de l'appel (`assistantOverrides.voice`), et les mots qui
+ * femme et deux d'homme ; « Manon » par défaut (clé `claire`, son prénom jusqu'à la F-432 : la
+ * clé reste, elle est enregistrée en base et nomme l'extrait). Un seul modèle d'assistante dans
+ * Vapi (ADR 0232) : la voix choisie passe en surcharge de l'appel (`assistantOverrides.voice`), et les mots qui
  * s'accordent au genre de la voix (« l'assistante » ou « l'assistant »…) par les variables de
  * l'appel. Les mêmes accords servent à l'interface (« Elle peut… », « Appelez-le… »).
  *
@@ -60,7 +61,7 @@ const voice = (
 
 /** Les voix, dans l'ordre d'affichage. */
 export const SECRETARY_VOICES: readonly SecretaryVoice[] = [
-  voice("claire", "Claire", "posée", "f"),
+  voice("claire", "Manon", "posée", "f"),
   voice("lucie", "Lucie", "souriante", "f"),
   voice("marcel", "Marcel", "chaleureux", "m"),
   voice("alexandre", "Alexandre", "calme", "m"),

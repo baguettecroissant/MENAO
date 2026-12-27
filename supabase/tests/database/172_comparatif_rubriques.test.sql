@@ -6,12 +6,12 @@ select * from no_plan();
 
 select results_eq(
   $$ select categorie from public.plan_features group by categorie order by min(ordre) $$,
-  $$ values ('Demandes de chantier'::text), ('Manon, votre secrétaire'), ('Devis et plans'),
+  $$ values ('Demandes de chantier'::text), ('Manon, votre assistante personnelle'), ('Devis et plans'),
             ('Votre argent'), ('Chantiers, équipe et visibilité') $$,
   'cinq rubriques, dans l''ordre de la maquette');
 select is(
-  (select count(*)::int from public.plan_features), 47,
-  'aucune ligne perdue : 47 lignes (sans devis pré-générés, demande d''avis Google ni plusieurs équipes)');
+  (select count(*)::int from public.plan_features), 48,
+  'aucune ligne perdue : 48 lignes (sans devis pré-générés, demande d''avis Google ni plusieurs équipes)');
 select is(
   (select categorie from public.plan_features where libelle = 'Assistants écrits'),
   'Devis et plans',
