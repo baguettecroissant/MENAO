@@ -10383,6 +10383,7 @@ export type Database = {
       };
       tender_works: {
         Row: {
+          building: string | null;
           detail: string | null;
           file_index: number | null;
           id: string;
@@ -10401,6 +10402,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          building?: string | null;
           detail?: string | null;
           file_index?: number | null;
           id?: string;
@@ -10418,6 +10420,7 @@ export type Database = {
           uncertain?: boolean;
         };
         Update: {
+          building?: string | null;
           detail?: string | null;
           file_index?: number | null;
           id?: string;
@@ -10461,6 +10464,7 @@ export type Database = {
           id: string;
           imported_at: string | null;
           name: string;
+          plan_building: Json | null;
           plan_checks: NonNullable<Json>;
           plan_counts: NonNullable<Json>;
           plan_files: NonNullable<Json>;
@@ -10495,6 +10499,7 @@ export type Database = {
           id?: string;
           imported_at?: string | null;
           name: string;
+          plan_building?: Json | null;
           plan_checks?: NonNullable<Json>;
           plan_counts?: NonNullable<Json>;
           plan_files?: NonNullable<Json>;
@@ -10528,6 +10533,7 @@ export type Database = {
           id?: string;
           imported_at?: string | null;
           name?: string;
+          plan_building?: Json | null;
           plan_checks?: NonNullable<Json>;
           plan_counts?: NonNullable<Json>;
           plan_files?: NonNullable<Json>;
@@ -12720,6 +12726,10 @@ export type Database = {
       artisan_save_expense: {
         Args: { p_expense: Json; p_expense_id: string; p_lines: Json };
         Returns: string;
+      };
+      artisan_save_plan_building: {
+        Args: { p_building: Json; p_tender_id: string; p_works: Json };
+        Returns: number;
       };
       artisan_save_plan_chat: {
         Args: { p_answer: string; p_question: string; p_result?: Json; p_tender_id: string };

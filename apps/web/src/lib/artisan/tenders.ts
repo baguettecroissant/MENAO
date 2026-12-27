@@ -207,6 +207,8 @@ export type TenderWork = {
   removal: boolean;
   /** Quantité écrite sur un plan ajouté après coup (F-392). */
   revision?: WorkRevision | null;
+  /** Poste tiré du contour du bâtiment (F-434). */
+  building?: string | null;
 };
 
 export type PlanFileEntry = {
@@ -412,16 +414,38 @@ export async function getTenderRooms(supabase: Client, id: string): Promise<Tend
 
 /** Ouvrages mesurés d'un appel d'offres créé depuis les plans (lecture : RLS). */
 export async function getTenderWorks(supabase: Client, id: string): Promise<TenderWork[]> {
-  const data = await mustRead(() =>
+  const [data, { data: fromBuilding }] = await Promise.all([
+    mustRead(() =>
+      supabase
+        .from("tender_works")
+        .select(
+          "id, name, kind, quantity_milli, source, detail, trade_code, file_index, page, uncertain, room, removal",
+        )
+        .eq("tender_id", id)
+        .order("position"),
+    ),
+    // Lus à part : la colonne arrive avec la migration de F-434.
     supabase
       .from("tender_works")
-      .select(
-        "id, name, kind, quantity_milli, source, detail, trade_code, file_index, page, uncertain, room, removal",
-      )
+      .select("id, building")
       .eq("tender_id", id)
-      .order("position"),
-  );
-  return (data ?? []) as TenderWork[];
+      .not("building", "is", null),
+  ]);
+  const building = new Map((fromBuilding ?? []).map((w) => [w.id, w.building]));
+  return ((data ?? []) as TenderWork[]).map((w) => ({
+    ...w,
+    building: building.get(w.id) ?? null,
+  }));
+}
+
+/** Bâtiment enregistré (F-434) ; undefined tant que la base n'a pas la colonne. */
+export async function getPlanBuilding(supabase: Client, id: string): Promise<unknown> {
+  const { data, error } = await supabase
+    .from("tenders")
+    .select("plan_building")
+    .eq("id", id)
+    .maybeSingle();
+  return error ? undefined : (data?.plan_building ?? null);
 }
 
 /**

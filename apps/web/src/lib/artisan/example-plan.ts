@@ -49,6 +49,7 @@ export function examplePlanDossier(asked: string | undefined) {
     dossier: null,
     files: FILES,
     trades: [...EXAMPLE_PLAN_TRADES],
+    building: null,
   });
   return {
     tender,

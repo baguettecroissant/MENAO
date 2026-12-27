@@ -242,6 +242,7 @@ export function PlanMeasure({
           onFinish={finish}
           onPick={pick}
           onShow={() => setDraft(null)}
+          fit
         />
 
         <aside className={side}>

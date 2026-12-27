@@ -20,6 +20,7 @@ import { requireTeamPermission } from "@/lib/artisan/space";
 import { getTenderDocuments } from "@/lib/artisan/tender-documents";
 import {
   getLinkedDpgf,
+  getPlanBuilding,
   getPlanDossier,
   getTender,
   getTenderChantier,
@@ -125,6 +126,9 @@ export default async function TenderPage({
       )}
       {Number(query.mesures ?? 0) > 0 && (
         <Alert tone="success">{t.plan.measure.saved(Number(query.mesures))}</Alert>
+      )}
+      {query.etape === "ouvrages" && query.batiment !== undefined && (
+        <Alert tone="success">{t.plan.building.saved(Number(query.batiment) || 0)}</Alert>
       )}
       {reading === "ok" ? (
         <Alert tone="success">
@@ -327,16 +331,17 @@ async function planData(
   supabase: Awaited<ReturnType<typeof requireTeamPermission>>["supabase"],
   tender: PlanTender & { id: string; plan_files: unknown },
 ) {
-  const [allRooms, allWorks, dossier, files, { data: trades }] = await Promise.all([
+  const [allRooms, allWorks, dossier, files, { data: trades }, building] = await Promise.all([
     getTenderRooms(supabase, tender.id),
     getTenderWorks(supabase, tender.id),
     getPlanDossier(supabase, tender),
     planFileLinks(supabase, tender.plan_files, tender.plan_page_labels),
     supabase.from("trades").select("code, label").eq("active", true),
+    getPlanBuilding(supabase, tender.id),
   ]);
   const rooms = allRooms.map((r) => ({ ...r, revision: dossier?.rooms.get(r.id) ?? null }));
   const works = allWorks.map((w) => ({ ...w, revision: dossier?.works.get(w.id) ?? null }));
-  return planView({ tender, rooms, works, dossier, files, trades: trades ?? [] });
+  return planView({ tender, rooms, works, dossier, files, trades: trades ?? [], building });
 }
 
 /** Postes à compléter et quantités tirées d'une photo (DPGF créé depuis les plans). */
