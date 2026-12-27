@@ -1,12 +1,11 @@
 "use client";
 
+import { agentTypography, type AgentCard } from "@menao/core";
 import { Check, Copy, MessageSquareText, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { Button, buttonClasses, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import type { AgentCard } from "@/lib/artisan/agent-client";
 import { formatPhone } from "@/lib/format";
-import { agentTypography } from "./agent-typography";
 import type { Agent } from "./use-agent";
 
 const t = fr.pro.agent.card;

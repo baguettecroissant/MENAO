@@ -1,6 +1,17 @@
 "use client";
 
-import { AGENT_QUESTION_MAX_LENGTH, agentDay, parisToday, type AgentLink } from "@menao/core";
+import {
+  AGENT_QUESTION_MAX_LENGTH,
+  agentConfirmable,
+  agentDay,
+  agentDayBreak,
+  agentOpening,
+  agentTextParts,
+  parisToday,
+  type AgentLink,
+  type AgentMessage,
+  type AgentStep,
+} from "@menao/core";
 import { ArrowLeft, ArrowRight, ArrowUp, BookmarkCheck, X } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -20,22 +31,16 @@ import { RealObject } from "@/components/objects/objects";
 import { DictationButton, type DictationState } from "@/components/project/dictation-button";
 import { Button, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { agentHref, type AgentCard, type AgentMessage } from "@/lib/artisan/agent-client";
+import { agentHref } from "@/lib/artisan/agent-client";
 import { appTheme } from "@/lib/fonts";
 import { frenchSpacing } from "@/lib/site/typography";
 import { AgentBrief } from "./agent-brief";
 import { ActionCard } from "./agent-card";
 import { AgentMemory } from "./agent-memory";
-import { agentTypography } from "./agent-typography";
 import type { BriefProps } from "./brief-view";
-import type { Agent, AgentStep } from "./use-agent";
+import type { Agent } from "./use-agent";
 
 const t = fr.pro.agent;
-
-/** Au-delà, la conversation d'avant est finie : le panneau s'ouvre sur le point du jour. */
-const FRESH_MS = 2 * 3_600_000;
-
-const PHONE_NUMBER = /((?:\+33[\s\u00a0.]?|0)[1-9](?:[\s\u00a0.]?\d{2}){4})(?!\d)/g;
 
 /** Espace d'exemples (ADR 0594) : son point du jour, ses écrans, et des demandes prêtes à toucher. */
 export type AgentExample = {
@@ -47,21 +52,19 @@ export type AgentExample = {
 
 /** Texte d'une réponse, numéros de téléphone à toucher. */
 function Answer({ text }: { text: string }) {
-  return agentTypography(text)
-    .split(PHONE_NUMBER)
-    .map((part, at) =>
-      at % 2 === 1 ? (
-        <a
-          key={at}
-          href={`tel:${part.replace(/[^\d+]/g, "")}`}
-          className="font-semibold whitespace-nowrap text-primary-strong underline-offset-2 hover:underline"
-        >
-          {part}
-        </a>
-      ) : (
-        <Fragment key={at}>{part}</Fragment>
-      ),
-    );
+  return agentTextParts(text).map((part, at) =>
+    part.phone ? (
+      <a
+        key={at}
+        href={`tel:${part.phone}`}
+        className="font-semibold whitespace-nowrap text-primary-strong underline-offset-2 hover:underline"
+      >
+        {part.text}
+      </a>
+    ) : (
+      <Fragment key={at}>{part.text}</Fragment>
+    ),
+  );
 }
 
 /** Ce que dit l'assistante : bulle claire sur le fond de la discussion. */
@@ -96,10 +99,6 @@ function Working({ step }: { step: AgentStep | null }) {
   );
 }
 
-/** Texte à relire entièrement effacé : rien à envoyer. */
-const emptied = (card: AgentCard, agent: Agent) =>
-  card.view.texte !== undefined && !agent.textOf(card).trim();
-
 function Reply({
   message,
   agent,
@@ -118,10 +117,7 @@ function Reply({
   const text = failed
     ? t.failures[agent.failure?.messageId === message.id ? agent.failure.kind : "error"]
     : message.content;
-  // Un SMS part du téléphone, un par un : il ne se confirme pas avec les autres.
-  const waiting = message.actions.filter(
-    (a) => a.status === "a_confirmer" && a.kind !== "sms" && !emptied(a, agent),
-  );
+  const waiting = agentConfirmable(message, agent.textOf);
   const links = (message.result?.ouvrir ?? []).flatMap((link) => {
     const href = hrefOf(link);
     return href ? [{ ...link, href }] : [];
@@ -188,14 +184,11 @@ function Messages({
   onNavigate: () => void;
 }) {
   const today = parisToday();
-  const dayOf = (m: AgentMessage) => parisToday(new Date(m.created_at));
   return list.map((m, at) => {
-    const day = dayOf(m);
-    const before = list[at - 1];
-    const shown = before ? dayOf(before) !== day : day !== today;
+    const day = agentDayBreak(list, at);
     return (
       <Fragment key={m.id}>
-        {shown && (
+        {day && (
           <p className="self-center pt-1 text-xs font-semibold text-subtle-foreground first-letter:uppercase">
             {day === today ? t.today : agentDay(day, today)}
           </p>
@@ -336,10 +329,7 @@ export function AgentPanel({
   const messages = agent.thread?.messages ?? [];
   const last = messages.at(-1);
   // Messages déjà là à l'ouverture : le point du jour vient après eux, avant la suite.
-  const [opened] = useState(() => ({
-    known: new Set(messages.map((m) => m.id)),
-    brief: !agent.working && (!last || Date.now() - Date.parse(last.created_at) > FRESH_MS),
-  }));
+  const [opened] = useState(() => agentOpening(agent));
   const before = opened.brief ? messages.filter((m) => opened.known.has(m.id)) : [];
   const after = opened.brief ? messages.filter((m) => !opened.known.has(m.id)) : messages;
 

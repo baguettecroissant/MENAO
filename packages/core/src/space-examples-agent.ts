@@ -14,7 +14,9 @@ import {
   type AgentAction,
   type AgentBook,
 } from "./space-agent-actions";
+import type { AgentBackend, AgentCard, AgentMessage, AgentThread } from "./space-agent-chat";
 import { agentFreeSlots } from "./space-agent-context";
+import { frenchSpacing } from "./french";
 import type { AgentInput, AgentLink, AgentToolName } from "./space-agent-tools";
 import {
   EXAMPLE_HOURS,
@@ -338,4 +340,140 @@ export function exampleAgentNext(reply: ExampleAgentReply, asked: ReadonlySet<st
   return [...new Set([...reply.next, ...EXAMPLE_AGENT_IDEAS])]
     .filter((q) => !asked.has(q))
     .slice(0, 3);
+}
+
+// ---------------------------------------------------------------------------
+// Discussion
+// ---------------------------------------------------------------------------
+
+/** Le temps de lire ce qu'elle fait : la vraie met à peu près autant. */
+const STEP_MS = 950;
+const CARD_MS = 450;
+
+const cardOf = (action: AgentAction, id: string): AgentCard => ({
+  id,
+  kind: action.kind,
+  args: action.args,
+  // Texte modifiable : le champ de saisie ne pose pas lui-même les espaces insécables.
+  view: { ...action.view, ...(action.view.texte && { texte: frenchSpacing(action.view.texte) }) },
+  status: action.direct ? "faite" : "a_confirmer",
+  reversible: action.direct,
+  done_at: action.direct ? new Date().toISOString() : null,
+});
+
+/**
+ * La base et l'IA de la démonstration, dans la mémoire de l'écran : la même discussion que la vraie
+ * (`createAgentChat`), qui repart de zéro à chaque ouverture. `wait` : le temps qui passe.
+ */
+export function exampleAgentBackend(
+  wait: (ms: number) => Promise<void> = (ms) => new Promise((done) => setTimeout(done, ms)),
+): AgentBackend {
+  let thread: AgentThread = {
+    messages: [],
+    rappels: [],
+    memoire: EXAMPLE_AGENT_NOTES.map((texte, i) => ({ id: `note-${i}`, texte })),
+  };
+  let count = 0;
+
+  const without = (id: string) => {
+    thread = {
+      ...thread,
+      rappels: thread.rappels.filter((r) => r.id !== id),
+      memoire: thread.memoire.filter((n) => n.id !== id),
+    };
+  };
+  /** Un rappel ou une note se retrouve aussitôt dans « Rappels et mémoire ». */
+  const keep = ({ id, kind, args }: AgentCard) => {
+    const texte = String(args.texte);
+    if (kind === "rappel") {
+      const rappel = { id, texte, le: String(args.le), chantier_id: null, chantier: null };
+      thread = { ...thread, rappels: [...thread.rappels, rappel] };
+    }
+    if (kind === "retenir") thread = { ...thread, memoire: [...thread.memoire, { id, texte }] };
+  };
+  const cards = (change: (card: AgentCard) => AgentCard) => {
+    thread = {
+      ...thread,
+      messages: thread.messages.map((m) => ({ ...m, actions: m.actions.map(change) })),
+    };
+  };
+
+  return {
+    load: () => Promise.resolve(thread),
+    async ask({ question }, on) {
+      const reply = exampleAgentReplies()[question];
+      if (!reply) return "invalid";
+      const id = `exemple-${++count}`;
+      const created_at = new Date().toISOString();
+      const asked = new Set([...thread.messages.map((m) => m.content), question]);
+      on.onStart({ question: `${id}-q`, answer: id });
+      if (reply.steps.length === 0) await wait(STEP_MS);
+      for (const step of reply.steps) {
+        on.onStep(step);
+        await wait(STEP_MS);
+      }
+      const actions: AgentCard[] = [];
+      for (const [i, action] of reply.actions.entries()) {
+        const card = cardOf(action, `${id}-${i}`);
+        actions.push(card);
+        on.onAction({ ...card, message_id: id });
+        if (action.direct) keep(card);
+        await wait(CARD_MS);
+      }
+      const answer: AgentMessage = {
+        id,
+        role: "assistante",
+        status: "terminee",
+        content: reply.answer,
+        result: { ouvrir: reply.ouvrir, suggestions: exampleAgentNext(reply, asked) },
+        created_at,
+        actions,
+      };
+      thread = {
+        ...thread,
+        messages: [
+          ...thread.messages,
+          {
+            ...answer,
+            id: `${id}-q`,
+            role: "artisan",
+            content: question,
+            result: null,
+            actions: [],
+          },
+          answer,
+        ],
+      };
+      on.onEnd({ content: answer.content, result: answer.result, failure: null });
+      return null;
+    },
+    async settle(act, id, text) {
+      await wait(CARD_MS);
+      const status = act === "run" ? "faite" : act === "undo" ? "annulee" : "ecartee";
+      cards((card) =>
+        card.id === id
+          ? {
+              ...card,
+              status,
+              reversible: false,
+              ...(text === undefined ? {} : { view: { ...card.view, texte: text } }),
+            }
+          : card,
+      );
+      if (act === "undo") without(id);
+      return { status, reversible: false };
+    },
+    edit(id, texte) {
+      cards((card) => (card.id === id ? { ...card, view: { ...card.view, texte } } : card));
+      return Promise.resolve(null);
+    },
+    forget(_what, id) {
+      without(id);
+      return Promise.resolve();
+    },
+    clear() {
+      thread = { ...thread, messages: [] };
+      return Promise.resolve(true);
+    },
+  };
 }

@@ -1,0 +1,510 @@
+/**
+ * La discussion avec l'assistante personnelle (F-422, ADR 0590), la même sur le site et dans
+ * l'application (F-427, ADR 0595) : fil, demande au fil de l'eau, demandes qui se suivent, gestes
+ * confirmés, annulés ou écartés, reprise après une coupure. Chaque application fournit ses lectures
+ * et ses écritures (`AgentBackend`) et n'a plus qu'à dessiner `AgentView`.
+ */
+import type { TodoItem } from "./artisan-todo";
+import { readEvents, type StreamedResponse } from "./event-stream";
+import { frenchSpacing } from "./french";
+import { parisToday } from "./project";
+import type { AgentActionView } from "./space-agent-actions";
+import { AGENT_QUESTION_MAX_LENGTH, type AgentResult } from "./space-agent-tools";
+import type { TeamPosition } from "./team";
+
+// ---------------------------------------------------------------------------
+// Ce que rend la base
+// ---------------------------------------------------------------------------
+
+export type AgentCard = {
+  id: string;
+  kind: string;
+  args: Record<string, unknown>;
+  view: AgentActionView;
+  status: "a_confirmer" | "faite" | "annulee" | "ecartee";
+  reversible: boolean;
+  done_at: string | null;
+};
+export type AgentMessage = {
+  id: string;
+  role: "artisan" | "assistante";
+  status: "en_cours" | "terminee" | "echec";
+  content: string;
+  result: AgentResult | null;
+  created_at: string;
+  actions: AgentCard[];
+};
+export type AgentReminder = {
+  id: string;
+  texte: string;
+  le: string;
+  chantier_id: string | null;
+  chantier: string | null;
+};
+export type AgentThread = {
+  messages: AgentMessage[];
+  rappels: AgentReminder[];
+  memoire: { id: string; texte: string }[];
+};
+
+// ---------------------------------------------------------------------------
+// Réponse au fil de l'eau
+// ---------------------------------------------------------------------------
+
+const FAILURES = ["quota", "busy", "occupee", "unavailable", "forbidden", "invalid"] as const;
+export type AgentFailure = (typeof FAILURES)[number] | "timeout" | "error";
+
+/** Refus rendu par la fonction avant de commencer. */
+export const agentFailure = (value: { status?: string } | null): AgentFailure =>
+  FAILURES.find((s) => s === value?.status) ?? "error";
+
+export type AgentStep = { outil: string; sujet: string | null };
+export type AgentEvents = {
+  onStart(ids: { question: string; answer: string }): void;
+  onStep(step: AgentStep): void;
+  /** Sans message : un geste d'une réponse précédente, confirmé ou annulé d'un mot. */
+  onAction(action: AgentCard & { message_id: string | null }): void;
+  onEnd(end: { content: string; result: AgentResult | null; failure: AgentFailure | null }): void;
+};
+
+/**
+ * Lit la réponse de la fonction. Rend « error » quand le fil s'est coupé en route : la réponse
+ * continue côté serveur et se relit dans le fil.
+ */
+export async function readAgentAnswer(
+  response: StreamedResponse,
+  on: AgentEvents,
+): Promise<AgentFailure | null> {
+  let ended = false;
+  await readEvents(response, ({ type, ...event }) => {
+    if (type === "debut") {
+      on.onStart({ question: String(event.question_id), answer: String(event.reponse_id) });
+    }
+    if (type === "etape") on.onStep(event as AgentStep);
+    if (type === "action") on.onAction(event.action as AgentCard & { message_id: string | null });
+    if (type !== "fin") return false;
+    ended = true;
+    on.onEnd({
+      content: String(event.content ?? ""),
+      result: (event.result ?? null) as AgentResult | null,
+      failure: event.status === "ok" ? null : event.status === "timeout" ? "timeout" : "error",
+    });
+    return true;
+  });
+  return ended ? null : "error";
+}
+
+// ---------------------------------------------------------------------------
+// Discussion
+// ---------------------------------------------------------------------------
+
+export type AgentAct = "run" | "undo" | "drop";
+/** Où en est vraiment le geste (il a pu être confirmé ailleurs), ou le motif du refus. */
+export type AgentSettled =
+  { status?: AgentCard["status"]; reversible?: boolean } | { refused: string | null };
+
+/** Lectures et écritures de la discussion ; la base vérifie les droits à chaque geste. */
+export type AgentBackend = {
+  /** `null` : assistante pas en service sur cette base, ou compte sans espace. */
+  load(): Promise<AgentThread | null>;
+  /** `null` : la réponse est arrivée. */
+  ask(
+    body: { question: string; chantierId?: string },
+    on: AgentEvents,
+  ): Promise<AgentFailure | null>;
+  settle(act: AgentAct, id: string, text?: string): Promise<AgentSettled>;
+  /** Rend le motif du refus, « » sans motif, ou `null` une fois enregistré. */
+  edit(id: string, text: string): Promise<string | null>;
+  forget(what: "reminder" | "note", id: string): Promise<void>;
+  /** `false` : rien n'a été effacé. */
+  clear(): Promise<boolean>;
+};
+
+type ChatState = {
+  /** `undefined` : pas encore lu ; `null` : pas en service ici. */
+  thread: AgentThread | null | undefined;
+  asking: boolean;
+  /** Demande qui partira dès la réponse finie. */
+  waiting: string | null;
+  step: AgentStep | null;
+  failure: {
+    kind: AgentFailure;
+    question: string;
+    /** Réponse interrompue ; `null` : la demande n'est pas partie. */
+    messageId: string | null;
+  } | null;
+  /** Saisie en cours : gardée panneau fermé. */
+  draft: string;
+  /** Textes corrigés sur les cartes, pas encore enregistrés. */
+  texts: Readonly<Record<string, string>>;
+  /** Motif du dernier refus de chaque geste. */
+  refusals: Readonly<Record<string, string | null>>;
+  /** Augmente à chaque geste passé : les écrans de l'espace sont à relire. */
+  changes: number;
+};
+export type AgentView = ChatState & {
+  working: boolean;
+  /** Réponse reprise après une coupure : une nouvelle demande attend qu'elle arrive. */
+  resuming: boolean;
+};
+
+export type AgentChat = {
+  /** Avant toute lecture : ce qu'affiche le serveur, puis la page tant qu'elle n'est pas reprise. */
+  initial: AgentView;
+  view(): AgentView;
+  /** Première écoute : le fil est lu ; plus personne : plus aucune lecture. */
+  subscribe(listener: () => void): () => void;
+  /** Retour sur l'écran : relit le fil s'il a pu changer ailleurs. */
+  refresh(): void;
+  ask(text: string, chantierId?: string): Promise<void>;
+  setDraft(text: string | ((now: string) => string)): void;
+  textOf(card: AgentCard): string;
+  setText(card: AgentCard, text: string): void;
+  keepText(card: AgentCard): Promise<void>;
+  refusalOf(card: AgentCard): string | null;
+  run(card: AgentCard): Promise<void>;
+  undo(card: AgentCard): Promise<void>;
+  drop(card: AgentCard): Promise<void>;
+  forget(what: "reminder" | "note", id: string): Promise<void>;
+  clear(): Promise<void>;
+};
+
+/** Au-delà, une réponse encore « en cours » n'arrivera plus (la fonction s'arrête à 150 s). */
+const LOST_MS = 3 * 60_000;
+/** Réponse qui continue côté serveur : le fil est relu jusqu'à son arrivée. */
+const POLL_MS = 2500;
+const STALE_MS = 60_000;
+const RETRIES = 2;
+
+const DONE: Record<AgentAct, AgentCard["status"]> = {
+  run: "faite",
+  undo: "annulee",
+  drop: "ecartee",
+};
+
+const isRunning = (m: AgentMessage | undefined) =>
+  m?.status === "en_cours" && Date.now() - Date.parse(m.created_at) < LOST_MS;
+
+const newMessage = (id: string, role: AgentMessage["role"], content: string): AgentMessage => ({
+  id,
+  role,
+  status: role === "artisan" ? "terminee" : "en_cours",
+  content,
+  result: null,
+  created_at: new Date().toISOString(),
+  actions: [],
+});
+
+const viewOf = (state: ChatState): AgentView => {
+  const running = isRunning(state.thread?.messages.at(-1));
+  return { ...state, working: state.asking || running, resuming: !state.asking && running };
+};
+
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** `failed` : dit sur une carte quand la base refuse sans motif lisible. */
+export function createAgentChat(backend: AgentBackend, { failed }: { failed: string }): AgentChat {
+  let state: ChatState = {
+    thread: undefined,
+    asking: false,
+    waiting: null,
+    step: null,
+    failure: null,
+    draft: "",
+    texts: {},
+    refusals: {},
+    changes: 0,
+  };
+  let view = viewOf(state);
+  const listeners = new Set<() => void>();
+  // Demande faite pendant qu'elle travaille (« oui, vas-y » dès la carte affichée) : elle suit, avec
+  // le chantier regardé à ce moment-là.
+  let next: { text: string; chantierId: string | undefined } | null = null;
+  // Numéro de la dernière lecture partie : une plus ancienne, ou une demande entre-temps, l'annule.
+  let reading = 0;
+  let readAt = 0;
+  let polling = false;
+
+  function set(change: Partial<ChatState>): void {
+    state = { ...state, ...change };
+    view = viewOf(state);
+    for (const listener of listeners) listener();
+  }
+  const patch = (change: (messages: AgentMessage[]) => AgentMessage[]) => {
+    const { thread } = state;
+    if (thread) set({ thread: { ...thread, messages: change(thread.messages) } });
+  };
+  const patchMessage = (id: string, change: (m: AgentMessage) => AgentMessage) =>
+    patch((all) => all.map((m) => (m.id === id ? change(m) : m)));
+  const patchCard = (id: string, change: Partial<AgentCard>) =>
+    patch((all) =>
+      all.map((m) =>
+        m.actions.some((a) => a.id === id)
+          ? { ...m, actions: m.actions.map((a) => (a.id === id ? { ...a, ...change } : a)) }
+          : m,
+      ),
+    );
+  const refuse = (id: string, motive: string | null) =>
+    set({ refusals: { ...state.refusals, [id]: motive } });
+  const changed = () => set({ changes: state.changes + 1 });
+
+  async function reload(attempt = 0): Promise<void> {
+    if (state.asking) return;
+    const mine = ++reading;
+    try {
+      const thread = await backend.load();
+      if (mine !== reading) return;
+      readAt = Date.now();
+      set({ thread });
+    } catch {
+      if (mine !== reading) return;
+      if (attempt < RETRIES) {
+        await pause(POLL_MS * (attempt + 1));
+        if (mine === reading && listeners.size > 0) await reload(attempt + 1);
+        return;
+      }
+    }
+    if (!view.resuming || polling) return;
+    polling = true;
+    void pause(POLL_MS).then(() => {
+      polling = false;
+      if (listeners.size > 0) void reload();
+    });
+  }
+
+  /** Texte de la carte : corrigé, sinon celui de l'assistante. */
+  const textOf = (card: AgentCard) => state.texts[card.id] ?? card.view.texte ?? "";
+
+  /** Enregistre un texte corrigé : il partira ainsi, que l'on touche la carte ou dise « oui ». */
+  async function keepText(card: AgentCard): Promise<void> {
+    const text = textOf(card).trim();
+    if (card.status !== "a_confirmer" || !text || text === (card.view.texte ?? "")) return;
+    const refused = await backend.edit(card.id, text).catch(() => "");
+    if (refused !== null) return refuse(card.id, refused || failed);
+    patchCard(card.id, { view: { ...card.view, texte: text } });
+  }
+
+  async function ask(text: string, chantierId?: string): Promise<void> {
+    const question = text.trim().slice(0, AGENT_QUESTION_MAX_LENGTH);
+    if (!question) return;
+    if (state.asking) {
+      next = { text: next ? `${next.text}\n${question}` : question, chantierId };
+      return set({ waiting: next.text });
+    }
+    reading++;
+    set({ asking: true, step: null, failure: null });
+    await Promise.all(
+      (state.thread?.messages ?? [])
+        .flatMap((m) => m.actions)
+        .filter((card) => state.texts[card.id] !== undefined && card.status === "a_confirmer")
+        // Un message vidé n'est plus à envoyer.
+        .map((card) => (textOf(card).trim() ? keepText(card) : settle(card, "drop"))),
+    );
+    const local = { question: `q-${Date.now()}`, answer: `a-${Date.now()}` };
+    let ids = local;
+    patch((all) => [
+      ...all,
+      newMessage(ids.question, "artisan", question),
+      newMessage(ids.answer, "assistante", ""),
+    ]);
+    const refused = await backend
+      .ask(
+        { question, ...(chantierId && { chantierId }) },
+        {
+          onStart: (real) => {
+            const before = ids;
+            ids = real;
+            patchMessage(before.question, (m) => ({ ...m, id: real.question }));
+            patchMessage(before.answer, (m) => ({ ...m, id: real.answer }));
+          },
+          onStep: (step) => set({ step }),
+          onAction: ({ message_id, ...card }) => {
+            if (message_id)
+              patchMessage(message_id, (m) => ({ ...m, actions: [...m.actions, card] }));
+            else patchCard(card.id, card);
+            if (card.status === "faite" || card.status === "annulee") changed();
+          },
+          onEnd: ({ content, result, failure: kind }) => {
+            patchMessage(ids.answer, (m) => ({
+              ...m,
+              status: kind ? "echec" : "terminee",
+              content,
+              result,
+            }));
+            if (kind) set({ failure: { kind, question, messageId: ids.answer } });
+          },
+        },
+      )
+      .catch((): AgentFailure => "error");
+    const unsent = refused !== null && ids === local;
+    if (unsent) {
+      // Jamais partie : la demande reste écrite, avec le motif.
+      patch((all) => all.filter((m) => m.id !== local.question && m.id !== local.answer));
+      set({ failure: { kind: refused, question, messageId: null } });
+    }
+    const following = next;
+    next = null;
+    const { failure, draft } = state;
+    set({
+      asking: false,
+      step: null,
+      waiting: null,
+      // Rien ne passe : « Réessayer » reprend tout.
+      ...(following &&
+        unsent &&
+        failure && { failure: { ...failure, question: `${question}\n${following.text}` } }),
+      // Fil coupé, sa réponse arrive encore : la suite revient dans la saisie.
+      ...(following &&
+        refused !== null &&
+        !unsent && { draft: [draft.trim(), following.text].filter(Boolean).join("\n") }),
+    });
+    if (following && refused === null) return ask(following.text, following.chantierId);
+    void reload();
+  }
+
+  /** Fait, annule ou écarte un geste ; un refus reste écrit sur sa carte. */
+  async function settle(card: AgentCard, act: AgentAct, text?: string): Promise<void> {
+    refuse(card.id, null);
+    const done = await backend
+      .settle(act, card.id, text)
+      .catch((): AgentSettled => ({ refused: null }));
+    if ("refused" in done) return refuse(card.id, done.refused ?? failed);
+    patchCard(card.id, {
+      status: done.status ?? DONE[act],
+      reversible: done.reversible ?? false,
+      ...(text === undefined ? {} : { view: { ...card.view, texte: text } }),
+    });
+    if (act !== "drop") changed();
+    void reload();
+  }
+
+  return {
+    initial: view,
+    view: () => view,
+    subscribe(listener) {
+      listeners.add(listener);
+      if (listeners.size === 1 && Date.now() - readAt > STALE_MS) void reload();
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    refresh() {
+      if (view.resuming || Date.now() - readAt > STALE_MS) void reload();
+    },
+    ask,
+    setDraft: (text) => set({ draft: typeof text === "string" ? text : text(state.draft) }),
+    textOf,
+    setText: (card, text) => set({ texts: { ...state.texts, [card.id]: text } }),
+    keepText,
+    refusalOf: (card) => state.refusals[card.id] ?? null,
+    run(card) {
+      const text = textOf(card).trim();
+      const edited = card.view.texte !== undefined && text !== card.view.texte;
+      return settle(card, "run", edited ? text : undefined);
+    },
+    undo: (card) => settle(card, "undo"),
+    drop: (card) => settle(card, "drop"),
+    async forget(what, id) {
+      await backend.forget(what, id);
+      await reload();
+    },
+    async clear() {
+      if (!(await backend.clear())) return;
+      set({ failure: null });
+      patch(() => []);
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Ce que les deux écrans affichent
+// ---------------------------------------------------------------------------
+
+/** Au-delà, la conversation d'avant est finie : la discussion s'ouvre sur le point du jour. */
+const FRESH_MS = 2 * 3_600_000;
+const DAY_MS = 86_400_000;
+
+/**
+ * Ouverture de la discussion : les messages déjà là, et le point du jour après eux quand la
+ * conversation d'avant est finie.
+ */
+export function agentOpening(view: AgentView): { known: ReadonlySet<string>; brief: boolean } {
+  const messages = view.thread?.messages ?? [];
+  const last = messages.at(-1);
+  return {
+    known: new Set(messages.map((m) => m.id)),
+    brief: !view.working && (!last || Date.now() - Date.parse(last.created_at) > FRESH_MS),
+  };
+}
+
+/** Gestes de la dernière réponse qui attendent l'accord ; ceux de la veille ne se signalent plus. */
+export function agentToConfirm(message: AgentMessage | undefined): number {
+  if (!message || Date.now() - Date.parse(message.created_at) > DAY_MS) return 0;
+  return message.actions.filter((a) => a.status === "a_confirmer").length;
+}
+
+/** Gestes à confirmer ensemble : un SMS part du téléphone, un par un, et un texte vide n'est rien. */
+export const agentConfirmable = (message: AgentMessage, textOf: AgentChat["textOf"]): AgentCard[] =>
+  message.actions.filter(
+    (card) =>
+      card.status === "a_confirmer" &&
+      card.kind !== "sms" &&
+      (card.view.texte === undefined || !!textOf(card).trim()),
+  );
+
+/** Jour à écrire au-dessus d'un message, quand il change ; `null` sinon. */
+export function agentDayBreak(list: readonly AgentMessage[], at: number): string | null {
+  const dayOf = (m: AgentMessage) => parisToday(new Date(m.created_at));
+  const message = list[at];
+  if (!message) return null;
+  const before = list[at - 1];
+  const day = dayOf(message);
+  return (before ? dayOf(before) !== day : day !== parisToday()) ? day : null;
+}
+
+export type AgentStarter =
+  | "next"
+  | "tomorrow"
+  | "note"
+  | "remind"
+  | "late"
+  | "request"
+  | "review"
+  | "unpaid"
+  | "quotes"
+  | "week"
+  | "block";
+
+/** Demandes à toucher, d'abord celles que la journée appelle. */
+export function agentStarters(position: TeamPosition, todo: readonly TodoItem[]): AgentStarter[] {
+  if (position === "ouvrier") return ["next", "tomorrow", "note", "remind"];
+  const has = (kind: TodoItem["kind"]) => todo.some((item) => item.kind === kind);
+  const list: AgentStarter[] = [
+    ...(has("rdv") ? (["late"] as const) : []),
+    ...(has("demande") ? (["request"] as const) : []),
+    ...(position === "patron" && has("avis") ? (["review"] as const) : []),
+    "tomorrow",
+    ...(position === "patron" ? (["unpaid", "quotes"] as const) : (["week"] as const)),
+    "block",
+    "remind",
+  ];
+  return list.slice(0, 4);
+}
+
+/** « 8 h », « 18 h 15 », « 32 m² » : ni l'unité ni les minutes ne passent seules à la ligne. */
+const UNIT = /(\d) (?=(?:h|min|km|m²|m³|m|€|%)(?![\p{L}\d]))/gu;
+const MINUTES = /(\d\u00a0h) (?=\d{2}(?!\d))/g;
+
+/** Texte d'une réponse ou d'une carte de l'assistante, avec ses espaces insécables. */
+export const agentTypography = (text: string): string =>
+  frenchSpacing(text).replace(UNIT, "$1\u00a0").replace(MINUTES, "$1\u00a0");
+
+const PHONE_NUMBER = /((?:\+33[\s\u00a0.]?|0)[1-9](?:[\s\u00a0.]?\d{2}){4})(?!\d)/g;
+
+/** Texte d'une réponse, coupé autour des numéros de téléphone à toucher. */
+export function agentTextParts(text: string): { text: string; phone: string | null }[] {
+  return agentTypography(text)
+    .split(PHONE_NUMBER)
+    .map((part, at) => ({ text: part, phone: at % 2 === 1 ? part.replace(/[^\d+]/g, "") : null }))
+    .filter((part) => part.text !== "");
+}

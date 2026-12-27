@@ -1,17 +1,16 @@
 "use client";
 
+import { agentToConfirm, type AgentMessage } from "@menao/core";
 import { X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { lazy, Suspense, useEffect, useEffectEvent, useState } from "react";
 import { createPortal } from "react-dom";
 import { RealObject } from "@/components/objects/objects";
-import { useProSpace } from "@/components/pro/app/space-context";
 import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import type { AgentMessage } from "@/lib/artisan/agent-client";
 import { frenchSpacing } from "@/lib/site/typography";
 import type { AgentExample } from "./agent-panel";
-import { useAgent, type Agent } from "./use-agent";
+import { useSpaceAgent, type Agent } from "./use-agent";
 import { useDock } from "./use-dock";
 import "./agent.css";
 
@@ -20,8 +19,6 @@ const AgentPanel = lazy(() => import("./agent-panel").then((m) => ({ default: m.
 
 /** Durée d'affichage de la réponse arrivée panneau fermé ; un geste à confirmer reste. */
 const TOAST_MS = 9000;
-/** Un geste proposé la veille n'est plus signalé. */
-const DAY_MS = 86_400_000;
 
 const CALL = "menao:assistante";
 
@@ -30,10 +27,6 @@ export const callAgent = (question?: string) =>
   window.dispatchEvent(new CustomEvent(CALL, { detail: { question } }));
 
 const stamp = (m: AgentMessage | undefined) => (m ? `${m.id}:${m.status}` : null);
-const toConfirm = (m: AgentMessage | undefined) =>
-  m && Date.now() - Date.parse(m.created_at) < DAY_MS
-    ? m.actions.filter((a) => a.status === "a_confirmer").length
-    : 0;
 
 /**
  * L'assistante de l'artisan (F-422, ADR 0590), à portée de main sur chaque page de l'espace. Posée à
@@ -41,8 +34,7 @@ const toConfirm = (m: AgentMessage | undefined) =>
  * redessiner en entier une page encore en chargement.
  */
 export function SpaceAgent() {
-  const { artisanId } = useProSpace();
-  return <AgentCorner agent={useAgent(artisanId)} />;
+  return <AgentCorner agent={useSpaceAgent()} />;
 }
 
 /**
@@ -57,7 +49,7 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
   const lift = useDock(pathname);
   const available = !!agent.thread;
   const last = agent.thread?.messages.at(-1);
-  const confirms = toConfirm(last);
+  const confirms = agentToConfirm(last);
 
   const show = () => setOpen(true);
   const hide = () => {

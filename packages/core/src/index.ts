@@ -252,3 +252,5 @@ export * from "./read-failure";
 export * from "./space-agent-tools";
 export * from "./space-agent-actions";
 export * from "./space-agent-context";
+export * from "./space-agent-chat";
+export * from "./event-stream";

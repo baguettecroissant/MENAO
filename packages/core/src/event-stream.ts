@@ -1,9 +1,16 @@
 /** Événement reçu au fil de l'eau d'une Edge Function (`data: {"type": …}`). */
 export type StreamEvent = { type: string } & Record<string, unknown>;
 
+/** Ce qu'il faut d'une réponse pour la lire morceau par morceau (site et application). */
+export type StreamedResponse = {
+  body: {
+    getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array | undefined }> };
+  } | null;
+};
+
 /** Lit une réponse au fil de l'eau : `onEvent` rend `true` pour arrêter la lecture. */
 export async function readEvents(
-  response: Response,
+  response: StreamedResponse,
   onEvent: (event: StreamEvent) => boolean | void,
 ): Promise<void> {
   const reader = response.body?.getReader();
