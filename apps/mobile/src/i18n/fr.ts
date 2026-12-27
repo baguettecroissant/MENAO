@@ -8091,6 +8091,7 @@ const texts = {
       demande: "Ouvrir la demande",
       conversation: "Ouvrir la conversation",
       preparer_devis: "Préparer le devis",
+      itineraire: "Itinéraire",
       appel: "Ouvrir l'appel",
       appel_offres: "Ouvrir l'appel d'offres",
       accueil: "Ouvrir l'accueil",

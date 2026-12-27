@@ -59,6 +59,7 @@ const BLOCK = "Bloque vendredi après-midi";
 const HABIT = "Retiens : pas de visite le vendredi après-midi";
 const TENDER = "Où en est mon appel d'offres ?";
 const PRICE = "Combien je facture quatre WC suspendus ?";
+const FUEL = "J'ai pris 45 € de gasoil";
 
 /** Demandes proposées, dans l'ordre ; les premières ouvrent la discussion. */
 export const EXAMPLE_AGENT_IDEAS: readonly string[] = [
@@ -67,6 +68,7 @@ export const EXAMPLE_AGENT_IDEAS: readonly string[] = [
   REQUEST,
   QUOTES,
   UNPAID,
+  FUEL,
   REVIEW,
   TENDER,
   BLOCK,
@@ -362,6 +364,14 @@ export function exampleAgentReplies(now: Date = new Date()): Record<string, Exam
       [["trouver_prix", "pose d'un WC suspendu"]],
       `${agentEuros(each)} HT l'unité dans votre bibliothèque, fourniture et pose comprises, avec 4 h de travail. Pour quatre : ${agentEuros(lineTotalHtCents(4_000, each))} HT et 16 h.`,
       { ouvrir: [{ ecran: "bibliotheque" }] },
+    ),
+    [FUEL]: reply(
+      [],
+      "C'est noté dans vos dépenses. Ajoutez la photo du ticket quand vous l'avez sous la main : la TVA se complète avec.",
+      {
+        actions: act("noter_depense", { montant: 45, objet: "Gasoil", categorie: "carburant" }),
+        ouvrir: [{ ecran: "depenses" }],
+      },
     ),
     [BLOCK]: reply(
       [["voir_agenda"]],

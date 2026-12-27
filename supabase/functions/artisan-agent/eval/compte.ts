@@ -176,6 +176,12 @@ const SITES: Site[] = [
 ];
 
 const nameOf = (s: Site) => [s.first, s.last].filter(Boolean).join(" ");
+/** Karim est sur la salle de bains de Camille ; Léa n'a pas encore de chantier. */
+const TEAM = [
+  { user_id: id("f01"), prenom: "Karim", nom: "Benali", role: "ouvrier" },
+  { user_id: id("f02"), prenom: "Léa", nom: "Roche", role: "ouvrier" },
+];
+
 const siteOf = (key: unknown) => SITES.find((s) => s.id === key);
 
 const DEMANDES = [
@@ -617,6 +623,7 @@ const rpcs = (position: TeamPosition): Record<string, (args: Row) => unknown> =>
       title: s.title,
       client_first_name: s.first || null,
       client_last_name: s.last,
+      adresse: s.street,
       ville_nom: s.city,
       code_postal: s.zip,
       appointment_at: s.visit ?? null,
@@ -768,7 +775,15 @@ const rpcs = (position: TeamPosition): Record<string, (args: Row) => unknown> =>
         planned_purchases_cents: 210_000,
       },
     ].filter((p) => !p_chantier_id || p.chantier_id === p_chantier_id),
-  my_team: () => ({ places: 3, utilisees: 1, membres: [] }),
+  my_team: () => ({
+    places: 3,
+    utilisees: TEAM.length + 1,
+    membres: TEAM.map((m) => ({ ...m, depuis: at("2026-11-02") })),
+  }),
+  chantier_team: ({ p_chantier_id }) =>
+    siteOf(p_chantier_id)
+      ? TEAM.map((m, i) => ({ ...m, affecte: i === 0 && p_chantier_id === IDS.bain }))
+      : null,
   my_plan_usage: () => ({
     formule: "premium",
     metiers: { nombre: 1, limite: null },
@@ -863,7 +878,7 @@ function query(rows: Row[], write?: (row: Row) => unknown) {
 
 /** Gestes qui se défont d'un toucher, comme en base (F-422). */
 const UNDOABLE = new Set(
-  "bloquer liberer absence retirer_absence jours_travaux pause client note_chantier note_visite dictee_devis rappel retirer_rappel retenir oublier appel_traite secretaire_pause".split(
+  "bloquer liberer absence retirer_absence jours_travaux pause client note_chantier note_visite dictee_devis rappel retirer_rappel retenir oublier appel_traite secretaire_pause depense equipe".split(
     " ",
   ),
 );

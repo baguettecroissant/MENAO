@@ -89,7 +89,7 @@ describe("assistante de l'espace d'exemples (F-426)", () => {
       .flatMap((r) => r.actions)
       .filter((a) => a.direct)
       .map((a) => a.kind);
-    expect(direct.sort()).toEqual(["bloquer", "rappel", "retenir"]);
+    expect(direct.sort()).toEqual(["bloquer", "depense", "rappel", "retenir"]);
   });
 
   it("enchaîne sur la suite, puis sur ce qui n'a pas été montré", () => {

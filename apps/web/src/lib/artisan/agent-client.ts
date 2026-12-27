@@ -1,6 +1,7 @@
 import {
   agentFailure,
   agentRefusal,
+  agentRouteUrl,
   readAgentAnswer,
   type AgentBackend,
   type AgentCard,
@@ -104,7 +105,7 @@ const SCREEN_HREF: Record<AgentScreen, string> = {
 };
 
 /** Adresse de l'écran proposé par une réponse. */
-export function agentHref({ ecran, id }: AgentLink): string | null {
+export function agentHref({ ecran, id, adresse }: AgentLink): string | null {
   switch (ecran) {
     case "chantier":
       return id ? `/pro/chantiers/${id}` : null;
@@ -118,6 +119,8 @@ export function agentHref({ ecran, id }: AgentLink): string | null {
       return id ? `/pro/secretaire/appels/${id}` : null;
     case "appel_offres":
       return id ? `/pro/demandes/appels-offres/${id}` : null;
+    case "itineraire":
+      return adresse ? agentRouteUrl(adresse, "google") : null;
     default:
       return SCREEN_HREF[ecran];
   }

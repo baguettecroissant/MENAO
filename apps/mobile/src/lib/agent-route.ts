@@ -1,4 +1,4 @@
-import type { AgentLink, AgentScreen } from "@menao/core";
+import { agentRouteUrl, type AgentLink, type AgentScreen } from "@menao/core";
 
 /**
  * Écran de l'application pour chaque écran que l'assistante propose (F-427, ADR 0595). `null` :
@@ -35,7 +35,10 @@ const SCREENS: Record<AgentScreen, string | null> = {
   aide: "/aide",
 };
 
-export function agentRoute({ ecran, id }: AgentLink): string | null {
+export function agentRoute(
+  { ecran, id, adresse }: AgentLink,
+  maps: "apple" | "google" = "apple",
+): string | null {
   switch (ecran) {
     case "chantier":
       return id ? `/pro-chantier/${id}` : null;
@@ -49,6 +52,8 @@ export function agentRoute({ ecran, id }: AgentLink): string | null {
       return id ? `/pro-secretaire-appel?id=${id}` : null;
     case "appel_offres":
       return null;
+    case "itineraire":
+      return adresse ? agentRouteUrl(adresse, maps) : null;
     default:
       return SCREENS[ecran];
   }

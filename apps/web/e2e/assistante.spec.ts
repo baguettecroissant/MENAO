@@ -36,7 +36,14 @@ test("assistante : gestes faits, annulés, préparés puis confirmés d'un mot",
   await expect(manon.getByText("Zone d'intervention : Antibes.")).toBeVisible();
   await expect(manon.getByRole("link", { name: "Ouvrir ma zone" })).toBeVisible();
   await ask("Combien je facture 12 m² de faïence ?");
-  await expect(manon.getByText(/^(Prix de vente HT|Aucun ouvrage trouvé)/)).toBeVisible();
+  await expect(manon.getByText("Prix de vente HT")).toBeVisible();
+
+  // Une dépense dite en passant : notée aussitôt, puis annulée.
+  await ask("J'ai pris 45 € de gasoil");
+  await expect(manon.getByText("Dépense notée")).toBeVisible();
+  await expect(manon.getByText("45 € TTC · Gasoil")).toBeVisible();
+  await manon.getByRole("button", { name: "Annuler" }).last().click();
+  await expect(manon.getByText("Annulé").last()).toBeVisible();
 
   // Un rappel : visible dans « Rappels et mémoire », et supprimable.
   await ask("Rappelle-moi les rails");

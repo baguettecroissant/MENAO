@@ -6,6 +6,7 @@
  */
 import { addDays, minutesToTime, parisDateTime, timeToMinutes } from "./agenda";
 import { parisLocalToDate } from "./appointment";
+import { EXPENSE_CATEGORIES, type ExpenseCategory } from "./expense-reading";
 import type { AgentCall, AgentInput, AgentRefKind, AgentRefs } from "./space-agent-tools";
 
 // ---------------------------------------------------------------------------
@@ -21,6 +22,10 @@ export type AgentChantier = {
   status: string;
   phone: string | null;
   place: string | null;
+  /** Numéro et rue. */
+  address?: string | null;
+  /** Personnes de l'équipe sur ce chantier, connues une fois sa fiche lue. */
+  team?: string[];
   visit: { id: string | null; startsAt: string; minutes: number } | null;
 };
 export type AgentRequest = { id: string; title: string; client: string | null; status: string };
@@ -47,6 +52,8 @@ export type AgentBook = {
   absences: Map<string, { label: string | null; startsOn: string; endsOn: string }>;
   rappels: Map<string, { text: string; at: string }>;
   memoire: Map<string, string>;
+  /** Équipe de l'entreprise, hors patron. */
+  equipe: Map<string, string>;
   /** Paiements en attente : chantier et tranche. */
   impayes: { chantierId: string; tranche: string; cents: number }[];
 };
@@ -62,6 +69,7 @@ export const emptyAgentBook = (): AgentBook => ({
   absences: new Map(),
   rappels: new Map(),
   memoire: new Map(),
+  equipe: new Map(),
   impayes: [],
 });
 
@@ -105,6 +113,8 @@ export const AGENT_ACTION_KINDS = [
   "appel_traite",
   "secretaire_pause",
   "secretaire_consigne",
+  "depense",
+  "equipe",
 ] as const;
 export type AgentActionKind = (typeof AGENT_ACTION_KINDS)[number];
 
@@ -276,6 +286,17 @@ const CANCEL: Record<string, string> = {
   meteo: "Météo",
   client: "À la demande du client",
   autre: "Autre raison",
+};
+
+/** Mêmes noms que dans la page Dépenses. */
+const EXPENSE_SAID: Record<ExpenseCategory, string> = {
+  materiaux: "Matériaux",
+  outillage: "Outillage",
+  location: "Location",
+  sous_traitance: "Sous-traitance",
+  carburant: "Carburant et déplacements",
+  abonnements: "Logiciel et abonnements",
+  autre: "Autre",
 };
 
 // ---------------------------------------------------------------------------
@@ -938,6 +959,105 @@ export function prepareAgentActions(
             chantier: c.id,
           },
           direct: true,
+        });
+      }
+
+      case "noter_depense": {
+        const amount = Number(input.montant);
+        const cents = Math.round(amount * 100);
+        if (!Number.isFinite(amount) || cents < 1 || cents > 100_000_000) {
+          refuse("montant : en euros, plus grand que zéro");
+        }
+        const title = needText(input, "objet", 140);
+        const supplier = text(input, "fournisseur", 120);
+        const category = EXPENSE_CATEGORIES.find((k) => k === input.categorie) ?? null;
+        const c = typeof input.chantier === "string" && input.chantier ? site() : null;
+        const day = input.date ? needDate(input, "date") : today;
+        if (day > today) refuse("date : aujourd'hui ou avant");
+        const due = input.a_payer_le ? needDate(input, "a_payer_le") : null;
+        if (due && due < day) refuse("a_payer_le : après l'achat");
+        // Le taux ne se devine pas : sans lui, tout reste hors TVA, à compléter avec le ticket.
+        const rate = typeof input.tva === "number" ? Math.round(input.tva * 100) : null;
+        if (rate !== null && ![0, 210, 550, 1000, 2000].includes(rate))
+          refuse("tva : taux inconnu");
+        const net = Math.round((cents * 10_000) / (10_000 + (rate ?? 0)));
+        return single({
+          kind: "depense",
+          args: {
+            ...(c ? { chantier_id: c.id } : {}),
+            depense: {
+              title,
+              ...(supplier ? { supplier_name: supplier } : {}),
+              ...(category ? { category } : {}),
+              kind: "ticket",
+              issued_on: day,
+              ...(due ? { due_on: due } : { paid_on: day }),
+              ...(c ? { chantier_id: c.id } : {}),
+              total_ht_cents: net,
+              total_tva_cents: cents - net,
+              ...(rate === null ? { notes: "TVA à compléter avec le ticket." } : {}),
+            },
+          },
+          view: {
+            titre: "Noter une dépense",
+            fait: "Dépense notée",
+            details: [
+              [`${agentEuros(cents)} TTC`, title, supplier].filter(Boolean).join(" · "),
+              [
+                category ? EXPENSE_SAID[category] : null,
+                day === today ? "aujourd'hui" : agentDay(day, today),
+                due ? `à payer le ${agentDay(due, today)}` : null,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+              ...(c ? [`Chantier : ${c.title}`] : []),
+              ...(rate === null
+                ? ["TVA à compléter avec le ticket"]
+                : [`Dont TVA ${agentEuros(cents - net)}`]),
+            ],
+            bouton: "Noter",
+            ...(c ? { chantier: c.id } : {}),
+          },
+          direct: true,
+        });
+      }
+
+      case "affecter_equipe": {
+        const c = site();
+        const { team } = c;
+        if (!team) return refuse("lis d'abord ce chantier avec voir_chantier : il donne l'équipe");
+        const people = (key: string) =>
+          (Array.isArray(input[key]) ? (input[key] as unknown[]) : []).map((ref) => {
+            const id = refs.id("equipier", String(ref));
+            const name = id ? book.equipe.get(id) : undefined;
+            return id && name ? { id, name } : refuse(`${key} : repère d'équipe inconnu (E-…)`);
+          });
+        const added = people("ajouter").filter((p) => !team.includes(p.id));
+        const removed = people("retirer").filter((p) => team.includes(p.id));
+        if (added.length + removed.length === 0) {
+          refuse("rien à changer : l'équipe de ce chantier est déjà ainsi");
+        }
+        const names = (list: { name: string }[]) => list.map((p) => p.name).join(", ");
+        return single({
+          kind: "equipe",
+          args: {
+            chantier_id: c.id,
+            ajouter: added.map((p) => p.id),
+            retirer: removed.map((p) => p.id),
+          },
+          view: {
+            titre: `Équipe du chantier de ${who(c)}`,
+            fait: `Équipe du chantier de ${who(c)} mise à jour`,
+            details: [
+              ...about(c),
+              ...(added.length ? [`Sur le chantier : ${names(added)}`] : []),
+              ...(removed.length ? [`Retiré du chantier : ${names(removed)}`] : []),
+              ...(added.length ? ["MENAO prévient les personnes ajoutées"] : []),
+            ],
+            bouton: "Confirmer l'équipe",
+            chantier: c.id,
+          },
+          direct: false,
         });
       }
 

@@ -10,6 +10,12 @@ describe("écrans proposés par l'assistante", () => {
     expect(agentRoute({ ecran: "preparer_devis", id: ID })).toBe(`/pro-chantier/${ID}/devis`);
     expect(agentRoute({ ecran: "appel", id: ID })).toBe(`/pro-secretaire-appel?id=${ID}`);
     expect(agentRoute({ ecran: "chantier" })).toBeNull();
+    const way = { ecran: "itineraire" as const, id: ID, adresse: "3 rue du Modèle, 06800 Cagnes" };
+    expect(agentRoute(way)).toBe(
+      "https://maps.apple.com/?daddr=3%20rue%20du%20Mod%C3%A8le%2C%2006800%20Cagnes",
+    );
+    expect(agentRoute(way, "google")).toContain("https://www.google.com/maps/dir/?api=1&dest");
+    expect(agentRoute({ ecran: "itineraire", id: ID })).toBeNull();
     expect(AGENT_SCREENS.filter((ecran) => !agentRoute({ ecran }))).toEqual([
       "appels_offres",
       "formule",

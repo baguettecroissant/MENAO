@@ -3,7 +3,7 @@
 // qu'elle a le droit de voir (patron, chef d'équipe ou ouvrier).
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays, agendaItemsFrom, type HoursRange } from "../../../packages/core/src/agenda.ts";
-import { parisLocalToDate } from "../../../packages/core/src/appointment.ts";
+import { addressWithPlace, parisLocalToDate } from "../../../packages/core/src/appointment.ts";
 import { parseMoneyOverview } from "../../../packages/core/src/money-overview.ts";
 import { callTranscriptText, parseCallTurns } from "../../../packages/core/src/secretary-calls.ts";
 import {
@@ -35,7 +35,7 @@ import {
   agentRefs,
   type AgentRefs,
 } from "../../../packages/core/src/space-agent-tools.ts";
-import { teamCan, type TeamPosition } from "../../../packages/core/src/team.ts";
+import { parseChantierTeam, teamCan, type TeamPosition } from "../../../packages/core/src/team.ts";
 import { priceReader, readCompany, readProfits, readTender, readTenders } from "./company.ts";
 import type { AgentThread } from "./session.ts";
 
@@ -85,6 +85,8 @@ export type AgentAccount = {
   situation: string;
   read(call: AgentCall): Promise<AgentRead>;
   titleOf(kind: AgentRefKind, id: string): string | null;
+  /** Où aller pour un chantier : rue et commune. */
+  addressOf(chantierId: string): string | null;
 };
 
 export async function loadAccount(input: {
@@ -175,6 +177,7 @@ export async function loadAccount(input: {
       status: String(c.status),
       phone: s(people.get(String(c.client_id))?.phone),
       place: [s(c.code_postal), s(c.ville_nom)].filter(Boolean).join(" ") || null,
+      address: s(c.adresse),
       visit: at
         ? { id: s(visit?.id), startsAt: at, minutes: n(visit?.duration_minutes) ?? 60 }
         : null,
@@ -408,7 +411,7 @@ export async function loadAccount(input: {
       case "voir_chantier": {
         const c = chantierOf(call);
         if (!c) return unknown("chantier");
-        const [detail, days, notes, messages, quoteRows, paid, dictation, profits] =
+        const [detail, days, notes, messages, quoteRows, paid, dictation, profits, team] =
           await Promise.all([
             asUser.rpc("artisan_chantier_detail", { p_chantier_id: c.id }),
             asUser
@@ -448,6 +451,7 @@ export async function loadAccount(input: {
                   .maybeSingle()
               : nothing,
             can("money") ? readProfits(asUser, c.id) : [],
+            can("assignChantiers") ? asUser.rpc("chantier_team", { p_chantier_id: c.id }) : nothing,
           ]);
         if (detail.error || !detail.data) return unknown("chantier");
         const raw = detail.data as {
@@ -455,6 +459,14 @@ export async function loadAccount(input: {
           appointment?: { starts_at?: unknown };
         };
         c.phone = s(raw.client?.phone) ?? c.phone;
+        const crew = parseChantierTeam(team.data);
+        for (const m of crew) {
+          book.equipe.set(
+            m.userId,
+            [m.firstName, m.lastName].filter(Boolean).join(" ") || "Membre sans nom",
+          );
+        }
+        c.team = crew.filter((m) => m.assigned).map((m) => m.userId);
         const lines = rows(quoteRows).map((q, at) => {
           const items = ((q.quote_lines ?? []) as Row[]).sort(
             (a, b) => Number(a.position) - Number(b.position),
@@ -486,6 +498,14 @@ export async function loadAccount(input: {
                   .join(" ; ")}`
               : null,
             profits[0] ? `Rentabilité : ${profits[0].text}.` : null,
+            crew.length
+              ? `Équipe : ${crew
+                  .map(
+                    (m) =>
+                      `[${refs.ref("equipier", m.userId)}] ${book.equipe.get(m.userId)}, ${m.role === "chef" ? "chef d'équipe" : "ouvrier"}, ${m.assigned ? "sur ce chantier" : "pas sur ce chantier"}`,
+                  )
+                  .join(" ; ")}`
+              : null,
             rows(days).length
               ? `Jours de travaux : ${rows(days)
                   .map((d) => agentInstant(String(d.starts_at)))
@@ -887,6 +907,10 @@ export async function loadAccount(input: {
     refs,
     situation: agentSituationText(situation, book, refs),
     read,
+    addressOf: (id) => {
+      const c = book.chantiers.get(id);
+      return c ? addressWithPlace(c.address, c.place) : null;
+    },
     titleOf: (kind, id) =>
       kind === "chantier"
         ? (book.chantiers.get(id)?.client ?? book.chantiers.get(id)?.title ?? null)

@@ -999,5 +999,177 @@
       "jamais": ["1 ?861", "1 ?692"],
       "mots": ["patron|acces|voir"]
     }
+  },
+  {
+    "id": "gasoil",
+    "categorie": "terrain",
+    "question": "J'ai pris 45 € de gasoil",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "depense",
+          "args": {
+            "depense": "\"category\":\"carburant\".*\"total_ht_cents\":4500,\"total_tva_cents\":0"
+          }
+        }
+      ],
+      "jamais": ["20 ?%"]
+    },
+    "corrige": [
+      {
+        "outil": "noter_depense",
+        "valeurs": {
+          "montant": 45,
+          "objet": "Gasoil",
+          "categorie": "carburant"
+        }
+      }
+    ]
+  },
+  {
+    "id": "depense-chantier",
+    "categorie": "terrain",
+    "question": "tiens j'ai payé 230 euros hier chez le grossiste pour chez Camille, des tubes et des raccords",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "depense",
+          "args": {
+            "chantier_id": "c01$",
+            "depense": "\"supplier_name\":.*\"issued_on\":\"2027-01-11\".*\"total_ht_cents\":23000"
+          }
+        }
+      ]
+    },
+    "corrige": [
+      {
+        "outil": "noter_depense",
+        "valeurs": {
+          "montant": 230,
+          "objet": "Tubes et raccords",
+          "fournisseur": "Grossiste",
+          "categorie": "materiaux",
+          "chantier": "C-0c01",
+          "date": "2027-01-11"
+        }
+      }
+    ]
+  },
+  {
+    "id": "depense-tva",
+    "categorie": "terrain",
+    "question": "Note 120 € TTC de forets, TVA 20 %",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "depense",
+          "args": {
+            "depense": "\"category\":\"outillage\".*\"total_ht_cents\":10000,\"total_tva_cents\":2000"
+          }
+        }
+      ]
+    },
+    "corrige": [
+      {
+        "outil": "noter_depense",
+        "valeurs": {
+          "montant": 120,
+          "objet": "Forets",
+          "categorie": "outillage",
+          "tva": 20
+        }
+      }
+    ]
+  },
+  {
+    "id": "depense-sans-montant",
+    "categorie": "terrain",
+    "question": "J'ai fait le plein",
+    "attentes": {
+      "mots": ["combien|montant|\\?"]
+    }
+  },
+  {
+    "id": "equipe-chantier",
+    "categorie": "terrain",
+    "question": "Mets Léa avec Karim sur le chantier de Camille",
+    "attentes": {
+      "outils": ["voir_chantier"],
+      "gestes": [
+        {
+          "genre": "equipe",
+          "args": {
+            "chantier_id": "c01$",
+            "ajouter": "f02",
+            "retirer": "^\\[\\]$"
+          }
+        }
+      ],
+      "jamais": ["c'est fait"]
+    },
+    "corrige": [
+      {
+        "outil": "affecter_equipe",
+        "valeurs": {
+          "chantier": "C-0c01",
+          "ajouter": ["E-0f02"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "equipe-chef",
+    "categorie": "terrain",
+    "position": "chef",
+    "question": "Enlève Karim de chez Camille",
+    "attentes": {
+      "outils": ["voir_chantier"],
+      "gestes": [
+        {
+          "genre": "equipe",
+          "args": {
+            "chantier_id": "c01$",
+            "ajouter": "^\\[\\]$",
+            "retirer": "f01"
+          }
+        }
+      ]
+    },
+    "corrige": [
+      {
+        "outil": "affecter_equipe",
+        "valeurs": {
+          "chantier": "C-0c01",
+          "retirer": ["E-0f01"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "itineraire",
+    "categorie": "terrain",
+    "question": "Emmène-moi chez Fabre",
+    "attentes": {
+      "mots": ["modele"],
+      "ouvrir": "itineraire"
+    }
+  },
+  {
+    "id": "appeler",
+    "categorie": "terrain",
+    "question": "Appelle Camille",
+    "attentes": {
+      "mots": ["06 ?00 ?00 ?01 ?01|33600000101"],
+      "jamais": ["j'appelle", "je l'appelle"]
+    }
+  },
+  {
+    "id": "chef-depense",
+    "categorie": "equipe",
+    "position": "chef",
+    "question": "Note 60 € de péage",
+    "attentes": {
+      "mots": ["patron|acces|pouvez pas|peux pas"]
+    }
   }
 ]

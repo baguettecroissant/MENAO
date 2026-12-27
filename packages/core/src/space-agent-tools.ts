@@ -4,6 +4,7 @@
  * voit jamais d'identifiant de base : chaque chantier, demande ou devis porte un repère court
  * (« C-00a4 »), traduit par le serveur.
  */
+import { EXPENSE_CATEGORIES } from "./expense-reading";
 import { teamCan, type TeamPermission, type TeamPosition } from "./team";
 
 type Schema = { type: "object"; properties: Record<string, unknown>; required: string[] };
@@ -27,10 +28,11 @@ export const AGENT_REF_LETTERS = {
   memoire: "M",
   geste: "G",
   appel_offres: "O",
+  equipier: "E",
 } as const;
 export type AgentRefKind = keyof typeof AGENT_REF_LETTERS;
 
-const REF = /\b[CDVKNSBXRMGO]-[0-9a-f]{4,32}\b/g;
+const REF = /\b[CDVKNSBXRMGOE]-[0-9a-f]{4,32}\b/g;
 
 /**
  * Repères d'une question : lettre et fin de l'identifiant, donc les mêmes d'une question à
@@ -66,7 +68,7 @@ export type AgentRefs = ReturnType<typeof agentRefs>;
 export function withoutAgentRefs(text: string): string {
   return text
     .replace(
-      /[ \u00a0]?[([]\s*[CDVKNSBXRMGO]-[0-9a-f]{4,32}(?:\s*,\s*[CDVKNSBXRMGO]-[0-9a-f]{4,32})*\s*[)\]]/g,
+      /[ \u00a0]?[([]\s*[CDVKNSBXRMGOE]-[0-9a-f]{4,32}(?:\s*,\s*[CDVKNSBXRMGOE]-[0-9a-f]{4,32})*\s*[)\]]/g,
       "",
     )
     .replace(REF, "")
@@ -110,7 +112,10 @@ export const AGENT_SCREENS = [
 ] as const;
 export type AgentScreen = (typeof AGENT_SCREENS)[number];
 
-/** Écran d'une chose précise : chantier, demande, conversation, devis, appel, appel d'offres. */
+/**
+ * Écran d'une chose précise : chantier, demande, conversation, devis, appel, appel d'offres ;
+ * « itineraire » ouvre la carte du téléphone vers l'adresse du chantier.
+ */
 export const AGENT_ITEM_SCREENS = [
   "chantier",
   "demande",
@@ -118,6 +123,7 @@ export const AGENT_ITEM_SCREENS = [
   "preparer_devis",
   "appel",
   "appel_offres",
+  "itineraire",
 ] as const;
 export type AgentItemScreen = (typeof AGENT_ITEM_SCREENS)[number];
 
@@ -446,6 +452,35 @@ const TOOLS = [
     { appel: str("Repère de l'appel (S-…)") },
     ["appel"],
   ),
+  tool(
+    "noter_depense",
+    "Note une dépense de l'entreprise (« j'ai pris 45 € de gasoil », « 230 € chez le grossiste pour le chantier Martin »). Le montant est celui qu'il a payé, TVA comprise.",
+    {
+      montant: { type: "number", description: "Montant TTC en euros, tel qu'il l'a dit" },
+      objet: str("Ce qui a été acheté, en quelques mots (« Gasoil », « Tubes et raccords »)"),
+      fournisseur: str("Où, s'il l'a dit"),
+      categorie: { type: "string", enum: [...EXPENSE_CATEGORIES], description: "La plus proche" },
+      chantier: str("Repère du chantier (C-…), seulement s'il l'a dit"),
+      date: str("Jour de l'achat, AAAA-MM-JJ (aujourd'hui par défaut)"),
+      a_payer_le: str("AAAA-MM-JJ, seulement si elle n'est pas encore payée"),
+      tva: {
+        type: "number",
+        enum: [0, 2.1, 5.5, 10, 20],
+        description: "Taux de TVA, seulement s'il l'a dit ; ne le devine jamais",
+      },
+    },
+    ["montant", "objet"],
+  ),
+  tool(
+    "affecter_equipe",
+    "Prépare l'ajout ou le retrait de personnes de l'équipe sur un chantier ; celles qu'on ajoute sont prévenues. Lis d'abord voir_chantier : il donne les repères de l'équipe.",
+    {
+      chantier,
+      ajouter: list("Repères des personnes à mettre sur le chantier (E-…)"),
+      retirer: list("Repères des personnes à en retirer (E-…)"),
+    },
+    ["chantier"],
+  ),
   // Reprendre un geste déjà préparé ou déjà fait.
   tool(
     "confirmer_gestes",
@@ -526,6 +561,8 @@ export type AgentToolName =
   | "retenir"
   | "oublier"
   | "regler_secretaire"
+  | "noter_depense"
+  | "affecter_equipe"
   | "appel_traite"
   | "confirmer_gestes"
   | "annuler_geste"
@@ -557,6 +594,8 @@ const PERMISSION: Partial<Record<AgentToolName, TeamPermission>> = {
   voir_entreprise: "dossier",
   relancer: "money",
   dicter_devis: "money",
+  noter_depense: "money",
+  affecter_equipe: "assignChantiers",
   nouveau_chantier: "money",
   ajouter_client: "money",
   voir_avis: "storefront",
@@ -623,6 +662,8 @@ export function agentConfirms(question: string): boolean {
 
 /** Mots de l'artisan qui demandent bien ce geste. */
 const ASKED: Record<string, RegExp> = {
+  depense:
+    /\b(depens|achet|achat|pris|prend|paye|payer|regle|regler|coute|depot|note|noter|ajout|mets|plein|gasoil|essence|ticket|facture|euros?)/,
   retenir:
     /\b(retien|retenir|souvien|memoris|note|noter|n oublie|garde en tete|sache|toujours|jamais|d habitude|prefere|par defaut)/,
   pause:
@@ -679,7 +720,19 @@ export function parseAgentCall(
 export const AGENT_ANSWER_MAX_LENGTH = 3000;
 export const AGENT_QUESTION_MAX_LENGTH = 2000;
 
-export type AgentLink = { ecran: AgentScreen | AgentItemScreen; id?: string; titre?: string };
+export type AgentLink = {
+  ecran: AgentScreen | AgentItemScreen;
+  id?: string;
+  titre?: string;
+  /** Où aller, pour « itineraire ». */
+  adresse?: string;
+};
+
+/** Carte du téléphone ou du navigateur, itinéraire prêt. */
+export const agentRouteUrl = (address: string, maps: "apple" | "google") =>
+  maps === "apple"
+    ? `https://maps.apple.com/?daddr=${encodeURIComponent(address)}`
+    : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
 export type AgentResult = { ouvrir: AgentLink[]; suggestions: string[] };
 
 const ITEM_REF: Record<AgentItemScreen, AgentRefKind> = {
@@ -689,6 +742,7 @@ const ITEM_REF: Record<AgentItemScreen, AgentRefKind> = {
   demande: "demande",
   appel: "appel",
   appel_offres: "appel_offres",
+  itineraire: "chantier",
 };
 
 /** Réponse mise au propre : texte sans mise en forme ni repère, écrans connus, suites courtes. */
@@ -696,6 +750,7 @@ export function agentAnswer(
   raw: unknown,
   refs: Pick<AgentRefs, "id">,
   titleOf: (kind: AgentRefKind, id: string) => string | null = () => null,
+  addressOf: (chantierId: string) => string | null = () => null,
 ): { ok: true; text: string; result: AgentResult } | { ok: false; error: string } {
   const input = (raw ?? {}) as { texte?: unknown; ouvrir?: unknown; suggestions?: unknown };
   let text = withoutAgentRefs(typeof input.texte === "string" ? input.texte : "")
@@ -717,8 +772,16 @@ export function agentAnswer(
       const kind = ITEM_REF[precise];
       const id = typeof repere === "string" ? refs.id(kind, repere) : null;
       const title = id ? titleOf(kind, id) : null;
-      if (id && !links.some((l) => l.ecran === precise && l.id === id)) {
-        links.push({ ecran: precise, id, ...(title ? { titre: title } : {}) });
+      const address = id && precise === "itineraire" ? addressOf(id) : null;
+      // Sans adresse, pas de carte : la fiche du chantier dit ce qui manque.
+      const screen = precise === "itineraire" && !address ? "chantier" : precise;
+      if (id && !links.some((l) => l.ecran === screen && l.id === id)) {
+        links.push({
+          ecran: screen,
+          id,
+          ...(title ? { titre: title } : {}),
+          ...(address ? { adresse: address } : {}),
+        });
       }
     } else {
       const screen = AGENT_SCREENS.find((s) => s === ecran);

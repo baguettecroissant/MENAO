@@ -254,9 +254,11 @@ async function preview(): Promise<number> {
     }
     if (c.attentes.gestes?.length) {
       const { account } = await open(c);
-      // Certains repères n'existent qu'une fois lus (avis).
+      // Certains repères n'existent qu'une fois lus (avis, équipe d'un chantier).
       for (const name of (c.attentes.outils ?? []) as AgentToolName[]) {
-        if (isAgentRead(name)) await account.read({ tool: name, input: {} });
+        if (isAgentRead(name)) {
+          await account.read({ tool: name, input: c.corrige?.[0]?.valeurs ?? {} });
+        }
       }
       const done = (c.corrige ?? []).flatMap(({ outil, valeurs }): AgentAction[] => {
         if (!tools.has(outil)) wrong(`${c.id} : outil inconnu ou fermé, ${outil}`);
