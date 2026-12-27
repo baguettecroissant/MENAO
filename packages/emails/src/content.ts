@@ -84,6 +84,7 @@ export const NOTIFICATION_TYPES = [
   "agents_minutes_epuisees",
   // Message ou rendez-vous pris par la secrétaire dédiée de l'artisan (ADR 0232).
   "secretaire_message",
+  "assistante_rappel",
   // Synthèse du mois de l'agent comptable avancé (ADR 0237).
   "synthese_mois",
   // Relance d'un paiement dû, au nom de l'artisan (ADR 0238).
@@ -2111,6 +2112,24 @@ export function notificationContent(
         ],
         quote: text(data, "motif"),
         cta: { label: "Voir le message", url: link("/pro/secretaire") },
+      };
+    }
+    case "assistante_rappel": {
+      // Rappel demandé à l'assistante personnelle (ADR 0590) : ses propres mots, au bon moment.
+      const site = text(data, "chantier_id");
+      const name = text(data, "titre");
+      return {
+        subject: `Rappel : ${text(data, "texte") ?? "à faire"}`,
+        preview: "Le rappel que vous avez demandé à votre assistante.",
+        title: "Votre rappel",
+        paragraphs: [
+          hello(ctx.firstName),
+          `Vous m'avez demandé de vous le rappeler${name ? `, pour le chantier « ${name} »` : ""}.`,
+        ],
+        quote: text(data, "texte"),
+        cta: site
+          ? { label: "Ouvrir le chantier", url: link(`/pro/chantiers/${site}`) }
+          : { label: "Ouvrir mon espace", url: link("/pro/tableau-de-bord") },
       };
     }
     case "synthese_mois": {

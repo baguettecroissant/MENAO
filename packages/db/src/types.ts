@@ -2356,6 +2356,191 @@ export type Database = {
           },
         ];
       };
+      assistant_actions: {
+        Row: {
+          args: NonNullable<Json>;
+          artisan_id: string;
+          created_at: string;
+          done_at: string | null;
+          id: string;
+          kind: string;
+          message_id: string;
+          position: number;
+          status: string;
+          undo: Json | null;
+          user_id: string;
+          view: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          args: NonNullable<Json>;
+          artisan_id: string;
+          created_at?: string;
+          done_at?: string | null;
+          id?: string;
+          kind: string;
+          message_id: string;
+          position?: number;
+          status?: string;
+          undo?: Json | null;
+          user_id: string;
+          view: NonNullable<Json>;
+        };
+        Update: {
+          args?: NonNullable<Json>;
+          artisan_id?: string;
+          created_at?: string;
+          done_at?: string | null;
+          id?: string;
+          kind?: string;
+          message_id?: string;
+          position?: number;
+          status?: string;
+          undo?: Json | null;
+          user_id?: string;
+          view?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assistant_actions_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "assistant_actions_message_id_fkey";
+            columns: ["message_id"];
+            isOneToOne: false;
+            referencedRelation: "assistant_messages";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      assistant_messages: {
+        Row: {
+          artisan_id: string;
+          content: string;
+          created_at: string;
+          id: string;
+          result: Json | null;
+          role: string;
+          status: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          content?: string;
+          created_at?: string;
+          id?: string;
+          result?: Json | null;
+          role: string;
+          status?: string;
+          user_id: string;
+        };
+        Update: {
+          artisan_id?: string;
+          content?: string;
+          created_at?: string;
+          id?: string;
+          result?: Json | null;
+          role?: string;
+          status?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assistant_messages_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      assistant_notes: {
+        Row: {
+          artisan_id: string;
+          body: string;
+          created_at: string;
+          id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          body: string;
+          created_at?: string;
+          id?: string;
+          user_id: string;
+        };
+        Update: {
+          artisan_id?: string;
+          body?: string;
+          created_at?: string;
+          id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assistant_notes_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      assistant_reminders: {
+        Row: {
+          artisan_id: string;
+          body: string;
+          chantier_id: string | null;
+          created_at: string;
+          id: string;
+          remind_at: string;
+          sent_at: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          body: string;
+          chantier_id?: string | null;
+          created_at?: string;
+          id?: string;
+          remind_at: string;
+          sent_at?: string | null;
+          user_id: string;
+        };
+        Update: {
+          artisan_id?: string;
+          body?: string;
+          chantier_id?: string | null;
+          created_at?: string;
+          id?: string;
+          remind_at?: string;
+          sent_at?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assistant_reminders_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "assistant_reminders_chantier_id_fkey";
+            columns: ["chantier_id"];
+            isOneToOne: false;
+            referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       audit_logs: {
         Row: {
           action: string;
@@ -12617,6 +12802,13 @@ export type Database = {
         Returns: string;
       };
       artisans_feminine_trades: { Args: { p_artisan_ids: string[] }; Returns: string[] };
+      assistant_ask: { Args: { p_question: string }; Returns: Json };
+      assistant_clear: { Args: Record<PropertyKey, never>; Returns: undefined };
+      assistant_drop_action: { Args: { p_action_id: string }; Returns: undefined };
+      assistant_drop_reminder: { Args: { p_id: string }; Returns: undefined };
+      assistant_forget: { Args: { p_id: string }; Returns: undefined };
+      assistant_run_action: { Args: { p_action_id: string; p_text?: string }; Returns: Json };
+      assistant_undo_action: { Args: { p_action_id: string }; Returns: undefined };
       attribute_project_partner: {
         Args: { p_code: string; p_project_id: string };
         Returns: boolean;
@@ -13338,6 +13530,7 @@ export type Database = {
         }[];
       };
       my_assistant_context: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_assistant_thread: { Args: { p_before?: string; p_limit?: number }; Returns: Json };
       my_chantier_messages: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -14638,7 +14831,8 @@ export type Database = {
         | "conseiller_aide"
         | "aide_visio"
         | "aide_injoignable"
-        | "aide_lien";
+        | "aide_lien"
+        | "assistante_rappel";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -15061,6 +15255,7 @@ export const Constants = {
         "aide_visio",
         "aide_injoignable",
         "aide_lien",
+        "assistante_rappel",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],

@@ -47,6 +47,11 @@ export function planChatModel(): string {
   return env("AI_PLAN_CHAT_MODEL") || "claude-sonnet-5-5";
 }
 
+/** Assistante personnelle de l'artisan (F-422, ADR 0590) ; `AI_AGENT_MODEL` le change sans code. */
+export function agentModel(): string {
+  return env("AI_AGENT_MODEL") || "claude-sonnet-5-5";
+}
+
 /**
  * Raisonnement selon le modèle. Haiku 5.5 l'accepte désactivé (réponse la plus rapide) ;
  * Sonnet 5.5 l'impose (« disabled » renvoie une 400 « Reasoning is mandatory ») : raisonnement
@@ -114,7 +119,8 @@ export type AiRun = {
     | "read-plan"
     | "read-catalog"
     | "plan-chat"
-    | "quote-draft";
+    | "quote-draft"
+    | "artisan-agent";
   model: string;
   outcome: "ok" | "invalide" | "peu_sur" | "refus" | "erreur";
   latency_ms: number;

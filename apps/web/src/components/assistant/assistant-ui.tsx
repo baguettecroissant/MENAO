@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { focusRing, inputClasses } from "@/components/ui";
 import { frenchSpacing } from "@/lib/site/typography";
 import { AssistantAvatar } from "./assistant-avatar";
+import { usePhoneWindow } from "./use-phone-window";
 import "./tape.css";
 
 /**
@@ -87,24 +88,6 @@ export function AssistantBubble({
   );
 }
 
-/**
- * Safari sur iPhone prolonge sous sa barre la couleur de ce qui est fixé au bas de l'écran, et garde
- * le blanc de la fenêtre après sa fermeture. Une bande invisible, le temps que le clavier descende,
- * le lui fait oublier.
- */
-function clearToolbarColour() {
-  const strip = document.createElement("div");
-  strip.style.cssText = "position:fixed;inset:auto 0 0;height:14px;z-index:50;opacity:0";
-  document.body.append(strip);
-  window.setTimeout(() => strip.remove(), 700);
-}
-
-/** Clavier du téléphone ouvert : la partie visible est nettement plus courte que la page. */
-function keyboardIsOpen() {
-  const view = window.visualViewport;
-  return !!view && view.scale < 1.01 && view.height < window.innerHeight - 80;
-}
-
 export function AssistantDialog({
   id,
   title,
@@ -122,66 +105,13 @@ export function AssistantDialog({
 }) {
   const dialogRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const [closing, setClosing] = useState(false);
+  const { closing, close } = usePhoneWindow(dialogRef, onClose);
   useEffect(() => closeRef.current?.focus(), []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-  // Clavier ouvert : il descend d'abord, la fenêtre reprenant tout l'écran, et elle ne se ferme
-  // qu'ensuite. Fermée pendant ce mouvement, elle laisse parfois la page décalée dans Safari.
-  useEffect(() => {
-    if (!closing) return;
-    const view = window.visualViewport;
-    let timer = window.setTimeout(onClose, 900);
-    const settle = () => {
-      if (keyboardIsOpen()) return;
-      window.clearTimeout(timer);
-      timer = window.setTimeout(onClose, 100);
-    };
-    view?.addEventListener("resize", settle);
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    return () => {
-      view?.removeEventListener("resize", settle);
-      window.clearTimeout(timer);
-    };
-  }, [closing, onClose]);
-  // Plein écran sur téléphone : la page derrière ne défile plus. Le clavier ne réduit pas la page,
-  // il la pousse vers le haut : la fenêtre prend alors la place restée visible, en-tête compris.
-  useEffect(() => {
-    if (!window.matchMedia("(max-width: 39.99rem)").matches) return;
-    const root = document.documentElement;
-    const previous = root.style.overflow;
-    const { pathname } = window.location;
-    const { scrollY } = window;
-    root.style.overflow = "hidden";
-    const view = window.visualViewport;
-    const fit = (event: Event) => {
-      const dialog = dialogRef.current;
-      if (!view || !dialog) return;
-      const typing = keyboardIsOpen();
-      dialog.style.top = typing ? `${view.offsetTop}px` : "";
-      dialog.style.height = typing ? `${view.height}px` : "";
-      document.body.toggleAttribute("data-typing", typing);
-      if (!typing || event.type !== "resize") return;
-      const list = dialog.querySelector("[data-conversation]");
-      if (list) list.scrollTop = list.scrollHeight;
-      else document.activeElement?.scrollIntoView({ block: "nearest" });
-    };
-    view?.addEventListener("resize", fit);
-    view?.addEventListener("scroll", fit);
-    return () => {
-      view?.removeEventListener("resize", fit);
-      view?.removeEventListener("scroll", fit);
-      document.body.removeAttribute("data-typing");
-      root.style.overflow = previous;
-      // Le clavier a pu faire défiler la page : elle revient où le visiteur l'avait laissée.
-      if (window.location.pathname === pathname)
-        window.scrollTo({ top: scrollY, behavior: "instant" });
-      clearToolbarColour();
-    };
-  }, []);
 
   // Rangée au bout de la page : la section qui l'ouvre peut passer sous l'en-tête du site.
   return createPortal(
@@ -204,7 +134,7 @@ export function AssistantDialog({
         <button
           ref={closeRef}
           type="button"
-          onClick={() => (keyboardIsOpen() ? setClosing(true) : onClose())}
+          onClick={close}
           aria-label={closeLabel}
           className={`inline-flex size-10 items-center justify-center rounded-pill text-white/90 hover:bg-white/15 ${focusRing}`}
         >

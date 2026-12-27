@@ -1,0 +1,264 @@
+// Boucle de l'assistante personnelle (F-422, ADR 0590) : le modèle comprend la demande et choisit
+// ses outils ; packages/core contrôle et prépare chaque geste ; la base l'exécute avec les droits de
+// la personne. Un geste vers un client attend toujours la confirmation de l'artisan.
+import type Anthropic from "@anthropic-ai/sdk";
+import { numbersIn, unsourcedFigures } from "../../../packages/core/src/plan-chat-check.ts";
+import {
+  type AgentAction,
+  prepareAgentActions,
+} from "../../../packages/core/src/space-agent-actions.ts";
+import {
+  agentAnswer,
+  type AgentResult,
+  agentToolsFor,
+  type AgentToolName,
+  isAgentRead,
+  parseAgentCall,
+} from "../../../packages/core/src/space-agent-tools.ts";
+import type { TeamPosition } from "../../../packages/core/src/team.ts";
+import type { AgentAccount } from "./account.ts";
+import { agentGuide } from "./rules.ts";
+
+/** Allers-retours avec le modèle ; passé `HURRY_MS`, il doit conclure. */
+const MAX_ROUNDS = 12;
+const HURRY_MS = 60_000;
+const DEADLINE_MS = 110_000;
+const CALL_MS = 50_000;
+/** Gestes d'une même demande. */
+const MAX_ACTIONS = 12;
+
+export type AgentStep = { outil: AgentToolName; sujet: string | null };
+/** Geste enregistré : à confirmer par l'artisan, fait, ou refusé par la base. */
+export type AgentDone =
+  { ok: true; status: "a_confirmer" | "faite"; reversible: boolean } | { ok: false; error: string };
+export type AgentOutcome =
+  | { kind: "answer"; text: string; result: AgentResult }
+  | { kind: "failed"; reason: "timeout" | "invalid" };
+/** Jetons facturés, ramenés au prix d'un jeton d'entrée plein (le cache coûte moins). */
+export type AgentUsage = { inputTokens: number; outputTokens: number };
+
+export type AgentTurn = {
+  client: Pick<Anthropic, "messages">;
+  model: string;
+  position: TeamPosition;
+  account: AgentAccount;
+  history: Anthropic.MessageParam[];
+  /** Écran regardé et gestes de la dernière réponse. */
+  context: string;
+  question: string;
+  now: Date;
+  usage: AgentUsage;
+  /** Enregistre un geste, et l'exécute s'il est direct. */
+  act(action: AgentAction): Promise<AgentDone>;
+  /** Confirme (accord que l'artisan vient de donner) ou défait un geste déjà enregistré. */
+  settle(what: "confirmer" | "annuler", refs: readonly string[]): Promise<string[]>;
+  onStep?(step: AgentStep): void;
+};
+
+/** Montants en euros cités par une réponse. */
+const AMOUNTS = /\d[\d\s.,\u00a0\u202f]*(?:€|euros?\b)/gi;
+
+/** Dernier bloc du dernier message : ce qui précède est relu depuis le cache au tour suivant. */
+function withCache(messages: readonly Anthropic.MessageParam[]): Anthropic.MessageParam[] {
+  const last = messages.at(-1);
+  if (!last || typeof last.content === "string") return [...messages];
+  const blocks = last.content.map((block, at, all) =>
+    at === all.length - 1 && (block.type === "text" || block.type === "tool_result")
+      ? { ...block, cache_control: { type: "ephemeral" as const } }
+      : block,
+  );
+  return [...messages.slice(0, -1), { ...last, content: blocks }];
+}
+
+type Ran = { content: string; error?: boolean };
+
+export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
+  const { account, position } = input;
+  const started = Date.now();
+  const tools = agentToolsFor(position);
+  const system: Anthropic.TextBlockParam[] = [
+    { type: "text", text: agentGuide(), cache_control: { type: "ephemeral" } },
+  ];
+  const messages: Anthropic.MessageParam[] = [
+    ...input.history,
+    {
+      role: "user",
+      content: [
+        { type: "text", text: `<situation>\n${account.situation}\n</situation>` },
+        ...(input.context ? [{ type: "text" as const, text: input.context }] : []),
+        { type: "text", text: input.question },
+      ],
+    },
+  ];
+  const known = numbersIn([
+    account.situation,
+    input.context,
+    input.question,
+    input.history.map((m) => m.content),
+  ]);
+  let actions = 0;
+  let returned = false;
+
+  const conclude = (raw: unknown): { outcome: AgentOutcome } | { error: string } => {
+    const parsed = agentAnswer(raw, account.refs, account.titleOf);
+    if (!parsed.ok) return parsed;
+    const doubtful = unsourcedFigures((parsed.text.match(AMOUNTS) ?? []).join("\n"), known);
+    if (doubtful.length > 0 && !returned) {
+      returned = true;
+      return {
+        error: `ces montants ne viennent ni de la situation ni d'un outil : ${doubtful.slice(0, 6).join(", ")}. Lis-les avec un outil, ou retire-les.`,
+      };
+    }
+    return { outcome: { kind: "answer", text: parsed.text, result: parsed.result } };
+  };
+
+  async function runTool(name: string, raw: unknown): Promise<Ran> {
+    const parsed = parseAgentCall(name, raw, tools);
+    if (!parsed.ok) return { content: parsed.error, error: true };
+    const { call } = parsed;
+    if (isAgentRead(call.tool)) {
+      const out = await account.read(call);
+      input.onStep?.({ outil: call.tool, sujet: out.step });
+      numbersIn(out.result, known);
+      return { content: out.result, error: out.failed };
+    }
+    if (call.tool === "confirmer_gestes" || call.tool === "annuler_geste") {
+      const list = call.tool === "annuler_geste" ? [call.input.geste] : call.input.gestes;
+      const refs = (Array.isArray(list) ? list : [list]).filter(
+        (r): r is string => typeof r === "string",
+      );
+      input.onStep?.({ outil: call.tool, sujet: null });
+      const said = await input.settle(
+        call.tool === "annuler_geste" ? "annuler" : "confirmer",
+        refs,
+      );
+      return { content: said.join("\n") || "aucun geste à ce repère" };
+    }
+    const prepared = prepareAgentActions(call, {
+      book: account.book,
+      refs: account.refs,
+      now: input.now,
+    });
+    if (!prepared.ok) return { content: prepared.error, error: true };
+    const lines: string[] = [];
+    let error = false;
+    for (const action of prepared.actions) {
+      if (actions >= MAX_ACTIONS) {
+        return { content: "trop de gestes à la fois : fais le reste une autre fois", error: true };
+      }
+      input.onStep?.({ outil: call.tool, sujet: action.view.titre });
+      const done = await input.act(action);
+      if (!done.ok) {
+        error = true;
+        lines.push(`${action.view.titre} : refusé, ${done.error}`);
+        continue;
+      }
+      actions++;
+      numbersIn(action.view, known);
+      lines.push(
+        done.status === "faite"
+          ? `${action.view.fait} : fait${done.reversible ? ", annulable" : ""}. ${action.view.details.join(" ; ")}`
+          : `${action.view.titre} : préparé, l'artisan doit confirmer sur la carte. ${action.view.details.join(" ; ")}`,
+      );
+    }
+    return { content: lines.join("\n"), error };
+  }
+
+  for (let round = 0; round < MAX_ROUNDS; round++) {
+    const left = DEADLINE_MS - (Date.now() - started);
+    if (left < 5_000) break;
+    const response = await input.client.messages.create(
+      {
+        model: input.model,
+        max_tokens: 6_000,
+        system,
+        tools: tools as unknown as Anthropic.Tool[],
+        thinking: { type: "adaptive" },
+        output_config: { effort: "medium" },
+        messages: withCache(messages),
+      },
+      { timeout: Math.min(CALL_MS, left), maxRetries: 1 },
+    );
+    const { usage } = response;
+    input.usage.inputTokens += Math.round(
+      usage.input_tokens +
+        (usage.cache_creation_input_tokens ?? 0) * 1.25 +
+        (usage.cache_read_input_tokens ?? 0) * 0.1,
+    );
+    input.usage.outputTokens += usage.output_tokens;
+    if (response.stop_reason === "refusal") return { kind: "failed", reason: "invalid" };
+    messages.push({ role: "assistant", content: response.content });
+    const cut = response.stop_reason === "max_tokens";
+
+    const uses = response.content.filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
+    if (uses.length === 0) {
+      // Réponse en texte seul : gardée telle quelle.
+      const texte = response.content
+        .flatMap((b) => (b.type === "text" ? [b.text] : []))
+        .join("\n")
+        .trim();
+      const end = cut || !texte ? { error: "" } : conclude({ texte });
+      if ("outcome" in end) return end.outcome;
+      messages.push({
+        role: "user",
+        content: [
+          {
+            type: "text",
+            text: end.error || "Réponse coupée : conclus plus court, avec repondre.",
+          },
+        ],
+      });
+      continue;
+    }
+
+    // Les lectures partent ensemble ; les gestes se font un par un, dans l'ordre demandé.
+    const reads = new Map(
+      uses
+        .filter((u) => !cut && isAgentRead(u.name as AgentToolName))
+        .map((u) => [u.id, runTool(u.name, u.input)] as const),
+    );
+    const content: Anthropic.ContentBlockParam[] = [];
+    let clean = !cut && reads.size === 0;
+    for (const use of uses) {
+      let ran: Ran;
+      if (cut) {
+        ran = { content: "appel coupé : recommence, plus court", error: true };
+      } else if (use.name === "repondre") {
+        // Avec des gestes tous réussis, la réponse vaut ; sinon elle attend d'avoir lu leur résultat.
+        if (!clean) {
+          ran = { content: "lis d'abord les résultats de ce tour, puis réponds", error: true };
+        } else {
+          const end = conclude(use.input);
+          if ("outcome" in end) return end.outcome;
+          ran = { content: end.error, error: true };
+        }
+      } else {
+        try {
+          ran = await (reads.get(use.id) ?? runTool(use.name, use.input));
+        } catch (error) {
+          console.error(
+            "artisan-agent : outil",
+            use.name,
+            error instanceof Error ? error.name : "?",
+          );
+          ran = { content: "impossible pour le moment", error: true };
+        }
+        if (ran.error) clean = false;
+      }
+      content.push({
+        type: "tool_result",
+        tool_use_id: use.id,
+        ...(ran.error ? { is_error: true } : {}),
+        content: ran.content || "vide",
+      });
+    }
+    if (Date.now() - started > HURRY_MS || round >= MAX_ROUNDS - 3) {
+      content.push({
+        type: "text",
+        text: "Le temps presse : conclus maintenant avec repondre, sur ce que tu as, en disant ce qui reste à faire.",
+      });
+    }
+    messages.push({ role: "user", content });
+  }
+  return { kind: "failed", reason: "timeout" };
+}

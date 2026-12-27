@@ -554,6 +554,123 @@ function planChat(body) {
   return toolUse("cloison", { longueurs_m: [7.58, 3], hauteur_m: 2.5 });
 }
 
+/** Assistante personnelle (ADR 0590) : agit d'après la question et les repères de la situation. */
+function agent(body) {
+  const last = body.messages.at(-1);
+  const blocks = Array.isArray(last?.content) ? last.content : [];
+  const call = (...uses) => ({
+    id: "msg_mock",
+    type: "message",
+    role: "assistant",
+    model: body.model ?? "mock",
+    content: uses.map(([name, input], at) => ({
+      type: "tool_use",
+      id: `toolu_${body.messages.length}_${at}`,
+      name,
+      input,
+    })),
+    stop_reason: "tool_use",
+    stop_sequence: null,
+    usage: { input_tokens: 900, output_tokens: 60 },
+  });
+  const say = (texte, more = {}) => ["repondre", { texte, ...more }];
+  const results = blocks.filter((b) => b.type === "tool_result");
+  if (results.length > 0) {
+    const refused = results.find((r) => r.is_error);
+    const read = body.messages
+      .at(-2)
+      ?.content?.find?.((b) => b.type === "tool_use" && b.name === "chercher");
+    if (refused) return call(say(`Je n'ai pas pu : ${refused.content}`));
+    if (read) {
+      const first = String(results[0].content).split("\n")[1] ?? "";
+      return call(say(`Trouvé : ${first.replace(/^- /, "").replaceAll(" | ", ", ")}.`));
+    }
+    return call(say("C'est fait."));
+  }
+  const texts = blocks.filter((b) => b.type === "text").map((b) => b.text);
+  const situation = texts[0] ?? "";
+  const question = texts.at(-1) ?? "";
+  const day = (add) => {
+    const at = new Date(Date.now() + add * 86_400_000);
+    return new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(at);
+  };
+  const here = /sous les yeux le chantier \[(C-[0-9a-f]+)\]/.exec(texts.at(-2) ?? "")?.[1];
+  const open = /CHANTIERS OUVERTS\n- \[(C-[0-9a-f]+)\]/.exec(situation)?.[1];
+  const chantier = here ?? open;
+  const before = JSON.stringify(body.messages.at(-2)?.content ?? "");
+  if (/^(oui|ok|vas-y)/i.test(question)) {
+    const gestes = [...before.matchAll(/\[(G-[0-9a-f]+)\][^[]*?pas encore confirmé/g)].map(
+      (m) => m[1],
+    );
+    return call(["confirmer_gestes", { gestes }]);
+  }
+  if (/annule/i.test(question)) {
+    const geste = /\[(G-[0-9a-f]+)\][^[]*?annulable/.exec(before)?.[1] ?? "G-0000";
+    return call(["annuler_geste", { geste }]);
+  }
+  if (/bloque/i.test(question)) {
+    return call(
+      ["bloquer_creneau", { date: day(9), debut: "14:00", fin: "16:00", motif: "Médecin" }],
+      say("C'est bloqué. Vous ne recevrez pas de rendez-vous à ce moment-là.", {
+        ouvrir: [{ ecran: "agenda" }],
+      }),
+    );
+  }
+  if (/nouveau chantier/i.test(question)) {
+    const client = { prenom: "Paule", nom: "Exemple", telephone: "06 00 00 00 02" };
+    return call(
+      [
+        "nouveau_chantier",
+        {
+          ...client,
+          titre: "Faïence de la cuisine",
+          ville: "Antibes",
+          date: day(9),
+          heure: "09:00",
+        },
+      ],
+      say("Le chantier de Paule Exemple est prêt, il ne reste qu'à confirmer."),
+    );
+  }
+  if (/rappelle/i.test(question)) {
+    return call(
+      ["rappel", { texte: "Commander les rails", date: day(2), heure: "08:00" }],
+      say("Je vous le rappellerai après-demain à 8 h."),
+    );
+  }
+  if (/préviens|message|retard/i.test(question)) {
+    return call(
+      [
+        "envoyer_message",
+        {
+          chantier,
+          texte: "Bonjour, j'aurai une vingtaine de minutes de retard. À tout à l'heure !",
+        },
+      ],
+      say("Le message est prêt, il ne reste qu'à l'envoyer.", {
+        ouvrir: [{ ecran: "conversation", repere: chantier }],
+      }),
+    );
+  }
+  if (/cherche|qui est/i.test(question)) {
+    return call([
+      "chercher",
+      {
+        texte: question
+          .split(/\s+/)
+          .at(-1)
+          .replace(/[^\p{L}]/gu, ""),
+      },
+    ]);
+  }
+  return call(
+    say("Rien de prévu demain. Il reste un devis à finir et un acompte à relancer.", {
+      ouvrir: [{ ecran: "agenda" }],
+      suggestions: ["Relance l'acompte", "Bloque demain après-midi", "Qui attend un devis ?"],
+    }),
+  );
+}
+
 async function handle(req, res) {
   const url = new URL(req.url ?? "/", "http://localhost");
   const send = (status, body) => {
@@ -583,6 +700,9 @@ async function handle(req, res) {
           message: "Reasoning is mandatory for this endpoint and cannot be disabled.",
         },
       });
+    }
+    if (body?.tools?.some?.((tool) => tool?.name === "confirmer_gestes")) {
+      return send(200, agent(body));
     }
     // « Demander à MENAO » (ADR 0346, 0557) : outil « cloison », puis réponse avec le résultat de
     // MENAO ; une question sur la peinture demande une précision, « parquet » prépare un changement.

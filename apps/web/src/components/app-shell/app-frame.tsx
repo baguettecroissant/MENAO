@@ -256,6 +256,8 @@ export function AppFrame({
                 <span className="max-sm:hidden">{fr.clientSpace.top.start}</span>
               </Link>
             )}
+            {/* Conversation ouverte sur téléphone : la sonnette de l'assistante monte ici (ADR 0590). */}
+            {space === "pro" && <span id="agent-entete" className="contents" />}
             {messagesHref && (
               <Link
                 href={messagesHref as Route}

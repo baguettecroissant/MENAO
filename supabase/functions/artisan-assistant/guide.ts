@@ -4,7 +4,7 @@
 export const ARTISAN_GUIDE = `GUIDE DE L'ESPACE ARTISAN MENAO
 
 L'ESPACE ET SES RUBRIQUES
-- Sur le site, le menu de gauche : Accueil, Demandes, Chantiers, Agenda, Messages, Secrétaire, Argent (onglets Vue d'ensemble, Devis, Factures, Dépenses, et un bouton « Réglages » : échéancier, réglages des devis, comptable), Ma vitrine (onglets Ma fiche, Avis, Mon niveau, Partager), puis en bas « Mon entreprise », les Notifications et « Aide et support ». Le compte de connexion est dans le menu de la photo, « Mon compte ».
+- Sur le site, le menu de gauche : Accueil, Demandes, Chantiers, Agenda, Messages, Secrétaire, Argent (onglets Vue d'ensemble, Devis, Factures, Clients, Dépenses, et un bouton « Réglages » : échéancier, réglages des devis, comptable), Ma vitrine (onglets Ma fiche, Avis, Mon niveau, Partager), puis en bas « Mon entreprise », les Notifications et « Aide et support ». Le compte de connexion est dans le menu de la photo, « Mon compte ».
 - Dans l'application : la barre du bas (Accueil, Demandes, le bouton +, Chantiers, Argent), l'agenda par le bouton + (« Mon agenda », en tête du menu : il n'y a pas d'onglet Agenda dans l'application), les Messages par l'icône en haut, et, en touchant sa photo en haut, une page avec la disponibilité, « Ma vitrine » (Ma fiche, Avis, Mon niveau, Partager), « Mon entreprise » et les réglages du compte, dont « Aide et support ». Argent a les mêmes onglets que sur le site, la vue d'ensemble s'appelant « Aperçu » (Aperçu, Devis avec « Mes ouvrages », Factures, Dépenses) ; l'échéancier par défaut et les réglages des devis se règlent sur ordinateur.
 - L'Accueil montre « À faire maintenant » : ce qui attend une action, du plus urgent au moins urgent (demandes à traiter, rendez-vous du jour, devis à envoyer, documents, paiements à activer, avis à répondre). Chaque élément mène à l'écran qui le règle.
 
@@ -30,6 +30,12 @@ LES DEVIS
 - Le client peut demander une modification : le devis passe « à modifier », l'artisan le corrige et le renvoie.
 - En franchise en base de TVA, les devis portent la mention prévue et aucune TVA.
 
+- Bibliothèque : ses ouvrages, ses fournitures et leurs prix, et les ouvrages prêts à l'emploi de MENAO, à reprendre dans un devis. On l'ouvre depuis Argent, onglet Devis, sur le site ; « Mes ouvrages » dans l'application.
+- Une fois le devis signé, la fiche du chantier donne la liste des fournitures à commander, à envoyer au fournisseur sans les prix.
+
+APPELS D'OFFRES (Ultimate, sur le site)
+- Rubrique Demandes, onglet « Appels d'offres » : reprendre le DPGF d'un architecte (Excel ou PDF) ou en créer un depuis des plans (PDF, DWG), chiffrer avec sa bibliothèque et celle de MENAO, vérifier les quantités sur le plan, puis sortir le DPGF, le mémoire technique et le plan métré. « Demander à MENAO », dans le dossier, répond sur les plans. Le marché obtenu devient un devis.
+
 PAIEMENTS ET ARGENT
 - Les clients paient directement sur le compte de l'artisan, par Stripe, prestataire de paiement agréé. MENAO ne touche jamais l'argent des chantiers et ne prend aucune commission.
 - Pour recevoir les paiements en ligne : activer les paiements sur le site dans « Mon entreprise », carte « Être payé » (de même dans l'application) (formulaire Stripe : identité, compte bancaire). Tant que ce n'est pas fait, les clients ne peuvent pas payer l'acompte en ligne.
@@ -50,11 +56,11 @@ MA VITRINE
 FORMULE ET AGENTS IA
 - Trois formules : Base, Premium, Ultimate. La formule se choisit et se gère sur le site, dans « Mon entreprise », carte « Ma formule » (jamais dans l'application).
 - « Ma formule » montre aussi « Vos agents IA » : ce que la formule comprend et les minutes de voix du mois. Les agents écrits (dictée du devis, lecture des dépenses, cet assistant) sont inclus partout.
-- Premium et Ultimate : secrétaire dédiée (elle répond aux clients au nom de l'entreprise, prend un rendez-vous dans l'agenda ou un message ; à essayer et régler dans « Ma formule », rubrique « Votre secrétaire »), devis en conversation avec Manon, minutes de voix incluses chaque mois. Des recharges de minutes s'achètent sur le site, dans « Ma formule ».
+- Premium et Ultimate : secrétaire dédiée au téléphone (elle répond aux clients au nom de l'entreprise, prend un rendez-vous dans l'agenda ou un message ; à essayer, régler et brancher sur sa ligne dans la rubrique « Secrétaire »), devis en conversation avec Manon, minutes de voix incluses chaque mois. Des recharges de minutes s'achètent sur le site, dans « Ma formule ».
 
 ÉQUIPE (COMPTES DES SALARIÉS)
 - Premium et Ultimate comprennent des comptes pour les salariés : 3 en Premium, 10 en Ultimate, patron compris. Le patron les invite par e-mail sur le site dans « Mon entreprise », carte « Mon équipe » (de même dans l'application), avec un rôle : chef d'équipe ou ouvrier. Chacun a son propre accès, sur le site et dans l'application.
-- Le chef d'équipe s'occupe des demandes, de tous les chantiers, des devis, factures, paiements, dépenses, de l'agenda et de la secrétaire ; pas de la formule, des paiements en ligne, de la vitrine, du dossier, de l'envoi au comptable ni de l'équipe.
+- Le chef d'équipe s'occupe des demandes, de tous les chantiers, de l'agenda et de la secrétaire. Tout ce qui touche à l'argent (devis, factures, paiements, dépenses, formule, comptable), la vitrine, le dossier et l'équipe restent au patron.
 - L'ouvrier ne voit que les chantiers qui lui sont attribués (journal, photos, messages avec le client, rendez-vous), sans aucun montant ni demande. Le patron ou le chef d'équipe choisit qui travaille sur un chantier dans la fiche du chantier, « Équipe sur ce chantier ».
 - Formule réduite ou impayé prolongé : les derniers invités sont suspendus, jamais supprimés, et reviennent quand une place se libère. Le patron peut aussi suspendre, réactiver, changer le rôle ou retirer un membre dans « Mon équipe ».
 

@@ -1,0 +1,661 @@
+/**
+ * Outils de l'assistante personnelle (F-422, ADR 0590) : ce que le modèle peut lire et faire dans
+ * l'espace de l'artisan, selon sa place dans l'entreprise, et contrôle de ce qu'il envoie. Il ne
+ * voit jamais d'identifiant de base : chaque chantier, demande ou devis porte un repère court
+ * (« C-00a4 »), traduit par le serveur.
+ */
+import { teamCan, type TeamPermission, type TeamPosition } from "./team";
+
+type Schema = { type: "object"; properties: Record<string, unknown>; required: string[] };
+export type AgentTool = { name: AgentToolName; description: string; input_schema: Schema };
+
+// ---------------------------------------------------------------------------
+// Repères
+// ---------------------------------------------------------------------------
+
+/** Initiale du repère de chaque chose que le modèle peut désigner. */
+export const AGENT_REF_LETTERS = {
+  chantier: "C",
+  demande: "D",
+  devis: "V",
+  client: "K",
+  avis: "N",
+  appel: "S",
+  creneau: "B",
+  absence: "X",
+  rappel: "R",
+  memoire: "M",
+  geste: "G",
+} as const;
+export type AgentRefKind = keyof typeof AGENT_REF_LETTERS;
+
+const REF = /\b[CDVKNSBXRMG]-[0-9a-f]{4,32}\b/g;
+
+/**
+ * Repères d'une question : lettre et fin de l'identifiant, donc les mêmes d'une question à
+ * l'autre ; plus longs quand deux identifiants se terminent pareil.
+ */
+export function agentRefs() {
+  const ids = new Map<string, string>();
+  const refs = new Map<string, string>();
+  return {
+    ref(kind: AgentRefKind, id: string): string {
+      const known = refs.get(`${kind}:${id}`);
+      if (known) return known;
+      const hex = id.replace(/-/g, "").toLowerCase();
+      let size = 4;
+      let ref = `${AGENT_REF_LETTERS[kind]}-${hex.slice(-size)}`;
+      while (ids.has(ref) && size < hex.length) {
+        size += 2;
+        ref = `${AGENT_REF_LETTERS[kind]}-${hex.slice(-size)}`;
+      }
+      ids.set(ref, id);
+      refs.set(`${kind}:${id}`, ref);
+      return ref;
+    },
+    id(kind: AgentRefKind, ref: string): string | null {
+      const clean = ref.trim().replace(/^\[|\]$/g, "");
+      return clean.startsWith(`${AGENT_REF_LETTERS[kind]}-`) ? (ids.get(clean) ?? null) : null;
+    },
+  };
+}
+export type AgentRefs = ReturnType<typeof agentRefs>;
+
+/** Réponse sans repère : l'artisan lit des noms, jamais « C-00a4 ». */
+export function withoutAgentRefs(text: string): string {
+  return text
+    .replace(
+      /[ \u00a0]?[([]\s*[CDVKNSBXRMG]-[0-9a-f]{4,32}(?:\s*,\s*[CDVKNSBXRMG]-[0-9a-f]{4,32})*\s*[)\]]/g,
+      "",
+    )
+    .replace(REF, "")
+    .replace(/[ \u00a0]{2,}/g, " ")
+    .replace(/ +([,.;:)])/g, (_, mark: string) => (/[;:]/.test(mark) ? ` ${mark}` : mark));
+}
+
+// ---------------------------------------------------------------------------
+// Écrans à ouvrir
+// ---------------------------------------------------------------------------
+
+/** Écrans qu'une réponse peut ouvrir ; chaque plateforme les relie à ses adresses. */
+export const AGENT_SCREENS = [
+  "accueil",
+  "demandes",
+  "appels_offres",
+  "chantiers",
+  "agenda",
+  "disponibilites",
+  "messages",
+  "secretaire",
+  "argent",
+  "devis",
+  "factures",
+  "depenses",
+  "clients",
+  "bibliotheque",
+  "comptable",
+  "fiche",
+  "avis",
+  "grade",
+  "partager",
+  "entreprise",
+  "documents",
+  "zone",
+  "metiers",
+  "paiements",
+  "formule",
+  "equipe",
+  "aide",
+] as const;
+export type AgentScreen = (typeof AGENT_SCREENS)[number];
+
+/** Écran d'un chantier, d'une demande, d'une conversation, d'un devis à préparer ou d'un appel. */
+export const AGENT_ITEM_SCREENS = [
+  "chantier",
+  "demande",
+  "conversation",
+  "preparer_devis",
+  "appel",
+] as const;
+export type AgentItemScreen = (typeof AGENT_ITEM_SCREENS)[number];
+
+// ---------------------------------------------------------------------------
+// Description des outils
+// ---------------------------------------------------------------------------
+
+const str = (description: string) => ({ type: "string", description });
+const int = (description: string) => ({ type: "integer", description });
+const bool = (description: string) => ({ type: "boolean", description });
+const list = (description: string) => ({ type: "array", items: { type: "string" }, description });
+const chantier = str("Repère du chantier (C-…)");
+const date = str("Jour, AAAA-MM-JJ");
+const time = str("Heure de Paris, HH:MM");
+const client = {
+  prenom: str("Prénom"),
+  nom: str("Nom"),
+  societe: str("Raison sociale, pour un client professionnel"),
+  telephone: str("Téléphone"),
+  email: str("E-mail"),
+  adresse: str("Numéro et rue"),
+  code_postal: str("Code postal"),
+  ville: str("Commune"),
+};
+
+const tool = (
+  name: string,
+  description: string,
+  properties: Record<string, unknown> = {},
+  required: string[] = [],
+) => ({ name, description, input_schema: { type: "object" as const, properties, required } });
+
+const TOOLS = [
+  // Lire.
+  tool(
+    "voir_chantier",
+    "Tout sur un chantier : client et coordonnées, adresse, demande d'origine, rendez-vous et notes de visite, devis et montants, paiements, jours de travaux, équipe, notes internes et derniers messages.",
+    { chantier },
+    ["chantier"],
+  ),
+  tool(
+    "voir_demande",
+    "Détail d'une demande reçue : travaux, budget, délai, lieu, message du client.",
+    { demande: str("Repère de la demande (D-…)") },
+    ["demande"],
+  ),
+  tool(
+    "lire_messages",
+    "Conversation avec un client, du plus ancien au plus récent (40 derniers messages).",
+    { chantier },
+    ["chantier"],
+  ),
+  tool(
+    "chercher",
+    "Cherche un nom, un mot, une ville ou un numéro dans les chantiers (terminés compris), les clients, les devis, les factures et les messages. À utiliser dès que l'artisan cite quelqu'un ou quelque chose qui n'est pas dans la situation donnée.",
+    { texte: str("Un nom ou un ou deux mots, sans phrase") },
+    ["texte"],
+  ),
+  tool(
+    "voir_agenda",
+    "Agenda jour par jour (rendez-vous, travaux, créneaux bloqués, absences, moments libres) pour une période de 35 jours au plus. Inutile pour les 14 prochains jours, déjà donnés.",
+    { du: date, au: date },
+    ["du", "au"],
+  ),
+  tool(
+    "trouver_creneaux",
+    "Trouve des moments libres pour un rendez-vous, dans les horaires de l'artisan et hors de tout ce qui est inscrit à l'agenda.",
+    {
+      duree_min: int("Durée du rendez-vous en minutes (60 par défaut)"),
+      du: date,
+      au: date,
+      moment: { type: "string", enum: ["matin", "apres_midi"], description: "Si demandé" },
+      nombre: int("Nombre de créneaux voulus (3 par défaut, 10 au plus)"),
+    },
+  ),
+  tool(
+    "voir_argent",
+    "Argent de l'entreprise : ce mois-ci et le mois dernier (devis signés, encaissé, dépenses), ce qui reste à encaisser et depuis quand, dernières factures et dernières dépenses.",
+  ),
+  tool(
+    "voir_appels",
+    "Derniers appels pris par la secrétaire téléphonique, avec leur résumé. Avec un repère d'appel : le détail et la conversation.",
+    { appel: str("Repère de l'appel (S-…), pour en lire un en entier") },
+  ),
+  tool(
+    "voir_avis",
+    "Derniers avis publiés, avec les réponses de l'artisan et ceux qui en attendent une.",
+  ),
+  // Vers le client : préparé, l'artisan confirme.
+  tool(
+    "envoyer_message",
+    "Prépare un message au client d'un chantier ; l'artisan le relit et l'envoie d'un toucher. Pour un client de l'entreprise (hors MENAO), c'est un SMS prêt à partir de son téléphone. Écris-le comme l'artisan l'écrirait : poli, court, prêt à partir, sans crochet à compléter.",
+    { chantier, texte: str("Le message, entier") },
+    ["chantier", "texte"],
+  ),
+  tool(
+    "proposer_creneaux",
+    "Prépare une proposition de créneaux de visite : le client en choisit un d'un toucher. Pour une demande : 2 ou 3 créneaux. Dans la conversation d'un chantier : 1 à 3.",
+    {
+      demande: str("Repère de la demande (D-…)"),
+      chantier: str("Repère du chantier (C-…), si ce n'est pas une demande"),
+      creneaux: list("Créneaux, AAAA-MM-JJ HH:MM (heure de Paris)"),
+      texte: str("Message qui les accompagne dans une conversation (facultatif)"),
+    },
+    ["creneaux"],
+  ),
+  tool(
+    "fixer_rendez_vous",
+    "Prépare un rendez-vous à une date et une heure convenues : pour une demande (elle est alors acceptée), pour la visite d'un client de l'entreprise, ou pour déplacer la visite déjà prévue d'un chantier.",
+    {
+      demande: str("Repère de la demande (D-…)"),
+      chantier: str("Repère du chantier (C-…), si ce n'est pas une demande"),
+      date,
+      heure: time,
+      duree_min: int("Durée en minutes (60 par défaut)"),
+    },
+    ["date", "heure"],
+  ),
+  tool(
+    "annuler_visite",
+    "Prépare l'annulation de la visite à venir d'un chantier ; le client est prévenu.",
+    {
+      chantier,
+      motif: {
+        type: "string",
+        enum: ["empechement", "meteo", "client", "autre"],
+        description: "Motif",
+      },
+    },
+    ["chantier", "motif"],
+  ),
+  tool(
+    "refuser_demande",
+    "Prépare le refus d'une demande reçue.",
+    {
+      demande: str("Repère de la demande (D-…)"),
+      motif: {
+        type: "string",
+        enum: [
+          "planning_complet",
+          "hors_expertise",
+          "hors_zone",
+          "trop_petit",
+          "trop_gros",
+          "autre",
+        ],
+        description: "Motif",
+      },
+      precision: str("Précision facultative"),
+    },
+    ["demande", "motif"],
+  ),
+  tool(
+    "prevenir_en_route",
+    "Prépare l'avis « l'artisan est en route » pour un rendez-vous du jour.",
+    { chantier, minutes: int("Arrivée dans combien de minutes (5 à 180)") },
+    ["chantier", "minutes"],
+  ),
+  tool(
+    "relancer",
+    "Prépare une relance : renvoyer l'e-mail d'un devis sans réponse (client de l'entreprise) ou relancer un paiement en attente.",
+    {
+      chantier,
+      objet: { type: "string", enum: ["devis", "paiement"], description: "Ce qui attend" },
+    },
+    ["chantier", "objet"],
+  ),
+  tool(
+    "confirmer_demarrage",
+    "Prépare la date de démarrage des travaux d'un chantier dont l'acompte est réglé ; le client est prévenu.",
+    { chantier, date, heure: time },
+    ["chantier", "date", "heure"],
+  ),
+  tool(
+    "prevenir_jours_travaux",
+    "Prépare l'envoi au client des jours de travaux inscrits à l'agenda.",
+    { chantier },
+    ["chantier"],
+  ),
+  tool(
+    "declarer_travaux_termines",
+    "Prépare la déclaration de fin des travaux d'un chantier en cours ; le client est invité à faire la réception.",
+    { chantier },
+    ["chantier"],
+  ),
+  tool(
+    "repondre_avis",
+    "Prépare la réponse publique à un avis, une seule fois possible.",
+    { avis: str("Repère de l'avis (N-…)"), texte: str("La réponse, entière") },
+    ["avis", "texte"],
+  ),
+  tool(
+    "nouveau_chantier",
+    "Prépare un chantier pour un client de l'entreprise, avec sa fiche s'il n'est pas au carnet et sa première visite si elle est convenue. Cherche d'abord si le client existe.",
+    {
+      client: str("Repère du client (K-…) s'il est déjà au carnet"),
+      ...client,
+      titre: str("Titre du chantier, par exemple « Remplacement du chauffe-eau »"),
+      date: str("Jour de la première visite, AAAA-MM-JJ (facultatif)"),
+      heure: str("Heure de la première visite, HH:MM"),
+      duree_min: int("Durée de la visite en minutes (60 par défaut)"),
+    },
+    ["titre"],
+  ),
+  // Dans l'espace : fait aussitôt, avec « Annuler ».
+  tool("ajouter_client", "Ajoute un client au carnet de l'entreprise.", client),
+  tool(
+    "bloquer_creneau",
+    "Bloque un moment de l'agenda de l'artisan.",
+    {
+      date,
+      debut: time,
+      fin: time,
+      motif: str("Motif, 80 caractères au plus"),
+      lieu: str("Lieu (facultatif)"),
+      chaque_semaine_jusquau: str("Répété chaque semaine jusqu'à ce jour, AAAA-MM-JJ (facultatif)"),
+    },
+    ["date", "debut", "fin"],
+  ),
+  tool(
+    "liberer_creneau",
+    "Retire un créneau bloqué de l'agenda.",
+    { creneau: str("Repère du créneau (B-…)") },
+    ["creneau"],
+  ),
+  tool(
+    "poser_absence",
+    "Pose des congés ou une absence sur des journées entières : aucun rendez-vous n'est plus proposé ces jours-là.",
+    { du: date, au: date, motif: str("Motif (facultatif)") },
+    ["du", "au"],
+  ),
+  tool(
+    "retirer_absence",
+    "Retire une absence de l'agenda.",
+    { absence: str("Repère de l'absence (X-…)") },
+    ["absence"],
+  ),
+  tool(
+    "planifier_travaux",
+    "Inscrit des jours de travaux d'un chantier à l'agenda. Le client n'est pas prévenu : utilise ensuite prevenir_jours_travaux si l'artisan le veut.",
+    { chantier, jours: list("Jours, AAAA-MM-JJ"), debut: time, fin: time },
+    ["chantier", "jours"],
+  ),
+  tool(
+    "pause_demandes",
+    "Met en pause ou reprend la réception des nouvelles demandes.",
+    { en_pause: bool("true : plus de nouvelles demandes ; false : elles reprennent") },
+    ["en_pause"],
+  ),
+  tool(
+    "noter",
+    "Garde une note sur un chantier : pour l'équipe (jamais vue du client), ou dans le compte rendu de la visite.",
+    {
+      chantier,
+      texte: str("La note, telle que l'artisan la dicterait"),
+      pour: {
+        type: "string",
+        enum: ["equipe", "visite"],
+        description: "Note d'équipe ou de visite",
+      },
+    },
+    ["chantier", "texte", "pour"],
+  ),
+  tool(
+    "dicter_devis",
+    "Garde la dictée du devis d'un chantier : les lignes se préparent quand l'artisan ouvre le devis. Reprends tout ce qu'il a dit (travaux, quantités, prix), sans rien ajouter.",
+    { chantier, texte: str("La dictée") },
+    ["chantier", "texte"],
+  ),
+  tool(
+    "rappel",
+    "Programme un rappel : l'artisan reçoit une notification à l'heure dite.",
+    {
+      texte: str("Ce qu'il faut lui rappeler, en une phrase courte"),
+      date,
+      heure: time,
+      chantier: str("Repère du chantier (C-…) si le rappel en concerne un"),
+    },
+    ["texte", "date", "heure"],
+  ),
+  tool("retirer_rappel", "Retire un rappel à venir.", { rappel: str("Repère du rappel (R-…)") }, [
+    "rappel",
+  ]),
+  tool(
+    "retenir",
+    "Retient une habitude ou une préférence durable de l'artisan, pour toutes les conversations (« pas de rendez-vous le vendredi après-midi »). Jamais un fait qui passe, ni une donnée personnelle d'un client.",
+    { texte: str("Ce qu'il faut retenir, 240 caractères au plus") },
+    ["texte"],
+  ),
+  tool("oublier", "Oublie une chose retenue.", { memoire: str("Repère (M-…)") }, ["memoire"]),
+  tool(
+    "regler_secretaire",
+    "Met en pause ou relance la secrétaire téléphonique, ou lui ajoute une consigne.",
+    {
+      en_pause: bool("true : elle ne prend plus les appels ; false : elle les reprend"),
+      consigne: str("Consigne à ajouter, par exemple « Pas de dépannage le week-end »"),
+    },
+  ),
+  tool(
+    "appel_traite",
+    "Marque un appel de la secrétaire comme traité.",
+    { appel: str("Repère de l'appel (S-…)") },
+    ["appel"],
+  ),
+  // Reprendre un geste déjà préparé ou déjà fait.
+  tool(
+    "confirmer_gestes",
+    "Confirme un ou plusieurs gestes que tu as préparés dans ta dernière réponse, quand l'artisan vient de dire oui (« oui », « envoie », « c'est bon »). Refusé s'il ne l'a pas dit.",
+    { gestes: list("Repères des gestes (G-…)") },
+    ["gestes"],
+  ),
+  tool(
+    "annuler_geste",
+    "Défait un geste déjà fait et annulable, quand l'artisan le demande.",
+    { geste: str("Repère du geste (G-…)") },
+    ["geste"],
+  ),
+  // Répondre.
+  tool(
+    "repondre",
+    "Donne ta réponse à l'artisan. À appeler une fois, à la fin ; possible dans le même tour que tes gestes quand rien ne reste à lire.",
+    {
+      texte: str(
+        "La réponse, courte et directe, sans repère ni mise en forme autre que des tirets",
+      ),
+      ouvrir: {
+        type: "array",
+        description: "Un ou deux écrans utiles à ouvrir, sinon rien",
+        items: {
+          type: "object",
+          properties: {
+            ecran: { type: "string", enum: [...AGENT_ITEM_SCREENS, ...AGENT_SCREENS] },
+            repere: str("Repère de la chose à ouvrir (C-…, D-… ou S-…), pour un écran précis"),
+          },
+          required: ["ecran"],
+        },
+      },
+      suggestions: list(
+        "Deux ou trois suites utiles, à la première personne, 60 caractères au plus",
+      ),
+    },
+    ["texte"],
+  ),
+];
+
+export type AgentToolName =
+  | "voir_chantier"
+  | "voir_demande"
+  | "lire_messages"
+  | "chercher"
+  | "voir_agenda"
+  | "trouver_creneaux"
+  | "voir_argent"
+  | "voir_appels"
+  | "voir_avis"
+  | "envoyer_message"
+  | "proposer_creneaux"
+  | "fixer_rendez_vous"
+  | "annuler_visite"
+  | "refuser_demande"
+  | "prevenir_en_route"
+  | "relancer"
+  | "confirmer_demarrage"
+  | "prevenir_jours_travaux"
+  | "declarer_travaux_termines"
+  | "repondre_avis"
+  | "nouveau_chantier"
+  | "ajouter_client"
+  | "bloquer_creneau"
+  | "liberer_creneau"
+  | "poser_absence"
+  | "retirer_absence"
+  | "planifier_travaux"
+  | "pause_demandes"
+  | "noter"
+  | "dicter_devis"
+  | "rappel"
+  | "retirer_rappel"
+  | "retenir"
+  | "oublier"
+  | "regler_secretaire"
+  | "appel_traite"
+  | "confirmer_gestes"
+  | "annuler_geste"
+  | "repondre";
+
+/** Droit nécessaire à chaque outil (ADR 0241 et 0466) ; absent : ouvert à toute l'équipe. */
+const PERMISSION: Partial<Record<AgentToolName, TeamPermission>> = {
+  voir_demande: "requests",
+  proposer_creneaux: "requests",
+  fixer_rendez_vous: "requests",
+  refuser_demande: "requests",
+  annuler_visite: "chantierDecisions",
+  confirmer_demarrage: "chantierDecisions",
+  prevenir_jours_travaux: "chantierDecisions",
+  declarer_travaux_termines: "chantierDecisions",
+  planifier_travaux: "chantierDecisions",
+  trouver_creneaux: "agenda",
+  bloquer_creneau: "agenda",
+  liberer_creneau: "agenda",
+  poser_absence: "agenda",
+  retirer_absence: "agenda",
+  pause_demandes: "agenda",
+  voir_appels: "secretary",
+  regler_secretaire: "secretary",
+  appel_traite: "secretary",
+  voir_argent: "money",
+  relancer: "money",
+  dicter_devis: "money",
+  nouveau_chantier: "money",
+  ajouter_client: "money",
+  voir_avis: "storefront",
+  repondre_avis: "storefront",
+};
+
+/** Outils ouverts à une place : le modèle ne connaît pas les autres. */
+export function agentToolsFor(position: TeamPosition | null | undefined): AgentTool[] {
+  return (TOOLS as AgentTool[]).filter(({ name }) => {
+    const needed = PERMISSION[name];
+    return needed === undefined || teamCan(position, needed);
+  });
+}
+
+/** Outils de lecture : une réponse attend toujours d'avoir lu leur résultat. */
+const READS: ReadonlySet<AgentToolName> = new Set<AgentToolName>([
+  "voir_chantier",
+  "voir_demande",
+  "lire_messages",
+  "chercher",
+  "voir_agenda",
+  "trouver_creneaux",
+  "voir_argent",
+  "voir_appels",
+  "voir_avis",
+]);
+export const isAgentRead = (name: AgentToolName) => READS.has(name);
+
+const YES =
+  /^(oui|ouais|ok|okay|d accord|vas y|allez|go|envoie|envoyez|confirme|confirmez|valide|validez|c est bon|c est parfait|parfait|nickel|top|fais le|faites le|tu peux|vous pouvez)( |$)/;
+const BUT =
+  /\b(non|pas|mais|attends|attendez|plutot|change|changez|modifie|remplace|ajoute|enleve|retire|sauf|sans|demain|apres|quand|si)\b/;
+
+/**
+ * L'artisan vient de confirmer : phrase courte qui commence par un oui, sans réserve. Seule cette
+ * phrase, écrite par lui, autorise l'assistante à envoyer elle-même ce qu'elle a préparé.
+ */
+export function agentConfirms(question: string): boolean {
+  const said = question
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  return said.length <= 60 && YES.test(said) && !BUT.test(said);
+}
+
+// ---------------------------------------------------------------------------
+// Contrôle des appels
+// ---------------------------------------------------------------------------
+
+export type AgentInput = Record<string, unknown>;
+export type AgentCall = { tool: AgentToolName; input: AgentInput };
+
+/**
+ * Appel reçu du modèle : outil ouvert à la personne et champs obligatoires présents. Le détail de
+ * chaque champ est contrôlé au moment de lire ou de préparer le geste.
+ */
+export function parseAgentCall(
+  name: string,
+  input: unknown,
+  tools: readonly AgentTool[],
+): { ok: true; call: AgentCall } | { ok: false; error: string } {
+  const known = tools.find((t) => t.name === name);
+  if (!known) return { ok: false, error: `outil inconnu ou non permis : ${name}` };
+  const fields =
+    input && typeof input === "object" && !Array.isArray(input) ? (input as AgentInput) : {};
+  const missing = known.input_schema.required.filter((key) => {
+    const value = fields[key];
+    return value === undefined || value === null || value === "";
+  });
+  return missing.length
+    ? { ok: false, error: `il manque : ${missing.join(", ")}` }
+    : { ok: true, call: { tool: known.name, input: fields } };
+}
+
+// ---------------------------------------------------------------------------
+// Réponse
+// ---------------------------------------------------------------------------
+
+export const AGENT_ANSWER_MAX_LENGTH = 3000;
+export const AGENT_QUESTION_MAX_LENGTH = 2000;
+
+export type AgentLink = { ecran: AgentScreen | AgentItemScreen; id?: string; titre?: string };
+export type AgentResult = { ouvrir: AgentLink[]; suggestions: string[] };
+
+const ITEM_REF: Record<AgentItemScreen, AgentRefKind> = {
+  chantier: "chantier",
+  conversation: "chantier",
+  preparer_devis: "chantier",
+  demande: "demande",
+  appel: "appel",
+};
+
+/** Réponse mise au propre : texte sans mise en forme ni repère, écrans connus, suites courtes. */
+export function agentAnswer(
+  raw: unknown,
+  refs: Pick<AgentRefs, "id">,
+  titleOf: (kind: AgentRefKind, id: string) => string | null = () => null,
+): { ok: true; text: string; result: AgentResult } | { ok: false; error: string } {
+  const input = (raw ?? {}) as { texte?: unknown; ouvrir?: unknown; suggestions?: unknown };
+  let text = withoutAgentRefs(typeof input.texte === "string" ? input.texte : "")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/__(.+?)__/g, "$1")
+    .replace(/^\s*[*•]\s+/gm, "- ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  if (!text) return { ok: false, error: "réponse vide" };
+  if (text.length > AGENT_ANSWER_MAX_LENGTH) {
+    text = `${text.slice(0, AGENT_ANSWER_MAX_LENGTH - 1).trimEnd()}…`;
+  }
+  const links: AgentLink[] = [];
+  for (const item of Array.isArray(input.ouvrir) ? input.ouvrir : []) {
+    const { ecran, repere } = (item ?? {}) as { ecran?: unknown; repere?: unknown };
+    const precise = AGENT_ITEM_SCREENS.find((s) => s === ecran);
+    if (precise) {
+      const kind = ITEM_REF[precise];
+      const id = typeof repere === "string" ? refs.id(kind, repere) : null;
+      const title = id ? titleOf(kind, id) : null;
+      if (id && !links.some((l) => l.ecran === precise && l.id === id)) {
+        links.push({ ecran: precise, id, ...(title ? { titre: title } : {}) });
+      }
+    } else {
+      const screen = AGENT_SCREENS.find((s) => s === ecran);
+      if (screen && !links.some((l) => l.ecran === screen)) links.push({ ecran: screen });
+    }
+  }
+  const suggestions = (Array.isArray(input.suggestions) ? input.suggestions : [])
+    .flatMap((s) => (typeof s === "string" ? [withoutAgentRefs(s).trim()] : []))
+    .filter((s, at, all) => s.length > 1 && s.length <= 80 && all.indexOf(s) === at)
+    .slice(0, 3);
+  return { ok: true, text, result: { ouvrir: links.slice(0, 3), suggestions } };
+}
