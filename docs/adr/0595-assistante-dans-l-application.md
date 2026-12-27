@@ -43,4 +43,5 @@ recopier dans l'application aurait donné deux assistantes qui finissent par div
   `artisan-assistant` reste en service pour les versions déjà installées.
 - En passant : la bande vide entre le clavier de l'iPhone et le pied des écrans disparaît, le bandeau
   « Données d'exemple » n'est plus recouvert par le fond bleu, et l'accueil se relit à l'entrée et à
-  la sortie des exemples.
+  la sortie des exemples. Dans une conversation, le dernier message reste visible quand le clavier
+  s'ouvre.

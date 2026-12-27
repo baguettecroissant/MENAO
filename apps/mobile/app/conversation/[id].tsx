@@ -134,6 +134,9 @@ export default function ConversationScreen() {
     else setNewBelow(true);
   }, [lastId, lastMine]);
 
+  const showEnd = () => {
+    if (followEnd.current) scrollRef.current?.scrollToEnd({ animated: false });
+  };
   const showOlder = async () => {
     const first = messages.find((m) => m.at);
     if (!first?.at || olderState === "loading") return;
@@ -235,10 +238,10 @@ export default function ConversationScreen() {
               e.contentOffset.y + e.layoutMeasurement.height >= e.contentSize.height - 120;
             if (nearBottom.current) setNewBelow(false);
           }}
-          onContentSizeChange={() => {
-            if (!followEnd.current) return;
-            scrollRef.current?.scrollToEnd({ animated: false });
-          }}
+          onContentSizeChange={showEnd}
+          // Clavier ouvert : le message auquel on répond reste visible juste au-dessus du champ (la
+          // hauteur n'est à jour qu'à l'image suivante). Remonté dans le fil, on y reste.
+          onLayout={() => requestAnimationFrame(showEnd)}
           onMomentumScrollEnd={() => {
             followEnd.current = nearBottom.current;
           }}
