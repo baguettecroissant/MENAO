@@ -577,14 +577,21 @@ function agent(body) {
   const results = blocks.filter((b) => b.type === "tool_result");
   if (results.length > 0) {
     const refused = results.find((r) => r.is_error);
-    const read = body.messages
-      .at(-2)
-      ?.content?.find?.((b) => b.type === "tool_use" && b.name === "chercher");
+    const used = (name) =>
+      body.messages.at(-2)?.content?.find?.((b) => b.type === "tool_use" && b.name === name);
+    const read = used("chercher");
     if (refused) return call(say(`Je n'ai pas pu : ${refused.content}`));
     if (read) {
       const first = String(results[0].content).split("\n")[1] ?? "";
       return call(say(`Trouvé : ${first.replace(/^- /, "").replaceAll(" | ", ", ")}.`));
     }
+    if (used("voir_entreprise")) {
+      const zone = String(results[0].content)
+        .split("\n")
+        .find((line) => line.startsWith("Zone"));
+      return call(say(zone ?? "Je ne la trouve pas.", { ouvrir: [{ ecran: "zone" }] }));
+    }
+    if (used("trouver_prix")) return call(say(String(results[0].content).split("\n")[0]));
     return call(say("C'est fait."));
   }
   const texts = blocks.filter((b) => b.type === "text").map((b) => b.text);
@@ -651,6 +658,10 @@ function agent(body) {
         ouvrir: [{ ecran: "conversation", repere: chantier }],
       }),
     );
+  }
+  if (/zone/i.test(question)) return call(["voir_entreprise", {}]);
+  if (/combien je facture/i.test(question)) {
+    return call(["trouver_prix", { texte: "pose de faïence", quantite: 12 }]);
   }
   if (/cherche|qui est/i.test(question)) {
     return call([

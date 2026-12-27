@@ -25,6 +25,7 @@ import {
   type AgentBook,
   type AgentChantier,
 } from "./space-agent-actions";
+import { agentTenderList, type AgentTender } from "./space-agent-company";
 import type { AgentRefs } from "./space-agent-tools";
 import type { TeamPosition } from "./team";
 
@@ -249,6 +250,8 @@ export type AgentSituation = {
     updated_at: string;
   }[];
   money: MoneyOverview | null;
+  /** Appels d'offres encore à rendre. */
+  tenders?: readonly AgentTender[];
   calls: readonly {
     id: string;
     caller_name: string | null;
@@ -415,6 +418,10 @@ export function agentSituationText(
       ...sent.slice(0, MAX_ROWS).map(quoteLine),
       ...more(sent.length, MAX_ROWS, "devis"),
     ]),
+    section(
+      "APPELS D'OFFRES À RENDRE",
+      agentTenderList(s.tenders ?? [], refs, now).slice(0, MAX_ROWS),
+    ),
     section("À ENCAISSER", due.slice(0, MAX_ROWS * 2)),
     s.agendaMissing
       ? "AGENDA : illisible pour le moment ; dis-le et propose d'ouvrir l'agenda."

@@ -111,6 +111,7 @@ Deno.serve(
         const thread = data as AgentThread;
         const { position } = place;
         const account = await loadAccount({
+          admin,
           asUser,
           userId: user.id,
           artisanId: ids.artisan_id,

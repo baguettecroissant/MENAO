@@ -5,6 +5,8 @@
  * répond toujours et n'enregistre rien.
  */
 import { addDays, minutesToTime, parisDateTime } from "./agenda";
+import { tenderGaps, tenderTotals } from "./dpgf-totals";
+import { lineTotalHtCents } from "./quote";
 import {
   agentDay,
   agentEuros,
@@ -29,7 +31,9 @@ import {
   exampleReviews,
   exampleSecretaryCalls,
   exampleSentQuote,
+  exampleTenders,
 } from "./space-examples";
+import { tenderDaysLeft } from "./tender-board";
 
 export type ExampleAgentReply = {
   /** Travail montré avant la réponse : l'outil et ce sur quoi il porte. */
@@ -53,6 +57,8 @@ const CHASE = "Relance-la gentiment";
 const REVIEW = "Prépare une réponse à mon dernier avis";
 const BLOCK = "Bloque vendredi après-midi";
 const HABIT = "Retiens : pas de visite le vendredi après-midi";
+const TENDER = "Où en est mon appel d'offres ?";
+const PRICE = "Combien je facture quatre WC suspendus ?";
 
 /** Demandes proposées, dans l'ordre ; les premières ouvrent la discussion. */
 export const EXAMPLE_AGENT_IDEAS: readonly string[] = [
@@ -62,6 +68,7 @@ export const EXAMPLE_AGENT_IDEAS: readonly string[] = [
   QUOTES,
   UNPAID,
   REVIEW,
+  TENDER,
   BLOCK,
 ];
 
@@ -225,6 +232,30 @@ export function exampleAgentReplies(now: Date = new Date()): Record<string, Exam
     count: 2,
   });
 
+  // --- Appel d'offres ---
+  const { tenders, lines } = exampleTenders(now);
+  const tender = need(
+    tenders.find((x) => x.status === "en_cours"),
+    "appel d'offres",
+  );
+  const posts = lines.map((l) => ({
+    kind: l.kind,
+    designation: l.designation,
+    quantityMilli: l.quantity_milli,
+    architectQuantityMilli: l.architect_quantity_milli,
+    unitPriceHtCents: l.unit_price_ht_cents,
+  }));
+  const totals = tenderTotals(posts, 2_000);
+  const missing = need(
+    posts.find((l) => l.kind === "poste" && l.unitPriceHtCents === null),
+    "poste sans prix",
+  );
+  const toilet = need(
+    lines.find((l) => l.designation === "Pose d'un WC suspendu"),
+    "WC suspendu",
+  );
+  const each = need(toilet.unit_price_ht_cents, "prix du WC suspendu");
+
   const friday = nextFriday(today);
   const written = exampleMessages(kitchen.chantier.id, now).at(-1);
   const gate = exampleMessages(visit.chantier.id, now).at(-1);
@@ -318,6 +349,19 @@ export function exampleAgentReplies(now: Date = new Date()): Record<string, Exam
         }),
         ouvrir: [{ ecran: "avis" }],
       },
+    ),
+    [TENDER]: reply(
+      [["voir_appels_offres"], ["voir_appels_offres", tender.name]],
+      `${tender.name} est à rendre ${agentDay(need(tender.due_on, "remise"), today)}, dans ${tenderDaysLeft(tender.due_on, now)} jours. ${totals.priced} postes sur ${totals.posts} sont chiffrés, pour ${agentEuros(totals.totalHtCents)} HT.\n\nIl reste un poste sans prix : ${small(missing.designation)}. Vous comptez aussi plus de cuivre que l'architecte, soit ${agentEuros(tenderGaps(posts).underestimatedHtCents)} HT de plus.`,
+      {
+        ouvrir: [{ ecran: "appel_offres", id: tender.id, titre: tender.name }],
+        next: [PRICE],
+      },
+    ),
+    [PRICE]: reply(
+      [["trouver_prix", "pose d'un WC suspendu"]],
+      `${agentEuros(each)} HT l'unité dans votre bibliothèque, fourniture et pose comprises, avec 4 h de travail. Pour quatre : ${agentEuros(lineTotalHtCents(4_000, each))} HT et 16 h.`,
+      { ouvrir: [{ ecran: "bibliotheque" }] },
     ),
     [BLOCK]: reply(
       [["voir_agenda"]],

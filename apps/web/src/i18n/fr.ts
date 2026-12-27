@@ -6269,6 +6269,16 @@ export const fr = {
       demande_sans_reponse: "Demande sans réponse",
       faux_particulier: "Signalement d'un faux particulier",
       invitation_artisan: "Invitation d'un artisan",
+      reserves: "Levée des réserves",
+      particulier_a_verifier: "Demande en vérification",
+      accompagnement: "Accompagnement",
+      rappel_pro: "Demande de rappel",
+      demande_signalee: "Demande signalée",
+    },
+    // Demande restée sans artisan (F-428) : le client peut agir sans attendre l'équipe.
+    noAnswer: {
+      text: "Les artisans contactés n'ont pas pu donner suite. Vous pouvez en choisir d'autres dès maintenant, sans tout ressaisir. L'équipe MENAO est prévenue et peut vous aider.",
+      action: "Choisir d'autres artisans",
     },
     statuses: { ouvert: "En attente de réponse", en_cours: "Réponse de l'équipe", resolu: "Clos" },
     untitled: "Sans objet",
@@ -10568,6 +10578,11 @@ export const fr = {
         voir_argent: () => "Je regarde vos paiements",
         voir_appels: () => "Je relis les appels",
         voir_avis: () => "Je relis vos avis",
+        voir_appels_offres: (what: string | null) =>
+          what ? `Je relis l'appel d'offres : ${what}` : "Je relis vos appels d'offres",
+        trouver_prix: (what: string | null) =>
+          what ? `Je cherche un prix : ${what}` : "Je cherche un prix",
+        voir_entreprise: () => "Je relis votre dossier",
         confirmer_gestes: () => "Je m'en occupe",
         annuler_geste: () => "J'annule",
       } as Record<string, string | ((what: string | null) => string)>,
@@ -10589,6 +10604,7 @@ export const fr = {
         conversation: "Ouvrir la conversation",
         preparer_devis: "Préparer le devis",
         appel: "Ouvrir l'appel",
+        appel_offres: "Ouvrir l'appel d'offres",
         accueil: "Ouvrir l'accueil",
         demandes: "Ouvrir mes demandes",
         appels_offres: "Ouvrir les appels d'offres",

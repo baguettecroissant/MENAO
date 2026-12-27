@@ -47,6 +47,8 @@ export function agentRoute({ ecran, id }: AgentLink): string | null {
       return id ? `/conversation/${id}` : null;
     case "appel":
       return id ? `/pro-secretaire-appel?id=${id}` : null;
+    case "appel_offres":
+      return null;
     default:
       return SCREENS[ecran];
   }

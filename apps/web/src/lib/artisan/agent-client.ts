@@ -116,6 +116,8 @@ export function agentHref({ ecran, id }: AgentLink): string | null {
       return id ? `/pro/messages/${id}` : null;
     case "appel":
       return id ? `/pro/secretaire/appels/${id}` : null;
+    case "appel_offres":
+      return id ? `/pro/demandes/appels-offres/${id}` : null;
     default:
       return SCREEN_HREF[ecran];
   }
