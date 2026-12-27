@@ -325,6 +325,7 @@ describe("workFinder : les tournures courantes d'un DPGF (F-409)", () => {
       work("vasque", "u", "Vasque à poser en céramique sur un plan existant, avec mitigeur"),
       work("toiture", "m2", "Réfection de toiture en tuiles grand moule : dépose et liteaux"),
       work("toiture_petite", "m2", "Réfection partielle d'une toiture en tuiles à emboîtement"),
+      work("romanes", "m2", "Couverture neuve en tuiles romanes : écran, liteaux et tuiles"),
       work("echafaudage", "m2", "Échafaudage de façade, montage, location d'un mois et démontage"),
     ]),
   );
@@ -351,6 +352,9 @@ describe("workFinder : les tournures courantes d'un DPGF (F-409)", () => {
     expect(found("Alimentation électrique du chauffe-eau", "u")).toBe("circuit");
     expect(found("Vasque sur plan avec robinetterie", "u")).toBe("vasque");
     expect(found("Échafaudage de pied", "m2")).toBe("echafaudage");
+    // Une tuile est en terre cuite : le dire n'en fait pas un autre ouvrage.
+    expect(found("Couverture en tuiles de terre cuite", "m2")).toBe("romanes");
+    expect(found("Réfection de la toiture en tuiles terre cuite", "m2")).toBe("toiture");
     expect(found("Terrassement en rigoles pour semelles", "m3")).toBe("rigole");
     expect(found("Enrobé à chaud 0/10 ép. 5 cm", "m2")).toBe("enrobe");
     expect(found("Étanchéité EPDM sur toiture-terrasse", "m2")).toBe("epdm");

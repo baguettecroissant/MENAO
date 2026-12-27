@@ -559,6 +559,21 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await page.getByRole("button", { name: /^Appliquer/ }).click();
   await page.getByRole("link", { name: "Voir le DPGF" }).click();
   await expect(page).toHaveURL(/etape=dpgf&choix=.*p10500/);
+  // Maison d'exemple (F-436, ADR 0603) : une pente changée recalcule la couverture, puis le DPGF.
+  await page.goto("/pro/decouvrir/demandes/appels-offres");
+  await page.getByRole("link", { name: /maison de plain-pied, DPGF de l'architecte/ }).click();
+  await page.getByRole("button", { name: "Détail" }).click();
+  await expect(page.getByRole("button", { name: "Prendre 112,88 m²" }).first()).toBeVisible();
+  await page.getByRole("link", { name: "Voir les plans" }).click();
+  await expect(page).toHaveURL(/e9b0/);
+  await page.goto(`${page.url().split("?")[0]}?etape=batiment`);
+  const roofing = page.getByRole("group", { name: "Couvreur" });
+  await expect(roofing.getByText("128,10 m²").first()).toBeVisible();
+  await page.getByLabel("Pente", { exact: true }).fill("60");
+  await expect(roofing.getByText("141,04 m²").first()).toBeVisible();
+  await page.getByRole("button", { name: "Ajouter 12 postes" }).click();
+  await expect(page).toHaveURL(/etape=ouvrages&choix=/);
+  await expect(page.getByText("141,04", { exact: false }).first()).toBeVisible();
   await page.goto("/pro/decouvrir/devis");
   await page.getByRole("link", { name: /Remplacement d'un chauffe-eau/ }).click();
   await expect(page.getByText("Chauffe-eau électrique 200 litres").first()).toBeVisible();

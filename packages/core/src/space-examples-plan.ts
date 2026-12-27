@@ -4,7 +4,12 @@
  * un vrai dossier, et les réponses de « Demander à MENAO » des mêmes fonctions que le vrai chat :
  * rien n'est recopié à la main, tout se recoupe d'un écran à l'autre.
  */
-import { EXAMPLE_PLAN_ROOMS, EXAMPLE_PLAN_SHEET, EXAMPLE_PLAN_SYMBOLS } from "./plan-example-data";
+import {
+  EXAMPLE_PLAN_ROOMS,
+  EXAMPLE_PLAN_SHEET,
+  EXAMPLE_PLAN_SYMBOLS,
+  type ExamplePlanRoom,
+} from "./plan-example-data";
 import type { ChatAction } from "./plan-chat-actions";
 import { contourText, polygonAreaPx, polygonPerimeterPx, type PlanTrace } from "./plan-measure";
 import { DEMOLITION_LOT } from "./plan-notes";
@@ -30,7 +35,8 @@ const lineId = (i: number) => `${PREFIX}c${String(i + 1).padStart(2, "0")}`;
 
 const HEIGHT_MM = 2500;
 const { pxPerCm, origin, width, height } = EXAMPLE_PLAN_SHEET;
-const toPx = ([x, y]: readonly [number, number]) => ({
+/** Place d'un point sur la planche ; tous les plans d'exemple ont la même échelle et origine. */
+export const examplePlanPx = ([x, y]: readonly [number, number]) => ({
   x: origin.x + x * pxPerCm,
   y: origin.y + y * pxPerCm,
 });
@@ -60,7 +66,7 @@ export type ExamplePlanRoomRow = {
 export type ExamplePlanWorkRow = {
   id: string;
   name: string;
-  kind: "surface" | "lineaire" | "nombre";
+  kind: "surface" | "lineaire" | "volume" | "nombre";
   quantity_milli: number;
   source: "calcul" | "unite" | "compte";
   detail: string | null;
@@ -70,6 +76,8 @@ export type ExamplePlanWorkRow = {
   uncertain: boolean;
   room: string | null;
   removal: boolean;
+  /** Poste tiré du contour du bâtiment (F-434). */
+  building?: string;
 };
 
 /** Métiers du dossier, dans l'ordre des lots, et leur libellé. */
@@ -95,30 +103,39 @@ const WORKS: readonly (readonly [string, string | null, string | null, number | 
   ["Placard coulissant 2 vantaux", "Chambre 1", "menuisier", 1],
 ];
 
-/** Tracés des deux planches : mêmes pièces, tirées du dessin AutoCAD. */
-export const examplePlanTraces = (): PlanTrace[] =>
-  [1, 2].map((file) => ({
-    file,
-    page: 1,
-    width,
-    height,
-    umPerPx: Math.round(10_000 / pxPerCm),
-    spreadBp: 0,
-    anchors: [],
-    origin: "dwg" as const,
-    rooms: EXAMPLE_PLAN_ROOMS.map((room) => ({
-      name: room.name,
-      contour: contourText(room.points.map(toPx)),
-      areaCm2: areaOf(room.points),
-      perimeterMm: perimeterOf(room.points),
-    })),
-  }));
+/** Surface et périmètre d'une pièce, d'après son contour en centimètres. */
+export function exampleRoomSize(list: ExamplePlanRoom["points"]) {
+  const points = list.map(([x, y]) => ({ x, y }));
+  return {
+    areaCm2: Math.round(polygonAreaPx(points)),
+    perimeterMm: Math.round(polygonPerimeterPx(points) * 10),
+  };
+}
 
-const points = (list: readonly (readonly [number, number])[]) => list.map(([x, y]) => ({ x, y }));
-const areaOf = (list: readonly (readonly [number, number])[]) =>
-  Math.round(polygonAreaPx(points(list)));
-const perimeterOf = (list: readonly (readonly [number, number])[]) =>
-  Math.round(polygonPerimeterPx(points(list)) * 10);
+/** Tracé d'une planche d'exemple : ses pièces, tirées du dessin AutoCAD. */
+export const examplePlanTrace = (
+  file: number,
+  rooms: readonly ExamplePlanRoom[],
+  size: { width: number; height: number },
+): PlanTrace => ({
+  file,
+  page: 1,
+  width: size.width,
+  height: size.height,
+  umPerPx: Math.round(10_000 / pxPerCm),
+  spreadBp: 0,
+  anchors: [],
+  origin: "dwg",
+  rooms: rooms.map((room) => ({
+    name: room.name,
+    contour: contourText(room.points.map(examplePlanPx)),
+    ...exampleRoomSize(room.points),
+  })),
+});
+
+/** Tracés des deux planches de l'appartement : mêmes pièces. */
+export const examplePlanTraces = (): PlanTrace[] =>
+  [1, 2].map((file) => examplePlanTrace(file, EXAMPLE_PLAN_ROOMS, { width, height }));
 
 /** Revêtements écrits sur le plan d'exemple, pièce par pièce. */
 const WRITTEN: readonly RoomFinishes[] = EXAMPLE_PLAN_ROOMS.map((room) => {
@@ -194,6 +211,8 @@ export function withExampleFinishes(
   changed: readonly ({ id: string } & RoomFinishes)[],
 ): string {
   const choices = examplePlanChoices(text);
+  // Pièces d'un autre dossier d'exemple : ses choix ne sont pas ceux de l'appartement.
+  if (!changed.some(({ id }) => EXAMPLE_PLAN_ROOMS.some((_, i) => roomId(i) === id))) return text;
   for (const { id, ...finishes } of changed) {
     const index = EXAMPLE_PLAN_ROOMS.findIndex((_, i) => roomId(i) === id);
     if (index >= 0) choices.finishes[index] = finishes;
@@ -232,12 +251,13 @@ export function examplePlanRooms(choices = examplePlanChoices("")): ExamplePlanR
   return EXAMPLE_PLAN_ROOMS.map((room, i) => {
     const written = WRITTEN[i] as RoomFinishes;
     const { floor, walls, ceiling, tileHeightMm } = choices.finishes[i] ?? written;
+    const { areaCm2, perimeterMm } = exampleRoomSize(room.points);
     return {
       id: roomId(i),
       level: null,
       name: room.name,
-      area_cm2: areaOf(room.points),
-      perimeter_mm: perimeterOf(room.points),
+      area_cm2: areaCm2,
+      perimeter_mm: perimeterMm,
       height_mm: HEIGHT_MM,
       wet: !!room.wet,
       habitable: true,
@@ -284,7 +304,7 @@ export function examplePlanSymbols(): PlanSymbol[] {
       file: 2,
       page: 1,
       type,
-      ...toPx(place),
+      ...examplePlanPx(place),
       room: null as string | null,
       doubt: false,
     })),

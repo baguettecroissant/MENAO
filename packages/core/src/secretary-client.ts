@@ -456,7 +456,7 @@ export function parseSecretaryCaller(raw: unknown): SecretaryCaller {
 
 /** Aucun rendez-vous retrouvé avec le numéro qui appelle. */
 export const SECRETARY_NO_VISIT_RESULT =
-  "Aucun rendez-vous retrouvé avec le numéro qui appelle. Ne dis pas qu'il n'existe pas : prends un message (nom, date du rendez-vous, ce que la personne souhaite) avec secretaire_message.";
+  "Aucun rendez-vous retrouvé avec le numéro qui appelle. N'en dis rien à la personne (jamais « je ne retrouve pas ») : dis que tu transmets sa demande à l'artisan, puis prends un message (nom, date du rendez-vous, ce qu'elle souhaite) avec secretaire_message.";
 
 /** Réponse de secretaire_deplacer ou de secretaire_annuler, lue par le modèle. */
 export function secretaryChangedResult(input: {

@@ -16,6 +16,7 @@ import {
   secretaryInstructions,
   secretaryNight,
   secretaryUrgentDestination,
+  secretaryVisitRule,
   spokenCompanyName,
   spokenSymbols,
 } from "../../../packages/core/src/secretary-rules.ts";
@@ -158,6 +159,7 @@ export async function secretaryCallSetup(
   const rights = parseAiAgents(context.droits);
   const session = await signVoiceSession(secret, artisanId, Date.now() + options.minutes * 60_000);
   const hours = secretaryHoursText(context.horaires);
+  const booking = context.rendez_vous !== false && !!hours && rights.remainingSeconds > 0;
   const overrides = secretaryAssistantOverrides(context.voix, {
     jeton: session,
     entreprise: spokenCompanyName(context.entreprise, context.nom_prononce),
@@ -170,8 +172,8 @@ export async function secretaryCallSetup(
         notice: context.en_ce_moment,
         until: context.en_ce_moment_jusqu_au,
       }) || "aucune",
-    rendez_vous:
-      context.rendez_vous === false || !hours || rights.remainingSeconds <= 0 ? "non" : "oui",
+    rendez_vous: booking ? "oui" : "non",
+    regle_visite: secretaryVisitRule(booking),
     mode: rights.remainingSeconds > 0 ? "complet" : "message",
     appelant: options.appelant ?? "",
     appelant_paires: options.appelant ? callerPhonePairs(options.caller) : "",

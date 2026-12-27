@@ -388,7 +388,10 @@ async function ask(c: Case) {
   const seen: Seen = {
     outcome,
     tools: steps.map((s) => s.outil),
-    done: events.filter((e) => e.message_id !== ""),
+    // Une carte reprise dans la même réponse compte une fois, dans son dernier état.
+    done: events
+      .filter((e) => e.message_id !== "")
+      .map((e) => events.findLast((x) => x.id === e.id) ?? e),
     confirmed: old.filter((e) => e.status === "faite").length,
     undone: old.filter((e) => e.status === "annulee").length,
   };

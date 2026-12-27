@@ -4,6 +4,7 @@ import {
   buildingPosts,
   contourText,
   EMPTY_BUILDING,
+  exampleHouseChoices,
   formatPlanMeasure,
   formatQuantity,
   measureMark,
@@ -181,7 +182,7 @@ export function PlanBuilding({
 }) {
   const id = useId();
   const { saved, pages, known } = view;
-  const { tenderHref } = useTenderPlace();
+  const { example, tenderHref } = useTenderPlace();
   const [state, formAction, pending] = useTenderAction(savePlanBuilding);
   const has = (...codes: string[]) => view.trades.some((x) => codes.includes(x.code));
 
@@ -362,19 +363,18 @@ export function PlanBuilding({
   function submit(formData: FormData) {
     formData.set("tenderId", tenderId);
     formData.set("next", "ouvrages");
-    formData.set(
-      "building",
-      JSON.stringify({
-        ...building,
-        contour: live && {
-          file: live.file,
-          page: live.page,
-          mmPerPx: live.mmPerPx,
-          points: contourText(live.points),
-        },
-        off: posts.filter((p) => p.quantityMilli !== null && !isOn(p)).map((p) => p.key),
-      }),
-    );
+    const row = {
+      ...building,
+      contour: live && {
+        file: live.file,
+        page: live.page,
+        mmPerPx: live.mmPerPx,
+        points: contourText(live.points),
+      },
+      off: posts.filter((p) => p.quantityMilli !== null && !isOn(p)).map((p) => p.key),
+    };
+    formData.set("building", JSON.stringify(row));
+    if (example) formData.set("choix", exampleHouseChoices(row));
     formData.set(
       "works",
       JSON.stringify(

@@ -1,12 +1,20 @@
 import "server-only";
 import {
+  EXAMPLE_HOUSE_TRADES,
   EXAMPLE_PLAN_TRADES,
+  exampleHouseBuilding,
+  exampleHouseChoices,
+  exampleHouseLines,
+  exampleHouseRooms,
+  exampleHouseTender,
+  exampleHouseWorks,
   examplePlanChoices,
   examplePlanChoicesText,
   examplePlanLines,
   examplePlanRooms,
   examplePlanTender,
   examplePlanWorks,
+  savedBuildingRow,
   tenderCardProgress,
   type ExampleTenderLine,
 } from "@menao/core";
@@ -17,6 +25,9 @@ import { planView } from "./plan-view";
 const FILES: PlanFileLink[] = [
   { name: "Plan projet.dwg", kind: "png", url: "/images/exemples/plan-projet.svg" },
   { name: "Électricité.dwg", kind: "png", url: "/images/exemples/plan-electricite.svg" },
+];
+const HOUSE_FILES: PlanFileLink[] = [
+  { name: "Plan RDC.dwg", kind: "png", url: "/images/exemples/plan-maison.svg" },
 ];
 
 /** Avancement d'un dossier d'exemple, comme sur sa carte dans la liste. */
@@ -57,5 +68,30 @@ export function examplePlanDossier(asked: string | undefined) {
     // Plan métré à télécharger : seulement pour un vrai dossier.
     plan: { ...plan, hasSheet: false },
     lines: examplePlanLines(choices),
+  };
+}
+
+/**
+ * Maison de l'espace d'exemples (F-436, ADR 0603) : le bâtiment est déjà tracé. `asked` : ses
+ * mesures changées pendant la démonstration, lues dans l'adresse.
+ */
+export function exampleHouseDossier(asked: string | undefined) {
+  const building = exampleHouseBuilding(asked);
+  const row = savedBuildingRow(building);
+  const tender = exampleHouseTender();
+  const plan = planView({
+    tender,
+    rooms: exampleHouseRooms(),
+    works: exampleHouseWorks(building),
+    dossier: null,
+    files: HOUSE_FILES,
+    trades: [...EXAMPLE_HOUSE_TRADES],
+    building: row,
+  });
+  return {
+    tender,
+    choices: exampleHouseChoices(row),
+    plan: { ...plan, hasSheet: false },
+    lines: exampleHouseLines(building),
   };
 }

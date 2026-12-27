@@ -50,7 +50,8 @@ export function ExampleTenderPlace({
     () => ({
       base,
       example: true,
-      choices: withExampleActions(asked, applied),
+      // Rien du chat : les choix de l'adresse restent tels quels (appartement ou maison).
+      choices: applied.length > 0 ? withExampleActions(asked, applied) : asked,
       apply: (actions: ChatAction[]) => setApplied((all) => [...all, ...actions]),
     }),
     [base, asked, applied],
@@ -72,7 +73,7 @@ export function useTenderPlace() {
 
 /**
  * Enregistrement d'un écran d'appel d'offres. Dans l'exemple, rien ne part : l'étape demandée
- * (`next`) s'ouvre, sinon un message le dit.
+ * (`next`) s'ouvre avec les choix changés (`choix`), sinon un message le dit.
  */
 export function useTenderAction(action: (state: FormState, data: FormData) => Promise<FormState>) {
   const { example, tenderHref } = useTenderPlace();
@@ -80,7 +81,14 @@ export function useTenderAction(action: (state: FormState, data: FormData) => Pr
   const pretend = async (_: FormState, data: FormData): Promise<FormState> => {
     const next = data.get("next");
     if (typeof next !== "string") return { success: fr.pro.tenders.example.notSaved };
-    router.push(tenderHref(String(data.get("tenderId")), next));
+    const changed = data.get("choix");
+    router.push(
+      tenderHref(
+        String(data.get("tenderId")),
+        next,
+        typeof changed === "string" ? changed : undefined,
+      ),
+    );
     return initialFormState;
   };
   return useActionState(example ? pretend : action, initialFormState);

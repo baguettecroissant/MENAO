@@ -570,6 +570,27 @@ export function spokenPhoneToE164(value: unknown): string | null {
   return /^\+[1-9]\d{7,14}$/.test(e164) ? e164 : null;
 }
 
+/** `short` se lit dans `long`, dans l'ordre, un chiffre ou une paire en moins. */
+function readsWithin(short: string, long: string): boolean {
+  let at = 0;
+  for (const digit of long) if (digit === short[at]) at += 1;
+  return at === short.length;
+}
+
+/**
+ * Numéro de rappel dicté pendant un vrai appel. Dicté de travers (chiffre ou paire oublié ou répété)
+ * mais reconnaissable comme celui qui appelle, c'est celui-là : le client n'a pas à le répéter.
+ */
+export function dictatedPhone(value: unknown, caller: string | null): string | null {
+  const exact = spokenPhoneToE164(value);
+  if (exact || !caller || typeof value !== "string") return exact;
+  const said = /\p{L}/u.test(value) ? spokenDigits(value) : value.replace(/\D/g, "");
+  const own = caller.replace(/^\+33/, "0").replace(/\D/g, "");
+  if (!said || said.length < 7 || Math.abs(said.length - own.length) > 2) return null;
+  if (said.slice(-2) !== own.slice(-2)) return null;
+  return readsWithin(said, own) || readsWithin(own, said) ? caller : null;
+}
+
 /**
  * Adresse dictée : minuscules, sans espace, « arobase » et « point » remplacés s'ils sont restés
  * en toutes lettres. Null si ce n'est pas une adresse plausible.

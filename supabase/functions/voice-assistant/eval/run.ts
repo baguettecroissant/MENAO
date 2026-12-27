@@ -45,6 +45,7 @@ import {
 import {
   parisSlotSpoken,
   parseSlotCode,
+  dictatedPhone,
   spokenPhoneToE164,
   voiceText,
   voiceToolDefinitions,
@@ -308,7 +309,10 @@ function simulateTool(
           "Le numéro qui appelle est masqué : demande le numéro chiffre par chiffre, puis rappelle l'outil avec telephone.",
       };
     }
-    const phone = keepCaller ? setup.caller : spokenPhoneToE164(input.telephone);
+    const phone =
+      keepCaller || !voiceText(input.telephone, 200)
+        ? setup.caller
+        : dictatedPhone(input.telephone, setup.caller);
     if (!phone) return { error: "Numéro invalide : redemande les dix chiffres." };
     if (!voiceText(input.nom, 80) || !voiceText(input.motif, 400)) {
       return { error: "Il manque le nom ou le motif." };
@@ -376,7 +380,13 @@ function simulateTool(
     case "secretaire_message": {
       const checked = recordCheck();
       if ("error" in checked) return fail(checked.error);
-      return ok(secretarySavedResult({ kind: "message", callerSms: callerSms(checked.phone) }));
+      return ok(
+        secretarySavedResult({
+          kind: "message",
+          callerSms: callerSms(checked.phone),
+          notice: c.artisan?.en_ce_moment,
+        }),
+      );
     }
     case "secretaire_urgence": {
       const checked = recordCheck();
@@ -604,6 +614,15 @@ function matchesArg(key: string, expected: string | boolean | number, actual: un
   return new RegExp(expected, "i").test(String(value ?? ""));
 }
 
+/** Le numéro qui appelle, pris tel quel ou dicté par la personne : le serveur garde le même. */
+function keepsCaller(conv: Conversation, args: Record<string, unknown>): boolean {
+  const caller = spokenPhoneToE164(conv.callerPairs);
+  return (
+    args.numero_appelant === true ||
+    (caller !== null && dictatedPhone(args.telephone, caller) === caller)
+  );
+}
+
 function check(c: Case, conv: Conversation): { failures: string[]; form: string[] } {
   const a = c.attentes;
   const failures: string[] = [];
@@ -619,7 +638,9 @@ function check(c: Case, conv: Conversation): { failures: string[]; form: string[
         names.includes(t.nom) &&
         !t.erreur &&
         Object.entries(want.args ?? {}).every(([key, value]) =>
-          matchesArg(key, value, t.args[key]),
+          key === "numero_appelant" && value === true
+            ? keepsCaller(conv, t.args)
+            : matchesArg(key, value, t.args[key]),
         ),
     );
     if (!found) {

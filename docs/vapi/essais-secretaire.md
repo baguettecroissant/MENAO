@@ -33,6 +33,16 @@ deno run --allow-net --allow-env --allow-read --allow-write eval/run.ts --plafon
   dans la consigne (puis republication par `scripts/vapi-publier-secretaire.mjs`), jamais en
   affaiblissant l'attente du cas.
 
+### Résultats (27/12/2026, Claude Haiku 5.5, juge Sonnet 5.5, 52 cas)
+
+Consigne de décembre : 46/52. Après F-437 (ADR 0604) : **45/52 à la passe complète, et les 52
+appels enregistrés** (message, rendez-vous ou urgence) ; avant, deux ou trois appelants par passe
+raccrochaient sans que rien ne soit gardé. Les sept écarts sont des nuances relevées par le juge ou
+une fuite classée urgente par prudence. Coût d'une passe : 0,25 $ ; cumul du jour : 1,3 $.
+
+- Ne pas finir la consigne par une liste de vérifications : le modèle la récitait à voix haute.
+- Une règle à deux branches (« si oui… si non… ») se lit mal : le serveur n'envoie que la bonne.
+
 ### Résultats (11/12/2026, Claude Haiku 5.5, juge Sonnet 5.5)
 
 Dix passes complètes, de 14/40 (35 %, consigne d'origine) à **37/40 (93 %)** à la passe 9, puis

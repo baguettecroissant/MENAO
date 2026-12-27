@@ -519,7 +519,6 @@ export function TenderEditor({
           project={control.project}
           company={control.company}
           lots={editable ? lots.map((l) => ({ key: l.lot, name: l.name })) : null}
-          example={example}
         />
       )}
 

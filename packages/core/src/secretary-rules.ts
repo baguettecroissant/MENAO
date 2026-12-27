@@ -134,6 +134,16 @@ export function spokenCompanyName(
 export const SECRETARY_NO_BOOKING_RESULT =
   "Pas de créneau à proposer : prends un message. Ne dis pas pourquoi et ne dis pas que tu ne peux pas prendre de rendez-vous : dis seulement que tu transmets la demande et que l'artisan rappellera pour convenir d'un passage.";
 
+/**
+ * Conduite à tenir quand la personne veut qu'on passe chez elle (F-437), lue dans la consigne. Une
+ * seule des deux règles : devant les deux, le modèle ouvrait l'agenda même quand il est fermé.
+ */
+export function secretaryVisitRule(booking: boolean): string {
+  return booking
+    ? "Tu réserves dans l'agenda de l'artisan à toute heure, même quand l'entreprise est fermée. Propose d'abord un rendez-vous, que ce soit pressé ou non pour la personne (hors vraie urgence) : ta réponse appelle secretaire_creneaux tout de suite, sans demander si elle veut un rendez-vous, avant de demander le nom ou le numéro. N'annonce jamais un rappel « pour convenir d'un passage » sans l'avoir appelé. Si elle a dit un jour ou un moment, passe ses mots exacts dans souhait, sans calculer de date. Propose les créneaux un par un, avec les mots exacts de l'outil. Si aucun ne va, demande quel jour l'arrange et rappelle secretaire_creneaux avec sa réponse dans souhait. Quand elle en choisit un, demande son nom s'il manque, puis l'adresse où passer (numéro, rue et commune) si elle ne l'a pas donnée, puis son numéro (voir LES NUMÉROS), et appelle secretaire_reserver avec le code exact du créneau. Si elle ne veut pas donner son adresse, n'insiste pas : réserve quand même. Si rien ne convient après deux recherches, ou si elle préfère d'abord parler à l'artisan, prends un message."
+    : "Dis que tu transmets sa demande et que l'artisan la rappellera pour convenir d'un passage, et prends un message (point 5), même si elle demande un rendez-vous. Ne parle pas d'agenda, de disponibilités ni de créneaux, et n'appelle pas les outils de rendez-vous.";
+}
+
 /** Phrase de la réponse d'outil qui fait annoncer le SMS de confirmation au client. */
 export const SECRETARY_CALLER_SMS_NOTE = "Dis-lui qu'il va recevoir un SMS de confirmation.";
 const NO_SMS_NOTE = "Ne parle pas de SMS.";
@@ -149,12 +159,18 @@ export function secretarySavedResult(input: {
   /** Créneau réservé, dit en toutes lettres (rendez-vous). */
   when?: string;
   callerSms: boolean;
+  /** « En ce moment » (F-424), à rappeler au client qui attend d'être rappelé. */
+  notice?: string | null;
 }): string {
   const sms = input.callerSms ? SECRETARY_CALLER_SMS_NOTE : NO_SMS_NOTE;
   if (input.kind === "rendez_vous") {
     return `Rendez-vous réservé le ${input.when ?? ""}. L'artisan est prévenu dans son application. Résume-le au client. ${sms}`;
   }
-  return `Message transmis : l'artisan le reçoit tout de suite dans son application. Dis au client qu'il sera rappelé, sans promettre d'heure. ${sms}`;
+  const notice = clean(input.notice);
+  const now = notice
+    ? ` L'artisan a laissé cette consigne pour les jours-ci : « ${notice} ». Si elle touche le rappel ou la demande, dis-la au client.`
+    : "";
+  return `Message transmis : l'artisan le reçoit tout de suite dans son application. Dis au client qu'il sera rappelé, sans promettre d'heure.${now} ${sms}`;
 }
 
 /**
