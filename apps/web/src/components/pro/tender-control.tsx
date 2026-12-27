@@ -86,10 +86,10 @@ export function PlanQuantity({
       type="button"
       onClick={onTake}
       aria-label={c.takeFor(offer.text, post)}
-      className="inline-flex min-h-8 items-center gap-1.5 rounded-pill border border-[#fed7aa] bg-[#fff7ed] px-3 text-[0.8125rem] font-semibold text-[#c2410c] hover:border-[#c2410c] focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+      className="inline-flex min-h-8 flex-wrap items-center gap-x-1.5 rounded-[1rem] border border-[#fed7aa] bg-[#fff7ed] px-3 py-1 text-left text-[0.8125rem] font-semibold md:max-xl:px-2 md:max-xl:text-xs text-[#c2410c] hover:border-[#c2410c] focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
     >
-      <Ruler aria-hidden="true" className="size-3.5" />
-      {c.onPlans(offer.text)}
+      <Ruler aria-hidden="true" className="size-3.5 md:max-xl:hidden" />
+      <span className="whitespace-nowrap">{c.onPlans(offer.text)}</span>
       <span aria-hidden="true" className="underline underline-offset-2">
         {c.takeShort}
       </span>
@@ -259,7 +259,7 @@ export function TenderControl({
           <>
             <div
               aria-hidden="true"
-              className="hidden grid-cols-[minmax(0,1fr)_4.5rem_5rem_5rem_9.5rem] xl:grid-cols-[minmax(0,1fr)_7rem_8.5rem_7.5rem_11rem] gap-4 border-t border-border bg-background px-5 py-2.5 text-xs font-semibold tracking-[0.04em] text-muted-foreground uppercase md:grid"
+              className="hidden grid-cols-[minmax(0,1fr)_4.5rem_5rem_5rem_10.5rem] xl:grid-cols-[minmax(0,1fr)_7rem_8.5rem_7.5rem_11rem] gap-4 border-t border-border bg-background px-5 py-2.5 text-xs font-semibold tracking-[0.04em] text-muted-foreground uppercase md:grid"
             >
               <span>{c.columns.work}</span>
               <span className="text-right">{c.columns.dpgf}</span>
@@ -397,7 +397,7 @@ function Row({
   const figure = "flex flex-col md:items-end";
   const small = "text-xs text-muted-foreground md:hidden";
   return (
-    <li className="grid grid-cols-3 gap-x-4 gap-y-2.5 border-t border-border px-5 py-3.5 text-sm md:grid-cols-[minmax(0,1fr)_4.5rem_5rem_5rem_9.5rem] xl:grid-cols-[minmax(0,1fr)_7rem_8.5rem_7.5rem_11rem] md:items-center">
+    <li className="grid grid-cols-3 gap-x-4 gap-y-2.5 border-t border-border px-5 py-3.5 text-sm md:grid-cols-[minmax(0,1fr)_4.5rem_5rem_5rem_10.5rem] xl:grid-cols-[minmax(0,1fr)_7rem_8.5rem_7.5rem_11rem] md:items-center">
       <div className="col-span-3 flex min-w-0 flex-col gap-0.5 md:col-span-1">
         <span className="text-[0.95rem] font-semibold">{name(row)}</span>
         {row.lines.length > 0 && (
@@ -462,7 +462,14 @@ function Row({
             {c.taken}
           </span>
         ) : row.takes.length > 0 ? (
-          <Button type="button" variant="secondary" size="sm" block={false} onClick={onTake}>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            block={false}
+            onClick={onTake}
+            className={`md:max-xl:px-3 ${row.takes.length > 1 ? "" : "whitespace-nowrap"}`}
+          >
             {row.takes.length > 1
               ? c.takeSeveral(row.takes.length)
               : row.takes.map((x) =>

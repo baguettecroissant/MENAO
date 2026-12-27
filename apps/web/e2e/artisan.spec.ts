@@ -563,7 +563,7 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await page.goto("/pro/decouvrir/demandes/appels-offres");
   await page.getByRole("link", { name: /maison de plain-pied, DPGF de l'architecte/ }).click();
   await page.getByRole("button", { name: "Détail" }).click();
-  await expect(page.getByRole("button", { name: "Prendre 112,88 m²" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Prendre 112,88 m²" }).first()).toBeVisible();
   await page.getByRole("link", { name: "Voir les plans" }).click();
   await page.goto(`${page.url().split("?")[0]}?etape=batiment`);
   const roofing = page.getByRole("group", { name: "Couvreur" });

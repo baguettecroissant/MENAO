@@ -533,9 +533,13 @@ export function PlanWorks({
                   <td
                     className={`${cell} text-right font-bold whitespace-nowrap tabular-nums max-md:p-0`}
                   >
-                    {quantity
-                      ? `${shown(d.kind, quantity)}${simple ? ` ${w.units[d.kind]}` : ""}`
-                      : "—"}
+                    {quantity ? shown(d.kind, quantity) : "—"}
+                    {/* Sans colonne d'unité (guide, téléphone), elle suit la quantité. */}
+                    {!!quantity && (
+                      <span className={simple ? undefined : "md:hidden"}>
+                        {`\u00a0${w.units[d.kind]}`}
+                      </span>
+                    )}
                   </td>
                   {!simple && (
                     <td className={`${cell} text-muted-foreground max-md:hidden`}>
