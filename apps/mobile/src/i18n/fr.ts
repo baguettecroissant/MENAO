@@ -45,16 +45,21 @@ const texts = {
     config: "L'application n'est pas configurée : adresse du serveur manquante.",
   },
   auth: {
-    signInTitle: "Connexion à votre espace",
-    signInText: "Retrouvez vos demandes, vos devis et l'avancement de vos chantiers.",
+    // Mêmes mots que le site (F-444).
+    signInTitle: "Bon retour parmi nous",
+    signInText: "Connectez-vous pour suivre vos demandes et vos chantiers.",
+    emailPlaceholder: "vous@exemple.fr",
     email: "Adresse e-mail",
     password: "Mot de passe",
     signIn: "Me connecter",
     forgotPassword: "Mot de passe oublié ?",
     noAccount: "Pas encore de compte ?",
-    createAccount: "Créer mon compte",
-    signUpTitle: "Créer mon compte particulier",
-    signUpText: "Vous êtes artisan ?",
+    createAccount: "Créer un compte",
+    signUpContext: "Pour envoyer votre demande aux artisans",
+    signUpTitle: "Créez votre espace client",
+    signUpIntro: "Une minute suffit. C'est gratuit.",
+    proQuestion: "Vous êtes artisan ?",
+    proHere: "Vous êtes artisan ? Connectez-vous ici aussi.",
     proSignUpLink: "Créer mon profil professionnel",
     firstName: "Prénom",
     lastName: "Nom",
@@ -74,7 +79,7 @@ const texts = {
     continueBrowsing: "Continuer la visite",
     resetTitle: "Mot de passe oublié",
     resetText:
-      "Indiquez votre adresse : vous recevrez un lien pour choisir un nouveau mot de passe.",
+      "Saisissez votre adresse e-mail : nous vous enverrons un lien pour choisir un nouveau mot de passe.",
     resetSubmit: "Recevoir le lien",
     resetSent: "Si un compte existe pour cette adresse, un e-mail vient de vous être envoyé.",
     // Connexion en deux temps et inscription allégée (F-244, lot 100), comme le site (F-228).
@@ -1624,6 +1629,8 @@ const texts = {
       line: (title: string, state: string) => `${title} · ${state}`,
       rated: (stars: number) => `Votre note : ${stars} / 5`,
       rehire: "Redemander un devis",
+      chantier: "Chantier",
+      verified: "Vérifié",
       emptyTitle: "Vos artisans apparaîtront ici",
       emptyText:
         "Dès qu'un artisan travaille pour vous, retrouvez-le ici pour lui redemander un devis ou lui écrire.",
@@ -1634,7 +1641,9 @@ const texts = {
     logement: {
       title: "Mon logement",
       secondaryTitle: "Résidence secondaire",
-      lead: "Repris dans chaque demande : plus besoin de le répéter.",
+      lead: "Ces informations sont reprises dans chaque demande. Vous n'avez plus à les répéter, et les artisans chiffrent plus juste.",
+      complete: "Complet",
+      progress: (done: number, total: number) => `${done} sur ${total} renseignés`,
       secondaryLead: "Repris dans les demandes faites pour cette adresse.",
       addSecondary: "Plusieurs logements ? Ajoutez une résidence secondaire.",
       editSecondary: "Ma résidence secondaire",
@@ -5799,6 +5808,9 @@ const texts = {
     empty: "Vos documents (devis signés, factures, PV de réception) apparaîtront ici.",
     error: "Vos documents n'ont pas pu être chargés. Tirez vers le bas pour réessayer.",
     count: (n: number) => (n <= 1 ? `${n} document` : `${n} documents`),
+    filtersLabel: "Type de document",
+    filters: { all: "Tous", devis: "Devis", facture: "Factures", pv: "PV" },
+    none: "Aucun document de ce type.",
   },
   /** Bouton (+) de l'artisan (ADR 0084) : actions rapides et choix du chantier. */
   proQuickActions: {
@@ -8083,7 +8095,11 @@ const texts = {
     faqTitle: "Questions fréquentes",
     themesLabel: "Thèmes des questions",
     assistantChat: {
-      title: "Assistant MENAO",
+      // Mêmes mots que le site (F-444).
+      title: "MENAO",
+      subtitle: "IA · répond en quelques secondes",
+      close: "Fermer l'assistant",
+      suggestionsLabel: "Vous pouvez répondre :",
       greeting:
         "Bonjour ! Décrivez votre problème avec vos mots, ou posez votre question : je vous aide à trouver le bon artisan et à préparer votre demande.",
       quick: [
@@ -8092,8 +8108,8 @@ const texts = {
         "C'est gratuit pour moi ?",
         "Comment les artisans sont vérifiés ?",
       ],
-      placeholder: "Votre question…",
-      inputLabel: "Votre question à l'assistant",
+      placeholder: "Écrivez votre message…",
+      inputLabel: "Votre message",
       send: "Envoyer",
       thinking: "L'assistant écrit…",
       unavailable:
@@ -8106,8 +8122,6 @@ const texts = {
         use: "Utiliser cette description",
         hint: "Vous pourrez la relire et la compléter avant de l'envoyer.",
       },
-      disclaimer:
-        "Réponses données par un assistant automatique, à partir des informations de MENAO. Pour un cas particulier, écrivez à l'équipe.",
     },
   },
   /** L'assistante personnelle (F-427, ADR 0595) : mêmes textes que le site. */

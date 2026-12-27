@@ -1,3 +1,5 @@
+import { useIsFocused } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { CHANTIER_STEPS } from "@menao/core";
 import { Check, ChevronLeft, type LucideIcon } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -66,6 +68,7 @@ export function FicheScreen({
   floatingBack = false,
   voile = true,
   underStatusBar = false,
+  lightStatus = false,
   deskNav = true,
   onRefresh,
   children,
@@ -97,6 +100,8 @@ export function FicheScreen({
    * crème couvre l'heure dès que le texte passe dessous (F-268, P2-15).
    */
   underStatusBar?: boolean;
+  /** Photo sous la barre d'état : l'heure en blanc tant que la page n'a pas défilé (F-444). */
+  lightStatus?: boolean;
   /** Dossier d'inscription : `false` quand la barre d'étapes porte déjà le retour (F-444). */
   deskNav?: boolean;
   onRefresh?: () => Promise<unknown>;
@@ -112,6 +117,7 @@ export function FicheScreen({
   // pour que l'heure ne se lise pas sur le texte (fiche d'une demande, lot 101).
   const underStatus = (wash && !band) || underStatusBar;
   const [shaded, setShaded] = useState(false);
+  const focused = useIsFocused();
   async function refresh() {
     if (!onRefresh) return;
     setRefreshing(true);
@@ -187,6 +193,7 @@ export function FicheScreen({
       style={styles.safe}
       edges={band || wash ? ["left", "right"] : ["top", "left", "right"]}
     >
+      {lightStatus && focused ? <StatusBar style={shaded ? "dark" : "light"} /> : null}
       {voile && !band && !wash ? <BlueWash /> : null}
       {band}
       {band || !back || floatingBack ? null : (
@@ -382,6 +389,7 @@ export function FicheButton({
   onPress,
   variant = "primary",
   icon: Icon,
+  after: After,
   tall = false,
   grow = false,
   loading = false,
@@ -395,6 +403,8 @@ export function FicheButton({
    */
   variant?: "primary" | "secondary" | "danger" | "dark";
   icon?: LucideIcon;
+  /** Icône après le libellé (« Continuer → » des écrans de compte, F-444). */
+  after?: LucideIcon;
   /** 50 px (barre d'actions, prochaine étape) au lieu de 44. */
   tall?: boolean;
   /**
@@ -442,6 +452,7 @@ export function FicheButton({
           >
             {label}
           </Text>
+          {After ? <After size={16} color={fg} strokeWidth={2.2} style={styles.icon} /> : null}
         </>
       )}
     </Tappable>

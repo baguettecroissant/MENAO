@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, FilePen, MessageCircle, X } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import { QuotePaper } from "@/components/documents/quote-paper";
-import { ActionSubmit, SectionLabel, TipNote } from "@/components/pro/action-kit";
+import { ActionSubmit, TipNote } from "@/components/pro/action-kit";
 import { PageHead } from "@/components/pro/dossier-kit";
 import { ScheduleBar } from "@/components/pro/payment-schedule";
 import { FicheButton, FicheScreen, FicheSkeleton, FicheTag } from "@/components/pro/fiche-kit";
@@ -179,9 +179,12 @@ export default function QuoteScreen() {
           <ScheduleBar tranches={quote.data.schedule} />
         </View>
       ) : null}
-      <View style={styles.paper}>
-        <SectionLabel text={t.document} />
-        <QuotePaper model={quote.model} logoUrl={quote.logoUrl} />
+      <View>
+        <QuotePaper
+          model={quote.model}
+          logoUrl={quote.logoUrl}
+          stamp={quote.status === "signe" ? t.statuses.signe : null}
+        />
       </View>
       {pdfFailed ? <Notice tone="error">{fr.pdf.failed}</Notice> : null}
       <FicheButton
@@ -263,7 +266,6 @@ const styles = StyleSheet.create({
   status: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing(3) },
   validity: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
   paid: { gap: spacing(2) },
-  paper: { gap: spacing(2.5) },
   responses: { gap: spacing(2.5) },
   small: {
     fontFamily: font.regular,

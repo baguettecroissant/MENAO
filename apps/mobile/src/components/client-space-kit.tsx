@@ -1,8 +1,9 @@
 import { CLIENT_GAUGE_STEPS, companyInitials, tradeDomain } from "@menao/core";
 import { CLIENT_HOME_BLUE, tradeColor } from "@menao/ui-tokens";
 import type { LucideIcon } from "lucide-react-native";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -11,13 +12,23 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
 import { AvatarImage } from "@/components/avatar";
+import { Ribbon } from "@/components/scene/tape-bar";
 import { fr } from "@/i18n/fr";
 import { theme } from "@/ui/theme";
 
-const { colors, font, radius, spacing } = theme;
+const { colors, font, radius } = theme;
 const t = fr.clientSpace;
+const TAPE_CASE = require("../../assets/assistant/tape-case.webp");
 
 /**
  * Briques de l'espace du particulier « vivant » (F-237, lot 96) : pastille du métier, avatar de
@@ -104,8 +115,9 @@ export function RoundButton({
 }
 
 /**
- * Jauge Devis / Signé / Travaux / Réception (`clientChantierGauge`) : segments franchis pleins,
- * segment en cours à moitié, libellé de l'étape en cours en gras. `step` 4 : tout est fait.
+ * Jauge Devis / Signé / Travaux / Réception (`clientChantierGauge`), au mètre ruban comme sur le
+ * site (F-353, F-444) : le ruban sort du boîtier et s'arrête au milieu de l'étape en cours, dont le
+ * nom est en gras. `step` 4 : tout est fait.
  */
 export function ClientGauge({ step }: { step: number }) {
   const total = CLIENT_GAUGE_STEPS.length;
@@ -120,34 +132,60 @@ export function ClientGauge({ step }: { step: number }) {
       aria-valuenow={step}
       style={styles.gauge}
     >
-      <View style={styles.gaugeRow}>
-        {CLIENT_GAUGE_STEPS.map((s, i) => (
-          <View
-            key={s}
-            style={[
-              styles.segment,
-              i < step && styles.segmentDone,
-              i === step && styles.segmentCurrent,
-            ]}
-          >
-            {i === step ? <View style={styles.segmentHalf} /> : null}
-          </View>
-        ))}
-      </View>
-      <View style={styles.gaugeRow}>
+      <TapeLine share={Math.min(1, (step + 0.5) / total)} />
+      <View style={styles.gaugeLabels}>
         {CLIENT_GAUGE_STEPS.map((s, i) => (
           <Text
             key={s}
             numberOfLines={1}
-            style={[
-              styles.gaugeLabel,
-              i <= step && styles.gaugeLabelReached,
-              i === step && styles.gaugeLabelCurrent,
-            ]}
+            style={[styles.gaugeLabel, i === step && styles.gaugeLabelCurrent]}
           >
             {t.gauge[s]}
           </Text>
         ))}
+      </View>
+    </View>
+  );
+}
+
+/** Le mètre MENAO tiré jusqu'à `share` (0 à 1) ; le reste du chemin, au crayon. Décor. */
+function TapeLine({ share }: { share: number }) {
+  const reduced = useReducedMotion();
+  const [width, setWidth] = useState(0);
+  const out = useSharedValue(0);
+  const target = width * share;
+  useEffect(() => {
+    out.set(
+      reduced
+        ? target
+        : withDelay(
+            250,
+            withTiming(target, { duration: 1000, easing: Easing.bezier(0.22, 0.8, 0.25, 1) }),
+          ),
+    );
+  }, [out, reduced, target]);
+  const ribbon = useAnimatedStyle(() => ({ width: Math.max(0, out.get()) }));
+  const hook = useAnimatedStyle(() => ({ transform: [{ translateX: out.get() - 1 }] }));
+  return (
+    <View aria-hidden style={styles.tape}>
+      <Image source={TAPE_CASE} fadeDuration={0} style={styles.tapeCase} />
+      <View
+        style={styles.tapeSlot}
+        onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}
+      >
+        <View style={styles.tapePath}>
+          {CLIENT_GAUGE_STEPS.map((s) => (
+            <View key={s} style={styles.tapeTick} />
+          ))}
+        </View>
+        {width > 0 ? (
+          <>
+            <Animated.View style={[styles.tapeRibbon, ribbon]}>
+              <Ribbon width={width} />
+            </Animated.View>
+            <Animated.View style={[styles.tapeHook, hook]} />
+          </>
+        ) : null}
       </View>
     </View>
   );
@@ -298,25 +336,38 @@ const styles = StyleSheet.create({
   },
   roundFilled: { borderWidth: 0, backgroundColor: colors.primary },
   pressed: { opacity: 0.75 },
-  gauge: { gap: spacing(1.5) },
-  gaugeRow: { flexDirection: "row", gap: 4 },
-  segment: {
-    flex: 1,
-    height: 6,
-    borderRadius: 3,
-    overflow: "hidden",
-    backgroundColor: colors.border,
+  gauge: { gap: 7 },
+  gaugeLabels: { flexDirection: "row", paddingLeft: 28 },
+  tape: { flexDirection: "row", alignItems: "flex-end", height: 30 },
+  // Le boîtier recouvre la sortie du ruban.
+  tapeCase: { width: 31, height: 31, marginRight: -3, zIndex: 1 },
+  tapeSlot: { flex: 1, height: 13, marginBottom: 3 },
+  tapePath: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 7,
+    flexDirection: "row",
+    borderBottomWidth: 1.5,
+    borderBottomColor: "#cfd4de",
   },
-  segmentDone: { backgroundColor: colors.primary },
-  // Étape en cours : moitié bleue sur fond bleu clair.
-  segmentCurrent: { backgroundColor: colors["primary-soft"] },
-  segmentHalf: { width: "50%", height: 6, backgroundColor: colors.primary },
+  tapeTick: { flex: 1, borderRightWidth: 1.5, borderRightColor: "#cfd4de" },
+  tapeRibbon: { height: 13, overflow: "hidden", boxShadow: "0 2px 4px rgba(60, 40, 6, 0.28)" },
+  tapeHook: {
+    position: "absolute",
+    left: 0,
+    top: -1,
+    width: 4,
+    height: 18,
+    borderRadius: 1.5,
+    backgroundColor: "#a9b0ba",
+  },
   gaugeLabel: {
     flex: 1,
-    fontFamily: font.medium,
+    fontFamily: font.regular,
     fontSize: 12,
     color: colors["muted-foreground"],
   },
-  gaugeLabelReached: { color: colors.foreground },
-  gaugeLabelCurrent: { fontFamily: font.bold },
+  gaugeLabelCurrent: { fontFamily: font.bold, color: colors.foreground },
 });

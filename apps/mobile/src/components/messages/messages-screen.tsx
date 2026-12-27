@@ -18,6 +18,7 @@ import {
   type ConversationItem,
   type MessageSearchHit,
 } from "@/lib/messages";
+import { loadChantierTrades } from "@/lib/client-space";
 import { examplesActive } from "@/lib/examples";
 import { PREFETCH_DELAY_MS, PREFETCH_FIRST, prefetchConversation } from "@/lib/prefetch";
 import { useSession } from "@/lib/session";
@@ -29,6 +30,7 @@ import { EmptyState } from "@/components/empty-state";
 import { BlueWash } from "@/components/client-space-kit";
 
 const t = fr.messages;
+const noTrades = async (): Promise<Record<string, string>> => ({});
 const { colors, font, spacing } = theme;
 
 /**
@@ -46,6 +48,8 @@ export function MessagesScreen({ standalone = false }: { standalone?: boolean } 
     return rows;
   }, [refresh]);
   const [rows, reload] = useFocusData(load, undefined, "tab:messages");
+  // Pastille du métier de chaque chantier, chez le particulier seulement (F-444).
+  const [trades] = useFocusData(artisan ? noTrades : loadChantierTrades);
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "unread">("all");
@@ -143,7 +147,12 @@ export function MessagesScreen({ standalone = false }: { standalone?: boolean } 
             ) : (
               <ListGroup>
                 {shown.map((row) => (
-                  <ConversationRow key={row.chantier_id} row={row} now={now} />
+                  <ConversationRow
+                    key={row.chantier_id}
+                    row={row}
+                    now={now}
+                    trade={trades?.[row.chantier_id]}
+                  />
                 ))}
               </ListGroup>
             )}

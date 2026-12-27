@@ -17,15 +17,8 @@ export default function SignUp() {
   return (
     <AuthScreen
       title={fr.auth.signUpTitle}
-      lead={
-        <AuthSwitch
-          question={fr.auth.signUpText}
-          label={fr.auth.proSignUpLink}
-          onPress={() => router.replace("/pro-inscription")}
-          border={false}
-          start
-        />
-      }
+      lead={fr.auth.signUpIntro}
+      context={fr.auth.signUpContext}
     >
       <OAuthButtons
         onSignedIn={(pending) =>
@@ -45,6 +38,12 @@ export default function SignUp() {
         question={fr.auth.haveAccount}
         label={fr.auth.signIn}
         onPress={() => router.replace("/connexion")}
+      />
+      <AuthSwitch
+        question={fr.auth.proQuestion}
+        label={fr.auth.proSignUpLink}
+        onPress={() => router.replace("/pro-inscription")}
+        border={false}
       />
     </AuthScreen>
   );

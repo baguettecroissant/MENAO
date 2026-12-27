@@ -98,7 +98,7 @@ export function Tape({
   );
 }
 
-function Ribbon({ width }: { width: number }) {
+export function Ribbon({ width }: { width: number }) {
   return (
     <Svg width={width} height={TAPE}>
       <Defs>

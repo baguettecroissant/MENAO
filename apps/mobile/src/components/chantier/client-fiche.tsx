@@ -21,6 +21,7 @@ import {
   FicheTag,
   NextStepCard,
 } from "@/components/pro/fiche-kit";
+import { DayLeaf, RealObject, TODO_OBJECTS } from "@/components/real-object";
 import { fr } from "@/i18n/fr";
 import { paymentLineDetail, paymentLineLabel } from "@/lib/chantier-payments";
 import { formatCents, formatDayAndTime, formatSignedCents } from "@/lib/format";
@@ -59,66 +60,72 @@ export function ClientNextStep({
   artisan: string;
   calendar: { title: string; location: string | null };
 }) {
-  if (action?.kind === "payer_demarrage") {
-    // Lot 40 (F-146) : carte violette « Travaux commencés » et paiement au démarrage.
+  if (action) {
+    const start = action.kind === "payer_demarrage";
+    const sign = action.kind === "signer_devis";
     const percent =
-      totalTtcCents && totalTtcCents > 0
+      start && totalTtcCents && totalTtcCents > 0
         ? Math.round((action.amountCents * 100) / totalTtcCents)
         : null;
-    return (
-      <View style={styles.start}>
-        <Text style={styles.startChip}>{fr.startPayment.chip}</Text>
-        <Text style={styles.startTitle}>{fr.startPayment.title}</Text>
-        {percent !== null ? (
-          <Text style={styles.startText}>{fr.startPayment.action(percent)}</Text>
-        ) : null}
-        <Text style={styles.startAmount}>{formatCents(action.amountCents)}</Text>
-        <FicheButton
-          tall
-          label={fr.startPayment.submit(formatCents(action.amountCents))}
-          onPress={() => router.push(`/chantier/${chantierId}/demarrage`)}
-        />
-      </View>
-    );
-  }
-  if (action) {
-    const sign = action.kind === "signer_devis";
+    const text = start
+      ? percent !== null && fr.startPayment.action(percent)
+      : sign
+        ? t.action.signText
+        : action.kind === "payer_solde"
+          ? t.action.payBalanceText
+          : t.action.payText;
     const open = () => {
-      if (action.kind === "payer_solde") router.push(`/chantier/${chantierId}/solde`);
+      if (start) router.push(`/chantier/${chantierId}/demarrage`);
+      else if (action.kind === "payer_solde") router.push(`/chantier/${chantierId}/solde`);
       else if (sign) router.push(`/devis/${action.quoteId}`);
       else router.push(`/devis/${action.quoteId}/acompte`);
     };
     return (
-      <NextStepCard
-        title={sign ? t.action.signTitle : t.action.payTitle}
-        text={
-          sign
-            ? t.action.signText
-            : action.kind === "payer_solde"
-              ? t.action.payBalanceText
-              : t.action.payText
-        }
-      >
-        <View>
-          {!sign ? (
-            <FicheRow label={t.action.dueNow} value={formatCents(action.amountCents)} />
-          ) : null}
-          {totalTtcCents !== null ? (
-            <FicheRow label={t.dossier.total} value={formatCents(totalTtcCents)} />
-          ) : null}
+      // L'objet de l'action (terminal, devis et stylo) l'illustre, comme sur le site (F-444).
+      <View style={styles.action}>
+        <View style={styles.actionHead}>
+          <RealObject name={TODO_OBJECTS[action.kind]} width={64} height={64} />
+          <View style={styles.actionTexts}>
+            {start ? <Text style={styles.startChip}>{fr.startPayment.chip}</Text> : null}
+            <Text role="heading" style={styles.actionTitle}>
+              {start ? fr.startPayment.title : sign ? t.action.signTitle : t.action.payTitle}
+            </Text>
+            {text ? <Text style={styles.actionText}>{text}</Text> : null}
+            {sign ? null : <Text style={styles.amount}>{formatCents(action.amountCents)}</Text>}
+          </View>
         </View>
-        <FicheButton tall label={sign ? t.action.sign : t.action.pay} onPress={open} />
-      </NextStepCard>
+        {!start && totalTtcCents !== null ? (
+          <FicheRow label={t.dossier.total} value={formatCents(totalTtcCents)} />
+        ) : null}
+        <FicheButton
+          tall
+          label={
+            start
+              ? fr.startPayment.submit(formatCents(action.amountCents))
+              : sign
+                ? t.action.sign
+                : t.action.pay
+          }
+          onPress={open}
+        />
+      </View>
     );
   }
   if (next) {
     const { day, time } = formatDayAndTime(next.startsAt);
     return (
-      <NextStepCard
-        title={
-          next.kind === "rendez_vous" ? t.next.appointmentOn(day, time) : t.next.startOn(day, time)
-        }
-      >
+      <View style={styles.next}>
+        <View style={styles.actionHead}>
+          <DayLeaf iso={next.startsAt} width={60} />
+          <View style={styles.actionTexts}>
+            <Text style={styles.actionText}>{fr.proChantierFiche.nextStep}</Text>
+            <Text role="heading" style={styles.actionTitle}>
+              {next.kind === "rendez_vous"
+                ? t.next.appointmentOn(day, time)
+                : t.next.startOn(day, time)}
+            </Text>
+          </View>
+        </View>
         <AddToCalendar
           uid={`${chantierId}-${next.kind}`}
           event={{
@@ -132,7 +139,7 @@ export function ClientNextStep({
             description: t.next.description(artisan),
           }}
         />
-      </NextStepCard>
+      </View>
     );
   }
   if (status === "en_cours") {
@@ -327,26 +334,40 @@ export function DescriptionCard({ text }: { text: string }) {
 const styles = StyleSheet.create({
   description: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: colors.label },
   link: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
-  start: {
-    gap: spacing(2),
+  action: {
+    gap: spacing(4),
     padding: spacing(4),
     borderRadius: radius.card,
-    backgroundColor: colors["violet-soft"],
+    borderWidth: 1,
+    borderColor: "rgba(72, 105, 246, 0.45)",
+    backgroundColor: colors.surface,
+    boxShadow: "0 2px 4px rgba(17, 23, 40, 0.04), 0 10px 24px rgba(17, 23, 40, 0.08)",
   },
+  next: {
+    gap: spacing(4),
+    padding: spacing(4),
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  actionHead: { flexDirection: "row", alignItems: "center", gap: spacing(4) },
+  actionTexts: { flex: 1, minWidth: 0, gap: spacing(1) },
+  actionTitle: { fontFamily: font.display, fontSize: 18, lineHeight: 23, color: colors.foreground },
+  actionText: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
   startChip: {
     alignSelf: "flex-start",
     overflow: "hidden",
+    marginBottom: spacing(0.5),
     borderRadius: 999,
-    backgroundColor: colors.violet,
+    backgroundColor: colors["primary-soft"],
     paddingHorizontal: spacing(2.5),
     paddingVertical: spacing(1),
     fontFamily: font.semibold,
     fontSize: 12,
-    color: "#ffffff",
+    color: colors["primary-strong"],
   },
-  startTitle: { fontFamily: font.display, fontSize: 19, lineHeight: 24, color: colors.foreground },
-  startText: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
-  startAmount: {
+  amount: {
     fontFamily: font.display,
     fontSize: 28,
     lineHeight: 34,

@@ -1,9 +1,9 @@
 import { emailCodeSchema, emailStepSchema, signInSchema } from "@menao/validation";
 import { router } from "expo-router";
-import { KeyRound, Mail } from "lucide-react-native";
+import { ArrowRight, KeyRound, Mail } from "lucide-react-native";
 import { useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import { AuthScreen, AuthSwitch } from "@/components/auth-kit";
+import { AuthOther, AuthScreen } from "@/components/auth-kit";
 import { OAuthButtons } from "@/components/oauth-buttons";
 import { PasswordField } from "@/components/password-field";
 import { FicheButton } from "@/components/pro/fiche-kit";
@@ -115,7 +115,7 @@ export default function SignInScreen() {
 
   if (step === "email") {
     return (
-      <AuthScreen step={step} title={a.signInTitle} lead={a.signInText}>
+      <AuthScreen step={step} title={a.signInTitle} lead={a.signInText} proLine>
         <OAuthButtons
           onSignedIn={(isPending) =>
             isPending ? router.replace("/finaliser-compte") : continueAfterSignIn()
@@ -125,6 +125,7 @@ export default function SignInScreen() {
           {notices}
           <ToolField
             label={a.email}
+            placeholder={a.emailPlaceholder}
             value={email}
             onChangeText={setEmail}
             error={fieldError}
@@ -135,9 +136,15 @@ export default function SignInScreen() {
             returnKeyType="next"
             onSubmitEditing={submitEmail}
           />
-          <FicheButton label={a.continue} onPress={submitEmail} tall disabled={!isConfigured} />
+          <FicheButton
+            label={a.continue}
+            after={ArrowRight}
+            onPress={submitEmail}
+            tall
+            disabled={!isConfigured}
+          />
         </View>
-        <AuthSwitch
+        <AuthOther
           question={a.noAccount}
           label={a.createAccount}
           onPress={() => router.replace("/inscription")}

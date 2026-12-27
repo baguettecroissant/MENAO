@@ -1,5 +1,9 @@
-import type { ClientLogement, HomeWork, LogementKind } from "@menao/core";
-import { LOGEMENT_COLORS } from "@menao/ui-tokens";
+import {
+  logementProgress,
+  type ClientLogement,
+  type HomeWork,
+  type LogementKind,
+} from "@menao/core";
 import { router } from "expo-router";
 import {
   Building2,
@@ -15,9 +19,10 @@ import {
 } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
+import { HomeFacade } from "@/components/home-facade";
 import { PageHead } from "@/components/pro/dossier-kit";
 import { FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
-import { RealObject } from "@/components/real-object";
+import { EnamelPlate } from "@/components/scene/enamel-plate";
 import { fr } from "@/i18n/fr";
 import { formatCivilDay } from "@/lib/format";
 import { loadHomeWorks, loadLogements } from "@/lib/logement";
@@ -84,10 +89,11 @@ export function logementValue(l: ClientLogement | null, row: LogementRow): strin
 }
 
 /**
- * « Mon logement » (F-237, lot 96, ADR 0435) : grand titre, carte violette pâle avec la maison au
- * trait, puis une ligne par information (adresse, type, surface, année, chauffage, statut) ;
- * toucher une ligne ouvre sa modification. La résidence principale propose d'ajouter une
- * résidence secondaire, présentée de la même façon.
+ * « Mon logement » (F-237, ADR 0435), la même carte que sur le site (F-353, F-444) : la façade du
+ * client, dont les fenêtres s'allument à mesure que la fiche se remplit, sa plaque au numéro de la
+ * rue, puis une ligne par information (adresse, type, surface, année, chauffage, statut) ; toucher
+ * une ligne ouvre sa modification. La résidence principale propose d'ajouter une résidence
+ * secondaire, présentée de la même façon.
  */
 export function LogementScreen({ kind }: { kind: LogementKind }) {
   const [logements] = useFocusData(loadLogements);
@@ -97,36 +103,68 @@ export function LogementScreen({ kind }: { kind: LogementKind }) {
   if (logements === undefined) return <FicheSkeleton />;
   const logement = logements?.[kind] ?? null;
   const secondary = logements?.secondaire ?? null;
+  const progress = logementProgress(logement);
+  const number = houseNumber(logement?.adresse);
   return (
     <FicheScreen>
-      <PageHead title={title} />
       <Animated.View entering={reveal} style={styles.stack}>
-        <View style={styles.intro}>
-          <RealObject name="cles" width={76} height={64} />
-          <Text style={styles.introText}>{kind === "principale" ? t.lead : t.secondaryLead}</Text>
-        </View>
         {logements === null ? <Notice tone="error">{t.unavailable}</Notice> : null}
-        {LOGEMENT_ROWS.map((row) => (
-          <InfoRow
-            key={row}
-            icon={ROW_ICONS[row]}
-            label={t.rows[row]}
-            value={logementValue(logement, row)}
-            onPress={() =>
-              router.push({ pathname: "/mon-logement-modifier", params: { kind, rubrique: row } })
-            }
-          />
-        ))}
-        {kind === "principale" ? (
-          secondary ? (
+        <View style={styles.card}>
+          <View>
+            <HomeFacade
+              type={logement?.type ?? null}
+              floor={logement?.etage ?? null}
+              done={progress.done}
+              total={progress.total}
+              style={styles.facade}
+            />
+            {number ? <EnamelPlate text={number} width={72} style={styles.plate} /> : null}
+          </View>
+          <View style={styles.head}>
+            <PageHead title={title} lead={kind === "principale" ? t.lead : t.secondaryLead} />
+            <View
+              role="progressbar"
+              aria-label={title}
+              aria-valuemin={0}
+              aria-valuemax={progress.total}
+              aria-valuenow={progress.done}
+              style={styles.bar}
+            >
+              <View
+                style={[styles.barDone, { width: `${(progress.done / progress.total) * 100}%` }]}
+              />
+            </View>
+            <Text style={styles.progress}>
+              {progress.done === progress.total
+                ? t.complete
+                : t.progress(progress.done, progress.total)}
+            </Text>
+          </View>
+          {LOGEMENT_ROWS.map((row) => (
             <InfoRow
-              icon={House}
-              label={t.editSecondary}
-              value={logementValue(secondary, "adresse") ?? logementValue(secondary, "type")}
+              key={row}
+              icon={ROW_ICONS[row]}
+              label={t.rows[row]}
+              value={logementValue(logement, row)}
               onPress={() =>
-                router.push({ pathname: "/mon-logement", params: { logement: "secondaire" } })
+                router.push({ pathname: "/mon-logement-modifier", params: { kind, rubrique: row } })
               }
             />
+          ))}
+        </View>
+        {kind === "principale" ? (
+          secondary ? (
+            <View style={styles.card}>
+              <InfoRow
+                icon={House}
+                label={t.editSecondary}
+                value={logementValue(secondary, "adresse") ?? logementValue(secondary, "type")}
+                onPress={() =>
+                  router.push({ pathname: "/mon-logement", params: { logement: "secondaire" } })
+                }
+                first
+              />
+            </View>
           ) : (
             <Tappable
               role="link"
@@ -136,7 +174,7 @@ export function LogementScreen({ kind }: { kind: LogementKind }) {
               scaleTo={0.985}
               style={styles.secondary}
             >
-              <House size={17} color={LOGEMENT_COLORS.fg} />
+              <House size={17} color={colors["primary-strong"]} />
               <Text style={styles.secondaryText}>{t.addSecondary}</Text>
             </Tappable>
           )
@@ -199,17 +237,27 @@ function HomeWorks({ works }: { works: HomeWork[] }) {
   );
 }
 
-/** Ligne d'une information : icône violette, libellé, valeur (ou « À compléter »), chevron. */
+/** Numéro de la rue, avec son « bis » ou sa lettre, pour la plaque ; null sans numéro. */
+function houseNumber(address: string | null | undefined): string | null {
+  const [, number, suffix = ""] =
+    /^\s*(\d{1,4})\s*(bis|ter|quater|[a-d](?=[\s,]|$))?(?=[\s,]|$)/i.exec(address ?? "") ?? [];
+  return number ? `${number}${suffix ? ` ${suffix.toLowerCase()}` : ""}` : null;
+}
+
+/** Ligne d'une information : icône bleue, libellé, valeur (ou « À compléter »), chevron. */
 function InfoRow({
   icon: Icon,
   label,
   value,
   onPress,
+  first = false,
 }: {
   icon: LucideIcon;
   label: string;
   value: string | null;
   onPress: () => void;
+  /** Première ligne de sa carte : pas de filet au-dessus. */
+  first?: boolean;
 }) {
   return (
     <Tappable
@@ -217,9 +265,9 @@ function InfoRow({
       aria-label={`${label}, ${value ?? t.empty}. ${t.edit(label)}`}
       onPress={onPress}
       scaleTo={0.985}
-      style={styles.row}
+      style={[styles.row, !first && styles.rowLine]}
     >
-      <Icon size={18} color={LOGEMENT_COLORS.fg} />
+      <Icon size={20} color={colors["primary-strong"]} />
       <View style={styles.rowTexts}>
         <Text style={styles.rowLabel}>{label}</Text>
         <Text style={[styles.rowValue, !value && styles.rowEmpty]} numberOfLines={2}>
@@ -233,39 +281,37 @@ function InfoRow({
 
 const styles = StyleSheet.create({
   stack: { gap: spacing(3) },
-  intro: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing(3),
-    padding: spacing(3.5),
+  card: {
     overflow: "hidden",
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  introText: {
-    flex: 1,
-    fontFamily: font.regular,
-    fontSize: 13.5,
-    lineHeight: 20,
-    color: colors.label,
+  facade: { height: 256 },
+  plate: { position: "absolute", left: spacing(4), bottom: spacing(4) },
+  head: { gap: spacing(3), padding: spacing(5) },
+  bar: {
+    height: 8,
+    marginTop: spacing(1),
+    overflow: "hidden",
+    borderRadius: 4,
+    backgroundColor: colors.border,
   },
+  barDone: { height: 8, borderRadius: 4, backgroundColor: "#eda21c" },
+  progress: { fontFamily: font.semibold, fontSize: 14, color: colors.label },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing(3),
-    paddingHorizontal: spacing(3.5),
-    paddingVertical: spacing(3),
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    gap: spacing(3.5),
+    marginHorizontal: spacing(5),
+    paddingVertical: spacing(3.5),
   },
-  rowTexts: { flex: 1, minWidth: 0 },
-  rowLabel: { fontFamily: font.semibold, fontSize: 12, color: colors["muted-foreground"] },
-  rowValue: { fontFamily: font.bold, fontSize: 14, color: colors.foreground },
-  rowEmpty: { fontFamily: font.medium, color: colors["muted-foreground"] },
+  rowLine: { borderTopWidth: 1, borderTopColor: colors.border },
+  rowTexts: { flex: 1, minWidth: 0, gap: 1 },
+  rowLabel: { fontFamily: font.regular, fontSize: 13, color: colors.label },
+  rowValue: { fontFamily: font.semibold, fontSize: 16, lineHeight: 21, color: colors.foreground },
+  rowEmpty: { fontFamily: font.regular, color: colors["muted-foreground"] },
   secondary: {
     flexDirection: "row",
     alignItems: "center",

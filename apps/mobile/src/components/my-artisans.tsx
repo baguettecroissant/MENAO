@@ -1,16 +1,18 @@
-import { isChantierFinished, type ChantierStatus } from "@menao/core";
+import { companyInitials, type ChantierStatus } from "@menao/core";
 import { CLIENT_NAV_COLORS } from "@menao/ui-tokens";
 import { router } from "expo-router";
-import { MessageCircle, Search, Star, Users } from "lucide-react-native";
+import { BadgeCheck, MessageCircle, Search, Star, Users } from "lucide-react-native";
 import { Image, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { rehire, tagOf } from "@/components/chantier/chantier-card";
-import { ArtisanAvatar, LinearFill, RoundButton, TradePill } from "@/components/client-space-kit";
+import { AvatarImage } from "@/components/avatar";
+import { RoundButton, TradePill } from "@/components/client-space-kit";
 import { InviteCard } from "@/components/home-kit";
 import { PageHead } from "@/components/pro/dossier-kit";
 import { FicheButton, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import { loadMyArtisans, type MyArtisan } from "@/lib/client-space";
+import { tradeCover } from "@/lib/trade-cover";
 import { useFocusData } from "@/lib/use-focus-data";
 import { LinkText, Notice, useReveal } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -22,9 +24,8 @@ const STAR_ON = "#f59e0b";
 /**
  * « Mes artisans » (F-237, lot 96, ADR 0435) : les artisans avec qui le particulier a travaillé,
  * une carte chacun (photo, avatar, métier, dernier chantier, note laissée), « Redemander un devis »
- * une fois le chantier terminé (demande envoyée à cet artisan seul, ADR 0198), sinon « Voir le
- * chantier », et « Écrire » vers la conversation du chantier ; puis l'invitation d'un artisan de
- * confiance, la même carte en dégradé que sur l'accueil (F-239). Pas de favoris.
+ * (demande envoyée à cet artisan seul, ADR 0198), « Chantier » et « Écrire » vers la conversation ;
+ * puis l'invitation d'un artisan de confiance, la même carte que sur l'accueil. Pas de favoris.
  */
 export function MyArtisansScreen() {
   const [artisans, reload] = useFocusData(loadMyArtisans);
@@ -49,42 +50,45 @@ export function MyArtisansScreen() {
 }
 
 /**
- * Carte d'un artisan. « Redemander un devis » seulement chantier terminé ; avant, « Voir le
- * chantier ». La note n'apparaît qu'une fois le chantier clôturé (ou s'il y a déjà un avis).
+ * Carte d'un artisan, la même que sur le site (F-444) : le geste de son métier, son portrait,
+ * « Redemander un devis » sur chaque carte, son chantier et « Écrire ». La note n'apparaît qu'une
+ * fois le chantier clôturé (ou s'il y a déjà un avis).
  */
 function ArtisanCard({ artisan: a }: { artisan: MyArtisan }) {
   const tag = tagOf(a.chantier);
   const status = a.chantier.status as ChantierStatus;
-  const finished = isChantierFinished(status);
-  const openChantier = () =>
-    router.push({ pathname: "/chantier/[id]", params: { id: a.chantier.chantier_id } });
+  const cover =
+    tradeCover(a.tradeCode ?? a.tradeLabel)?.card ?? (a.photoUrl ? { uri: a.photoUrl } : null);
   return (
     <View style={styles.card}>
       <View style={styles.photo}>
-        {a.photoUrl ? (
-          <Image source={{ uri: a.photoUrl }} style={styles.photoImage} alt="" />
+        {cover ? (
+          <Image source={cover} style={styles.photoImage} resizeMode="cover" alt="" />
         ) : null}
-        <LinearFill
-          stops={[
-            [0, "#0a0f28", 0],
-            [1, "#0a0f28", 0.35],
-          ]}
-        />
+      </View>
+      <View style={styles.portrait}>
+        {a.avatarUrl ? (
+          <AvatarImage uri={a.avatarUrl} style={styles.portraitImage} />
+        ) : (
+          <Text style={styles.initials}>{companyInitials(a.name)}</Text>
+        )}
       </View>
       <View style={styles.body}>
-        <View style={styles.avatarRing}>
-          <ArtisanAvatar name={a.name} url={a.avatarUrl} size={54} />
+        <View style={styles.tradeRow}>
+          <TradePill code={a.tradeCode} label={a.tradeLabel} small />
         </View>
         <View style={styles.identity}>
           <Text role="heading" style={styles.name}>
             {a.name}
           </Text>
-          <View style={styles.tradeRow}>
-            <TradePill code={a.tradeCode} label={a.tradeLabel} small />
-            <Text style={styles.meta}>{fr.clientSpace.verified}</Text>
+          <View style={styles.verified}>
+            <BadgeCheck size={16} color={colors.success} />
+            <Text style={styles.meta}>
+              {[t.verified, a.chantier.ville_nom].filter(Boolean).join(" · ")}
+            </Text>
           </View>
         </View>
-        <Text style={styles.line} numberOfLines={2}>
+        <Text style={styles.line} numberOfLines={3}>
           {t.line(a.chantier.title, tag.text)}
         </Text>
         {a.stars !== null ? (
@@ -96,26 +100,31 @@ function ArtisanCard({ artisan: a }: { artisan: MyArtisan }) {
           />
         ) : null}
         <View style={styles.actions}>
-          {finished ? (
+          <FicheButton
+            label={t.rehire}
+            onPress={() =>
+              rehire({
+                artisan_id: a.artisanId,
+                chantier_id: a.chantier.chantier_id,
+                artisan_name: a.name,
+              })
+            }
+          />
+          <View style={styles.actionRow}>
             <FicheButton
-              label={t.rehire}
+              label={t.chantier}
+              variant="secondary"
               grow
               onPress={() =>
-                rehire({
-                  artisan_id: a.artisanId,
-                  chantier_id: a.chantier.chantier_id,
-                  artisan_name: a.name,
-                })
+                router.push({ pathname: "/chantier/[id]", params: { id: a.chantier.chantier_id } })
               }
             />
-          ) : (
-            <FicheButton label={fr.myRequests.seeChantier} grow onPress={openChantier} />
-          )}
-          <RoundButton
-            icon={MessageCircle}
-            label={fr.clientSpace.write(a.name)}
-            onPress={() => router.push(`/conversation/${a.chantier.chantier_id}`)}
-          />
+            <RoundButton
+              icon={MessageCircle}
+              label={fr.clientSpace.write(a.name)}
+              onPress={() => router.push(`/conversation/${a.chantier.chantier_id}`)}
+            />
+          </View>
         </View>
       </View>
     </View>
@@ -170,25 +179,38 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  photo: { height: 96, backgroundColor: colors["primary-soft"] },
+  photo: { height: 128, backgroundColor: colors["primary-soft"] },
   photoImage: { width: "100%", height: "100%" },
-  body: {
-    gap: spacing(2.5),
-    marginTop: -26,
-    paddingHorizontal: spacing(4.5),
-    paddingBottom: spacing(4.5),
-  },
-  avatarRing: {
-    alignSelf: "flex-start",
-    borderRadius: 30,
-    borderWidth: 3,
+  // Le portrait déborde de la photo, dans son cadre blanc.
+  portrait: {
+    position: "absolute",
+    top: 64,
+    left: spacing(4),
+    width: 104,
+    height: 104,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderRadius: 20,
+    borderWidth: 4,
     borderColor: colors.surface,
+    backgroundColor: colors["primary-soft"],
+  },
+  portraitImage: { width: 96, height: 96 },
+  initials: { fontFamily: font.bold, fontSize: 26, color: colors["primary-strong"] },
+  body: { gap: spacing(3), padding: spacing(5), paddingTop: spacing(2.5) },
+  tradeRow: {
+    minHeight: 32,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    paddingLeft: 112,
   },
   identity: { gap: spacing(1) },
-  name: { fontFamily: font.bold, fontSize: 16, color: colors.foreground },
-  tradeRow: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
-  meta: { fontFamily: font.regular, fontSize: 12.5, color: colors["muted-foreground"] },
-  line: { fontFamily: font.regular, fontSize: 13.5, color: colors.label },
+  name: { fontFamily: font.display, fontSize: 22, lineHeight: 27, color: colors.foreground },
+  verified: { flexDirection: "row", alignItems: "center", gap: spacing(1.5) },
+  meta: { fontFamily: font.regular, fontSize: 14, color: colors["muted-foreground"] },
+  line: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: colors.label },
   stars: { flexDirection: "row", alignItems: "center", gap: 3 },
   starsText: {
     marginLeft: spacing(1),
@@ -196,7 +218,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors["muted-foreground"],
   },
-  actions: { flexDirection: "row", alignItems: "center", gap: spacing(2), paddingTop: spacing(1) },
+  actions: { gap: spacing(2), paddingTop: spacing(1) },
+  actionRow: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
   empty: { alignItems: "center", gap: spacing(3), padding: spacing(6) },
   emptyIcon: {
     width: 64,
