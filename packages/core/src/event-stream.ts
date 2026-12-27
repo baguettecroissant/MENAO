@@ -11,7 +11,7 @@ export type StreamedResponse = {
 /** Lit une réponse au fil de l'eau : `onEvent` rend `true` pour arrêter la lecture. */
 export async function readEvents(
   response: StreamedResponse,
-  onEvent: (event: StreamEvent) => boolean | void,
+  onEvent: (event: StreamEvent) => unknown,
 ): Promise<void> {
   const reader = response.body?.getReader();
   if (!reader) return;
@@ -23,7 +23,8 @@ export async function readEvents(
     const events = text.split("\n\n");
     text = done ? "" : (events.pop() ?? "");
     for (const event of events) {
-      if (event.startsWith("data: ") && onEvent(JSON.parse(event.slice(6)) as StreamEvent)) return;
+      if (!event.startsWith("data: ")) continue;
+      if (onEvent(JSON.parse(event.slice(6)) as StreamEvent) === true) return;
     }
     if (done) return;
   }

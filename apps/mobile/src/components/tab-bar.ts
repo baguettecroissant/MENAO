@@ -15,6 +15,11 @@ const TAB_BAR_HEIGHT = 54;
  */
 const bottomPadding = (inset: number) => (inset > 0 ? Math.max(inset - 14, 8) : 8);
 
+/** Hauteur prise par la barre d'onglets, marge du bas comprise. */
+export function useTabBarHeight(): number {
+  return TAB_BAR_HEIGHT + bottomPadding(useSafeAreaInsets().bottom);
+}
+
 /** Barre d'onglets commune aux espaces client et artisan. */
 export function useTabBarOptions(): ComponentProps<typeof Tabs>["screenOptions"] {
   const insets = useSafeAreaInsets();

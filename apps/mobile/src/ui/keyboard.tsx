@@ -9,6 +9,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { Easing, useSharedValue, withTiming } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /** Courbe du clavier d'iOS. */
 const KEYBOARD_CURVE = Easing.bezier(0.38, 0.7, 0.125, 1);
@@ -34,7 +35,8 @@ export function useKeyboardHeight() {
  * Contenu remonté au-dessus du clavier (F-347). Sur Android, l'écran va jusqu'aux bords et le
  * système ne le rétrécit plus à l'ouverture du clavier : sans cette marge, le champ touché reste
  * caché dessous. Elle s'y applique donc toujours. Sur iOS, `active={false}` laisse la page défiler
- * d'elle-même (`automaticallyAdjustKeyboardInsets`, qui n'existe que là).
+ * d'elle-même (`automaticallyAdjustKeyboardInsets`, qui n'existe que là). Le pied de l'écran garde
+ * sa marge du bas du téléphone : elle passe sous le clavier d'iOS, sans bande vide entre les deux.
  */
 export function KeyboardShift({
   active = true,
@@ -45,9 +47,14 @@ export function KeyboardShift({
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
+  const { bottom } = useSafeAreaInsets();
   if (!active && Platform.OS !== "android") return <>{children}</>;
   return (
-    <KeyboardAvoidingView style={[styles.fill, style]} behavior="padding">
+    <KeyboardAvoidingView
+      style={[styles.fill, style]}
+      behavior="padding"
+      keyboardVerticalOffset={Platform.OS === "ios" ? -bottom : 0}
+    >
       {children}
     </KeyboardAvoidingView>
   );

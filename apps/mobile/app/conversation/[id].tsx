@@ -19,6 +19,7 @@ import { MessageBubble } from "@/components/messages/message-bubble";
 import { QuoteInThread } from "@/components/messages/quote-in-thread";
 import { PushDeniedNotice } from "@/components/push-prompt";
 import { DetailSkeleton } from "@/components/skeletons";
+import { AgentBell } from "@/components/pro/agent/agent-bell";
 import { TopBar } from "@/components/top-bar";
 import { fr } from "@/i18n/fr";
 import {
@@ -33,6 +34,7 @@ import {
 import { goBack } from "@/lib/navigation";
 import { setVisibleConversation } from "@/lib/push";
 import { useSession } from "@/lib/session";
+import { useAgentAvailable } from "@/lib/agent";
 import { useUnread } from "@/lib/unread";
 import { useFocusData } from "@/lib/use-focus-data";
 import { readScreenPreview } from "@/lib/screen-cache";
@@ -56,6 +58,7 @@ export default function ConversationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { refresh } = useUnread();
   const artisan = useSession().space === "artisan";
+  const agentHere = useAgentAvailable();
   const load = useCallback(() => loadConversation(id, artisan), [id, artisan]);
   const [conversation, reload] = useFocusData(load, undefined, conversationScreenKey(id));
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -173,7 +176,10 @@ export default function ConversationScreen() {
           >
             <ChevronLeft size={26} strokeWidth={2.2} color={colors.foreground} />
           </Pressable>
-          <Avatar url={conversation.avatarUrl} name={conversation.otherName} size={42} initials />
+          {/* Avec la sonnette de l'assistante, la place va au nom et au chantier. */}
+          {agentHere ? null : (
+            <Avatar url={conversation.avatarUrl} name={conversation.otherName} size={42} initials />
+          )}
           <View style={styles.personText}>
             <Text role="heading" style={styles.name} numberOfLines={1}>
               {conversation.otherName}
@@ -211,6 +217,7 @@ export default function ConversationScreen() {
               <Ellipsis size={20} color={colors.foreground} />
             </Tappable>
           ) : null}
+          <AgentBell />
         </View>
         <PushDeniedNotice />
       </View>

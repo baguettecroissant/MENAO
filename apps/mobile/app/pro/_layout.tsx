@@ -3,7 +3,8 @@ import { ClipboardList, Inbox, LayoutGrid, Wallet } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { CenterTabButton } from "@/components/center-tab-button";
 import { QuickActions } from "@/components/pro/quick-actions";
-import { useTabBarOptions } from "@/components/tab-bar";
+import { AgentDock, useDockSpace } from "@/components/pro/agent/agent-bell";
+import { useTabBarHeight, useTabBarOptions } from "@/components/tab-bar";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { charterRequired } from "@/lib/charter";
@@ -11,6 +12,7 @@ import { useExamplesActive } from "@/lib/examples";
 import { preloadArtisanTabs } from "@/lib/preload";
 import { useSession } from "@/lib/session";
 import { useUnread } from "@/lib/unread";
+import { BottomSpace } from "@/ui/bottom-space";
 import { theme } from "@/ui/theme";
 import { teamCan } from "@menao/core";
 import { useTeamPosition } from "@/lib/team";
@@ -27,6 +29,8 @@ export default function ProLayout() {
   const { space } = useSession();
   const { requests } = useUnread();
   const tabBarOptions = useTabBarOptions();
+  const tabBarHeight = useTabBarHeight();
+  const dockSpace = useDockSpace();
   const [actions, setActions] = useState(false);
   const [charter, setCharter] = useState<"a_verifier" | "a_signer" | "ok">("a_verifier");
   useEffect(() => {
@@ -54,7 +58,7 @@ export default function ProLayout() {
   if (space !== "artisan") return <Redirect href="/" />;
   if (charter === "a_signer") return <Redirect href="/pro-charte" />;
   return (
-    <>
+    <BottomSpace.Provider value={dockSpace}>
       <Tabs screenOptions={tabBarOptions} screenListeners={{ tabPress: () => haptic.select() }}>
         <Tabs.Screen
           name="index"
@@ -108,7 +112,8 @@ export default function ProLayout() {
         {/* Messages : icône de l'en-tête, avec leur pastille (ADR 0188). */}
         <Tabs.Screen name="messages" options={{ href: null }} />
       </Tabs>
+      <AgentDock bottom={tabBarHeight} />
       <QuickActions open={actions} onClose={() => setActions(false)} />
-    </>
+    </BottomSpace.Provider>
   );
 }

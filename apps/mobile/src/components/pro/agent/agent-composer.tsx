@@ -1,0 +1,222 @@
+import { AGENT_QUESTION_MAX_LENGTH } from "@menao/core";
+import { router } from "expo-router";
+import { ArrowUp, Mic, X } from "lucide-react-native";
+import { useEffect, useEffectEvent, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LevelBars } from "@/components/dictation-button";
+import { fr } from "@/i18n/fr";
+import type { Agent } from "@/lib/agent";
+import { haptic } from "@/lib/haptics";
+import { useDictation } from "@/lib/use-dictation";
+import { FramedInput } from "@/ui/framed-input";
+import { theme } from "@/ui/theme";
+
+const t = fr.proAgent;
+const { colors, font, radius, spacing } = theme;
+const ERRORS = { ...t.dictation, session: t.failures.forbidden ?? "" };
+
+/**
+ * Demande écrite ou dictée : le micro tant que rien n'est écrit, l'envoi ensuite. Une dictée part
+ * aussitôt, comme on parle à quelqu'un. `speak` : appui long sur la sonnette, elle écoute déjà.
+ */
+export function AgentComposer({
+  agent,
+  onAsk,
+  speak,
+}: {
+  agent: Agent;
+  onAsk: (text: string) => void;
+  speak: boolean;
+}) {
+  const insets = useSafeAreaInsets();
+  const { draft: text, setDraft: setText, resuming } = agent;
+  const [error, setError] = useState<string | null>(null);
+  const { state, seconds, level, quiet, start, stop, discard } = useDictation({
+    onText: (said) => (resuming ? setText(said) : onAsk(said)),
+    onError: (kind) => setError(kind ? ERRORS[kind] : null),
+  });
+  const listenNow = () => {
+    haptic.tap();
+    void start();
+  };
+  const onSpeak = useEffectEvent(() => {
+    // Une seule fois : revenir des rappels à la discussion ne rouvre pas le micro.
+    router.setParams({ dicter: "" });
+    listenNow();
+  });
+  useEffect(() => {
+    if (!speak) return;
+    // Après l'arrivée de l'écran : le micro ne démarre pas pendant l'animation.
+    const timer = setTimeout(onSpeak, 350);
+    return () => clearTimeout(timer);
+  }, [speak]);
+  const send = () => {
+    if (!text.trim() || resuming) return;
+    haptic.tap();
+    onAsk(text);
+    setText("");
+  };
+  const writing = text.trim().length > 0;
+  return (
+    <View style={[styles.composer, { paddingBottom: insets.bottom + spacing(2) }]}>
+      {error ? (
+        <Text role="alert" style={styles.error}>
+          {error}
+        </Text>
+      ) : null}
+      <View style={styles.row}>
+        {state === "idle" ? (
+          <>
+            <FramedInput
+              aria-label={t.label}
+              value={text}
+              onChangeText={(next) => {
+                // Une espace seule (clavier d'iOS) cacherait l'invite.
+                setText(next.trimStart());
+                setError(null);
+              }}
+              placeholder={t.placeholder}
+              placeholderTextColor={colors["subtle-foreground"]}
+              maxLength={AGENT_QUESTION_MAX_LENGTH}
+              multiline
+              // La touche du clavier envoie : une demande tient en une phrase.
+              submitBehavior="submit"
+              returnKeyType="send"
+              onSubmitEditing={send}
+              frame={styles.frame}
+              style={styles.input}
+            />
+            {writing ? (
+              <Pressable
+                key="envoi"
+                role="button"
+                aria-label={t.send}
+                disabled={resuming}
+                // Dès le toucher : clavier ouvert, un appui « relâché » pouvait se perdre (P2-16 bis).
+                onPressIn={send}
+                style={({ pressed }) => [styles.round, (pressed || resuming) && styles.dim]}
+              >
+                <ArrowUp size={21} strokeWidth={2.4} color={colors["primary-foreground"]} />
+              </Pressable>
+            ) : (
+              <Pressable
+                key="micro"
+                role="button"
+                aria-label={t.dictation.start}
+                onPress={listenNow}
+                style={({ pressed }) => [styles.round, pressed && styles.dim]}
+              >
+                <Mic size={21} color={colors["primary-foreground"]} />
+              </Pressable>
+            )}
+          </>
+        ) : (
+          <>
+            <Pressable
+              role="button"
+              aria-label={t.dictation.cancel}
+              disabled={state !== "listening"}
+              onPress={discard}
+              style={({ pressed }) => [
+                styles.round,
+                styles.cancel,
+                (pressed || state !== "listening") && styles.dim,
+              ]}
+            >
+              <X size={20} color={colors.foreground} />
+            </Pressable>
+            <View aria-live="polite" style={styles.listening}>
+              {state === "listening" ? <LevelBars level={level} /> : null}
+              <Text style={[styles.status, quiet && state === "listening" && styles.quiet]}>
+                {state !== "listening"
+                  ? t.dictation.transcribing
+                  : quiet
+                    ? t.dictation.quiet
+                    : t.dictation.listening(seconds)}
+              </Text>
+            </View>
+            <Pressable
+              role="button"
+              aria-label={t.dictation.stop}
+              aria-busy={state === "transcribing"}
+              disabled={state !== "listening"}
+              onPress={() => {
+                haptic.tap();
+                void stop();
+              }}
+              style={({ pressed }) => [styles.round, pressed && styles.dim]}
+            >
+              {state === "transcribing" ? (
+                <ActivityIndicator color={colors["primary-foreground"]} />
+              ) : (
+                <ArrowUp size={21} strokeWidth={2.4} color={colors["primary-foreground"]} />
+              )}
+            </Pressable>
+          </>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const SIZE = 48;
+
+const styles = StyleSheet.create({
+  composer: {
+    gap: spacing(2),
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing(3),
+    paddingTop: spacing(3),
+  },
+  error: {
+    paddingHorizontal: spacing(1),
+    fontFamily: font.medium,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.danger,
+  },
+  row: { flexDirection: "row", alignItems: "flex-end", gap: spacing(2) },
+  frame: {
+    flex: 1,
+    borderRadius: SIZE / 2,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+  },
+  input: {
+    minHeight: SIZE - 2,
+    maxHeight: 144,
+    paddingHorizontal: spacing(4),
+    paddingTop: 12,
+    paddingBottom: 12,
+    fontFamily: font.regular,
+    // 16 points au moins : pas de zoom de l'iPhone sur le champ.
+    fontSize: 16,
+    color: colors.foreground,
+  },
+  round: {
+    width: SIZE,
+    height: SIZE,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cancel: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  dim: { opacity: 0.6 },
+  listening: {
+    flex: 1,
+    height: SIZE,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing(2.5),
+    borderRadius: SIZE / 2,
+    backgroundColor: colors["primary-soft"],
+  },
+  status: { fontFamily: font.semibold, fontSize: 15, color: colors["primary-strong"] },
+  quiet: { color: colors.warning },
+});

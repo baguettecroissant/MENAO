@@ -16,11 +16,15 @@ type Message = {
   /** Bouton du message (« Annuler »), qui le ferme. */
   action?: { label: string; onPress: () => void };
   duration: number;
+  /** Texte long, coupé après trois lignes. */
+  long?: boolean;
 };
 
 const DURATION_MS = 2600;
 /** Le temps de changer d'avis (ADR 0195). */
 const UNDO_MS = 5000;
+/** Réponse de l'assistante : le temps de la lire. */
+const NEWS_MS = 8000;
 /** Au-dessus de la barre d'onglets. */
 const OFFSET = 76;
 
@@ -46,6 +50,19 @@ export const toast = {
   /** Action faite tout de suite, avec « Annuler » pendant 5 secondes (ADR 0195). */
   undo: (text: string, label: string, onUndo: () => void) =>
     push("success", text, { label, onPress: onUndo }),
+  /** Nouvelle à lire, avec un bouton pour l'ouvrir. */
+  news: (text: string, label: string, onOpen: () => void) => {
+    haptic.select();
+    AccessibilityInfo.announceForAccessibility(text);
+    show?.({
+      id: nextId++,
+      tone: "info",
+      text,
+      action: { label, onPress: onOpen },
+      duration: NEWS_MS,
+      long: true,
+    });
+  },
 };
 
 /** Durée du « Annuler » d'une action annulable, en millisecondes. */
@@ -84,10 +101,12 @@ export function ToastHost() {
           role="status"
           entering={FadeInDown.duration(240).reduceMotion(ReduceMotion.System)}
           exiting={FadeOutDown.duration(180).reduceMotion(ReduceMotion.System)}
-          style={styles.toast}
+          style={[styles.toast, message.long && styles.toastLong]}
         >
           <palette.Icon size={18} color={palette.fg} />
-          <Text style={styles.text}>{message.text}</Text>
+          <Text numberOfLines={message.long ? 3 : undefined} style={styles.text}>
+            {message.text}
+          </Text>
           {message.action ? (
             <Pressable
               role="button"
@@ -134,6 +153,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
   },
+  toastLong: { borderRadius: 22, paddingVertical: spacing(3.5) },
   text: { flexShrink: 1, fontFamily: font.medium, fontSize: 15, color: colors.foreground },
   action: {
     marginLeft: spacing(2),

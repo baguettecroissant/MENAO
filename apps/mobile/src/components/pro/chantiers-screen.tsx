@@ -24,6 +24,7 @@ import { loadArtisanChantiers, type ArtisanChantierRow } from "@/lib/pro-chantie
 import { useTeamPosition } from "@/lib/team";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, useReveal } from "@/ui";
+import { useBottomSpace } from "@/ui/bottom-space";
 import { theme } from "@/ui/theme";
 import { BlueWash } from "@/components/client-space-kit";
 
@@ -43,6 +44,7 @@ export function ArtisanChantiersScreen({ switcher }: { switcher?: ReactNode }) {
   const [examples, reloadExamples] = useFocusData(loadSpaceExamplesShown);
   const position = useTeamPosition();
   const [refreshing, setRefreshing] = useState(false);
+  const bottomSpace = useBottomSpace();
   const [filter, setFilter] = useState<ChantierFilter>("en_cours");
   // Squelette pendant le premier chargement, puis fondu (ADR 0192).
   const reveal = useReveal(rows !== undefined);
@@ -82,7 +84,7 @@ export function ArtisanChantiersScreen({ switcher }: { switcher?: ReactNode }) {
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <BlueWash />
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: spacing(10) + bottomSpace }]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -132,7 +134,7 @@ export function ArtisanChantiersScreen({ switcher }: { switcher?: ReactNode }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing(5), gap: spacing(4), paddingBottom: spacing(10) },
+  content: { padding: spacing(5), gap: spacing(4) },
   list: { gap: spacing(4) },
   cards: { gap: spacing(3) },
 });

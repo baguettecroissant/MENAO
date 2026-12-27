@@ -1,6 +1,7 @@
 import { ChevronLeft } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { AgentBell } from "@/components/pro/agent/agent-bell";
 import { fr } from "@/i18n/fr";
 import { goBack } from "@/lib/navigation";
 import { theme } from "@/ui/theme";
@@ -32,7 +33,10 @@ export function TopBar({
           {title}
         </Text>
       ) : null}
-      {right ? <View style={styles.right}>{right}</View> : null}
+      <View style={styles.right}>
+        {right}
+        <AgentBell />
+      </View>
     </View>
   );
 }
@@ -52,7 +56,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  right: { marginLeft: "auto" },
+  right: { flexDirection: "row", alignItems: "center", marginLeft: "auto" },
   pressed: { backgroundColor: theme.colors["primary-soft"] },
   title: { flex: 1, fontFamily: theme.font.display, fontSize: 18, color: theme.colors.foreground },
 });
