@@ -10351,7 +10351,7 @@ export const fr = {
         // Débrancher : le code d'annulation d'abord, puis la ligne est oubliée.
         offTitle: "Débrancher ma ligne",
         offLead:
-          "Composez ce code depuis votre téléphone : il sonnera de nouveau normalement, avec votre messagerie habituelle.",
+          "Composez ce code depuis votre téléphone : il sonnera de nouveau normalement. Si votre messagerie ne prend plus les appels, demandez à votre opérateur de la réactiver.",
         offCall: "Annuler sur mon téléphone",
         offConfirm: "C'est fait, débrancher",
         offCancel: "Garder ma ligne branchée",

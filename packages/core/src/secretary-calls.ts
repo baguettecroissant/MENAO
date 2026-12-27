@@ -303,14 +303,14 @@ export function parseCallAnalysis(raw: unknown, fallbackSummary?: unknown): Call
 // Fiche de l'appel
 // ---------------------------------------------------------------------------
 
-/** « 2 min 40 », « 2 min », « 42 s » ; vide sans durée. */
+/** « 2 min 40 », « 2 min », « 42 s », sans retour à la ligne au milieu ; vide sans durée. */
 export function callDurationLabel(seconds: number | null | undefined): string {
   if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0) return "";
   const total = Math.round(seconds);
-  if (total < 60) return `${total} s`;
+  if (total < 60) return `${total}\u00a0s`;
   const minutes = Math.floor(total / 60);
   const rest = total % 60;
-  return rest ? `${minutes} min ${rest}` : `${minutes} min`;
+  return rest ? `${minutes}\u00a0min\u00a0${rest}` : `${minutes}\u00a0min`;
 }
 
 /**
