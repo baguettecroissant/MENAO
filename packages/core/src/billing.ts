@@ -103,21 +103,6 @@ export function subscriptionFromStripe(input: unknown): SubscriptionSnapshot | n
 }
 
 /**
- * Simulation de la page Espace Pro : commission qu'une plateforme prélèverait sur un montant
- * mensuel de chantiers, comparée à l'abonnement MENAO (montants en centimes, taux en points de
- * base). Indicatif : les frais de paiement Stripe restent à la charge de l'artisan dans les deux cas.
- */
-export function commissionComparison(input: {
-  monthlyRevenueCents: number;
-  commissionRateBp: number;
-  subscriptionCents: number;
-}): { commissionCents: number; monthlySavingCents: number; yearlySavingCents: number } {
-  const commissionCents = Math.round((input.monthlyRevenueCents * input.commissionRateBp) / 10_000);
-  const monthlySavingCents = commissionCents - input.subscriptionCents;
-  return { commissionCents, monthlySavingCents, yearlySavingCents: monthlySavingCents * 12 };
-}
-
-/**
  * Facture d'abonnement réellement payée (F-59) : premier paiement après l'essai, qui déclenche la
  * prime du prescripteur. Abonnement lu dans `parent.subscription_details` (API Stripe récente) ou
  * dans l'ancien champ `subscription`. Facture à 0 € (essai) ou non payée : null.

@@ -61,7 +61,7 @@ export async function proAssistantKnowledge(): Promise<string> {
     `## ${k.commission}`,
     t.commission.text,
     ...t.commission.bullets.map((bullet) => `- ${bullet}`),
-    t.commission.calculator.note,
+    t.commission.fees,
     "",
     `## ${k.fairness}`,
     t.fairness.subtitle,

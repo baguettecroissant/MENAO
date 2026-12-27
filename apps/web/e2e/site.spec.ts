@@ -119,8 +119,6 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
   ]) {
     expect((await page.request.get(file)).status()).toBe(200);
   }
-  // Simulation de commission (F-03) : 15 % de 8 000 € comparés à l'abonnement Base.
-  await expect(page.getByText(/Vous gardez 1\s050\s€ de plus chaque mois/)).toBeVisible();
   // Aperçu des formules sur /pro, détail sur /pro/formules (ADR 0265).
   await expect(page.getByRole("link", { name: "Comparer les formules en détail" })).toBeVisible();
   await page.goto("/pro/formules");

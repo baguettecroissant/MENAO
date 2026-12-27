@@ -14552,19 +14552,8 @@ export const fr = {
           "Aucun contact à acheter à l'unité",
           "Un prix connu d'avance, chaque mois",
         ],
-        calculator: {
-          title: "Ce que vous coûterait une commission",
-          revenue: "Chantiers obtenus par une plateforme, par mois",
-          rate: "Taux de commission",
-          commission: "Commission prélevée",
-          menao: "Abonnement MENAO Base",
-          perMonth: "par mois",
-          saving: (monthly: string, yearly: string) =>
-            `Vous gardez ${monthly} de plus chaque mois, soit ${yearly} par an.`,
-          noSaving:
-            "À ce niveau d'activité, une commission coûte moins cher : MENAO est pensé pour les artisans qui veulent développer leur activité.",
-          note: "Simulation indicative, montants hors taxes. Les frais de paiement de Stripe restent à votre charge, comme pour tout encaissement par carte.",
-        },
+        // Repris par l'assistant des pages Pro, pas affiché dans la section.
+        fees: "Les frais de paiement de Stripe restent à votre charge, comme pour tout encaissement par carte.",
       },
       fairness: {
         title: "Votre réputation se construit sur vos chantiers.",

@@ -25,9 +25,6 @@ import { loadPricing, proObjections } from "@/lib/site/pro-plans";
 
 const t = fr.pro.landing;
 
-// Montant de l'abonnement Base si la table des formules n'est pas lisible (150 € HT, ADR 0010).
-const BASE_FALLBACK_CENTS = 15000;
-
 /**
  * Espace Pro (F-03), refait en F-348 (ADR 0525) : une journée d'artisan devant un chantier avec vue
  * sur Nice, puis les peines, le mot du fondateur, les preuves, le film, l'outil, les assistants, la
@@ -35,10 +32,7 @@ const BASE_FALLBACK_CENTS = 15000;
  * chiffre ni témoignage inventé (F-01) ; les illustrations portent des valeurs d'exemple.
  */
 export async function ProLanding() {
-  const [{ pricingPlans, baseCents, offer }, { trades }] = await Promise.all([
-    loadPricing(),
-    seoCatalog(),
-  ]);
+  const [{ pricingPlans, offer }, { trades }] = await Promise.all([loadPricing(), seoCatalog()]);
   const objections = proObjections();
 
   return (
@@ -69,7 +63,7 @@ export async function ProLanding() {
 
           <Tools />
           <Assistants id="pro-agents" />
-          <Commission subscriptionCents={baseCents ?? BASE_FALLBACK_CENTS} />
+          <Commission />
           <Steps />
           <Fairness />
           <SignUpPill />

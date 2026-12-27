@@ -47,7 +47,6 @@ export async function loadPricing() {
     features ?? [],
     pricingPlans.map((plan) => plan.code),
   );
-  const base = plans?.find((p) => p.ouverte) ?? plans?.[0] ?? null;
   const recommended = plans?.find((p) => p.recommandee) ?? null;
   const facts: PlanFacts = {
     minutes: limitNumber(recommended?.limites, ["agents", "voix_minutes"]),
@@ -59,7 +58,6 @@ export async function loadPricing() {
     pricingPlans,
     comparison,
     facts,
-    baseCents: base?.prix_mensuel_ht_centimes ?? null,
     offer: parseLaunchOffer(launchOffer),
   };
 }

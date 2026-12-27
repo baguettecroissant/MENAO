@@ -33,8 +33,6 @@ const euros = new Intl.NumberFormat("fr-FR", {
   currency: "EUR",
   maximumFractionDigits: 0,
 });
-// Montant de l'abonnement Base si la table des formules n'est pas lisible (150 € HT, ADR 0010).
-const BASE_FALLBACK_CENTS = 15000;
 
 export const metadata: Metadata = {
   title: `${c.metaTitle} — MENAO`,
@@ -53,7 +51,7 @@ export const revalidate = 3600;
  * choisit dès le bandeau, puis l'inscription reprend à l'étape suivante.
  */
 export default async function CampaignPage() {
-  const [{ pricingPlans, baseCents }, trades] = await Promise.all([
+  const [{ pricingPlans }, trades] = await Promise.all([
     loadPricing(),
     mustRead(() =>
       createPublicClient()
@@ -75,7 +73,7 @@ export default async function CampaignPage() {
       <div className="sd-sheet">
         <Proofs />
         <div className="pt-20 lg:pt-32">
-          <Commission subscriptionCents={baseCents ?? BASE_FALLBACK_CENTS} />
+          <Commission />
         </div>
 
         <section aria-labelledby="rejoindre-outil" className="py-20 lg:py-36">
