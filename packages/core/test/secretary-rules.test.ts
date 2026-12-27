@@ -9,6 +9,7 @@ import {
   parseSecretaryRelay,
   SECRETARY_CALLER_SMS_NOTE,
   secretaryCallerSms,
+  secretaryReminderSms,
   secretaryGreeting,
   secretaryGreetingWhenClosed,
   secretarySavedResult,
@@ -272,6 +273,29 @@ describe("SMS de la secrétaire (F-277)", () => {
     expect(
       secretaryCallerSms({ company: "X".repeat(120), kind: "message" }).length,
     ).toBeLessThanOrEqual(SECRETARY_SMS_MAX);
+  });
+
+  it("rendez-vous déplacé, annulé, rappelé la veille : un seul SMS (F-425)", () => {
+    const at = new Date("2027-01-05T08:00:00Z");
+    const same = { company: "Plomberie Ludovic", at, phone: "+33493000000" };
+    const place = "12 rue de la Paix, Nice";
+    const moved = secretaryCallerSms({ ...same, kind: "deplace", place });
+    expect(moved).toBe(
+      "Plomberie Ludovic : RDV déplacé au mardi 5 janv. à 9 h, 12 rue de la Paix, Nice. Un contretemps ? Appelez le 04 93 00 00 00.",
+    );
+    expect(secretaryCallerSms({ ...same, kind: "annule", place })).toBe(
+      "Plomberie Ludovic : votre RDV du mardi 5 janv. à 9 h est annulé. Pour en reprendre un : 04 93 00 00 00.",
+    );
+    expect(secretaryReminderSms({ ...same, place })).toBe(
+      "Plomberie Ludovic : rappel, RDV demain mardi 5 janv. à 9 h, 12 rue de la Paix, Nice. Un empêchement ? Appelez le 04 93 00 00 00.",
+    );
+    const long = secretaryReminderSms({
+      ...same,
+      company: "Entreprise générale de rénovation Dupont et Fils",
+      place: "bâtiment C, 1248 avenue de la Californie, résidence des Palmiers, Nice",
+    });
+    expect(long.length).toBeLessThanOrEqual(SECRETARY_SMS_MAX);
+    expect(long).toContain("04 93 00 00 00");
   });
 
   it("rendez-vous : le lieu et le numéro où prévenir, tant qu'ils tiennent en un SMS (F-423)", () => {

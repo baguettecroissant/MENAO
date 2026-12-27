@@ -19,6 +19,7 @@ import {
   spokenCompanyName,
   spokenSymbols,
 } from "../../../packages/core/src/secretary-rules.ts";
+import { parseSecretaryCaller, todaySpoken } from "../../../packages/core/src/secretary-client.ts";
 import { callerPhonePairs } from "../../../packages/core/src/secretary-line.ts";
 import {
   artisanOpening,
@@ -148,6 +149,8 @@ export async function secretaryCallSetup(
     appelant?: string;
     phone?: boolean;
     caller?: string | null;
+    /** Réponse de `voice_secretary_caller` (F-425) : ce que l'artisan sait de l'appelant. */
+    client?: unknown;
     /** Moment de l'appel (ouvert ou fermé) : maintenant, sauf pour le banc d'essai (F-278). */
     now?: Date;
   },
@@ -172,6 +175,9 @@ export async function secretaryCallSetup(
     mode: rights.remainingSeconds > 0 ? "complet" : "message",
     appelant: options.appelant ?? "",
     appelant_paires: options.appelant ? callerPhonePairs(options.caller) : "",
+    // F-425 : la personne reconnue par son numéro, et la date du jour en toutes lettres.
+    client: parseSecretaryCaller(options.client).text,
+    aujourdhui: todaySpoken(options.now ?? new Date()),
     ...secretaryRuleVariables(context, {
       phone: options.phone === true,
       caller: options.caller ?? null,

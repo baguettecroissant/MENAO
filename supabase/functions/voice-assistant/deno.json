@@ -6,6 +6,7 @@
     "jsxImportSourceTypes": "@types/react"
   },
   "imports": {
+    "../../../packages/core/src/voice-assistant": "../../../packages/core/src/voice-assistant.ts",
     "@anthropic-ai/sdk": "npm:@anthropic-ai/sdk@0.128.0",
     "@supabase/supabase-js": "npm:@supabase/supabase-js@2.117.3",
     "@menao/ui-tokens": "../../../packages/ui-tokens/src/tokens.ts",

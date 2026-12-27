@@ -9439,12 +9439,14 @@ export type Database = {
           caller_name: string;
           caller_phone: string;
           caller_phone_captured: boolean;
+          cancelled_at: string | null;
           channel: string;
           city: string | null;
           created_at: string;
           done_at: string | null;
           id: string;
           kind: string;
+          moved_from: string | null;
           reason: string;
           urgent: boolean;
         };
@@ -9457,12 +9459,14 @@ export type Database = {
           caller_name: string;
           caller_phone: string;
           caller_phone_captured?: boolean;
+          cancelled_at?: string | null;
           channel?: string;
           city?: string | null;
           created_at?: string;
           done_at?: string | null;
           id?: string;
           kind: string;
+          moved_from?: string | null;
           reason: string;
           urgent?: boolean;
         };
@@ -9474,12 +9478,14 @@ export type Database = {
           caller_name?: string;
           caller_phone?: string;
           caller_phone_captured?: boolean;
+          cancelled_at?: string | null;
           channel?: string;
           city?: string | null;
           created_at?: string;
           done_at?: string | null;
           id?: string;
           kind?: string;
+          moved_from?: string | null;
           reason?: string;
           urgent?: boolean;
         };
@@ -9637,6 +9643,7 @@ export type Database = {
           created_at: string;
           id: string;
           kind: string;
+          message_id: string | null;
           recipient: string;
           status: string;
         };
@@ -9647,6 +9654,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           kind: string;
+          message_id?: string | null;
           recipient: string;
           status?: string;
         };
@@ -9656,6 +9664,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           kind?: string;
+          message_id?: string | null;
           recipient?: string;
           status?: string;
         };
@@ -9665,6 +9674,13 @@ export type Database = {
             columns: ["artisan_id"];
             isOneToOne: false;
             referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "secretary_sms_message_id_fkey";
+            columns: ["message_id"];
+            isOneToOne: false;
+            referencedRelation: "secretary_messages";
             referencedColumns: ["id"];
           },
         ];
@@ -12972,6 +12988,17 @@ export type Database = {
           web: Json;
         }[];
       };
+      claim_secretary_reminders: {
+        Args: { p_limit?: number };
+        Returns: {
+          entreprise: string;
+          id: string;
+          lieu: string;
+          ligne: string;
+          phone: string;
+          rendez_vous: string;
+        }[];
+      };
       claim_sms_notifications: {
         Args: { p_limit?: number };
         Returns: {
@@ -13415,6 +13442,7 @@ export type Database = {
         Args: { p_id: string; p_retry: boolean; p_sent: boolean };
         Returns: undefined;
       };
+      complete_secretary_reminder: { Args: { p_id: string; p_sent: boolean }; Returns: undefined };
       consume_rate_limit: {
         Args: { p_key: string; p_max: number; p_window_seconds: number };
         Returns: boolean;
@@ -14615,11 +14643,20 @@ export type Database = {
         };
         Returns: string;
       };
+      voice_secretary_caller: { Args: { p_artisan_id: string; p_caller: string }; Returns: Json };
+      voice_secretary_cancel: {
+        Args: { p_artisan_id: string; p_call_id: string; p_caller: string };
+        Returns: Json;
+      };
       voice_secretary_context: { Args: { p_artisan_id: string }; Returns: Json };
       voice_secretary_line_check: { Args: { p_artisan_id: string }; Returns: Json };
       voice_secretary_missed: {
         Args: { p_artisan_id: string; p_call_id: string; p_caller: string; p_status: string };
         Returns: string;
+      };
+      voice_secretary_move: {
+        Args: { p_artisan_id: string; p_call_id: string; p_caller: string; p_starts_at: string };
+        Returns: Json;
       };
       voice_secretary_record: {
         Args: {

@@ -1911,6 +1911,29 @@ describe("messages de la secrétaire dédiée (ADR 0232)", () => {
   });
 });
 
+describe("rendez-vous changé par le client au téléphone (F-425, ADR 0593)", () => {
+  const ctx = { siteUrl: "https://menao.example", firstName: "Paul" };
+  const data = {
+    appel_id: "abc",
+    prenom: "Léa",
+    commune: "Antibes",
+    rendez_vous: "2026-11-10T09:00:00Z",
+  };
+
+  it("déplacé : la nouvelle date, l'agenda est à jour", () => {
+    const c = notificationContent("secretaire_message", { ...data, type: "deplace" }, ctx);
+    expect(c.title).toBe("Rendez-vous déplacé");
+    expect(c.subject).toMatch(/^Rendez-vous déplacé au .*avec Léa, Antibes$/);
+    expect(c.cta.url).toBe("https://menao.example/pro/secretaire/appels/abc");
+  });
+
+  it("annulé : le créneau est libre", () => {
+    const c = notificationContent("secretaire_message", { ...data, type: "annule" }, ctx);
+    expect(c.title).toBe("Rendez-vous annulé");
+    expect(c.paragraphs[1]).toContain("de nouveau libre");
+  });
+});
+
 describe("rappel de l'assistante personnelle (ADR 0590)", () => {
   const ctx = { siteUrl: "https://menao.example", firstName: "Paul" };
 

@@ -308,7 +308,8 @@ const companyName = (company: string) => clean(company).slice(0, 40).trim() || "
  */
 export function secretaryCallerSms(input: {
   company: string;
-  kind: "message" | "rendez_vous";
+  /** « deplace » et « annule » : rendez-vous changé par le client au téléphone (F-425). */
+  kind: "message" | "rendez_vous" | "deplace" | "annule";
   at?: Date | null;
   /** Lieu de la visite (« 12 rue de la Paix, Nice »). */
   place?: string | null;
@@ -316,14 +317,49 @@ export function secretaryCallerSms(input: {
   phone?: string | null;
 }): string {
   const name = smsAlphabet(companyName(input.company));
-  if (input.kind === "rendez_vous" && input.at) {
-    const head = `${name} : RDV noté ${smsAlphabet(shortParisDate(input.at))}`;
-    const place = smsAlphabet(clean(input.place));
-    const call = input.phone ? ` Un contretemps ? Appelez le ${displayPhone(input.phone)}.` : "";
-    const options = [place ? `${head}, ${place}.${call}` : "", `${head}.${call}`, `${head}.`];
-    return options.find((o) => o && o.length <= SECRETARY_SMS_MAX) ?? `${head}.`;
+  if (input.kind !== "message" && input.at) {
+    const when = smsAlphabet(shortParisDate(input.at));
+    if (input.kind === "annule") {
+      return shortest(`${name} : votre RDV du ${when} est annulé`, {
+        call: input.phone ? ` Pour en reprendre un : ${displayPhone(input.phone)}.` : "",
+      });
+    }
+    return shortest(`${name} : RDV ${input.kind === "deplace" ? "déplacé au" : "noté"} ${when}`, {
+      place: input.place,
+      call: input.phone ? ` Un contretemps ? Appelez le ${displayPhone(input.phone)}.` : "",
+    });
   }
   return `${name} : votre message est bien transmis, nous vous rappellerons.`;
+}
+
+/** Le SMS le plus complet qui tient en un seul : avec le lieu et le numéro, sinon sans. */
+function shortest(head: string, extra: { place?: string | null; call: string }): string {
+  const place = smsAlphabet(clean(extra.place));
+  const options = [
+    place ? `${head}, ${place}.${extra.call}` : "",
+    `${head}.${extra.call}`,
+    `${head}.`,
+  ];
+  return options.find((o) => o && o.length <= SECRETARY_SMS_MAX) ?? `${head}.`;
+}
+
+/**
+ * Rappel envoyé la veille au client qui a pris rendez-vous par téléphone (F-425), au nom de
+ * l'entreprise, avec le numéro où prévenir : la secrétaire déplace ou annule elle-même.
+ */
+export function secretaryReminderSms(input: {
+  company: string;
+  at: Date;
+  place?: string | null;
+  phone?: string | null;
+}): string {
+  return shortest(
+    `${smsAlphabet(companyName(input.company))} : rappel, RDV demain ${smsAlphabet(shortParisDate(input.at))}`,
+    {
+      place: input.place,
+      call: input.phone ? ` Un empêchement ? Appelez le ${displayPhone(input.phone)}.` : "",
+    },
+  );
 }
 
 const displayPhone = (e164: string) =>

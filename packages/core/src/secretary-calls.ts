@@ -358,6 +358,9 @@ export type SecretaryCallMessage = {
   urgent: boolean;
   /** Créneau posé dans l'agenda : null s'il a été retiré depuis, absent s'il n'est pas lu. */
   artisan_blocked_slots?: { starts_at: string } | null;
+  /** Changé par le client lui-même en rappelant (F-425) ; absents s'ils ne sont pas lus. */
+  moved_from?: string | null;
+  cancelled_at?: string | null;
 };
 
 /** Un appel de la liste (`secretary_calls` et ses messages), sans la conversation. */
@@ -389,11 +392,12 @@ export function callOutcome(row: { outcome: string }): SecretaryCallOutcome {
   return isSecretaryCallOutcome(row.outcome) ? row.outcome : "sans_suite";
 }
 
-export type CallAppointment = { state: "pose" | "deplace" | "retire"; at: string };
+export type CallAppointment = { state: "pose" | "deplace" | "retire" | "annule"; at: string };
 
 /**
  * Rendez-vous posé pendant l'appel, tel qu'il est maintenant dans l'agenda (F-423) : `deplace` avec
- * sa nouvelle date, `retire` avec l'ancienne. Null : aucun rendez-vous pris pendant l'appel.
+ * sa nouvelle date, `retire` avec l'ancienne, `annule` si le client a rappelé pour annuler (F-425).
+ * Null : aucun rendez-vous pris pendant l'appel.
  */
 export function callAppointmentState(row: {
   secretary_messages: SecretaryCallMessage[];
@@ -405,10 +409,12 @@ export function callAppointmentState(row: {
   const message = posedMessages.find((m) => m.artisan_blocked_slots) ?? posedMessages.at(-1);
   const posed = message?.appointment_at;
   if (!message || !posed) return null;
+  if (message.cancelled_at) return { state: "annule", at: posed };
   const slot = message.artisan_blocked_slots;
   if (slot === undefined) return { state: "pose", at: posed };
   if (slot === null) return { state: "retire", at: posed };
-  const moved = new Date(slot.starts_at).getTime() !== new Date(posed).getTime();
+  const moved =
+    Boolean(message.moved_from) || new Date(slot.starts_at).getTime() !== new Date(posed).getTime();
   return { state: moved ? "deplace" : "pose", at: slot.starts_at };
 }
 
@@ -417,7 +423,9 @@ export function callAppointment(row: {
   secretary_messages: SecretaryCallMessage[];
 }): string | null {
   const appointment = callAppointmentState(row);
-  return appointment && appointment.state !== "retire" ? appointment.at : null;
+  return appointment && (appointment.state === "pose" || appointment.state === "deplace")
+    ? appointment.at
+    : null;
 }
 
 export type CallMissedReason = "pause" | "non_inclus" | "raccroche";

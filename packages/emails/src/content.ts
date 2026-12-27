@@ -2129,6 +2129,26 @@ export function notificationContent(
           cta: { label: "Voir l'appel", url },
         };
       }
+      if (type === "deplace" || type === "annule") {
+        // F-425 (ADR 0593) : le client a changé lui-même son rendez-vous en rappelant.
+        const moved = type === "deplace";
+        const when = rdv ? `${rdv.day} à ${rdv.time}` : null;
+        return {
+          subject: moved
+            ? `Rendez-vous déplacé${when ? ` au ${when}` : ""}${who ? ` avec ${who}` : ""}`
+            : `Rendez-vous annulé${when ? ` : ${when}` : ""}${who ? ` avec ${who}` : ""}`,
+          preview: "Votre agenda est à jour.",
+          title: moved ? "Rendez-vous déplacé" : "Rendez-vous annulé",
+          paragraphs: [
+            hello(ctx.firstName),
+            moved
+              ? `Le client a rappelé et votre secrétaire a déplacé le rendez-vous${when ? ` au ${when}` : ""}. Votre agenda est à jour.`
+              : `Le client a rappelé pour annuler son rendez-vous${when ? ` du ${when}` : ""}. Le créneau est de nouveau libre dans votre agenda.`,
+          ],
+          quote: null,
+          cta: { label: "Voir l'appel", url },
+        };
+      }
       const isRdv = type === "rendez_vous";
       return {
         subject: isRdv

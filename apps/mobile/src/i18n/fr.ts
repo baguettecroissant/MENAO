@@ -7571,6 +7571,7 @@ const texts = {
     appointment: {
       deplace: (when: string) => `déplacé au ${when}`,
       retire: (when: string) => `${when}, retiré de votre agenda depuis`,
+      annule: (when: string) => `${when}, annulé par le client`,
     },
     anonymous: "Appelant sans nom",
     hiddenNumber: "numéro masqué",

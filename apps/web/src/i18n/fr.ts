@@ -7602,6 +7602,7 @@ export const fr = {
           route: "Itinéraire",
           openChantier: "Ouvrir le chantier",
           openRequest: "Ouvrir la demande",
+          openCall: "Voir l'appel",
           write: "Écrire",
           call: "Appeler",
           edit: "Modifier",
@@ -10037,6 +10038,7 @@ export const fr = {
       appointment: {
         deplace: (when: string) => `déplacé au ${when}`,
         retire: (when: string) => `${when}, retiré de votre agenda depuis`,
+        annule: (when: string) => `${when}, annulé par le client`,
       },
       // De l'appel au client, au devis et au rendez-vous (F-424).
       known: {

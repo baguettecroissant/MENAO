@@ -1,4 +1,5 @@
 import "server-only";
+import type { SecretaryCallMessage } from "@menao/core";
 import type { Database } from "@menao/db";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -43,6 +44,35 @@ export async function secretaryExtras(
     notice: data?.notice ?? null,
     noticeUntil: data?.notice_until ?? null,
   };
+}
+
+/**
+ * Rendez-vous déplacé ou annulé par le client en rappelant (F-425), ajouté aux appels lus. Même
+ * règle : lu à part, l'erreur ignorée exprès tant que la base n'a pas ces colonnes.
+ */
+export async function withVisitChanges<
+  T extends { id: string; secretary_messages: SecretaryCallMessage[] },
+>(supabase: Client, calls: T[]): Promise<T[]> {
+  const ids = calls
+    .filter((c) => c.secretary_messages.some((m) => m.kind === "rendez_vous"))
+    .map((c) => c.id);
+  if (ids.length === 0) return calls;
+  const { data } = await supabase
+    .from("secretary_calls")
+    .select("id, secretary_messages(appointment_at, moved_from, cancelled_at)")
+    .in("id", [...new Set(ids)]);
+  const changes = new Map((data ?? []).map((row) => [row.id, row.secretary_messages]));
+  return calls.map((call) => {
+    const changed = changes.get(call.id);
+    if (!changed) return call;
+    return {
+      ...call,
+      secretary_messages: call.secretary_messages.map((m) => ({
+        ...m,
+        ...changed.find((x) => x.appointment_at === m.appointment_at && m.appointment_at),
+      })),
+    };
+  });
 }
 
 /** Qui appelle, d'après les numéros, et ce que l'artisan a déjà créé depuis ces appels. */

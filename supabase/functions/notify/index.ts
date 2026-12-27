@@ -8,6 +8,7 @@ import { PUSH_CATEGORIES, pushCategoryFor } from "../../../packages/core/src/pus
 import { messagePushContent, notificationContent } from "../../../packages/emails/src/content.ts";
 import { launchAlertPush } from "../../../packages/emails/src/launch-alert.ts";
 import { smsContent } from "../../../packages/emails/src/sms.ts";
+import { secretaryReminderSms } from "../../../packages/core/src/secretary-rules.ts";
 import {
   isDeliverableAddress,
   renderLaunchAlert,
@@ -303,6 +304,44 @@ async function sendSmsBatch(admin: ReturnType<typeof adminClient>, siteUrl: stri
   return { sent, failed };
 }
 
+/**
+ * Rappel la veille des rendez-vous pris au téléphone par la secrétaire de l'artisan (F-425, ADR
+ * 0593) : la personne n'a pas de compte, son numéro est celui de l'appel. Relu en base au moment de
+ * l'envoi (annulé ou déplacé : rien ne part). Un échec n'est pas retenté.
+ */
+async function sendSecretaryReminders(admin: ReturnType<typeof adminClient>) {
+  const { data, error } = await admin.rpc("claim_secretary_reminders", { p_limit: BATCH_SIZE });
+  if (error) return { sent: 0, failed: 0 };
+  const provider = smsProvider();
+  let sent = 0;
+  let failed = 0;
+  for (const r of (data ?? []) as {
+    id: string;
+    phone: string;
+    entreprise: string | null;
+    rendez_vous: string;
+    lieu: string | null;
+    ligne: string | null;
+  }[]) {
+    const result = provider
+      ? await provider.sendSms({
+          to: r.phone,
+          text: secretaryReminderSms({
+            company: r.entreprise ?? "",
+            at: new Date(r.rendez_vous),
+            place: r.lieu,
+            phone: r.ligne,
+          }),
+          tag: r.id,
+        })
+      : { ok: false };
+    await admin.rpc("complete_secretary_reminder", { p_id: r.id, p_sent: result.ok });
+    if (result.ok) sent++;
+    else failed++;
+  }
+  return { sent, failed };
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response(null, { status: 405 });
   const secret = env("NOTIFY_SECRET");
@@ -342,6 +381,7 @@ Deno.serve(async (req) => {
     else failed++;
   }
   const sms = await sendSmsBatch(admin, siteUrl);
+  const reminders = await sendSecretaryReminders(admin);
   const notificationPushes = await sendPushes(admin);
   const pushed = notificationPushes.pushed + messagePushes.pushed;
   const pushFailed = notificationPushes.pushFailed + messagePushes.pushFailed;
@@ -351,6 +391,8 @@ Deno.serve(async (req) => {
     failed,
     sms: sms.sent,
     smsFailed: sms.failed,
+    rappels: reminders.sent,
+    rappelsFailed: reminders.failed,
     pushed,
     pushFailed,
     ouverture: launch.sent,

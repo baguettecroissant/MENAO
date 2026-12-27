@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { mustRead } from "@/lib/supabase/must-read";
 import { SecretaryCallSheet } from "@/components/pro/secretary-call-sheet";
 import { fr } from "@/i18n/fr";
-import { callPeople, secretaryExtras } from "@/lib/artisan/secretary-people";
+import { callPeople, secretaryExtras, withVisitChanges } from "@/lib/artisan/secretary-people";
 import { requireTeamPermission } from "@/lib/artisan/space";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -38,13 +38,14 @@ export default async function SecretaryCallPage({
   ]);
   if (!call) notFound();
   // Transfert d'urgence et SMS de la secrétaire (F-277, ADR 0473).
-  const [{ data: relay }, { callers, links }] = await Promise.all([
+  const [{ data: relay }, { callers, links }, [shown]] = await Promise.all([
     supabase.rpc("secretary_call_relay", { p_call_id: call.call_id }),
     callPeople(supabase, [call]),
+    withVisitChanges(supabase, [call]),
   ]);
   return (
     <SecretaryCallSheet
-      call={call}
+      call={shown ?? call}
       voice={secretaryVoice(settings?.voice)}
       caller={call.caller_phone ? callers[call.caller_phone] : undefined}
       link={links[call.id]}

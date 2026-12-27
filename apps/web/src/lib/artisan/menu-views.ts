@@ -21,7 +21,7 @@ import type { PublicReview } from "@/components/review/review-list";
 import { fr } from "@/i18n/fr";
 import { agendaBoardData, agendaContext, artisanHours } from "@/lib/artisan/agenda";
 import { artisanActivity, requireProSpace, requireTeamPermission } from "@/lib/artisan/space";
-import { callPeople, secretaryExtras } from "@/lib/artisan/secretary-people";
+import { callPeople, secretaryExtras, withVisitChanges } from "@/lib/artisan/secretary-people";
 import { parseArtisanProfile, publicUrl } from "@/lib/project/artisans";
 import { mustRead } from "@/lib/supabase/must-read";
 
@@ -125,7 +125,11 @@ export async function loadSecretaryView(): Promise<SecretaryScreenView> {
     secretaryExtras(supabase, artisanId),
     supabase.from("artisan_trades").select("trade_code").eq("artisan_id", artisanId),
   ]);
-  const { callers, links } = await callPeople(supabase, [...(todo ?? []), ...(all ?? [])]);
+  const [{ callers, links }, todoCalls, allCalls] = await Promise.all([
+    callPeople(supabase, [...(todo ?? []), ...(all ?? [])]),
+    withVisitChanges(supabase, todo ?? []),
+    withVisitChanges(supabase, all ?? []),
+  ]);
   return {
     kind: "included",
     name:
@@ -136,8 +140,8 @@ export async function loadSecretaryView(): Promise<SecretaryScreenView> {
     settings: settings ?? null,
     hours,
     trades: (trades ?? []).map((row) => row.trade_code),
-    todo: todo ?? [],
-    all: all ?? [],
+    todo: todoCalls,
+    all: allCalls,
     week: week?.[0] ?? { appels: 0, rendez_vous: 0, demarchages: 0 },
     line: parseSecretaryLine(line),
     callers,

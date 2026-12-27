@@ -103,6 +103,7 @@ export function ItemPanel({
   const chantierHref = item.chantierId ? (`${base}/chantiers/${item.chantierId}` as Route) : null;
   const requestHref = item.requestId ? (`${base}/demandes/${item.requestId}` as Route) : null;
   const s = item.secretary;
+  const callHref = s?.callId ? (`${base}/secretaire/appels/${s.callId}` as Route) : null;
   // Appeler et écrire au client d'une visite ou d'un chantier, lus à l'ouverture (F-323).
   const contactable =
     !example &&
@@ -281,6 +282,12 @@ export function ItemPanel({
           <Link href={requestHref} className={action}>
             <ExternalLink aria-hidden="true" className="size-5" />
             {tp.openRequest}
+          </Link>
+        )}
+        {callHref && (
+          <Link href={callHref} className={action}>
+            <ExternalLink aria-hidden="true" className="size-5" />
+            {tp.openCall}
           </Link>
         )}
       </div>

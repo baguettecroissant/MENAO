@@ -21,6 +21,8 @@ export const VOICE_TOOLS = [
   "envoyer_etat_demandes",
   "secretaire_creneaux",
   "secretaire_reserver",
+  "secretaire_deplacer",
+  "secretaire_annuler",
   "secretaire_message",
   "secretaire_urgence",
   "secretaire_prevenir",
@@ -163,8 +165,16 @@ export function voiceToolDefinitions() {
     {
       name: "secretaire_creneaux",
       description:
-        "Secrétaire d'un artisan : trouve les prochains créneaux libres dans son agenda pour un rendez-vous (visite ou devis sur place). Seulement si la prise de rendez-vous vaut « oui » ; dans ce cas, même quand l'entreprise est fermée (les créneaux sont pris dans les jours qui viennent). Propose-les un par un, sans en inventer d'autres.",
-      parameters: { type: "object", properties: {}, required: [] },
+        "Secrétaire d'un artisan : trouve les créneaux libres dans son agenda pour un rendez-vous (visite ou devis sur place), ou pour déplacer celui qui est déjà pris. Seulement si la prise de rendez-vous vaut « oui » ; dans ce cas, même quand l'entreprise est fermée (les créneaux sont pris dans les jours qui viennent). Si le client a dit un jour ou un moment, passe ses mots dans souhait. Propose les créneaux un par un, sans en inventer d'autres ; si aucun ne convient, demande quel jour l'arrange et rappelle l'outil.",
+      parameters: {
+        type: "object",
+        properties: {
+          souhait: text(
+            "Jour et moment souhaités, avec les mots du client, sans calculer de date : « jeudi matin », « la semaine prochaine en fin de journée », « le quatorze vers dix heures ». Vide s'il n'a rien précisé.",
+          ),
+        },
+        required: [],
+      },
     },
     {
       name: "secretaire_reserver",
@@ -187,6 +197,24 @@ export function voiceToolDefinitions() {
         },
         required: ["creneau", "nom", "motif"],
       },
+    },
+    {
+      name: "secretaire_deplacer",
+      description:
+        "Secrétaire d'un artisan : déplace le rendez-vous déjà pris par la personne qui appelle (celui indiqué dans ce que tu sais d'elle) au créneau qu'elle a choisi, après secretaire_creneaux. Le rendez-vous est retrouvé avec le numéro qui appelle : ne redemande ni nom ni numéro. Ne confirme jamais un déplacement sans sa réponse.",
+      parameters: {
+        type: "object",
+        properties: {
+          creneau: text("Code exact du nouveau créneau, tel que donné par secretaire_creneaux."),
+        },
+        required: ["creneau"],
+      },
+    },
+    {
+      name: "secretaire_annuler",
+      description:
+        "Secrétaire d'un artisan : annule le rendez-vous déjà pris par la personne qui appelle, après qu'elle a confirmé vouloir l'annuler. Le rendez-vous est retrouvé avec le numéro qui appelle. Sans argument.",
+      parameters: { type: "object", properties: {}, required: [] },
     },
     {
       name: "secretaire_message",

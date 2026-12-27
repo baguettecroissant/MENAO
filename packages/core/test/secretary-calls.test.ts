@@ -355,6 +355,20 @@ describe("lignes lues par l'espace de l'artisan", () => {
       state: "retire",
       at: "2026-12-17T13:00:00+00:00",
     });
+    // Changé par le client en rappelant (F-425).
+    const changed = (row: ReturnType<typeof posed>, change: object) => ({
+      secretary_messages: row.secretary_messages.map((m) => ({ ...m, ...change })),
+    });
+    const cancelled = changed(posed(null), { cancelled_at: "2026-12-16T09:00:00+00:00" });
+    expect(callAppointmentState(cancelled)).toEqual({
+      state: "annule",
+      at: "2026-12-17T13:00:00+00:00",
+    });
+    expect(callAppointment(cancelled)).toBeNull();
+    const movedByClient = changed(posed({ starts_at: "2026-12-17T13:00:00Z" }), {
+      moved_from: "2026-12-16T09:00:00+00:00",
+    });
+    expect(callAppointmentState(movedByClient)?.state).toBe("deplace");
     // Retiré : plus rien à voir dans l'agenda, on rappelle.
     expect(callAppointment(posed(null))).toBeNull();
     expect(callAppointmentState({ secretary_messages: [] })).toBeNull();

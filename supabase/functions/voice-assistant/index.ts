@@ -29,6 +29,10 @@
 //   n'aboutit pas ; SMS de confirmation au client après un message ou un rendez-vous (Brevo,
 //   NotificationProvider, un par appel) ; démarchage écarté (`secretaire_demarchage`, minutes non
 //   décomptées).
+// - F-425 (ADR 0593) : le client est reconnu par le numéro qui appelle (`voice_secretary_caller` :
+//   prénom, chantier, prochain passage, rendez-vous pris au téléphone), cherche un créneau avec ses
+//   mots (`souhait`), et déplace ou annule lui-même son rendez-vous (`secretaire_deplacer`,
+//   `secretaire_annuler`), retrouvé par ce même numéro, jamais par un argument du modèle.
 // - « end-of-call-report » : durée de l'appel dans ai_runs. Pour la secrétaire (F-276, ADR 0472),
 //   la fiche de l'appel : conversation écrite (jamais l'audio), résumé, issue et détails, lus dans
 //   l'analyse de Vapi ou résumés par Claude, même sans message (`call-report.ts`) ; issue du
@@ -52,6 +56,13 @@ import {
   vapiPhoneNumberId,
   type SecretaryLineFailure,
 } from "../../../packages/core/src/secretary-line.ts";
+import {
+  SECRETARY_NO_VISIT_RESULT,
+  secretaryChangedResult,
+  secretarySlots,
+  secretarySlotsResult,
+  spokenWish,
+} from "../../../packages/core/src/secretary-client.ts";
 import { SECRETARY_CHECK_INBOUND_MESSAGE } from "../../../packages/core/src/secretary-forwarding.ts";
 import {
   SECRETARY_TRANSFER_FALLBACK,
@@ -68,7 +79,6 @@ import {
 import {
   COMMERCIAL_SLOT_HORIZON_DAYS,
   isCommercialSlot,
-  nextArtisanSlots,
   nextCommercialSlots,
   parisSlotLabel,
   parisSlotSpoken,
@@ -904,12 +914,29 @@ async function assistantRequest(admin: Admin, message: unknown) {
     appelant: callerPhoneSpoken(caller),
     phone: true,
     caller,
+    // Reconnaître le client ne doit jamais retarder la réponse : au-delà, l'appel est pris sans.
+    client: caller
+      ? await withTimeout(knownCaller(admin, resolved.artisan_id, caller), 1_500).catch(() => null)
+      : null,
   });
   console.info("voice-assistant : appel pris par la secrétaire", resolved.via ?? "");
   return {
     assistantId,
     assistantOverrides: { variableValues: overrides.variableValues, voice: overrides.voice },
   };
+}
+
+/** Ce que l'artisan sait de la personne, d'après le numéro qui appelle (F-425). */
+async function knownCaller(admin: Admin, artisanId: string, caller: string): Promise<unknown> {
+  const { data, error } = await admin.rpc("voice_secretary_caller", {
+    p_artisan_id: artisanId,
+    p_caller: caller,
+  });
+  if (error) {
+    console.error("voice-assistant : appelant non reconnu", error.code);
+    return null;
+  }
+  return data;
 }
 
 const callId = (message: unknown) => {
@@ -936,7 +963,7 @@ async function secretaryContext(admin: Admin, artisanId: string): Promise<Secret
   return data as SecretaryContext;
 }
 
-async function secretarySlots(
+async function secretaryAgendaSlots(
   admin: Admin,
   call: VoiceToolCall,
   artisanId: string | null,
@@ -954,10 +981,12 @@ async function secretarySlots(
     return { toolCallId: call.id, result: SECRETARY_NO_BOOKING_RESULT };
   }
   const now = new Date();
+  // F-425 : les mots du client (« jeudi matin »), jamais une date calculée par le modèle.
+  const wish = spokenWish(call.args.souhait, now);
   const { data, error } = await admin.rpc("voice_secretary_agenda", {
     p_artisan_id: artisanId,
     p_from: now.toISOString(),
-    p_to: new Date(now.getTime() + 22 * 86_400_000).toISOString(),
+    p_to: new Date(now.getTime() + (wish ? 30 : 22) * 86_400_000).toISOString(),
   });
   if (error || !data || typeof data !== "object") {
     console.error("voice-assistant : agenda de l'artisan illisible", error?.code ?? "");
@@ -968,28 +997,104 @@ async function secretarySlots(
     absences?: { startsOn: string; endsOn: string }[];
     occupe?: { debut: string; fin: string }[];
   };
-  const slots = nextArtisanSlots({
-    hours: agenda.horaires ?? [],
-    absences: agenda.absences ?? [],
-    busy: (agenda.occupe ?? []).map((b) => ({ start: new Date(b.debut), end: new Date(b.fin) })),
-    now,
-    durationMinutes: context.duree_visite ?? 60,
-    // Jours libres d'abord, dans la semaine qui vient (F-203).
-    preferFree: true,
-  });
-  if (slots.length === 0) {
-    return {
-      toolCallId: call.id,
-      result: "Aucun créneau libre dans les trois prochaines semaines : prends un message.",
-    };
-  }
   return {
     toolCallId: call.id,
-    result: `Créneaux libres (heure de Paris), à proposer un par un : ${slots
-      .map((at) => `${parisSlotSpoken(at)} (code ${slotCode(at)})`)
-      .join(
-        " ; ",
-      )}. Pour réserver, appelle secretaire_reserver avec le code exact du créneau choisi.`,
+    result: secretarySlotsResult(
+      secretarySlots({
+        hours: agenda.horaires ?? [],
+        absences: agenda.absences ?? [],
+        busy: (agenda.occupe ?? []).map((b) => ({
+          start: new Date(b.debut),
+          end: new Date(b.fin),
+        })),
+        now,
+        durationMinutes: context.duree_visite ?? 60,
+        wish,
+      }),
+    ),
+  };
+}
+
+/**
+ * Rendez-vous déplacé ou annulé par le client lui-même (F-425, ADR 0593) : retrouvé avec le numéro
+ * qui appelle, lu dans le message authentifié de Vapi. Appel d'essai, numéro masqué ou rendez-vous
+ * introuvable : la secrétaire prend un message. SMS de confirmation comme pour un rendez-vous pris.
+ */
+async function secretaryChange(
+  admin: Admin,
+  call: VoiceToolCall,
+  artisanId: string | null,
+  id: string | null,
+  change: "deplace" | "annule",
+  message: unknown,
+): Promise<ToolResult> {
+  if (!artisanId || !id) return { toolCallId: call.id, error: NO_SESSION };
+  const caller = isInboundPhoneCall(message) ? callerPhoneFromVapi(message) : null;
+  if (!caller) return { toolCallId: call.id, result: SECRETARY_NO_VISIT_RESULT };
+  const at = change === "deplace" ? parseSlotCode(call.args.creneau) : null;
+  if (change === "deplace" && !at) {
+    return {
+      toolCallId: call.id,
+      error: "Créneau inconnu : rappelle secretaire_creneaux et utilise un code donné.",
+    };
+  }
+  const { data, error } = at
+    ? await admin.rpc("voice_secretary_move", {
+        p_artisan_id: artisanId,
+        p_call_id: id,
+        p_caller: caller,
+        p_starts_at: at.toISOString(),
+      })
+    : await admin.rpc("voice_secretary_cancel", {
+        p_artisan_id: artisanId,
+        p_call_id: id,
+        p_caller: caller,
+      });
+  if (error?.code === "22023" && /Créneau/.test(error.message)) {
+    return {
+      toolCallId: call.id,
+      error:
+        "Ce créneau n'est plus libre : rappelle secretaire_creneaux pour en proposer d'autres. Le rendez-vous d'origine est toujours en place.",
+    };
+  }
+  if (error) {
+    console.error(`voice-assistant : rendez-vous non ${change}`, error.code);
+    return {
+      toolCallId: call.id,
+      error: "Le changement a échoué : prends un message avec ce que souhaite la personne.",
+    };
+  }
+  const done = (data ?? {}) as {
+    statut?: string;
+    rendez_vous?: string;
+    lieu?: string | null;
+  };
+  if (done.statut === "ferme") return { toolCallId: call.id, result: SECRETARY_NO_BOOKING_RESULT };
+  if (done.statut !== "ok" || !done.rendez_vous) {
+    return { toolCallId: call.id, result: SECRETARY_NO_VISIT_RESULT };
+  }
+  const when = new Date(done.rendez_vous);
+  const context = await secretaryContext(admin, artisanId);
+  const callerSms =
+    context?.sms !== false &&
+    isFrenchMobile(caller) &&
+    (await secretarySmsSent(admin, {
+      artisanId,
+      callId: id,
+      recipient: "appelant",
+      kind: "rendez_vous",
+      to: caller,
+      text: secretaryCallerSms({
+        company: context?.entreprise ?? "",
+        kind: change,
+        at: when,
+        place: done.lieu,
+        phone: context?.ligne ?? calledNumberFromVapi(message),
+      }),
+    }));
+  return {
+    toolCallId: call.id,
+    result: secretaryChangedResult({ change, at: when, callerSms }),
   };
 }
 
@@ -1481,7 +1586,13 @@ async function runTool(
     }
     if (call.name.startsWith("secretaire_")) {
       const artisanId = await secretaryArtisan(admin, message);
-      if (call.name === "secretaire_creneaux") return await secretarySlots(admin, call, artisanId);
+      if (call.name === "secretaire_creneaux") {
+        return await secretaryAgendaSlots(admin, call, artisanId);
+      }
+      if (call.name === "secretaire_deplacer" || call.name === "secretaire_annuler") {
+        const change = call.name === "secretaire_deplacer" ? "deplace" : "annule";
+        return await secretaryChange(admin, call, artisanId, callId(message), change, message);
+      }
       if (call.name === "secretaire_reserver") {
         const id = callId(message);
         return await secretaryRecord(admin, call, artisanId, id, "rendez_vous", message);
