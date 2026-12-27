@@ -1,6 +1,14 @@
 "use client";
 
-import { type PointerEvent, type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type FocusEvent,
+  type PointerEvent,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 /** Un objet à montrer : sa piste, sa valeur de départ et les valeurs par lesquelles la main passe. */
 export type ToolDemo = {
@@ -20,6 +28,7 @@ export type ToolGrab = {
   onPointerDown: () => void;
   onPointerUp: () => void;
   onPointerCancel: () => void;
+  onFocus: (event: FocusEvent) => void;
   onKeyDown: () => void;
 };
 
@@ -154,6 +163,10 @@ export function useToolDemo(area: RefObject<HTMLElement | null>, tools: readonly
     // Le doigt faisait défiler la page, il ne réglait rien.
     onPointerCancel: () => {
       held.current = false;
+    },
+    // Au clavier et au lecteur d'écran : la valeur ne change plus sous la personne.
+    onFocus: (event) => {
+      if (event.target.matches(":focus-visible")) stop(tool);
     },
     onKeyDown: () => stop(tool),
   });
