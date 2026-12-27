@@ -417,11 +417,14 @@ function Line({
       >
         {done ? <PencilTick className="w-5" /> : <Icon className="size-[18px]" />}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[0.9rem] font-medium">{label}</span>
-        {hint && <span className="text-[0.78rem] text-muted-foreground">{hint}</span>}
+      {/* Une étiquette longue (« Jusqu'au 5 décembre 2027 ») passe sous le nom plutôt que dessus. */}
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="flex min-w-0 flex-[1_1_7rem] flex-col">
+          <span className="text-[0.9rem] font-medium">{label}</span>
+          {hint && <span className="text-[0.78rem] text-muted-foreground">{hint}</span>}
+        </span>
+        {status && <SheetChip tone={CHIP_TONE[status.tone]}>{status.text}</SheetChip>}
       </span>
-      {status && <SheetChip tone={CHIP_TONE[status.tone]}>{status.text}</SheetChip>}
     </>
   );
   const line = "-mx-2 flex min-h-[3.25rem] items-center gap-3 rounded-xl px-2 py-2";
