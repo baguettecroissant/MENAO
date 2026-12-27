@@ -215,7 +215,7 @@ export function DayCard({
   return (
     <section
       aria-labelledby="journee"
-      className={`flex flex-col gap-4 px-5 py-4.5 sm:min-h-[19.5rem] ${card}`}
+      className={`flex flex-col gap-4 px-5 py-4.5 lg:min-h-[19.5rem] ${card}`}
     >
       <div className="flex items-center justify-between gap-3">
         <h2 id="journee" className="text-[1.1875rem]">
