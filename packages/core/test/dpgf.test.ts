@@ -467,6 +467,9 @@ describe("DPGF repris dans un devis", () => {
           unit: "m2",
           unitPriceHtCents: 7400,
           vatRateBp: 1000,
+          unitCostCents: null,
+          workId: null,
+          origin: null,
         },
         {
           type: "autre",
@@ -477,11 +480,42 @@ describe("DPGF repris dans un devis", () => {
           unit: "forfait",
           unitPriceHtCents: 25_000,
           vatRateBp: 1000,
+          unitCostCents: null,
+          workId: null,
+          origin: null,
         },
       ],
       skipped: 2,
       truncated: 0,
     });
+  });
+
+  it("garde l'ouvrage dont vient le prix, et son coût ; pas pour un prix tapé à la main", () => {
+    const post = {
+      kind: "poste" as const,
+      lot: null,
+      code: "5.2",
+      designation: "Revêtement de sol",
+      unit: "m2" as const,
+      quantityMilli: 1000,
+      unitPriceHtCents: 7400,
+      priceReference: "Carrelage collé 60 x 60",
+    };
+    const { lines } = tenderQuoteLines(
+      [
+        { ...post, priceSource: "bibliotheque", unitCostCents: 4100, workId: "w1" },
+        { ...post, priceSource: "manuel" },
+      ],
+      2000,
+      0,
+    );
+    expect(lines[0]).toMatchObject({ unitCostCents: 4100, workId: "w1" });
+    expect(lines[0]?.origin).toMatchObject({
+      source: "bibliotheque",
+      priceRef: "Carrelage collé 60 x 60",
+      verified: true,
+    });
+    expect(lines[1]).toMatchObject({ unitCostCents: null, workId: null, origin: null });
   });
 
   it("garde entière une désignation plus longue qu'une ligne de devis", () => {

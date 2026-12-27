@@ -36,6 +36,7 @@ import { lazy, type ReactNode, Suspense, useActionState, useMemo, useRef, useSta
 import { Drawer } from "@/components/drawer";
 import { Ring } from "@/components/pro/live/live-kit";
 import { PlanSheetButton } from "@/components/pro/plan-sheet-button";
+import { PurchaseListRow } from "@/components/pro/purchase-list-drawer";
 import {
   CctpDrawer,
   CctpLink,
@@ -1164,6 +1165,12 @@ export function TenderEditor({
           )}
         </div>
         {hasSheet && <PlanSheetButton tenderId={tenderId} />}
+        {!example && !dirty && lines.some((l) => l.unit_price_ht_cents !== null) && (
+          <PurchaseListRow
+            href={`${base}/fournitures`}
+            className="rounded-input border border-border bg-surface px-4 py-3 text-sm font-semibold"
+          />
+        )}
         <p className="text-sm text-muted-foreground">
           {fromPlan ? t.plan.check.stillOpen : t.responsibility}
         </p>

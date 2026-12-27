@@ -24,10 +24,12 @@ import {
   QUOTE_UNITS,
   SYMBOL_KINDS,
   markOptions,
+  priceOrigin,
   tenderQuoteLines,
   type TenderQuoteLine,
   WALL_FINISHES,
 } from "@menao/core";
+import { worksOfLines } from "./line-works";
 import { rebuildPlanDpgf } from "./plan-dpgf";
 import { loadTenderPricer, priceColumns, priceTender } from "./tender-prices";
 import { requireTeamPermission } from "./space";
@@ -283,7 +285,9 @@ export async function tenderLinesForQuote(
     supabase.from("tenders").select("vat_rate_bp").eq("id", id.data).maybeSingle(),
     supabase
       .from("tender_lines")
-      .select("id, kind, lot, code, designation, unit, quantity_milli, unit_price_ht_cents")
+      .select(
+        "id, kind, lot, code, designation, unit, quantity_milli, unit_price_ht_cents, price_source, price_reference",
+      )
       .eq("tender_id", id.data)
       .order("position"),
     supabase.from("artisans").select("assujetti_tva").eq("id", artisanId).maybeSingle(),
@@ -291,6 +295,24 @@ export async function tenderLinesForQuote(
   ]);
   if (!tender) return { ok: false, error: t.errors.generic ?? "" };
   const vat = artisan?.assujetti_tva === false ? 0 : tender.vat_rate_bp;
+  // Prix de sa bibliothèque : la ligne garde son ouvrage et son coût, donc la marge du devis.
+  const own = (rows ?? []).filter((r) => r.price_source === "bibliotheque");
+  const works = await worksOfLines(
+    supabase,
+    artisanId,
+    own.map((r) => ({
+      designation: r.designation,
+      unit: r.unit,
+      origin: priceOrigin(r.price_source, r.price_reference),
+    })),
+  );
+  // Un coût compté dans une autre unité que le poste fausserait la marge : il n'est pas repris.
+  const workOf = new Map(
+    own.map((r, at) => {
+      const work = works[at]?.work;
+      return [r.id, work?.unit === r.unit ? work : undefined];
+    }),
+  );
   const result = tenderQuoteLines(
     markOptions(
       (rows ?? []).map((r) => ({
@@ -301,6 +323,10 @@ export async function tenderLinesForQuote(
         unit: r.unit,
         quantityMilli: r.quantity_milli,
         unitPriceHtCents: r.unit_price_ht_cents,
+        priceSource: r.price_source,
+        priceReference: r.price_reference,
+        workId: workOf.get(r.id)?.id,
+        unitCostCents: workOf.get(r.id)?.costCents,
         option: options?.get(r.id),
       })),
     ),

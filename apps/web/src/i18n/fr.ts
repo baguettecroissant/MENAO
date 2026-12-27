@@ -13291,6 +13291,56 @@ export const fr = {
         "Après votre refus, vous pourrez recommander un de vos partenaires à votre place.",
     },
     /** Fiches demande et chantier, refonte « Nette » (ADR 0246). */
+    // Fournitures à commander d'un chantier ou d'un appel d'offres (F-421, ADR 0589).
+    purchases: {
+      title: "Fournitures à commander",
+      fromQuote: "Calculées sur votre devis signé, chutes comprises",
+      close: "Fermer",
+      loading: "MENAO fait la liste…",
+      loadError: "La liste n'a pas pu être lue. Réessayez dans un instant.",
+      retry: "Réessayer",
+      total: "Achats HT, environ",
+      hours: "Temps de pose",
+      hoursValue: (hours: number) => `${hours} h`,
+      unpriced: (count: number) => `dont ${count} sans prix connu`,
+      noPrice: "prix à demander",
+      hint: "Décochez ce que vous avez déjà : le total et la liste envoyée suivent.",
+      common: "Tous métiers",
+      reference: (reference: string) => `réf. ${reference}`,
+      usedBy: (line: string, others: number) =>
+        others > 0 ? `${line} et ${others} autre${others > 1 ? "s" : ""}` : line,
+      lots: (count: number) => (count > 1 ? `${count} forfaits` : "1 forfait"),
+      services: (total: string) => `Locations et évacuations, environ ${total} HT`,
+      servicesHint: "À prévoir aussi. Elles ne sont ni dans le total des achats, ni dans la liste.",
+      toCheck: "À vérifier",
+      allNear:
+        "MENAO a rapproché votre devis d'ouvrages ressemblants : relisez la liste avant de commander.",
+      missing: (count: number) =>
+        count > 1
+          ? `${count} lignes dont les fournitures ne sont pas connues`
+          : "1 ligne dont les fournitures ne sont pas connues",
+      missingHint:
+        "À ajouter à la main. Renseignées une fois dans Mes prix, elles seront dans la prochaine liste.",
+      near: (count: number) =>
+        count > 1
+          ? `${count} lignes rapprochées d'un ouvrage MENAO`
+          : "1 ligne rapprochée d'un ouvrage MENAO",
+      nearHint: "Leur prix est à vous : MENAO a pris les fournitures d'un ouvrage ressemblant.",
+      nearWork: (work: string) => `d'après « ${work} »`,
+      empty:
+        "Aucune fourniture à commander : aucune ligne ne correspond à un ouvrage dont MENAO connaît la composition.",
+      message: (title: string) => `Fournitures pour le chantier « ${title} » :`,
+      send: "Envoyer la liste",
+      copy: "Copier la liste",
+      copied: "Liste copiée",
+      copyFailed: "La copie a été refusée par votre navigateur. Prenez le fichier Excel.",
+      excel: "Excel",
+      withoutPrices: "Sans vos prix : votre fournisseur donne les siens.",
+      csv: {
+        headers: ["Désignation", "Référence", "Quantité", "Unité", "Prix unitaire HT"],
+        filename: (title: string) => `Fournitures - ${title.replace(/[\\/:*?"<>|]/g, " ").trim()}`,
+      },
+    },
     sheet: {
       answerWithin: "Répondez sous",
       hoursLeft: (h: number) => (h < 1 ? "< 1 h" : `${h} h`),

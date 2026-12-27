@@ -3,6 +3,7 @@
  * factures (CSV séparé par « ; », montants à virgule, marque d'ordre des octets). Commun au site
  * (téléchargement) et à l'application (partage du fichier).
  */
+import { csvFile } from "./csv.ts";
 
 export type ExpenseCsvRow = {
   /** AAAA-MM-JJ. */
@@ -22,7 +23,6 @@ export type ExpenseCsvRow = {
   paidOn: string;
 };
 
-const cell = (value: string) => `"${value.replace(/"/g, '""')}"`;
 const amount = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
 
 export function expensesCsv(headers: readonly string[], rows: readonly ExpenseCsvRow[]): string {
@@ -43,5 +43,5 @@ export function expensesCsv(headers: readonly string[], rows: readonly ExpenseCs
       r.paidOn,
     ]),
   ];
-  return `${String.fromCharCode(0xfeff)}${lines.map((row) => row.map(cell).join(";")).join("\r\n")}\r\n`;
+  return csvFile(lines);
 }

@@ -490,6 +490,19 @@ test("appels d'offres : option hors du total, remise dans l'offre, puis marché 
   await expect(page.getByText(/^4\s680,00\s€ HT$/).first()).toBeVisible();
   await expect(page.getByText(/en option$/)).toHaveCount(0);
 
+  // Fournitures à commander (F-421, ADR 0589) : chaque poste est dans la liste, ou dit inconnu.
+  const supplies = await page.request.get(`${new URL(page.url()).pathname}/fournitures`);
+  expect(supplies.status()).toBe(200);
+  const { sources, missing } = (await supplies.json()) as Record<string, unknown[]>;
+  expect((sources?.length ?? 0) + (missing?.length ?? 0)).toBe(3);
+  await page.getByRole("button", { name: "Fournitures à commander" }).click();
+  const list = page.getByRole("dialog", { name: "Fournitures à commander" });
+  await expect(
+    list.getByText("Temps de pose").or(list.getByText(/^Aucune fourniture à commander/)),
+  ).toBeVisible({ timeout: 20_000 });
+  await list.getByRole("button", { name: "Fermer" }).first().click();
+  await expect(list).toBeHidden();
+
   // Suite de l'offre (F-415, ADR 0584) : rendue, obtenue, puis devis au nom du maître d'ouvrage.
   await page.getByRole("button", { name: "Oui, envoyée" }).click();
   await page.getByRole("button", { name: "Marché obtenu" }).click();

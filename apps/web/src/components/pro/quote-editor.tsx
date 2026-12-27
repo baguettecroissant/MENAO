@@ -299,6 +299,8 @@ export function QuoteEditor({
   const voiceUsed = useRef(false);
   const [pendingDraft, setPendingDraft] = useState(voiceDraft?.length ? voiceDraft : null);
   // Brouillon préparé par MENAO (ADR 0433) : repris à l'enregistrement, ou écarté.
+  /** Lignes reprises d'un DPGF : elles ont aussi une origine, mais ne sont pas du brouillon. */
+  const tenderKeys = useRef(new Set<string>());
   const autoUsed = useRef(fromAutoDraft);
   const [autoBanner, setAutoBanner] = useState(fromAutoDraft);
   const [pendingAuto, setPendingAuto] = useState(autoDraft?.length ? autoDraft : null);
@@ -359,6 +361,7 @@ export function QuoteEditor({
     setLines((current) => [...current, ...next]);
     say(text, { until: contentOf([...lines, ...next]) });
     setRevealed(new Set(next.map((l) => l.key)));
+    return next;
   }
 
   /** Ferme le formulaire en gardant ce qui y est tapé ; faux : il reste une erreur à corriger. */
@@ -621,10 +624,11 @@ export function QuoteEditor({
 
   /** Postes chiffrés d'un DPGF (ADR 0289), ajoutés en lignes à relire, un lot par partie. */
   function addTender({ lines: posts, skipped, truncated }: TenderLines) {
-    append(
+    const added = append(
       posts.map((line) => proposedLine({ ...line, description: line.description ?? "" }, false)),
       t.fromTender.added(posts.length, skipped, truncated),
     );
+    for (const { key } of added) tenderKeys.current.add(key);
     setTenderToTake(null);
     setPanel(null);
   }
@@ -670,7 +674,7 @@ export function QuoteEditor({
   /** « Tout effacer » : les lignes du brouillon de MENAO disparaissent, le brouillon est écarté. */
   function clearAutoDraft() {
     if (!window.confirm(td.clearConfirm)) return;
-    setLines((current) => current.filter((l) => !l.origin));
+    setLines((current) => current.filter((l) => !l.origin || tenderKeys.current.has(l.key)));
     setOpened(null);
     setAutoBanner(false);
     setAutoToSave(false);
