@@ -4,6 +4,7 @@ import { AGENT_QUESTION_MAX_LENGTH, agentRefusal } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { useProSpace } from "@/components/pro/app/space-context";
 import { fr } from "@/i18n/fr";
 import {
   agentKey,
@@ -38,6 +39,17 @@ const message = (id: string, role: AgentMessage["role"], content: string): Agent
 
 export type AgentStep = { outil: string; sujet: string | null };
 export type Agent = ReturnType<typeof useAgent>;
+
+/** En service sur cette base et pour ce compte : lu dans le cache, rempli par la sonnette. */
+export function useAgentAvailable(): boolean {
+  const { artisanId } = useProSpace();
+  const { data } = useQuery({
+    queryKey: agentKey(artisanId),
+    queryFn: () => fetchAgentThread(createClient()),
+    enabled: false,
+  });
+  return !!data;
+}
 
 /**
  * Conversation avec l'assistante (F-422, ADR 0590). Elle vit dans la coque de l'espace : changer

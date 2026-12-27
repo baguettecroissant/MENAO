@@ -2,16 +2,7 @@
 
 import { X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import {
-  createContext,
-  lazy,
-  Suspense,
-  use,
-  useEffect,
-  useEffectEvent,
-  useState,
-  type ReactNode,
-} from "react";
+import { lazy, Suspense, useEffect, useEffectEvent, useState } from "react";
 import { createPortal } from "react-dom";
 import { RealObject } from "@/components/objects/objects";
 import { useProSpace } from "@/components/pro/app/space-context";
@@ -31,10 +22,6 @@ const TOAST_MS = 9000;
 /** Un geste proposé la veille n'est plus signalé. */
 const DAY_MS = 86_400_000;
 
-/** En service sur cette base et pour ce compte. */
-const AgentContext = createContext(false);
-export const useAgentAvailable = () => use(AgentContext);
-
 const CALL = "menao:assistante";
 
 /** Ouvre la discussion depuis un écran de l'espace, et pose la question si elle est donnée. */
@@ -50,9 +37,10 @@ const toConfirm = (m: AgentMessage | undefined) =>
 /**
  * L'assistante de l'artisan (F-422, ADR 0590), à portée de main sur chaque page de l'espace : une
  * sonnette de comptoir en bas à droite (⌘K au clavier). Panneau fermé, elle continue et vient dire
- * quand c'est fait.
+ * quand c'est fait. Posée à côté des pages, jamais autour : un contexte qui changerait à l'arrivée
+ * de la conversation ferait redessiner en entier une page encore en chargement.
  */
-export function AgentProvider({ children }: { children: ReactNode }) {
+export function SpaceAgent() {
   const { artisanId } = useProSpace();
   const pathname = usePathname();
   const agent = useAgent(artisanId);
@@ -121,8 +109,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
     "data-working": agent.working || undefined,
   } as const;
   return (
-    <AgentContext value={available}>
-      {children}
+    <>
       {top &&
         createPortal(
           <button {...bell} className={`agent-bell-top ${focusRing}`}>
@@ -180,6 +167,6 @@ export function AgentProvider({ children }: { children: ReactNode }) {
           <AgentPanel agent={agent} onClose={hide} />
         </Suspense>
       )}
-    </AgentContext>
+    </>
   );
 }

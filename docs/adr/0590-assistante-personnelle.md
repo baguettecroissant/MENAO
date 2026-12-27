@@ -19,6 +19,10 @@ discussion vit dans la coque de l'espace : changer de page ou fermer le panneau 
 page rechargée retrouve la réponse en cours. Une demande faite pendant qu'elle travaille attend et
 part ensuite.
 
+Elle est posée à côté des écrans, jamais autour : son état ne passe par aucun contexte. Un contexte
+qui change pendant qu'une page arrive encore oblige React à la redessiner en entier (vu en bout en
+bout : deux copies de la page un instant).
+
 **Elle voit ce que voit la personne, rien de plus.** La fonction `artisan-agent` lit avec le jeton de
 l'utilisateur : la RLS et les droits de l'équipe (ADR 0466) s'appliquent. Un ouvrier n'a ni montants
 ni demandes, un chef d'équipe pas l'argent. La discussion, les rappels et la mémoire sont propres à

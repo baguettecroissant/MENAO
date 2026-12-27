@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/app-shell/app-shell";
-import { AgentProvider } from "@/components/pro/agent/agent";
+import { SpaceAgent } from "@/components/pro/agent/agent";
 import { ScreenSwitch } from "@/components/pro/app/screens/screen-switch";
 import { ProSpaceProvider } from "@/components/pro/app/space-context";
 import { QueryProvider } from "@/components/query-provider";
@@ -20,9 +20,8 @@ export default async function ProSpaceLayout({ children }: { children: ReactNode
     <AppShell space="pro" account={account} badges={proShellBadges()} visibility={visibility}>
       <QueryProvider>
         <ProSpaceProvider space={space}>
-          <AgentProvider>
-            <ScreenSwitch>{children}</ScreenSwitch>
-          </AgentProvider>
+          <ScreenSwitch>{children}</ScreenSwitch>
+          <SpaceAgent />
         </ProSpaceProvider>
       </QueryProvider>
     </AppShell>
