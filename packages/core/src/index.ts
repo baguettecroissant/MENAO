@@ -31,6 +31,7 @@ export * from "./rge";
 export * from "./chantier-state";
 export * from "./appointment";
 export * from "./ics";
+export * from "./vcard";
 export * from "./quote";
 export * from "./quote-draft";
 export * from "./quote-suggestions";

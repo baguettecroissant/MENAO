@@ -356,6 +356,7 @@ export const equipeDemo: AdminDemoViews = {
             created_at: b.created_at,
           })),
         zone: formatZoneCodes(a.zone),
+        phone: null,
       },
       others: demoActiveAdvisors()
         .filter((o) => o.n !== a.n)

@@ -1,12 +1,14 @@
 "use server";
 
 import { eurosToCents, formatZoneCodes, normalizePartnerCode, parseZoneCodes } from "@menao/core";
+import { normalizePhone } from "@menao/validation";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
+import { formatPhone } from "@/lib/format";
 import { requireAdmin } from "./guard";
 
 const t = fr.admin.commercials;
@@ -204,6 +206,27 @@ export async function setCommercialZone(_prev: FormState, formData: FormData): P
   revalidateCommercial(id);
   // Zone remise en forme (dédoublonnée, triée) dans le champ.
   return { success: tr.detail.zoneSaved, values: { zone: formatZoneCodes(codes) } };
+}
+
+/**
+ * Téléphone d'un commercial (F-445, ADR 0608) : celui de sa page publique et du contact à enregistrer.
+ * Vide : aucun téléphone affiché. La base vérifie l'admin et journalise, sans le numéro.
+ */
+export async function setCommercialPhone(_prev: FormState, formData: FormData): Promise<FormState> {
+  const id = text(formData, "commercial") ?? "";
+  const raw = text(formData, "phone")?.trim() ?? "";
+  const values = { phone: raw };
+  if (!UUID.test(id)) return { error: tr.errors.generic, values };
+  const phone = raw ? normalizePhone(raw) : null;
+  if (raw && !phone) return { fieldErrors: { phone: [tr.detail.phoneInvalid] }, values };
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc("admin_set_commercial_phone", {
+    p_id: id,
+    p_phone: phone ?? undefined,
+  });
+  if (error) return { error: dbError(error), values };
+  revalidateCommercial(id);
+  return { success: tr.detail.phoneSaved, values: { phone: phone ? formatPhone(phone) : "" } };
 }
 
 /**

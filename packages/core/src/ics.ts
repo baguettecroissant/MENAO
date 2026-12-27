@@ -1,3 +1,5 @@
+import { escapeText, serialize } from "./content-lines";
+
 /**
  * Agenda (F-12, F-44) : fichier .ics d'un rendez-vous ou d'un démarrage de travaux, agenda complet
  * de l'artisan à synchroniser (abonnement), conformes à la RFC 5545, et liens « Ajouter à Google
@@ -20,36 +22,6 @@ const utc = (d: Date) =>
     .toISOString()
     .replace(/[-:]/g, "")
     .replace(/\.\d{3}/, "");
-
-function escapeText(value: string): string {
-  return value
-    .replace(/\\/g, "\\\\")
-    .replace(/;/g, "\\;")
-    .replace(/,/g, "\\,")
-    .replace(/\r?\n/g, "\\n");
-}
-
-/** Replie une ligne en segments de 75 octets au plus, sans couper un caractère UTF-8. */
-function fold(line: string): string {
-  const encoder = new TextEncoder();
-  const out: string[] = [];
-  let current = "";
-  let bytes = 0;
-  for (const char of line) {
-    const size = encoder.encode(char).length;
-    // Les lignes de continuation commencent par une espace, comptée dans les 75 octets.
-    const limit = out.length === 0 ? 75 : 74;
-    if (bytes + size > limit) {
-      out.push(current);
-      current = "";
-      bytes = 0;
-    }
-    current += char;
-    bytes += size;
-  }
-  out.push(current);
-  return out.join("\r\n ");
-}
 
 /** Absence sur des journées entières (bornes incluses), dans l'agenda à synchroniser. */
 export type IcsAllDayEvent = {
@@ -91,8 +63,6 @@ function eventLines(event: IcsEvent | IcsAllDayEvent): string[] {
     "END:VEVENT",
   ];
 }
-
-const serialize = (lines: string[]) => lines.map(fold).join("\r\n") + "\r\n";
 
 export function buildIcs(event: IcsEvent): string {
   return serialize([

@@ -9,6 +9,7 @@ export * from "./auth";
 export * from "./charter";
 export * from "./client";
 export * from "./client-rating";
+export * from "./commercial-card";
 export * from "./company-search";
 export * from "./company-search-run";
 export * from "./connect-details";

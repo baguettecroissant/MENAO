@@ -12047,6 +12047,7 @@ export type Database = {
         Args: { p_commercial: string; p_rythme_raison?: string; p_rythme_semaine?: number };
         Returns: undefined;
       };
+      admin_set_commercial_phone: { Args: { p_id: string; p_phone?: string }; Returns: undefined };
       admin_set_commercial_status: {
         Args: { p_id: string; p_status: Database["public"]["Enums"]["commercial_status"] };
         Returns: undefined;
@@ -13153,6 +13154,7 @@ export type Database = {
         }[];
       };
       commercial_cancel_appointment: { Args: { p_id: string }; Returns: undefined };
+      commercial_card: { Args: { p_code: string }; Returns: Json };
       commercial_claim_hot_contact: { Args: { p_id: string }; Returns: undefined };
       commercial_copilot_context: { Args: { p_id: string }; Returns: Json };
       commercial_current_challenge: { Args: Record<PropertyKey, never>; Returns: Json };
