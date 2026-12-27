@@ -2611,6 +2611,21 @@ export const fr = {
     client: "Particulier",
     clientText: "Trouvez un artisan vérifié près de chez vous",
   },
+  /** Page profil d'un commercial, ouverte par le QR code de sa carte de visite (F-445, ADR 0608). */
+  commercialCard: {
+    metaTitle: (nom: string) => `${nom} · MENAO`,
+    metaDescription: (nom: string) => `Les coordonnées de ${nom}, agent commercial MENAO.`,
+    role: "Agent commercial",
+    save: "Enregistrer le contact",
+    call: "Appeler",
+    message: "Message",
+    email: "E-mail",
+    signUp: "Créer mon compte artisan",
+    signUpText: (prenom: string) => `${prenom} vous accompagne`,
+    discover: "Découvrir MENAO",
+    // Intitulé du lien gardé dans le contact enregistré.
+    contactLink: "Inscription artisan",
+  },
   /** Page introuvable (404) et erreur inattendue, aux couleurs MENAO. */
   notFound: {
     code: "Erreur 404",
@@ -19206,6 +19221,14 @@ export const fr = {
         sectorCurrent: (n: number, name: string) => `Zone actuelle : secteur ${n}, ${name}.`,
         zoneSaved: "Zone enregistrée.",
         zoneInvalid: (codes: string) => `Codes invalides : ${codes}`,
+        // Page ouverte par le QR code de la carte de visite (F-445, ADR 0608).
+        page: "Sa page et son téléphone",
+        pageOpen: "Voir sa page",
+        phoneLabel: "Téléphone",
+        phoneHint: "Affiché sur sa page et dans le contact à enregistrer. Vide : aucun téléphone.",
+        phoneSave: "Enregistrer le téléphone",
+        phoneSaved: "Téléphone enregistré.",
+        phoneInvalid: "Numéro invalide, par exemple 06 12 34 56 78.",
         transfer: "Ses prospects",
         transferLead: (n: number) =>
           `${n.toLocaleString("fr-FR")} prospect${n > 1 ? "s" : ""} suivi${n > 1 ? "s" : ""}. À transférer à un autre commercial, ou à libérer, s'il quitte MENAO.`,
@@ -20638,6 +20661,7 @@ export const fr = {
         "commercial.prospects_transferes": "Prospects du conseiller transférés",
         "commercial.rythme": "Rythme du conseiller modifié",
         "commercial.statut": "Statut du conseiller modifié",
+        "commercial.telephone": "Téléphone du conseiller modifié",
         "commercial.zone": "Secteur du conseiller modifié",
         "commercial.zone_ajoutee": "Secteur ajouté au conseiller",
         "commerciaux.primes_payees": "Primes des conseillers payées",

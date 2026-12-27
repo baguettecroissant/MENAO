@@ -253,7 +253,7 @@ const detailSchema = z.object({
  */
 const commerciauxFiche = async ({ supabase }: AdminSpace, { id }: AdminInput) => {
   if (!id || !UUID.test(id)) return null;
-  const [{ data }, { data: list }, { data: docs }] = await Promise.all([
+  const [{ data }, { data: list }, { data: docs }, { data: owner }] = await Promise.all([
     supabase.rpc("admin_commercial_detail", { p_id: id }),
     supabase.rpc("admin_commercials"),
     supabase
@@ -263,6 +263,7 @@ const commerciauxFiche = async ({ supabase }: AdminSpace, { id }: AdminInput) =>
       )
       .eq("commercial_id", id)
       .maybeSingle(),
+    supabase.from("commercials").select("user_id").eq("id", id).maybeSingle(),
   ]);
   // Commercial introuvable : la fonction renvoie null.
   const parsed = detailSchema.safeParse(data);
@@ -276,8 +277,12 @@ const commerciauxFiche = async ({ supabase }: AdminSpace, { id }: AdminInput) =>
   const docUrl = (path: string | null | undefined) =>
     (path && signedDocs?.find((x) => x.path === path)?.signedUrl) || null;
   const { zone_codes_postaux: zone, ...m } = parsed.data;
+  // Téléphone de sa page publique (F-445) : celui de son profil.
+  const { data: profile } = owner?.user_id
+    ? await supabase.from("profiles").select("phone").eq("user_id", owner.user_id).maybeSingle()
+    : { data: null };
   return {
-    commercial: { ...m, zone: formatZoneCodes(zone) },
+    commercial: { ...m, zone: formatZoneCodes(zone), phone: profile?.phone ?? null },
     others: (list ?? [])
       .filter((o) => o.status === "actif" && o.id !== m.id)
       .map((o) => ({ id: o.id, nom: o.nom })),

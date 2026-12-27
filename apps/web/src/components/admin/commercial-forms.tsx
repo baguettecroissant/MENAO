@@ -9,6 +9,7 @@ import {
   inviteCommercial,
   markCommercialBonusesPaid,
   saveCommercialBonusSettings,
+  setCommercialPhone,
   setCommercialStatus,
   setCommercialZone,
   transferCommercialProspects,
@@ -285,6 +286,47 @@ export function CommercialZoneForm({
         className="self-start"
       >
         {d.zoneSave}
+      </Button>
+    </form>
+  );
+}
+
+/** Téléphone affiché sur la page du commercial, ouverte par le QR code de sa carte (F-445). */
+export function CommercialPhoneForm({
+  commercialId,
+  phone,
+}: {
+  commercialId: string;
+  /** Numéro enregistré, déjà mis en forme (« 06 12 34 56 78 »), ou vide. */
+  phone: string;
+}) {
+  const [state, action, pending] = useActionState(setCommercialPhone, initialFormState);
+  const d = tr.detail;
+  const value = state.values?.phone ?? phone;
+  return (
+    <form action={action} noValidate className="flex flex-col gap-3">
+      <input type="hidden" name="commercial" value={commercialId} />
+      {state.success && <Alert tone="success">{state.success}</Alert>}
+      {state.error && <Alert tone="error">{state.error}</Alert>}
+      <Field
+        key={value}
+        name="phone"
+        type="tel"
+        inputMode="tel"
+        autoComplete="off"
+        label={d.phoneLabel}
+        defaultValue={value}
+        hint={d.phoneHint}
+        errors={state.fieldErrors?.phone}
+      />
+      <Button
+        type="submit"
+        variant="secondary"
+        block={false}
+        disabled={pending}
+        className="self-start"
+      >
+        {d.phoneSave}
       </Button>
     </form>
   );

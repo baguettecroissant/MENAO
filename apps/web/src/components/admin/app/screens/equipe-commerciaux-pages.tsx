@@ -9,6 +9,7 @@ import { AssignZoneForm } from "@/components/admin/assign-zone-form";
 import { CommercialContractForm } from "@/components/admin/commercial-contract-form";
 import {
   CancelCommercialBonusForm,
+  CommercialPhoneForm,
   CommercialTransferForm,
   CommercialZoneForm,
   PayCommercialBonusesForm,
@@ -18,7 +19,7 @@ import { PageLoading } from "@/components/page-loading";
 import { Alert, Card, CardTitle, StatusBadge, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { AdminViews } from "@/lib/admin/views";
-import { formatDay } from "@/lib/format";
+import { formatDay, formatPhone } from "@/lib/format";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -125,6 +126,20 @@ export function CommercialScreen({ params }: ScreenProps) {
         <Card className="flex flex-col gap-4">
           <CardTitle title={d.zone} />
           <CommercialZoneForm commercialId={m.id} zone={m.zone} />
+        </Card>
+        <Card className="flex flex-col gap-4">
+          <CardTitle title={d.page} />
+          <CommercialPhoneForm commercialId={m.id} phone={m.phone ? formatPhone(m.phone) : ""} />
+          {m.status === "actif" && (
+            <a
+              href={`/p/${m.code}/pro`}
+              target="_blank"
+              rel="noreferrer"
+              className="self-start text-sm font-semibold text-primary-strong hover:underline"
+            >
+              {d.pageOpen}
+            </a>
+          )}
         </Card>
         <Card className="flex flex-col gap-4">
           <CardTitle title={d.transfer} description={d.transferLead(m.followed)} />

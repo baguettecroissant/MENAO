@@ -123,12 +123,8 @@ const nextConfig: NextConfig = {
         destination: "/recherche?p=:code",
         permanent: false,
       },
-      {
-        // Page d'atterrissage des campagnes (ADR 0266), qui garde le code jusqu'à l'inscription.
-        source: "/p/:code([a-z0-9-]{3,32})/pro",
-        destination: "/pro/rejoindre?p=:code",
-        permanent: false,
-      },
+      // « /p/<code>/pro » est une page depuis la F-445 (ADR 0608) : profil d'un commercial, sinon
+      // redirection vers la page d'atterrissage des campagnes (app/p/[code]/pro).
       // Premiers e-mails de demande préparée au téléphone (ADR 0227), envoyés avec un mauvais
       // chemin : vers la vraie page (jeton de 64 caractères hexadécimaux).
       {

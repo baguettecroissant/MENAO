@@ -38,6 +38,7 @@ export const AUDIT_ACTIONS = [
   "commercial.prospects_transferes",
   "commercial.rythme",
   "commercial.statut",
+  "commercial.telephone",
   "commercial.zone",
   "commercial.zone_ajoutee",
   "commerciaux.primes_payees",
