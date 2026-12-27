@@ -5261,6 +5261,10 @@ const texts = {
         estimated: (n: number) => `${n} min (estimé)`,
         send: "En route",
         sent: (time: string) => `Le client est prévenu : arrivée vers ${time}.`,
+        // Client sans compte MENAO : le SMS part du téléphone de l'artisan (F-425).
+        sendSms: "Prévenir par SMS",
+        smsText: (time: string) =>
+          `Bonjour, c'est votre artisan. Je suis en route, j'arrive vers ${time}.`,
       },
       // Fiche.
       panel: {

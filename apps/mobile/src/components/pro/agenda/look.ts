@@ -116,4 +116,4 @@ export const kindLabel = (item: AgendaEntry) =>
 export const titleOf = (item: AgendaEntry) =>
   item.secretary ? item.secretary.caller : item.title || kindLabel(item);
 
-export const placeOf = (item: AgendaEntry) => (item.secretary ? item.secretary.city : item.place);
+export const placeOf = (item: AgendaEntry) => item.place ?? item.secretary?.city ?? null;

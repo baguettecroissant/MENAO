@@ -7581,6 +7581,11 @@ export const fr = {
           send: "Prévenir le client",
           sent: (time: string) => `Le client est prévenu : arrivée vers ${time}.`,
           how: "Par e-mail et notification.",
+          // Client sans compte MENAO : le SMS part du téléphone de l'artisan (F-425).
+          sendSms: "Prévenir par SMS",
+          howSms: "Le message s'ouvre sur votre téléphone, prêt à envoyer.",
+          smsText: (time: string) =>
+            `Bonjour, c'est votre artisan. Je suis en route, j'arrive vers ${time}.`,
         },
         // Déplacement d'un rendez-vous client.
         move: {
