@@ -150,12 +150,12 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   // Fiche en lignes (F-454, ADR 0616) : le client et les notes s'ouvrent d'un toucher.
   await rdv.locator("summary").filter({ hasText: "Dominique Test" }).click();
   await expect(rdv.getByRole("link", { name: email })).toBeVisible();
-  const notes = rdv.locator("summary").filter({ hasText: "Mes notes" });
-  await notes.click();
+  const myNotes = rdv.locator("summary").filter({ hasText: "Mes notes" });
+  await myNotes.click();
   await rdv.getByLabel("Notes privées").fill("Code portail 1234");
   await rdv.getByRole("button", { name: "Enregistrer les notes" }).click();
   await expect(rdv.getByText("Notes enregistrées.")).toBeVisible();
-  await expect(notes.getByText("Code portail 1234")).toBeVisible();
+  await expect(myNotes.getByText("Code portail 1234")).toBeVisible();
 
   // Devis (F-19) : une ligne, totaux en direct, enregistrement, brouillon retrouvé.
   await rdv.getByRole("link", { name: "Créer un devis" }).click();

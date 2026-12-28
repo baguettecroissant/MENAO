@@ -213,18 +213,6 @@ export function activityYears(
   return [...years].sort((a, b) => b - a);
 }
 
-/** Graduations de l'axe du graphique : 0 et des paliers ronds jusqu'au mois le plus haut. */
-export function revenueTicks(months: readonly number[]): number[] {
-  const max = Math.max(0, ...months);
-  if (max === 0) return [0];
-  const steps = [
-    10_000, 20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000, 2_000_000, 5_000_000,
-  ];
-  const step = steps.find((s) => max / s <= 4) ?? 10_000_000;
-  const top = Math.ceil(max / step) * step;
-  return Array.from({ length: top / step + 1 }, (_, i) => i * step);
-}
-
 /** Lignes de la base (payments, artisan_quotes, artisan_chantiers) mises à la forme du calcul. */
 export function activityInputFromRows(rows: {
   payments: readonly {
@@ -288,10 +276,4 @@ export function activityYear(
 ): number {
   const year = Number(requested);
   return years.includes(year) ? year : (years[0] ?? new Date().getFullYear());
-}
-
-/** Mois en cours (0 à 11) si `year` est l'année en cours à Paris, sinon null. */
-export function activityCurrentMonth(year: number, now: Date = new Date()): number | null {
-  const [y, m] = monthOf(now.toISOString()).split("-").map(Number) as [number, number];
-  return y === year ? m - 1 : null;
 }

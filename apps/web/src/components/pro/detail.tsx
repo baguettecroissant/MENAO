@@ -1,43 +1,6 @@
-import { ArrowLeft } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
-/**
- * Éléments des fiches de l'espace pro (maquettes « Vue d'une opportunité », « Vue d'un
- * rendez-vous ») : bandeau bleu, cartes à icône, barre d'actions collée en bas.
- */
-
-export function DetailHeader({
-  backHref,
-  backLabel,
-  title,
-  children,
-}: {
-  backHref: string;
-  backLabel: string;
-  title: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="bg-[linear-gradient(160deg,#4869f6_0%,#5b7bf8_60%,#7f97fa_100%)] text-white">
-      <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 pt-5 pb-6 sm:px-6 sm:pt-6 sm:pb-8">
-        <Link
-          href={backHref as Route}
-          className="inline-flex items-center gap-1.5 self-start rounded-md text-sm text-white/85 hover:text-white focus-visible:ring-4 focus-visible:ring-white/40 focus-visible:outline-none"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          {backLabel}
-        </Link>
-        <h1 className="text-[1.5rem] leading-tight font-medium tracking-tight sm:text-[1.75rem]">
-          {title}
-        </h1>
-        {children}
-      </div>
-    </div>
-  );
-}
-
+/** Carte à icône des fiches de l'espace artisan. */
 export function DetailBlock({
   icon,
   title,

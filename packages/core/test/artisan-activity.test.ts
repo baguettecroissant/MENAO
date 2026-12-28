@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  activityCurrentMonth,
   activityInputFromRows,
   activityYear,
   activityYears,
   dashboardActivity,
-  revenueTicks,
   type ActivityChantier,
   type ActivityPayment,
   type ActivityQuote,
@@ -120,12 +118,9 @@ describe("activité de l'artisan (ADR 0185)", () => {
     expect(empty.inProgress).toEqual([]);
   });
 
-  it("années proposées et graduations rondes", () => {
+  it("années proposées", () => {
     expect(activityYears(input.payments, NOW)).toEqual([2026, 2025]);
     expect(activityYears([], NOW)).toEqual([2026]);
-    expect(revenueTicks([0, 0])).toEqual([0]);
-    expect(revenueTicks([30_000, 15_000])).toEqual([0, 10_000, 20_000, 30_000]);
-    expect(revenueTicks([1_234_500])).toEqual([0, 500_000, 1_000_000, 1_500_000]);
   });
 });
 
@@ -148,10 +143,6 @@ describe("année et mois affichés", () => {
     expect(activityYear("2025", [2026, 2025])).toBe(2025);
     expect(activityYear("1999", [2026, 2025])).toBe(2026);
     expect(activityYear(undefined, [2026])).toBe(2026);
-    expect(activityCurrentMonth(2026, NOW)).toBe(9);
-    expect(activityCurrentMonth(2025, NOW)).toBeNull();
-    // 31 décembre à 23 h 30 UTC : déjà janvier à Paris.
-    expect(activityCurrentMonth(2027, new Date("2026-12-31T23:30:00Z"))).toBe(0);
   });
 
   it("lignes de la base mises à la forme du calcul", () => {
