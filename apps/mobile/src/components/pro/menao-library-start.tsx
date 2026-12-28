@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  optionSelected: { borderWidth: 2, borderColor: colors.foreground, padding: 13 },
+  optionSelected: { borderWidth: 2, borderColor: colors.ink, padding: 13 },
   disabled: { opacity: 0.6 },
   optionRow: { flexDirection: "row", gap: spacing(3), alignItems: "flex-start" },
   optionIcon: {

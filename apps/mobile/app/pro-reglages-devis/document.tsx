@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     borderColor: colors["border-strong"],
     backgroundColor: colors.surface,
   },
-  templateOn: { borderWidth: 2, borderColor: colors.foreground },
+  templateOn: { borderWidth: 2, borderColor: colors.ink },
   templateName: { fontFamily: font.semibold, fontSize: 14, color: colors.label },
   templateNameOn: { fontFamily: font.bold, color: colors.foreground },
   page: {
@@ -327,7 +327,7 @@ const styles = StyleSheet.create({
     borderColor: colors["border-strong"],
     backgroundColor: colors.surface,
   },
-  colorOn: { borderWidth: 2, borderColor: colors.foreground },
+  colorOn: { borderWidth: 2, borderColor: colors.ink },
   swatch: {
     width: 26,
     height: 26,

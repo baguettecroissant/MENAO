@@ -473,7 +473,7 @@ const styles = StyleSheet.create({
     borderColor: colors["border-strong"],
     backgroundColor: colors.surface,
   },
-  gridCellOn: { backgroundColor: colors.foreground, borderColor: colors.foreground },
+  gridCellOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   gridTitle: { fontFamily: font.bold, fontSize: 18, color: colors.foreground },
   gridHint: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
   gridHintOn: { color: "#c7cbe0" },
@@ -493,7 +493,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing(1.5),
     borderRadius: 10,
   },
-  segmentOn: { backgroundColor: colors.foreground },
+  segmentOn: { backgroundColor: colors.ink },
   segmentText: { fontFamily: font.semibold, fontSize: 14, color: colors.label },
   disabled: { opacity: 0.45 },
   card: {

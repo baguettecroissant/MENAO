@@ -18,11 +18,11 @@ import { theme } from "@/ui/theme";
  */
 const { colors, font, radius, spacing } = theme;
 
-/** Acompte (bleu), démarrage (violet), réception (encre). */
+/** Acompte (bleu), démarrage (violet), réception (bleu nuit), comme sur le site. */
 export const TRANCHE_COLORS: Record<PaymentTrigger, string> = {
   signature: colors.primary,
   demarrage: colors.violet,
-  reception: colors.foreground,
+  reception: colors.ink,
 };
 
 export function ScheduleBar({

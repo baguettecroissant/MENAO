@@ -34,6 +34,7 @@ import type { ScreenPreview } from "@/lib/screen-cache";
 import { useNarrow } from "@/lib/use-narrow";
 import { Skeleton, Tappable } from "@/ui";
 import { KeyboardShift } from "@/ui/keyboard";
+import { useInk } from "@/ui/ink";
 import { theme } from "@/ui/theme";
 
 const { colors, font, radius, spacing } = theme;
@@ -442,6 +443,7 @@ export function FicheButton({
   loading?: boolean;
   disabled?: boolean;
 }) {
+  const ink = useInk();
   // Texte blanc sur fond bleu ou rouge.
   const primary = variant !== "secondary";
   const fg = primary ? colors["primary-foreground"] : colors.foreground;
@@ -460,7 +462,7 @@ export function FicheButton({
         { height: tall ? 50 : 44 },
         primary ? styles.buttonPrimary : styles.buttonSecondary,
         variant === "danger" && styles.buttonDanger,
-        variant === "dark" && styles.buttonDark,
+        variant === "dark" && { backgroundColor: ink },
         grow && (grow === "fit" ? styles.growFit : styles.grow),
         grow && styles.buttonTight,
         inactive && styles.disabled,
@@ -653,6 +655,7 @@ export function PillTabs<V extends string>({
   onChange: (value: V) => void;
   scrollable?: boolean;
 }) {
+  const ink = useInk();
   const tight = useNarrow();
   const scroller = useRef<ScrollViewInstance>(null);
   const offsets = useRef(new Map<V, number>());
@@ -689,7 +692,7 @@ export function PillTabs<V extends string>({
               }
             : undefined
         }
-        style={[styles.tab, scrollable && styles.tabFree, on && styles.tabOn]}
+        style={[styles.tab, scrollable && styles.tabFree, on && { backgroundColor: ink }]}
       >
         <Text
           numberOfLines={1}
@@ -848,7 +851,6 @@ const styles = StyleSheet.create({
   },
   buttonPrimary: { backgroundColor: colors.primary },
   buttonDanger: { backgroundColor: colors.danger },
-  buttonDark: { backgroundColor: colors.foreground },
   buttonSecondary: {
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -977,7 +979,6 @@ const styles = StyleSheet.create({
   tabsContent: { flexGrow: 1, gap: spacing(1), padding: spacing(1) },
   // Largeur du libellé, jamais rétrécie : c'est la rangée qui défile.
   tabFree: { flexGrow: 1, flexShrink: 0, flexBasis: "auto", paddingHorizontal: spacing(4) },
-  tabOn: { backgroundColor: colors.foreground },
   tabText: { fontFamily: font.medium, fontSize: 15, color: colors.foreground },
   tabTextOn: { fontFamily: font.semibold, color: colors["primary-foreground"] },
   /** Téléphone étroit (360 points, courant sur Android). */

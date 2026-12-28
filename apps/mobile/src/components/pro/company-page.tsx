@@ -10,7 +10,7 @@ import {
   FileText,
   ImageIcon,
   MapPin,
-  Receipt,
+  ReceiptEuro,
   ShieldCheck,
   SlidersHorizontal,
   TriangleAlert,
@@ -182,7 +182,7 @@ function CompanyContent({
                 {/* « Ma TVA » (lot 118, ADR 0502) : le responsable seul l'enregistre. */}
                 {patron ? (
                   <LinkLine
-                    icon={Receipt}
+                    icon={ReceiptEuro}
                     tone="primary"
                     label={fr.proCompany.vat}
                     detail={fr.proCompany.vatHint}
@@ -437,7 +437,7 @@ const styles = StyleSheet.create({
     height: 60,
     borderRadius: 16,
     overflow: "hidden",
-    backgroundColor: colors.foreground,
+    backgroundColor: colors.ink,
     alignItems: "center",
     justifyContent: "center",
   },

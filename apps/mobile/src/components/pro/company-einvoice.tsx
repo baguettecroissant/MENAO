@@ -6,7 +6,7 @@ import {
   type EInvoiceConnectionView,
 } from "@menao/core";
 import { router, useLocalSearchParams } from "expo-router";
-import { CalendarCheck, Check, Inbox, Link2, Plug, Receipt, X } from "lucide-react-native";
+import { CalendarCheck, Check, Inbox, Link2, Plug, ReceiptEuro, X } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
 import { FicheButton, FicheTag, type FicheTone } from "@/components/pro/fiche-kit";
@@ -271,7 +271,7 @@ function EReporting({
   return (
     <View style={styles.section}>
       <View style={styles.sectionHead}>
-        <Receipt size={16} color="#7c3aed" />
+        <ReceiptEuro size={16} color="#7c3aed" />
         <Text role="heading" style={styles.sectionTitle}>
           {e.title}
         </Text>

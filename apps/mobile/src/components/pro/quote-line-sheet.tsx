@@ -121,6 +121,8 @@ export type LineSheetTarget = {
   initialCost?: PrivateCost | null;
   /** Partie proposée pour une nouvelle ligne. */
   section?: string;
+  /** « Option » : la nouvelle ligne est montrée au client, hors du total. */
+  isOption?: boolean;
   review?: LineReview;
 };
 
@@ -187,7 +189,9 @@ export function QuoteLineSheet({
           ? td.position(review.position, review.total)
           : shown?.initial
             ? t.editLine
-            : t.addLine
+            : shown?.isOption
+              ? t.add.addOption
+              : t.addLine
       }
       closeLabel={t.cancelLine}
     >
@@ -262,7 +266,7 @@ function LineForm({
           cost: initialCost?.unitCostCents != null ? priceInput(initialCost.unitCostCents) : "",
           workId: initialCost?.workId ?? null,
         }
-      : blank(target.section ?? ""),
+      : { ...blank(target.section ?? ""), isOption: target.isOption ?? false },
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [suggesting, setSuggesting] = useState(false);
@@ -1129,7 +1133,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  unitOn: { borderColor: colors.foreground, backgroundColor: colors.foreground },
+  unitOn: { borderColor: colors.ink, backgroundColor: colors.ink },
   unitOther: { borderColor: "transparent", paddingHorizontal: spacing(2) },
   unitText: { fontFamily: font.semibold, fontSize: 15, color: colors.label },
   unitTextOn: { color: colors.surface },

@@ -1089,7 +1089,7 @@ const styles = StyleSheet.create({
   pauseOn: { backgroundColor: colors.primary },
   pauseText: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
   lineCard: {
-    backgroundColor: colors.foreground,
+    backgroundColor: colors.ink,
     borderRadius: 24,
     padding: 22,
     gap: 12,

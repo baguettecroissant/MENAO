@@ -1,7 +1,7 @@
 import type { Href } from "expo-router";
 import { router } from "expo-router";
 import { ChevronDown, ChevronRight, type LucideIcon } from "lucide-react-native";
-import { Children, useState, type ReactNode } from "react";
+import { Children, isValidElement, useState, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { haptic } from "@/lib/haptics";
@@ -70,6 +70,10 @@ function Body({
   );
 }
 
+/** Clé stable d'une ligne : une ligne ajoutée ou retirée au-dessus ne referme pas les autres. */
+const rowKey = (child: ReactNode, index: number) =>
+  isValidElement(child) && child.key !== null ? child.key : index;
+
 /** Le cadre blanc d'un groupe de lignes, séparées d'un trait fin. */
 export function FoldGroup({ label, children }: { label?: string; children: ReactNode }) {
   const rows = Children.toArray(children);
@@ -77,7 +81,7 @@ export function FoldGroup({ label, children }: { label?: string; children: React
   return (
     <View role={label ? "group" : undefined} aria-label={label} style={styles.group}>
       {rows.map((child, index) => (
-        <View key={index} style={index > 0 && styles.separator}>
+        <View key={rowKey(child, index)} style={index > 0 && styles.separator}>
           {child}
         </View>
       ))}
@@ -88,7 +92,7 @@ export function FoldGroup({ label, children }: { label?: string; children: React
 /** Des lignes à l'intérieur d'une ligne ouverte (`flush`), séparées d'un trait fin, sans cadre. */
 export function FoldLines({ children }: { children: ReactNode }) {
   return Children.toArray(children).map((child, index) => (
-    <View key={index} style={index > 0 && styles.separator}>
+    <View key={rowKey(child, index)} style={index > 0 && styles.separator}>
       {child}
     </View>
   ));

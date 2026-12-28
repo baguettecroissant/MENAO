@@ -522,7 +522,7 @@ const styles = StyleSheet.create({
     height: 36,
     paddingHorizontal: spacing(3),
     borderRadius: radius.pill,
-    backgroundColor: colors.foreground,
+    backgroundColor: colors.ink,
   },
   openTall: { height: 50, justifyContent: "center", gap: spacing(2.5) },
   openText: { fontFamily: font.semibold, fontSize: 13.5, color: colors["primary-foreground"] },

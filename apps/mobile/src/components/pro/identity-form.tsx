@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: spacing(1.5),
   },
-  chipOn: { backgroundColor: colors.foreground, borderColor: colors.foreground },
+  chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   chipText: {
     fontFamily: font.bold,
     fontSize: 13,

@@ -25,7 +25,8 @@ import {
   FicheSkeleton,
 } from "@/components/pro/fiche-kit";
 import { QuoteArticlesSheet } from "@/components/pro/quote-articles-sheet";
-import { AddLine, TotalFooter, VatRow } from "@/components/pro/quote-kit";
+import { LineWays } from "@/components/pro/quote-add";
+import { AddLine, TotalFooter, VatPill } from "@/components/pro/quote-kit";
 import { LineRow } from "@/components/pro/quote-line-card";
 import { QuoteLineSheet } from "@/components/pro/quote-line-sheet";
 import { QuoteVatSheet } from "@/components/pro/quote-settings";
@@ -267,23 +268,18 @@ function FreeInvoice({
       </FicheCard>
 
       <FicheCard padding={0} gap={0}>
-        {rates.length > 1 ? (
-          <VatRow
-            title={t.vat}
-            hint={tv.options[vat]?.title}
-            rate={formatVatRate(vat)}
-            label={t.openVat(formatVatRate(vat))}
-            onPress={() => setSheet({ kind: "vat" })}
-          />
-        ) : null}
         <View style={styles.head}>
           <CardHeading
             title={t.lines}
             size={20}
-            link={
-              works.length + past.length > 0
-                ? { label: tq.quick.articles, onPress: () => setSheet({ kind: "articles" }) }
-                : undefined
+            right={
+              rates.length > 1 ? (
+                <VatPill
+                  rate={formatVatRate(vat)}
+                  label={t.openVat(formatVatRate(vat))}
+                  onPress={() => setSheet({ kind: "vat" })}
+                />
+              ) : undefined
             }
           />
           {errors.lines ? <Text style={styles.error}>{errors.lines}</Text> : null}
@@ -305,11 +301,14 @@ function FreeInvoice({
           </Animated.View>
         ))}
         {lines.length < FREE_INVOICE_MAX_LINES ? (
-          <AddLine
-            label={t.addLine}
-            alone={lines.length === 0}
-            onPress={() => setSheet({ kind: "new", id: newKey() })}
-          />
+          <View style={[styles.ways, lines.length > 0 && styles.separator]}>
+            <LineWays
+              onWorks={
+                works.length + past.length > 0 ? () => setSheet({ kind: "articles" }) : undefined
+              }
+              onLine={() => setSheet({ kind: "new", id: newKey() })}
+            />
+          </View>
         ) : null}
       </FicheCard>
 
@@ -666,6 +665,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing(2.5),
   },
   separator: { borderTopWidth: 1, borderTopColor: colors.border },
+  ways: { padding: spacing(4) },
   name: { fontFamily: font.semibold, fontSize: 17, color: colors.foreground },
   label: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
   muted: {

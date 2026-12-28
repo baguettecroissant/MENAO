@@ -12,7 +12,7 @@ import {
   Flame,
   House,
   MapPin,
-  Receipt,
+  ReceiptEuro,
   Ruler,
   ShieldCheck,
   type LucideIcon,
@@ -50,7 +50,7 @@ const ROW_ICONS: Record<LogementRow, LucideIcon> = {
   surface: Ruler,
   annee: CalendarDays,
   chauffage: Flame,
-  statut: Receipt,
+  statut: ReceiptEuro,
 };
 
 const join = (parts: readonly (string | null | undefined | false)[], separator: string) =>

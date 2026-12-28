@@ -40,6 +40,7 @@ import { useFocusData } from "@/lib/use-focus-data";
 import { readScreenPreview } from "@/lib/screen-cache";
 import { Notice, Screen, Tappable } from "@/ui";
 import { KeyboardShift } from "@/ui/keyboard";
+import { useInk } from "@/ui/ink";
 import { theme } from "@/ui/theme";
 import { ExampleLock } from "@/components/examples";
 import { BlueWash } from "@/components/client-space-kit";
@@ -89,6 +90,7 @@ export default function ConversationScreen() {
   const followEnd = useRef(true);
   const seenLast = useRef<string | null>(null);
   const [newBelow, setNewBelow] = useState(false);
+  const ink = useInk();
   // Le client ouvre le devis pour le lire et le signer ; l'artisan retrouve la fiche du chantier.
   const quoteClient = conversation?.chantierPath.startsWith("/chantier/") ?? false;
   const quoteHref =
@@ -327,7 +329,7 @@ export default function ConversationScreen() {
                 followEnd.current = true;
                 scrollRef.current?.scrollToEnd({ animated: true });
               }}
-              style={styles.newBelow}
+              style={[styles.newBelow, { backgroundColor: ink }]}
             >
               <ArrowDown size={16} color={colors.surface} />
               <Text style={styles.newBelowText}>{t.newBelow}</Text>
@@ -476,7 +478,6 @@ const styles = StyleSheet.create({
     gap: spacing(1.5),
     paddingHorizontal: spacing(4),
     borderRadius: radius.pill,
-    backgroundColor: colors.foreground,
   },
   newBelowText: { fontFamily: font.semibold, fontSize: 14, color: colors.surface },
 });

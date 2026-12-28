@@ -55,7 +55,7 @@ async function artisanRow() {
   if (!userId) return null;
   const { data } = await supabase
     .from("artisans")
-    .select("id, assujetti_tva, default_deposit_percent, default_start_percent")
+    .select("id, assujetti_tva, default_deposit_percent, default_start_percent, logo_path")
     .eq("id", await myArtisanKey())
     .maybeSingle();
   return data;
@@ -72,9 +72,11 @@ export type QuoteDraft = {
   conversation: boolean;
   /** Lignes d'un appel précédent avec Manon, pas encore reprises ni écartées. */
   voiceDraft: QuoteLineInput[] | null;
-  /** En-tête de l'éditeur : titre du chantier et « Client · CP Ville » (null si inconnus). */
+  /** En-tête du devis : titre du chantier et « Marc Fabre, Nice » (null si inconnus). */
   chantierTitle: string | null;
   clientLine: string | null;
+  /** Aucun logo sur les documents : rappelé sous le devis (ADR 0300). */
+  logoMissing: boolean;
   /** Acompte de l'échéancier par défaut (%), pour l'acompte prévu dans les totaux. */
   defaultDeposit: number;
   /** Coût privé de chaque ligne, dans l'ordre (bibliothèque d'ouvrages, ADR 0294). */
@@ -154,15 +156,13 @@ export function editorLine(l: {
   };
 }
 
-/** « Marc Fabre · 06800 Cagnes-sur-Mer » à partir du détail du chantier. */
+/** « Marc Fabre, Cagnes-sur-Mer » à partir du détail du chantier. */
 export function quoteClientLine(detail: {
   client: { first_name: string | null; last_name: string | null };
-  code_postal: string | null;
   ville_nom: string | null;
 }): string | null {
   const name = [detail.client.first_name, detail.client.last_name].filter(Boolean).join(" ");
-  const place = [detail.code_postal, detail.ville_nom].filter(Boolean).join(" ");
-  return [name, place].filter(Boolean).join(" · ") || null;
+  return [name, detail.ville_nom].filter(Boolean).join(", ") || null;
 }
 
 /** Brouillon du devis du chantier (F-19), comme sur le site : lignes dans l'ordre. */
@@ -263,6 +263,7 @@ export async function loadQuoteDraft(chantierId: string): Promise<QuoteDraft | n
     voiceDraft: pending.length ? pending : null,
     chantierTitle: chantier?.chantier.title ?? null,
     clientLine: chantier ? quoteClientLine(chantier) : null,
+    logoMissing: !artisan.logo_path,
     defaultDeposit: artisan.default_deposit_percent,
     proposedVatBp: presentation?.default_vat_bp ?? null,
     terms: {
@@ -468,7 +469,16 @@ export type QuoteSendContext = {
   /** Assurance décennale complète et non échue : exigée par la base à l'envoi (F-20). */
   insured: boolean;
   /** Rattachement au chantier (F-21) : client et rappel du chantier. */
-  client: { firstName: string | null; name: string; email: string | null; phone: string | null };
+  client: {
+    firstName: string | null;
+    name: string;
+    email: string | null;
+    phone: string | null;
+    /** Client du carnet (ADR 0480) : il reçoit le devis par un lien, pas dans un espace MENAO. */
+    mine: boolean;
+  };
+  /** « Marc Fabre, Nice », sous le titre du chantier. */
+  clientLine: string | null;
   chantier: { title: string; summary: string | null };
   /** Rendez-vous planifié (bandeau « Envoyer un devis »). */
   appointmentAt: string | null;
@@ -579,7 +589,9 @@ export async function loadQuoteSendContext(
       name: [c.client.first_name, c.client.last_name].filter(Boolean).join(" "),
       email: c.client.email,
       phone: c.client.phone,
+      mine: c.origin === "client",
     },
+    clientLine: quoteClientLine(c),
     chantier: {
       title: c.chantier.title,
       // Sans redire le titre (F-265, point 48).

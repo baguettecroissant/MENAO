@@ -509,7 +509,7 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 22,
     borderRadius: 24,
-    backgroundColor: colors.foreground,
+    backgroundColor: colors.ink,
   },
   codeLabel: { fontFamily: font.semibold, fontSize: 13, color: colors["primary-soft"] },
   code: {

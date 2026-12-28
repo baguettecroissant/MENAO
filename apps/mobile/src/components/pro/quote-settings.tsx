@@ -1,6 +1,8 @@
 import {
   QUOTE_OWN_NOTE_MAX_LENGTH,
+  QUOTE_SECTION_MAX_LENGTH,
   type QuoteRetention,
+  RETENTION_DEFAULT_PERCENT,
   belowMarginAlert,
   formatPercentBp,
   formatRateBp,
@@ -12,11 +14,12 @@ import {
   type quoteTotals,
 } from "@menao/core";
 import type { QuoteLineInput } from "@menao/validation";
-import { ChevronRight, Trash2 } from "lucide-react-native";
+import { EyeOff, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { BottomSheet } from "@/components/bottom-sheet";
-import { FicheButton, FicheCard, FicheLink, FicheRow } from "@/components/pro/fiche-kit";
+import { FicheButton, FicheLink, FicheRow } from "@/components/pro/fiche-kit";
+import { Fold, FoldLine, FoldRow } from "@/components/pro/fold";
 import { quantityText } from "@/components/pro/quote-line-card";
 import { AmountInput } from "@/components/pro/quote-quantity";
 import { QuoteRetentionFields } from "@/components/pro/quote-retention";
@@ -39,65 +42,56 @@ const priceInput = (cents: number) =>
 type Totals = ReturnType<typeof quoteTotals>;
 type Discount = { percentBp?: number; amountCents?: number };
 
+/** Ce qui se règle pour tout le devis : chacun a sa feuille. */
+export type QuoteSetting = "discount" | "note" | "retention";
+
+/** Valeur d'un réglage en une ligne (« 5 % », « Caution bancaire ») ; null : pas au devis. */
+export function quoteSettingValue(setting: QuoteSetting, terms: QuoteTerms): string | null {
+  if (setting === "note") return terms.note?.trim() || null;
+  if (setting === "discount") {
+    return terms.discountPercentBp
+      ? `${formatPercentBp(terms.discountPercentBp)} %`
+      : terms.discountAmountCents
+        ? formatCents(terms.discountAmountCents)
+        : null;
+  }
+  const retention = terms.retention ?? null;
+  if (retention === null) return null;
+  return retention.mode === "caution"
+    ? te.retention.cautionShort
+    : te.retention.on(retention.percent);
+}
+
 /**
- * Réglages du devis (F-377) : la remise, la note et la retenue de garantie tiennent chacune sur une
- * rangée avec leur valeur ; un toucher ouvre leur feuille. La plupart des devis n'en ont aucune :
- * elles ne prennent plus la moitié de l'écran.
+ * Feuilles des réglages du devis (F-377) : la remise, la note et la retenue de garantie. La plupart
+ * des devis n'en ont aucune : elles s'ajoutent depuis « Partie, option, remise, note… », puis
+ * tiennent chacune en une ligne sous le devis (F-455).
  */
-export function QuoteSettings({
+export function QuoteSettingSheets({
+  open,
+  onClose,
   terms,
   onTerms,
   totalTtcCents,
   totalsWith,
 }: {
+  open: QuoteSetting | null;
+  onClose: () => void;
   terms: QuoteTerms;
   onTerms: (terms: QuoteTerms) => void;
   totalTtcCents: number;
   /** Totaux du devis avec une remise à l'essai (calcul de @menao/core). */
   totalsWith: (discount: Discount) => Totals;
 }) {
-  const [open, setOpen] = useState<"discount" | "note" | "retention" | null>(null);
-  const close = () => setOpen(null);
   const apply = (patch: Partial<QuoteTerms>) => {
     onTerms({ ...terms, ...patch });
-    close();
+    onClose();
   };
-  const retention = terms.retention ?? null;
   return (
-    <FicheCard padding={0} gap={0}>
-      <SettingRow
-        label={te.discount}
-        value={
-          terms.discountPercentBp
-            ? `${formatPercentBp(terms.discountPercentBp)} %`
-            : terms.discountAmountCents
-              ? formatCents(terms.discountAmountCents)
-              : null
-        }
-        onPress={() => setOpen("discount")}
-      />
-      <SettingRow
-        label={te.note}
-        value={terms.note?.trim() || null}
-        onPress={() => setOpen("note")}
-        separated
-      />
-      <SettingRow
-        label={te.retention.title}
-        value={
-          retention === null
-            ? null
-            : retention.mode === "caution"
-              ? te.retention.cautionShort
-              : te.retention.on(retention.percent)
-        }
-        onPress={() => setOpen("retention")}
-        separated
-      />
-
+    <>
       <BottomSheet
         visible={open === "discount"}
-        onClose={close}
+        onClose={onClose}
         title={te.discount}
         closeLabel={t.cancelLine}
       >
@@ -105,7 +99,7 @@ export function QuoteSettings({
       </BottomSheet>
       <BottomSheet
         visible={open === "note"}
-        onClose={close}
+        onClose={onClose}
         title={te.note}
         closeLabel={t.cancelLine}
       >
@@ -113,48 +107,63 @@ export function QuoteSettings({
       </BottomSheet>
       <BottomSheet
         visible={open === "retention"}
-        onClose={close}
+        onClose={onClose}
         title={te.retention.title}
         closeLabel={t.cancelLine}
       >
         <RetentionForm
-          value={retention}
+          // On vient de la demander : proposée à son taux habituel, « Annuler » n'en garde rien.
+          value={terms.retention ?? { mode: "retenue", percent: RETENTION_DEFAULT_PERCENT }}
           totalTtcCents={totalTtcCents}
           onApply={(next) => apply({ retention: next })}
         />
       </BottomSheet>
-    </FicheCard>
+    </>
   );
 }
 
-function SettingRow({
-  label,
-  value,
-  onPress,
-  separated = false,
+/** « Ajouter une partie » : son nom, puis sa première ligne. */
+export function QuoteSectionSheet({
+  visible,
+  onClose,
+  onCreate,
 }: {
-  label: string;
-  value: string | null;
-  onPress: () => void;
-  separated?: boolean;
+  visible: boolean;
+  onClose: () => void;
+  onCreate: (name: string) => void;
 }) {
   return (
-    <Pressable
-      role="button"
-      aria-label={`${label} : ${value ?? te.none}`}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.setting,
-        separated && styles.separated,
-        pressed && styles.pressed,
-      ]}
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      title={t.add.addSection}
+      closeLabel={t.cancelLine}
     >
-      <Text style={styles.settingLabel}>{label}</Text>
-      <Text style={[styles.settingValue, value ? styles.settingOn : null]} numberOfLines={1}>
-        {value ?? te.none}
-      </Text>
-      <ChevronRight size={18} color={colors["border-strong"]} />
-    </Pressable>
+      <SectionForm onCreate={onCreate} />
+    </BottomSheet>
+  );
+}
+
+function SectionForm({ onCreate }: { onCreate: (name: string) => void }) {
+  const [name, setName] = useState("");
+  const create = () => {
+    if (name.trim()) onCreate(name.trim());
+  };
+  return (
+    <>
+      <ToolField
+        label={te.sectionName}
+        placeholder={te.sectionPlaceholder}
+        hint={te.sectionHint}
+        value={name}
+        onChangeText={setName}
+        maxLength={QUOTE_SECTION_MAX_LENGTH}
+        returnKeyType="next"
+        onSubmitEditing={create}
+        autoFocus
+      />
+      <FicheButton label={t.add.createSection} tall disabled={!name.trim()} onPress={create} />
+    </>
   );
 }
 
@@ -332,11 +341,15 @@ export function QuoteVatSheet({
 
 type CostLine = QuoteLineInput & { key: string };
 
+/** Haut de la jauge de marge : 40 %, ou plus si la marge ou le seuil dépassent. */
+const GAUGE_MAX_BP = 4000;
+
 /**
- * « Votre marge » (ADR 0294), pour l'artisan seul. Les lignes sans coût se disent en une phrase,
- * ici et nulle part ailleurs (F-377) ; « Ajouter leur coût » les ouvre toutes d'un coup.
+ * « Votre marge » (ADR 0294), pour l'artisan seul, en une ligne comme sur le site (F-455) : le
+ * montant et le taux, ou combien de coûts il manque. Ouverte, la jauge avec son seuil. « Ajouter
+ * leur coût » ouvre d'un coup toutes les lignes qui n'en ont pas.
  */
-export function QuoteMarginCard({
+export function QuoteMargin({
   margin,
   alertBp,
   missing,
@@ -349,44 +362,31 @@ export function QuoteMarginCard({
   onCosts: (costs: Record<string, number>) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const low = belowMarginAlert(margin.markupBp, alertBp);
+  const { marginCents, markupBp } = margin;
   return (
-    <FicheCard padding={4.5} gap={1.5}>
-      <View style={styles.marginHead}>
-        <Text style={styles.eyebrow}>{t.library.marginTitle}</Text>
-        <Text style={styles.small}>{t.library.private}</Text>
-      </View>
-      {margin.marginCents === null || margin.markupBp === null ? (
-        // Aucun coût connu : la phrase du bas dit tout.
-        missing.length > 0 ? null : (
-          <Text style={styles.small}>{t.library.none}</Text>
+    <>
+      {marginCents === null || markupBp === null ? (
+        missing.length > 0 ? (
+          <FoldRow
+            icon={EyeOff}
+            title={t.library.marginTitle}
+            detail={t.library.missingCost(missing.length)}
+            onPress={() => setOpen(true)}
+          />
+        ) : (
+          <FoldLine icon={EyeOff} title={t.library.marginTitle} detail={t.library.none} />
         )
       ) : (
-        <>
-          <View style={styles.marginValue}>
-            <Text style={styles.marginAmount}>{formatCents(margin.marginCents)}</Text>
-            <Text style={[styles.marginRate, (margin.markupBp < 0 || low) && styles.marginLow]}>
-              {formatRateBp(margin.markupBp)}
-            </Text>
-          </View>
-          {alertBp !== null ? (
-            <Text style={styles.small}>{t.library.threshold(formatRateBp(alertBp))}</Text>
-          ) : null}
-          {low && alertBp !== null ? (
-            <Notice tone="info">
-              {t.library.below(formatRateBp(margin.markupBp), formatRateBp(alertBp))}
-            </Notice>
-          ) : null}
-        </>
+        <KnownMargin
+          marginCents={marginCents}
+          markupBp={markupBp}
+          alertBp={alertBp}
+          counted={margin.counted}
+          lines={margin.lines}
+          missing={missing.length}
+          onAddCosts={() => setOpen(true)}
+        />
       )}
-      {missing.length > 0 ? (
-        <Text style={styles.text}>
-          {`${t.library.withoutCost(missing.length)} `}
-          <Text role="button" style={styles.link} onPress={() => setOpen(true)}>
-            {t.library.addCost}
-          </Text>
-        </Text>
-      ) : null}
       <BottomSheet
         visible={open}
         onClose={() => setOpen(false)}
@@ -401,7 +401,94 @@ export function QuoteMarginCard({
           }}
         />
       </BottomSheet>
-    </FicheCard>
+    </>
+  );
+}
+
+function KnownMargin({
+  marginCents,
+  markupBp,
+  alertBp,
+  counted,
+  lines,
+  missing,
+  onAddCosts,
+}: {
+  marginCents: number;
+  markupBp: number;
+  alertBp: number | null;
+  counted: number;
+  lines: number;
+  missing: number;
+  onAddCosts: () => void;
+}) {
+  const below = belowMarginAlert(markupBp, alertBp);
+  const loss = markupBp < 0;
+  const top = Math.max(GAUGE_MAX_BP, alertBp ?? 0, markupBp);
+  const at = (bp: number) => `${Math.min(100, Math.max(0, (bp / top) * 100))}%` as const;
+  return (
+    <Fold
+      icon={EyeOff}
+      title={t.library.marginTitle}
+      detail={`${formatCents(marginCents)} · ${formatRateBp(markupBp)}`}
+      alert={
+        [
+          loss
+            ? t.library.loss
+            : below && alertBp !== null
+              ? t.library.belowShort(formatRateBp(alertBp))
+              : null,
+          missing > 0 ? t.library.withoutCostShort(missing) : null,
+        ]
+          .filter(Boolean)
+          .join(" · ") || null
+      }
+      alertTone={loss ? "danger" : "warning"}
+    >
+      <View style={styles.gaugeBox}>
+        <View
+          role="meter"
+          aria-label={t.library.gaugeLabel(formatRateBp(top))}
+          aria-valuemin={0}
+          aria-valuemax={top / 100}
+          aria-valuenow={Math.max(0, markupBp) / 100}
+          style={styles.gauge}
+        >
+          <View
+            style={[
+              styles.gaugeBar,
+              { width: at(markupBp) },
+              below && { backgroundColor: colors.warning },
+            ]}
+          />
+          {alertBp !== null ? <View style={[styles.gaugeMark, { left: at(alertBp) }]} /> : null}
+        </View>
+        <View style={styles.gaugeScale}>
+          <Text style={styles.small}>{"0\u00a0%"}</Text>
+          {alertBp !== null ? (
+            <Text style={styles.small}>{t.library.gaugeThreshold(formatRateBp(alertBp))}</Text>
+          ) : null}
+          <Text style={styles.small}>{formatRateBp(top)}</Text>
+        </View>
+      </View>
+      <Text style={styles.text}>
+        {t.library.counted(counted, lines)}
+        {missing > 0 ? (
+          <>
+            {` ${t.library.withoutCost(missing)} `}
+            <Text role="button" style={styles.link} onPress={onAddCosts}>
+              {t.library.addCost}
+            </Text>
+          </>
+        ) : null}
+      </Text>
+      {below && alertBp !== null ? (
+        <Notice tone="info">
+          {t.library.below(formatRateBp(markupBp), formatRateBp(alertBp))}
+        </Notice>
+      ) : null}
+      <Text style={styles.text}>{t.library.privacy}</Text>
+    </Fold>
   );
 }
 
@@ -473,15 +560,6 @@ function CostsForm({
 
 const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0, gap: 2 },
-  setting: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing(3),
-    minHeight: 54,
-    paddingLeft: spacing(4),
-    paddingRight: spacing(3),
-  },
-  separated: { borderTopWidth: 1, borderTopColor: colors.border },
   pressed: { backgroundColor: colors["primary-softer"] },
   settingLabel: {
     fontFamily: font.semibold,
@@ -489,15 +567,6 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: colors.foreground,
   },
-  settingValue: {
-    flex: 1,
-    minWidth: 0,
-    textAlign: "right",
-    fontFamily: font.regular,
-    fontSize: 15,
-    color: colors["muted-foreground"],
-  },
-  settingOn: { fontFamily: font.medium, color: colors.label },
   text: {
     fontFamily: font.regular,
     fontSize: 14,
@@ -531,21 +600,26 @@ const styles = StyleSheet.create({
   },
   radioOn: { borderColor: colors.primary },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary },
-  eyebrow: {
-    fontFamily: font.bold,
-    fontSize: 13,
-    letterSpacing: 0.5,
-    color: colors["muted-foreground"],
+  gaugeBox: { gap: spacing(1.5) },
+  gauge: { height: 10, borderRadius: 5, backgroundColor: colors.border },
+  gaugeBar: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: 5,
+    backgroundColor: colors.success,
   },
-  marginHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  marginValue: { flexDirection: "row", alignItems: "baseline", gap: spacing(2) },
-  marginAmount: {
-    fontFamily: font.display,
-    fontSize: 22,
-    color: colors.foreground,
-    fontVariant: ["tabular-nums"],
+  gaugeMark: {
+    position: "absolute",
+    top: -4,
+    bottom: -4,
+    width: 2,
+    marginLeft: -1,
+    borderRadius: 1,
+    backgroundColor: colors.ink,
   },
-  marginRate: { fontFamily: font.semibold, fontSize: 15, color: colors.success },
+  gaugeScale: { flexDirection: "row", justifyContent: "space-between" },
   marginLow: { color: colors.danger },
   scroll: { flexShrink: 1 },
   costs: { paddingBottom: spacing(1) },

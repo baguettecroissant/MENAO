@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     justifyContent: "center",
   },
-  presetOn: { borderColor: colors.foreground, backgroundColor: colors.foreground },
+  presetOn: { borderColor: colors.ink, backgroundColor: colors.ink },
   presetLabel: { fontFamily: font.semibold, fontSize: 13.5, color: colors.foreground },
   presetLabelOn: { color: colors.surface },
   pressed: { opacity: 0.7 },
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   },
   scopeOn: {
     borderWidth: 2,
-    borderColor: colors.foreground,
+    borderColor: colors.ink,
     paddingHorizontal: 13,
     paddingVertical: 11,
   },

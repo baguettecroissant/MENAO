@@ -3724,9 +3724,18 @@ const texts = {
       loss: "Vendu à perte",
       lineMargin: (rate: string) => `Marge ${rate}`,
       withoutCost: (n: number) => (n > 1 ? `${n} lignes sans coût.` : "1 ligne sans coût."),
+      withoutCostShort: (n: number) =>
+        n > 1 ? `${n}\u00a0lignes sans\u00a0coût` : "1\u00a0ligne sans\u00a0coût",
+      missingCost: (n: number) =>
+        n > 1 ? `Ajoutez le coût de ${n} lignes` : "Ajoutez le coût de la ligne",
+      counted: (counted: number, total: number) =>
+        `Calculée sur ${counted} ligne${counted > 1 ? "s" : ""} sur ${total}.`,
+      belowShort: (threshold: string) => `sous votre seuil ${deMot(threshold)}`,
+      gaugeLabel: (max: string) => `Votre marge sur l'échelle de 0 à ${max}`,
+      gaugeThreshold: (rate: string) => `votre seuil : ${rate}`,
+      privacy: "Le client ne voit ni vos coûts ni votre marge.",
       addCost: "Ajouter leur coût",
       cost: "Votre coût unitaire (€)",
-      threshold: (rate: string) => `Votre seuil : ${rate}.`,
       below: (rate: string, threshold: string) =>
         `Ce devis vous laisse ${rate} de marge, sous votre seuil ${deMot(threshold)}. L'envoi reste possible : vous décidez.`,
     },
@@ -3737,46 +3746,55 @@ const texts = {
     statusDraft: "Brouillon",
     statusSaved: "Enregistré",
     save: "Enregistrer",
-    generate: "Suivant : aperçu",
+    generate: "Voir le devis",
     lines: "Lignes du devis",
     lineCount: (n: number) => (n <= 1 ? `${n} ligne` : `${n} lignes`),
-    addManual: "Ajouter une ligne",
-    /** Éditeur « Nette » (lot 2) : barre du haut, cartes « créer vite », lignes et totaux. */
+    emptyLines: "Votre devis est vide. Dictez vos lignes, MENAO les écrit.",
     barTitle: "Devis",
-    quick: {
-      label: "Créer les lignes plus vite",
-      dictationHint: "Dites vos lignes, MENAO les écrit",
-      conversationHint: "Elle vous pose les questions",
-      conversationShort: "Manon",
-      articles: "Mes articles",
-      articlesHint: "Reprendre un article déjà chiffré",
-      templatesShort: "Modèles",
+    /** « Ajouter » (F-455, ADR 0616) : les mots du site. */
+    add: {
+      title: "Ajouter",
+      dictate: "Dicter les lignes",
+      works: "Mes ouvrages",
+      byHand: "À la main",
+      more: "Partie, option, remise, note…",
+      section: "Partie",
+      addSection: "Ajouter une partie",
+      createSection: "Créer la partie",
+      addToSection: (name: string) => `Ajouter une ligne dans ${name}`,
+      option: "Option",
+      addOption: "Ajouter une option",
+      extras: { discount: "Remise", note: "Note", retention: "Retenue de garantie" },
+      templates: "Ancien devis",
+      withManon: "Avec Manon",
     },
-    // Mes articles (F-377) : la liste où piocher, les plus utilisés d'abord.
+    /** Rappel tant qu'il n'y a pas de logo sur les documents (ADR 0300). */
+    logo: { title: "Votre logo", missing: "Pas encore ajouté" },
+    // Mes ouvrages (F-377) : la liste où piocher, les plus utilisés d'abord.
     articles: {
-      search: "Rechercher l'article",
+      search: "Rechercher un ouvrage",
       sources: "Où piocher",
       inQuotes: (n: number) => `Dans ${n} de vos devis`,
-      empty: "Aucun article pour l'instant. Ils arrivent avec vos devis.",
+      empty: "Aucun ouvrage pour l'instant. Ils arrivent avec vos devis.",
       add: (designation: string) => `Ajouter « ${designation} »`,
       remove: (designation: string) => `Retirer « ${designation} »`,
       quantity: (designation: string) => `Quantité de « ${designation} »`,
-      submit: (n: number) => (n > 1 ? `Ajouter ${n} articles au devis` : "Ajouter au devis"),
+      submit: (n: number) => (n > 1 ? `Ajouter ${n} ouvrages au devis` : "Ajouter au devis"),
       added: (n: number) => (n > 1 ? `${n} lignes ajoutées.` : "1 ligne ajoutée."),
     },
     lineAmount: (quantity: string, price: string) => `${quantity} × ${price} HT`,
     ttc: "TTC",
     ht: "HT",
     totalsTitle: "Totaux",
+    totalDetail: (ht: string, vat: string) => `${ht} HT · TVA ${vat}`,
     vatLine: (rate: string) => `TVA ${rate}`,
     depositLine: (percent: number) => `Acompte ${percent} % à la signature`,
-    visit: (day: string, time: string) => `visite du ${day} à ${time}`,
     addLine: "Ajout d'une ligne",
     editLine: "Modification de la ligne",
     lineType: "Type de ligne",
     types: { materiel: "Matériel", main_oeuvre: "Main d'œuvre", autre: "Autre" },
     designation: "Désignation",
-    noResult: "Aucun article de vos devis ne correspond.",
+    noResult: "Aucun ouvrage de vos devis ne correspond.",
     description: "Description (optionnel)",
     quantity: "Quantité",
     unit: "Unité",
@@ -3847,6 +3865,7 @@ const texts = {
         firstName
           ? `Vérifiez une dernière fois votre devis avant de l'envoyer à ${firstName}.`
           : "Vérifiez une dernière fois votre devis avant de l'envoyer.",
+      toSend: "Continuer vers l'envoi",
       pdf: "Télécharger le PDF",
     },
     dictation: {
@@ -4096,9 +4115,15 @@ const texts = {
       client: "Client",
       clientNotice:
         "Le client recevra une notification et pourra consulter le devis dans son espace personnel.",
+      // Client du carnet (F-285, ADR 0480), comme sur le site.
+      clientLinkNotice:
+        "Votre client reçoit le devis par e-mail avec un lien personnel : il le lit, le signe ou demande une modification, sans créer de compte.",
+      clientLinkNoEmail:
+        "Pas d'e-mail dans sa fiche : après l'envoi, copiez le lien du devis depuis la fiche du chantier pour le lui envoyer par SMS ou WhatsApp.",
       chantier: "Rappel du chantier",
       insuranceMissing:
         "Votre assurance décennale est incomplète ou expirée : elle doit figurer sur le devis.",
+      insuranceLink: "Mettre à jour mes documents",
       submit: "Envoyer le devis",
       sent: "Devis envoyé : le client peut le consulter dans son espace.",
     },

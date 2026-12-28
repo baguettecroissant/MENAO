@@ -21,6 +21,7 @@ import { fromIsoDate, toIsoDate } from "@/lib/dates";
 import { formatDay } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
 import { FramedInput } from "@/ui/framed-input";
+import { useInk } from "@/ui/ink";
 import { theme } from "@/ui/theme";
 import { TAG_TONES, type FicheTone } from "./fiche-kit";
 
@@ -393,6 +394,7 @@ export function ChoiceCards<V extends string>({
   value: V;
   onChange: (value: V) => void;
 }) {
+  const ink = useInk();
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -411,7 +413,7 @@ export function ChoiceCards<V extends string>({
               }}
               style={({ pressed }) => [
                 styles.choice,
-                on && styles.choiceOn,
+                on && [styles.choiceOn, { borderColor: ink }],
                 pressed && styles.pressed,
               ]}
             >
@@ -513,6 +515,7 @@ export function CheckRow({
   error?: string;
   children?: ReactNode;
 }) {
+  const ink = useInk();
   const row = (
     <Pressable
       role="checkbox"
@@ -524,7 +527,7 @@ export function CheckRow({
       }}
       style={({ pressed }) => [styles.check, pressed && styles.pressed]}
     >
-      <View style={[styles.box, checked && styles.boxOn]}>
+      <View style={[styles.box, checked && { borderColor: ink, backgroundColor: ink }]}>
         {checked ? <Check size={14} color={colors["primary-foreground"]} strokeWidth={3} /> : null}
       </View>
       <View style={styles.checkBody}>
@@ -647,7 +650,6 @@ const styles = StyleSheet.create({
   // Bordure de 2 px : la marge intérieure perd 1 px, la carte garde sa taille.
   choiceOn: {
     borderWidth: 2,
-    borderColor: colors.foreground,
     paddingVertical: 11,
     paddingHorizontal: 13,
   },
@@ -671,7 +673,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  boxOn: { borderColor: colors.foreground, backgroundColor: colors.foreground },
   checkBody: { flex: 1, paddingTop: 2 },
   checkLabel: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: colors.foreground },
 });

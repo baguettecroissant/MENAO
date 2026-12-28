@@ -9,7 +9,7 @@ import { router } from "expo-router";
 import {
   CircleHelp,
   CircleX,
-  Receipt,
+  ReceiptEuro,
   StickyNote,
   TriangleAlert,
   UserRound,
@@ -88,7 +88,7 @@ export const notesLine = (c: ArtisanChantierDetail, example: boolean) => {
 export const ticketLine = (chantierId: string) => (
   <FoldRow
     key="ticket"
-    icon={Receipt}
+    icon={ReceiptEuro}
     title={fr.proTicket.title}
     detail={fr.proTicket.hint}
     href={{ pathname: "/pro-ticket", params: { chantier: chantierId } }}

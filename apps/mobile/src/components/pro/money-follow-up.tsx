@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
   track: { flexShrink: 1, flexDirection: "row", alignItems: "center", gap: 6 },
   trackStep: { flexDirection: "row", alignItems: "center", gap: 5 },
   trackDot: { width: 10, height: 10, borderRadius: 5 },
-  trackDotOn: { backgroundColor: colors.foreground },
+  trackDotOn: { backgroundColor: colors.ink },
   trackDotOff: {
     borderWidth: 2,
     borderColor: colors["border-strong"],
@@ -414,7 +414,7 @@ const styles = StyleSheet.create({
   trackText: { fontFamily: font.semibold, fontSize: 12, color: colors.foreground },
   trackTextOff: { color: colors["muted-foreground"] },
   trackLine: { width: 14, height: 2, backgroundColor: colors.border },
-  trackLineOn: { backgroundColor: colors.foreground },
+  trackLineOn: { backgroundColor: colors.ink },
   card: {
     gap: spacing(3),
     padding: 18,

@@ -459,7 +459,7 @@ const styles = StyleSheet.create({
     padding: spacing(4.5),
     borderRadius: 22,
     overflow: "hidden",
-    backgroundColor: colors.foreground,
+    backgroundColor: colors.ink,
   },
   eyebrow: {
     fontFamily: font.bold,

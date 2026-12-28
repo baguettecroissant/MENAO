@@ -12,7 +12,7 @@ import {
   type ExpenseStatus,
 } from "@menao/core";
 import { router } from "expo-router";
-import { Camera, Check, PenLine, Receipt, RotateCcw, Trash2 } from "lucide-react-native";
+import { Camera, Check, PenLine, ReceiptEuro, RotateCcw, Trash2 } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, Text } from "react-native";
 import Animated from "react-native-reanimated";
@@ -355,7 +355,7 @@ export function ArtisanExpensesScreen({ switcher }: { switcher?: ReactNode } = {
                       </>
                     }
                     badge={examples ? <ExampleBadge /> : undefined}
-                    icon={{ icon: Receipt, tone: ICON_TONE[status] }}
+                    icon={{ icon: ReceiptEuro, tone: ICON_TONE[status] }}
                     value={formatCentsMinus(expense.total_ttc_cents)}
                     status={{ text: t.statuses[status], tone: STATUS_TONE[status] }}
                     statusBelow

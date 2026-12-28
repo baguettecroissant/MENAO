@@ -201,11 +201,12 @@ export function exampleQuoteDraft(id: string, now = new Date()): QuoteDraft | nu
     clientLine: chantier
       ? [
           [chantier.client.first_name, chantier.client.last_name].filter(Boolean).join(" "),
-          [chantier.code_postal, chantier.ville_nom].filter(Boolean).join(" "),
+          chantier.ville_nom,
         ]
           .filter(Boolean)
-          .join(" · ") || null
+          .join(", ") || null
       : null,
+    logoMissing: false,
     defaultDeposit: DEFAULT_DEPOSIT_PERCENT,
   };
 }
