@@ -1,7 +1,9 @@
 /**
  * Voix de la secrétaire de l'artisan (F-273, ADR 0469). Quatre voix ElevenLabs au choix, deux de
  * femme et deux d'homme ; « Manon » par défaut (clé `claire`, son prénom jusqu'à la F-432 : la
- * clé reste, elle est enregistrée en base et nomme l'extrait). Un seul modèle d'assistante dans
+ * clé reste, elle est enregistrée en base et nomme l'extrait). Les trois autres ont été remplacées
+ * le 28/12/2026 (F-453, ADR 0615), jugées trop robotiques : Marine, Max et Jules reprennent les clés
+ * `lucie`, `marcel` et `alexandre`, sur un moteur plus naturel. Un seul modèle d'assistante dans
  * Vapi (ADR 0232) : la voix choisie passe en surcharge de l'appel (`assistantOverrides.voice`), et les mots qui
  * s'accordent au genre de la voix (« l'assistante » ou « l'assistant »…) par les variables de
  * l'appel. Les mêmes accords servent à l'interface (« Elle peut… », « Appelez-le… »).
@@ -14,6 +16,9 @@ export const SECRETARY_VOICE_KEYS = ["claire", "lucie", "marcel", "alexandre"] a
 export type SecretaryVoiceKey = (typeof SECRETARY_VOICE_KEYS)[number];
 export type SecretaryVoiceGender = "f" | "m";
 
+/** Moteurs d'ElevenLabs : Flash v2.5 (Manon, inchangée) et v4 Turbo (les trois autres, F-453). */
+export type SecretaryVoiceModel = "eleven_flash_v2_5" | "eleven_v4_turbo";
+
 export type SecretaryVoice = {
   /** Clé stable, enregistrée en base (`secretary_settings.voice`). */
   key: SecretaryVoiceKey;
@@ -25,22 +30,22 @@ export type SecretaryVoice = {
   provider: "11labs";
   /** Identifiant de la voix chez ElevenLabs. */
   voiceId: string;
-  model: "eleven_flash_v2_5";
+  model: SecretaryVoiceModel;
   /** Extrait à écouter, servi par le site (`apps/web/public`). */
   sample: string;
 };
 
 export const DEFAULT_SECRETARY_VOICE: SecretaryVoiceKey = "claire";
 
-const MODEL = "eleven_flash_v2_5";
 const sample = (key: SecretaryVoiceKey) => `/audio/secretaire/${key}.m4a`;
 
-// Identifiants ElevenLabs des voix (seul endroit où ils figurent), choisis le 10/12/2026.
-const VOICE_IDS: Record<SecretaryVoiceKey, string> = {
-  claire: "NEjemlRxgWmL5ZGJetsB",
-  lucie: "YxrwjAKoUKULGd0g8K9Y",
-  marcel: "kENkNtk0xyzG09WW40xE",
-  alexandre: "gP52hjM48hyNoVCbizxO",
+// Identifiants ElevenLabs des voix (seul endroit où ils figurent) : Manon choisie le 10/12/2026, les
+// trois autres le 28/12/2026. Chaque voix garde le moteur avec lequel elle a été écoutée.
+const ELEVEN: Record<SecretaryVoiceKey, { voiceId: string; model: SecretaryVoiceModel }> = {
+  claire: { voiceId: "NEjemlRxgWmL5ZGJetsB", model: "eleven_flash_v2_5" },
+  lucie: { voiceId: "6FXyooAOTqUK8m2HWm32", model: "eleven_v4_turbo" },
+  marcel: { voiceId: "Xy5q4w05TJGcKXPWeWoz", model: "eleven_v4_turbo" },
+  alexandre: { voiceId: "8qnuneLiGjGrT4A62CCe", model: "eleven_v4_turbo" },
 };
 
 const voice = (
@@ -54,17 +59,16 @@ const voice = (
   tone,
   gender,
   provider: "11labs",
-  voiceId: VOICE_IDS[key],
-  model: MODEL,
+  ...ELEVEN[key],
   sample: sample(key),
 });
 
 /** Les voix, dans l'ordre d'affichage. */
 export const SECRETARY_VOICES: readonly SecretaryVoice[] = [
   voice("claire", "Manon", "posée", "f"),
-  voice("lucie", "Lucie", "souriante", "f"),
-  voice("marcel", "Marcel", "chaleureux", "m"),
-  voice("alexandre", "Alexandre", "calme", "m"),
+  voice("lucie", "Marine", "souriante", "f"),
+  voice("marcel", "Max", "chaleureux", "m"),
+  voice("alexandre", "Jules", "calme", "m"),
 ];
 
 export function isSecretaryVoiceKey(value: unknown): value is SecretaryVoiceKey {
