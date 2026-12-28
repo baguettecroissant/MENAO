@@ -10,7 +10,8 @@ import { COMMERCIAL_DEMO_COOKIE, COMMERCIAL_DEMO_STAFF } from "./demo-cookie";
 /**
  * Démo de l'espace commercial (F-65, lot 57, ADR 0344) : ouverte par le lien à clé secrète, qui
  * pose un cookie. Chaque page revérifie la clé (lien changé ou désactivé : la démo se ferme).
- * L'équipe l'ouvre aussi depuis le back-office (ADR 0428) : sans clé, son rôle est revérifié.
+ * Un conseiller connecté garde son espace. L'équipe l'ouvre aussi depuis le back-office (ADR 0428) :
+ * sans clé, son rôle est revérifié.
  * Troisième entrée, sans cookie : le compte de démonstration (ADR 0544), reconnu dans `space.ts`.
  */
 export const commercialDemoActive = cache(async (): Promise<boolean> => {
@@ -18,6 +19,10 @@ export const commercialDemoActive = cache(async (): Promise<boolean> => {
   if (key === COMMERCIAL_DEMO_STAFF) return staffSignedIn();
   if (!key || !/^[a-f0-9]{32}$/.test(key)) return false;
   const supabase = await createClient();
+  // Connecté avec son propre compte de conseiller : c'est lui qui s'ouvre, même si le lien de démo
+  // est passé un jour par ce navigateur (F-448).
+  const { data: auth } = await supabase.auth.getClaims();
+  if (auth && roleFromAppMetadata(auth.claims.app_metadata) === "commercial") return false;
   const { data } = await supabase.rpc("commercial_demo_open", { p_key: key });
   return data === true;
 });
