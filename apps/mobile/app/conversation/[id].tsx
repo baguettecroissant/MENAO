@@ -42,6 +42,7 @@ import { Notice, Screen, Tappable } from "@/ui";
 import { KeyboardShift } from "@/ui/keyboard";
 import { useInk } from "@/ui/ink";
 import { theme } from "@/ui/theme";
+import { useScreenEdges } from "@/ui/top-edge";
 import { ExampleLock } from "@/components/examples";
 import { BlueWash } from "@/components/client-space-kit";
 
@@ -58,6 +59,7 @@ const { colors, font, radius, spacing } = theme;
 export default function ConversationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { refresh } = useUnread();
+  const edges = useScreenEdges();
   const artisan = useSession().space === "artisan";
   const agentHere = useAgentAvailable();
   const load = useCallback(() => loadConversation(id, artisan), [id, artisan]);
@@ -168,7 +170,7 @@ export default function ConversationScreen() {
   const phone = conversation.phone;
   const { block, lock } = conversation;
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+    <SafeAreaView style={styles.safe} edges={edges}>
       <BlueWash />
       <View style={styles.header}>
         <View style={styles.person}>

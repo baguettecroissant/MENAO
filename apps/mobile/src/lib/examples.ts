@@ -18,6 +18,9 @@ export function examplesActive(): boolean {
   return active;
 }
 
+/** Pastilles du menu et des onglets pendant les exemples, comme sur le site (`/pro/decouvrir`). */
+export const EXAMPLE_BADGES = { requests: 2, messages: 1, quotes: 1, reviews: 1 } as const;
+
 /** Entre dans le mode exemples ou en sort ; les écrans repartent de zéro (cache vidé). */
 export function setExamplesActive(on: boolean): void {
   if (active === on) return;

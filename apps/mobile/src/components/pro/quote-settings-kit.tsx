@@ -25,6 +25,7 @@ import { goBack } from "@/lib/navigation";
 import type { SaveStatus } from "@/lib/use-auto-save";
 import { Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
+import { useScreenEdges } from "@/ui/top-edge";
 import { PREVIEW_FAB_SPACE, PreviewFab } from "./quote-preview";
 
 /**
@@ -108,9 +109,10 @@ export function SettingsScreen({
   overlay?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const edges = useScreenEdges();
   const [refreshing, setRefreshing] = useState(false);
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+    <SafeAreaView style={styles.safe} edges={edges}>
       <BlueWash />
       <ScrollView
         contentContainerStyle={[

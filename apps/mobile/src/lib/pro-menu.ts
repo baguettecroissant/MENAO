@@ -14,7 +14,7 @@ import {
   type TeamPosition,
   type VisibilityCondition,
 } from "@menao/core";
-import { examplesActive } from "./examples";
+import { EXAMPLE_BADGES, examplesActive } from "./examples";
 import { loadArtisanChantiers } from "./pro-chantiers";
 import { countReviewsToAnswer } from "./pro-reviews";
 import { loadProfileHub } from "./profile-hub";
@@ -67,7 +67,12 @@ export async function loadProMenu(): Promise<ProMenu | null> {
       position: "patron",
       visibility: null,
       example: true,
-      badges: { quotes: 0, reviews: 0, secretary: secretary?.count ?? 0, company: 0 },
+      badges: {
+        quotes: EXAMPLE_BADGES.quotes,
+        reviews: EXAMPLE_BADGES.reviews,
+        secretary: secretary?.count ?? 0,
+        company: 0,
+      },
     };
   }
   const { data } = await supabase.rpc("pro_space_context", {
