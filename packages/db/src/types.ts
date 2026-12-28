@@ -13538,10 +13538,7 @@ export type Database = {
         Returns: boolean;
       };
       hide_space_examples: { Args: Record<PropertyKey, never>; Returns: undefined };
-      installments_open_for_quote: {
-        Args: { p_quote_id: string };
-        Returns: boolean;
-      };
+      installments_open_for_quote: { Args: { p_quote_id: string }; Returns: boolean };
       invite_artisan: {
         Args: {
           p_city: string;
