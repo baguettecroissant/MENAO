@@ -7491,6 +7491,7 @@ export const fr = {
             ? `jours ${index} à ${index + shown - 1} sur ${count}`
             : `jour ${index} sur ${count}`,
         absent: "Absent",
+        absentUntil: (day: string) => `Absent jusqu'au ${day}`,
         more: (n: number) => (n === 1 ? "+1 autre" : `+${n} autres`),
         free: {
           journee: "Journée libre",

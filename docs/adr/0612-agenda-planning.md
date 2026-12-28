@@ -28,8 +28,7 @@ passés et à venir.
 
 ## Conséquences
 
-- L'appli garde l'ancien écran jusqu'à sa propre refonte, avec ses règles dans
-  `apps/mobile/src/components/pro/agenda/hour-grid-rules.ts`, à supprimer à ce moment-là.
+- L'appli suit avec les mêmes trois vues (ADR 0613).
 - Déplacer un rendez-vous à la souris change le jour, pas l'heure ; l'heure se change dans la fiche.
 
 ## Renvoi vers Manon

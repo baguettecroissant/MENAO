@@ -3,8 +3,10 @@
 import {
   CLIENT_VISIT_PREFIX,
   addDays,
+  dayHours,
   daysBetween,
   minutesToTime,
+  mondayOf,
   parisDateTime,
   parisLocalToDate,
   parseQuickEntry,
@@ -42,6 +44,17 @@ export type EditorOpen =
   | { mode: "create"; date: string; startMinutes: number; chantierId?: string }
   | { mode: "edit"; item: AgendaItem; repeatUntil?: string | null };
 
+/** Éléments et absences des jours choisis, lus à part de la période affichée (F-451). */
+export type CheckedDays = {
+  first: string;
+  last: string;
+  items: readonly AgendaItem[];
+  absences: readonly AgendaAbsence[];
+};
+
+/** Jours de travaux contrôlés d'avance : la première semaine. */
+const CHECKED_DAYS = 7;
+
 const fold = (s: string) =>
   s
     .normalize("NFD")
@@ -69,6 +82,12 @@ function guess(choices: readonly AgendaChoice[], title: string): string | null {
   return found?.id ?? null;
 }
 
+/** Heures d'une journée de travaux, en minutes. */
+function workTimes(hours: readonly HoursRange[], date: string) {
+  const day = dayHours(hours, date);
+  return { start: timeToMinutes(day.start), end: timeToMinutes(day.end) };
+}
+
 export function ItemEditor({
   open,
   onClose,
@@ -76,8 +95,10 @@ export function ItemEditor({
   requests,
   chantiers,
   hours,
-  absences,
-  items,
+  absences: shownAbsences,
+  items: shownItems,
+  checked = null,
+  onCheck,
 }: {
   open: EditorOpen;
   onClose: () => void;
@@ -87,10 +108,14 @@ export function ItemEditor({
   hours: readonly HoursRange[];
   absences: readonly AgendaAbsence[];
   items: readonly AgendaItem[];
+  checked?: CheckedDays | null;
+  onCheck?: (first: string, last: string) => void;
 }) {
   const editing = open.mode === "edit" ? open.item : null;
   const initial = (() => {
     if (open.mode === "create") {
+      // Jours de travaux : la journée entière, dans les horaires de l'artisan.
+      if (open.chantierId) return { date: open.date, ...workTimes(hours, open.date) };
       return {
         date: open.date,
         start: open.startMinutes,
@@ -122,6 +147,8 @@ export function ItemEditor({
   const [end, setEnd] = useState(minutesToTime(initial.end));
   // L'heure de fin ne s'affiche que pour une durée hors des choix.
   const [customEnd, setCustomEnd] = useState(!isPreset(initial.end - initial.start));
+  // Tant que l'heure n'est pas choisie, le type propose la sienne : une heure, ou la journée.
+  const [timed, setTimed] = useState(Boolean(editing));
   const [requestId, setRequestId] = useState("");
   const [chantierId, setChantierId] = useState(
     editing?.chantierId ?? (open.mode === "create" ? open.chantierId : null) ?? "",
@@ -146,16 +173,33 @@ export function ItemEditor({
   const validTime =
     /^\d{2}:\d{2}$/.test(start) && /^\d{2}:\d{2}$/.test(end) && minutes >= 15 && Boolean(date);
 
+  function pickKind(next: Kind) {
+    setKind(next);
+    if (timed || next === kind) return;
+    const own =
+      next === "chantier"
+        ? workTimes(hours, date)
+        : open.mode === "create"
+          ? { start: open.startMinutes, end: Math.min(open.startMinutes + 60, 24 * 60 - 1) }
+          : initial;
+    setStart(minutesToTime(own.start));
+    setEnd(minutesToTime(own.end));
+    setCustomEnd(!isPreset(own.end - own.start));
+  }
+
   function applyQuick(text: string) {
     setQuick(text);
     const q = parseQuickEntry(text, new Date());
-    if (q.kind && !editing) setKind(q.kind);
+    if (q.kind && !editing) pickKind(q.kind);
     if (q.date) setDate(q.date);
     if (q.endDate) setUntil(q.endDate);
     const s = q.start ?? (q.durationMinutes ? start : null);
     if (q.start) setStart(q.start);
     if (s) {
-      const length = q.durationMinutes ?? minutes;
+      // « Terrasse Leroy du 8 au 10 déc 8h » : la journée de travaux, à partir de 8 h.
+      const work = !timed && (q.kind ?? kind) === "chantier";
+      const day = work ? workTimes(hours, q.date ?? date).end - timeToMinutes(s) : 0;
+      const length = q.durationMinutes ?? (day >= 60 ? day : minutes);
       setEnd(endAfter(s, length));
       if (!isPreset(length)) setCustomEnd(true);
     }
@@ -166,12 +210,14 @@ export function ItemEditor({
   }
 
   function setDuration(d: number) {
+    setTimed(true);
     setEnd(endAfter(start, d));
     setCustomEnd(false);
   }
 
   /** Nouvelle heure de début : la durée suit, sauf quand la fin est choisie à la main. */
   function changeStart(value: string) {
+    setTimed(true);
     setStart(value);
     if (!customEnd && /^\d{2}:\d{2}$/.test(value)) setEnd(endAfter(value, minutes || 60));
   }
@@ -184,11 +230,22 @@ export function ItemEditor({
         )
       : [date];
 
-  const others = items.filter((i) => i.id !== editing?.id);
+  // Les semaines des jours choisis se lisent à part : la période affichée n'en sait rien.
+  const checkedDays = workDays.slice(0, CHECKED_DAYS);
+  const first = date ? mondayOf(date) : "";
+  const last = date ? addDays(mondayOf(checkedDays.at(-1) ?? date), 6) : "";
+  useEffect(() => {
+    if (first && last) onCheck?.(first, last);
+  }, [first, last, onCheck]);
+  const read = checked && checked.first === first && checked.last === last ? checked : null;
+  const known = onCheck ? read : { items: shownItems, absences: shownAbsences };
+
+  const others = (known?.items ?? []).filter((i) => i.id !== editing?.id);
+  const absences = known?.absences ?? [];
   const warnings = (() => {
     if (!validTime) return [];
     const list: string[] = [];
-    for (const d of workDays.slice(0, 7)) {
+    for (const d of checkedDays) {
       const at = parisLocalToDate(d, start);
       for (const w of slotWarnings({
         start: at,
@@ -196,6 +253,7 @@ export function ItemEditor({
         hours,
         absences,
         busy: others,
+        workDay: kind === "chantier",
       })) {
         if (w !== "conflit") list.push(fr.pro.appointment.warnings[w]);
         else {
@@ -208,6 +266,14 @@ export function ItemEditor({
     }
     return [...new Set(list)];
   })();
+
+  // « 4 jours de travaux · libre, dans vos horaires » ; le nombre de jours seul le temps de lire.
+  const count = kind === "chantier" && !editing ? te.days(workDays.length) : null;
+  const summary = known
+    ? count
+      ? `${count} · ${te.free.toLowerCase()}`
+      : te.free
+    : (count ?? "\u00a0");
 
   function submit() {
     setError(null);
@@ -338,7 +404,7 @@ export function ItemEditor({
                 key={k}
                 type="button"
                 aria-pressed={kind === k}
-                onClick={() => setKind(k)}
+                onClick={() => pickKind(k)}
                 className={`min-h-11 rounded-pill px-2 text-[0.9375rem] font-semibold focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
                   kind === k ? "bg-surface text-foreground shadow-card" : "text-muted-foreground"
                 }`}
@@ -430,7 +496,10 @@ export function ItemEditor({
                 type="time"
                 step={900}
                 value={end}
-                onChange={(e) => setEnd(e.target.value)}
+                onChange={(e) => {
+                  setTimed(true);
+                  setEnd(e.target.value);
+                }}
                 className={inputClasses}
               />
             </label>
@@ -501,11 +570,12 @@ export function ItemEditor({
         )}
 
         {warnings.length === 0 && validTime ? (
-          <p className="flex items-center gap-2 text-sm font-semibold text-success">
-            <Check aria-hidden="true" className="size-4" />
-            {kind === "chantier" && !editing
-              ? `${te.days(workDays.length)} · ${te.free.toLowerCase()}`
-              : te.free}
+          // Rien n'est dit « libre » avant d'avoir lu ces jours-là.
+          <p
+            className={`flex items-center gap-2 text-sm font-semibold ${known ? "text-success" : "text-muted-foreground"}`}
+          >
+            {known && <Check aria-hidden="true" className="size-4" />}
+            {summary}
           </p>
         ) : (
           warnings.map((w) => (

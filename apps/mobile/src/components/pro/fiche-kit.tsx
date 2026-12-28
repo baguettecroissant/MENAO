@@ -2,7 +2,7 @@ import { useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { CHANTIER_STEPS } from "@menao/core";
 import { Check, ChevronLeft, type LucideIcon } from "lucide-react-native";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -47,6 +47,8 @@ const { colors, font, radius, spacing } = theme;
 
 /** Défilement au-delà duquel la barre d'état reçoit son fond (bandeau photo de 250 points). */
 const SHADE_AFTER = 240;
+/** Distance du bas (points) à partir de laquelle la suite d'une longue liste se lit. */
+const NEAR_END = 900;
 
 /** Première lettre en majuscule (« votre client » en début de phrase). */
 export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -73,6 +75,8 @@ export function FicheScreen({
   lightStatus = false,
   deskNav = true,
   onRefresh,
+  onNearEnd,
+  scrollRef,
   children,
 }: {
   title?: string;
@@ -107,6 +111,9 @@ export function FicheScreen({
   /** Dossier d'inscription : `false` quand la barre d'étapes porte déjà le retour (F-444). */
   deskNav?: boolean;
   onRefresh?: () => Promise<unknown>;
+  /** Le bas de la page approche : lire la suite d'une longue liste (planning, F-451). */
+  onNearEnd?: () => void;
+  scrollRef?: RefObject<ScrollViewInstance | null>;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
@@ -147,12 +154,16 @@ export function FicheScreen({
         // Sans pied qui remonte, le contenu défile au-dessus du clavier : un bouton sous le champ
         // reste joignable sans fermer le clavier (F-264).
         automaticallyAdjustKeyboardInsets={!keyboard}
-        scrollEventThrottle={underStatus ? 32 : undefined}
+        ref={scrollRef}
+        scrollEventThrottle={underStatus || onNearEnd ? 32 : undefined}
         onScroll={
-          underStatus
+          underStatus || onNearEnd
             ? (e) => {
-                const next = e.nativeEvent.contentOffset.y > SHADE_AFTER;
-                if (next !== shaded) setShaded(next);
+                const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+                const next = contentOffset.y > SHADE_AFTER;
+                if (underStatus && next !== shaded) setShaded(next);
+                if (contentSize.height - layoutMeasurement.height - contentOffset.y < NEAR_END)
+                  onNearEnd?.();
               }
             : undefined
         }

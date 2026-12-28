@@ -3,7 +3,12 @@
  * premier affichage (client Supabase du serveur) et à la navigation dans le navigateur (client
  * Supabase du navigateur, mode appli, ADR 0405). Les droits sont ceux du compte (RLS).
  */
-import { agendaItemsFrom, type Absence, type AgendaItem as CoreAgendaItem } from "@menao/core";
+import {
+  agendaItemsFrom,
+  worksStarts,
+  type Absence,
+  type AgendaItem as CoreAgendaItem,
+} from "@menao/core";
 import type { Database } from "@menao/db";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -42,6 +47,19 @@ export async function fetchActivity(supabase: AgendaClient): Promise<AgendaActiv
     supabase.rpc("artisan_chantiers"),
   ]);
   return { inbox: inbox ?? [], chantiers: chantiers ?? [] };
+}
+
+/** Premier jour de travaux de ces chantiers (vue « Chantiers », F-451). */
+export async function fetchWorkStarts(
+  supabase: AgendaClient,
+  chantierIds: readonly string[],
+): Promise<Record<string, string>> {
+  const { data } = await supabase
+    .from("chantier_work_slots")
+    .select("chantier_id, starts_at")
+    .in("chantier_id", [...chantierIds])
+    .order("starts_at");
+  return worksStarts(data ?? []);
 }
 
 /** Absences qui touchent la période (dates AAAA-MM-JJ, bornes incluses), passées comprises. */

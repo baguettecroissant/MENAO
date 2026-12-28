@@ -1,4 +1,4 @@
-import { addressWithPlace, agentRouteUrl, parisDateTime, smsHref, type Route } from "@menao/core";
+import { agentRouteUrl, parisDateTime, smsHref, type Route } from "@menao/core";
 import { router } from "expo-router";
 import {
   CalendarDays,
@@ -33,8 +33,9 @@ import {
 } from "@/lib/pro-agenda";
 import { Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
-import { ConfirmationPill, Stripes } from "./agenda-kit";
-import { blockBorder, kindLabel, lookOf, placeOf, titleOf } from "./look";
+import { ConfirmationPill } from "./agenda-kit";
+import { capitalize, dayName } from "./item-card";
+import { colorOf, kindLabel, titleOf, whereOf } from "./look";
 
 const { colors, font } = theme;
 const tp = fr.proAgenda.board.panel;
@@ -78,6 +79,7 @@ export function ItemSheet({
   canNotify = false,
   offline = false,
   onClose,
+  onEdit,
   onDeleted,
   onCancelled,
 }: {
@@ -93,6 +95,8 @@ export function ItemSheet({
   /** Hors connexion : agenda gardé, rien ne s'écrit (lot 6). */
   offline?: boolean;
   onClose: () => void;
+  /** « Modifier » touché, juste avant d'ouvrir le formulaire. */
+  onEdit?: (item: AgendaEntry) => void;
   onDeleted: () => void;
   /** Visite annulée ; chantier dont proposer tout de suite d'autres créneaux, ou null. */
   onCancelled?: (proposeFor: string | null) => void;
@@ -148,14 +152,13 @@ export function ItemSheet({
     new Date(item.start).getTime() + item.durationMinutes * 60_000,
   ).toISOString();
   // Ville et code postal sans répétition quand la voie les contient (F-265, P2-14).
-  const where = info?.adresse ? addressWithPlace(info.adresse, info.place) : placeOf(item);
+  const where = whereOf(item, info);
   const editable =
     canEdit && (item.kind === "visite" || item.kind === "chantier" || item.kind === "creneau");
 
   const shown = contact && contact.chantierId === contactId ? contact : null;
   const phone = example ? null : (item.secretary?.callerPhone ?? shown?.phone ?? null);
-  const look = lookOf(item);
-  const Icon = look.icon;
+  const color = colorOf(item);
   const now = new Date();
   const badge = confirmationBadge(item.visit, item.start, now);
   const appointmentId = item.kind === "visite" ? (item.visit?.appointmentId ?? null) : null;
@@ -224,20 +227,14 @@ export function ItemSheet({
     <BottomSheet visible onClose={onClose} title={kindLabel(item)} closeLabel={tp.close}>
       <View style={styles.body}>
         <View style={styles.head}>
-          <View style={styles.titleRow}>
-            <View style={[styles.typeTile, { backgroundColor: look.bg }, blockBorder(look)]}>
-              <Stripes look={look} />
-              <Icon size={18} color={look.fg} strokeWidth={2.4} />
-            </View>
-            <Text role="heading" style={[styles.title, styles.flex]}>
-              {titleOf(item)}
-            </Text>
-          </View>
-          <Text style={styles.when}>
-            {formatCivilDay(parisDateTime(new Date(item.start)).date)} · {formatTime(item.start)} –{" "}
-            {formatTime(end)}
+          <Text role="heading" style={styles.title}>
+            {titleOf(item)}
+          </Text>
+          <Text style={[styles.when, { color: color.fg }]}>
+            {capitalize(dayName(parisDateTime(new Date(item.start)).date))} ·{" "}
+            {formatTime(item.start)} – {formatTime(end)}
             {item.workDay
-              ? ` · ${fr.proAgenda.board.workDay(item.workDay.index, item.workDay.count)}`
+              ? ` · ${fr.proAgenda.board.workDayLong(item.workDay.index, item.workDay.count)}`
               : ""}
           </Text>
           {item.seriesId && item.repeatUntil ? (
@@ -458,6 +455,7 @@ export function ItemSheet({
             <Pressable
               role="button"
               onPress={() => {
+                onEdit?.(item);
                 onClose();
                 router.push({ pathname: "/pro-agenda/nouveau", params: editParams(item) });
               }}
@@ -525,15 +523,6 @@ const styles = StyleSheet.create({
   head: { gap: 6 },
   title: { fontFamily: font.display, fontSize: 24, lineHeight: 28, color: colors.foreground },
   flex: { flex: 1 },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  typeTile: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
   badgeRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   badgeOutline: { borderRadius: 10, borderWidth: 1, borderColor: colors.border },
   reason: {
@@ -545,7 +534,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   checkRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 },
-  when: { fontFamily: font.regular, fontSize: 15, color: colors.label },
+  when: { fontFamily: font.semibold, fontSize: 15.5, lineHeight: 21 },
   row: { flexDirection: "row", alignItems: "center", gap: 6 },
   muted: {
     fontFamily: font.regular,

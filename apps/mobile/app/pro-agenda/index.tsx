@@ -6,9 +6,9 @@ import { fr } from "@/i18n/fr";
 import { toast } from "@/ui";
 
 /**
- * Agenda de l'artisan (F-44, F-202), ouvert depuis l'accueil et « Actions rapides ». `vue` : jour
- * ou mois ; `date` (ou l'ancien `semaine`) : le jour à afficher ; `bloque` : créneau tout juste
- * bloqué.
+ * Agenda de l'artisan (F-44, F-451), ouvert depuis l'accueil et « Actions rapides ». `vue` : mois
+ * ou chantiers, le planning sinon ; `date` (ou l'ancien `semaine`) : le jour à afficher ;
+ * `bloque` : créneau tout juste bloqué.
  */
 export default function Agenda() {
   const { vue, date, semaine, bloque } = useLocalSearchParams<{
@@ -25,7 +25,7 @@ export default function Agenda() {
   return (
     <AgendaApp
       key={`${vue ?? ""}-${day ?? ""}`}
-      initialView={vue === "mois" ? "mois" : "jour"}
+      initialView={vue === "mois" || vue === "chantiers" ? vue : "planning"}
       initialDate={day}
     />
   );

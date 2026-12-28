@@ -1,6 +1,7 @@
 import {
   CLIENT_VISIT_PREFIX,
   addDays,
+  dayHours,
   daysBetween,
   minutesToTime,
   parisLocalToDate,
@@ -13,14 +14,14 @@ import {
   weekdayOf,
   type AgendaMove,
 } from "@menao/core";
+import { AGENDA_COLORS } from "@menao/ui-tokens";
 import { router, useLocalSearchParams } from "expo-router";
-import { Check, Sparkles, TriangleAlert } from "lucide-react-native";
+import { Check, HardHat, Lock, Sparkles, TriangleAlert, UserRound } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { DateTimeFields, TimeField } from "@/components/date-time-fields";
 import { DictationButton } from "@/components/dictation-button";
 import { FicheButton, FicheCard, FicheScreen } from "@/components/pro/fiche-kit";
-import { LOOKS } from "@/components/pro/agenda/look";
 import { withTeamPermission } from "@/components/team-gate";
 import { requestAgendaDay } from "@/lib/agenda-jump";
 import { fr } from "@/i18n/fr";
@@ -43,6 +44,12 @@ const { colors, font } = theme;
 const te = fr.proAgenda.board.editor;
 const DURATIONS = [30, 60, 90, 120, 240, 480] as const;
 type Kind = "visite" | "chantier" | "creneau";
+/** Icône et couleur de chaque type, les couleurs de l'agenda. */
+const TYPES = {
+  visite: { icon: UserRound, color: AGENDA_COLORS.client },
+  chantier: { icon: HardHat, color: AGENDA_COLORS.chantier },
+  creneau: { icon: Lock, color: AGENDA_COLORS.perso },
+} as const;
 const TIME = /^\d{2}:\d{2}$/;
 
 const fold = (s: string) =>
@@ -77,6 +84,8 @@ function AgendaEditorScreen() {
     repete?: string;
   }>();
   const editing = params.mode === "edit";
+  // « Choisir les dates » d'un chantier : il est déjà connu, seuls les jours restent à choisir.
+  const planning = !editing && params.type === "chantier" && Boolean(params.chantierId);
   const today = parisToday();
   const [kind, setKind] = useState<Kind>(
     params.type === "chantier" || params.type === "creneau" ? params.type : "visite",
@@ -88,6 +97,8 @@ function AgendaEditorScreen() {
     params.debut && TIME.test(params.debut) ? params.debut : "08:00",
   );
   const [end, setEnd] = useState(params.fin && TIME.test(params.fin) ? params.fin : "09:00");
+  // Tant que l'heure n'est pas choisie, le type propose la sienne : une heure, ou la journée.
+  const [timed, setTimed] = useState(editing);
   const [requestId, setRequestId] = useState("");
   const [chantierId, setChantierId] = useState(params.chantierId ?? "");
   const [label, setLabel] = useState(params.motif ?? "");
@@ -112,10 +123,34 @@ function AgendaEditorScreen() {
         )
       : [date];
 
+  function pickKind(next: Kind) {
+    setKind(next);
+    if (timed || next === kind) return;
+    const day = dayHours(hours, date);
+    const from = next === "chantier" ? day.start : (params.debut ?? "08:00");
+    setStart(from);
+    setEnd(next === "chantier" ? day.end : (params.fin ?? minutesToTime(timeToMinutes(from) + 60)));
+  }
+
+  function chooseStart(time: string) {
+    setTimed(true);
+    setStart(time);
+  }
+
+  function chooseEnd(time: string) {
+    setTimed(true);
+    setEnd(time);
+  }
+
+  function pickDate(day: string) {
+    setDate(day);
+    if (until < day) setUntil(day);
+  }
+
   function applyQuick(text: string) {
     setQuick(text);
     const q = parseQuickEntry(text, new Date());
-    if (q.kind && !editing) setKind(q.kind);
+    if (q.kind && !editing) pickKind(q.kind);
     if (q.date) {
       setDate(q.date);
       setUntil(q.endDate ?? q.date);
@@ -124,9 +159,13 @@ function AgendaEditorScreen() {
     if (q.start) setStart(q.start);
     if (q.durationMinutes)
       setEnd(minutesToTime(Math.min(timeToMinutes(s) + q.durationMinutes, 23 * 60 + 59)));
-    else if (q.start && !q.durationMinutes)
-      setEnd(minutesToTime(Math.min(timeToMinutes(q.start) + 60, 23 * 60 + 59)));
     const k = q.kind ?? kind;
+    if (q.start && !q.durationMinutes) {
+      // « Terrasse Leroy du 8 au 10 déc 8h » : la journée de travaux, à partir de 8 h.
+      const from = timeToMinutes(q.start);
+      const day = k === "chantier" ? timeToMinutes(dayHours(hours, q.date ?? date).end) - from : 0;
+      setEnd(minutesToTime(Math.min(from + (day >= 60 ? day : 60), 23 * 60 + 59)));
+    }
     if (k === "creneau") setLabel(q.title);
     if (k === "visite" && choices) setRequestId((id) => guess(choices.requests, q.title) ?? id);
     if (k === "chantier" && choices) setChantierId((id) => guess(choices.chantiers, q.title) ?? id);
@@ -152,6 +191,7 @@ function AgendaEditorScreen() {
         hours,
         absences: agenda.absences,
         busy: others,
+        workDay: kind === "chantier",
       })) {
         if (w !== "conflit") list.push(fr.proAppointment.warnings[w]);
         else {
@@ -218,19 +258,20 @@ function AgendaEditorScreen() {
   }
 
   const typePill = (k: Kind) => {
-    const look = LOOKS[k];
-    const Icon = look.icon;
+    const { icon: Icon, color } = TYPES[k];
     const on = kind === k;
     return (
       <Pressable
         key={k}
         role="button"
         aria-pressed={on}
-        onPress={() => setKind(k)}
-        style={[styles.type, on ? { backgroundColor: look.bg, borderColor: look.bar } : null]}
+        onPress={() => pickKind(k)}
+        style={[styles.type, on ? { backgroundColor: color.bg, borderColor: color.dot } : null]}
       >
-        <Icon size={20} color={on ? look.fg : colors.label} />
-        <Text style={[styles.typeText, { color: on ? look.fg : colors.label }]}>{te.types[k]}</Text>
+        <Icon size={20} color={on ? color.fg : colors.label} />
+        <Text style={[styles.typeText, { color: on ? color.fg : colors.label }]}>
+          {te.types[k]}
+        </Text>
       </Pressable>
     );
   };
@@ -267,11 +308,21 @@ function AgendaEditorScreen() {
 
   return (
     <FicheScreen
-      title={editing ? te.titleEdit : te.titleNew}
+      title={editing ? te.titleEdit : planning ? te.titlePlan : te.titleNew}
       keyboard
       footer={<FicheButton label={te.save} onPress={() => void submit()} loading={pending} tall />}
     >
-      {!editing ? (
+      {planning ? (
+        <FicheCard padding={4} gap={1}>
+          <Text style={styles.planTitle}>
+            {choices?.chantiers.find((c) => c.id === chantierId)?.label ?? " "}
+          </Text>
+          <Text style={styles.muted}>
+            {choices?.chantiers.find((c) => c.id === chantierId)?.place ?? " "}
+          </Text>
+        </FicheCard>
+      ) : null}
+      {!editing && !planning ? (
         <View style={styles.quickWrap}>
           <View style={styles.quick}>
             <Sparkles size={18} color={colors.primary} />
@@ -292,7 +343,7 @@ function AgendaEditorScreen() {
         </View>
       ) : null}
 
-      {!editing ? (
+      {!editing && !planning ? (
         <View style={styles.types}>
           {(["visite", "chantier", "creneau"] as const).map(typePill)}
         </View>
@@ -300,13 +351,13 @@ function AgendaEditorScreen() {
       {error ? <Notice tone="error">{error}</Notice> : null}
 
       <FicheCard padding={4} gap={3}>
-        <DateTimeFields date={date} minDate={today} dateLabel={te.date} onDate={setDate} />
+        <DateTimeFields date={date} minDate={today} dateLabel={te.date} onDate={pickDate} />
         <View style={styles.times}>
           <View style={styles.flex}>
-            <TimeField label={te.start} time={start} onTime={setStart} compact />
+            <TimeField label={te.start} time={start} onTime={chooseStart} compact />
           </View>
           <View style={styles.flex}>
-            <TimeField label={te.end} time={end} onTime={setEnd} compact />
+            <TimeField label={te.end} time={end} onTime={chooseEnd} compact />
           </View>
         </View>
         <View style={styles.durations}>
@@ -318,7 +369,7 @@ function AgendaEditorScreen() {
                 role="button"
                 aria-pressed={on}
                 onPress={() =>
-                  setEnd(minutesToTime(Math.min(timeToMinutes(start) + d, 23 * 60 + 59)))
+                  chooseEnd(minutesToTime(Math.min(timeToMinutes(start) + d, 23 * 60 + 59)))
                 }
                 style={[styles.duration, on && styles.durationOn]}
               >
@@ -344,11 +395,15 @@ function AgendaEditorScreen() {
 
       {kind === "chantier" && !editing ? (
         <FicheCard padding={4} gap={2}>
-          <Text style={styles.heading}>{te.chantier}</Text>
-          {choices && choices.chantiers.length === 0 ? (
-            <Text style={styles.muted}>{te.chantierNone}</Text>
-          ) : (
-            pick(choices?.chantiers ?? [], chantierId, setChantierId)
+          {planning ? null : (
+            <>
+              <Text style={styles.heading}>{te.chantier}</Text>
+              {choices && choices.chantiers.length === 0 ? (
+                <Text style={styles.muted}>{te.chantierNone}</Text>
+              ) : (
+                pick(choices?.chantiers ?? [], chantierId, setChantierId)
+              )}
+            </>
           )}
           <DateTimeFields date={until} minDate={date} dateLabel={te.until} onDate={setUntil} />
           <Text style={styles.muted}>{te.days(workDays.length)}</Text>
@@ -422,6 +477,7 @@ function AgendaEditorScreen() {
 }
 
 const styles = StyleSheet.create({
+  planTitle: { fontFamily: font.semibold, fontSize: 17, lineHeight: 23, color: colors.foreground },
   quickWrap: { gap: 6 },
   quick: {
     flexDirection: "row",

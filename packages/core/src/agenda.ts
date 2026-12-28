@@ -254,6 +254,20 @@ export type SlotWarning = "hors_horaires" | "absence" | "conflit";
  */
 export const START_CHECK_MINUTES = 0;
 
+/** Une seule plage par jour, de l'ouverture à la fermeture. */
+function wholeDays(hours: readonly HoursRange[]): HoursRange[] {
+  const days = new Map<Weekday, HoursRange>();
+  for (const h of hours) {
+    const day = days.get(h.weekday);
+    days.set(h.weekday, {
+      weekday: h.weekday,
+      start: day && day.start < h.start ? day.start : h.start,
+      end: day && day.end > h.end ? day.end : h.end,
+    });
+  }
+  return [...days.values()];
+}
+
 /**
  * Avertissements (non bloquants) pour un rendez-vous : pendant une absence, hors des horaires
  * de travail (s'ils sont renseignés), ou en même temps qu'un autre élément de l'agenda.
@@ -264,17 +278,21 @@ export function slotWarnings({
   hours,
   absences,
   busy,
+  workDay = false,
 }: {
   start: Date;
   durationMinutes: number;
   hours: readonly HoursRange[];
   absences: readonly Absence[];
   busy: readonly BusySlot[];
+  /** Journée de travaux (F-451) : passer par la pause de midi n'est pas sortir des horaires. */
+  workDay?: boolean;
 }): SlotWarning[] {
   const { date, minutes } = parisDateTime(start);
   const warnings: SlotWarning[] = [];
+  const open = workDay ? wholeDays(hours) : hours;
   if (absenceOn(absences, date)) warnings.push("absence");
-  else if (hours.length > 0 && !withinHours(hours, date, minutes, minutes + durationMinutes)) {
+  else if (hours.length > 0 && !withinHours(open, date, minutes, minutes + durationMinutes)) {
     warnings.push("hors_horaires");
   }
   if (slotConflicts(start, durationMinutes, busy).length > 0) warnings.push("conflit");

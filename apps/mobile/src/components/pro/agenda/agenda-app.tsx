@@ -1,73 +1,88 @@
 import {
-  absenceOn,
   addDays,
+  dayHours,
   dayRoutes,
-  freeDays,
+  firstFreeStart,
+  minutesToTime,
   mondayOf,
   monthWeeks,
-  movedItem,
+  nextAgendaItem,
   parisDateTime,
   parisToday,
+  searchAgenda,
   shiftMonth,
   teamCan,
-  weekDates,
-  type AgendaMove,
+  worksToDate,
   type Route,
 } from "@menao/core";
 import { router, useFocusEffect } from "expo-router";
-import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react-native";
-import { useCallback, useRef, useState } from "react";
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
-import { BottomSheet } from "@/components/bottom-sheet";
-import { SlotsSheet } from "@/components/messages/rich";
-import { FicheButton, FicheScreen, PillTabs } from "@/components/pro/fiche-kit";
-import { fr } from "@/i18n/fr";
-import { examplesActive } from "@/lib/examples";
+import { ChevronLeft, ChevronRight, Plus, Search, SlidersHorizontal, X } from "lucide-react-native";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
-  formatCivilDay,
-  formatDayAndTime,
-  formatDuration,
-  formatMonthName,
-  formatTime,
-} from "@/lib/format";
-import { haptic } from "@/lib/haptics";
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type ScrollViewInstance,
+} from "react-native";
+import { SlotsSheet } from "@/components/messages/rich";
+import { FicheScreen, PillTabs } from "@/components/pro/fiche-kit";
+import { fr } from "@/i18n/fr";
+import { takeAgendaDay } from "@/lib/agenda-jump";
 import { loadAgendaView, refreshAgendaSnapshot } from "@/lib/agenda-offline";
-import { confirmationBadge, inWindow } from "@/lib/agenda-view";
+import { inWindow } from "@/lib/agenda-view";
+import { examplesActive } from "@/lib/examples";
+import { formatDayLabel, formatMonthName } from "@/lib/format";
+import { haptic } from "@/lib/haptics";
 import { syncPhoneCalendar } from "@/lib/phone-calendar";
 import {
   loadAgendaChoices,
+  loadAgendaRange,
   loadAgendaTravel,
-  moveAgendaItem,
+  loadWorkStarts,
   type AgendaChantierInfo,
   type AgendaEntry,
 } from "@/lib/pro-agenda";
+import { loadArtisanChantiers } from "@/lib/pro-chantiers";
 import { useTeamPosition } from "@/lib/team";
-import { takeAgendaDay } from "@/lib/agenda-jump";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Skeleton, Tappable, toast } from "@/ui";
 import { theme } from "@/ui/theme";
-import { AgendaLegend, ConfirmationPill, OfflineBanner } from "./agenda-kit";
-import { DayGrid } from "./day-grid";
-import { dayHeadline, dayTravel } from "./hour-grid-rules";
+import { OfflineBanner } from "./agenda-kit";
+import { ItemCard, capitalize, type NextUp } from "./item-card";
 import { ItemSheet } from "./item-sheet";
-import { dotStyle, lookOf, placeOf, titleOf, type Look } from "./look";
-import { MonthGrid } from "./month-grid";
+import { whereOf } from "./look";
+import { MonthPicker } from "./month-picker";
+import { PlanningList, type ChantierLook } from "./planning-list";
+import { WorksView } from "./works-view";
 
 const { colors, font } = theme;
 const t = fr.proAgenda;
 const tb = t.board;
-const INITIALS = fr.proLive.weekdays;
-/** Glissé horizontal minimal (points) pour changer de jour. */
-const SWIPE = 60;
 
-export type AppView = "jour" | "mois";
-type Confirm = { item: AgendaEntry; move: AgendaMove; undo: AgendaMove | null; notify: boolean };
+export type AppView = "planning" | "mois" | "chantiers";
+const VIEWS: readonly AppView[] = ["planning", "mois", "chantiers"];
 
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** Semaines lues d'emblée, ajoutées à la fois, et au plus (comme sur le site). */
+const FEED_START = 5;
+const FEED_STEP = 4;
+const FEED_MAX = 26;
+/** Recherche : quatre semaines passées, un semestre à venir ; dix réponses au plus. */
+const SEARCH_BACK_DAYS = 28;
+const SEARCH_AHEAD_DAYS = 182;
+const SEARCH_SHOWN = 10;
+
+const daysFrom = (first: string, last: string) => {
+  const days: string[] = [];
+  for (let d = first; d <= last; d = addDays(d, 1)) days.push(d);
+  return days;
+};
 
 /**
- * Agenda de l'appli (F-202, maquette lot 89) : vue Jour (bande des jours, résumé, grille horaire)
- * et vue Mois (grille du mois, liste du jour touché), fiche en feuille, création et déplacement.
+ * Agenda de l'appli (F-451, ADR 0613), les mêmes vues que sur le site : « Planning », une liste qui
+ * défile à partir d'aujourd'hui ; « Mois », un petit calendrier ; « Chantiers », en cours, à venir,
+ * à planifier et terminés. Toucher un rendez-vous ouvre sa fiche, toucher un moment libre ajoute.
  */
 export function AgendaApp({
   initialView,
@@ -78,25 +93,24 @@ export function AgendaApp({
 }) {
   const today = parisToday();
   const [view, setView] = useState<AppView>(initialView);
+  /** Planning : premier jour montré. Mois : jour choisi. */
   const [date, setDate] = useState(initialDate ?? today);
+  const [weeks, setWeeks] = useState(FEED_START);
   const [selected, setSelected] = useState<AgendaEntry | null>(null);
-  const [moving, setMoving] = useState<AgendaEntry | null>(null);
-  const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [query, setQuery] = useState<string | null>(null);
   // Visite annulée avec « Proposer d'autres créneaux » : conversation du chantier (lot 6).
   const [slotsFor, setSlotsFor] = useState<string | null>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const position = useTeamPosition();
   const example = examplesActive();
   const allowed = (!position || teamCan(position, "agenda")) && !example;
 
-  const range =
-    view === "jour"
-      ? { first: mondayOf(date), last: addDays(mondayOf(date), 6) }
-      : (() => {
-          const days = monthWeeks(date).flat();
-          return { first: days[0] ?? date, last: days[days.length - 1] ?? date };
-        })();
+  const monday = mondayOf(date);
+  const month = monthWeeks(date).flat();
+  const first = view === "mois" ? (month[0] ?? date) : monday;
+  const last = view === "mois" ? (month[month.length - 1] ?? date) : addDays(monday, weeks * 7 - 1);
   const [data, reload] = useFocusData(
-    useCallback(() => loadAgendaView(range.first, range.last), [range.first, range.last]),
+    useCallback(() => loadAgendaView(first, last), [first, last]),
   );
   // Hors connexion (lot 6, F-333) : agenda gardé des 14 jours, en lecture seule.
   const offline = data?.offline ?? null;
@@ -107,13 +121,52 @@ export function AgendaApp({
       if (!example) void refreshAgendaSnapshot();
     }, [example]),
   );
-  const [choices] = useFocusData(useCallback(() => loadAgendaChoices(), []));
+  const [choices, reloadChoices] = useFocusData(useCallback(() => loadAgendaChoices(), []));
   const [travel] = useFocusData(useCallback(() => loadAgendaTravel(), []));
-  // Retour d'un rendez-vous ou d'un créneau enregistré à une autre date : l'agenda y va (F-263).
+  const [chantiers, reloadChantiers] = useFocusData(
+    loadArtisanChantiers,
+    undefined,
+    "tab:chantiers",
+  );
+  // Vue « Chantiers » : le premier jour de travaux se lit à part.
+  const toDate = worksToDate(chantiers ?? [], today).join(",");
+  const [starts] = useFocusData(
+    useCallback(() => loadWorkStarts(toDate ? toDate.split(",") : []), [toDate]),
+  );
+  const works = useMemo(
+    () => chantiers?.map((c) => ({ ...c, works_start_at: starts?.[c.chantier_id] ?? null })),
+    [chantiers, starts],
+  );
+  // La saisie filtre sur place : seule l'ouverture de la recherche lit l'agenda.
+  const searching = query !== null;
+  const [searchable] = useFocusData(
+    useCallback(
+      () =>
+        searching
+          ? loadAgendaRange(addDays(today, -SEARCH_BACK_DAYS), addDays(today, SEARCH_AHEAD_DAYS))
+          : Promise.resolve(null),
+      [searching, today],
+    ),
+  );
+
+  const toTop = () => scroll.current?.scrollTo({ y: 0, animated: false });
+  function show(next: AppView, day: string) {
+    setView(next);
+    setDate(day);
+    setWeeks(FEED_START);
+    toTop();
+  }
+  // Jour d'où l'ajout est parti : enregistré à une autre date, l'agenda y va (F-263).
+  const addedFrom = useRef<string | null>(null);
   useFocusEffect(
     useCallback(() => {
       const jump = takeAgendaDay();
-      if (jump) setDate(jump);
+      if (jump && jump !== addedFrom.current) {
+        setDate(jump);
+        setWeeks(FEED_START);
+        scroll.current?.scrollTo({ y: 0, animated: false });
+      }
+      addedFrom.current = null;
     }, []),
   );
   // Calendrier du téléphone (ADR 0203) : synchronisé à l'affichage, l'agenda relu ensuite.
@@ -130,396 +183,257 @@ export function AgendaApp({
     }, [reload, canEdit]),
   );
 
-  const touch = useRef<{ x: number; y: number } | null>(null);
-  const current = data && data.first === range.first ? data : null;
-  const items = current?.items ?? [];
-  const info = (id: string | null): AgendaChantierInfo | null =>
-    (id && choices?.chantierInfo[id]) || null;
-  const dayItems = items.filter((i) => parisDateTime(new Date(i.start)).date === date);
-  const headline = dayHeadline(items, date);
-  const routes = travel ? dayRoutes(items, travel.points, travel.home) : new Map<string, Route>();
-  const trip = dayTravel(
-    routes,
-    dayItems.map((i) => i.id),
+  const now = new Date();
+  const items = useMemo(() => data?.items ?? [], [data]);
+  const hours = data?.hours ?? [];
+  const absences = data?.absences ?? [];
+  const covers = (d: string) =>
+    data ? d >= data.first && d <= data.last && (!offline || inWindow(d, offline)) : false;
+  const days = daysFrom(date, last).filter(covers);
+  const looks = useMemo(
+    () =>
+      Object.fromEntries(
+        (chantiers ?? []).map((c): [string, ChantierLook] => [
+          c.chantier_id,
+          { trade: c.trade_code, photo: c.photoUrl ?? null },
+        ]),
+      ),
+    [chantiers],
   );
-  const absent = current ? absenceOn(current.absences, date) : null;
+  const info = (item: AgendaEntry): AgendaChantierInfo | null =>
+    (item.chantierId && choices?.chantierInfo[item.chantierId]) || null;
+  const routes = useMemo(
+    () => (travel ? dayRoutes(items, travel.points, travel.home) : new Map<string, Route>()),
+    [items, travel],
+  );
+  const nextItem = nextAgendaItem(items, now);
+  const next: NextUp | null = nextItem && {
+    travel: new Date(nextItem.start) > now ? (routes.get(nextItem.id) ?? null) : null,
+    where: whereOf(nextItem, info(nextItem)),
+  };
 
-  async function save(move: AgendaMove, notify: boolean, undo: AgendaMove | null) {
-    const failed = await moveAgendaItem(move, notify);
-    if (failed) {
-      toast.error(failed);
-      return;
-    }
+  function add(day: string) {
+    if (!canEdit) return;
+    addedFrom.current = day;
+    const start = firstFreeStart({ date: day, hours, absences, items, now: new Date() });
+    router.push({
+      pathname: "/pro-agenda/nouveau",
+      params: {
+        date: day,
+        debut: minutesToTime(start),
+        fin: minutesToTime(Math.min(start + 60, 23 * 60 + 59)),
+      },
+    });
+  }
+  function changed() {
     void syncPhoneCalendar({ force: true });
-    await reload();
-    void refreshAgendaSnapshot({ force: true });
-    if (undo) {
-      toast.undo(tb.move.moved, tb.move.undo, () => {
-        void moveAgendaItem(undo, notify).then(async (e) => {
-          if (e) toast.error(e);
-          await reload();
-        });
-      });
-    } else toast.success(tb.move.moved);
+    void reload().then(() => refreshAgendaSnapshot({ force: true }));
+    void reloadChantiers();
+    void reloadChoices();
   }
 
-  function place(minutes: number) {
-    if (!moving) {
-      if (!canEdit) return;
-      const start = Math.min(minutes, 22 * 60);
-      router.push({
-        pathname: "/pro-agenda/nouveau",
-        params: { date, debut: hhmm(start), fin: hhmm(start + 60) },
-      });
-      return;
-    }
-    const item = moving;
-    setMoving(null);
-    const move = movedItem(item, {
-      date,
-      startMinutes: minutes,
-      durationMinutes: item.durationMinutes,
-    });
-    if (!move) return;
-    const at = parisDateTime(new Date(item.start));
-    const undo = movedItem(item, {
-      date: at.date,
-      startMinutes: at.minutes,
-      durationMinutes: item.durationMinutes,
-    });
-    if (item.kind === "visite" || item.kind === "chantier") {
-      setConfirm({ item, move, undo, notify: true });
-      return;
-    }
-    void save(move, false, undo);
-  }
-
-  function shift(direction: 1 | -1) {
-    haptic.select();
-    if (view === "mois") setDate(shiftMonth(date, direction));
-    else setDate(addDays(date, direction));
-  }
-
-  const addButton = canEdit ? (
-    <Tappable
-      role="button"
-      aria-label={tb.newItem}
-      onPress={() => router.push({ pathname: "/pro-agenda/nouveau", params: { date } })}
-      style={styles.round}
-    >
-      <Plus size={22} color={colors.surface} />
-    </Tappable>
-  ) : undefined;
-
-  if (data === undefined) {
-    return (
-      <FicheScreen title={t.title} right={addButton}>
-        <View role="progressbar" aria-label={fr.nav.loading} aria-busy style={styles.skeleton}>
-          <Skeleton height={64} />
-          <Skeleton width="60%" height={20} />
-          <Skeleton height={420} />
-        </View>
-      </FicheScreen>
-    );
-  }
-
-  const month = date.slice(0, 7);
-  const monthFree = current
-    ? new Set(
-        freeDays({
-          from: range.first,
-          days: 42,
-          hours: current.hours,
-          absences: current.absences,
-          items,
-        }).filter((d) => d >= today),
-      )
-    : new Set<string>();
+  const row = {
+    today,
+    looks,
+    nextId: nextItem?.id ?? null,
+    next,
+    canEdit,
+    onOpen: setSelected,
+    onAdd: add,
+  };
+  const actions = (
+    <>
+      {searching ? null : (
+        <Tappable
+          role="button"
+          aria-label={tb.searchLabel}
+          onPress={() => {
+            haptic.select();
+            setQuery("");
+            toTop();
+          }}
+          style={styles.icon}
+        >
+          <Search size={22} color={colors.foreground} />
+        </Tappable>
+      )}
+      {canEdit ? (
+        <Tappable
+          role="button"
+          aria-label={tb.newItem}
+          onPress={() => add(view === "mois" && date > today ? date : today)}
+          style={styles.round}
+        >
+          <Plus size={22} color={colors.surface} />
+        </Tappable>
+      ) : null}
+    </>
+  );
+  const loading = (
+    <View role="progressbar" aria-label={fr.nav.loading} aria-busy style={styles.skeleton}>
+      <Skeleton width="45%" height={22} />
+      <Skeleton height={92} />
+      <Skeleton height={72} />
+      <Skeleton height={92} />
+      <Skeleton height={72} />
+    </View>
+  );
 
   return (
-    <FicheScreen title={t.title} right={addButton} onRefresh={reload}>
-      <View style={styles.top}>
-        <View style={styles.topRow}>
-          <Text role="heading" style={[styles.month, styles.flex]}>
-            {capitalize(formatMonthName(month))} {month.slice(0, 4)}
-          </Text>
-          {/* Vue du mois : les flèches à côté du nom du mois. */}
-          {view === "mois" ? (
-            <>
-              <Tappable
-                role="button"
-                aria-label={tb.previousMonth}
-                onPress={() => shift(-1)}
-                hitSlop={4}
-                style={styles.monthArrow}
-              >
-                <ChevronLeft size={18} color={colors.foreground} />
-              </Tappable>
-              <Tappable
-                role="button"
-                aria-label={tb.nextMonth}
-                onPress={() => shift(1)}
-                hitSlop={4}
-                style={styles.monthArrow}
-              >
-                <ChevronRight size={18} color={colors.foreground} />
-              </Tappable>
-            </>
-          ) : null}
-        </View>
-        <View style={styles.topRow}>
-          <View style={styles.tabs}>
-            <PillTabs
-              label={tb.viewsLabel}
-              options={[
-                { value: "jour", label: tb.views.jour },
-                { value: "mois", label: tb.views.mois },
-              ]}
-              value={view}
-              onChange={(v) => setView(v)}
-            />
-          </View>
-          {view === "mois" && month !== today.slice(0, 7) ? (
-            <Tappable
-              role="button"
-              onPress={() => {
-                haptic.select();
-                setDate(today);
-              }}
-              style={styles.todayButton}
-            >
-              <Text style={styles.todayButtonText}>{tb.today}</Text>
-            </Tappable>
-          ) : null}
-        </View>
-      </View>
-      {data === null ? <Notice tone="error">{tb.error}</Notice> : null}
-      {offline ? <OfflineBanner savedAt={offline.savedAt} /> : null}
-      {offline && !inWindow(date, offline) ? (
-        <Notice tone="info">{tb.offline.outside}</Notice>
-      ) : null}
-
-      {view === "jour" ? (
+    <FicheScreen
+      title={t.title}
+      right={actions}
+      scrollRef={scroll}
+      onRefresh={() => Promise.all([reload(), reloadChantiers(), reloadChoices()])}
+      onNearEnd={
+        view === "planning" && query === null && !offline && data?.last === last && weeks < FEED_MAX
+          ? () => setWeeks((w) => Math.min(FEED_MAX, w + FEED_STEP))
+          : undefined
+      }
+    >
+      {query !== null ? (
+        <SearchPanel
+          query={query}
+          items={searchable?.items ?? null}
+          onQuery={setQuery}
+          onClose={() => setQuery(null)}
+          onOpen={setSelected}
+        />
+      ) : (
         <>
-          <View style={styles.stripRow}>
-            <Tappable
-              role="button"
-              aria-label={tb.previousWeek}
-              onPress={() => setDate(addDays(date, -7))}
-              style={styles.arrow}
-            >
-              <ChevronLeft size={18} color={colors.foreground} />
-            </Tappable>
-            <View role="tablist" aria-label={t.daysLabel} style={styles.strip}>
-              {weekDates(date).map((d, i) => {
-                const on = d === date;
-                const dots: Look[] = [];
-                for (const x of items) {
-                  if (parisDateTime(new Date(x.start)).date !== d) continue;
-                  const look = lookOf(x);
-                  if (!dots.some((l) => l.kind === look.kind)) dots.push(look);
-                }
-                const away = current ? absenceOn(current.absences, d) !== null : false;
-                return (
-                  <Pressable
-                    key={d}
-                    role="tab"
-                    aria-selected={on}
-                    aria-label={formatCivilDay(d)}
-                    onPress={() => {
+          <View style={styles.top}>
+            <View style={styles.flex}>
+              <PillTabs
+                label={tb.viewsLabel}
+                options={VIEWS.map((v) => ({ value: v, label: tb.views[v] }))}
+                value={view}
+                onChange={(v) => {
+                  if (v !== view) show(v, v === "planning" && date < today ? today : date);
+                }}
+              />
+            </View>
+            {allowed ? (
+              <Tappable
+                role="button"
+                aria-label={tb.availability}
+                onPress={() => router.push("/pro-disponibilites")}
+                style={styles.outline}
+              >
+                <SlidersHorizontal size={20} color={colors.foreground} />
+              </Tappable>
+            ) : null}
+          </View>
+          {data === null ? <Notice tone="error">{tb.error}</Notice> : null}
+          {offline ? <OfflineBanner savedAt={offline.savedAt} /> : null}
+
+          {view === "chantiers" ? (
+            works ? (
+              <WorksView
+                sources={works}
+                today={today}
+                looks={looks}
+                canEdit={canEdit}
+                plannable={new Set((choices?.chantiers ?? []).map((c) => c.id))}
+                onPlan={(chantierId) => {
+                  const day = dayHours(hours, today);
+                  router.push({
+                    pathname: "/pro-agenda/nouveau",
+                    params: {
+                      type: "chantier",
+                      chantierId,
+                      date: today,
+                      debut: day.start,
+                      fin: day.end,
+                    },
+                  });
+                }}
+              />
+            ) : data === null ? null : (
+              loading
+            )
+          ) : (
+            <>
+              {view === "mois" ? (
+                <View style={styles.monthRow}>
+                  <Text role="heading" style={styles.monthTitle}>
+                    {capitalize(formatMonthName(date.slice(0, 7)))} {date.slice(0, 4)}
+                  </Text>
+                  {date.slice(0, 7) !== today.slice(0, 7) ? (
+                    <TodayPill onPress={() => setDate(today)} />
+                  ) : null}
+                  {([-1, 1] as const).map((step) => (
+                    <Tappable
+                      key={step}
+                      role="button"
+                      aria-label={step < 0 ? tb.previousMonth : tb.nextMonth}
+                      onPress={() => {
+                        haptic.select();
+                        const day = shiftMonth(date, step);
+                        setDate(day.slice(0, 7) === today.slice(0, 7) ? today : day);
+                      }}
+                      style={styles.outline}
+                    >
+                      {step < 0 ? (
+                        <ChevronLeft size={20} color={colors.foreground} />
+                      ) : (
+                        <ChevronRight size={20} color={colors.foreground} />
+                      )}
+                    </Tappable>
+                  ))}
+                </View>
+              ) : date !== today ? (
+                <TodayPill onPress={() => show("planning", today)} />
+              ) : null}
+              {offline && !inWindow(date, offline) ? (
+                <Notice tone="info">{tb.offline.outside}</Notice>
+              ) : null}
+              {view === "mois" ? (
+                data === undefined ? (
+                  <Skeleton height={360} />
+                ) : (
+                  <MonthPicker
+                    date={date}
+                    items={items}
+                    hours={hours}
+                    absences={absences}
+                    now={now}
+                    loaded={covers(date)}
+                    onSelect={(d) => {
                       haptic.select();
                       setDate(d);
                     }}
-                    style={[styles.stripDay, away && styles.stripAway, on && styles.stripOn]}
-                  >
-                    <Text style={[styles.stripInitial, on && styles.onText]}>{INITIALS[i]}</Text>
-                    <Text
-                      style={[
-                        styles.stripNumber,
-                        d === today && !on && styles.todayText,
-                        on && styles.onText,
-                      ]}
-                    >
-                      {Number(d.slice(8, 10))}
-                    </Text>
-                    <View style={styles.dots}>
-                      {dots.slice(0, 3).map((look) => (
-                        <View
-                          key={look.kind}
-                          style={[
-                            styles.dot,
-                            on ? { backgroundColor: colors.surface } : dotStyle(look),
-                          ]}
-                        />
-                      ))}
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <Tappable
-              role="button"
-              aria-label={tb.nextWeek}
-              onPress={() => setDate(addDays(date, 7))}
-              style={styles.arrow}
-            >
-              <ChevronRight size={18} color={colors.foreground} />
-            </Tappable>
-          </View>
-
-          <View style={styles.dayHead}>
-            <Text style={styles.dayTitle}>
-              {capitalize(dayTitle(date))}
-              {date === today ? ` · ${tb.todayShort}` : ""}
-            </Text>
-            {date !== today ? (
-              <Tappable
-                role="button"
-                onPress={() => {
-                  haptic.select();
-                  setDate(today);
-                }}
-                style={styles.todayButton}
-              >
-                <Text style={styles.todayButtonText}>{tb.today}</Text>
-              </Tappable>
-            ) : null}
-          </View>
-          <View style={styles.chips}>
-            {absent ? <Chip text={tb.chips.absent} tone="warning" /> : null}
-            {headline.visits > 0 ? <Chip text={tb.chips.visits(headline.visits)} /> : null}
-            {headline.chantiers > 0 ? <Chip text={tb.chips.chantier} /> : null}
-            {headline.proposed > 0 ? <Chip text={tb.chips.proposed(headline.proposed)} /> : null}
-            {trip.minutes > 0 ? <Chip text={tb.travel.chip(formatDuration(trip.minutes))} /> : null}
-            {trip.firstDepart ? (
-              <Chip text={tb.chips.first(formatTime(trip.firstDepart))} />
-            ) : headline.first ? (
-              <Chip text={tb.chips.first(headline.first.replace(":", "h"))} />
-            ) : null}
-            {!absent && dayItems.length === 0 ? (
-              <Text style={styles.muted}>{tb.emptyDay}</Text>
-            ) : null}
-          </View>
-
-          {moving ? (
-            <View style={styles.moving}>
-              <Text style={styles.movingText}>{tb.moving(titleOf(moving))}</Text>
-              <Pressable
-                role="button"
-                aria-label={tb.movingCancel}
-                hitSlop={8}
-                onPress={() => setMoving(null)}
-              >
-                <X size={20} color={colors["primary-strong"]} />
-              </Pressable>
-            </View>
-          ) : null}
-
-          <View
-            onTouchStart={(e) => {
-              touch.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
-            }}
-            onTouchEnd={(e) => {
-              const start = touch.current;
-              touch.current = null;
-              if (!start) return;
-              const dx = e.nativeEvent.pageX - start.x;
-              const dy = e.nativeEvent.pageY - start.y;
-              if (Math.abs(dx) > SWIPE && Math.abs(dy) < SWIPE / 2) shift(dx < 0 ? 1 : -1);
-            }}
-          >
-            <DayGrid
-              date={date}
-              items={items}
-              hours={current?.hours ?? []}
-              absent={absent !== null}
-              today={today}
-              now={new Date()}
-              canEdit={canEdit}
-              movingId={moving?.id ?? null}
-              onSelect={(item) => (moving ? undefined : setSelected(item))}
-              onStartMove={(item) => {
-                haptic.tap();
-                setMoving(item);
-              }}
-              onTapTime={place}
-              routes={routes}
-            />
-          </View>
-          {canEdit ? <Text style={styles.hint}>{tb.longPressHint}</Text> : null}
-          {offline && allowed ? <Text style={styles.hint}>{tb.offline.readOnly}</Text> : null}
-          <AgendaLegend />
-        </>
-      ) : (
-        <>
-          <MonthGrid
-            date={date}
-            selected={date}
-            today={today}
-            items={items}
-            absences={current?.absences ?? []}
-            freeDays={monthFree}
-            onSelectDay={(d) => {
-              haptic.select();
-              setDate(d);
-            }}
-          />
-          <Text style={styles.dayTitle}>{capitalize(dayTitle(date))}</Text>
-          {dayItems.length === 0 ? (
-            <Text style={styles.muted}>{monthFree.has(date) ? tb.freeDay : tb.emptyDay}</Text>
-          ) : (
-            <View style={styles.list}>
-              {dayItems.map((item) => {
-                const look = lookOf(item);
-                const Icon = look.icon;
-                const badge = confirmationBadge(item.visit, item.start, new Date());
-                return (
-                  <Pressable
-                    key={item.id}
-                    role="button"
-                    onPress={() => setSelected(item)}
-                    style={({ pressed }) => [
-                      styles.listRow,
-                      look.dashed && {
-                        borderStyle: "dashed",
-                        borderColor: look.bar,
-                        borderWidth: 1.5,
-                      },
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <View style={[styles.listIcon, dotStyle(look)]}>
-                      <Icon size={15} color={look.dashed ? look.fg : colors.surface} />
-                    </View>
-                    <Text style={styles.listTime}>{formatTime(item.start)}</Text>
-                    <View style={styles.flex}>
-                      <Text numberOfLines={1} style={styles.listTitle}>
-                        {titleOf(item)}
-                      </Text>
-                      {placeOf(item) ? (
-                        <Text numberOfLines={1} style={styles.muted}>
-                          {placeOf(item)}
-                        </Text>
-                      ) : null}
-                    </View>
-                    {badge ? (
-                      <View style={badge === "confirme" ? styles.listBadge : null}>
-                        <ConfirmationPill badge={badge} />
-                      </View>
-                    ) : null}
-                    <ChevronRight size={16} color={colors["muted-foreground"]} />
-                  </Pressable>
-                );
-              })}
-            </View>
+                    {...row}
+                  />
+                )
+              ) : days.length > 0 ? (
+                <PlanningList
+                  days={days}
+                  items={items}
+                  hours={hours}
+                  absences={absences}
+                  now={now}
+                  onEarlier={
+                    offline
+                      ? null
+                      : () => {
+                          setWeeks((w) => (date === monday ? w + 1 : w));
+                          setDate(date === monday ? addDays(monday, -7) : monday);
+                        }
+                  }
+                  {...row}
+                />
+              ) : data === null || offline ? null : (
+                loading
+              )}
+            </>
           )}
-          <AgendaLegend />
+          {offline && allowed ? <Text style={styles.hint}>{tb.offline.readOnly}</Text> : null}
         </>
       )}
 
       <ItemSheet
         item={selected}
-        info={selected ? info(selected.chantierId) : null}
+        info={selected ? info(selected) : null}
         canEdit={canEdit}
         example={example}
         travel={selected ? (routes.get(selected.id) ?? null) : null}
@@ -531,17 +445,18 @@ export function AgendaApp({
           parisDateTime(new Date(selected.start)).date === today
         }
         onClose={() => setSelected(null)}
+        onEdit={(item) => {
+          addedFrom.current = parisDateTime(new Date(item.start)).date;
+        }}
         onDeleted={() => {
           setSelected(null);
           toast.success(tb.panel.deleted);
-          void syncPhoneCalendar({ force: true });
-          void reload().then(() => refreshAgendaSnapshot({ force: true }));
+          changed();
         }}
         onCancelled={(chantierId) => {
           setSelected(null);
           toast.success(tb.cancelVisit.done);
-          void syncPhoneCalendar({ force: true });
-          void reload().then(() => refreshAgendaSnapshot({ force: true }));
+          changed();
           // La feuille des créneaux s'ouvre une fois la fiche refermée (deux feuilles à la suite).
           if (chantierId) setTimeout(() => setSlotsFor(chantierId), 450);
         }}
@@ -559,181 +474,153 @@ export function AgendaApp({
           }}
         />
       ) : null}
-
-      <BottomSheet
-        visible={confirm !== null}
-        onClose={() => setConfirm(null)}
-        title={confirm?.item.kind === "chantier" ? tb.move.titleWorkDay : tb.move.titleVisit}
-        closeLabel={tb.move.cancel}
-      >
-        {confirm ? (
-          <View style={styles.confirm}>
-            <Text style={styles.confirmWhen}>
-              {capitalize(formatCivilDay(confirm.move.date))} ·{" "}
-              {(confirm.move.kind === "visite" ? confirm.move.time : confirm.move.start).replace(
-                ":",
-                "h",
-              )}
-            </Text>
-            {confirm.item.kind === "chantier" ? (
-              <View style={styles.switchRow}>
-                <Switch
-                  accessibilityLabel={tb.move.notify}
-                  value={confirm.notify}
-                  onValueChange={(notify) => setConfirm({ ...confirm, notify })}
-                  trackColor={{ true: colors.success, false: colors["border-strong"] }}
-                />
-                <Text style={styles.switchText}>{tb.move.notify}</Text>
-              </View>
-            ) : (
-              <Text style={styles.muted}>{tb.move.notifyVisit}</Text>
-            )}
-            <FicheButton
-              label={
-                confirm.item.kind === "visite" || confirm.notify
-                  ? tb.move.confirmNotify
-                  : tb.move.confirm
-              }
-              onPress={() => {
-                const c = confirm;
-                setConfirm(null);
-                void save(c.move, c.item.kind === "chantier" && c.notify, c.undo);
-              }}
-            />
-          </View>
-        ) : null}
-      </BottomSheet>
     </FicheScreen>
   );
 }
 
-/** « lundi 23 novembre ». */
-const dayTitle = (date: string) => formatDayAndTime(`${date}T12:00:00Z`).day;
-
-const hhmm = (m: number) =>
-  `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-
-function Chip({ text, tone }: { text: string; tone?: "warning" }) {
+function TodayPill({ onPress }: { onPress: () => void }) {
   return (
-    <View style={[styles.chip, tone === "warning" && styles.chipWarning]}>
-      <Text style={[styles.chipText, tone === "warning" && styles.chipWarningText]}>{text}</Text>
-    </View>
+    <Tappable
+      role="button"
+      onPress={() => {
+        haptic.select();
+        onPress();
+      }}
+      style={styles.today}
+    >
+      <Text style={styles.todayText}>{tb.today}</Text>
+    </Tappable>
   );
 }
 
+/** Recherche dans l'agenda (F-451) : client, ville ou chantier, filtrée pendant la saisie. */
+function SearchPanel({
+  query,
+  items,
+  onQuery,
+  onClose,
+  onOpen,
+}: {
+  query: string;
+  /** Éléments où chercher ; null tant qu'ils se lisent. */
+  items: readonly AgendaEntry[] | null;
+  onQuery: (query: string) => void;
+  onClose: () => void;
+  onOpen: (item: AgendaEntry) => void;
+}) {
+  const found = searchAgenda(items ?? [], query, (i) =>
+    [i.client, i.secretary?.caller, i.secretary?.city].filter(Boolean).join(" "),
+  ).slice(0, SEARCH_SHOWN);
+  return (
+    <>
+      <View style={styles.top}>
+        <View style={styles.search}>
+          <Search size={20} color={colors["muted-foreground"]} />
+          <TextInput
+            value={query}
+            onChangeText={onQuery}
+            placeholder={tb.searchPlaceholder}
+            placeholderTextColor={colors["subtle-foreground"]}
+            aria-label={tb.searchLabel}
+            autoFocus
+            autoCorrect={false}
+            returnKeyType="search"
+            style={styles.searchInput}
+          />
+        </View>
+        <Pressable
+          role="button"
+          aria-label={tb.searchClose}
+          onPress={onClose}
+          style={({ pressed }) => [styles.outline, pressed && styles.pressed]}
+        >
+          <X size={20} color={colors.foreground} />
+        </Pressable>
+      </View>
+      {query.trim() === "" ? null : found.length > 0 ? (
+        found.map((item) => (
+          <View key={item.id} style={styles.found}>
+            <Text style={styles.foundDay}>{capitalize(formatDayLabel(item.start))}</Text>
+            <ItemCard item={item} onOpen={() => onOpen(item)} />
+          </View>
+        ))
+      ) : (
+        <Text role="status" style={styles.hint}>
+          {items ? tb.searchEmpty : tb.searching}
+        </Text>
+      )}
+    </>
+  );
+}
+
+const round = { width: 44, height: 44, borderRadius: 22 } as const;
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  pressed: { opacity: 0.7 },
   skeleton: { gap: 14 },
+  icon: { ...round, alignItems: "center", justifyContent: "center" },
   round: {
     width: 40,
     height: 40,
+    margin: 2,
     borderRadius: 20,
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
-  top: { gap: 10 },
-  topRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  monthArrow: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  outline: {
+    ...round,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
   },
-  month: { fontFamily: font.display, fontSize: 28, letterSpacing: -0.6, color: colors.foreground },
-  tabs: { width: 200 },
-  // Lot 101 : la semaine dans une carte blanche, sur une ligne.
-  stripRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    paddingVertical: 6,
+  top: { flexDirection: "row", alignItems: "center", gap: 8 },
+  monthRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  monthTitle: {
+    flex: 1,
+    fontFamily: font.display,
+    fontSize: 25,
+    letterSpacing: -0.5,
+    color: colors.foreground,
   },
-  arrow: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  todayButton: {
-    minHeight: 36,
-    paddingHorizontal: 14,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors["border-strong"],
-    backgroundColor: colors.surface,
-    justifyContent: "center",
-  },
-  todayButtonText: { fontFamily: font.semibold, fontSize: 13.5, color: colors.foreground },
-  strip: { flex: 1, flexDirection: "row", gap: 2 },
-  stripDay: { flex: 1, alignItems: "center", gap: 3, paddingVertical: 8, borderRadius: 14 },
-  stripAway: { backgroundColor: colors["warning-soft"] },
-  stripOn: { backgroundColor: colors.foreground },
-  stripInitial: { fontFamily: font.semibold, fontSize: 11.5, color: colors["muted-foreground"] },
-  stripNumber: { fontFamily: font.display, fontSize: 18, color: colors.foreground },
-  todayText: { color: colors.danger },
-  onText: { color: colors.surface },
-  dots: { flexDirection: "row", gap: 3, height: 7 },
-  dot: { width: 7, height: 7, borderRadius: 4 },
-  dayHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  dayTitle: { fontFamily: font.bold, fontSize: 16, color: colors.foreground },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, alignItems: "center" },
-  chip: {
-    height: 30,
-    paddingHorizontal: 10,
-    borderRadius: 15,
+  today: {
+    alignSelf: "flex-start",
+    minHeight: 44,
+    paddingHorizontal: 16,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
     justifyContent: "center",
   },
-  chipWarning: { backgroundColor: colors["warning-soft"], borderColor: colors["warning-soft"] },
-  chipText: { fontFamily: font.semibold, fontSize: 12.5, color: colors.foreground },
-  chipWarningText: { color: colors.warning },
-  muted: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
-  moving: {
+  todayText: { fontFamily: font.semibold, fontSize: 14.5, color: colors.foreground },
+  hint: {
+    fontFamily: font.regular,
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors["muted-foreground"],
+  },
+  search: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    padding: 12,
-    borderRadius: 14,
-    backgroundColor: colors["primary-soft"],
-  },
-  movingText: {
-    flex: 1,
-    fontFamily: font.semibold,
-    fontSize: 13.5,
-    color: colors["primary-strong"],
-  },
-  hint: { fontFamily: font.regular, fontSize: 12.5, color: colors["muted-foreground"] },
-  flex: { flex: 1 },
-  list: { gap: 8 },
-  listRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 12,
-    borderRadius: 14,
+    height: 48,
+    paddingHorizontal: 14,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors["border-strong"],
     backgroundColor: colors.surface,
   },
-  listIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 9,
-    alignItems: "center",
-    justifyContent: "center",
+  searchInput: {
+    flex: 1,
+    height: 46,
+    fontFamily: font.regular,
+    fontSize: 16,
+    color: colors.foreground,
   },
-  // « Confirmé » : pastille blanche, détourée sur la ligne blanche.
-  listBadge: { borderRadius: 10, borderWidth: 1, borderColor: colors.border },
-  listTime: { width: 46, fontFamily: font.bold, fontSize: 13, color: colors.foreground },
-  listTitle: { fontFamily: font.semibold, fontSize: 14.5, color: colors.foreground },
-  pressed: { opacity: 0.75 },
-  confirm: { gap: 14 },
-  confirmWhen: { fontFamily: font.bold, fontSize: 16, color: colors.foreground },
-  switchRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  switchText: { flex: 1, fontFamily: font.medium, fontSize: 14, color: colors.foreground },
+  found: { gap: 6 },
+  foundDay: { fontFamily: font.semibold, fontSize: 14, color: colors.label },
 });

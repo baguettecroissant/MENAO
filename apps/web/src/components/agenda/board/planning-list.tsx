@@ -32,6 +32,13 @@ export function periodText(first: string, last: string): string {
     : `${formatDayMonth(first)} – ${formatDayMonth(last)}`;
 }
 
+/** « Absent jusqu'au 14 février · Congés » : les jours de congés qui suivent ne se répètent pas. */
+function absentText(absence: AgendaAbsence, date: string, alone: boolean): string {
+  const text =
+    alone && absence.endsOn > date ? tb.absentUntil(formatDayMonth(absence.endsOn)) : tb.absent;
+  return [text, absence.label].filter(Boolean).join(" · ");
+}
+
 /** Un jour de la liste : la date à gauche, ses rendez-vous à droite, puis ce qui reste libre. */
 export function DayRow({
   day,
@@ -70,7 +77,7 @@ export function DayRow({
       <div className="flex min-w-0 flex-col gap-2">
         {day.absence && (
           <p className="rounded-xl bg-background p-3.5 text-[0.9375rem] font-semibold text-muted-foreground">
-            {[tb.absent, day.absence.label].filter(Boolean).join(" · ")}
+            {absentText(day.absence, day.date, day.entries.length === 0)}
           </p>
         )}
         {day.entries.map((item) => {

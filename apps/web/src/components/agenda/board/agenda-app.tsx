@@ -8,6 +8,7 @@ import {
   freeDays,
   mondayOf,
   shiftAgendaDate,
+  worksToDate,
   type HoursRange,
 } from "@menao/core";
 import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -26,6 +27,7 @@ import {
   agendaAbsencesQuery,
   agendaActivityQuery,
   agendaItemsQuery,
+  agendaWorkStartsQuery,
 } from "@/lib/artisan/agenda-queries";
 import {
   chantierCardsKey,
@@ -70,6 +72,9 @@ export function AgendaApp({
   | "works"
   | "searchItems"
   | "onSearch"
+  | "checked"
+  | "onCheck"
+  | "onChanged"
   | "busy"
 > & {
   artisanId: string;
@@ -142,6 +147,27 @@ export function AgendaApp({
     enabled: searched,
   });
 
+  // Jours choisis dans le formulaire (F-451) : lus pour dire vraiment s'ils sont libres, même loin
+  // de la période affichée.
+  const [asked, setAsked] = useState({ first: "", last: "" });
+  const askedItems = useQuery({
+    ...agendaItemsQuery(supabase, artisanId, asked.first || today, asked.last || today),
+    enabled: asked.first !== "",
+  });
+  const askedAbsences = useQuery({
+    ...agendaAbsencesQuery(supabase, artisanId, asked.first || today, asked.last || today),
+    enabled: asked.first !== "",
+  });
+  const onCheck = useCallback(
+    (first: string, last: string) =>
+      setAsked((a) => (a.first === first && a.last === last ? a : { first, last })),
+    [],
+  );
+  const checked =
+    asked.first !== "" && askedItems.data && askedAbsences.data
+      ? { ...asked, items: askedItems.data, absences: askedAbsences.data }
+      : null;
+
   // Couleur de l'étape, métier et photo de chaque chantier (lot 103) : la liste des chantiers
   // est partagée avec l'accueil ; les photos (URL signées) arrivent après, comme sur la liste.
   const { data: activity } = useQuery(agendaActivityQuery(supabase, artisanId));
@@ -166,6 +192,22 @@ export function AgendaApp({
     [activity, cards],
   );
 
+  // Vue « Chantiers » : le premier jour de travaux se lit quand elle s'ouvre.
+  const toDate = useMemo(() => worksToDate(activity?.chantiers ?? [], today), [activity, today]);
+  const { data: starts } = useQuery({
+    ...agendaWorkStartsQuery(supabase, artisanId, toDate),
+    enabled: view === "chantiers" && toDate.length > 0,
+    placeholderData: keepPreviousData,
+  });
+  const works = useMemo(
+    () =>
+      (activity?.chantiers ?? []).map((c) => ({
+        ...c,
+        works_start_at: starts?.[c.chantier_id] ?? null,
+      })),
+    [activity, starts],
+  );
+
   // Périodes voisines lues d'avance : précédent et suivant s'affichent sans attendre.
   useEffect(() => {
     for (const step of [-1, 1] as const) {
@@ -184,6 +226,11 @@ export function AgendaApp({
 
   // En direct : un changement de visite, de jour de travaux ou de créneau relit l'agenda.
   useLiveRefresh("agenda", artisanId, LIVE_TABLES, PRO_KEY);
+  // Après un enregistrement d'ici, sans attendre la liaison en direct (F-451).
+  const onChanged = useCallback(
+    () => void queryClient.invalidateQueries({ queryKey: PRO_KEY }),
+    [queryClient],
+  );
 
   const navigate = useCallback((href: string) => {
     window.history.pushState(null, "", href);
@@ -249,8 +296,11 @@ export function AgendaApp({
         absences={(listed && feedAbsences.data) || absences.data}
         searchItems={search.data ?? null}
         onSearch={() => setSearched(true)}
+        checked={checked}
+        onCheck={onCheck}
+        onChanged={onChanged}
         nextFree={nextFree}
-        works={activity?.chantiers ?? []}
+        works={works}
         busy={items.isPlaceholderData || absences.isPlaceholderData}
       />
     </AgendaNavigateContext.Provider>

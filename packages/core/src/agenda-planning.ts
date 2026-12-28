@@ -85,7 +85,7 @@ export type PlanningWeek<T extends AgendaItem, A extends Absence = Absence> = {
   last: string;
   /** « Cette semaine », « Semaine prochaine », ou les dates. */
   when: "cette" | "prochaine" | "autre";
-  /** Jours à montrer : ni les jours fermés sans rien, ni les jours passés vides. */
+  /** Jours à montrer : ni les jours fermés sans rien, ni les jours passés vides, ni la suite de congés. */
   days: PlanningDay<T, A>[];
   /** Rien d'inscrit de la semaine : une seule ligne suffit. */
   empty: boolean;
@@ -150,6 +150,17 @@ export function planningWeeks<T extends AgendaItem, A extends Absence = Absence>
       list.flatMap((i) => (i.kind === "chantier" && i.chantierId ? [i.chantierId] : [])),
     );
     if (list.length > 0 || absence) week.empty = false;
+    const shown = week.days[week.days.length - 1];
+    // Congés : une ligne par semaine suffit, elle dit jusqu'à quand.
+    if (
+      absence &&
+      list.length === 0 &&
+      shown?.absence === absence &&
+      shown.entries.length === 0 &&
+      shown.past === date < today
+    ) {
+      continue;
+    }
     week.days.push({ date, entries, absence, free, past: date < today });
   }
   return weeks;
