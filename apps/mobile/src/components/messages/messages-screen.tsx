@@ -26,6 +26,7 @@ import { useUnread } from "@/lib/unread";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Title, useReveal } from "@/ui";
 import { theme } from "@/ui/theme";
+import { useScreenEdges } from "@/ui/top-edge";
 import { EmptyState } from "@/components/empty-state";
 import { BlueWash } from "@/components/client-space-kit";
 
@@ -41,6 +42,7 @@ const { colors, font, spacing } = theme;
  */
 export function MessagesScreen({ standalone = false }: { standalone?: boolean } = {}) {
   const { refresh } = useUnread();
+  const edges = useScreenEdges();
   const artisan = useSession().space === "artisan";
   const load = useCallback(async (): Promise<ConversationItem[] | null> => {
     const rows = await loadConversations();
@@ -89,7 +91,7 @@ export function MessagesScreen({ standalone = false }: { standalone?: boolean } 
   }, [term, searchable]);
   const hits = searchable && found?.term === term ? found.hits : undefined;
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+    <SafeAreaView style={styles.safe} edges={edges}>
       <BlueWash />
       {standalone ? (
         <View style={styles.header}>

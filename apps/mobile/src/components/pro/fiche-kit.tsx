@@ -36,6 +36,7 @@ import { Skeleton, Tappable } from "@/ui";
 import { KeyboardShift } from "@/ui/keyboard";
 import { useInk, useSheet } from "@/ui/ink";
 import { theme } from "@/ui/theme";
+import { useScreenEdges, useUnderTopBar } from "@/ui/top-edge";
 
 const { colors, font, radius, spacing } = theme;
 
@@ -66,7 +67,7 @@ export function FicheScreen({
   title,
   right,
   band,
-  back = true,
+  back: backProp = true,
   footer,
   keyboard: keyboardProp,
   wash = false,
@@ -118,6 +119,10 @@ export function FicheScreen({
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  // Onglet de l'artisan (agenda du chef) : la barre du haut, fixe, a déjà le retour et l'heure.
+  const under = useUnderTopBar();
+  const edges = useScreenEdges();
+  const back = backProp && !under;
   // Inscription de l'artisan : la chemise bleue ouverte sur l'établi (F-444).
   const desk = useDesk();
   const deskTop = useDeskTop();
@@ -146,7 +151,13 @@ export function FicheScreen({
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          band ? styles.contentBand : floatingBack ? null : !back ? styles.contentBare : null,
+          band
+            ? styles.contentBand
+            : floatingBack
+              ? null
+              : back || under
+                ? null
+                : styles.contentBare,
           // Le lavis défile avec la page : l'écran passe alors sous la barre d'état.
           wash && !band ? { paddingTop: insets.top + spacing(1.5) } : null,
           desk ? { gap: spacing(5), paddingTop: table ? tableTop : deskTop } : null,
@@ -215,10 +226,7 @@ export function FicheScreen({
     );
   }
   return (
-    <SafeAreaView
-      style={styles.safe}
-      edges={band || wash ? ["left", "right"] : ["top", "left", "right"]}
-    >
+    <SafeAreaView style={styles.safe} edges={band || wash ? ["left", "right"] : edges}>
       {lightStatus && focused ? <StatusBar style={shaded ? "dark" : "light"} /> : null}
       {voile && !band && !wash ? <BlueWash /> : null}
       {band}

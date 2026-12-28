@@ -28,6 +28,7 @@ import {
 } from "react-native";
 import { SlotsSheet } from "@/components/messages/rich";
 import { FicheScreen, PillTabs } from "@/components/pro/fiche-kit";
+import { TabHeader } from "@/components/tab-header";
 import { fr } from "@/i18n/fr";
 import { takeAgendaDay } from "@/lib/agenda-jump";
 import { loadAgendaView, refreshAgendaSnapshot } from "@/lib/agenda-offline";
@@ -49,6 +50,7 @@ import { useTeamPosition } from "@/lib/team";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Skeleton, Tappable, toast } from "@/ui";
 import { theme } from "@/ui/theme";
+import { useUnderTopBar } from "@/ui/top-edge";
 import { OfflineBanner } from "./agenda-kit";
 import { ItemCard, capitalize, type NextUp } from "./item-card";
 import { ItemSheet } from "./item-sheet";
@@ -101,6 +103,7 @@ export function AgendaApp({
   // Visite annulée avec « Proposer d'autres créneaux » : conversation du chantier (lot 6).
   const [slotsFor, setSlotsFor] = useState<string | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
+  const under = useUnderTopBar();
   const position = useTeamPosition();
   const example = examplesActive();
   const allowed = (!position || teamCan(position, "agenda")) && !example;
@@ -291,6 +294,7 @@ export function AgendaApp({
           : undefined
       }
     >
+      {under ? <TabHeader title={t.title} right={actions} /> : null}
       {query !== null ? (
         <SearchPanel
           query={query}
