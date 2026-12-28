@@ -505,3 +505,10 @@
 .app-nette .admin-table tbody tr:hover {
   background: var(--color-background);
 }
+
+/* Page du site ouverte depuis l'application (lib/site/in-app.ts) : ni menu, ni pied de page, ni lien
+   vers l'Espace Pro et ses formules. */
+[data-in-app] :is(.sh, .sh-menu, .site-footer),
+[data-in-app] .site-page a:is([href="/pro"], [href^="/pro/"], [href^="/pro?"], [href^="/pro#"]) {
+  display: none !important;
+}

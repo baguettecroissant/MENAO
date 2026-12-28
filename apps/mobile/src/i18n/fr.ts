@@ -3605,7 +3605,6 @@ const texts = {
       articles: "Mes articles",
       articlesHint: "Reprendre un article déjà chiffré",
       templatesShort: "Modèles",
-      premium: "Premium",
     },
     // Mes articles (F-377) : la liste où piocher, les plus utilisés d'abord.
     articles: {
@@ -6117,7 +6116,7 @@ const texts = {
     open: "Facture de situation",
     title: (n: number) => `Situation n° ${n}`,
     locked:
-      "Les factures de situation (avancement des travaux, acomptes repris) sont comprises dans les formules Premium et Ultimate.",
+      "Les factures de situation (avancement des travaux, acomptes repris) ne sont pas comprises dans votre formule.",
     intro:
       "Indiquez l'avancement de chaque partie du devis, depuis le début du chantier. Seule la différence avec la situation précédente est facturée.",
     noSection: "Travaux",
@@ -6209,7 +6208,7 @@ const texts = {
     newParticulier: "Nouveau particulier",
     newPro: "Nouvelle entreprise",
     proLockedText:
-      "Les clients professionnels (SIREN, TVA, adresse de facturation) sont compris dans les formules Premium et Ultimate.",
+      "Les clients professionnels (SIREN, TVA, adresse de facturation) ne sont pas compris dans votre formule.",
     summary: (chantiers: number) =>
       chantiers === 0
         ? "Aucun chantier"
@@ -7451,6 +7450,8 @@ const texts = {
         n > 1 ? `${n} demandes signalées ne comptent pas` : "1 demande signalée ne compte pas",
     },
     excluded: "Non compris dans votre formule",
+    // Ni prix, ni achat, ni où acheter (règle 10, F-442) : l'équipe répond.
+    questions: "Une question sur votre formule ? Écrivez-nous depuis « Aide et support ».",
     // Lot 71 (ADR 0369) : la valeur de la formule d'abord, sans prix ni bouton (règle 10).
     summary: {
       added: (n: number) => `Tout Base, plus ${n} fonctions`,
@@ -8306,12 +8307,6 @@ const texts = {
     particulier: "Particulier",
     artisan: "Artisan",
     artisanPending: "Artisan, dossier en cours",
-    subscription: "Abonnement",
-    // Règle 10 : aucun lien ni bouton d'achat de l'abonnement dans l'application.
-    subscriptionText: "Votre abonnement est géré depuis votre espace web.",
-    pendingTitle: "Votre dossier est en cours",
-    pendingText:
-      "Terminez votre inscription et déposez vos documents depuis le site MENAO. Votre espace s'ouvrira une fois le dossier validé.",
     legal: "Informations légales",
     terms: "Conditions générales d'utilisation",
     privacy: "Politique de confidentialité",

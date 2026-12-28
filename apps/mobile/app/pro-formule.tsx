@@ -179,7 +179,7 @@ function Plan({ plan }: { plan: MyPlan }) {
           ))}
         </Rubric>
       ) : null}
-      <Text style={styles.note}>{fr.account.subscriptionText}</Text>
+      <Text style={styles.note}>{t.questions}</Text>
     </>
   );
 }

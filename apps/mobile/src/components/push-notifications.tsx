@@ -3,7 +3,7 @@ import * as Notifications from "expo-notifications";
 import * as WebBrowser from "expo-web-browser";
 import { router } from "expo-router";
 import { useEffect } from "react";
-import { env } from "@/lib/env";
+import { sitePage } from "@/lib/env";
 import { appRouteForSitePath, sitePageForPath } from "@/lib/links";
 import { dismissSheets } from "@/lib/dismiss-sheets";
 import { keepReply } from "@/lib/notification-reply";
@@ -68,7 +68,7 @@ function openNotification(response: Notifications.NotificationResponse) {
   // Demande préparée du jour de l'ouverture (lot 117) : la page du site, sans écran dans l'appli.
   const page = typeof link === "string" ? sitePageForPath(link) : null;
   if (page) {
-    void WebBrowser.openBrowserAsync(`${env.siteUrl}${page}`);
+    void WebBrowser.openBrowserAsync(sitePage(page));
     return;
   }
   const route = typeof link === "string" ? appRouteForSitePath(link) : null;

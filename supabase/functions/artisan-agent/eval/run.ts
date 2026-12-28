@@ -48,6 +48,8 @@ type Case = {
   question: string;
   /** Place dans l'entreprise : patron par défaut. */
   position?: TeamPosition;
+  /** Demande venue de l'application : ni prix des formules, ni où les acheter. */
+  application?: boolean;
   /** Chantier ouvert à l'écran (nom dans `IDS`). */
   sous_les_yeux?: keyof typeof IDS;
   /** Échanges d'avant, avec leurs gestes. */
@@ -373,6 +375,7 @@ async function ask(c: Case) {
         ? `L'artisan a sous les yeux le chantier [${account.refs.ref("chantier", site.id)}] ${site.title} (${site.client}).`
         : "",
       question: c.question,
+      inApp: c.application,
       asked: [c.avant?.at(-1)?.artisan, c.question].filter(Boolean).join("\n"),
       now: NOW,
       usage,

@@ -37,18 +37,28 @@ export function requestConfirmUrl(
   return confirmUrl(`/recherche/${projectId}/envoyer?${params}`);
 }
 
+/**
+ * Page du site à ouvrir depuis l'application : `appli=1` masque le menu, le pied de page et les liens
+ * vers l'Espace Pro (F-442). Aucun chemin vers l'achat d'un abonnement (CLAUDE.md règle 10).
+ */
+export function sitePage(path: string): string {
+  const [page = "", anchor] = path.split("#");
+  const mark = `${page.includes("?") ? "&" : "?"}appli=1`;
+  return `${env.siteUrl}${page}${mark}${anchor ? `#${anchor}` : ""}`;
+}
+
 /** Pages du site ouvertes depuis l'application. */
 export const siteLinks = {
-  terms: `${env.siteUrl}/cgu`,
-  privacy: `${env.siteUrl}/confidentialite`,
+  terms: sitePage("/cgu"),
+  privacy: sitePage("/confidentialite"),
   /** Textes des professionnels (ADR 0550). */
-  proTerms: `${env.siteUrl}/cgu-professionnels`,
-  proPrivacy: `${env.siteUrl}/confidentialite-professionnels`,
-  faq: `${env.siteUrl}/faq`,
+  proTerms: sitePage("/cgu-professionnels"),
+  proPrivacy: sitePage("/confidentialite-professionnels"),
+  faq: sitePage("/faq"),
   /** Écran « C'est noté ! » avant l'ouverture (lot 100) : vérification des artisans, métiers. */
-  guarantees: `${env.siteUrl}/garanties`,
-  trades: `${env.siteUrl}/metiers`,
-  contact: `${env.siteUrl}/contact`,
+  guarantees: sitePage("/garanties"),
+  trades: sitePage("/metiers"),
+  contact: sitePage("/contact"),
   resetPassword: confirmUrl("/nouveau-mot-de-passe"),
   emailConfirmed: confirmUrl("/mon-espace"),
   /** Changement d'adresse e-mail : chaque lien se confirme sur la page « Mon compte » du site. */

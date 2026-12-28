@@ -10,7 +10,7 @@ import {
 import { parseTeamContext } from "../../../packages/core/src/team.ts";
 import { agentModel, llmConfig, logAiRuns } from "../_shared/ai.ts";
 import { adminClient, json } from "../_shared/artisan.ts";
-import { withCors } from "../_shared/cors.ts";
+import { fromApplication, withCors } from "../_shared/cors.ts";
 import { env } from "../_shared/env.ts";
 import { loadAccount } from "./account.ts";
 import { type AgentOutcome, type AgentUsage, askAgent } from "./agent.ts";
@@ -149,6 +149,7 @@ Deno.serve(
             ? `L'artisan a sous les yeux le chantier [${account.refs.ref("chantier", site.id)}] ${site.title}${site.client ? ` (${site.client})` : ""}.`
             : "",
           question,
+          inApp: fromApplication(req),
           asked: [before.findLast((m) => m.role === "artisan")?.content, question]
             .filter(Boolean)
             .join("\n"),

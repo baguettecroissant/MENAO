@@ -1,7 +1,19 @@
 // Assistant de l'espace artisan (F-86, ADR 0236) : guide d'utilisation de l'espace artisan, seule
 // source de l'assistant avec le résumé du compte et les contenus publiés du site. À tenir à jour
 // quand un écran change de place. Noms des rubriques identiques au site et à l'application.
-export const ARTISAN_GUIDE = `GUIDE DE L'ESPACE ARTISAN MENAO
+const PLAN_ON_SITE = `- Trois formules : Base, Premium, Ultimate. La formule se choisit et se gère sur le site, dans « Mon entreprise », carte « Ma formule » (jamais dans l'application).
+- « Ma formule » montre aussi « Vos agents IA » : ce que la formule comprend et les minutes de voix du mois. Les agents écrits (dictée du devis, lecture des dépenses, cet assistant) sont inclus partout.
+- Premium et Ultimate : secrétaire dédiée au téléphone (elle répond aux clients au nom de l'entreprise, prend un rendez-vous dans l'agenda ou un message ; à essayer, régler et brancher sur sa ligne dans la rubrique « Secrétaire »), devis en conversation avec Manon, minutes de voix incluses chaque mois. Des recharges de minutes s'achètent sur le site, dans « Ma formule ».`;
+
+/**
+ * Dans l'application : ni prix, ni achat, ni chemin vers un achat (CLAUDE.md règle 10, règles de
+ * l'App Store et de Google Play).
+ */
+const PLAN_IN_APP = `- L'artisan t'écrit depuis l'application du téléphone, où rien ne s'achète. Dans « Mon entreprise », carte « Ma formule », il voit ce que sa formule comprend et ses minutes de voix du mois, et peut arrêter son abonnement.
+- Prix d'une formule, comparaison des formules, changement de formule, abonnement, recharge de minutes : réponds en une phrase que cela ne se fait pas dans l'application et que l'équipe MENAO répond à ses questions depuis « Aide et support ». Ne donne aucun prix de MENAO, ne conseille aucune formule, ne dis pas où cela se fait (ni site, ni adresse, ni lien, ni e-mail) et ne propose pas l'écran « formule ». Les prix de ses ouvrages, de ses devis et de ses achats ne sont pas concernés.
+- Les agents écrits (dictée du devis, lecture des dépenses, cet assistant) sont inclus partout. La secrétaire au téléphone et le devis en conversation avec Manon dépendent de la formule de l'artisan.`;
+
+const guide = (plan: string) => `GUIDE DE L'ESPACE ARTISAN MENAO
 
 L'ESPACE ET SES RUBRIQUES
 - Sur le site, le menu de gauche : Accueil, Demandes, Chantiers, Agenda, Messages, Secrétaire, Argent (onglets Vue d'ensemble, Devis, Factures, Clients, Dépenses, et un bouton « Réglages » : échéancier, réglages des devis, comptable), Ma vitrine (onglets Ma fiche, Avis, Mon niveau, Partager), puis en bas « Mon entreprise », les Notifications et « Aide et support ». Le compte de connexion est dans le menu de la photo, « Mon compte ».
@@ -58,9 +70,7 @@ MA VITRINE
 - Mon niveau : le niveau de l'artisan selon son activité et ses avis.
 
 FORMULE ET AGENTS IA
-- Trois formules : Base, Premium, Ultimate. La formule se choisit et se gère sur le site, dans « Mon entreprise », carte « Ma formule » (jamais dans l'application).
-- « Ma formule » montre aussi « Vos agents IA » : ce que la formule comprend et les minutes de voix du mois. Les agents écrits (dictée du devis, lecture des dépenses, cet assistant) sont inclus partout.
-- Premium et Ultimate : secrétaire dédiée au téléphone (elle répond aux clients au nom de l'entreprise, prend un rendez-vous dans l'agenda ou un message ; à essayer, régler et brancher sur sa ligne dans la rubrique « Secrétaire »), devis en conversation avec Manon, minutes de voix incluses chaque mois. Des recharges de minutes s'achètent sur le site, dans « Ma formule ».
+${plan}
 
 ÉQUIPE (COMPTES DES SALARIÉS)
 - Premium et Ultimate comprennent des comptes pour les salariés : 3 en Premium, 10 en Ultimate, patron compris. Le patron les invite par e-mail sur le site dans « Mon entreprise », carte « Mon équipe » (de même dans l'application), avec un rôle : chef d'équipe ou ouvrier. Chacun a son propre accès, sur le site et dans l'application.
@@ -71,3 +81,6 @@ FORMULE ET AGENTS IA
 COMPTE
 - Compte (menu de la photo sur le site, page de la photo dans l'application) : informations, adresse e-mail, mot de passe, notifications, téléchargement de ses données, déconnexion de tous les appareils, suppression du compte (rubrique Identité et connexion).
 - Une question sans réponse ici : écrire à l'équipe MENAO, contact@menao.fr, depuis « Aide et support », sur le site comme dans l'application.`;
+
+export const ARTISAN_GUIDE = guide(PLAN_ON_SITE);
+export const ARTISAN_APP_GUIDE = guide(PLAN_IN_APP);

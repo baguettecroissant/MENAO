@@ -20,7 +20,7 @@ import {
 import { scrubPersonalData } from "../../../packages/core/src/project.ts";
 import { llmConfig, logAiRuns, withinHourlyLimits, type AiRun } from "../_shared/ai.ts";
 import { adminClient, json } from "../_shared/artisan.ts";
-import { withCors } from "../_shared/cors.ts";
+import { fromApplication, withCors } from "../_shared/cors.ts";
 import { env } from "../_shared/env.ts";
 import { answerArtisanQuestion } from "./assistant.ts";
 
@@ -174,6 +174,7 @@ Deno.serve(
       history.map((m) => ({ ...m, text: scrubPersonalData(m.text) })),
       scrubPersonalData(question),
       run,
+      fromApplication(req),
     );
     await afterResponse(logAiRuns(admin, [run]));
     if (!answer) return json({ status: "unavailable" }, 503);

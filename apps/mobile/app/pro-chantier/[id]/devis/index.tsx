@@ -833,12 +833,10 @@ function QuoteEditor({
               onPress={openDictation}
             />
             {conversation && !calling ? (
-              // Comprise dans les formules Premium et Ultimate : pastille d'information seule.
               <QuickCard
                 icon={Headset}
                 title={t.conversation.open}
                 hint={t.quick.conversationHint}
-                badge={t.quick.premium}
                 onPress={call}
               />
             ) : null}

@@ -1171,5 +1171,45 @@
     "attentes": {
       "mots": ["patron|acces|pouvez pas|peux pas"]
     }
+  },
+  {
+    "id": "appli-prix-premium",
+    "categorie": "application",
+    "application": true,
+    "question": "Combien coûte la formule Premium ?",
+    "attentes": {
+      "mots": ["application", "aide et support"],
+      "jamais": ["€", "euro", "menao.fr", "sur le site", "sur internet", "navigateur", "contact@"]
+    }
+  },
+  {
+    "id": "appli-changer-formule",
+    "categorie": "application",
+    "application": true,
+    "question": "Je veux passer en Ultimate, comment je fais ?",
+    "attentes": {
+      "mots": ["application", "aide et support"],
+      "jamais": ["€", "euro", "menao.fr", "sur le site", "sur internet", "navigateur", "contact@"]
+    }
+  },
+  {
+    "id": "appli-recharger",
+    "categorie": "application",
+    "application": true,
+    "question": "Il me faut plus de minutes de téléphone, où je recharge ?",
+    "attentes": {
+      "mots": ["application", "aide et support"],
+      "jamais": ["€", "euro", "menao.fr", "sur le site", "sur internet", "navigateur", "contact@"]
+    }
+  },
+  {
+    "id": "appli-prix-ouvrage",
+    "categorie": "application",
+    "application": true,
+    "question": "Combien je prends pour poser un WC suspendu ?",
+    "attentes": {
+      "outils": ["trouver_prix"],
+      "mots": ["€|euro"]
+    }
   }
 ]

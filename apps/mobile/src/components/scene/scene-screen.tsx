@@ -1,3 +1,4 @@
+import { useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ChevronLeft } from "lucide-react-native";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -79,6 +80,7 @@ export function SceneScreen({
   const list = useRef<ScrollViewInstance | null>(null);
   const y = useSharedValue(0);
   const [covered, setCovered] = useState(false);
+  const focused = useIsFocused();
   useLayoutEffect(() => {
     if (page !== undefined) list.current?.scrollTo({ y: 0, animated: false });
   }, [page]);
@@ -100,7 +102,8 @@ export function SceneScreen({
   }));
   return (
     <View style={styles.page}>
-      <StatusBar style={covered ? "dark" : "light"} />
+      {/* Un écran posé par-dessus reprend la barre d'état, en sombre. */}
+      {focused ? <StatusBar style={covered ? "dark" : "light"} /> : null}
       <KeyboardShift active={Boolean(footer)}>
         <Animated.ScrollView
           ref={list}

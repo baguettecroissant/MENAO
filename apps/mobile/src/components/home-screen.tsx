@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useIsFocused } from "expo-router";
 import { openingLabel } from "@menao/core";
 import { BlurView } from "expo-blur";
 import { StatusBar } from "expo-status-bar";
@@ -62,6 +62,7 @@ function GuestHome() {
   const sea = head - spacing(3) + SKYLINE.height * scale;
   const edge = sea - 44;
   const look = spy.look;
+  const focused = useIsFocused();
   const onScroll = useAnimatedScrollHandler((event) => {
     y.set(event.contentOffset.y);
   });
@@ -87,7 +88,8 @@ function GuestHome() {
   }));
   return (
     <View style={styles.page}>
-      <StatusBar style={covered ? "dark" : "light"} />
+      {/* Un écran posé par-dessus reprend la barre d'état, en sombre. */}
+      {focused ? <StatusBar style={covered ? "dark" : "light"} /> : null}
       <ScrollSpyProvider spy={spy}>
         <Animated.ScrollView
           onScroll={onScroll}
