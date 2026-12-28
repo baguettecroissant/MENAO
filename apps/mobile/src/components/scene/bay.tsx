@@ -1,8 +1,8 @@
 import { skyMoment, type SkyMoment } from "@menao/core";
 import { BlurView } from "expo-blur";
-import { useFocusEffect } from "expo-router";
-import { setStatusBarStyle } from "expo-status-bar";
-import { useCallback, useEffect, useState } from "react";
+import { useIsFocused } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useEffect, useState } from "react";
 import {
   AppState,
   StyleSheet,
@@ -243,12 +243,10 @@ function Sailing({
 }
 
 /**
- * Défilement d'une page à couverture : la barre d'état est claire sur le ciel, puis sombre une fois
- * la page passée dessous (`covered`, à `limit` points). `look` : tous les 50 points, les blocs
- * animés regardent s'ils sont à l'écran.
+ * Défilement d'une page à couverture : `covered` dès que la page est passée sous l'heure, à `limit`
+ * points. `look` : tous les 50 points, les blocs animés regardent s'ils sont à l'écran.
  */
 export function useBayScroll(limit: number, look?: () => void) {
-  const insets = useSafeAreaInsets();
   const y = useSharedValue(0);
   const [covered, setCovered] = useState(false);
   const onScroll = useAnimatedScrollHandler((event) => {
@@ -266,32 +264,34 @@ export function useBayScroll(limit: number, look?: () => void) {
       if (look && before !== null && now !== before) scheduleOnRN(look);
     },
   );
-  // Sous le bandeau des exemples (ADR 0184), la barre d'état reste la sienne.
-  const own = insets.top > 0;
-  useFocusEffect(
-    useCallback(() => {
-      if (!own) return;
-      setStatusBarStyle(covered ? "dark" : "light");
-      return () => setStatusBarStyle("dark");
-    }, [covered, own]),
-  );
   return { y, covered, onScroll };
 }
 
-/** Sous l'heure, un voile clair flouté une fois le ciel passé : le texte ne file plus dessous. */
+/**
+ * L'heure et la batterie : blanches sur le ciel, puis sombres sur un voile clair flouté une fois le
+ * ciel passé. Posé comme un composant, et non par un ordre : à l'ouverture, la fin de l'animation du
+ * logo les remettait en noir sur le ciel (F-443).
+ */
 export function StatusVeil({ shown }: { shown: boolean }) {
   const insets = useSafeAreaInsets();
-  if (!shown || insets.top === 0) return null;
+  const focused = useIsFocused();
+  // Sous le bandeau des exemples (ADR 0184), la barre d'état reste la sienne.
+  if (insets.top === 0) return null;
   return (
-    <Animated.View
-      entering={FadeIn.duration(160)}
-      exiting={FadeOut.duration(160)}
-      pointerEvents="none"
-      aria-hidden
-      style={[styles.veil, { height: insets.top }]}
-    >
-      <BlurView intensity={24} tint="light" style={styles.veilBlur} />
-    </Animated.View>
+    <>
+      {focused ? <StatusBar style={shown ? "dark" : "light"} /> : null}
+      {shown ? (
+        <Animated.View
+          entering={FadeIn.duration(160)}
+          exiting={FadeOut.duration(160)}
+          pointerEvents="none"
+          aria-hidden
+          style={[styles.veil, { height: insets.top }]}
+        >
+          <BlurView intensity={24} tint="light" style={styles.veilBlur} />
+        </Animated.View>
+      ) : null}
+    </>
   );
 }
 
