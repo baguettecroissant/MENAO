@@ -172,13 +172,15 @@
   height: var(--object);
   flex: none;
   place-items: center;
-  filter: drop-shadow(0 3px 4px rgb(60 44 14 / 0.25));
   transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 .wk-object img {
   width: 100%;
   height: calc(var(--object) - 0.25rem);
   object-fit: contain;
+  /* Sur l'image seule : Chrome n'écrit plus le jour de l'éphéméride quand l'ombre et la rotation
+     sont portées par le même élément. */
+  filter: drop-shadow(0 3px 4px rgb(60 44 14 / 0.25));
 }
 /* Le combiné occupe peu de place dans son image. */
 .wk-object[data-object="combine"] img {
