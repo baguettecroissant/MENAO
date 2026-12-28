@@ -29,7 +29,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { LinearFill } from "@/components/client-space-kit";
 
 /**
- * Couverture des deux accueils connectés (F-376, ADR 0546) : la baie de Nice vue des toits, comme sur
+ * Couverture de l'accueil du particulier (F-376, ADR 0546) : la baie de Nice vue des toits, comme sur
  * le site (F-353), à l'heure qu'il est là-bas. Le large (ciel, mer, caps), trois bateaux, puis la
  * ville découpée. Rien que des images et des déplacements.
  */
@@ -120,18 +120,9 @@ function useBayBottom(horizon: number): number {
 
 /**
  * Le décor, à poser en premier dans la page qui défile. `horizon` : où tombe la ligne de la mer, en
- * points depuis le haut ; le texte tient dessous, sur l'eau. `end` : la ville s'arrête là au plus
- * tard, derrière la première carte, pour qu'aucun titre de la page ne tombe sur l'image.
+ * points depuis le haut ; le texte tient dessous, sur l'eau.
  */
-export function Bay({
-  horizon,
-  y,
-  end,
-}: {
-  horizon: number;
-  y: SharedValue<number>;
-  end?: number;
-}) {
+export function Bay({ horizon, y }: { horizon: number; y: SharedValue<number> }) {
   const { width } = useWindowDimensions();
   const bottom = useBayBottom(horizon);
   const sheet = SHEETS[useSkyMoment()];
@@ -152,12 +143,7 @@ export function Bay({
   return (
     <View style={styles.wrap} pointerEvents="none" aria-hidden>
       <View style={[styles.above, { backgroundColor: sheet.color }]} />
-      <View
-        style={[
-          styles.stage,
-          { height: end ? Math.min(bottom, end) : bottom, backgroundColor: sheet.color },
-        ]}
-      >
+      <View style={[styles.stage, { height: bottom, backgroundColor: sheet.color }]}>
         <Animated.View style={[styles.plane, { top, width }, far]}>
           <Animated.Image
             source={sheet.far}

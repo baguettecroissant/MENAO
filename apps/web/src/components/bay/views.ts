@@ -1,5 +1,5 @@
 /**
- * Images de la baie (F-353, F-354, F-359), rendues en 3D : trois points de vue, quatre lumières, deux
+ * Images de la baie (F-353, F-359), rendues en 3D : deux points de vue, quatre lumières, deux
  * cadrages (large, et téléphone sous 640 px), deux plans (le large, puis la ville découpée), et
  * trois bateaux.
  */
@@ -28,22 +28,6 @@ import pointuDawn from "./assets/pointu-dawn.webp";
 import pointuDay from "./assets/pointu-day.webp";
 import pointuEvening from "./assets/pointu-evening.webp";
 import pointuNight from "./assets/pointu-night.webp";
-import siteTallDawnFar from "./assets/site-tall-dawn-far.avif";
-import siteTallDawnTown from "./assets/site-tall-dawn-town.avif";
-import siteTallDayFar from "./assets/site-tall-day-far.avif";
-import siteTallDayTown from "./assets/site-tall-day-town.avif";
-import siteTallEveningFar from "./assets/site-tall-evening-far.avif";
-import siteTallEveningTown from "./assets/site-tall-evening-town.avif";
-import siteTallNightFar from "./assets/site-tall-night-far.avif";
-import siteTallNightTown from "./assets/site-tall-night-town.avif";
-import siteWideDawnFar from "./assets/site-wide-dawn-far.avif";
-import siteWideDawnTown from "./assets/site-wide-dawn-town.avif";
-import siteWideDayFar from "./assets/site-wide-day-far.avif";
-import siteWideDayTown from "./assets/site-wide-day-town.avif";
-import siteWideEveningFar from "./assets/site-wide-evening-far.avif";
-import siteWideEveningTown from "./assets/site-wide-evening-town.avif";
-import siteWideNightFar from "./assets/site-wide-night-far.avif";
-import siteWideNightTown from "./assets/site-wide-night-town.avif";
 import sloopDawn from "./assets/sloop-dawn.webp";
 import sloopDay from "./assets/sloop-day.webp";
 import sloopEvening from "./assets/sloop-evening.webp";
@@ -67,8 +51,8 @@ import wideNightTown from "./assets/wide-night-town.avif";
 
 type Plane = { wide: string; tall: string };
 
-/** La baie vue des toits (particulier), du chantier (artisan) ou de la colline (équipe). */
-export type BayView = "roofs" | "site" | "city";
+/** La baie vue des toits (particulier) ou de la colline (équipe). */
+export type BayView = "roofs" | "city";
 
 export const BAY_VIEWS: Record<BayView, Record<SkyMoment, { far: Plane; town: Plane }>> = {
   roofs: {
@@ -87,24 +71,6 @@ export const BAY_VIEWS: Record<BayView, Record<SkyMoment, { far: Plane; town: Pl
     night: {
       far: { wide: wideNightFar.src, tall: tallNightFar.src },
       town: { wide: wideNightTown.src, tall: tallNightTown.src },
-    },
-  },
-  site: {
-    dawn: {
-      far: { wide: siteWideDawnFar.src, tall: siteTallDawnFar.src },
-      town: { wide: siteWideDawnTown.src, tall: siteTallDawnTown.src },
-    },
-    day: {
-      far: { wide: siteWideDayFar.src, tall: siteTallDayFar.src },
-      town: { wide: siteWideDayTown.src, tall: siteTallDayTown.src },
-    },
-    evening: {
-      far: { wide: siteWideEveningFar.src, tall: siteTallEveningFar.src },
-      town: { wide: siteWideEveningTown.src, tall: siteTallEveningTown.src },
-    },
-    night: {
-      far: { wide: siteWideNightFar.src, tall: siteTallNightFar.src },
-      town: { wide: siteWideNightTown.src, tall: siteTallNightTown.src },
     },
   },
   city: {

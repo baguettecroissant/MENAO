@@ -206,28 +206,6 @@ export function BayHead({
 }
 
 /**
- * Couverture de l'accueil artisan (F-354, ADR 0536) : la même baie, à la même heure, vue de son
- * chantier (l'échafaudage à la bâche MENAO, la grue). La page porte `bay-scope` : le menu du bouton
- * « Préparer un devis » passe ainsi devant les cartes.
- */
-export function SiteHead({
-  now,
-  labelledBy,
-  children,
-}: {
-  now: Date;
-  labelledBy?: string;
-  children?: ReactNode;
-}) {
-  return (
-    <section aria-labelledby={labelledBy} className="bay-head bay-head-site">
-      <Scene view="site" moment={skyMoment(now)} />
-      {children}
-    </section>
-  );
-}
-
-/**
  * Couverture de la « Vue d'ensemble » de l'équipe (F-359, ADR 0540) : toute la ville et sa baie, à
  * la même heure, vues de la colline du Château.
  */
