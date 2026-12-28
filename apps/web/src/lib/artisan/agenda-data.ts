@@ -5,6 +5,7 @@
  */
 import {
   agendaItemsFrom,
+  isPassingReadFailure,
   worksStarts,
   type Absence,
   type AgendaItem as CoreAgendaItem,
@@ -40,13 +41,18 @@ type Rpc<N extends keyof Database["public"]["Functions"]> =
 /** Demandes et chantiers de l'artisan (titres, lieux, durées des visites). */
 export type AgendaActivity = { inbox: Rpc<"artisan_inbox">; chantiers: Rpc<"artisan_chantiers"> };
 
-/** Demandes et chantiers de l'artisan, pour les titres et lieux des éléments. */
+/**
+ * Demandes et chantiers de l'artisan, pour les titres et lieux des éléments. Une panne passagère
+ * remonte (l'écran refait la lecture) : elle ne doit jamais s'afficher « 0 demande » (F-406).
+ */
 export async function fetchActivity(supabase: AgendaClient): Promise<AgendaActivity> {
-  const [{ data: inbox }, { data: chantiers }] = await Promise.all([
+  const [inbox, chantiers] = await Promise.all([
     supabase.rpc("artisan_inbox"),
     supabase.rpc("artisan_chantiers"),
   ]);
-  return { inbox: inbox ?? [], chantiers: chantiers ?? [] };
+  if (isPassingReadFailure(inbox) || isPassingReadFailure(chantiers))
+    throw new Error(`Lecture impossible (${inbox.status}, ${chantiers.status})`);
+  return { inbox: inbox.data ?? [], chantiers: chantiers.data ?? [] };
 }
 
 /** Premier jour de travaux de ces chantiers (vue « Chantiers », F-451). */

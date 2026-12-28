@@ -3,7 +3,7 @@ import { AgentScreen } from "@/components/pro/agent/agent-screen";
 import { useAgent } from "@/lib/agent";
 import { useExamplesActive } from "@/lib/examples";
 
-/** L'assistante personnelle (F-427, ADR 0595), ouverte par la sonnette de chaque écran. */
+/** L'assistante personnelle (F-427, ADR 0595), ouverte par son portrait sur chaque écran. */
 export default function Assistante() {
   const { chantier, dicter } = useLocalSearchParams<{ chantier?: string; dicter?: string }>();
   const agent = useAgent();

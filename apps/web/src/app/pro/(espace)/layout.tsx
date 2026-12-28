@@ -17,7 +17,13 @@ export default async function ProSpaceLayout({ children }: { children: ReactNode
   const [{ account, visibility }, space] = await Promise.all([proShellFrame(), proSpaceInfo()]);
   // Compteurs du menu : envoyés après la page, sans la retarder (ADR 0404).
   return (
-    <AppShell space="pro" account={account} badges={proShellBadges()} visibility={visibility}>
+    <AppShell
+      space="pro"
+      account={account}
+      badges={proShellBadges()}
+      visibility={visibility}
+      company={space.company}
+    >
       <QueryProvider>
         <ProSpaceProvider space={space}>
           <ScreenSwitch>{children}</ScreenSwitch>

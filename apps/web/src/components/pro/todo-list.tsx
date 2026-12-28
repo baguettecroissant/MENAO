@@ -161,7 +161,7 @@ export function TodoList({
         </h2>
         <span
           aria-hidden="true"
-          className="rounded-pill bg-foreground px-2.5 py-0.5 text-[0.8125rem] font-bold text-surface tabular-nums"
+          className="rounded-pill bg-ink px-2.5 py-0.5 text-[0.8125rem] font-bold text-surface tabular-nums"
         >
           {items.length}
         </span>

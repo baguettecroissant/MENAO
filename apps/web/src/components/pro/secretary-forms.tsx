@@ -43,7 +43,7 @@ export function SecretaryTestCall({
                 <button
                   type="button"
                   onClick={start}
-                  className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-pill bg-foreground px-4 text-sm font-semibold text-surface hover:opacity-90 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                  className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-pill bg-ink px-4 text-sm font-semibold text-surface hover:opacity-90 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
                 >
                   <Play aria-hidden="true" className="size-4" />
                   {t.testTitle}

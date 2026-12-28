@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { ShellAccount } from "@/lib/client/shell";
 import { AppFrame } from "./app-frame";
 import { MENU_COOKIE, type Badges, type Space } from "./nav-config";
-import type { Visibility } from "./sidebar";
+import type { Visibility } from "./workbench-menu";
 
 /**
  * Coque des espaces connectés (ADR 0035) : lit le choix « menu replié » dans le cookie pour un
@@ -14,6 +14,7 @@ export async function AppShell({
   account,
   badges = {},
   visibility = null,
+  company = null,
   topBanner = null,
   children,
 }: {
@@ -22,6 +23,8 @@ export async function AppShell({
   /** Compteurs du menu, ou leur promesse : la page s'affiche sans les attendre (ADR 0404). */
   badges?: Badges | Promise<Badges>;
   visibility?: Visibility | null;
+  /** Espace artisan : nom de l'entreprise, sur la plaque du menu (ADR 0614). */
+  company?: string | null;
   /** Bandeau fin en haut de l'écran (données d'exemple, ADR 0184). */
   topBanner?: ReactNode;
   children: ReactNode;
@@ -33,6 +36,7 @@ export async function AppShell({
       account={account}
       badges={badges}
       visibility={visibility}
+      company={company}
       initialCollapsed={collapsed}
       topBanner={topBanner}
     >

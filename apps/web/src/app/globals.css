@@ -431,6 +431,8 @@
    donne `font-medium`. */
 @theme {
   --color-label: #2b3242;
+  /* Aplat plein (choix retenu, bouton sombre) : encre partout, cobalt dans l'espace artisan (ADR 0614). */
+  --color-ink: var(--color-foreground);
   /* Espaces client et pro sur grand écran (ADR 0440) : largeur des pages et paliers « 3xl »
      (1 800 px, même seuil que l'administration, ADR 0422) et « 4xl » (2 200 px). */
   --container-app: 140rem;

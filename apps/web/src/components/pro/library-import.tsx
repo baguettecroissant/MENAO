@@ -128,7 +128,7 @@ export function LibraryImport({
                     role="radio"
                     aria-checked={kind === k}
                     onClick={() => setKind(k)}
-                    className="min-h-10 rounded-pill px-4 text-sm font-medium aria-checked:bg-foreground aria-checked:font-semibold aria-checked:text-surface"
+                    className="min-h-10 rounded-pill px-4 text-sm font-medium aria-checked:bg-ink aria-checked:font-semibold aria-checked:text-surface"
                   >
                     {t.kinds[k]}
                   </button>
@@ -404,7 +404,7 @@ function Steps({ step }: { step: number }) {
               <span
                 className={`inline-flex size-6 items-center justify-center rounded-full text-[0.78125rem] font-bold ${
                   on
-                    ? "bg-foreground text-surface"
+                    ? "bg-ink text-surface"
                     : done
                       ? "bg-success text-surface"
                       : "border-[1.5px] border-border-strong bg-surface text-muted-foreground"
@@ -444,7 +444,7 @@ function DropZone({ busy, onFile }: { busy: boolean; onFile: (file: File | undef
       </span>
       <b className="text-[1.0625rem]">{busy ? t.reading : t.drop}</b>
       <span className="text-sm text-muted-foreground">{t.dropHint}</span>
-      <span className="inline-flex min-h-[2.625rem] items-center rounded-pill bg-foreground px-[1.125rem] text-sm font-semibold text-surface">
+      <span className="inline-flex min-h-[2.625rem] items-center rounded-pill bg-ink px-[1.125rem] text-sm font-semibold text-surface">
         {t.choose}
       </span>
       <input

@@ -44,7 +44,7 @@ export function TestBanner({ rows }: { rows: { key: TestFillRow; label: string }
           </label>
           <button
             type="submit"
-            className={`inline-flex min-h-10 items-center gap-2 rounded-pill bg-foreground px-4 text-sm font-semibold text-surface hover:bg-foreground/90 ${focusRing}`}
+            className={`inline-flex min-h-10 items-center gap-2 rounded-pill bg-ink px-4 text-sm font-semibold text-surface hover:bg-ink/90 ${focusRing}`}
           >
             <Zap aria-hidden="true" className="size-4" />
             {t.fillAll}

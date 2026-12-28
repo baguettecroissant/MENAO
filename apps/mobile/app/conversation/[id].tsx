@@ -179,7 +179,7 @@ export default function ConversationScreen() {
           >
             <ChevronLeft size={26} strokeWidth={2.2} color={colors.foreground} />
           </Pressable>
-          {/* Avec la sonnette de l'assistante, la place va au nom et au chantier. */}
+          {/* Avec le portrait de l'assistante, la place va au nom et au chantier. */}
           {agentHere ? null : (
             <Avatar url={conversation.avatarUrl} name={conversation.otherName} size={42} initials />
           )}

@@ -5739,13 +5739,11 @@ export const fr = {
     toDo: (n: number) => (n === 1 ? "1 élément à traiter" : `${n} éléments à traiter`),
     badge: (n: number) => (n > 99 ? "99+" : String(n)),
     visibility: {
-      visible: "Disponible · fiche visible",
       visibleShort: "Fiche visible",
-      visibleText: "Les particuliers de votre zone peuvent vous envoyer leurs demandes.",
       hidden: "Profil masqué",
       hiddenText: "Pour apparaître dans les recherches, il reste :",
       // Fiche retirée du site public par l'équipe (point 130 du test de A à Z).
-      masked: "Fiche masquée du site public",
+      maskedShort: "Fiche masquée",
       maskedText: "Les particuliers ne la trouvent pas pour l'instant.",
       maskedAction: "Écrire à l'équipe MENAO",
     },
@@ -10486,7 +10484,7 @@ export const fr = {
       },
     },
     // Aide et support de l'espace artisan, avec l'assistant (F-86, ADR 0236).
-    // Assistante personnelle (F-422, ADR 0590), ouverte par la sonnette de chaque page.
+    // Assistante personnelle (F-422, ADR 0590), ouverte par son portrait sur chaque page.
     agent: {
       name: "Manon",
       role: "Votre assistante",

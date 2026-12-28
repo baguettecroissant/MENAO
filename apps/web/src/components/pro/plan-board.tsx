@@ -374,7 +374,7 @@ export function PlanBoard({
                 board.reset(item);
                 onTool?.(item);
               }}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-input border border-border bg-surface px-3 text-sm font-semibold hover:bg-background aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-surface"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-input border border-border bg-surface px-3 text-sm font-semibold hover:bg-background aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface"
             >
               <Icon aria-hidden="true" className="size-4" />
               {name ?? t.tools[item]}
@@ -443,7 +443,7 @@ export function PlanBoard({
                 board.show(f.index);
                 onShow?.(f.index);
               }}
-              className="max-w-64 shrink-0 truncate rounded-pill px-3.5 py-1.5 text-sm font-medium whitespace-nowrap hover:bg-background aria-pressed:bg-foreground aria-pressed:font-semibold aria-pressed:text-surface"
+              className="max-w-64 shrink-0 truncate rounded-pill px-3.5 py-1.5 text-sm font-medium whitespace-nowrap hover:bg-background aria-pressed:bg-ink aria-pressed:font-semibold aria-pressed:text-surface"
             >
               {f.name}
             </button>

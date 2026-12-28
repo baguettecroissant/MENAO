@@ -85,7 +85,7 @@ export function MarginPanel({
               {alertBp !== null && (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-full bg-foreground"
+                  className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-full bg-ink"
                   style={{ left: at(alertBp) }}
                 />
               )}

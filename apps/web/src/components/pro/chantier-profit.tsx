@@ -68,7 +68,7 @@ export function ChantierProfitCard({ profit }: { profit: ChantierProfit }) {
         <Tile
           label={t.margin}
           value={profitEuro(profit.marginCents)}
-          className="bg-foreground text-surface"
+          className="bg-ink text-surface"
           labelClassName="text-[#c7cbe0]"
           note={share}
           noteClassName={TONE_ON_DARK[profit.tone]}

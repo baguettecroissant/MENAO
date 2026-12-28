@@ -10,7 +10,7 @@ import type { PaymentTranche, PaymentTrigger } from "@menao/core";
 export const TRANCHE_COLORS: Record<PaymentTrigger, string> = {
   signature: "bg-primary",
   demarrage: "bg-violet",
-  reception: "bg-foreground",
+  reception: "bg-ink",
 };
 
 export function TrancheDot({

@@ -41,7 +41,7 @@ export function ProblemReportForm({ chantierId }: { chantierId: string }) {
                 onChange={() => markEdited("category")}
                 className="peer sr-only"
               />
-              <span className="flex min-h-12 cursor-pointer items-center justify-center rounded-input border border-border bg-surface px-3 text-center text-sm transition-colors peer-checked:border-primary peer-checked:bg-primary-soft peer-checked:text-primary-strong peer-focus-visible:ring-4 peer-focus-visible:ring-primary/20 hover:bg-background in-[.app-nette]:min-h-11 in-[.app-nette]:rounded-pill in-[.app-nette]:border-border-strong in-[.app-nette]:px-4 in-[.app-nette]:text-[0.9375rem] in-[.app-nette]:font-semibold in-[.app-nette]:peer-checked:border-foreground in-[.app-nette]:peer-checked:bg-foreground in-[.app-nette]:peer-checked:text-white">
+              <span className="flex min-h-12 cursor-pointer items-center justify-center rounded-input border border-border bg-surface px-3 text-center text-sm transition-colors peer-checked:border-primary peer-checked:bg-primary-soft peer-checked:text-primary-strong peer-focus-visible:ring-4 peer-focus-visible:ring-primary/20 hover:bg-background in-[.app-nette]:min-h-11 in-[.app-nette]:rounded-pill in-[.app-nette]:border-border-strong in-[.app-nette]:px-4 in-[.app-nette]:text-[0.9375rem] in-[.app-nette]:font-semibold in-[.app-nette]:peer-checked:border-ink in-[.app-nette]:peer-checked:bg-ink in-[.app-nette]:peer-checked:text-white">
                 {t.categories[category]}
               </span>
             </label>

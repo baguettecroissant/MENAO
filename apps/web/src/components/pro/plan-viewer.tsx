@@ -68,7 +68,7 @@ export function PlanViewer({
               type="button"
               aria-pressed={view.file === i}
               onClick={() => onView({ file: i, page: 1 })}
-              className="max-w-56 truncate rounded-pill px-3.5 py-1.5 text-sm font-medium whitespace-nowrap hover:bg-background aria-pressed:bg-foreground aria-pressed:font-semibold aria-pressed:text-surface"
+              className="max-w-56 truncate rounded-pill px-3.5 py-1.5 text-sm font-medium whitespace-nowrap hover:bg-background aria-pressed:bg-ink aria-pressed:font-semibold aria-pressed:text-surface"
             >
               {f.name}
             </button>
@@ -89,7 +89,7 @@ export function PlanViewer({
                 aria-label={[t.viewerPage(p.page), p.name].filter(Boolean).join(" · ")}
                 title={p.name}
                 onClick={() => onView({ file: view.file, page: p.page })}
-                className="min-w-8 rounded-pill px-2 py-1 font-medium text-muted-foreground hover:bg-background aria-pressed:bg-foreground aria-pressed:font-semibold aria-pressed:text-surface"
+                className="min-w-8 rounded-pill px-2 py-1 font-medium text-muted-foreground hover:bg-background aria-pressed:bg-ink aria-pressed:font-semibold aria-pressed:text-surface"
               >
                 {p.page}
               </button>

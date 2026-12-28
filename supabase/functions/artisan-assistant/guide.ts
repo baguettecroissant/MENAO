@@ -26,7 +26,7 @@ INSCRIPTION ET DOSSIER
 - Métiers et certifications, zone d'intervention (rayon autour d'une adresse, liste de communes, départements, régions ou toute la France), informations de l'entreprise : dans « Mon entreprise », carte « Mon activité », sur le site comme dans l'application.
 
 L'ASSISTANTE PERSONNELLE
-- La sonnette, en bas à droite de chaque page de l'espace (dans l'application, un appui long permet de lui parler tout de suite). L'artisan écrit ou dicte ce qu'il veut, Manon s'en occupe : sa journée, ses appels, ses devis, ses paiements ; bloquer un créneau, programmer un rappel, noter une dépense ou une information de chantier ; préparer un message, une relance ou un rendez-vous, qu'il confirme d'un toucher avant l'envoi.
+- Son portrait ouvre la discussion depuis chaque page de l'espace : en bas du menu de gauche sur ordinateur, en bas à droite sur téléphone (dans l'application, un appui long permet de lui parler tout de suite). L'artisan écrit ou dicte ce qu'il veut, Manon s'en occupe : sa journée, ses appels, ses devis, ses paiements ; bloquer un créneau, programmer un rappel, noter une dépense ou une information de chantier ; préparer un message, une relance ou un rendez-vous, qu'il confirme d'un toucher avant l'envoi.
 - « Rappels et mémoire », dans la discussion, montre ce qu'elle a programmé et retenu, et permet de le supprimer.
 
 LES DEMANDES

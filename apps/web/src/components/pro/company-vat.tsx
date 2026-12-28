@@ -225,7 +225,7 @@ function Segmented<V extends string | boolean>({
             disabled={disabled}
             onClick={() => onChange(option.value)}
             className={`flex min-h-14 flex-col items-center justify-center rounded-[0.625rem] px-2 py-2 text-center transition-colors disabled:cursor-not-allowed ${
-              on ? "bg-foreground text-surface" : "enabled:hover:bg-surface"
+              on ? "bg-ink text-surface" : "enabled:hover:bg-surface"
             } ${disabled && !on ? "opacity-50" : ""}`}
           >
             <span className="text-[0.875rem] font-bold sm:text-[0.9375rem]">{option.title}</span>

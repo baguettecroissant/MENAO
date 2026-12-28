@@ -98,7 +98,7 @@ export function ShareCard({
       <section
         id={referral ? "parrainage" : undefined}
         aria-labelledby={`${uid}-titre`}
-        className="flex scroll-mt-24 flex-col gap-4 rounded-[1.625rem] bg-foreground p-5 text-white shadow-[0_30px_50px_-30px_rgb(17_23_40/0.8)]"
+        className="flex scroll-mt-24 flex-col gap-4 rounded-[1.625rem] bg-ink p-5 text-white shadow-[0_30px_50px_-30px_rgb(17_23_40/0.8)]"
       >
         {card && referral && (
           <h2 id={`${uid}-titre`} className="sr-only">
@@ -157,7 +157,7 @@ export function ShareCard({
           onClick={(event) => {
             if (event.target === event.currentTarget) event.currentTarget.close();
           }}
-          className="m-auto w-[min(92vw,30rem)] rounded-hero bg-white p-0 text-foreground backdrop:bg-foreground/60"
+          className="m-auto w-[min(92vw,30rem)] rounded-hero bg-white p-0 text-foreground backdrop:bg-ink/60"
         >
           {full && (
             <div className="flex flex-col items-center gap-5 px-6 pt-4 pb-8 text-center">

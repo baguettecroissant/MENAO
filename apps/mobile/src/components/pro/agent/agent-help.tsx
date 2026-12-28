@@ -3,7 +3,7 @@ import { FicheCard } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import type { Agent } from "@/lib/agent";
 import { theme } from "@/ui/theme";
-import { Bell, useOpenAgent } from "./agent-bell";
+import { ManonFace, useOpenAgent } from "./agent-bell";
 import { Chips } from "./agent-brief";
 
 const t = fr.proAgent.help;
@@ -15,7 +15,7 @@ export function AgentHelp({ agent }: { agent: Agent }) {
   return (
     <FicheCard padding={4.5} gap={3.5}>
       <View style={styles.head}>
-        <Bell size={46} />
+        <ManonFace size={46} />
         <View style={styles.texts}>
           <Text role="heading" style={styles.title}>
             {t.title}

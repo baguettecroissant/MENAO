@@ -87,7 +87,7 @@ export function MenaoLibraryStart({
                     />
                     <span
                       aria-hidden="true"
-                      className="inline-flex size-4 items-center justify-center rounded-[4px] border-[1.5px] border-border-strong text-surface peer-checked:border-foreground peer-checked:bg-foreground"
+                      className="inline-flex size-4 items-center justify-center rounded-[4px] border-[1.5px] border-border-strong text-surface peer-checked:border-ink peer-checked:bg-ink"
                     >
                       <Check className="size-[0.6875rem]" strokeWidth={3} />
                     </span>

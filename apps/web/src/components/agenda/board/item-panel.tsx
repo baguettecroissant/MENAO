@@ -322,7 +322,7 @@ export function ItemPanel({
                   onClick={() => setMinutes(m)}
                   className={`min-h-11 rounded-pill px-4 text-sm font-semibold focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
                     minutes === m
-                      ? "bg-foreground text-surface"
+                      ? "bg-ink text-surface"
                       : "border border-border bg-surface hover:bg-background"
                   }`}
                 >
@@ -395,7 +395,7 @@ export function ItemPanel({
                 onClick={() => setReason(r)}
                 className={`min-h-11 rounded-pill px-3.5 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:outline-none ${
                   reason === r
-                    ? "bg-foreground text-surface"
+                    ? "bg-ink text-surface"
                     : "border border-border-strong bg-surface hover:bg-background"
                 }`}
               >

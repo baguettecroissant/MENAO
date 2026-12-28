@@ -4,12 +4,11 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { AppState, StyleSheet, Text, View } from "react-native";
 import Animated, {
   cancelAnimation,
+  Easing,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withDelay,
   withRepeat,
-  withSequence,
   withTiming,
   ZoomIn,
   ReduceMotion,
@@ -27,38 +26,32 @@ const { colors, font, radius, spacing } = theme;
 
 export const AGENT_PATH = "/pro-assistante";
 
-/** Place laissée en bas des onglets : la sonnette ne couvre pas la dernière ligne. */
+/** Place laissée en bas des onglets : le portrait ne couvre pas la dernière ligne. */
 const DOCK_SPACE = 44;
 export const useDockSpace = () => (useAgentAvailable() ? DOCK_SPACE : 0);
 
-/** La sonnette de comptoir ; elle tinte tant que l'assistante travaille. */
-export function Bell({ size, ringing = false }: { size: number; ringing?: boolean }) {
+/** Son portrait ; une onde bleue en part tant que l'assistante travaille. */
+export function ManonFace({ size, working = false }: { size: number; working?: boolean }) {
   const reduced = useReducedMotion();
-  const angle = useSharedValue(0);
-  const moving = ringing && !reduced;
+  const wave = useSharedValue(0);
+  const moving = working && !reduced;
   useEffect(() => {
     if (!moving) return;
-    const swing = (to: number) => withTiming(to, { duration: 112 });
-    angle.set(
-      withRepeat(
-        withSequence(
-          ...[-7, 7, -7, 7, -7, 7].map(swing),
-          swing(0),
-          withDelay(616, withTiming(0, { duration: 1 })),
-        ),
-        -1,
-      ),
-    );
+    wave.set(withRepeat(withTiming(1, { duration: 1300, easing: Easing.out(Easing.quad) }), -1));
     return () => {
-      cancelAnimation(angle);
-      angle.set(0);
+      cancelAnimation(wave);
+      wave.set(0);
     };
-  }, [moving, angle]);
-  const swinging = useAnimatedStyle(() => ({ transform: [{ rotate: `${angle.get()}deg` }] }));
+  }, [moving, wave]);
+  const spreading = useAnimatedStyle(() => ({
+    opacity: 0.5 * (1 - wave.get()),
+    transform: [{ scale: 1 + 0.4 * wave.get() }],
+  }));
   return (
-    <Animated.View style={[styles.swing, swinging]}>
-      <RealObject name="sonnette" width={size} height={size} />
-    </Animated.View>
+    <View style={{ width: size, height: size }}>
+      {working ? <Animated.View style={[styles.wave, spreading]} /> : null}
+      <RealObject name="manon" width={size} height={size} />
+    </View>
   );
 }
 
@@ -79,7 +72,7 @@ const LONG_PRESS_MS = 350;
 
 /** « dock » : au-dessus des onglets ; « photo » : rond blanc sur une photo ; « bar » : en-tête. */
 type Place = "dock" | "photo" | "bar";
-const BELL_SIZE = { dock: 40, photo: 30, bar: 30 } as const;
+const FACE_SIZE = { dock: 50, photo: 34, bar: 34 } as const;
 
 function BellButton({ place }: { place: Place }) {
   const { working, thread } = useAgent();
@@ -101,7 +94,7 @@ function BellButton({ place }: { place: Place }) {
       scaleTo={0.92}
       style={[styles.button, styles[place]]}
     >
-      <Bell size={BELL_SIZE[place]} ringing={working} />
+      <ManonFace size={FACE_SIZE[place]} working={working} />
       {confirms > 0 ? (
         <View style={[styles.count, place === "bar" ? styles.countBar : styles.countRound]}>
           <Text allowFontScaling={false} style={styles.countText}>
@@ -179,7 +172,7 @@ function useAnnouncement(agent: Agent, open: boolean): string | null {
 }
 
 const styles = StyleSheet.create({
-  swing: { transformOrigin: "50% 90%" },
+  wave: { ...StyleSheet.absoluteFill, borderRadius: radius.pill, backgroundColor: colors.primary },
   dockPlace: { position: "absolute", right: spacing(4) },
   button: { alignItems: "center", justifyContent: "center" },
   dock: {

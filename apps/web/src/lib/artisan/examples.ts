@@ -32,9 +32,10 @@ export function examplePhotoUrl(path: string): string | null {
 
 /** L'entreprise fictive de l'inscription de démonstration, montrée par un conseiller ou l'équipe. */
 function companyViewer(presenter: "commercial" | "equipe") {
-  const { firstName, lastName } = DEMO_COMPANY;
+  const { firstName, lastName, name } = DEMO_COMPANY;
   return {
     firstName: firstName as string | null,
+    company: name as string | null,
     account: { firstName, lastName, avatarUrl: null, role: "artisan" } satisfies ShellAccount,
     presenter,
     validated: false,
@@ -59,7 +60,7 @@ export const requireExampleViewer = cache(async () => {
   if (role !== "artisan" && role !== "artisan_en_attente") {
     redirect(homePathForRole(role) as Route);
   }
-  const [{ data: profile }, { data: artisan }] = await Promise.all([
+  const [{ data: profile }, { data: artisan }, team] = await Promise.all([
     supabase
       .from("profiles")
       .select("first_name, last_name, avatar_path")
@@ -71,9 +72,11 @@ export const requireExampleViewer = cache(async () => {
         ? await supabase.from("artisans").select("status").eq("id", team.artisanId).maybeSingle()
         : { data: null },
     ),
+    teamContext(),
   ]);
   return {
     firstName: profile?.first_name ?? null,
+    company: team?.company ?? null,
     account: {
       firstName: profile?.first_name ?? null,
       lastName: profile?.last_name ?? null,

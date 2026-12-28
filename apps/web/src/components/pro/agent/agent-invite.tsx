@@ -14,7 +14,7 @@ export function AgentInvite() {
   return (
     <section aria-labelledby="demander-manon" className={`${sheetCard} !gap-5 sm:!p-7`}>
       <div className="flex items-center gap-4">
-        <RealObject name="sonnette" className="size-16" />
+        <RealObject name="manon" className="size-16" />
         <div className="flex min-w-0 flex-col gap-1">
           <h2 id="demander-manon" className="text-xl">
             {t.help.title}

@@ -118,7 +118,7 @@ export function SecretaryInbox({
 
   const tab = (active: boolean) =>
     `inline-flex h-9 items-center rounded-pill px-3.5 text-[0.8125rem] font-semibold focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
-      active ? "bg-foreground text-background" : "bg-background text-label hover:text-foreground"
+      active ? "bg-ink text-background" : "bg-background text-label hover:text-foreground"
     }`;
   const tabs: [SecretaryInboxView, string, string][] = [
     ["a-traiter", c.todoCount(todo.length), `${base}/secretaire`],

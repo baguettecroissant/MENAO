@@ -78,7 +78,7 @@ export function PreparedLanding({
     <SignupFrame scene="bag">
       {advisor && (
         <div className="flex items-center gap-3">
-          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-foreground font-display text-lg font-bold text-surface">
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-ink font-display text-lg font-bold text-surface">
             {advisor.slice(0, 1).toUpperCase()}
           </span>
           <span className="flex flex-col">

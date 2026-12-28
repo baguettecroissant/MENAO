@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { lazy, Suspense, useEffect, useEffectEvent, useState } from "react";
 import { createPortal } from "react-dom";
+import { AGENT_MENU_ID } from "@/components/app-shell/workbench-menu";
 import { RealObject } from "@/components/objects/objects";
 import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -38,8 +39,8 @@ export function SpaceAgent() {
 }
 
 /**
- * Une sonnette de comptoir en bas à droite (⌘K au clavier), qui ouvre la discussion. Panneau fermé,
- * l'assistante continue et vient dire quand c'est fait.
+ * Son portrait ouvre la discussion (⌘K au clavier) : dans le menu sur ordinateur (ADR 0614), en bas à
+ * droite sur téléphone. Panneau fermé, l'assistante continue et vient dire quand c'est fait.
  */
 export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentExample }) {
   const pathname = usePathname();
@@ -55,6 +56,11 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
   const hide = () => {
     setSeen(stamp(last));
     setOpen(false);
+    // Le curseur revient sur son portrait, celui du menu ou celui du coin.
+    requestAnimationFrame(() => {
+      const faces = document.querySelectorAll<HTMLElement>(".wk-manon, .agent-bell");
+      [...faces].find((face) => face.offsetWidth > 0)?.focus({ preventScroll: true });
+    });
   };
   // Ouverte par un écran de l'espace (page Aide), avec ou sans question.
   const onCall = useEffectEvent((question?: string) => {
@@ -98,21 +104,48 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
     return () => window.clearTimeout(timer);
   }, [newsId]);
 
-  // Dans une conversation sur téléphone, la sonnette couvrirait les messages : elle monte en en-tête.
+  // Dans une conversation sur téléphone, le portrait couvrirait les messages : il monte en en-tête.
   const inConversation = /^\/pro\/(?:decouvrir\/)?messages\/./.test(pathname);
   const top = available && inConversation ? document.getElementById("agent-entete") : null;
+  const menu = available ? document.getElementById(AGENT_MENU_ID) : null;
   const bell = {
     type: "button",
     onClick: show,
     "aria-label": agent.working ? `${t.bell} (${t.working})` : t.bell,
     "data-working": agent.working || undefined,
   } as const;
+  const waiting = confirms > 0 && !agent.working && (
+    <span className="agent-bell-count">
+      <span aria-hidden="true">{confirms}</span>
+      <span className="sr-only">{t.toast.waiting(confirms)}</span>
+    </span>
+  );
   return (
     <>
+      {menu &&
+        createPortal(
+          <button
+            {...bell}
+            aria-expanded={open}
+            aria-keyshortcuts="Meta+K Control+K"
+            title={t.bell}
+            className={`wk-manon animate-menao-fade-up ${focusRing}`}
+          >
+            <RealObject name="manon" className="agent-bell-object wk-manon-face" />
+            <span aria-hidden="true" className="flex min-w-0 flex-col in-data-collapsed:hidden">
+              <span className="font-bold">{t.name}</span>
+              <span className="truncate text-sm text-muted-foreground">
+                {agent.working ? t.working : t.role}
+              </span>
+            </span>
+            {waiting}
+          </button>,
+          menu,
+        )}
       {top &&
         createPortal(
           <button {...bell} className={`agent-bell-top ${focusRing}`}>
-            <RealObject name="sonnette" className="agent-bell-object" />
+            <RealObject name="manon" className="agent-bell-object" />
           </button>,
           top,
         )}
@@ -121,6 +154,7 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
           data-agent
           style={{ "--agent-lift": `${lift}px` } as React.CSSProperties}
           data-top={top ? "" : undefined}
+          data-menu={menu ? "" : undefined}
           className="agent-corner"
         >
           {news && (
@@ -151,13 +185,8 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
             <span aria-hidden="true" className="agent-bell-name">
               {t.name}
             </span>
-            <RealObject name="sonnette" className="agent-bell-object" />
-            {confirms > 0 && !agent.working && (
-              <span className="agent-bell-count">
-                <span aria-hidden="true">{confirms}</span>
-                <span className="sr-only">{t.toast.waiting(confirms)}</span>
-              </span>
-            )}
+            <RealObject name="manon" className="agent-bell-object" />
+            {waiting}
           </button>
         </div>
       )}

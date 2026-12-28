@@ -391,7 +391,7 @@ export function Conversation({
                 p.status === "failed" ? "" : "opacity-70"
               }`}
             >
-              <p className="rounded-[1.125rem] rounded-br-md bg-foreground px-4 py-2.5 text-[0.9375rem] leading-snug break-words whitespace-pre-line text-surface">
+              <p className="rounded-[1.125rem] rounded-br-md bg-ink px-4 py-2.5 text-[0.9375rem] leading-snug break-words whitespace-pre-line text-surface">
                 {frenchSpacing(p.body)}
               </p>
               {p.status === "failed" ? (
@@ -424,7 +424,7 @@ export function Conversation({
               setNewBelow(false);
               endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
             }}
-            className="pointer-events-auto inline-flex min-h-10 items-center gap-1.5 rounded-pill bg-foreground px-4 text-sm font-semibold text-surface shadow-card focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+            className="pointer-events-auto inline-flex min-h-10 items-center gap-1.5 rounded-pill bg-ink px-4 text-sm font-semibold text-surface shadow-card focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
           >
             <ArrowDown aria-hidden="true" className="size-4" />
             {t.newBelow}
@@ -507,7 +507,7 @@ function Bubble({
 }) {
   // Refonte « Nette » (ADR 0249) : mes bulles en bleu nuit, celles reçues blanches et bordées.
   const tone = m.mine
-    ? "rounded-br-md bg-foreground text-surface"
+    ? "rounded-br-md bg-ink text-surface"
     : "rounded-bl-md border border-border bg-surface text-foreground";
   if (m.hidden) {
     return (

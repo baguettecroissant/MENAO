@@ -109,7 +109,7 @@ function QuoteSteps({
               aria-hidden="true"
               className={`flex size-6 shrink-0 items-center justify-center rounded-full text-[0.8125rem] font-bold ${
                 i === current
-                  ? "bg-foreground text-surface"
+                  ? "bg-ink text-surface"
                   : "border-2 border-border-strong text-muted-foreground"
               }`}
             >

@@ -55,7 +55,7 @@ export function GradeScreen({ grade, delivery }: { grade: Grade; delivery: Deliv
             className="grid gap-6 rounded-card border-2 border-primary bg-surface p-4 shadow-card sm:p-6 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-7"
           >
             <div className="flex flex-col items-center gap-3 rounded-input bg-primary-soft px-5 py-6 text-center">
-              <span className="rounded-chip bg-foreground px-2.5 py-1 text-xs font-bold text-white">
+              <span className="rounded-chip bg-ink px-2.5 py-1 text-xs font-bold text-white">
                 {t.reward.levelReached(claimable.level)}
               </span>
               <OutfitIllustration className="my-1 h-44" />
@@ -148,7 +148,7 @@ function LevelHero({ xp, levels }: { xp: number; levels: readonly GradeLevel[] }
         <div className="flex flex-col gap-1">
           <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-muted-foreground">
             {t.yourLevel}
-            <span className="rounded-chip bg-foreground px-2 py-0.5 text-xs font-bold text-surface">
+            <span className="rounded-chip bg-ink px-2 py-0.5 text-xs font-bold text-surface">
               {t.level(level)}
             </span>
           </span>
@@ -313,7 +313,7 @@ function Dialog({
       onClick={(event) => {
         if (event.target === event.currentTarget) ref.current?.close();
       }}
-      className={`m-auto w-[min(26rem,calc(100%-2rem))] rounded-card bg-surface p-0 shadow-raised backdrop:bg-foreground/40 ${className}`}
+      className={`m-auto w-[min(26rem,calc(100%-2rem))] rounded-card bg-surface p-0 shadow-raised backdrop:bg-ink/40 ${className}`}
     >
       {children}
     </dialog>

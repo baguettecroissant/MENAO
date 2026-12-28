@@ -133,7 +133,7 @@ export function ChantierPillTabs({
           aria-label={t.tabs[name]}
           aria-current={active === name ? "page" : undefined}
           className={`${tab} ${
-            active === name ? "bg-foreground font-semibold text-surface" : "hover:bg-background"
+            active === name ? "bg-ink font-semibold text-surface" : "hover:bg-background"
           }`}
         >
           {labels[name]}

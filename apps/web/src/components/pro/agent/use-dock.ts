@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 
-/** Hauteur occupée en bas de l'écran, au droit de la sonnette, par une barre d'action ou un bouton. */
+/** Hauteur occupée en bas de l'écran, au droit de son portrait, par une barre d'action ou un bouton. */
 function dockHeight(): number {
   const bottom = window.innerHeight;
-  // Sous toute la sonnette : sur un grand écran, la page centrée s'arrête avant le bord.
+  // Sous tout le portrait : sur un grand écran, la page centrée s'arrête avant le bord.
   const bell = document.querySelector(".agent-bell")?.getBoundingClientRect();
   const right = window.innerWidth - 46;
   const across = bell ? [right, bell.left + bell.width / 2, bell.left + 8] : [right];
@@ -24,10 +24,10 @@ function dockHeight(): number {
 }
 
 const CONTROL = "a, button, input, select, textarea, summary, label, [role=button]";
-/** Écart entre la sonnette et le bouton qu'elle évite. */
+/** Écart entre le portrait et le bouton qu'il évite. */
 const GAP = 12;
 
-/** Haut du bouton que la sonnette cacherait pour l'essentiel, posée à cette hauteur ; sinon `null`. */
+/** Haut du bouton que le portrait cacherait pour l'essentiel, posé à cette hauteur ; sinon `null`. */
 function hiddenControl(left: number, top: number, width: number, height: number): number | null {
   for (const y of [top + height / 2, top + 6, top + height - 6]) {
     for (const x of [left + 8, left + width / 2, left + width - 8]) {
@@ -45,8 +45,8 @@ function hiddenControl(left: number, top: number, width: number, height: number)
 }
 
 /**
- * Bas de page atteint, plus rien ne défile : un bouton placé là (« Continuer ») resterait caché. La
- * sonnette passe au-dessus.
+ * Bas de page atteint, plus rien ne défile : un bouton placé là (« Continuer ») resterait caché. Le
+ * portrait passe au-dessus.
  */
 function clearOfControls(lift: number): number {
   const bell = document.querySelector<HTMLElement>(".agent-bell");
@@ -66,8 +66,8 @@ function clearOfControls(lift: number): number {
 }
 
 /**
- * Place à laisser sous la sonnette : bien des écrans ont en bas une barre (total d'un devis, saisie
- * d'un message) ou un bouton rond (agenda) qu'elle ne doit pas couvrir.
+ * Place à laisser sous le portrait : bien des écrans ont en bas une barre (total d'un devis, saisie
+ * d'un message) ou un bouton rond (agenda) qu'il ne doit pas couvrir.
  */
 export function useDock(pathname: string): number {
   const [height, setHeight] = useState(0);

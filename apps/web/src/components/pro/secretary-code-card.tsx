@@ -62,7 +62,7 @@ export function CodeCard({
   const CopyIcon = copied === "oui" ? Check : Copy;
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-col items-center gap-2.5 rounded-[1.5rem] bg-foreground p-[1.375rem] text-center">
+      <div className="flex flex-col items-center gap-2.5 rounded-[1.5rem] bg-ink p-[1.375rem] text-center">
         <span className="text-[0.8125rem] font-semibold text-primary-soft">{tl.codeLabel}</span>
         <span
           className={`font-bold tracking-[0.02em] break-all text-primary-foreground tabular-nums select-all ${code.length > 10 && device !== "ordinateur" ? "text-[1.375rem]" : "text-[1.75rem]"}`}

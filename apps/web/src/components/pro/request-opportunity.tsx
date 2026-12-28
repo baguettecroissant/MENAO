@@ -105,7 +105,7 @@ export function RequestOpportunityView({
       {open && (
         // Un seul jeu de boutons : bandeau bleu nuit sous l'en-tête en grand écran, barre collée
         // en bas de l'écran sur téléphone (ordre des blocs inversé par `order-last`).
-        <div className="sticky bottom-0 z-20 order-last -mx-4 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:order-none lg:mx-0 lg:flex lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-6 lg:gap-y-4 lg:rounded-card lg:border-0 lg:bg-foreground lg:px-6 lg:py-5 lg:text-surface lg:backdrop-blur-none">
+        <div className="sticky bottom-0 z-20 order-last -mx-4 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:order-none lg:mx-0 lg:flex lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-6 lg:gap-y-4 lg:rounded-card lg:border-0 lg:bg-ink lg:px-6 lg:py-5 lg:text-surface lg:backdrop-blur-none">
           {/* Trop étroit (iPad couché) : le texte garde sa ligne, les boutons passent dessous. */}
           <div className="hidden flex-[1_1_20rem] flex-col gap-0.5 lg:flex">
             <span className="text-base font-semibold">{st.waiting(r.client.first_name)}</span>

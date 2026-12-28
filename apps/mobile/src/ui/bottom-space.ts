@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 
 /**
- * Place à laisser en bas du contenu défilant, quand quelque chose est posé par-dessus (la sonnette
+ * Place à laisser en bas du contenu défilant, quand quelque chose est posé par-dessus (le portrait
  * de l'assistante au-dessus des onglets, F-427) : la dernière ligne reste lisible.
  */
 export const BottomSpace = createContext(0);

@@ -277,7 +277,7 @@ function Segments<T extends string | number | null>({
             onClick={() => onChange(option.value)}
             className={`flex flex-col items-center justify-center rounded-[0.625rem] px-2.5 py-2 text-center transition-colors disabled:opacity-50 ${
               option.hint ? "min-h-14" : "min-h-11"
-            } ${on ? "bg-foreground text-surface" : "hover:bg-surface"} ${
+            } ${on ? "bg-ink text-surface" : "hover:bg-surface"} ${
               cards && !on ? "max-sm:border max-sm:border-border max-sm:bg-surface" : ""
             }`}
           >
@@ -1095,7 +1095,7 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
                       onClick={() => schedule(String(preset.deposit), String(preset.start))}
                       className={`min-h-10 rounded-pill border px-3.5 text-sm font-semibold transition-colors ${
                         on
-                          ? "border-foreground bg-foreground text-surface"
+                          ? "border-ink bg-ink text-surface"
                           : "border-border-strong bg-surface hover:bg-background"
                       }`}
                     >
@@ -1502,7 +1502,7 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
                 <button
                   type="button"
                   onClick={() => setPreviewOpen(true)}
-                  className="mt-1.5 inline-flex min-h-11 items-center justify-center gap-2 rounded-pill bg-foreground px-4 text-sm font-semibold text-surface"
+                  className="mt-1.5 inline-flex min-h-11 items-center justify-center gap-2 rounded-pill bg-ink px-4 text-sm font-semibold text-surface"
                 >
                   <Eye aria-hidden="true" className="size-4" />
                   {t.preview.open}
@@ -1513,7 +1513,7 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
             <button
               type="button"
               onClick={() => setPreviewOpen(true)}
-              className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 inline-flex min-h-13 items-center justify-center gap-2 rounded-pill bg-foreground text-[0.9375rem] font-semibold text-surface shadow-lg lg:hidden"
+              className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 inline-flex min-h-13 items-center justify-center gap-2 rounded-pill bg-ink text-[0.9375rem] font-semibold text-surface shadow-lg lg:hidden"
             >
               <Eye aria-hidden="true" className="size-4.5" />
               {t.preview.open}

@@ -103,7 +103,7 @@ export function ChoiceTile({
       <span
         aria-hidden="true"
         className={`absolute top-3 right-3 flex size-[1.375rem] items-center justify-center rounded-full ${
-          checked ? "bg-foreground text-white" : "border-[1.5px] border-border-strong bg-surface"
+          checked ? "bg-ink text-white" : "border-[1.5px] border-border-strong bg-surface"
         }`}
       >
         {checked && <Check className="size-3.5" strokeWidth={3} />}
@@ -181,7 +181,7 @@ export function GiftSteps({ label, steps }: { label: string; steps: GiftStep[] }
                 ? "border-2 border-border-strong bg-surface"
                 : i === 0
                   ? "bg-success text-white"
-                  : "bg-foreground text-white"
+                  : "bg-ink text-white"
             }`}
           >
             {step.state !== "todo" &&

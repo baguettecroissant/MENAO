@@ -505,7 +505,7 @@ function NoticeField({ notice, until }: { notice: string | null; until: string |
             type="button"
             disabled={pending || !dirty}
             onClick={() => save(text.trim(), end)}
-            className={`inline-flex min-h-11 items-center rounded-pill bg-foreground px-4 text-sm font-semibold text-background hover:opacity-90 disabled:opacity-40 ${focusRing}`}
+            className={`inline-flex min-h-11 items-center rounded-pill bg-ink px-4 text-sm font-semibold text-background hover:opacity-90 disabled:opacity-40 ${focusRing}`}
           >
             {pending ? tl.saving : tl.nowSave}
           </button>

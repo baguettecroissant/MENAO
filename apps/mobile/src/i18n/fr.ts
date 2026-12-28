@@ -8103,7 +8103,7 @@ const texts = {
     name: "Manon",
     role: "Votre assistante",
     bell: "Demander à Manon",
-    /** Appui long sur la sonnette. */
+    /** Appui long sur son portrait. */
     bellHint: "Gardez le doigt dessus pour lui parler tout de suite.",
     close: "Fermer la discussion",
     you: "Vous",
@@ -8253,7 +8253,7 @@ const texts = {
     help: {
       title: "Demandez à Manon",
       text: "Elle connaît votre espace, répond à vos questions et s'occupe du reste.",
-      tip: "La sonnette est en haut de chaque écran, et en bas des onglets. Gardez le doigt dessus pour parler tout de suite.",
+      tip: "Son portrait est en haut de chaque écran, et en bas des onglets. Gardez le doigt dessus pour parler tout de suite.",
     },
   },
   help: {

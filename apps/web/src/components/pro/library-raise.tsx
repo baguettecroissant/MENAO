@@ -71,7 +71,7 @@ function ScopeCard({
       />
       <span
         aria-hidden="true"
-        className="mt-0.5 inline-flex size-[1.125rem] shrink-0 items-center justify-center rounded-[5px] border-[1.5px] border-border-strong bg-surface text-surface peer-checked:border-foreground peer-checked:bg-foreground"
+        className="mt-0.5 inline-flex size-[1.125rem] shrink-0 items-center justify-center rounded-[5px] border-[1.5px] border-border-strong bg-surface text-surface peer-checked:border-ink peer-checked:bg-ink"
       >
         <Check className="size-3" strokeWidth={3} />
       </span>
@@ -131,7 +131,7 @@ export function LibraryRaise({ works, supplies }: { works: RaiseWork[]; supplies
                     type="button"
                     onClick={() => setRate(formatRaise(p))}
                     aria-pressed={bp === p}
-                    className="inline-flex h-9 items-center rounded-pill border border-border bg-surface px-3 text-[0.84375rem] font-semibold aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-surface"
+                    className="inline-flex h-9 items-center rounded-pill border border-border bg-surface px-3 text-[0.84375rem] font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface"
                   >
                     {formatRaise(p)}
                   </button>
@@ -171,7 +171,7 @@ export function LibraryRaise({ works, supplies }: { works: RaiseWork[]; supplies
               {RAISE_ROUNDINGS.map((r) => (
                 <label
                   key={r}
-                  className="flex min-h-10 cursor-pointer items-center rounded-pill px-4 text-[0.9375rem] font-medium whitespace-nowrap has-[:checked]:bg-foreground max-sm:flex-auto max-sm:justify-center max-sm:px-1.5 max-sm:text-[0.8125rem] has-[:checked]:font-semibold has-[:checked]:text-surface has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary"
+                  className="flex min-h-10 cursor-pointer items-center rounded-pill px-4 text-[0.9375rem] font-medium whitespace-nowrap has-[:checked]:bg-ink max-sm:flex-auto max-sm:justify-center max-sm:px-1.5 max-sm:text-[0.8125rem] has-[:checked]:font-semibold has-[:checked]:text-surface has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary"
                 >
                   <input
                     type="radio"
