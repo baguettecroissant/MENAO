@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { worksBar, worksGroups, worksWindow, type WorksSource } from "../src";
+import {
+  worksBar,
+  worksGroups,
+  worksStarts,
+  worksToDate,
+  worksWindow,
+  type WorksSource,
+} from "../src";
 
 const today = "2026-12-28";
 const row = (chantier_id: string, over: Partial<WorksSource> = {}): WorksSource => ({
@@ -43,6 +50,26 @@ describe("chantiers de l'agenda (F-450)", () => {
     expect(g.a_planifier.map((r) => r.chantierId)).toEqual(["signe"]);
     expect(g.termines.map((r) => r.chantierId)).toEqual(["fini"]);
     expect(g.a_venir[0]).toMatchObject({ client: "Élise Garnier", town: "Nice" });
+  });
+
+  it("part du premier jour posé quand aucun démarrage n'est convenu (F-451)", () => {
+    const planned = row("pose", { works_end_at: at("2027-01-08", "17:00") });
+    const sources = [
+      planned,
+      row("ancien", { status: "cloture", works_end_at: at("2026-06-05") }),
+      row("sans"),
+    ];
+    expect(worksToDate(sources, today)).toEqual(["pose"]);
+    const starts = worksStarts([
+      { chantier_id: "pose", starts_at: at("2027-01-06") },
+      { chantier_id: "pose", starts_at: at("2027-01-05") },
+    ]);
+    expect(starts).toEqual({ pose: at("2027-01-05") });
+    const [read] = worksGroups([{ ...planned, works_start_at: starts.pose }], today).a_venir;
+    expect(read).toMatchObject({ first: "2027-01-05", last: "2027-01-08", left: 8 });
+    // Démarrage convenu avant le premier jour posé : c'est lui qui compte.
+    const early = { ...planned, start_at: at("2026-12-25"), works_start_at: at("2026-12-29") };
+    expect(worksGroups([early], today).en_cours[0]).toMatchObject({ first: "2026-12-25" });
   });
 
   it("compte comme en cours un chantier dont le premier jour est arrivé", () => {

@@ -4,7 +4,13 @@
  */
 import { addDays, parisLocalToDate } from "@menao/core";
 import { queryOptions } from "@tanstack/react-query";
-import { fetchAbsences, fetchActivity, fetchAgendaItems, type AgendaClient } from "./agenda-data";
+import {
+  fetchAbsences,
+  fetchActivity,
+  fetchAgendaItems,
+  fetchWorkStarts,
+  type AgendaClient,
+} from "./agenda-data";
 
 /** Toutes les données de l'espace pro en cache (mode appli) : à relire après un changement. */
 export const PRO_KEY = ["pro"] as const;
@@ -45,6 +51,17 @@ export const agendaItemsQuery = (
         undefined,
         await client.fetchQuery(agendaActivityQuery(supabase, artisanId)),
       ),
+  });
+
+/** Premier jour de travaux des chantiers donnés. */
+export const agendaWorkStartsQuery = (
+  supabase: AgendaClient,
+  artisanId: string,
+  chantierIds: readonly string[],
+) =>
+  queryOptions({
+    queryKey: [...AGENDA_KEY, "debuts", artisanId, ...chantierIds] as const,
+    queryFn: () => fetchWorkStarts(supabase, chantierIds),
   });
 
 export const agendaAbsencesQuery = (

@@ -39,7 +39,7 @@ import type {
 import { moveAgendaItem } from "@/lib/artisan/agenda-board-actions";
 import { formatDayLong, formatMonthName, formatWeekdayDayMonth } from "@/lib/format";
 import type { NextUp } from "./item-card";
-import { ItemEditor, type EditorOpen } from "./item-editor";
+import { ItemEditor, type CheckedDays, type EditorOpen } from "./item-editor";
 import { ItemPanel } from "./item-panel";
 import { placeOf, titleOf, townOf, type AgendaChantierLook } from "./look";
 import { MonthGrid, MonthPicker } from "./month-view";
@@ -105,6 +105,9 @@ export function AgendaBoard({
   items: loadedItems,
   searchItems,
   onSearch,
+  checked = null,
+  onCheck,
+  onChanged,
   requests,
   chantiers,
   chantierInfo,
@@ -132,6 +135,11 @@ export function AgendaBoard({
   /** Où chercher ; null tant que ça se lit (lecture demandée par `onSearch`). */
   searchItems: readonly AgendaItem[] | null;
   onSearch?: () => void;
+  /** Jours choisis dans le formulaire, une fois lus (lecture demandée par `onCheck`). */
+  checked?: CheckedDays | null;
+  onCheck?: (first: string, last: string) => void;
+  /** Après un enregistrement : relire l'agenda. */
+  onChanged?: () => void;
   requests: AgendaChoice[];
   chantiers: AgendaChoice[];
   chantierInfo: Record<string, AgendaChantierInfo>;
@@ -291,6 +299,7 @@ export function AgendaBoard({
       setError(result.error);
       return;
     }
+    onChanged?.();
     setToast({
       text: tb.move.moved,
       undo: undo
@@ -301,7 +310,7 @@ export function AgendaBoard({
             if (back.error) {
               place(item.id, to);
               setError(back.error);
-            }
+            } else onChanged?.();
           }
         : undefined,
     });
@@ -603,6 +612,7 @@ export function AgendaBoard({
               setEditor({ mode: "edit", item, repeatUntil: item.repeatUntil ?? null });
             }}
             onDeleted={(text) => {
+              onChanged?.();
               setSelected(null);
               setToast({ text });
             }}
@@ -615,6 +625,7 @@ export function AgendaBoard({
             }}
             now={now}
             onVisitCancelled={(text, proposeFor) => {
+              onChanged?.();
               setSelected(null);
               if (text) setToast({ text });
               setSlotsFor(proposeFor);
@@ -628,6 +639,7 @@ export function AgendaBoard({
           open={editor}
           onClose={() => setEditor(null)}
           onSaved={(text) => {
+            onChanged?.();
             setEditor(null);
             setToast({ text });
           }}
@@ -636,6 +648,8 @@ export function AgendaBoard({
           hours={hours}
           absences={absences}
           items={items}
+          checked={checked}
+          onCheck={onCheck}
         />
       )}
 

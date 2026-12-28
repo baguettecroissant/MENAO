@@ -18,6 +18,8 @@ export type WorksSource = {
   client_last_name: string | null;
   start_at: string | null;
   works_end_at?: string | null;
+  /** Premier jour de travaux posé : lu à part, la base ne donne ici que le dernier. */
+  works_start_at?: string | null;
 };
 
 export type WorksRow = {
@@ -48,6 +50,32 @@ function groupOf(status: ChantierStatus, first: string | null, today: string): W
   return first <= today ? "en_cours" : "a_venir";
 }
 
+/** Fins de travaux plus anciennes : hors de la frise, leur premier jour ne sert plus. */
+const STARTS_BACK_DAYS = 120;
+
+/** Chantiers aux jours de travaux posés, dont le premier jour est à lire. */
+export function worksToDate(sources: readonly WorksSource[], today: string): string[] {
+  const since = addDays(today, -STARTS_BACK_DAYS);
+  return sources
+    .filter((s) => (dayOf(s.works_end_at) ?? "") >= since)
+    .map((s) => s.chantier_id)
+    .sort();
+}
+
+/** Premier jour de travaux de chaque chantier, d'après ses jours posés. */
+export function worksStarts(
+  slots: readonly { chantier_id: string; starts_at: string }[],
+): Record<string, string> {
+  const starts: Record<string, string> = {};
+  for (const { chantier_id: id, starts_at: at } of slots) {
+    const known = starts[id];
+    if (!known || Date.parse(at) < Date.parse(known)) starts[id] = at;
+  }
+  return starts;
+}
+
+const earliest = (a: string | null, b: string | null) => (a && b ? (a < b ? a : b) : (a ?? b));
+
 export function worksGroups(
   sources: readonly WorksSource[],
   today: string,
@@ -59,7 +87,8 @@ export function worksGroups(
     termines: [],
   };
   for (const s of sources) {
-    const start = dayOf(s.start_at);
+    // Le démarrage convenu ou le premier jour posé, selon ce qui vient d'abord.
+    const start = earliest(dayOf(s.start_at), dayOf(s.works_start_at));
     const end = dayOf(s.works_end_at);
     const first = start ?? end;
     const group = groupOf(s.status, first, today);

@@ -10,6 +10,7 @@ import {
   type WorksSource,
   type WorksWindow,
 } from "@menao/core";
+import { WORKS_COLORS, type WorksColor } from "@menao/ui-tokens";
 import { CalendarPlus, Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -25,12 +26,7 @@ const tw = fr.pro.agenda.board.works;
 const DONE_SHOWN = 4;
 
 /** Couleur de chaque groupe : fond, trait et texte. */
-const TONE: Record<WorksGroup, { soft: string; strong: string; ink: string }> = {
-  en_cours: { soft: "#fbdcc4", strong: "#e0701f", ink: "#9a3f0b" },
-  a_venir: { soft: "#bccaff", strong: "#4869f6", ink: "#2746c9" },
-  a_planifier: { soft: "#fdf0c8", strong: "#b45309", ink: "#92400e" },
-  termines: { soft: "#cdeedd", strong: "#17784e", ink: "#12633f" },
-};
+const TONE: Record<WorksGroup, WorksColor> = WORKS_COLORS;
 
 const COLUMNS = "xl:grid-cols-[var(--infos)_minmax(0,1fr)]";
 const share = (n: number) => `${n * 100}%`;

@@ -5336,40 +5336,56 @@ const texts = {
   /** Agenda de l'artisan (F-44) : mêmes textes que l'espace pro du site. */
   proAgenda: {
     title: "Agenda",
-    // Agenda de l'appli (F-202, ADR 0402) : vues Jour et Mois, fiche, création, déplacement.
+    // Agenda de l'appli (F-451, ADR 0613) : les vues et les mots du site.
     board: {
-      views: { jour: "Jour", mois: "Mois" },
+      views: { planning: "Planning", mois: "Mois", chantiers: "Chantiers" },
       viewsLabel: "Affichage de l'agenda",
       today: "Aujourd'hui",
-      previousWeek: "Semaine précédente",
-      nextWeek: "Semaine suivante",
       previousMonth: "Mois précédent",
       nextMonth: "Mois suivant",
-      todayShort: "aujourd'hui",
-      swipeHint: "Glissez vers la gauche ou la droite pour changer de jour",
-      chips: {
-        visits: (n: number) => (n === 1 ? "1 RDV" : `${n} RDV`),
-        chantier: "Chantier",
-        proposed: (n: number) => (n === 1 ? "1 proposé" : `${n} proposés`),
-        first: (time: string) => `Début ${time}`,
-        absent: "Absent",
+      weeks: { cette: "Cette semaine", prochaine: "Semaine prochaine" },
+      earlier: "Jours d'avant",
+      weekFree: "Rien de prévu, semaine libre",
+      weekEmpty: "Rien de prévu",
+      free: {
+        journee: "Journée libre",
+        matin: "Matin libre",
+        apres_midi: "Après-midi libre",
+        ranges: (ranges: readonly string[]) => `Libre ${ranges.join(", ")}`,
       },
-      allDay: "Journée",
-      workDay: (index: number, count: number) => `J${index}/${count}`,
-      emptyDay: "Rien de prévu ce jour-là.",
-      freeDay: "Journée libre",
-      newItem: "Nouveau",
-      longPressHint: "Appui long sur un rendez-vous pour le déplacer.",
-      moving: (title: string) =>
-        `Déplacer « ${title} » : touchez la nouvelle heure, ou un autre jour.`,
-      movingCancel: "Annuler le déplacement",
-      tapToAdd: "Touchez une heure libre pour ajouter un rendez-vous",
-      dayList: (day: string) => day,
+      absent: "Absent",
+      absentUntil: (day: string) => `Absent jusqu'au ${day}`,
+      byManon: "Pris par Manon",
+      workDayLong: (index: number, count: number) => `jour\u00a0${index}\u00a0sur\u00a0${count}`,
+      newItem: "Ajouter",
+      addOn: (day: string) => `Ajouter le ${day}`,
+      availability: "Mes disponibilités",
+      searchLabel: "Chercher dans l'agenda",
+      searchPlaceholder: "Client, ville, chantier…",
+      searchClose: "Fermer la recherche",
+      searchEmpty: "Rien à ce nom dans votre agenda.",
+      searching: "Recherche…",
       error: "L'agenda n'a pas pu être chargé. Tirez pour réessayer.",
+      // Vue « Chantiers » : en cours, à venir, à planifier, terminés.
+      works: {
+        groups: {
+          en_cours: "En cours",
+          a_venir: "À venir",
+          a_planifier: "Dates à choisir",
+          termines: "Terminés",
+        },
+        since: (day: string) => `Depuis le ${day}`,
+        startsIn: (n: number) => (n === 1 ? "Commence demain" : `Dans\u00a0${n}\u00a0jours`),
+        endsIn: (n: number) =>
+          n === 0 ? "Dernier jour" : `Encore\u00a0${n}\u00a0jour${n > 1 ? "s" : ""}`,
+        late: (n: number) => `Fin prévue dépassée de ${n} jour${n > 1 ? "s" : ""}`,
+        plan: "Choisir les dates",
+        more: (n: number) => (n === 1 ? "Voir l'autre chantier" : `Voir les ${n} autres`),
+        empty: "Vos chantiers signés s'afficheront ici.",
+      },
       // Trajets et « En route » (F-203, ADR 0403).
       travel: {
-        block: (minutes: number) => `≈ ${minutes} min de route`,
-        chip: (minutes: string) => `${minutes} de route`,
+        leave: (time: string, minutes: number) => `Partez à ${time} · ${minutes} min de route`,
         detail: (minutes: number, fromHome: boolean, depart: string) =>
           `≈ ${minutes} min depuis ${fromHome ? "votre point de départ" : "le rendez-vous d'avant"} · partez à ${depart}`,
       },
@@ -5403,19 +5419,6 @@ const texts = {
         busyText: "Pris dans le calendrier de votre téléphone : MENAO n'en connaît pas le détail.",
         startText: "Démarrage des travaux. Planifiez les jours de travaux pour les voir ici.",
         readOnly: "Lecture seule : le patron ou le chef d'équipe modifie l'agenda.",
-        secretary: "Pris par Manon",
-      },
-      // Lot 6 (F-333) : légende des couleurs franches.
-      legend: {
-        title: "Légende",
-        items: {
-          visite: "Visite",
-          chantier: "Chantier",
-          secretaire: "Pris par Manon",
-          creneau: "Perso",
-          occupe: "Pris ailleurs",
-          propose: "Proposé au client",
-        },
       },
       // Lot 6 (F-333) : réponse du client au rappel de la visite.
       confirmation: {
@@ -5458,23 +5461,11 @@ const texts = {
         done: "Visite annulée, le client est prévenu.",
         slotsSent: "Créneaux proposés au client.",
       },
-      // Déplacement.
-      move: {
-        titleVisit: "Déplacer la visite ?",
-        titleWorkDay: "Déplacer ce jour de travaux ?",
-        titleSlot: "Déplacer ce créneau ?",
-        notify: "Prévenir le client par e-mail et notification",
-        notifyVisit: "Le client est prévenu par e-mail et notification.",
-        cancel: "Annuler",
-        confirm: "Déplacer",
-        confirmNotify: "Déplacer et prévenir",
-        moved: "Rendez-vous déplacé.",
-        undo: "Annuler",
-      },
       // Création et modification.
       editor: {
         titleNew: "Nouveau",
         titleEdit: "Modifier",
+        titlePlan: "Choisir les dates",
         cancel: "Annuler",
         quickPlaceholder: "Terrasse Leroy du 8 au 10 déc 8h",
         quickHint: "Tapez ou dictez : MENAO remplit le reste.",
@@ -5514,67 +5505,22 @@ const texts = {
         },
       },
     },
-    subtitle:
-      "Vos visites, démarrages de chantier, créneaux bloqués et absences, semaine par semaine.",
     weekdays: ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"],
-    week: (from: string, to: string) => `Du ${from} au ${to}`,
-    // Refonte « Nette », lot 4 : bande des 7 jours, journée choisie, suite de la semaine.
     weekdaysShort: ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"],
     weekdayInitials: ["L", "M", "M", "J", "V", "S", "D"],
     weekShort: (from: string, to: string) => `${from} – ${to}`,
-    daysLabel: "Jours de la semaine",
-    dayTitle: (weekday: string, date: string) => `${weekday} ${date}`,
-    appointments: (n: number) =>
-      n === 0 ? "aucun rendez-vous" : n === 1 ? "1 rendez-vous" : `${n} rendez-vous`,
-    dayOption: (day: string, n: number, absent: boolean, selected: boolean) =>
-      [
-        day,
-        n === 0 ? "aucun rendez-vous" : n === 1 ? "1 rendez-vous" : `${n} rendez-vous`,
-        absent ? "absent" : null,
-        selected ? "sélectionné" : null,
-      ]
-        .filter(Boolean)
-        .join(", "),
-    later: "Plus tard cette semaine",
-    seeDay: (day: string) => `Voir le ${day}`,
-    free: (ranges: readonly { from: string; to: string }[]) => {
-      const parts = ranges.map((r) => `${deMot(r.from)} à ${r.to}`);
-      const last = parts.pop();
-      return `Libre ${parts.length > 0 ? `${parts.join(", ")} et ${last}` : last}`;
-    },
-    freeBlock: "Bloquer",
-    freeBlockLabel: (day: string, from: string, to: string) =>
-      `Bloquer un créneau le ${day} ${deMot(from)} à ${to}`,
-    secretary: "Prise par Manon",
-    previousWeek: "Semaine précédente",
-    nextWeek: "Semaine suivante",
-    thisWeek: "Aujourd'hui",
-    closed: "Fermé",
+    dayOption: (day: string, n: number) =>
+      `${day}, ${n === 0 ? "aucun rendez-vous" : n === 1 ? "1 rendez-vous" : `${n} rendez-vous`}`,
     kinds: {
       visite: "Visite",
       demarrage: "Démarrage",
       chantier: "Chantier",
-      creneau: "Occupé",
+      creneau: "Perso",
       propose: "Proposé au client",
       occupe: "Pris ailleurs",
       absence: "Absent",
     },
-    legendLabel: "Légende",
-    legend: {
-      visite: "Visite chez le client",
-      demarrage: "Démarrage de chantier",
-      creneau: "Créneau bloqué",
-      occupe: "Rendez-vous de votre téléphone",
-      absence: "Absence",
-    },
     emptyDay: "Rien de prévu",
-    emptyWeek: "Rien de prévu cette semaine.",
-    hoursMissing: "Renseignez vos horaires de travail pour les voir dans l'agenda.",
-    setHours: "Renseigner mes horaires",
-    manage: "Gérer mes disponibilités",
-    openChantier: (title: string) => `Ouvrir le chantier « ${title} »`,
-    range: (from: string, to: string) => `${from} – ${to}`,
-    error: "Impossible d'afficher votre agenda pour le moment. Réessayez dans quelques instants.",
     availability: {
       disponible: "Disponible",
       pause: "En pause",

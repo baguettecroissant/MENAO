@@ -24,7 +24,9 @@ export const itemLabel = (item: AgendaItem) =>
 /** « Journée libre », « Matin libre », « Libre 14h30 – 17h30 ». */
 export const freeText = (free: DayFree) =>
   free.kind === "plages"
-    ? tb.free.ranges(free.ranges.map((r) => `${formatClock(r.start)} – ${formatClock(r.end)}`))
+    ? tb.free.ranges(
+        free.ranges.map((r) => `${formatClock(r.start)}\u00a0–\u00a0${formatClock(r.end)}`),
+      )
     : tb.free[free.kind];
 
 /** « Ajouter le mardi 29 décembre ». */

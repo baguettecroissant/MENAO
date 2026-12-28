@@ -9,6 +9,7 @@ import {
   parisLocalToDate,
   parisToday,
   suggestSlots,
+  worksStarts,
   type Absence,
   type AgendaItem,
   type AgendaMove,
@@ -541,6 +542,19 @@ export async function loadAgendaRange(first: string, last: string): Promise<Agen
     items: items.map((i) => ({ ...i, secretary: secretary.get(i.seriesId ?? i.id) ?? null })),
     absences,
   };
+}
+
+/** Premier jour de travaux de ces chantiers (vue « Chantiers », F-451). */
+export async function loadWorkStarts(
+  chantierIds: readonly string[],
+): Promise<Record<string, string>> {
+  if (examplesActive() || chantierIds.length === 0) return {};
+  const { data } = await supabase
+    .from("chantier_work_slots")
+    .select("chantier_id, starts_at")
+    .in("chantier_id", [...chantierIds])
+    .order("starts_at");
+  return worksStarts(data ?? []);
 }
 
 /** Demande qui attend une visite, ou chantier à planifier (saisie rapide). */

@@ -27,3 +27,14 @@ export const AGENDA_COLORS = {
 } as const satisfies Record<string, AgendaColor>;
 
 export type AgendaColorKind = keyof typeof AGENDA_COLORS;
+
+/** Un ton de la vue « Chantiers » : fond de la barre, trait et texte. */
+export type WorksColor = { soft: string; strong: string; ink: string };
+
+/** Vue « Chantiers » (F-450, F-451) : une couleur par groupe, la même sur le site et dans l'appli. */
+export const WORKS_COLORS = {
+  en_cours: { soft: "#fbdcc4", strong: "#e0701f", ink: "#9a3f0b" },
+  a_venir: { soft: "#bccaff", strong: "#4869f6", ink: "#2746c9" },
+  a_planifier: { soft: "#fdf0c8", strong: "#b45309", ink: "#92400e" },
+  termines: { soft: "#cdeedd", strong: "#17784e", ink: "#12633f" },
+} as const satisfies Record<string, WorksColor>;

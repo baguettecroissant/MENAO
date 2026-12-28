@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  timeToMinutes,
   SUGGESTED_HOURS,
   absenceError,
   absenceOn,
@@ -26,6 +27,7 @@ import {
   weekdayOf,
   withinHours,
 } from "../src/agenda";
+import { dayHours } from "../src/agenda-planning";
 import { buildCalendar } from "../src/ics";
 
 describe("calendrier de la semaine (F-44)", () => {
@@ -209,6 +211,27 @@ describe("créneaux de rendez-vous (F-18, F-44)", () => {
       slotWarnings({ start, durationMinutes, hours, absences: [], busy: [] });
     expect(check(60)).toEqual(["hors_horaires"]);
     expect(check(START_CHECK_MINUTES)).toEqual([]);
+  });
+
+  it("journée de travaux : la pause de midi reste dans les horaires (F-451)", () => {
+    // Mardi 13 octobre à Paris, de l'ouverture à la fermeture.
+    const check = (start: string, durationMinutes: number, workDay: boolean) =>
+      slotWarnings({
+        start: new Date(start),
+        durationMinutes,
+        hours,
+        absences: [],
+        busy: [],
+        workDay,
+      });
+    const day = dayHours(hours, "2026-10-13");
+    const length = timeToMinutes(day.end) - timeToMinutes(day.start);
+    const at = `2026-10-13T${day.start}:00+02:00`;
+    expect(check(at, length, true)).toEqual([]);
+    expect(check(at, length, false)).toEqual(["hors_horaires"]);
+    expect(check(at, length + 30, true)).toEqual(["hors_horaires"]);
+    // Samedi, jour fermé.
+    expect(check("2026-10-17T08:00:00+02:00", 60, true)).toEqual(["hors_horaires"]);
   });
 
   it("créneau bloqué : heures valides, début avant la fin, pas déjà terminé", () => {

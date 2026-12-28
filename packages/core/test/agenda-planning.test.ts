@@ -126,6 +126,31 @@ describe("planning jour par jour (F-450)", () => {
     expect(fri?.continued).toBe(false);
   });
 
+  it("ne répète pas les jours de congés qui se suivent, une ligne par semaine", () => {
+    const off = planningWeeks({
+      days,
+      hours,
+      absences: [{ startsOn: "2026-12-03", endsOn: "2026-12-15", label: "Congés" }],
+      items: [item("visite", "2026-12-09T08:00:00Z", 60)],
+      now,
+    });
+    expect(off.map((w) => w.days.filter((d) => d.absence).map((d) => d.date))).toEqual([
+      ["2026-12-03"],
+      // Un rendez-vous pendant les congés garde son jour, et la suite reprend après lui.
+      ["2026-12-07", "2026-12-09", "2026-12-10"],
+      ["2026-12-14"],
+    ]);
+    // Le jour même se distingue des jours passés, déjà en congés.
+    const today = planningWeeks({
+      days: days.slice(0, 7),
+      hours,
+      absences: [{ startsOn: "2026-11-30", endsOn: "2026-12-06" }],
+      items: [],
+      now: new Date("2026-12-02T08:00:00Z"),
+    });
+    expect(today[0]?.days.map((d) => d.date)).toEqual(["2026-11-30", "2026-12-02"]);
+  });
+
   it("repère une semaine sans rien d'inscrit, l'absence comptant pour quelque chose", () => {
     expect(weeks.map((w) => w.empty)).toEqual([false, false, true]);
     expect(weeks[1]?.days[2]?.absence?.label).toBe("Congés");
