@@ -107,6 +107,38 @@ export function peakRms(samples: Float32Array, sampleRate: number): number {
 export const isSilent = (peak: number) => peak < SILENCE_RMS;
 
 /**
+ * Micro de l'application (F-449) : l'iPhone enregistre sans amplifier la voix, qui arrive 20 à 30 dB
+ * plus bas que dans un navigateur. Sous −60 dB, il n'y a rien ; entre les deux, c'est une voix si
+ * elle se détache du bruit de fond.
+ */
+const FAINT_RMS = 0.001;
+const VOICE_OVER_NOISE = 3;
+/** Niveau d'une voix nette (−20 dB), et ce qu'on amplifie au plus (32 dB). */
+const SPEECH_RMS = 0.1;
+const MAX_GAIN = 40;
+
+/** Quelqu'un parle : assez fort, ou faible mais nettement au-dessus du bruit de fond `noise`. */
+export const isVoice = (value: number, noise: number) =>
+  value >= SILENCE_RMS || value >= Math.max(FAINT_RMS, VOICE_OVER_NOISE * noise);
+
+/** Amplification qui ramène le passage le plus fort à une voix nette. Jamais d'atténuation. */
+export const speechGain = (peak: number) =>
+  peak <= 0 ? 1 : Math.min(MAX_GAIN, Math.max(1, SPEECH_RMS / peak));
+
+/** Durée en secondes d'une capture PCM 16 bits, d'après ce qui a été reçu. */
+export const pcm16Seconds = (byteLength: number, sampleRate: number, channelCount: number) =>
+  byteLength / (2 * Math.max(1, channelCount) * sampleRate);
+
+/** Niveau par bloc de 50 ms : le plus fort, et le bruit de fond (un bloc sur cinq est plus bas). */
+function loudness(samples: Float32Array, sampleRate: number): { peak: number; noise: number } {
+  const block = Math.max(1, Math.round(sampleRate / 20));
+  const levels: number[] = [];
+  for (let i = 0; i < samples.length; i += block) levels.push(rms(samples.subarray(i, i + block)));
+  levels.sort((a, b) => a - b);
+  return { peak: levels.at(-1) ?? 0, noise: levels[Math.floor(levels.length / 5)] ?? 0 };
+}
+
+/**
  * Échantillons PCM 16 bits petit-boutistes entrelacés (capture du micro de l'application) → un
  * tableau de −1 à 1 par canal, prêt pour downmixAndResample.
  */
@@ -153,6 +185,7 @@ export function toBase64(bytes: Uint8Array): string {
 /**
  * Capture du micro de l'application (morceaux PCM 16 bits, fréquence et canaux réels) → WAV PCM
  * 16 bits mono 16 kHz pour transcribe, comme la dictée du site ; « silent » si rien n'a été capté.
+ * Une voix faible est amplifiée avant d'être envoyée.
  */
 export function captureToWav(
   chunks: readonly Uint8Array[],
@@ -170,8 +203,10 @@ export function captureToWav(
     sampleRate,
     DICTATION_SAMPLE_RATE,
   );
+  const { peak, noise } = loudness(samples, DICTATION_SAMPLE_RATE);
+  const gain = speechGain(peak);
   return {
-    wav: encodeWav(samples, DICTATION_SAMPLE_RATE),
-    silent: isSilent(peakRms(samples, DICTATION_SAMPLE_RATE)),
+    wav: encodeWav(gain > 1 ? samples.map((s) => s * gain) : samples, DICTATION_SAMPLE_RATE),
+    silent: !isVoice(peak, noise),
   };
 }

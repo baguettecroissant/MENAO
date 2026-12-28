@@ -16,9 +16,9 @@ const easProjectId = process.env.EAS_PROJECT_ID;
  */
 const googleServicesFile = process.env.GOOGLE_SERVICES_JSON;
 
-/** Demande d'accès au micro sur iPhone (dictée du projet). */
+/** Demande d'accès au micro sur iPhone : dictées (projet, devis, Manon) et vocaux. */
 const MICROPHONE_PERMISSION =
-  "MENAO utilise le micro pour dicter la description de votre projet, qui est ensuite transcrite en texte.";
+  "MENAO utilise le micro quand vous dictez un projet, un devis ou une demande, transcrits en texte, et pour vos messages vocaux.";
 
 const config: ExpoConfig = {
   name: "MENAO",
@@ -78,7 +78,7 @@ const config: ExpoConfig = {
           "MENAO accède à vos photos pour les joindre au suivi de vos chantiers, à vos messages et à vos signalements.",
         cameraPermission:
           "MENAO utilise l'appareil photo pour photographier vos chantiers et joindre ces photos au suivi, à vos messages ou à vos signalements.",
-        // Même texte que la dictée : le micro sert à dicter le projet, jamais aux vidéos.
+        // Même texte que la dictée : le micro ne sert jamais aux vidéos.
         microphonePermission: MICROPHONE_PERMISSION,
       },
     ],

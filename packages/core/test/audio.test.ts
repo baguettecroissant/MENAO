@@ -6,10 +6,13 @@ import {
   downmixAndResample,
   encodeWav,
   isSilent,
+  isVoice,
   levelFromRms,
+  pcm16Seconds,
   pcm16ToChannels,
   peakRms,
   rms,
+  speechGain,
   toBase64,
   wavDurationSeconds,
 } from "../src/audio";
@@ -134,5 +137,57 @@ describe("dictée de l'application : capture → WAV pour transcribe", () => {
 
   it("signale une capture silencieuse (micro coupé)", () => {
     expect(captureToWav(tone(1, 16_000, 1, 0), 16_000, 1).silent).toBe(true);
+  });
+});
+
+describe("voix faible du micro de l'iPhone (F-449)", () => {
+  /** Une seconde de bruit de fond, une seconde de voix : morceau PCM 16 bits à 16 kHz. */
+  const take = (noise: number, voice: number) => {
+    const samples = Float32Array.from(
+      { length: 32_000 },
+      (_, i) => Math.sin(i / 7) * Math.SQRT2 * (i < 16_000 ? noise : voice),
+    );
+    return [encodeWav(samples, 16_000).slice(44)];
+  };
+  const peakOf = (wav: Uint8Array) =>
+    peakRms(pcm16ToChannels(wav.slice(44), 1)[0] ?? new Float32Array(0), 16_000);
+
+  it("garde une voix à −46 dB et la ramène à un niveau net", () => {
+    const { wav, silent } = captureToWav(take(0.0004, 0.005), 16_000, 1);
+    expect(silent).toBe(false);
+    expect(peakOf(wav)).toBeGreaterThan(0.08);
+    expect(peakOf(wav)).toBeLessThan(0.12);
+  });
+
+  it("n'envoie pas un bruit de fond régulier, ni un micro muet", () => {
+    expect(captureToWav(take(0.004, 0.005), 16_000, 1).silent).toBe(true);
+    expect(captureToWav(take(0, 0.0005), 16_000, 1).silent).toBe(true);
+    expect(captureToWav([], 16_000, 1).silent).toBe(true);
+  });
+
+  it("laisse telle quelle une voix déjà nette", () => {
+    const [bytes = new Uint8Array(0)] = take(0.01, 0.3);
+    const { wav, silent } = captureToWav([bytes], 16_000, 1);
+    expect(silent).toBe(false);
+    expect(peakOf(wav)).toBeCloseTo(0.3, 2);
+  });
+
+  it("n'amplifie ni à l'infini ni vers le bas", () => {
+    expect(speechGain(0)).toBe(1);
+    expect(speechGain(0.0001)).toBe(40);
+    expect(speechGain(0.05)).toBeCloseTo(2);
+    expect(speechGain(0.5)).toBe(1);
+  });
+
+  it("entend une voix qui se détache du bruit", () => {
+    expect(isVoice(0.02, 0.02)).toBe(true);
+    expect(isVoice(0.004, 0.001)).toBe(true);
+    expect(isVoice(0.004, 0.003)).toBe(false);
+    expect(isVoice(0.0005, 0)).toBe(false);
+  });
+
+  it("compte la durée d'après le son reçu", () => {
+    expect(pcm16Seconds(32_000, 16_000, 1)).toBe(1);
+    expect(pcm16Seconds(192_000, 48_000, 2)).toBe(1);
   });
 });

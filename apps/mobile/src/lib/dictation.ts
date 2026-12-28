@@ -21,16 +21,26 @@ export async function transcribeCapture(
   const { wav, silent } = captureToWav(chunks, sampleRate, channels);
   if (silent) return { error: "silent" };
   if (!(await ensureSession())) return { error: "session" };
-  const { data, error } = await supabase.functions.invoke<{ status: string; text?: string }>(
-    "transcribe",
-    { body: { audio: toBase64(wav), ...extra } },
-  );
-  const payload =
-    error instanceof FunctionsHttpError
-      ? ((await error.context.json().catch(() => null)) as typeof data)
-      : error
-        ? null
-        : data;
+  const body = { audio: toBase64(wav), ...extra };
+  let payload = await transcribe(body);
+  // Session périmée ou fermée depuis un autre appareil (F-448) : renouvelée, puis redemandée une
+  // fois ; sinon la personne doit se reconnecter.
+  if (payload?.status === "forbidden") {
+    const { error } = await supabase.auth.refreshSession();
+    if (error) return { error: "session" };
+    payload = await transcribe(body);
+  }
   if (payload?.status === "ok" && payload.text) return { text: payload.text };
+  if (payload?.status === "forbidden") return { error: "session" };
   return { error: payload?.status === "rate_limited" ? "rate_limited" : "failed" };
+}
+
+type Transcribed = { status: string; text?: string } | null;
+
+async function transcribe(body: Record<string, string>): Promise<Transcribed> {
+  const { data, error } = await supabase.functions.invoke<Transcribed>("transcribe", { body });
+  if (error instanceof FunctionsHttpError) {
+    return (await error.context.json().catch(() => null)) as Transcribed;
+  }
+  return error ? null : data;
 }
