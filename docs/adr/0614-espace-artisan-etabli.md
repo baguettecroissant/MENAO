@@ -41,3 +41,11 @@ Une panne passagère de la lecture des demandes s'affichait « 0 demande » : `a
 - Un nouvel écran de l'espace artisan met ses aplats pleins en `bg-ink`, jamais en `bg-foreground`.
 - La sonnette reste l'objet des notifications vides.
 - Une rubrique ajoutée au menu artisan demande un objet (`object` dans `nav-config.ts`).
+
+## Départ vers Stripe (28/12/2026)
+
+La note « Fiche masquée » du menu montre partout un lien vers les disponibilités, donc une lecture
+d'avance sur chaque page (ADR 0416). Les actions du serveur passent l'une après l'autre : lancée
+pendant un départ vers Stripe, cette lecture visait l'adresse de Stripe et la CSP la bloquait. Sans
+effet pour l'artisan, mais inutile : pendant les 10 s qui suivent l'envoi d'un formulaire, les
+lectures d'avance attendent (`components/app/screen-switch.tsx`, commun aux espaces).

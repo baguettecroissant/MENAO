@@ -8,6 +8,9 @@ import { whenIdle, type BaseScreen, type FoundScreen } from "./screens";
 
 const noSubscription = () => () => undefined;
 
+/** Après l'envoi d'un formulaire, temps laissé à sa réponse avant toute lecture d'avance. */
+const SENDING_MS = 10_000;
+
 /**
  * Liens visibles à l'écran (ou juste en dessous) vers un écran du registre : ceux qu'on a le plus
  * de chances d'ouvrir (ADR 0415).
@@ -148,13 +151,33 @@ export function ScreenSwitch<S extends BaseScreen>({
     }
   }, [title]);
 
+  // Un formulaire part : les lectures d'avance attendent. Les actions du serveur passent l'une après
+  // l'autre ; placée derrière un départ vers Stripe, une lecture viserait l'adresse de Stripe.
+  const sentAt = useRef(0);
+  useEffect(() => {
+    const onSubmit = () => {
+      sentAt.current = Date.now();
+    };
+    document.addEventListener("submit", onSubmit, true);
+    return () => document.removeEventListener("submit", onSubmit, true);
+  }, []);
+
   // Code et données des écrans chargés d'avance, quand le navigateur est disponible.
-  useEffect(() => whenIdle(onStart), [onStart]);
+  useEffect(() => {
+    const start = () => {
+      if (Date.now() - sentAt.current < SENDING_MS) cancel = whenIdle(start, SENDING_MS);
+      else onStart();
+    };
+    let cancel = whenIdle(start);
+    return () => cancel();
+  }, [onStart]);
 
   // Écrans dont le lien est à l'écran : lus d'avance une fois l'écran affiché, puis un peu plus
   // tard pour une liste arrivée entre-temps (ADR 0415). Les ouvrir est alors immédiat.
   useEffect(() => {
-    const read = () => onSight(visibleScreens(screenAt));
+    const read = () => {
+      if (Date.now() - sentAt.current >= SENDING_MS) onSight(visibleScreens(screenAt));
+    };
     const first = whenIdle(read, 800);
     const second = whenIdle(read, 3000);
     return () => {
