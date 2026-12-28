@@ -120,7 +120,11 @@ function SecretaryCallScreen() {
   return (
     <FicheScreen
       title={s.title(formatTime(call.started_at))}
-      right={<FicheTag text={tc.tags[outcome] ?? ""} tone={OUTCOME_TONES[outcome]} />}
+      right={
+        <View style={styles.tag}>
+          <FicheTag text={tc.tags[outcome] ?? ""} tone={OUTCOME_TONES[outcome]} />
+        </View>
+      }
       onRefresh={reload}
     >
       <FicheCard gap={3}>
@@ -260,6 +264,7 @@ function SecretaryCallScreen() {
 }
 
 const styles = StyleSheet.create({
+  tag: { alignSelf: "center" },
   name: {
     fontFamily: font.display,
     fontSize: 26,

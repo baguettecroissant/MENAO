@@ -9,3 +9,8 @@ import { theme } from "@/ui/theme";
 export function useInk(): string {
   return useSession().space === "artisan" ? theme.colors.ink : theme.colors.foreground;
 }
+
+/** Carte des pièces communes : arrondi et ombre du site dans l'espace artisan, sans ombre ailleurs. */
+export function useSheet(): typeof theme.sheet | null {
+  return useSession().space === "artisan" ? theme.sheet : null;
+}

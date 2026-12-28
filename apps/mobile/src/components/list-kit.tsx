@@ -1,4 +1,4 @@
-import { ChevronRight, Ellipsis, Plus, Search, type LucideIcon } from "lucide-react-native";
+import { ChevronRight, Ellipsis, Search, type LucideIcon } from "lucide-react-native";
 import { Children, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
@@ -42,43 +42,6 @@ export type MoreItem =
   | { label: string; onPress: () => void }
   /** Élément annoncé mais pas encore actif (« Bientôt ») : un toucher affiche `note`. */
   | { label: string; soon: string; note: string };
-
-/**
- * En-tête d'une liste : titre à gauche ; à droite « … » (feuille des actions secondaires) puis le
- * bouton principal. `locked` : exemples (ADR 0184), actions visibles mais inactives.
- */
-export function ListHeader({
-  title,
-  more,
-  primary,
-  locked = false,
-}: {
-  title: string;
-  more?: readonly MoreItem[];
-  primary?: { label: string; onPress: () => void };
-  locked?: boolean;
-}) {
-  return (
-    <View style={styles.header}>
-      <Text role="heading" style={styles.title}>
-        {title}
-      </Text>
-      <View
-        pointerEvents={locked ? "none" : "auto"}
-        aria-disabled={locked}
-        style={[styles.actions, locked && styles.locked]}
-      >
-        {more && more.length > 0 ? <MoreButton items={more} /> : null}
-        {primary ? (
-          <Tappable role="button" onPress={primary.onPress} scaleTo={0.98} style={styles.primary}>
-            <Plus size={18} color={colors["primary-foreground"]} />
-            <Text style={styles.primaryLabel}>{primary.label}</Text>
-          </Tappable>
-        ) : null}
-      </View>
-    </View>
-  );
-}
 
 /** Bouton rond « … » : ouvre la feuille des actions secondaires (exporter, comptable…). */
 export function MoreButton({ items }: { items: readonly MoreItem[] }) {
@@ -602,17 +565,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ink,
   },
   groupBadgeText: { fontFamily: font.bold, fontSize: 14, color: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
-  title: {
-    flex: 1,
-    fontFamily: font.display,
-    fontSize: 22,
-    lineHeight: 28,
-    letterSpacing: -0.5,
-    color: colors.foreground,
-  },
-  actions: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
-  locked: { opacity: 0.5 },
   more: {
     width: theme.touchTarget,
     height: theme.touchTarget,
@@ -623,16 +575,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  primary: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing(1.5),
-    minHeight: theme.touchTarget,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-    paddingHorizontal: spacing(4),
-  },
-  primaryLabel: { fontFamily: font.semibold, fontSize: 15, color: colors["primary-foreground"] },
   menu: { gap: spacing(0.5) },
   menuItem: {
     flexDirection: "row",

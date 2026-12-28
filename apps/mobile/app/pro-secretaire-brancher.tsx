@@ -328,7 +328,11 @@ function Wizard({
               </Pressable>
             </View>
           </View>
-          <FicheButton label={tl.customize(voice.name)} tall onPress={() => router.back()} />
+          <FicheButton
+            label={tl.customize(voice.name)}
+            tall
+            onPress={() => router.dismissTo("/pro-secretaire-reglages")}
+          />
           <FicheButton label={tl.restart} variant="secondary" onPress={() => setStep(1)} />
         </View>
       ) : null}

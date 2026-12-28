@@ -1,5 +1,8 @@
 import { colors, nativeRadius, nativeTouchTarget, netteColors } from "@menao/ui-tokens";
 
+/** Ombre douce et chaude des cartes de l'espace artisan, comme sur le site (`.wk .shadow-card`). */
+const cardShadow = "0 1px 2px rgba(60, 44, 14, 0.06), 0 16px 34px -20px rgba(60, 44, 14, 0.32)";
+
 /**
  * Thème de l'application native : mêmes couleurs, rayons et cible tactile que le site. Refonte
  * « Nette » (ADR 0245) : Inter pour les textes, Inter Tight pour les titres et les grands chiffres
@@ -22,8 +25,12 @@ export const theme = {
     display: "InterTight_700Bold",
   },
   spacing: (n: number) => n * 4,
-  /** Ombre douce et chaude des cartes de l'espace artisan, comme sur le site (`.wk .shadow-card`). */
-  cardShadow: "0 1px 2px rgba(60, 44, 14, 0.06), 0 16px 34px -20px rgba(60, 44, 14, 0.32)",
+  cardShadow,
+  /** Carte de l'espace artisan : arrondi et ombre du site. */
+  sheet: {
+    borderRadius: 20,
+    boxShadow: cardShadow,
+  },
   /** Texte blanc posé sur un décor : ombre marine, comme sur le site. */
   onPhoto: {
     textShadowColor: "rgba(8, 24, 72, 0.5)",

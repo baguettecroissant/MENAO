@@ -14,7 +14,7 @@ import {
 import { Tape } from "@/components/scene/tape-bar";
 import { haptic } from "@/lib/haptics";
 import { Tappable } from "@/ui";
-import { useInk } from "@/ui/ink";
+import { useInk, useSheet } from "@/ui/ink";
 import { theme } from "@/ui/theme";
 import { FicheTag, type FicheTone } from "./fiche-kit";
 import { IconSquare } from "./tools-kit";
@@ -67,6 +67,7 @@ export function DossierGroup({
   children: ReactNode;
 }) {
   const desk = useDesk();
+  const sheet = useSheet();
   const content = (
     <>
       <View style={styles.groupHead}>
@@ -78,7 +79,11 @@ export function DossierGroup({
       {children}
     </>
   );
-  return desk ? <DeskSheet>{content}</DeskSheet> : <View style={styles.group}>{content}</View>;
+  return desk ? (
+    <DeskSheet>{content}</DeskSheet>
+  ) : (
+    <View style={[styles.group, sheet]}>{content}</View>
+  );
 }
 
 /**

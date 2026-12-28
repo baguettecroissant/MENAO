@@ -97,19 +97,6 @@ export function ChantierCardsSkeleton({ count = 3 }: { count?: number }) {
   );
 }
 
-/** Carte des chiffres clés de la rubrique Argent (refonte « Nette », lot 2). */
-export function FiguresSkeleton() {
-  return (
-    <Loading>
-      <View style={[styles.card, styles.column]}>
-        <Skeleton width="45%" height={14} />
-        <Skeleton width="55%" height={32} />
-        <Skeleton width="60%" height={12} />
-      </View>
-    </Loading>
-  );
-}
-
 /** Filtres soulignés d'une liste (ADR 0189). */
 export function FiltersSkeleton() {
   return (
@@ -241,8 +228,5 @@ const styles = StyleSheet.create({
   },
   separator: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   side: { alignItems: "flex-end", gap: spacing(1.5) },
-  money: { borderRadius: 18 },
-  kpis: { flexDirection: "row", flexWrap: "wrap", gap: spacing(3) },
-  kpi: { flexGrow: 1, flexBasis: "30%", borderRadius: radius.card },
   block: { borderRadius: radius.card },
 });

@@ -1165,7 +1165,6 @@ const texts = {
   },
   proDocuments: {
     title: "Mes documents",
-    lead: "Vos documents obligatoires. Renouvelez-les avant leur échéance pour rester visible des particuliers.",
     // Pendant l'inscription : les mots du site (F-444).
     signupLead:
       "Déposez les justificatifs ci-dessous. Ils restent privés : seule l'équipe MENAO peut les consulter pour vérifier votre entreprise.",
@@ -1394,9 +1393,6 @@ const texts = {
   },
   // Suivi de l'argent (F-87, ADR 0237), comme sur le site.
   moneyOverview: {
-    ttc: "Montants TTC, tirés de votre espace : ils ne remplacent pas votre comptabilité.",
-    openTitle: "À encaisser",
-    openEmpty: "Rien à encaisser : tous vos paiements sont à jour.",
     kinds: {
       acompte: "Acompte",
       demarrage: "Démarrage",
@@ -1460,28 +1456,16 @@ const texts = {
     withoutInvoice: (kind: string) => `${kind} reçu sans facture`,
     withoutInvoiceHint:
       "La facture n'a pas pu être émise : écrivez à l'équipe MENAO depuis « Aide et support ».",
-    // Relance des impayés (ADR 0238).
-    remind: "Relancer le client",
-    openChantier: "Ouvrir le chantier",
-    cancel: "Annuler",
     reminded: "Relance envoyée au client.",
-    remindTooSoon: "Ce client a déjà été relancé il y a moins de 3 jours.",
-    remindHint: "Le client reçoit un e-mail courtois, en votre nom, avec le lien pour payer.",
     lastReminder: (date: string, n: number) =>
       n > 1 ? `${n} relances · la dernière le ${date}` : `Relancé le ${date}`,
     autoTitle: "Relances automatiques",
-    autoText:
-      "MENAO envoie un rappel courtois à votre client, en votre nom, avec le lien pour payer.",
     autoLabel: "Activer les relances automatiques",
     autoOn: "Relances automatiques activées.",
     autoOff: "Relances automatiques désactivées.",
     // Refonte « Nette », lot 37 (maquettes « SuiviMobile »).
     remindShort: "Relancer",
-    remindersLabel: (n: number) => `${n} ${n > 1 ? "relances" : "relance"} sur 3`,
     nextAuto: (date: string) => `Premier rappel automatique le ${date}`,
-    stepLabel: (days: number) => `J+${days}`,
-    stepText: (days: number) => `${days} jours après l'échéance`,
-    manualNote: "Vous pouvez aussi relancer à la main, au plus une fois tous les 3 jours.",
   },
   // Textes repris du site (accueil, « Comment ça marche », garanties) : aucun chiffre inventé.
   home: {
@@ -3251,19 +3235,10 @@ const texts = {
     photo: {
       title: "Une photo rassure vos futurs clients",
       text: "Ajoutez votre photo de profil : vos clients sauront qui viendra chez eux.",
-      add: "Ajouter ma photo",
       sending: "Envoi de la photo…",
       choose: "Votre photo de profil",
     },
     greeting: (firstName: string | null) => (firstName ? `Bonjour ${firstName}` : "Bonjour"),
-    /** Sous la salutation (refonte « Nette », ADR 0245). */
-    todoLead: (n: number) =>
-      n === 0
-        ? "Tout est à jour."
-        : n === 1
-          ? "Vous avez 1 chose à faire."
-          : `Vous avez ${n} choses à faire.`,
-    /** Bandeau des trois chiffres de l'argent, en haut de l'accueil (ADR 0245). */
     money: "Argent",
     // Accueil « À faire maintenant » (ADR 0130).
     todoTitle: "À faire maintenant",
@@ -3271,15 +3246,9 @@ const texts = {
     allDoneHint: "Aucune action en attente. Les nouvelles demandes apparaîtront ici.",
     todo: {
       demande: "Nouvelle demande",
-      // Au-delà de 99 heures, en jours (comme l'anneau du délai de réponse).
-      hoursLeft: (h: number) =>
-        h < 1 ? "< 1 h" : h > 99 ? `${Math.floor(h / 24)} jours` : `${h} h`,
-      hoursLeftLabel: (h: number) =>
-        h < 1 ? "moins d'une heure pour répondre" : `${h} heures pour répondre`,
       visite: (time: string) => `Visite à ${time}`,
       demarrage: (time: string) => `Démarrage à ${time}`,
       devis: "Devis à envoyer",
-      devisAction: "Préparer",
       documents: "À renouveler",
       urssaf: "Attestation URSSAF ou MSA",
       urssafHint: "Désormais demandée à tous les artisans MENAO.",
@@ -3287,14 +3256,8 @@ const texts = {
       paiementsHint: "Pour recevoir l'argent de vos chantiers.",
       avis: (n: number) => (n === 1 ? "1 avis à répondre" : `${n} avis à répondre`),
       avisHint: "Une réponse rassure vos futurs clients.",
-      respond: "Répondre",
       cadeau: "Votre cadeau de bienvenue",
       cadeauHint: "Offert grâce à votre parrain : t-shirt ou casquette MENAO.",
-      choose: "Choisir",
-      add: "Ajouter",
-      activate: "Activer",
-      renew: "Renouveler",
-      today: "Aujourd'hui",
     },
     agenda: "Agenda",
     account: "Mon compte",
@@ -3324,12 +3287,6 @@ const texts = {
     responseDetail: (n: number) =>
       n === 1 ? "Sur 1 demande, 6 derniers mois" : `Moyenne sur ${n} demandes, 6 derniers mois`,
     noResponse: "Pas encore de réponse sur 6 mois",
-    upcoming: "Prochains rendez-vous",
-    noUpcoming: "Aucune visite ni aucun démarrage de chantier à venir.",
-    openAgenda: "Voir l'agenda",
-    kinds: { visite: "Visite", demarrage: "Démarrage du chantier" },
-    appointment: (kind: string, day: string, time: string, title: string) =>
-      `${kind}, ${day} à ${time} : ${title}`,
     latestRequests: "Dernières demandes de devis",
     noRequests: "Aucune nouvelle demande pour le moment.",
     allRequests: "Toutes mes demandes",
@@ -3351,14 +3308,6 @@ const texts = {
     // Onglet « Demandes » (ADR 0130), refonte « Nette » (lot 3) : chiffres puis deux groupes.
     openTitle: "À traiter",
     doneTitle: "Déjà traitées",
-    figures: {
-      label: "Vos demandes en chiffres",
-      open: "à traiter",
-      urgent: "plus urgente",
-      response: "temps de réponse",
-      none: "—",
-      noneSpoken: "aucune",
-    },
     toAnswer: "pour répondre",
     swipeHint: "Glissez une demande vers la gauche pour proposer un rendez-vous.",
     from: (name: string, date: string) => `${name} · reçue le ${date}`,
@@ -3382,7 +3331,6 @@ const texts = {
     client: "Client",
     contactAfter:
       "Ses coordonnées et l'adresse exacte s'affichent dès que vous fixez le rendez-vous.",
-    call: (name: string | null) => (name ? `Appeler ${name}` : "Appeler"),
     // Numéro confirmé par un code SMS (lot 117, ADR 0501).
     phoneVerified: "Numéro vérifié",
     callbackAsap: "À contacter dès que possible",
@@ -3394,7 +3342,6 @@ const texts = {
       "Un peu hors de votre zone habituelle : le client n'avait plus d'artisan disponible plus près. Vous pouvez décliner sans pénalité (motif « Hors zone »).",
     description: "Description du chantier",
     // Demande reformulée par l'IA et budget approximatif (ADR 0163).
-    brief: "La demande en bref",
     briefNote:
       "Résumé rédigé par l'IA de MENAO à partir de la demande du client : vérifiez les détails avec lui.",
     budget: (label: string) => `Budget : ${label}`,
@@ -3431,7 +3378,6 @@ const texts = {
     notFound: "Cette demande est introuvable.",
     // Taille estimée de la demande (F-334, ADR 0517), jamais montrée au particulier.
     size: {
-      title: "TAILLE ESTIMÉE PAR MENAO",
       classes: {
         depannage: "Dépannage",
         petits_travaux: "Petits travaux",
@@ -3468,25 +3414,7 @@ const texts = {
     // Fiche « Nette » d'une demande (F-92).
     detailTitle: "Demande",
     receivedOn: (date: string) => `reçue le ${date}`,
-    answerWithin: "Répondez sous",
-    countdownValue: (h: number, m: number) => (h >= 1 ? `${h} h` : `${m} min`),
-    countdownLabel: (h: number, m: number) => `Répondez sous ${h} h ${String(m).padStart(2, "0")}`,
-    expiryNote: (hours: number) => `Au-delà ${deMot(hours)} h, la demande expire.`,
-    briefTag: "Résumé MENAO",
-    clientWords: "Ce que dit le client",
     messageForYou: "Son message pour vous",
-    detailsTitle: "Détails du chantier",
-    details: {
-      room: "Pièce",
-      surface: "Surface",
-      place: "Logement",
-      works: "Travaux",
-      budget: "Budget",
-      start: "Début souhaité",
-      otherTrades: "Autres métiers",
-    },
-    otherTradesNote: "Chaque artisan établit son propre devis.",
-    individual: "Particulier",
     refuseShort: "Refuser",
   },
   /** Onglet Demandes « vivant » (lot 101, F-245, ADR 0443) : liste, fiche et créneaux proposés. */
@@ -3499,8 +3427,6 @@ const texts = {
     newTag: "Nouvelle",
     distance: (km: number) => `${km}\u00a0km`,
     budgetLabel: (label: string) => `Budget : ${label}`,
-    photos: (n: number) => (n > 1 ? `${n} photos` : "1 photo"),
-    photoOf: (i: number, n: number) => `Photo ${i} sur ${n} : l'ouvrir en grand`,
     receivedAgo: (ago: string) => `reçue ${ago}`,
     writes: (name: string | null) => `${name ?? "Le client"} vous écrit`,
     quoted: (text: string) => `«\u00a0${text}\u00a0»`,
@@ -3650,7 +3576,6 @@ const texts = {
     total: "Total provisoire",
     totalHt: (amount: string) => `${amount} HT`,
     review: "Relire le brouillon",
-    preparing: "Votre devis se prépare : une notification vous prévient dès qu'il est prêt.",
     banner: "Préparé par MENAO. Chaque ligne reste « À vérifier » jusqu'à ce que vous la relisiez.",
     clear: "Tout effacer",
     clearTitle: "Effacer le brouillon ?",
@@ -3743,7 +3668,6 @@ const texts = {
     create: "Créer un devis",
     resume: "Reprendre le devis",
     edit: "Modifier le devis",
-    statusDraft: "Brouillon",
     statusSaved: "Enregistré",
     save: "Enregistrer",
     generate: "Voir le devis",
@@ -3783,7 +3707,6 @@ const texts = {
       added: (n: number) => (n > 1 ? `${n} lignes ajoutées.` : "1 ligne ajoutée."),
     },
     lineAmount: (quantity: string, price: string) => `${quantity} × ${price} HT`,
-    ttc: "TTC",
     ht: "HT",
     totalsTitle: "Totaux",
     totalDetail: (ht: string, vat: string) => `${ht} HT · TVA ${vat}`,
@@ -3858,7 +3781,6 @@ const texts = {
       preview: "Aperçu",
       send: "Envoi",
     },
-    next: "Suivant",
     preview: {
       ready: "Votre devis est prêt !",
       check: (firstName: string | null) =>
@@ -3869,7 +3791,6 @@ const texts = {
       pdf: "Télécharger le PDF",
     },
     dictation: {
-      open: "Dictée intelligente",
       title: "Dictez votre devis",
       example:
         "Dites par exemple : « 4 prises de courant Legrand Céliane à 22,50 euros et 3 heures de pose à 55 euros de l'heure ».",
@@ -4000,7 +3921,6 @@ const texts = {
       noSection: "Sans partie",
       sectionName: "Nom de la partie",
       sectionRename: (name: string) => `Renommer la partie ${name}`,
-      none: "Aucune",
       discount: "Remise commerciale",
       discountPercent: "En %",
       discountAmount: "En €",
@@ -4031,7 +3951,6 @@ const texts = {
       autosaving: "Enregistrement…",
       // Modèles et reprise d'un ancien devis, « Oublis possibles » (F-377), avec les mots du site.
       templates: "Modèles et anciens devis",
-      templatesHint: "Repartir d'un modèle ou d'un devis déjà envoyé",
       templatesTitle: "Repartir d'un modèle ou d'un devis",
       myTemplates: "Mes modèles",
       noTemplate: "Aucun modèle pour l'instant.",
@@ -4069,7 +3988,6 @@ const texts = {
       open: (rate: string) => `TVA du devis : ${rate}. Changer le taux`,
     },
     send: {
-      title: "Envoi du devis",
       scheduleTitle: "Échéancier de paiement",
       defaultSchedule: "Mon échéancier par défaut",
       customSchedule: "Échéancier personnalisé",
@@ -4133,7 +4051,6 @@ const texts = {
   proSheet: {
     tiles: { call: "Appeler", message: "Message", route: "Itinéraire", photo: "Photo" },
     stageLine: (stage: string, n: number, total: number) => `${stage} · étape ${n} sur ${total}`,
-    nextStep: "Prochaine étape",
     next: {
       quote: "Le rendez-vous est passé ? Préparez le devis.",
       quoteText: (name: string) => `${name} le reçoit par e-mail et peut le signer en ligne.`,
@@ -4234,7 +4151,6 @@ const texts = {
     // Fil du suivi, visible par le client : distinct de la conversation (ADR 0446).
     messageLabel: "Nouvelles pour votre client",
     messageSubmit: "Publier dans le suivi",
-    messageCancel: "Annuler",
     messageSent: "Publié dans le suivi du chantier.",
     finish: "Déclarer le chantier terminé",
     finishDone: (client: string) =>
@@ -4245,7 +4161,6 @@ const texts = {
     finishImportant: "Information importante :",
     finishReminder:
       "Avant de déclarer le chantier comme terminé, assurez-vous d'avoir ajouté des photos du chantier une fois terminé.",
-    back: "Retour",
     awaitingReception: (client: string) =>
       `En attente de la réception des travaux par ${client} (signature du procès-verbal).`,
     reservesTitle: (client: string) => `Réserves émises par ${client}`,
@@ -4269,10 +4184,6 @@ const texts = {
     addLiftPhotos: "Ajouter des photos des reprises",
     liftPhotosAdded: (n: number) =>
       n <= 1 ? "Photo des reprises ajoutée." : `${n} photos des reprises ajoutées.`,
-    // Travaux encore prévus (F-268, P2-37) : la fin se déclare le dernier jour de travaux.
-    worksTitle: (day: string) => `Travaux en cours jusqu'au ${day}`,
-    worksText: "Le dernier jour de travaux, déclarez le chantier terminé.",
-    finishEarly: "Travaux finis plus tôt ? Déclarer le chantier terminé",
     closed: (date: string, amount: string) =>
       `Chantier clôturé le ${date} : solde ${deMot(amount)} reçu, facture de solde émise.`,
     reviewPending: (client: string) =>
@@ -4361,17 +4272,11 @@ const texts = {
     title: "Chantier",
     quick: { message: "Message", call: "Appeler", route: "Itinéraire" },
     nextStep: "Prochaine étape",
-    tabs: { label: "Partie du chantier", suivi: "Suivi", dossier: "Dossier" },
-    clientSees: (client: string) => `${client} voit ce fil`,
     photo: "Photo",
     message: "Message",
     entry: (when: string, author: string | null) => (author ? `${when} · ${author}` : when),
-    you: "Vous",
     money: {
-      title: "Argent du chantier",
-      viewQuote: "Voir le devis",
       signedQuote: "Devis signé",
-      progress: (paid: string, total: string) => `${paid} payés sur ${total}`,
       depositReceived: "Acompte reçu",
       on: (date: string) => `le ${date}`,
       alreadyPaid: "Déjà payé",
@@ -4381,41 +4286,6 @@ const texts = {
       start: "Au démarrage",
       startReceived: "Démarrage reçu",
       startWhen: "le jour où les travaux commencent",
-      depositInvoice: "Facture d'acompte",
-      startInvoice: "Facture d'acompte (démarrage)",
-    },
-    planning: {
-      title: "Planning",
-      agenda: "Agenda",
-      start: "Démarrage",
-      toConfirm: "À confirmer",
-      startValue: (day: string, time: string) =>
-        `${day.charAt(0).toUpperCase()}${day.slice(1)}, ${time}`,
-      edit: "Modifier la date de démarrage",
-    },
-    notes: { add: "Ajouter", edit: "Modifier" },
-    next: {
-      startTitle: "Confirmez la date de démarrage",
-      startText: (client: string) => `Nous prévenons ${client} dès votre confirmation.`,
-      finishTitle: "Travaux finis ? Déclarez le chantier terminé.",
-      finishText: (client: string, balance: string | null) =>
-        balance
-          ? `Nous invitons ${client} à réceptionner les travaux, puis à payer le solde ${deMot(balance)}.`
-          : `Nous invitons ${client} à réceptionner les travaux.`,
-      receptionTitle: "En attente de la réception",
-      receivedTitle: "Réception validée",
-      closedTitle: "Chantier terminé",
-      disputeTitle: "Litige en cours",
-      appointmentText: "Après la visite, préparez et envoyez votre devis.",
-      quoteTitle: "Préparez votre devis",
-      revisionText: "Modifiez le devis, puis renvoyez-le au client.",
-      sentTitle: "Devis envoyé",
-      sentText: (client: string) => `En attente de la réponse ${deMot(client)}.`,
-      signedTitle: "Devis signé",
-      signedText: (client: string) => `En attente du paiement de l'acompte par ${client}.`,
-      // Signature sur place (lot 111 D) : rien à demander pendant 7 jours (L221-10).
-      signedOnsiteText: (client: string) =>
-        `Signé chez ${client} : l'acompte attend la fin du délai de 7 jours.`,
     },
   },
   /** Notation du client par l'artisan (F-23, ADR 0106) : mêmes textes que le site. */
@@ -4761,7 +4631,6 @@ const texts = {
       lines: "Lignes",
       vat: "TVA",
       openVat: (rate: string) => `TVA : ${rate}. Changer le taux`,
-      addLine: "Ajouter une ligne",
       addArticles: (n: number) =>
         n > 1 ? `Ajouter ${n} articles à la facture` : "Ajouter à la facture",
       totalHt: "Total HT",
@@ -5940,8 +5809,6 @@ const texts = {
         : h > 0
           ? `Encore ${h} heure${h > 1 ? "s" : ""} pour répondre`
           : "Délai de réponse dépassé",
-    /** Barres des encaissements : un toucher affiche le mois. */
-    barLabel: (month: string, amount: string) => `${month} : ${amount} encaissés`,
   },
   /** Accueil « ma journée » de l'artisan (lot 101, F-245, ADR 0443). */
   proLiveHome: {
@@ -5964,7 +5831,6 @@ const texts = {
       propose: "Créneau proposé",
       occupe: "Occupé",
     },
-    todoTitle: "À faire",
     todoButtons: {
       demande: "Voir la demande",
       rdv: "Ouvrir le chantier",
@@ -5979,7 +5845,6 @@ const texts = {
     seeAll: "Tout voir",
     seeLess: "Réduire",
     moneyTitle: (month: string) => `Encaissé en ${month}`,
-    money: "Argent",
     against: {
       depasse: (month: string, amount: string) =>
         `${month.charAt(0).toUpperCase()}${month.slice(1)} entier déjà dépassé (${amount})`,
@@ -5987,8 +5852,6 @@ const texts = {
         `${month.charAt(0).toUpperCase()}${month.slice(1)} entier déjà dépassé`,
       en_cours: (percent: number, month: string) => `${percent} % ${deMot(month)} entier`,
     },
-    upcoming: "À venir sur les devis signés",
-    toCollect: "À réclamer",
     toCollectLine: (amount: string) => `${amount} de soldes à réclamer`,
     watchTitle: "À surveiller",
     documentNames: {
@@ -6008,7 +5871,6 @@ const texts = {
         ? "Déposez un nouveau document pour rester visible des particuliers."
         : `Déposez le nouveau document avant le ${date} pour rester visible des particuliers.`,
     documentAction: "Mettre à jour",
-    insurerMessage: "Message pour l'assureur",
     levelTitle: "Mon niveau",
     points: (points: number, next: string) => `${points.toLocaleString("fr-FR")} points · ${next}`,
     rewardAt: (points: number) => `récompense à ${points.toLocaleString("fr-FR")}`,
@@ -6056,9 +5918,6 @@ const texts = {
       },
     } satisfies Record<string, { line: (client: string) => string; action: string }>,
     rowSpoken: (stage: string, step: string) => `${stage}, ${step}`,
-    stepsLabel: "Étapes du chantier",
-    stepState: { done: "terminée", now: "en cours", next: "à venir" },
-    stepSpoken: (name: string, state: string) => `${name}, ${state}`,
     message: "Message au client",
     messageUnread: (n: number) => `Message au client, ${n} non lu${n > 1 ? "s" : ""}`,
     call: "Appeler le client",
@@ -6074,9 +5933,6 @@ const texts = {
       spoken: (name: string, amount: string, percent: number, state: string) =>
         `${name} : ${amount}, ${percent} %, ${state}`,
     },
-    photo: "Photo",
-    // Le fil du suivi, visible par le client (pas une note privée) : comme sur le site.
-    dictate: "Donner des nouvelles",
   },
   /** Onglet Argent (lot 101, F-245 ; F-455, ADR 0616) : mêmes textes que le site. */
   proLiveMoney: {
@@ -6491,7 +6347,6 @@ const texts = {
     },
     openChantier: "Ouvrir son dernier chantier",
     card: {
-      title: "Mon client",
       call: "Appeler",
       write: "Écrire",
       linkHint:
@@ -6519,11 +6374,6 @@ const texts = {
       save: "Enregistrer",
       saved: "Relances enregistrées.",
       error: "Les relances n'ont pas pu être chargées. Réessayez.",
-    },
-    next: {
-      quoteTitle: "Préparez le devis",
-      quoteText: (name: string) =>
-        `${name} le reçoit par un lien personnel : il le lit, le signe ou demande une modification, sans créer de compte.`,
     },
   },
   // « Mes réglages de devis » (lot 116, F-307) : trois blocs enregistrés à chaque changement et le
@@ -6688,8 +6538,6 @@ const texts = {
     empty:
       "Aucun chantier pour le moment. Fixez un rendez-vous depuis une demande pour créer votre premier chantier.",
     error: "Vos chantiers n'ont pas pu être chargés. Tirez vers le bas pour réessayer.",
-    appointmentOn: (day: string, time: string) => `Rendez-vous le ${day} à ${time}`,
-    startOn: (day: string, time: string) => `Démarrage le ${day} à ${time}`,
     // Refonte « Nette » (lot 3) : chiffres, filtres par phase, avancement en 5 étapes.
     figures: {
       label: "Vos chantiers en chiffres",
@@ -6697,7 +6545,6 @@ const texts = {
       waiting: "attente client",
       works: "en travaux",
     },
-    filtersLabel: "Filtrer les chantiers",
     filters: {
       tous: "Tous",
       avant_devis: "Avant devis",
@@ -6711,8 +6558,6 @@ const texts = {
       `Avancement : ${label}, étape ${n} sur ${total}`,
     // Visite passée, devis pas encore envoyé (chantierNext).
     quoteToSend: "Devis à envoyer",
-    // Travaux encore prévus : « Fin des travaux à déclarer » attend le dernier jour (F-268).
-    worksUntil: (day: string) => `Travaux jusqu'au ${day}`,
     stepsDone: "Terminé",
     stepsDoneSpoken: "Avancement : toutes les étapes franchies",
     // Prochaine étape quand il n'y a pas de date de rendez-vous ou de démarrage.
@@ -6760,7 +6605,6 @@ const texts = {
     titleRefused: "Devis refusé",
     summary: (numero: string, amount: string) => `N° ${numero} · ${amount} TTC`,
     sentOn: (day: string, until: string) => `Envoyé le ${day}, valable jusqu'au ${until}`,
-    waiting: "En attente de la réponse du client.",
     revision: "Le client demande une modification :",
     refused: (reason: string) => `Le client a refusé le devis : ${reason}.`,
     signed: (date: string) => `Le client a signé le devis le ${date}.`,
@@ -7834,27 +7678,23 @@ const texts = {
     },
     tabs: { todo: "À traiter", all: "Tous les appels", settings: "Réglages" },
     // V2 (F-280, maquette « V2 simplifiée — téléphone ») : comme sur le site.
-    tabsShort: {
-      todo: (n: number) => (n > 0 ? `À traiter · ${n}` : "À traiter"),
-      all: "Tous",
-    },
+    tabsShort: { todo: "À traiter", done: "Traités", all: "Tous" },
     figuresShort: {
-      calls: (n: number) => (n === 1 ? "appel" : "appels"),
-      appointments: "rendez-vous",
-      minutes: (total: number) => (total > 0 ? `min / ${total}` : "min ce mois"),
+      calls: (n: number) => (n === 1 ? "appel pris" : "appels pris"),
+      appointments: (n: number) => (n === 1 ? "rendez-vous posé" : "rendez-vous posés"),
+      prospecting: (n: number) => (n === 1 ? "démarchage écarté" : "démarchages écartés"),
+      minutes: (used: number, total: number) =>
+        total > 0 ? `${used} / ${total} min` : `${used} min ce mois-ci`,
     },
+    noMinutes: (il: string) =>
+      `Plus de minutes ce mois-ci : ${il} prend encore les messages, sans poser de rendez-vous.`,
     todoEmpty:
       "Rien à traiter. Quand vous ne pouvez pas décrocher, votre secrétaire prend l'appel : ses messages et rendez-vous arrivent ici.",
     more: "Voir plus d'appels",
     swipeHint: "Glissez un appel vers la gauche pour le marquer traité",
     settingsLabel: "Réglages de la secrétaire",
-    backToCalls: "Retour aux appels",
     switchOn: (name: string) => `${name} est en service`,
     switchOff: (name: string) => `${name} est en pause`,
-    bannerWaiting: "Ligne pas vérifiée",
-    bannerWaitingAction: "faire l'appel de test",
-    bannerOff: "Ligne pas branchée",
-    bannerOffAction: "la brancher",
     dutiesEdit: "Modifier",
     statusShortOn: "Répond quand vous ne décrochez pas",
     statusShortAll: "Prend tous vos appels",
@@ -7862,6 +7702,7 @@ const texts = {
     statusShortWaiting: "Ligne en attente de vérification",
     statusShortOff: "Pas encore sur votre ligne",
     allEmpty: "Aucun appel pour l'instant.",
+    doneEmpty: "Aucun appel traité pour l'instant.",
     tags: {
       urgent: "Urgent",
       rendez_vous: "Rendez-vous",
@@ -7966,12 +7807,10 @@ const texts = {
     agenda: "Agenda",
     markDone: "Traité",
     markTodo: "À traiter",
-    answering: "● Répond quand vous ne décrochez pas",
-    paused: "● Prend les messages seulement, ce mois-ci",
     minutesLabel: "Minutes ce mois-ci",
-    minutesOf: (remaining: number, total: number) => `${remaining} / ${total} min`,
     test: {
-      start: "L'essayer",
+      title: (name: string) => `Entendre ${name}`,
+      start: "Essayer",
       // Accordé à la voix choisie (F-273) : « la » ou « le ».
       hint: (la: string) =>
         `Appelez-${la} comme le ferait un client. Les minutes de l'essai comptent dans votre formule.`,
@@ -7994,19 +7833,13 @@ const texts = {
         pause: "Pause",
         playLabel: (name: string) => `Écouter un extrait de ${name}`,
         pauseLabel: (name: string) => `Arrêter l'extrait de ${name}`,
-        greetingTitle: "Premiers mots au téléphone",
         greeting: (company: string, assistant: string) =>
           `${company}, bonjour ! Ici ${assistant} de l'entreprise. Que puis-je faire pour vous ?`,
       },
       canBook: (il: string) => `${il} peut prendre des rendez-vous dans mon agenda`,
       visit: "Durée d'un rendez-vous",
       visitChoices: { 30: "30 min", 60: "1 h", 90: "1 h 30", 120: "2 h" } as Record<number, string>,
-      instructions: "Consignes à donner aux clients",
       instructionsHint: "Par exemple : pas de dépannage le week-end, devis gratuit.",
-      hours: "Mes horaires",
-      hoursSet: (il: string) => `${il} propose des créneaux dans ces horaires`,
-      hoursMissing: (il: string) =>
-        `À renseigner : sans eux, ${il} prend des messages mais pas de rendez-vous`,
       // Réglages du lot 4 (F-277, ADR 0473, maquette « Réglages » validée), comme sur le site.
       voiceTitle: "Sa voix",
       listen: (name: string) => `Écouter ${name}`,
@@ -8015,6 +7848,7 @@ const texts = {
       greetingLabel: "Ce que vos clients entendent en premier",
       greetingPreview: "Au téléphone",
       greetingReset: "Reprendre la phrase par défaut",
+      greetingHint: "200 caractères au plus. Laissée telle quelle, elle suit le nom et la voix.",
       toggles: {
         rdv: { title: "Poser des rendez-vous", text: "Dans les créneaux libres de votre agenda." },
         urgence: {
@@ -8033,6 +7867,10 @@ const texts = {
           title: "Annoncer quand c’est fermé",
           text: "Le soir, le week-end et pendant vos congés.",
         },
+        nuit: {
+          title: "Aussi la nuit",
+          text: "De 22 h à 7 h. Coupé : vous recevez un SMS à la place de l'appel.",
+        },
       } as Record<string, { title: string; text: string }>,
       urgentPhone: "Portable pour les urgences",
       urgentPhoneHint: (line: string | null) =>
@@ -8041,52 +7879,73 @@ const texts = {
           : "Laissé vide : votre ligne branchée.",
       urgentPhoneInvalid: "Ce numéro de portable n'est pas valide.",
       knowTitle: (il: string) => `Ce qu’${il} doit savoir`,
-      knowText: "Horaires, zone et métiers sont repris de votre fiche. Ajoutez vos consignes.",
-      save: "Enregistrer",
-      saved: "Réglages enregistrés.",
+      knowText: "Horaires, zone et métiers sont déjà repris de votre fiche.",
+      // Réglages en lignes, enregistrés tout de suite, comme sur le site (F-424, F-454).
+      quick: {
+        lead: "Chaque changement est enregistré tout de suite.",
+        saved: "Enregistré",
+        notSaved: "Pas enregistré",
+        retry: "Réessayer",
+        edit: "Modifier",
+        choose: "Choisir",
+        spokenAsk: "Votre nom est mal prononcé ?",
+        booksSome: (duration: string) => `Dans vos créneaux libres, ${duration} chacun`,
+        booksNone: (il: string) => `${il} n'en pose pas`,
+        can: {
+          urgence: "urgences transférées",
+          sms: "SMS au client",
+          demarchage: "démarchage écarté",
+          horaires: "fermeture annoncée",
+        },
+        canNone: "Tout est coupé",
+        bookTitle: "Vos rendez-vous",
+        hours: "Horaires proposés",
+        hoursNone: "Pas encore d'horaires",
+        callTitle: (il: string) => `Pendant l'appel, ${il} peut`,
+        nowTitle: "En ce moment",
+        nowText: "Une consigne qui s'arrête toute seule : congés, retard, urgences seulement…",
+        nowPlaceholder: "Je suis en chantier jusqu'à vendredi, je rappelle le soir.",
+        nowUntil: "Jusqu'au",
+        nowPick: "Choisir une date de fin",
+        nowNoDate: "Sans date de fin",
+        nowClear: "Effacer",
+        nowSave: "Enregistrer",
+        nowOver: (day: string) => `Terminée depuis le ${day}.`,
+        ideasTitle: "Consignes à cocher",
+        ownTitle: "Vos consignes, en entier",
+      },
+      // Phrases prêtes à cocher : elles s'ajoutent aux consignes, modifiables ensuite.
+      ideas: {
+        common: [
+          "Ne donnez aucun prix au téléphone.",
+          "Demandez l'étage et le code d'entrée.",
+          "Demandez si le logement est occupé.",
+          "Dites que je rappelle le soir, après 18 h.",
+          "Pas de rendez-vous le week-end.",
+          "Demandez comment la personne nous a connus.",
+        ],
+        byTrade: {
+          plombier: ["Pour une fuite, demandez de couper l'arrivée d'eau."],
+          climaticien: ["Demandez la marque et l'âge de l'appareil."],
+          electricien: ["Pour une panne, demandez si tout le logement est coupé."],
+          couvreur: ["Demandez s'il y a une infiltration à l'intérieur."],
+          serrurier: ["Demandez si la porte est claquée ou fermée à clé."],
+          menuisier: ["Demandez les dimensions approximatives."],
+          peintre: ["Demandez la surface et l'état des murs."],
+          carreleur: ["Demandez la surface en mètres carrés."],
+          macon: ["Demandez s'il existe un plan ou un permis."],
+        } as Record<string, string[]>,
+      },
     },
     // « Ce qu'elle fait pour vous » (F-277, ADR 0473, maquette « Main ») : selon les réglages.
     duties: {
       title: (il: string) => `Ce qu’${il} fait pour vous`,
-      link: "Tout régler",
       off: "Coupé dans les réglages",
-      rdv: (visit: string) => ({
-        title: "Pose vos rendez-vous",
-        text: `Dans les créneaux libres de votre agenda${visit ? `, ${visit} de visite` : ""}.`,
-      }),
-      rdvOff: { title: "Pas de rendez-vous", text: "Les clients laissent un message." },
-      urgence: (il: string) => ({
-        title: "Vous passe les urgences",
-        text: `Fuite, panne de chauffage : ${il} transfère l’appel sur votre portable.`,
-      }),
-      urgenceOff: (Il: string) => ({
-        title: "Urgences par SMS",
-        text: `${Il} vous prévient tout de suite, sans transférer l’appel.`,
-      }),
-      sms: {
-        title: "Confirme par SMS",
-        text: "Votre client reçoit un SMS à votre nom après un message ou un rendez-vous.",
-      },
-      smsOff: { title: "Pas de SMS au client", text: "Le client n’est pas prévenu par SMS." },
-      demarchage: (screened: number) => ({
-        title: "Écarte le démarchage",
-        text:
-          screened > 0
-            ? `Poliment, sans message ni minute décomptée. ${screened === 1 ? "1 écarté" : `${screened} écartés`} cette semaine.`
-            : "Poliment, sans message ni minute décomptée.",
-      }),
-      demarchageOff: {
-        title: "Démarchage non filtré",
-        text: "Les vendeurs laissent un message comme les autres.",
-      },
-      horaires: (il: string) => ({
-        title: "Hors horaires",
-        text: `Le soir et le week-end, ${il} le dit au client, puis prend son message ou un rendez-vous.`,
-      }),
-      horairesOff: (Il: string) => ({
-        title: "Hors horaires",
-        text: `${Il} répond comme en journée, sans dire que c’est fermé.`,
-      }),
+      rdv: { on: "Pose vos rendez-vous", off: "Pas de rendez-vous" },
+      urgence: { on: "Vous passe les urgences", off: "Urgences par SMS" },
+      sms: { on: "Confirme par SMS", off: "Pas de SMS au client" },
+      demarchage: { on: "Écarte le démarchage", off: "Démarchage non filtré" },
+      horaires: { on: "Hors horaires", off: "Hors horaires" },
     },
     alert: {
       title: (n: number) => (n === 1 ? "1 appel à traiter" : `${n} appels à traiter`),
@@ -8117,6 +7976,33 @@ const texts = {
         `En pause : ${il} dit une phrase courte puis raccroche. Les appels arrivent ici, à rappeler.`,
       pause: "Mettre en pause",
       resume: "Reprendre",
+      // Mise en route (F-424) : ce qu'il reste à faire, une étape à la fois, comme sur le site.
+      setup: {
+        title: (left: number, name: string) =>
+          left === 1
+            ? `Une dernière étape pour ${name}`
+            : `${left === 2 ? "Deux" : "Trois"} étapes et ${name} répond pour vous`,
+        done: "fait",
+        horaires: {
+          title: "Vos horaires de rendez-vous",
+          text: (il: string) => `Les moments où ${il} peut proposer une visite à vos clients.`,
+          preset: "Du lundi au vendredi",
+          presetHours: "8\u00a0h à 12\u00a0h, 13\u00a0h\u00a030 à 17\u00a0h\u00a030",
+          other: "Choisir d'autres horaires",
+        },
+        ligne: {
+          title: "Brancher votre ligne",
+          text: "Vous gardez votre numéro, vos clients appellent comme d'habitude.",
+          unavailable: (la: string) =>
+            `Le numéro de MENAO qui recevra vos appels s'ouvre bientôt. En attendant, réglez-${la} et essayez-${la}.`,
+          tryIt: "L'essayer",
+        },
+        verifier: {
+          title: "Vérifier que ça marche",
+          text: (il: string) => `On appelle votre ligne pour être sûr qu'${il} décroche.`,
+          action: "Vérifier ma ligne",
+        },
+      },
       cardTitle: "Votre ligne",
       verifiedOn: (date: string) => `Branchée et vérifiée le ${date}`,
       waiting: "En attente de vérification",

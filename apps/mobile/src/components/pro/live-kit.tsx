@@ -6,7 +6,7 @@ import {
   type ArtisanStage,
 } from "@menao/core";
 import { useEffect } from "react";
-import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedProps,
@@ -33,43 +33,9 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 /** Une couleur par étape, la même dans la liste, la fiche, l'accueil et l'agenda. */
 export const STAGE_TONES: Record<ArtisanStage, { fg: string; bg: string }> = STAGE_COLORS;
 
-/** Pastille d'étape : point et nom, dans la couleur de l'étape. */
-export function StageTag({ stage, status }: { stage: ArtisanStage; status?: string }) {
-  const c = STAGE_TONES[stage];
-  // Nom précis selon l'état (« Acompte reçu », « Date fixée »), comme la fiche (F-268, P2-30).
-  const name = (status ? t.stageNow[status] : undefined) ?? t.stages[stage];
-  return (
-    <View style={[styles.tag, { backgroundColor: c.bg }]}>
-      <View style={[styles.tagDot, { backgroundColor: c.fg }]} />
-      <Text style={[styles.tagText, { color: c.fg }]}>{name}</Text>
-    </View>
-  );
-}
-
 /** « Étape 4 sur 6 ». */
 export function stageOf(index: number): string {
   return t.stageOf(index + 1, ARTISAN_STAGES.length);
-}
-
-/**
- * Frise compacte des cartes : une barre par étape, celles passées dans leur couleur pâle, l'étape
- * en cours dans sa couleur pleine, la suite en gris.
- */
-export function StageBars({ index, style }: { index: number; style?: StyleProp<ViewStyle> }) {
-  return (
-    <View style={[styles.bars, style]} aria-hidden>
-      {ARTISAN_STAGES.map((stage, i) => {
-        const c = STAGE_TONES[stage];
-        const color = i < index ? c.fg : i === index ? c.fg : colors.border;
-        return (
-          <View
-            key={stage}
-            style={[styles.bar, { backgroundColor: color, opacity: i < index ? 0.45 : 1 }]}
-          />
-        );
-      })}
-    </View>
-  );
 }
 
 /** Six petits traits (F-455) : étapes faites en bleu nuit, celle en cours en bleu, la suite en gris. */
@@ -190,19 +156,6 @@ export function DeadlineRing({
 }
 
 const styles = StyleSheet.create({
-  tag: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  tagDot: { width: 6, height: 6, borderRadius: 3 },
-  tagText: { fontFamily: font.semibold, fontSize: 12 },
-  bars: { flexDirection: "row", gap: 4 },
-  bar: { flex: 1, height: 4, borderRadius: 2 },
   dots: { width: 84, flexDirection: "row", gap: 5 },
   dot: { flex: 1, height: 6, borderRadius: 3, backgroundColor: "#e5e8f0" },
   dotDone: { backgroundColor: colors.ink },

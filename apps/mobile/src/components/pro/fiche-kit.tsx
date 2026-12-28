@@ -34,7 +34,7 @@ import type { ScreenPreview } from "@/lib/screen-cache";
 import { useNarrow } from "@/lib/use-narrow";
 import { Skeleton, Tappable } from "@/ui";
 import { KeyboardShift } from "@/ui/keyboard";
-import { useInk } from "@/ui/ink";
+import { useInk, useSheet } from "@/ui/ink";
 import { theme } from "@/ui/theme";
 
 const { colors, font, radius, spacing } = theme;
@@ -375,9 +375,10 @@ export function FicheCard({
   gap?: number;
 }) {
   const desk = useDesk();
+  const sheet = useSheet();
   const inside = { padding: spacing(padding), gap: spacing(gap) };
   if (desk?.on === "folder") return <DeskSheet style={inside}>{children}</DeskSheet>;
-  return <View style={[styles.card, desk && deskStyles.nested, inside]}>{children}</View>;
+  return <View style={[styles.card, desk ? deskStyles.nested : sheet, inside]}>{children}</View>;
 }
 
 /** Titre d'une carte (Inter Tight), avec un lien ou un élément à droite. */
@@ -773,7 +774,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   // Action de droite plus large qu'une icône (« Enregistré » de l'éditeur de devis).
-  barRight: { flexDirection: "row", width: "auto", minWidth: theme.touchTarget },
+  barRight: { flexDirection: "row", gap: 8, width: "auto", minWidth: theme.touchTarget },
   barBack: {
     minHeight: 44,
     flexDirection: "row",

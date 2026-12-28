@@ -1,36 +1,18 @@
 import {
-  SECRETARY_GREETING_MAX,
-  SECRETARY_SPOKEN_NAME_MAX,
-  SECRETARY_VOICES,
   callOutcome,
-  defaultSecretaryGreeting,
   isSecretaryTodoOutcome,
   nationalCallerPhone,
-  secretaryGreeting,
-  secretaryGreetingNoted,
   secretaryLineState,
+  secretarySetup,
   secretaryVoice,
   secretaryWords,
-  type SecretaryVoice,
-  type SecretaryVoiceKey,
 } from "@menao/core";
-import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
-import {
-  AlertCircle,
-  ArrowLeft,
-  CalendarClock,
-  Check,
-  ChevronRight,
-  Pause,
-  Phone,
-  Play,
-  RotateCcw,
-  Settings as SettingsIcon,
-} from "lucide-react-native";
-import { useEffect, useState } from "react";
+import { Check, Phone, RotateCcw, Settings as SettingsIcon } from "lucide-react-native";
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Swipe } from "@/components/list-kit";
 import { PageHead } from "@/components/pro/dossier-kit";
 import {
   FicheButton,
@@ -38,28 +20,23 @@ import {
   FicheScreen,
   FicheSkeleton,
   FicheTag,
+  PillTabs,
 } from "@/components/pro/fiche-kit";
-import { SecretaryTestCall } from "@/components/pro/secretary-test-call";
-import { ProgressBar, SwitchCard, ToolField } from "@/components/pro/tools-kit";
+import { SecretarySetupCard } from "@/components/pro/secretary-setup";
+import { ProgressBar } from "@/components/pro/tools-kit";
 import { VoiceAvatar } from "@/components/pro/voice-avatar";
-import { Swipe } from "@/components/list-kit";
-import { Segmented } from "@/components/segmented";
 import { withTeamPermission } from "@/components/team-gate";
-import { ExampleLock } from "@/components/examples";
 import { fr } from "@/i18n/fr";
-import { env } from "@/lib/env";
 import { useExamplesActive } from "@/lib/examples";
-import { formatDayLabel, formatDayMonth, formatTime } from "@/lib/format";
+import { formatDayLabel, formatTime } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
 import { OUTCOME_TONES, callText } from "@/lib/secretary-calls";
 import {
   loadSecretary,
   markSecretaryCall,
-  saveSecretarySettings,
   setSecretaryPaused,
   type Secretary,
   type SecretaryCall,
-  type SecretarySettings,
 } from "@/lib/secretary";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Tappable, toast } from "@/ui";
@@ -68,29 +45,20 @@ import { theme } from "@/ui/theme";
 const t = fr.proSecretary;
 const tc = fr.proSecretaryCalls;
 const { colors, font, spacing } = theme;
-const VISITS = [30, 60, 90, 120] as const;
-/** Extraits des voix, servis par le site (F-273). */
-const SITE = new URL(env.siteUrl).origin;
-type View_ = "todo" | "all" | "settings";
+type CallsView = "todo" | "done" | "all";
 /** Appels montrés à la fois ; « Voir plus d'appels » en montre 20 de plus (V2, F-280). */
 const PAGE_SIZE = 20;
 type Included = Extract<Secretary, { included: true }>;
 
-/** « 0612345678 » ou « +33612345678 » → « 06 12 34 56 78 » ; un autre format est laissé tel quel. */
-function phone(value: string): string {
-  const digits = value.replace(/^\+33/, "0").replace(/\D/g, "");
-  return digits.length === 10 ? digits.replace(/(\d{2})(?=\d)/g, "$1 ") : value;
-}
-
 /**
- * Rubrique « Secrétaire » dans l'application (lot 68, ADR 0362, maquette « SecretaireApp »), comme
- * sur le site (ADR 0244) : les appels à traiter (appeler, voir dans l'agenda, marquer traité),
- * l'historique, puis les réglages et l'essai. Patron et chef d'équipe. Aucun achat : ni
+ * Rubrique « Secrétaire » dans l'application (lot 68, ADR 0362), comme sur le site (ADR 0244) : ce
+ * qu'il reste à faire pour qu'elle réponde, les appels à traiter et leur historique, la semaine, ce
+ * qu'elle fait. Ses réglages ont leur écran (F-455). Patron et chef d'équipe. Aucun achat : ni
  * « Recharger », ni lien vers les formules (règle 10).
  */
 function SecretaryScreen() {
   const [secretary, reload] = useFocusData(loadSecretary);
-  const [view, setView] = useState<View_>("todo");
+  const [view, setView] = useState<CallsView>("todo");
   const [shown, setShown] = useState(PAGE_SIZE);
   const examples = useExamplesActive();
 
@@ -115,27 +83,41 @@ function SecretaryScreen() {
       </FicheScreen>
     );
   }
-  if (view === "settings") {
-    return <Settings secretary={secretary} onBack={() => setView("todo")} onSaved={reload} />;
-  }
-
-  // V2 (F-280, maquette « V2 simplifiée — téléphone ») : la secrétaire et la roue des réglages,
-  // l'interrupteur, trois chiffres, ce qu'elle fait en pastilles, puis les appels par jour, 20 à
-  // la fois ; glisser un appel vers la gauche le marque traité.
-  const rows = view === "all" ? secretary.all : secretary.todo;
+  // Comme sur le site (F-454, ADR 0616) : ce qu'il reste à faire pour qu'elle réponde, puis les
+  // appels, puis la semaine et ce qu'elle fait. Glisser un appel vers la gauche le marque traité.
+  const { line, settings } = secretary;
+  const voice = secretaryVoice(settings.voice);
+  const words = secretaryWords(settings.voice);
+  const setup =
+    line && !line.paused ? secretarySetup({ hours: secretary.hours.length > 0, line }) : null;
+  const rows =
+    view === "todo"
+      ? secretary.todo
+      : view === "done"
+        ? secretary.all.filter((call) => call.done_at !== null)
+        : secretary.all;
   const visible = rows.slice(0, shown);
   const swipeable = !examples && rows.some((call) => markable(call));
   return (
     <FicheScreen onRefresh={reload}>
-      <Head secretary={secretary} onSettings={() => setView("settings")} />
+      <Head secretary={secretary} />
       <PauseSwitch secretary={secretary} onChanged={reload} />
-      <LineBanner secretary={secretary} />
-      <Figures secretary={secretary} />
-      <DutyChips secretary={secretary} onSettings={() => setView("settings")} />
-      <Segmented<"todo" | "all">
+      {setup?.next ? (
+        <SecretarySetupCard
+          steps={setup.steps}
+          next={setup.next}
+          name={voice.name}
+          il={words.il}
+          la={words.le}
+          available={line?.target !== null}
+          onChanged={reload}
+        />
+      ) : null}
+      <PillTabs<CallsView>
         label={t.tabsLabel}
         options={[
-          { value: "todo", label: tc.tabsShort.todo(secretary.todo.length) },
+          { value: "todo", label: tc.tabsShort.todo, badge: secretary.todo.length || undefined },
+          { value: "done", label: tc.tabsShort.done },
           { value: "all", label: tc.tabsShort.all },
         ]}
         value={view}
@@ -145,7 +127,9 @@ function SecretaryScreen() {
         }}
       />
       {rows.length === 0 ? (
-        <Text style={styles.text}>{view === "all" ? tc.allEmpty : tc.todoEmpty}</Text>
+        <Text style={styles.empty}>
+          {view === "todo" ? tc.todoEmpty : view === "done" ? tc.doneEmpty : tc.allEmpty}
+        </Text>
       ) : (
         groupByDay(visible).map((group) => (
           <View key={group.day} style={styles.group}>
@@ -171,6 +155,8 @@ function SecretaryScreen() {
         />
       ) : null}
       {swipeable ? <Text style={styles.hint}>{tc.swipeHint}</Text> : null}
+      <Week secretary={secretary} />
+      <DutyChips secretary={secretary} />
     </FicheScreen>
   );
 }
@@ -192,9 +178,8 @@ function markable(call: SecretaryCall): boolean {
   return isSecretaryTodoOutcome(callOutcome(call)) || call.done_at !== null;
 }
 
-const tl = t.line;
 /** En-tête (V2, F-280) : l'avatar et sa pastille, le prénom, l'état en une ligne, la roue. */
-function Head({ secretary, onSettings }: { secretary: Included; onSettings: () => void }) {
+function Head({ secretary }: { secretary: Included }) {
   const { line } = secretary;
   const voice = secretaryVoice(secretary.settings.voice);
   const state = line ? secretaryLineState(line) : "non_branchee";
@@ -232,16 +217,19 @@ function Head({ secretary, onSettings }: { secretary: Included; onSettings: () =
         <Text role="heading" aria-level={1} style={styles.headTitle}>
           {voice.name}
         </Text>
-        <Text style={styles.soft} numberOfLines={1}>
-          {status}
-        </Text>
+        <Text style={styles.soft}>{status}</Text>
+        {line && secretary.gauge.level === "epuise" ? (
+          <Text style={[styles.soft, styles.warning]}>
+            {tc.noMinutes(secretaryWords(secretary.settings.voice).il)}
+          </Text>
+        ) : null}
       </View>
       <Pressable
         role="button"
         aria-label={tc.settingsLabel}
         onPress={() => {
           haptic.select();
-          onSettings();
+          router.push("/pro-secretaire-reglages");
         }}
         hitSlop={6}
         style={({ pressed }) => [styles.gear, pressed && styles.pressed]}
@@ -293,111 +281,47 @@ function PauseSwitch({
   );
 }
 
-/** Bandeau jaune seulement quand la ligne demande une action : vérifier ou brancher. */
-function LineBanner({ secretary }: { secretary: Included }) {
-  const examples = useExamplesActive();
-  const { line } = secretary;
-  if (!line || examples || line.paused) return null;
-  const state = secretaryLineState(line);
-  if (state === "verifiee") return null;
-  const waiting = state === "attente";
-  return (
-    <Pressable
-      role="link"
-      onPress={() =>
-        router.push({
-          pathname: "/pro-secretaire-brancher",
-          params: waiting ? { verifier: "1" } : {},
-        })
-      }
-      style={({ pressed }) => [styles.banner, pressed && styles.pressed]}
-    >
-      <AlertCircle size={16} color={colors.warning} />
-      <Text style={styles.bannerText}>
-        <Text style={styles.bannerStrong}>{waiting ? tc.bannerWaiting : tc.bannerOff}</Text>
-        {` · ${waiting ? tc.bannerWaitingAction : tc.bannerOffAction}`}
-      </Text>
-      <ChevronRight size={16} color={colors.warning} />
-    </Pressable>
-  );
-}
-
-/**
- * Carte sombre « Votre ligne » (F-275, ADR 0471), dans les réglages depuis la V2 : la ligne
- * renvoyée, son état, le mode, puis les liens vers « Brancher ma ligne ».
- */
-function LineCard({ secretary }: { secretary: Included }) {
-  const examples = useExamplesActive();
-  const { line } = secretary;
-  const words = secretaryWords(secretary.settings.voice);
-  const state = line ? secretaryLineState(line) : "non_branchee";
-  const open = (params: Record<string, string> = {}) =>
-    router.push({ pathname: "/pro-secretaire-brancher", params });
-  return (
-    <View style={styles.lineCard}>
-      <Text style={styles.lineCardTitle}>{tl.cardTitle}</Text>
-      {line?.line && state !== "non_branchee" ? (
-        <>
-          <Text style={styles.lineNumber}>{phone(line.line)}</Text>
-          <View style={styles.lineRow}>
-            {state === "verifiee" && line.verifiedAt ? (
-              <Check size={16} strokeWidth={3} color="#22c55e" />
-            ) : (
-              <View style={styles.lineWaitingDot} />
-            )}
-            <Text style={styles.lineSoft}>
-              {state === "verifiee" && line.verifiedAt
-                ? tl.verifiedOn(formatDayMonth(line.verifiedAt))
-                : tl.waiting}
-            </Text>
-          </View>
-          {line.mode ? (
-            <Text style={styles.lineSoft}>{tl.modeText(line.mode, words.Il)}</Text>
-          ) : null}
-          {!examples ? (
-            <View style={styles.lineLinks}>
-              {state === "attente" ? (
-                <Tappable onPress={() => open({ verifier: "1" })} role="link">
-                  <Text style={styles.lineLink}>{tl.verify}</Text>
-                </Tappable>
-              ) : null}
-              <Tappable onPress={() => open()} role="link">
-                <Text style={styles.lineLink}>{tl.change}</Text>
-              </Tappable>
-              <Tappable onPress={() => open({ debrancher: "1" })} role="link">
-                <Text style={styles.lineLink}>{tl.disconnect}</Text>
-              </Tappable>
-            </View>
-          ) : null}
-        </>
-      ) : (
-        <>
-          <Text style={styles.lineNumber}>{tl.notConnected}</Text>
-          <Text style={styles.lineSoft}>{tl.offText(words.Il)}</Text>
-          {line && !examples ? (
-            <FicheButton label={tl.connect} icon={Phone} onPress={() => open()} />
-          ) : null}
-        </>
-      )}
-    </View>
-  );
-}
-
-/** Chiffres de la semaine (F-276 ; V2, F-280) : appels pris, rendez-vous posés, minutes. */
-function Figures({ secretary }: { secretary: Included }) {
+/** La semaine en trois chiffres et les minutes du mois, sous les appels (F-276, F-454). */
+function Week({ secretary }: { secretary: Included }) {
   const { week, gauge } = secretary;
   const total = gauge.includedMinutes + gauge.topUpMinutes;
-  const cell = (value: number, label: string, danger = false) => (
-    <View style={styles.figure}>
-      <Text style={[styles.figureValue, danger && styles.danger]}>{value}</Text>
-      <Text style={styles.figureLabel}>{label}</Text>
-    </View>
-  );
+  const figures = [
+    [week.appels, tc.figuresShort.calls],
+    [week.rendez_vous, tc.figuresShort.appointments],
+    [week.demarchages, tc.figuresShort.prospecting],
+  ] as const;
   return (
-    <View style={styles.figures} role="group" aria-label={tc.weekLabel}>
-      {cell(week.appels, tc.figuresShort.calls(week.appels))}
-      {cell(week.rendez_vous, tc.figuresShort.appointments)}
-      {cell(gauge.usedMinutes, tc.figuresShort.minutes(total), gauge.level === "epuise")}
+    <View style={styles.week} role="group" aria-label={tc.weekLabel}>
+      <Text style={styles.weekTitle}>{tc.weekLabel}</Text>
+      <View style={styles.figures}>
+        {figures.map(([value, label]) => (
+          <View key={label(2)} style={styles.figure}>
+            <Text style={styles.figureValue}>{value}</Text>
+            <Text style={styles.figureLabel}>{label(value)}</Text>
+          </View>
+        ))}
+      </View>
+      <View style={styles.minutes}>
+        <Text style={styles.soft}>{tc.figuresShort.minutes(gauge.usedMinutes, total)}</Text>
+        {total > 0 ? (
+          <View style={styles.minutesBar}>
+            <ProgressBar
+              value={gauge.usedMinutes}
+              target={total}
+              label={t.minutesLabel}
+              track={colors["primary-soft"]}
+              height={6}
+              color={
+                gauge.level === "epuise"
+                  ? colors.danger
+                  : gauge.level === "alerte"
+                    ? colors.warning
+                    : colors.primary
+              }
+            />
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -490,341 +414,6 @@ const DOT_COLORS: Record<string, string> = {
   success: colors.success,
 };
 
-/** Réglages et essai : la carte de la secrétaire, puis ce qu'elle annonce et ce qu'elle peut faire. */
-function Settings({
-  secretary,
-  onBack,
-  onSaved,
-}: {
-  secretary: Included;
-  onBack: () => void;
-  onSaved: () => Promise<void>;
-}) {
-  const [values, setValues] = useState<SecretarySettings>(secretary.settings);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [calling, setCalling] = useState(false);
-  const examples = useExamplesActive();
-  const { gauge } = secretary;
-  const total = gauge.includedMinutes + gauge.topUpMinutes;
-  const exhausted = gauge.level === "epuise";
-  // Phrases accordées à la voix choisie (F-273) : « Elle »/« Il », « la »/« le ».
-  const words = secretaryWords(values.voice);
-  // Lot 4 (F-277) : phrase par défaut tant qu'aucune autre n'est écrite (elle suit nom et voix).
-  const company = values.displayName.trim() || secretary.company;
-  const voiceName = secretaryVoice(values.voice).name;
-  const greeting = values.greeting ?? defaultSecretaryGreeting(company, voiceName);
-  const set = (patch: Partial<SecretarySettings>) => setValues((v) => ({ ...v, ...patch }));
-
-  async function save() {
-    setSaving(true);
-    setError(null);
-    const failure = await saveSecretarySettings(values, secretary.company);
-    setSaving(false);
-    if (failure) return setError(failure);
-    toast.success(t.settings.saved);
-    await onSaved();
-  }
-
-  return (
-    <FicheScreen
-      keyboard
-      onRefresh={onSaved}
-      footer={
-        <ExampleLock locked={examples} note>
-          <FicheButton label={t.settings.save} tall onPress={() => void save()} loading={saving} />
-        </ExampleLock>
-      }
-    >
-      <Pressable
-        role="link"
-        onPress={onBack}
-        hitSlop={6}
-        style={({ pressed }) => [styles.back, pressed && styles.pressed]}
-      >
-        <ArrowLeft size={18} color={colors["primary-strong"]} />
-        <Text style={styles.reset}>{tc.backToCalls}</Text>
-      </Pressable>
-      <PageHead title={tc.settingsLabel} />
-      {/* V2 (F-280) : la ligne et ce qu'elle fait passent dans les réglages. */}
-      <LineCard secretary={secretary} />
-      <Duties secretary={secretary} />
-      <FicheCard padding={4} gap={3}>
-        <View style={styles.identity}>
-          {/* F-273 : l'avatar de la voix choisie remplace l'initiale. */}
-          <VoiceAvatar voice={secretaryVoice(values.voice)} size={46} />
-          <View style={styles.callText}>
-            <Text style={styles.callName}>{secretary.name}</Text>
-            <Text style={[styles.state, exhausted ? styles.danger : styles.success]}>
-              {exhausted ? t.paused : t.answering}
-            </Text>
-          </View>
-        </View>
-        {total > 0 ? (
-          <View style={styles.gauge}>
-            <View style={styles.gaugeHead}>
-              <Text style={styles.gaugeLabel}>{t.minutesLabel}</Text>
-              <Text style={styles.meta}>{t.minutesOf(gauge.remainingMinutes, total)}</Text>
-            </View>
-            <ProgressBar
-              value={gauge.remainingMinutes}
-              target={total}
-              label={t.minutesLabel}
-              color={
-                gauge.level === "ok"
-                  ? colors.primary
-                  : gauge.level === "alerte"
-                    ? colors.warning
-                    : colors.danger
-              }
-            />
-          </View>
-        ) : null}
-        {calling ? (
-          <SecretaryTestCall
-            onClose={() => {
-              setCalling(false);
-              void onSaved();
-            }}
-          />
-        ) : (
-          <>
-            <FicheButton
-              label={t.test.start}
-              icon={Play}
-              variant="dark"
-              disabled={exhausted || examples}
-              onPress={() => setCalling(true)}
-            />
-            <Text style={styles.soft}>{exhausted ? t.test.noMinutes : t.test.hint(words.le)}</Text>
-          </>
-        )}
-      </FicheCard>
-      {error ? <Notice tone="error">{error}</Notice> : null}
-      <ToolField
-        label={t.settings.displayName}
-        value={values.displayName}
-        onChangeText={(displayName) => setValues((v) => ({ ...v, displayName }))}
-        maxLength={80}
-        hint={t.settings.displayNameHint(secretary.company)}
-      />
-      <ToolField
-        label={t.settings.spokenName}
-        value={values.spokenName}
-        onChangeText={(spokenName) => setValues((v) => ({ ...v, spokenName }))}
-        maxLength={SECRETARY_SPOKEN_NAME_MAX}
-        hint={t.settings.spokenNameHint}
-      />
-      <VoicePicker
-        value={values.voice}
-        onChange={(voice) => set({ voice })}
-        preview={secretaryGreetingNoted(secretaryGreeting(values.greeting, company, voiceName))}
-      />
-      {/* Lot 4 (F-277, ADR 0473, maquette « Réglages ») : première phrase, cinq interrupteurs. */}
-      <View style={styles.block}>
-        <Text style={[styles.label, styles.legend]}>{t.settings.greetingTitle}</Text>
-        <ToolField
-          label={t.settings.greetingLabel}
-          value={greeting}
-          onChangeText={(text) => set({ greeting: text })}
-          multiline
-          numberOfLines={3}
-          maxLength={SECRETARY_GREETING_MAX}
-        />
-        {values.greeting !== null ? (
-          <Pressable
-            role="button"
-            onPress={() => set({ greeting: null })}
-            style={({ pressed }) => pressed && styles.pressed}
-          >
-            <Text style={styles.reset}>{t.settings.greetingReset}</Text>
-          </Pressable>
-        ) : null}
-      </View>
-      <SwitchCard
-        label={t.settings.toggles.rdv?.title ?? ""}
-        hint={t.settings.toggles.rdv?.text}
-        value={values.canBook}
-        onChange={(canBook) => set({ canBook })}
-      >
-        {values.canBook ? (
-          <View style={styles.block}>
-            <Text style={styles.label}>{t.settings.visit}</Text>
-            <Segmented
-              label={t.settings.visit}
-              options={VISITS.map((value) => ({
-                value,
-                label: t.settings.visitChoices[value] ?? String(value),
-              }))}
-              value={values.visitMinutes}
-              onChange={(visitMinutes) => set({ visitMinutes })}
-            />
-          </View>
-        ) : null}
-      </SwitchCard>
-      <SwitchCard
-        label={t.settings.toggles.urgence?.title ?? ""}
-        hint={t.settings.toggles.urgence?.text}
-        value={values.transferUrgent}
-        onChange={(transferUrgent) => set({ transferUrgent })}
-      >
-        {values.transferUrgent ? (
-          <ToolField
-            label={t.settings.urgentPhone}
-            value={values.urgentPhone}
-            onChangeText={(urgentPhone) => set({ urgentPhone })}
-            keyboardType="phone-pad"
-            autoComplete="tel"
-            hint={t.settings.urgentPhoneHint(
-              secretary.line?.line ? phone(secretary.line.line) : null,
-            )}
-          />
-        ) : null}
-      </SwitchCard>
-      <SwitchCard
-        label={t.settings.toggles.sms?.title ?? ""}
-        hint={t.settings.toggles.sms?.text}
-        value={values.smsCaller}
-        onChange={(smsCaller) => set({ smsCaller })}
-      />
-      <SwitchCard
-        label={t.settings.toggles.demarchage?.title ?? ""}
-        hint={t.settings.toggles.demarchage?.text}
-        value={values.screenSpam}
-        onChange={(screenSpam) => set({ screenSpam })}
-      />
-      <SwitchCard
-        label={t.settings.toggles.horaires?.title ?? ""}
-        hint={t.settings.toggles.horaires?.text}
-        value={values.announceClosed}
-        onChange={(announceClosed) => set({ announceClosed })}
-      />
-      <Text style={[styles.label, styles.legend]}>{t.settings.knowTitle(words.il)}</Text>
-      <ToolField
-        label={t.settings.instructions}
-        value={values.instructions}
-        onChangeText={(instructions) => setValues((v) => ({ ...v, instructions }))}
-        multiline
-        numberOfLines={3}
-        maxLength={600}
-        hint={`${t.settings.knowText} ${t.settings.instructionsHint}`}
-      />
-      <Tappable
-        role="link"
-        aria-label={`${t.settings.hours}. ${secretary.hours ? t.settings.hoursSet(words.Il) : t.settings.hoursMissing(words.il)}`}
-        onPress={() => router.push("/pro-disponibilites")}
-        style={styles.hours}
-      >
-        <View style={[styles.callIcon, styles.iconPrimary]}>
-          <CalendarClock size={19} color={colors["primary-strong"]} />
-        </View>
-        <View style={styles.callText}>
-          <Text style={styles.hoursTitle}>{t.settings.hours}</Text>
-          <Text style={[styles.meta, !secretary.hours && styles.warning]}>
-            {secretary.hours ? t.settings.hoursSet(words.Il) : t.settings.hoursMissing(words.il)}
-          </Text>
-        </View>
-        <ChevronRight size={20} color={colors["muted-foreground"]} />
-      </Tappable>
-    </FicheScreen>
-  );
-}
-
-/**
- * Choix de la voix (F-273, maquette du 10/12/2026) : quatre voix en cartes, un extrait à écouter
- * pour chacune (lu depuis le site), puis ses premiers mots au téléphone, accordés à la voix.
- */
-function VoicePicker({
-  value,
-  onChange,
-  preview,
-}: {
-  value: SecretaryVoiceKey;
-  onChange: (key: SecretaryVoiceKey) => void;
-  /** Première phrase entendue (F-277), déjà accordée au nom et à la voix. */
-  preview: string;
-}) {
-  const tv = t.settings.voice;
-  const player = useAudioPlayer(null);
-  const status = useAudioPlayerStatus(player);
-  const [playing, setPlaying] = useState<SecretaryVoiceKey | null>(null);
-
-  // Fin de l'extrait : le bouton revient à « Écouter ».
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- suit l'état du lecteur
-    if (status.didJustFinish) setPlaying(null);
-  }, [status.didJustFinish]);
-
-  async function toggle(voice: SecretaryVoice) {
-    haptic.select();
-    player.pause();
-    if (playing === voice.key) {
-      setPlaying(null);
-      return;
-    }
-    setPlaying(voice.key);
-    try {
-      await setAudioModeAsync({ playsInSilentMode: true });
-      player.replace({ uri: `${SITE}${voice.sample}` });
-      player.play();
-    } catch {
-      setPlaying(null);
-    }
-  }
-
-  return (
-    <View style={styles.block} role="radiogroup" aria-label={tv.legend}>
-      <Text style={[styles.label, styles.legend]}>{tv.legend}</Text>
-      {SECRETARY_VOICES.map((voice) => {
-        const selected = voice.key === value;
-        const isPlaying = playing === voice.key;
-        const PlayIcon = isPlaying ? Pause : Play;
-        return (
-          <View key={voice.key} style={[styles.voice, selected && styles.voiceSelected]}>
-            <Pressable
-              role="radio"
-              aria-checked={selected}
-              aria-label={`${voice.name}, ${tv.kind[voice.gender]} · ${voice.tone}`}
-              onPress={() => {
-                haptic.select();
-                onChange(voice.key);
-              }}
-              style={styles.voiceChoice}
-            >
-              <View style={[styles.radio, selected && styles.radioOn]}>
-                {selected ? <View style={styles.radioDot} /> : null}
-              </View>
-              <VoiceAvatar voice={voice} size={48} />
-              <View style={styles.callText}>
-                <Text style={styles.voiceName}>{voice.name}</Text>
-                <Text style={styles.voiceKind}>
-                  {tv.kind[voice.gender]} · {voice.tone}
-                </Text>
-              </View>
-            </Pressable>
-            <Pressable
-              role="button"
-              aria-label={isPlaying ? tv.pauseLabel(voice.name) : tv.playLabel(voice.name)}
-              onPress={() => void toggle(voice)}
-              style={({ pressed }) => [styles.listen, pressed && styles.pressed]}
-            >
-              <PlayIcon size={13} color={colors.foreground} fill={colors.foreground} />
-              <Text style={styles.listenText}>{isPlaying ? tv.pause : tv.play}</Text>
-            </Pressable>
-          </View>
-        );
-      })}
-      <View style={styles.greeting}>
-        <VoiceAvatar voice={secretaryVoice(value)} size={40} />
-        <View style={styles.callText}>
-          <Text style={styles.greetingTitle}>{tv.greetingTitle}</Text>
-          <Text style={styles.greetingText}>« {preview} »</Text>
-        </View>
-      </View>
-    </View>
-  );
-}
-
 /** Pastilles de la maquette « Main » (F-277) ; gris quand la règle est coupée. */
 const DUTY_COLORS = {
   rdv: "#4869f6",
@@ -835,37 +424,26 @@ const DUTY_COLORS = {
 } as const;
 
 /** Les cinq règles de la secrétaire d'après ses réglages réels (F-277, ADR 0473). */
-function dutyRules(secretary: Included) {
-  const d = t.duties;
-  const s = secretary.settings;
-  const words = secretaryWords(s.voice);
-  const visit = t.settings.visitChoices[s.visitMinutes] ?? "";
+function dutyRules({ settings: s }: Included) {
+  const rule = (key: "rdv" | "urgence" | "sms" | "demarchage" | "horaires", on: boolean) => ({
+    key,
+    on,
+    title: t.duties[key][on ? "on" : "off"],
+  });
   return [
-    { key: "rdv", on: s.canBook, ...(s.canBook ? d.rdv(visit) : d.rdvOff) },
-    {
-      key: "urgence",
-      on: s.transferUrgent,
-      ...(s.transferUrgent ? d.urgence(words.il) : d.urgenceOff(words.Il)),
-    },
-    { key: "sms", on: s.smsCaller, ...(s.smsCaller ? d.sms : d.smsOff) },
-    {
-      key: "demarchage",
-      on: s.screenSpam,
-      ...(s.screenSpam ? d.demarchage(secretary.week.demarchages) : d.demarchageOff),
-    },
-    {
-      key: "horaires",
-      on: s.announceClosed,
-      ...(s.announceClosed ? d.horaires(words.il) : d.horairesOff(words.Il)),
-    },
-  ] as const;
+    rule("rdv", s.canBook),
+    rule("urgence", s.transferUrgent),
+    rule("sms", s.smsCaller),
+    rule("demarchage", s.screenSpam),
+    rule("horaires", s.announceClosed),
+  ];
 }
 
 /**
  * « Ce qu'elle fait pour vous » en pastilles (V2, F-280), sur la page des appels : une pastille
  * par règle (grise si coupée), et « Modifier » vers les réglages.
  */
-function DutyChips({ secretary, onSettings }: { secretary: Included; onSettings: () => void }) {
+function DutyChips({ secretary }: { secretary: Included }) {
   const words = secretaryWords(secretary.settings.voice);
   return (
     <View style={styles.chipsCard}>
@@ -873,7 +451,7 @@ function DutyChips({ secretary, onSettings }: { secretary: Included; onSettings:
         <Text style={styles.chipsTitle}>{t.duties.title(words.il)}</Text>
         <Pressable
           role="link"
-          onPress={onSettings}
+          onPress={() => router.push("/pro-secretaire-reglages")}
           hitSlop={8}
           style={({ pressed }) => pressed && styles.pressed}
         >
@@ -898,38 +476,6 @@ function DutyChips({ secretary, onSettings }: { secretary: Included; onSettings:
         ))}
       </View>
     </View>
-  );
-}
-
-/**
- * « Ce qu'elle fait pour vous » en détail (F-277, ADR 0473), dans les réglages : les cinq règles
- * avec leur explication.
- */
-function Duties({ secretary }: { secretary: Included }) {
-  const d = t.duties;
-  const words = secretaryWords(secretary.settings.voice);
-  return (
-    <FicheCard padding={4.5} gap={3}>
-      <Text style={styles.cardTitle}>{d.title(words.il)}</Text>
-      {dutyRules(secretary).map((rule) => (
-        <View
-          key={rule.key}
-          style={styles.duty}
-          aria-label={`${rule.title}. ${rule.text}${rule.on ? "" : ` (${d.off})`}`}
-        >
-          <View
-            style={[
-              styles.dutyDot,
-              { backgroundColor: rule.on ? DUTY_COLORS[rule.key] : colors["border-strong"] },
-            ]}
-          />
-          <View style={styles.callText}>
-            <Text style={[styles.dutyTitle, !rule.on && styles.dutyOff]}>{rule.title}</Text>
-            <Text style={styles.meta}>{rule.text}</Text>
-          </View>
-        </View>
-      ))}
-    </FicheCard>
   );
 }
 
@@ -968,33 +514,23 @@ const styles = StyleSheet.create({
   switchTrackOn: { backgroundColor: "#22c55e", justifyContent: "flex-end" },
   switchTrackOff: { backgroundColor: colors["border-strong"], justifyContent: "flex-start" },
   switchKnob: { width: 22, height: 22, borderRadius: 11, backgroundColor: "#ffffff" },
-  banner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    backgroundColor: colors["warning-soft"],
-  },
-  bannerText: { flex: 1, fontFamily: font.regular, fontSize: 13.5, color: colors.foreground },
-  bannerStrong: { fontFamily: font.bold },
   chipsCard: {
-    gap: 10,
-    padding: 14,
-    borderRadius: 16,
+    gap: 12,
+    padding: spacing(4.5),
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    boxShadow: theme.cardShadow,
   },
   chipsHead: { flexDirection: "row", alignItems: "center" },
   chipsTitle: {
     flex: 1,
     fontFamily: font.semibold,
-    fontSize: 13,
-    color: colors["muted-foreground"],
+    fontSize: 15,
+    color: colors.foreground,
   },
-  chipsEdit: { fontFamily: font.semibold, fontSize: 13, color: colors["primary-strong"] },
+  chipsEdit: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chip: {
     flexDirection: "row",
@@ -1018,10 +554,11 @@ const styles = StyleSheet.create({
   },
   groupCard: {
     overflow: "hidden",
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    boxShadow: theme.cardShadow,
   },
   row: {
     flexDirection: "row",
@@ -1057,14 +594,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: colors["muted-foreground"],
   },
-  back: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" },
-  duty: { flexDirection: "row", alignItems: "flex-start", gap: spacing(3) },
-  dutyDot: { width: 10, height: 10, borderRadius: 5, marginTop: 6 },
-  dutyTitle: { fontFamily: font.semibold, fontSize: 14, lineHeight: 20, color: colors.foreground },
   dutyOff: { color: colors["muted-foreground"] },
-  reset: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
-  lineBlock: { gap: spacing(3) },
-  lineHead: { flexDirection: "row", alignItems: "center", gap: 14 },
   lineDot: {
     position: "absolute",
     right: 0,
@@ -1075,48 +605,6 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: colors.background,
   },
-  pauseButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    minHeight: 44,
-    paddingHorizontal: 18,
-    borderRadius: 9999,
-    alignSelf: "flex-start",
-  },
-  pauseOff: { backgroundColor: colors["primary-soft"] },
-  pauseOn: { backgroundColor: colors.primary },
-  pauseText: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
-  lineCard: {
-    backgroundColor: colors.ink,
-    borderRadius: 24,
-    padding: 22,
-    gap: 12,
-  },
-  lineCardTitle: { fontFamily: font.display, fontSize: 18, color: colors["primary-foreground"] },
-  lineNumber: {
-    fontFamily: font.bold,
-    fontSize: 22,
-    letterSpacing: 0.4,
-    color: colors["primary-foreground"],
-  },
-  lineRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  lineWaitingDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors["warning-soft"],
-  },
-  lineSoft: {
-    fontFamily: font.regular,
-    fontSize: 14,
-    lineHeight: 21,
-    color: colors["primary-soft"],
-    flexShrink: 1,
-  },
-  lineLinks: { flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 8 },
-  lineLink: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-foreground"] },
   text: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: colors.label },
   soft: {
     fontFamily: font.regular,
@@ -1131,17 +619,8 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
     color: colors.foreground,
   },
-  figures: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
-  figure: {
-    flexGrow: 1,
-    flexBasis: "30%",
-    gap: 2,
-    padding: spacing(3),
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
+  figures: { flexDirection: "row", alignItems: "flex-start", gap: spacing(3) },
+  figure: { flex: 1, minWidth: 0, gap: 2 },
   figureValue: {
     fontFamily: font.display,
     fontSize: 26,
@@ -1154,144 +633,38 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     color: colors["muted-foreground"],
   },
-  call: {
-    gap: spacing(3),
-    padding: spacing(3.5),
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
   callDone: { opacity: 0.8 },
-  callHead: { flexDirection: "row", gap: spacing(3) },
-  callIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  iconPrimary: { backgroundColor: colors["primary-soft"] },
-  iconSuccess: { backgroundColor: colors["success-soft"] },
   callText: { flex: 1, gap: 3 },
-  callWho: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing(2) },
-  callName: { fontFamily: font.bold, fontSize: 16, color: colors.foreground },
-  callState: { fontFamily: font.semibold, fontSize: 14, color: colors.label },
-  reason: { fontFamily: font.regular, fontSize: 14.5, lineHeight: 21, color: colors.label },
   meta: { fontFamily: font.regular, fontSize: 12.5, color: colors["muted-foreground"] },
-  success: { color: colors.success },
-  danger: { color: colors.danger },
   warning: { color: colors.warning },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
-  actionGhost: { backgroundColor: "transparent" },
   callWhen: { marginLeft: "auto" },
-  action: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    height: 42,
-    paddingHorizontal: spacing(3.5),
-    borderRadius: 21,
-  },
-  actionPrimary: { flex: 1, backgroundColor: colors.primary },
-  actionOutline: {
-    borderWidth: 1,
-    borderColor: colors["border-strong"],
-    backgroundColor: colors.surface,
-  },
-  actionText: { fontFamily: font.semibold, fontSize: 13.5, color: colors.foreground },
-  actionTextPrimary: { color: colors["primary-foreground"] },
   pressed: { opacity: 0.75 },
-  identity: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
-  state: { fontFamily: font.semibold, fontSize: 13 },
-  gauge: { gap: spacing(1.5) },
-  gaugeHead: { flexDirection: "row", justifyContent: "space-between", gap: spacing(3) },
-  gaugeLabel: { fontFamily: font.bold, fontSize: 13, color: colors.foreground },
-  block: { gap: spacing(1.5) },
-  label: { fontFamily: font.bold, fontSize: 14, color: colors.foreground },
-  hours: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing(3),
-    padding: spacing(3.5),
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  hoursTitle: { fontFamily: font.bold, fontSize: 15, color: colors.foreground },
-  legend: { marginBottom: spacing(0.5) },
-  voice: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 10,
-    paddingRight: 10,
-    paddingLeft: 14,
-    margin: 1,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  voiceSelected: {
-    margin: 0,
-    borderWidth: 2,
-    borderColor: colors.primary,
-    backgroundColor: colors["primary-softer"],
-  },
-  voiceChoice: { flex: 1, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 12 },
-  radio: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: colors["border-strong"],
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  radioOn: { borderColor: colors.primary },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary },
-  voiceName: { fontFamily: font.bold, fontSize: 15.5, color: colors.foreground },
-  voiceKind: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
-  listen: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    height: 44,
-    minWidth: 104,
-    paddingHorizontal: spacing(3.5),
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: colors["border-strong"],
-    backgroundColor: colors.surface,
-  },
-  listenText: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
-  greeting: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  greetingTitle: {
-    fontFamily: font.semibold,
-    fontSize: 12.5,
-    color: colors["muted-foreground"],
-  },
-  greetingText: {
+  empty: {
+    paddingHorizontal: 4,
     fontFamily: font.regular,
     fontSize: 15,
     lineHeight: 22,
-    color: colors.foreground,
+    color: colors.label,
   },
+  week: {
+    gap: spacing(3),
+    padding: spacing(4.5),
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    boxShadow: theme.cardShadow,
+  },
+  weekTitle: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
+  minutes: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing(3),
+    paddingTop: spacing(3),
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  minutesBar: { flex: 1 },
 });
 
 // Patron et chef d'équipe (ADR 0241), comme sur le site.

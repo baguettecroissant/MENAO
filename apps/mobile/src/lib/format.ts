@@ -228,13 +228,6 @@ export function formatWeekShort(monday: string, sunday: string): string {
   return fr.proAgenda.weekShort(from, to);
 }
 
-const monthShort = new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "UTC" });
-
-/** Mois AAAA-MM → « sept. », « déc. » (barres des encaissements, lot 101). */
-export function formatMonthShort(month: string): string {
-  return monthShort.format(new Date(`${month}-15T12:00:00Z`));
-}
-
 /** Mois AAAA-MM → « septembre », comme sur le site. */
 export function formatMonthName(month: string): string {
   return monthName.format(new Date(`${month}-15T12:00:00Z`));
