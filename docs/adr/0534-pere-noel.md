@@ -31,5 +31,6 @@ ni la recherche, ni la vitesse de la page.
 
 - Sans carte graphique, avec les mouvements réduits ou l'économie de données, l'accueil garde ses images
   fixes, sans Père Noël.
-- Rien à retirer après les fêtes : il disparaît le 2 janvier et revient en décembre.
+- Retiré de l'accueil le 28/12/2026 (`SANTA_FLIES` à `false` dans `season.ts`). Il ne revient pas tout
+  seul en décembre : il faut le remettre à `true`.
 - Le moteur qui fabrique la planche est rangé avec celui de la ville, hors du dépôt.
