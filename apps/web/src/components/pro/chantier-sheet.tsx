@@ -1,4 +1,5 @@
 import {
+  ARTISAN_STAGES,
   journalTimeline,
   parisToday,
   type ArtisanStage,
@@ -7,28 +8,42 @@ import {
   type ChantierUpdate,
   type ScheduleTrancheStatus,
 } from "@menao/core";
-import { CalendarDays, Check, Clock, MessageCircle, Phone } from "lucide-react";
+import {
+  CalendarDays,
+  Check,
+  ChevronRight,
+  Clock,
+  FileText,
+  MessageCircle,
+  Navigation,
+  Phone,
+} from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { buttonClasses } from "@/components/ui";
+import type { ChantierDocument } from "@/components/chantier/chantier-dossier";
+import { TradeTools } from "@/components/objects/trade-tools";
 import { fr } from "@/i18n/fr";
+import type { ChantierDetail } from "@/lib/artisan/chantiers";
 import {
+  addressLine,
   formatDay,
-  formatDayInline,
-  formatDayLong,
+  formatDayNear,
+  formatDayNearTitle,
   formatDayMonth,
   formatDayMonthAbbr,
   formatTime,
-  formatTimeAgo,
 } from "@/lib/format";
+import { routeHref } from "@/lib/route-href";
 import { CallLink } from "./call-link";
-import { StageTrack } from "./live/live-kit";
-import { SheetSection, sheetCard } from "./sheet";
+import { PhotoUpload } from "./chantier-journal-forms";
+import { ExampleLock } from "./examples";
+import { STAGE_COUNT, stageNumber } from "./live/live-kit";
+import { QUICK_ICON, QUICK_TILE, SheetTop, sheetCard } from "./sheet";
 
 /**
- * Briques de la fiche d'un chantier (refonte « Nette », ADR 0246) : boutons de l'en-tête, frise
- * des étapes, onglets, argent du chantier, rendez-vous et fil du suivi.
+ * Briques de la fiche d'un chantier (F-454, ADR 0616) : tête et gros boutons, bloc bleu des étapes
+ * et de la prochaine action, argent, documents et fil du suivi.
  */
 
 const t = fr.chantier;
@@ -37,139 +52,298 @@ const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR
 const euro = (cents: number) => euros.format(cents / 100);
 const parisDay = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" });
 
+/** Nom du client : carnet (particulier ou société), sinon prénom et nom. */
+export const clientNameOf = (c: ChantierDetail) =>
+  c.carnet?.display_name ||
+  [c.client.first_name, c.client.last_name].filter(Boolean).join(" ") ||
+  fr.pro.followUp.yourClientFallback;
+
+/** « 12 allée des Exemples, Nice », sinon le code postal et la ville. */
+export const placeOf = (c: ChantierDetail) =>
+  c.adresse
+    ? addressLine(c.adresse, c.ville_nom)
+    : [c.code_postal, c.ville_nom].filter(Boolean).join(" ");
+
 /**
- * Boutons de l'en-tête : écrire au client (F-40, avec ses non-lus) et l'appeler. Seule porte vers
- * la conversation et seul bouton « Appeler » de la fiche (lot A, ADR 0446).
+ * Tête de la fiche : photo du chantier (sinon les outils du métier), titre, client et lieu, puis les
+ * quatre gestes du terrain en gros boutons : appeler (essai de contact compté pour une demande
+ * MENAO), écrire (F-40, avec ses non-lus), itinéraire, photo.
  */
-export function ChantierHeaderActions({
-  messageHref,
-  phone,
-  requestId = null,
+export function ChantierTop({
+  c,
+  base,
+  picture,
+  tradeCode,
+  chips,
   unread = 0,
+  photo = null,
+  example = false,
 }: {
-  /** Messagerie MENAO ; aucune pour un client du carnet (ADR 0480). */
-  messageHref: string | null;
-  phone: string | null;
-  /** Demande MENAO d'origine : l'appel compte comme essai de contact (lot 117, ADR 0501). */
-  requestId?: string | null;
+  c: ChantierDetail;
+  base: string;
+  /** Photo du chantier ou du client (URL signée). */
+  picture: string | null;
+  tradeCode: string | null;
+  chips?: ReactNode;
   unread?: number;
+  /** Photo du suivi ou de la visite ; null quand le chantier n'en reçoit pas. */
+  photo?: "chantier_photo" | "visit_photo" | null;
+  example?: boolean;
 }) {
-  const secondary = `${buttonClasses({ variant: "secondary", block: false })} flex-1 sm:flex-none`;
+  // Client du carnet (ADR 0480) : ni messagerie ni demande MENAO.
+  const mine = c.origin === "client";
+  const phone = c.client.phone;
+  const town = [c.code_postal, c.ville_nom].filter(Boolean).join(" ");
+  const route = c.adresse ? addressLine(c.adresse, town, " ") : town;
   return (
-    <div className="flex w-full gap-2 sm:w-auto">
-      {messageHref && (
-        <Link href={messageHref as Route} className={secondary}>
-          <MessageCircle aria-hidden="true" className="size-4" />
-          {fr.messages.button}
-          {unread > 0 && (
-            <span className="flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-primary px-1 text-[0.6875rem] font-bold text-primary-foreground">
-              {unread > 9 ? "9+" : unread}
-              <span className="sr-only"> {fr.messages.unread(unread)}</span>
+    <SheetTop
+      backHref={`${base}/chantiers`}
+      backLabel={st.backChantiers}
+      pictureOnPhone={false}
+      picture={
+        picture ? (
+          // eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire, sans optimisation payante (règle 13)
+          <img src={picture} alt="" className="size-full object-cover" />
+        ) : (
+          <TradeTools trade={tradeCode} seed={c.chantier.id} show="all" className="size-full" />
+        )
+      }
+      chips={chips}
+      title={c.chantier.title}
+      meta={
+        <>
+          {clientNameOf(c)}
+          <span className="sm:hidden"> · {c.ville_nom ?? placeOf(c)}</span>
+          <span className="max-sm:hidden"> · {placeOf(c)}</span>
+        </>
+      }
+    >
+      <div className="flex justify-around max-sm:w-full sm:gap-2">
+        {phone && (
+          <CallLink requestId={mine ? null : c.id} phone={phone} className={QUICK_TILE}>
+            <span className={QUICK_ICON}>
+              <Phone aria-hidden="true" className="size-6" />
             </span>
-          )}
-        </Link>
-      )}
-      {phone && (
-        <CallLink requestId={requestId} phone={phone} className={secondary}>
-          <Phone aria-hidden="true" className="size-4" />
-          {t.call}
-        </CallLink>
-      )}
-    </div>
+            {t.call}
+          </CallLink>
+        )}
+        {!mine && (
+          <Link href={`${base}/messages/${c.chantier.id}` as Route} className={QUICK_TILE}>
+            <span className={QUICK_ICON}>
+              <MessageCircle aria-hidden="true" className="size-6" />
+            </span>
+            {fr.messages.button}
+            {unread > 0 && (
+              <span className="absolute -top-1.5 right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground">
+                {unread > 9 ? "9+" : unread}
+                <span className="sr-only"> {fr.messages.unread(unread)}</span>
+              </span>
+            )}
+          </Link>
+        )}
+        {route && (
+          <a
+            href={routeHref(route)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={QUICK_TILE}
+          >
+            <span className={QUICK_ICON}>
+              <Navigation aria-hidden="true" className="size-6" />
+            </span>
+            {st.tiles.route}
+          </a>
+        )}
+        {photo && (
+          <ExampleLock locked={example}>
+            <PhotoUpload
+              chantierId={c.chantier.id}
+              label={st.tiles.photo}
+              variant="tile"
+              purpose={photo}
+            />
+          </ExampleLock>
+        )}
+      </div>
+    </SheetTop>
   );
 }
 
+/** Ce qu'il faut faire maintenant : une phrase, et le bouton qui le fait. */
+export type NextStep = { title: string; text?: ReactNode; action?: ReactNode };
+
 /**
- * Frise des six étapes du chantier vues par l'artisan (lot 102, ADR 0444), chacune dans sa couleur :
- * étape de artisanStage (@menao/core). Le particulier garde sa propre frise (CHANTIER_STEPS).
+ * Bloc bleu en tête d'une fiche : où en est le chantier (six étapes, artisanStage de @menao/core) et
+ * la prochaine action. `children` : un formulaire court, sous la phrase.
  */
-export function StepperCard({ stage }: { stage: ArtisanStage }) {
+export function StageBlock({
+  stage,
+  status,
+  workDay = null,
+  step,
+  children,
+}: {
+  stage: ArtisanStage | null;
+  status: string;
+  /** Jour de travaux en cours (workDayRank, @menao/core). */
+  workDay?: { index: number; count: number } | null;
+  step: NextStep | null;
+  children?: ReactNode;
+}) {
+  if (!stage && !step) return null;
   return (
-    <section aria-labelledby="avancement" className={sheetCard}>
-      <h2 id="avancement" className="text-base sm:text-lg">
-        {fr.proLive.chantiers.progress}
-      </h2>
-      <StageTrack stage={stage} />
+    <section
+      aria-label={step ? st.nextStep : fr.proLive.chantiers.progress}
+      className="flex flex-col gap-4.5 rounded-card border border-primary/15 bg-primary-soft p-4.5 sm:gap-6 sm:p-6"
+    >
+      {stage && (
+        <StageTrack
+          stage={stage}
+          name={fr.proLive.stageNow[status] ?? fr.proLive.stages[stage]}
+          aside={workDay ? fr.proLive.home.workDay(workDay.index, workDay.count) : null}
+        />
+      )}
+      {step && (
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2 className="text-[1.375rem] leading-tight text-pretty sm:text-2xl">{step.title}</h2>
+            {step.text && <p className="text-pretty text-label">{step.text}</p>}
+          </div>
+          {step.action && (
+            <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:max-w-sm sm:[&_a]:w-auto sm:[&_button]:w-auto">
+              {step.action}
+            </div>
+          )}
+        </div>
+      )}
+      {children}
     </section>
   );
 }
 
-export type ChantierTab = "suivi" | "argent" | "dossier";
-
 /**
- * Onglets Suivi / Argent / Dossier (chaque onglet a son adresse) : pilules, l'onglet actif en bleu
- * nuit. « Argent » (rentabilité et dépenses, F-301, ADR 0494) seulement avec le droit « argent ».
- * La conversation s'ouvre par le bouton « Message » de l'en-tête (lot A, ADR 0446).
+ * Les six étapes du chantier vues par l'artisan (lot 102, ADR 0444) : faites, en cours, à venir.
+ * Sur téléphone, seulement le nom de l'étape en cours et son rang. Le particulier garde sa propre
+ * frise (CHANTIER_STEPS).
  */
-export function ChantierPillTabs({
-  base,
-  active,
-  money = false,
+function StageTrack({
+  stage,
+  name,
+  aside,
 }: {
-  base: string;
-  active: ChantierTab;
-  money?: boolean;
+  stage: ArtisanStage;
+  /** Nom précis de l'étape en cours (« Acompte reçu », « Date fixée »). */
+  name: string;
+  aside: string | null;
 }) {
-  const names: readonly ChantierTab[] = money
-    ? ["suivi", "argent", "dossier"]
-    : ["suivi", "dossier"];
-  const labels = {
-    suivi: fr.pro.sheet.tabSuivi,
-    argent: fr.pro.sheet.tabArgent,
-    dossier: fr.pro.sheet.tabDossier,
-  };
-  const tab =
-    "flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-pill px-4 text-[0.9375rem] font-medium whitespace-nowrap transition-colors focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none sm:flex-none";
+  const p = fr.proLive;
+  // Chantier clôturé : la dernière étape est faite elle aussi.
+  const current = stage === "clos" ? STAGE_COUNT : ARTISAN_STAGES.indexOf(stage);
   return (
-    <nav
-      aria-label={t.tabsLabel}
-      className="flex gap-1 self-stretch rounded-pill border border-border bg-surface p-1 shadow-card sm:self-start"
-    >
-      {names.map((name) => (
-        <Link
-          key={name}
-          href={(name === "suivi" ? base : `${base}?onglet=${name}`) as Route}
-          scroll={false}
-          aria-label={t.tabs[name]}
-          aria-current={active === name ? "page" : undefined}
-          className={`${tab} ${
-            active === name ? "bg-ink font-semibold text-surface" : "hover:bg-background"
-          }`}
-        >
-          {labels[name]}
-        </Link>
+    <div className="flex flex-col gap-2.5">
+      <ol aria-label={p.stepsLabel} className="grid grid-cols-6 gap-1.5">
+        {ARTISAN_STAGES.map((s, i) => {
+          const state = i < current ? "done" : i === current ? "now" : "next";
+          return (
+            <li key={s} className="flex min-w-0 flex-col gap-2.5">
+              <span
+                aria-hidden="true"
+                className={`h-[0.4375rem] rounded-pill ${
+                  state === "done" ? "bg-ink" : state === "now" ? "bg-primary" : "bg-primary/15"
+                }`}
+              />
+              <span
+                className={`leading-tight max-sm:sr-only sm:text-sm lg:text-[0.9375rem] ${
+                  state === "now" ? "font-bold text-ink" : "text-label"
+                }`}
+              >
+                {state === "done" && <span aria-hidden="true">✓ </span>}
+                {state === "now" ? name : p.stages[s]}
+                {state === "now" && aside && (
+                  <span className="font-normal text-label max-lg:block">
+                    <span className="max-lg:hidden"> · </span>
+                    {aside}
+                  </span>
+                )}
+                <span className="sr-only"> ({p.stepState[state]})</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p aria-hidden="true" className="flex justify-between gap-3 text-[0.9375rem] sm:hidden">
+        <b className="text-ink">{st.stageLine(name, stageNumber(stage), STAGE_COUNT)}</b>
+        {aside && <span className="text-label">{aside}</span>}
+      </p>
+    </div>
+  );
+}
+
+/** Devis, avenants, factures et procès-verbal, en PDF : une ligne par document. */
+export function DocumentLines({ documents }: { documents: readonly ChantierDocument[] }) {
+  if (documents.length === 0) {
+    return <p className="text-sm text-muted-foreground">{t.dossier.noDocuments}</p>;
+  }
+  return (
+    <ul aria-label={t.dossier.documents} className="flex flex-col divide-y divide-border">
+      {documents.map((d) => (
+        <li key={d.href}>
+          <a
+            href={d.href}
+            target="_blank"
+            rel="noopener"
+            className="-mx-2 flex min-h-touch items-center gap-3 rounded-input px-2 py-2.5 transition-colors hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+          >
+            <FileText aria-hidden="true" className="size-5 shrink-0 text-ink" />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="font-semibold">{d.title}</span>
+              <span className="text-sm text-muted-foreground">{d.meta}</span>
+            </span>
+            <span className="sr-only"> ({t.dossier.openPdf})</span>
+            <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-subtle-foreground" />
+          </a>
+        </li>
       ))}
-    </nav>
+    </ul>
+  );
+}
+
+/** Part encaissée, en petite barre verte à droite de la ligne « Argent » (ordinateur). */
+export function PaidBar({ paidCents, totalCents }: { paidCents: number; totalCents: number }) {
+  const share = totalCents > 0 ? Math.min(1, paidCents / totalCents) : 0;
+  return (
+    <span
+      aria-hidden="true"
+      className="hidden h-2 w-[4.75rem] shrink-0 overflow-hidden rounded-pill bg-success/15 xl:block"
+    >
+      <span
+        className="block h-full rounded-pill bg-success"
+        style={{ width: `${Math.round(share * 100)}%` }}
+      />
+    </span>
   );
 }
 
 /**
- * « Argent du chantier » : montant du devis en grand, part payée, acompte et solde, liens vers le
- * devis et les factures.
+ * L'argent du chantier, dans sa ligne : montant du devis signé en grand, puis l'échéancier (ou une
+ * ligne par paiement) et « J'ai reçu le règlement ». Devis et factures : ligne voisine.
  */
-export function ChantierMoneyCard({
+export function ChantierMoney({
   totalCents,
-  signed,
   paidCents,
   deposit,
   start = null,
   balance,
-  quoteHref,
-  links,
   schedule = null,
   settle = null,
   money = null,
 }: {
   totalCents: number;
-  signed: boolean;
   paidCents: number;
   deposit: { amountCents: number; paidAt: string | null } | null;
   /** Paiement au démarrage des travaux (F-146) : dû une fois le chantier commencé. */
   start?: { amountCents: number; paidAt: string | null; due: boolean } | null;
   balance: { amountCents: number; paid: boolean } | null;
-  quoteHref: string | null;
-  /** Factures et autres documents (PDF). */
-  links?: readonly { href: string; label: string }[];
   /**
    * Échéancier du devis signé avec l'état de chaque tranche (scheduleStatus, @menao/core) : en
    * barres à la place de la jauge et des lignes (lot 102, ADR 0444).
@@ -183,52 +357,19 @@ export function ChantierMoneyCard({
    */
   money?: ChantierPayments | null;
 }) {
-  const share = totalCents > 0 ? Math.min(1, paidCents / totalCents) : 0;
-  const detailed = signed && money !== null && hasDetailedPayments(money);
-  const bars = !detailed && signed && schedule && schedule.length > 0 ? schedule : null;
+  const detailed = money !== null && hasDetailedPayments(money);
+  const bars = !detailed && schedule && schedule.length > 0 ? schedule : null;
   return (
-    <SheetSection
-      id="argent-du-chantier"
-      title={st.money}
-      action={
-        quoteHref && (
-          <a
-            href={quoteHref}
-            target="_blank"
-            rel="noopener"
-            className="text-sm font-semibold text-primary-strong hover:underline"
-          >
-            {st.seeQuote}
-          </a>
-        )
-      }
-    >
-      <div className="flex flex-col gap-1">
-        <span className="text-[0.8125rem] text-muted-foreground">
-          {signed ? st.signedQuote : st.sentQuote}
-        </span>
-        <span className="font-display text-[1.875rem] leading-tight font-bold tracking-[-0.03em] tabular-nums">
+    <section aria-label={st.money} className="flex flex-col gap-3.5">
+      <div className="flex flex-col gap-0.5">
+        <span className="text-sm text-muted-foreground">{st.signedQuote}</span>
+        <span className="font-display text-[1.75rem] leading-tight font-bold tracking-[-0.03em] tabular-nums">
           {euro(totalCents)}
         </span>
       </div>
-      {detailed && money && money.amendmentCount > 0 && <AmendmentTotals money={money} />}
-      {detailed && money && <ChantierPaymentLines payments={money} />}
+      {detailed && money.amendmentCount > 0 && <AmendmentTotals money={money} />}
+      {detailed && <ChantierPaymentLines payments={money} />}
       {bars && <ScheduleBars tranches={bars} paidCents={paidCents} />}
-      {signed && !bars && !detailed && (
-        <span
-          role="meter"
-          aria-label={fr.pro.dashboard.activity.inProgress.paid(euro(paidCents), euro(totalCents))}
-          aria-valuemin={0}
-          aria-valuemax={totalCents}
-          aria-valuenow={paidCents}
-          className="h-2 overflow-hidden rounded-pill bg-background"
-        >
-          <span
-            className="block h-full rounded-pill bg-primary"
-            style={{ width: `${Math.round(share * 100)}%` }}
-          />
-        </span>
-      )}
       {!bars && !detailed && (deposit || start || balance) && (
         <dl className="flex flex-col">
           {deposit && (
@@ -236,9 +377,7 @@ export function ChantierMoneyCard({
               done={deposit.paidAt !== null}
               label={st.deposit}
               detail={
-                deposit.paidAt
-                  ? st.depositPaidOn(formatDayInline(deposit.paidAt))
-                  : st.depositPending
+                deposit.paidAt ? st.depositPaidOn(formatDayNear(deposit.paidAt)) : st.depositPending
               }
               amount={euro(deposit.amountCents)}
             />
@@ -249,7 +388,7 @@ export function ChantierMoneyCard({
               label={start.paidAt ? st.startPaid : st.startPayment}
               detail={
                 start.paidAt
-                  ? st.depositPaidOn(formatDayInline(start.paidAt))
+                  ? st.depositPaidOn(formatDayNear(start.paidAt))
                   : start.due
                     ? st.depositPending
                     : st.startHint
@@ -268,23 +407,7 @@ export function ChantierMoneyCard({
         </dl>
       )}
       {settle && <div className="flex flex-wrap gap-2">{settle}</div>}
-      {links && links.length > 0 && (
-        <ul className="flex flex-col gap-1.5">
-          {links.map((link) => (
-            <li key={link.href}>
-              <a
-                href={link.href}
-                target="_blank"
-                rel="noopener"
-                className="text-sm font-semibold text-primary-strong hover:underline"
-              >
-                {link.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-    </SheetSection>
+    </section>
   );
 }
 
@@ -529,25 +652,27 @@ function MoneyLine({
 }
 
 /**
- * Fil du suivi (F-22) : entrées regroupées par jour (journalTimeline), messages puis vignettes ;
- * boutons d'ajout en tête. Région « Suivi du chantier », comme avant.
+ * « Suivi du chantier » (F-22) : le champ « Donner des nouvelles » (`composer`), puis le fil, les
+ * plus récentes d'abord, regroupées par moment (journalTimeline).
  */
 export function JournalTimelineCard({
   updates,
   photoUrls,
   authors,
+  seen,
   intro,
-  photoAction,
-  messageAction,
+  composer,
   now,
 }: {
   updates: readonly ChantierUpdate[];
   photoUrls: ReadonlyMap<string, string>;
-  /** Auteur de certaines entrées (ADR 0243) ; « Vous » sinon. */
+  /** Auteur de certaines entrées (ADR 0243) ; sinon, l'artisan lui-même. */
   authors?: Readonly<Record<string, string>>;
+  /** « Élise voit ces nouvelles », à droite du titre. */
+  seen?: string;
+  /** Avant les travaux : quand le suivi s'ouvrira. */
   intro?: string;
-  photoAction?: ReactNode;
-  messageAction?: ReactNode;
+  composer?: ReactNode;
   now: Date;
 }) {
   // Vignettes numérotées dans tout le fil (« Photo du chantier 2 sur 5 »).
@@ -560,81 +685,77 @@ export function JournalTimelineCard({
     }),
   }));
   const photoCount = counter;
+  // Chantier fini sans nouvelle : rien à lire ni à écrire.
+  if (days.length === 0 && !intro && !composer) return null;
   const today = parisDay.format(now);
   const yesterday = parisDay.format(new Date(now.getTime() - 86_400_000));
   const dayLabel = (day: string, at: string) =>
-    day === today ? st.today : day === yesterday ? st.yesterday : formatDayLong(at);
+    day === today ? st.today : day === yesterday ? st.yesterday : formatDayNearTitle(at);
   return (
-    <section aria-labelledby="journal-title" className={`@container ${sheetCard}`}>
+    <section
+      id="journal"
+      aria-labelledby="journal-title"
+      className={`scroll-mt-20 ${sheetCard} gap-4.5`}
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id="journal-title" className="text-lg sm:text-xl">
+        <h2 id="journal-title" className="text-[1.375rem] sm:text-2xl">
           {t.journal.title}
         </h2>
-        {days[0] && (
-          <span className="flex items-center gap-1.5 text-[0.8125rem] text-muted-foreground">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
-            {t.journal.lastUpdate(formatTimeAgo(days[0].lastAt, now))}
-          </span>
+        {seen && (
+          <span className="text-[0.9375rem] text-muted-foreground max-sm:sr-only">{seen}</span>
         )}
       </div>
-      {intro && <p className="text-sm text-muted-foreground">{intro}</p>}
-      {(photoAction || messageAction) && (
-        <div className="grid grid-cols-1 items-start gap-3 @lg:grid-cols-2">
-          {photoAction}
-          {messageAction}
-        </div>
-      )}
+      {intro && <p className="text-muted-foreground">{intro}</p>}
+      {composer}
       {days.length > 0 && (
-        <ol className="flex flex-col pt-2">
-          {days.map((day, i) => {
-            return (
-              // Plusieurs moments par jour (F-268) : la clé porte aussi l'heure.
-              <li key={`${day.day}-${day.lastAt}`} className="flex gap-3.5">
-                <div aria-hidden="true" className="flex flex-col items-center">
-                  <span
-                    className={`mt-1.5 size-3 rounded-full ${i === 0 ? "bg-primary" : "bg-border-strong"}`}
-                  />
-                  {i < days.length - 1 && <span className="w-0.5 flex-1 bg-border" />}
-                </div>
-                <div className="flex min-w-0 flex-1 flex-col gap-2 pb-5">
-                  <span className="text-[0.8125rem] font-semibold text-muted-foreground">
-                    {dayLabel(day.day, day.lastAt)}
-                  </span>
-                  {day.messages.map((m) => (
-                    <p key={m.id} className="text-[0.9375rem] whitespace-pre-line">
+        <ol className="flex flex-col gap-5">
+          {days.map((day, i) => (
+            // Plusieurs moments par jour (F-268) : la clé porte aussi l'heure.
+            <li key={`${day.day}-${day.lastAt}`} className="flex gap-3.5">
+              <span
+                aria-hidden="true"
+                className={`mt-1.5 size-[0.6875rem] shrink-0 rounded-full ${i === 0 ? "bg-primary" : "bg-border-strong"}`}
+              />
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <span className="text-[0.9375rem] text-muted-foreground">
+                  <b className="font-semibold text-label">{dayLabel(day.day, day.lastAt)}</b> ·{" "}
+                  {formatTime(day.lastAt)}
+                </span>
+                {day.messages.map((m) => {
+                  const author = authors?.[m.id];
+                  return (
+                    <p key={m.id} className="leading-relaxed whitespace-pre-line">
                       {m.message}
-                      <span className="mt-0.5 block text-xs text-muted-foreground">
-                        {authors?.[m.id] ?? t.journal.you} · {formatTime(m.createdAt)}
-                      </span>
+                      {author && (
+                        <span className="block text-sm text-muted-foreground">{author}</span>
+                      )}
                     </p>
-                  ))}
-                  {day.shots.length > 0 && (
-                    <ul className="flex flex-wrap gap-2">
-                      {day.shots.map(({ url, index }) => {
-                        return (
-                          <li key={url}>
-                            <a
-                              href={url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="block rounded-xl focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-                            >
-                              {/* eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire */}
-                              <img
-                                src={url}
-                                alt={t.journal.photoAlt(index, photoCount)}
-                                className="size-24 rounded-xl object-cover sm:size-28"
-                              />
-                            </a>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
-              </li>
-            );
-          })}
+                  );
+                })}
+                {day.shots.length > 0 && (
+                  <ul className="flex flex-wrap gap-2 pt-1">
+                    {day.shots.map(({ url, index }) => (
+                      <li key={url}>
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="block rounded-xl focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire */}
+                          <img
+                            src={url}
+                            alt={t.journal.photoAlt(index, photoCount)}
+                            className="size-24 rounded-xl object-cover sm:size-28"
+                          />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </li>
+          ))}
         </ol>
       )}
     </section>

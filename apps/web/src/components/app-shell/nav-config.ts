@@ -11,7 +11,6 @@ import {
   House,
   Inbox,
   LayoutDashboard,
-  LayoutGrid,
   ListTree,
   Map as MapIcon,
   MessageCircle,
@@ -74,6 +73,8 @@ export type NavItem = {
   roles?: readonly ("support" | "verification")[];
   /** Espace pro : rubrique réservée aux places qui ont ce droit (ADR 0241). */
   team?: TeamPermission;
+  /** Barre du bas de l'espace artisan (F-454) : les quatre premières rubriques permises, dans cet ordre. */
+  bar?: number;
   /** Pastille « Nouveau », jusqu'à la première visite de la rubrique. */
   isNew?: boolean;
   /** Exemples de l'espace pro (ADR 0184) : adresse à la place de `href` (page absente des exemples). */
@@ -169,22 +170,42 @@ export const SPACE_MESSAGES: Partial<Record<Space, string>> = {
 const PRO_NAV: readonly NavSection[] = [
   {
     items: [
-      { href: "/pro/tableau-de-bord", label: fr.pro.space.home, icon: LayoutGrid, object: "cafe" },
+      {
+        href: "/pro/tableau-de-bord",
+        label: fr.pro.space.home,
+        icon: House,
+        object: "cafe",
+        bar: 1,
+      },
       {
         href: "/pro/demandes",
         label: fr.pro.space.requests,
         icon: Inbox,
         object: "lettre",
+        bar: 2,
         badge: "requests",
         team: "requests",
       },
-      { href: "/pro/chantiers", label: fr.pro.space.chantiers, icon: HardHat, object: "casque" },
-      { href: "/pro/agenda", label: fr.pro.space.agenda, icon: CalendarDays, object: "ephemeride" },
+      {
+        href: "/pro/chantiers",
+        label: fr.pro.space.chantiers,
+        icon: HardHat,
+        object: "casque",
+        bar: 3,
+      },
+      {
+        href: "/pro/agenda",
+        label: fr.pro.space.agenda,
+        icon: CalendarDays,
+        object: "ephemeride",
+        bar: 5,
+      },
       {
         href: "/pro/messages",
         label: fr.pro.space.messages,
         icon: MessageCircle,
         object: "carte",
+        bar: 6,
         badge: "messages",
       },
       // Secrétaire dédiée (ADR 0244) : rubrique propre, pastille des appels à traiter.
@@ -203,6 +224,7 @@ const PRO_NAV: readonly NavSection[] = [
         label: fr.pro.space.money,
         icon: Wallet,
         object: "terminal",
+        bar: 4,
         badge: "quotes",
         also: [
           "/pro/devis",
@@ -501,6 +523,19 @@ export function navFor(
   return NAV[space]
     .map((section) => ({ ...section, items: section.items.filter(keep) }))
     .filter((section) => section.items.length > 0);
+}
+
+/** Rubriques de la barre du bas de l'espace artisan, sur téléphone (F-454, ADR 0616). */
+export function barItems(
+  space: "pro" | "exemples",
+  role?: string | null,
+  teamPosition?: TeamPosition | null,
+): readonly NavItem[] {
+  return navFor(space, role, teamPosition)
+    .flatMap((section) => section.items)
+    .filter((item) => item.bar)
+    .sort((a, b) => a.bar! - b.bar!)
+    .slice(0, 4);
 }
 
 /** Rubrique de la page affichée, pour la barre du haut. */

@@ -9,13 +9,14 @@ import {
 } from "@menao/core";
 import { useState } from "react";
 import { EmptyState } from "@/components/empty-state";
-import { ListHeader, ListPanel, ListRow } from "@/components/list-kit";
+import { ListHeader, ListRow } from "@/components/list-kit";
 import { MoreMenu } from "@/components/more-menu";
 import { MiniSheet } from "@/components/objects/sheet";
 import { fr } from "@/i18n/fr";
-import { MoneyFigures } from "./money-figures";
+import { formatDayMonthAbbr } from "@/lib/format";
 import { ExampleBadge, ExampleLock } from "./examples";
 import { FreeInvoiceButton } from "./free-invoice";
+import { MonthLists } from "./month-lists";
 import { CreditNoteDrawer } from "./invoice-drawers";
 import { SettlementDrawer } from "./settlement-drawer";
 import { settleInvoice } from "@/lib/artisan/money-actions";
@@ -26,12 +27,6 @@ const roundEuros = new Intl.NumberFormat("fr-FR", {
   style: "currency",
   currency: "EUR",
   maximumFractionDigits: 0,
-});
-const shortDate = new Intl.DateTimeFormat("fr-FR", {
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-  timeZone: "Europe/Paris",
 });
 
 type Snapshot = {
@@ -59,8 +54,8 @@ export type InvoiceListItem = {
 };
 
 /**
- * Factures de l'artisan (F-35), en lignes (ADR 0189) : émises en son nom à chaque paiement, une
- * ligne par facture (PDF dans un nouvel onglet). Exporter et envoi au comptable dans « … ».
+ * Factures de l'artisan (F-35), rangées par mois avec leur total (F-454, ADR 0616) : émises en son
+ * nom à chaque paiement, une ligne par facture (PDF dans un nouvel onglet). Exporter et envoi au comptable dans « … ».
  * Exemples (ADR 0184) : pastille « Exemple », PDF et menu inactifs.
  */
 export function InvoiceList({
@@ -79,7 +74,6 @@ export function InvoiceList({
   /** Facture libre, avoir et règlement (lot 111 C2a) : le patron, hors exemples. */
   artisanId?: string | null;
 }) {
-  const fig = fr.pro.sheet.figures;
   const manage = accounting && !example && artisanId !== null;
   const [crediting, setCrediting] = useState<{
     id: string;
@@ -110,6 +104,18 @@ export function InvoiceList({
     const label = t.einvoiceSend.states[m.state] ?? null;
     return label && m.note ? t.einvoiceSend.withNote(label, m.note) : label;
   };
+  /** Facture libre ou de situation pas encore réglée, avoirs et retenue déduits. */
+  const isToPay = (i: InvoiceListItem) =>
+    (i.kind === "libre" || i.kind === "situation") &&
+    !i.paid_on &&
+    i.total_ttc_cents - (credited.get(i.id) ?? 0) - (i.retention_cents ?? 0) > 0;
+  /** Facture refusée par le client pro (lot 122), à corriger et renvoyer. */
+  const refusedBy = (i: InvoiceListItem) => {
+    const electronic = electronicOf(i);
+    return electronic?.source === "emission" && electronic.state === "refusee" ? electronic : null;
+  };
+  const isToCorrect = (i: InvoiceListItem) =>
+    i.kind !== "avoir" && i.total_ttc_cents > (credited.get(i.id) ?? 0) && refusedBy(i) !== null;
   const figures = invoiceFigures(
     invoices.map((i) => ({
       issuedOn: i.issued_on,
@@ -120,24 +126,14 @@ export function InvoiceList({
   return (
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 pt-5 pb-10 sm:px-6">
-        <MoneyFigures
-          label={fig.invoicesLabel}
-          cells={[
-            {
-              label: fig.invoicedMonth,
-              value: roundEuros.format(Math.round(figures.monthCents / 100)),
-              hint: fig.invoicedMonthHint(figures.monthCount),
-            },
-            {
-              label: fig.invoicedYear,
-              value: roundEuros.format(Math.round(figures.yearCents / 100)),
-              hint: fig.invoicedHint,
-            },
-          ]}
-        />
         <ListHeader
           level={2}
           title={t.title}
+          detail={
+            figures.yearCents > 0
+              ? t.yearLine(roundEuros.format(Math.round(figures.yearCents / 100)))
+              : undefined
+          }
           actions={
             <div className="flex items-center gap-2">
               {manage && artisanId && <FreeInvoiceButton artisanId={artisanId} />}
@@ -170,8 +166,28 @@ export function InvoiceList({
         {invoices.length === 0 ? (
           <EmptyState illustration="documents">{t.empty}</EmptyState>
         ) : (
-          <ListPanel label={t.title}>
-            {invoices.map((invoice) => {
+          <MonthLists
+            rows={invoices}
+            dateOf={(i) => i.issued_on}
+            centsOf={(i) => (i.kind === "avoir" ? -i.total_ttc_cents : i.total_ttc_cents)}
+            countOf={(rows) => {
+              const credits = rows.filter((i) => i.kind === "avoir").length;
+              const count = rows.length - credits;
+              return [count > 0 && t.countLine(count), credits > 0 && t.countCredits(credits)]
+                .filter(Boolean)
+                .join(" · ");
+            }}
+            pendingOf={(rows) => {
+              const unpaid = rows.filter(isToPay).length;
+              const toCorrect = rows.filter(isToCorrect).length;
+              return (
+                [unpaid > 0 && t.countToPay(unpaid), toCorrect > 0 && t.countRefused(toCorrect)]
+                  .filter(Boolean)
+                  .join(" · ") || null
+              );
+            }}
+          >
+            {(invoice) => {
               const doc = invoice.document as Snapshot;
               const client =
                 doc.client?.company ||
@@ -181,16 +197,9 @@ export function InvoiceList({
               // Un avoir porte sur le TTC ; le client, lui, paie le TTC moins la retenue.
               const remainingCents = invoice.total_ttc_cents - creditedCents;
               const avoir = invoice.kind === "avoir";
-              const toPay =
-                (invoice.kind === "libre" || invoice.kind === "situation") &&
-                !invoice.paid_on &&
-                remainingCents - retentionCents > 0;
+              const toPay = isToPay(invoice);
               // Facture refusée par le client pro (lot 122) : avoir prérempli, l'artisan valide.
-              const electronic = electronicOf(invoice);
-              const refused =
-                electronic?.source === "emission" && electronic.state === "refusee"
-                  ? electronic
-                  : null;
+              const refused = refusedBy(invoice);
               const menu = manage
                 ? [
                     ...(toPay
@@ -250,7 +259,7 @@ export function InvoiceList({
                   badge={example ? <ExampleBadge /> : undefined}
                   detail={[
                     invoice.numero,
-                    shortDate.format(new Date(invoice.issued_on)),
+                    formatDayMonthAbbr(invoice.issued_on),
                     avoir && doc.invoice?.credited?.numero
                       ? t.creditOf(doc.invoice.credited.numero)
                       : null,
@@ -265,9 +274,7 @@ export function InvoiceList({
                           euros.format(retentionCents / 100),
                         )
                       : null,
-                    toPay && invoice.due_on
-                      ? t.dueBy(shortDate.format(new Date(invoice.due_on)))
-                      : null,
+                    toPay && invoice.due_on ? t.dueBy(formatDayMonthAbbr(invoice.due_on)) : null,
                     creditedCents > 0
                       ? remainingCents <= 0
                         ? t.credited
@@ -301,8 +308,8 @@ export function InvoiceList({
                   }
                 />
               );
-            })}
-          </ListPanel>
+            }}
+          </MonthLists>
         )}
       </div>
       {crediting && <CreditNoteDrawer invoice={crediting} onClose={() => setCrediting(null)} />}

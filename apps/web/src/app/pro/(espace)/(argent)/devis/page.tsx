@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { fr } from "@/i18n/fr";
-import { fetchQuotes, quotesKey } from "@/lib/artisan/money-data";
+import {
+  fetchQuoteReminders,
+  fetchQuotes,
+  quoteRemindersKey,
+  quotesKey,
+} from "@/lib/artisan/money-data";
 import { requireTeamPermission } from "@/lib/artisan/space";
 import { Seed } from "@/lib/query/seed";
 
@@ -12,5 +17,10 @@ export const metadata: Metadata = { title: `${fr.pro.quote.list.title} — MENAO
  */
 export default async function QuotesPage() {
   const { supabase, artisanId } = await requireTeamPermission("money");
-  return <Seed queryKey={quotesKey(artisanId)} seed={fetchQuotes(supabase)} />;
+  return (
+    <>
+      <Seed queryKey={quoteRemindersKey(artisanId)} seed={fetchQuoteReminders(supabase)} />
+      <Seed queryKey={quotesKey(artisanId)} seed={fetchQuotes(supabase)} />
+    </>
+  );
 }

@@ -297,7 +297,7 @@ export function Conversation({
   );
   const empty = shown.length === 0 && !insert && waiting.length === 0;
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-1 flex-col">
       {canLoadOlder && !example && (
         <div className="flex flex-col items-center gap-2 px-4 pt-4 sm:px-6">
           <Button
@@ -696,7 +696,11 @@ function Composer({
   const chips = tools && !noteMode && !body && panel === null ? templates.slice(0, 3) : [];
 
   return (
-    <div className="sticky bottom-0 flex flex-col gap-2 border-t border-border bg-surface px-4 py-3 sm:px-6">
+    // Artisan au téléphone : la saisie prend la place de la barre du bas (F-454).
+    <div
+      data-dock={tools ? "" : undefined}
+      className="sticky bottom-0 mt-auto flex flex-col gap-2 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6"
+    >
       {panelNode}
       {attachment.status}
       {error && <FieldError id="message-error">{error}</FieldError>}
@@ -756,7 +760,8 @@ function Composer({
                 aria-label={t.templates.open}
                 aria-expanded={panel === "templates" || panel === "manage"}
                 onClick={() => setPanel(panel === "templates" ? null : "templates")}
-                className={roundButton}
+                // Au téléphone et sur iPad couché : dans « + », pour laisser la place au message.
+                className={`${roundButton} max-sm:hidden lg:max-xl:hidden`}
               >
                 <Zap aria-hidden="true" className="size-5" />
               </button>
@@ -793,7 +798,7 @@ function Composer({
               placeholder={noteMode ? t.note.placeholder : t.composerPlaceholder}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? "message-error" : undefined}
-              className={`${inputClasses} max-h-40 min-h-12 min-w-0 flex-1 resize-none rounded-[1.5rem] py-3 ${
+              className={`${inputClasses} max-h-40 min-h-12 min-w-0 flex-1 resize-none rounded-[1.5rem] py-3 placeholder:truncate ${
                 noteMode ? "border-warning bg-warning-soft" : "bg-background"
               }`}
             />

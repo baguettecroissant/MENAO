@@ -1,7 +1,6 @@
 "use client";
 
 import { addDays, daysBetween } from "@menao/core";
-import { Palmtree } from "lucide-react";
 import { useActionState, useState } from "react";
 import { Alert, Button, Field, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -21,25 +20,9 @@ type AbsenceRow = { id: string; startsOn: string; endsOn: string; label: string 
  */
 export function AbsencesManager({ absences, today }: { absences: AbsenceRow[]; today: string }) {
   return (
-    <section
-      id="absences"
-      aria-labelledby="absences-titre"
-      className="scroll-mt-24 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6"
-    >
-      <div className="flex flex-col gap-1">
-        <h2 id="absences-titre" className="flex items-center gap-2 text-[1.0625rem] font-medium">
-          <Palmtree aria-hidden="true" className="size-[1.125rem] text-primary" />
-          {t.title}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t.text}</p>
-      </div>
-
-      {absences.length === 0 ? (
-        <p className="mt-4 rounded-input border border-dashed border-border-strong px-4 py-5 text-center text-sm text-muted-foreground">
-          {t.empty}
-        </p>
-      ) : (
-        <ul className="mt-4 flex flex-col gap-2">
+    <section aria-label={t.title} className="flex flex-col gap-4">
+      {absences.length > 0 && (
+        <ul className="flex flex-col gap-2">
           {absences.map((a) => {
             const period = t.period(formatDayMonthShort(a.startsOn), formatDayMonthShort(a.endsOn));
             return (
@@ -64,6 +47,7 @@ export function AbsencesManager({ absences, today }: { absences: AbsenceRow[]; t
       )}
 
       <AddAbsenceForm today={today} />
+      <p className="text-sm text-muted-foreground">{t.text}</p>
     </section>
   );
 }
@@ -79,11 +63,7 @@ function AddAbsenceForm({ today }: { today: string }) {
   const errors = state.fieldErrors;
 
   return (
-    <form
-      action={action}
-      noValidate
-      className="mt-5 flex flex-col gap-3 border-t border-border pt-5"
-    >
+    <form action={action} noValidate className="flex flex-col gap-3">
       {state.error && <Alert tone="error">{state.error}</Alert>}
       {state.success && <Alert tone="success">{state.success}</Alert>}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -135,7 +115,7 @@ function AddAbsenceForm({ today }: { today: string }) {
           </button>
         ))}
       </div>
-      <Button type="submit" variant="outline" disabled={pending}>
+      <Button type="submit" disabled={pending}>
         {t.add}
       </Button>
     </form>

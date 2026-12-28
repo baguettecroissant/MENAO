@@ -27,15 +27,13 @@ export default async function ExampleQuotePage({
     <main className="flex flex-1 flex-col">
       <QuoteHeader
         backHref={`${EXAMPLES_BASE}/chantiers/${id}`}
-        backLabel={t.back}
-        title={t.title}
         chantierTitle={c.chantier.title}
-        appointmentAt={c.appointment?.starts_at ?? null}
         step="lignes"
         chantierId={id}
         client={[c.client.first_name, c.client.last_name].filter(Boolean).join(" ") || null}
         place={[c.code_postal, c.ville_nom].filter(Boolean).join(" ") || null}
         wide
+        status={<span className="font-semibold text-success">{t.statusSaved}</span>}
       />
       <div className="py-3">
         <ExampleLock locked note>

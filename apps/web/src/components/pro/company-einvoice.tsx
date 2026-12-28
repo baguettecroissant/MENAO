@@ -9,11 +9,11 @@ import {
   type VatRegime,
 } from "@menao/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarCheck, Check, Inbox, Link2, Plug, Receipt, Sparkles, X } from "lucide-react";
+import { CalendarCheck, Check, Inbox, Link2, Lock, Plug, Receipt, X } from "lucide-react";
 import type { Route } from "next";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Alert, Button, ButtonLink, StatusBadge } from "@/components/ui";
+import { Alert, Button, ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import {
   disconnectEInvoice,
@@ -25,21 +25,20 @@ import {
 import { COMPANY_KEY } from "@/lib/artisan/menu-queries";
 import { MONEY_KEY } from "@/lib/artisan/money-data";
 import { formatDay, formatTimeAgo } from "@/lib/format";
+import { HashFold } from "./hash-fold";
 
 const t = fr.pro.company.einvoice;
 
-const BADGE_TONE: Record<
-  EInvoiceBlockState,
-  "success" | "primary" | "neutral" | "danger" | "warning"
-> = {
-  bientot: "neutral",
-  a_relier: "warning",
-  en_cours: "primary",
-  transfert: "primary",
-  reliee: "success",
-  ailleurs: "warning",
-  refusee: "danger",
-  a_reconnecter: "danger",
+/** État dans le résumé de la ligne : en couleur s'il attend un geste. */
+const DETAIL_TONE: Record<EInvoiceBlockState, string> = {
+  bientot: "",
+  a_relier: "font-medium text-warning",
+  en_cours: "",
+  transfert: "",
+  reliee: "",
+  ailleurs: "font-medium text-warning",
+  refusee: "font-medium text-danger",
+  a_reconnecter: "font-medium text-danger",
 };
 
 /** Retours de SUPER PDP (`/pro/entreprise?fe=…`). */
@@ -50,9 +49,10 @@ type ReturnState = (typeof RETURNS)[number];
 const RECEIVED_HREF = "/pro/depenses#depenses-a-verifier";
 
 /**
- * Bloc « Facture électronique » de Mon entreprise (lot 120, F-313, ADR 0504, maquette P120Relier) :
- * le responsable relie son entreprise à la plateforme agréée SUPER PDP, une fois pour toutes, puis
- * voit l'état du raccordement. « Avant de commencer » à côté tant que l'entreprise est à relier.
+ * « Facture électronique » de Mon entreprise (lot 120, F-313, ADR 0504), une ligne qui s'ouvre
+ * (F-454, ADR 0616) : le responsable relie son entreprise à la plateforme agréée SUPER PDP, une
+ * fois pour toutes, puis voit l'état du raccordement. « Avant de commencer » dessous tant que
+ * l'entreprise est à relier.
  */
 export function CompanyEInvoice({
   einvoice,
@@ -274,64 +274,37 @@ export function CompanyEInvoice({
     }
   }
 
-  const block = (
-    <section
+  return (
+    <HashFold
       id="facture-electronique"
-      aria-labelledby="entreprise-facture-electronique"
-      className="flex scroll-mt-24 flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-card sm:px-[1.375rem] sm:py-[1.125rem]"
+      open={notice !== null}
+      icon={Plug}
+      title={t.title}
+      detail={<span className={DETAIL_TONE[state]}>{t.badges[state]}</span>}
     >
-      <div className="flex items-start gap-3">
-        <span
-          aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center rounded-[0.8rem] bg-background text-label"
-        >
-          <Plug className="size-5" />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <h2
-            id="entreprise-facture-electronique"
-            className="font-display text-[1.125rem] leading-tight font-bold"
-          >
-            {t.title}
-          </h2>
-          <span className="text-[0.8125rem] text-muted-foreground">{t.platform}</span>
-        </span>
-        <StatusBadge tone={BADGE_TONE[state]}>{t.badges[state]}</StatusBadge>
-      </div>
       {notice && (
         <Alert tone={notice === "retour" ? "success" : notice === "annule" ? "info" : "error"}>
           {t.returns[notice]}
         </Alert>
       )}
+      <p className="text-sm text-muted-foreground">{t.platform}</p>
       {body}
       {error && <Alert tone="error">{error}</Alert>}
-    </section>
-  );
-
-  if (state !== "a_relier") return block;
-  return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      {block}
-      <div className="flex flex-col gap-3">
-        <section
-          aria-labelledby="entreprise-facture-avant"
-          className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-card"
-        >
-          <h3 id="entreprise-facture-avant" className="font-sans text-[0.9375rem] font-bold">
-            {t.before.title}
-          </h3>
+      {state === "a_relier" && (
+        <div className="flex flex-col gap-3 border-t border-border pt-4">
+          <h3 className="font-sans text-[0.9375rem] font-bold">{t.before.title}</h3>
           <ul className="flex flex-col gap-3">
             {t.before.points.map((point) => (
               <Tick key={point.title} title={point.title} text={point.text} />
             ))}
           </ul>
-        </section>
-        <p className="flex items-start gap-2 rounded-xl bg-background px-3 py-2.5 text-[0.78rem] font-semibold text-label">
-          <Sparkles aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-          {t.before.note}
-        </p>
-      </div>
-    </div>
+          <p className="flex items-start gap-2 text-sm text-label">
+            <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            {t.before.note}
+          </p>
+        </div>
+      )}
+    </HashFold>
   );
 }
 

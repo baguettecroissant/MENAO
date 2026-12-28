@@ -16,12 +16,12 @@ test("aperçu de la fiche publique et page « Mes avis »", async ({ page }) => 
   // ligne avec son état. L'ancienne adresse « Mon profil » y mène.
   await nav.getByRole("link", { name: /^Mon entreprise/ }).click();
   await expect(page).toHaveURL(/\/pro\/entreprise$/);
-  await expect(page.getByRole("heading", { name: "Mon entreprise", level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: /^RC Pro, / })).toHaveAttribute(
+  await expect(page.getByRole("heading", { name: /^Valide Exemple$/i, level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: /RC Pro/ })).toHaveAttribute(
     "href",
     "/pro/entreprise/documents",
   );
-  await expect(page.getByRole("link", { name: /^Zone d'intervention, / })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: /^Zone d'intervention / })).toHaveAttribute(
     "href",
     "/pro/entreprise/zone",
   );
@@ -61,7 +61,9 @@ test("aperçu de la fiche publique et page « Mes avis »", async ({ page }) => 
   await expect(
     page.getByText("Votre note apparaîtra avec votre premier avis publié."),
   ).toBeVisible();
-  await expect(page.getByRole("region", { name: "Comment ça marche" })).toBeVisible();
+  // Sans avis encore, le fonctionnement est déjà déplié (F-454, ADR 0616).
+  await expect(page.locator("summary").filter({ hasText: "Comment ça marche" })).toBeVisible();
+  await expect(page.getByText(/^Votre client est invité à donner son avis/)).toBeVisible();
   await page.getByRole("link", { name: "Voir ma fiche publique" }).click();
   await expect(page).toHaveURL(/\/pro\/profil$/);
 

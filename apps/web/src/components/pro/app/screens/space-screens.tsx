@@ -15,11 +15,21 @@ import {
   type AccountantPeriod,
 } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, CircleAlert, CircleCheck, Eye, Mail } from "lucide-react";
+import {
+  ArrowLeft,
+  CircleAlert,
+  CircleCheck,
+  Eye,
+  History,
+  Mail,
+  MessagesSquare,
+  PenLine,
+  UserPlus,
+} from "lucide-react";
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { AvailabilityScreen } from "@/components/agenda/availability-screen";
 import { EmptyState } from "@/components/empty-state";
 import { PageLoading } from "@/components/page-loading";
@@ -27,7 +37,7 @@ import { AccountantSettingsForm } from "@/components/pro/accountant-settings";
 import { AgentInvite } from "@/components/pro/agent/agent-invite";
 import { useAgentAvailable } from "@/components/pro/agent/use-agent";
 import { ArtisanAssistant } from "@/components/pro/artisan-assistant";
-import { MoneyFigures } from "@/components/pro/money-figures";
+import { Fold, FoldGroup, FoldRow, FoldSection } from "@/components/pro/fold";
 import { RequestsTabs } from "@/components/pro/requests-tabs";
 import { PlanningCard } from "@/components/pro/score/menao-score-card";
 import { SheetChip, sheetCard } from "@/components/pro/sheet";
@@ -86,15 +96,15 @@ export function TeamScreen() {
   useReplace(data?.kind === "none" ? "/pro/entreprise" : null);
   if (!data || data.kind === "none") return <PageLoading />;
   const { team, you } = data;
-  const percent =
-    team.seats > 0 ? Math.round((Math.min(team.used, team.seats) / team.seats) * 100) : 0;
-  // Refonte « Nette » (ADR 0253) : jauge des comptes, membres à gauche, invitation à droite.
+  // F-454 (ADR 0616) : les places en une phrase, les membres, puis l'invitation à ouvrir.
   return (
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
-          <p className="text-[0.9375rem] text-label sm:text-base">{t.lead}</p>
+          <p className="text-[0.9375rem] text-label sm:text-base">
+            {teamIncluded(team) ? t.seats(team.used, team.seats) : t.lead}
+          </p>
         </div>
 
         {!teamIncluded(team) ? (
@@ -107,39 +117,7 @@ export function TeamScreen() {
           </section>
         ) : (
           <>
-            <section
-              aria-labelledby="team-seats"
-              className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-card sm:flex-row sm:items-center sm:gap-6 sm:p-6"
-            >
-              <div className="flex flex-col gap-1">
-                <h2 id="team-seats" className="font-sans text-sm font-semibold text-label">
-                  {t.seatsTitle}
-                </h2>
-                <span className="font-display text-[2rem] leading-none font-bold tabular-nums">
-                  {t.seatsValue(team.used, team.seats)}
-                </span>
-              </div>
-              <div className="flex flex-1 flex-col gap-2">
-                <span
-                  role="meter"
-                  aria-label={t.seats(team.used, team.seats)}
-                  aria-valuemin={0}
-                  aria-valuemax={team.seats}
-                  aria-valuenow={Math.min(team.used, team.seats)}
-                  className="h-2.5 overflow-hidden rounded-pill bg-background"
-                >
-                  <span
-                    className="block h-full rounded-pill bg-primary"
-                    style={{ width: `${percent}%` }}
-                  />
-                </span>
-                <span className="text-[0.8125rem] text-muted-foreground">
-                  {t.seats(team.used, team.seats)}
-                </span>
-              </div>
-            </section>
-
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
               <section aria-labelledby="team-members" className="flex min-w-0 flex-col gap-3">
                 <h2 id="team-members" className="flex items-baseline gap-2 text-lg sm:text-xl">
                   {t.membersTitle}
@@ -202,22 +180,31 @@ export function TeamScreen() {
                 <p className="text-[0.8125rem] text-muted-foreground">{t.workerNote}</p>
               </section>
 
-              <section aria-labelledby="team-invite" className={sheetCard}>
-                <div className="flex flex-col gap-1">
-                  <h2 id="team-invite" className="text-lg">
-                    {t.invite.title}
-                  </h2>
-                  <p className="text-sm text-muted-foreground">
-                    {teamSeatsLeft(team) > 0 ? t.invite.hint : t.full}
-                  </p>
-                </div>
-                {teamSeatsLeft(team) > 0 && <TeamInviteForm />}
-              </section>
+              <FoldGroup label={t.invite.title}>
+                {teamSeatsLeft(team) > 0 ? (
+                  <InviteFold alone={team.members.length === 0} />
+                ) : (
+                  <p className="p-5 text-sm text-label">{t.full}</p>
+                )}
+              </FoldGroup>
             </div>
           </>
         )}
       </div>
     </main>
+  );
+}
+
+/** Inviter quelqu'un. Seul dans l'équipe : c'est la chose à faire, la ligne est déjà ouverte. */
+function InviteFold({ alone }: { alone: boolean }) {
+  const t = fr.pro.team.invite;
+  // Retenu à l'arrivée : la première invitation envoyée ne referme pas la ligne sur sa confirmation.
+  const [open] = useState(alone);
+  return (
+    <Fold icon={UserPlus} title={t.title} detail={t.short} open={open}>
+      <p className="text-sm text-label">{t.hint}</p>
+      <TeamInviteForm />
+    </Fold>
   );
 }
 
@@ -240,53 +227,32 @@ export function HelpScreen() {
             {agent ? fr.pro.agent.help.subtitle : t.subtitle}
           </p>
         </div>
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
           {agent ? <AgentInvite /> : <ArtisanAssistant />}
           <div className="flex flex-col gap-4">
-            <section aria-labelledby="ecrire" className={sheetCard}>
-              <div className="flex items-center gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-[0.625rem] bg-background text-label">
-                  <Mail aria-hidden="true" className="size-[1.125rem]" />
-                </span>
-                <h2 id="ecrire" className="font-sans text-base font-semibold">
-                  {t.contactTitle}
-                </h2>
-              </div>
-              <p className="text-sm text-label">{t.contactText}</p>
-              <div className="flex flex-wrap gap-2">
-                <a
-                  href={`mailto:${t.email}`}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold hover:bg-background"
-                >
-                  {t.email}
-                </a>
-                <Link
-                  href="/contact"
-                  className="inline-flex min-h-10 items-center rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold hover:bg-background"
-                >
-                  {t.contactForm}
-                </Link>
-                {/* Grand rangement (F-332, ADR 0515) : les échanges avec l'équipe, ici plutôt que
-                    dans le menu du compte. */}
-                <Link
-                  href="/echanges"
-                  className="inline-flex min-h-10 items-center rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold hover:bg-background"
-                >
-                  {fr.exchanges.title}
-                </Link>
-              </div>
-            </section>
-            {/* Données d'exemple à tout moment (ADR 0190), rangées ici depuis le lot 104
-                (ADR 0447) : le patron seulement, comme avant dans « Mon profil ». */}
-            {teamCan(teamPosition, "storefront") && (
-              <Link
-                href="/pro/decouvrir"
-                className="inline-flex items-center gap-2 self-start rounded-md px-1 text-sm font-semibold text-primary-strong hover:underline focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+            <FoldSection id="ecrire" title={t.contactTitle}>
+              <a
+                href={`mailto:${t.email}`}
+                className="flex min-h-[3.875rem] items-center gap-3.5 px-4 py-3.5 hover:bg-background focus-visible:bg-background focus-visible:outline-none sm:px-5"
               >
-                <Eye aria-hidden="true" className="size-4" />
-                {fr.pro.hub.rows.examples}
-              </Link>
-            )}
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-background text-ink">
+                  <Mail aria-hidden="true" className="size-5" />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="font-semibold">{t.email}</span>
+                  <span className="text-sm text-muted-foreground">{t.contactText}</span>
+                </span>
+              </a>
+              <FoldRow href="/contact" icon={PenLine} title={t.contactForm} />
+              {/* Grand rangement (F-332, ADR 0515) : les échanges avec l'équipe, ici plutôt que
+                  dans le menu du compte. */}
+              <FoldRow href="/echanges" icon={MessagesSquare} title={fr.exchanges.title} />
+              {/* Données d'exemple à tout moment (ADR 0190), rangées ici depuis le lot 104
+                  (ADR 0447) : le patron seulement, comme avant dans « Mon profil ». */}
+              {teamCan(teamPosition, "storefront") && (
+                <FoldRow href="/pro/decouvrir" icon={Eye} title={fr.pro.hub.rows.examples} />
+              )}
+            </FoldSection>
           </div>
         </div>
       </div>
@@ -306,11 +272,13 @@ export function AccountantScreen() {
   const { settings, exports, missing } = data;
   const period: AccountantPeriod = settings?.period ?? "mensuel";
   const last = exports.find((row) => row.status === "envoye") ?? null;
+  // Le tout dernier envoi a échoué : la ligne le dit et s'ouvre.
+  const failed = exports[0] && exports[0].status !== "envoye" ? exports[0] : null;
   const nextLabel = settings?.enabled ? nextAccountantSendLabel(period, today) : null;
   // « Envoyer maintenant » : dernière période complète, peut-être déjà envoyée (F-267).
   const sendRange = accountantPeriodRange(period, today);
   const alreadySent = accountantPreviousSend(exports, sendRange);
-  // Refonte « Nette » (ADR 0253) : chiffres, réglages à gauche, derniers envois à droite.
+  // F-454 (ADR 0616) : une adresse et un rythme ; ce qui manque et les envois passés, en lignes.
   return (
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
@@ -323,34 +291,13 @@ export function AccountantScreen() {
         </Link>
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
-          <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{t.subtitle}</p>
+          <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">
+            {nextLabel
+              ? t.nextLine(nextLabel, nextAccountantSendPeriod(period, today).label)
+              : t.subtitle}
+          </p>
         </div>
-        <MoneyFigures
-          label={t.figuresLabel}
-          cells={[
-            {
-              label: t.figNext,
-              value: nextLabel ?? t.figNextOff,
-              hint: nextLabel
-                ? t.figNextHint(nextAccountantSendPeriod(period, today).label)
-                : t.figNextOffHint,
-            },
-            {
-              label: t.figLast,
-              value: last ? formatDay(last.created_at) : "—",
-              hint: last
-                ? t.counts(last.invoices_count, last.expenses_count) || undefined
-                : t.figLastNone,
-            },
-            {
-              label: t.figMissing,
-              value: String(missing),
-              hint: t.figMissingHint(sendRange.label),
-              tone: missing > 0 ? "danger" : undefined,
-            },
-          ]}
-        />
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="flex min-w-0 flex-col gap-6">
             <AccountantSettingsForm
               initial={{
@@ -370,46 +317,75 @@ export function AccountantScreen() {
               }
             />
           </div>
-          <section aria-labelledby="derniers-envois" className={sheetCard}>
-            <h2 id="derniers-envois" className="text-lg">
-              {t.historyTitle}
-            </h2>
-            {exports.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t.historyEmpty}</p>
-            ) : (
-              <ul className="flex flex-col divide-y divide-border">
-                {exports.map((row) => (
-                  <li key={row.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                    <span
-                      className={`flex size-9 shrink-0 items-center justify-center rounded-[0.625rem] ${row.status === "envoye" ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}
-                    >
-                      {row.status === "envoye" ? (
-                        <CircleCheck aria-hidden="true" className="size-[1.125rem]" />
-                      ) : (
-                        <CircleAlert aria-hidden="true" className="size-[1.125rem]" />
-                      )}
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="font-semibold">
-                        {accountantRangeLabel(row.period_start, row.period_end)}
-                      </span>
-                      <span className="truncate text-[0.8125rem] text-muted-foreground">
-                        {t.historyLine(formatDay(row.created_at), row.recipient)}
-                      </span>
-                      <span className="text-[0.8125rem] text-muted-foreground">
-                        {[t.kinds[row.kind], t.counts(row.invoices_count, row.expenses_count)]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </span>
-                    <SheetChip tone={row.status === "envoye" ? "success" : "danger"}>
-                      {t.statuses[row.status]}
-                    </SheetChip>
-                  </li>
-                ))}
-              </ul>
+          <FoldGroup>
+            {missing > 0 && (
+              <FoldRow
+                href="/pro/depenses"
+                visual={
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-warning-soft text-warning">
+                    <CircleAlert aria-hidden="true" className="size-5" />
+                  </span>
+                }
+                title={t.missingTitle(missing)}
+                detail={t.missingText(sendRange.label)}
+              />
             )}
-          </section>
+            <Fold
+              id="derniers-envois"
+              icon={History}
+              title={t.historyTitle}
+              open={failed !== null}
+              detail={
+                failed ? (
+                  <span className="font-medium text-danger">
+                    {t.failedOn(formatDay(failed.created_at))}
+                  </span>
+                ) : last ? (
+                  [formatDay(last.created_at), t.counts(last.invoices_count, last.expenses_count)]
+                    .filter(Boolean)
+                    .join(" · ")
+                ) : (
+                  t.historyEmpty
+                )
+              }
+            >
+              {exports.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t.historyEmpty}</p>
+              ) : (
+                <ul className="flex flex-col divide-y divide-border">
+                  {exports.map((row) => (
+                    <li key={row.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+                      <span
+                        className={`flex size-9 shrink-0 items-center justify-center rounded-[0.625rem] ${row.status === "envoye" ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}
+                      >
+                        {row.status === "envoye" ? (
+                          <CircleCheck aria-hidden="true" className="size-[1.125rem]" />
+                        ) : (
+                          <CircleAlert aria-hidden="true" className="size-[1.125rem]" />
+                        )}
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="font-semibold">
+                          {accountantRangeLabel(row.period_start, row.period_end)}
+                        </span>
+                        <span className="truncate text-[0.8125rem] text-muted-foreground">
+                          {t.historyLine(formatDay(row.created_at), row.recipient)}
+                        </span>
+                        <span className="text-[0.8125rem] text-muted-foreground">
+                          {[t.kinds[row.kind], t.counts(row.invoices_count, row.expenses_count)]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      </span>
+                      <SheetChip tone={row.status === "envoye" ? "success" : "danger"}>
+                        {t.statuses[row.status]}
+                      </SheetChip>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Fold>
+          </FoldGroup>
         </div>
       </div>
     </main>
@@ -435,7 +411,7 @@ export function AvailabilityPageScreen() {
       absences={data.absences}
       feedUrl={data.feedUrl}
       feedLastReadAt={data.feedLastReadAt}
-      scoreCard={data.planning ? <PlanningCard updatedAt={data.planning.updatedAt} /> : null}
+      planningCard={data.planning ? <PlanningCard updatedAt={data.planning.updatedAt} /> : null}
     />
   );
 }

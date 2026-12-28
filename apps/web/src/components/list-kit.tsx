@@ -36,25 +36,31 @@ const CHIPS: Record<ListTone, string> = {
  */
 export function ListHeader({
   title,
+  detail,
   actions,
   level = 1,
 }: {
   title: string;
+  /** L'essentiel en une phrase, sous le titre (F-454). */
+  detail?: ReactNode;
   actions?: ReactNode;
   level?: 1 | 2;
 }) {
   const Heading = level === 1 ? "h1" : "h2";
   return (
     <div className="flex items-center justify-between gap-3">
-      <Heading
-        className={
-          level === 1
-            ? "text-[1.75rem] leading-tight font-medium tracking-tight sm:text-[2rem]"
-            : "text-xl leading-tight"
-        }
-      >
-        {title}
-      </Heading>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <Heading
+          className={
+            level === 1
+              ? "text-[1.75rem] leading-tight font-medium tracking-tight sm:text-[2rem]"
+              : "text-xl leading-tight"
+          }
+        >
+          {title}
+        </Heading>
+        {detail && <p className="text-[0.9375rem] text-label">{detail}</p>}
+      </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </div>
   );
@@ -129,6 +135,7 @@ export function ListRow({
   icon,
   visual,
   trailing,
+  trailingBelow = false,
 }: {
   href?: string;
   /** Fichier ouvert dans un nouvel onglet (PDF), pas une page. */
@@ -156,6 +163,8 @@ export function ListRow({
   visual?: ReactNode;
   /** Action à droite de la ligne, hors du lien (menu « … »). */
   trailing?: ReactNode;
+  /** Au téléphone, cette action passe sous le texte : le titre garde toute la largeur (F-454). */
+  trailingBelow?: boolean;
 }) {
   const Icon = icon?.icon;
   const body = (
@@ -208,7 +217,10 @@ export function ListRow({
         )}
       </span>
       {href && (
-        <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+        <ChevronRight
+          aria-hidden="true"
+          className={`size-5 shrink-0 text-muted-foreground ${trailing && trailingBelow ? "sm:hidden" : ""}`}
+        />
       )}
     </>
   );
@@ -234,9 +246,13 @@ export function ListRow({
       <div className={row}>{body}</div>
     );
   return trailing ? (
-    <li className="flex items-center">
+    <li className={`flex sm:items-center ${trailingBelow ? "max-sm:flex-col" : "items-center"}`}>
       <div className="min-w-0 flex-1">{content}</div>
-      <div className="shrink-0 pr-2 sm:pr-3">{trailing}</div>
+      <div
+        className={`shrink-0 sm:pr-3 ${trailingBelow ? "max-sm:flex max-sm:justify-end max-sm:px-4 max-sm:pb-4" : "pr-2"}`}
+      >
+        {trailing}
+      </div>
     </li>
   ) : (
     <li>{content}</li>

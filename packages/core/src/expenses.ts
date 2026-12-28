@@ -36,8 +36,8 @@ export type ExpenseRow = {
 export const EXPENSE_STATUSES = ["a_payer", "en_retard", "paye"] as const;
 export type ExpenseStatus = (typeof EXPENSE_STATUSES)[number];
 
-/** Onglets de la liste : toutes les dépenses, ou un statut. */
-export const EXPENSE_FILTERS = ["toutes", ...EXPENSE_STATUSES] as const;
+/** Onglets de la liste : toutes les dépenses, un statut, ou celles sans chantier. */
+export const EXPENSE_FILTERS = ["toutes", ...EXPENSE_STATUSES, "a_classer"] as const;
 export type ExpenseFilter = (typeof EXPENSE_FILTERS)[number];
 
 type Dated = { paid_on: string | null; due_on: string | null };
@@ -55,11 +55,12 @@ export function parseExpenseFilter(value: unknown): ExpenseFilter {
 
 /** Une dépense en retard reste à payer : l'onglet « À payer » la montre aussi. */
 export function matchesExpenseFilter(
-  expense: Dated,
+  expense: Dated & { chantier_id?: string | null },
   filter: ExpenseFilter,
   today: string,
 ): boolean {
   if (filter === "toutes") return true;
+  if (filter === "a_classer") return !expense.chantier_id;
   const status = expenseStatus(expense, today);
   return filter === "a_payer" ? status !== "paye" : status === filter;
 }

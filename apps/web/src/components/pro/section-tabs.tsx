@@ -13,27 +13,25 @@ type PhoneActions = Readonly<Record<string, readonly ("add" | "primary")[]>>;
 
 /** Rubriques regroupées du menu (ADR 0188) et leurs onglets (adresse sous l'espace pro). */
 const SECTIONS = {
-  // « Argent » : grand titre et phrase d'introduction au-dessus des onglets (ADR 0247).
+  // « Argent » : grand titre au-dessus des onglets (ADR 0247).
   // Lot B (lot 104, ADR 0447) : quatre onglets, un bouton « Réglages » (échéancier, devis,
   // comptable) et « Ajouter une dépense » ; la bibliothèque s'ouvre depuis l'onglet Devis.
   argent: {
     label: t.money,
     tabs: t.moneyTabs as Readonly<Record<string, string>>,
-    intro: t.moneyIntro,
     width: "max-w-app",
     settings: t.moneySettings,
     add: t.moneyAddExpense,
     // Pages rattachées à un onglet : la bibliothèque d'ouvrages fait partie des devis.
     aliases: { bibliotheque: "devis" } as Readonly<Record<string, string>>,
-    // Téléphone : chaque onglet ne montre que son ajout (ADR 0579). Factures et Clients ont le leur
-    // dans la page.
-    phone: { argent: ["add", "primary"], devis: ["primary"], depenses: ["add"] } as PhoneActions,
+    // Téléphone : chaque onglet ne montre que son ajout (ADR 0579) ; la vue d'ensemble laisse faire
+    // le bouton « + » de la barre du bas (ADR 0616). Factures et Clients ont le leur dans la page.
+    phone: { devis: ["primary"], depenses: ["add"] } as PhoneActions,
   },
   // « Ma vitrine » : même en-tête (ADR 0250), onglet « Partager » (ADR 0447).
   vitrine: {
     label: t.storefront,
     tabs: t.storefrontTabs as Readonly<Record<string, string>>,
-    intro: t.storefrontIntro,
     width: "max-w-app",
     settings: null,
     add: null,
@@ -69,7 +67,7 @@ export function SectionTabs({
   primary?: ReactNode;
 }) {
   const pathname = usePathname();
-  const { label, tabs, intro, width, settings, add, aliases, phone } = SECTIONS[section];
+  const { label, tabs, width, settings, add, aliases, phone } = SECTIONS[section];
   const entries = Object.entries(tabs).filter(([slug]) => !hidden.includes(slug));
   const slugHere = pathname.startsWith(`${base}/`) ? pathname.slice(base.length + 1) : null;
   const activeTab = slugHere ? (aliases[slugHere] ?? slugHere) : null;
@@ -82,9 +80,7 @@ export function SectionTabs({
   const addLink = real ? add : null;
   const primaryAction = real ? primary : null;
   const onSettings = settingsItems.some((item) => item.slug === slugHere);
-  // Téléphone : la phrase ne se lit qu'une fois, sur le premier onglet ; un seul ajout tient à côté
-  // du titre.
-  const first = activeTab === entries[0]?.[0];
+  // Téléphone : un seul ajout tient à côté du titre.
   const onPhone = (activeTab && phone[activeTab]) || [];
   // Téléphone : l'onglet ouvert se voit en entier, même le dernier de la rangée.
   const nav = useRef<HTMLElement>(null);
@@ -97,10 +93,7 @@ export function SectionTabs({
   return (
     <div className={`mx-auto flex w-full flex-col gap-5 px-4 pt-6 sm:px-6 sm:pt-8 ${width}`}>
       <div className="relative flex flex-wrap items-end justify-between gap-4 max-sm:min-h-11 max-sm:items-center">
-        <div className="flex flex-col gap-1.5">
-          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{label}</h1>
-          <p className={`text-base text-label ${first ? "" : "max-sm:hidden"}`}>{intro}</p>
-        </div>
+        <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{label}</h1>
         {(settingsItems.length > 0 || addLink || primaryAction) && (
           // Téléphone : les réglages à droite du titre ; deux ajouts passent côte à côte en dessous.
           <div
@@ -135,14 +128,15 @@ export function SectionTabs({
       <nav
         ref={nav}
         aria-label={label}
-        className="relative flex w-max max-w-full gap-1 overflow-x-auto rounded-pill border border-border bg-surface p-1 shadow-card"
+        // Téléphone : des pastilles détachées qui filent jusqu'au bord de l'écran.
+        className="relative flex w-max max-w-full gap-1 overflow-x-auto rounded-pill border border-border bg-surface p-1 sm:shadow-card max-sm:-mx-4 max-sm:w-auto max-sm:max-w-none max-sm:gap-2 max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-4 max-sm:py-0.5 max-sm:[scrollbar-width:none]"
       >
         {entries.map(([slug, name]) => (
           <Link
             key={slug}
             href={`${base}/${slug}` as Route}
             aria-current={activeTab === slug ? "page" : undefined}
-            className="flex min-h-10 items-center rounded-pill px-4 text-[0.9375rem] font-medium whitespace-nowrap text-foreground hover:bg-background aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-surface"
+            className="flex min-h-10 items-center rounded-pill px-4 text-[0.9375rem] font-medium whitespace-nowrap text-foreground hover:bg-background aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-surface max-sm:border max-sm:border-border max-sm:bg-surface max-sm:aria-[current=page]:border-ink"
           >
             {name}
           </Link>

@@ -282,7 +282,7 @@ test("admin : double authentification obligatoire puis validation d'un dossier",
   // « Mon entreprise » ; l'inscription n'est plus accessible.
   await page.goto("/pro/onboarding");
   await expect(page).toHaveURL(/\/pro\/entreprise$/);
-  await expect(page.getByRole("heading", { name: "Mon entreprise", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mes papiers", level: 2 })).toBeVisible();
 });
 
 test("le support : sa boîte de réception, et les fiches en lecture seule (ADR 0049, 0286)", async ({

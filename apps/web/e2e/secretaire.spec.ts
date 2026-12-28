@@ -138,11 +138,17 @@ test.describe("secrétaire au téléphone", () => {
     await expect(page.getByText(/A annulé son rendez-vous du/).first()).toBeVisible();
 
     // Réglages : rien à enregistrer à la main, tout se retrouve après un rechargement.
+    // Une ligne par réglage (F-454, ADR 0616) : chacune s'ouvre d'un toucher.
     await page.goto("/pro/secretaire?vue=reglages");
+    const row = (text: string) => page.locator("summary").filter({ hasText: text });
+    await row("doit savoir").click();
     await page.getByRole("button", { name: "Ne donnez aucun prix au téléphone." }).click();
+    await row("Vos rendez-vous").click();
     await page.getByText("1 h 30", { exact: true }).click();
     await expect(page.getByText("Enregistré", { exact: true })).toBeVisible();
     await page.reload();
+    await row("doit savoir").click();
+    await row("Vos rendez-vous").click();
     await expect(page.getByLabel("Vos consignes, en entier")).toHaveValue(
       "Ne donnez aucun prix au téléphone.",
     );

@@ -177,8 +177,8 @@ test("abonnement : Checkout, webhook signé et idempotent, portail", async ({ pa
   await page.goto("/pro/entreprise");
   await expect(
     page
-      .getByRole("region", { name: "Ma formule" })
-      .getByRole("link", { name: "Voir les formules" }),
+      .getByRole("region", { name: "Formule et équipe" })
+      .getByRole("link", { name: /^Formule Base/ }),
   ).toHaveAttribute("href", "/pro/entreprise/formule");
   await page.goto("/pro/entreprise/formule");
 

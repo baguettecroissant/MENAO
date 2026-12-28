@@ -1041,7 +1041,7 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
                     href={"/pro/entreprise#tva" as Route}
                     className="self-start text-[0.8125rem] font-semibold text-primary-strong hover:underline"
                   >
-                    {fr.pro.company.vat.title}
+                    {fr.pro.company.vat.rowTitle}
                   </Link>
                 </>
               )}
@@ -1513,14 +1513,15 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
             <button
               type="button"
               onClick={() => setPreviewOpen(true)}
-              className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 inline-flex min-h-13 items-center justify-center gap-2 rounded-pill bg-ink text-[0.9375rem] font-semibold text-surface shadow-lg lg:hidden"
+              // Au-dessus de la barre du bas (F-454).
+              className="fixed inset-x-4 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-20 inline-flex min-h-13 items-center justify-center gap-2 rounded-pill bg-ink text-[0.9375rem] font-semibold text-surface shadow-lg lg:hidden"
             >
               <Eye aria-hidden="true" className="size-4.5" />
               {t.preview.open}
             </button>
           )}
 
-          <p className={`text-[0.8125rem] text-muted-foreground ${open ? "max-lg:pb-20" : ""}`}>
+          <p className={`text-[0.8125rem] text-muted-foreground ${open ? "max-lg:pb-24" : ""}`}>
             {t.footer}
           </p>
         </div>

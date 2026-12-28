@@ -15,6 +15,11 @@ export type CompanyDocumentLine = {
   /** Date de fin du document en cours (AAAA-MM-JJ), s'il en a une. */
   dateFin: string | null;
   daysLeft: number | null;
+  /**
+   * Remplacement déposé d'un document encore valable : en vérification, ou refusé (à redéposer) ;
+   * null s'il n'y en a pas.
+   */
+  replacement: "en_attente" | "refuse" | null;
 };
 
 /**
@@ -31,11 +36,13 @@ export function companyDocumentLines(
     const ofType = documents.filter((d) => d.type === type);
     const current = ofType.find((d) => d.status === "valide");
     const pending = ofType.some((d) => d.status === "en_attente");
+    const refused = ofType.some((d) => d.status === "refuse");
     const line = (state: CompanyDocumentState): CompanyDocumentLine => ({
       type,
       state,
       dateFin: current?.date_fin ?? null,
       daysLeft: current?.date_fin ? daysUntil(current.date_fin, today) : null,
+      replacement: !current ? null : pending ? "en_attente" : refused ? "refuse" : null,
     });
     if (current) {
       const expiry = expiryStatus(current.date_fin, today);
@@ -44,7 +51,7 @@ export function companyDocumentLines(
       return line(expiry === "expire" ? "expired" : "renew");
     }
     if (pending) return line("inReview");
-    if (ofType.some((d) => d.status === "refuse")) return line("refused");
+    if (refused) return line("refused");
     if (type === "kbis" && options.registryVerified) return line("registry");
     return line("missing");
   });
@@ -55,6 +62,27 @@ export function insuranceUpToDate(lines: readonly CompanyDocumentLine[]): boolea
   return (["decennale", "rc_pro"] as const).every(
     (type) => lines.find((l) => l.type === type)?.state === "ok",
   );
+}
+
+/**
+ * Pièce en règle : validée sans échéance proche, ou vérifiée au registre. Un remplacement refusé
+ * attend un geste, même si la pièce en cours est encore valable.
+ */
+export function isDocumentInOrder(
+  line: Pick<CompanyDocumentLine, "state" | "replacement">,
+): boolean {
+  return (line.state === "ok" || line.state === "registry") && line.replacement !== "refuse";
+}
+
+/** Prochaine pièce à renouveler parmi celles qui sont en règle (F-454, ADR 0616). */
+export function nextDocumentExpiry(
+  lines: readonly CompanyDocumentLine[],
+): (CompanyDocumentLine & { dateFin: string }) | null {
+  return lines.reduce<(CompanyDocumentLine & { dateFin: string }) | null>((next, line) => {
+    const { dateFin } = line;
+    if (!isDocumentInOrder(line) || dateFin === null) return next;
+    return next && next.dateFin <= dateFin ? next : { ...line, dateFin };
+  }, null);
 }
 
 export type CompanyCompliance = {

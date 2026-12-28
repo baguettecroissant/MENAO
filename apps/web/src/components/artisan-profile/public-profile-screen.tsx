@@ -9,6 +9,7 @@ import {
   BadgeCheck,
   Camera,
   Check,
+  ChevronRight,
   Clock,
   ExternalLink,
   Eye,
@@ -22,12 +23,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PublicReview } from "@/components/review/review-list";
 import { ExampleLock } from "@/components/pro/examples";
-import { FigureCard, FigureIcon, MeterRow } from "@/components/pro/live/figure-card";
+import { Fold, FoldGroup, FoldLine, FoldRow } from "@/components/pro/fold";
+import { MeterRow } from "@/components/pro/live/figure-card";
 import { Ring } from "@/components/pro/live/live-kit";
 import { ButtonLink, TextLink, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDuration } from "@/lib/format";
 import type { ArtisanProfile } from "@/lib/project/artisans";
+import { frenchSpacing } from "@/lib/site/typography";
 import { profileTrade, profileTradeCode } from "./format";
 import { formatScorePoints } from "./menao-score";
 import { ProfileHeader } from "./profile-view";
@@ -51,10 +54,10 @@ const card = "rounded-card border border-border bg-surface shadow-card";
 
 /**
  * Écran « Ma fiche publique » (F-10), lot 103 (F-247, ADR 0445 ; avant : refonte « Nette »,
- * ADR 0250) : quatre chiffres en cartes, la fiche en grand telle que la voit un particulier
- * (le mur de l'artisan et ses cadres, F-358, puis note, présentation, réalisations) avec des
- * crayons pour la modifier là où on la voit, puis à droite les étapes pour la compléter, le Score
- * MENAO qui la place dans les résultats et « Votre fiche sur internet ».
+ * ADR 0250) : la fiche en grand telle que la voit un particulier (le mur de l'artisan et ses
+ * cadres, F-358, puis note, présentation, réalisations) avec des crayons pour la modifier là où on
+ * la voit, et à côté la prochaine étape pour la compléter, les suivantes en lignes, puis la note,
+ * le temps de réponse et le Score MENAO, une ligne chacun (F-454, ADR 0616).
  */
 export function PublicProfileScreen({
   profile,
@@ -93,6 +96,8 @@ export function PublicProfileScreen({
         ? t.previewConges
         : t.previewVisible;
   const allTips = Object.keys(TIP_HREF) as ProfileTip[];
+  // Une étape à la fois (F-454) : la prochaine en grand, les suivantes en lignes.
+  const [next, ...later] = allTips.filter((tip) => tips.includes(tip));
   const response = profile.response_minutes;
   const rating = profile.score ? Math.round(profile.score.global) : null;
   const menao = profile.menao_score;
@@ -102,40 +107,6 @@ export function PublicProfileScreen({
   return (
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 pt-6 pb-10 sm:px-6">
-        <section
-          aria-label={t.figuresLabel}
-          className="grid grid-cols-2 gap-3 sm:gap-3.5 xl:grid-cols-4"
-        >
-          <FigureCard
-            className="max-sm:flex-col max-sm:items-start"
-            visual={<Ring share={strength / 100} size={46} stroke={5} />}
-            label={b.completion}
-            value={`${strength} %`}
-            hint={t.completionHint(tips.length)}
-          />
-          <FigureCard
-            className="max-sm:flex-col max-sm:items-start"
-            visual={<FigureIcon icon={Star} />}
-            label={t.rating}
-            value={rating === null ? "—" : `${rating} %`}
-            hint={profile.score ? t.ratingHint(profile.score.review_count) : t.noRating}
-          />
-          <FigureCard
-            className="max-sm:flex-col max-sm:items-start"
-            visual={<FigureIcon icon={Clock} />}
-            label={t.responseTime}
-            value={response === null ? "—" : formatDuration(response)}
-            hint={response === null ? t.noResponse : t.responseHint}
-          />
-          <FigureCard
-            className="max-sm:flex-col max-sm:items-start"
-            visual={<FigureIcon icon={BadgeCheck} />}
-            label={b.score}
-            value={menao ? b.scoreValue(Math.round(menao.score)) : "—"}
-            hint={menao ? b.scoreHint : b.noScore}
-          />
-        </section>
-
         <div className="grid items-start gap-[1.125rem] xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-4">
             <section
@@ -327,79 +298,108 @@ export function PublicProfileScreen({
                     ))}
                 </ul>
               )}
-              {tips.length > 0 && (
-                <ul className="flex flex-col gap-2">
-                  {allTips
-                    .filter((tip) => tips.includes(tip))
-                    .map((tip) => (
-                      <li
-                        key={tip}
-                        className="flex flex-col gap-1.5 rounded-2xl bg-background p-3.5"
-                      >
-                        <span className="flex items-center gap-2.5">
+              {next && (
+                <div className="flex flex-col gap-1.5 rounded-2xl bg-primary-softer p-4">
+                  <b className="text-base">{t.tipLabels[next]}</b>
+                  <span className="text-[0.9375rem] text-label">
+                    {frenchSpacing(t.tips[next].text)}
+                  </span>
+                  <ExampleLock locked={example}>
+                    <ButtonLink
+                      href={TIP_HREF[next] as Route}
+                      block={false}
+                      className="mt-1.5 self-start"
+                    >
+                      {t.tips[next].action}
+                    </ButtonLink>
+                  </ExampleLock>
+                </div>
+              )}
+              {later.length > 0 && (
+                <ul className="-mx-[1.125rem] -mb-[1.125rem] flex flex-col divide-y divide-border border-t border-border">
+                  {later.map((tip) => (
+                    <li key={tip}>
+                      <ExampleLock locked={example}>
+                        <Link
+                          href={TIP_HREF[tip] as Route}
+                          aria-label={t.tips[tip].action}
+                          className="flex min-h-14 items-center gap-3 px-[1.125rem] py-2.5 hover:bg-background focus-visible:bg-background focus-visible:outline-none"
+                        >
                           <span
                             aria-hidden="true"
-                            className="size-[1.375rem] shrink-0 rounded-full border-2 border-border bg-surface"
+                            className="size-[1.375rem] shrink-0 rounded-full border-2 border-border-strong"
                           />
-                          <b className="text-[0.90625rem]">{t.tipLabels[tip]}</b>
-                        </span>
-                        <span className="pl-8 text-[0.8125rem] text-muted-foreground">
-                          {t.tips[tip].text}
-                        </span>
-                        <ExampleLock locked={example}>
-                          <Link
-                            href={TIP_HREF[tip] as Route}
-                            className={`${buttonClasses({ variant: "secondary", size: "sm", block: false })} ml-8 self-start`}
-                          >
-                            {t.tips[tip].action}
-                          </Link>
-                        </ExampleLock>
-                      </li>
-                    ))}
+                          <span className="flex-1 font-semibold">{t.tipLabels[tip]}</span>
+                          <ChevronRight
+                            aria-hidden="true"
+                            className="size-5 shrink-0 text-subtle-foreground"
+                          />
+                        </Link>
+                      </ExampleLock>
+                    </li>
+                  ))}
                 </ul>
               )}
             </section>
 
-            {menao && (
-              <section
-                aria-labelledby="score-menao"
-                className={`${card} flex flex-col gap-2.5 p-[1.125rem]`}
-              >
-                <div className="flex items-baseline justify-between gap-3">
-                  <h2 id="score-menao" className="font-sans text-[0.9375rem] font-semibold">
-                    {b.score}
-                  </h2>
-                  <b className="font-display text-[1.375rem] tabular-nums">
-                    {Math.round(menao.score)}{" "}
-                    <span className="text-sm text-muted-foreground">/ 100</span>
-                  </b>
-                </div>
-                <dl className="flex flex-col gap-2.5">
-                  {MENAO_SCORE_PARTS.map((part) => {
-                    const max = MENAO_SCORE_POINTS[part];
-                    const share = Math.min(1, menao[part] / max);
-                    return (
-                      <MeterRow
-                        key={part}
-                        label={p.scoreParts[part]}
-                        value={`${formatScorePoints(menao[part])} / ${max}`}
-                        percent={share * 100}
-                        tone={share >= 0.7 ? "bg-success" : "bg-primary"}
-                      />
-                    );
-                  })}
-                </dl>
-                <TextLink href={"/criteres-de-classement" as Route} className="self-start text-sm">
-                  {b.scoreHow}
-                </TextLink>
-              </section>
-            )}
+            <FoldGroup label={t.figuresLabel}>
+              <FoldRow
+                href={example ? "/pro/decouvrir/avis" : "/pro/avis"}
+                icon={Star}
+                title={t.rating}
+                detail={profile.score ? t.ratingHint(profile.score.review_count) : t.noRating}
+                trailing={rating !== null && <Figure>{rating} %</Figure>}
+              />
+              <FoldLine
+                icon={Clock}
+                title={t.responseTime}
+                detail={response === null ? t.noResponse : t.responseHint}
+                trailing={response !== null && <Figure>{formatDuration(response)}</Figure>}
+              />
+              {menao ? (
+                <Fold
+                  id="score-menao"
+                  icon={BadgeCheck}
+                  title={b.score}
+                  detail={b.scoreHint}
+                  trailing={<Figure>{b.scoreValue(Math.round(menao.score))}</Figure>}
+                >
+                  <dl className="flex flex-col gap-2.5">
+                    {MENAO_SCORE_PARTS.map((part) => {
+                      const max = MENAO_SCORE_POINTS[part];
+                      const share = Math.min(1, menao[part] / max);
+                      return (
+                        <MeterRow
+                          key={part}
+                          label={p.scoreParts[part]}
+                          value={`${formatScorePoints(menao[part])} / ${max}`}
+                          percent={share * 100}
+                          tone={share >= 0.7 ? "bg-success" : "bg-primary"}
+                        />
+                      );
+                    })}
+                  </dl>
+                  <TextLink
+                    href={"/criteres-de-classement" as Route}
+                    className="self-start text-sm"
+                  >
+                    {b.scoreHow}
+                  </TextLink>
+                </Fold>
+              ) : (
+                <FoldLine icon={BadgeCheck} title={b.score} detail={b.noScore} />
+              )}
+            </FoldGroup>
           </div>
         </div>
       </div>
     </main>
   );
 }
+
+const Figure = ({ children }: { children: ReactNode }) => (
+  <b className="font-display text-xl whitespace-nowrap tabular-nums">{children}</b>
+);
 
 function EditChip({
   href,

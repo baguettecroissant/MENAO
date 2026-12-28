@@ -13,49 +13,52 @@ import {
   TshirtArt,
 } from "@/components/pro/gift-kit";
 import { RealObject } from "@/components/objects/objects";
-import { Alert, Button, Field, FieldError, StatusBadge } from "@/components/ui";
+import { Alert, Button, Field, FieldError } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { chooseWelcomeGift } from "@/lib/artisan/referral-actions";
 import { initialFormState } from "@/lib/auth/form";
 import { formatDay } from "@/lib/format";
+import { HashFold } from "./hash-fold";
 
 const t = fr.pro.hub.welcomeGift;
 
 /**
- * Cadeau de bienvenue du filleul (F-60, ADR 0154 ; maquette du lot 37) en haut de « Mon profil » :
- * t-shirt (avec sa taille) ou casquette en grands choix illustrés, adresse de l'entreprise en
- * résumé ; puis le suivi de l'envoi (choisi, en préparation, envoyé).
+ * Cadeau de bienvenue du filleul (F-60, ADR 0154 ; maquette du lot 37) en haut de « Mon
+ * entreprise » : t-shirt (avec sa taille) ou casquette en grands choix illustrés, adresse de
+ * l'entreprise en résumé.
  */
 export function WelcomeGiftCard({ gift }: { gift: WelcomeGift }) {
-  const choosing = gift.status === "a_choisir";
   return (
     <section
       id="cadeau"
       aria-labelledby="hub-welcome-gift"
-      className={`flex scroll-mt-24 flex-col gap-5 rounded-card bg-surface p-5 shadow-card sm:p-6 ${
-        choosing ? "border-2 border-primary" : "border border-border"
-      }`}
+      className="flex scroll-mt-24 flex-col gap-5 rounded-card border-2 border-primary bg-surface p-5 shadow-card sm:p-6"
     >
       <div className="flex items-center gap-3.5">
         <RealObject name="colis" className="size-14" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="hub-welcome-gift" className="text-[1.375rem] leading-tight font-bold">
-              {t.title}
-            </h2>
-            {!choosing && (
-              <StatusBadge tone={gift.status === "envoye" ? "success" : "primary"}>
-                {gift.status === "envoye" ? t.statusSent : t.statusPending}
-              </StatusBadge>
-            )}
-          </div>
-          {choosing && (
-            <p className="text-[0.9375rem] text-muted-foreground">{t.lead(gift.referrer)}</p>
-          )}
+          <h2 id="hub-welcome-gift" className="text-[1.375rem] leading-tight font-bold">
+            {t.title}
+          </h2>
+          <p className="text-[0.9375rem] text-muted-foreground">{t.lead(gift.referrer)}</p>
         </div>
       </div>
-      {choosing ? <GiftForm gift={gift} /> : <GiftTracking gift={gift} />}
+      <GiftForm gift={gift} />
     </section>
+  );
+}
+
+/** Une fois choisi, le suivi de l'envoi tient en une ligne qui s'ouvre (F-454, ADR 0616). */
+export function WelcomeGiftFold({ gift }: { gift: WelcomeGift }) {
+  return (
+    <HashFold
+      id="cadeau"
+      icon={Gift}
+      title={t.title}
+      detail={gift.status === "envoye" ? t.statusSent : t.statusPending}
+    >
+      <GiftTracking gift={gift} />
+    </HashFold>
   );
 }
 

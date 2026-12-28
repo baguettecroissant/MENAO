@@ -49,7 +49,8 @@ export default async function ExampleChantierPage({
           ),
           projectPhotoUrls: new Map(),
         }}
-        tab={onglet === "dossier" ? "dossier" : "suivi"}
+        line={onglet === "dossier" || onglet === "argent" ? onglet : null}
+        tradeCode="plombier"
         startConfirmed={false}
         today={parisToday(now)}
         now={now}
@@ -69,6 +70,7 @@ export default async function ExampleChantierPage({
       deposit={null}
       invoice={null}
       minDate={parisToday(now)}
+      tradeCode="plombier"
       base={EXAMPLES_BASE}
       example
     />

@@ -17,11 +17,12 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { Drawer } from "@/components/drawer";
 import { ListPanel } from "@/components/list-kit";
-import { Alert, Button, ButtonLink, inputClasses } from "@/components/ui";
+import { Alert, Button, ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { archiveClient } from "@/lib/artisan/clients-actions";
 import { carnetKey, type Carnet } from "@/lib/artisan/clients-data";
 import { formatDay, formatPhone } from "@/lib/format";
+import { useArrival } from "@/lib/use-arrival";
 import { useProSpace } from "../app/space-context";
 import { ClientForm } from "./client-form";
 import { ClientAvatar, NewQuoteDrawer } from "./new-quote-drawer";
@@ -46,6 +47,8 @@ export function ClientsView({ carnet }: { carnet: Carnet }) {
   const [query, setQuery] = useState("");
   const [showArchived, setShowArchived] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
+  // « Nouveau client » du bouton « + » (F-454).
+  useArrival("ajouter", () => setPanel({ kind: "new" }));
   const refresh = () => queryClient.invalidateQueries({ queryKey: carnetKey(artisanId) });
 
   const archivedCount = carnet.clients.filter((c) => c.archived).length;
@@ -64,7 +67,7 @@ export function ClientsView({ carnet }: { carnet: Carnet }) {
         <div className="relative min-w-0 flex-1 basis-64">
           <Search
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-muted-foreground"
           />
           <input
             type="search"
@@ -72,7 +75,7 @@ export function ClientsView({ carnet }: { carnet: Carnet }) {
             placeholder={t.search}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className={`${inputClasses} pl-10`}
+            className="h-12 w-full rounded-pill border border-border bg-surface pr-4 pl-12 text-base text-foreground placeholder:text-muted-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
           />
         </div>
         <Button
@@ -93,11 +96,14 @@ export function ClientsView({ carnet }: { carnet: Carnet }) {
       ) : (
         <ListPanel label={t.title}>
           {shown.map((c) => (
-            <li key={`${c.origin}-${c.client_id}`}>
+            <li
+              key={`${c.origin}-${c.client_id}`}
+              className={`flex items-center ${c.archived ? "opacity-60" : ""}`}
+            >
               <button
                 type="button"
                 onClick={() => setPanel({ kind: "fiche", id: c.client_id })}
-                className={`flex min-h-[4.5rem] w-full items-center gap-4 px-4 py-3.5 text-left transition-colors hover:bg-background focus-visible:bg-background focus-visible:outline-none sm:px-5 ${c.archived ? "opacity-60" : ""}`}
+                className="flex min-h-[4.5rem] min-w-0 flex-1 items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:bg-background focus-visible:bg-background focus-visible:outline-none sm:gap-4 sm:px-5"
               >
                 <ClientAvatar client={c} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -122,9 +128,19 @@ export function ClientsView({ carnet }: { carnet: Carnet }) {
                 )}
                 <ChevronRight
                   aria-hidden="true"
-                  className="size-5 shrink-0 text-muted-foreground"
+                  className={`size-5 shrink-0 text-subtle-foreground ${c.phone ? "max-sm:hidden" : ""}`}
                 />
               </button>
+              {/* Appeler sans ouvrir la fiche (F-454, ADR 0616). */}
+              {c.phone && (
+                <a
+                  href={`tel:${c.phone}`}
+                  aria-label={t.call(c.display_name)}
+                  className="mr-4 inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-strong transition-colors hover:bg-primary-soft/70 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:mr-5"
+                >
+                  <Phone aria-hidden="true" className="size-5" />
+                </a>
+              )}
             </li>
           ))}
         </ListPanel>

@@ -52,6 +52,8 @@ export function RequestScreen({ params }: ScreenProps) {
       draftCard={view.draftCard}
       size={view.size}
       jobRange={view.jobRange}
+      tradeCode={view.tradeCode}
+      km={view.km}
     />
   );
 }
@@ -76,7 +78,16 @@ export function ConversationScreen({ params }: ScreenProps) {
   useLiveRefresh("conversations", artisanId, LIVE, list.queryKey);
   const avatars = useMemo(() => new Map(Object.entries(data?.avatarUrls ?? {})), [data]);
 
-  if (!view || !data) return <PageLoading />;
+  if (!data) return <PageLoading />;
+  // La liste reste en place pendant que la conversation arrive (F-454).
+  if (!view)
+    return (
+      <ProMessagesLayout rows={data.rows} avatarUrls={avatars} now={now} activeId={id}>
+        <div className="p-5">
+          <PageLoading inMain cards={1} />
+        </div>
+      </ProMessagesLayout>
+    );
   if (view.kind === "absent") notFound();
   const avatarPath = data.rows.find((r) => r.chantier_id === id)?.other_avatar_path;
   // Blocage (F-344) : il vaut pour toutes les conversations avec ce client.

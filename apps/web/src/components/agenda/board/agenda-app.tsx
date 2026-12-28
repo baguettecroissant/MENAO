@@ -32,6 +32,7 @@ import {
 import {
   chantierCardsKey,
   fetchChantierCards,
+  NO_CHANTIER_CARDS,
   type ChantierCardsData,
 } from "@/lib/artisan/chantier-cards-data";
 import { useLiveRefresh, type LiveTable } from "@/lib/query/use-live-refresh";
@@ -174,7 +175,7 @@ export function AgendaApp({
   const { data: cards } = useQuery({
     queryKey: chantierCardsKey(artisanId, false),
     queryFn: async (): Promise<ChantierCardsData> =>
-      activity ? fetchChantierCards(supabase, activity, false) : { photos: {}, money: {} },
+      activity ? fetchChantierCards(supabase, activity, false) : NO_CHANTIER_CARDS,
     enabled: Boolean(activity),
   });
   const chantierLooks = useMemo(

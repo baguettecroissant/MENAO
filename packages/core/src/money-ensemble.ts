@@ -65,3 +65,41 @@ export function moneyEnsemble(
     expensesCount: input.expenses.filter((e) => e.issuedOn.slice(0, 7) === month).length,
   };
 }
+
+/** Un mois du graphique d'Argent (F-454) : encaissé (TTC) et marge (factures HT − dépenses HT). */
+export type MoneyChartMonth = {
+  month: string;
+  collectedCents: number;
+  marginCents: number;
+  current: boolean;
+};
+
+/** Douze mois : les douze derniers, ou ceux d'une année passée quand `year` est donnée. */
+export function moneyMonths(
+  input: {
+    payments: readonly { amountCents: number; paidAt: string | null }[];
+    invoices: readonly { issuedOn: string; htCents: number }[];
+    expenses: readonly { issuedOn: string; htCents: number }[];
+  },
+  now: Date,
+  year: number | null = null,
+): MoneyChartMonth[] {
+  const current = parisMonth(now);
+  const last = year === null ? current : `${year}-12`;
+  const months = Array.from({ length: 12 }, (_, i) => monthBefore(last, 11 - i));
+  const collected = new Map<string, number>();
+  const margin = new Map<string, number>();
+  const add = (to: Map<string, number>, month: string, cents: number) =>
+    to.set(month, (to.get(month) ?? 0) + cents);
+  for (const p of input.payments) {
+    if (p.paidAt) add(collected, parisMonth(new Date(p.paidAt)), p.amountCents);
+  }
+  for (const i of input.invoices) add(margin, i.issuedOn.slice(0, 7), i.htCents);
+  for (const e of input.expenses) add(margin, e.issuedOn.slice(0, 7), -e.htCents);
+  return months.map((month) => ({
+    month,
+    collectedCents: collected.get(month) ?? 0,
+    marginCents: margin.get(month) ?? 0,
+    current: month === current,
+  }));
+}

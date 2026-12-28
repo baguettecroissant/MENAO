@@ -25,7 +25,7 @@ import type { ConversationMessage } from "@/components/messages/conversation";
 import type { ExpenseDetailView } from "@/components/pro/expense-detail";
 import type { RequestOpportunityView } from "@/components/pro/request-opportunity";
 import { fr } from "@/i18n/fr";
-import { formatDayTimeInline } from "@/lib/format";
+import { addressLine, formatDayTimeInline } from "@/lib/format";
 import { appointmentAgenda } from "@/lib/artisan/agenda";
 import { getChantierDetail } from "@/lib/artisan/chantiers";
 import { loadChantierView, type ChantierView } from "@/lib/artisan/chantier-view";
@@ -88,7 +88,6 @@ export type ExpenseView =
 /** En-tête des étapes du devis (aperçu, envoi). */
 type QuoteStepHeader = {
   chantierTitle: string;
-  appointmentAt: string | null;
   client: string | null;
   place: string | null;
 };
@@ -180,6 +179,7 @@ export async function loadRequestView(
     { data: proposal },
     draftCard,
     { data: range },
+    { data: inbox },
   ] = await Promise.all([
     r.photos.length
       ? supabase.storage.from("project-photos").createSignedUrls(r.photos, 3600)
@@ -206,6 +206,12 @@ export async function loadRequestView(
       .select("job_min_cents, job_max_cents")
       .eq("id", artisanId)
       .maybeSingle(),
+    // Métier et distance, comme dans la liste des demandes (F-454).
+    supabase
+      .rpc("artisan_inbox")
+      .eq("request_id", r.id)
+      .select("trade_code, distance_km")
+      .maybeSingle(),
   ]);
   const jobRange = { minCents: range?.job_min_cents ?? 0, maxCents: range?.job_max_cents ?? null };
 
@@ -215,6 +221,8 @@ export async function loadRequestView(
     r,
     size: requestSizeView(found.raw, jobRange),
     jobRange,
+    tradeCode: inbox?.trade_code ?? null,
+    km: inbox?.distance_km ?? null,
     photoUrls: (signed ?? []).flatMap((p) => (p.signedUrl ? [p.signedUrl] : [])),
     left,
     open,
@@ -248,9 +256,8 @@ export async function loadConversationView(
     c.appointment?.status === "planifie" && Date.parse(c.appointment.starts_at) > Date.now()
       ? formatDayTimeInline(c.appointment.starts_at)
       : null;
-  const address = [c.adresse, [c.code_postal, c.ville_nom].filter(Boolean).join(" ")]
-    .filter(Boolean)
-    .join(", ");
+  const town = [c.code_postal, c.ville_nom].filter(Boolean).join(" ");
+  const address = c.adresse ? addressLine(c.adresse, town) : town;
   return {
     kind: "conversation",
     title: c.chantier.title,
@@ -296,10 +303,8 @@ const nextDay = (date: string) =>
 type ChantierDetail = NonNullable<Awaited<ReturnType<typeof getChantierDetail>>>;
 
 function quoteStepHeader(c: ChantierDetail): QuoteStepHeader {
-  const appointment = c.appointment?.status === "planifie" ? c.appointment : null;
   return {
     chantierTitle: c.chantier.title,
-    appointmentAt: appointment?.starts_at ?? null,
     client: [c.client.first_name, c.client.last_name].filter(Boolean).join(" ") || null,
     place: [c.code_postal, c.ville_nom].filter(Boolean).join(" ") || null,
   };

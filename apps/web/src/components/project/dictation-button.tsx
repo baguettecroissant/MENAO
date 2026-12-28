@@ -39,9 +39,10 @@ export function DictationButton({
   /**
    * « search » : page de saisie (F-271) : 48 px plein sur téléphone, 44 px bleu doux ensuite ;
    * « quiet » : recherche de l'accueil (F-01), habillée par `search-box.css` ;
-   * « object » : l'objet donné dans `object`, à toucher (ADR 0538).
+   * « object » : l'objet donné dans `object`, à toucher (ADR 0538) ;
+   * « field » : bleu doux, posé dans le champ d'une nouvelle de chantier (F-454).
    */
-  look?: "default" | "search" | "quiet" | "object";
+  look?: "default" | "search" | "quiet" | "object" | "field";
   object?: ReactNode;
 }) {
   const [state, setStateRaw] = useState<DictationState>("idle");
@@ -174,7 +175,9 @@ export function DictationButton({
                     : "size-12 bg-primary text-primary-foreground hover:bg-primary-hover sm:size-11 sm:bg-primary-soft sm:text-primary-strong sm:hover:bg-primary sm:hover:text-primary-foreground"
                   : listening
                     ? "size-10 bg-primary-hover text-primary-foreground"
-                    : "size-10 bg-primary text-primary-foreground hover:bg-primary-hover"
+                    : look === "field"
+                      ? "size-10 bg-primary-soft text-ink hover:bg-primary hover:text-primary-foreground"
+                      : "size-10 bg-primary text-primary-foreground hover:bg-primary-hover"
           }`}
         >
           {look === "object" ? (

@@ -720,7 +720,10 @@ export function AmendmentEditor({
 
       {/* Téléphone et tablette : le total et l'envoi toujours sous le pouce, comme au devis (F-377). */}
       {actions && !opened && (
-        <div className="sticky bottom-0 z-20 -mx-4 mt-auto flex flex-col gap-2 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:px-6 lg:hidden">
+        <div
+          data-dock=""
+          className="sticky bottom-0 z-20 -mx-4 mt-auto flex flex-col gap-2 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:px-6 lg:hidden"
+        >
           {lines.length > 0 && (
             <p className="flex items-baseline justify-between gap-3">
               <span className="text-sm font-medium">{t.totals.ttc}</span>

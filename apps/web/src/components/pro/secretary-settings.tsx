@@ -7,6 +7,7 @@ import {
   SECRETARY_VOICES,
   defaultSecretaryGreeting,
   hoursPhrase,
+  parisToday,
   phoneToE164,
   secretaryGreeting,
   secretaryGreetingNoted,
@@ -16,10 +17,20 @@ import {
   type HoursRange,
   type SecretaryVoiceKey,
 } from "@menao/core";
-import { Check, Pause, Play, Plus } from "lucide-react";
+import {
+  CalendarDays,
+  Check,
+  MessageCircle,
+  NotebookPen,
+  Pause,
+  PhoneCall,
+  Play,
+  Plus,
+} from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { Fold, FoldGroup } from "@/components/pro/fold";
 import { VoiceAvatar } from "@/components/pro/secretary-voice-avatar";
 import { Field, Hint, focusRing, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -36,8 +47,6 @@ import { reachServer } from "@/lib/reach-server";
 
 const t = fr.pro.onboarding.plans.secretary;
 const tl = t.quick;
-const card = "flex flex-col gap-4 rounded-[1.5rem] bg-surface p-5 shadow-card";
-const cardTitle = "font-display text-[1.0625rem] font-extrabold";
 const area = `${inputClasses} min-h-24 rounded-[0.875rem] py-3 leading-[1.45]`;
 const textButton =
   "rounded-md text-sm font-semibold text-primary-strong hover:underline focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
@@ -96,8 +105,9 @@ function useAutosave<T>(save: (values: T) => Promise<{ error?: string }>) {
 }
 
 /**
- * Réglages de la secrétaire (F-424, ADR 0592) : sa voix, vos rendez-vous, ce qu'elle peut faire
- * pendant l'appel, puis ce qu'elle doit savoir. Chaque interrupteur est enregistré tout de suite,
+ * Réglages de la secrétaire (F-424, ADR 0592) : sa voix, sa première phrase, vos rendez-vous, ce
+ * qu'elle peut faire pendant l'appel, puis ce qu'elle doit savoir. Une ligne chacun, avec ce qui
+ * est réglé, à ouvrir pour changer (F-454, ADR 0616). Chaque interrupteur est enregistré tout de suite,
  * un texte quand on quitte son champ : plus de bouton « Enregistrer » à chercher en bas.
  */
 export function SecretarySettings({
@@ -120,9 +130,9 @@ export function SecretarySettings({
   base: string;
 }) {
   const [values, setValues] = useState(settings);
-  const [names, setNames] = useState(false);
   const [spoken, setSpoken] = useState(Boolean(settings.spokenName));
   const [phoneError, setPhoneError] = useState(false);
+  const [today] = useState(parisToday);
   const refreshed = useRefreshed(SECRETARY_KEY);
   const { status, error, push, retry } = useAutosave(async (next: SecretaryValues) => {
     const result = await saveSecretary(next, company);
@@ -146,15 +156,22 @@ export function SecretarySettings({
     onChange: (event: { target: { value: string } }) => change({ [key]: event.target.value }, true),
   });
   const commit = () => push(values);
+  const greeting = secretaryGreetingNoted(secretaryGreeting(values.greeting, spokenAs, voice.name));
+  const allowed = [
+    values.transferUrgent && tl.can.urgence,
+    values.smsCaller && tl.can.sms,
+    values.screenSpam && tl.can.demarchage,
+    values.announceClosed && tl.can.horaires,
+  ].filter((text) => text !== false);
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-label">{tl.lead}</p>
       {/* Reste sous les yeux pendant qu'on descend dans la page. */}
-      <div className="pointer-events-none sticky top-27 z-20 -my-4 flex h-0 justify-end lg:top-13">
+      <div className="pointer-events-none sticky top-[8.5rem] z-20 -mt-4 -mb-1 flex h-0 justify-end lg:top-[4.75rem]">
         <span
           role="status"
-          className={`pointer-events-auto inline-flex h-10 -translate-y-9 items-center gap-1.5 rounded-pill text-sm font-semibold whitespace-nowrap ${
+          className={`pointer-events-auto inline-flex h-10 -translate-y-16 items-center gap-1.5 rounded-pill text-sm font-semibold whitespace-nowrap ${
             status === "idle" ? "" : "bg-surface px-4 shadow-raised"
           }`}
         >
@@ -181,257 +198,255 @@ export function SecretarySettings({
         </p>
       )}
 
-      <section className={card} aria-labelledby="reglages-voix">
-        <h3 id="reglages-voix" className={cardTitle}>
-          {t.voiceTitle}
-        </h3>
-        <SecretaryVoiceField value={values.voice} onChange={(key) => change({ voice: key })} />
-        <div className="flex flex-col gap-2 border-t border-border pt-4">
-          <div className="flex items-center justify-between gap-3">
-            <h4 className="font-sans text-sm font-semibold">{t.greetingTitle}</h4>
-            <button
-              type="button"
-              aria-expanded={names}
-              onClick={() => setNames((open) => !open)}
-              className={`${textButton} min-h-9`}
-            >
-              {names ? tl.close : tl.edit}
-            </button>
-          </div>
-          <p className="rounded-[0.875rem] bg-background px-3.5 py-3 text-[0.9375rem] leading-normal">
-            «&nbsp;
-            {secretaryGreetingNoted(secretaryGreeting(values.greeting, spokenAs, voice.name))}
-            &nbsp;»
-          </p>
-          {names && (
-            <div className="flex flex-col gap-4 pt-1">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="greeting" className="text-sm font-medium">
-                  {t.greetingLabel}
-                </label>
-                <textarea
-                  id="greeting"
-                  rows={3}
-                  maxLength={SECRETARY_GREETING_MAX}
-                  value={values.greeting ?? defaultGreeting}
-                  onChange={(event) => change({ greeting: event.target.value }, true)}
-                  onBlur={commit}
-                  aria-describedby="greeting-hint"
-                  className={`${area} resize-none`}
-                />
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Hint id="greeting-hint">{t.greetingHint}</Hint>
-                  {values.greeting !== null && values.greeting !== defaultGreeting && (
-                    <button
-                      type="button"
-                      onClick={() => change({ greeting: null })}
-                      className={textButton}
-                    >
-                      {t.greetingReset}
-                    </button>
-                  )}
-                </div>
+      <FoldGroup>
+        <Fold
+          visual={<VoiceAvatar voice={voice} className="size-10 shrink-0" />}
+          title={t.voiceTitle}
+          detail={`${voice.name}, ${voice.tone}`}
+        >
+          <SecretaryVoiceField value={values.voice} onChange={(key) => change({ voice: key })} />
+        </Fold>
+        <Fold icon={MessageCircle} title={t.greetingTitle} detail={`« ${greeting} »`}>
+          <div className="flex flex-col gap-4 pt-1">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="greeting" className="text-sm font-medium">
+                {t.greetingLabel}
+              </label>
+              <textarea
+                id="greeting"
+                rows={3}
+                maxLength={SECRETARY_GREETING_MAX}
+                value={values.greeting ?? defaultGreeting}
+                onChange={(event) => change({ greeting: event.target.value }, true)}
+                onBlur={commit}
+                aria-describedby="greeting-hint"
+                className={`${area} resize-none`}
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Hint id="greeting-hint">{t.greetingHint}</Hint>
+                {values.greeting !== null && values.greeting !== defaultGreeting && (
+                  <button
+                    type="button"
+                    onClick={() => change({ greeting: null })}
+                    className={textButton}
+                  >
+                    {t.greetingReset}
+                  </button>
+                )}
               </div>
+            </div>
+            <Field
+              label={t.displayName}
+              name="displayName"
+              maxLength={80}
+              hint={t.displayNameHint(company)}
+              {...typed("displayName")}
+              onBlur={commit}
+            />
+            {spoken ? (
               <Field
-                label={t.displayName}
-                name="displayName"
-                maxLength={80}
-                hint={t.displayNameHint(company)}
-                {...typed("displayName")}
+                label={t.spokenName}
+                name="spokenName"
+                maxLength={SECRETARY_SPOKEN_NAME_MAX}
+                hint={t.spokenNameHint}
+                {...typed("spokenName")}
                 onBlur={commit}
               />
-              {spoken ? (
-                <Field
-                  label={t.spokenName}
-                  name="spokenName"
-                  maxLength={SECRETARY_SPOKEN_NAME_MAX}
-                  hint={t.spokenNameHint}
-                  {...typed("spokenName")}
-                  onBlur={commit}
-                />
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setSpoken(true)}
-                  className={`${textButton} self-start`}
-                >
-                  {tl.spokenAsk}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section className={card} aria-labelledby="reglages-rdv">
-        <h3 id="reglages-rdv" className={cardTitle}>
-          {tl.bookTitle}
-        </h3>
-        <Toggle
-          title={t.toggles.rdv?.title}
-          text={t.toggles.rdv?.text}
-          checked={values.canBook}
-          onChange={(canBook) => change({ canBook })}
-        />
-        {values.canBook && (
-          <>
-            <div className="flex items-start justify-between gap-3 border-t border-border pt-4">
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-sm font-semibold">{tl.hours}</span>
-                <span className={`text-sm ${hours.length ? "text-label" : "text-warning"}`}>
-                  {hours.length ? capitalize(hoursPhrase(hours)) : tl.hoursNone}
-                </span>
-              </div>
-              <Link href={`${base}/agenda/disponibilites` as Route} className={textButton}>
-                {hours.length ? tl.edit : tl.choose}
-              </Link>
-            </div>
-            <fieldset className="flex flex-col gap-2 border-t border-border pt-4">
-              <legend className="float-left mb-2 text-sm font-semibold">{t.visitMinutes}</legend>
-              <div className="grid grid-cols-2 gap-2 min-[26rem]:grid-cols-4">
-                {([30, 60, 90, 120] as const).map((minutes) => (
-                  <label
-                    key={minutes}
-                    className="flex min-h-11 cursor-pointer items-center justify-center rounded-input border border-border px-2 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-primary-softer has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20"
-                  >
-                    <input
-                      type="radio"
-                      name="visitMinutes"
-                      checked={values.visitMinutes === minutes}
-                      onChange={() => change({ visitMinutes: minutes })}
-                      className="sr-only"
-                    />
-                    {t.visitChoices[minutes]}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          </>
-        )}
-      </section>
-
-      <section className={card} aria-labelledby="reglages-appel">
-        <h3 id="reglages-appel" className={cardTitle}>
-          {tl.callTitle(words.il)}
-        </h3>
-        <div className="flex flex-col gap-4 *:not-first:border-t *:not-first:border-border *:not-first:pt-4">
-          <div className="flex flex-col gap-4">
-            <Toggle
-              title={t.toggles.urgence?.title}
-              text={t.toggles.urgence?.text}
-              checked={values.transferUrgent}
-              onChange={(transferUrgent) => change({ transferUrgent })}
-            />
-            {values.transferUrgent && (
-              <div className="flex flex-col gap-4 rounded-[1.125rem] bg-background p-4">
-                {values.transferNight !== undefined && (
-                  <Toggle
-                    title={t.toggles.nuit?.title}
-                    text={t.toggles.nuit?.text}
-                    checked={values.transferNight}
-                    onChange={(transferNight) => change({ transferNight })}
-                  />
-                )}
-                <Field
-                  label={t.urgentPhone}
-                  name="urgentPhone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  {...typed("urgentPhone")}
-                  onBlur={() => {
-                    const wrong =
-                      values.urgentPhone.trim() !== "" && !phoneToE164(values.urgentPhone);
-                    setPhoneError(wrong);
-                    if (!wrong) commit();
-                  }}
-                  errors={phoneError ? [t.urgentPhoneInvalid] : undefined}
-                  hint={t.urgentPhoneHint(forwardLine ? formatPhone(forwardLine) : null)}
-                />
-              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSpoken(true)}
+                className={`${textButton} self-start`}
+              >
+                {tl.spokenAsk}
+              </button>
             )}
           </div>
+        </Fold>
+        <Fold
+          icon={CalendarDays}
+          title={tl.bookTitle}
+          detail={
+            !values.canBook ? (
+              tl.booksNone(capitalize(words.il))
+            ) : hours.length === 0 ? (
+              <span className="font-medium text-warning">{tl.hoursNone}</span>
+            ) : (
+              tl.booksSome(t.visitChoices[values.visitMinutes] ?? "")
+            )
+          }
+        >
           <Toggle
-            title={t.toggles.sms?.title}
-            text={t.toggles.sms?.text}
-            checked={values.smsCaller}
-            onChange={(smsCaller) => change({ smsCaller })}
+            title={t.toggles.rdv?.title}
+            text={t.toggles.rdv?.text}
+            checked={values.canBook}
+            onChange={(canBook) => change({ canBook })}
           />
-          <Toggle
-            title={t.toggles.demarchage?.title}
-            text={t.toggles.demarchage?.text}
-            checked={values.screenSpam}
-            onChange={(screenSpam) => change({ screenSpam })}
-          />
-          <Toggle
-            title={t.toggles.horaires?.title}
-            text={t.toggles.horaires?.text}
-            checked={values.announceClosed}
-            onChange={(announceClosed) => change({ announceClosed })}
-          />
-        </div>
-      </section>
-
-      <section className={card} aria-labelledby="reglages-savoir">
-        <div className="flex flex-col gap-1">
-          <h3 id="reglages-savoir" className={cardTitle}>
-            {t.knowTitle(words.il)}
-          </h3>
-          <p className="text-sm text-label">{t.knowText}</p>
-        </div>
-        {extras && <NoticeField notice={extras.notice} until={extras.noticeUntil} />}
-        <fieldset className="flex flex-col gap-2 border-t border-border pt-4">
-          <legend className="float-left mb-2 text-sm font-semibold">{tl.ideasTitle}</legend>
-          <div className="flex flex-wrap gap-2">
-            {ideas.map((idea) => {
-              const on = values.instructions.includes(idea);
-              const full =
-                !on && toggleInstruction(values.instructions, idea) === values.instructions;
-              return (
-                <button
-                  key={idea}
-                  type="button"
-                  aria-pressed={on}
-                  disabled={full}
-                  onClick={() =>
-                    change({ instructions: toggleInstruction(values.instructions, idea) })
-                  }
-                  className={`inline-flex min-h-10 items-center gap-2 rounded-[1.25rem] border px-3.5 py-1.5 text-left text-sm font-medium focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:opacity-50 ${
-                    on
-                      ? "border-primary bg-primary-softer"
-                      : "border-border bg-surface hover:bg-background"
-                  }`}
-                >
-                  {on ? (
-                    <Check
-                      aria-hidden="true"
-                      strokeWidth={3}
-                      className="size-3.5 shrink-0 text-primary-strong"
+          {values.canBook && (
+            <>
+              <div className="flex items-start justify-between gap-3 border-t border-border pt-4">
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-sm font-semibold">{tl.hours}</span>
+                  <span className={`text-sm ${hours.length ? "text-label" : "text-warning"}`}>
+                    {hours.length ? capitalize(hoursPhrase(hours)) : tl.hoursNone}
+                  </span>
+                </div>
+                <Link href={`${base}/agenda/disponibilites` as Route} className={textButton}>
+                  {hours.length ? tl.edit : tl.choose}
+                </Link>
+              </div>
+              <fieldset className="flex flex-col gap-2 border-t border-border pt-4">
+                <legend className="float-left mb-2 text-sm font-semibold">{t.visitMinutes}</legend>
+                <div className="grid grid-cols-2 gap-2 min-[26rem]:grid-cols-4">
+                  {([30, 60, 90, 120] as const).map((minutes) => (
+                    <label
+                      key={minutes}
+                      className="flex min-h-11 cursor-pointer items-center justify-center rounded-input border border-border px-2 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-primary-softer has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20"
+                    >
+                      <input
+                        type="radio"
+                        name="visitMinutes"
+                        checked={values.visitMinutes === minutes}
+                        onChange={() => change({ visitMinutes: minutes })}
+                        className="sr-only"
+                      />
+                      {t.visitChoices[minutes]}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </>
+          )}
+        </Fold>
+        <Fold
+          icon={PhoneCall}
+          title={tl.callTitle(words.il)}
+          detail={allowed.length ? capitalize(allowed.join(", ")) : tl.canNone}
+        >
+          <div className="flex flex-col gap-4 *:not-first:border-t *:not-first:border-border *:not-first:pt-4">
+            <div className="flex flex-col gap-4">
+              <Toggle
+                title={t.toggles.urgence?.title}
+                text={t.toggles.urgence?.text}
+                checked={values.transferUrgent}
+                onChange={(transferUrgent) => change({ transferUrgent })}
+              />
+              {values.transferUrgent && (
+                <div className="flex flex-col gap-4 rounded-[1.125rem] bg-background p-4">
+                  {values.transferNight !== undefined && (
+                    <Toggle
+                      title={t.toggles.nuit?.title}
+                      text={t.toggles.nuit?.text}
+                      checked={values.transferNight}
+                      onChange={(transferNight) => change({ transferNight })}
                     />
-                  ) : (
-                    <Plus aria-hidden="true" className="size-3.5 shrink-0 text-label" />
                   )}
-                  {idea}
-                </button>
-              );
-            })}
+                  <Field
+                    label={t.urgentPhone}
+                    name="urgentPhone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    {...typed("urgentPhone")}
+                    onBlur={() => {
+                      const wrong =
+                        values.urgentPhone.trim() !== "" && !phoneToE164(values.urgentPhone);
+                      setPhoneError(wrong);
+                      if (!wrong) commit();
+                    }}
+                    errors={phoneError ? [t.urgentPhoneInvalid] : undefined}
+                    hint={t.urgentPhoneHint(forwardLine ? formatPhone(forwardLine) : null)}
+                  />
+                </div>
+              )}
+            </div>
+            <Toggle
+              title={t.toggles.sms?.title}
+              text={t.toggles.sms?.text}
+              checked={values.smsCaller}
+              onChange={(smsCaller) => change({ smsCaller })}
+            />
+            <Toggle
+              title={t.toggles.demarchage?.title}
+              text={t.toggles.demarchage?.text}
+              checked={values.screenSpam}
+              onChange={(screenSpam) => change({ screenSpam })}
+            />
+            <Toggle
+              title={t.toggles.horaires?.title}
+              text={t.toggles.horaires?.text}
+              checked={values.announceClosed}
+              onChange={(announceClosed) => change({ announceClosed })}
+            />
           </div>
-        </fieldset>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="instructions" className="text-sm font-semibold">
-            {tl.ownTitle}
-          </label>
-          <textarea
-            id="instructions"
-            rows={4}
-            maxLength={SECRETARY_INSTRUCTIONS_MAX}
-            {...typed("instructions")}
-            onBlur={commit}
-            placeholder={t.instructionsHint}
-            className={area}
-          />
-        </div>
-      </section>
+        </Fold>
+        <Fold
+          icon={NotebookPen}
+          title={t.knowTitle(words.il)}
+          detail={
+            // Une consigne dont la date est passée n'est plus donnée à la secrétaire.
+            extras?.notice && extras.noticeUntil && extras.noticeUntil < today
+              ? tl.nowOver(dayLabel(extras.noticeUntil))
+              : extras?.notice || values.instructions.trim() || t.knowText
+          }
+        >
+          {(extras?.notice || values.instructions.trim()) && (
+            <p className="text-sm text-label">{t.knowText}</p>
+          )}
+          {extras && <NoticeField notice={extras.notice} until={extras.noticeUntil} />}
+          <fieldset className="flex flex-col gap-2 border-t border-border pt-4">
+            <legend className="float-left mb-2 text-sm font-semibold">{tl.ideasTitle}</legend>
+            <div className="flex flex-wrap gap-2">
+              {ideas.map((idea) => {
+                const on = values.instructions.includes(idea);
+                const full =
+                  !on && toggleInstruction(values.instructions, idea) === values.instructions;
+                return (
+                  <button
+                    key={idea}
+                    type="button"
+                    aria-pressed={on}
+                    disabled={full}
+                    onClick={() =>
+                      change({ instructions: toggleInstruction(values.instructions, idea) })
+                    }
+                    className={`inline-flex min-h-10 items-center gap-2 rounded-[1.25rem] border px-3.5 py-1.5 text-left text-sm font-medium focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:opacity-50 ${
+                      on
+                        ? "border-primary bg-primary-softer"
+                        : "border-border bg-surface hover:bg-background"
+                    }`}
+                  >
+                    {on ? (
+                      <Check
+                        aria-hidden="true"
+                        strokeWidth={3}
+                        className="size-3.5 shrink-0 text-primary-strong"
+                      />
+                    ) : (
+                      <Plus aria-hidden="true" className="size-3.5 shrink-0 text-label" />
+                    )}
+                    {idea}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="instructions" className="text-sm font-semibold">
+              {tl.ownTitle}
+            </label>
+            <textarea
+              id="instructions"
+              rows={4}
+              maxLength={SECRETARY_INSTRUCTIONS_MAX}
+              {...typed("instructions")}
+              onBlur={commit}
+              placeholder={t.instructionsHint}
+              className={area}
+            />
+          </div>
+        </Fold>
+      </FoldGroup>
     </div>
   );
 }
@@ -443,9 +458,7 @@ function NoticeField({ notice, until }: { notice: string | null; until: string |
   const [saved, setSaved] = useState({ text: notice ?? "", end: until ?? "" });
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const [today] = useState(() =>
-    new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date()),
-  );
+  const [today] = useState(parisToday);
   const refreshed = useRefreshed(SECRETARY_KEY);
   const over = saved.text !== "" && saved.end !== "" && saved.end < today;
   const dirty = text.trim() !== saved.text || (text.trim() !== "" && end !== saved.end);

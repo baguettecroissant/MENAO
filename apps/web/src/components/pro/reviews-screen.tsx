@@ -1,12 +1,12 @@
 import { reviewFigures, reviewMatches, type ValueForMoney } from "@menao/core";
-import { BadgeCheck, HelpCircle, MessageSquare } from "lucide-react";
+import { HelpCircle, Star } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatProfileDay } from "@/components/artisan-profile/format";
 import { EmptyState } from "@/components/empty-state";
-import { FigureCard, FigureIcon, MeterRow } from "@/components/pro/live/figure-card";
-import { Ring } from "@/components/pro/live/live-kit";
+import { Fold, FoldGroup, FoldLine } from "@/components/pro/fold";
+import { MeterRow } from "@/components/pro/live/figure-card";
 import { ReviewSection } from "@/components/pro/review-section";
 import { StatusBadge, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -45,9 +45,9 @@ export type ArtisanScore = {
 
 /**
  * Écran « Mes avis » (F-28), lot 103 (F-247, ADR 0445 ; avant : refonte « Nette », ADR 0250) :
- * trois chiffres en cartes, filtres en pastilles, avis en cartes (chantier en vignette, critères
- * en barres, champ de réponse ouvert tant qu'il n'y a pas de réponse), puis à droite la note des
- * clients critère par critère et le fonctionnement des avis.
+ * filtres en pastilles, avis en cartes (chantier en vignette, critères en barres, champ de réponse
+ * ouvert tant qu'il n'y a pas de réponse). F-454 (ADR 0616) : la note et ce qui attend une réponse
+ * en une phrase ; la note critère par critère et le fonctionnement des avis, une ligne chacun.
  */
 export function ReviewsScreen({
   reviews,
@@ -82,40 +82,27 @@ export function ReviewsScreen({
   return (
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 pt-6 pb-10 sm:px-6">
-        <section aria-label={t.figuresLabel} className="grid gap-3.5 sm:grid-cols-3">
-          <FigureCard
-            visual={
-              <Ring share={(global ?? 0) / 100} color="var(--color-success)" size={46} stroke={5} />
-            }
-            label={t.global}
-            value={global === null ? "—" : fr.review.percent(global)}
-            hint={score ? t.globalHint : t.globalEmpty}
-          />
-          <FigureCard
-            visual={<FigureIcon icon={BadgeCheck} />}
-            label={t.count}
-            value={String(published)}
-            hint={t.countHint}
-          />
-          <FigureCard
-            visual={<FigureIcon icon={MessageSquare} danger={toAnswer > 0} />}
-            label={t.unanswered}
-            value={String(toAnswer)}
-            hint={t.unansweredHint(toAnswer)}
-            danger={toAnswer > 0}
-          />
-        </section>
-        <div className="grid grid-cols-1 gap-[1.125rem] lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-start">
+        <div className="grid grid-cols-1 gap-[1.125rem] xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] xl:items-start">
           <section aria-labelledby="liste-avis" className="flex min-w-0 flex-col gap-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <h2 id="liste-avis" className="text-xl">
-                {t.title}
-              </h2>
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <h2 id="liste-avis" className="text-xl">
+                  {t.title}
+                </h2>
+                {reviews.length > 0 && (
+                  <p className="text-[0.9375rem] text-label">
+                    {global !== null && `${t.summary(fr.review.percent(global), published)} `}
+                    <span className={toAnswer > 0 ? "font-semibold text-danger" : ""}>
+                      {t.toAnswer(toAnswer)}
+                    </span>
+                  </p>
+                )}
+              </div>
               <TextLink href={`${base}/profil` as Route} className="text-sm">
                 {t.seePublic}
               </TextLink>
             </div>
-            {reviews.length > 0 && (
+            {(reviews.length > 1 || filter !== "tous") && (
               <nav aria-label={t.filtersLabel} className="flex flex-wrap gap-2">
                 <FilterLink href={`${base}/avis`} active={filter === "tous"} count={reviews.length}>
                   {t.filterAll}
@@ -168,14 +155,10 @@ export function ReviewsScreen({
                         : undefined
                     }
                     meta={
-                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.78rem] text-muted-foreground">
-                        <span>
-                          {t.publishedOn(publishedFormat.format(new Date(review.created_at)))}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>
-                          {fr.search.profile.receivedOn(formatProfileDay(review.experience_on))}
-                        </span>
+                      <p className="text-[0.8125rem] leading-snug text-muted-foreground">
+                        {t.publishedOn(publishedFormat.format(new Date(review.created_at)))}
+                        {" · "}
+                        {fr.search.profile.receivedOn(formatProfileDay(review.experience_on))}{" "}
                         {review.status === "masque" ? (
                           <StatusBadge tone="neutral">{t.hidden}</StatusBadge>
                         ) : (
@@ -192,63 +175,52 @@ export function ReviewsScreen({
           </section>
 
           <aside className="flex flex-col gap-4">
-            <section
-              aria-labelledby="note-clients"
-              className="flex flex-col gap-3 rounded-card border border-border bg-surface p-[1.125rem] shadow-card"
-            >
-              <h2 id="note-clients" className="font-sans text-[0.9375rem] font-semibold">
-                {t.scoreTitle}
-              </h2>
+            <FoldGroup>
               {score ? (
-                <dl className="flex flex-col gap-2.5">
-                  {(
-                    [
-                      [fr.review.criteria.quality, score.quality],
-                      [fr.review.criteria.delays, score.delays],
-                      [fr.review.criteria.communication, score.communication],
-                      [fr.review.valueTitle, score.value_for_money],
-                    ] as const
-                  ).map(([label, value]) => (
-                    <MeterRow
-                      key={label}
-                      label={label}
-                      value={fr.review.percent(Math.round(value))}
-                      percent={value}
-                    />
-                  ))}
-                </dl>
-              ) : (
-                <p className="text-sm text-muted-foreground">{t.scoreEmpty}</p>
-              )}
-              {reviews.length > 0 && (
-                <p
-                  className={`rounded-input px-3 py-2 text-xs font-medium ${
-                    toAnswer > 0 ? "bg-danger-soft text-danger" : "bg-success-soft text-success"
-                  }`}
+                <Fold
+                  icon={Star}
+                  title={t.scoreTitle}
+                  detail={t.scoreDetail}
+                  trailing={
+                    <b className="font-display text-xl tabular-nums">
+                      {fr.review.percent(Math.round(score.global_score))}
+                    </b>
+                  }
                 >
-                  {t.toAnswer(toAnswer)}
-                </p>
-              )}
-              <section
-                aria-labelledby="fonctionnement-avis"
-                className="flex gap-2.5 rounded-[0.875rem] bg-background p-3 text-[0.8125rem] text-label"
-              >
-                <HelpCircle
-                  aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0 text-primary-strong"
-                />
-                <div className="flex flex-col gap-1.5">
-                  <h3 id="fonctionnement-avis" className="font-sans font-semibold text-foreground">
-                    {t.howTitle}
-                  </h3>
-                  <ul className="flex flex-col gap-1.5">
-                    {t.how.map((line) => (
-                      <li key={line}>{line}</li>
+                  <dl className="flex flex-col gap-2.5">
+                    {(
+                      [
+                        [fr.review.criteria.quality, score.quality],
+                        [fr.review.criteria.delays, score.delays],
+                        [fr.review.criteria.communication, score.communication],
+                        [fr.review.valueTitle, score.value_for_money],
+                      ] as const
+                    ).map(([label, value]) => (
+                      <MeterRow
+                        key={label}
+                        label={label}
+                        value={fr.review.percent(Math.round(value))}
+                        percent={value}
+                      />
                     ))}
-                  </ul>
-                </div>
-              </section>
-            </section>
+                  </dl>
+                </Fold>
+              ) : (
+                <FoldLine icon={Star} title={t.scoreTitle} detail={t.scoreEmpty} />
+              )}
+              <Fold
+                icon={HelpCircle}
+                title={t.howTitle}
+                detail={t.howDetail}
+                open={reviews.length === 0}
+              >
+                <ul className="flex flex-col gap-2 text-[0.9375rem] text-label">
+                  {t.how.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </Fold>
+            </FoldGroup>
           </aside>
         </div>
       </div>

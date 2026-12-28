@@ -1,4 +1,4 @@
-import { isNewRequest, shortTitle } from "@menao/core";
+import { isNewRequest, RESPONSE_URGENT_HOURS, responseWindow, shortTitle } from "@menao/core";
 import { ChevronRight, Euro, Inbox, MapPin } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -8,6 +8,7 @@ import { firstOfMonth, formatTimeAgo } from "@/lib/format";
 import { ExampleBadge } from "./examples";
 import { ResponseRing, Thumb } from "./live/live-kit";
 import { SheetChip } from "./sheet";
+import { buttonClasses } from "@/components/ui";
 
 const t = fr.pro.onboarding.requests;
 const lr = fr.proLive.requests;
@@ -54,10 +55,9 @@ const rowLink =
   "grid items-start gap-x-3.5 gap-y-2.5 px-4 py-4 transition-colors hover:bg-background focus-visible:bg-background focus-visible:outline-none sm:items-center sm:px-5";
 
 /**
- * Demandes reçues (F-16, F-17). `open` : demandes à traiter en cartes « vivantes » (lot 102,
- * ADR 0444) : photo ou tuile du métier, budget, distance, ancienneté et anneau du délai de
- * réponse. `done` : lignes courtes dans un seul cadre, état en pastille (refonte « Nette »,
- * ADR 0248). Exemples (ADR 0184) : pastille « Exemple », liens vers les pages d'exemples (`base`).
+ * Demandes reçues (F-16, F-17). `open` : demandes à traiter en grandes cartes (F-454, ADR 0616) :
+ * photo ou outils du métier, lieu, budget, délai de réponse et « Voir la demande », en bouton plein
+ * sur la plus pressée seulement. `done` : lignes courtes, sans cadre (la ligne repliée en est un). Exemples (ADR 0184) : pastille « Exemple », liens vers les pages d'exemples (`base`).
  * `onOpen` et `selectedId` : aperçu à côté de la liste en grand écran (page Demandes).
  */
 export function InboxList({
@@ -81,11 +81,13 @@ export function InboxList({
 }) {
   if (variant === "open") {
     return (
-      <ul aria-label={label} className="flex flex-col gap-2.5">
-        {rows.map((r) => (
+      <ul aria-label={label} className="flex flex-col gap-3">
+        {rows.map((r, i) => (
           <li key={r.request_id}>
             <OpenCard
               r={r}
+              first={i === 0}
+              aside={selectedId !== null}
               now={now}
               base={base}
               example={example}
@@ -98,10 +100,7 @@ export function InboxList({
     );
   }
   return (
-    <ul
-      aria-label={label}
-      className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface shadow-card"
-    >
+    <ul aria-label={label} className="divide-y divide-border">
       {rows.map((r) => (
         <li key={r.request_id}>
           <DoneRow
@@ -133,6 +132,8 @@ function linkProps(r: InboxItem, base: string, onOpen?: InboxOpen) {
 
 function OpenCard({
   r,
+  first,
+  aside,
   now,
   base,
   example,
@@ -140,6 +141,10 @@ function OpenCard({
   selected,
 }: {
   r: InboxItem;
+  /** La plus pressée : son bouton est le seul plein de la page. */
+  first: boolean;
+  /** Aperçu à côté de la liste : en grand écran, la carte se choisit, sans bouton. */
+  aside: boolean;
   now: Date;
   base: string;
   example: boolean;
@@ -155,6 +160,7 @@ function OpenCard({
     .join(" · ");
   const budget = r.budget ? fr.search.budgets[r.budget] : null;
   const who = [r.client_first_name, formatTimeAgo(r.created_at, now)].filter(Boolean).join(" · ");
+  const { hours } = responseWindow(r.created_at, r.expires_at, now);
   // Choisie (aperçu à côté, grand écran seulement) : cerclée de bleu ; urgente : de rouge clair.
   const ring = [
     r.urgence ? "ring-2 ring-danger/25" : "",
@@ -164,55 +170,73 @@ function OpenCard({
     <Link
       {...linkProps(r, base, onOpen)}
       aria-current={selected ? "true" : undefined}
-      className={`flex items-start gap-3 rounded-[1.375rem] border border-border bg-surface p-3.5 shadow-card transition-shadow hover:shadow-raised focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:gap-3.5 sm:p-4 ${ring}`}
+      className={`@container block rounded-card border border-border bg-surface shadow-card transition-shadow hover:shadow-raised focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${ring}`}
     >
-      <Thumb
-        url={r.thumbUrl}
-        trade={r.trade_code}
-        seed={r.request_id}
-        className="size-16 rounded-2xl sm:size-[4.5rem]"
-      />
-      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span className="flex flex-wrap items-center gap-1.5">
-          {example && <ExampleBadge />}
-          {r.trade_label && <SheetChip>{r.trade_label}</SheetChip>}
-          {r.urgence && (
-            <SheetChip tone="danger" dot>
-              {t.urgent}
+      <span className="flex flex-col gap-4 p-4 @2xl:flex-row @2xl:items-center @2xl:gap-6 @2xl:p-5">
+        <span className="flex min-w-0 flex-1 items-start gap-3.5 @2xl:items-center @2xl:gap-5">
+          <Thumb
+            url={r.thumbUrl}
+            trade={r.trade_code}
+            seed={r.request_id}
+            className="size-20 rounded-2xl @2xl:size-28"
+          />
+          <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <span className="flex flex-wrap items-center gap-1.5">
+              {example && <ExampleBadge />}
+              {r.trade_label && <SheetChip>{r.trade_label}</SheetChip>}
+              {r.urgence && (
+                <SheetChip tone="danger" dot>
+                  {t.urgent}
+                </SheetChip>
+              )}
+              {fresh && (
+                <SheetChip tone="success" dot>
+                  {lr.newChip}
+                </SheetChip>
+              )}
+            </span>
+            <span className="font-display text-[1.1875rem] leading-snug font-semibold text-pretty @2xl:text-[1.375rem]">
+              {r.summary ? shortTitle(r.summary) : r.trade_label}
+            </span>
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.9375rem] text-label">
+              {place && (
+                <span className="inline-flex items-center gap-1">
+                  <MapPin aria-hidden="true" className="size-3.5 shrink-0" />
+                  {place}
+                </span>
+              )}
+              {budget && (
+                <span className="inline-flex items-center gap-1">
+                  <Euro aria-hidden="true" className="size-3.5 shrink-0" />
+                  {budget}
+                </span>
+              )}
+            </span>
+            {who && <span className="text-sm text-muted-foreground">{who}</span>}
+          </span>
+        </span>
+        <span className="flex shrink-0 items-center justify-between gap-3 @2xl:flex-col @2xl:items-end">
+          {r.status === "envoyee" ? (
+            <span className="flex min-w-0 items-center gap-2.5">
+              <ResponseRing createdAt={r.created_at} expiresAt={r.expires_at} now={now} size={46} />
+              <span
+                className={`max-w-32 text-sm leading-tight font-semibold ${hours <= RESPONSE_URGENT_HOURS ? "text-danger" : "text-label"}`}
+              >
+                {lr.toAnswer}
+              </span>
+            </span>
+          ) : (
+            <SheetChip tone={statusTone[r.status]} dot>
+              {t.status[r.status]}
             </SheetChip>
           )}
-          {fresh && (
-            <SheetChip tone="success" dot>
-              {lr.newChip}
-            </SheetChip>
-          )}
+          <span
+            className={`${buttonClasses({ variant: first ? "primary" : "secondary", block: false })} shrink-0 ${aside ? "2xl:hidden" : ""}`}
+          >
+            {lr.see}
+          </span>
         </span>
-        <span className="text-base leading-snug font-semibold">
-          {r.summary ? shortTitle(r.summary) : r.trade_label}
-        </span>
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-label">
-          {place && (
-            <span className="inline-flex items-center gap-1">
-              <MapPin aria-hidden="true" className="size-3.5 shrink-0" />
-              {place}
-            </span>
-          )}
-          {budget && (
-            <span className="inline-flex items-center gap-1">
-              <Euro aria-hidden="true" className="size-3.5 shrink-0" />
-              {budget}
-            </span>
-          )}
-        </span>
-        {who && <span className="text-[0.8125rem] text-muted-foreground">{who}</span>}
       </span>
-      {r.status === "envoyee" ? (
-        <ResponseRing createdAt={r.created_at} expiresAt={r.expires_at} now={now} size={50} />
-      ) : (
-        <SheetChip tone={statusTone[r.status]} dot>
-          {t.status[r.status]}
-        </SheetChip>
-      )}
     </Link>
   );
 }
@@ -236,7 +260,7 @@ function DoneRow({
       aria-current={selected ? "true" : undefined}
       className={`${rowLink} ${selected ? "2xl:bg-primary-soft/60" : ""} grid-cols-[auto_minmax(0,1fr)_auto] py-3.5 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]`}
     >
-      <span className="flex size-11 items-center justify-center rounded-xl bg-border/70 text-label">
+      <span className="flex size-10 items-center justify-center rounded-xl bg-background text-ink">
         <Inbox aria-hidden="true" className="size-5" />
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">

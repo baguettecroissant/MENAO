@@ -84,9 +84,9 @@ export function SecretaryWeek({
   return (
     <section
       aria-label={c.weekLabel}
-      className="flex flex-wrap items-center gap-x-7 gap-y-2 rounded-[1.25rem] bg-surface px-5 py-3.5 shadow-card"
+      className="grid grid-cols-3 items-start gap-x-3 gap-y-3 rounded-card border border-border bg-surface px-5 py-4 shadow-card sm:flex sm:flex-wrap sm:items-center sm:gap-x-7 sm:gap-y-2"
     >
-      <span className="text-[0.8125rem] font-medium text-label">{c.weekLabel}</span>
+      <span className="col-span-3 text-sm font-semibold">{c.weekLabel}</span>
       {(
         [
           [week.appels, c.strip.calls],
@@ -94,16 +94,22 @@ export function SecretaryWeek({
           [week.demarchages, c.strip.prospecting],
         ] as const
       ).map(([n, label]) => (
-        <span key={label(2)} className="text-[0.9375rem]">
-          <strong className={figure}>{n}</strong> {label(n)}
+        <span
+          key={label(2)}
+          className="flex flex-col text-sm leading-tight text-label sm:flex-row sm:items-baseline sm:gap-1.5 sm:text-[0.9375rem] sm:text-foreground"
+        >
+          <strong className={`${figure} text-foreground`}>{n}</strong> {label(n)}
         </span>
       ))}
-      <span className="flex items-center gap-2.5 text-sm text-label sm:ml-auto">
+      <span className="col-span-3 flex items-center gap-2.5 border-t border-border pt-3 text-sm text-label sm:ml-auto sm:border-0 sm:pt-0">
         {total > 0
           ? c.strip.minutes(gauge.usedMinutes, total)
           : c.strip.minutesUsed(gauge.usedMinutes)}
         {total > 0 && (
-          <span aria-hidden="true" className="block h-1.5 w-28 rounded-full bg-primary-soft">
+          <span
+            aria-hidden="true"
+            className="block h-1.5 w-28 rounded-full bg-primary-soft max-sm:flex-1"
+          >
             <span
               className={`block h-1.5 rounded-full ${bar}`}
               style={{ width: `${Math.round(share * 100)}%` }}

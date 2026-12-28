@@ -4,6 +4,7 @@
  */
 import type { ChantierStatus } from "./chantier-state";
 import type { PaymentStatus } from "./payment";
+import { parisToday } from "./project";
 
 export const CHANTIER_STEPS = [
   "signature",
@@ -157,6 +158,20 @@ export function nextIntervention(c: {
   }
   if (c.status === "planifie" && c.startAt) return { kind: "demarrage", startsAt: c.startAt };
   return null;
+}
+
+/**
+ * Rang du jour de travaux (F-454) : « jour 3 sur 8 » aujourd'hui, ou le dernier jour déjà passé
+ * entre deux passages. Rien avant le premier jour, ni sans jours posés dans l'agenda.
+ */
+export function workDayRank(
+  slots: readonly { startsAt: string }[],
+  now: Date,
+): { index: number; count: number } | null {
+  const days = [...new Set(slots.map((s) => parisToday(new Date(s.startsAt))))].sort();
+  const today = parisToday(now);
+  const index = days.filter((day) => day <= today).length;
+  return index > 0 ? { index, count: days.length } : null;
 }
 
 /** Étapes où l'artisan vient travailler sur place : ses jours de travaux comptent (F-268). */

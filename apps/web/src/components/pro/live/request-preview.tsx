@@ -126,7 +126,7 @@ export function RequestPreview({ id, row, now }: { id: string; row?: InboxItem; 
               <span
                 className={`text-sm font-semibold ${hours < 24 ? "text-danger" : "text-label"}`}
               >
-                {t.leftLine(hours, who || null)}
+                {[fr.proLive.hoursLeftLabel(hours), who].filter(Boolean).join(" · ")}
               </span>
             ) : (
               <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">

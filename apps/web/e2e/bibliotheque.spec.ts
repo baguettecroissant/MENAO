@@ -36,7 +36,12 @@ test("bibliothèque : ouvrages MENAO, réglages, ouvrage composé, prix et marge
     await expect(
       page.getByRole("radio", { name: /Démarrer avec la bibliothèque MENAO/ }),
     ).toBeChecked();
-    await page.getByRole("checkbox", { name: /Carrel/ }).check({ force: true });
+    // Deux étapes courtes (F-454, ADR 0616) : ses métiers d'abord, puis ses deux prix.
+    const tiler = page.getByRole("checkbox", { name: /Carrel/ });
+    const others = page.getByRole("button", { name: "Autres métiers" });
+    if ((await tiler.count()) === 0) await others.click();
+    await tiler.check({ force: true });
+    await page.getByRole("button", { name: "Continuer", exact: true }).click();
     await page.getByLabel("Prix de vente de l'heure").fill("55");
     await page.getByLabel("Coefficient fournitures").fill("1,30");
     await page.getByRole("button", { name: "Créer ma bibliothèque" }).click();

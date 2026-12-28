@@ -27,7 +27,8 @@ import {
   CircleCheck,
   FileCode,
   FileText,
-  Plus,
+  ListPlus,
+  PenLine,
   ReceiptText,
   Sparkles,
   Upload,
@@ -44,6 +45,7 @@ import {
   useTransition,
   type ComponentProps,
 } from "react";
+import { Fold, FoldGroup, FoldLine } from "@/components/pro/fold";
 import {
   Alert,
   Button,
@@ -59,8 +61,9 @@ import { readExpense, refuseEInvoice, saveExpense } from "@/lib/artisan/expense-
 import { uploadExpenseDocument } from "@/lib/artisan/expense-upload";
 import { MONEY_KEY } from "@/lib/artisan/money-data";
 import { initialFormState } from "@/lib/auth/form";
-import { formatCentsSigned } from "@/lib/format";
+import { formatCentsSigned, formatDayMonthAbbr } from "@/lib/format";
 import { discardRaw } from "@/lib/upload/client";
+import { useMedia } from "@/lib/use-media";
 
 const t = fr.pro.expenses;
 const f = t.form;
@@ -154,7 +157,6 @@ export function ExpenseForm({
   // Aperçu de la pièce choisie (image : adresse locale du navigateur ; PDF : nom du fichier).
   const [preview, setPreview] = useState<{ url: string | null; name: string } | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [notesOpen, setNotesOpen] = useState(initial.notes.trim() !== "");
   // Chantier proposé d'après la pièce (F-301) : jamais choisi tout seul, l'artisan confirme.
   const [proposal, setProposal] = useState<ExpenseChantierProposal | null>(initialProposal);
   const [chantierChanging, setChantierChanging] = useState(false);
@@ -226,6 +228,9 @@ export function ExpenseForm({
   const ttc = ht !== null && tva !== null ? ht + tva : null;
 
   const busy = reading.step === "reading";
+  // La photo d'abord (F-454) : les champs n'apparaissent qu'avec une pièce, ou à la demande.
+  const [manual, setManual] = useState(false);
+  const touch = useMedia("(pointer: coarse)");
   // La carte disparaît dès que le chantier proposé est celui du formulaire.
   const proposed =
     proposal && proposal.chantierId !== values.chantierId
@@ -238,12 +243,27 @@ export function ExpenseForm({
     : hasDocument && documentUrl
       ? { url: documentUrl, name: null, image: documentMime?.startsWith("image/") ?? false }
       : null;
+  const filling =
+    shown !== null || manual || locked || expenseId !== null || pieceId !== null || hasDocument;
+  // Ce que la ligne « Plus de détails » contient déjà, sans l'ouvrir.
+  const more = [
+    values.reference.trim() && f.more.reference(values.reference.trim()),
+    values.dueOn && f.more.due(formatDayMonthAbbr(values.dueOn)),
+    values.kind !== "facture" && t.kinds[values.kind as keyof typeof t.kinds],
+    values.notes.trim() && f.more.note,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <form
       action={formAction}
       noValidate
-      className="grid items-start gap-6 pb-10 xl:grid-cols-[minmax(0,1fr)_27.5rem]"
+      className={
+        filling
+          ? "grid items-start gap-6 pb-10 xl:grid-cols-[minmax(0,1fr)_27.5rem]"
+          : "mx-auto w-full max-w-2xl pb-10"
+      }
     >
       <input type="hidden" name="documentPath" value={document?.path ?? ""} />
       {pieceId && <input type="hidden" name="pieceId" value={pieceId} />}
@@ -403,7 +423,7 @@ export function ExpenseForm({
                 <div className="flex flex-wrap justify-center gap-2.5">
                   <Button
                     type="button"
-                    variant="secondary"
+                    variant={touch ? "primary" : "secondary"}
                     block={false}
                     onClick={() => cameraInput.current?.click()}
                     disabled={busy}
@@ -411,17 +431,25 @@ export function ExpenseForm({
                     <Camera aria-hidden="true" className="size-4" />
                     {f.document.camera}
                   </Button>
-                  <Button type="button" block={false} onClick={pickFile} disabled={busy}>
+                  <Button
+                    type="button"
+                    variant={touch ? "secondary" : "primary"}
+                    block={false}
+                    onClick={pickFile}
+                    disabled={busy}
+                  >
                     <Upload aria-hidden="true" className="size-4" />
                     {f.document.file}
                   </Button>
                 </div>
                 <p className="text-[0.8125rem] text-muted-foreground">{f.document.dropHint}</p>
               </div>
-              <p className="self-center text-[0.8125rem] text-muted-foreground">
-                <span className="xl:hidden">{f.document.noDocumentBelow}</span>
-                <span className="hidden xl:inline">{f.document.noDocument}</span>
-              </p>
+              {!filling && (
+                <Button type="button" variant="secondary" onClick={() => setManual(true)}>
+                  <PenLine aria-hidden="true" className="size-4" />
+                  {f.document.manual}
+                </Button>
+              )}
             </>
           )}
         </Card>
@@ -479,7 +507,7 @@ export function ExpenseForm({
         )}
       </div>
 
-      <div className="flex flex-col gap-4">
+      <div className={filling ? "flex flex-col gap-4" : "hidden"}>
         <Card className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[1.0625rem] font-bold tracking-tight">{f.cards.expense}</h2>
@@ -500,41 +528,52 @@ export function ExpenseForm({
             errors={errors.title}
             required
           />
+          <Field
+            label={f.fields.supplier}
+            name="supplierName"
+            value={values.supplierName}
+            onChange={(event) => set("supplierName")(event.target.value)}
+            maxLength={EXPENSE_LIMITS.supplierMaxLength}
+            errors={errors.supplierName}
+            disabled={locked}
+          />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <MoneyField
+              label={f.fields.totalHt}
+              name="totalHt"
+              value={values.totalHt}
+              onChange={(event) => set("totalHt")(event.target.value)}
+              errors={errors.totalHt}
+              disabled={locked}
+            />
+            <MoneyField
+              label={f.fields.totalTva}
+              name="totalTva"
+              value={values.totalTva}
+              onChange={(event) => set("totalTva")(event.target.value)}
+              errors={errors.totalTva}
+              disabled={locked}
+            />
+          </div>
+          <p className="flex items-baseline justify-between gap-3 rounded-xl bg-background px-3.5 py-3">
+            <span className="text-sm text-muted-foreground">{f.fields.totalTtcComputed}</span>
+            <span
+              className={`font-display text-2xl font-bold tracking-tight tabular-nums ${ttc !== null && ttc < 0 ? "text-danger" : ""}`}
+            >
+              {ttc === null ? "—" : formatCentsSigned(ttc)}
+            </span>
+          </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field
-              label={f.fields.supplier}
-              name="supplierName"
-              value={values.supplierName}
-              onChange={(event) => set("supplierName")(event.target.value)}
-              maxLength={EXPENSE_LIMITS.supplierMaxLength}
-              errors={errors.supplierName}
+              label={f.fields.issuedOn}
+              name="issuedOn"
+              type="date"
+              value={values.issuedOn}
+              onChange={(event) => set("issuedOn")(event.target.value)}
+              errors={errors.issuedOn}
+              required
               disabled={locked}
             />
-            <Field
-              label={f.fields.reference}
-              name="reference"
-              value={values.reference}
-              onChange={(event) => set("reference")(event.target.value)}
-              maxLength={EXPENSE_LIMITS.referenceMaxLength}
-              errors={errors.reference}
-              disabled={locked}
-            />
-            <SelectField
-              label={f.fields.kind}
-              name="kind"
-              value={values.kind}
-              onChange={(event) => set("kind")(event.target.value)}
-              errors={errors.kind}
-              disabled={locked}
-            >
-              {EXPENSE_KINDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {t.kinds[kind]}
-                </option>
-              ))}
-              {/* Avoir d'un fournisseur : affiché, jamais proposé au choix (champ verrouillé). */}
-              {locked && values.kind === "avoir" && <option value="avoir">{t.kinds.avoir}</option>}
-            </SelectField>
             <SelectField
               label={f.fields.category}
               name="category"
@@ -585,47 +624,80 @@ export function ExpenseForm({
               ))}
             </SelectField>
           )}
+          {locked && <p className="text-[0.8125rem] text-muted-foreground">{r.locked}</p>}
         </Card>
 
-        <Card className="flex flex-col gap-3">
-          <h2 className="text-[1.0625rem] font-bold tracking-tight">{f.cards.amounts}</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <MoneyField
-              label={f.fields.totalHt}
-              name="totalHt"
-              value={values.totalHt}
-              onChange={(event) => set("totalHt")(event.target.value)}
-              errors={errors.totalHt}
-              disabled={locked}
-            />
-            <MoneyField
-              label={f.fields.totalTva}
-              name="totalTva"
-              value={values.totalTva}
-              onChange={(event) => set("totalTva")(event.target.value)}
-              errors={errors.totalTva}
-              disabled={locked}
-            />
-          </div>
-          <p className="flex items-baseline justify-between gap-3 rounded-xl bg-background px-3.5 py-3">
-            <span className="text-sm text-muted-foreground">{f.fields.totalTtcComputed}</span>
-            <span
-              className={`font-display text-2xl font-bold tracking-tight tabular-nums ${ttc !== null && ttc < 0 ? "text-danger" : ""}`}
-            >
-              {ttc === null ? "—" : formatCentsSigned(ttc)}
-            </span>
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2">
+        <FoldGroup>
+          <FoldLine
+            icon={CircleCheck}
+            title={f.fields.paid}
+            detail={f.fields.paidHint}
+            trailing={
+              <label className="relative inline-flex shrink-0 cursor-pointer items-center">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  name="paid"
+                  checked={values.paid === "on"}
+                  onChange={(event) => set("paid")(event.target.checked ? "on" : "")}
+                  aria-label={f.fields.paid}
+                  className="peer sr-only"
+                />
+                <span
+                  aria-hidden="true"
+                  className="h-[1.625rem] w-11 rounded-full bg-border-strong transition-colors peer-checked:bg-success peer-focus-visible:ring-4 peer-focus-visible:ring-primary/20"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute top-[3px] left-[3px] size-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-[18px] motion-reduce:transition-none"
+                />
+              </label>
+            }
+          >
+            {values.paid === "on" && (
+              <div className="px-4 pb-4 sm:px-5">
+                <Field
+                  label={f.fields.paidOn}
+                  name="paidOn"
+                  type="date"
+                  value={values.paidOn}
+                  onChange={(event) => set("paidOn")(event.target.value)}
+                  errors={errors.paidOn}
+                />
+              </div>
+            )}
+          </FoldLine>
+          <Fold
+            icon={ListPlus}
+            title={f.more.title}
+            detail={more || f.more.text}
+            open={Boolean(errors.reference ?? errors.kind ?? errors.dueOn ?? errors.notes)}
+          >
             <Field
-              label={f.fields.issuedOn}
-              name="issuedOn"
-              type="date"
-              value={values.issuedOn}
-              onChange={(event) => set("issuedOn")(event.target.value)}
-              errors={errors.issuedOn}
-              required
+              label={f.fields.reference}
+              name="reference"
+              value={values.reference}
+              onChange={(event) => set("reference")(event.target.value)}
+              maxLength={EXPENSE_LIMITS.referenceMaxLength}
+              errors={errors.reference}
               disabled={locked}
             />
+            <SelectField
+              label={f.fields.kind}
+              name="kind"
+              value={values.kind}
+              onChange={(event) => set("kind")(event.target.value)}
+              errors={errors.kind}
+              disabled={locked}
+            >
+              {EXPENSE_KINDS.map((kind) => (
+                <option key={kind} value={kind}>
+                  {t.kinds[kind]}
+                </option>
+              ))}
+              {/* Avoir d'un fournisseur : affiché, jamais proposé au choix (champ verrouillé). */}
+              {locked && values.kind === "avoir" && <option value="avoir">{t.kinds.avoir}</option>}
+            </SelectField>
             <Field
               label={f.fields.dueOn}
               name="dueOn"
@@ -635,75 +707,23 @@ export function ExpenseForm({
               hint={f.fields.dueOnHint}
               errors={errors.dueOn}
             />
-          </div>
-          {locked && <p className="text-[0.8125rem] text-muted-foreground">{r.locked}</p>}
-        </Card>
-
-        <Card className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <span className="flex flex-col gap-0.5">
-              <span className="text-[0.9375rem] font-semibold">{f.fields.paid}</span>
-              <span className="text-[0.8125rem] text-muted-foreground">{f.fields.paidHint}</span>
-            </span>
-            <label className="relative inline-flex shrink-0 cursor-pointer items-center">
-              <input
-                type="checkbox"
-                role="switch"
-                name="paid"
-                checked={values.paid === "on"}
-                onChange={(event) => set("paid")(event.target.checked ? "on" : "")}
-                aria-label={f.fields.paid}
-                className="peer sr-only"
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="notes" className="text-sm font-semibold text-foreground">
+                {f.fields.notes}
+              </label>
+              <textarea
+                id="notes"
+                name="notes"
+                rows={3}
+                value={values.notes}
+                onChange={(event) => set("notes")(event.target.value)}
+                maxLength={EXPENSE_LIMITS.notesMaxLength}
+                className={`${inputClasses} py-3`}
               />
-              <span
-                aria-hidden="true"
-                className="h-[1.625rem] w-11 rounded-full bg-border-strong transition-colors peer-checked:bg-success peer-focus-visible:ring-4 peer-focus-visible:ring-primary/20"
-              />
-              <span
-                aria-hidden="true"
-                className="absolute top-[3px] left-[3px] size-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-[18px] motion-reduce:transition-none"
-              />
-            </label>
-          </div>
-          {values.paid === "on" && (
-            <Field
-              label={f.fields.paidOn}
-              name="paidOn"
-              type="date"
-              value={values.paidOn}
-              onChange={(event) => set("paidOn")(event.target.value)}
-              errors={errors.paidOn}
-            />
-          )}
-          <div className="border-t border-border pt-3">
-            {notesOpen ? (
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="notes" className="text-sm font-semibold text-foreground">
-                  {f.fields.notes}
-                </label>
-                <textarea
-                  id="notes"
-                  name="notes"
-                  rows={3}
-                  value={values.notes}
-                  onChange={(event) => set("notes")(event.target.value)}
-                  maxLength={EXPENSE_LIMITS.notesMaxLength}
-                  className={`${inputClasses} py-3`}
-                />
-                <p className="text-xs text-muted-foreground">{f.fields.notesHint}</p>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setNotesOpen(true)}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-strong hover:underline"
-              >
-                <Plus aria-hidden="true" className="size-3.5" />
-                {f.fields.addNote}
-              </button>
-            )}
-          </div>
-        </Card>
+              <p className="text-xs text-muted-foreground">{f.fields.notesHint}</p>
+            </div>
+          </Fold>
+        </FoldGroup>
 
         {state.error && <Alert tone="error">{state.error}</Alert>}
         <div className="flex flex-col gap-2.5">

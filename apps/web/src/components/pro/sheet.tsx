@@ -1,13 +1,11 @@
-import { ArrowLeft, Clock } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { RealObject, type ObjectName } from "@/components/objects/objects";
-import { fr } from "@/i18n/fr";
 
 /**
- * Briques des fiches de l'espace pro (refonte « Nette », ADR 0246) : en-tête à grand titre,
- * compte à rebours, carte « Prochaine étape », cartes blanches et mise en page sur deux colonnes.
+ * Briques des fiches de l'espace pro (refonte « Nette », ADR 0246) : en-tête à grand titre, gros
+ * boutons, cartes blanches et mise en page sur deux colonnes.
  * Mêmes briques pour la fiche d'une demande et la fiche d'un chantier.
  */
 
@@ -110,6 +108,68 @@ export function SheetHeader({
   );
 }
 
+/**
+ * Tête d'une demande ou d'un chantier (F-454, ADR 0616) : retour d'un mot, vignette (photo du
+ * client, sinon les outils du métier), grand titre, une ligne de repères, et à droite les gestes.
+ */
+export function SheetTop({
+  backHref,
+  backLabel,
+  picture,
+  chips,
+  title,
+  meta,
+  children,
+  pictureOnPhone = true,
+}: {
+  backHref: string;
+  backLabel: string;
+  picture: ReactNode;
+  chips?: ReactNode;
+  title: string;
+  meta?: ReactNode;
+  /** Gestes : à droite sur ordinateur, sous le titre sur téléphone. */
+  children?: ReactNode;
+  pictureOnPhone?: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-3 sm:gap-5">
+      <Link
+        href={backHref as Route}
+        className="-mx-1 inline-flex min-h-9 items-center gap-2 self-start rounded-md px-1 text-[0.9375rem] font-semibold hover:text-ink focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+      >
+        <ArrowLeft aria-hidden="true" className="size-[1.125rem]" />
+        {backLabel}
+      </Link>
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-5">
+        <span
+          className={`relative size-[4.875rem] shrink-0 overflow-hidden rounded-[1.125rem] sm:size-24 lg:size-28 lg:rounded-[1.375rem] ${
+            pictureOnPhone ? "max-sm:-mr-2" : "max-sm:hidden"
+          }`}
+        >
+          {picture}
+        </span>
+        <div className="flex min-w-0 flex-[1_1_11rem] flex-col gap-1.5 sm:flex-[1_1_18rem]">
+          {chips && <div className="flex flex-wrap items-center gap-2 empty:hidden">{chips}</div>}
+          <h1 className="text-[1.625rem] leading-[1.1] text-pretty sm:text-[2.125rem] lg:text-[2.5rem] lg:leading-[1.08]">
+            {title}
+          </h1>
+          {meta && (
+            <p className="text-[0.9375rem] text-muted-foreground sm:text-[1.0625rem]">{meta}</p>
+          )}
+        </div>
+        {children}
+      </header>
+    </div>
+  );
+}
+
+/** Un des gros boutons en tête d'une fiche : carré blanc et son nom dessous. */
+export const QUICK_TILE =
+  "group/tile relative flex w-[4.75rem] flex-col items-center gap-2 text-sm font-semibold focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
+export const QUICK_ICON =
+  "grid size-[3.375rem] place-items-center rounded-[1.125rem] border border-border bg-surface text-ink shadow-card transition-colors group-hover/tile:border-primary/50 group-hover/tile:bg-primary-softer";
+
 /** Puce d'une fiche (métier, état) : gris, bleue, verte, orange ou rouge, point facultatif. */
 export function SheetChip({
   children,
@@ -137,52 +197,6 @@ export function SheetChip({
   );
 }
 
-/**
- * Compte à rebours d'une demande en attente (72 h pour répondre) : heures restantes en grand et
- * barre du temps restant.
- */
-export function Countdown({
-  hours,
-  minutes,
-  totalHours = 72,
-  urgent = false,
-}: {
-  hours: number;
-  minutes: number;
-  totalHours?: number;
-  urgent?: boolean;
-}) {
-  const t = fr.pro.sheet;
-  const share = Math.max(0, Math.min(1, (hours + minutes / 60) / totalHours));
-  return (
-    <div className="flex w-full flex-col gap-2 rounded-card border border-border bg-surface p-5 shadow-card sm:w-72">
-      <span className="flex items-center gap-2 text-sm font-semibold text-label">
-        <Clock aria-hidden="true" className="size-4" />
-        {t.answerWithin}
-      </span>
-      <span
-        className={`font-display text-[2.125rem] leading-none font-bold tracking-[-0.03em] tabular-nums ${urgent ? "text-danger" : ""}`}
-      >
-        {t.hoursLeft(hours)}
-      </span>
-      <span
-        role="meter"
-        aria-label={fr.pro.onboarding.requests.timeLeft(hours, minutes)}
-        aria-valuemin={0}
-        aria-valuemax={totalHours * 60}
-        aria-valuenow={hours * 60 + minutes}
-        className="h-2 overflow-hidden rounded-pill bg-background"
-      >
-        <span
-          className={`block h-full rounded-pill ${urgent ? "bg-danger" : "bg-primary"}`}
-          style={{ width: `${Math.round(share * 100)}%` }}
-        />
-      </span>
-      <span className="text-[0.8125rem] text-muted-foreground">{t.expiryNote}</span>
-    </div>
-  );
-}
-
 /** Une carte de la colonne de droite qui passe en tête de la fiche sur une seule colonne. */
 export function SheetFirst({ children }: { children: ReactNode }) {
   return <div className="flex min-w-0 flex-col empty:hidden max-lg:order-first">{children}</div>;
@@ -192,10 +206,25 @@ export function SheetFirst({ children }: { children: ReactNode }) {
  * Deux colonnes en grand écran (contenu, puis colonne de droite), une seule sur téléphone, où
  * `SheetFirst` fait passer l'action attendue avant le reste (F-410, ADR 0579).
  */
-export function SheetColumns({ main, aside }: { main: ReactNode; aside: ReactNode }) {
+export function SheetColumns({
+  main,
+  aside,
+  lines = false,
+}: {
+  main: ReactNode;
+  aside: ReactNode;
+  /** Colonne de droite faite de lignes à ouvrir (F-454) : plus large, leur contenu y tient. */
+  lines?: boolean;
+}) {
   return (
     // iPad à l'horizontale : le menu prend sa part, la colonne de droite se resserre (F-353).
-    <div className="items-start gap-6 max-lg:flex max-lg:flex-col max-lg:items-stretch lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_22rem] 3xl:grid-cols-[minmax(0,1fr)_26rem]">
+    <div
+      className={`items-start gap-6 max-lg:flex max-lg:flex-col max-lg:items-stretch lg:grid ${
+        lines
+          ? "lg:grid-cols-[minmax(0,1fr)_clamp(19rem,40%,30rem)]"
+          : "lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_22rem] 3xl:grid-cols-[minmax(0,1fr)_26rem]"
+      }`}
+    >
       <div className="min-w-0 max-lg:contents lg:flex lg:flex-col lg:gap-6">{main}</div>
       <div className="min-w-0 max-lg:contents lg:flex lg:flex-col lg:gap-6">{aside}</div>
     </div>
@@ -228,46 +257,6 @@ export function SheetSection({
         {action}
       </div>
       {children}
-    </section>
-  );
-}
-
-/**
- * Carte « Prochaine étape » sur fond bleu clair : ce qu'il faut faire maintenant, l'objet du geste
- * (F-354) et le bouton qui le fait. En grand écran le bouton est à droite, sur téléphone dessous,
- * sur toute la largeur.
- */
-export function NextStepCard({
-  title,
-  text,
-  object,
-  action,
-}: {
-  title: string;
-  text?: ReactNode;
-  object: ObjectName;
-  action?: ReactNode;
-}) {
-  return (
-    <section
-      aria-label={fr.pro.sheet.nextStep}
-      className="flex flex-col gap-4 rounded-card bg-primary-soft p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
-    >
-      <div className="flex min-w-0 items-center gap-4">
-        <RealObject name={object} className="size-14 sm:size-16" />
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-[0.8125rem] font-bold tracking-[0.04em] text-primary-strong uppercase">
-            {fr.pro.sheet.nextStep}
-          </span>
-          <span className="text-base font-semibold">{title}</span>
-          {text && <span className="text-sm text-label">{text}</span>}
-        </div>
-      </div>
-      {action && (
-        <div className="flex w-full shrink-0 flex-col gap-1 sm:w-auto sm:[&_button]:w-auto sm:[&_a]:w-auto">
-          {action}
-        </div>
-      )}
     </section>
   );
 }

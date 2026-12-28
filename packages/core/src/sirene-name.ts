@@ -4,6 +4,11 @@
  * (ADR 0510). Un nom qui contient déjà des minuscules est laissé tel quel.
  */
 
+/** Commune d'une adresse écrite en une ligne : « 14 chemin des Oliviers 06000 Nice » → « Nice ». */
+export function townOfAddress(address: string): string {
+  return sireneDisplayName(/(?:^|\s)\d{5}\s+(.+)$/.exec(address)?.[1] ?? address);
+}
+
 const SMALL_WORDS = new Set([
   "de",
   "du",

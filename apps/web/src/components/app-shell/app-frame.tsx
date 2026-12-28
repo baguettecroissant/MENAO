@@ -36,6 +36,8 @@ import {
   type Space,
 } from "./nav-config";
 import { SidebarContent } from "./sidebar";
+import { AGENT_TOP_ID } from "./agent-slots";
+import { WorkbenchBar } from "./workbench-bar";
 import { WorkbenchMenu, type Visibility } from "./workbench-menu";
 
 const t = fr.appShell;
@@ -47,8 +49,8 @@ const t = fr.appShell;
  * barre du haut (messages, cloche, compte) et le même menu latéral, en tiroir ; pas d'onglets en
  * bas d'écran, réservés aux applications iOS et Android (ADR 0043), sauf dans l'espace des
  * conseillers, outil de terrain utilisé au pouce (ADR 0394) : là, les onglets du bas remplacent la
- * barre du haut, et la cloche flotte en haut à droite (ADR 0428). Le contenu n'est pas enveloppé dans
- * <main> : chaque page porte le sien.
+ * barre du haut, et la cloche flotte en haut à droite (ADR 0428) ; et dans l'espace artisan, qui
+ * garde les deux (ADR 0616). Le contenu n'est pas enveloppé dans <main> : chaque page porte le sien.
  */
 export function AppFrame({
   space,
@@ -187,8 +189,12 @@ export function AppFrame({
             className="shrink-0 rounded-md lg:hidden"
           >
             {/* Téléphones étroits : symbole seul, pour laisser la place aux icônes (ADR 0043). */}
-            <LogoMark className="size-7 min-[420px]:hidden" />
-            <span className="hidden min-[420px]:inline-flex">
+            <LogoMark
+              className={`size-7 ${workbench ? "min-[350px]:hidden" : "min-[420px]:hidden"}`}
+            />
+            <span
+              className={`hidden ${workbench ? "min-[350px]:inline-flex" : "min-[420px]:inline-flex"}`}
+            >
               <Logo />
             </span>
           </Link>
@@ -275,10 +281,8 @@ export function AppFrame({
                 <span className="max-sm:hidden">{fr.clientSpace.top.start}</span>
               </Link>
             )}
-            {/* Conversation ouverte sur téléphone : le portrait de l'assistante monte ici (ADR 0590). */}
-            {(space === "pro" || space === "exemples") && (
-              <span id="agent-entete" className="contents" />
-            )}
+            {/* Le portrait de l'assistante se pose ici sur téléphone (ADR 0616). */}
+            {workbench && <span id={AGENT_TOP_ID} className="contents" />}
             {messagesHref && (
               <Link
                 href={messagesHref as Route}
@@ -298,7 +302,8 @@ export function AppFrame({
             )}
             {/* Back-office aussi : alertes de l'équipe (ADR 0050). */}
             <NotificationBell />
-            {account && (
+            {/* Espace artisan : le compte est dans le menu ☰ (ADR 0616). */}
+            {account && !workbench && (
               <div className="lg:hidden">
                 <AccountMenu
                   account={account}
@@ -334,7 +339,7 @@ export function AppFrame({
         <div
           id="contenu"
           tabIndex={-1}
-          className={`flex flex-1 flex-col outline-none ${space === "commercial" ? "pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0" : ""}`}
+          className={`flex flex-1 flex-col outline-none ${space === "commercial" ? "pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0" : workbench ? "wk-content" : ""}`}
         >
           {children}
         </div>
@@ -380,6 +385,8 @@ export function AppFrame({
           })}
         </nav>
       )}
+
+      {workbench && <WorkbenchBar space={workbench} account={account} badges={badges} />}
 
       <dialog
         ref={drawer}

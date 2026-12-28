@@ -294,8 +294,7 @@ export function SecretaryView({
           </div>
         ) : (
           <>
-            <SecretaryWeek week={week} gauge={gauge} recharge={topUps && !example} />
-            <SecretaryDutyChips il={words.il} rules={rules} settingsHref={settingsHref} />
+            {/* Les appels d'abord (F-454) : c'est pour eux qu'on ouvre la page. */}
             <SecretaryInbox
               key={view}
               view={view}
@@ -312,6 +311,8 @@ export function SecretaryView({
               }}
               example={example}
             />
+            <SecretaryWeek week={week} gauge={gauge} recharge={topUps && !example} />
+            <SecretaryDutyChips il={words.il} rules={rules} settingsHref={settingsHref} />
           </>
         )}
       </div>

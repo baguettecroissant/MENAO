@@ -1,71 +1,41 @@
 import {
-  activityCurrentMonth,
-  activityYear,
-  activityYears,
-  clientsAwaitingQuote,
   dashboardActivity,
   exampleActivityInput,
-  exampleChantier,
   exampleInbox,
   examplePayments,
   laterAppointments,
   monthAgainstPrevious,
   monthBefore,
-  monthToDateRevenue,
   parisMonth,
   previousMonthCents,
   revenueBars,
-  requestsAwaitingAnswer,
-  revenueTrend,
 } from "@menao/core";
 import type { Metadata } from "next";
 import { DashboardView } from "@/components/pro/dashboard-view";
 import { fr } from "@/i18n/fr";
+import { requestFacts } from "@/lib/artisan/dashboard-data";
 import { exampleDay } from "@/lib/artisan/example-dashboard";
 import { EXAMPLES_BASE, requireExampleViewer } from "@/lib/artisan/examples";
 import { formatMonthName } from "@/lib/format";
 
 export const metadata: Metadata = { title: `${fr.pro.dashboard.title} — MENAO` };
 
-/** Temps de réponse affiché dans les exemples. */
-const EXAMPLE_RESPONSE = { minutes: 38, responses: 6 };
-
 /**
- * Tableau de bord d'exemple (ADR 0184) : mêmes calculs que pour un vrai artisan (« À faire
- * maintenant », rendez-vous, encaissé du mois), appliqués aux demandes et chantiers d'exemple.
+ * Accueil d'exemple (ADR 0184) : mêmes calculs que pour un vrai artisan (« À faire maintenant »,
+ * rendez-vous, encaissé du mois), appliqués aux demandes et chantiers d'exemple.
  */
-export default async function ExampleDashboardPage({
-  searchParams,
-}: PageProps<"/pro/decouvrir/tableau-de-bord">) {
-  const { annee } = await searchParams;
+export default async function ExampleDashboardPage() {
   const { firstName } = await requireExampleViewer();
   const now = new Date();
-  const activityInput = exampleActivityInput(now);
-  const years = activityYears(activityInput.payments, now);
-  const year = activityYear(typeof annee === "string" ? annee : null, years);
-  const { rows, appointments, todo } = exampleDay(now);
-  const revenue = monthToDateRevenue(examplePayments(now), now);
-  // Lot 102 (ADR 0444) : même accueil « ma journée », la demande la plus pressée en haut.
-  const inbox = exampleInbox(now);
-  const pressing = requestsAwaitingAnswer(inbox, now).sort(
-    (x, y) => Date.parse(x.expires_at) - Date.parse(y.expires_at),
-  )[0];
+  const { appointments, todo } = exampleDay(now);
   const bars = revenueBars(examplePayments(now), now);
-  const monthCents = bars.find((b) => b.current)?.cents ?? 0;
-  const previousCents = previousMonthCents(examplePayments(now), now);
+  const cents = bars.find((b) => b.current)?.cents ?? 0;
   const month = parisMonth(now);
 
   return (
     <DashboardView
       firstName={firstName}
       visible
-      awaitingClients={clientsAwaitingQuote(rows)}
-      revenue={{
-        cents: revenue.currentCents,
-        trend: revenueTrend(revenue.currentCents, revenue.previousCents),
-        previousMonth: formatMonthName(revenue.previousMonth),
-      }}
-      responseTime={EXAMPLE_RESPONSE}
       appointments={laterAppointments(
         appointments.map((a) => ({ ...a, at: a.startsAt })),
         now,
@@ -73,50 +43,22 @@ export default async function ExampleDashboardPage({
       todo={todo}
       base={EXAMPLES_BASE}
       agendaHref={null}
+      activity={dashboardActivity(exampleActivityInput(now), now.getFullYear(), now)}
       live={{
         now,
         day: { items: [], currentId: null },
-        hero: pressing
-          ? {
-              kind: "demande",
-              requestId: pressing.request_id,
-              title: pressing.summary || pressing.trade_label,
-              place: [pressing.code_postal, pressing.ville_nom].filter(Boolean).join(" "),
-              tradeCode: pressing.trade_code,
-              createdAt: pressing.created_at,
-              expiresAt: pressing.expires_at,
-            }
-          : null,
+        work: null,
         month: {
           month,
-          cents: monthCents,
+          cents,
           previousMonth: formatMonthName(monthBefore(month, 1)),
-          previousCents,
-          against: monthAgainstPrevious(monthCents, previousCents),
+          against: monthAgainstPrevious(cents, previousMonthCents(examplePayments(now), now)),
           bars,
-          since:
-            bars.length > 1
-              ? { month: bars[0]!.month, cents: bars.reduce((sum, b) => sum + b.cents, 0) }
-              : null,
         },
         renewals: [],
         latestReview: null,
-        requestWindows: Object.fromEntries(
-          inbox.map((r) => [r.request_id, { createdAt: r.created_at, expiresAt: r.expires_at }]),
-        ),
-      }}
-      activity={{
-        data: dashboardActivity(activityInput, year, now),
-        years,
-        yearHref: (y) => `${EXAMPLES_BASE}/tableau-de-bord?annee=${y}`,
-        currentMonth: activityCurrentMonth(year, now),
-        chantierHref: (id) =>
-          exampleChantier(id, now) ? `${EXAMPLES_BASE}/chantiers/${id}` : null,
-        shortcuts: {
-          quote: `${EXAMPLES_BASE}/devis`,
-          block: `${EXAMPLES_BASE}/agenda`,
-          share: `${EXAMPLES_BASE}/profil`,
-        },
+        requests: requestFacts(exampleInbox(now)),
+        clients: {},
       }}
     />
   );

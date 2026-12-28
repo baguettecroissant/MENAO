@@ -21,7 +21,7 @@ export function AgentBrief(props: BriefProps) {
     ...dashboardQuery(queryClient, supabase, space),
     enabled: office,
   });
-  const todo = data ? dashboardModel(data, space, now, null).todo : null;
+  const todo = data ? dashboardModel(data, space, now).todo : null;
   // Accueil illisible : elle dit bonjour quand même.
   if (office && !todo && !isError) return null;
   return (

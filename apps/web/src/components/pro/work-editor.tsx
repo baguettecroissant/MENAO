@@ -718,7 +718,10 @@ export function WorkEditor({
         </div>
 
         {/* Téléphone et iPad : le prix et « Enregistrer » restent sous la main (F-418). */}
-        <div className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:px-6 @4xl:hidden">
+        <div
+          data-dock=""
+          className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:px-6 @4xl:hidden"
+        >
           {(state.error || state.success || (invalid && designation.trim())) && (
             <p
               className={`basis-full text-sm font-semibold ${state.success && !invalid ? "text-success" : "text-danger"}`}

@@ -24,7 +24,7 @@ export function ProMessagesLayout({
   empty,
   children,
   base = "/pro/messages",
-  subtitle = t.subtitlePro,
+  subtitle,
   tradeCodes,
 }: {
   /** Pages d'exemples (ADR 0184) : /pro/decouvrir/messages ; particulier (ADR 0256). */
@@ -49,13 +49,13 @@ export function ProMessagesLayout({
       >
         <div className={`flex flex-col gap-1.5 ${open ? "max-lg:sr-only" : ""}`}>
           <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
-          <p className="text-[0.9375rem] text-label sm:text-base">{subtitle}</p>
+          {subtitle && <p className="text-[0.9375rem] text-label sm:text-base">{subtitle}</p>}
         </div>
         {/* Cadre « clip » et colonnes « min-w-0 » (P2-11) : le défilement vers le dernier message
             ne décale plus le cadre vers la gauche (overflow-hidden se laisse défiler par le script). */}
         {empty ?? (
           <div
-            className={`${base === "/mon-espace/messages" ? "lg:h-[calc(100dvh-15rem)]" : "lg:h-[calc(100dvh-14rem)]"} lg:grid lg:min-h-[34rem] lg:grid-cols-[22rem_minmax(0,1fr)] 3xl:grid-cols-[26rem_minmax(0,1fr)] lg:overflow-clip lg:rounded-card lg:border lg:border-border lg:bg-surface lg:shadow-card`}
+            className={`${base === "/mon-espace/messages" ? "lg:h-[calc(100dvh-15rem)]" : "lg:h-[calc(100dvh-14rem)]"} lg:grid lg:min-h-[34rem] lg:grid-cols-[17.5rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)] 3xl:grid-cols-[26rem_minmax(0,1fr)] lg:overflow-clip lg:rounded-card lg:border lg:border-border lg:bg-surface lg:shadow-card`}
           >
             <div
               className={`flex min-h-0 min-w-0 flex-col lg:border-r lg:border-border ${open ? "max-lg:hidden" : ""}`}
@@ -119,7 +119,8 @@ export function ProConversationPane({
   return (
     <section
       aria-labelledby="conversation-title"
-      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip"
+      // Téléphone, espace artisan : tout l'écran sous l'en-tête, la saisie reste en bas (F-454).
+      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip max-lg:in-[.wk]:min-h-[calc(100dvh-3.875rem)]"
     >
       <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-surface px-3 py-3 sm:px-5">
         <Link
@@ -169,7 +170,7 @@ export function ProConversationPane({
         )}
         {menu}
       </header>
-      <div className="min-h-0 flex-1 lg:overflow-y-auto">{children}</div>
+      <div className="flex min-h-0 flex-1 flex-col lg:overflow-y-auto">{children}</div>
     </section>
   );
 }

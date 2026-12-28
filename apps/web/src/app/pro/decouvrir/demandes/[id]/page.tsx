@@ -1,4 +1,4 @@
-import { exampleRequest, parisToday, timeLeft } from "@menao/core";
+import { exampleInbox, exampleRequest, parisToday, timeLeft } from "@menao/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { RequestOpportunityView } from "@/components/pro/request-opportunity";
@@ -16,6 +16,7 @@ export default async function ExampleRequestPage({
   const now = new Date();
   const r = exampleRequest(id, now);
   if (!r) notFound();
+  const row = exampleInbox(now).find((x) => x.request_id === id);
   return (
     <RequestOpportunityView
       r={r}
@@ -26,6 +27,8 @@ export default async function ExampleRequestPage({
       trades={[]}
       clientReputation={null}
       partners={[]}
+      tradeCode={row?.trade_code ?? null}
+      km={row?.distance_km ?? null}
       base={EXAMPLES_BASE}
       example
     />

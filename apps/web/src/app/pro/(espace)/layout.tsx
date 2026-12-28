@@ -3,6 +3,7 @@ import { AppShell } from "@/components/app-shell/app-shell";
 import { SpaceAgent } from "@/components/pro/agent/agent";
 import { ScreenSwitch } from "@/components/pro/app/screens/screen-switch";
 import { ProSpaceProvider } from "@/components/pro/app/space-context";
+import { SpaceQuickMenu } from "@/components/pro/quick/space-quick-menu";
 import { QueryProvider } from "@/components/query-provider";
 import { proShellBadges, proShellFrame, proSpaceInfo } from "@/lib/artisan/space";
 
@@ -27,6 +28,7 @@ export default async function ProSpaceLayout({ children }: { children: ReactNode
       <QueryProvider>
         <ProSpaceProvider space={space}>
           <ScreenSwitch>{children}</ScreenSwitch>
+          <SpaceQuickMenu />
           <SpaceAgent />
         </ProSpaceProvider>
       </QueryProvider>

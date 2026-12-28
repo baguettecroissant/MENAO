@@ -8,14 +8,7 @@ import { useActionState, useCallback, useState } from "react";
 import { Drawer } from "@/components/drawer";
 import { AppointmentForm } from "@/components/pro/appointment-form";
 import { ProposeSlotsForm } from "@/components/pro/propose-slots-form";
-import {
-  Alert,
-  Button,
-  FieldError,
-  RadioGroup,
-  buttonClasses,
-  inputClasses,
-} from "@/components/ui";
+import { Alert, Button, FieldError, RadioGroup, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { AppointmentAgenda } from "@/lib/artisan/agenda";
 import { formatJobEuros, type JobRange } from "@/lib/artisan/job-range";
@@ -36,6 +29,10 @@ const REASONS: readonly RefusalReason[] = [
   ...SIZE_REASONS,
   ...REFUSAL_REASONS.filter((r) => !SIZE_REASONS.includes(r)),
 ];
+
+const BIG = "min-h-[3.25rem]";
+const QUIET =
+  "inline-flex min-h-touch items-center justify-center rounded-pill px-2 font-semibold whitespace-nowrap transition-colors focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
 
 /**
  * Barre d'actions de l'opportunité (F-17) : « Proposer 3 créneaux » (accepter en un toucher,
@@ -65,8 +62,8 @@ export function OpportunityActions({
   /** Taille de chantiers de l'artisan, rappelée au refus « trop petit » ou « trop gros » (F-334). */
   jobRange?: JobRange | null;
   /**
-   * `bar` (refonte « Nette », ADR 0246) : boutons côte à côte, sur fond bleu nuit en grand écran
-   * (bandeau de décision) et sur fond blanc en bas de l'écran sur téléphone.
+   * `bar` (fiche d'une demande, F-454) : un seul bouton plein ; les deux autres en mots sous lui
+   * sur téléphone, l'un sous l'autre dans la carte de droite sur ordinateur.
    */
   layout?: "stack" | "bar";
 }) {
@@ -95,33 +92,38 @@ export function OpportunityActions({
         </div>
       )}
       {layout === "bar" ? (
-        <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center lg:justify-end">
-          {canRefuse && (
-            <button
-              type="button"
-              onClick={() => setPanel("refus")}
-              className={`${buttonClasses({ variant: "secondary" })} px-3 whitespace-nowrap lg:w-auto lg:px-5 lg:border-white/30 lg:bg-transparent lg:text-surface lg:hover:bg-white/10`}
-            >
-              {t.refuseShort}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setPanel("rendez-vous")}
-            className={`${buttonClasses({ variant: canPropose ? "secondary" : "primary" })} px-3 whitespace-nowrap lg:w-auto lg:px-5 ${
-              canRefuse ? "" : "col-span-2"
-            } ${canPropose ? "lg:border-white/30 lg:bg-transparent lg:text-surface lg:hover:bg-white/10" : ""}`}
-          >
-            {t.fixAppointment}
-          </button>
+        <div className="flex flex-col gap-1.5 lg:gap-2.5">
           {canPropose && (
-            <button
-              type="button"
-              onClick={() => setPanel("creneaux")}
-              className={`${buttonClasses({ variant: "primary" })} col-span-2 -order-1 lg:order-none px-3 whitespace-nowrap lg:w-auto lg:px-5`}
-            >
+            <Button type="button" size="lg" onClick={() => setPanel("creneaux")} className={BIG}>
               {proposedSlots ? a.proposeOther : a.propose(Math.min(3, suggestions.length))}
-            </button>
+            </Button>
+          )}
+          {!canPropose && (
+            <Button type="button" size="lg" onClick={() => setPanel("rendez-vous")} className={BIG}>
+              {t.fixAppointment}
+            </Button>
+          )}
+          {(canPropose || canRefuse) && (
+            <div className="flex items-center justify-center gap-6 lg:flex-col lg:gap-2.5">
+              {canPropose && (
+                <button
+                  type="button"
+                  onClick={() => setPanel("rendez-vous")}
+                  className={`${QUIET} text-ink lg:min-h-[3.25rem] lg:w-full lg:border lg:border-border-strong lg:bg-surface lg:text-foreground lg:hover:bg-background`}
+                >
+                  {t.fixAppointment}
+                </button>
+              )}
+              {canRefuse && (
+                <button
+                  type="button"
+                  onClick={() => setPanel("refus")}
+                  className={`${QUIET} text-muted-foreground hover:text-danger lg:w-full`}
+                >
+                  {t.refuseShort}
+                </button>
+              )}
+            </div>
           )}
         </div>
       ) : (

@@ -24,9 +24,11 @@ import {
   fetchExpenses,
   fetchInvoices,
   fetchMoneyEnsemble,
+  fetchQuoteReminders,
   fetchQuotes,
   invoicesKey,
   moneyEnsembleKey,
+  quoteRemindersKey,
   quotesKey,
 } from "@/lib/artisan/money-data";
 import type { createClient } from "@/lib/supabase/client";
@@ -218,6 +220,10 @@ export const SCREENS: readonly ScreenDef[] = [
       void queryClient.prefetchQuery({
         queryKey: quotesKey(space.artisanId),
         queryFn: () => fetchQuotes(supabase),
+      });
+      void queryClient.prefetchQuery({
+        queryKey: quoteRemindersKey(space.artisanId),
+        queryFn: () => fetchQuoteReminders(supabase),
       });
       void queryClient.prefetchQuery({
         queryKey: advancedAccountingKey,

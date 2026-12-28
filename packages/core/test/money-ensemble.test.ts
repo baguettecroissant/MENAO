@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moneyEnsemble } from "../src";
+import { moneyEnsemble, moneyMonths } from "../src";
 
 describe("vue d'ensemble de l'argent (lot 101)", () => {
   const now = new Date("2026-12-07T10:00:00Z");
@@ -51,5 +51,36 @@ describe("vue d'ensemble de l'argent (lot 101)", () => {
       marginCents: 203_367,
     });
     expect(e.expensesCount).toBe(2);
+  });
+
+  it("graphique : douze derniers mois, ou une année choisie (F-454)", () => {
+    const input = {
+      payments: [...payments, { amountCents: 50_000, paidAt: "2025-03-02T10:00:00Z" }],
+      invoices: [{ issuedOn: "2026-12-04", htCents: 100_000 }],
+      expenses: [
+        { issuedOn: "2026-12-10", htCents: 30_000 },
+        { issuedOn: "2026-11-10", htCents: 5_000 },
+      ],
+    };
+    const last = moneyMonths(input, new Date("2027-01-04T10:00:00Z"));
+    expect(last).toHaveLength(12);
+    expect(last[0]?.month).toBe("2026-02");
+    expect(last[11]).toEqual({
+      month: "2027-01",
+      collectedCents: 0,
+      marginCents: 0,
+      current: true,
+    });
+    expect(last[10]).toEqual({
+      month: "2026-12",
+      collectedCents: 440_000,
+      marginCents: 70_000,
+      current: false,
+    });
+    expect(last[9]?.marginCents).toBe(-5_000);
+    const past = moneyMonths(input, now, 2025);
+    expect([past[0]?.month, past[11]?.month]).toEqual(["2025-01", "2025-12"]);
+    expect(past[2]?.collectedCents).toBe(50_000);
+    expect(past.some((m) => m.current)).toBe(false);
   });
 });

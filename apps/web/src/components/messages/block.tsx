@@ -169,7 +169,10 @@ export function LockedNotice({
       ? t.block.theirs
       : t.closed;
   return (
-    <div className="sticky bottom-0 flex flex-col gap-3 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+    <div
+      data-dock={audience === "artisan" ? "" : undefined}
+      className="sticky bottom-0 mt-auto flex flex-col gap-3 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="min-w-0 flex-1 text-sm text-muted-foreground">{text}</p>
         {mine && canUnblock && (

@@ -18,6 +18,7 @@ import {
   Plus,
   Trash2,
   X,
+  Zap,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -330,6 +331,14 @@ export function ActionsPanel({
             {t.actions.quote}
           </Link>
         )}
+        <button
+          type="button"
+          className={`${tileClasses} sm:max-lg:hidden xl:hidden`}
+          onClick={() => onPick("templates")}
+        >
+          <Zap aria-hidden="true" className="size-6 text-primary-strong" />
+          {t.templates.title}
+        </button>
         {attach}
         {tools.address && (
           <button type="button" className={tileClasses} onClick={onAddress}>

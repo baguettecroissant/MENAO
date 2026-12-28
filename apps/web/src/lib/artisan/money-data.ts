@@ -23,6 +23,8 @@ import { PRO_KEY } from "./agenda-queries";
 /** Toute la rubrique Argent en cache. */
 export const MONEY_KEY = [...PRO_KEY, "argent"] as const;
 export const quotesKey = (artisanId: string) => [...MONEY_KEY, "devis", artisanId] as const;
+export const quoteRemindersKey = (artisanId: string) =>
+  [...MONEY_KEY, "relances", artisanId] as const;
 export const invoicesKey = (artisanId: string) => [...MONEY_KEY, "factures", artisanId] as const;
 export const expensesKey = (artisanId: string) => [...MONEY_KEY, "depenses", artisanId] as const;
 
@@ -232,13 +234,22 @@ export function expenseChantierOptions(
 
 /**
  * « Vue d'ensemble » d'Argent (lot 102, F-246, ADR 0444) : paiements, devis, chantiers, factures et
- * dépenses de l'artisan (droits du compte, RLS), et photos des chantiers des derniers devis.
+ * dépenses de l'artisan (droits du compte, RLS), et dernières relances des devis.
  */
 export const moneyEnsembleKey = (artisanId: string) =>
   [...MONEY_KEY, "ensemble", artisanId] as const;
 
-/** Nombre de devis récents affichés sur la vue d'ensemble. */
-export const RECENT_QUOTES = 4;
+/**
+ * Devis qui attendent une réponse et leur dernière relance (F-454) ; null : lecture impossible, on
+ * ne propose alors pas de relancer.
+ */
+export async function fetchQuoteReminders(
+  supabase: AgendaClient,
+): Promise<Record<string, string | null> | null> {
+  const { data, error } = await supabase.rpc("artisan_quote_reminders");
+  if (error || !data) return null;
+  return Object.fromEntries(data.map((r) => [r.quote_id, r.reminded_at as string | null]));
+}
 
 export async function fetchMoneyEnsemble(supabase: AgendaClient, artisanId: string) {
   const [
@@ -248,6 +259,7 @@ export async function fetchMoneyEnsemble(supabase: AgendaClient, artisanId: stri
     { data: invoices },
     { data: expenses },
     { data: profits },
+    reminders,
   ] = await Promise.all([
     supabase
       .from("payments")
@@ -258,8 +270,8 @@ export async function fetchMoneyEnsemble(supabase: AgendaClient, artisanId: stri
     supabase.from("expenses").select("issued_on, total_ht_cents"),
     // Rentabilité par chantier (F-301, ADR 0494) : rien sans le droit « argent ».
     supabase.rpc("artisan_chantier_profits"),
+    fetchQuoteReminders(supabase),
   ]);
-  const quoteRows = (quotes ?? []).filter((q) => q.status !== "remplace");
   const chantierRows = (chantiers ?? []).map((c) => ({
     chantier_id: c.chantier_id,
     status: c.status,
@@ -267,26 +279,7 @@ export async function fetchMoneyEnsemble(supabase: AgendaClient, artisanId: stri
     client_first_name: c.client_first_name,
     client_last_name: c.client_last_name,
     start_at: c.start_at,
-    trade_code: c.trade_code,
-    photo_path: c.photo_path,
   }));
-  // Photos privées des chantiers des derniers devis (bucket chantier-photos, liens d'une heure).
-  const byId = new Map(chantierRows.map((c) => [c.chantier_id, c]));
-  const paths = [
-    ...new Set(
-      quoteRows
-        .slice(0, RECENT_QUOTES)
-        .map((q) => byId.get(q.chantier_id)?.photo_path)
-        .filter((p): p is string => Boolean(p)),
-    ),
-  ];
-  const { data: signed } = paths.length
-    ? await supabase.storage.from("chantier-photos").createSignedUrls(paths, 3600)
-    : { data: [] };
-  const photoUrls: Record<string, string> = {};
-  for (const s of signed ?? []) {
-    if (s.path && s.signedUrl) photoUrls[s.path] = s.signedUrl;
-  }
   return {
     payments: payments ?? [],
     quotes: quotes ?? [],
@@ -294,7 +287,7 @@ export async function fetchMoneyEnsemble(supabase: AgendaClient, artisanId: stri
     invoices: invoices ?? [],
     expenses: expenses ?? [],
     profits: profits ?? [],
-    photoUrls,
+    reminders,
   };
 }
 export type MoneyEnsembleData = Awaited<ReturnType<typeof fetchMoneyEnsemble>>;

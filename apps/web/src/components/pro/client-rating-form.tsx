@@ -1,7 +1,7 @@
 "use client";
 
 import { CLIENT_RATING_COMMENT_LIMITS, CLIENT_RATING_CRITERIA, reviewBand } from "@menao/core";
-import { Check, UserRound } from "lucide-react";
+import { Check } from "lucide-react";
 import { startTransition, useActionState, useState } from "react";
 import { TapeRange } from "@/components/objects/tape-range";
 import { Alert, Button, FieldError, inputClasses } from "@/components/ui";
@@ -15,7 +15,8 @@ const tr = fr.review;
 
 /**
  * Notation du client par l'artisan (F-23, ADR 0106) : trois curseurs de 0 à 100 % et un
- * commentaire, comme l'avis du client. Jamais montrée au client.
+ * commentaire, comme l'avis du client. Jamais montrée au client. Le titre et l'explication sont sur
+ * la ligne qui l'ouvre (F-454).
  */
 export function ClientRatingForm({
   chantierId,
@@ -41,25 +42,14 @@ export function ClientRatingForm({
   return (
     <form
       noValidate
-      aria-labelledby="client-rating-title"
-      className="flex flex-col gap-4 rounded-card border border-primary bg-surface p-5 shadow-card"
+      aria-label={t.title(clientName)}
+      className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
         startTransition(() => formAction(formData));
       }}
     >
-      <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft">
-          <UserRound aria-hidden="true" className="size-5 text-primary-strong" />
-        </span>
-        <div className="flex flex-col gap-1">
-          <h2 id="client-rating-title" className="font-medium text-primary-strong">
-            {t.title(clientName)}
-          </h2>
-          <p className="text-sm text-muted-foreground">{t.intro}</p>
-        </div>
-      </div>
       {state.error && <Alert tone="error">{state.error}</Alert>}
       <div className="flex flex-col divide-y divide-border">
         {CLIENT_RATING_CRITERIA.map((criterion) => (

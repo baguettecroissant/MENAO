@@ -7,9 +7,7 @@ import { useEffect, useState } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { LogoPrompt } from "@/components/pro/logo-prompt";
 import { QuoteEditor, type StoredQuote, editorContent } from "@/components/pro/quote-editor";
-import { QuoteHeader } from "@/components/pro/quote-header";
 import { useQuoteShelf } from "@/components/pro/use-menao-catalogue";
-import { fr } from "@/i18n/fr";
 import { PRO_KEY } from "@/lib/artisan/agenda-queries";
 import { ficheKey, ficheQuery } from "@/lib/artisan/fiche-queries";
 import { MONEY_KEY } from "@/lib/artisan/money-data";
@@ -17,8 +15,6 @@ import { quoteArticlesQuery } from "@/lib/artisan/quote-articles-query";
 import type { QuoteEditorView } from "@/lib/artisan/quote-editor-view";
 import { quoteEditorKey, quoteEditorQuery } from "@/lib/artisan/quote-editor-queries";
 import type { ScreenProps } from "./registry";
-
-const t = fr.pro.quote;
 
 type EditorView = Extract<QuoteEditorView, { kind: "editor" }>;
 
@@ -107,26 +103,6 @@ function EditorScreen({ id, view }: { id: string; view: EditorView }) {
 
   return (
     <main className="flex flex-1 flex-col">
-      <QuoteHeader
-        backHref={`/pro/chantiers/${id}`}
-        backLabel={t.back}
-        title={t.title}
-        {...view.header}
-        step="lignes"
-        chantierId={id}
-        wide
-      />
-      {logoUserId && (
-        <div className="mx-auto w-full max-w-app px-4 pt-5 sm:px-6 lg:px-10">
-          <LogoPrompt
-            userId={logoUserId}
-            onSent={() => {
-              void queryClient.invalidateQueries({ queryKey: quoteEditorKey(id) });
-              if (saved) refreshPreview();
-            }}
-          />
-        </div>
-      )}
       <QuoteEditor
         key={shown.version}
         chantierId={id}
@@ -138,6 +114,18 @@ function EditorScreen({ id, view }: { id: string; view: EditorView }) {
         onSaved={onSaved}
         onStored={onStored}
         onPreview={openPreview}
+        header={{ backHref: `/pro/chantiers/${id}`, ...view.header, chantierId: id, wide: true }}
+        logo={
+          logoUserId && (
+            <LogoPrompt
+              userId={logoUserId}
+              onSent={() => {
+                void queryClient.invalidateQueries({ queryKey: quoteEditorKey(id) });
+                if (saved) refreshPreview();
+              }}
+            />
+          )
+        }
       />
     </main>
   );

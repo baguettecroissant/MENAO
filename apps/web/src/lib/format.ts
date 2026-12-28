@@ -126,6 +126,24 @@ export const formatDayLong = (iso: string) =>
 /** « vendredi 20 févr. 2026 », au fil d'une phrase. */
 export const formatDayInline = (iso: string) => firstOfMonth(dayLong.format(new Date(iso)));
 
+const weekdayMonthParis = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: PARIS,
+});
+/**
+ * « jeudi 7 janvier », au fil d'une phrase (heure de Paris) ; avec l'année seulement quand la date
+ * est à plus de six mois, sinon elle ne sert à rien (F-454).
+ */
+export const formatDayNear = (iso: string, now: Date = new Date()): string =>
+  Math.abs(Date.parse(iso) - now.getTime()) > 183 * 86_400_000
+    ? formatDay(iso)
+    : firstOfMonth(weekdayMonthParis.format(new Date(iso)));
+
+/** Le même en tête de ligne : « Jeudi 7 janvier ». */
+export const formatDayNearTitle = (iso: string, now?: Date) => capitalize(formatDayNear(iso, now));
+
 /** « 20 février 2026 ». */
 export const formatDay = (iso: string) => firstOfMonth(dayMedium.format(new Date(iso)));
 
@@ -241,3 +259,22 @@ const eurosCents = new Intl.NumberFormat("fr-FR", { style: "currency", currency:
  */
 export const formatCentsSigned = (cents: number) =>
   cents < 0 ? `−${eurosCents.format(-cents / 100)}` : eurosCents.format(cents / 100);
+
+const eurosRound = new Intl.NumberFormat("fr-FR", {
+  style: "currency",
+  currency: "EUR",
+  maximumFractionDigits: 0,
+});
+
+/** « 940 € », « 3 133,35 € » : les centimes seulement quand il y en a. */
+export const formatEuros = (cents: number) =>
+  (cents % 100 === 0 ? eurosRound : eurosCents).format(cents / 100);
+
+/**
+ * Adresse suivie de la ville, sans la répéter : la recherche d'adresse l'écrit déjà
+ * (« Rue de France 06000 Nice »).
+ */
+export function addressLine(address: string, town: string | null, separator = ", "): string {
+  const known = !town || address.toLowerCase().includes(town.toLowerCase());
+  return known ? address : `${address}${separator}${town}`;
+}

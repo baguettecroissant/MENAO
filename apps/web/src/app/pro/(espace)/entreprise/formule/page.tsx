@@ -3,7 +3,7 @@ import { PlanStep } from "@/app/pro/onboarding/formule/plan-step";
 import { SettingsFrame } from "@/components/pro/settings-frame";
 import { fr } from "@/i18n/fr";
 
-const title = fr.pro.company.planCard.title;
+const title = fr.pro.company.planTeam.planNone;
 
 export const metadata: Metadata = { title: `${title} — MENAO` };
 

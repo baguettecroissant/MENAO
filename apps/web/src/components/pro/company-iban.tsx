@@ -7,6 +7,7 @@ import { Alert, Button, FieldError, Hint, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
 import { saveIban } from "@/lib/artisan/bank-actions";
+import { FoldLine } from "./fold";
 
 const t = fr.pro.company.money;
 
@@ -33,42 +34,36 @@ export function CompanyIbanLine({
   );
   const error = state.fieldErrors?.iban?.[0];
   return (
-    <li className="border-t border-border py-2">
-      <div className="flex min-h-[2.25rem] items-center gap-3">
-        <span
-          aria-hidden="true"
-          className="flex size-9 shrink-0 items-center justify-center rounded-[0.7rem] bg-background text-label"
-        >
-          <Landmark className="size-[18px]" />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-[0.9rem] font-medium">{t.iban}</span>
-          <span
-            className={`text-[0.78rem] text-muted-foreground ${iban ? "font-mono break-all" : ""}`}
-          >
-            {iban ? formatIban(iban) : t.ibanHint}
-          </span>
-        </span>
-        {!open && !example && (
+    <FoldLine
+      icon={Landmark}
+      title={t.iban}
+      detail={
+        iban ? <span className="font-mono break-all">{formatIban(iban)}</span> : t.ibanMissing
+      }
+      trailing={
+        !open &&
+        !example && (
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             block={false}
             onClick={() => setOpen(true)}
           >
             {iban ? t.ibanEdit : t.ibanAdd}
           </Button>
-        )}
-      </div>
+        )
+      }
+    >
       {state.success && !open && (
-        <p role="status" className="pt-1 text-[0.8125rem] text-success">
+        <p role="status" className="px-4 pb-3.5 text-sm text-success sm:px-5">
           {state.success}
         </p>
       )}
       {open && (
-        <form action={formAction} noValidate className="flex flex-col gap-2 pt-2">
+        <form action={formAction} noValidate className="flex flex-col gap-2 px-4 pb-5 sm:px-5">
           {state.error && <Alert tone="error">{state.error}</Alert>}
+          <p className="text-sm text-muted-foreground">{t.ibanHint}</p>
           <label htmlFor="entreprise-iban" className="text-sm font-medium">
             {t.ibanLabel}
           </label>
@@ -104,6 +99,6 @@ export function CompanyIbanLine({
           </div>
         </form>
       )}
-    </li>
+    </FoldLine>
   );
 }

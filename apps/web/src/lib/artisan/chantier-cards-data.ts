@@ -1,8 +1,8 @@
 /**
- * Cartes de la liste des chantiers (lot 102, F-246, ADR 0444) : dernière photo de chaque chantier
- * (bucket privé chantier-photos, URL signées d'une heure) et, pour qui voit l'argent, ce qui est
- * payé sur le devis signé. Lecture dans le navigateur, après la liste (les cartes s'affichent
- * d'abord avec la tuile du métier).
+ * Compléments de la liste des chantiers (lot 102, F-246, ADR 0444) : dernière photo de chaque
+ * chantier (bucket privé chantier-photos, URL signées d'une heure) et, pour qui voit l'argent, ce
+ * qui est payé sur le devis signé et la date d'envoi du devis en attente (F-454). Lecture dans le
+ * navigateur, après la liste (les lignes s'affichent d'abord avec les outils du métier).
  */
 import { paymentProgress } from "@menao/core";
 import type { AgendaActivity, AgendaClient } from "./agenda-data";
@@ -13,7 +13,11 @@ export type ChantierCardsData = {
   photos: Record<string, string>;
   /** Chantier → payé et total TTC du devis signé (centimes) ; vide sans droit sur l'argent. */
   money: Record<string, { paidCents: number; totalCents: number }>;
+  /** Chantier → envoi du devis qui attend la signature ; vide sans droit sur l'argent. */
+  sentAt: Record<string, string>;
 };
+
+export const NO_CHANTIER_CARDS: ChantierCardsData = { photos: {}, money: {}, sentAt: {} };
 
 export const chantierCardsKey = (artisanId: string, money: boolean) =>
   [...PRO_KEY, "chantiers-cartes", artisanId, money] as const;
@@ -48,7 +52,9 @@ export async function fetchChantierCards(
   // Devis signé (et avenants signés) de chaque chantier et paiements reçus dessus
   // (paymentProgress, @menao/core).
   const result: ChantierCardsData["money"] = {};
+  const sentAt: ChantierCardsData["sentAt"] = {};
   for (const q of quotes?.data ?? []) {
+    if (q.status === "envoye" && q.sent_at) sentAt[q.chantier_id] = q.sent_at;
     if (q.status !== "signe") continue;
     const totalCents = (amendments?.data ?? [])
       .filter((a) => a.quote_id === q.quote_id)
@@ -61,5 +67,5 @@ export async function fetchChantierCards(
     );
     result[q.chantier_id] = { paidCents, totalCents };
   }
-  return { photos, money: result };
+  return { photos, money: result, sentAt };
 }

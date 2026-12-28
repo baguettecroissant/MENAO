@@ -737,3 +737,37 @@ export function copyMondayToWeekdays(week: WeekHours): WeekHours {
 export function weeklyMinutes(hours: readonly HoursRange[]): number {
   return hours.reduce((sum, h) => sum + timeToMinutes(h.end) - timeToMinutes(h.start), 0);
 }
+
+/** Jours qui se suivent avec les mêmes horaires : « lundi à vendredi » d'un seul coup d'œil (F-454). */
+export type HoursGroup = { from: Weekday; to: Weekday; ranges: DayRange[] };
+
+export function hoursGroups(week: WeekHours): HoursGroup[] {
+  const groups: HoursGroup[] = [];
+  for (const weekday of WEEKDAYS) {
+    const ranges = week[weekday];
+    if (ranges.length === 0) continue;
+    const last = groups[groups.length - 1];
+    if (
+      last &&
+      last.to === weekday - 1 &&
+      last.ranges.length === ranges.length &&
+      last.ranges.every((r, i) => r.start === ranges[i]?.start && r.end === ranges[i]?.end)
+    ) {
+      last.to = weekday;
+    } else {
+      groups.push({ from: weekday, to: weekday, ranges });
+    }
+  }
+  return groups;
+}
+
+/** Part de la journée dessinée (en minutes) : une heure de marge autour des horaires. */
+export function hoursSpan(hours: readonly HoursRange[]): { start: number; end: number } {
+  if (hours.length === 0) return { start: 7 * 60, end: 19 * 60 };
+  const first = Math.min(...hours.map((h) => timeToMinutes(h.start)));
+  const last = Math.max(...hours.map((h) => timeToMinutes(h.end)));
+  return {
+    start: Math.max(0, Math.floor(first / 60) * 60 - 60),
+    end: Math.min(24 * 60, Math.ceil(last / 60) * 60 + 60),
+  };
+}

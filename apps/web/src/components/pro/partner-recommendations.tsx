@@ -49,16 +49,8 @@ export function PartnerRecommendations({
   ].filter((g) => g.rows.length > 0);
 
   return (
-    <section
-      aria-labelledby="partenaires"
-      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4"
-    >
-      <div className="flex flex-col gap-1">
-        <h2 id="partenaires" className="font-medium">
-          {t.title}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t.lead}</p>
-      </div>
+    <div role="group" aria-label={t.title} className="flex flex-col gap-3">
+      <p className="text-sm text-muted-foreground">{t.lead}</p>
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
       {groups.map((group) => (
         <div key={group.title} className="flex flex-col gap-2">
@@ -96,6 +88,6 @@ export function PartnerRecommendations({
           </ul>
         </div>
       ))}
-    </section>
+    </div>
   );
 }

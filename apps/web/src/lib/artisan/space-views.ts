@@ -13,6 +13,7 @@ import { myMenaoScore } from "@/lib/artisan/score";
 import { requireProSpace, requireTeamPermission } from "@/lib/artisan/space";
 import { listTenders, tendersIncluded } from "@/lib/artisan/tenders";
 import { SITE_URL } from "@/lib/site/seo";
+import { mustRead } from "@/lib/supabase/must-read";
 
 /**
  * Vues des autres écrans de l'espace pro (navigation sans serveur, lot C, ADR 0416) : équipe,
@@ -26,8 +27,8 @@ export type TeamScreenView = { kind: "none" } | { kind: "team"; team: Team; you:
 export async function loadTeamView(): Promise<TeamScreenView> {
   const space = await requireProSpace();
   if (space.teamPosition !== "patron") return { kind: "none" };
-  const { data } = await space.supabase.rpc("my_team");
-  const team = parseTeam(data);
+  // Une lecture ratée ne renvoie pas vers « Mon entreprise » : elle est refaite (ADR 0575).
+  const team = parseTeam(await mustRead(() => space.supabase.rpc("my_team")));
   if (!team) return { kind: "none" };
   const you = [space.firstName, space.lastName].filter(Boolean).join(" ").trim() || fr.pro.team.you;
   return { kind: "team", team, you };

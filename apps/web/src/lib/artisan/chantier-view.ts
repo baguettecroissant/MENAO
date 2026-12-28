@@ -15,6 +15,7 @@ import { appointmentAgenda, type AppointmentAgenda } from "@/lib/artisan/agenda"
 import { getChantierDetail, getChantierTeam, type ChantierDetail } from "@/lib/artisan/chantiers";
 import { signedUrlMap } from "@/lib/chantier/storage";
 import { loadFollowUp } from "./chantier-follow-up-data";
+import { fetchQuoteReminders } from "./money-data";
 import { loadQuoteDraftCard, type QuoteDraftCardState } from "./quote-auto-draft";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -42,6 +43,8 @@ type Common = {
   onsitePaymentUntil: string | null;
   /** Avenants (lot 112 F1, ADR 0488) : tous pour le patron, ses brouillons pour le chef (RLS). */
   amendments: ChantierAmendment[];
+  /** Métier demandé : outils de la vignette quand le chantier n'a pas de photo (F-454). */
+  tradeCode: string | null;
 };
 
 export type ChantierAmendment = {
@@ -131,6 +134,8 @@ export type ChantierView =
       /** Brouillon préparé dès l'acceptation (F-235) : visite fixée, devis pas encore envoyé. */
       draftCard: QuoteDraftCardState | null;
       sentQuote: AppointmentProps["sentQuote"];
+      /** Dernière relance du devis en attente (F-454) ; absent : pas de relance à proposer. */
+      remindedAt?: string | null | undefined;
       deposit: AppointmentProps["deposit"];
       invoice: AppointmentProps["invoice"];
       minDate: string;
@@ -158,13 +163,18 @@ export async function loadChantierView(
     ? loadOnsitePaymentUntil(supabase, c.chantier.id)
     : Promise.resolve(null);
   const amendmentRows = loadAmendments(supabase, c.chantier.id, rights);
+  const tradeRow = c.trade
+    ? supabase.from("trades").select("code").eq("label", c.trade).limit(1).maybeSingle()
+    : Promise.resolve({ data: null });
   if (FOLLOW_UP.includes(c.chantier.status)) {
-    const [onsitePaymentUntil, data, amendments] = await Promise.all([
+    const [onsitePaymentUntil, data, amendments, { data: trade }] = await Promise.all([
       onsite,
       loadFollowUp(supabase, c, rights.money),
       amendmentRows,
+      tradeRow,
     ]);
-    return { kind: "suivi", c, rights, team, onsitePaymentUntil, amendments, data };
+    const tradeCode = trade?.code ?? null;
+    return { kind: "suivi", c, rights, team, onsitePaymentUntil, amendments, tradeCode, data };
   }
   const awaitingFirstQuote = rights.money && c.chantier.status === "rdv_planifie";
   const [
@@ -176,6 +186,8 @@ export async function loadChantierView(
     onsitePaymentUntil,
     { data: visitRows },
     amendments,
+    { data: trade },
+    reminders,
   ] = await Promise.all([
     c.photos.length
       ? supabase.storage.from("project-photos").createSignedUrls(c.photos, 3600)
@@ -207,6 +219,10 @@ export async function loadChantierView(
       .eq("chantier_id", c.chantier.id)
       .order("created_at"),
     amendmentRows,
+    tradeRow,
+    rights.money && c.chantier.status === "devis_envoye"
+      ? fetchQuoteReminders(supabase)
+      : Promise.resolve(null),
   ]);
   // F-31, F-35 : acompte du devis signé et sa facture.
   const [{ data: deposit }, { data: invoice }] =
@@ -237,11 +253,13 @@ export async function loadChantierView(
     team,
     onsitePaymentUntil,
     amendments,
+    tradeCode: trade?.code ?? null,
     photoUrls: (signed ?? []).flatMap((p) => (p.signedUrl ? [p.signedUrl] : [])),
     trades: trades ?? [],
     hasDraft: draft !== null,
     draftCard,
     sentQuote,
+    remindedAt: sentQuote ? reminders?.[sentQuote.id] : undefined,
     deposit,
     invoice,
     minDate: parisToday(),

@@ -3,7 +3,7 @@
 import { settingsHref } from "@/lib/artisan/settings-paths";
 import { formatQuantity } from "@menao/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { CircleAlert, CircleCheck, ClipboardCheck, LoaderCircle } from "lucide-react";
+import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -40,23 +40,12 @@ function Point({ tone, children }: { tone: "ok" | "warn"; children: React.ReactN
  * « À vérifier pendant la visite » (maquette du lot 94) : ce que la demande ne dit pas et qui
  * change le prix, dans la colonne de la demande.
  */
-export function QuoteDraftChecks({ state }: { state: QuoteDraftCardState }) {
-  if (state.kind !== "ready" || state.checks.length === 0) return null;
+export function QuoteDraftCheckList({ checks }: { checks: readonly string[] }) {
   return (
-    <section aria-labelledby="a-verifier" className={sheetCard}>
-      <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-background text-label">
-          <ClipboardCheck aria-hidden="true" className="size-5" />
-        </span>
-        <div className="flex flex-col gap-0.5">
-          <h2 id="a-verifier" className="text-lg sm:text-xl">
-            {t.checksTitle}
-          </h2>
-          <p className="text-sm text-muted-foreground">{t.checksHint}</p>
-        </div>
-      </div>
+    <>
+      <p className="text-sm text-muted-foreground">{t.checksHint}</p>
       <ul className="flex flex-col gap-2 pl-1">
-        {state.checks.map((check) => (
+        {checks.map((check) => (
           <li key={check} className="flex items-start gap-2.5 text-[0.9375rem]">
             <span
               aria-hidden="true"
@@ -66,7 +55,7 @@ export function QuoteDraftChecks({ state }: { state: QuoteDraftCardState }) {
           </li>
         ))}
       </ul>
-    </section>
+    </>
   );
 }
 

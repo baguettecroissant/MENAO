@@ -1,11 +1,18 @@
 "use client";
 
-import { claimableReward, levelProgress, nextReward, type GradeLevel } from "@menao/core";
+import {
+  claimableReward,
+  levelProgress,
+  nearestObjectives,
+  nextReward,
+  type GradeLevel,
+} from "@menao/core";
 import type { Grade } from "@menao/validation";
 import { Target, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PencilTick, RealObject } from "@/components/objects/objects";
 import { PointsTape } from "@/components/objects/tape-gauge";
+import { Fold, FoldGroup } from "@/components/pro/fold";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { markBadgesSeen } from "@/lib/artisan/grade-actions";
@@ -22,7 +29,8 @@ type Badge = Grade["badges"][number];
  * récompense (à réclamer au niveau 5), objectifs et badges, progression d'un badge en fenêtre,
  * « Nouveau badge MENAO débloqué ! » pour un badge pas encore montré. Lot 103 (F-247, ADR 0445) :
  * objectifs en cartes à gauche et badges en grille à droite. F-354 : points au mètre ruban, badges
- * en objets réels.
+ * en objets réels. F-454 (ADR 0616) : l'objectif le plus proche en grand, les autres et ceux déjà
+ * atteints, une ligne à ouvrir chacun.
  */
 export function GradeScreen({ grade, delivery }: { grade: Grade; delivery: DeliveryDefaults }) {
   const levels: GradeLevel[] = grade.levels.map((l) => ({
@@ -38,7 +46,7 @@ export function GradeScreen({ grade, delivery }: { grade: Grade; delivery: Deliv
   const [celebrate, setCelebrate] = useState<Badge | null>(
     grade.badges.find((b) => b.unlocked_at && !b.seen) ?? null,
   );
-  const current = grade.objectives.filter((o) => !o.achieved_at);
+  const [nearest, ...others] = nearestObjectives(grade.objectives.filter((o) => !o.achieved_at));
   const achieved = grade.objectives.filter((o) => o.achieved_at);
   const toEarn = grade.badges.filter((b) => !b.unlocked_at);
   const earned = grade.badges.filter((b) => b.unlocked_at);
@@ -83,25 +91,45 @@ export function GradeScreen({ grade, delivery }: { grade: Grade; delivery: Deliv
         )}
         <LevelHero xp={grade.xp} levels={levels} />
         {!claimable && claimed ? <Alert tone="success">{t.claimed}</Alert> : null}
-        <div className="grid grid-cols-1 gap-[1.125rem] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
+        <div className="grid grid-cols-1 gap-[1.125rem] xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] xl:items-start">
           <div className="flex min-w-0 flex-col gap-5">
-            <Section title={t.board.howTitle}>
-              {current.length === 0 && <Alert tone="success">{t.noObjective}</Alert>}
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                {current.map((o) => (
-                  <Objective key={o.code} objective={o} />
-                ))}
-              </div>
-            </Section>
-            {achieved.length > 0 && (
-              <Section title={t.achievedTitle}>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                  {achieved.map((o) => (
-                    <Objective key={o.code} objective={o} />
-                  ))}
-                </div>
-              </Section>
+            {/* Un objectif à la fois (F-454) : le plus proche en grand, les autres à ouvrir. */}
+            {nearest ? (
+              <section aria-labelledby="prochain-objectif" className="flex flex-col gap-2.5">
+                <h2 id="prochain-objectif" className="text-[1.3125rem] leading-tight">
+                  {t.nextTitle}
+                </h2>
+                <NextObjective objective={nearest} />
+              </section>
+            ) : (
+              <Alert tone="success">{t.noObjective}</Alert>
             )}
+            <FoldGroup>
+              {others.length > 0 && (
+                <Fold
+                  flush
+                  icon={Target}
+                  title={t.board.howTitle}
+                  detail={t.othersCount(others.length)}
+                >
+                  <ObjectiveList objectives={others} />
+                </Fold>
+              )}
+              {achieved.length > 0 && (
+                <Fold
+                  flush
+                  visual={
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-background">
+                      <PencilTick className="w-6" />
+                    </span>
+                  }
+                  title={t.achievedTitle}
+                  detail={t.achievedCount(achieved.length)}
+                >
+                  <ObjectiveList objectives={achieved} />
+                </Fold>
+              )}
+            </FoldGroup>
           </div>
           <Section
             title={t.board.badgesTitle}
@@ -225,44 +253,65 @@ function Section({
   );
 }
 
-function Objective({ objective: o }: { objective: Grade["objectives"][number] }) {
-  const done = Boolean(o.achieved_at);
-  const ratio = o.target > 0 ? Math.min(1, o.progress / o.target) : 0;
+type ObjectiveRow = Grade["objectives"][number];
+
+function ObjectiveBar({ objective: o, className }: { objective: ObjectiveRow; className: string }) {
   return (
-    <div className="flex items-center gap-3.5 rounded-[1.125rem] border border-border bg-surface px-4 py-3.5">
-      <span
-        aria-hidden="true"
-        className="grid size-[2.625rem] shrink-0 place-items-center rounded-[0.85rem] bg-background text-label"
-      >
-        {done ? <PencilTick className="w-6" /> : <Target className="size-5" />}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="text-[0.9rem] font-semibold">{o.title}</p>
-          <span className="shrink-0 text-[0.8125rem] font-bold text-primary-strong">
-            {t.xpGain(o.xp)}
-          </span>
-        </div>
-        <p className="text-[0.78rem] text-muted-foreground">
-          {o.description}
-          {done
-            ? ` · ${t.achievedOn(formatDateNumeric(o.achieved_at!))}`
-            : ` · ${t.progress(o.progress, o.target)}`}
-        </p>
-        {!done && (
-          <div
-            role="progressbar"
-            aria-label={o.title}
-            aria-valuemin={0}
-            aria-valuemax={o.target}
-            aria-valuenow={o.progress}
-            className="h-1.5 overflow-hidden rounded-pill bg-border"
-          >
-            <div className="h-full rounded-pill bg-primary" style={{ width: `${ratio * 100}%` }} />
-          </div>
-        )}
+    <div
+      role="progressbar"
+      aria-label={o.title}
+      aria-valuemin={0}
+      aria-valuemax={o.target}
+      aria-valuenow={o.progress}
+      className={`overflow-hidden rounded-pill ${className}`}
+    >
+      <div
+        className="h-full rounded-pill bg-primary"
+        style={{ width: `${o.target > 0 ? Math.min(1, o.progress / o.target) * 100 : 0}%` }}
+      />
+    </div>
+  );
+}
+
+/** L'objectif le plus proche, en grand : ce qu'il demande, où l'artisan en est, ce qu'il rapporte. */
+function NextObjective({ objective: o }: { objective: ObjectiveRow }) {
+  return (
+    <div className="flex flex-col gap-3 rounded-card border border-primary/20 bg-primary-softer p-5">
+      <div className="flex items-start justify-between gap-3">
+        <p className="font-display text-xl leading-tight font-bold">{o.title}</p>
+        <span className="shrink-0 rounded-pill bg-surface px-3 py-1 text-sm font-bold text-primary-strong">
+          {t.xpGain(o.xp)}
+        </span>
+      </div>
+      <p className="text-[0.9375rem] text-label">{o.description}</p>
+      <div className="flex items-center gap-3">
+        <ObjectiveBar objective={o} className="h-2 flex-1 bg-surface" />
+        <b className="text-sm tabular-nums">{t.progress(o.progress, o.target)}</b>
       </div>
     </div>
+  );
+}
+
+function ObjectiveList({ objectives }: { objectives: readonly ObjectiveRow[] }) {
+  return (
+    <ul className="flex flex-col divide-y divide-border">
+      {objectives.map((o) => (
+        <li key={o.code} className="flex flex-col gap-1.5 px-4 py-3.5 sm:px-5">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="font-semibold">{o.title}</p>
+            <span className="shrink-0 text-sm font-bold text-primary-strong">{t.xpGain(o.xp)}</span>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {o.description}
+            {" · "}
+            {o.achieved_at
+              ? t.achievedOn(formatDateNumeric(o.achieved_at))
+              : t.progress(o.progress, o.target)}
+          </p>
+          {!o.achieved_at && <ObjectiveBar objective={o} className="h-1.5 bg-border" />}
+        </li>
+      ))}
+    </ul>
   );
 }
 
