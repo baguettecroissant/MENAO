@@ -522,8 +522,9 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await page.goto("/pro/decouvrir/chantiers");
   await page.getByRole("link", { name: /Création d'une salle d'eau/ }).click();
   await expect(page.getByText("Évacuations posées et testées", { exact: false })).toBeVisible();
-  await page.getByRole("link", { name: "Dossier du chantier" }).click();
-  await expect(page.getByText("FAC-EXEMPLE-0001", { exact: false })).toBeVisible();
+  // Une ligne par rubrique du chantier (F-454, ADR 0616) : les pièces s'ouvrent d'un toucher.
+  await page.locator("summary").filter({ hasText: "Devis, factures, avenants" }).click();
+  await expect(page.getByText("FAC-EXEMPLE-0001", { exact: false }).first()).toBeVisible();
   // Toutes les rubriques ont leurs exemples.
   for (const [path, text] of [
     ["devis", "Remplacement d'un chauffe-eau"],

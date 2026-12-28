@@ -75,7 +75,7 @@ export function ConversationBrowser({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={base === "/mon-espace/messages" ? t.searchClient : t.search}
-            className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground sm:text-sm"
+            className="min-w-0 flex-1 bg-transparent text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground sm:text-sm"
           />
         </label>
         <div role="group" aria-label={t.filtersLabel} className="flex gap-2">

@@ -91,7 +91,7 @@ export function GradeScreen({ grade, delivery }: { grade: Grade; delivery: Deliv
         )}
         <LevelHero xp={grade.xp} levels={levels} />
         {!claimable && claimed ? <Alert tone="success">{t.claimed}</Alert> : null}
-        <div className="grid grid-cols-1 gap-[1.125rem] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
+        <div className="grid grid-cols-1 gap-[1.125rem] xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] xl:items-start">
           <div className="flex min-w-0 flex-col gap-5">
             {/* Un objectif à la fois (F-454) : le plus proche en grand, les autres à ouvrir. */}
             {nearest ? (

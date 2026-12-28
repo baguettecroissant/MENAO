@@ -38,18 +38,31 @@ test("agenda : horaires, absence, pause, abonnement .ics et créneau bloqué", a
   // Point de départ : aucun horaire, aucune absence, pas de pause ni d'abonnement.
   await page.getByRole("link", { name: "Mes disponibilités" }).click();
   await expect(page.getByRole("heading", { name: "Mes disponibilités", level: 1 })).toBeVisible();
-  const hours = page.getByRole("region", { name: "Horaires de travail" });
+  // Une page en lignes (F-454, ADR 0616) : la semaine d'un coup d'œil, le détail à la demande.
+  const hours = page.getByRole("region", { name: "Vos horaires" });
   const saveHours = hours.getByRole("button", { name: "Enregistrer mes horaires" });
-  await hours.getByRole("button", { name: "Tout effacer" }).click();
+  const editHours = hours.getByRole("button", { name: "Modifier", exact: true });
+  const clearHours = hours.getByRole("button", { name: "Tout effacer" });
+  await expect(editHours.or(clearHours)).toBeVisible();
+  if (await editHours.isVisible()) await editHours.click();
+  await clearHours.click();
   if (await saveHours.isEnabled()) {
     await saveHours.click();
     await expect(hours.getByText("Horaires enregistrés.")).toBeVisible();
   }
   const absences = page.getByRole("region", { name: "Congés et absences" });
+  const absencesRow = page.locator("#absences > summary");
+  await absencesRow.click();
   await clickAll(absences.getByRole("button", { name: /Supprimer l'absence/ }));
-  const resume = page.getByRole("button", { name: "Reprendre les demandes" });
-  if (await resume.isVisible()) await resume.click();
-  const sync = page.getByRole("region", { name: "Synchroniser avec votre agenda" });
+  const receive = page.getByRole("switch", { name: "Recevoir de nouvelles demandes" });
+  if ((await receive.getAttribute("aria-checked")) === "false") {
+    await receive.click();
+    await expect(receive).toBeChecked();
+  }
+  const sync = page.getByRole("region", { name: "Agenda de mon téléphone" });
+  const syncRow = page.locator("#calendrier > summary");
+  await syncRow.click();
+  await expect(sync).toBeVisible();
   const disable = sync.getByRole("button", { name: "Désactiver l'abonnement" });
   if (await disable.isVisible()) await disable.click();
 
@@ -64,9 +77,10 @@ test("agenda : horaires, absence, pause, abonnement .ics et créneau bloqué", a
   await expect(hours.getByText("Modifications non enregistrées")).toBeVisible();
   await saveHours.click();
   await expect(hours.getByText("Horaires enregistrés.")).toBeVisible();
-  await expect(hours.getByText(/40\sh par semaine/)).toBeVisible();
+  await expect(hours.getByText(/ · 40\sh$/).first()).toBeVisible();
 
   // Absence en cours : « En congés », puis supprimée.
+  await absencesRow.click();
   await absences.getByLabel("Premier jour").fill(day(0));
   await absences.getByLabel("Dernier jour").fill(day(1));
   await absences.getByRole("button", { name: "Congés", exact: true }).click();
@@ -74,20 +88,22 @@ test("agenda : horaires, absence, pause, abonnement .ics et créneau bloqué", a
   await expect(absences.getByText("Absence ajoutée.")).toBeVisible();
   await expect(page.getByRole("heading", { name: /En congés jusqu'au/ })).toBeVisible();
   await absences.getByRole("button", { name: /Supprimer l'absence/ }).click();
-  await expect(absences.getByText("Aucune absence prévue.")).toBeVisible();
+  await expect(absencesRow.getByText("Aucune absence prévue")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Vous recevez de nouvelles demandes" }),
   ).toBeVisible();
 
   // Pause, puis reprise des demandes.
-  await page.getByRole("button", { name: "Me mettre en pause" }).click();
+  await receive.click();
   await expect(page.getByRole("heading", { name: "En pause", exact: true })).toBeVisible();
-  await resume.click();
+  await expect(receive).not.toBeChecked();
+  await receive.click();
   await expect(
     page.getByRole("heading", { name: "Vous recevez de nouvelles demandes" }),
   ).toBeVisible();
 
   // Abonnement .ics : lien secret lisible sans session, puis renouvelé (l'ancien ne répond plus).
+  await syncRow.click();
   await sync.getByRole("button", { name: "Créer mon lien d'abonnement" }).click();
   const link = sync.getByLabel("Lien d'abonnement");
   await expect(link).toHaveValue(/\/calendrier\/[0-9a-f]{48}\.ics$/);

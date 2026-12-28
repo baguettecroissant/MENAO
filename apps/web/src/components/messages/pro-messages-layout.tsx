@@ -55,7 +55,7 @@ export function ProMessagesLayout({
             ne décale plus le cadre vers la gauche (overflow-hidden se laisse défiler par le script). */}
         {empty ?? (
           <div
-            className={`${base === "/mon-espace/messages" ? "lg:h-[calc(100dvh-15rem)]" : "lg:h-[calc(100dvh-14rem)]"} lg:grid lg:min-h-[34rem] lg:grid-cols-[22rem_minmax(0,1fr)] 3xl:grid-cols-[26rem_minmax(0,1fr)] lg:overflow-clip lg:rounded-card lg:border lg:border-border lg:bg-surface lg:shadow-card`}
+            className={`${base === "/mon-espace/messages" ? "lg:h-[calc(100dvh-15rem)]" : "lg:h-[calc(100dvh-14rem)]"} lg:grid lg:min-h-[34rem] lg:grid-cols-[17.5rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)] 3xl:grid-cols-[26rem_minmax(0,1fr)] lg:overflow-clip lg:rounded-card lg:border lg:border-border lg:bg-surface lg:shadow-card`}
           >
             <div
               className={`flex min-h-0 min-w-0 flex-col lg:border-r lg:border-border ${open ? "max-lg:hidden" : ""}`}

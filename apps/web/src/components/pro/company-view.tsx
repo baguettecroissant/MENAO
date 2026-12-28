@@ -137,10 +137,12 @@ export function CompanyView({
           {(company.verified || logoHref) && (
             <div className="hidden items-center gap-4 @2xl:flex">
               {company.verified && (
-                <StatusBadge tone="success">
-                  <Check aria-hidden="true" className="size-3.5" />
-                  {t.verified}
-                </StatusBadge>
+                <span className="hidden @4xl:block">
+                  <StatusBadge tone="success">
+                    <Check aria-hidden="true" className="size-3.5" />
+                    {t.verified}
+                  </StatusBadge>
+                </span>
               )}
               {logoHref && (
                 <ButtonLink href={logoHref as Route} variant="secondary" block={false}>
@@ -278,7 +280,7 @@ function summary(status: HubLineStatus, whenFine: string | null): ReactNode {
   return whenFine || status.text;
 }
 
-/** Sous le nom : le gérant et le SIRET ; sur téléphone, « Entreprise vérifiée ». */
+/** Sous le nom : le gérant et le SIRET ; « Entreprise vérifiée » y passe quand la place manque. */
 function Identity({ company }: { company: CompanyData }) {
   const details = [
     company.owner,
@@ -290,7 +292,7 @@ function Identity({ company }: { company: CompanyData }) {
   return (
     <>
       {company.verified && (
-        <p className="flex items-center gap-1.5 text-[0.9375rem] font-medium text-success @2xl:hidden">
+        <p className="flex items-center gap-1.5 text-[0.9375rem] font-medium text-success @4xl:hidden">
           <Check aria-hidden="true" className="size-4 shrink-0" />
           {t.verified}
         </p>

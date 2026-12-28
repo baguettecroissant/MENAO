@@ -26,6 +26,7 @@ import { TradeTools } from "@/components/objects/trade-tools";
 import { fr } from "@/i18n/fr";
 import type { ChantierDetail } from "@/lib/artisan/chantiers";
 import {
+  addressLine,
   formatDay,
   formatDayNear,
   formatDayNearTitle,
@@ -60,7 +61,7 @@ export const clientNameOf = (c: ChantierDetail) =>
 /** « 12 allée des Exemples, Nice », sinon le code postal et la ville. */
 export const placeOf = (c: ChantierDetail) =>
   c.adresse
-    ? [c.adresse, c.ville_nom].filter(Boolean).join(", ")
+    ? addressLine(c.adresse, c.ville_nom)
     : [c.code_postal, c.ville_nom].filter(Boolean).join(" ");
 
 /**
@@ -92,7 +93,8 @@ export function ChantierTop({
   // Client du carnet (ADR 0480) : ni messagerie ni demande MENAO.
   const mine = c.origin === "client";
   const phone = c.client.phone;
-  const route = [c.adresse, c.code_postal, c.ville_nom].filter(Boolean).join(" ");
+  const town = [c.code_postal, c.ville_nom].filter(Boolean).join(" ");
+  const route = c.adresse ? addressLine(c.adresse, town, " ") : town;
   return (
     <SheetTop
       backHref={`${base}/chantiers`}

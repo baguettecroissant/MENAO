@@ -190,7 +190,7 @@ export function ChantierRows({
                     ? `${href}/devis`
                     : href) as Route
                 }
-                className={`${buttonClasses({ size: "md" })} relative z-10 justify-self-end @max-3xl:col-span-full @max-3xl:w-full`}
+                className={`${buttonClasses({ size: "md" })} relative z-10 justify-self-end @xl:@max-3xl:col-start-3 @xl:@max-3xl:row-span-3 @xl:@max-3xl:row-start-1 @max-xl:col-span-full @max-xl:w-full`}
               >
                 {t.tasks[task].action}
                 <span className="sr-only"> : {r.title}</span>

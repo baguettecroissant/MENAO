@@ -35,7 +35,7 @@ export function SharePanel({
 }) {
   return (
     <main className="flex-1">
-      <div className="mx-auto grid w-full max-w-app items-start gap-4 px-4 pt-5 pb-10 sm:px-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="mx-auto grid w-full max-w-app items-start gap-4 px-4 pt-5 pb-10 sm:px-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
           {card && publicHidden && <HiddenFicheNotice />}
           {card ? (
@@ -46,7 +46,7 @@ export function SharePanel({
             </p>
           )}
         </div>
-        <FoldGroup className={focus === "referral" ? "max-lg:order-first" : ""}>
+        <FoldGroup className={focus === "referral" ? "max-xl:order-first" : ""}>
           {card && (
             <FoldRow
               href="/pro/cartes-de-visite"

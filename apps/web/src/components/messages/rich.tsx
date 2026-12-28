@@ -333,7 +333,7 @@ export function ActionsPanel({
         )}
         <button
           type="button"
-          className={`${tileClasses} sm:hidden`}
+          className={`${tileClasses} sm:max-lg:hidden xl:hidden`}
           onClick={() => onPick("templates")}
         >
           <Zap aria-hidden="true" className="size-6 text-primary-strong" />

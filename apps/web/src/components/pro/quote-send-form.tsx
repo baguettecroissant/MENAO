@@ -190,8 +190,8 @@ export function QuoteSendForm({
       )}
       {/* Refonte « Nette » (ADR 0255) : l'échéancier et les dates à gauche ; le total, le rappel
           et l'envoi à droite (l'envoi reste collé en bas sur téléphone). */}
-      <div className="mx-auto flex w-full max-w-app flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:items-start lg:[grid-template-areas:'main_side'_'main_send']">
-        <div className="flex flex-col gap-6 lg:[grid-area:main]">
+      <div className="mx-auto flex w-full max-w-app flex-1 flex-col gap-6 px-4 py-6 sm:px-6 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:grid-rows-[auto_1fr] xl:items-start xl:[grid-template-areas:'main_side'_'main_send']">
+        <div className="flex flex-col gap-6 xl:[grid-area:main]">
           {state.error && <Alert tone="error">{state.error}</Alert>}
 
           <fieldset className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
@@ -391,7 +391,7 @@ export function QuoteSendForm({
           </fieldset>
         </div>
 
-        <div className="flex flex-col gap-4 lg:[grid-area:side]">
+        <div className="flex flex-col gap-4 xl:[grid-area:side]">
           <div className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
             <div className="flex flex-col gap-1.5">
               <span className="text-sm font-semibold text-label">{fr.pro.quote.totalTtc}</span>
@@ -448,7 +448,7 @@ export function QuoteSendForm({
 
         <div
           data-dock=""
-          className="sticky bottom-0 z-20 -mx-4 flex flex-col gap-1 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:rounded-card lg:border lg:bg-surface lg:p-5 lg:shadow-card lg:[grid-area:send]"
+          className="sticky bottom-0 z-20 -mx-4 flex flex-col gap-1 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:px-6 xl:static xl:mx-0 xl:rounded-card xl:border xl:bg-surface xl:p-5 xl:shadow-card xl:[grid-area:send]"
         >
           <Button
             type="submit"

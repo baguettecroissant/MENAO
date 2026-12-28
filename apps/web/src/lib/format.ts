@@ -269,3 +269,12 @@ const eurosRound = new Intl.NumberFormat("fr-FR", {
 /** « 940 € », « 3 133,35 € » : les centimes seulement quand il y en a. */
 export const formatEuros = (cents: number) =>
   (cents % 100 === 0 ? eurosRound : eurosCents).format(cents / 100);
+
+/**
+ * Adresse suivie de la ville, sans la répéter : la recherche d'adresse l'écrit déjà
+ * (« Rue de France 06000 Nice »).
+ */
+export function addressLine(address: string, town: string | null, separator = ", "): string {
+  const known = !town || address.toLowerCase().includes(town.toLowerCase());
+  return known ? address : `${address}${separator}${town}`;
+}

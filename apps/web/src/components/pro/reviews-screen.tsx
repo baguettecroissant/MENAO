@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatProfileDay } from "@/components/artisan-profile/format";
 import { EmptyState } from "@/components/empty-state";
-import { Fold, FoldGroup } from "@/components/pro/fold";
+import { Fold, FoldGroup, FoldLine } from "@/components/pro/fold";
 import { MeterRow } from "@/components/pro/live/figure-card";
 import { ReviewSection } from "@/components/pro/review-section";
 import { StatusBadge, TextLink } from "@/components/ui";
@@ -82,7 +82,7 @@ export function ReviewsScreen({
   return (
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 pt-6 pb-10 sm:px-6">
-        <div className="grid grid-cols-1 gap-[1.125rem] lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-start">
+        <div className="grid grid-cols-1 gap-[1.125rem] xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] xl:items-start">
           <section aria-labelledby="liste-avis" className="flex min-w-0 flex-col gap-3.5">
             <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
               <div className="flex min-w-0 flex-col gap-0.5">
@@ -176,17 +176,17 @@ export function ReviewsScreen({
 
           <aside className="flex flex-col gap-4">
             <FoldGroup>
-              <Fold
-                icon={Star}
-                title={t.scoreTitle}
-                detail={score ? t.scoreDetail : t.scoreEmpty}
-                trailing={
-                  global !== null && (
-                    <b className="font-display text-xl tabular-nums">{fr.review.percent(global)}</b>
-                  )
-                }
-              >
-                {score ? (
+              {score ? (
+                <Fold
+                  icon={Star}
+                  title={t.scoreTitle}
+                  detail={t.scoreDetail}
+                  trailing={
+                    <b className="font-display text-xl tabular-nums">
+                      {fr.review.percent(Math.round(score.global_score))}
+                    </b>
+                  }
+                >
                   <dl className="flex flex-col gap-2.5">
                     {(
                       [
@@ -204,10 +204,10 @@ export function ReviewsScreen({
                       />
                     ))}
                   </dl>
-                ) : (
-                  <p className="text-sm text-muted-foreground">{t.scoreEmpty}</p>
-                )}
-              </Fold>
+                </Fold>
+              ) : (
+                <FoldLine icon={Star} title={t.scoreTitle} detail={t.scoreEmpty} />
+              )}
               <Fold
                 icon={HelpCircle}
                 title={t.howTitle}

@@ -133,7 +133,12 @@ export function QuoteList({
               .filter(Boolean)
               .join(" · ")}
             {/* Le numéro est dans le devis et sa fiche : au téléphone, la place va au suivi. */}
-            {q.numero && <span className="max-sm:sr-only">{` · N° ${q.numero}`}</span>}
+            {q.numero && (
+              <span className="max-sm:sr-only">
+                {" · "}
+                <span className="whitespace-nowrap">N° {q.numero}</span>
+              </span>
+            )}
           </>
         }
         value={q.line_count > 0 ? euros.format(q.total_ttc_cents / 100) : undefined}

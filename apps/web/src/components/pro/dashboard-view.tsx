@@ -98,7 +98,8 @@ export function DashboardView({
     now: Date;
     day: Pick<ComponentProps<typeof TodayCard>, "items" | "currentId">;
     work: ComponentProps<typeof TodayCard>["work"];
-    month: ComponentProps<typeof MonthCard>["month"];
+    /** Aucun montant pour un chef d'équipe. */
+    month: ComponentProps<typeof MonthCard>["month"] | null;
     renewals: ComponentProps<typeof WatchGroup>["renewals"];
     latestReview: ComponentProps<typeof WatchGroup>["review"];
     requests: ComponentProps<typeof TodoCard>["requests"];
@@ -122,42 +123,47 @@ export function DashboardView({
             {t.hiddenProfile} <TextLink href="/pro/entreprise">{fr.pro.space.myCompany}</TextLink>
           </Alert>
         )}
-        {/* Téléphone : tout à la suite. Ordinateur : l'action et l'argent à gauche, la journée à droite. */}
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,23.25rem)] lg:gap-6 3xl:grid-cols-[minmax(0,1fr)_28rem]">
-          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
-            <TodoCard
-              items={todo}
-              base={base}
-              requests={live.requests}
-              clients={live.clients}
-              now={live.now}
-            />
-            <div className="max-lg:order-1">
-              <MonthCard
-                month={live.month}
-                upcomingCents={activity.upcomingCents}
-                toCollectCents={activity.toCollectCents}
-                moneyHref={base === "/pro" ? "/pro/argent" : null}
+        {/* Téléphone : tout à la suite. Ordinateur : l'action et l'argent à gauche, la journée à droite,
+            dès que l'écran a la place (sur iPad couché, le menu en prend un tiers). */}
+        <div className="@container">
+          <div className="grid grid-cols-1 items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(19rem,min(34%,23.25rem))] @4xl:gap-6 3xl:grid-cols-[minmax(0,1fr)_28rem]">
+            <div className="contents @4xl:flex @4xl:min-w-0 @4xl:flex-col @4xl:gap-6">
+              <TodoCard
+                items={todo}
+                base={base}
+                requests={live.requests}
+                clients={live.clients}
+                now={live.now}
               />
+              <div className="@max-4xl:order-1">
+                {live.month && (
+                  <MonthCard
+                    month={live.month}
+                    upcomingCents={activity.upcomingCents}
+                    toCollectCents={activity.toCollectCents}
+                    moneyHref={base === "/pro" ? "/pro/argent" : null}
+                  />
+                )}
+              </div>
             </div>
-          </div>
-          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
-            <TodayCard
-              work={live.work}
-              items={live.day.items}
-              currentId={live.day.currentId}
-              appointments={appointments}
-              now={live.now}
-              base={base}
-              agendaHref={agendaHref}
-            />
-            <div className="max-lg:order-2">
-              <WatchGroup
-                renewals={live.renewals}
-                grade={grade}
-                review={live.latestReview}
-                missingPhoto={missingPhoto}
+            <div className="contents @4xl:flex @4xl:min-w-0 @4xl:flex-col @4xl:gap-6">
+              <TodayCard
+                work={live.work}
+                items={live.day.items}
+                currentId={live.day.currentId}
+                appointments={appointments}
+                now={live.now}
+                base={base}
+                agendaHref={agendaHref}
               />
+              <div className="@max-4xl:order-2">
+                <WatchGroup
+                  renewals={live.renewals}
+                  grade={grade}
+                  review={live.latestReview}
+                  missingPhoto={missingPhoto}
+                />
+              </div>
             </div>
           </div>
         </div>

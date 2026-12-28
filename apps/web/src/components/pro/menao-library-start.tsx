@@ -2,7 +2,7 @@
 
 import { formatCoefficient, formatEurosInput, parseCoefficient, parseEuros } from "@menao/core";
 import { BookOpen, Check, FileText, Plus, Upload } from "lucide-react";
-import { type ReactNode, useActionState, useState } from "react";
+import { type ReactNode, useActionState, useRef, useState } from "react";
 import { Alert, Button, Card, Field } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { startLibrary } from "@/lib/artisan/library-actions";
@@ -34,6 +34,12 @@ export function MenaoLibraryStart({
 }) {
   const [state, formAction, pending] = useActionState(startLibrary, initialFormState);
   const [step, setStep] = useState<1 | 2>(1);
+  const top = useRef<HTMLFormElement>(null);
+  /** Change d'étape et remonte en haut de la carte : on lit l'étape depuis son titre. */
+  const goTo = (next: 1 | 2) => {
+    setStep(next);
+    requestAnimationFrame(() => top.current?.scrollIntoView({ block: "start" }));
+  };
   const [others, setOthers] = useState(false);
   const [choice, setChoice] = useState<"menao" | "import" | "devis">("menao");
   const [picked, setPicked] = useState<Set<string>>(() => {
@@ -61,7 +67,7 @@ export function MenaoLibraryStart({
   const ready = choice !== "menao" || picked.size > 0;
 
   return (
-    <form action={formAction} className="mx-auto w-full max-w-2xl">
+    <form ref={top} action={formAction} className="mx-auto w-full max-w-2xl scroll-mt-20">
       <Card className="flex flex-col gap-5 sm:p-7">
         <p className="-mb-3 text-sm font-semibold text-muted-foreground">{t.stepOf(step)}</p>
         {state.error && <Alert tone="error">{state.error}</Alert>}
@@ -134,7 +140,7 @@ export function MenaoLibraryStart({
               onChange={() => setChoice("devis")}
             />
           </div>
-          <Button key="suite" type="button" size="lg" disabled={!ready} onClick={() => setStep(2)}>
+          <Button key="suite" type="button" size="lg" disabled={!ready} onClick={() => goTo(2)}>
             {t.next}
           </Button>
         </div>
@@ -185,7 +191,7 @@ export function MenaoLibraryStart({
             <Button key="creer" type="submit" size="lg" disabled={pending || !ready}>
               {t.create}
             </Button>
-            <Button type="button" size="lg" variant="secondary" onClick={() => setStep(1)}>
+            <Button type="button" size="lg" variant="secondary" onClick={() => goTo(1)}>
               {t.back}
             </Button>
           </div>

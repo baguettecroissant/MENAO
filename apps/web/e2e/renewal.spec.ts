@@ -27,7 +27,8 @@ test("renouvellement d'une assurance qui expire, validé par un admin", async ({
     page.getByRole("link", { name: /^À renouveler, Attestation d'assurance décennale/ }),
   ).toBeVisible();
   await page.goto("/pro/entreprise/documents");
-  const decennale = page.getByRole("region", { name: "Attestation d'assurance décennale" });
+  // « Mes papiers » (F-454, ADR 0616) : une ligne par pièce, celle qui presse déjà ouverte.
+  const decennale = page.locator("#doc-decennale");
   // 9 jours quand minuit (UTC) passe entre le jeu de données et cet essai.
   await expect(decennale.getByText(/^Expire dans (9|10) jours$/)).toBeVisible();
   await decennale.getByLabel("Assureur").fill("Assurances Exemple");
@@ -36,10 +37,14 @@ test("renouvellement d'une assurance qui expire, validé par un admin", async ({
   await decennale.getByLabel("Couverture géographique").fill("France métropolitaine");
   await decennale.getByLabel("Fichier").setInputFiles(files.pdf);
   await decennale.getByRole("button", { name: "Déposer le document à jour" }).click();
+  // Déposé : la ligne se referme, « En vérification » ; les deux pièces restent à lire dedans.
+  await expect(decennale.getByText("En vérification", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Document en vérification" })).toBeVisible();
+  await decennale.locator("summary").first().click();
   await expect(
-    decennale.getByText("Renouvellement · Déposé, en attente de vérification"),
+    decennale.getByText(/^Renouvellement · Déposé, en attente de vérification · .*DEC-2222/),
   ).toBeVisible();
-  await expect(decennale.getByText("Document en cours · Vérifié")).toBeVisible();
+  await expect(decennale.getByText(/^Vérifié · .*DEC-1111/)).toBeVisible();
   // « Documents » de « Mon entreprise » (F-332, ADR 0515) : déconnexion depuis le menu du compte.
   await page.getByRole("button", { name: "Mon compte" }).click();
   await page.getByRole("button", { name: "Me déconnecter" }).click();

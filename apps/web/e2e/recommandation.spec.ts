@@ -67,7 +67,9 @@ test("la plombière recommande sa carreleuse pour l'autre métier du chantier", 
     .getByRole("link", { name: /Maëlle/ })
     .first()
     .click();
-  const partners = proPage.getByRole("region", { name: "Recommander un partenaire" });
+  // Une ligne de la demande (F-454, ADR 0616) : elle s'ouvre d'un toucher.
+  await proPage.locator("summary").filter({ hasText: "Recommander un partenaire" }).click();
+  const partners = proPage.getByRole("group", { name: "Recommander un partenaire" });
   await expect(partners.getByText("Pour un autre métier du chantier")).toBeVisible();
   await partners.getByRole("button", { name: "Recommander Lina" }).click();
   await expect(partners.getByText("Recommandation envoyée à Maëlle.")).toBeVisible();

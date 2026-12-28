@@ -113,7 +113,7 @@ export function ChantiersView({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={l.search}
-                  className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
+                  className="min-w-0 flex-1 bg-transparent text-base text-foreground text-ellipsis outline-none placeholder:text-muted-foreground"
                 />
               </label>
             </>

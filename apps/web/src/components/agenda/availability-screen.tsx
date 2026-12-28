@@ -64,7 +64,7 @@ export function AvailabilityScreen({
 }) {
   return (
     <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 sm:px-6 sm:py-10 md:gap-6">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-4 px-4 py-6 sm:px-6 sm:py-10 md:gap-6">
         <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <Link
             href="/pro/agenda"
@@ -85,34 +85,37 @@ export function AvailabilityScreen({
           visible={visible}
         />
 
-        <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,23.25rem)] lg:items-start">
-          <HoursEditor initial={hours} glance />
-          <div className="flex min-w-0 flex-col gap-4 md:gap-6">
-            <FoldGroup>
-              <Fold
-                id="absences"
-                icon={Palmtree}
-                title={t.absences.title}
-                detail={nextAbsence(absences)}
-                action={t.absences.open}
-              >
-                <AbsencesManager absences={absences} today={today} />
-              </Fold>
-              <HashFold
-                id="calendrier"
-                icon={RefreshCw}
-                title={t.sync.title}
-                detail={
-                  feedUrl
-                    ? t.sync.linked(feedLastReadAt && formatTimeAgo(feedLastReadAt))
-                    : t.sync.brief
-                }
-                action={feedUrl ? undefined : t.sync.open}
-              >
-                <CalendarSync url={feedUrl} lastReadAt={feedLastReadAt} />
-              </HashFold>
-            </FoldGroup>
-            {planningCard}
+        {/* Deux colonnes selon la place restante, menu déduit : une seule sur iPad couché. */}
+        <div className="@container">
+          <div className="grid grid-cols-1 gap-4 md:gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,23.25rem)] @4xl:items-start">
+            <HoursEditor initial={hours} glance />
+            <div className="flex min-w-0 flex-col gap-4 md:gap-6">
+              <FoldGroup>
+                <Fold
+                  id="absences"
+                  icon={Palmtree}
+                  title={t.absences.title}
+                  detail={nextAbsence(absences)}
+                  action={t.absences.open}
+                >
+                  <AbsencesManager absences={absences} today={today} />
+                </Fold>
+                <HashFold
+                  id="calendrier"
+                  icon={RefreshCw}
+                  title={t.sync.title}
+                  detail={
+                    feedUrl
+                      ? t.sync.linked(feedLastReadAt && formatTimeAgo(feedLastReadAt))
+                      : t.sync.brief
+                  }
+                  action={feedUrl ? undefined : t.sync.open}
+                >
+                  <CalendarSync url={feedUrl} lastReadAt={feedLastReadAt} />
+                </HashFold>
+              </FoldGroup>
+              {planningCard}
+            </div>
           </div>
         </div>
       </div>

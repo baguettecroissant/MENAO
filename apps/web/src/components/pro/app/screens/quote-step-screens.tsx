@@ -62,8 +62,19 @@ export function QuotePreviewScreen({ params }: ScreenProps) {
   if (!view) return <PageLoading />;
   if (view.kind === "absent") notFound();
   const editorHref = `/pro/chantiers/${id}/devis`;
+  const next = (
+    <>
+      <ButtonLink
+        href={`/pro/chantiers/${id}/devis/envoi` as Route}
+        className="!min-h-[3.125rem] !rounded-pill"
+      >
+        {t.preview.toSend}
+      </ButtonLink>
+      <p className="text-center text-xs text-muted-foreground">{t.preview.savedNote}</p>
+    </>
+  );
   // Refonte « Nette » (lot 46, ADR 0315) : le papier en grand à gauche, le récapitulatif et la
-  // suite à droite (plus de barre collante en bas).
+  // suite à droite.
   return (
     <main className="flex flex-1 flex-col">
       <QuoteHeader
@@ -74,11 +85,12 @@ export function QuotePreviewScreen({ params }: ScreenProps) {
         chantierId={id}
         wide
       />
-      <div className="mx-auto grid w-full max-w-app items-start gap-6 px-4 py-6 pb-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:px-10">
+      <div className="mx-auto grid w-full max-w-app items-start gap-6 px-4 py-6 pb-10 sm:px-6 xl:grid-cols-[minmax(0,1fr)_22.5rem] lg:px-10">
         <div className="flex justify-center rounded-card bg-[linear-gradient(160deg,#f4f1ea,#e6e1d4)] p-4 sm:p-8">
           <QuotePaper model={view.model} label={t.preview.miniature} logoUrl={view.logoUrl} />
         </div>
-        <div className="flex flex-col gap-4 lg:sticky lg:top-6">
+        {/* Téléphone et tablette : le récapitulatif et la suite d'abord, le document dessous. */}
+        <div className="flex flex-col gap-4 max-xl:order-first xl:sticky xl:top-6">
           <Card className="flex flex-col gap-3">
             <span className="flex size-12 items-center justify-center rounded-full bg-success-soft text-success">
               <FileCheck2 aria-hidden="true" className="size-6" />
@@ -111,16 +123,15 @@ export function QuotePreviewScreen({ params }: ScreenProps) {
               <span className="sr-only">{t.preview.newTab}</span>
             </a>
           </Card>
-          <div className="flex flex-col gap-2">
-            <ButtonLink
-              href={`/pro/chantiers/${id}/devis/envoi` as Route}
-              className="!min-h-[3.125rem] !rounded-pill"
-            >
-              {t.preview.toSend}
-            </ButtonLink>
-            <p className="text-center text-xs text-muted-foreground">{t.preview.savedNote}</p>
-          </div>
+          <div className="flex flex-col gap-2 max-xl:hidden">{next}</div>
         </div>
+      </div>
+      {/* Téléphone et tablette : la suite reste sous le pouce, comme à l'étape des lignes et de l'envoi. */}
+      <div
+        data-dock=""
+        className="sticky bottom-0 z-20 flex flex-col gap-1.5 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:px-6 xl:hidden"
+      >
+        {next}
       </div>
     </main>
   );

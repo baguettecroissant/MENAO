@@ -67,6 +67,7 @@ test("fiche publique : l'artisan la retire de Google, puis l'y remet", async ({ 
   const setGoogle = async (on: boolean) => {
     // Onglet « Partager » de Ma vitrine (lot 104, ADR 0447).
     await page.goto("/pro/partager");
+    await page.locator("summary").filter({ hasText: "Votre fiche sur internet" }).click();
     const section = page.getByRole("region", { name: "Votre fiche sur internet" });
     await expect(section.getByLabel("Adresse de votre fiche")).toHaveValue(
       /\/artisans\/plomberie-dispo-exemple$/,

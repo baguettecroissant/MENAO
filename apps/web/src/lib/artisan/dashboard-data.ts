@@ -26,6 +26,7 @@ import {
   parseTrialSummary,
   requestsAwaitingAnswer,
   spaceExamplesShown,
+  teamCan,
   upcomingAgenda,
   type ChantierStatus,
   type TeamPosition,
@@ -225,6 +226,7 @@ export const requestFacts = (
 /** Contenu de l'accueil (chiffres, « À faire maintenant », rendez-vous, activité de l'année). */
 export function dashboardModel(data: DashboardData, space: DashboardSpace, now: Date) {
   const patron = space.teamPosition === "patron";
+  const money = teamCan(space.teamPosition, "money");
   const { chantiers, inbox } = data.activity;
   const grade = parseGrade(data.grade);
   const gradeLevels =
@@ -260,7 +262,8 @@ export function dashboardModel(data: DashboardData, space: DashboardSpace, now: 
         place: [r.code_postal, r.ville_nom].filter(Boolean).join(" "),
       })),
       appointments: appointments.map((a) => ({ ...a, at: a.startsAt })),
-      quotesToSend: awaitingQuote.map((c) => ({
+      // Devis et montants : le chef n'y a pas accès (ADR 0240), rien ne l'y envoie.
+      quotesToSend: (money ? awaitingQuote : []).map((c) => ({
         chantierId: c.chantier_id,
         title: c.title,
         place: [c.code_postal, c.ville_nom].filter(Boolean).join(" "),
@@ -316,13 +319,15 @@ export function dashboardModel(data: DashboardData, space: DashboardSpace, now: 
         currentId: day.current?.id ?? null,
       },
       work,
-      month: {
-        month,
-        cents: bars.find((b) => b.current)?.cents ?? 0,
-        previousMonth: formatMonthName(monthBefore(month, 1)),
-        against: monthAgainstPrevious(bars.find((b) => b.current)?.cents ?? 0, previousCents),
-        bars,
-      },
+      month: money
+        ? {
+            month,
+            cents: bars.find((b) => b.current)?.cents ?? 0,
+            previousMonth: formatMonthName(monthBefore(month, 1)),
+            against: monthAgainstPrevious(bars.find((b) => b.current)?.cents ?? 0, previousCents),
+            bars,
+          }
+        : null,
       renewals,
       latestReview: patron ? data.latestReview : null,
       requests: requestFacts(inbox),

@@ -760,8 +760,8 @@ function Composer({
                 aria-label={t.templates.open}
                 aria-expanded={panel === "templates" || panel === "manage"}
                 onClick={() => setPanel(panel === "templates" ? null : "templates")}
-                // Au téléphone : dans « + », pour laisser la place au message.
-                className={`${roundButton} max-sm:hidden`}
+                // Au téléphone et sur iPad couché : dans « + », pour laisser la place au message.
+                className={`${roundButton} max-sm:hidden lg:max-xl:hidden`}
               >
                 <Zap aria-hidden="true" className="size-5" />
               </button>

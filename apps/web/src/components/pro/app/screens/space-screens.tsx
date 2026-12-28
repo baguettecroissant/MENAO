@@ -117,7 +117,7 @@ export function TeamScreen() {
           </section>
         ) : (
           <>
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
               <section aria-labelledby="team-members" className="flex min-w-0 flex-col gap-3">
                 <h2 id="team-members" className="flex items-baseline gap-2 text-lg sm:text-xl">
                   {t.membersTitle}
@@ -223,7 +223,7 @@ export function HelpScreen() {
             {agent ? fr.pro.agent.help.subtitle : t.subtitle}
           </p>
         </div>
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
           {agent ? <AgentInvite /> : <ArtisanAssistant />}
           <div className="flex flex-col gap-4">
             <FoldSection id="ecrire" title={t.contactTitle}>
@@ -291,7 +291,7 @@ export function AccountantScreen() {
               : t.subtitle}
           </p>
         </div>
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="flex min-w-0 flex-col gap-6">
             <AccountantSettingsForm
               initial={{

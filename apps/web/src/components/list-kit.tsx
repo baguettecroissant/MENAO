@@ -217,7 +217,10 @@ export function ListRow({
         )}
       </span>
       {href && (
-        <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+        <ChevronRight
+          aria-hidden="true"
+          className={`size-5 shrink-0 text-muted-foreground ${trailing && trailingBelow ? "sm:hidden" : ""}`}
+        />
       )}
     </>
   );

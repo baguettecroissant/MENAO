@@ -143,43 +143,43 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await expect(proPage).toHaveURL(new RegExp(`/pro/chantiers/${UUID}$`));
   const rdv = proPage.getByRole("main");
   await expect(rdv.getByRole("heading", { name: "Informations du rendez-vous" })).toBeVisible();
-  // Texte exact : les créneaux libres proposés (« Lun. 12 oct. à 16h30 ») contiennent aussi l'heure.
-  await expect(rdv.getByText("16h30", { exact: true })).toBeVisible();
-  await expect(rdv.getByText("Dominique Test")).toBeVisible();
+  await expect(rdv.getByText(/ · 16h30$/)).toBeVisible();
+  await expect(rdv.getByText(/^Dominique Test/).first()).toBeVisible();
   // Un seul « Appeler », dans l'en-tête (lot A, ADR 0446) : la carte du client montre le numéro.
   await expect(rdv.getByRole("link", { name: "Appeler", exact: true })).toBeVisible();
+  // Fiche en lignes (F-454, ADR 0616) : le client et les notes s'ouvrent d'un toucher.
+  await rdv.locator("summary").filter({ hasText: "Dominique Test" }).click();
   await expect(rdv.getByRole("link", { name: email })).toBeVisible();
-  await rdv.getByRole("button", { name: "Ajouter des notes" }).click();
+  const notes = rdv.locator("summary").filter({ hasText: "Mes notes" });
+  await notes.click();
   await rdv.getByLabel("Notes privées").fill("Code portail 1234");
   await rdv.getByRole("button", { name: "Enregistrer les notes" }).click();
   await expect(rdv.getByText("Notes enregistrées.")).toBeVisible();
-  await expect(rdv.getByText("Code portail 1234")).toBeVisible();
+  await expect(notes.getByText("Code portail 1234")).toBeVisible();
 
   // Devis (F-19) : une ligne, totaux en direct, enregistrement, brouillon retrouvé.
   await rdv.getByRole("link", { name: "Créer un devis" }).click();
   await expect(proPage).toHaveURL(new RegExp(`/pro/chantiers/${UUID}/devis$`));
   const editor = proPage.getByRole("main");
   await expect(editor.getByRole("status")).toHaveText("Brouillon");
-  await editor.getByRole("button", { name: "Ajouter manuellement" }).click();
+  await editor.getByRole("button", { name: "À la main" }).click();
   await editor.getByLabel("Désignation").fill("Remplacement du siphon");
   await editor.getByLabel("Quantité").fill("2");
   await editor.getByLabel("Prix unitaire HT").fill("35,50");
   await editor.getByRole("button", { name: "Valider la ligne" }).click();
   // Un seul réglage de TVA pour tout le devis (F-377) : la ligne suit.
-  await editor
-    .getByRole("radiogroup", { name: "TVA du devis" })
-    .getByText("10 %", { exact: true })
-    .click();
-  await expect(editor.getByRole("status")).toHaveText("Modifications apportées");
-  await expect(editor.getByText(/^78,10\s€$/).first()).toBeVisible();
-  await editor.getByRole("button", { name: "Enregistrer", exact: true }).click();
-  await expect(editor.getByRole("status")).toHaveText("Enregistré et à jour");
+  await editor.getByLabel("TVA du devis").selectOption("1000");
+  const quoteTotal = editor.getByRole("complementary", { name: "Total TTC" });
+  await expect(quoteTotal.getByText(/^78,10\s€$/)).toBeVisible();
+  // Aucun bouton « Enregistrer » (F-454) : le devis s'enregistre tout seul.
+  await expect(editor.getByRole("status")).toHaveText("Enregistré");
   await proPage.reload();
-  await expect(editor.getByText("Remplacement du siphon")).toBeVisible();
-  await expect(editor.getByRole("status")).toHaveText("Enregistré et à jour");
+  await expect(editor.getByText("Remplacement du siphon").first()).toBeVisible();
+  await expect(quoteTotal.getByText(/^78,10\s€$/)).toBeVisible();
+  await expect(editor.getByRole("status")).toHaveText("Enregistré");
 
   // Dictée intelligente : transcription et lignes du faux serveur d'IA, à vérifier puis enregistrées.
-  await editor.getByRole("button", { name: "Dictée intelligente" }).click();
+  await editor.getByRole("button", { name: "Dicter les lignes" }).click();
   const dictation = proPage.getByRole("dialog", { name: "Dictez votre devis" });
   await dictation.getByRole("button", { name: "Dicter" }).click();
   await expect(dictation.getByText("Enregistrement…")).toBeVisible();
@@ -195,17 +195,20 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await expect(dictation.getByText("Siphon PVC 40 mm")).toBeVisible();
   await dictation.getByRole("button", { name: /^Appliquer/ }).click();
   await expect(editor.getByText("2 lignes ajoutées. 1 prix à compléter.")).toBeVisible();
-  await expect(editor.getByText("Siphon PVC 40 mm")).toBeVisible();
+  await expect(editor.getByText("Siphon PVC 40 mm").first()).toBeVisible();
   // 71,00 € (siphon remplacé) + 12,50 € + recherche de fuite sans prix dicté = 83,50 € HT.
-  await expect(editor.getByText(/^91,85\s€$/)).toBeVisible();
+  await expect(quoteTotal.getByText(/^91,85\s€$/)).toBeVisible();
   // Aucun prix inventé (F-377) : la ligne dictée sans prix retient le devis tant qu'elle n'en a pas.
-  await expect(editor.getByRole("button", { name: "Générer le devis" })).toBeDisabled();
-  await editor.getByRole("button", { name: /^Supprimer .*Recherche de fuite/ }).click();
-  await expect(editor.getByText("Recherche de fuite", { exact: true })).toHaveCount(0);
-  await expect(editor.getByText(/^91,85\s€$/)).toBeVisible();
+  await expect(editor.getByRole("button", { name: "Voir le devis" })).toBeDisabled();
+  await editor.getByRole("button", { name: /^Actions pour .*Recherche de fuite/ }).click();
+  await proPage.getByRole("menuitem", { name: /^Supprimer/ }).click();
+  await expect(editor.getByRole("button", { name: /^Modifier .*Recherche de fuite/ })).toHaveCount(
+    0,
+  );
+  await expect(quoteTotal.getByText(/^91,85\s€$/)).toBeVisible();
 
-  // « Générer le devis » (F-20) : enregistrement, aperçu du brouillon et PDF.
-  await editor.getByRole("button", { name: "Générer le devis" }).click();
+  // « Voir le devis » (F-20) : enregistrement, aperçu du brouillon et PDF.
+  await editor.getByRole("button", { name: "Voir le devis" }).click();
   await expect(proPage).toHaveURL(new RegExp(`/pro/chantiers/${UUID}/devis/apercu$`));
   const preview = proPage.getByRole("main");
   await expect(preview.getByRole("heading", { name: "Votre devis est prêt !" })).toBeVisible();
@@ -228,11 +231,11 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   expect(anonymous.status()).toBe(307);
   expect(anonymous.headers().location).toContain("/connexion?next=");
 
-  // Le tableau de bord affiche la visite à venir (agenda « À venir »).
+  // L'accueil affiche la visite à venir (« Votre journée »).
   const previewUrl = proPage.url();
   await proPage.goto("/pro/tableau-de-bord");
-  const upcoming = proPage.getByRole("region", { name: "À venir" });
-  await expect(upcoming.getByText(/^Visite · .+ · 16h30$/)).toBeVisible();
+  const upcoming = proPage.getByRole("region", { name: "Votre journée" });
+  await expect(upcoming.getByRole("link", { name: /16h30\s.*Dominique Test/ })).toBeVisible();
 
   // Le particulier voit son chantier (rendez-vous, agenda) et les coordonnées de l'artisan.
   await page.reload();
@@ -293,7 +296,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await sending.getByRole("button", { name: "Envoyer le devis" }).click();
   await expect(proPage).toHaveURL(/\/pro\/devis\?onglet=envoyes/);
   await expect(proPage.getByText("Votre devis a bien été envoyé à Dominique Test.")).toBeVisible();
-  await expect(proPage.getByText(/N° DEVIS-\d{4}-0001/)).toBeVisible();
+  await expect(proPage.getByText(/N°\sDEVIS-\d{4}-0001/).first()).toBeVisible();
 
   // Devis reçu (F-21) : contenu figé, PDF numéroté, demande de modification.
   // Accueil (lot 96, ADR 0435) : la chose à faire en tête, « Devis reçu le … » sur la carte.
@@ -334,10 +337,10 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await expect(chantier.getByText("Pouvez-vous ajouter un robinet d'arrêt ?")).toBeVisible();
   await chantier.getByRole("link", { name: "Modifier le devis" }).click();
   await expect(proPage).toHaveURL(new RegExp(`/pro/chantiers/${UUID}/devis$`));
-  await expect(proPage.getByText("Siphon PVC 40 mm")).toBeVisible();
+  await expect(proPage.getByText("Siphon PVC 40 mm").first()).toBeVisible();
 
   // L'artisan envoie la nouvelle version : numéro d'origine suivi de l'indice.
-  await proPage.getByRole("button", { name: "Générer le devis" }).click();
+  await proPage.getByRole("button", { name: "Voir le devis" }).click();
   await expect(proPage).toHaveURL(new RegExp(`/pro/chantiers/${UUID}/devis/apercu$`));
   await proPage.getByRole("link", { name: "Continuer vers l'envoi" }).click();
   const sendingV2 = proPage.getByRole("main");
@@ -346,7 +349,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await sendingV2.getByLabel("Durée estimée (en jours)").fill("2");
   await sendingV2.getByLabel(/^Les prix et quantités proposés par MENAO/).check();
   await sendingV2.getByRole("button", { name: "Envoyer le devis" }).click();
-  await expect(proPage.getByText(/N° DEVIS-\d{4}-0001-v2/)).toBeVisible();
+  await expect(proPage.getByText(/N°\sDEVIS-\d{4}-0001-v2/).first()).toBeVisible();
 
   // Signature du devis (F-13) : cases à cocher, prestataire (faux DocuSeal), webhook, devis signé.
   await page.goto("/mon-espace");
@@ -438,12 +441,14 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await page.goto(quoteUrl);
   await expect(page.getByText(/Acompte de 27,55\s€ payé le/)).toBeVisible();
   await expect(page.getByRole("link", { name: /Payer l'acompte/ })).toHaveCount(0);
-  // Côté artisan, la fiche devient la vue du chantier : acompte reçu, échéancier du dossier.
-  await proPage.goto(`${chantierUrl}?onglet=dossier`);
-  // L'étape porte aussi ce nom depuis F-268 (« Étape 3 sur 6 · Acompte reçu ») : deux mentions.
+  // Côté artisan, la fiche devient la vue du chantier : acompte reçu, échéancier dans « Argent ».
+  await proPage.goto(`${chantierUrl}?onglet=argent`);
   await expect(proPage.getByText("Acompte reçu").first()).toBeVisible();
   await expect(
-    proPage.getByRole("region", { name: "Échéancier de paiement" }).getByText(/27,55\s€/),
+    proPage
+      .getByRole("region", { name: "Argent du chantier" })
+      .getByText(/27,55\s€/)
+      .first(),
   ).toBeVisible();
 
   // Facture d'acompte (F-35) : émise à l'encaissement au nom de l'artisan, numéro FAC-AAAA-0001.
@@ -476,9 +481,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
       "Vous pourrez ajouter des photos et des nouvelles sur ce chantier une fois celui-ci en cours.",
     ),
   ).toBeVisible();
-  await expect(
-    lockedJournal.getByRole("button", { name: "Donner des nouvelles du chantier" }),
-  ).toBeDisabled();
+  await expect(lockedJournal.getByLabel("Nouvelles pour votre client")).toHaveCount(0);
   await capture(proPage, "artisan-date-a-confirmer");
   await expect(proPage.getByLabel("Date de démarrage")).toHaveValue(day(12));
   await proPage.getByLabel("Heure de démarrage").fill("08:30");
@@ -490,7 +493,9 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
     ),
   ).toBeVisible();
   await expect(
-    proPage.getByText(/^Démarrage prévu le \d{1,2}(er)? [a-zéû]+ \d{4}( · \d+ jours?)?$/),
+    proPage
+      .getByRole("region", { name: "Prochaine étape" })
+      .getByRole("heading", { name: /^Démarrage le .+ à 08h30$/ }),
   ).toBeVisible();
   await capture(proPage, "artisan-date-confirmee");
 
@@ -527,14 +532,9 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   // Journal : message et photo, puis fin des travaux.
   await proPage.goto(chantierUrl);
   // Fiche du lot 102 : l'étape se lit dans la carte « Prochaine étape ».
-  await expect(proPage.getByText("Travaux finis ? Déclarez le chantier terminé.")).toBeVisible();
+  await expect(proPage.getByRole("heading", { name: "Travaux finis ?" })).toBeVisible();
   const journal = proPage.getByRole("region", { name: "Suivi du chantier" });
-  await expect(
-    journal.getByText(
-      "Ajoutez des photos et des nouvelles pour que Dominique puisse suivre son chantier.",
-    ),
-  ).toBeVisible();
-  await journal.getByRole("button", { name: "Donner des nouvelles du chantier" }).click();
+  await expect(journal.getByText("Dominique voit ces nouvelles")).toBeVisible();
   await journal
     .getByLabel("Nouvelles pour votre client")
     .fill("Matériel commandé, livraison lundi.");
@@ -732,6 +732,10 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await expect(proPage.getByText(/Chantier clôturé le .+ : solde de 64,30\s€ reçu/)).toBeVisible();
   // Notation du client par l'artisan (F-23) : trois curseurs et un commentaire, jamais montrés au
   // client ; une seule note par chantier.
+  await proPage
+    .locator("summary")
+    .filter({ hasText: "Comment s'est passé ce chantier avec" })
+    .click();
   const clientRating = proPage.getByRole("form", { name: /Comment s'est passé ce chantier avec/ });
   await clientRating.getByRole("button", { name: "Enregistrer ma note" }).click();
   await expect(
@@ -889,10 +893,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await expect(page.getByLabel("Votre message")).toHaveValue("");
   await capture(page, "client-conversation");
   await proPage.goto("/pro/messages");
-  const inbox = proPage.getByRole("link", { name: /Dominique Test/ });
-  await expect(inbox.getByText("1 message non lu")).toBeVisible();
-  await capture(proPage, "artisan-messages");
-  await inbox.click();
+  // Ordinateur (F-454) : la dernière conversation s'ouvre d'elle-même, sans rien toucher.
   const proThread = proPage.getByRole("list", { name: "Conversation avec Dominique Test" });
   await expect(proThread.getByText(/notice du siphon/)).toBeVisible();
   await proPage.getByLabel("Votre message").fill("Bonjour Dominique, je vous la dépose demain.");

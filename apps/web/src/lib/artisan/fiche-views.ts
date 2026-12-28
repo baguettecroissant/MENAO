@@ -25,7 +25,7 @@ import type { ConversationMessage } from "@/components/messages/conversation";
 import type { ExpenseDetailView } from "@/components/pro/expense-detail";
 import type { RequestOpportunityView } from "@/components/pro/request-opportunity";
 import { fr } from "@/i18n/fr";
-import { formatDayTimeInline } from "@/lib/format";
+import { addressLine, formatDayTimeInline } from "@/lib/format";
 import { appointmentAgenda } from "@/lib/artisan/agenda";
 import { getChantierDetail } from "@/lib/artisan/chantiers";
 import { loadChantierView, type ChantierView } from "@/lib/artisan/chantier-view";
@@ -256,9 +256,8 @@ export async function loadConversationView(
     c.appointment?.status === "planifie" && Date.parse(c.appointment.starts_at) > Date.now()
       ? formatDayTimeInline(c.appointment.starts_at)
       : null;
-  const address = [c.adresse, [c.code_postal, c.ville_nom].filter(Boolean).join(" ")]
-    .filter(Boolean)
-    .join(", ");
+  const town = [c.code_postal, c.ville_nom].filter(Boolean).join(" ");
+  const address = c.adresse ? addressLine(c.adresse, town) : town;
   return {
     kind: "conversation",
     title: c.chantier.title,

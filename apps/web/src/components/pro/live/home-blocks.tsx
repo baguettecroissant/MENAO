@@ -73,7 +73,7 @@ export function TodoCard({
   const [all, setAll] = useState(false);
   if (items.length === 0) return <AllDone />;
   return (
-    <section aria-labelledby="todo-title" className={card}>
+    <section aria-labelledby="todo-title" className={`@container/todo ${card}`}>
       <div className="flex items-center gap-3 px-4 pt-4.5 pb-3.5 sm:px-6 sm:pt-5">
         <h2 id="todo-title" className="text-[1.3125rem] leading-tight">
           {t.todoTitle}
@@ -127,15 +127,15 @@ export function TodoCard({
                 <Link
                   href={l.href as Route}
                   aria-label={label}
-                  className="group grid grid-cols-[3.75rem_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-4 bg-[#f1f4fe] px-4 py-5 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none focus-visible:ring-inset sm:gap-x-5 sm:px-6 md:grid-cols-[4.75rem_minmax(0,1fr)_auto_auto]"
+                  className="group grid grid-cols-[3.75rem_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-4 bg-[#f1f4fe] px-4 py-5 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none focus-visible:ring-inset sm:gap-x-5 sm:px-6 @2xl/todo:grid-cols-[4.75rem_minmax(0,1fr)_auto_auto]"
                 >
-                  <TodoObject line={l} className="size-[3.75rem] md:size-[4.75rem]" />
+                  <TodoObject line={l} className="size-[3.75rem] @2xl/todo:size-[4.75rem]" />
                   <span className="flex min-w-0 flex-col gap-0.5">
                     {kind && (
                       <span className="text-[0.9375rem] font-semibold text-ink">
                         {kind}
                         {request?.km ? (
-                          <span className="max-md:hidden"> · {t.near(request.km)}</span>
+                          <span className="@max-2xl/todo:hidden"> · {t.near(request.km)}</span>
                         ) : null}
                       </span>
                     )}
@@ -147,7 +147,7 @@ export function TodoCard({
                     )}
                   </span>
                   <span>{ring}</span>
-                  <span className="col-span-3 inline-flex min-h-12 items-center justify-center rounded-pill bg-primary px-6 font-semibold whitespace-nowrap text-primary-foreground group-hover:bg-primary-hover md:col-span-1 md:min-h-11">
+                  <span className="col-span-3 inline-flex min-h-12 items-center justify-center rounded-pill bg-primary px-6 font-semibold whitespace-nowrap text-primary-foreground group-hover:bg-primary-hover @2xl/todo:col-span-1 @2xl/todo:min-h-11">
                     {action}
                   </span>
                 </Link>
@@ -161,17 +161,17 @@ export function TodoCard({
                     </span>
                     {detail && (
                       <span
-                        className={`line-clamp-2 text-sm text-muted-foreground ${kind ? "max-md:hidden" : ""}`}
+                        className={`line-clamp-2 text-sm text-muted-foreground ${kind ? "@max-md/todo:hidden" : ""}`}
                       >
                         {detail}
                       </span>
                     )}
                   </span>
                   {ring}
-                  <span className="hidden min-h-10 items-center rounded-pill border border-border-strong bg-surface px-4.5 text-[0.9375rem] font-semibold whitespace-nowrap group-hover:border-primary/50 md:inline-flex">
+                  <span className="hidden min-h-10 items-center rounded-pill border border-border-strong bg-surface px-4.5 text-[0.9375rem] font-semibold whitespace-nowrap group-hover:border-primary/50 @md/todo:inline-flex">
                     {action}
                   </span>
-                  <span className="md:hidden">{chevron}</span>
+                  <span className="@md/todo:hidden">{chevron}</span>
                 </Link>
               )}
             </li>
@@ -202,8 +202,8 @@ function DayWork({
     .join(" · ");
   const color = work.stage ? STAGE_COLORS[work.stage].fg : undefined;
   return (
-    <div className="flex items-center gap-4 px-4 pb-4.5 sm:px-5 lg:flex-col lg:items-stretch lg:gap-3.5 lg:pb-5">
-      <span className="relative size-[4.5rem] shrink-0 overflow-hidden rounded-2xl lg:-mx-1.5 lg:h-[9.5rem] lg:w-auto">
+    <div className="flex items-center gap-4 px-4 pb-4.5 sm:px-5 @4xl:flex-col @4xl:items-stretch @4xl:gap-3.5 @4xl:pb-5">
+      <span className="relative size-[4.5rem] shrink-0 overflow-hidden rounded-2xl @4xl:-mx-1.5 @4xl:h-[9.5rem] @4xl:w-auto">
         <Thumb
           url={work.photoUrl}
           trade={work.tradeCode}
@@ -213,7 +213,7 @@ function DayWork({
         {state && (
           <span
             style={{ color }}
-            className="absolute top-3 left-3 rounded-lg bg-surface px-2.5 py-1 text-[0.8125rem] font-bold max-lg:hidden"
+            className="absolute top-3 left-3 rounded-lg bg-surface px-2.5 py-1 text-[0.8125rem] font-bold @max-4xl:hidden"
           >
             {state}
           </span>
@@ -221,28 +221,28 @@ function DayWork({
       </span>
       <Link
         href={href as Route}
-        className={`flex min-w-0 flex-1 flex-col rounded-md lg:flex-none ${focusRing}`}
+        className={`flex min-w-0 flex-1 flex-col rounded-md @4xl:flex-none ${focusRing}`}
       >
         {state && (
-          <span style={{ color }} className="text-[0.9375rem] font-semibold lg:hidden">
+          <span style={{ color }} className="text-[0.9375rem] font-semibold @4xl:hidden">
             {state}
           </span>
         )}
-        <span className="line-clamp-2 leading-snug font-semibold text-pretty lg:text-[1.0625rem]">
+        <span className="line-clamp-2 leading-snug font-semibold text-pretty @4xl:text-[1.0625rem]">
           {work.title}
         </span>
         <span className="text-sm text-muted-foreground">
-          {start && <span className="max-lg:hidden">{t.from(formatTime(start))} · </span>}
+          {start && <span className="@max-4xl:hidden">{t.from(formatTime(start))} · </span>}
           {[work.client, work.place].filter(Boolean).join(", ")}
         </span>
       </Link>
       <Link
         href={`${href}#journal` as Route}
         aria-label={t.addPhoto}
-        className={`flex shrink-0 items-center justify-center gap-2 rounded-pill bg-primary-soft font-semibold text-ink hover:brightness-95 max-lg:size-[3.25rem] lg:min-h-10 lg:text-[0.9375rem] ${focusRing}`}
+        className={`flex shrink-0 items-center justify-center gap-2 rounded-pill bg-primary-soft font-semibold text-ink hover:brightness-95 @max-4xl:size-[3.25rem] @4xl:min-h-10 @4xl:text-[0.9375rem] ${focusRing}`}
       >
         <Camera aria-hidden="true" className="size-5" />
-        <span className="max-lg:hidden">{t.addPhoto}</span>
+        <span className="@max-4xl:hidden">{t.addPhoto}</span>
       </Link>
     </div>
   );
@@ -365,7 +365,7 @@ function MiniBars({
 }) {
   const max = Math.max(1, ...bars.map((b) => b.cents));
   return (
-    <span aria-hidden="true" className={`flex items-end gap-1.5 lg:gap-2 ${className}`}>
+    <span aria-hidden="true" className={`flex items-end gap-1.5 @4xl:gap-2 ${className}`}>
       {bars.map((b) => (
         <span
           key={b.month}
@@ -400,7 +400,7 @@ export function MonthCard({
     new Date(`${month.month}-15T12:00:00Z`),
   );
   const title = (
-    <h2 id="ce-mois" className="text-[1.3125rem] leading-tight max-lg:sr-only">
+    <h2 id="ce-mois" className="text-[1.3125rem] leading-tight @max-4xl:sr-only">
       {t.monthTitle}
     </h2>
   );
@@ -414,7 +414,7 @@ export function MonthCard({
     </span>
   );
   const side = (label: string, cents: number) => (
-    <span className="flex flex-col max-lg:hidden">
+    <span className="flex flex-col @max-4xl:hidden">
       <span className="text-sm text-muted-foreground">{label}</span>
       <span className="font-display text-2xl font-bold tracking-[-0.02em] whitespace-nowrap tabular-nums">
         {roundEuros.format(Math.round(cents / 100))}
@@ -426,7 +426,7 @@ export function MonthCard({
       <span className="flex min-w-0 flex-1 flex-wrap items-end gap-x-6 gap-y-4 2xl:gap-x-10">
         <span className="flex min-w-0 flex-col">
           <span className="text-sm text-muted-foreground">{t.collectedIn(monthName)}</span>
-          <span className="font-display text-[1.75rem] leading-tight font-bold tracking-[-0.03em] whitespace-nowrap tabular-nums lg:text-[2.125rem]">
+          <span className="font-display text-[1.75rem] leading-tight font-bold tracking-[-0.03em] whitespace-nowrap tabular-nums @4xl:text-[2.125rem]">
             {euros.format(month.cents / 100)}
           </span>
           {against}
@@ -434,12 +434,15 @@ export function MonthCard({
         {side(t.upcoming, upcomingCents)}
         {side(t.toCollect, toCollectCents)}
       </span>
-      <MiniBars bars={month.bars} className="h-12 shrink-0 max-[360px]:hidden lg:h-[4.75rem]" />
+      {/* Un seul mois encaissé : une barre isolée ne dit rien. */}
+      {month.bars.filter((b) => b.cents > 0).length > 1 && (
+        <MiniBars bars={month.bars} className="h-12 shrink-0 max-[360px]:hidden @4xl:h-[4.75rem]" />
+      )}
     </>
   );
   return (
     <section aria-labelledby="ce-mois" className={card}>
-      <div className="hidden items-center justify-between gap-3 px-6 pt-5 pb-3 lg:flex">
+      <div className="hidden items-center justify-between gap-3 px-6 pt-5 pb-3 @4xl:flex">
         {title}
         {moneyHref && (
           <Link href={moneyHref as Route} className={`inline-flex items-center gap-1 ${quiet}`}>
@@ -449,12 +452,12 @@ export function MonthCard({
         )}
       </div>
       {moneyHref ? (
-        <Link href={moneyHref as Route} className={`${row} lg:pb-5.5`}>
+        <Link href={moneyHref as Route} className={`${row} @4xl:pb-5.5`}>
           {body}
-          <span className="lg:hidden">{chevron}</span>
+          <span className="@4xl:hidden">{chevron}</span>
         </Link>
       ) : (
-        <div className="flex items-center gap-4 px-4 py-3.5 sm:px-6 lg:pb-5.5">{body}</div>
+        <div className="flex items-center gap-4 px-4 py-3.5 sm:px-6 @4xl:pb-5.5">{body}</div>
       )}
     </section>
   );
