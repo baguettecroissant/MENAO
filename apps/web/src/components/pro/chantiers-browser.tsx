@@ -79,7 +79,7 @@ export function ChantiersBrowser({
                   pressed
                     ? tone
                       ? "border-transparent"
-                      : "border-foreground bg-foreground text-surface"
+                      : "border-ink bg-ink text-surface"
                     : "border-border bg-surface text-label hover:bg-background"
                 }`}
                 style={pressed && tone ? { backgroundColor: tone.bg, color: tone.fg } : undefined}

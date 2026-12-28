@@ -142,7 +142,7 @@ export function SectionTabs({
             key={slug}
             href={`${base}/${slug}` as Route}
             aria-current={activeTab === slug ? "page" : undefined}
-            className="flex min-h-10 items-center rounded-pill px-4 text-[0.9375rem] font-medium whitespace-nowrap text-foreground hover:bg-background aria-[current=page]:bg-foreground aria-[current=page]:font-semibold aria-[current=page]:text-surface"
+            className="flex min-h-10 items-center rounded-pill px-4 text-[0.9375rem] font-medium whitespace-nowrap text-foreground hover:bg-background aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-surface"
           >
             {name}
           </Link>
@@ -190,7 +190,7 @@ function SettingsMenu({
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen((v) => !v)}
-        className={`${pill} max-sm:size-11 max-sm:justify-center max-sm:px-0 ${here ? "bg-foreground text-surface hover:bg-foreground/90" : "border border-border bg-surface text-foreground hover:bg-background"}`}
+        className={`${pill} max-sm:size-11 max-sm:justify-center max-sm:px-0 ${here ? "bg-ink text-surface hover:bg-ink/90" : "border border-border bg-surface text-foreground hover:bg-background"}`}
       >
         <SlidersHorizontal aria-hidden="true" className="size-4 max-sm:size-[1.125rem]" />
         <span className="max-sm:sr-only">{label}</span>

@@ -61,7 +61,7 @@ export function ProposeSlotsForm({
               <span
                 aria-hidden="true"
                 className={`flex size-[1.375rem] shrink-0 items-center justify-center rounded-[0.4375rem] ${
-                  on ? "bg-foreground text-white" : "border-2 border-border-strong"
+                  on ? "bg-ink text-white" : "border-2 border-border-strong"
                 }`}
               >
                 {on && <Check className="size-3.5" strokeWidth={3} />}

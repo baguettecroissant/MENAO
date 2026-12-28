@@ -12,13 +12,9 @@ test("aperçu de la fiche publique et page « Mes avis »", async ({ page }) => 
   await expect(page).toHaveURL(/\/pro\/tableau-de-bord$/);
   const nav = page.getByRole("navigation", { name: "Navigation de l'espace pro" });
 
-  // « Mon entreprise » (lot 104, ADR 0447), en bas du menu : l'entreprise et son dossier, chaque
+  // « Mon entreprise » (ADR 0447), dernière rubrique du menu : l'entreprise et son dossier, chaque
   // ligne avec son état. L'ancienne adresse « Mon profil » y mène.
-  // Lien du bas du menu, hors de la liste de navigation ; le premier de la page.
-  await page
-    .getByRole("link", { name: /^Mon entreprise/ })
-    .first()
-    .click();
+  await nav.getByRole("link", { name: /^Mon entreprise/ }).click();
   await expect(page).toHaveURL(/\/pro\/entreprise$/);
   await expect(page.getByRole("heading", { name: "Mon entreprise", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: /^RC Pro, / })).toHaveAttribute(

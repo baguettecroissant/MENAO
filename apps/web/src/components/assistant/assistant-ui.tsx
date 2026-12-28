@@ -175,7 +175,7 @@ export function Bubble({
   }
   return role === "user" ? (
     // Espaces connectés (refonte « Nette ») : bulle bleu nuit comme les messages ; site public inchangé.
-    <p className="max-w-[85%] self-end rounded-card rounded-br-md bg-primary px-3.5 py-2.5 text-[0.9375rem] whitespace-pre-line text-white in-[.app-nette]:rounded-[1.125rem] in-[.app-nette]:rounded-br-md in-[.app-nette]:bg-foreground in-[.app-nette]:px-4">
+    <p className="max-w-[85%] self-end rounded-card rounded-br-md bg-primary px-3.5 py-2.5 text-[0.9375rem] whitespace-pre-line text-white in-[.app-nette]:rounded-[1.125rem] in-[.app-nette]:rounded-br-md in-[.app-nette]:bg-ink in-[.app-nette]:px-4">
       <span className="sr-only">{speaker} : </span>
       {text}
     </p>

@@ -373,7 +373,7 @@ export function VatSwitch({
         {[...rates].reverse().map((rate) => (
           <label
             key={rate}
-            className="relative flex min-h-8 cursor-pointer items-center justify-center rounded-pill px-3 text-[0.8125rem] font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground has-checked:bg-foreground has-checked:font-semibold has-checked:text-surface has-focus-visible:ring-4 has-focus-visible:ring-primary/25 pointer-coarse:min-h-10"
+            className="relative flex min-h-8 cursor-pointer items-center justify-center rounded-pill px-3 text-[0.8125rem] font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground has-checked:bg-ink has-checked:font-semibold has-checked:text-surface has-focus-visible:ring-4 has-focus-visible:ring-primary/25 pointer-coarse:min-h-10"
           >
             <input
               type="radio"

@@ -81,7 +81,7 @@ export function CardStudio({
                 </span>
                 <span
                   aria-hidden="true"
-                  className="hidden size-5.5 shrink-0 items-center justify-center rounded-full bg-foreground text-surface lg:group-has-checked:flex"
+                  className="hidden size-5.5 shrink-0 items-center justify-center rounded-full bg-ink text-surface lg:group-has-checked:flex"
                 >
                   <Check className="size-3.5" strokeWidth={3} />
                 </span>

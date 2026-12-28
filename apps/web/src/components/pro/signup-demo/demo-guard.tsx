@@ -171,7 +171,7 @@ export function SignupDemoGuard({ filled }: { filled: readonly GuideStepKey[] })
           {notice && (
             <p
               role="status"
-              className="pointer-events-auto rounded-pill bg-foreground px-4 py-2.5 text-sm font-semibold text-surface shadow-raised"
+              className="pointer-events-auto rounded-pill bg-ink px-4 py-2.5 text-sm font-semibold text-surface shadow-raised"
             >
               {notice}
             </p>

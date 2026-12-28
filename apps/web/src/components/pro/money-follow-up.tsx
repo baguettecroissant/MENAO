@@ -36,7 +36,7 @@ function ReminderTrail({ sent }: { sent: number }) {
           {i > 0 && (
             <span
               aria-hidden="true"
-              className={`h-0.5 w-4 sm:w-5 ${i < done ? "bg-foreground" : "bg-border"}`}
+              className={`h-0.5 w-4 sm:w-5 ${i < done ? "bg-ink" : "bg-border"}`}
             />
           )}
           <span
@@ -44,7 +44,7 @@ function ReminderTrail({ sent }: { sent: number }) {
           >
             <span
               aria-hidden="true"
-              className={`size-2.5 rounded-full ${i < done ? "bg-foreground" : "border-2 border-border-strong bg-surface"}`}
+              className={`size-2.5 rounded-full ${i < done ? "bg-ink" : "border-2 border-border-strong bg-surface"}`}
             />
             {step}
           </span>

@@ -242,9 +242,7 @@ export function QuotePresentation({ initial }: { initial: QuoteSettingsView["pre
               <label
                 key={days}
                 className={`flex min-h-10 cursor-pointer items-center justify-center rounded-pill text-sm font-medium has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 ${
-                  validity === days
-                    ? "bg-foreground font-semibold text-surface"
-                    : "hover:bg-surface"
+                  validity === days ? "bg-ink font-semibold text-surface" : "hover:bg-surface"
                 }`}
               >
                 <input

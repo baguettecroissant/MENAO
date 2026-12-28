@@ -54,7 +54,7 @@ export function HomeSectionTitle({
         {count !== undefined && count > 0 && (
           <span
             aria-hidden="true"
-            className="rounded-pill bg-foreground px-2.5 py-0.5 text-[0.8125rem] font-bold text-surface tabular-nums"
+            className="rounded-pill bg-ink px-2.5 py-0.5 text-[0.8125rem] font-bold text-surface tabular-nums"
           >
             {count}
           </span>
@@ -580,7 +580,7 @@ export function WatchColumn({
               </span>
               <Link
                 href={settingsHref("documents")}
-                className={`inline-flex h-9 items-center self-start rounded-pill bg-foreground px-4 text-sm font-semibold text-surface hover:opacity-90 ${focusRing}`}
+                className={`inline-flex h-9 items-center self-start rounded-pill bg-ink px-4 text-sm font-semibold text-surface hover:opacity-90 ${focusRing}`}
               >
                 {t.documentAction}
               </Link>

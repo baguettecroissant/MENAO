@@ -50,7 +50,7 @@ export function NewQuoteButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`${pill} bg-foreground text-surface hover:bg-foreground/90`}
+        className={`${pill} bg-primary text-primary-foreground hover:bg-primary-hover`}
       >
         <Plus aria-hidden="true" className="size-4" />
         {t.newQuote}

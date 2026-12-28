@@ -275,7 +275,7 @@ function FilterLink({
       aria-current={active ? "page" : undefined}
       className={`inline-flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-sm font-semibold whitespace-nowrap focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
         active
-          ? "bg-foreground text-surface"
+          ? "bg-ink text-surface"
           : danger
             ? "bg-danger-soft text-danger"
             : "border border-border bg-surface hover:bg-background"

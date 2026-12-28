@@ -35,7 +35,7 @@ function ExampleBrief(props: BriefProps & { firstName: string | null }) {
 }
 
 /**
- * Manon dans l'espace d'exemples (F-426, ADR 0594) : la même sonnette que dans l'espace artisan,
+ * Manon dans l'espace d'exemples (F-426, ADR 0594) : la même que dans l'espace artisan,
  * pour l'artisan qui découvre et pour le conseiller qui montre MENAO. Rien n'est lu, écrit ni
  * envoyé ; tout repart de zéro quand la page est rechargée.
  */

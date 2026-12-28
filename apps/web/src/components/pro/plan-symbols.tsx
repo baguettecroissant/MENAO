@@ -190,7 +190,7 @@ export function PlanSymbols({
   );
   const tool = (on: boolean) =>
     `inline-flex h-9 items-center gap-1.5 rounded-input px-3 text-sm font-semibold ${
-      on ? "bg-foreground text-surface" : "border border-border bg-surface hover:bg-background"
+      on ? "bg-ink text-surface" : "border border-border bg-surface hover:bg-background"
     }`;
 
   return (
@@ -220,7 +220,7 @@ export function PlanSymbols({
                   setCurrent(pageKey(p));
                   setSelected(null);
                 }}
-                className="flex max-w-full rounded-pill px-3.5 py-1.5 text-sm font-medium whitespace-pre hover:bg-background aria-pressed:bg-foreground aria-pressed:font-semibold aria-pressed:text-surface"
+                className="flex max-w-full rounded-pill px-3.5 py-1.5 text-sm font-medium whitespace-pre hover:bg-background aria-pressed:bg-ink aria-pressed:font-semibold aria-pressed:text-surface"
               >
                 {/* Le nom se raccourcit, jamais le numéro de page : c'est lui qui distingue. */}
                 <span className="max-w-40 truncate">
@@ -241,7 +241,7 @@ export function PlanSymbols({
                 type="button"
                 aria-pressed={f.key === family}
                 onClick={() => setFamily(f.key)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-pill border border-border bg-surface px-3 text-[0.8125rem] font-semibold whitespace-nowrap aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-surface"
+                className="inline-flex h-8 items-center gap-1.5 rounded-pill border border-border bg-surface px-3 text-[0.8125rem] font-semibold whitespace-nowrap aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface"
               >
                 <span
                   aria-hidden="true"

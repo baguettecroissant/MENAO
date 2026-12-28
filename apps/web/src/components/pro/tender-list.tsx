@@ -166,7 +166,7 @@ function FilterPill({
       aria-pressed={active}
       onClick={onClick}
       className={`inline-flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-sm font-semibold whitespace-nowrap ${focusRing} ${
-        active ? "bg-foreground text-surface" : tone ? "" : "border border-border bg-surface"
+        active ? "bg-ink text-surface" : tone ? "" : "border border-border bg-surface"
       }`}
       style={!active && tone ? { color: tone.fg, backgroundColor: tone.bg } : undefined}
     >

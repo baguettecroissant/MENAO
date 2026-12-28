@@ -30,7 +30,7 @@ type Schedule = "defaut" | "personnalise";
 const chipClasses = (selected: boolean) =>
   `min-h-10 rounded-pill border px-3.5 text-sm font-medium transition-colors focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
     selected
-      ? "border-primary bg-primary-softer text-primary-strong in-[.app-nette]:border-foreground in-[.app-nette]:bg-foreground in-[.app-nette]:text-surface"
+      ? "border-primary bg-primary-softer text-primary-strong in-[.app-nette]:border-ink in-[.app-nette]:bg-ink in-[.app-nette]:text-surface"
       : "border-border bg-surface hover:bg-background"
   }`;
 
@@ -139,7 +139,7 @@ export function QuoteSendForm({
       className="flex flex-1 flex-col"
     >
       {asking && margin && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
           <div
             role="alertdialog"
             aria-modal="true"

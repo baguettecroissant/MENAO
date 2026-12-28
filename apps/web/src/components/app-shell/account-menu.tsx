@@ -16,7 +16,7 @@ const t = fr.clientApp;
 /**
  * Menu du compte : nom, type de compte, liens de l'espace et déconnexion. « sidebar » : carte en
  * bas du menu latéral (ordinateur), menu ouvert vers le haut ; « compact » : avatar de la barre du
- * haut (mobile) ; « floating » : photo en pastille posée sur la page, à côté de la cloche (téléphone
+ * haut (mobile) ; « menu » : photo et nom seuls, dans le menu de l'espace artisan (ADR 0614) ; « floating » : photo en pastille posée sur la page, à côté de la cloche (téléphone
  * du conseiller, sans barre du haut, ADR 0428). Se ferme en naviguant, avec Échap ou au clic en dehors.
  */
 export function AccountMenu({
@@ -27,7 +27,7 @@ export function AccountMenu({
 }: {
   account: ShellAccount;
   links: readonly { href: string; label: string }[];
-  variant?: "compact" | "sidebar" | "floating";
+  variant?: "compact" | "sidebar" | "menu" | "floating";
   collapsed?: boolean;
 }) {
   const pathname = usePathname();
@@ -38,11 +38,12 @@ export function AccountMenu({
   const open = openFor === pathname;
   const name = [account.firstName, account.lastName].filter(Boolean).join(" ") || t.account;
   // Membre d'une équipe (F-267) : sa place (« Chef d'équipe », « Ouvrier »), pas « Artisan ».
-  const roleLabel =
+  const member =
     account.teamPosition === "chef" || account.teamPosition === "ouvrier"
-      ? fr.pro.team.roles[account.teamPosition]
-      : fr.roles[account.role];
-  const sidebar = variant === "sidebar";
+      ? account.teamPosition
+      : null;
+  const roleLabel = member ? fr.pro.team.roles[member] : fr.roles[account.role];
+  const sidebar = variant === "sidebar" || variant === "menu";
   const floating = variant === "floating";
 
   // Reconnexion dans le même onglet : les lectures automatiques reprennent (F-326).
@@ -96,10 +97,13 @@ export function AccountMenu({
         {sidebar && !collapsed && (
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-sm font-medium">{name}</span>
-            <span className="truncate text-xs text-muted-foreground">{roleLabel}</span>
+            {(variant === "sidebar" || member) && (
+              <span className="truncate text-xs text-muted-foreground">{roleLabel}</span>
+            )}
           </span>
         )}
         {sidebar ? (
+          variant === "sidebar" &&
           !collapsed && (
             <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
           )

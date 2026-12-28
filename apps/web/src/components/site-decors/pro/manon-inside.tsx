@@ -19,7 +19,7 @@ function ManonDemo() {
     <DemoPanel className="bg-[#d5e0ff]">
       <div className="mx-auto flex w-full max-w-[30rem] flex-col gap-3 rounded-[1.5rem] bg-background p-4 shadow-[0_24px_60px_-20px_rgb(20_40_120/0.35)] sm:p-6">
         <span className="flex items-center gap-3 border-b border-foreground/10 pb-3">
-          <RealObject name="sonnette" className="size-11" />
+          <RealObject name="manon" className="size-11" />
           <span className="flex flex-col">
             <span className="font-bold">{chat.name}</span>
             <span className="text-sm text-muted-foreground">{chat.role}</span>

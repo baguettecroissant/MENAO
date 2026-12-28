@@ -202,7 +202,7 @@ export function SignedAmendmentCard({
             <Alert tone="info">{t.depositPending}</Alert>
           ) : (
             <>
-              <div className="flex flex-col items-center gap-1 rounded-card bg-foreground px-4 py-5 text-background">
+              <div className="flex flex-col items-center gap-1 rounded-card bg-ink px-4 py-5 text-background">
                 <span className="text-sm opacity-80">{t.payNow}</span>
                 <span className="font-display text-[2rem] leading-none font-bold tracking-[-0.02em] tabular-nums">
                   {euros.format(deposit.amountCents / 100)}

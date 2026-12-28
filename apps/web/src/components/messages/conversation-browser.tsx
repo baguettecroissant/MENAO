@@ -62,7 +62,7 @@ export function ConversationBrowser({
       (!needle || normalize(`${r.other_name} ${r.title}`).includes(needle)),
   );
   const chip =
-    "inline-flex min-h-8 items-center gap-1 rounded-chip px-2.5 text-xs font-bold aria-pressed:bg-foreground aria-pressed:text-surface bg-border/70 text-label focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
+    "inline-flex min-h-8 items-center gap-1 rounded-chip px-2.5 text-xs font-bold aria-pressed:bg-ink aria-pressed:text-surface bg-border/70 text-label focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       {/* Téléphone : liste en carte ; grand écran : colonne de gauche, sans cadre. */}

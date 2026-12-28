@@ -24,6 +24,7 @@ import etoile from "./assets/etoile.webp";
 import gant_argent from "./assets/gant-argent.webp";
 import gant_or from "./assets/gant-or.webp";
 import lettre from "./assets/lettre.webp";
+import manon from "./assets/manon.webp";
 import megaphone from "./assets/megaphone.webp";
 import micro from "./assets/micro.webp";
 import parapluie from "./assets/parapluie.webp";
@@ -69,6 +70,7 @@ export const OBJECTS = {
   gant_argent,
   gant_or,
   lettre,
+  manon,
   megaphone,
   micro,
   parapluie,

@@ -18,7 +18,7 @@ const ERRORS = { ...t.dictation, session: t.failures.forbidden ?? "" };
 
 /**
  * Demande écrite ou dictée : le micro tant que rien n'est écrit, l'envoi ensuite. Une dictée part
- * aussitôt, comme on parle à quelqu'un. `speak` : appui long sur la sonnette, elle écoute déjà.
+ * aussitôt, comme on parle à quelqu'un. `speak` : appui long sur son portrait, elle écoute déjà.
  */
 export function AgentComposer({
   agent,

@@ -11,11 +11,12 @@ import { requireExampleViewer } from "@/lib/artisan/examples";
  * demandes prêtes (ADR 0594).
  */
 export default async function ExamplesLayout({ children }: { children: ReactNode }) {
-  const { account, firstName, validated, presenter } = await requireExampleViewer();
+  const { account, firstName, company, validated, presenter } = await requireExampleViewer();
   return (
     <AppShell
       space="exemples"
       account={account}
+      company={company}
       badges={{ requests: 2, quotes: 1, messages: 1, reviews: 1 }}
       topBanner={<ExamplesBanner validated={validated} presenter={presenter} />}
     >

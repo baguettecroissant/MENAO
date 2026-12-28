@@ -432,7 +432,7 @@ export function DeclareFinishedButton({
           <ol className="flex flex-col divide-y divide-border border-y border-border">
             {tf.finishNext(clientName).map((step, index) => (
               <li key={step} className="flex gap-3 py-2.5 text-sm text-label">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-bold text-white">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-bold text-white">
                   {index + 1}
                 </span>
                 {step}

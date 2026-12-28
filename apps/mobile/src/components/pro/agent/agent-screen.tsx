@@ -32,7 +32,7 @@ import { signOut } from "@/lib/auth";
 import { goBack } from "@/lib/navigation";
 import { KeyboardShift } from "@/ui/keyboard";
 import { theme } from "@/ui/theme";
-import { Bell } from "./agent-bell";
+import { ManonFace } from "./agent-bell";
 import { AgentBrief, Chips } from "./agent-brief";
 import { ActionCard } from "./agent-card";
 import { AgentComposer } from "./agent-composer";
@@ -104,12 +104,12 @@ function stepText(step: AgentStep | null): string {
   return label ?? step.sujet ?? (t.steps.start as string);
 }
 
-/** La sonnette tinte pendant qu'elle travaille, avec ce qu'elle est en train de faire. */
+/** Son portrait s'anime pendant qu'elle travaille, avec ce qu'elle est en train de faire. */
 function Working({ step }: { step: AgentStep | null }) {
   const text = stepText(step);
   return (
     <View role="status" style={styles.working}>
-      <Bell size={30} ringing />
+      <ManonFace size={30} working />
       <Animated.View
         key={text}
         entering={FadeInDown.duration(200).reduceMotion(ReduceMotion.System)}
@@ -272,7 +272,7 @@ export function AgentScreen({
         ) : (
           <>
             <View style={styles.bell}>
-              <Bell size={42} />
+              <ManonFace size={42} />
             </View>
             <View style={styles.fill}>
               <Text role="heading" style={styles.name}>

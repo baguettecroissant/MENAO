@@ -165,7 +165,7 @@ export function SecretaryView({
   const home = `${base}/secretaire`;
   const settingsHref = `${home}?vue=reglages`;
   const darkPill =
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-pill bg-foreground px-[1.125rem] text-sm font-semibold text-background hover:opacity-90 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-pill bg-ink px-[1.125rem] text-sm font-semibold text-background hover:opacity-90 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
   const outlinePill =
     "inline-flex min-h-11 items-center justify-center gap-2 rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
 
@@ -341,7 +341,7 @@ function LineCard({
   return (
     <section
       aria-labelledby="secretaire-ligne"
-      className="flex flex-col gap-3 rounded-[1.5rem] bg-foreground p-[1.375rem] text-primary-foreground"
+      className="flex flex-col gap-3 rounded-[1.5rem] bg-ink p-[1.375rem] text-primary-foreground"
     >
       <h2 id="secretaire-ligne" className="text-lg font-extrabold">
         {tl.cardTitle}

@@ -81,7 +81,7 @@ export function DemoDocument({
                 aria-current={piece === "carte_identite" || undefined}
                 className={`flex min-h-11 items-center justify-center rounded-pill border px-1.5 text-center text-[0.8125rem] leading-tight font-bold ${
                   piece === "carte_identite"
-                    ? "border-foreground bg-foreground text-surface"
+                    ? "border-ink bg-ink text-surface"
                     : "border-border bg-surface text-label"
                 }`}
               >

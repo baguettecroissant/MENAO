@@ -177,11 +177,11 @@ function Pricing({
   ].filter((f): f is [string, string, string | null] => !!f);
   return (
     <section aria-label={pr.title} className="flex flex-col">
-      <dl className="mb-3 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-foreground/75 text-surface sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-[1.5fr]">
+      <dl className="mb-3 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-ink/75 text-surface sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-[1.5fr]">
         {figures.map(([label, value, hint], i) => (
           <div
             key={label}
-            className={`flex flex-col gap-0.5 bg-foreground px-4 py-3 whitespace-nowrap sm:px-3.5 ${i === 0 && figures.length % 2 ? "col-span-2 sm:col-span-1" : ""}`}
+            className={`flex flex-col gap-0.5 bg-ink px-4 py-3 whitespace-nowrap sm:px-3.5 ${i === 0 && figures.length % 2 ? "col-span-2 sm:col-span-1" : ""}`}
           >
             <dt className="text-xs opacity-75">{label}</dt>
             <dd

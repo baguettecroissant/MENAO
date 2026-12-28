@@ -68,7 +68,7 @@ const endAfter = (start: string, minutes: number) =>
 
 const chip = (on: boolean) =>
   `min-h-11 rounded-pill px-3.5 text-sm font-semibold focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
-    on ? "bg-foreground text-surface" : "border border-border bg-surface hover:bg-background"
+    on ? "bg-ink text-surface" : "border border-border bg-surface hover:bg-background"
   }`;
 const field = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
 const check = "flex min-h-11 cursor-pointer items-center gap-2.5 text-[0.9375rem] font-medium";

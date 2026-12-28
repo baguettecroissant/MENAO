@@ -60,7 +60,7 @@ export function VoicePlayer({
   }
 
   const tone = mine
-    ? "rounded-br-md bg-foreground text-surface"
+    ? "rounded-br-md bg-ink text-surface"
     : "rounded-bl-md border border-border bg-surface text-foreground";
   return (
     <div className={`flex w-64 max-w-full flex-col gap-1 rounded-[1.125rem] px-3 py-2.5 ${tone}`}>
@@ -71,7 +71,7 @@ export function VoicePlayer({
           disabled={!url || failed}
           aria-label={playing ? t.pause : t.play}
           className={`flex size-10 shrink-0 items-center justify-center rounded-full focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none disabled:opacity-50 ${
-            mine ? "bg-surface text-foreground" : "bg-foreground text-surface"
+            mine ? "bg-surface text-foreground" : "bg-ink text-surface"
           }`}
         >
           {playing ? (
@@ -85,7 +85,7 @@ export function VoicePlayer({
           className={`h-1.5 flex-1 overflow-hidden rounded-full ${mine ? "bg-surface/30" : "bg-border"}`}
         >
           <div
-            className={`h-full rounded-full ${mine ? "bg-surface" : "bg-foreground"}`}
+            className={`h-full rounded-full ${mine ? "bg-surface" : "bg-ink"}`}
             style={{ width: `${Math.round(progress * 100)}%` }}
           />
         </div>

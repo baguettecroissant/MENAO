@@ -46,7 +46,7 @@ function Chips({
               onChange={() => onChange(option.value)}
               className={radioInput}
             />
-            <span className="flex h-11 items-center justify-center rounded-[0.875rem] border border-border bg-surface px-1 text-sm font-semibold whitespace-nowrap peer-checked:border-foreground peer-checked:bg-foreground peer-checked:text-surface peer-focus-visible:ring-4 peer-focus-visible:ring-primary/20">
+            <span className="flex h-11 items-center justify-center rounded-[0.875rem] border border-border bg-surface px-1 text-sm font-semibold whitespace-nowrap peer-checked:border-ink peer-checked:bg-ink peer-checked:text-surface peer-focus-visible:ring-4 peer-focus-visible:ring-primary/20">
               {option.label}
             </span>
           </label>

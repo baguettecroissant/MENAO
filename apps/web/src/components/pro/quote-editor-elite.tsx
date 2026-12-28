@@ -163,7 +163,7 @@ export function TermsCard({
                     setMode(m);
                     apply(input, m);
                   }}
-                  className="min-h-9 rounded-pill px-4 text-sm font-medium hover:bg-surface focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none aria-checked:bg-foreground aria-checked:font-semibold aria-checked:text-surface"
+                  className="min-h-9 rounded-pill px-4 text-sm font-medium hover:bg-surface focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none aria-checked:bg-ink aria-checked:font-semibold aria-checked:text-surface"
                 >
                   {m === "percent" ? t.discountPercent : t.discountAmount}
                 </button>

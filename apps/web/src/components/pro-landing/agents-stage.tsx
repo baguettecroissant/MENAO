@@ -117,7 +117,7 @@ function Chat() {
   return (
     <>
       <span className="flex items-center gap-3">
-        <RealObject name="sonnette" className="size-11 shrink-0" />
+        <RealObject name="manon" className="size-11 shrink-0" />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-bold">{t.chat.name}</span>
           <span className="text-sm text-muted-foreground">{t.chat.role}</span>

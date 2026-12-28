@@ -194,7 +194,7 @@ export function QuoteToast({
       {notice && (
         <p
           key={notice.id}
-          className="pointer-events-auto flex max-w-xl items-center gap-4 rounded-card bg-foreground px-4 py-3 text-sm font-medium text-surface shadow-raised animate-menao-fade-up"
+          className="pointer-events-auto flex max-w-xl items-center gap-4 rounded-card bg-ink px-4 py-3 text-sm font-medium text-surface shadow-raised animate-menao-fade-up"
         >
           <span className="min-w-0">{notice.text}</span>
           {notice.undo && (

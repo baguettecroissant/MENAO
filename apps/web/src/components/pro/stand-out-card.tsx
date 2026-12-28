@@ -85,7 +85,7 @@ export function StandOutCard({
 
       <div className="ob-stand grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18.75rem] lg:gap-5">
         {/* Jauge : les points de ce bloc déjà gagnés et ceux qui restent. */}
-        <div className="ob-kraft flex flex-col gap-2 rounded-input bg-foreground px-4 py-3.5 text-surface">
+        <div className="ob-kraft flex flex-col gap-2 rounded-input bg-ink px-4 py-3.5 text-surface">
           <div className="flex flex-col gap-0.5 text-sm sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
             <span className="font-semibold text-surface/75">{t.score}</span>
             <span className="text-surface/75">
@@ -172,7 +172,7 @@ function Tile({ item, doneLabel }: { item: StandOutItem; doneLabel: string }) {
       <div className="flex items-start justify-between gap-2.5">
         <span
           className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
-            item.done ? "bg-success-soft text-success" : "bg-foreground text-surface"
+            item.done ? "bg-success-soft text-success" : "bg-ink text-surface"
           }`}
         >
           <Icon aria-hidden="true" className="size-5" />

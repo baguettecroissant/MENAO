@@ -227,9 +227,10 @@ export async function requireTeamPermission(permission: TeamPermission) {
 /** Demandes reçues et chantiers de l'artisan, partagés entre la coque et le tableau de bord. */
 export const artisanActivity = cache(async () => {
   const { supabase } = await requireProSpace();
-  const [{ data: inbox }, { data: chantiers }] = await Promise.all([
-    supabase.rpc("artisan_inbox"),
-    supabase.rpc("artisan_chantiers"),
+  // Une panne passagère ne doit jamais s'afficher « 0 demande » (F-406).
+  const [inbox, chantiers] = await Promise.all([
+    mustRead(() => supabase.rpc("artisan_inbox")),
+    mustRead(() => supabase.rpc("artisan_chantiers")),
   ]);
   return { inbox: inbox ?? [], chantiers: chantiers ?? [] };
 });
@@ -289,7 +290,8 @@ export const proShellBadges = cache(async () => {
     { count: reviewsToAnswer },
     { count: secretaryToHandle },
   ] = await Promise.all([
-    artisanActivity(),
+    // Lecture impossible : pas de pastille, la page dit elle-même l'erreur.
+    artisanActivity().catch(() => ({ inbox: [], chantiers: [] })),
     space.supabase.rpc("my_unread_messages"),
     // Avis publiés sans réponse de l'artisan (F-28).
     space.supabase

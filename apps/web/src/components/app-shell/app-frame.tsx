@@ -35,7 +35,8 @@ import {
   type Badges,
   type Space,
 } from "./nav-config";
-import { SidebarContent, type Visibility } from "./sidebar";
+import { SidebarContent } from "./sidebar";
+import { WorkbenchMenu, type Visibility } from "./workbench-menu";
 
 const t = fr.appShell;
 
@@ -54,6 +55,7 @@ export function AppFrame({
   badges: badgesInput,
   account,
   visibility,
+  company = null,
   initialCollapsed,
   topBanner = null,
   children,
@@ -63,6 +65,7 @@ export function AppFrame({
   badges: Badges | Promise<Badges>;
   account: ShellAccount | null;
   visibility: Visibility | null;
+  company?: string | null;
   initialCollapsed: boolean;
   /** Bandeau fin au-dessus de la barre du haut (données d'exemple, ADR 0184). */
   topBanner?: ReactNode;
@@ -103,7 +106,8 @@ export function AppFrame({
   // Espace pro, exemples et commercial (ADR 0262) : pas de barre du haut sur ordinateur, elle ne
   // faisait que répéter le titre de la page ; repli du menu et cloche passent dans le menu latéral.
   // Client et back-office la gardent pour leur recherche.
-  const sidebarTools = space === "pro" || space === "exemples" || space === "commercial";
+  const workbench = space === "pro" || space === "exemples" ? space : null;
+  const sidebarTools = workbench !== null || space === "commercial";
   // Pastille des messages à jour sans recharger la page (F-40).
   const unreadMessages = useLiveUnreadMessages(badges.messages, Boolean(messagesHref && account));
   const liveBadges = useMemo(
@@ -125,7 +129,7 @@ export function AppFrame({
   }
 
   return (
-    <div className={`flex min-h-dvh bg-background ${appTheme}`}>
+    <div className={`flex min-h-dvh bg-background ${appTheme} ${workbench ? "wk" : ""}`}>
       <a
         href="#contenu"
         className="sr-only z-50 rounded-pill bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -134,18 +138,33 @@ export function AppFrame({
       </a>
 
       <aside
-        className={`sticky top-0 hidden h-dvh shrink-0 border-r border-border bg-surface transition-[width] duration-200 lg:block ${
-          collapsed ? "w-[4.75rem]" : "w-[17rem]"
+        data-collapsed={collapsed || undefined}
+        className={`sticky top-0 hidden h-dvh shrink-0 lg:block ${
+          workbench
+            ? "wk-side"
+            : `border-r border-border bg-surface transition-[width] duration-200 ${collapsed ? "w-[4.75rem]" : "w-[17rem]"}`
         }`}
       >
-        <SidebarContent
-          space={space}
-          badges={liveBadges}
-          account={account}
-          visibility={visibility}
-          collapsed={collapsed}
-          onToggle={sidebarTools ? toggle : undefined}
-        />
+        {workbench ? (
+          // Espace artisan : son propre menu, « Établi » (ADR 0614).
+          <WorkbenchMenu
+            space={workbench}
+            company={company}
+            badges={liveBadges}
+            account={account}
+            visibility={visibility}
+            collapsed={collapsed}
+            onToggle={toggle}
+          />
+        ) : (
+          <SidebarContent
+            space={space as Exclude<Space, "pro" | "exemples">}
+            badges={liveBadges}
+            account={account}
+            collapsed={collapsed}
+            onToggle={sidebarTools ? toggle : undefined}
+          />
+        )}
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -256,7 +275,7 @@ export function AppFrame({
                 <span className="max-sm:hidden">{fr.clientSpace.top.start}</span>
               </Link>
             )}
-            {/* Conversation ouverte sur téléphone : la sonnette de l'assistante monte ici (ADR 0590). */}
+            {/* Conversation ouverte sur téléphone : le portrait de l'assistante monte ici (ADR 0590). */}
             {(space === "pro" || space === "exemples") && (
               <span id="agent-entete" className="contents" />
             )}
@@ -370,7 +389,7 @@ export function AppFrame({
           // Clic sur le fond assombri, en dehors du tiroir.
           if (event.target === event.currentTarget) setDrawerFor(null);
         }}
-        className="m-0 h-dvh max-h-none w-[85vw] max-w-xs bg-surface p-0 text-foreground shadow-raised backdrop:bg-[#0b1230]/50 lg:hidden"
+        className={`m-0 h-dvh max-h-none w-[85vw] max-w-xs p-0 text-foreground shadow-raised backdrop:bg-[#0b1230]/50 lg:hidden ${workbench ? "wk-drawer" : "bg-surface"}`}
       >
         <div className="relative h-full">
           <button
@@ -381,16 +400,23 @@ export function AppFrame({
           >
             <X aria-hidden="true" className="size-5" />
           </button>
-          {drawerOpen && (
-            <SidebarContent
-              space={space}
-              badges={liveBadges}
-              account={null}
-              role={account?.role}
-              teamPosition={account?.teamPosition}
-              visibility={visibility}
-            />
-          )}
+          {drawerOpen &&
+            (workbench ? (
+              <WorkbenchMenu
+                space={workbench}
+                company={company}
+                badges={liveBadges}
+                account={account}
+                visibility={visibility}
+              />
+            ) : (
+              <SidebarContent
+                space={space as Exclude<Space, "pro" | "exemples">}
+                badges={liveBadges}
+                account={null}
+                role={account?.role}
+              />
+            ))}
         </div>
       </dialog>
     </div>

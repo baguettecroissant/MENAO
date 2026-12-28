@@ -90,13 +90,13 @@ function stepText(step: AgentStep | null): string {
   return label ?? step.sujet ?? (t.steps.start as string);
 }
 
-/** La sonnette vibre pendant qu'elle travaille, avec ce qu'elle est en train de faire. */
+/** Son portrait s'anime pendant qu'elle travaille, avec ce qu'elle est en train de faire. */
 function Working({ step }: { step: AgentStep | null }) {
   const text = stepText(step);
   return (
     <p role="status" className="flex items-center gap-2.5 self-start py-1 text-[0.9375rem]">
       <span className="agent-ringing" aria-hidden="true">
-        <RealObject name="sonnette" className="size-7" />
+        <RealObject name="manon" className="size-7" />
       </span>
       <span key={text} className="animate-menao-fade-up text-muted-foreground">
         {frenchSpacing(text)}
@@ -394,7 +394,7 @@ export function AgentPanel({
             </>
           ) : (
             <>
-              <RealObject name="sonnette" className="size-10" />
+              <RealObject name="manon" className="size-10" />
               <div className="flex min-w-0 flex-1 flex-col">
                 <h2 className="font-sans text-base leading-tight font-bold">{t.name}</h2>
                 <p className="text-[0.8125rem] text-muted-foreground">{t.role}</p>

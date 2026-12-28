@@ -40,7 +40,7 @@ export function DocumentHelpSteps({ type }: { type: RequiredDocumentType }) {
               aria-pressed={i === index}
               onClick={() => setIndex(i)}
               className={`min-h-10 flex-1 rounded-pill px-2 text-sm font-semibold ${focusRing} ${
-                i === index ? "bg-foreground text-white" : "text-foreground hover:bg-background"
+                i === index ? "bg-ink text-white" : "text-foreground hover:bg-background"
               }`}
             >
               {v.label}
@@ -51,7 +51,7 @@ export function DocumentHelpSteps({ type }: { type: RequiredDocumentType }) {
       <ol className="flex flex-col gap-3">
         {variant.steps.map((step, i) => (
           <li key={step} className="flex gap-3 text-[0.9375rem] leading-relaxed">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-bold text-white">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-bold text-white">
               {i + 1}
             </span>
             {step}

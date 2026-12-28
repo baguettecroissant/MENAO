@@ -85,7 +85,7 @@ function VideoDialog({
       onClick={(event) => {
         if (event.target === event.currentTarget) dialog.current?.close();
       }}
-      className="m-auto max-h-[92dvh] w-[min(24rem,92vw)] rounded-card bg-foreground p-0 backdrop:bg-foreground/70"
+      className="m-auto max-h-[92dvh] w-[min(24rem,92vw)] rounded-card bg-ink p-0 backdrop:bg-ink/70"
     >
       <div className="relative">
         <video

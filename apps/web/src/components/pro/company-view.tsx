@@ -241,7 +241,7 @@ export function CompanyView({
               {company.verified && <VerifiedBadge>{t.verified}</VerifiedBadge>}
               {company.insured && <VerifiedBadge>{t.insured}</VerifiedBadge>}
               {company.planName && (
-                <span className="inline-flex items-center rounded-chip bg-foreground px-2.5 py-1 text-xs font-bold text-surface">
+                <span className="inline-flex items-center rounded-chip bg-ink px-2.5 py-1 text-xs font-bold text-surface">
                   {t.plan(company.planName)}
                 </span>
               )}
@@ -347,7 +347,7 @@ function RenewalAlert({
       {href && (
         <Link
           href={href as Route}
-          className="inline-flex min-h-10 items-center rounded-pill bg-foreground px-4 text-sm font-semibold text-surface hover:opacity-90 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+          className="inline-flex min-h-10 items-center rounded-pill bg-ink px-4 text-sm font-semibold text-surface hover:opacity-90 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
         >
           {home.documentAction}
         </Link>

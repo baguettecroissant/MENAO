@@ -243,7 +243,7 @@ export function ReadingScreen({
 
   if (!inBrowser) return null;
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-[2px]">
       <div
         role="dialog"
         aria-modal="true"

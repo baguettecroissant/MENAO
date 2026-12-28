@@ -34,6 +34,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { teamCan, type TeamPermission, type TeamPosition } from "@menao/core";
+import type { ObjectName } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 
 // « exemples » : aperçu de l'espace pro rempli d'exemples (ADR 0184). « commercial » : commerciaux
@@ -58,6 +59,8 @@ export type NavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
+  /** Espace artisan : l'objet photographié à la place de l'icône (« Établi », ADR 0614). */
+  object?: ObjectName;
   /** Compteur d'éléments à traiter affiché à côté du libellé. */
   badge?: BadgeKey;
   /** Rubrique active seulement sur son adresse exacte (et sur `also`). */
@@ -79,8 +82,6 @@ export type NavItem = {
 export type NavSection = {
   label?: string;
   items: readonly NavItem[];
-  /** Rubriques en bas du menu, sous la visibilité de la fiche (lot 104, ADR 0447). */
-  footer?: boolean;
 };
 
 /** Menu replié ou déplié, mémorisé dans un cookie pour un premier affichage sans saut. */
@@ -164,24 +165,26 @@ export const SPACE_MESSAGES: Partial<Record<Space, string>> = {
 
 // Menu regroupé (ADR 0188) : huit rubriques depuis la Secrétaire (ADR 0244). « Argent » réunit devis,
 // factures et dépenses ; « Ma vitrine », fiche, avis, niveau et partage (onglets en haut de ces
-// pages). Lot 104 (ADR 0447) : « Mon entreprise » en bas, sans section « Compte » d'une ligne.
+// pages). « Mon entreprise » ferme la liste (ADR 0447), un objet réel par rubrique (ADR 0614).
 const PRO_NAV: readonly NavSection[] = [
   {
     items: [
-      { href: "/pro/tableau-de-bord", label: fr.pro.space.home, icon: LayoutGrid },
+      { href: "/pro/tableau-de-bord", label: fr.pro.space.home, icon: LayoutGrid, object: "cafe" },
       {
         href: "/pro/demandes",
         label: fr.pro.space.requests,
         icon: Inbox,
+        object: "lettre",
         badge: "requests",
         team: "requests",
       },
-      { href: "/pro/chantiers", label: fr.pro.space.chantiers, icon: HardHat },
-      { href: "/pro/agenda", label: fr.pro.space.agenda, icon: CalendarDays },
+      { href: "/pro/chantiers", label: fr.pro.space.chantiers, icon: HardHat, object: "casque" },
+      { href: "/pro/agenda", label: fr.pro.space.agenda, icon: CalendarDays, object: "ephemeride" },
       {
         href: "/pro/messages",
         label: fr.pro.space.messages,
         icon: MessageCircle,
+        object: "carte",
         badge: "messages",
       },
       // Secrétaire dédiée (ADR 0244) : rubrique propre, pastille des appels à traiter.
@@ -189,6 +192,7 @@ const PRO_NAV: readonly NavSection[] = [
         href: "/pro/secretaire",
         label: fr.pro.space.secretary,
         icon: Headset,
+        object: "combine",
         badge: "secretary",
         team: "secretary",
       },
@@ -198,6 +202,7 @@ const PRO_NAV: readonly NavSection[] = [
         examplesHref: "/pro/devis",
         label: fr.pro.space.money,
         icon: Wallet,
+        object: "terminal",
         badge: "quotes",
         also: [
           "/pro/devis",
@@ -214,20 +219,17 @@ const PRO_NAV: readonly NavSection[] = [
         href: "/pro/profil",
         label: fr.pro.space.storefront,
         icon: Store,
+        object: "cocarde",
         badge: "reviews",
         also: ["/pro/avis", "/pro/grade", "/pro/partager", "/pro/cartes-de-visite"],
         team: "storefront",
       },
-    ],
-  },
-  {
-    footer: true,
-    items: [
       // « Mon entreprise » : activité, dossier, paiements, formule et équipe (ADR 0447).
       {
         href: "/pro/entreprise",
         label: fr.pro.space.myCompany,
         icon: Building2,
+        object: "chemise",
         badge: "company",
         also: ["/pro/equipe"],
       },

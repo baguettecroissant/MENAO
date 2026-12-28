@@ -54,7 +54,7 @@ function Box({
       />
       <span
         aria-hidden="true"
-        className="inline-flex size-[1.125rem] items-center justify-center rounded-[5px] border-[1.5px] border-border-strong bg-surface text-surface peer-checked:border-foreground peer-checked:bg-foreground"
+        className="inline-flex size-[1.125rem] items-center justify-center rounded-[5px] border-[1.5px] border-border-strong bg-surface text-surface peer-checked:border-ink peer-checked:bg-ink"
       >
         <Check className="size-3" strokeWidth={3} />
       </span>

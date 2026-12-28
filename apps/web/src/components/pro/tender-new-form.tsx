@@ -169,7 +169,7 @@ function ModeCard({
           <span className="text-[0.97rem] font-semibold">{title}</span>
           {badge && (
             <span
-              className={`rounded-chip bg-foreground px-2 py-0.5 text-xs font-bold text-surface ${compact ? "max-sm:hidden" : ""}`}
+              className={`rounded-chip bg-ink px-2 py-0.5 text-xs font-bold text-surface ${compact ? "max-sm:hidden" : ""}`}
             >
               {badge}
             </span>

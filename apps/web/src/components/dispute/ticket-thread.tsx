@@ -35,7 +35,7 @@ export function TicketThread({
           } ${
             // Refonte « Nette » (ADR 0258) : mes messages en bulles bleu nuit à droite.
             entry.fromStaff === (mine === "staff")
-              ? "in-[.app-nette]:max-w-[85%] in-[.app-nette]:self-end in-[.app-nette]:rounded-[1.125rem] in-[.app-nette]:rounded-br-md in-[.app-nette]:border-0 in-[.app-nette]:bg-foreground in-[.app-nette]:px-4 in-[.app-nette]:text-white"
+              ? "in-[.app-nette]:max-w-[85%] in-[.app-nette]:self-end in-[.app-nette]:rounded-[1.125rem] in-[.app-nette]:rounded-br-md in-[.app-nette]:border-0 in-[.app-nette]:bg-ink in-[.app-nette]:px-4 in-[.app-nette]:text-white"
               : "in-[.app-nette]:max-w-[85%] in-[.app-nette]:self-start in-[.app-nette]:rounded-[1.125rem] in-[.app-nette]:rounded-bl-md in-[.app-nette]:border in-[.app-nette]:border-border in-[.app-nette]:bg-surface in-[.app-nette]:px-4"
           }`}
         >

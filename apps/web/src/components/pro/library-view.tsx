@@ -258,7 +258,7 @@ export function LibraryView({
                 data-nav="local"
                 onClick={filterClick(tabFilters(v))}
                 aria-current={view === v ? "page" : undefined}
-                className="flex min-h-9 items-center justify-center rounded-pill px-4 text-sm font-medium whitespace-nowrap hover:bg-background aria-[current=page]:bg-foreground aria-[current=page]:font-semibold aria-[current=page]:text-surface max-sm:flex-auto max-sm:px-3"
+                className="flex min-h-9 items-center justify-center rounded-pill px-4 text-sm font-medium whitespace-nowrap hover:bg-background aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-surface max-sm:flex-auto max-sm:px-3"
               >
                 {t.views[v]}
                 {v !== "menao" &&
@@ -353,7 +353,7 @@ export function LibraryView({
                         data-nav="local"
                         onClick={filterClick(chipFilters(f.value))}
                         aria-current={filter === f.value ? "page" : undefined}
-                        className="flex min-h-9 items-center rounded-pill border border-border bg-surface px-3.5 text-sm font-medium whitespace-nowrap hover:bg-background aria-[current=page]:border-foreground aria-[current=page]:bg-foreground aria-[current=page]:font-semibold aria-[current=page]:text-surface"
+                        className="flex min-h-9 items-center rounded-pill border border-border bg-surface px-3.5 text-sm font-medium whitespace-nowrap hover:bg-background aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-surface"
                       >
                         {f.label}
                       </Link>

@@ -80,7 +80,7 @@ function Working({ steps }: { steps: PlanChatStep[] }) {
 }
 
 const Question = ({ text }: { text: string }) => (
-  <p className="max-w-[85%] self-end rounded-[1.25rem] rounded-br-md bg-foreground px-4 py-2.5 text-[0.9688rem] text-surface">
+  <p className="max-w-[85%] self-end rounded-[1.25rem] rounded-br-md bg-ink px-4 py-2.5 text-[0.9688rem] text-surface">
     {text}
   </p>
 );

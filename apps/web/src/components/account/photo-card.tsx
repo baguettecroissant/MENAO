@@ -32,7 +32,7 @@ export function AccountPhotoCard({
         ) : (
           <span
             aria-hidden="true"
-            className="flex size-28 shrink-0 items-center justify-center rounded-full bg-foreground font-display text-3xl font-bold text-white"
+            className="flex size-28 shrink-0 items-center justify-center rounded-full bg-ink font-display text-3xl font-bold text-white"
           >
             {initials}
           </span>

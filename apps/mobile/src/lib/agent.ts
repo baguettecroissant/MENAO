@@ -79,7 +79,7 @@ const backend: AgentBackend = {
   },
 };
 
-/** Ni espace artisan ni exemples : rien à lire, la sonnette ne s'affiche pas. */
+/** Ni espace artisan ni exemples : rien à lire, son portrait ne s'affiche pas. */
 const silent: AgentBackend = { ...backend, load: () => Promise.resolve(null) };
 
 /** Un geste passé change l'agenda, les messages… : les écrans affichés se relisent. */
