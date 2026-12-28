@@ -1,6 +1,7 @@
 {
   "nodeModulesDir": "none",
   "imports": {
+    "../../../packages/core/src/public-holidays": "../../../packages/core/src/public-holidays.ts",
     "../../../packages/core/src/voice-assistant": "../../../packages/core/src/voice-assistant.ts",
     "@anthropic-ai/sdk": "npm:@anthropic-ai/sdk@0.128.0",
     "@supabase/supabase-js": "npm:@supabase/supabase-js@2.117.3",

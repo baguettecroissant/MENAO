@@ -8,7 +8,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { DayLeaf } from "@/components/objects/objects";
 import { FoldGroup, FoldRow } from "@/components/pro/fold";
-import { AllDone, TodoObject, todoLine } from "@/components/pro/todo-list";
+import {
+  AllDone,
+  TodoObject,
+  callsLine,
+  todoLine,
+  type TodoLine,
+} from "@/components/pro/todo-list";
 import { fr } from "@/i18n/fr";
 import type {
   DashboardAppointment,
@@ -53,16 +59,19 @@ export type TodoRequest = {
 
 /**
  * « À faire maintenant » : la plus pressée en grand avec son bouton, les autres en lignes. Un seul
- * bouton bleu sur la page.
+ * bouton bleu sur la page. Les appels pris par la secrétaire et pas encore traités y sont aussi, en
+ * tête s'il y a une urgence.
  */
 export function TodoCard({
   items,
+  calls,
   base,
   requests,
   clients,
   now,
 }: {
   items: TodoItem[];
+  calls: { count: number; urgent: number };
   base: string;
   /** Par demande. */
   requests: Record<string, TodoRequest>;
@@ -71,7 +80,16 @@ export function TodoCard({
   now: Date;
 }) {
   const [all, setAll] = useState(false);
-  if (items.length === 0) return <AllDone />;
+  const lines: { l: TodoLine; item?: TodoItem }[] = items.map((item) => ({
+    l: todoLine(item, base),
+    item,
+  }));
+  if (calls.count > 0) {
+    lines.splice(calls.urgent > 0 ? 0 : Math.min(1, lines.length), 0, {
+      l: callsLine(calls, base),
+    });
+  }
+  if (lines.length === 0) return <AllDone />;
   return (
     <section aria-labelledby="todo-title" className={`@container/todo ${card}`}>
       <div className="flex items-center gap-3 px-4 pt-4.5 pb-3.5 sm:px-6 sm:pt-5">
@@ -82,9 +100,9 @@ export function TodoCard({
           aria-hidden="true"
           className="grid h-6 min-w-6 place-items-center rounded-pill bg-ink px-1.5 text-[0.8125rem] font-bold text-surface tabular-nums"
         >
-          {items.length}
+          {lines.length}
         </span>
-        {items.length > TODO_SHOWN && (
+        {lines.length > TODO_SHOWN && (
           <button
             type="button"
             aria-expanded={all}
@@ -96,20 +114,20 @@ export function TodoCard({
         )}
       </div>
       <ul>
-        {(all ? items : items.slice(0, TODO_SHOWN)).map((item, index) => {
-          const l = todoLine(item, base);
-          const request = item.kind === "demande" ? requests[item.id] : undefined;
+        {(all ? lines : lines.slice(0, TODO_SHOWN)).map(({ l, item }, index) => {
+          const request = item?.kind === "demande" ? requests[item.id] : undefined;
           const detail =
             request?.detail ??
-            (item.kind === "devis" ? clients[item.chantierId] : undefined) ??
-            l.detail;
+            (item?.kind === "devis" ? clients[item.chantierId] : undefined) ??
+            // Le titre des travaux est déjà en gras : il ne reste que le lieu.
+            (item && "place" in item ? item.place : l.detail);
           const label = [l.title, l.detail, l.accessoryLabel ?? l.accessory]
             .filter(Boolean)
             .join(", ");
           const action =
-            item.kind === "demande"
+            item?.kind === "demande"
               ? t.seeRequest
-              : item.kind === "rdv"
+              : item?.kind === "rdv"
                 ? t.openChantier
                 : l.accessory;
           // Le genre au-dessus, la chose à faire en gras : « Devis à envoyer », « Cuisine : évier ».

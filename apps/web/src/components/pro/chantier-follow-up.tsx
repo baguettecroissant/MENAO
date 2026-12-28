@@ -78,6 +78,7 @@ import { SituationButton } from "./situation-drawer";
 import {
   RequestBrief,
   RequestContact,
+  clientPhoto,
   RequestDetails,
   RequestWords,
   requestHomeLine,
@@ -720,11 +721,11 @@ export function ArtisanFollowUpView({
                 {amendments?.block}
               </Fold>
             )}
-            <Fold icon={UserRound} title={clientName} detail={placeOf(c)}>
+            <Fold icon={UserRound} visual={clientPhoto(c)} title={clientName} detail={placeOf(c)}>
               {mine ? (
                 <ClientChantierCard c={c} example={example} />
               ) : (
-                <RequestContact detail={c} />
+                <RequestContact detail={c} person={false} />
               )}
             </Fold>
             {!mine && (

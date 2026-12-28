@@ -102,6 +102,7 @@ export function DashboardView({
     month: ComponentProps<typeof MonthCard>["month"] | null;
     renewals: ComponentProps<typeof WatchGroup>["renewals"];
     latestReview: ComponentProps<typeof WatchGroup>["review"];
+    calls: ComponentProps<typeof TodoCard>["calls"];
     requests: ComponentProps<typeof TodoCard>["requests"];
     clients: ComponentProps<typeof TodoCard>["clients"];
   };
@@ -131,6 +132,7 @@ export function DashboardView({
               <TodoCard
                 items={todo}
                 base={base}
+                calls={live.calls}
                 requests={live.requests}
                 clients={live.clients}
                 now={live.now}

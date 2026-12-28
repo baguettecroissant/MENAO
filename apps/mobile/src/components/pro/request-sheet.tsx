@@ -258,27 +258,44 @@ function ContactLine({
   );
 }
 
-/** Le client une fois le rendez-vous fixé : photo, téléphone, e-mail, adresse et carte. */
-export function RequestContact({ detail: r }: { detail: RequestDetail }) {
+/** Photo du client, à la place de l'icône de sa ligne ; rien sans photo. */
+export const clientPhoto = (r: Pick<RequestDetail, "client">) =>
+  r.client.avatar_path ? (
+    <AvatarImage uri={publicUrl("avatars", r.client.avatar_path)} style={styles.linePhoto} />
+  ) : undefined;
+
+/**
+ * Le client une fois le rendez-vous fixé : photo, téléphone, e-mail, adresse et carte. `person` à
+ * `false` sous une ligne qui porte déjà son nom et son adresse (fiche d'un chantier, F-455).
+ */
+export function RequestContact({
+  detail: r,
+  person = true,
+}: {
+  detail: RequestDetail;
+  person?: boolean;
+}) {
   const name = [r.client.first_name, r.client.last_name].filter(Boolean).join(" ");
   const place = r.adresse ?? [r.code_postal, r.ville_nom].filter(Boolean).join(" ");
   const { phone, email } = r.client;
   return (
     <>
-      <View style={styles.person}>
-        {/* Photo du client une fois la demande acceptée (ADR 0360), sinon son initiale. */}
-        {r.client.avatar_path ? (
-          <AvatarImage uri={publicUrl("avatars", r.client.avatar_path)} style={styles.avatar} />
-        ) : (
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{(r.client.first_name ?? "?").charAt(0)}</Text>
+      {person ? (
+        <View style={styles.person}>
+          {/* Photo du client une fois la demande acceptée (ADR 0360), sinon son initiale. */}
+          {r.client.avatar_path ? (
+            <AvatarImage uri={publicUrl("avatars", r.client.avatar_path)} style={styles.avatar} />
+          ) : (
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{(r.client.first_name ?? "?").charAt(0)}</Text>
+            </View>
+          )}
+          <View style={styles.flex}>
+            <Text style={styles.name}>{name || t.client}</Text>
+            {place ? <Text style={styles.small}>{place}</Text> : null}
           </View>
-        )}
-        <View style={styles.flex}>
-          <Text style={styles.name}>{name || t.client}</Text>
-          {place ? <Text style={styles.small}>{place}</Text> : null}
         </View>
-      </View>
+      ) : null}
       <View>
         {phone ? (
           <ContactLine
@@ -324,6 +341,7 @@ export function RequestContact({ detail: r }: { detail: RequestDetail }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
+  linePhoto: { width: 40, height: 40, borderRadius: 12 },
   tight: { gap: spacing(1) },
   body: { fontFamily: font.regular, fontSize: 16, lineHeight: 24, color: colors.foreground },
   quote: { fontFamily: font.regular, fontSize: 17, lineHeight: 26, color: colors.foreground },

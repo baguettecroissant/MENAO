@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useContext, useState, useTransition } from "react";
 import { fr } from "@/i18n/fr";
 import { markSecretaryCall } from "@/lib/artisan/secretary-call-actions";
-import { SECRETARY_KEY } from "@/lib/artisan/menu-queries";
+import { HOME_KEY, SECRETARY_KEY } from "@/lib/artisan/menu-queries";
 
 /**
  * « Traité » d'un appel de la secrétaire (F-276, ADR 0472), sur sa carte ou sur sa fiche : la liste
@@ -35,6 +35,8 @@ export function SecretaryCallToggle({
       const ok = await markSecretaryCall(id, !done);
       if (!ok) return setFailed(true);
       await queryClient?.invalidateQueries({ queryKey: SECRETARY_KEY });
+      // « À faire maintenant » compte aussi ces appels.
+      void queryClient?.invalidateQueries({ queryKey: HOME_KEY });
       router.refresh();
     });
   }

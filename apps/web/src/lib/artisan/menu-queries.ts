@@ -63,6 +63,8 @@ export const agendaFrameQuery = {
 };
 
 export const SECRETARY_KEY = [...PRO_KEY, "secretaire"] as const;
+/** L'accueil, quelle que soit l'entreprise (début de `dashboardKey`). */
+export const HOME_KEY = [...PRO_KEY, "accueil"] as const;
 export const secretaryQuery = { queryKey: SECRETARY_KEY, queryFn: () => refreshSecretaryView() };
 
 export const STOREFRONT_KEY = [...PRO_KEY, "vitrine"] as const;

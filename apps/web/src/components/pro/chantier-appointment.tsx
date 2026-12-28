@@ -44,6 +44,7 @@ import { QuoteDraftCard, QuoteDraftCheckList } from "./quote-draft-card";
 import {
   RequestBrief,
   RequestContact,
+  clientPhoto,
   RequestDetails,
   RequestWords,
   requestHomeLine,
@@ -378,6 +379,7 @@ export function ChantierAppointmentView({
             {/* Client du carnet, devis envoyé : le lien à lui transmettre est là, ligne ouverte. */}
             <Fold
               icon={UserRound}
+              visual={clientPhoto(c)}
               title={clientNameOf(c)}
               detail={placeOf(c)}
               open={mine && status === "devis_envoye"}
@@ -385,7 +387,7 @@ export function ChantierAppointmentView({
               {mine ? (
                 <ClientChantierCard c={c} example={example} />
               ) : (
-                <RequestContact detail={c} />
+                <RequestContact detail={c} person={false} />
               )}
             </Fold>
             {!mine && c.artisan_brief && (

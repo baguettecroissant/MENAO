@@ -17,7 +17,7 @@ import { BottomSheet } from "@/components/bottom-sheet";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { Tappable } from "@/ui";
-import { useSheet } from "@/ui/ink";
+import { useInk, useSheet } from "@/ui/ink";
 import { theme } from "@/ui/theme";
 
 const t = fr.proLists;
@@ -114,6 +114,7 @@ export function ListFilters<V extends string>({
   /** Marge de l'écran sous les pastilles (20 px dans les listes, 16 px dans les fiches). */
   gutter?: number;
 }) {
+  const ink = useInk();
   return (
     <ScrollView
       horizontal
@@ -141,7 +142,7 @@ export function ListFilters<V extends string>({
             }}
             style={
               chips
-                ? [styles.chip, active && styles.chipActive]
+                ? [styles.chip, active && { borderColor: ink, backgroundColor: ink }]
                 : [styles.filter, active && styles.filterActive]
             }
           >
@@ -630,7 +631,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     paddingHorizontal: 14,
   },
-  chipActive: { borderColor: colors.ink, backgroundColor: colors.ink },
   chipLabel: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
   chipLabelActive: { color: colors["primary-foreground"] },
   chipCount: { fontFamily: font.medium, opacity: 0.7 },

@@ -21504,6 +21504,16 @@ export const fr = {
       addPhoto: "Ajouter une photo",
       openChantier: "Ouvrir le chantier",
       seeRequest: "Voir la demande",
+      calls: {
+        title: (n: number) => (n === 1 ? "1 appel à traiter" : `${n} appels à traiter`),
+        text: (urgent: number) =>
+          urgent === 0
+            ? "Pris par votre secrétaire"
+            : urgent === 1
+              ? "Dont 1 urgent · pris par votre secrétaire"
+              : `Dont ${urgent} urgents · pris par votre secrétaire`,
+        action: "Voir les appels",
+      },
       dayTitle: "Votre journée",
       agenda: "Agenda",
       now: "Maintenant",

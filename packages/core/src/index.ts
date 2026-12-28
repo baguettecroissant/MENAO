@@ -63,6 +63,7 @@ export * from "./exchanges";
 export * from "./notifications";
 export * from "./push-actions";
 export * from "./agenda";
+export * from "./public-holidays";
 export * from "./profile";
 export * from "./app-return";
 export * from "./overview";

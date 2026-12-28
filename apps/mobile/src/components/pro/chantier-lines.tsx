@@ -21,7 +21,7 @@ import { ChantierTeamForm, teamSummary } from "@/components/pro/chantier-team-ca
 import { ClientChantierCard } from "@/components/pro/client-chantier-card";
 import { FicheLink } from "@/components/pro/fiche-kit";
 import { Fold, FoldRow } from "@/components/pro/fold";
-import { RequestContact } from "@/components/pro/request-sheet";
+import { RequestContact, clientPhoto } from "@/components/pro/request-sheet";
 import { fr } from "@/i18n/fr";
 
 /**
@@ -36,6 +36,7 @@ export const clientLine = (c: ArtisanChantierDetail, example: boolean) => (
   <Fold
     key="client"
     icon={UserRound}
+    visual={clientPhoto(c)}
     title={clientNameOf(c)}
     detail={placeOf(c) || null}
     // Client du carnet, devis envoyé : le lien à lui transmettre est là, ligne ouverte.
@@ -44,7 +45,7 @@ export const clientLine = (c: ArtisanChantierDetail, example: boolean) => (
     {c.origin === "client" ? (
       <ClientChantierCard c={c} example={example} />
     ) : (
-      <RequestContact detail={c} />
+      <RequestContact detail={c} person={false} />
     )}
   </Fold>
 );

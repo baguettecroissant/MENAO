@@ -108,6 +108,16 @@ export function todoLine(item: TodoItem, base: string): TodoLine {
   }
 }
 
+/** Appels pris par la secrétaire et pas encore traités (ADR 0362), comme dans l'application. */
+export const callsLine = (calls: { count: number; urgent: number }, base: string): TodoLine => ({
+  key: "appels",
+  object: "combine",
+  title: fr.proLive.home.calls.title(calls.count),
+  detail: fr.proLive.home.calls.text(calls.urgent),
+  accessory: fr.proLive.home.calls.action,
+  href: `${base}/secretaire`,
+});
+
 /** Objet réel de l'action (F-354) : la lettre d'une demande, le stylo du devis, le terminal… */
 export function TodoObject({ line, className }: { line: TodoLine; className: string }) {
   return line.day ? (

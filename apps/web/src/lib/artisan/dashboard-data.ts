@@ -4,6 +4,7 @@
  */
 import type { documentsToRenew } from "@menao/core";
 import {
+  SECRETARY_TODO_OUTCOMES,
   shortTitle,
   artisanDay,
   artisanStage,
@@ -65,6 +66,12 @@ export type DashboardAppointment = {
   client: string | null;
 };
 
+/** Appels à traiter pris par la secrétaire : combien, et combien d'urgents. */
+export const callsToHandle = (calls: readonly { outcome: string | null }[]) => ({
+  count: calls.length,
+  urgent: calls.filter((c) => c.outcome === "urgent").length,
+});
+
 export type DashboardData = Awaited<ReturnType<typeof fetchDashboardData>>;
 
 export const dashboardKey = (artisanId: string) => [...PRO_KEY, "accueil", artisanId] as const;
@@ -83,6 +90,7 @@ export async function fetchDashboardData(
     { data: usage },
     { data: trial },
     { count: reviewsToAnswer },
+    { data: calls },
   ] = await Promise.all([
     // Paiements (RLS : ceux des chantiers de l'artisan) : encaissé du mois, chiffre d'affaires.
     supabase.from("payments").select("chantier_id, quote_id, kind, status, amount_cents, paid_at"),
@@ -103,6 +111,16 @@ export async function fetchDashboardData(
       .eq("artisan_id", space.artisanId)
       .eq("status", "publie")
       .is("reply", null),
+    // Appels pris par la secrétaire, pas encore traités (ADR 0244), comme la pastille du menu.
+    teamCan(space.teamPosition, "secretary")
+      ? supabase
+          .from("secretary_calls")
+          .select("outcome")
+          .eq("artisan_id", space.artisanId)
+          .is("done_at", null)
+          .in("outcome", [...SECRETARY_TODO_OUTCOMES])
+          .limit(100)
+      : Promise.resolve({ data: [] }),
   ]);
   // Lot 102 (ADR 0444) : journée (agenda d'hier à demain, filtré sur aujourd'hui), dernier avis
   // sans réponse, dates de fin des documents surveillés.
@@ -146,6 +164,7 @@ export async function fetchDashboardData(
     usage: parsePlanUsage(usage),
     trial: parseTrialSummary(trial),
     reviewsToAnswer: reviewsToAnswer ?? 0,
+    calls: callsToHandle(calls ?? []),
     agenda,
     latestReview: latestReview
       ? {
@@ -314,6 +333,7 @@ export function dashboardModel(data: DashboardData, space: DashboardSpace, now: 
   return {
     live: {
       now,
+      calls: data.calls,
       day: {
         items: day.items.map((i) => ({ ...i, stage: stageOf(i.chantierId) })),
         currentId: day.current?.id ?? null,

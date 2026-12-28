@@ -278,6 +278,21 @@ describe("créneaux de rendez-vous (F-18, F-44)", () => {
       { date: "2026-10-14", minutes: 13 * 60 + 30 },
     ]);
   });
+
+  it("suggestions : jamais un jour férié d'office", () => {
+    // Mercredi 30 décembre, 18 h à Paris : jeudi 31, puis lundi 4 janvier.
+    const slots = suggestSlots({
+      hours,
+      absences: [],
+      busy: [],
+      now: new Date("2026-12-30T17:00:00Z"),
+      count: 4,
+    });
+    expect([...new Set(slots.map((d) => parisDateTime(d).date))]).toEqual([
+      "2026-12-31",
+      "2027-01-04",
+    ]);
+  });
 });
 
 describe("agenda à synchroniser (.ics, F-44)", () => {
