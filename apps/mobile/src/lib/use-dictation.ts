@@ -1,11 +1,13 @@
 import {
   DICTATION_SAMPLE_RATE,
   MAX_DICTATION_SECONDS,
-  SILENCE_RMS,
   SILENCE_WARNING_MS,
+  isVoice,
   levelFromRms,
+  pcm16Seconds,
   pcm16ToChannels,
   rms,
+  speechGain,
 } from "@menao/core";
 import {
   getRecordingPermissionsAsync,
@@ -13,6 +15,8 @@ import {
   useAudioStream,
 } from "expo-audio";
 import { useRef, useState } from "react";
+import { Alert, Linking } from "react-native";
+import { fr } from "@/i18n/fr";
 import { transcribeCapture } from "./dictation";
 
 export type DictationState = "idle" | "listening" | "transcribing";
@@ -24,6 +28,15 @@ export type DictationError = "denied" | "limit" | "failed" | "silent" | "session
  */
 const AFTER_PERMISSION_MS = 500;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Micro refusé une fois : le téléphone ne redemande plus, seuls ses réglages le rendent (F-449). */
+export function offerMicrophoneSettings() {
+  const t = fr.microphone;
+  Alert.alert(t.title, t.text, [
+    { text: t.later, style: "cancel" },
+    { text: t.open, onPress: () => void Linking.openSettings() },
+  ]);
+}
 
 /**
  * Capture du micro pour la dictée (F-05, F-19), comme sur le site : PCM (expo-audio, iPhone et
@@ -48,7 +61,12 @@ export function useDictation({
   const [quiet, setQuiet] = useState(false);
   const chunks = useRef<Uint8Array[]>([]);
   const format = useRef({ sampleRate: DICTATION_SAMPLE_RATE, channels: 1 });
-  // Instants en secondes depuis le début de la capture (horodatage des morceaux reçus).
+  // Durée mesurée sur le son reçu : l'horodatage d'expo-audio 58 avance 41 fois trop lentement sur
+  // iPhone (temps d'horloge lu comme des nanosecondes), et l'écran restait à « 0 s » (F-449).
+  const received = useRef(0);
+  // Bruit de fond et voix la plus forte de la prise.
+  const noise = useRef(Infinity);
+  const loudest = useRef(0);
   const heardAt = useRef(0);
   const shownAt = useRef(-1);
   const stopping = useRef(false);
@@ -64,17 +82,23 @@ export function useDictation({
       const bytes = new Uint8Array(buffer.data);
       chunks.current.push(bytes);
       format.current = { sampleRate: buffer.sampleRate, channels: buffer.channels };
-      const now = buffer.timestamp;
+      received.current += pcm16Seconds(bytes.byteLength, buffer.sampleRate, buffer.channels);
+      const now = received.current;
       const value = rms(pcm16ToChannels(bytes, buffer.channels)[0] ?? new Float32Array(0));
-      if (value >= SILENCE_RMS) heardAt.current = now;
+      if (value > 0) noise.current = Math.min(noise.current, value);
+      const voice = isVoice(value, noise.current);
+      if (voice) {
+        heardAt.current = now;
+        loudest.current = Math.max(loudest.current, value);
+      }
       // Affichage rafraîchi dix fois par seconde au plus.
       if (now - shownAt.current >= 0.1) {
         shownAt.current = now;
-        setLevel(levelFromRms(value));
+        setLevel(levelFromRms(voice ? value * speechGain(loudest.current) : value));
         setQuiet((now - heardAt.current) * 1000 >= SILENCE_WARNING_MS);
         setSeconds(Math.floor(now));
       }
-      if (buffer.timestamp >= maxSeconds) {
+      if (now >= maxSeconds) {
         onError("limit");
         void stop();
       }
@@ -84,14 +108,22 @@ export function useDictation({
   async function start() {
     onError(null);
     if (maxSeconds <= 0) return onError("limit");
-    const already = (await getRecordingPermissionsAsync()).granted;
-    const permission = already ? { granted: true } : await requestRecordingPermissionsAsync();
-    if (!permission.granted) return onError("denied");
+    const known = await getRecordingPermissionsAsync();
+    const already = known.granted;
+    const permission = already ? known : await requestRecordingPermissionsAsync();
+    if (!permission.granted) {
+      // Refusé avant aujourd'hui : aucune fenêtre ne s'est ouverte, on mène aux réglages.
+      if (!known.canAskAgain) offerMicrophoneSettings();
+      return onError("denied");
+    }
     // Autorisation donnée à l'instant : la dictée démarre d'elle-même, sans second appui.
     if (!already) await wait(AFTER_PERMISSION_MS);
     chunks.current = [];
     stopping.current = false;
     discarding.current = false;
+    received.current = 0;
+    noise.current = Infinity;
+    loudest.current = 0;
     heardAt.current = 0;
     shownAt.current = -1;
     setSeconds(0);

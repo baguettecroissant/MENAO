@@ -9,6 +9,7 @@ import {
 } from "@menao/core";
 import {
   RecordingPresets,
+  getRecordingPermissionsAsync,
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
   useAudioPlayer,
@@ -48,6 +49,7 @@ import {
 } from "@/lib/messages";
 import { choosePhotoSource, pickPhotos, uploadPhoto } from "@/lib/photos";
 import { loadAppointmentAgenda } from "@/lib/pro-agenda";
+import { offerMicrophoneSettings } from "@/lib/use-dictation";
 import { Button, Notice, TextField } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -265,8 +267,12 @@ export function useVoiceRecorder(onRecorded: (uri: string, seconds: number) => P
 
   async function start() {
     setError(null);
+    const { canAskAgain } = await getRecordingPermissionsAsync();
     const permission = await requestRecordingPermissionsAsync();
-    if (!permission.granted) return setError(t.voice.denied);
+    if (!permission.granted) {
+      if (!canAskAgain) offerMicrophoneSettings();
+      return setError(t.voice.denied);
+    }
     await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
     await recorder.prepareToRecordAsync();
     recorder.record();

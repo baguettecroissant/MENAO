@@ -6678,6 +6678,13 @@ const texts = {
     deniedMessages: "Notifications désactivées : vous ne serez pas prévenu des nouveaux messages.",
     openSettings: "Les activer dans les réglages",
   },
+  /** Micro refusé auparavant : le téléphone ne redemande plus (F-449). */
+  microphone: {
+    title: "Micro désactivé pour MENAO",
+    text: "Activez « Micro » dans les réglages du téléphone, puis revenez dicter.",
+    later: "Plus tard",
+    open: "Ouvrir les réglages",
+  },
   /** Synchronisation avec le calendrier du téléphone (ADR 0203). */
   phoneCalendar: {
     title: "Calendrier de votre téléphone",
