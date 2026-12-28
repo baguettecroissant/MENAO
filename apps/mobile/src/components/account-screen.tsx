@@ -126,11 +126,11 @@ export function AccountScreen({ title = t.title }: { title?: string }) {
       style={artisan ? styles.avatarImage : styles.avatarImageLarge}
     />
   ) : summary?.initials || name ? (
-    <Text style={[styles.initials, !artisan && styles.initialsLarge]}>
+    <Text style={[styles.initials, artisan ? styles.initialsInk : styles.initialsLarge]}>
       {summary?.initials || name.charAt(0)}
     </Text>
   ) : (
-    <UserRound size={26} color={colors["primary-foreground"]} />
+    <UserRound size={26} color={artisan ? colors.ink : colors["primary-foreground"]} />
   );
 
   return (
@@ -139,7 +139,7 @@ export function AccountScreen({ title = t.title }: { title?: string }) {
         <>
           <PageHead title={title} />
           <View style={styles.identity}>
-            <View style={styles.avatar}>{avatar}</View>
+            <View style={[styles.avatar, styles.avatarSoft]}>{avatar}</View>
             <View style={styles.identityText}>
               {name ? (
                 <Text style={styles.name} numberOfLines={1}>
@@ -436,6 +436,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  /** Artisan : pastille douce, comme dans son menu (F-455). */
+  avatarSoft: { backgroundColor: colors["primary-soft"] },
+  initialsInk: { color: colors.ink },
   avatarImage: { width: 56, height: 56 },
   // Particulier (lot 99) : photo de 84 points cerclée de blanc, logo en verre derrière.
   profile: { alignItems: "center", gap: spacing(2.5), paddingTop: spacing(2) },

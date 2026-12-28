@@ -7199,6 +7199,28 @@ const texts = {
    * Page ouverte par la photo de l'en-tête (lot 105, ADR 0449), à la place de « Mon profil » : la
    * disponibilité, deux portes (Ma vitrine, Mon entreprise), puis les réglages personnels.
    */
+  /** Menu ☰ de l'artisan (F-455), mêmes mots que sur le site (`appShell`). */
+  proMenu: {
+    label: "Navigation de l'espace artisan",
+    close: "Fermer le menu",
+    secretary: "Secrétaire",
+    help: "Aide et support",
+    example: "Exemples",
+    toDo: (n: number) => (n === 1 ? "1 élément à traiter" : `${n} éléments à traiter`),
+    state: { visible: "Fiche visible", hidden: "Profil masqué", masked: "Fiche masquée" },
+    note: {
+      hidden: "Pour apparaître dans les recherches, il reste :",
+      missing: {
+        validation: "la validation de votre dossier par l'équipe MENAO",
+        abonnement: "un abonnement actif (« Ma formule »)",
+        paiements: "un compte de paiement actif (« Paiement en ligne »)",
+      },
+      masked: "Les particuliers ne la trouvent pas pour l'instant.",
+      maskedAction: "Écrire à l'équipe MENAO",
+      away: "Vous n'apparaissez plus dans les recherches.",
+      manage: "Mes disponibilités",
+    },
+  },
   proMe: {
     title: "Moi",
     /** Bouton ☰ de la barre du haut (F-455). */
@@ -8355,7 +8377,7 @@ const texts = {
     help: {
       title: "Demandez à Manon",
       text: "Elle connaît votre espace, répond à vos questions et s'occupe du reste.",
-      tip: "Son portrait est en haut de chaque écran, et en bas des onglets. Gardez le doigt dessus pour parler tout de suite.",
+      tip: "Son portrait est en haut de chaque écran. Gardez le doigt dessus pour parler tout de suite.",
     },
   },
   help: {

@@ -45,15 +45,15 @@ function BarButton({
 /**
  * Barre du haut des onglets de l'artisan, la même que sur le site au téléphone (F-455, ADR 0616) :
  * le menu, le logo, Manon, les messages et les notifications. Elle reste en place quand la page
- * défile. Le menu ouvre « Moi » : fiche, entreprise, secrétaire, réglages.
+ * défile.
  */
-export function ProTopBar() {
+export function ProTopBar({ onMenu }: { onMenu: () => void }) {
   const insets = useSafeAreaInsets();
   const { notifications, messages } = useUnread();
   return (
     <View style={[styles.bar, { paddingTop: insets.top }]}>
       <View style={styles.row}>
-        <BarButton icon={Menu} label={fr.proMe.menu} onPress={() => router.push("/compte")} />
+        <BarButton icon={Menu} label={fr.proMe.menu} onPress={onMenu} />
         <View role="img" aria-label={fr.brand} style={styles.logo}>
           <LogoMark size={27} />
           <LogoWordmark height={18} color={colors.foreground} />

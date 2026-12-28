@@ -11,6 +11,7 @@ import {
 import { useEffect, useState, type ComponentProps } from "react";
 import { CenterTabButton } from "@/components/center-tab-button";
 import { QuickActions } from "@/components/pro/quick-actions";
+import { ProMenuDrawer } from "@/components/pro/pro-menu";
 import { ProTopBar } from "@/components/pro/pro-top-bar";
 import { useTabBarOptions } from "@/components/tab-bar";
 import { fr } from "@/i18n/fr";
@@ -44,6 +45,7 @@ export default function ProLayout() {
   const { requests } = useUnread();
   const tabBarOptions = useTabBarOptions();
   const [actions, setActions] = useState(false);
+  const [menu, setMenu] = useState(false);
   const [charter, setCharter] = useState<"a_verifier" | "a_signer" | "ok">("a_verifier");
   useEffect(() => {
     if (space !== "artisan") return;
@@ -99,7 +101,7 @@ export default function ProLayout() {
             ? { tabBarStyle: { display: "none" } }
             : {
                 headerShown: true,
-                header: () => <ProTopBar />,
+                header: () => <ProTopBar onMenu={() => setMenu(true)} />,
                 tabBarActiveTintColor: theme.colors.ink,
               }),
         }}
@@ -116,6 +118,7 @@ export default function ProLayout() {
         <Tabs.Screen name="devis" options={{ href: null }} />
       </Tabs>
       <QuickActions open={actions} onClose={() => setActions(false)} />
+      <ProMenuDrawer open={menu} onClose={() => setMenu(false)} />
     </UnderTopBar.Provider>
   );
 }

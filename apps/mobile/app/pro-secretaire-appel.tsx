@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
     gap: spacing(2.5),
     minHeight: 50,
     paddingHorizontal: spacing(4),
-    borderRadius: 16,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

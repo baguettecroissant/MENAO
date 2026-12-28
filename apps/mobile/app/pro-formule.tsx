@@ -549,7 +549,7 @@ const styles = StyleSheet.create({
   gaugeLabel: { fontFamily: font.bold, fontSize: 13.5, color: colors.foreground },
   gaugeValue: { fontFamily: font.regular, fontSize: 13.5, color: colors["muted-foreground"] },
   rubric: {
-    borderRadius: 18,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

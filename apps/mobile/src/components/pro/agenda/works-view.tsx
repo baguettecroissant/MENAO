@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   headText: { fontFamily: font.bold, fontSize: 18, color: colors.foreground },
   count: { fontFamily: font.medium, fontSize: 16, color: colors["muted-foreground"] },
   card: {
-    borderRadius: 18,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

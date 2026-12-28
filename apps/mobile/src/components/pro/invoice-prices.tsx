@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   subtitle: { fontFamily: font.display, fontSize: 16, color: colors.foreground },
   muted: { fontFamily: font.regular, fontSize: 12.5, color: colors["muted-foreground"] },
   group: {
-    borderRadius: 16,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

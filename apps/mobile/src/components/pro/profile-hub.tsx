@@ -47,6 +47,7 @@ import { haptic } from "@/lib/haptics";
 import { choosePhotoSource, pickAvatar, uploadPhoto } from "@/lib/photos";
 import { loadProfileHub, type ProfileHub } from "@/lib/profile-hub";
 import { loadSecretaryTodo } from "@/lib/secretary";
+import { useSession } from "@/lib/session";
 import type { HubStatus } from "@/lib/profile-hub-status";
 import { forgetProfileSummary } from "@/lib/profile-summary";
 import { useFocusData } from "@/lib/use-focus-data";
@@ -109,8 +110,8 @@ const COMPANY_PERMISSIONS: readonly TeamPermission[] = [
 
 /**
  * Page ouverte par la photo de l'en-tête des onglets (lot 105, ADR 0449), à la place de « Mon
- * profil » (ADR 0129), comme le site rangé (ADR 0447) : la photo et le nom, la disponibilité, deux
- * portes (Ma vitrine, Mon entreprise) qui disent ce qui attend, puis les réglages personnels.
+ * profil » (ADR 0129), comme le site rangé (ADR 0447) : la photo et le nom, la disponibilité, puis
+ * les réglages personnels. Pendant l'inscription, deux portes (Ma vitrine, Mon entreprise) en plus.
  * Aucun abonnement ni lien vers le site (CLAUDE.md règle 10).
  */
 export function ProfileHubScreen() {
@@ -144,7 +145,12 @@ function ProfileHubContent({ hub, onChange }: { hub: ProfileHub; onChange: () =>
   const position = hub.teamPosition ?? "patron";
   const patron = position === "patron";
   const can = (permission: TeamPermission) => teamCan(position, permission);
-  const rows = ROWS.filter((row) => row.key !== "secretary" || can("secretary"));
+  // Espace ouvert : le menu ☰ mène déjà à la vitrine, à l'entreprise, à la secrétaire et à l'aide.
+  // Pendant l'inscription, sans menu, elles restent ici (F-455).
+  const menu = useSession().role === "artisan";
+  const rows = ROWS.filter((row) =>
+    menu ? row.key === "identity" : row.key !== "secretary" || can("secretary"),
+  );
   const reviews = hub.statuses.reviews;
   const renewal = hub.business.compliance.renewal;
   const documents = hub.statuses.documents;
@@ -191,7 +197,7 @@ function ProfileHubContent({ hub, onChange }: { hub: ProfileHub; onChange: () =>
           <WelcomeGiftCard gift={hub.welcomeGift} />
         </Animated.View>
       ) : null}
-      {can("storefront") ? (
+      {!menu && can("storefront") ? (
         <Animated.View entering={enter(3)}>
           <Door
             icon={Store}
@@ -208,7 +214,7 @@ function ProfileHubContent({ hub, onChange }: { hub: ProfileHub; onChange: () =>
           />
         </Animated.View>
       ) : null}
-      {COMPANY_PERMISSIONS.some(can) ? (
+      {!menu && COMPANY_PERMISSIONS.some(can) ? (
         <Animated.View entering={enter(4)}>
           <Door
             icon={Building2}
@@ -619,8 +625,7 @@ const styles = StyleSheet.create({
     height: 64,
     borderRadius: 32,
     overflow: "hidden",
-    // Bleu nuit, comme la photo du compte de l'en-tête : visible sur le lavis bleu du haut.
-    backgroundColor: colors.foreground,
+    backgroundColor: colors["primary-soft"],
     alignItems: "center",
     justifyContent: "center",
   },
@@ -631,7 +636,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  initials: { fontFamily: font.display, fontSize: 22, color: colors["primary-foreground"] },
+  initials: { fontFamily: font.display, fontSize: 22, color: colors.ink },
   camera: {
     position: "absolute",
     right: -2,
@@ -711,7 +716,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing(3),
     padding: spacing(3.5),
-    borderRadius: radius.card,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -725,7 +730,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing(3),
     padding: spacing(3.5),
-    borderRadius: radius.card,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

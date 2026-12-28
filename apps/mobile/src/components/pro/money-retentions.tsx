@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
   reserve: {
     gap: spacing(2.5),
     padding: spacing(4),
-    borderRadius: 16,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

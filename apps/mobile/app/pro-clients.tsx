@@ -1,6 +1,14 @@
 import { matchClients, type CarnetClient, type ClientKind } from "@menao/validation";
 import { router, useLocalSearchParams } from "expo-router";
-import { Archive, Building2, ChevronLeft, HardHat, Pencil, UserRound } from "lucide-react-native";
+import {
+  Archive,
+  Building2,
+  ChevronLeft,
+  HardHat,
+  Pencil,
+  UserRound,
+  UserRoundPlus,
+} from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ListGroup, ListRow, ListSearch } from "@/components/list-kit";
@@ -12,6 +20,7 @@ import {
   FicheScreen,
   FicheSkeleton,
 } from "@/components/pro/fiche-kit";
+import { FoldGroup, FoldRow } from "@/components/pro/fold";
 import { withTeamPermission } from "@/components/team-gate";
 import { fr } from "@/i18n/fr";
 import { archiveClient, createClientChantier, loadCarnet, type Carnet } from "@/lib/pro-clients";
@@ -45,10 +54,12 @@ function ClientsScreen() {
     ajouter ? { kind: "particulier", typed: "" } : null,
   );
 
-  if (carnet === undefined) return <FicheSkeleton title={t.title} />;
+  // « Nouveau client » du bouton « + » ouvre le carnet ; sinon, on commence un devis.
+  const bar = ajouter ? t.title : t.newQuote;
+  if (carnet === undefined) return <FicheSkeleton title={bar} />;
   if (carnet === null) {
     return (
-      <FicheScreen title={t.title} onRefresh={reload}>
+      <FicheScreen title={bar} onRefresh={reload}>
         <Notice tone="error">{fr.errors.generic}</Notice>
       </FicheScreen>
     );
@@ -75,6 +86,7 @@ function ClientsScreen() {
   return (
     <>
       <ClientList
+        title={bar}
         carnet={carnet}
         onRefresh={reload}
         onPick={(c) =>
@@ -107,7 +119,9 @@ function ClientList({
   onRefresh,
   onPick,
   onNew,
+  title,
 }: {
+  title: string;
   carnet: Carnet;
   onRefresh: () => Promise<unknown>;
   onPick: (c: CarnetClient) => void;
@@ -120,24 +134,19 @@ function ClientList({
   // Nom cherché en vain : c'est celui du client à créer.
   const typed = shown.length === 0 ? query : "";
   return (
-    <FicheScreen title={t.title} onRefresh={onRefresh}>
-      <Text style={styles.lead}>{t.forWho}</Text>
-      <View style={styles.actions}>
-        <FicheButton
-          label={t.newParticulier}
-          icon={UserRound}
-          grow="fit"
+    <FicheScreen title={title} onRefresh={onRefresh}>
+      <Text role="heading" style={styles.title}>
+        {t.forWho}
+      </Text>
+      <ListSearch value={query} onChangeText={setQuery} placeholder={t.search} />
+      <FoldGroup>
+        <FoldRow
+          icon={UserRoundPlus}
+          title={t.newParticulier}
           onPress={() => onNew("particulier", typed)}
         />
-        <FicheButton
-          label={t.newPro}
-          icon={Building2}
-          variant="secondary"
-          grow="fit"
-          onPress={() => onNew("pro", typed)}
-        />
-      </View>
-      <ListSearch value={query} onChangeText={setQuery} placeholder={t.search} />
+        <FoldRow icon={Building2} title={t.newPro} onPress={() => onNew("pro", typed)} />
+      </FoldGroup>
       {shown.length === 0 ? (
         <Text style={styles.muted}>{carnet.clients.length === 0 ? t.empty : t.noMatch}</Text>
       ) : (
@@ -286,8 +295,13 @@ function ChantierStep({
 }
 
 const styles = StyleSheet.create({
-  lead: { fontFamily: font.semibold, fontSize: 15, color: colors.label },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
+  title: {
+    fontFamily: font.display,
+    fontSize: 28,
+    lineHeight: 33,
+    letterSpacing: -0.9,
+    color: colors.foreground,
+  },
   links: { gap: spacing(2) },
   name: { fontFamily: font.semibold, fontSize: 17, color: colors.foreground },
   muted: { fontFamily: font.regular, fontSize: 14, color: colors["muted-foreground"] },

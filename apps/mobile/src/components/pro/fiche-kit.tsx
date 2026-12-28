@@ -155,9 +155,11 @@ export function FicheScreen({
             ? styles.contentBand
             : floatingBack
               ? null
-              : back || under
-                ? null
-                : styles.contentBare,
+              : under
+                ? styles.contentUnder
+                : back
+                  ? null
+                  : styles.contentBare,
           // Le lavis défile avec la page : l'écran passe alors sous la barre d'état.
           wash && !band ? { paddingTop: insets.top + spacing(1.5) } : null,
           desk ? { gap: spacing(5), paddingTop: table ? tableTop : deskTop } : null,
@@ -806,6 +808,8 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing(4), paddingTop: spacing(1.5), gap: spacing(4) },
   contentBand: { paddingTop: spacing(5) },
   contentBare: { paddingTop: spacing(10) },
+  /** Onglet sous la barre du haut : même marge que les autres onglets. */
+  contentUnder: { paddingTop: spacing(5) },
   floatingBack: {
     position: "absolute",
     left: spacing(2),

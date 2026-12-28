@@ -34,7 +34,7 @@ import { deskStyles, useDesk, withDesk } from "@/components/scene/desk";
 import { withTeamPermission } from "@/components/team-gate";
 
 const t = fr.proCompany;
-const { colors, font, radius, spacing } = theme;
+const { colors, font, spacing } = theme;
 
 type Message = { tone: "error" | "success" | "info"; text: string } | null;
 
@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
   text: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
   links: {
     overflow: "hidden",
-    borderRadius: radius.card,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
