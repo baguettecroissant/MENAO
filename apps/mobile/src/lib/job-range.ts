@@ -165,24 +165,16 @@ const sizeSchema = z.object({
     .catch(null),
 });
 
-const budgetSchema = z.object({
-  budget: z.enum(["moins_1000", "1000_5000", "5000_15000", "15000_50000", "plus_50000"]),
-});
-
-/** Carte de taille d'une demande, prête à afficher. */
-export type RequestSizeView =
-  /** Le client a donné un budget : il passe toujours avant l'estimation. */
-  | { kind: "budget"; text: string }
-  | {
-      kind: "estimate";
-      /** « Rénovation · 8 000 à 20 000 € ». */
-      headline: string;
-      /** « D'après : … » ; null si rien à citer. */
-      basedOn: string | null;
-      confidence: string;
-      /** La fourchette de l'artisan recoupe l'estimation. */
-      inRange: boolean;
-    };
+/** Taille estimée d'une demande, prête à afficher. */
+export type RequestSizeView = {
+  /** « Rénovation · 8 000 à 20 000 € ». */
+  headline: string;
+  /** « D'après : … » ; null si rien à citer. */
+  basedOn: string | null;
+  confidence: string;
+  /** La fourchette de l'artisan recoupe l'estimation. */
+  inRange: boolean;
+};
 
 /** Libellé d'une prestation reconnue, avec sa quantité (« … (6 m²) »). */
 function prestationLabel(code: string, qty: number | null | undefined): string | null {
@@ -195,11 +187,9 @@ function prestationLabel(code: string, qty: number | null | undefined): string |
 
 /**
  * Carte « Taille estimée par MENAO » à partir de la réponse brute de artisan_request_detail :
- * budget du client s'il en a donné un, sinon l'estimation ; null pour les anciennes demandes.
+ * null pour les anciennes demandes. Le budget du client, lui, est dans la demande.
  */
 export function requestSizeView(data: unknown, artisanRange: JobRange): RequestSizeView | null {
-  const budget = budgetSchema.safeParse(data);
-  if (budget.success) return { kind: "budget", text: s.budget(s.budgets[budget.data.budget]) };
   const parsed = sizeSchema.safeParse(data);
   if (!parsed.success) return null;
   const e = parsed.data;
@@ -219,7 +209,6 @@ export function requestSizeView(data: unknown, artisanRange: JobRange): RequestS
         ? (s.basis[e.size_basis] ?? null)
         : null;
   return {
-    kind: "estimate",
     headline: s.headline(s.classes[e.size_class], range),
     basedOn: basis ? s.basedOn(basis) : null,
     confidence: s.confidence[e.size_confidence],

@@ -16,7 +16,7 @@ import { BlueWash } from "@/components/client-space-kit";
 import { DeskFrame, deskStyles, useDesk, useDeskTop } from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
-import { useBottomSpace } from "./bottom-space";
+import { useScreenEdges, useUnderTopBar } from "./top-edge";
 import { FramedInput } from "./framed-input";
 import { KeyboardShift } from "./keyboard";
 import { Skeleton, Tappable } from "./motion";
@@ -77,7 +77,9 @@ export function Screen({
   voile?: boolean;
 }) {
   const insets = useSafeAreaInsets();
-  const bottomSpace = useBottomSpace();
+  // Onglets de l'artisan : la barre du haut, fixe, couvre déjà la barre d'état (F-455).
+  const under = useUnderTopBar();
+  const edges = useScreenEdges();
   // Inscription de l'artisan : la chemise bleue ouverte sur l'établi (F-444).
   const desk = useDesk();
   const deskTop = useDeskTop();
@@ -110,7 +112,7 @@ export function Screen({
           styles.screen,
           centered && styles.centered,
           desk ? { ...styles.desk, paddingTop: deskTop } : null,
-          { paddingBottom: spacing(desk ? 10 : 5) + bottomSpace },
+          { paddingBottom: spacing(desk || under ? 10 : 5) },
         ]}
         keyboardShouldPersistTaps="handled"
         // Le contenu défile au-dessus du clavier : un bouton sous le champ reste joignable ; avec
@@ -155,7 +157,7 @@ export function Screen({
   );
   if (desk) return <DeskFrame right={header}>{body}</DeskFrame>;
   return (
-    <SafeAreaView style={styles.safe} edges={band ? ["left", "right"] : ["top", "left", "right"]}>
+    <SafeAreaView style={styles.safe} edges={band ? ["left", "right"] : edges}>
       {voile && !band ? <BlueWash /> : null}
       {band}
       {header && !band ? <View style={styles.header}>{header}</View> : null}

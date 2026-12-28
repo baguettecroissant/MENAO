@@ -6,7 +6,12 @@ import { colors, nativeRadius, nativeTouchTarget, netteColors } from "@menao/ui-
  * (`display`), gris secondaires plus foncés, comme les espaces connectés du site.
  */
 export const theme = {
-  colors: { ...colors, ...netteColors },
+  colors: {
+    ...colors,
+    ...netteColors,
+    /** Aplats de l'espace artisan (« Établi », F-452) : `--color-ink` du site. */
+    ink: "#2746c9",
+  },
   radius: nativeRadius,
   touchTarget: nativeTouchTarget,
   font: {
@@ -17,6 +22,8 @@ export const theme = {
     display: "InterTight_700Bold",
   },
   spacing: (n: number) => n * 4,
+  /** Ombre douce et chaude des cartes de l'espace artisan, comme sur le site (`.wk .shadow-card`). */
+  cardShadow: "0 1px 2px rgba(60, 44, 14, 0.06), 0 16px 34px -20px rgba(60, 44, 14, 0.32)",
   /** Texte blanc posé sur un décor : ombre marine, comme sur le site. */
   onPhoto: {
     textShadowColor: "rgba(8, 24, 72, 0.5)",

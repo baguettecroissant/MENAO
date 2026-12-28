@@ -226,9 +226,13 @@ export function FicheScreen({
             aria-label={fr.nav.back}
             onPress={goBack}
             hitSlop={8}
-            style={({ pressed }) => [styles.barButton, pressed && styles.barPressed]}
+            style={({ pressed }) => [
+              title ? styles.barButton : styles.barBack,
+              pressed && styles.barPressed,
+            ]}
           >
             <ChevronLeft size={26} color={colors.foreground} strokeWidth={2.2} />
+            {title ? null : <Text style={styles.barBackText}>{fr.nav.back}</Text>}
           </Pressable>
           {title ? (
             <Text role="heading" style={styles.barTitle} numberOfLines={1}>
@@ -758,6 +762,15 @@ const styles = StyleSheet.create({
   },
   // Action de droite plus large qu'une icône (« Enregistré » de l'éditeur de devis).
   barRight: { flexDirection: "row", width: "auto", minWidth: theme.touchTarget },
+  barBack: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    paddingRight: spacing(3),
+    borderRadius: radius.pill,
+  },
+  barBackText: { fontFamily: font.semibold, fontSize: 16, color: colors.foreground },
   barPressed: { backgroundColor: colors["primary-soft"] },
   barSpacer: { flex: 1 },
   barTitle: {

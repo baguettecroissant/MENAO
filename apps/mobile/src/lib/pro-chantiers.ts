@@ -9,6 +9,7 @@ import {
   paymentProgress,
   scheduleStatus,
   trancheAmount,
+  workDayRank,
   type ChantierPayments,
   type ScheduleTrancheStatus,
   type ArtisanCancelReason,
@@ -25,6 +26,7 @@ import {
   invoiceDocumentKind,
   type ChantierDocument,
 } from "./chantiers";
+import { loadQuoteDraftCard, type QuoteDraftCard } from "./quote-draft";
 import { REVIEW_COLUMNS, toArtisanReview, type ArtisanReview } from "./pro-reviews";
 import { supabase } from "./supabase";
 import {
@@ -45,14 +47,24 @@ export type ArtisanChantierRow =
      * du suivi (F-268 : la même que la fiche, elle ne change plus à chaque photo ajoutée).
      */
     photoUrl?: string | null;
+    /** Envoi du devis qui attend la signature (patron), comme sur le site. */
+    sentAt?: string | null;
   };
 
 /** Chantiers de l'artisan (F-18), comme sur le site (`artisan_chantiers`), avec leur vignette. */
 export async function loadArtisanChantiers(): Promise<ArtisanChantierRow[] | null> {
   if (examplesActive()) return exampleChantierList();
-  const { data, error } = await supabase.rpc("artisan_chantiers");
+  const [{ data, error }, { data: quotes }] = await Promise.all([
+    supabase.rpc("artisan_chantiers"),
+    supabase.rpc("artisan_quotes"),
+  ]);
   if (error) return null;
   const rows = data ?? [];
+  const sentAt = new Map(
+    (quotes ?? []).flatMap((q) =>
+      q.status === "envoye" && q.sent_at ? [[q.chantier_id, q.sent_at] as const] : [],
+    ),
+  );
   const [requestPhotos, photos] = await Promise.all([
     signedUrls(
       "project-photos",
@@ -65,6 +77,7 @@ export async function loadArtisanChantiers(): Promise<ArtisanChantierRow[] | nul
   ]);
   return rows.map((r) => ({
     ...r,
+    sentAt: sentAt.get(r.chantier_id) ?? null,
     photoUrl:
       (r.request_photo_path ? requestPhotos.get(r.request_photo_path) : null) ??
       (r.photo_path ? photos.get(r.photo_path) : null) ??
@@ -97,11 +110,8 @@ export type ArtisanChantier = {
   startInvoice: { id: string; numero: string } | null;
   /** Brouillon de devis en cours (F-19). */
   hasDraft: boolean;
-  /**
-   * Brouillon préparé par MENAO prêt et pas encore repris (F-235) : « Prochaine étape » y mène
-   * (« Relire le brouillon ») au lieu de « Créer un devis » (F-265, P2-18).
-   */
-  autoDraftReady: boolean;
+  /** Brouillon préparé par MENAO dès l'acceptation (F-235), tant que le rendez-vous est prévu. */
+  draftCard?: QuoteDraftCard | null;
   /** Photos de la visite, visibles du client (F-270, ADR 0466). */
   visitPhotoUrls?: string[];
   /** Visite encore à venir : annulable après l'envoi du devis (F-270). */
@@ -136,7 +146,7 @@ export async function loadArtisanChantier(chantierId: string): Promise<ArtisanCh
   ]);
   const detail = parseArtisanChantierDetail(data);
   if (!detail) return null;
-  const [signed, { data: deposit }, { data: invoices }, { data: autoDraft }, { data: visitRows }] =
+  const [signed, { data: deposit }, { data: invoices }, draftCard, { data: visitRows }] =
     await Promise.all([
       signedUrls("project-photos", detail.photos),
       sentQuote?.status === "signe"
@@ -156,13 +166,9 @@ export async function loadArtisanChantier(chantierId: string): Promise<ArtisanCh
             .in("kind", ["acompte", "demarrage"])
         : Promise.resolve({ data: [] }),
       // Patron et chef d'équipe seulement (RLS) : rien pour les autres.
-      draft === null && detail.chantier.status === "rdv_planifie"
-        ? supabase
-            .from("quote_auto_drafts")
-            .select("status, settled_at")
-            .eq("request_id", detail.id)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
+      detail.chantier.status === "rdv_planifie" && detail.origin !== "client"
+        ? loadQuoteDraftCard(detail.id)
+        : Promise.resolve(null),
       // Photos de la visite (F-270, ADR 0466).
       supabase
         .from("visit_photos")
@@ -187,7 +193,7 @@ export async function loadArtisanChantier(chantierId: string): Promise<ArtisanCh
     depositInvoice: invoiceOf("acompte"),
     startInvoice: invoiceOf("demarrage"),
     hasDraft: draft !== null,
-    autoDraftReady: autoDraft?.status === "pret" && !autoDraft.settled_at,
+    draftCard,
     visitPhotoUrls: visitPaths.flatMap((p) => {
       const url = visitSigned.get(p);
       return url ? [url] : [];
@@ -204,6 +210,12 @@ export async function loadArtisanChantier(chantierId: string): Promise<ArtisanCh
  */
 export async function cancelVisit(chantierId: string): Promise<string | null> {
   const { error } = await supabase.rpc("artisan_cancel_visit", { p_chantier_id: chantierId });
+  return error ? rpcError(error) : null;
+}
+
+/** Devis expiré (F-236) : nouvelle version avec les mêmes lignes, à renvoyer. */
+export async function renewQuote(quoteId: string): Promise<string | null> {
+  const { error } = await supabase.rpc("artisan_renew_quote", { p_quote_id: quoteId });
   return error ? rpcError(error) : null;
 }
 
@@ -282,8 +294,8 @@ export type ArtisanFollowUp = {
   reception: { reserves: string | null; liftSignaledAt: string | null } | null;
   /** Photos des réserves (client) et de leur levée (artisan), par lien signé (F-268). */
   receptionPhotos: { reserve: string[]; levee: string[] };
-  /** Fin du dernier jour de travaux posé (F-268 : « Travaux finis ? » pas avant le dernier jour). */
-  worksEndAt: string | null;
+  /** « jour 1 sur 8 » : rang du jour de travaux posé dans l'agenda (F-454). */
+  workDay?: { index: number; count: number } | null;
   /** Avis du client sur ce chantier (F-28), publié ou masqué par l'équipe. */
   review: ArtisanReview | null;
   openTicketId: string | null;
@@ -321,7 +333,7 @@ export async function loadArtisanFollowUp(
     { data: clientRating },
     { data: ratingsVisible },
     { data: receptionPhotos },
-    { data: lastWorkDay },
+    { data: workSlots },
     { data: moneySummary },
     { data: signedAmendments },
   ] = await Promise.all([
@@ -390,13 +402,7 @@ export async function loadArtisanFollowUp(
       .select("phase, storage_path")
       .eq("chantier_id", chantierId)
       .order("created_at"),
-    supabase
-      .from("chantier_work_slots")
-      .select("ends_at")
-      .eq("chantier_id", chantierId)
-      .order("ends_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+    supabase.from("chantier_work_slots").select("starts_at").eq("chantier_id", chantierId),
     // Argent du chantier (F-297) : avenants, situations, reste au solde (app.quote_balance).
     // Réservé au patron et au chef d'équipe : sinon une erreur, ignorée.
     supabase.rpc("chantier_money_summary", { p_chantier_id: chantierId }),
@@ -542,7 +548,10 @@ export async function loadArtisanFollowUp(
       ? { reserves: reception.reserves, liftSignaledAt: reception.lift_signaled_at }
       : null,
     receptionPhotos: { reserve: receptionOf("reserve"), levee: receptionOf("levee") },
-    worksEndAt: lastWorkDay?.ends_at ?? null,
+    workDay: workDayRank(
+      (workSlots ?? []).map((slot) => ({ startsAt: slot.starts_at })),
+      new Date(),
+    ),
     review: review ? toArtisanReview(review) : null,
     openTicketId: openTicket?.id ?? null,
     clientRating: clientRating ?? null,

@@ -1,12 +1,8 @@
-import { router } from "expo-router";
-import { CircleAlert, CircleCheck, Sparkles } from "lucide-react-native";
-import { useCallback } from "react";
+import type { DraftSummary } from "@menao/core";
+import { CircleAlert, CircleCheck, Square } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
-import { FicheButton, FicheCard } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import { formatCents } from "@/lib/format";
-import { loadQuoteDraftCard } from "@/lib/quote-draft";
-import { useFocusData } from "@/lib/use-focus-data";
 import { theme } from "@/ui/theme";
 
 const t = fr.proQuoteDraft;
@@ -23,41 +19,12 @@ function Point({ ok, text }: { ok: boolean; text: string }) {
 }
 
 /**
- * « Votre devis est prêt » (F-235, ADR 0433, maquette du lot 94, écran de l'application) : résumé
- * du brouillon préparé par MENAO et « Relire le brouillon ». Sans lien vers les formules.
+ * Brouillon de devis préparé par MENAO dès l'acceptation (F-235, ADR 0433), dans le bloc bleu de la
+ * fiche (F-455) : ce qui est chiffré, ce qui reste à chiffrer ou à mesurer, le total provisoire.
  */
-export function QuoteDraftCard({
-  requestId,
-  chantierId,
-  action = true,
-}: {
-  requestId: string;
-  chantierId: string;
-  /**
-   * « Relire le brouillon » sur la carte ; sans devis enregistré, c'est le bouton de « Prochaine
-   * étape » qui y mène (F-265, P2-18) : un seul bouton.
-   */
-  action?: boolean;
-}) {
-  const load = useCallback(() => loadQuoteDraftCard(requestId), [requestId]);
-  const [card] = useFocusData(load);
-  if (!card) return null;
-  if (card.kind === "preparing") {
-    return (
-      <FicheCard>
-        <View style={styles.point}>
-          <Sparkles size={18} color={colors["primary-strong"]} />
-          <Text style={styles.pointText}>{t.preparing}</Text>
-        </View>
-      </FicheCard>
-    );
-  }
-  const { summary } = card;
+export function QuoteDraftPoints({ summary }: { summary: DraftSummary }) {
   return (
-    <FicheCard>
-      <Text role="heading" style={styles.title}>
-        {t.readyTitle}
-      </Text>
+    <View style={styles.points}>
       {summary.priced > 0 ? <Point ok text={t.priced(summary.priced)} /> : null}
       {summary.toPrice > 0 ? <Point ok={false} text={t.toPrice(summary.toPrice)} /> : null}
       {summary.estimated > 0 ? <Point ok={false} text={t.estimated(summary.estimated)} /> : null}
@@ -65,29 +32,56 @@ export function QuoteDraftCard({
         <Text style={styles.totalLabel}>{t.total}</Text>
         <Text style={styles.totalAmount}>{t.totalHt(formatCents(summary.totalHtCents))}</Text>
       </View>
-      {action ? (
-        <FicheButton
-          label={t.review}
-          tall
-          onPress={() => router.push(`/pro-chantier/${chantierId}/devis`)}
-        />
-      ) : null}
-    </FicheCard>
+    </View>
+  );
+}
+
+/** « À vérifier pendant la visite » : ce que la demande ne dit pas et qui change le prix. */
+export function QuoteDraftChecks({ checks }: { checks: readonly string[] }) {
+  return (
+    <>
+      <Text style={styles.totalLabel}>{fr.proSheet.checksHint}</Text>
+      {checks.map((check) => (
+        <View key={check} style={styles.point}>
+          <Square size={18} color={colors["border-strong"]} />
+          <Text style={styles.pointText}>{check}</Text>
+        </View>
+      ))}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontFamily: font.display, fontSize: 20, color: colors.foreground },
+  points: { gap: spacing(2) },
   point: { flexDirection: "row", alignItems: "flex-start", gap: spacing(2.5) },
-  pointText: { flex: 1, fontFamily: font.regular, fontSize: 15, color: colors.foreground },
+  pointText: {
+    flex: 1,
+    fontFamily: font.regular,
+    fontSize: 16,
+    lineHeight: 21,
+    color: colors.foreground,
+  },
   total: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "baseline",
+    columnGap: spacing(3),
+    marginTop: spacing(1),
     borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopColor: "rgba(72, 105, 246, 0.18)",
     paddingTop: spacing(3),
   },
-  totalLabel: { fontFamily: font.regular, fontSize: 14, color: colors["muted-foreground"] },
-  totalAmount: { fontFamily: font.display, fontSize: 20, color: colors.foreground },
+  totalLabel: {
+    fontFamily: font.regular,
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors.label,
+  },
+  totalAmount: {
+    fontFamily: font.display,
+    fontSize: 21,
+    letterSpacing: -0.6,
+    color: colors.foreground,
+  },
 });

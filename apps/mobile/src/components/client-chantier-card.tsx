@@ -29,7 +29,7 @@ import {
 } from "@/components/client-space-kit";
 import { fr } from "@/i18n/fr";
 import { artisanAvatar, type ClientChantier } from "@/lib/chantiers";
-import { formatCents, formatDayMonthShort, formatTime, keepHyphens } from "@/lib/format";
+import { formatCents, formatDayMonthShort, formatTime, keepTogether } from "@/lib/format";
 import { tradeCover } from "@/lib/trade-cover";
 import { Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -184,7 +184,7 @@ export function ClientChantierCard({
           </View>
         </View>
         <Text style={styles.title} numberOfLines={2}>
-          {keepHyphens(shortTitle(c.title))}
+          {keepTogether(shortTitle(c.title))}
         </Text>
       </View>
       <View style={styles.body}>

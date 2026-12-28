@@ -173,7 +173,6 @@ describe("taille estimée d'une demande", () => {
     const view = requestSizeView(estimate, mine);
     expect(view).toEqual(
       withFrenchSpacing({
-        kind: "estimate",
         headline: `Rénovation · 8${nb}000 à 20${nb}000${nb}€`,
         basedOn: `D'après : ${surfaceLabel} (6${nb}m²).`,
         confidence: "Confiance : bonne",
@@ -184,7 +183,7 @@ describe("taille estimée d'une demande", () => {
 
   it("dit si la demande sort de la fourchette de l'artisan", () => {
     const view = requestSizeView(estimate, { minCents: 0, maxCents: 500_000 });
-    expect(view?.kind === "estimate" && view.inRange).toBe(false);
+    expect(view?.inRange).toBe(false);
   });
 
   it("cite la source quand aucune prestation n'est reconnue, et le plancher sans plafond", () => {
@@ -201,7 +200,6 @@ describe("taille estimée d'une demande", () => {
     );
     expect(view).toEqual(
       withFrenchSpacing({
-        kind: "estimate",
         headline: `Gros chantier · À partir de 8${nb}000${nb}€`,
         basedOn: "D'après : la description du client.",
         confidence: "Confiance : faible",
@@ -210,11 +208,9 @@ describe("taille estimée d'une demande", () => {
     );
   });
 
-  it("met le budget du client avant l'estimation", () => {
-    expect(requestSizeView({ ...estimate, budget: "5000_15000" }, mine)).toEqual({
-      kind: "budget",
-      text: `Budget indiqué${nb}: 5${nb}000 à 15${nb}000${nb}€`,
-    });
+  it("garde l'estimation quand le client a donné son budget", () => {
+    const view = requestSizeView({ ...estimate, budget: "5000_15000" }, mine);
+    expect(view?.headline).toBe(`Rénovation · 8${nb}000 à 20${nb}000${nb}€`);
   });
 
   it("ne montre rien pour une ancienne demande", () => {

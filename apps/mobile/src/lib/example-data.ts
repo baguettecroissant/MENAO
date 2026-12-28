@@ -52,6 +52,7 @@ import { formatDayLabel, formatTime } from "./format";
 import type { GradeView } from "./grade";
 import type { Conversation, ConversationItem } from "./messages";
 import type { Dashboard } from "./pro-dashboard";
+import { requestFacts } from "./request-facts";
 import type { AgendaWeek } from "./pro-agenda";
 import type { ArtisanChantier, ArtisanChantierRow, ArtisanFollowUp } from "./pro-chantiers";
 import type { ArtisanInvoice, ArtisanQuote } from "./pro-documents";
@@ -112,7 +113,6 @@ export function exampleArtisanChantier(id: string, now = new Date()): ArtisanCha
     depositInvoice: null,
     startInvoice: null,
     hasDraft: id === EXAMPLE_IDS.chantierChauffeEau,
-    autoDraftReady: false,
   };
 }
 
@@ -180,7 +180,6 @@ export function exampleArtisanFollowUp(now = new Date()): ArtisanFollowUp {
     balanceCents: null,
     reception: null,
     receptionPhotos: { reserve: [], levee: [] },
-    worksEndAt: null,
     review: null,
     openTicketId: null,
     clientRating: null,
@@ -458,6 +457,7 @@ export function exampleDashboard(firstName: string | null, now = new Date()): Da
     startsAt: at,
     title: row.title,
     place: [row.code_postal, row.ville_nom].filter(Boolean).join(" "),
+    client: [row.client_first_name, row.client_last_name].filter(Boolean).join(" ") || null,
   }));
   const awaiting = requestsAwaitingAnswer(inbox, now);
   const revenue = monthToDateRevenue(examplePayments(now), now);
@@ -477,6 +477,8 @@ export function exampleDashboard(firstName: string | null, now = new Date()): Da
     responseTime: { ...EXAMPLE_RESPONSE_STATS },
     appointments: appointments.slice(0, 4),
     requests: awaiting.slice(0, 3),
+    facts: requestFacts(awaiting),
+    clients: {},
     reviewsToAnswer: 1,
     todo: artisanTodo(
       {
@@ -508,7 +510,7 @@ export function exampleDashboard(firstName: string | null, now = new Date()): Da
     previousMonthCents: previousMonthCents(examplePayments(now), now),
     day: [],
     currentDayItemId: null,
-    hero: awaiting[0] ? { kind: "demande", request: awaiting[0] } : null,
+    work: null,
     latestReview: null,
   };
 }

@@ -1,7 +1,7 @@
 import { googleCalendarUrl, outlookCalendarUrl, type CalendarEvent } from "@menao/core";
 import * as WebBrowser from "expo-web-browser";
 import { CalendarPlus, ChevronRight } from "lucide-react-native";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { fr } from "@/i18n/fr";
@@ -16,7 +16,16 @@ const { colors, font, radius, spacing } = theme;
  * « Ajouter à mon calendrier » (F-12, maquette « Vue d'un chantier »), comme sur le site : Google
  * Agenda, Outlook ou fichier .ics pour le calendrier du téléphone.
  */
-export function AddToCalendar({ event, uid }: { event: CalendarEvent; uid: string }) {
+export function AddToCalendar({
+  event,
+  uid,
+  trigger,
+}: {
+  event: CalendarEvent;
+  uid: string;
+  /** À la place du bouton : un geste plus discret, dans la fiche de l'artisan (F-455). */
+  trigger?: (open: () => void) => ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -36,12 +45,16 @@ export function AddToCalendar({ event, uid }: { event: CalendarEvent; uid: strin
   ];
   return (
     <>
-      <Button
-        label={t.addToCalendar}
-        variant="secondary"
-        icon={CalendarPlus}
-        onPress={() => setOpen(true)}
-      />
+      {trigger ? (
+        trigger(() => setOpen(true))
+      ) : (
+        <Button
+          label={t.addToCalendar}
+          variant="secondary"
+          icon={CalendarPlus}
+          onPress={() => setOpen(true)}
+        />
+      )}
       {failed ? <Notice tone="error">{t.failed}</Notice> : null}
       <BottomSheet
         visible={open}

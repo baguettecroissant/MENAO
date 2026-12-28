@@ -1,10 +1,11 @@
 import { MAX_CHANTIER_PHOTOS_PER_BATCH } from "@menao/core";
-import { useEffect, useState } from "react";
+import { router } from "expo-router";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
 import { choosePhotoSource, pickPhotos, uploadPhoto, type PhotoTarget } from "@/lib/photos";
 import { UPLOAD_CONCURRENCY, uploadBatch } from "@/lib/uploads";
-import { Button, LinkText, Notice } from "@/ui";
+import { Button, LinkText, Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proFollowUp;
@@ -23,12 +24,15 @@ export function usePhotoUpload({
   onAdded,
   target,
   addedText = t.photosAdded,
+  toasts = false,
 }: {
   chantierId: string;
   label?: string;
   onAdded: () => void;
   target?: PhotoTarget;
   addedText?: (n: number) => string;
+  /** Compte rendu dans un message passager : le bouton peut être loin de la carte (F-455). */
+  toasts?: boolean;
 }) {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
@@ -45,7 +49,9 @@ export function usePhotoUpload({
     const source = await choosePhotoSource(label);
     if (!source) return;
     const picked = await pickPhotos(source, MAX_CHANTIER_PHOTOS_PER_BATCH);
-    if ("error" in picked) return setNotice({ tone: "error", text: picked.error });
+    const report = (tone: "success" | "error", text: string) =>
+      toasts ? toast[tone](text) : setNotice({ tone, text });
+    if ("error" in picked) return report("error", picked.error);
     if (picked.photos.length === 0) return;
     setNotice(null);
     const result = await uploadBatch(
@@ -60,13 +66,25 @@ export function usePhotoUpload({
       ...(result.failed ? [t.photoErrors.failed(result.failed)] : []),
     ];
     const lines = [...(result.added ? [addedText(result.added)] : []), ...problems];
-    if (lines.length) {
-      setNotice({ tone: problems.length ? "error" : "success", text: lines.join(" ") });
-    }
+    if (lines.length) report(problems.length ? "error" : "success", lines.join(" "));
     if (result.added) onAdded();
   }
 
   return { add, progress, notice };
+}
+
+/**
+ * « Photo de chantier » du (+) : la prise de vue s'ouvre une seule fois, dès l'arrivée sur la fiche
+ * (F-268, P2-38).
+ */
+export function useOpenPhotoOnce(wanted: boolean, add: () => Promise<void>) {
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!wanted || opened.current) return;
+    opened.current = true;
+    router.setParams({ photo: undefined });
+    void add();
+  }, [wanted, add]);
 }
 
 /** Avancement de l'envoi et résultat (photos ajoutées, erreurs). */

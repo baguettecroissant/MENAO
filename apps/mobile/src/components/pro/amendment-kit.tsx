@@ -4,15 +4,13 @@ import { ChevronRight, FilePlus2, Trash2 } from "lucide-react-native";
 import { useCallback } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Swipe } from "@/components/list-kit";
-import {
-  CardHeading,
-  FicheButton,
-  FicheCard,
-  FicheTag,
-  type FicheTone,
-} from "@/components/pro/fiche-kit";
+import { FicheButton, FicheTag, type FicheTone } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
-import { loadChantierAmendments, type AmendmentStatus } from "@/lib/amendments";
+import {
+  loadChantierAmendments,
+  type AmendmentStatus,
+  type AmendmentSummary,
+} from "@/lib/amendments";
 import { formatCents, formatDayMonth, formatSignedCents } from "@/lib/format";
 import { useFocusData } from "@/lib/use-focus-data";
 import { theme } from "@/ui/theme";
@@ -96,30 +94,52 @@ export function AmendmentLineCard({
 }
 
 /**
- * « Avenants » sur la fiche du chantier (patron et chef d'équipe) : avenants du chantier (le chef
- * ne voit que ses brouillons, la base filtre) et l'action « Avenant » entre la signature du devis
- * et la réception.
+ * Avenants du chantier pour le patron et le chef d'équipe (le chef ne voit que ses brouillons, la
+ * base filtre) ; `enabled` faux : rien n'est lu (exemple, ouvrier).
  */
-export function AmendmentsCard({
-  chantierId,
-  status,
-  action = true,
-}: {
-  chantierId: string;
-  status: string;
-  /** Bouton « Avenant » dans la carte (sinon ailleurs sur la fiche). */
-  action?: boolean;
-}) {
+export function useChantierAmendments(chantierId: string, enabled: boolean): AmendmentSummary[] {
   const [list] = useFocusData(
-    useCallback(() => loadChantierAmendments(chantierId), [chantierId]),
+    useCallback(
+      () => (enabled ? loadChantierAmendments(chantierId) : Promise.resolve([])),
+      [chantierId, enabled],
+    ),
     undefined,
     `avenants:${chantierId}`,
   );
-  const open = canAmend(status);
-  if (!list || (list.length === 0 && (!open || !action))) return null;
+  return list ?? NO_AMENDMENTS;
+}
+const NO_AMENDMENTS: AmendmentSummary[] = [];
+
+/**
+ * « 2 avenants · refusé, acompte à payer » : ce que la ligne fermée doit dire, comme sur le site.
+ * Un avenant signé sans suite ne dit rien de plus.
+ */
+export function amendmentsSummary(amendments: readonly AmendmentSummary[]): string | null {
+  if (amendments.length === 0) return null;
+  const l = fr.proSheet.lines;
+  const states = new Set<string>();
+  for (const a of amendments) {
+    if (a.status === "brouillon" || a.status === "envoye" || a.status === "refuse")
+      states.add((t.status[a.status] ?? a.status).toLocaleLowerCase("fr"));
+    const deposit = a.state?.deposit?.status;
+    if (deposit === "a_payer" || deposit === "en_cours") states.add(l.depositDue);
+    if (a.state?.refund?.status === "a_rembourser") states.add(l.refund);
+  }
+  return [l.amendments(amendments.length), [...states].join(", ")].filter(Boolean).join(" · ");
+}
+
+/** Une ligne par avenant, puis « Avenant » entre la signature du devis et la réception. */
+export function AmendmentLines({
+  chantierId,
+  status,
+  list,
+}: {
+  chantierId: string;
+  status: string;
+  list: readonly AmendmentSummary[];
+}) {
   return (
-    <FicheCard padding={5} gap={3}>
-      <CardHeading title={t.cardTitle} />
+    <>
       {list.map((a) => (
         <Pressable
           key={a.id}
@@ -172,8 +192,8 @@ export function AmendmentsCard({
           <ChevronRight size={16} color={colors["muted-foreground"]} />
         </Pressable>
       ))}
-      {open && action ? <AmendmentButton chantierId={chantierId} /> : null}
-    </FicheCard>
+      {canAmend(status) ? <AmendmentButton chantierId={chantierId} /> : null}
+    </>
   );
 }
 

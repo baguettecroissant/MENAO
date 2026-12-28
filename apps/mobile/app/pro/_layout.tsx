@@ -1,10 +1,10 @@
 import { Redirect, Tabs } from "expo-router";
-import { ClipboardList, Inbox, LayoutGrid, Wallet } from "lucide-react-native";
+import { HardHat, House, Inbox, Wallet } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { CenterTabButton } from "@/components/center-tab-button";
 import { QuickActions } from "@/components/pro/quick-actions";
-import { AgentDock, useDockSpace } from "@/components/pro/agent/agent-bell";
-import { useTabBarHeight, useTabBarOptions } from "@/components/tab-bar";
+import { ProTopBar } from "@/components/pro/pro-top-bar";
+import { useTabBarOptions } from "@/components/tab-bar";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { charterRequired } from "@/lib/charter";
@@ -12,25 +12,22 @@ import { useExamplesActive } from "@/lib/examples";
 import { preloadArtisanTabs } from "@/lib/preload";
 import { useSession } from "@/lib/session";
 import { useUnread } from "@/lib/unread";
-import { BottomSpace } from "@/ui/bottom-space";
 import { theme } from "@/ui/theme";
+import { UnderTopBar } from "@/ui/top-edge";
 import { teamCan } from "@menao/core";
 import { useTeamPosition } from "@/lib/team";
 
 /**
  * Espace artisan (F-16, ADR 0084, 0130 puis 0188) : accueil « À faire maintenant », demandes (72 h
  * pour répondre, avec leur pastille), (+) actions rapides, chantiers, argent (devis, factures,
- * dépenses). Les messages s'ouvrent depuis l'en-tête.
- * L'agenda s'ouvre depuis l'accueil et le (+), « Mon profil » depuis la photo de l'en-tête. Aucun
- * lien vers l'abonnement ni vers le site (CLAUDE.md règle 10). Charte qualité en vigueur signée
+ * dépenses). La barre du haut, fixe, porte le menu, Manon, les messages et la cloche, comme sur le
+ * site au téléphone (F-455, ADR 0616). L'agenda s'ouvre depuis l'accueil et le menu. Aucun lien vers l'abonnement ni vers le site (CLAUDE.md règle 10). Charte qualité en vigueur signée
  * d'abord (ADR 0109), comme sur le site.
  */
 export default function ProLayout() {
   const { space, role } = useSession();
   const { requests } = useUnread();
   const tabBarOptions = useTabBarOptions();
-  const tabBarHeight = useTabBarHeight();
-  const dockSpace = useDockSpace();
   const [actions, setActions] = useState(false);
   const [charter, setCharter] = useState<"a_verifier" | "a_signer" | "ok">("a_verifier");
   useEffect(() => {
@@ -61,18 +58,25 @@ export default function ProLayout() {
   // site. L'espace rempli d'exemples (ADR 0184), lui, garde les siens.
   const signup = role === "artisan_en_attente" && !examples;
   return (
-    <BottomSpace.Provider value={signup ? 0 : dockSpace}>
+    <UnderTopBar.Provider value={!signup}>
       <Tabs
-        screenOptions={
-          signup ? { ...tabBarOptions, tabBarStyle: { display: "none" } } : tabBarOptions
-        }
+        screenOptions={{
+          ...tabBarOptions,
+          ...(signup
+            ? { tabBarStyle: { display: "none" } }
+            : {
+                headerShown: true,
+                header: () => <ProTopBar />,
+                tabBarActiveTintColor: theme.colors.ink,
+              }),
+        }}
         screenListeners={{ tabPress: () => haptic.select() }}
       >
         <Tabs.Screen
           name="index"
           options={{
             title: fr.tabs.home,
-            tabBarIcon: ({ color, size }) => <LayoutGrid color={color} size={size} />,
+            tabBarIcon: ({ color, size }) => <House color={color} size={size} />,
           }}
         />
         <Tabs.Screen
@@ -82,7 +86,7 @@ export default function ProLayout() {
             title: fr.tabs.requests,
             tabBarIcon: ({ color, size }) => <Inbox color={color} size={size} />,
             tabBarBadge: requests > 0 ? requests : undefined,
-            tabBarBadgeStyle: { backgroundColor: theme.colors.danger, fontSize: 11 },
+            tabBarBadgeStyle: { backgroundColor: theme.colors.primary, fontSize: 11 },
             tabBarAccessibilityLabel:
               requests > 0 ? `${fr.tabs.requests}, ${fr.tabs.requestsBadge(requests)}` : undefined,
           }}
@@ -92,11 +96,7 @@ export default function ProLayout() {
           options={{
             title: fr.tabs.quickActions,
             tabBarButton: () => (
-              <CenterTabButton
-                brand
-                label={fr.tabs.quickActions}
-                onPress={() => setActions(true)}
-              />
+              <CenterTabButton label={fr.tabs.quickActions} onPress={() => setActions(true)} />
             ),
           }}
         />
@@ -104,7 +104,7 @@ export default function ProLayout() {
           name="chantiers"
           options={{
             title: fr.tabs.chantiers,
-            tabBarIcon: ({ color, size }) => <ClipboardList color={color} size={size} />,
+            tabBarIcon: ({ color, size }) => <HardHat color={color} size={size} />,
           }}
         />
         <Tabs.Screen
@@ -120,8 +120,7 @@ export default function ProLayout() {
         {/* Messages : icône de l'en-tête, avec leur pastille (ADR 0188). */}
         <Tabs.Screen name="messages" options={{ href: null }} />
       </Tabs>
-      {signup ? null : <AgentDock bottom={tabBarHeight} />}
       <QuickActions open={actions} onClose={() => setActions(false)} />
-    </BottomSpace.Provider>
+    </UnderTopBar.Provider>
   );
 }

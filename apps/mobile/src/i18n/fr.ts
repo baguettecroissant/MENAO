@@ -2457,8 +2457,10 @@ const texts = {
       // Événement ajouté à l'agenda : mêmes textes que le site.
       summary: (title: string) => `Rendez-vous MENAO : ${title}`,
       startSummary: (title: string) => `Démarrage des travaux : ${title}`,
-      description: (artisan: string | null) =>
-        [artisan && `Artisan : ${artisan}`, "Suivi sur MENAO"].filter(Boolean).join("\n"),
+      description: (artisan: string | null, client: string | null = null) =>
+        [artisan && `Artisan : ${artisan}`, client && `Client : ${client}`, "Suivi sur MENAO"]
+          .filter(Boolean)
+          .join("\n"),
     },
     dossier: {
       documents: "Documents liés",
@@ -3489,18 +3491,45 @@ const texts = {
   },
   /** Onglet Demandes « vivant » (lot 101, F-245, ADR 0443) : liste, fiche et créneaux proposés. */
   proLiveRequests: {
-    figureResponse: "votre délai moyen",
+    subtitle: "Les particuliers qui vous ont choisi : répondez sous 72 heures.",
+    answerTime: (time: string) => `Vous répondez en ${time} en moyenne.`,
+    doneCount: (n: number) => (n > 1 ? `${n} demandes` : "1 demande"),
+    toAnswer: "pour répondre",
+    see: "Voir la demande",
     newTag: "Nouvelle",
     distance: (km: number) => `${km}\u00a0km`,
     budgetLabel: (label: string) => `Budget : ${label}`,
     photos: (n: number) => (n > 1 ? `${n} photos` : "1 photo"),
     photoOf: (i: number, n: number) => `Photo ${i} sur ${n} : l'ouvrir en grand`,
-    receivedAt: (day: string, time: string) => `reçue ${day} à ${time}`,
-    essential: "L'essentiel",
-    cells: { place: "Lieu", surface: "Surface", budget: "Budget", travel: "Trajet" },
-    travel: (km: number, minutes: number) =>
-      minutes > 0 ? `${km}\u00a0km · ${minutes}\u00a0min` : `${km}\u00a0km`,
-    accept: "Accepter",
+    receivedAgo: (ago: string) => `reçue ${ago}`,
+    writes: (name: string | null) => `${name ?? "Le client"} vous écrit`,
+    quoted: (text: string) => `«\u00a0${text}\u00a0»`,
+    /** Quatre repères sous le titre d'une demande. */
+    facts: { where: "Où", budget: "Budget", when: "Quand", what: "Quoi" },
+    whereNear: (city: string, km: number) => `${city}, à ${km}\u00a0km`,
+    unknown: "Non précisé",
+    briefTitle: "Le résumé de MENAO",
+    sizeTitle: "Taille estimée",
+    homeLine: (type: string, m2: number | null) =>
+      m2 ? `${type} de ${m2.toLocaleString("fr-FR")}\u00a0m²` : type,
+    homeEmpty: "Pièce, surface, travaux",
+    expertiseShort: "MENAO trouve l'artisan",
+    /** Le logement et les travaux en détail (F-237). */
+    detail: {
+      lieu: "Logement",
+      surface: "Surface",
+      rooms: "Pièce",
+      trade: "Métier",
+      works: "Travaux",
+      year: "Construit en",
+      heating: "Chauffage",
+      status: "Le client est",
+      budget: "Budget",
+      start: "Début souhaité",
+    },
+    homeTitle: "Son logement",
+    propose: (n: number) => `Proposer ${n} créneaux`,
+    proposeOther: "Proposer d'autres créneaux",
     sheet: {
       title: "Proposez un passage",
       close: "Fermer",
@@ -4075,6 +4104,91 @@ const texts = {
     },
   },
   /** Suivi du chantier par l'artisan après l'acompte (F-22, F-26) : mêmes textes que le site. */
+  /** Fiche d'un chantier de l'artisan (F-455, ADR 0616), mêmes mots que sur le site. */
+  proSheet: {
+    tiles: { call: "Appeler", message: "Message", route: "Itinéraire", photo: "Photo" },
+    stageLine: (stage: string, n: number, total: number) => `${stage} · étape ${n} sur ${total}`,
+    nextStep: "Prochaine étape",
+    next: {
+      quote: "Le rendez-vous est passé ? Préparez le devis.",
+      quoteText: (name: string) => `${name} le reçoit par e-mail et peut le signer en ligne.`,
+      clientQuote: "Préparez le devis.",
+      clientQuoteText: (name: string) =>
+        `${name} le reçoit par un lien personnel : il le lit, le signe ou demande une modification, sans créer de compte.`,
+      quoteRevision: (name: string) => `${name} demande une modification du devis.`,
+      quoteRevisionText: "Corrigez le devis puis renvoyez-le.",
+      quoteWaiting: (name: string) => `Devis envoyé : ${name} doit le signer.`,
+      quoteWaitingText: "Vous serez prévenu dès sa réponse.",
+      depositWaiting: (name: string) => `Devis signé : ${name} doit payer l'acompte.`,
+      // Signature sur place (lot 111 D) : rien à demander pendant 7 jours (L221-10).
+      depositOnsiteWait: (name: string) =>
+        `Devis signé chez ${name} : l'acompte attend la fin du délai de 7 jours.`,
+      depositWaitingText: "La date de démarrage se fixe une fois l'acompte reçu.",
+      start: "Confirmez la date de démarrage des travaux.",
+      startText: "Le client est prévenu de la date choisie.",
+      finish: "Travaux finis ?",
+      finishText: (name: string) => `Nous invitons ${name} à réceptionner les travaux.`,
+      finishTextBalance: (name: string, amount: string) =>
+        `Nous invitons ${name} à réceptionner, puis à payer le solde ${deMot(amount)}.`,
+      reception: (name: string) => `En attente de la réception par ${name}.`,
+      reserves: "Réserves à lever : signalez-les une fois reprises.",
+      reservesText: (name: string) => `Nous invitons ${name} à vérifier les reprises.`,
+      preparing: "Votre devis se prépare",
+      preparingText: "Une notification vous prévient dès qu'il est prêt.",
+    },
+    newsPlaceholder: "Donner des nouvelles",
+    newsSeen: (name: string) =>
+      `${name.charAt(0).toUpperCase()}${name.slice(1)} voit ces nouvelles`,
+    /** Nouvelle dictée : le texte arrive dans le champ, à relire avant de publier. */
+    dictation: {
+      start: "Dicter une nouvelle",
+      stop: "Terminer",
+      listening: (s: number) => `Je vous écoute… ${s}\u00a0s`,
+      transcribing: "J'écris…",
+      denied: "Autorisez le micro pour dicter une nouvelle.",
+      failed: "La dictée n'a pas fonctionné. Réessayez ou écrivez votre message.",
+      rate_limited: "Trop de dictées en peu de temps : réessayez dans un moment.",
+      limit: "Dictée limitée à 2 minutes.",
+      silent: "Je n'ai rien entendu. Vérifiez votre micro.",
+      quiet: "Je vous entends mal",
+    },
+    expired: {
+      title: "Devis expiré",
+      on: (day: string) => `Expiré le ${day}`,
+      text: "Le devis n'a pas été signé à temps : votre client ne peut plus le signer. Renvoyez le même devis avec une nouvelle date, ou revoyez vos prix avant.",
+      renew: "Renvoyer avec une nouvelle date",
+      review: "Revoir le devis",
+    },
+    appointment: "Informations du rendez-vous",
+    checksTitle: "À vérifier pendant la visite",
+    checksHint: "Ce que la demande ne dit pas et qui change le prix. Repris dans le brouillon.",
+    lines: {
+      money: "Argent",
+      moneyOf: (paid: string, total: string) => `${paid} encaissés sur ${total}`,
+      startDue: "démarrage à encaisser",
+      documents: "Devis, factures, avenants",
+      amendmentsOnly: "Avenants",
+      invoices: (n: number) => (n === 1 ? "1 facture" : `${n} factures`),
+      amendments: (n: number) => (n === 1 ? "1 avenant" : `${n} avenants`),
+      depositDue: "acompte à payer",
+      refund: "à rembourser",
+      noDocuments: "Aucun document pour l'instant",
+      planning: "Planning",
+      startOn: (day: string, time: string) => `Démarrage ${day} à ${time}`,
+      request: "La demande et le logement",
+      notes: "Mes notes",
+      noNotes: "Pour vous seul · aucune",
+      noTeam: "Personne pour l'instant",
+      report: "Signaler un problème",
+    },
+  },
+  /** « Relancer » un devis envoyé, d'un toucher (F-454, ADR 0616). */
+  proQuoteReminder: {
+    action: "Relancer",
+    done: "Relancé",
+    sent: "Relance envoyée.",
+    tooSoon: "Relancé il y a moins de 3 jours",
+  },
   proFollowUp: {
     confirm: "Confirmer la date de démarrage",
     edit: "Modifier",
@@ -5766,48 +5880,28 @@ const texts = {
     none: "Aucun document de ce type.",
   },
   /** Bouton (+) de l'artisan (ADR 0084) : actions rapides et choix du chantier. */
+  /** Bouton « + » (F-455, ADR 0616) : la même liste que sur le site. */
   proQuickActions: {
-    // Lot 101 : six grandes tuiles, la première pour le chantier du jour.
     title: "Que voulez-vous faire ?",
-    today: "Chantier du jour : ",
-    at: " à ",
-    tiles: {
-      photo: "Photo de chantier",
-      photoDetail: "Dans le fil d'un chantier en cours",
-      photoToday: "Va dans le fil du chantier du jour",
-      dicter: "Dicter un devis",
-      dicterDetail: "Parlez, MENAO écrit les lignes",
-      devis: "Nouveau devis",
-      devisDetail: "Pour un de vos clients ou un chantier MENAO",
-      depense: "Dépense",
-      depenseDetail: "Photo du ticket ou de la facture",
-      rdv: "Rendez-vous",
-      rdvDetail: "Dans l'agenda, avec rappel",
-    },
-    chooseDictationTitle: "Pour quel chantier ?",
-    quote: "Créer un devis",
-    quoteDetail: "Pour un chantier qui attend votre devis",
-    block: "Bloquer un créneau",
-    blockDetail: "Une indisponibilité dans votre agenda",
-    photo: "Ajouter une photo au suivi",
-    photoDetail: "Sur un chantier en cours, visible de votre client",
+    quote: "Préparer un devis",
+    quoteDetail: "À la voix, vide ou depuis un modèle",
     expense: "Ajouter une dépense",
-    expenseDetail: "Une facture ou un ticket en photo, lu pour vous",
-    availability: "Mes disponibilités",
-    availabilityDetail: "Absence, congés ou pause des nouvelles demandes",
-    agenda: "Mon agenda",
-    agendaDetail: "Visites et démarrages à venir",
+    expenseDetail: "Photo de la facture ou du ticket",
+    photo: "Photo de chantier",
+    photoDetail: "Votre client la voit tout de suite",
+    agenda: "Bloquer un créneau",
+    agendaDetail: "Dans votre agenda",
+    client: "Nouveau client",
+    share: "Partager ma fiche",
+    manon: "Demander à Manon",
     close: "Fermer",
+    // Suite du devis (F-291) : un client du carnet ou un nouveau, puis les chantiers en attente.
     chooseQuoteTitle: "Pour quel chantier ?",
-    // « Nouveau devis » du bouton (+) (F-291) : un client du carnet ou un nouveau, puis les chantiers.
     chooseQuoteFor: "Pour qui ?",
     forMyClient: "Pour un de mes clients",
     forMyClientHint: "Carnet ou nouveau client",
     awaitingQuote: "Chantiers en attente de devis",
-    chooseQuoteIntro: "Les chantiers dont le client attend votre devis.",
-    choosePhotoTitle: "Sur quel chantier ?",
-    choosePhotoIntro:
-      "Vos chantiers en cours : les photos s'ajoutent au suivi que voit votre client.",
+    choosePhotoTitle: "Pour quel chantier ?",
     emptyQuote: "Aucun chantier n'attend de devis pour le moment.",
     emptyPhoto: "Aucun chantier en cours pour le moment.",
   },
@@ -5833,20 +5927,24 @@ const texts = {
     hoursLeft: (h: number) => (h > 99 ? `${Math.floor(h / 24)}j` : `${h}h`),
     expired: "Expirée",
     hoursLeftLabel: (h: number) =>
-      h > 0 ? `Encore ${h} heure${h > 1 ? "s" : ""} pour répondre` : "Délai de réponse dépassé",
+      h > 99
+        ? `Encore ${Math.floor(h / 24)} jours pour répondre`
+        : h > 0
+          ? `Encore ${h} heure${h > 1 ? "s" : ""} pour répondre`
+          : "Délai de réponse dépassé",
     /** Barres des encaissements : un toucher affiche le mois. */
     barLabel: (month: string, amount: string) => `${month} : ${amount} encaissés`,
   },
   /** Accueil « ma journée » de l'artisan (lot 101, F-245, ADR 0443). */
   proLiveHome: {
-    heroChantier: "Votre chantier du jour",
-    heroAppointment: "Votre prochain rendez-vous",
-    heroRequest: "La demande la plus pressée",
-    workDay: (stage: string, index: number, count: number) =>
-      `${stage} · jour ${index} sur ${count}`,
-    openChantier: (title: string) => `Ouvrir le chantier ${title}`,
-    openRequest: (title: string) => `Ouvrir la demande ${title}`,
+    workDayShort: (index: number, count: number) => `jour ${index} sur ${count}`,
+    addPhoto: "Ajouter une photo du chantier",
     dayTitle: "Votre journée",
+    relativeDay: { today: "Aujourd'hui", tomorrow: "Demain" },
+    appointmentAt: {
+      visite: (client: string) => `Visite chez ${client}`,
+      demarrage: (client: string) => `Démarrage chez ${client}`,
+    },
     agenda: "Agenda",
     now: "Maintenant",
     emptyDay: "Rien de prévu aujourd'hui dans votre agenda.",
@@ -5861,7 +5959,8 @@ const texts = {
     todoTitle: "À faire",
     todoButtons: {
       demande: "Voir la demande",
-      rdv: "Ouvrir",
+      rdv: "Ouvrir le chantier",
+      appels: "Voir les appels",
       devis: "Préparer le devis",
       documents: "Renouveler",
       urssaf: "Ajouter",
@@ -5869,7 +5968,6 @@ const texts = {
       avis: "Répondre",
       cadeau: "Choisir",
     },
-    left: (time: string) => `encore ${time}`,
     seeAll: "Tout voir",
     seeLess: "Réduire",
     moneyTitle: (month: string) => `Encaissé en ${month}`,
@@ -5877,10 +5975,13 @@ const texts = {
     against: {
       depasse: (month: string, amount: string) =>
         `${month.charAt(0).toUpperCase()}${month.slice(1)} entier déjà dépassé (${amount})`,
+      depasseShort: (month: string) =>
+        `${month.charAt(0).toUpperCase()}${month.slice(1)} entier déjà dépassé`,
       en_cours: (percent: number, month: string) => `${percent} % ${deMot(month)} entier`,
     },
     upcoming: "À venir sur les devis signés",
     toCollect: "À réclamer",
+    toCollectLine: (amount: string) => `${amount} de soldes à réclamer`,
     watchTitle: "À surveiller",
     documentNames: {
       decennale: "décennale",
@@ -5900,10 +6001,11 @@ const texts = {
         : `Déposez le nouveau document avant le ${date} pour rester visible des particuliers.`,
     documentAction: "Mettre à jour",
     insurerMessage: "Message pour l'assureur",
-    level: (level: number, points: number) => `Niveau ${level} · ${points} points`,
-    toNext: (points: number, level: number) => `Encore ${points} points pour le niveau ${level}`,
-    reward: (level: number, reward: string) => `Au niveau ${level} : ${reward}`,
-    maxLevel: "Dernier niveau atteint",
+    levelTitle: "Mon niveau",
+    points: (points: number, next: string) => `${points.toLocaleString("fr-FR")} points · ${next}`,
+    rewardAt: (points: number) => `récompense à ${points.toLocaleString("fr-FR")}`,
+    nextAt: (points: number) => `niveau suivant à ${points.toLocaleString("fr-FR")}`,
+    lastLevel: "dernier niveau atteint",
     review: (name: string) => `Nouvel avis ${deMot(name)}`,
     reviewScore: (score: number) => `Note ${score} sur 100`,
     respond: "Répondre",
@@ -5912,13 +6014,39 @@ const texts = {
   },
   /** Onglet Chantiers « vivant » (lot 101, F-245, ADR 0443) : liste, fiche et fil du chantier. */
   proLiveChantiers: {
-    filters: {
-      en_cours: "En cours",
-      aujourdhui: "Aujourd'hui",
-      attente_client: "Attente client",
-      travaux: "Travaux",
+    all: "Tous",
+    filtersLabel: "Filtrer par étape",
+    groups: {
+      a_vous: "À vous de jouer",
+      en_cours: "En cours et à venir",
+      attente_client: "On attend le client",
       termines: "Terminés",
     },
+    count: (n: number) => `${n} chantier${n > 1 ? "s" : ""}`,
+    searchLabel: "Rechercher un chantier",
+    search: "Rechercher un client, une ville…",
+    noFound: "Aucun chantier ne correspond.",
+    noMatch: "Aucun chantier dans cette étape.",
+    fromClient: "Mon client",
+    visit: (day: string, time: string) => `Visite ${day} à ${time}`,
+    starts: (day: string) => `Démarrage ${day}`,
+    until: (day: string) => `Jusqu'au ${day}`,
+    sentOn: (day: string) => `Envoyé ${day}`,
+    // Le geste attendu de l'artisan, et le bouton de la ligne.
+    tasks: {
+      faire_devis: { line: () => "Visite faite : devis à envoyer", action: "Faire le devis" },
+      revoir_devis: {
+        line: (client: string) => `${client} demande une modification`,
+        action: "Revoir le devis",
+      },
+      fixer_date: { line: () => "Il manque la date des travaux", action: "Fixer la date" },
+      declarer_fin: { line: () => "Fin des travaux à déclarer", action: "Travaux finis" },
+      lever_reserves: { line: () => "Réserves à lever", action: "Voir les réserves" },
+      noter_reception: {
+        line: (client: string) => `Travaux finis : à constater avec ${client}`,
+        action: "Noter la réception",
+      },
+    } satisfies Record<string, { line: (client: string) => string; action: string }>,
     rowSpoken: (stage: string, step: string) => `${stage}, ${step}`,
     stepsLabel: "Étapes du chantier",
     stepState: { done: "terminée", now: "en cours", next: "à venir" },
@@ -6776,6 +6904,7 @@ const texts = {
     hours: (n: number) => `il y a ${n} h`,
     days: (n: number) => (n <= 1 ? "hier" : `il y a ${n} jours`),
     today: "Aujourd'hui",
+    tomorrow: "demain",
     yesterday: "Hier",
   },
   lieux: {
@@ -7187,6 +7316,8 @@ const texts = {
    */
   proMe: {
     title: "Moi",
+    /** Bouton ☰ de la barre du haut (F-455). */
+    menu: "Menu",
     availability: {
       on: "Disponible · fiche visible",
       onHint: "Vous recevez des demandes près de chez vous",

@@ -23,6 +23,7 @@ const OBJECTS = {
   chemise: require("../../assets/objects/chemise.webp"),
   cles: require("../../assets/objects/cles.webp"),
   colis: require("../../assets/objects/colis.webp"),
+  combine: require("../../assets/objects/combine-claire.webp"),
   ephemeride: require("../../assets/objects/ephemeride.webp"),
   etoile: require("../../assets/objects/etoile.webp"),
   lettre: require("../../assets/objects/lettre.webp"),

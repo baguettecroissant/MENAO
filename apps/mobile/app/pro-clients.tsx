@@ -1,5 +1,5 @@
 import { matchClients, type CarnetClient, type ClientKind } from "@menao/validation";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Archive, Building2, ChevronLeft, HardHat, Pencil, UserRound } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -32,7 +32,11 @@ function ClientsScreen() {
   const [carnet, reload] = useFocusData(useCallback(() => loadCarnet(), []));
   const [step, setStep] = useState<Step>({ kind: "list" });
   /** Nouveau client en cours de saisie, avec le nom déjà tapé dans la recherche. */
-  const [adding, setAdding] = useState<{ kind: ClientKind; typed: string } | null>(null);
+  const { ajouter } = useLocalSearchParams<{ ajouter?: string }>();
+  const [adding, setAdding] = useState<{ kind: ClientKind; typed: string } | null>(
+    // « Nouveau client » du bouton « + » : la feuille de saisie est déjà ouverte.
+    ajouter ? { kind: "particulier", typed: "" } : null,
+  );
 
   if (carnet === undefined) return <FicheSkeleton title={t.title} />;
   if (carnet === null) {

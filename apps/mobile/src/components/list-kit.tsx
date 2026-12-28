@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -248,7 +249,26 @@ export function FigureStrip({
 }
 
 /** Titre d'un groupe de lignes, avec son nombre en gris (« À traiter  2 », « … 2 rendez-vous »). */
-export function GroupTitle({ title, count }: { title: string; count: number | string }) {
+export function GroupTitle({
+  title,
+  count,
+  strong = false,
+}: {
+  title: string;
+  count: number | string;
+  /** Ce qui attend l'artisan : le nombre en pastille bleu nuit (F-455). */
+  strong?: boolean;
+}) {
+  if (strong) {
+    return (
+      <View role="heading" aria-label={`${title}, ${count}`} accessible style={styles.groupStrong}>
+        <Text style={styles.groupTitle}>{title}</Text>
+        <View style={styles.groupBadge}>
+          <Text style={styles.groupBadgeText}>{count}</Text>
+        </View>
+      </View>
+    );
+  }
   return (
     <Text role="heading" aria-label={`${title}, ${count}`} style={styles.groupTitle}>
       {title}
@@ -257,15 +277,49 @@ export function GroupTitle({ title, count }: { title: string; count: number | st
   );
 }
 
+/** Bouton rond en tête d'une liste : recherche, filtres (F-455), comme sur le site au téléphone. */
+export function RoundButton({
+  label,
+  icon: Icon,
+  pressed,
+  onPress,
+}: {
+  label: string;
+  icon: LucideIcon;
+  pressed: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      role="button"
+      aria-label={label}
+      aria-pressed={pressed}
+      onPress={() => {
+        haptic.select();
+        onPress();
+      }}
+      style={({ pressed: down }) => [
+        styles.round,
+        pressed && styles.roundOn,
+        down && styles.swipePressed,
+      ]}
+    >
+      <Icon size={20} color={pressed ? colors.surface : colors.foreground} />
+    </Pressable>
+  );
+}
+
 /** Champ de recherche compact, loupe à l'intérieur. */
 export function ListSearch({
   value,
   onChangeText,
   placeholder,
+  autoFocus = false,
 }: {
   value: string;
   onChangeText: (value: string) => void;
   placeholder: string;
+  autoFocus?: boolean;
 }) {
   return (
     <View style={styles.search}>
@@ -278,6 +332,7 @@ export function ListSearch({
         placeholderTextColor={colors["subtle-foreground"]}
         returnKeyType="search"
         autoCorrect={false}
+        autoFocus={autoFocus}
         clearButtonMode="while-editing"
         style={styles.searchInput}
       />
@@ -464,8 +519,8 @@ export function Swipe({
       overshootRight={false}
       containerStyle={rounded ? styles.swipeRounded : undefined}
       onSwipeableWillOpen={() => haptic.select()}
-      renderRightActions={() => (
-        <View style={styles.swipeActions}>
+      renderRightActions={(progress) => (
+        <SwipeActions progress={progress}>
           {actions.map((action) => (
             <Pressable
               key={action.label}
@@ -486,7 +541,7 @@ export function Swipe({
               <Text style={styles.swipeText}>{action.label}</Text>
             </Pressable>
           ))}
-        </View>
+        </SwipeActions>
       )}
     >
       {children}
@@ -494,9 +549,21 @@ export function Swipe({
   );
 }
 
+/** Boutons du glissement : invisibles au repos, sinon leur couleur dépasse aux coins de la carte. */
+function SwipeActions({
+  progress,
+  children,
+}: {
+  progress: SharedValue<number>;
+  children: ReactNode;
+}) {
+  const visible = useAnimatedStyle(() => ({ opacity: progress.value > 0.01 ? 1 : 0 }));
+  return <Animated.View style={[styles.swipeActions, visible]}>{children}</Animated.View>;
+}
+
 const styles = StyleSheet.create({
   swipeActions: { flexDirection: "row" },
-  swipeRounded: { overflow: "hidden", borderRadius: radius.card },
+  swipeRounded: { overflow: "hidden", borderRadius: 20 },
   swipeAction: {
     width: 84,
     alignItems: "center",
@@ -505,6 +572,28 @@ const styles = StyleSheet.create({
   },
   swipePressed: { opacity: 0.85 },
   swipeText: { fontFamily: font.medium, fontSize: 12, color: colors["primary-foreground"] },
+  round: {
+    width: theme.touchTarget,
+    height: theme.touchTarget,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  roundOn: { borderColor: colors.ink, backgroundColor: colors.ink },
+  groupStrong: { flexDirection: "row", alignItems: "center", gap: 10 },
+  groupBadge: {
+    minWidth: 26,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    paddingHorizontal: 7,
+    backgroundColor: colors.ink,
+  },
+  groupBadgeText: { fontFamily: font.bold, fontSize: 14, color: colors.surface },
   header: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
   title: {
     flex: 1,
@@ -589,7 +678,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     paddingHorizontal: 14,
   },
-  chipActive: { borderColor: colors.foreground, backgroundColor: colors.foreground },
+  chipActive: { borderColor: colors.ink, backgroundColor: colors.ink },
   chipLabel: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
   chipLabelActive: { color: colors["primary-foreground"] },
   chipCount: { fontFamily: font.medium, opacity: 0.7 },
@@ -619,11 +708,11 @@ const styles = StyleSheet.create({
   stripDanger: { color: colors.danger },
   stripLabel: { fontFamily: font.semibold, fontSize: 12, lineHeight: 16, color: colors.label },
   groupTitle: {
-    marginTop: spacing(2),
     marginBottom: -spacing(1),
     fontFamily: font.display,
-    fontSize: 18,
-    letterSpacing: -0.4,
+    fontSize: 20,
+    lineHeight: 26,
+    letterSpacing: -0.5,
     color: colors.foreground,
   },
   groupCount: {

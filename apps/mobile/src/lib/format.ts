@@ -1,4 +1,4 @@
-import { firstOfMonth, formatFrenchPhone, normalizeFrenchPhone } from "@menao/core";
+import { firstOfMonth, formatFrenchPhone, frenchSpacing, normalizeFrenchPhone } from "@menao/core";
 import { fr } from "@/i18n/fr";
 
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -48,6 +48,10 @@ export function formatCents(cents: number): string {
 export function formatCentsWhole(cents: number): string {
   return formatCents(Math.round(cents / 100) * 100).replace(/,00(?=\s*€)/u, "");
 }
+
+/** « 940 € », et les centimes seulement quand il y en a : « 3 133,35 € », comme sur le site. */
+export const formatEuros = (cents: number): string =>
+  cents % 100 === 0 ? formatCentsWhole(cents) : formatCents(cents);
 
 /**
  * Montant au centime : « 48,00 € », et « −48,00 € » avec un vrai signe moins pour l'avoir d'un
@@ -295,11 +299,13 @@ export function formatListDate(iso: string, now: Date = new Date()): string {
 }
 
 /**
- * Trait d'union insécable entre deux lettres (« chauffe‑eau ») : le titre ne se coupe plus en
- * « chauffe- / eau » en bout de ligne.
+ * Titre qui ne se coupe pas au mauvais endroit en bout de ligne : trait d'union insécable entre deux
+ * lettres (« chauffe‑eau »), nombre et son unité (« 32 m² »), ponctuation double.
  */
-export function keepHyphens(text: string): string {
-  return text.replace(/(\p{L})-(?=\p{L})/gu, "$1‑");
+export function keepTogether(text: string): string {
+  return frenchSpacing(text)
+    .replace(/(\p{L})-(?=\p{L})/gu, "$1‑")
+    .replace(/(\d) (?=(?:m²|m³|m|cm|mm|kW|W|L|litres)(?![\p{L}\d]))/gu, "$1\u00a0");
 }
 
 /** « 2 déc. » (heure de Paris) : paiements du chantier (F-297, maquette P112F2Acompte). */
@@ -309,3 +315,34 @@ export function formatDayMonthAbbr(iso: string): string {
 
 /** Taux de TVA en points de base : « 5,5 % ». */
 export const formatVatRate = (bp: number) => `${(bp / 100).toLocaleString("fr-FR")} %`;
+
+const weekdayMonth = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "Europe/Paris",
+});
+
+/** « jeudi 7 janvier » ; avec l'année à plus de six mois (« 7 janvier 2026 »), comme sur le site. */
+export function formatDayNear(iso: string, now: Date = new Date()): string {
+  return Math.abs(Date.parse(iso) - now.getTime()) > 183 * 86_400_000
+    ? formatDay(iso)
+    : firstOfMonth(weekdayMonth.format(new Date(iso)));
+}
+
+/** « aujourd'hui », « demain », sinon « jeudi 7 janvier », au fil d'une phrase. */
+export function formatDayRelative(iso: string, now: Date = new Date()): string {
+  const day = parisDay.format(new Date(iso));
+  if (day === parisDay.format(now)) return fr.ago.today.toLowerCase();
+  if (day === parisDay.format(new Date(now.getTime() + 86_400_000))) return fr.ago.tomorrow;
+  return formatDayNear(iso, now);
+}
+
+/**
+ * Adresse suivie de la ville, sans la répéter : la recherche d'adresse l'écrit déjà
+ * (« Rue de France 06000 Nice »), comme sur le site.
+ */
+export function addressLine(address: string, town: string | null, separator = ", "): string {
+  const known = !town || address.toLowerCase().includes(town.toLowerCase());
+  return known ? address : `${address}${separator}${town}`;
+}

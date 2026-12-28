@@ -10,8 +10,6 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withTiming,
-  ZoomIn,
-  ReduceMotion,
 } from "react-native-reanimated";
 import { RealObject } from "@/components/real-object";
 import { fr } from "@/i18n/fr";
@@ -22,13 +20,9 @@ import { Tappable, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proAgent;
-const { colors, font, radius, spacing } = theme;
+const { colors, font, radius } = theme;
 
 export const AGENT_PATH = "/pro-assistante";
-
-/** Place laissée en bas des onglets : le portrait ne couvre pas la dernière ligne. */
-const DOCK_SPACE = 44;
-export const useDockSpace = () => (useAgentAvailable() ? DOCK_SPACE : 0);
 
 /** Son portrait ; une onde bleue en part tant que l'assistante travaille. */
 export function ManonFace({ size, working = false }: { size: number; working?: boolean }) {
@@ -70,9 +64,9 @@ export function useOpenAgent() {
 
 const LONG_PRESS_MS = 350;
 
-/** « dock » : au-dessus des onglets ; « photo » : rond blanc sur une photo ; « bar » : en-tête. */
-type Place = "dock" | "photo" | "bar";
-const FACE_SIZE = { dock: 50, photo: 34, bar: 34 } as const;
+/** « photo » : rond blanc sur une photo ; « bar » : barre du haut. */
+type Place = "photo" | "bar";
+const FACE_SIZE = { photo: 34, bar: 36 } as const;
 
 function BellButton({ place }: { place: Place }) {
   const { working, thread } = useAgent();
@@ -107,24 +101,11 @@ function BellButton({ place }: { place: Place }) {
 }
 
 /**
- * L'assistante à portée de main sur chaque écran (F-427, ADR 0595) : en haut à droite des écrans
- * ouverts par-dessus les onglets. Rien tant qu'elle n'est pas en service, ni hors de l'espace artisan.
+ * L'assistante à portée de main sur chaque écran (F-427, ADR 0595), en haut à droite : dans la barre
+ * des onglets (F-455) comme sur les écrans ouverts par-dessus. Rien tant qu'elle n'est pas en service, ni hors de l'espace artisan.
  */
 export function AgentBell({ place = "bar" }: { place?: "photo" | "bar" }) {
   return useAgentAvailable() ? <BellButton place={place} /> : null;
-}
-
-/** La même, posée au-dessus de la barre d'onglets, sous le pouce. */
-export function AgentDock({ bottom }: { bottom: number }) {
-  if (!useAgentAvailable()) return null;
-  return (
-    <Animated.View
-      entering={ZoomIn.duration(260).reduceMotion(ReduceMotion.System)}
-      style={[styles.dockPlace, { bottom: bottom + spacing(3) }]}
-    >
-      <BellButton place="dock" />
-    </Animated.View>
-  );
 }
 
 const stamp = (m: AgentMessage | undefined) => (m ? `${m.id}:${m.status}` : null);
@@ -173,17 +154,7 @@ function useAnnouncement(agent: Agent, open: boolean): string | null {
 
 const styles = StyleSheet.create({
   wave: { ...StyleSheet.absoluteFill, borderRadius: radius.pill, backgroundColor: colors.primary },
-  dockPlace: { position: "absolute", right: spacing(4) },
   button: { alignItems: "center", justifyContent: "center" },
-  dock: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    boxShadow: "0 1px 2px rgba(17, 23, 40, 0.08), 0 12px 24px -8px rgba(17, 23, 40, 0.3)",
-  },
   photo: {
     width: 40,
     height: 40,

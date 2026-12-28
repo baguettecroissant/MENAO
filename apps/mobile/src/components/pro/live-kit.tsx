@@ -82,6 +82,24 @@ export function StageBars({ index, style }: { index: number; style?: StyleProp<V
   );
 }
 
+/** Six petits traits (F-455) : étapes faites en bleu nuit, celle en cours en bleu, la suite en gris. */
+export function StageDots({ index, done = false }: { index: number; done?: boolean }) {
+  return (
+    <View style={styles.dots} aria-hidden>
+      {ARTISAN_STAGES.map((stage, i) => (
+        <View
+          key={stage}
+          style={[
+            styles.dot,
+            (i < index || done) && styles.dotDone,
+            i === index && !done && styles.dotNow,
+          ]}
+        />
+      ))}
+    </View>
+  );
+}
+
 /** Vignette d'une demande ou d'un chantier : la photo, sinon un outil du métier (F-376). */
 export function Thumb({
   url,
@@ -282,6 +300,10 @@ const styles = StyleSheet.create({
   tagText: { fontFamily: font.semibold, fontSize: 12 },
   bars: { flexDirection: "row", gap: 4 },
   bar: { flex: 1, height: 4, borderRadius: 2 },
+  dots: { width: 84, flexDirection: "row", gap: 5 },
+  dot: { flex: 1, height: 6, borderRadius: 3, backgroundColor: "#e5e8f0" },
+  dotDone: { backgroundColor: colors.ink },
+  dotNow: { backgroundColor: colors.primary },
   ringCenter: { alignItems: "center", justifyContent: "center" },
   ringText: { fontFamily: font.bold },
   monthBars: { gap: spacing(1) },

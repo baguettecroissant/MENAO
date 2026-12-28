@@ -10,7 +10,7 @@ import { TabHeader } from "@/components/tab-header";
 import { fr } from "@/i18n/fr";
 import type { ChantierDocument, DocumentSection } from "@/lib/chantiers";
 import { loadDocumentsWithTrades } from "@/lib/client-space";
-import { keepHyphens } from "@/lib/format";
+import { keepTogether } from "@/lib/format";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, ScreenSkeleton, Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -96,7 +96,7 @@ function DocumentGroup({ section }: { section: DocumentSection & { tradeCode: st
         <RealObject name="chemise" width={42} height={56} />
         <View style={[styles.flex, styles.groupTexts]}>
           <Text role="heading" style={styles.groupTitle}>
-            {keepHyphens(section.title)}
+            {keepTogether(section.title)}
           </Text>
           <TradePill code={section.tradeCode} small />
           {section.artisan ? <Text style={styles.meta}>{section.artisan}</Text> : null}

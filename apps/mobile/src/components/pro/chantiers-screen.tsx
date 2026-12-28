@@ -1,19 +1,23 @@
 import {
-  CHANTIER_FILTERS,
-  chantierFilterCounts,
-  chantierMatchesFilter,
-  type ChantierFilter,
+  ARTISAN_STAGES,
+  CHANTIER_GROUPS,
+  artisanStage,
+  groupChantiers,
+  teamCan,
+  type ArtisanStage,
   type ChantierStatus,
+  type ChantierTask,
 } from "@menao/core";
-import { router } from "expo-router";
+import { CircleCheck, Search, SlidersHorizontal } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
-import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/empty-state";
 import { SpaceExamplesNotice } from "@/components/examples";
-import { ListFilters } from "@/components/list-kit";
+import { GroupTitle, ListFilters, ListSearch, RoundButton } from "@/components/list-kit";
 import { ChantierListRow } from "@/components/pro/chantier-row";
+import { Fold, FoldGroup, FoldLines } from "@/components/pro/fold";
 import { ChantierCardsSkeleton } from "@/components/skeletons";
 import { TabHeader } from "@/components/tab-header";
 import { fr } from "@/i18n/fr";
@@ -24,19 +28,35 @@ import { loadArtisanChantiers, type ArtisanChantierRow } from "@/lib/pro-chantie
 import { useTeamPosition } from "@/lib/team";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, useReveal } from "@/ui";
-import { useBottomSpace } from "@/ui/bottom-space";
 import { theme } from "@/ui/theme";
-import { BlueWash } from "@/components/client-space-kit";
+import { useScreenEdges } from "@/ui/top-edge";
 
 const t = fr.proChantiers;
 const tl = fr.proLiveChantiers;
-const { colors, spacing } = theme;
+const { colors, font, spacing } = theme;
+
+type Filter = "tous" | ArtisanStage;
+
+const normalize = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+const matches = (r: ArtisanChantierRow, needle: string) =>
+  normalize(
+    [r.title, r.client_first_name, r.client_last_name, r.code_postal, r.ville_nom]
+      .filter(Boolean)
+      .join(" "),
+  ).includes(needle);
+
+const inFilter = (r: ArtisanChantierRow, f: Filter) =>
+  f === "tous" || artisanStage(r.status as ChantierStatus) === f;
 
 /**
- * Onglet « Chantiers » de l'artisan (F-18), espace artisan « vivant » (lot 101, ADR 0443) :
- * filtres en pastilles qui défilent (« En cours », « Aujourd'hui », « Attente client », « Travaux »,
- * « Terminés »), chacun compté comme la liste qu'il affiche, puis une carte par chantier avec sa
- * vignette, son étape en couleur et sa prochaine action.
+ * Onglet « Chantiers » de l'artisan (F-18), comme sur le site (F-455, ADR 0616) : les chantiers
+ * rangés par qui doit agir (groupChantiers, @menao/core) — à vous de jouer, en cours et à venir, on
+ * attend le client, terminés (repliés). Recherche et filtres par étape derrière deux boutons.
  */
 export function ArtisanChantiersScreen({ switcher }: { switcher?: ReactNode }) {
   const [rows, reload] = useFocusData(loadArtisanChantiers, undefined, "tab:chantiers");
@@ -44,8 +64,10 @@ export function ArtisanChantiersScreen({ switcher }: { switcher?: ReactNode }) {
   const [examples, reloadExamples] = useFocusData(loadSpaceExamplesShown);
   const position = useTeamPosition();
   const [refreshing, setRefreshing] = useState(false);
-  const bottomSpace = useBottomSpace();
-  const [filter, setFilter] = useState<ChantierFilter>("en_cours");
+  const edges = useScreenEdges();
+  const [filter, setFilter] = useState<Filter>("tous");
+  const [query, setQuery] = useState("");
+  const [tool, setTool] = useState<"recherche" | "filtres" | null>(null);
   // Squelette pendant le premier chargement, puis fondu (ADR 0192).
   const reveal = useReveal(rows !== undefined);
   // Premiers chantiers chargés d'avance : les ouvrir est instantané (ADR 0193).
@@ -60,31 +82,33 @@ export function ArtisanChantiersScreen({ switcher }: { switcher?: ReactNode }) {
   const showExamples = rows?.length === 0 && Boolean(examples);
   const list: ArtisanChantierRow[] = showExamples ? exampleChantierList() : (rows ?? []);
   const now = new Date();
-  const filterable = (r: ArtisanChantierRow) => ({
-    status: r.status as ChantierStatus,
-    appointment_at: r.appointment_at,
-    start_at: r.start_at,
-  });
-  const counts = chantierFilterCounts(list.map(filterable), now);
-  // « En cours » toujours proposé ; les autres filtres seulement s'ils ont des chantiers.
-  const filters = CHANTIER_FILTERS.filter((f) => f === "en_cours" || counts[f] > 0);
-  // Filtre vidé entre deux chargements : premier filtre qui a des chantiers.
-  const active: ChantierFilter =
-    counts[filter] > 0 ? filter : (filters.find((f) => counts[f] > 0) ?? "en_cours");
-  const shown = list.filter((r) => chantierMatchesFilter(filterable(r), active, now));
-  const line = (r: ArtisanChantierRow) => (
-    <ChantierListRow
-      key={r.chantier_id}
-      row={r}
-      onPress={() => router.push(`/pro-chantier/${r.chantier_id}`)}
-    />
+  // Gestes permis par la place dans l'équipe, comme sur le site ; tous pour le patron.
+  const can = (task: ChantierTask) =>
+    teamCan(
+      position ?? "patron",
+      task === "faire_devis" || task === "revoir_devis" ? "money" : "chantierDecisions",
+    );
+  const needle = normalize(query.trim());
+  const count = (f: Filter) => list.filter((r) => inFilter(r, f)).length;
+  // Étape vidée entre deux chargements : tous les chantiers.
+  const active = count(filter) > 0 ? filter : "tous";
+  const shown = list.filter((r) => inFilter(r, active) && (!needle || matches(r, needle)));
+  const groups = groupChantiers(
+    shown.map((r) => ({ ...r, status: r.status as ChantierStatus })),
+    now,
+    can,
   );
+  const toggle = (name: "recherche" | "filtres") => {
+    if (tool === name && name === "recherche") setQuery("");
+    setTool(tool === name ? null : name);
+  };
+  const lines = (group: readonly ArtisanChantierRow[]) =>
+    group.map((r) => <ChantierListRow key={r.chantier_id} row={r} now={now} can={can} />);
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
-      <BlueWash />
+    <SafeAreaView style={styles.safe} edges={edges}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: spacing(10) + bottomSpace }]}
+        contentContainerStyle={[styles.content, { paddingBottom: spacing(12) }]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -97,7 +121,32 @@ export function ArtisanChantiersScreen({ switcher }: { switcher?: ReactNode }) {
           />
         }
       >
-        <TabHeader title={t.title}>{switcher}</TabHeader>
+        <TabHeader
+          title={t.title}
+          right={
+            list.length > 0 ? (
+              <>
+                <RoundButton
+                  label={tl.searchLabel}
+                  icon={Search}
+                  pressed={tool === "recherche" || needle !== ""}
+                  onPress={() => toggle("recherche")}
+                />
+                <RoundButton
+                  label={tl.filtersLabel}
+                  icon={SlidersHorizontal}
+                  pressed={tool === "filtres" || active !== "tous"}
+                  onPress={() => toggle("filtres")}
+                />
+              </>
+            ) : null
+          }
+        >
+          {switcher}
+        </TabHeader>
+        {list.length > 0 && (tool === "recherche" || needle) ? (
+          <ListSearch autoFocus value={query} onChangeText={setQuery} placeholder={tl.search} />
+        ) : null}
         {rows === undefined ? (
           <ChantierCardsSkeleton />
         ) : (
@@ -111,20 +160,49 @@ export function ArtisanChantiersScreen({ switcher }: { switcher?: ReactNode }) {
                 {position === "ouvrier" ? fr.proDashboard.worker.empty : t.empty}
               </EmptyState>
             ) : null}
-            {list.length > 0 ? (
+            {list.length > 0 && (tool === "filtres" || active !== "tous") ? (
               <ListFilters
                 chips
-                label={t.filtersLabel}
+                label={tl.filtersLabel}
                 value={active}
                 onChange={setFilter}
-                items={filters.map((f) => ({
-                  value: f,
-                  label: tl.filters[f],
-                  detail: String(counts[f]),
-                }))}
+                items={(["tous", ...ARTISAN_STAGES] as const)
+                  .filter((f) => f === "tous" || count(f) > 0)
+                  .map((f) => ({
+                    value: f,
+                    label: f === "tous" ? tl.all : fr.proLive.stages[f],
+                    detail: String(count(f)),
+                  }))}
               />
             ) : null}
-            {shown.length > 0 ? <View style={styles.cards}>{shown.map(line)}</View> : null}
+            {list.length > 0 && shown.length === 0 ? (
+              <Text style={styles.none}>{needle ? tl.noFound : tl.noMatch}</Text>
+            ) : null}
+            {CHANTIER_GROUPS.map((group) =>
+              groups[group].length === 0 ? null : group === "termines" &&
+                active === "tous" &&
+                !needle ? (
+                <FoldGroup key={group}>
+                  <Fold
+                    icon={CircleCheck}
+                    title={tl.groups.termines}
+                    detail={tl.count(groups.termines.length)}
+                    flush
+                  >
+                    <FoldLines>{lines(groups.termines)}</FoldLines>
+                  </Fold>
+                </FoldGroup>
+              ) : (
+                <View key={group} style={styles.group}>
+                  <GroupTitle
+                    title={tl.groups[group]}
+                    count={groups[group].length}
+                    strong={group === "a_vous"}
+                  />
+                  <FoldGroup>{lines(groups[group])}</FoldGroup>
+                </View>
+              ),
+            )}
           </Animated.View>
         )}
       </ScrollView>
@@ -135,6 +213,13 @@ export function ArtisanChantiersScreen({ switcher }: { switcher?: ReactNode }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing(5), gap: spacing(4) },
-  list: { gap: spacing(4) },
-  cards: { gap: spacing(3) },
+  list: { gap: spacing(6) },
+  group: { gap: spacing(4) },
+  none: {
+    padding: spacing(5),
+    fontFamily: font.regular,
+    fontSize: 15,
+    textAlign: "center",
+    color: colors["muted-foreground"],
+  },
 });

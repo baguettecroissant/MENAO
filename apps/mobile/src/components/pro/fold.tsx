@@ -1,0 +1,248 @@
+import type { Href } from "expo-router";
+import { router } from "expo-router";
+import { ChevronDown, ChevronRight, type LucideIcon } from "lucide-react-native";
+import { Children, useState, type ReactNode } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
+import { haptic } from "@/lib/haptics";
+import { Tappable } from "@/ui";
+import { theme } from "@/ui/theme";
+
+const { colors, font, spacing } = theme;
+
+/**
+ * Lignes de l'espace artisan, comme sur le site (F-454, ADR 0616) : ce qui ne sert pas tout de
+ * suite tient en une ligne (icône, titre, résumé) et s'ouvre d'un toucher, sur place (`Fold`) ou
+ * sur son écran (`FoldRow`). Rien n'est retiré, tout est rangé.
+ */
+
+type Line = {
+  icon?: LucideIcon;
+  /** À la place de l'icône : badge du niveau, objet, photo. */
+  visual?: ReactNode;
+  title: string;
+  /** Résumé : ce que la ligne contient, sans l'ouvrir. */
+  detail?: string | null;
+  /** Ce qui attend une réponse, après le résumé et en couleur : « 1 à encaisser ». */
+  alert?: string | null;
+  alertTone?: "warning" | "danger";
+  /** Résumé coupé à une ligne : le contenu entier est à l'intérieur. */
+  brief?: boolean;
+  /** À droite, avant la flèche : montant, état. */
+  trailing?: ReactNode;
+};
+
+const spoken = (line: Line) => [line.title, line.detail, line.alert].filter(Boolean).join(", ");
+
+function Body({
+  icon: Icon,
+  visual,
+  title,
+  detail,
+  alert,
+  alertTone = "warning",
+  brief = false,
+  trailing,
+}: Line) {
+  return (
+    <>
+      {visual ??
+        (Icon ? (
+          <View style={styles.icon}>
+            <Icon size={20} color={colors["primary-strong"]} />
+          </View>
+        ) : null)}
+      <View style={styles.texts}>
+        <Text style={styles.title}>{title}</Text>
+        {detail || alert ? (
+          <Text style={styles.detail} numberOfLines={brief ? 1 : 3}>
+            {detail}
+            {alert ? (
+              <Text style={[styles.alert, { color: colors[alertTone] }]}>
+                {detail ? ` · ${alert}` : alert}
+              </Text>
+            ) : null}
+          </Text>
+        ) : null}
+      </View>
+      {trailing}
+    </>
+  );
+}
+
+/** Le cadre blanc d'un groupe de lignes, séparées d'un trait fin. */
+export function FoldGroup({ label, children }: { label?: string; children: ReactNode }) {
+  const rows = Children.toArray(children);
+  if (rows.length === 0) return null;
+  return (
+    <View role={label ? "group" : undefined} aria-label={label} style={styles.group}>
+      {rows.map((child, index) => (
+        <View key={index} style={index > 0 && styles.separator}>
+          {child}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Des lignes à l'intérieur d'une ligne ouverte (`flush`), séparées d'un trait fin, sans cadre. */
+export function FoldLines({ children }: { children: ReactNode }) {
+  return Children.toArray(children).map((child, index) => (
+    <View key={index} style={index > 0 && styles.separator}>
+      {child}
+    </View>
+  ));
+}
+
+/** Un titre et son groupe de lignes. */
+export function FoldSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <Text role="heading" style={styles.sectionTitle}>
+        {title}
+      </Text>
+      <FoldGroup>{children}</FoldGroup>
+    </View>
+  );
+}
+
+/** Une ligne qui mène ailleurs : écran (`href`) ou feuille (`onPress`). */
+export function FoldRow({
+  href,
+  onPress,
+  label,
+  ...line
+}: Line & {
+  href?: Href;
+  onPress?: () => void;
+  /** Nom lu par VoiceOver, quand le titre et le résumé ne suffisent pas. */
+  label?: string;
+}) {
+  return (
+    <Tappable
+      role={href ? "link" : "button"}
+      aria-label={label ?? spoken(line)}
+      onPress={onPress ?? (() => href && router.push(href))}
+      scaleTo={0.985}
+      style={styles.line}
+    >
+      <Body {...line} />
+      <ChevronRight size={20} color={colors["subtle-foreground"]} />
+    </Tappable>
+  );
+}
+
+/** Une ligne fixe, avec son réglage à droite (interrupteur). */
+export function FoldLine({ children, ...line }: Line & { children?: ReactNode }) {
+  return (
+    <View>
+      <View style={styles.line}>
+        <Body {...line} />
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/**
+ * Une ligne qui s'ouvre sur place. Son contenu se monte à la première ouverture, puis reste monté :
+ * une saisie commencée n'est pas perdue quand on referme la ligne.
+ */
+export function Fold({
+  open: openAtFirst = false,
+  flush = false,
+  children,
+  ...line
+}: Line & {
+  open?: boolean;
+  /** Contenu bord à bord (une liste), sans marge. */
+  flush?: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(openAtFirst);
+  const [mounted, setMounted] = useState(openAtFirst);
+  return (
+    <View>
+      <Tappable
+        role="button"
+        aria-expanded={open}
+        aria-label={spoken(line)}
+        onPress={() => {
+          haptic.select();
+          setMounted(true);
+          setOpen(!open);
+        }}
+        scaleTo={0.985}
+        style={styles.line}
+      >
+        <Body {...line} />
+        <View style={open && styles.turned}>
+          <ChevronDown size={20} color={colors["subtle-foreground"]} />
+        </View>
+      </Tappable>
+      {mounted ? (
+        <Animated.View
+          entering={FadeIn.duration(180).reduceMotion(ReduceMotion.System)}
+          style={[flush ? styles.flush : styles.content, !open && styles.closed]}
+        >
+          {children}
+        </Animated.View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { gap: spacing(3) },
+  sectionTitle: {
+    paddingHorizontal: 2,
+    fontFamily: font.display,
+    fontSize: 21,
+    lineHeight: 26,
+    letterSpacing: -0.5,
+    color: colors.foreground,
+  },
+  group: {
+    overflow: "hidden",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    boxShadow: theme.cardShadow,
+  },
+  separator: { borderTopWidth: 1, borderTopColor: colors.border },
+  line: {
+    minHeight: 64,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing(3.5),
+    paddingHorizontal: spacing(4),
+    paddingVertical: spacing(3.25),
+  },
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.background,
+  },
+  texts: { flex: 1, minWidth: 0, gap: 1 },
+  title: { fontFamily: font.semibold, fontSize: 16, lineHeight: 21, color: colors.foreground },
+  detail: {
+    fontFamily: font.regular,
+    fontSize: 14,
+    lineHeight: 19,
+    color: colors["muted-foreground"],
+  },
+  alert: { fontFamily: font.semibold },
+  turned: { transform: [{ rotate: "180deg" }] },
+  content: {
+    gap: spacing(4),
+    paddingHorizontal: spacing(4),
+    paddingTop: 6,
+    paddingBottom: spacing(5),
+  },
+  flush: { borderTopWidth: 1, borderTopColor: colors.border },
+  closed: { display: "none" },
+});

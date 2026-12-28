@@ -9,7 +9,6 @@ import { useFocusData } from "@/lib/use-focus-data";
 import { useNarrow } from "@/lib/use-narrow";
 import { LinkText, Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
-import { FicheCard } from "./fiche-kit";
 
 const t = fr.proChantierProfit;
 const { colors, font, spacing } = theme;
@@ -46,7 +45,7 @@ export function ChantierProfitCard({ chantierId }: { chantierId: string }) {
   const { planned } = profit;
   const share = shareText(profit, t.marginShare);
   return (
-    <FicheCard padding={4.5} gap={3.5}>
+    <View style={styles.inLine}>
       <View style={styles.head}>
         <Text role="heading" aria-level={2} style={styles.title}>
           {t.title}
@@ -72,7 +71,7 @@ export function ChantierProfitCard({ chantierId }: { chantierId: string }) {
         <Tile
           label={t.margin}
           value={formatProfitCents(profit.marginCents)}
-          background={colors.foreground}
+          background={colors.ink}
           dark
           note={share}
           noteColor={ON_DARK[profit.tone]}
@@ -125,7 +124,7 @@ export function ChantierProfitCard({ chantierId }: { chantierId: string }) {
           router.push({ pathname: "/pro-depense/nouvelle", params: { chantier: chantierId } })
         }
       />
-    </FicheCard>
+    </View>
   );
 }
 
@@ -151,7 +150,7 @@ function Tile({
       accessibilityLabel={[label, value, note].filter(Boolean).join(", ")}
       style={[styles.tile, { backgroundColor: background }]}
     >
-      <Text style={[styles.tileLabel, dark && { color: "#c7cbe0" }]} numberOfLines={1}>
+      <Text style={[styles.tileLabel, dark && { color: "#d9e1ff" }]} numberOfLines={2}>
         {label}
       </Text>
       <Text
@@ -220,6 +219,13 @@ export function ChantierProfitListCard({ lines }: { lines: readonly ChantierProf
 }
 
 const styles = StyleSheet.create({
+  // À l'intérieur de la ligne « Argent » (F-455), sous l'échéancier.
+  inLine: {
+    gap: spacing(3.5),
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: spacing(4.5),
+  },
   head: {
     flexDirection: "row",
     flexWrap: "wrap",

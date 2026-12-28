@@ -5,19 +5,19 @@ import {
   type ClientRatingCriterion,
 } from "@menao/core";
 import { clientRatingSchema } from "@menao/validation";
-import { Check, UserRound } from "lucide-react-native";
+import { Check } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { z } from "zod";
 import { RatingSlider } from "@/components/rating-slider";
 import { fr } from "@/i18n/fr";
 import { rateClient } from "@/lib/client-ratings";
-import { Body, Button, Notice, TextField } from "@/ui";
+import { Button, Notice, TextField } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proClientRating;
 const r = fr.clientReview;
-const { colors, font, radius, spacing } = theme;
+const { colors, font, spacing } = theme;
 type Field = ClientRatingCriterion | "comment";
 
 /**
@@ -27,12 +27,10 @@ type Field = ClientRatingCriterion | "comment";
  */
 export function ClientRatingForm({
   chantierId,
-  clientName,
   visibleToNetwork,
   onRated,
 }: {
   chantierId: string;
-  clientName: string;
   /** Moyenne visible des artisans qui reçoivent une demande du client (paramètre de l'équipe). */
   visibleToNetwork: boolean;
   onRated: () => void;
@@ -76,18 +74,7 @@ export function ClientRatingForm({
   const length = comment.trim().length;
   const enough = length >= CLIENT_RATING_COMMENT_LIMITS.min;
   return (
-    <View style={styles.card}>
-      <View style={styles.head}>
-        <View style={styles.icon}>
-          <UserRound size={20} color={colors["primary-strong"]} />
-        </View>
-        <View style={styles.headText}>
-          <Text role="heading" style={styles.title}>
-            {t.title(clientName)}
-          </Text>
-          <Body muted>{t.intro}</Body>
-        </View>
-      </View>
+    <>
       {failure ? <Notice tone="error">{failure}</Notice> : null}
       {CLIENT_RATING_CRITERIA.map((criterion) => {
         const rating = ratings[criterion];
@@ -129,30 +116,11 @@ export function ClientRatingForm({
       <Text style={styles.privacy}>
         {t.privacy} {visibleToNetwork ? t.privacyNetwork : t.privacyTeam}
       </Text>
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    gap: spacing(4),
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    backgroundColor: colors.surface,
-    padding: spacing(4),
-  },
-  head: { flexDirection: "row", alignItems: "flex-start", gap: spacing(3) },
-  icon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors["primary-soft"],
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headText: { flex: 1, gap: spacing(1) },
-  title: { fontFamily: font.medium, fontSize: 16, lineHeight: 22, color: colors["primary-strong"] },
   comment: { gap: spacing(2) },
   count: {
     flexDirection: "row",

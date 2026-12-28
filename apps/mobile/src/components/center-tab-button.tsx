@@ -1,26 +1,29 @@
 import { Plus, type LucideIcon } from "lucide-react-native";
 import { Pressable, StyleSheet, View } from "react-native";
-import { LogoMark } from "@/components/logo";
+import { LinearFill } from "@/components/client-space-kit";
 import { haptic } from "@/lib/haptics";
 import { theme } from "@/ui/theme";
 
 const { colors, radius } = theme;
 const SIZE = 56;
+/** Dégradé du rond « + », comme sur le site. */
+const BLUE = [
+  [0, "#5b79fb"],
+  [1, "#3451d1"],
+] as const;
 
 /**
  * Bouton rond au centre de la barre d'onglets, comme les maquettes : loupe de la recherche du
- * client ; pour l'artisan, le logo MENAO avec une pastille « + » qui garde le sens « créer »
- * (actions rapides, ADR 0130). Il dépasse au-dessus de la barre.
+ * client ; pour l'artisan, un « + » qui ouvre « Que voulez-vous faire ? » (F-455, comme le site). Il
+ * dépasse au-dessus de la barre.
  */
 export function CenterTabButton({
   icon: Icon,
-  brand = false,
   label,
   onPress,
 }: {
+  /** Sans icône : le « + » de l'artisan. */
   icon?: LucideIcon;
-  /** Logo MENAO et pastille « + » à la place de l'icône. */
-  brand?: boolean;
   label: string;
   onPress: () => void;
 }) {
@@ -37,16 +40,14 @@ export function CenterTabButton({
       >
         {/* Le dessin ne capte aucun toucher : tout le rond ouvre le menu (F-264, point 90). */}
         <View pointerEvents="none" style={styles.inner}>
-          {brand ? (
-            <>
-              <LogoMark size={30} tone="white" />
-              <View style={styles.badge}>
-                <Plus size={12} strokeWidth={3} color={colors.primary} />
-              </View>
-            </>
-          ) : Icon ? (
+          {Icon ? (
             <Icon size={26} color={colors["primary-foreground"]} />
-          ) : null}
+          ) : (
+            <>
+              <LinearFill stops={BLUE} style={styles.round} />
+              <Plus size={28} strokeWidth={2.4} color={colors["primary-foreground"]} />
+            </>
+          )}
         </View>
       </Pressable>
     </View>
@@ -67,18 +68,5 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.85 },
   inner: { position: "absolute", inset: 0, alignItems: "center", justifyContent: "center" },
-  // Pastille « + » en haut à droite du rond, bordée du bleu MENAO.
-  badge: {
-    position: "absolute",
-    top: 2,
-    right: 2,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: colors.surface,
-    borderWidth: 2,
-    borderColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  round: { overflow: "hidden", borderRadius: radius.pill },
 });

@@ -32,11 +32,14 @@ export function JournalTimeline({
   photoUrlByPath,
   authorOf,
   large = false,
+  strongDay = false,
 }: {
   days: JournalDay[];
   photoUrlByPath: Readonly<Record<string, string>>;
   authorOf: (day: JournalDay) => string | null;
   large?: boolean;
+  /** « **Hier** · 17h30 », comme sur le site (fiche de l'artisan, F-455). */
+  strongDay?: boolean;
 }) {
   const [viewing, setViewing] = useState<{ photos: string[]; index: number } | null>(null);
   return (
@@ -55,9 +58,19 @@ export function JournalTimeline({
               {last ? null : <View style={styles.railLine} />}
             </View>
             <View style={[styles.entryBody, !last && styles.entrySpace]}>
-              <Text style={styles.entryWhen}>
-                {fr.proChantierFiche.entry(whenLabel(day.lastAt), authorOf(day))}
-              </Text>
+              {strongDay ? (
+                <Text style={styles.entryTime}>
+                  <Text style={styles.entryDay}>{capitalize(formatDayLabel(day.lastAt))}</Text>
+                  {[" ", formatTime(day.lastAt), authorOf(day)]
+                    .filter(Boolean)
+                    .join(" · ")
+                    .slice(1)}
+                </Text>
+              ) : (
+                <Text style={styles.entryWhen}>
+                  {fr.proChantierFiche.entry(whenLabel(day.lastAt), authorOf(day))}
+                </Text>
+              )}
               {day.messages.map((m) => (
                 <Text key={m.id} style={styles.entryText}>
                   {m.message}
@@ -128,6 +141,13 @@ const styles = StyleSheet.create({
   entryBody: { flex: 1, minWidth: 0, gap: spacing(2) },
   entrySpace: { paddingBottom: spacing(4.5) },
   entryWhen: { fontFamily: font.semibold, fontSize: 13, color: colors["muted-foreground"] },
+  entryTime: {
+    fontFamily: font.regular,
+    fontSize: 14,
+    lineHeight: 19,
+    color: colors["muted-foreground"],
+  },
+  entryDay: { fontFamily: font.bold, color: colors.label },
   entryText: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: colors.foreground },
   photos: { gap: spacing(2) },
   photo: {

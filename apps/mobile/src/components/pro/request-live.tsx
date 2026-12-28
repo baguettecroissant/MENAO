@@ -3,29 +3,20 @@ import {
   shortTitle,
   APPOINTMENT_DURATION_MINUTES,
   PROPOSED_SLOTS_MAX,
+  RESPONSE_URGENT_HOURS,
   isExampleId,
   isNewRequest,
   proposedSlotsError,
+  responseWindow,
 } from "@menao/core";
-import { Check, Euro, MapPin, NotebookPen, Send } from "lucide-react-native";
-import { useEffect, useState, type ReactNode } from "react";
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Check, Euro, MapPin, Send } from "lucide-react-native";
+import { useEffect, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { ExampleBadge } from "@/components/examples";
-import { PhotoViewer } from "@/components/photo-viewer";
 import { FicheButton, FicheTag, capitalize } from "@/components/pro/fiche-kit";
 import { DeadlineRing, Thumb } from "@/components/pro/live-kit";
 import { slotWarningTexts } from "@/components/pro/slot-helpers";
-import { TradeTools } from "@/components/trade-tools";
 import { fr } from "@/i18n/fr";
 import { formatAgo, formatDayAndTime, formatTime, parisDateTime } from "@/lib/format";
 import { loadAppointmentAgenda, type AppointmentAgenda } from "@/lib/pro-agenda";
@@ -34,24 +25,29 @@ import { Notice, celebrate } from "@/ui";
 import { theme } from "@/ui/theme";
 
 /**
- * Onglet Demandes « vivant » (lot 101, F-245, ADR 0443) : carte d'une demande à traiter (photo ou
- * outil du métier, budget, distance, anneau du délai), bandeau photo de la fiche, « L'essentiel »
- * en quatre cases et feuille « Proposez un passage » (accepter en un toucher, ADR 0222).
+ * Onglet Demandes (F-245, ADR 0443 ; F-455, ADR 0616) : carte d'une demande à traiter et feuille
+ * « Proposez un passage » (accepter en un toucher, ADR 0222).
  */
 
 const t = fr.proLiveRequests;
 const tr = fr.proRequests;
 const { colors, font, radius, spacing } = theme;
 
-/** Demande à traiter, en carte : cerclée de rouge quand elle est urgente. */
+/**
+ * Demande à traiter, en grande carte comme sur le site (F-455) : photo ou outils du métier, lieu,
+ * budget, délai de réponse et « Voir la demande », en bouton plein sur la plus pressée seulement.
+ */
 export function LiveRequestCard({
   request: r,
   now,
+  first,
   onPress,
   onPressIn,
 }: {
   request: InboxItem;
   now: Date;
+  /** La plus pressée : son bouton est le seul plein de l'écran. */
+  first: boolean;
   onPress: () => void;
   onPressIn?: () => void;
 }) {
@@ -66,6 +62,7 @@ export function LiveRequestCard({
     .join(" · ");
   const budget = r.budget ? fr.budgets[r.budget] : null;
   const who = [r.client_first_name, formatAgo(r.created_at, now)].filter(Boolean).join(" · ");
+  const { hours } = responseWindow(r.created_at, r.expires_at, now);
   return (
     <Pressable
       role="link"
@@ -76,6 +73,7 @@ export function LiveRequestCard({
         place,
         budget ? t.budgetLabel(budget) : null,
         who,
+        fr.proLive.hoursLeftLabel(hours),
       ]
         .filter(Boolean)
         .join(", ")}
@@ -87,153 +85,45 @@ export function LiveRequestCard({
         pressed && styles.pressed,
       ]}
     >
-      <Thumb url={r.photoUrl} code={r.trade_code} seed={r.request_id} size={64} />
-      <View style={styles.texts}>
-        <View style={styles.tags}>
-          {isExampleId(r.request_id) ? <ExampleBadge /> : null}
-          {r.trade_label ? <FicheTag text={r.trade_label} tone="primary" /> : null}
-          {r.urgence ? <FicheTag text={tr.urgent} tone="danger" dot /> : null}
-          {fresh ? <FicheTag text={t.newTag} tone="success" dot /> : null}
+      <View style={styles.cardTop}>
+        <Thumb url={r.photoUrl} code={r.trade_code} seed={r.request_id} size={80} radius={16} />
+        <View style={styles.texts}>
+          <View style={styles.tags}>
+            {isExampleId(r.request_id) ? <ExampleBadge /> : null}
+            {r.trade_label ? <FicheTag text={r.trade_label} tone="neutral" /> : null}
+            {r.urgence ? <FicheTag text={tr.urgent} tone="danger" dot /> : null}
+            {fresh ? <FicheTag text={t.newTag} tone="success" dot /> : null}
+          </View>
+          <Text style={styles.title}>{frenchSpacing(title)}</Text>
+          <View style={styles.facts}>
+            {place ? (
+              <View style={styles.inline}>
+                <MapPin size={14} color={colors.label} />
+                <Text style={styles.meta}>{place}</Text>
+              </View>
+            ) : null}
+            {budget ? (
+              <View style={styles.inline}>
+                <Euro size={14} color={colors.label} />
+                <Text style={styles.meta}>{budget}</Text>
+              </View>
+            ) : null}
+          </View>
+          {who ? <Text style={styles.small}>{who}</Text> : null}
         </View>
-        <Text style={styles.title}>{frenchSpacing(title)}</Text>
-        {place ? (
-          <View style={styles.inline}>
-            <MapPin size={14} color={colors["muted-foreground"]} />
-            <Text style={styles.meta}>{place}</Text>
-          </View>
-        ) : null}
-        {budget ? (
-          <View style={styles.inline}>
-            <Euro size={14} color={colors["muted-foreground"]} />
-            <Text style={styles.meta}>{budget}</Text>
-          </View>
-        ) : null}
-        {who ? <Text style={styles.small}>{who}</Text> : null}
       </View>
-      <DeadlineRing createdAt={r.created_at} expiresAt={r.expires_at} size={50} />
+      <View style={styles.cardBottom}>
+        <View style={styles.delay}>
+          <DeadlineRing createdAt={r.created_at} expiresAt={r.expires_at} size={46} />
+          <Text style={[styles.delayText, hours <= RESPONSE_URGENT_HOURS && styles.danger]}>
+            {t.toAnswer}
+          </Text>
+        </View>
+        <View style={[styles.see, first && styles.seeFirst]}>
+          <Text style={[styles.seeText, first && styles.seeTextFirst]}>{t.see}</Text>
+        </View>
+      </View>
     </Pressable>
-  );
-}
-
-/**
- * Bandeau photo de la fiche d'une demande, sous la barre d'état : les photos se font glisser et
- * s'ouvrent en grand ; sans photo, les outils du métier. Pastilles et anneau du délai posés
- * sur la photo.
- */
-export function RequestHero({
-  photoUrls,
-  tradeCode,
-  seed,
-  tags,
-  deadline,
-}: {
-  photoUrls: string[];
-  tradeCode: string | null;
-  /** Identifiant de la demande : toujours les mêmes outils. */
-  seed: string;
-  tags: ReactNode;
-  deadline: { createdAt: string; expiresAt: string } | null;
-}) {
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const [page, setPage] = useState(0);
-  const [viewing, setViewing] = useState<number | null>(null);
-  // Sans photo : bandeau plus court, le texte de la demande remonte.
-  const height = (photoUrls.length > 0 ? 250 : 196) + insets.top;
-  const frame = {
-    // Le bandeau déborde des marges de la fiche et passe sous la barre d'état.
-    marginTop: -(insets.top + spacing(1.5)),
-    marginHorizontal: -spacing(4),
-    width,
-    height,
-  };
-  return (
-    <View style={[styles.hero, frame]}>
-      {photoUrls.length > 0 ? (
-        <ScrollView
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
-        >
-          {photoUrls.map((url, i) => (
-            <Pressable
-              key={url}
-              role="button"
-              aria-label={t.photoOf(i + 1, photoUrls.length)}
-              onPress={() => setViewing(i)}
-            >
-              <Image source={{ uri: url }} style={{ width, height }} resizeMode="cover" alt="" />
-            </Pressable>
-          ))}
-        </ScrollView>
-      ) : (
-        <TradeTools trade={tradeCode} seed={seed} show="cover" style={StyleSheet.absoluteFill} />
-      )}
-      <View style={styles.heroBottom} pointerEvents="box-none">
-        <View style={styles.heroTags}>
-          {tags}
-          {photoUrls.length > 0 ? (
-            <View style={styles.heroPill}>
-              <Text style={styles.heroPillText}>{t.photos(photoUrls.length)}</Text>
-            </View>
-          ) : null}
-        </View>
-        {deadline ? (
-          <View style={styles.heroRing}>
-            <DeadlineRing createdAt={deadline.createdAt} expiresAt={deadline.expiresAt} size={54} />
-          </View>
-        ) : null}
-      </View>
-      {photoUrls.length > 1 ? (
-        <View style={styles.dots} aria-hidden>
-          {photoUrls.map((url, i) => (
-            <View key={url} style={[styles.dot, i === page && styles.dotOn]} />
-          ))}
-        </View>
-      ) : null}
-      <PhotoViewer photos={photoUrls} index={viewing} onClose={() => setViewing(null)} />
-    </View>
-  );
-}
-
-/** Pastille blanche posée sur la photo (« Urgent », état de la demande). */
-export function HeroTag({ text, danger = false }: { text: string; danger?: boolean }) {
-  return (
-    <View style={styles.heroPill}>
-      {danger ? <View style={styles.heroDot} /> : null}
-      <Text style={[styles.heroPillText, danger && styles.danger]}>{text}</Text>
-    </View>
-  );
-}
-
-/** « L'essentiel » : le résumé déjà écrit par l'analyse de la demande. */
-export function EssentialCard({ text }: { text: string }) {
-  return (
-    <View style={styles.essential}>
-      <View style={styles.inline}>
-        <NotebookPen size={15} color={colors["primary-strong"]} />
-        <Text role="heading" style={styles.essentialTitle}>
-          {t.essential}
-        </Text>
-      </View>
-      <Text style={styles.essentialText}>{text}</Text>
-    </View>
-  );
-}
-
-/** Quatre cases (lieu, surface, budget, trajet) : seulement celles qui sont connues. */
-export function InfoCells({ cells }: { cells: { label: string; value: string }[] }) {
-  if (cells.length === 0) return null;
-  return (
-    <View style={styles.cells}>
-      {cells.map((cell) => (
-        <View key={cell.label} style={styles.cell}>
-          <Text style={styles.cellLabel}>{cell.label}</Text>
-          <Text style={styles.cellValue}>{cell.value}</Text>
-        </View>
-      ))}
-    </View>
   );
 }
 
@@ -405,94 +295,58 @@ export function ProposeSlotsSheet({
 
 const styles = StyleSheet.create({
   card: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing(3),
-    padding: spacing(3.5),
+    gap: spacing(3.5),
+    padding: spacing(4),
     // Même rayon que le conteneur du glissement : le bouton bleu ne déborde pas aux coins.
-    borderRadius: radius.card,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    boxShadow: "0 1px 3px rgba(17, 23, 40, 0.06)",
   },
-  cardUrgent: { borderWidth: 1.5, borderColor: "#f3b4b8" },
+  cardUrgent: { borderWidth: 2, borderColor: "rgba(192, 57, 43, 0.25)" },
   pressed: { opacity: 0.85 },
-  texts: { flex: 1, minWidth: 0, gap: 5 },
+  cardTop: { flexDirection: "row", alignItems: "flex-start", gap: spacing(3.5) },
+  texts: { flex: 1, minWidth: 0, gap: 4 },
   tags: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing(1.5) },
-  title: { fontFamily: font.semibold, fontSize: 16, lineHeight: 21, color: colors.foreground },
-  inline: { flexDirection: "row", alignItems: "center", gap: spacing(1.5) },
-  meta: {
-    flexShrink: 1,
-    fontFamily: font.regular,
-    fontSize: 14,
-    color: colors["muted-foreground"],
-  },
-  small: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
-  danger: { color: colors.danger },
-  hero: { overflow: "hidden", backgroundColor: colors.border },
-  heroBottom: {
-    position: "absolute",
-    left: spacing(4),
-    right: spacing(4),
-    bottom: spacing(3),
-    flexDirection: "row",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-    gap: spacing(2),
-  },
-  heroTags: { flex: 1, flexDirection: "row", flexWrap: "wrap", gap: spacing(1.5) },
-  heroPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    borderRadius: 999,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    backgroundColor: colors.surface,
-  },
-  heroDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.danger },
-  heroPillText: { fontFamily: font.semibold, fontSize: 12, color: colors.foreground },
-  heroRing: {
-    borderRadius: 999,
-    padding: 3,
-    backgroundColor: colors.surface,
-    boxShadow: "0 4px 12px -4px rgba(17, 23, 40, 0.3)",
-  },
-  dots: {
-    position: "absolute",
-    top: spacing(3),
-    alignSelf: "center",
-    flexDirection: "row",
-    gap: 5,
-  },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.55)" },
-  dotOn: { backgroundColor: colors.surface },
-  essential: {
-    gap: spacing(1.5),
-    borderRadius: radius.card,
-    padding: spacing(4),
-    backgroundColor: colors["primary-soft"],
-  },
-  essentialTitle: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
-  essentialText: {
-    fontFamily: font.regular,
-    fontSize: 15,
-    lineHeight: 22,
+  title: {
+    fontFamily: font.display,
+    fontSize: 19,
+    lineHeight: 24,
+    letterSpacing: -0.35,
     color: colors.foreground,
   },
-  cells: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
-  cell: {
-    flexGrow: 1,
-    flexBasis: "45%",
-    gap: 3,
-    borderRadius: 12,
-    paddingHorizontal: spacing(3),
-    paddingVertical: spacing(2.5),
-    backgroundColor: colors.surface,
+  facts: { flexDirection: "row", flexWrap: "wrap", columnGap: spacing(3), rowGap: 2 },
+  inline: { flexDirection: "row", alignItems: "center", gap: 4 },
+  meta: { flexShrink: 1, fontFamily: font.regular, fontSize: 15, color: colors.label },
+  small: { fontFamily: font.regular, fontSize: 14, color: colors["muted-foreground"] },
+  cardBottom: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing(3),
   },
-  cellLabel: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
-  cellValue: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
+  delay: { flexShrink: 1, flexDirection: "row", alignItems: "center", gap: spacing(2.5) },
+  delayText: {
+    flexShrink: 1,
+    maxWidth: 110,
+    fontFamily: font.semibold,
+    fontSize: 14,
+    lineHeight: 18,
+    color: colors.label,
+  },
+  danger: { color: colors.danger },
+  see: {
+    minHeight: 44,
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors["border-strong"],
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing(5),
+  },
+  seeFirst: { borderColor: colors.primary, backgroundColor: colors.primary },
+  seeText: { fontFamily: font.semibold, fontSize: 16, color: colors.foreground },
+  seeTextFirst: { color: colors.surface },
   sheetLead: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
   slotList: { maxHeight: 340 },
   slots: { gap: spacing(2) },

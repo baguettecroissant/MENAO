@@ -1,21 +1,17 @@
-import { ARTISAN_STAGES, frenchSpacing, type ArtisanStage } from "@menao/core";
-import { Check, ChevronLeft, MessageCircle, Navigation, Phone } from "lucide-react-native";
+import { frenchSpacing } from "@menao/core";
+import { ChevronLeft, MessageCircle, Navigation, Phone } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Image, type ImageSourcePropType, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearFill } from "@/components/client-space-kit";
-import { STAGE_TONES } from "@/components/pro/live-kit";
 import { TradeTools } from "@/components/trade-tools";
 import { AgentBell } from "@/components/pro/agent/agent-bell";
 import { fr } from "@/i18n/fr";
 import { goBack } from "@/lib/navigation";
 import { theme } from "@/ui/theme";
 
-/**
- * Fiche d'un chantier « vivante » (lot 101, F-245, ADR 0443) : bandeau photo, frise des six
- * étapes en couleurs et carte « Prochaine étape » teintée de la couleur de l'étape.
- */
+/** Bandeau photo d'un chantier (lot 101, F-245), en haut de la fiche vue par le particulier. */
 
 const t = fr.proLiveChantiers;
 const { colors, font, spacing } = theme;
@@ -152,106 +148,6 @@ export function ChantierBanner({
   );
 }
 
-/**
- * Frise des six étapes : passées cochées dans leur couleur, l'étape en cours pleine, la suite en
- * gris clair.
- */
-export function StageStepper({
-  index,
-  nowLabel = null,
-}: {
-  index: number;
-  /** Nom précis de l'étape en cours (« Acompte reçu » plutôt que « Signé », F-263). */
-  nowLabel?: string | null;
-}) {
-  return (
-    <View style={styles.stepper} role="list" aria-label={t.stepsLabel}>
-      {ARTISAN_STAGES.map((stage, i) => {
-        const state = i < index ? "done" : i === index ? "now" : "next";
-        const c = STAGE_TONES[stage];
-        const name = (i === index ? nowLabel : null) ?? fr.proLive.stages[stage];
-        return (
-          <View
-            key={stage}
-            role="listitem"
-            aria-label={t.stepSpoken(name, t.stepState[state])}
-            style={styles.step}
-          >
-            <View
-              style={[
-                styles.dot,
-                state === "next"
-                  ? styles.dotNext
-                  : { backgroundColor: c.fg, opacity: state === "done" ? 0.85 : 1 },
-                state === "now" && { boxShadow: `0 0 0 4px ${c.bg}` },
-              ]}
-            >
-              {state === "done" ? (
-                <Check size={13} color={colors["primary-foreground"]} strokeWidth={3} />
-              ) : null}
-            </View>
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.stepLabel,
-                state === "now" && { color: colors.foreground, fontFamily: font.bold },
-                state === "next" && styles.stepLabelNext,
-              ]}
-            >
-              {name}
-            </Text>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
-/** Carte « Prochaine étape » teintée de la couleur de l'étape en cours. */
-export function StageNextCard({
-  stage,
-  icon: Icon,
-  title,
-  text,
-  over = false,
-  children,
-}: {
-  stage: ArtisanStage | null;
-  icon?: LucideIcon;
-  title: string;
-  text?: string | null;
-  /** Rien ne vient après (chantier terminé, litige) : sans « Prochaine étape » au-dessus. */
-  over?: boolean;
-  children?: ReactNode;
-}) {
-  const c = stage
-    ? STAGE_TONES[stage]
-    : { fg: colors["primary-strong"], bg: colors["primary-soft"] };
-  return (
-    <View style={[styles.next, { backgroundColor: c.bg, borderColor: `${c.fg}33` }]}>
-      <View style={styles.nextHead}>
-        {Icon ? (
-          <View style={styles.nextIcon}>
-            <Icon size={20} color={c.fg} />
-          </View>
-        ) : null}
-        <View style={styles.nextText}>
-          {over ? null : (
-            <Text style={[styles.nextEyebrow, { color: c.fg }]}>
-              {fr.proChantierFiche.nextStep}
-            </Text>
-          )}
-          <Text role="heading" style={styles.nextTitle}>
-            {title}
-          </Text>
-          {text ? <Text style={styles.nextBody}>{text}</Text> : null}
-        </View>
-      </View>
-      {children}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   banner: {
     overflow: "hidden",
@@ -311,30 +207,4 @@ const styles = StyleSheet.create({
     letterSpacing: -0.7,
     color: "#ffffff",
   },
-  stepper: { flexDirection: "row", justifyContent: "space-between" },
-  step: { flex: 1, alignItems: "center", gap: 6 },
-  dot: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  dotNext: { backgroundColor: colors.border },
-  stepLabel: { fontFamily: font.semibold, fontSize: 11, color: colors.label },
-  stepLabelNext: { fontFamily: font.medium, color: colors["muted-foreground"] },
-  next: { gap: spacing(3), borderRadius: 16, borderWidth: 1, padding: spacing(4) },
-  nextHead: { flexDirection: "row", alignItems: "flex-start", gap: spacing(3) },
-  nextIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.surface,
-  },
-  nextText: { flex: 1, gap: 3 },
-  nextEyebrow: { fontFamily: font.bold, fontSize: 12 },
-  nextTitle: { fontFamily: font.bold, fontSize: 16, lineHeight: 22, color: colors.foreground },
-  nextBody: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
 });

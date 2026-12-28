@@ -188,21 +188,13 @@ export function DetailSkeleton({
   );
 }
 
-/** Tableau de bord (ADR 0245) : bandeau de l'argent, « À faire maintenant », raccourcis. */
+/** Accueil de l'artisan (F-455) : à faire, la journée, le mois. */
 export function DashboardSkeleton() {
   return (
-    <Loading gap={spacing(6)}>
-      <Skeleton height={196} style={styles.money} />
-      <View style={styles.column}>
-        <Skeleton width="55%" height={22} />
-        <Skeleton height={72} style={styles.block} />
-        <Skeleton height={72} style={styles.block} />
-      </View>
-      <View style={styles.kpis}>
-        {Array.from({ length: 3 }, (_, i) => (
-          <Skeleton key={i} height={88} style={styles.kpi} />
-        ))}
-      </View>
+    <Loading gap={spacing(4)}>
+      <Skeleton height={300} style={styles.block} />
+      <Skeleton height={190} style={styles.block} />
+      <Skeleton height={104} style={styles.block} />
     </Loading>
   );
 }

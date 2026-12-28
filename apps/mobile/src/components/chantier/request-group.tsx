@@ -5,7 +5,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { AvatarImage } from "@/components/avatar";
 import { fr } from "@/i18n/fr";
 import { artisanAvatar, type RequestRow } from "@/lib/chantiers";
-import { formatPhone, keepHyphens } from "@/lib/format";
+import { formatPhone, keepTogether } from "@/lib/format";
 import { LinkText } from "@/ui";
 import { theme } from "@/ui/theme";
 import { ChantierCover, StatusPill, type Tone } from "./parts";
@@ -55,7 +55,7 @@ export function RequestGroup({
         <StatusPill text={t.status[lead.status]} tone={TONE[lead.status]} />
         {/* Le sujet de la demande en titre ; le métier passe sur la ligne de la ville. */}
         <Text style={styles.title}>
-          {keepHyphens(head.summary ? shortTitle(head.summary) : head.trade_label)}
+          {keepTogether(head.summary ? shortTitle(head.summary) : head.trade_label)}
         </Text>
         {chantier ? <Text style={styles.meta}>{fr.myChantiers.lotOf(chantier)}</Text> : null}
         {head.ville_nom || head.summary ? (
