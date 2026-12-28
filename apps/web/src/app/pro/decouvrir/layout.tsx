@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { AppShell } from "@/components/app-shell/app-shell";
 import { ExampleAgent } from "@/components/pro/agent/example-agent";
 import { ExamplesBanner } from "@/components/pro/examples";
+import { ExampleQuickMenu } from "@/components/pro/quick/example-quick-menu";
 import { requireExampleViewer } from "@/lib/artisan/examples";
 
 /**
@@ -21,6 +22,7 @@ export default async function ExamplesLayout({ children }: { children: ReactNode
       topBanner={<ExamplesBanner validated={validated} presenter={presenter} />}
     >
       {children}
+      <ExampleQuickMenu />
       <ExampleAgent firstName={firstName} />
     </AppShell>
   );

@@ -68,11 +68,8 @@ export function AccountantSettingsForm({
   return (
     <>
       <Card className="flex flex-col gap-5">
-        <h2 className="text-lg font-medium">{t.settingsTitle}</h2>
+        <h2 className="sr-only">{t.settingsTitle}</h2>
         <form action={formAction} className="flex flex-col gap-5" noValidate>
-          <CheckboxField name="enabled" defaultChecked={checked("enabled")}>
-            {t.enabled}
-          </CheckboxField>
           <Field
             label={t.email}
             name="email"
@@ -82,6 +79,9 @@ export function AccountantSettingsForm({
             errors={errors.email}
             required
           />
+          <CheckboxField name="enabled" defaultChecked={checked("enabled")}>
+            {t.enabled}
+          </CheckboxField>
           <RadioGroup
             legend={t.period}
             name="period"
@@ -94,7 +94,7 @@ export function AccountantSettingsForm({
             errors={errors.period}
           />
           <fieldset className="flex flex-col gap-3">
-            <legend className="mb-1.5 text-sm font-medium">{t.parts}</legend>
+            <legend className="mb-1.5 text-sm font-semibold">{t.parts}</legend>
             <CheckboxField name="includeInvoices" defaultChecked={checked("includeInvoices")}>
               {t.invoices}
             </CheckboxField>

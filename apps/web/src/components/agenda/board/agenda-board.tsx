@@ -28,6 +28,7 @@ import { Drawer } from "@/components/drawer";
 import { SlotsPicker } from "@/components/messages/rich";
 import { Alert, Button, TextLink, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { useArrival } from "@/lib/use-arrival";
 import type {
   AgendaAbsence,
   AgendaChantierInfo,
@@ -259,16 +260,19 @@ export function AgendaBoard({
   };
   const openItem = selected ? (items.find((i) => i.id === selected.id) ?? selected) : null;
 
-  function openNew(d: string, chantierId?: string) {
+  function openNew(d: string, chantierId?: string, kind?: "creneau") {
     if (!editable) return;
     setEditor({
       mode: "create",
       date: d,
       chantierId,
+      kind,
       startMinutes: firstFreeStart({ date: d, hours, absences, items, now: new Date() }),
     });
   }
   const newDay = days.includes(today) || date < today ? today : date;
+  // « Bloquer un créneau » du bouton « + » (F-454).
+  useArrival("ajouter", () => openNew(newDay, undefined, "creneau"));
 
   // Clavier : T (aujourd'hui), N (ajouter), ← → (période).
   useEffect(() => {

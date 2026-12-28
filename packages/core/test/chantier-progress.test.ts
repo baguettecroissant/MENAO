@@ -5,6 +5,7 @@ import {
   clientChantierAction,
   isChantierFinished,
   paymentProgress,
+  workDayRank,
 } from "../src/chantier-progress";
 import { CHANTIER_STATUSES } from "../src/chantier-state";
 import { googleCalendarUrl, outlookCalendarUrl } from "../src/ics";
@@ -324,5 +325,28 @@ describe("upcomingIntervention", () => {
         now,
       ),
     ).toBeNull();
+  });
+});
+
+describe("rang du jour de travaux (F-454)", () => {
+  const slots = [
+    // Matin et après-midi du même jour : un seul jour.
+    { startsAt: "2026-12-28T07:00:00Z" },
+    { startsAt: "2026-12-28T13:00:00Z" },
+    { startsAt: "2026-12-30T07:00:00Z" },
+    { startsAt: "2026-12-29T07:00:00Z" },
+  ];
+
+  it("compte les jours distincts, à Paris", () => {
+    expect(workDayRank(slots, new Date("2026-12-28T10:00:00Z"))).toEqual({ index: 1, count: 3 });
+    expect(workDayRank(slots, new Date("2026-12-30T06:00:00Z"))).toEqual({ index: 3, count: 3 });
+    // Minuit passé à Paris, pas encore en UTC.
+    expect(workDayRank(slots, new Date("2026-12-28T23:30:00Z"))).toEqual({ index: 2, count: 3 });
+  });
+
+  it("garde le dernier jour passé, et rien avant le premier jour ou sans jours posés", () => {
+    expect(workDayRank(slots, new Date("2027-01-04T10:00:00Z"))).toEqual({ index: 3, count: 3 });
+    expect(workDayRank(slots, new Date("2026-12-27T10:00:00Z"))).toBeNull();
+    expect(workDayRank([], new Date("2026-12-28T10:00:00Z"))).toBeNull();
   });
 });

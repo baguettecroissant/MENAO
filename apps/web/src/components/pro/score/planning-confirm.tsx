@@ -1,8 +1,8 @@
 "use client";
 
-import { CalendarCheck } from "lucide-react";
+import { Check } from "lucide-react";
 import { useActionState } from "react";
-import { Alert, Button } from "@/components/ui";
+import { Alert, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
 import { confirmPlanning } from "@/lib/artisan/score-actions";
@@ -16,10 +16,14 @@ export function PlanningConfirm() {
     <form action={action} className="flex flex-col gap-2">
       {state.error && <Alert tone="error">{state.error}</Alert>}
       {state.success && <Alert tone="success">{state.success}</Alert>}
-      <Button type="submit" variant="secondary" disabled={pending}>
-        <CalendarCheck aria-hidden="true" className="size-4" />
+      <button
+        type="submit"
+        disabled={pending}
+        className={`flex min-h-touch w-full items-center justify-center gap-2.5 rounded-pill bg-primary-soft px-5 font-semibold text-ink transition-colors hover:bg-primary-soft/70 disabled:opacity-60 ${focusRing}`}
+      >
+        <Check aria-hidden="true" className="size-5" />
         {t.confirm}
-      </Button>
+      </button>
     </form>
   );
 }

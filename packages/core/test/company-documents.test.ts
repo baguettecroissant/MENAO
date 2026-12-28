@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { companyCompliance, companyDocumentLines } from "../src/company-documents";
+import {
+  companyCompliance,
+  companyDocumentLines,
+  nextDocumentExpiry,
+} from "../src/company-documents";
 
 const today = new Date("2026-12-07T10:00:00Z");
 const base = { decennaleExempt: false, registryVerified: false, today };
@@ -116,5 +120,19 @@ describe("conformité de « Mon entreprise » dans l'appli (lot 105)", () => {
     );
     expect(view.renewal).toBeNull();
     expect(view.insured).toBe(false);
+  });
+
+  it("prochaine échéance : la plus proche parmi les pièces en règle (F-454)", () => {
+    const lines = companyDocumentLines(
+      [
+        { type: "decennale", status: "valide", date_fin: "2027-12-31" },
+        { type: "rc_pro", status: "valide", date_fin: "2026-12-19" },
+        { type: "urssaf", status: "valide", date_fin: "2027-05-17" },
+        { type: "identite", status: "valide", date_fin: null },
+      ],
+      base,
+    );
+    expect(nextDocumentExpiry(lines)).toMatchObject({ type: "urssaf", dateFin: "2027-05-17" });
+    expect(nextDocumentExpiry(companyDocumentLines([], base))).toBeNull();
   });
 });

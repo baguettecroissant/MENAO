@@ -15,8 +15,9 @@ import {
   parseQuantity,
 } from "@menao/core";
 import type { QuoteLineInput } from "@menao/validation";
-import { ArrowDown, ArrowUp, Check, Copy, GripVertical, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, GripVertical } from "lucide-react";
 import { type DragEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { MoreMenu } from "@/components/more-menu";
 import { fr } from "@/i18n/fr";
 import { type LineCost, LineChip, money, quantityText, unitText, vatLabel } from "./quote-ui";
 
@@ -24,33 +25,8 @@ const t = fr.pro.quote;
 const td = fr.pro.quoteDraft;
 const te = t.elite;
 
-/** Colonnes du tableau, les mêmes pour l'en-tête et chaque ligne ; au doigt, sans les icônes. */
-const COLUMNS =
-  "@2xl:grid-cols-[minmax(0,1fr)_7rem_6.5rem_6.25rem] @2xl:pointer-fine:grid-cols-[minmax(0,1fr)_7rem_6.5rem_6.25rem_4.25rem]";
-const COLUMNS_ARRANGING = "@2xl:grid-cols-[minmax(0,1fr)_7rem_6.5rem_6.25rem_5.25rem]";
 const iconButton =
-  "inline-flex size-8 items-center justify-center rounded-full text-subtle-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:opacity-30 disabled:hover:bg-transparent";
-
-/** En-tête des colonnes : le « HT » et le « TTC » ne se répètent plus à chaque ligne. */
-export function QuoteLinesHead({
-  assujettiTva,
-  arranging,
-}: {
-  assujettiTva: boolean;
-  arranging: boolean;
-}) {
-  return (
-    <div
-      aria-hidden="true"
-      className={`hidden gap-x-3 border-y border-border bg-background px-5 py-2 text-xs font-semibold text-muted-foreground @2xl:grid ${arranging ? COLUMNS_ARRANGING : COLUMNS}`}
-    >
-      <span>{t.designation}</span>
-      <span className="text-right">{t.quantity}</span>
-      <span className="text-right">{t.unitPrice}</span>
-      <span className="text-right">{assujettiTva ? t.totalTtc : t.totalHt}</span>
-    </div>
-  );
-}
+  "inline-flex size-10 items-center justify-center rounded-full text-subtle-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none disabled:opacity-30 disabled:hover:bg-transparent";
 
 /**
  * Case modifiable sur place, comme dans un tableur (F-377) : tout est sélectionné en entrant,
@@ -65,7 +41,6 @@ function Cell({
   placeholder,
   parse,
   onCommit,
-  className = "",
 }: {
   column: "quantity" | "price";
   label: string;
@@ -76,7 +51,6 @@ function Cell({
   placeholder?: string;
   parse: (text: string) => number | null;
   onCommit: (value: number) => void;
-  className?: string;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [wrong, setWrong] = useState(false);
@@ -140,13 +114,14 @@ function Cell({
         if (next !== null) onCommit(next);
       }}
       onKeyDown={onKeyDown}
-      className={`min-h-9 min-w-0 rounded-lg border bg-transparent px-2 text-right text-[0.9375rem] tabular-nums transition-colors outline-none pointer-coarse:text-base ${
+      size={Math.max(1, (draft ?? (shown || placeholder || "")).length)}
+      className={`relative z-10 field-sizing-content min-h-7 max-w-36 rounded-md border bg-transparent px-1 tabular-nums transition-colors outline-none pointer-coarse:min-h-9 pointer-coarse:text-base ${
         wrong
           ? "border-danger bg-danger-soft ring-4 ring-danger/15"
           : missing
-            ? "border-danger/50 bg-danger-soft placeholder:font-semibold placeholder:text-danger hover:border-danger"
-            : "border-transparent group-hover/line:border-border hover:border-border-strong"
-      } focus:border-primary focus:bg-surface focus:ring-4 focus:ring-primary/15 ${className}`}
+            ? "border-danger/50 bg-danger-soft px-2 placeholder:font-semibold placeholder:text-danger hover:border-danger"
+            : "border-transparent hover:border-border-strong hover:bg-surface"
+      } focus:border-primary focus:bg-surface focus:text-foreground focus:ring-4 focus:ring-primary/15`}
     />
   );
 }
@@ -158,9 +133,10 @@ const within = (quantityMilli: number, unitPriceHtCents: number) =>
   lineTotalHtCents(quantityMilli, unitPriceHtCents) <= QUOTE_LIMITS.maxLineTotalCents;
 
 /**
- * Ligne du devis (F-377). Dans une carte large, une rangée de tableau : la désignation ouvre la
- * ligne, la quantité et le prix se corrigent sur place. Sur téléphone, toute la rangée ouvre la
- * ligne. Une pastille n'apparaît que si elle demande quelque chose.
+ * Ligne du devis (F-377, F-454) : la désignation, le calcul dessous (« 5 h × 55,00 € HT »), le
+ * montant à droite. Toucher la ligne l'ouvre ; dans une carte large, la quantité et le prix se
+ * corrigent sur place, la poignée la déplace et « … » la duplique, la monte ou la supprime. Une
+ * pastille n'apparaît que si elle demande quelque chose.
  */
 export function QuoteLineRow({
   line,
@@ -223,98 +199,129 @@ export function QuoteLineRow({
     onDragStart();
   }
 
+  const place = [
+    ...(onMoveUp ? [{ kind: "action" as const, label: te.up, onSelect: onMoveUp }] : []),
+    ...(onMoveDown ? [{ kind: "action" as const, label: te.down, onSelect: onMoveDown }] : []),
+  ];
+
   return (
-    <div
-      className={`group/line relative grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 px-4 py-3.5 transition-colors hover:bg-background/60 sm:px-5 @2xl:py-2 ${arranging ? `${COLUMNS_ARRANGING} pr-24 @2xl:pr-5` : COLUMNS}`}
-    >
+    <div className="relative flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-background/60 sm:px-5 @2xl:gap-3.5 @2xl:pr-3">
       <span
         draggable
         onDragStart={startDrag}
         onDragEnd={onDragEnd}
         title={te.drag(designation)}
-        className={`absolute inset-y-0 left-0 hidden w-5 cursor-grab items-center justify-center text-subtle-foreground hover:text-foreground active:cursor-grabbing @2xl:pointer-fine:flex ${arranging ? "" : "opacity-0 group-hover/line:opacity-100"}`}
+        className="relative z-10 -my-3.5 -ml-2 hidden w-6 shrink-0 cursor-grab items-center justify-center self-stretch text-border-strong hover:text-muted-foreground active:cursor-grabbing @2xl:pointer-fine:flex"
       >
-        <GripVertical aria-hidden="true" className="size-4" />
+        <GripVertical aria-hidden="true" className="size-5" />
       </span>
 
-      <div className="col-span-2 min-w-0 @2xl:relative @2xl:col-span-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <button
           type="button"
           onClick={onOpen}
           disabled={arranging}
           data-line-open=""
           aria-label={t.edit(designation)}
-          className={`block rounded-md text-left text-base leading-snug font-semibold wrap-anywhere before:absolute before:inset-0 focus-visible:outline-none focus-visible:before:rounded-lg focus-visible:before:ring-4 focus-visible:before:ring-primary/25 enabled:hover:text-primary-strong @2xl:text-[0.9375rem] ${line.isOption ? "text-label" : ""}`}
+          className={`self-start text-left leading-snug font-semibold wrap-anywhere before:absolute before:inset-0 focus-visible:outline-none focus-visible:before:rounded-lg focus-visible:before:ring-4 focus-visible:before:ring-primary/25 ${line.isOption ? "text-label" : ""}`}
         >
           {designation}
         </button>
         {line.description && (
-          <p className="mt-0.5 line-clamp-3 text-sm whitespace-pre-line text-muted-foreground">
+          <p className="line-clamp-2 text-sm whitespace-pre-line text-muted-foreground">
             {line.description}
           </p>
         )}
-      </div>
-
-      <p className="text-sm text-label @2xl:hidden">
-        {estimated
-          ? t.lineAmount(
-              `${quantityText(line)} (${td.estimatedShort})`,
-              money(line.unitPriceHtCents),
-            )
-          : t.lineAmount(quantityText(line), money(line.unitPriceHtCents))}
-      </p>
-
-      <div className="hidden min-w-0 items-baseline justify-end gap-1 @2xl:flex">
-        <Cell
-          column="quantity"
-          label={t.articles.quantity(designation)}
-          value={formatQuantity(line.quantityMilli)}
-          shown={formatQuantity(line.quantityMilli)}
-          parse={(text) => {
-            const milli = parseQuantity(text);
-            return milli !== null && within(milli, line.unitPriceHtCents) ? milli : null;
-          }}
-          onCommit={onQuantity}
-          className="w-16 flex-1"
-        />
-        <span
-          title={unitText(line)}
-          className={`max-w-14 shrink-0 truncate text-[0.8125rem] text-muted-foreground ${unitText(line).length < 3 ? "w-5" : ""}`}
-        >
-          {unitText(line)}
-        </span>
-      </div>
-      <div className="hidden min-w-0 @2xl:block">
-        <Cell
-          column="price"
-          label={t.priceOf(designation)}
-          value={blocking ? "" : formatEurosInput(line.unitPriceHtCents)}
-          shown={blocking ? "" : money(line.unitPriceHtCents)}
-          placeholder={td.sources.a_chiffrer}
-          parse={(text) => {
-            const cents = parseEuros(text);
-            return cents !== null && within(line.quantityMilli, cents) ? cents : null;
-          }}
-          onCommit={onPrice}
-          className="w-full"
-        />
+        <p className="text-[0.9375rem] text-muted-foreground @2xl:hidden">
+          {estimated
+            ? t.lineAmount(
+                `${quantityText(line)} (${td.estimatedShort})`,
+                money(line.unitPriceHtCents),
+              )
+            : t.lineAmount(quantityText(line), money(line.unitPriceHtCents))}
+        </p>
+        <div className="-ml-[5px] hidden items-center text-[0.9375rem] text-muted-foreground @2xl:flex">
+          <Cell
+            column="quantity"
+            label={t.articles.quantity(designation)}
+            value={formatQuantity(line.quantityMilli)}
+            shown={formatQuantity(line.quantityMilli)}
+            parse={(text) => {
+              const milli = parseQuantity(text);
+              return milli !== null && within(milli, line.unitPriceHtCents) ? milli : null;
+            }}
+            onCommit={onQuantity}
+          />
+          <span className="max-w-40 truncate">{unitText(line)}</span>
+          <span aria-hidden="true" className="ml-1.5">
+            ×
+          </span>
+          <Cell
+            column="price"
+            label={t.priceOf(designation)}
+            value={blocking ? "" : formatEurosInput(line.unitPriceHtCents)}
+            shown={blocking ? "" : money(line.unitPriceHtCents)}
+            placeholder={td.sources.a_chiffrer}
+            parse={(text) => {
+              const cents = parseEuros(text);
+              return cents !== null && within(line.quantityMilli, cents) ? cents : null;
+            }}
+            onCommit={onPrice}
+          />
+          <span className={blocking ? "ml-1" : ""}>{t.ht}</span>
+        </div>
+        {chips && (
+          <div className="flex flex-wrap gap-1.5 pt-1.5">
+            {line.isOption && <LineChip tone="violet">{te.optionBadge}</LineChip>}
+            {blocking && (
+              <span className="contents @2xl:hidden">
+                <LineChip tone="danger">{td.sources.a_chiffrer}</LineChip>
+              </span>
+            )}
+            {toReview && !blocking && (
+              <LineChip tone="warning" dot>
+                {t.toReview}
+              </LineChip>
+            )}
+            {toReview && origin && origin.source !== "a_chiffrer" && (
+              <LineChip tone="primary">{td.sources[origin.source]}</LineChip>
+            )}
+            {estimated && (
+              <span className="hidden @2xl:contents">
+                <LineChip tone="warning">
+                  {t.quantity} {td.estimatedShort}
+                </LineChip>
+              </span>
+            )}
+            {otherVat && (
+              <LineChip tone="violet">
+                {t.vat} {vatLabel(line.vatRateBp)}
+                <span className="sr-only"> : {t.quoteVat.lineOther}</span>
+              </LineChip>
+            )}
+            {loss && <LineChip tone="danger">{t.library.loss}</LineChip>}
+            {low && rate !== null && (
+              <LineChip tone="warning">{t.library.lineMargin(formatRateBp(rate))}</LineChip>
+            )}
+          </div>
+        )}
       </div>
 
       <p
-        className={`text-right font-semibold whitespace-nowrap tabular-nums @2xl:text-[0.9375rem] ${line.isOption || blocking ? "text-muted-foreground" : ""}`}
+        className={`shrink-0 text-right font-display text-[1.0625rem] font-bold whitespace-nowrap tabular-nums @2xl:text-xl ${line.isOption || blocking ? "text-muted-foreground" : ""}`}
       >
         {line.isOption ? `(${total})` : total}
         <span className="sr-only"> {assujettiTva ? t.ttc : t.ht}</span>
       </p>
 
       {arranging ? (
-        <div className="absolute inset-y-0 right-3 flex items-center gap-1 @2xl:static @2xl:mt-0.5 @2xl:justify-end @2xl:gap-0.5 @2xl:self-start">
+        <div className="relative z-10 -mr-1.5 flex shrink-0 items-center gap-1">
           <button
             type="button"
             onClick={onMoveUp}
             disabled={!onMoveUp}
             aria-label={te.moveUp(designation)}
-            className={`${iconButton} pointer-coarse:size-10 pointer-coarse:text-foreground @max-2xl:size-10 @max-2xl:bg-background @max-2xl:text-foreground`}
+            className={`${iconButton} bg-background text-foreground`}
           >
             <ArrowUp aria-hidden="true" className="size-4" />
           </button>
@@ -323,14 +330,14 @@ export function QuoteLineRow({
             onClick={onMoveDown}
             disabled={!onMoveDown}
             aria-label={te.moveDown(designation)}
-            className={`${iconButton} pointer-coarse:size-10 pointer-coarse:text-foreground @max-2xl:size-10 @max-2xl:bg-background @max-2xl:text-foreground`}
+            className={`${iconButton} bg-background text-foreground`}
           >
             <ArrowDown aria-hidden="true" className="size-4" />
           </button>
         </div>
       ) : (
-        <div className="mt-0.5 hidden justify-end gap-0.5 self-start @2xl:pointer-fine:flex">
-          {toReview && !blocking ? (
+        <div className="relative z-10 hidden shrink-0 items-center has-aria-expanded:z-20 @2xl:flex">
+          {toReview && !blocking && (
             <button
               type="button"
               onClick={onValidate}
@@ -340,62 +347,17 @@ export function QuoteLineRow({
             >
               <Check aria-hidden="true" className="size-4" strokeWidth={2.6} />
             </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onDuplicate}
-              aria-label={t.duplicateLine(designation)}
-              title={t.duplicate}
-              className={iconButton}
-            >
-              <Copy aria-hidden="true" className="size-4" />
-            </button>
           )}
-          <button
-            type="button"
-            onClick={onDelete}
-            aria-label={t.remove(designation)}
-            title={t.removeConfirm}
-            className={`${iconButton} hover:bg-danger-soft hover:text-danger focus-visible:ring-danger/20`}
-          >
-            <Trash2 aria-hidden="true" className="size-4" />
-          </button>
-        </div>
-      )}
-
-      {chips && (
-        <div className="col-span-2 flex flex-wrap gap-1.5 pt-0.5 @2xl:col-span-full @2xl:pb-1">
-          {line.isOption && <LineChip tone="violet">{te.optionBadge}</LineChip>}
-          {blocking && (
-            <span className="contents @2xl:hidden">
-              <LineChip tone="danger">{td.sources.a_chiffrer}</LineChip>
-            </span>
-          )}
-          {toReview && !blocking && (
-            <LineChip tone="warning" dot>
-              {t.toReview}
-            </LineChip>
-          )}
-          {toReview && origin && origin.source !== "a_chiffrer" && (
-            <LineChip tone="primary">{td.sources[origin.source]}</LineChip>
-          )}
-          {estimated && (
-            <span className="hidden @2xl:contents">
-              <LineChip tone="warning">
-                {t.quantity} {td.estimatedShort}
-              </LineChip>
-            </span>
-          )}
-          {otherVat && (
-            <LineChip tone="violet">
-              {t.vat} {vatLabel(line.vatRateBp)}
-              <span className="sr-only"> : {t.quoteVat.lineOther}</span>
-            </LineChip>
-          )}
-          {loss && <LineChip tone="danger">{t.library.loss}</LineChip>}
-          {low && rate !== null && (
-            <LineChip tone="warning">{t.library.lineMargin(formatRateBp(rate))}</LineChip>
-          )}
+          <MoreMenu
+            label={t.lineMenu(designation)}
+            compact
+            anchored
+            items={[
+              { kind: "action", label: t.duplicate, onSelect: onDuplicate },
+              ...place,
+              { kind: "action", label: t.removeConfirm, onSelect: onDelete, danger: true },
+            ]}
+          />
         </div>
       )}
     </div>

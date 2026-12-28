@@ -10,7 +10,6 @@ import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { quoteLinkUrl, resendQuoteEmail } from "@/lib/artisan/clients-actions";
 import { QuoteOpeningLine } from "../quote-opening-line";
-import { SheetSection } from "../sheet";
 
 const t = fr.pro.clients.card;
 
@@ -24,7 +23,7 @@ const useCanShare = () =>
   );
 
 /**
- * Carte « Mon client » de la fiche d'un chantier du carnet (F-285, ADR 0480) : le client, le lien
+ * Ligne du client de la fiche d'un chantier du carnet (F-285, ADR 0480) : le client, le lien
  * personnel du devis (copier, partager, renvoyer par e-mail) et son suivi d'ouverture.
  */
 export function ClientChantierCard({
@@ -89,20 +88,7 @@ export function ClientChantierCard({
   };
 
   return (
-    <SheetSection
-      id="mon-client"
-      title={t.title}
-      action={
-        carnet && (
-          <Link
-            href={"/pro/clients" as Route}
-            className="text-sm font-semibold text-primary-strong hover:underline"
-          >
-            {fr.pro.clients.title}
-          </Link>
-        )
-      }
-    >
+    <>
       <div className="flex items-center gap-3">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-background text-label">
           {carnet?.kind === "pro" ? (
@@ -202,6 +188,14 @@ export function ClientChantierCard({
         </div>
       )}
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
-    </SheetSection>
+      {carnet && (
+        <Link
+          href={"/pro/clients" as Route}
+          className="inline-flex min-h-10 items-center self-start font-semibold text-primary-strong hover:underline"
+        >
+          {fr.pro.clients.title}
+        </Link>
+      )}
+    </>
   );
 }

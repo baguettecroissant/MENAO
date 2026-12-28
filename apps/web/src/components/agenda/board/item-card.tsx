@@ -7,6 +7,7 @@ import { fr } from "@/i18n/fr";
 import type { AgendaItem } from "@/lib/artisan/agenda";
 import { formatClock, formatTime, formatWeekdayDayMonth } from "@/lib/format";
 import { ConfirmationMark } from "./confirmation-mark";
+import { routeHref } from "@/lib/route-href";
 import { cardStyle, colorOf, kindLabel, titleOf } from "./look";
 
 const t = fr.pro.agenda;
@@ -31,10 +32,6 @@ export const freeText = (free: DayFree) =>
 
 /** « Ajouter le mardi 29 décembre ». */
 export const addLabel = (date: string) => tb.addOn(formatWeekdayDayMonth(date).toLowerCase());
-
-/** Adresse de l'itinéraire vers un lieu (Google Maps). */
-export const routeHref = (where: string) =>
-  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(where)}`;
 
 /** Départ conseillé et itinéraire du prochain rendez-vous du jour. */
 export type NextUp = { travel: TravelRoute | null; where: string | null };

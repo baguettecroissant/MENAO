@@ -1,5 +1,6 @@
 "use client";
 
+import { canAmend, teamMemberName } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { notFound, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -7,7 +8,7 @@ import { PageLoading } from "@/components/page-loading";
 import { ChantierAmendments } from "@/components/pro/chantier-amendments";
 import { ChantierAppointmentView } from "@/components/pro/chantier-appointment";
 import { ArtisanFollowUpView } from "@/components/pro/chantier-follow-up";
-import { ChantierTeamCard } from "@/components/pro/chantier-team";
+import { ChantierTeamForm } from "@/components/pro/chantier-team";
 import { ficheQuery } from "@/lib/artisan/fiche-queries";
 import { fetchInvoiceEReporting, invoiceEReportingKey } from "@/lib/artisan/money-data";
 import { createClient } from "@/lib/supabase/client";
@@ -55,37 +56,45 @@ export function ChantierScreen({ params }: ScreenProps) {
 
   if (!view) return <PageLoading />;
   if (view.kind === "absent") notFound();
-  // Avenants (lot 112 F1, ADR 0488) au-dessus de l'équipe, dans la colonne de droite.
-  const teamCard = (
-    <>
-      {view.rights.decisions && (
-        <ChantierAmendments
-          chantierId={id}
-          status={view.c.chantier.status}
-          amendments={view.amendments}
-        />
-      )}
-      {view.team && <ChantierTeamCard chantierId={id} members={view.team} />}
-    </>
-  );
+  // Avenants (lot 112 F1, ADR 0488), rangés avec les devis et factures.
+  const status = view.c.chantier.status;
+  const amendments =
+    view.rights.decisions && (canAmend(status) || view.amendments.length > 0)
+      ? {
+          count: view.amendments.length,
+          block: (
+            <ChantierAmendments chantierId={id} status={status} amendments={view.amendments} />
+          ),
+        }
+      : null;
+  const team = view.team && {
+    names: view.team
+      .filter((m) => m.assigned)
+      .map((m) => teamMemberName({ ...m, email: null }))
+      .join(", "),
+    form: <ChantierTeamForm chantierId={id} members={view.team} />,
+  };
 
   if (view.kind === "suivi") {
     return (
       <ArtisanFollowUpView
         c={view.c}
         data={view.data}
-        tab={
-          search.get("onglet") === "dossier"
+        line={
+          // Liens des e-mails et retour d'un avenant signé sur place.
+          search.get("onglet") === "dossier" || search.get("avenant") === "signe"
             ? "dossier"
             : search.get("onglet") === "argent"
               ? "argent"
-              : "suivi"
+              : null
         }
         startConfirmed={search.get("demarrage") === "confirme"}
         today={today}
         now={now}
         rights={view.rights}
-        teamCard={teamCard}
+        tradeCode={view.tradeCode}
+        amendments={amendments}
+        team={team}
         onsitePaymentUntil={view.onsitePaymentUntil}
         ereporting={view.rights.money ? (ereporting ?? null) : null}
       />
@@ -99,6 +108,8 @@ export function ChantierScreen({ params }: ScreenProps) {
       hasDraft={view.hasDraft}
       draftCard={view.draftCard}
       sentQuote={view.sentQuote}
+      remindedAt={view.remindedAt}
+      now={now}
       deposit={view.deposit}
       invoice={view.invoice}
       minDate={view.minDate}
@@ -107,7 +118,10 @@ export function ChantierScreen({ params }: ScreenProps) {
       visitUpcoming={view.visitUpcoming}
       onsitePaymentUntil={view.onsitePaymentUntil}
       rights={view.rights}
-      teamCard={teamCard}
+      tradeCode={view.tradeCode}
+      amendments={amendments}
+      amendmentSigned={search.get("avenant") === "signe"}
+      team={team}
     />
   );
 }

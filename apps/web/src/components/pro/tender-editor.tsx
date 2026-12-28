@@ -923,7 +923,10 @@ export function TenderEditor({
 
         {/* Barre du bas toujours visible (lot 103) : total, ce qui manque, enregistrer et rendre. Sur
             téléphone, un geste à la fois : enregistrer s'il le faut, sinon rendre. */}
-        <div className="sticky bottom-3 z-10 flex items-center justify-between gap-3 rounded-[1.25rem] bg-ink px-5 py-3.5 text-surface max-md:px-4 max-md:py-2.5 md:flex-wrap shadow-[0_20px_40px_-20px_rgb(17_23_40/0.7)]">
+        <div
+          data-dock=""
+          className="sticky bottom-3 z-10 flex items-center justify-between gap-3 rounded-[1.25rem] bg-ink px-5 py-3.5 text-surface max-md:px-4 max-md:py-2.5 md:flex-wrap shadow-[0_20px_40px_-20px_rgb(17_23_40/0.7)]"
+        >
           <span className="flex flex-wrap items-baseline gap-x-4 max-md:min-w-0 max-md:flex-col md:gap-y-1">
             <b className="font-display text-[1.375rem] font-extrabold whitespace-nowrap tabular-nums max-md:text-lg">
               {sh.totalHt(money(totals.totalHtCents))}

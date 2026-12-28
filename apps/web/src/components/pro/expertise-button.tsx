@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { useActionState, useCallback, useState } from "react";
 import { Drawer } from "@/components/drawer";
 import { Alert, Button, SelectField, buttonClasses, inputClasses } from "@/components/ui";
@@ -8,12 +8,13 @@ import { fr } from "@/i18n/fr";
 import { reportExpertise } from "@/lib/artisan/chantier-actions";
 import { initialFormState } from "@/lib/auth/form";
 import { useActionSuccess } from "@/lib/use-action-success";
+import { FoldRow } from "./fold";
 
 const t = fr.pro.expertise;
 
 /**
  * « Il faut un autre métier ? » (maquettes F-17, F-18) : signalement à l'équipe MENAO.
- * `card` : carte de la colonne de droite des fiches (refonte « Nette », ADR 0246).
+ * `row` : une ligne parmi les autres, dans les fiches (F-454, ADR 0616).
  */
 export function ExpertiseButton({
   requestId,
@@ -22,7 +23,7 @@ export function ExpertiseButton({
 }: {
   requestId: string;
   trades: readonly { code: string; label: string }[];
-  variant?: "banner" | "card";
+  variant?: "banner" | "row";
 }) {
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
@@ -34,21 +35,13 @@ export function ExpertiseButton({
 
   const trigger = state.success ? (
     <Alert tone="success">{state.success}</Alert>
-  ) : variant === "card" ? (
-    <button
-      type="button"
+  ) : variant === "row" ? (
+    <FoldRow
+      icon={Users}
+      title={fr.pro.sheet.expertiseTitle}
+      detail={fr.pro.sheet.expertiseShort}
       onClick={() => setOpen(true)}
-      className="flex w-full items-start gap-3 rounded-card border border-border bg-surface p-4 text-left shadow-card transition-colors hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:p-5"
-    >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-background text-label">
-        <Users aria-hidden="true" className="size-5" />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="font-semibold">{fr.pro.sheet.expertiseTitle}</span>
-        <span className="text-sm text-muted-foreground">{fr.pro.sheet.expertiseText}</span>
-      </span>
-      <ChevronRight aria-hidden="true" className="mt-2.5 size-5 shrink-0 text-muted-foreground" />
-    </button>
+    />
   ) : (
     <button
       type="button"
@@ -60,8 +53,8 @@ export function ExpertiseButton({
   );
 
   return (
-    <div className={variant === "card" ? "" : "border-b border-border bg-surface"}>
-      {variant === "card" ? (
+    <div className={variant === "row" ? "" : "border-b border-border bg-surface"}>
+      {variant === "row" ? (
         trigger
       ) : (
         <div className="mx-auto max-w-3xl px-4 py-3 sm:px-6">{trigger}</div>

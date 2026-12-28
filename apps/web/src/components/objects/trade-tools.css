@@ -17,6 +17,11 @@
   max-width: none;
   aspect-ratio: 3 / 2;
 }
+/* La planche entière en hauteur : vignette carrée en tête d'une fiche. */
+.tt[data-all] > img {
+  --w: max(100cqw, 150cqh);
+  top: calc(50cqh - var(--w) / 3);
+}
 .tt[data-mirror] > img {
   transform: scaleX(-1);
 }

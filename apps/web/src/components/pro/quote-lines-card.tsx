@@ -2,12 +2,12 @@
 
 import { isBlockingDraftLine, quoteRows, quoteSections } from "@menao/core";
 import type { QuoteLineInput } from "@menao/validation";
-import { ArrowUpDown, Check, FileText, Layers, Plus } from "lucide-react";
+import { Check, ChevronDown, FileText, Undo2 } from "lucide-react";
 import { type DragEvent, type ReactNode, useId, useState } from "react";
 import { Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { NewSectionForm, SectionHeader } from "./quote-editor-elite";
-import { QuoteLineRow, QuoteLinesHead } from "./quote-line-row";
+import { SectionHeader } from "./quote-editor-elite";
+import { QuoteLineRow } from "./quote-line-row";
 import { type LineCost, money, vatLabel } from "./quote-ui";
 
 const t = fr.pro.quote;
@@ -27,14 +27,16 @@ export const toReview = (l: EditorLine) =>
 
 /** Repères du retour au clavier, une fois le formulaire refermé. */
 export const ADD_LINE_ID = "ajouter-une-ligne";
+export const LINES_ID = "lignes-du-devis";
 export const lineId = (key: string) => `ligne-${key}`;
 
 const sectionOf = (line: { section?: string | undefined } | undefined) => line?.section?.trim();
 
 /**
- * Lignes du devis (F-377) : un tableau dont on corrige la quantité et le prix sur place, une liste
- * à toucher sur téléphone. Le formulaire s'ouvre à la place de la ligne, ou là où la nouvelle ligne
- * ira. L'ordre se change en glissant la poignée, ou avec les flèches de « Ranger ».
+ * Lignes du devis (F-377, F-454) : une liste, dont on corrige la quantité et le prix sur place
+ * quand il y a la place, et que l'on touche sur téléphone. Le formulaire s'ouvre à la place de la
+ * ligne, ou là où la nouvelle ligne ira. L'ordre se change en glissant la poignée, par le menu de
+ * la ligne, ou au doigt avec les flèches de « Ranger ».
  */
 export function QuoteLinesCard({
   lines,
@@ -59,6 +61,9 @@ export function QuoteLinesCard({
   onMove,
   onDrop,
   onRenameSection,
+  arranging,
+  onArranged,
+  onUndo,
 }: {
   lines: readonly EditorLine[];
   assujettiTva: boolean;
@@ -87,9 +92,12 @@ export function QuoteLinesCard({
   /** Places dans `quoteRows` (@menao/core). */
   onDrop: (from: number, to: number) => void;
   onRenameSection: (indexes: readonly number[], name: string) => void;
+  /** « Ranger » : des flèches sur chaque ligne, jusqu'à « Terminé ». */
+  arranging: boolean;
+  onArranged: () => void;
+  /** Défait le dernier geste ; absent : rien à défaire. */
+  onUndo?: (() => void) | undefined;
 }) {
-  const [arranging, setArranging] = useState(false);
-  const [naming, setNaming] = useState(false);
   /** Glisser en cours : place de la ligne prise, et place où elle tomberait. */
   const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
   const rows = quoteRows(lines);
@@ -188,7 +196,7 @@ export function QuoteLinesCard({
         onAnimationEnd={(event) => {
           if (event.target === event.currentTarget) onRevealed();
         }}
-        className={`relative scroll-mt-28 scroll-mb-36 border-t border-border first:border-t-0 @2xl:first:border-t-0 ${drag?.from === place ? "opacity-40" : ""} ${revealed.has(line.key) ? "animate-menao-flash" : ""}`}
+        className={`relative scroll-mt-28 scroll-mb-36 border-t border-border first:border-t-0 ${drag?.from === place ? "opacity-40" : ""} ${revealed.has(line.key) ? "animate-menao-flash" : ""}`}
       >
         {dropMark(place)}
         {newGroup && (
@@ -226,29 +234,31 @@ export function QuoteLinesCard({
 
   return (
     <section
-      aria-labelledby="lignes-du-devis"
+      aria-labelledby={LINES_ID}
       className="@container rounded-card border border-border bg-surface shadow-card"
     >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 pt-4 pb-3.5 sm:px-5">
-        <h2 id="lignes-du-devis" className="text-lg">
+      <div className="flex min-h-16 items-center gap-2 px-4 py-2.5 sm:px-6">
+        <h2 id={LINES_ID} className="mr-auto scroll-mt-24 text-[1.3125rem]">
           {t.lines}
         </h2>
-        <span className="text-sm text-muted-foreground">{t.lineCount(lines.length)}</span>
-        {rates.length > 1 && <VatSwitch rates={rates} value={quoteVat} onChange={onVat} />}
-        {lines.length > 1 && (
+        {onUndo && (
           <button
             type="button"
-            aria-pressed={arranging}
-            onClick={() => setArranging(!arranging)}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-pill px-3 text-sm font-semibold focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${rates.length > 1 ? "ml-auto @2xl:ml-0" : "ml-auto"} ${arranging ? "bg-primary text-surface hover:bg-primary-strong" : "text-primary-strong hover:bg-primary-softer"}`}
+            onClick={onUndo}
+            aria-label={te.undoLabel}
+            title={te.undoLabel}
+            className="inline-flex size-10 items-center justify-center rounded-full text-label transition-colors hover:bg-background hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
           >
-            {arranging ? (
-              <Check aria-hidden="true" className="size-4" strokeWidth={2.6} />
-            ) : (
-              <ArrowUpDown aria-hidden="true" className="size-4" />
-            )}
-            {arranging ? te.arrangeDone : te.arrange}
+            <Undo2 aria-hidden="true" className="size-5" />
           </button>
+        )}
+        {ordering ? (
+          <Button type="button" size="sm" block={false} onClick={onArranged}>
+            <Check aria-hidden="true" className="size-4" strokeWidth={2.6} />
+            {te.arrangeDone}
+          </Button>
+        ) : (
+          rates.length > 1 && <VatSelect rates={rates} value={quoteVat} onChange={onVat} />
         )}
       </div>
 
@@ -275,74 +285,47 @@ export function QuoteLinesCard({
         </div>
       )}
 
-      {lines.length > 0 && <QuoteLinesHead assujettiTva={assujettiTva} arranging={ordering} />}
-      {items.length > 0 && <ul className="border-t border-border @2xl:border-t-0">{items}</ul>}
-
-      {naming ? (
-        <div className="border-t border-border p-2 sm:p-3">
-          <NewSectionForm
-            onCreate={(name) => {
-              setNaming(false);
-              onAdd({ section: name });
-            }}
-            onCancel={() => setNaming(false)}
-          />
-        </div>
+      {items.length > 0 ? (
+        <ul className="border-t border-border">{items}</ul>
       ) : (
-        !adding && (
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-border p-3 sm:px-4">
-            <button
-              type="button"
-              id={ADD_LINE_ID}
-              onClick={() => onAdd()}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-input bg-primary-soft px-5 text-[0.9375rem] font-semibold text-primary-strong transition-colors hover:bg-primary hover:text-surface focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:outline-none @xl:min-h-11 @xl:w-auto"
-            >
-              <Plus aria-hidden="true" className="size-4" strokeWidth={2.6} />
-              {t.addManual}
-            </button>
-            <AddButton
-              icon={<Layers aria-hidden="true" className="size-4" />}
-              label={te.addSection}
-              short={te.sectionShort}
-              onClick={() => setNaming(true)}
-            />
-            <AddButton
-              icon={<Plus aria-hidden="true" className="size-4" />}
-              label={te.addOption}
-              short={te.optionShort}
-              onClick={() => onAdd({ isOption: true })}
-            />
-          </div>
-        )
+        <p className="border-t border-border px-4 py-6 text-muted-foreground sm:px-6">
+          {t.emptyLines}
+        </p>
       )}
     </section>
   );
 }
 
-/** « Partie » et « Option » : le nom entier quand il y a la place. */
-function AddButton({
-  icon,
-  label,
-  short,
-  onClick,
+/** « TVA 10 % » : le taux de tout le devis dans une étiquette, une ligne peut en garder un autre. */
+function VatSelect({
+  rates,
+  value,
+  onChange,
 }: {
-  icon: ReactNode;
-  label: string;
-  short: string;
-  onClick: () => void;
+  rates: readonly number[];
+  value: number;
+  onChange: (rateBp: number) => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-input px-3.5 text-sm font-semibold text-label hover:bg-background hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none @xl:flex-none"
-    >
-      {icon}
-      <span className="@xl:hidden" aria-hidden="true">
-        {short}
-      </span>
-      <span className="sr-only @xl:not-sr-only">{label}</span>
-    </button>
+    <span className="relative inline-flex">
+      <select
+        aria-label={t.quoteVat.title}
+        title={t.quoteVat.hint}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        className="min-h-10 cursor-pointer appearance-none rounded-input bg-ink/7 pr-9 pl-3.5 text-[0.9375rem] font-semibold text-label transition-colors hover:bg-ink/12 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none pointer-coarse:text-base"
+      >
+        {[...rates].reverse().map((rate) => (
+          <option key={rate} value={rate}>
+            {t.vat} {vatLabel(rate)}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-label"
+      />
+    </span>
   );
 }
 

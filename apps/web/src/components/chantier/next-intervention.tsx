@@ -33,13 +33,6 @@ export function NextIntervention({
   /** Action supplémentaire (artisan : modifier la date de démarrage). */
   children?: ReactNode;
 }) {
-  const event = {
-    start: new Date(next.startsAt),
-    durationMinutes: APPOINTMENT_DURATION_MINUTES,
-    summary: next.kind === "demarrage" ? fr.agenda.startSummary(title) : fr.agenda.summary(title),
-    location,
-    description: fr.agenda.description(artisanName, clientName),
-  };
   const day = formatDayShort(next.startsAt);
   const time = formatTime(next.startsAt);
   return (
@@ -60,12 +53,47 @@ export function NextIntervention({
           </p>
         </div>
       </div>
-      <AddToCalendar
-        google={googleCalendarUrl(event)}
-        outlook={outlookCalendarUrl(event)}
-        ics={`/agenda/${chantierId}`}
+      <InterventionCalendar
+        chantierId={chantierId}
+        next={next}
+        title={title}
+        location={location}
+        artisanName={artisanName}
+        clientName={clientName}
       />
       {children}
     </section>
+  );
+}
+
+/** « Ajouter à mon agenda » d'une intervention : aussi dans le bloc bleu de l'artisan (F-454). */
+export function InterventionCalendar({
+  chantierId,
+  next,
+  title,
+  location,
+  artisanName,
+  clientName,
+}: {
+  chantierId: string;
+  next: NextInterventionData;
+  title: string;
+  location: string | null;
+  artisanName: string | null;
+  clientName: string | null;
+}) {
+  const event = {
+    start: new Date(next.startsAt),
+    durationMinutes: APPOINTMENT_DURATION_MINUTES,
+    summary: next.kind === "demarrage" ? fr.agenda.startSummary(title) : fr.agenda.summary(title),
+    location,
+    description: fr.agenda.description(artisanName, clientName),
+  };
+  return (
+    <AddToCalendar
+      google={googleCalendarUrl(event)}
+      outlook={outlookCalendarUrl(event)}
+      ics={`/agenda/${chantierId}`}
+    />
   );
 }

@@ -5,6 +5,7 @@ import {
   type LibraryQuoteLine,
   type PastQuote,
   type QuoteUnit,
+  RETENTION_DEFAULT_PERCENT,
   type VoiceLine,
   allowedVatRates,
   applyVoiceLines,
@@ -24,10 +25,9 @@ import {
   verifiedOrigin,
 } from "@menao/core";
 import type { QuoteLineInput } from "@menao/validation";
-import { BookOpen, Check, FileSpreadsheet, Files, Headset, Mic, Undo2 } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
 import { Drawer } from "@/components/drawer";
 import { Button } from "@/components/ui";
@@ -42,17 +42,23 @@ import {
 } from "@/lib/artisan/quote-actions";
 import type { QuoteWork } from "@/lib/artisan/quote-articles-query";
 import { RETRY_MS, reachServer } from "@/lib/reach-server";
+import { FoldGroup } from "./fold";
+import { QuoteAddCard, type QuoteExtra } from "./quote-add-card";
 import { type PickedLine, QuoteArticlesPanel } from "./quote-articles-panel";
 import { QuoteConversation } from "./quote-conversation";
 import { QuoteDictation } from "./quote-dictation";
 import {
   ForgottenPanel,
+  NO_OPENED,
   NO_TERMS,
+  type OpenedTerms,
   type QuoteTerms,
   TemplatesPanel,
   TermsCard,
+  hasDiscount,
   hasTerms,
 } from "./quote-editor-elite";
+import { QuoteHeader, type QuoteHeaderProps } from "./quote-header";
 import {
   type AfterLine,
   type LineFormHandle,
@@ -62,6 +68,7 @@ import {
 import {
   ADD_LINE_ID,
   type EditorLine as Line,
+  LINES_ID,
   type OpenedLine,
   QuoteLinesCard,
   lineId,
@@ -70,7 +77,7 @@ import {
 import { MarginPanel } from "./quote-margin-panel";
 import { type QuoteTender, QuoteTenderPanel, type TenderLines } from "./quote-tender-panel";
 import { QuoteTotalCard } from "./quote-total-card";
-import { type LineCost, QuickTile, QuoteToast, vatLabel } from "./quote-ui";
+import { type LineCost, QuoteToast, vatLabel } from "./quote-ui";
 import type { QuoteShelf } from "./use-menao-catalogue";
 
 const t = fr.pro.quote;
@@ -192,6 +199,8 @@ export function QuoteEditor({
   onSaved,
   onStored,
   onPreview,
+  header = null,
+  logo = null,
 }: {
   chantierId: string;
   initialLines: QuoteLineInput[];
@@ -240,6 +249,10 @@ export function QuoteEditor({
   onStored?: (stored: Partial<StoredQuote>) => void;
   /** Ouvre l'aperçu (par défaut, page du serveur) ; mode appli : écran du navigateur (ADR 0416). */
   onPreview?: (href: string) => void;
+  /** En-tête de la page (retour, titre, étapes), où se dit l'état de l'enregistrement (F-454). */
+  header?: QuoteHeaderProps | null;
+  /** Rappel du logo manquant, sous la marge. */
+  logo?: ReactNode;
 }) {
   const router = useRouter();
   const counter = useRef(initialLines.length);
@@ -249,6 +262,10 @@ export function QuoteEditor({
   const [terms, setTerms] = useState<QuoteTerms>(initialTerms);
   /** Change quand la remise ou la note changent sans l'artisan : leurs champs repartent de là. */
   const [termsVersion, setTermsVersion] = useState(0);
+  /** Remise ou note ouvertes depuis « Ajouter », ou restées ouvertes une fois vidées. */
+  const [openedTerms, setOpenedTerms] = useState(NO_OPENED);
+  /** « Ranger » : des flèches sur chaque ligne. */
+  const [arranging, setArranging] = useState(false);
   // « TVA du devis » (F-236, lot 95) : taux de tout le devis ; une ligne peut en garder un autre.
   const [quoteVat, setQuoteVat] = useState(() =>
     quoteVatBp(initialLines, allowedVatRates(assujettiTva), proposedVatBp),
@@ -317,7 +334,6 @@ export function QuoteEditor({
   const autoError = failed?.content === content;
   const retrying = autoError && failed.lost;
   const unsaved = dirty || autoToSave;
-  const status = dirty ? "dirty" : hasSaved ? "saved" : "draft";
 
   const discount = {
     percentBp: terms.discountPercentBp ?? undefined,
@@ -515,6 +531,12 @@ export function QuoteEditor({
     setSpoken(te.moved(next[at]?.designation ?? "", at + 1));
   }
 
+  /** « Ranger », en bas de l'écran : les lignes reviennent sous les yeux, avec leurs flèches. */
+  function arrange() {
+    setArranging(true);
+    document.getElementById(LINES_ID)?.scrollIntoView({ block: "start" });
+  }
+
   function renameSection(indexes: readonly number[], name: string) {
     const keys = new Set(indexes.map((i) => lines[i]?.key));
     setLines(lines.map((l) => (keys.has(l.key) ? { ...l, section: name } : l)));
@@ -536,6 +558,33 @@ export function QuoteEditor({
         .join(" "),
       { until: contentOf(result.lines) },
     );
+  }
+
+  /** Saisie d'une remise ou d'une note : vidée, elle reste ouverte jusqu'à sa croix. */
+  function changeTerms(next: QuoteTerms) {
+    setOpenedTerms((o) => ({
+      discount: o.discount || hasDiscount(terms),
+      note: o.note || Boolean(terms.note),
+    }));
+    setTerms(next);
+  }
+
+  function closeTerm(term: keyof OpenedTerms) {
+    setOpenedTerms((o) => ({ ...o, [term]: false }));
+    setTerms(
+      term === "note"
+        ? { ...terms, note: null }
+        : { ...terms, discountPercentBp: null, discountAmountCents: null },
+    );
+  }
+
+  function openExtra(extra: QuoteExtra) {
+    if (extra === "retention") {
+      setTerms({
+        ...terms,
+        retention: { mode: "retenue", percent: RETENTION_DEFAULT_PERCENT },
+      });
+    } else setOpenedTerms((o) => ({ ...o, [extra]: true }));
   }
 
   // --- Lignes proposées : dictée, Manon, modèles, appels d'offres, brouillon de MENAO -------------
@@ -894,29 +943,30 @@ export function QuoteEditor({
   const empty = lines.length === 0;
   const undoNotice =
     notice?.restore ?? (notice?.until === content && history.length > 0 ? undo : undefined);
-  const statusChip = (
+  const extras: QuoteExtra[] = [];
+  if (!empty) {
+    if (!openedTerms.discount && !hasDiscount(terms)) extras.push("discount");
+    if (!openedTerms.note && !terms.note) extras.push("note");
+    if (terms.retention === null) extras.push("retention");
+  }
+  const status = (
     <span
       role="status"
-      className={`inline-flex items-center gap-1.5 rounded-chip px-2.5 py-1 text-xs font-bold ${
-        status === "dirty"
-          ? "bg-warning-soft text-warning"
-          : status === "saved"
-            ? "bg-success-soft text-success"
-            : "bg-border/70 text-label"
+      className={`font-semibold ${
+        dirty
+          ? autoError
+            ? "text-warning"
+            : "text-muted-foreground"
+          : hasSaved
+            ? "text-success"
+            : "text-muted-foreground"
       }`}
     >
-      {status === "saved" ? (
-        <Check aria-hidden="true" className="size-3.5" strokeWidth={3} />
-      ) : (
-        <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-      )}
-      {status === "dirty"
-        ? pending
-          ? te.autosaving
-          : autoError
-            ? te.autosaveError
-            : t.statusDirty
-        : status === "saved"
+      {dirty
+        ? autoError
+          ? te.autosaveError
+          : te.autosaving
+        : hasSaved
           ? t.statusSaved
           : t.statusDraft}
     </span>
@@ -957,74 +1007,11 @@ export function QuoteEditor({
 
   return (
     <>
-      {/* Trois mises en page selon la place, dans l'ordre du code : une colonne et la barre du total
-          en bas, le total à droite, puis les réglages du devis entre les deux sur un grand écran. */}
+      {header && <QuoteHeader {...header} status={status} />}
+      {/* Une colonne et la barre du total en bas ; le total à droite dès qu'il y a la place. */}
       <div className="@container/page flex flex-1 flex-col">
-        <div className="mx-auto flex w-full max-w-app flex-1 flex-col gap-4 px-4 pt-5 sm:px-6 lg:px-10 @5xl/page:grid @5xl/page:grid-cols-[minmax(0,1fr)_18rem] @5xl/page:content-start @5xl/page:items-start @5xl/page:gap-x-6 @5xl/page:pb-12 @7xl/page:grid-cols-[minmax(0,1fr)_20rem] @min-[110rem]/page:grid-cols-[minmax(0,1fr)_21rem_22rem]">
-          <div className="flex min-w-0 flex-col gap-4">
-            <div className="flex min-h-9 flex-wrap items-center gap-2">
-              {statusChip}
-              {history.length > 0 && (
-                <button
-                  type="button"
-                  onClick={undo}
-                  aria-label={te.undoLabel}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-pill px-3 text-sm font-semibold text-label hover:bg-surface focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-                >
-                  <Undo2 aria-hidden="true" className="size-4" />
-                  {te.undo}
-                </button>
-              )}
-            </div>
-            {/* Un appel en cours avec Manon prend toute la rangée. */}
-            <div className="flex flex-wrap gap-2.5 [&>*]:min-w-38 [&>*]:flex-1 [&>[role=status]]:basis-full">
-              <QuickTile
-                icon={Mic}
-                title={t.dictation.open}
-                hint={empty ? fr.pro.sheet.quick.dictation : null}
-                onClick={() => setPanel("dictation")}
-              />
-              {conversation && (
-                <QuoteConversation
-                  chantierId={chantierId}
-                  assujettiTva={assujettiTva}
-                  onStart={() => {
-                    camille.current = new Set();
-                  }}
-                  onLines={setCamilleLines}
-                  trigger={(start) => (
-                    <QuickTile
-                      icon={Headset}
-                      title={t.conversation.start}
-                      hint={empty ? t.conversation.hint : null}
-                      onClick={start}
-                    />
-                  )}
-                />
-              )}
-              <QuickTile
-                icon={BookOpen}
-                title={fr.pro.sheet.quick.articles}
-                hint={empty ? fr.pro.sheet.quick.articlesHint : null}
-                onClick={() => setPanel("articles")}
-              />
-              {margin !== null && (
-                <QuickTile
-                  icon={Files}
-                  title={te.templates}
-                  hint={empty ? te.templatesHint : null}
-                  onClick={() => setPanel("templates")}
-                />
-              )}
-              {tenders.length > 0 && (
-                <QuickTile
-                  icon={FileSpreadsheet}
-                  title={t.fromTender.label}
-                  hint={empty ? t.fromTender.tileHint : null}
-                  onClick={() => setPanel("tender")}
-                />
-              )}
-            </div>
+        <div className="mx-auto flex w-full max-w-app flex-1 flex-col gap-4 px-4 pt-4 sm:px-6 sm:pt-6 lg:px-10 @5xl/page:grid @5xl/page:grid-cols-[minmax(0,1fr)_23.25rem] @5xl/page:content-start @5xl/page:items-start @5xl/page:gap-x-6 @5xl/page:pb-12 @min-[110rem]/page:grid-cols-[minmax(0,1fr)_27rem]">
+          <div className="flex min-w-0 flex-col gap-4 @5xl/page:gap-5">
             {pendingAuto && (
               <PendingLines
                 text={td.pending(pendingAuto.length)}
@@ -1064,33 +1051,63 @@ export function QuoteEditor({
               onMove={moveLine}
               onDrop={(from, to) => setLines(dropQuoteRow(lines, from, to))}
               onRenameSection={renameSection}
+              arranging={arranging}
+              onArranged={() => setArranging(false)}
+              onUndo={history.length > 0 ? undo : undefined}
+            />
+            {!empty && (
+              <TermsCard
+                key={termsVersion}
+                terms={terms}
+                opened={openedTerms}
+                discountHtCents={totals.discountHtCents}
+                totalTtcCents={totals.totalTtcCents}
+                onChange={changeTerms}
+                onClose={closeTerm}
+              />
+            )}
+            {/* Une nouvelle ligne ouverte prend toute l'attention. */}
+            {opened?.key !== null && (
+              <QuoteAddCard
+                onDictate={() => setPanel("dictation")}
+                onArticles={() => setPanel("articles")}
+                onLine={() => addLine()}
+                onSection={(section) => addLine({ section })}
+                onOption={() => addLine({ isOption: true })}
+                extras={extras}
+                onExtra={openExtra}
+                onTemplates={margin !== null ? () => setPanel("templates") : undefined}
+                onTender={tenders.length > 0 ? () => setPanel("tender") : undefined}
+                onArrange={lines.length > 1 && !arranging ? arrange : undefined}
+                conversation={
+                  conversation
+                    ? (trigger) => (
+                        <QuoteConversation
+                          chantierId={chantierId}
+                          assujettiTva={assujettiTva}
+                          onStart={() => {
+                            camille.current = new Set();
+                          }}
+                          onLines={setCamilleLines}
+                          trigger={trigger}
+                        />
+                      )
+                    : undefined
+                }
+              />
+            )}
+            <ForgottenPanel
+              items={forgotten.map((f) => ({
+                key: f.key,
+                designation: f.line.designation,
+                count: f.count,
+                of: f.of,
+              }))}
+              onAdd={addForgotten}
             />
           </div>
 
-          {(forgotten.length > 0 || !empty) && (
-            <div className="flex min-w-0 flex-col gap-4 @5xl/page:col-start-1 @min-[110rem]/page:col-start-2 @min-[110rem]/page:row-start-1 @min-[110rem]/page:pt-13">
-              <ForgottenPanel
-                items={forgotten.map((f) => ({
-                  key: f.key,
-                  designation: f.line.designation,
-                  count: f.count,
-                  of: f.of,
-                }))}
-                onAdd={addForgotten}
-              />
-              {!empty && (
-                <TermsCard
-                  key={termsVersion}
-                  terms={terms}
-                  discountHtCents={totals.discountHtCents}
-                  totalTtcCents={totals.totalTtcCents}
-                  onChange={setTerms}
-                />
-              )}
-            </div>
-          )}
-
-          <div className="contents @5xl/page:sticky @5xl/page:top-6 @5xl/page:col-start-2 @5xl/page:row-span-2 @5xl/page:row-start-1 @5xl/page:flex @5xl/page:flex-col @5xl/page:gap-4 @min-[110rem]/page:col-start-3 @5xl/page:pt-13">
+          <div className="contents @5xl/page:sticky @5xl/page:top-6 @5xl/page:flex @5xl/page:flex-col @5xl/page:rounded-card @5xl/page:border @5xl/page:border-border @5xl/page:bg-surface @5xl/page:shadow-card">
             <QuoteTotalCard
               totals={totals}
               withOptions={withOptions}
@@ -1099,8 +1116,7 @@ export function QuoteEditor({
               assujettiTva={assujettiTva}
               blocking={blocking}
               error={error}
-              unsaved={unsaved}
-              failed={autoError}
+              toSave={autoError || (autoToSave && !dirty)}
               saving={pending}
               generating={generating}
               tucked={opened !== null}
@@ -1111,17 +1127,22 @@ export function QuoteEditor({
                 if (first) openLine(first.key);
               }}
             />
-            {showMargin && (
-              <MarginPanel
-                margin={marginOf}
-                alertBp={margin.alertBp}
-                onAddCost={() => {
-                  const first = lines.find(
-                    (l) => lineCostCents(l.unitCostCents ?? null, l.quantityMilli) === null,
-                  );
-                  if (first) openLine(first.key, true);
-                }}
-              />
+            {(showMargin || logo) && (
+              <FoldGroup className="@5xl/page:rounded-t-none @5xl/page:border-0 @5xl/page:border-t @5xl/page:bg-transparent @5xl/page:shadow-none">
+                {showMargin && (
+                  <MarginPanel
+                    margin={marginOf}
+                    alertBp={margin.alertBp}
+                    onAddCost={() => {
+                      const first = lines.find(
+                        (l) => lineCostCents(l.unitCostCents ?? null, l.quantityMilli) === null,
+                      );
+                      if (first) openLine(first.key, true);
+                    }}
+                  />
+                )}
+                {logo}
+              </FoldGroup>
             )}
           </div>
         </div>

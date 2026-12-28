@@ -76,21 +76,26 @@ export function MoneyRetentions({
   retentions,
   base = "/pro",
   example = false,
+  titled = true,
 }: {
   retentions: readonly MoneyRetentionItem[];
   base?: string;
   example?: boolean;
+  /** Titre et total ; absents dans une ligne qui les porte déjà. */
+  titled?: boolean;
 }) {
   const [today] = useState(() => parisToday());
   if (retentions.length === 0) return null;
   return (
     <Card className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-        <h2 className="text-lg font-semibold">{t.title}</h2>
-        <span className="text-[0.8125rem] text-label">
-          {t.total(money(retentionsTotalCents(retentions)), retentions.length)}
-        </span>
-      </div>
+      {titled && (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+          <h2 className="text-lg font-semibold">{t.title}</h2>
+          <span className="text-[0.8125rem] text-label">
+            {t.total(money(retentionsTotalCents(retentions)), retentions.length)}
+          </span>
+        </div>
+      )}
       <ul className="flex flex-col">
         {retentions.map((item) => (
           <RetentionRow

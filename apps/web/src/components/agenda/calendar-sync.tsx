@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, ExternalLink, RefreshCw, ShieldCheck } from "lucide-react";
+import { Check, Copy, ExternalLink, ShieldCheck } from "lucide-react";
 import { useActionState, useState } from "react";
 import { Alert, Button, Hint, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -47,23 +47,9 @@ export function CalendarSync({
   const webcal = url?.replace(/^https?:\/\//, "webcal://") ?? "";
 
   return (
-    <section
-      id="synchronisation"
-      aria-labelledby="synchronisation-titre"
-      className="scroll-mt-24 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6"
-    >
-      <div className="flex flex-col gap-1">
-        <h2
-          id="synchronisation-titre"
-          className="flex items-center gap-2 text-[1.0625rem] font-medium"
-        >
-          <RefreshCw aria-hidden="true" className="size-[1.125rem] text-primary" />
-          {t.title}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t.text}</p>
-      </div>
-
-      <div className="mt-4 flex flex-col gap-3">
+    <section aria-label={t.title} className="flex flex-col gap-3">
+      <p className="text-sm text-muted-foreground">{t.text}</p>
+      <div className="flex flex-col gap-3">
         {message && <Alert tone="error">{message}</Alert>}
         {success && <Alert tone="success">{success}</Alert>}
 
@@ -160,7 +146,7 @@ export function CalendarSync({
           </>
         ) : (
           <form action={renewAction}>
-            <Button type="submit" variant="outline" disabled={renewing}>
+            <Button type="submit" disabled={renewing}>
               {t.create}
             </Button>
           </form>

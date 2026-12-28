@@ -1,7 +1,7 @@
 "use client";
 
 import { ARTISAN_CANCEL_REASONS, START_CHECK_MINUTES } from "@menao/core";
-import { Calendar, Camera, Clock, Lock, NotebookPen, Plus } from "lucide-react";
+import { Calendar, Camera, Clock, Lock } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useActionState, useCallback, useState, type MouseEvent } from "react";
 import { SlotWarnings } from "@/components/agenda/slot-warnings";
@@ -38,22 +38,19 @@ function openPicker(event: MouseEvent<HTMLInputElement>) {
   }
 }
 
-/** « Modifier » dans le bandeau du rendez-vous : nouvelle date et heure d'arrivée. */
+/** « Modifier » le rendez-vous : nouvelle date et heure d'arrivée. */
 export function RescheduleButton({
   chantierId,
   minDate,
   date,
   time,
   agenda,
-  tone = "light",
 }: {
   chantierId: string;
   minDate: string;
   date: string;
   time: string;
   agenda?: AppointmentAgenda;
-  /** `dark` : lien bleu sur une carte blanche (fiche « Nette », ADR 0246). */
-  tone?: "light" | "dark";
 }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
@@ -62,11 +59,7 @@ export function RescheduleButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={
-          tone === "dark"
-            ? "rounded-md text-sm font-semibold text-primary-strong hover:underline focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-            : "rounded-md text-sm font-medium text-white underline underline-offset-2 hover:text-white/85 focus-visible:ring-4 focus-visible:ring-white/40 focus-visible:outline-none"
-        }
+        className="inline-flex min-h-10 items-center rounded-md font-semibold text-primary-strong hover:underline focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
       >
         {t.reschedule}
       </button>
@@ -85,72 +78,39 @@ export function RescheduleButton({
   );
 }
 
-/** « + Ajouter des notes » (maquette) : notes privées, visibles par l'artisan seul. */
-export function NotesBlock({ chantierId, notes }: { chantierId: string; notes: string | null }) {
-  const [editing, setEditing] = useState(false);
+/** « Mes notes » (F-18), dans leur ligne : l'artisan écrit tout de suite, seul à les voir. */
+export function NotesForm({ chantierId, notes }: { chantierId: string; notes: string | null }) {
   const [state, formAction, pending] = useActionState(
     saveAppointmentNotes.bind(null, chantierId),
     initialFormState,
   );
-  const stopEditing = useCallback(() => setEditing(false), []);
-  useActionSuccess(state, stopEditing);
-
-  if (!editing) {
-    return (
-      <section aria-label={t.notes} className="flex flex-col gap-2">
-        {state.success && <Alert tone="success">{state.success}</Alert>}
-        {notes && (
-          <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-5 shadow-card">
-            <h2 className="flex items-center gap-2 text-[1.0625rem] font-medium">
-              <NotebookPen aria-hidden="true" className="size-[1.125rem] text-primary" />
-              {t.notes}
-            </h2>
-            <p className="text-sm leading-relaxed whitespace-pre-line">{notes}</p>
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          className="flex min-h-14 items-center justify-center gap-2 rounded-card border border-dashed border-border-strong bg-surface/60 text-sm font-medium text-primary-strong hover:bg-surface focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-        >
-          <Plus aria-hidden="true" className="size-4" />
-          {notes ? t.editNotes : t.addNotes}
-        </button>
-      </section>
-    );
-  }
-
   return (
-    <form
-      action={formAction}
-      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card"
-      noValidate
-    >
-      <label htmlFor="notes" className="flex items-center gap-2 text-[1.0625rem] font-medium">
-        <NotebookPen aria-hidden="true" className="size-[1.125rem] text-primary" />
+    <form action={formAction} className="flex flex-col gap-3" noValidate>
+      <label htmlFor="notes" className="sr-only">
         {t.notes}
       </label>
-      <p className="text-xs text-muted-foreground">{t.notesHint}</p>
-      {state.error && <Alert tone="error">{state.error}</Alert>}
       <textarea
         id="notes"
         name="notes"
-        rows={5}
+        rows={3}
         maxLength={5000}
         defaultValue={state.values?.notes ?? notes ?? ""}
-        autoFocus
+        placeholder={t.notesHint}
         aria-invalid={state.fieldErrors?.notes ? true : undefined}
-        className={`${inputClasses} min-h-32 py-3`}
+        className={`${inputClasses} field-sizing-content min-h-24 py-3`}
       />
       {state.fieldErrors?.notes && <FieldError>{state.fieldErrors.notes[0]}</FieldError>}
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button type="button" variant="secondary" block={false} onClick={stopEditing}>
-          {t.backToForm}
-        </Button>
-        <Button type="submit" block={false} disabled={pending}>
-          {t.saveNotes}
-        </Button>
-      </div>
+      {state.error && <Alert tone="error">{state.error}</Alert>}
+      {state.success && <Alert tone="success">{state.success}</Alert>}
+      <Button
+        type="submit"
+        variant="outline"
+        block={false}
+        disabled={pending}
+        className="sm:self-start"
+      >
+        {t.saveNotes}
+      </Button>
     </form>
   );
 }
@@ -244,9 +204,8 @@ export function CancelChantierButton({ chantierId }: { chantierId: string }) {
 }
 
 /**
- * F-22 « Confirmer la date de démarrage » (maquette « Vue d'un chantier - Date à confirmer ») :
- * panneau en bas de l'écran, date et heure côte à côte. L'action mène ensuite à la confirmation
- * (?demarrage=confirme).
+ * F-22 « Confirmer la date de démarrage », dans le bloc bleu en tête de la fiche (F-454) : date et
+ * heure côte à côte. L'action mène ensuite à la confirmation (?demarrage=confirme).
  */
 export function ChantierStartPanel({
   chantierId,
@@ -273,74 +232,69 @@ export function ChantierStartPanel({
   const dateError = state.fieldErrors?.date?.[0];
   const timeError = state.fieldErrors?.time?.[0];
   return (
-    <div className="sticky bottom-0 z-20 border-t border-border bg-surface px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-raised sm:px-6">
-      <form action={formAction} className="mx-auto flex max-w-3xl flex-col gap-3" noValidate>
-        <h2 className="text-lg">{tf.confirmTitle}</h2>
-        {state.error && <Alert tone="error">{state.error}</Alert>}
-        <div className="grid grid-cols-2 gap-2">
-          <div className="relative">
-            <label htmlFor="start-date" className="sr-only">
-              {tf.startDate}
-            </label>
-            <Calendar
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <input
-              id="start-date"
-              name="date"
-              type="date"
-              required
-              min={minDate}
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              aria-invalid={dateError ? true : undefined}
-              aria-describedby={dateError ? "start-date-error" : undefined}
-              onClick={openPicker}
-              className={`${inputClasses} ${pickerInput}`}
-            />
-          </div>
-          <div className="relative">
-            <label htmlFor="start-time" className="sr-only">
-              {tf.startTime}
-            </label>
-            <Clock
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <input
-              id="start-time"
-              name="time"
-              type="time"
-              required
-              step={300}
-              value={startTime}
-              onChange={(e) => setStartTime(e.target.value)}
-              aria-invalid={timeError ? true : undefined}
-              aria-describedby={timeError ? "start-time-error" : undefined}
-              onClick={openPicker}
-              className={`${inputClasses} ${pickerInput}`}
-            />
-          </div>
-        </div>
-        {dateError && <FieldError id="start-date-error">{dateError}</FieldError>}
-        {timeError && <FieldError id="start-time-error">{timeError}</FieldError>}
-        {agenda && (
-          <SlotWarnings
-            date={startDate}
-            time={startTime}
-            agenda={agenda}
-            durationMinutes={START_CHECK_MINUTES}
+    <form action={formAction} className="flex max-w-3xl flex-col gap-3" noValidate>
+      {state.error && <Alert tone="error">{state.error}</Alert>}
+      {hint && <p className="text-sm text-label">{hint}</p>}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_auto]">
+        <div className="relative">
+          <label htmlFor="start-date" className="sr-only">
+            {tf.startDate}
+          </label>
+          <Calendar
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
           />
-        )}
-        {hint && (
-          <p className="rounded-input bg-background px-3.5 py-2.5 text-sm text-label">{hint}</p>
-        )}
-        <Button type="submit" size="lg" disabled={pending}>
+          <input
+            id="start-date"
+            name="date"
+            type="date"
+            required
+            min={minDate}
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            aria-invalid={dateError ? true : undefined}
+            aria-describedby={dateError ? "start-date-error" : undefined}
+            onClick={openPicker}
+            className={`${inputClasses} ${pickerInput}`}
+          />
+        </div>
+        <div className="relative">
+          <label htmlFor="start-time" className="sr-only">
+            {tf.startTime}
+          </label>
+          <Clock
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <input
+            id="start-time"
+            name="time"
+            type="time"
+            required
+            step={300}
+            value={startTime}
+            onChange={(e) => setStartTime(e.target.value)}
+            aria-invalid={timeError ? true : undefined}
+            aria-describedby={timeError ? "start-time-error" : undefined}
+            onClick={openPicker}
+            className={`${inputClasses} ${pickerInput}`}
+          />
+        </div>
+        <Button type="submit" disabled={pending} className="max-sm:col-span-2">
           {tf.confirm}
         </Button>
-      </form>
-    </div>
+      </div>
+      {dateError && <FieldError id="start-date-error">{dateError}</FieldError>}
+      {timeError && <FieldError id="start-time-error">{timeError}</FieldError>}
+      {agenda && (
+        <SlotWarnings
+          date={startDate}
+          time={startTime}
+          agenda={agenda}
+          durationMinutes={START_CHECK_MINUTES}
+        />
+      )}
+    </form>
   );
 }
 
@@ -371,7 +325,7 @@ export function EditChantierStartButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="self-center rounded-md px-2 py-1 text-sm font-medium text-primary-strong hover:underline focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+        className="min-h-10 self-center rounded-md px-2 font-semibold text-primary-strong hover:underline focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
       >
         {tf.editTitle}
       </button>

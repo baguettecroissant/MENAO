@@ -7,6 +7,7 @@ import {
   parseChantierProfits,
   scheduleStatus,
   trancheAmount,
+  workDayRank,
 } from "@menao/core";
 import type { FollowUpData } from "@/components/pro/chantier-follow-up";
 import { appointmentAgenda } from "@/lib/artisan/agenda";
@@ -56,6 +57,7 @@ export async function loadFollowUp(
     { data: reserveRows },
     { data: moneySummary },
     { data: signedAmendments },
+    { data: workSlots },
   ] = await Promise.all([
     supabase
       .from("quotes")
@@ -149,6 +151,8 @@ export async function loadFollowUp(
       .eq("chantier_id", id)
       .eq("status", "signe")
       .order("signed_at"),
+    // Jours de travaux posés dans l'agenda : « jour 3 sur 8 » pendant les travaux (F-454).
+    supabase.from("chantier_work_slots").select("starts_at").eq("chantier_id", id),
   ]);
   const summary = parseChantierMoneySummary(moneySummary);
   const [{ data: profits }, { data: chantierExpenses }] = (await profitRows) ?? [
@@ -197,6 +201,13 @@ export async function loadFollowUp(
               .map((p) => ({ kind: p.kind, status: p.status, paidAt: p.paid_at })),
           )
         : [],
+    workDay:
+      status === "en_cours"
+        ? workDayRank(
+            (workSlots ?? []).map((w) => ({ startsAt: w.starts_at })),
+            new Date(),
+          )
+        : null,
     coverUrl: coverPath ? (journalPhotoUrls.get(coverPath) ?? null) : null,
     // Paiement au démarrage prévu par le devis (F-146), 0 s'il n'y en a pas.
     startTrancheCents: trancheAmount(

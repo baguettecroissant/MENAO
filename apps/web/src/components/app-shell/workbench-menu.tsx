@@ -14,6 +14,7 @@ import { fr } from "@/i18n/fr";
 import { settingsHref } from "@/lib/artisan/settings-paths";
 import type { ShellAccount } from "@/lib/client/shell";
 import { AccountMenu } from "./account-menu";
+import { AGENT_MENU_ID } from "./agent-slots";
 import {
   accountLinksFor,
   isActive,
@@ -45,13 +46,10 @@ const MISSING_HREF: Record<VisibilityCondition, string> = {
   paiements: settingsHref("paiements"),
 };
 
-/** Emplacement de la carte de Manon dans le menu : l'assistante vient s'y poser elle-même. */
-export const AGENT_MENU_ID = "agent-menu";
-
 /**
  * Menu de l'espace artisan, « Établi » (F-452, ADR 0614) : la plaque de l'entreprise, un objet réel
  * par rubrique, Manon et le compte en bas. « collapsed » : les objets seuls. Sans `onToggle`, c'est
- * le tiroir du téléphone, où le compte et la cloche sont déjà dans la barre du haut.
+ * le tiroir du téléphone : Manon et la cloche sont déjà dans la barre du haut.
  */
 export function WorkbenchMenu({
   space,
@@ -73,21 +71,6 @@ export function WorkbenchMenu({
   const pathname = usePathname();
   const items = navFor(space, account?.role, account?.teamPosition).flatMap(
     (section) => section.items,
-  );
-  const help = (
-    <Link
-      href={(space === "pro" ? "/pro/aide" : "/contact") as Route}
-      aria-label={onToggle ? t.help : undefined}
-      title={onToggle ? t.help : undefined}
-      className={
-        onToggle
-          ? `inline-flex size-10 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-surface ${ring}`
-          : `flex min-h-12 items-center gap-3 rounded-2xl px-4 font-medium hover:bg-surface ${ring}`
-      }
-    >
-      <LifeBuoy aria-hidden="true" className="size-5" />
-      {!onToggle && t.help}
-    </Link>
   );
   return (
     <div className="wk-menu" data-collapsed={collapsed || undefined}>
@@ -140,25 +123,27 @@ export function WorkbenchMenu({
         </ul>
       </nav>
 
-      {onToggle ? (
-        <>
-          <div id={AGENT_MENU_ID} className="contents" />
-          <div className="wk-foot">
-            {account && (
-              <AccountMenu
-                account={account}
-                links={accountLinksFor(space, account.teamPosition)}
-                variant="menu"
-                collapsed={collapsed}
-              />
-            )}
-            {help}
-            <NotificationBell />
-          </div>
-        </>
-      ) : (
-        help
-      )}
+      {onToggle && <div id={AGENT_MENU_ID} className="contents" />}
+      <div className="wk-foot">
+        {account && (
+          <AccountMenu
+            account={account}
+            links={accountLinksFor(space, account.teamPosition)}
+            variant="menu"
+            collapsed={collapsed}
+          />
+        )}
+        <Link
+          href={(space === "pro" ? "/pro/aide" : "/contact") as Route}
+          aria-label={t.help}
+          title={t.help}
+          className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-foreground hover:bg-surface ${onToggle ? "size-10" : "min-h-11 px-3 text-sm font-medium"} ${ring}`}
+        >
+          <LifeBuoy aria-hidden="true" className="size-5" />
+          {!onToggle && t.help}
+        </Link>
+        {onToggle && <NotificationBell />}
+      </div>
     </div>
   );
 }

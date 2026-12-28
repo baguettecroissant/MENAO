@@ -14,24 +14,29 @@ import {
   settleableKinds,
 } from "@menao/core";
 import type { Database } from "@menao/db";
-import { CircleCheck, ShieldCheck } from "lucide-react";
+import {
+  CircleCheck,
+  ClipboardList,
+  Files,
+  StickyNote,
+  TriangleAlert,
+  UserRound,
+  Users,
+  Wallet,
+  Star,
+} from "lucide-react";
 import type { Route } from "next";
 import type { ReactNode } from "react";
 import {
   ChantierStartPanel,
   DeclareFinishedButton,
   EditChantierStartButton,
-  NotesBlock,
+  NotesForm,
   SignalLiftButton,
 } from "@/app/pro/(espace)/chantiers/[id]/chantier-actions";
-import {
-  ChantierDocuments,
-  PaymentSchedule,
-  type ChantierDocument,
-} from "@/components/chantier/chantier-dossier";
-import { ReportProblemLink } from "@/components/chantier/chantier-parts";
+import type { ChantierDocument } from "@/components/chantier/chantier-dossier";
 import { ChantierStatusTag } from "@/components/chantier/chantier-status-tag";
-import { NextIntervention } from "@/components/chantier/next-intervention";
+import { InterventionCalendar } from "@/components/chantier/next-intervention";
 import { Alert, ButtonLink, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { AppointmentAgenda } from "@/lib/artisan/agenda";
@@ -40,7 +45,8 @@ import { chantierTag, nextIntervention } from "@/lib/chantier/view";
 import {
   formatDateNumeric,
   formatDayFull,
-  formatDayInline,
+  formatDayNear,
+  formatEuros,
   formatTime,
   parisInputValues,
 } from "@/lib/format";
@@ -50,31 +56,35 @@ import {
   type ChantierExpenseItem,
 } from "./chantier-profit";
 import { ClientRatingForm } from "./client-rating-form";
-import { LockedJournalActions, MessageComposer, PhotoUpload } from "./chantier-journal-forms";
+import { JournalComposer } from "./chantier-journal-forms";
 import { PhotoStrip } from "./detail";
 import {
-  ChantierHeaderActions,
-  ChantierMoneyCard,
-  ChantierPillTabs,
-  type ChantierTab,
+  ChantierMoney,
+  ChantierTop,
+  clientNameOf,
+  DocumentLines,
   JournalTimelineCard,
-  StepperCard,
+  PaidBar,
+  placeOf,
+  StageBlock,
+  type NextStep,
 } from "./chantier-sheet";
 import { ExampleLock } from "./examples";
+import { Fold, FoldGroup, FoldRow } from "./fold";
 import { OnsitePaymentNotice } from "./onsite-signature";
 import { PurchaseListRow } from "./purchase-list-drawer";
 import { ReceptionButton, SettlementButton } from "./settlement-drawer";
 import { SituationButton } from "./situation-drawer";
 import {
   RequestBrief,
-  RequestClientCard,
-  RequestClientWords,
+  RequestContact,
   RequestDetails,
+  RequestWords,
+  requestHomeLine,
 } from "./request-blocks";
-import { StageTag } from "./live/live-kit";
 import { ClientChantierCard } from "./clients/client-chantier-card";
 import { ReviewSection, type ChantierReview } from "./review-section";
-import { NextStepCard, SheetColumns, SheetHeader, SheetPage } from "./sheet";
+import { SheetChip, SheetColumns, SheetPage, sheetCard } from "./sheet";
 
 const t = fr.chantier;
 
@@ -126,8 +136,10 @@ export type FollowUpData = {
    * absent : sans droit « argent », ou exemples.
    */
   profit?: (ChantierProfit & { expenses: ChantierExpenseItem[] }) | null;
-  /** Dernière photo du fil, en bandeau de la fiche (lot 102). */
+  /** Dernière photo du fil : vignette de la fiche. */
   coverUrl?: string | null;
+  /** Jour de travaux en cours, « jour 3 sur 8 » (F-454). */
+  workDay?: { index: number; count: number } | null;
   updates: Pick<
     Tables["chantier_updates"]["Row"],
     "id" | "kind" | "message" | "storage_path" | "created_at"
@@ -160,23 +172,28 @@ export type FollowUpData = {
   reservePhotoUrls?: string[];
 };
 
+/** Ligne ouverte à l'arrivée (`?onglet=` d'un lien ou d'un e-mail). */
+export type ChantierLine = "argent" | "dossier" | null;
+
 /**
- * Vue d'un chantier côté artisan après l'acompte (F-22, maquettes « Vue d'un chantier ») :
- * confirmation de la date de démarrage, journal (photos, messages) pendant les travaux,
- * « Déclarer le chantier terminé », dossier (documents, échéancier, client). Exemple (ADR 0184) :
- * mêmes blocs, actions inactives, onglets vers les pages d'exemples (`base`).
+ * Vue d'un chantier côté artisan après l'acompte (F-22), simplifiée (F-454, ADR 0616) : gros boutons
+ * du terrain, étapes et prochaine action dans le bloc bleu, suivi du chantier, puis l'argent, les
+ * documents, le client, la demande et les notes en lignes qui s'ouvrent. Exemple (ADR 0184) : mêmes
+ * blocs, actions inactives (`base`).
  */
 export function ArtisanFollowUpView({
   c,
   data,
-  tab,
+  line = null,
   startConfirmed,
   today,
   now,
+  tradeCode = null,
   base = "/pro",
   example = false,
   rights = FULL_RIGHTS,
-  teamCard = null,
+  amendments = null,
+  team = null,
   onsitePaymentUntil = null,
   ereporting = null,
 }: {
@@ -186,16 +203,20 @@ export function ArtisanFollowUpView({
   data: FollowUpData;
   /** Devis signé sur place : fin du délai sans paiement (L221-10, ADR 0484). */
   onsitePaymentUntil?: string | null;
-  tab: ChantierTab;
+  line?: ChantierLine;
   startConfirmed: boolean;
   today: string;
   now: Date;
+  /** Métier demandé : outils de la vignette sans photo. */
+  tradeCode?: string | null;
   base?: string;
   example?: boolean;
   /** Ce que la place dans l'équipe permet (ADR 0241) ; tout par défaut (patron, exemples). */
   rights?: ChantierRights;
+  /** « Avenants » (lot 112 F1), avec les devis et factures ; `count` pour le résumé. */
+  amendments?: { count: number; block: ReactNode } | null;
   /** « Équipe sur ce chantier » pour le patron ou le chef. */
-  teamCard?: ReactNode;
+  team?: { names: string; form: ReactNode } | null;
 }) {
   const id = c.chantier.id;
   const status = c.chantier.status;
@@ -210,10 +231,8 @@ export function ArtisanFollowUpView({
   };
   // Chantier d'un client du carnet (F-285, ADR 0480) : ni messagerie ni signalement MENAO.
   const mine = c.origin === "client";
-  const clientName =
-    [c.client.first_name, c.client.last_name].filter(Boolean).join(" ") || tf.yourClientFallback;
+  const clientName = clientNameOf(c);
   const clientFirstName = c.client.first_name ?? tf.yourClientFallback;
-  const depositPaid = payments.some((p) => p.kind === "acompte" && p.status === "paye");
   const balancePayment = payments.find((p) => p.kind === "solde" && p.status === "paye") ?? null;
   const documents: ChantierDocument[] = [
     ...(quote?.numero
@@ -264,9 +283,8 @@ export function ArtisanFollowUpView({
   // Solde restant (réceptionné) : lu en base (app.quote_balance, F-297), avenants compris ; à
   // défaut (exemples), total du devis − paiements reçus − situations et avoirs (lot 111 C2b).
   const money = data.money ?? null;
-  // Onglet « Argent » (F-301) : avec le droit « argent » et la rentabilité lue ; sinon « Suivi ».
+  // Rentabilité (F-301) : avec le droit « argent ».
   const profit = rights.money && !example ? (data.profit ?? null) : null;
-  const shownTab: ChantierTab = tab === "argent" && !profit ? "suivi" : tab;
   const balanceCents = money
     ? money.balanceCents
     : Math.max(
@@ -288,7 +306,10 @@ export function ArtisanFollowUpView({
   const open = isJournalOpen(status);
   const next = nextIntervention({ status, appointmentAt: null, startAt });
   const quoteStart = quote?.start_date ?? null;
-  const address = c.adresse ?? ([c.code_postal, c.ville_nom].filter(Boolean).join(" ") || null);
+  const projectPhotos = c.photos.flatMap((path) => {
+    const url = data.projectPhotoUrls.get(path);
+    return url ? [url] : [];
+  });
 
   const deposit = payments.find((p) => p.kind === "acompte" && p.quote_id === quote?.id) ?? null;
   const startPayment =
@@ -304,6 +325,9 @@ export function ArtisanFollowUpView({
         ? balancePayment === null && balanceCents > 0
         : false,
   );
+  // La date de démarrage reste à fixer (même règle que la liste : chantierTask, @menao/core).
+  const toStart =
+    rights.decisions && (status === "acompte_paye" || (status === "planifie" && !startAt));
   // Facture de situation (lot 111 C2b, ADR 0483) : pendant les travaux, avant la réception.
   const situation =
     rights.money &&
@@ -326,80 +350,122 @@ export function ArtisanFollowUpView({
         </ExampleLock>
       </>
     ) : null;
-  // Carte « Prochaine étape » (ADR 0246) : ce qu'il faut faire maintenant, avec le bouton qui le fait.
-  const nextStep =
-    rights.decisions && canDeclareFinished(status) ? (
-      <NextStepCard
-        title={st.next.finish}
-        text={
-          rights.money && progress
-            ? st.next.finishTextBalance(
-                clientFirstName,
-                euros.format((money ? money.balanceCents : progress.remainingCents) / 100),
-              )
-            : st.next.finishText(clientFirstName)
+  // Ce qu'il faut faire maintenant, avec le bouton qui le fait.
+  const step: NextStep | null =
+    rights.decisions && canDeclareFinished(status)
+      ? {
+          title: st.next.finish,
+          text:
+            rights.money && progress
+              ? st.next.finishTextBalance(
+                  clientFirstName,
+                  euros.format((money ? money.balanceCents : progress.remainingCents) / 100),
+                )
+              : st.next.finishText(clientFirstName),
+          action: (
+            <ExampleLock locked={example} note>
+              <DeclareFinishedButton chantierId={id} clientName={clientFirstName} />
+            </ExampleLock>
+          ),
         }
-        object="casque"
-        action={
-          <ExampleLock locked={example} note>
-            <DeclareFinishedButton chantierId={id} clientName={clientFirstName} />
-          </ExampleLock>
-        }
-      />
-    ) : rights.decisions && status === "reserves_a_lever" ? (
-      <NextStepCard
-        title={st.next.reserves}
-        text={st.next.reservesText(clientFirstName)}
-        object="planchette"
-        action={
-          <ExampleLock locked={example} note>
-            {mine ? (
-              <ReceptionButton chantierId={id} clientName={clientFirstName} lift />
-            ) : (
-              <SignalLiftButton chantierId={id} clientName={clientFirstName} />
-            )}
-          </ExampleLock>
-        }
-      />
-    ) : status === "travaux_termines" && mine && rights.decisions ? (
-      <NextStepCard
-        title={fr.pro.reception.next(clientFirstName)}
-        text={fr.pro.reception.nextText}
-        object="cles"
-        action={
-          <ExampleLock locked={example} note>
-            <ReceptionButton chantierId={id} clientName={clientFirstName} />
-          </ExampleLock>
-        }
-      />
-    ) : status === "travaux_termines" ? (
-      <NextStepCard
-        title={st.next.reception(clientFirstName)}
-        text={tf.awaitingReception(clientFirstName)}
-        object="cles"
-      />
-    ) : status === "receptionne" && settleKind === "solde" ? (
-      <NextStepCard
-        title={fr.pro.settlement.nextBalance(clientFirstName)}
-        text={fr.pro.settlement.nextBalanceText}
-        object="terminal"
-        action={settle}
-      />
-    ) : rights.decisions && status === "acompte_paye" ? (
-      <NextStepCard title={st.next.start} text={st.next.startText} object="ephemeride" />
-    ) : null;
+      : rights.decisions && status === "reserves_a_lever"
+        ? {
+            title: st.next.reserves,
+            text: st.next.reservesText(clientFirstName),
+            action: (
+              <ExampleLock locked={example} note>
+                {mine ? (
+                  <ReceptionButton chantierId={id} clientName={clientFirstName} lift />
+                ) : (
+                  <SignalLiftButton chantierId={id} clientName={clientFirstName} />
+                )}
+              </ExampleLock>
+            ),
+          }
+        : status === "travaux_termines" && mine && rights.decisions
+          ? {
+              title: fr.pro.reception.next(clientFirstName),
+              text: fr.pro.reception.nextText,
+              action: (
+                <ExampleLock locked={example} note>
+                  <ReceptionButton chantierId={id} clientName={clientFirstName} />
+                </ExampleLock>
+              ),
+            }
+          : status === "travaux_termines"
+            ? {
+                title: st.next.reception(clientFirstName),
+                text: tf.awaitingReception(clientFirstName),
+              }
+            : status === "receptionne" && settleKind === "solde"
+              ? {
+                  title: fr.pro.settlement.nextBalance(clientFirstName),
+                  text: fr.pro.settlement.nextBalanceText,
+                  action: settle,
+                }
+              : toStart
+                ? { title: st.next.start, text: st.next.startText }
+                : next
+                  ? {
+                      title: t.next.startOn(
+                        formatDayNear(next.startsAt),
+                        formatTime(next.startsAt),
+                      ),
+                      action: (
+                        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <InterventionCalendar
+                            chantierId={id}
+                            next={next}
+                            title={c.chantier.title}
+                            location={placeOf(c) || null}
+                            artisanName={null}
+                            clientName={clientName}
+                          />
+                          {rights.decisions && status === "planifie" && startAt && (
+                            <ExampleLock locked={example}>
+                              <EditChantierStartButton
+                                chantierId={id}
+                                minDate={today}
+                                {...parisInputValues(startAt)}
+                                agenda={data.agenda}
+                              />
+                            </ExampleLock>
+                          )}
+                        </span>
+                      ),
+                    }
+                  : null;
+  const paidCents = money ? money.collectedCents : (progress?.paidCents ?? 0);
+  const totalCents = money ? money.totalCents : (quote?.total_ttc_cents ?? 0);
+  const documentsLine = [
+    quote?.numero ? (quote.status === "signe" ? t.dossier.signedQuote : t.dossier.quote) : null,
+    invoices.length === 1 && invoices[0]
+      ? invoiceTitle(invoices[0])
+      : invoices.length > 0
+        ? st.lines.invoices(invoices.length)
+        : null,
+    amendments && amendments.count > 0 ? st.lines.amendments(amendments.count) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const homeLine = requestHomeLine(c);
+  const notes = c.appointment?.notes?.trim();
 
   return (
     <SheetPage>
-      <SheetHeader
-        backHref={`${base}/chantiers`}
-        backLabel={fr.pro.appointment.back}
-        cover={data.coverUrl ?? null}
+      <ChantierTop
+        c={c}
+        base={base}
+        picture={data.coverUrl ?? projectPhotos[0] ?? null}
+        tradeCode={tradeCode}
+        unread={conversation?.unread ?? 0}
+        photo={open ? "chantier_photo" : null}
+        example={example}
         chips={
           <>
-            {stage && <StageTag stage={stage} status={status} onImage={Boolean(data.coverUrl)} />}
-            {/* En travaux ou acompte reçu, l'étape suffit ; sinon l'état dit la date (démarrage, réception…). */}
-            {!(stage && (status === "en_cours" || status === "acompte_paye")) && (
+            {mine && <SheetChip tone="primary">{fr.pro.clients.chip}</SheetChip>}
+            {/* En travaux, acompte reçu ou date fixée : le bloc bleu le dit déjà. */}
+            {!["en_cours", "acompte_paye", "planifie"].includes(status) && (
               <ChantierStatusTag
                 tag={chantierTag({
                   status,
@@ -410,25 +476,7 @@ export function ArtisanFollowUpView({
                 })}
               />
             )}
-            {rights.money && depositPaid && (
-              <span className="inline-flex items-center gap-1 rounded-chip bg-success-soft px-2.5 py-1 text-xs font-bold text-success">
-                <ShieldCheck aria-hidden="true" className="size-3.5" />
-                {t.depositReceived}
-              </span>
-            )}
           </>
-        }
-        title={c.chantier.title}
-        meta={[c.client.first_name, [c.code_postal, c.ville_nom].filter(Boolean).join(" ")]
-          .filter(Boolean)
-          .join(" · ")}
-        aside={
-          <ChantierHeaderActions
-            messageHref={mine ? null : `${base}/messages/${id}`}
-            phone={c.client.phone}
-            requestId={mine ? null : c.id}
-            unread={conversation?.unread ?? 0}
-          />
         }
       />
       {(status === "en_litige" || data.openTicketId) && (
@@ -444,183 +492,168 @@ export function ArtisanFollowUpView({
           )}
         </Alert>
       )}
-      {stage && <StepperCard stage={stage} />}
-      {nextStep}
-      <div className="pb-6 lg:pb-0">
-        <SheetColumns
-          main={
-            <>
-              {status === "reserves_a_lever" && reception?.reserves && (
-                <section
-                  aria-labelledby="reserves-title"
-                  className="flex flex-col gap-2 rounded-card border border-warning/40 bg-surface p-5 shadow-card"
-                >
-                  <h2 id="reserves-title" className="text-lg">
-                    {tf.reservesTitle(clientFirstName)}
+      {status === "planifie" && startConfirmed && startAt && (
+        <div
+          role="status"
+          className="flex flex-col gap-3 rounded-card bg-success-soft p-4.5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+        >
+          <span className="flex flex-col gap-1">
+            <span className="flex items-center gap-2 font-semibold text-success">
+              <CircleCheck aria-hidden="true" className="size-5" />
+              {tf.confirmedTitle}
+            </span>
+            <span>
+              {tf.confirmed(formatDayFull(startAt), formatTime(startAt), clientFirstName)}
+            </span>
+          </span>
+          <ButtonLink
+            href="/pro/tableau-de-bord"
+            variant="outline"
+            block={false}
+            className="shrink-0"
+          >
+            {tf.dashboard}
+          </ButtonLink>
+        </div>
+      )}
+      <StageBlock stage={stage} status={status} workDay={data.workDay} step={step}>
+        {toStart && (
+          <ExampleLock locked={example} note>
+            <ChantierStartPanel
+              chantierId={id}
+              minDate={today}
+              date={quoteStart && quoteStart >= today ? quoteStart : undefined}
+              time={DEFAULT_CHANTIER_START_TIME}
+              hint={quoteStart ? tf.quoteStart(formatDayNear(quoteStart)) : undefined}
+              agenda={data.agenda}
+            />
+          </ExampleLock>
+        )}
+      </StageBlock>
+      <SheetColumns
+        lines
+        main={
+          <>
+            {status === "reserves_a_lever" && reception?.reserves && (
+              <section
+                aria-labelledby="reserves-title"
+                className="flex flex-col gap-2 rounded-card border border-warning/40 bg-surface p-4.5 shadow-card sm:p-6"
+              >
+                <h2 id="reserves-title" className="text-lg">
+                  {tf.reservesTitle(clientFirstName)}
+                </h2>
+                <p className="whitespace-pre-line">{reception.reserves}</p>
+                <p className="text-sm text-muted-foreground">{tf.reservesNext}</p>
+              </section>
+            )}
+            {(status === "travaux_termines" || status === "reserves_a_lever") &&
+              (data.reservePhotoUrls ?? []).length > 0 && (
+                <section aria-labelledby="photos-reserves" className={sheetCard}>
+                  <h2 id="photos-reserves" className="text-lg">
+                    {tf.reservePhotos}
                   </h2>
-                  <p className="text-sm whitespace-pre-line">{reception.reserves}</p>
-                  <p className="text-xs text-muted-foreground">{tf.reservesNext}</p>
+                  <PhotoStrip urls={data.reservePhotoUrls ?? []} altFor={tf.reservePhotoAlt} />
                 </section>
               )}
-              {(status === "travaux_termines" || status === "reserves_a_lever") &&
-                (data.reservePhotoUrls ?? []).length > 0 && (
-                  <section
-                    aria-labelledby="photos-reserves"
-                    className="flex flex-col gap-2 rounded-card bg-surface p-5 shadow-card"
-                  >
-                    <h2 id="photos-reserves" className="text-lg">
-                      {tf.reservePhotos}
-                    </h2>
-                    <PhotoStrip urls={data.reservePhotoUrls ?? []} altFor={tf.reservePhotoAlt} />
-                  </section>
+            {status === "reserves_a_lever" && reception?.lift_signaled_at && (
+              <Alert tone="info">
+                {tf.liftSignaled(clientFirstName, formatDateNumeric(reception.lift_signaled_at))}
+              </Alert>
+            )}
+            {rights.money && status === "receptionne" && data.receivedAt && (
+              <Alert tone="success">
+                {tf.received(
+                  clientFirstName,
+                  formatDateNumeric(data.receivedAt),
+                  euros.format(balanceCents / 100),
                 )}
-              {status === "reserves_a_lever" && reception?.lift_signaled_at && (
-                <Alert tone="info">
-                  {tf.liftSignaled(clientFirstName, formatDateNumeric(reception.lift_signaled_at))}
-                </Alert>
-              )}
-              {rights.money && status === "receptionne" && data.receivedAt && (
-                <Alert tone="success">
-                  {tf.received(
-                    clientFirstName,
-                    formatDateNumeric(data.receivedAt),
-                    euros.format(balanceCents / 100),
-                  )}
-                </Alert>
-              )}
-              {rights.money && status === "cloture" && balancePayment?.paid_at && (
-                <Alert tone="success">
-                  {tf.closed(
-                    formatDateNumeric(balancePayment.paid_at),
-                    euros.format(balancePayment.amount_cents / 100),
-                  )}
-                </Alert>
-              )}
-              {review ? (
-                <ReviewSection
-                  review={review}
-                  chantierId={id}
-                  heading={tf.reviewTitle(clientFirstName)}
-                  canReply={rights.replyReviews}
-                />
-              ) : (
-                status === "cloture" && (
-                  <Alert tone="info">{tf.reviewPending(clientFirstName)}</Alert>
-                )
-              )}
-              {rights.decisions &&
-                !mine &&
-                status === "cloture" &&
-                (clientRating ? (
-                  <Alert tone="info">
-                    {fr.pro.clientRating.done(
-                      formatDateNumeric(clientRating.created_at),
-                      clientRating.welcome,
-                      clientRating.clarity,
-                      clientRating.payment,
-                    )}
-                  </Alert>
-                ) : (
-                  <ClientRatingForm
-                    chantierId={id}
-                    clientName={clientFirstName}
-                    visibleToNetwork={data.ratingsVisible}
-                  />
-                ))}
-              <ChantierPillTabs
-                base={`${base}/chantiers/${id}`}
-                active={shownTab}
-                money={profit !== null}
+              </Alert>
+            )}
+            {rights.money && status === "cloture" && balancePayment?.paid_at && (
+              <Alert tone="success">
+                {tf.closed(
+                  formatDateNumeric(balancePayment.paid_at),
+                  euros.format(balancePayment.amount_cents / 100),
+                )}
+              </Alert>
+            )}
+            {review ? (
+              <ReviewSection
+                review={review}
+                chantierId={id}
+                heading={tf.reviewTitle(clientFirstName)}
+                canReply={rights.replyReviews}
               />
-              {shownTab === "argent" && profit ? (
-                <>
-                  <ChantierProfitCard profit={profit} />
-                  <PurchaseListRow
-                    href={`/pro/chantiers/${id}/fournitures`}
-                    hint={fr.pro.purchases.fromQuote}
-                    className="rounded-card border border-border bg-surface px-5 py-4 shadow-card sm:px-[1.375rem]"
-                  />
-                  <ChantierExpensesCard chantierId={id} expenses={profit.expenses} />
-                </>
-              ) : shownTab === "suivi" ? (
-                <>
-                  <JournalTimelineCard
-                    updates={data.updates.map((u) => ({
-                      id: u.id,
-                      kind: u.kind,
-                      message: u.message,
-                      storagePath: u.storage_path,
-                      createdAt: u.created_at,
-                    }))}
-                    photoUrls={data.journalPhotoUrls}
-                    authors={data.updateAuthors}
-                    intro={open ? t.journal.artisanIntro(clientFirstName) : t.journal.artisanLocked}
-                    photoAction={
-                      open ? (
-                        <ExampleLock locked={example}>
-                          <PhotoUpload chantierId={id} />
-                        </ExampleLock>
-                      ) : undefined
-                    }
-                    messageAction={
-                      <ExampleLock locked={example}>
-                        {open ? <MessageComposer chantierId={id} /> : <LockedJournalActions />}
-                      </ExampleLock>
-                    }
-                    now={now}
-                  />
-                  {next && (
-                    <NextIntervention
-                      chantierId={id}
-                      next={next}
-                      title={c.chantier.title}
-                      location={address}
-                      artisanName={null}
-                      clientName={clientName}
-                    >
-                      {rights.decisions && status === "planifie" && startAt && (
-                        <ExampleLock locked={example}>
-                          <EditChantierStartButton
-                            chantierId={id}
-                            minDate={today}
-                            {...parisInputValues(startAt)}
-                            agenda={data.agenda}
-                          />
-                        </ExampleLock>
-                      )}
-                    </NextIntervention>
+            ) : (
+              status === "cloture" && <Alert tone="info">{tf.reviewPending(clientFirstName)}</Alert>
+            )}
+            {rights.decisions &&
+              !mine &&
+              status === "cloture" &&
+              (clientRating ? (
+                <Alert tone="info">
+                  {fr.pro.clientRating.done(
+                    formatDateNumeric(clientRating.created_at),
+                    clientRating.welcome,
+                    clientRating.clarity,
+                    clientRating.payment,
                   )}
-                </>
+                </Alert>
               ) : (
-                <>
-                  {rights.money && (
-                    <>
-                      <ExampleLock locked={example}>
-                        <ChantierDocuments documents={documents} />
-                      </ExampleLock>
-                      <PaymentSchedule progress={progress} />
-                    </>
-                  )}
-                  <RequestBrief detail={c} />
-                  <RequestClientWords
-                    detail={c}
-                    title={fr.pro.appointment.reminder}
-                    photoUrls={c.photos.flatMap((path) => {
-                      const url = data.projectPhotoUrls.get(path);
-                      return url ? [url] : [];
-                    })}
-                  />
-                  <RequestDetails detail={c} />
-                </>
-              )}
-            </>
-          }
-          aside={
-            <>
-              {rights.money && quote?.status === "signe" && progress && (
-                <ChantierMoneyCard
+                <FoldGroup>
+                  <Fold
+                    icon={Star}
+                    title={fr.pro.clientRating.title(clientFirstName)}
+                    detail={fr.pro.clientRating.intro}
+                  >
+                    <ClientRatingForm
+                      chantierId={id}
+                      clientName={clientFirstName}
+                      visibleToNetwork={data.ratingsVisible}
+                    />
+                  </Fold>
+                </FoldGroup>
+              ))}
+            <JournalTimelineCard
+              updates={data.updates.map((u) => ({
+                id: u.id,
+                kind: u.kind,
+                message: u.message,
+                storagePath: u.storage_path,
+                createdAt: u.created_at,
+              }))}
+              photoUrls={data.journalPhotoUrls}
+              authors={data.updateAuthors}
+              seen={open && !mine ? st.newsSeen(clientFirstName) : undefined}
+              intro={
+                status === "acompte_paye" || status === "planifie"
+                  ? t.journal.artisanLocked
+                  : undefined
+              }
+              composer={
+                open ? (
+                  <ExampleLock locked={example}>
+                    <JournalComposer chantierId={id} />
+                  </ExampleLock>
+                ) : undefined
+              }
+              now={now}
+            />
+          </>
+        }
+        aside={
+          <FoldGroup>
+            {rights.money && quote?.status === "signe" && progress && (
+              <Fold
+                id="argent"
+                icon={Wallet}
+                title={st.lines.money}
+                detail={st.lines.moneyOf(formatEuros(paidCents), formatEuros(totalCents))}
+                trailing={<PaidBar paidCents={paidCents} totalCents={totalCents} />}
+                open={line === "argent"}
+              >
+                <ChantierMoney
                   totalCents={quote.total_ttc_cents}
-                  signed
                   paidCents={progress.paidCents}
                   deposit={
                     deposit ? { amountCents: deposit.amount_cents, paidAt: deposit.paid_at } : null
@@ -640,67 +673,87 @@ export function ArtisanFollowUpView({
                     amountCents: balancePayment?.amount_cents ?? balanceCents,
                     paid: balancePayment !== null,
                   }}
-                  quoteHref={quote.numero ? `/devis/${quote.id}/pdf` : null}
                   schedule={data.schedule}
                   money={money}
-                  settle={status === "receptionne" ? null : settle}
-                  links={invoices.map((i) => ({
-                    href: `/factures/${i.id}/pdf`,
-                    label: invoiceTitle(i),
-                  }))}
+                  settle={status === "receptionne" && settleKind === "solde" ? null : settle}
                 />
-              )}
+                {profit && (
+                  <>
+                    <ChantierProfitCard profit={profit} />
+                    <PurchaseListRow
+                      href={`/pro/chantiers/${id}/fournitures`}
+                      hint={fr.pro.purchases.fromQuote}
+                      className="rounded-2xl border border-border px-4 py-3.5"
+                    />
+                    <ChantierExpensesCard chantierId={id} expenses={profit.expenses} />
+                  </>
+                )}
+              </Fold>
+            )}
+            {(rights.money || amendments) && (
+              <Fold
+                id="dossier"
+                icon={Files}
+                title={st.lines.documents}
+                detail={documentsLine || st.lines.noDocuments}
+                open={line === "dossier"}
+              >
+                {rights.money && (
+                  <ExampleLock locked={example}>
+                    <DocumentLines documents={documents} />
+                  </ExampleLock>
+                )}
+                {amendments?.block}
+              </Fold>
+            )}
+            <Fold icon={UserRound} title={clientName} detail={placeOf(c)}>
               {mine ? (
                 <ClientChantierCard c={c} example={example} />
               ) : (
-                <RequestClientCard detail={c} callInHeader />
+                <RequestContact detail={c} />
               )}
-              {teamCard}
-              {c.appointment && (
+            </Fold>
+            {!mine && (
+              <Fold
+                icon={ClipboardList}
+                title={st.lines.request}
+                detail={homeLine ?? c.trade}
+                brief
+              >
+                <RequestBrief detail={c} />
+                <RequestWords detail={c} photoUrls={projectPhotos} />
+                <RequestDetails detail={c} full />
+              </Fold>
+            )}
+            {team && (
+              <Fold icon={Users} title={fr.pro.chantierTeam.title} detail={team.names} brief>
+                {team.form}
+              </Fold>
+            )}
+            {c.appointment && (
+              <Fold
+                icon={StickyNote}
+                title={st.lines.notes}
+                detail={notes || st.lines.noNotes}
+                brief
+              >
                 <ExampleLock locked={example}>
-                  <NotesBlock chantierId={id} notes={c.appointment.notes} />
+                  <NotesForm chantierId={id} notes={c.appointment.notes} />
                 </ExampleLock>
-              )}
-              {!mine && (
-                <ExampleLock locked={example}>
-                  <ReportProblemLink href={`/pro/chantiers/${id}/signaler`} />
-                </ExampleLock>
-              )}
-            </>
-          }
-        />
-      </div>
-
-      {rights.decisions && status === "acompte_paye" && (
-        <div className="sticky bottom-0 z-20 order-last -mx-4 sm:-mx-6 lg:mx-0">
-          <ExampleLock locked={example} note>
-            <ChantierStartPanel
-              chantierId={id}
-              minDate={today}
-              date={quoteStart && quoteStart >= today ? quoteStart : undefined}
-              time={DEFAULT_CHANTIER_START_TIME}
-              hint={quoteStart ? tf.quoteStart(formatDayInline(quoteStart)) : undefined}
-              agenda={data.agenda}
-            />
-          </ExampleLock>
-        </div>
-      )}
-      {status === "planifie" && startConfirmed && startAt && (
-        <div className="sticky bottom-0 z-20 order-last -mx-4 border-t border-border bg-surface px-4 pt-5 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-raised sm:-mx-6 sm:px-6 lg:mx-0 lg:rounded-card lg:border">
-          <div role="status" className="mx-auto flex max-w-3xl flex-col gap-3">
-            <p className="flex items-center gap-2 font-medium text-success">
-              <CircleCheck aria-hidden="true" className="size-5" />
-              {tf.confirmedTitle}
-            </p>
-            <p className="text-sm">
-              {tf.confirmed(formatDayFull(startAt), formatTime(startAt), clientFirstName)}
-            </p>
-            <ButtonLink href="/pro/tableau-de-bord" size="lg" block>
-              {tf.dashboard}
-            </ButtonLink>
-          </div>
-        </div>
-      )}
+              </Fold>
+            )}
+            {!mine && (
+              <ExampleLock locked={example}>
+                <FoldRow
+                  href={`/pro/chantiers/${id}/signaler`}
+                  icon={TriangleAlert}
+                  title={st.lines.report}
+                />
+              </ExampleLock>
+            )}
+          </FoldGroup>
+        }
+      />
     </SheetPage>
   );
 }

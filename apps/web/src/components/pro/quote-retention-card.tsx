@@ -7,7 +7,7 @@ import {
   type QuoteRetention,
   retentionOf,
 } from "@menao/core";
-import { ShieldCheck, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useId, useState } from "react";
 import { inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -73,20 +73,17 @@ export function RetentionFields({
   };
 
   return (
-    <section aria-label={t.title} className="flex flex-col gap-3 border-t border-border pt-4">
+    <section aria-label={t.title} className="flex flex-col gap-3 py-4">
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-col">
-          <h2 className="flex items-center gap-2 text-base font-semibold">
-            <ShieldCheck aria-hidden="true" className="size-4 text-primary-strong" />
-            {t.title}
-          </h2>
+          <h2 className="font-sans! text-base! font-semibold! tracking-normal!">{t.title}</h2>
           <p className="text-[0.8125rem] text-label">{t.hint}</p>
         </div>
         <button
           type="button"
           onClick={() => onChange(null)}
           aria-label={t.remove}
-          className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
         >
           <X aria-hidden="true" className="size-4" />
         </button>

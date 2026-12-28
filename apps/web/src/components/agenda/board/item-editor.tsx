@@ -41,7 +41,7 @@ type Kind = "visite" | "chantier" | "creneau";
 
 /** Ouverture de la fenêtre : création (jour et heures choisis) ou modification d'un élément. */
 export type EditorOpen =
-  | { mode: "create"; date: string; startMinutes: number; chantierId?: string }
+  | { mode: "create"; date: string; startMinutes: number; chantierId?: string; kind?: "creneau" }
   | { mode: "edit"; item: AgendaItem; repeatUntil?: string | null };
 
 /** Éléments et absences des jours choisis, lus à part de la période affichée (F-451). */
@@ -138,7 +138,7 @@ export function ItemEditor({
           : "creneau"
       : open.mode === "create" && open.chantierId
         ? "chantier"
-        : "visite",
+        : (open.mode === "create" && open.kind) || "visite",
   );
   const [quick, setQuick] = useState("");
   const [date, setDate] = useState(initial.date);

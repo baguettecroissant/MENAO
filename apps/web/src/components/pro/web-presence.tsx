@@ -1,5 +1,4 @@
 import { ARTISAN_BADGE_SIZE, artisanBadge, artisanBadgeSvg } from "@menao/core";
-import { Globe } from "lucide-react";
 import { CopySnippet } from "@/components/copy-snippet";
 import { fr } from "@/i18n/fr";
 import { GoogleListingForm } from "./google-listing-form";
@@ -35,11 +34,8 @@ export function WebPresence({
       aria-labelledby="sur-internet"
       className="flex flex-col gap-3.5 rounded-card border border-border bg-surface p-[1.125rem] shadow-card"
     >
-      <h2
-        id="sur-internet"
-        className="flex items-center gap-2 font-sans text-[0.9375rem] font-semibold"
-      >
-        <Globe aria-hidden="true" className="size-4 text-muted-foreground" />
+      {/* Le titre est celui de la ligne qui l'ouvre, dans « Partager » (F-454). */}
+      <h2 id="sur-internet" className="sr-only">
         {t.title}
       </h2>
       {badge ? (

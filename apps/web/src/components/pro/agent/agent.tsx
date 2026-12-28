@@ -2,17 +2,15 @@
 
 import { agentToConfirm, type AgentMessage } from "@menao/core";
 import { X } from "lucide-react";
-import { usePathname } from "next/navigation";
 import { lazy, Suspense, useEffect, useEffectEvent, useState } from "react";
 import { createPortal } from "react-dom";
-import { AGENT_MENU_ID } from "@/components/app-shell/workbench-menu";
+import { AGENT_MENU_ID, AGENT_TOP_ID } from "@/components/app-shell/agent-slots";
 import { RealObject } from "@/components/objects/objects";
 import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { frenchSpacing } from "@/lib/site/typography";
 import type { AgentExample } from "./agent-panel";
 import { useSpaceAgent, type Agent } from "./use-agent";
-import { useDock } from "./use-dock";
 import "./agent.css";
 
 const t = fr.pro.agent;
@@ -39,15 +37,14 @@ export function SpaceAgent() {
 }
 
 /**
- * Son portrait ouvre la discussion (⌘K au clavier) : dans le menu sur ordinateur (ADR 0614), en bas à
- * droite sur téléphone. Panneau fermé, l'assistante continue et vient dire quand c'est fait.
+ * Son portrait ouvre la discussion (⌘K au clavier) : dans le menu sur ordinateur (ADR 0614), dans la
+ * barre du haut sur téléphone (ADR 0616). Panneau fermé, l'assistante continue et vient dire quand
+ * c'est fait.
  */
 export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentExample }) {
-  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   // Dernière réponse vue ; `undefined` tant que rien n'a été demandé depuis cette page.
   const [seen, setSeen] = useState<string | null | undefined>(undefined);
-  const lift = useDock(pathname);
   const available = !!agent.thread;
   const last = agent.thread?.messages.at(-1);
   const confirms = agentToConfirm(last);
@@ -56,7 +53,7 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
   const hide = () => {
     setSeen(stamp(last));
     setOpen(false);
-    // Le curseur revient sur son portrait, celui du menu ou celui du coin.
+    // Le curseur revient sur son portrait, celui du menu ou celui de la barre du haut.
     requestAnimationFrame(() => {
       const faces = document.querySelectorAll<HTMLElement>(".wk-manon, .agent-bell");
       [...faces].find((face) => face.offsetWidth > 0)?.focus({ preventScroll: true });
@@ -104,14 +101,15 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
     return () => window.clearTimeout(timer);
   }, [newsId]);
 
-  // Dans une conversation sur téléphone, le portrait couvrirait les messages : il monte en en-tête.
-  const inConversation = /^\/pro\/(?:decouvrir\/)?messages\/./.test(pathname);
-  const top = available && inConversation ? document.getElementById("agent-entete") : null;
-  const menu = available ? document.getElementById(AGENT_MENU_ID) : null;
+  const slot = (id: string) => (available ? document.getElementById(id) : null);
+  const menu = slot(AGENT_MENU_ID);
+  const top = slot(AGENT_TOP_ID);
   const bell = {
     type: "button",
     onClick: show,
     "aria-label": agent.working ? `${t.bell} (${t.working})` : t.bell,
+    "aria-expanded": open,
+    "aria-keyshortcuts": "Meta+K Control+K",
     "data-working": agent.working || undefined,
   } as const;
   const waiting = confirms > 0 && !agent.working && (
@@ -126,8 +124,6 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
         createPortal(
           <button
             {...bell}
-            aria-expanded={open}
-            aria-keyshortcuts="Meta+K Control+K"
             title={t.bell}
             className={`wk-manon animate-menao-fade-up ${focusRing}`}
           >
@@ -144,49 +140,27 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
         )}
       {top &&
         createPortal(
-          <button {...bell} className={`agent-bell-top ${focusRing}`}>
+          <button {...bell} className={`agent-bell ${focusRing}`}>
             <RealObject name="manon" className="agent-bell-object" />
+            {waiting}
           </button>,
           top,
         )}
-      {available && !open && (
-        <div
-          data-agent
-          style={{ "--agent-lift": `${lift}px` } as React.CSSProperties}
-          data-top={top ? "" : undefined}
-          data-menu={menu ? "" : undefined}
-          className="agent-corner"
-        >
-          {news && (
-            <div role="status" className="agent-news animate-menao-rise">
-              <button type="button" onClick={show} className={`agent-news-text ${focusRing}`}>
-                <span className="font-bold">
-                  {confirms > 0 ? t.toast.waiting(confirms) : t.name}
-                </span>
-                <span className="line-clamp-3 text-muted-foreground">
-                  {frenchSpacing(news.status === "echec" ? (t.failures.error ?? "") : news.content)}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSeen(stamp(news))}
-                aria-label={t.toast.dismiss}
-                className={`agent-news-close ${focusRing}`}
-              >
-                <X aria-hidden="true" className="size-4" />
-              </button>
-            </div>
-          )}
-          <button
-            {...bell}
-            aria-keyshortcuts="Meta+K Control+K"
-            className={`agent-bell animate-menao-bubble-in ${focusRing}`}
-          >
-            <span aria-hidden="true" className="agent-bell-name">
-              {t.name}
+      {news && (
+        <div role="status" className="agent-news animate-menao-rise">
+          <button type="button" onClick={show} className={`agent-news-text ${focusRing}`}>
+            <span className="font-bold">{confirms > 0 ? t.toast.waiting(confirms) : t.name}</span>
+            <span className="line-clamp-3 text-muted-foreground">
+              {frenchSpacing(news.status === "echec" ? (t.failures.error ?? "") : news.content)}
             </span>
-            <RealObject name="manon" className="agent-bell-object" />
-            {waiting}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSeen(stamp(news))}
+            aria-label={t.toast.dismiss}
+            className={`agent-news-close ${focusRing}`}
+          >
+            <X aria-hidden="true" className="size-4" />
           </button>
         </div>
       )}

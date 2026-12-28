@@ -13,7 +13,7 @@ export type MoreMenuItem =
   /** Élément annoncé mais pas encore actif (« Bientôt »). */
   | { kind: "soon"; label: string; soon: string; note: string }
   /** Action sur la page (ouvre un tiroir…). */
-  | { kind: "action"; label: string; onSelect: () => void };
+  | { kind: "action"; label: string; onSelect: () => void; danger?: boolean };
 
 /**
  * Menu « … » des actions secondaires d'une liste (ADR 0189) : exporter, envoi au comptable…
@@ -23,12 +23,16 @@ export function MoreMenu({
   label,
   items,
   compact = false,
+  anchored = false,
 }: {
   label: string;
   items: readonly MoreMenuItem[];
   /** Bouton discret, dans une ligne de liste. */
   compact?: boolean;
+  /** Ligne d'une carte qui ne coupe rien : le menu reste accroché à son bouton. */
+  anchored?: boolean;
 }) {
+  const floating = compact && !anchored;
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   // Menu d'une ligne de liste : placé sous le bouton, hors du cadre de la liste qui le couperait.
@@ -49,7 +53,7 @@ export function MoreMenu({
     const leave = () => setOpen(false);
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", close);
-    if (compact) {
+    if (floating) {
       window.addEventListener("scroll", leave, true);
       window.addEventListener("resize", leave);
     }
@@ -59,7 +63,7 @@ export function MoreMenu({
       window.removeEventListener("scroll", leave, true);
       window.removeEventListener("resize", leave);
     };
-  }, [open, compact]);
+  }, [open, floating]);
 
   const item =
     "flex min-h-11 w-full items-center justify-between gap-3 rounded-input px-3 text-left text-sm hover:bg-background focus-visible:bg-background focus-visible:outline-none";
@@ -71,7 +75,7 @@ export function MoreMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={(event) => {
-          if (compact) {
+          if (floating) {
             const rect = event.currentTarget.getBoundingClientRect();
             setPlace({ top: rect.bottom + 4, right: window.innerWidth - rect.right });
           }
@@ -89,8 +93,8 @@ export function MoreMenu({
       {open && (
         <div
           role="menu"
-          style={compact && place ? { top: place.top, right: place.right } : undefined}
-          className={`${compact ? "fixed z-40" : "absolute right-0 z-20 mt-2"} flex w-72 flex-col gap-0.5 rounded-card border border-border bg-surface p-1.5 shadow-raised`}
+          style={floating && place ? { top: place.top, right: place.right } : undefined}
+          className={`${floating ? "fixed z-40" : `absolute right-0 z-20 ${anchored ? "" : "mt-2"}`} flex ${anchored ? "w-52" : "w-72"} flex-col gap-0.5 rounded-card border border-border bg-surface p-1.5 shadow-raised`}
         >
           {items.map((entry) =>
             entry.kind === "link" ? (
@@ -110,7 +114,7 @@ export function MoreMenu({
                   setOpen(false);
                   entry.onSelect();
                 }}
-                className={item}
+                className={`${item} ${entry.danger ? "text-danger" : ""}`}
               >
                 {entry.label}
               </button>

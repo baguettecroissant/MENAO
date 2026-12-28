@@ -18,7 +18,6 @@ import { CircleAlert, Files, Mail, Sparkles, User, Zap, type LucideIcon } from "
 import type { Route } from "next";
 import { useRef, useState, useTransition } from "react";
 import { MoreMenu } from "@/components/more-menu";
-import { RealObject } from "@/components/objects/objects";
 import { MiniSheet } from "@/components/objects/sheet";
 import { Alert, Button, ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -152,36 +151,35 @@ export function ExpenseInbox({
         aria-hidden="true"
         onChange={(event) => void deposit(event.target.files)}
       />
-      <div className="flex flex-col gap-3.5 lg:flex-row">
-        <div
-          onDragOver={(event) => {
-            event.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(event) => {
-            event.preventDefault();
-            setDragging(false);
-            void deposit(event.dataTransfer.files);
-          }}
-          className={`flex min-w-0 flex-1 flex-wrap items-center gap-3.5 rounded-[1.125rem] border-2 border-dashed p-[1.125rem] transition-colors ${
-            dragging ? "border-primary bg-primary-softer" : "border-border bg-surface"
-          }`}
-        >
+      <div
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          void deposit(event.dataTransfer.files);
+        }}
+        className={`flex flex-col divide-y divide-border rounded-card border-2 border-dashed transition-colors ${
+          dragging ? "border-primary bg-primary-softer" : "border-border-strong/60 bg-surface"
+        }`}
+      >
+        <div className="flex flex-wrap items-center gap-3.5 px-4 py-4 sm:flex-nowrap sm:px-5">
           <span aria-hidden="true" className="flex shrink-0 -space-x-5 pr-1">
             <MiniSheet kind="ticket" />
             <MiniSheet kind="facture" />
-            <MiniSheet kind="ticket" />
           </span>
-          <span className="flex min-w-48 flex-1 flex-col">
-            <b className="text-[0.9375rem]">{b.dropTitle}</b>
-            <span className="text-[0.8125rem] text-label">{b.dropText}</span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <b>{b.dropTitle}</b>
+            <span className="text-sm text-label">{b.dropText}</span>
           </span>
           <Button
             type="button"
             variant="secondary"
             block={false}
-            className={pill}
+            className="max-sm:w-full"
             disabled={progress !== null}
             onClick={() => fileInput.current?.click()}
           >
@@ -278,14 +276,14 @@ function EmailForward({ address }: { address: string }) {
   }
   const at = address.lastIndexOf("@");
   return (
-    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3.5 rounded-[1.125rem] border border-border bg-surface p-[1.125rem]">
-      <RealObject name="lettre" className="size-12" />
-      <span className="flex min-w-48 flex-1 flex-col">
-        <b id="depenses-adresse-email" className="text-[0.9375rem]">
+    <div className="flex items-center gap-3 px-4 py-2.5 sm:px-5">
+      <Mail aria-hidden="true" className="size-5 shrink-0 text-ink" />
+      <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-2">
+        <span id="depenses-adresse-email" className="text-sm text-label">
           {b.emailTitle}
-        </b>
+        </span>
         {/* Coupée de préférence avant « @ » quand la place manque. */}
-        <span className="font-mono text-[0.8125rem] font-semibold [overflow-wrap:anywhere] text-primary-strong select-all">
+        <span className="text-sm font-semibold [overflow-wrap:anywhere] select-all">
           {address.slice(0, at)}
           <wbr />
           {address.slice(at)}
@@ -293,9 +291,9 @@ function EmailForward({ address }: { address: string }) {
       </span>
       <Button
         type="button"
-        variant="secondary"
+        variant="ghost"
+        size="sm"
         block={false}
-        className={pill}
         aria-describedby="depenses-adresse-email"
         onClick={() => void copy()}
       >

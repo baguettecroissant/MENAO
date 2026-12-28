@@ -2,7 +2,6 @@
 
 import { type LineOrigin, type QuoteUnit, QUOTE_UNITS, formatQuantity } from "@menao/core";
 import type { QuoteLineInput } from "@menao/validation";
-import type { LucideIcon } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
 import { fr } from "@/i18n/fr";
 
@@ -65,40 +64,6 @@ export function Segmented<T extends string | number>({
         </button>
       ))}
     </div>
-  );
-}
-
-/** Raccourci pour créer des lignes : dictée, Manon, articles, modèles. */
-export function QuickTile({
-  icon: Icon,
-  title,
-  hint,
-  onClick,
-}: {
-  icon: LucideIcon;
-  title: string;
-  /** Montré tant que le devis est vide : ensuite, le nom suffit. */
-  hint: string | null;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex min-h-15 w-full items-center gap-3 rounded-card border border-border bg-surface px-3 py-2.5 text-left shadow-card transition-colors hover:border-primary/40 hover:bg-primary-softer focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-    >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
-        <Icon aria-hidden="true" className="size-[1.125rem]" />
-      </span>
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-[0.9375rem] leading-tight font-semibold">{title}</span>
-        {hint && (
-          <span className="hidden text-[0.8125rem] leading-snug text-muted-foreground first-letter:uppercase sm:block">
-            {hint}
-          </span>
-        )}
-      </span>
-    </button>
   );
 }
 

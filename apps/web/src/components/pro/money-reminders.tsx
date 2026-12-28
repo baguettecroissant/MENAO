@@ -3,7 +3,7 @@
 import type { PaymentKind } from "@menao/core";
 import { Send } from "lucide-react";
 import { useActionState } from "react";
-import { focusRing } from "@/components/ui";
+import { buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { sendPaymentReminder, setAutoReminders } from "@/lib/artisan/money-actions";
 import { initialFormState } from "@/lib/auth/form";
@@ -15,14 +15,16 @@ export function RemindButton({
   chantierId,
   kind,
   allowed,
+  primary = false,
 }: {
   chantierId: string;
   kind: PaymentKind;
   allowed: boolean;
+  primary?: boolean;
 }) {
   const [state, action, pending] = useActionState(sendPaymentReminder, initialFormState);
   return (
-    <form action={action} className="flex flex-col items-end gap-1">
+    <form action={action} className="flex flex-col items-start gap-1">
       <input type="hidden" name="chantierId" value={chantierId} />
       <input type="hidden" name="kind" value={kind} />
       {state.success ? (
@@ -34,14 +36,18 @@ export function RemindButton({
           type="submit"
           disabled={pending || !allowed}
           title={allowed ? t.remindHint : t.remindTooSoon}
-          className={`inline-flex min-h-10 items-center gap-2 rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold text-foreground hover:bg-background disabled:border-border disabled:text-subtle-foreground disabled:hover:bg-surface ${focusRing}`}
+          className={buttonClasses({
+            variant: primary && allowed ? "primary" : "outline",
+            size: "sm",
+            block: false,
+          })}
         >
           <Send aria-hidden="true" className="size-4" />
           {pending ? t.reminding : t.remind}
         </button>
       )}
       {state.error && (
-        <p role="alert" className="max-w-56 text-right text-xs text-danger">
+        <p role="alert" className="max-w-56 text-xs text-danger">
           {state.error}
         </p>
       )}
@@ -50,8 +56,8 @@ export function RemindButton({
 }
 
 /**
- * Réglage « Relances automatiques » (ADR 0238) : interrupteur enregistré dès qu'il change
- * (maquette du lot 37 : à droite du titre de la carte).
+ * Réglage « Relances automatiques » (ADR 0238) : interrupteur enregistré dès qu'il change, à
+ * droite de sa ligne.
  */
 export function AutoRemindersForm({ enabled }: { enabled: boolean }) {
   const [state, action, pending] = useActionState(setAutoReminders, initialFormState);
@@ -78,7 +84,7 @@ export function AutoRemindersForm({ enabled }: { enabled: boolean }) {
         />
       </label>
       {state.success && (
-        <p role="status" className="text-xs text-success">
+        <p role="status" className="sr-only">
           {state.success}
         </p>
       )}

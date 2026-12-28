@@ -22,12 +22,15 @@ export async function SettingsFrame({
   back,
   title,
   lead,
+  renewals = true,
   children,
 }: {
   /** Absent : la page porte déjà son propre retour. */
   back?: keyof typeof BACK;
   title?: string;
   lead?: string;
+  /** Rappel des documents à renouveler ; « Mes papiers » les montre déjà. */
+  renewals?: boolean;
   children: ReactNode;
 }) {
   const backLink = back ? BACK[back] : null;
@@ -46,7 +49,7 @@ export async function SettingsFrame({
             {backLink && (
               <Link
                 href={backLink.href as Route}
-                className={`inline-flex min-h-touch items-center gap-1.5 self-start rounded-sm text-sm font-semibold text-muted-foreground hover:text-foreground ${focusRing}`}
+                className={`inline-flex min-h-touch items-center gap-1.5 self-start rounded-sm text-[0.9375rem] font-semibold hover:text-ink ${focusRing}`}
               >
                 <ArrowLeft aria-hidden="true" className="size-4" />
                 {backLink.label}
@@ -59,7 +62,7 @@ export async function SettingsFrame({
         {artisan.status === "suspendu" && artisan.suspension_reason === "documents_expires" && (
           <Alert tone="error">{fr.pro.onboarding.status.suspenduDocuments}</Alert>
         )}
-        {toRenew.length > 0 && (
+        {renewals && toRenew.length > 0 && (
           <Alert tone="error">
             {fr.pro.onboarding.documents.expiringBanner(
               toRenew.map((type) => fr.pro.onboarding.documents.types[type]).join(", "),

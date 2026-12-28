@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sireneDisplayName } from "../src/sirene-name";
+import { sireneDisplayName, townOfAddress } from "../src/sirene-name";
 
 describe("noms du registre Sirene en casse normale (ADR 0510)", () => {
   it.each([
@@ -23,5 +23,15 @@ describe("noms du registre Sirene en casse normale (ADR 0510)", () => {
     expect(sireneDisplayName("Laugier Plomberie")).toBe("Laugier Plomberie");
     expect(sireneDisplayName(null)).toBe("");
     expect(sireneDisplayName("")).toBe("");
+  });
+});
+
+describe("commune d'une adresse écrite en une ligne (F-454)", () => {
+  it.each([
+    ["14 chemin des Oliviers 06000 Nice", "Nice"],
+    ["2 rue du Port 06700 SAINT-LAURENT-DU-VAR", "Saint-Laurent-du-Var"],
+    ["Cagnes-sur-Mer", "Cagnes-sur-Mer"],
+  ])("%s → %s", (address, town) => {
+    expect(townOfAddress(address)).toBe(town);
   });
 });

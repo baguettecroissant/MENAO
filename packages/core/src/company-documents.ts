@@ -57,6 +57,22 @@ export function insuranceUpToDate(lines: readonly CompanyDocumentLine[]): boolea
   );
 }
 
+/** Pièce en règle : validée sans échéance proche, ou vérifiée au registre. */
+export function isDocumentInOrder(line: Pick<CompanyDocumentLine, "state">): boolean {
+  return line.state === "ok" || line.state === "registry";
+}
+
+/** Prochaine pièce à renouveler parmi celles qui sont en règle (F-454, ADR 0616). */
+export function nextDocumentExpiry(
+  lines: readonly CompanyDocumentLine[],
+): (CompanyDocumentLine & { dateFin: string }) | null {
+  return lines.reduce<(CompanyDocumentLine & { dateFin: string }) | null>((next, line) => {
+    const { dateFin } = line;
+    if (!isDocumentInOrder(line) || dateFin === null) return next;
+    return next && next.dateFin <= dateFin ? next : { ...line, dateFin };
+  }, null);
+}
+
 export type CompanyCompliance = {
   lines: CompanyDocumentLine[];
   /** Badge « Décennale et RC Pro à jour ». */

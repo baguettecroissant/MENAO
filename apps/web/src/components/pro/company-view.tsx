@@ -1,5 +1,8 @@
 import {
   companyInitials,
+  isDocumentInOrder,
+  nextDocumentExpiry,
+  sireneDisplayName,
   type CompanyDocumentLine,
   type EInvoiceConnectionView,
   type MonitoredDocumentType,
@@ -9,39 +12,38 @@ import {
   BadgeCheck,
   Building2,
   Check,
-  ChevronRight,
+  CreditCard,
   FileCheck2,
+  FileClock,
+  FileCog,
+  FileText,
   Image as ImageIcon,
   MapPin,
-  UserPlus,
+  Phone,
   Send,
-  Wallet,
-  Euro,
+  Star,
+  Users,
   Wrench,
-  type LucideIcon,
 } from "lucide-react";
 import type { Route } from "next";
-import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { EnamelPlate } from "@/components/objects/enamel-plate";
-import { PencilTick, RealObject, type ObjectName } from "@/components/objects/objects";
-import { Ring } from "@/components/pro/live/live-kit";
-import { ButtonLink, StatusBadge, VerifiedBadge } from "@/components/ui";
+import { RealObject } from "@/components/objects/objects";
+import { ButtonLink, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { HubLineStatus } from "@/lib/artisan/profile-hub";
-import { formatDay } from "@/lib/format";
 import { settingsHref } from "@/lib/artisan/settings-paths";
+import { formatDay } from "@/lib/format";
 import { CompanyEInvoice } from "./company-einvoice";
 import { CompanyIbanLine } from "./company-iban";
-import { CompanyVatCard, type CompanyVat } from "./company-vat";
+import { CompanyVatFold, type CompanyVat } from "./company-vat";
 import { exampleHref } from "./examples";
-import { SheetChip } from "./sheet";
-import { WelcomeGiftCard } from "./welcome-gift-card";
+import { FoldLine, FoldRow, FoldSection } from "./fold";
+import { WelcomeGiftCard, WelcomeGiftFold } from "./welcome-gift-card";
 
 const t = fr.pro.company;
 const rows = fr.pro.hub.rows;
 const home = fr.proLive.home;
-const euros = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
 
 export type CompanyData = {
   /** Nom commercial, sinon raison sociale. */
@@ -54,51 +56,57 @@ export type CompanyData = {
   siret: string | null;
   logoUrl: string | null;
   verified: boolean;
-  /** Décennale et RC Pro validées, sans échéance proche. */
-  insured: boolean;
-  planName: string | null;
   canEditLogo: boolean;
   renewal: { type: MonitoredDocumentType; dateFin: string; daysLeft: number } | null;
-  /** Cartes selon la place dans l'équipe (ADR 0241) : null si elle n'y a pas droit. */
-  activity: { company: HubLineStatus; trades: HubLineStatus; zone: HubLineStatus } | null;
+  /** Rubriques selon la place dans l'équipe (ADR 0241) : null si elle n'y a pas droit. */
+  activity: {
+    company: HubLineStatus;
+    trades: HubLineStatus;
+    /** « Plombier, carreleur ». */
+    tradeNames: string | null;
+    zone: HubLineStatus;
+    /** « 25 km autour de Nice » : zone en rayon seulement. */
+    zoneArea: string | null;
+  } | null;
   documents: CompanyDocumentLine[] | null;
   charter: HubLineStatus;
   payments: HubLineStatus;
-  moneySettings: boolean;
-  /** « Envoi au comptable » (droit « accounting », ADR 0241) ; absent sur l'exemple. */
-  accountant?: boolean;
+  /** Échéancier habituel, en résumé des réglages de devis ; null sans le droit « money ». */
+  schedule: { deposit: number; start: number } | null;
+  /** « Envoi au comptable » (droit « accounting », ADR 0241) : son résumé ; null sans ce droit. */
+  accountant?: string | null;
   /** IBAN facultatif (lot 113) : responsable seulement ; undefined ou absent pour l'équipe. */
   iban?: { value: string | null } | null;
   plan: {
     name: string | null;
-    status: { label: string; short: string } | null;
+    status: string | null;
     healthy: boolean;
-    monthlyCents: number | null;
-    perks: string[];
     voice: { used: number; included: number; ratio: number; topUp: number } | null;
   } | null;
   team: { used: number; seats: number } | null;
   welcomeGift: WelcomeGift | null;
-  /** « Ma TVA et mes factures » (lot 118, ADR 0502) : absent sur l'exemple. */
+  /** « TVA et mentions des factures » (lot 118, ADR 0502) : absent sur l'exemple. */
   vat?: CompanyVat | null;
   /**
-   * Bloc « Facture électronique » (lot 120, ADR 0504) : responsable seulement ; absent pour
-   * l'équipe et sur l'exemple.
+   * « Facture électronique » (lot 120, ADR 0504) : responsable seulement ; absent pour l'équipe
+   * et sur l'exemple.
    */
   einvoice?: EInvoiceConnectionView | null;
 };
 
-const CHIP_TONE = {
-  success: "success",
-  warning: "warning",
-  danger: "danger",
-  neutral: "neutral",
+const ATTENTION = {
+  success: "",
+  neutral: "",
+  warning: "font-medium text-warning",
+  danger: "font-medium text-danger",
 } as const;
 
+type LinkTo = (href: string) => string | null;
+
 /**
- * « Mon entreprise » (lot 104, F-249, ADR 0447) : tout ce qui ne se voit pas sur la fiche
- * publique, en règle d'un coup d'œil. L'entreprise en tête (logo, forme, ville, SIRET, badges),
- * une seule alerte d'échéance, puis l'activité, le dossier, l'argent, la formule et l'équipe.
+ * « Mon entreprise » (lot 104, ADR 0447 ; F-454, ADR 0616) : tout ce qui ne se voit pas sur la
+ * fiche publique, en quatre groupes de lignes. Une ligne dit où l'on en est, en couleur seulement
+ * si elle attend un geste ; le détail et les réglages sont à un toucher, sur leur page ou sur place.
  * Rien de la fiche publique (dans Ma vitrine) ni du compte de connexion (menu du compte).
  */
 export function CompanyView({
@@ -112,188 +120,258 @@ export function CompanyView({
   /** Exemple (ADR 0184) : liens vers les pages d'exemples, les autres inactifs. */
   example?: boolean;
 }) {
-  const link = (href: string) => (example ? exampleHref(href) : href);
-  const details = [
-    company.owner,
-    company.legalForm,
-    company.city,
-    company.siret
-      ? t.siret(company.siret.replace(/^(\d{3})(\d{3})(\d{3})(\d{5})$/, "$1 $2 $3 $4"))
-      : null,
-  ].filter(Boolean);
-  const left: ReactNode[] = [];
-  const middle: ReactNode[] = [];
-  if (company.activity) {
-    left.push(
-      <Card key="activite" id="activite" title={t.activity.title} hint={t.activity.hint}>
-        <Line
-          icon={Building2}
-          label={rows.company}
-          status={company.activity.company}
-          href={link(settingsHref("entreprise"))}
-        />
-        <Line
-          icon={Wrench}
-          label={rows.trades}
-          status={company.activity.trades}
-          href={link(settingsHref("metiers"))}
-        />
-        <Line
-          icon={MapPin}
-          label={rows.zone}
-          status={company.activity.zone}
-          href={link(settingsHref("zone"))}
-        />
-      </Card>,
-    );
-  }
-  if (company.payments || company.moneySettings || company.accountant || company.iban) {
-    left.push(
-      <Card key="paye" id="paye" title={t.money.title} hint={t.money.hint}>
-        {company.payments && (
-          <Line
-            icon={Euro}
-            label={t.money.online}
-            hint={t.money.onlineHint}
-            status={company.payments}
-            href={link(settingsHref("paiements"))}
-          />
-        )}
-        {company.iban && <CompanyIbanLine iban={company.iban.value} example={example} />}
-        {/* Grand rangement (F-332, ADR 0515) : les réglages eux-mêmes, plus la rubrique Argent. */}
-        {company.moneySettings && (
-          <Line
-            icon={Wallet}
-            label={t.money.settings}
-            status={null}
-            href={link("/pro/devis/reglages")}
-          />
-        )}
-        {company.accountant && (
-          <Line
-            icon={Send}
-            label={t.money.accountant}
-            status={null}
-            href={link("/pro/comptable")}
-          />
-        )}
-      </Card>,
-    );
-  }
-  if (company.documents) {
-    middle.push(
-      <Card
-        key="dossier"
-        id="dossier"
-        title={t.compliance.title}
-        hint={t.compliance.hint}
-        object="chemise"
-      >
-        {company.documents.map((doc) => (
-          <Line
-            key={doc.type}
-            icon={FileCheck2}
-            done={doc.state === "ok" || doc.state === "registry"}
-            label={t.compliance.names[doc.type] ?? doc.type}
-            status={documentStatus(doc)}
-            href={link(settingsHref("documents"))}
-          />
-        ))}
-        {company.charter && (
-          <Line
-            icon={BadgeCheck}
-            done={company.charter.tone === "success"}
-            label={rows.charter}
-            status={company.charter}
-            href={link(settingsHref("charte"))}
-          />
-        )}
-      </Card>,
-    );
-  }
-  if (company.team) middle.push(<TeamCard key="equipe" team={company.team} link={link} />);
-
+  const link: LinkTo = (href) => (example ? exampleHref(href) : href);
+  const gift = company.welcomeGift;
+  const logoHref = company.canEditLogo ? link(settingsHref("logo")) : null;
+  const { activity, plan, team } = company;
   return (
-    <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-app flex-col gap-4 px-4 py-6 sm:px-6 sm:py-8">
-        <div className="flex flex-col gap-1.5 pb-1">
-          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
-          <p className="text-base text-label">{company.member ? t.introMember : t.intro}</p>
-          {notice && (
-            <p role="status" className="text-[0.8125rem] font-medium text-success">
-              {notice}
-            </p>
-          )}
-        </div>
-
-        {/* L'entreprise, pas la personne : logo, nom, forme, ville, SIRET et trois badges. */}
-        <section
-          aria-label={company.name}
-          className="flex flex-wrap items-center gap-5 rounded-[1.625rem] border border-border bg-surface px-5 py-5 sm:px-6"
-        >
+    // Largeur mesurée sur la page, menu déduit : sur iPad debout, les groupes passent l'un sous l'autre.
+    <main className="@container flex-1">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 pt-5 pb-10 sm:px-6 @2xl:pt-8">
+        <header className="flex flex-wrap items-center gap-x-5 gap-y-4 @2xl:gap-x-6">
           <Logo url={company.logoUrl} name={company.name} />
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <h2 className="text-[1.75rem] leading-[1.05] sm:text-[1.875rem]">{company.name}</h2>
-            {details.length > 0 && (
-              <p className="text-[0.9rem] text-label">{details.join(" · ")}</p>
-            )}
-            <div className="flex flex-wrap gap-1.5">
-              {company.verified && <VerifiedBadge>{t.verified}</VerifiedBadge>}
-              {company.insured && <VerifiedBadge>{t.insured}</VerifiedBadge>}
-              {company.planName && (
-                <span className="inline-flex items-center rounded-chip bg-ink px-2.5 py-1 text-xs font-bold text-surface">
-                  {t.plan(company.planName)}
-                </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <h1 className="text-[1.75rem] leading-[1.05] @2xl:text-[2.5rem]">{company.name}</h1>
+            <Identity company={company} />
+          </div>
+          {(company.verified || logoHref) && (
+            <div className="hidden items-center gap-4 @2xl:flex">
+              {company.verified && (
+                <StatusBadge tone="success">
+                  <Check aria-hidden="true" className="size-3.5" />
+                  {t.verified}
+                </StatusBadge>
+              )}
+              {logoHref && (
+                <ButtonLink href={logoHref as Route} variant="secondary" block={false}>
+                  <ImageIcon aria-hidden="true" className="size-4" />
+                  {rows.logo}
+                </ButtonLink>
               )}
             </div>
-          </div>
-          {/* Un seul logo, « Logo de l'entreprise » (F-332, ADR 0515). */}
-          {company.canEditLogo && link(settingsHref("logo")) && (
-            <ButtonLink href={settingsHref("logo")} variant="secondary" block={false}>
-              <ImageIcon aria-hidden="true" className="size-4" />
-              {rows.logo}
-            </ButtonLink>
           )}
-        </section>
-
-        {company.vat && <CompanyVatCard vat={company.vat} example={example} />}
-
-        {company.einvoice && !example && (
-          <CompanyEInvoice einvoice={company.einvoice} vat={company.vat ?? null} />
+        </header>
+        {notice && (
+          <p role="status" className="text-sm font-medium text-success">
+            {notice}
+          </p>
         )}
-
-        {company.welcomeGift && <WelcomeGiftCard gift={company.welcomeGift} />}
-
+        {gift?.status === "a_choisir" && <WelcomeGiftCard gift={gift} />}
         {company.renewal && (
           <RenewalAlert renewal={company.renewal} href={link(settingsHref("documents"))} />
         )}
 
-        <div
-          className={`grid items-start gap-4 md:grid-cols-2 ${company.plan ? "xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_20rem]" : ""}`}
-        >
-          <div className="flex min-w-0 flex-col gap-4">{left}</div>
-          <div className="flex min-w-0 flex-col gap-4">{middle}</div>
-          {company.plan && (
-            <div className="flex min-w-0 flex-col gap-4 md:col-span-2 xl:col-span-1">
-              <PlanCard plan={company.plan} link={link} />
-            </div>
-          )}
+        {/* Deux colonnes sur ordinateur ; à la suite, dans l'ordre d'utilité, sur téléphone. */}
+        <div className="flex flex-col gap-6 @4xl:grid @4xl:grid-cols-2 @4xl:items-start">
+          <div className="contents @4xl:flex @4xl:flex-col @4xl:gap-7">
+            {company.documents && (
+              <Papers
+                documents={company.documents}
+                charter={company.charter}
+                renewal={company.renewal}
+                link={link}
+              />
+            )}
+            {activity && (
+              <FoldSection id="entreprise-activite" title={t.activity.title} className="order-3">
+                <Row
+                  icon={Building2}
+                  title={rows.company}
+                  detail={summary(
+                    activity.company,
+                    [company.legalForm, sireneDisplayName(company.city)]
+                      .filter(Boolean)
+                      .join(" · "),
+                  )}
+                  href={link(settingsHref("entreprise"))}
+                />
+                {logoHref && (
+                  // Sur ordinateur, le bouton d'en haut.
+                  <div className="@2xl:hidden">
+                    <Row
+                      icon={ImageIcon}
+                      title={rows.logo}
+                      detail={company.logoUrl ? fr.pro.hub.values.logoAdded : t.money.ibanMissing}
+                      href={logoHref}
+                    />
+                  </div>
+                )}
+                <Row
+                  icon={Wrench}
+                  title={rows.trades}
+                  detail={summary(activity.trades, activity.tradeNames)}
+                  href={link(settingsHref("metiers"))}
+                />
+                <Row
+                  icon={MapPin}
+                  title={rows.zone}
+                  detail={summary(activity.zone, activity.zoneArea)}
+                  href={link(settingsHref("zone"))}
+                />
+              </FoldSection>
+            )}
+          </div>
+          <div className="contents @4xl:flex @4xl:flex-col @4xl:gap-7">
+            {(company.payments ||
+              company.iban ||
+              company.vat ||
+              company.schedule ||
+              company.accountant) && (
+              <FoldSection id="entreprise-paye" title={t.money.title} className="order-2">
+                {company.payments && (
+                  <Row
+                    icon={CreditCard}
+                    title={t.money.online}
+                    detail={summary(company.payments, t.money.onlineOn)}
+                    href={link(settingsHref("paiements"))}
+                  />
+                )}
+                {company.iban && <CompanyIbanLine iban={company.iban.value} example={example} />}
+                {company.vat && <CompanyVatFold vat={company.vat} example={example} />}
+                {/* Grand rangement (F-332, ADR 0515) : les réglages eux-mêmes, plus la rubrique Argent. */}
+                {company.schedule && (
+                  <Row
+                    icon={FileCog}
+                    title={t.money.settings}
+                    detail={t.money.schedule(company.schedule.deposit, company.schedule.start)}
+                    href={link("/pro/devis/reglages")}
+                  />
+                )}
+                {company.accountant && (
+                  <Row
+                    icon={Send}
+                    title={t.money.accountant}
+                    detail={company.accountant}
+                    href={link("/pro/comptable")}
+                  />
+                )}
+              </FoldSection>
+            )}
+            {(plan || team || company.einvoice) && (
+              <FoldSection id="entreprise-formule" title={t.planTeam.title} className="order-4">
+                {plan && <Plan plan={plan} link={link} />}
+                {team && <Team team={team} link={link} />}
+                {company.einvoice && !example && (
+                  <CompanyEInvoice einvoice={company.einvoice} vat={company.vat ?? null} />
+                )}
+                {gift && gift.status !== "a_choisir" && <WelcomeGiftFold gift={gift} />}
+              </FoldSection>
+            )}
+          </div>
         </div>
       </div>
     </main>
   );
 }
 
+/** Une ligne vers sa page ; sans page (exemples), la même sans flèche. */
+function Row({ href, ...line }: ComponentProps<typeof FoldLine> & { href: string | null }) {
+  return href ? <FoldRow {...line} href={href} /> : <FoldLine {...line} />;
+}
+
+/** Résumé d'une ligne : en règle, ce qu'elle contient ; sinon ce qui manque, en couleur. */
+function summary(status: HubLineStatus, whenFine: string | null): ReactNode {
+  if (!status) return whenFine;
+  if (status.tone === "warning" || status.tone === "danger") {
+    return <span className={ATTENTION[status.tone]}>{status.text}</span>;
+  }
+  return whenFine || status.text;
+}
+
+/** Sous le nom : le gérant et le SIRET ; sur téléphone, « Entreprise vérifiée ». */
+function Identity({ company }: { company: CompanyData }) {
+  const details = [
+    company.owner,
+    company.siret
+      ? t.siret(company.siret.replace(/^(\d{3})(\d{3})(\d{3})(\d{5})$/, "$1 $2 $3 $4"))
+      : null,
+  ].filter(Boolean);
+  if (company.member) return <p className="text-label">{t.introMember}</p>;
+  return (
+    <>
+      {company.verified && (
+        <p className="flex items-center gap-1.5 text-[0.9375rem] font-medium text-success @2xl:hidden">
+          <Check aria-hidden="true" className="size-4 shrink-0" />
+          {t.verified}
+        </p>
+      )}
+      {details.length > 0 && (
+        <p className={`text-label ${company.verified ? "hidden @2xl:block" : ""}`}>
+          {details.join(" · ")}
+        </p>
+      )}
+    </>
+  );
+}
+
+/**
+ * Les papiers : une ligne « Tout est à jour » avec la prochaine échéance, puis ce qui est vérifié.
+ * Une pièce qui attend un geste a sa propre ligne, au-dessus.
+ */
+function Papers({
+  documents,
+  charter,
+  renewal,
+  link,
+}: {
+  documents: CompanyDocumentLine[];
+  charter: HubLineStatus;
+  renewal: CompanyData["renewal"];
+  link: LinkTo;
+}) {
+  const p = t.papers;
+  const href = link(settingsHref("documents"));
+  const inOrder = documents.filter(isDocumentInOrder);
+  const waiting = documents.filter((doc) => !isDocumentInOrder(doc) && doc.type !== renewal?.type);
+  const allGood = inOrder.length === documents.length;
+  const next = allGood ? nextDocumentExpiry(documents) : null;
+  const names = inOrder
+    .filter((doc) => doc.type !== next?.type)
+    .map((doc) => p.short[doc.type] ?? doc.type)
+    .join(", ");
+  return (
+    <FoldSection id="entreprise-papiers" title={p.title} className="order-1">
+      {allGood && (
+        <Row
+          icon={FileCheck2}
+          title={p.allGood}
+          detail={next && p.next(p.short[next.type] ?? next.type, formatDay(next.dateFin))}
+          href={href}
+        />
+      )}
+      {waiting.map((doc) => (
+        <Row
+          key={doc.type}
+          icon={FileClock}
+          title={t.compliance.names[doc.type] ?? doc.type}
+          detail={summary(documentStatus(doc), null)}
+          href={href}
+        />
+      ))}
+      {names && (
+        <Row
+          icon={FileText}
+          title={names.charAt(0).toUpperCase() + names.slice(1)}
+          detail={p.verified(inOrder.length)}
+          href={href}
+        />
+      )}
+      {charter && (
+        <Row
+          icon={BadgeCheck}
+          title={rows.charter}
+          detail={summary(charter, null)}
+          href={link(settingsHref("charte"))}
+        />
+      )}
+    </FoldSection>
+  );
+}
+
+/** Pièce qui attend un geste. */
 function documentStatus(doc: CompanyDocumentLine): HubLineStatus {
   const c = t.compliance;
   switch (doc.state) {
-    case "ok":
-      return {
-        text: doc.dateFin ? c.until(formatDay(doc.dateFin)) : c.verified,
-        tone: "success",
-      };
-    case "registry":
-      return { text: c.registry, tone: "success" };
     case "renew":
     case "expired":
       return {
@@ -309,6 +387,55 @@ function documentStatus(doc: CompanyDocumentLine): HubLineStatus {
   }
 }
 
+function Plan({ plan, link }: { plan: NonNullable<CompanyData["plan"]>; link: LinkTo }) {
+  const p = t.planTeam;
+  const { voice } = plan;
+  return (
+    <>
+      <Row
+        icon={Star}
+        title={plan.name ? p.plan(plan.name) : p.planNone}
+        detail={
+          plan.name ? (
+            <span className={plan.healthy ? "" : ATTENTION.danger}>{plan.status}</span>
+          ) : (
+            <span className={ATTENTION.warning}>{p.none}</span>
+          )
+        }
+        href={link(settingsHref("formule"))}
+      />
+      {voice && (
+        <Row
+          icon={Phone}
+          title={p.minutes}
+          detail={
+            <span className={voice.ratio >= 0.8 ? ATTENTION.warning : ""}>
+              {p.minutesOf(voice.used, voice.included)}
+              {voice.topUp > 0 && ` · ${p.minutesTopUp(voice.topUp)}`}
+            </span>
+          }
+          href={link(settingsHref("formule", "#minutes-voix"))}
+        />
+      )}
+    </>
+  );
+}
+
+/** Mon équipe ; une formule à un seul compte dit où elle est comprise. */
+function Team({ team, link }: { team: NonNullable<CompanyData["team"]>; link: LinkTo }) {
+  const included = team.seats > 1;
+  return (
+    <Row
+      icon={Users}
+      title={fr.pro.team.title}
+      detail={
+        included ? t.planTeam.seats(team.used, team.seats) : fr.pro.hub.values.teamNotIncluded
+      }
+      href={included ? link("/pro/equipe") : link(settingsHref("formule"))}
+    />
+  );
+}
+
 function Logo({ url, name }: { url: string | null; name: string }) {
   if (url) {
     return (
@@ -316,14 +443,15 @@ function Logo({ url, name }: { url: string | null; name: string }) {
       <img
         src={url}
         alt=""
-        className="size-20 shrink-0 rounded-[1.375rem] border border-border bg-surface object-contain p-1.5 sm:size-[5.25rem]"
+        className="size-16 shrink-0 rounded-[1.125rem] border border-border bg-surface object-contain p-1.5 @2xl:size-20"
       />
     );
   }
   const initials = companyInitials(name, 3) || "·";
-  return <EnamelPlate text={initials} className="w-24 shrink-0 sm:w-28" />;
+  return <EnamelPlate text={initials} className="w-20 shrink-0 @2xl:w-28" />;
 }
 
+/** La chose à faire d'abord : une pièce qui expire, avec le seul bouton plein de la page. */
 function RenewalAlert({
   renewal,
   href,
@@ -335,246 +463,20 @@ function RenewalAlert({
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center gap-4 rounded-[1.25rem] border border-warning/30 bg-warning-soft px-4 py-3 sm:px-5"
+      className="flex flex-wrap items-center gap-4 rounded-card border border-warning/25 bg-warning-soft p-4 @2xl:flex-nowrap @2xl:px-6"
     >
-      <RealObject name="chemise" className="size-14" />
+      <RealObject name="attestation" className="size-14" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-semibold">{home.documentAlert(name, renewal.daysLeft)}</span>
-        <span className="text-[0.84rem] text-label">
+        <span className="text-sm text-label">
           {home.documentAlertText(formatDay(renewal.dateFin), renewal.daysLeft < 0)}
         </span>
       </span>
       {href && (
-        <Link
-          href={href as Route}
-          className="inline-flex min-h-10 items-center rounded-pill bg-ink px-4 text-sm font-semibold text-surface hover:opacity-90 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-        >
+        <ButtonLink href={href as Route} className="@2xl:w-auto">
           {home.documentAction}
-        </Link>
-      )}
-    </div>
-  );
-}
-
-function Card({
-  id,
-  title,
-  hint,
-  object,
-  children,
-}: {
-  id: string;
-  title: string;
-  hint: string;
-  object?: ObjectName;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      aria-labelledby={`entreprise-${id}`}
-      className="rounded-card border border-border bg-surface px-4 pt-4 pb-1.5 shadow-card sm:px-[1.125rem]"
-    >
-      <div className="flex items-center gap-3 pb-2">
-        <div className="min-w-0 flex-1">
-          <h2 id={`entreprise-${id}`} className="font-sans text-base font-semibold">
-            {title}
-          </h2>
-          <p className="text-[0.8125rem] text-muted-foreground">{hint}</p>
-        </div>
-        {object && <RealObject name={object} className="-my-1 size-14" />}
-      </div>
-      <ul>{children}</ul>
-    </section>
-  );
-}
-
-function Line({
-  icon: Icon,
-  done = false,
-  label,
-  hint,
-  status,
-  href,
-}: {
-  icon: LucideIcon;
-  /** Pièce en règle : cochée au crayon. */
-  done?: boolean;
-  label: string;
-  hint?: string;
-  status: HubLineStatus;
-  href: string | null;
-}) {
-  const content = (
-    <>
-      <span
-        aria-hidden="true"
-        className="flex size-9 shrink-0 items-center justify-center rounded-[0.7rem] bg-background text-label"
-      >
-        {done ? <PencilTick className="w-5" /> : <Icon className="size-[18px]" />}
-      </span>
-      {/* Une étiquette longue (« Jusqu'au 5 décembre 2027 ») passe sous le nom plutôt que dessus. */}
-      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="flex min-w-0 flex-[1_1_7rem] flex-col">
-          <span className="text-[0.9rem] font-medium">{label}</span>
-          {hint && <span className="text-[0.78rem] text-muted-foreground">{hint}</span>}
-        </span>
-        {status && <SheetChip tone={CHIP_TONE[status.tone]}>{status.text}</SheetChip>}
-      </span>
-    </>
-  );
-  const line = "-mx-2 flex min-h-[3.25rem] items-center gap-3 rounded-xl px-2 py-2";
-  return (
-    <li className="border-t border-border">
-      {href ? (
-        <Link
-          href={href as Route}
-          aria-label={status ? `${label}, ${status.text}` : label}
-          className={`${line} transition-colors hover:bg-background focus-visible:bg-background focus-visible:outline-none`}
-        >
-          {content}
-          <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-        </Link>
-      ) : (
-        <div className={line}>{content}</div>
-      )}
-    </li>
-  );
-}
-
-function PlanCard({
-  plan,
-  link,
-}: {
-  plan: NonNullable<CompanyData["plan"]>;
-  link: (href: string) => string | null;
-}) {
-  const p = t.planCard;
-  const minutes = fr.pro.onboarding.plans.agents;
-  const formula = link(settingsHref("formule"));
-  return (
-    <section
-      aria-labelledby="entreprise-formule"
-      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-[1.125rem] shadow-card"
-    >
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="entreprise-formule" className="font-sans text-base font-semibold">
-          {p.title}
-        </h2>
-        {plan.status && (
-          <StatusBadge tone={plan.healthy ? "success" : "danger"}>{plan.status.short}</StatusBadge>
-        )}
-      </div>
-      {plan.name ? (
-        <>
-          <div className="flex flex-col gap-1">
-            <p className="font-display text-[1.875rem] leading-none font-bold tracking-tight">
-              {plan.name}
-            </p>
-            {plan.status && (
-              <p className={`text-[0.84rem] ${plan.healthy ? "text-label" : "text-danger"}`}>
-                {plan.status.label}
-              </p>
-            )}
-            {plan.monthlyCents !== null && (
-              <p className="text-[0.84rem] text-label">
-                {p.price(euros.format(plan.monthlyCents / 100))}
-              </p>
-            )}
-          </div>
-          {plan.voice && (
-            <div className="flex items-center gap-3.5 rounded-2xl bg-background px-3.5 py-3">
-              <Ring
-                share={plan.voice.ratio}
-                color={plan.voice.ratio >= 0.8 ? "var(--color-warning)" : "var(--color-primary)"}
-                size={52}
-                stroke={5}
-              />
-              <span className="flex flex-col">
-                <span className="font-semibold tabular-nums">
-                  {plan.voice.used} {minutes.minutesOf(plan.voice.included)}
-                </span>
-                <span className="text-[0.78rem] text-muted-foreground">{minutes.minutesTitle}</span>
-                {plan.voice.topUp > 0 && (
-                  <span className="text-[0.78rem] text-muted-foreground">
-                    {minutes.minutesTopUp(plan.voice.topUp)}
-                  </span>
-                )}
-              </span>
-            </div>
-          )}
-          {plan.perks.length > 0 && (
-            <ul className="flex flex-col gap-1.5 text-[0.84rem]">
-              {plan.perks.map((perk) => (
-                <li key={perk} className="flex items-start gap-2">
-                  <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
-                  {perk}
-                </li>
-              ))}
-            </ul>
-          )}
-          {formula && (
-            <ButtonLink
-              href={formula as Route}
-              variant="secondary"
-              block={false}
-              className="self-start"
-            >
-              {p.see}
-            </ButtonLink>
-          )}
-        </>
-      ) : (
-        <>
-          <p className="text-[0.9rem] text-label">{p.none}</p>
-          {formula && (
-            <ButtonLink href={formula as Route} block={false} className="self-start">
-              {p.choose}
-            </ButtonLink>
-          )}
-        </>
-      )}
-    </section>
-  );
-}
-
-function TeamCard({
-  team,
-  link,
-}: {
-  team: NonNullable<CompanyData["team"]>;
-  link: (href: string) => string | null;
-}) {
-  const tm = fr.pro.team;
-  const included = team.seats > 1;
-  const href = included ? link("/pro/equipe") : link(settingsHref("formule"));
-  return (
-    <section
-      aria-labelledby="entreprise-equipe"
-      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-[1.125rem] shadow-card"
-    >
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="entreprise-equipe" className="font-sans text-base font-semibold">
-          {tm.title}
-        </h2>
-        {included && (
-          <span className="text-[0.8125rem] text-muted-foreground">
-            {tm.seatsValue(team.used, team.seats)}
-          </span>
-        )}
-      </div>
-      <p className="text-[0.84rem] text-label">{included ? tm.workerNote : tm.notIncluded.text}</p>
-      {href && (
-        <ButtonLink href={href as Route} variant="secondary" block={false} className="self-start">
-          {included ? (
-            <>
-              <UserPlus aria-hidden="true" className="size-4" />
-              {t.teamCard.invite}
-            </>
-          ) : (
-            tm.notIncluded.cta
-          )}
         </ButtonLink>
       )}
-    </section>
+    </div>
   );
 }

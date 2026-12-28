@@ -20,6 +20,7 @@ export function exampleDay(now: Date) {
     startsAt: at,
     title: row.title,
     place: [row.code_postal, row.ville_nom].filter(Boolean).join(" "),
+    client: [row.client_first_name, row.client_last_name].filter(Boolean).join(" ") || null,
   }));
   const todo = artisanTodo(
     {

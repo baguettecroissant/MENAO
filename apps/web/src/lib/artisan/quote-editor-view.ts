@@ -3,7 +3,7 @@ import { QUOTE_SECTION_MAX_LENGTH, parseAiAgents, refreshLineCosts } from "@mena
 import { voiceDraftLines, type QuoteLineInput } from "@menao/validation";
 import type { ComponentProps } from "react";
 import type { QuoteEditor } from "@/components/pro/quote-editor";
-import type { QuoteHeader } from "@/components/pro/quote-header";
+import type { QuoteHeaderProps } from "@/components/pro/quote-header";
 import { getChantierDetail } from "@/lib/artisan/chantiers";
 import { loadLibrary, marginAlertBp, quoteLineCosts } from "@/lib/artisan/library";
 import { linesOfWork, pastQuoteLines } from "@/lib/artisan/quote-articles";
@@ -15,7 +15,6 @@ import { mustRead } from "@/lib/supabase/must-read";
 type Client = Awaited<ReturnType<typeof createClient>>;
 
 type EditorProps = ComponentProps<typeof QuoteEditor>;
-type HeaderProps = ComponentProps<typeof QuoteHeader>;
 
 /**
  * Tout ce qu'affiche l'éditeur de devis (F-19, mode appli, ADR 0411) : lu au premier affichage et
@@ -26,7 +25,7 @@ export type QuoteEditorView =
   | { kind: "closed" }
   | {
       kind: "editor";
-      header: Pick<HeaderProps, "chantierTitle" | "appointmentAt" | "client" | "place">;
+      header: Pick<QuoteHeaderProps, "chantierTitle" | "client" | "place">;
       /** Logo des documents (ADR 0300) : rappelé au patron tant qu'il manque. */
       logoUserId: string | null;
       editor: Required<
@@ -155,7 +154,6 @@ export async function loadQuoteEditorView(
   }
   // Pas encore de devis enregistré : l'éditeur s'ouvre sur le brouillon de MENAO.
   const fromAutoDraft = !draft && autoLines !== null;
-  const appointment = c.appointment?.status === "planifie" ? c.appointment : null;
   const logoUserId =
     patron && artisan && !artisan.logo_path
       ? ((await supabase.auth.getClaims()).data?.claims.sub ?? null)
@@ -165,7 +163,6 @@ export async function loadQuoteEditorView(
     kind: "editor",
     header: {
       chantierTitle: c.chantier.title,
-      appointmentAt: appointment?.starts_at ?? null,
       client: [c.client.first_name, c.client.last_name].filter(Boolean).join(" ") || null,
       place: [c.code_postal, c.ville_nom].filter(Boolean).join(" ") || null,
     },

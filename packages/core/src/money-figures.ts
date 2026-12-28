@@ -62,3 +62,22 @@ export function expenseMonthFigures(
     monthCount: inMonth.length,
   };
 }
+
+/** Lignes d'une liste rangées par mois (AAAA-MM), le plus récent d'abord, avec leur total (F-454). */
+export type MonthGroup<T> = { month: string; rows: T[]; cents: number };
+
+export function monthGroups<T>(
+  rows: readonly T[],
+  dateOf: (row: T) => string,
+  centsOf: (row: T) => number,
+): MonthGroup<T>[] {
+  const groups = new Map<string, MonthGroup<T>>();
+  for (const row of rows) {
+    const month = dateOf(row).slice(0, 7);
+    const group = groups.get(month) ?? { month, rows: [], cents: 0 };
+    group.rows.push(row);
+    group.cents += centsOf(row);
+    groups.set(month, group);
+  }
+  return [...groups.values()].sort((a, b) => b.month.localeCompare(a.month));
+}

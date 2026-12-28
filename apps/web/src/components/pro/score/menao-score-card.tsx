@@ -68,16 +68,22 @@ export function MenaoScoreCard({ score }: { score: MyMenaoScore }) {
   );
 }
 
-const day = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" });
+const day = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "long",
+  timeZone: "Europe/Paris",
+});
 
 /** Planning à confirmer chaque semaine (« Mes disponibilités »). */
 export function PlanningCard({ updatedAt }: { updatedAt: string | null }) {
   return (
-    <Card className="flex flex-col gap-2">
-      <p className="text-sm text-muted-foreground">
-        {updatedAt ? t.planningUpdated(day.format(new Date(updatedAt))) : t.planningNever}{" "}
-        {t.planningHint}
-      </p>
+    <Card className="flex flex-col gap-3.5">
+      <div className="flex flex-col gap-0.5">
+        <p className="font-semibold">{t.planningTitle}</p>
+        <p className="text-sm text-muted-foreground">
+          {updatedAt ? t.planningUpdated(day.format(new Date(updatedAt))) : t.planningNever}
+        </p>
+      </div>
       <PlanningConfirm />
     </Card>
   );

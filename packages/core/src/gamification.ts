@@ -40,6 +40,19 @@ export function nextReward(levels: readonly GradeLevel[], level: number): GradeL
   );
 }
 
+/**
+ * Objectifs pas encore atteints, du plus proche au plus lointain (F-454) : part déjà faite, puis
+ * reste à faire, puis points gagnés ; à égalité, l'ordre reçu.
+ */
+export function nearestObjectives<T extends { progress: number; target: number; xp: number }>(
+  objectives: readonly T[],
+): T[] {
+  const share = (o: T) => (o.target > 0 ? Math.min(1, o.progress / o.target) : 0);
+  return [...objectives].sort(
+    (a, b) => share(b) - share(a) || a.target - a.progress - (b.target - b.progress) || b.xp - a.xp,
+  );
+}
+
 /** Récompense à réclamer : niveau atteint qui en porte une, pas encore demandée (la plus haute). */
 export function claimableReward(
   levels: readonly GradeLevel[],

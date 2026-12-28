@@ -46,6 +46,20 @@ export async function sendPaymentReminder(
   return { success: t.reminded };
 }
 
+/** « Relancer » un devis envoyé (F-454, ADR 0616) : au plus une fois tous les 3 jours. */
+export async function remindQuote(
+  quoteId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!z.uuid().safeParse(quoteId).success) return { ok: false, error: fr.errors.generic };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("artisan_remind_quote", { p_quote_id: quoteId });
+  if (!error) return { ok: true };
+  return {
+    ok: false,
+    error: error.code === "22023" || error.code === "42501" ? error.message : fr.errors.generic,
+  };
+}
+
 /** « Relances automatiques » (ADR 0238), désactivées par défaut. */
 export async function setAutoReminders(_prev: FormState, formData: FormData): Promise<FormState> {
   const enabled = checkbox(formData, "auto");

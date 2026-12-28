@@ -1,102 +1,25 @@
-/* L'assistante de l'espace artisan (F-422) : son portrait, posé au coin de l'écran. */
-.agent-corner {
-  position: fixed;
-  right: 1rem;
-  bottom: calc(1rem + max(var(--agent-lift, 0px), env(safe-area-inset-bottom)));
-  z-index: 25;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.75rem;
-  pointer-events: none;
-  transition: bottom 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.agent-corner > * {
-  pointer-events: auto;
-}
-@media (min-width: 64rem) {
-  .agent-corner {
-    right: 1.5rem;
-    bottom: calc(1.5rem + var(--agent-lift, 0px));
-  }
-}
-@media print {
-  .agent-corner {
-    display: none;
-  }
-}
-body[data-typing] .agent-corner {
-  display: none;
-}
-
+/* L'assistante de l'espace artisan (F-422) : son portrait, dans la barre du haut du téléphone
+   (ADR 0616) et dans le menu de l'ordinateur (ADR 0614, `wk-manon`). */
 .agent-bell {
   position: relative;
-  display: flex;
-  align-items: center;
-  height: 3.75rem;
-  min-width: 3.75rem;
-  justify-content: center;
-  border: 1px solid var(--color-border);
-  border-radius: 1.875rem;
-  background: var(--color-surface);
-  box-shadow:
-    0 1px 2px rgb(17 23 40 / 0.08),
-    0 14px 30px -10px rgb(17 23 40 / 0.32);
-  transition:
-    box-shadow 0.2s,
-    transform 0.2s;
-}
-.agent-bell:hover {
-  box-shadow:
-    0 1px 2px rgb(17 23 40 / 0.08),
-    0 20px 36px -10px rgb(17 23 40 / 0.4);
-}
-.agent-bell-object {
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 999px;
-}
-.agent-bell:active .agent-bell-object {
-  transform: scale(0.95);
-}
-/* Ordinateur : elle est dans le menu (ADR 0614), seules ses réponses viennent ici. */
-@media (min-width: 64rem) {
-  .agent-corner[data-menu] .agent-bell {
-    display: none;
-  }
-}
-.agent-bell-name {
-  display: none;
-  padding-left: 1.125rem;
-  font-weight: 700;
-  font-size: 0.9375rem;
-}
-@media (min-width: 64rem) {
-  .agent-bell-name {
-    display: block;
-  }
-  .agent-bell {
-    gap: 0.625rem;
-    padding-right: 0.75rem;
-    height: 3.5rem;
-  }
-}
-/* Conversation ouverte sur téléphone : en en-tête, à côté des messages. */
-@media (max-width: 63.99rem) {
-  .agent-corner[data-top] .agent-bell {
-    display: none;
-  }
-}
-.agent-bell-top {
   display: grid;
   width: 2.75rem;
   height: 2.75rem;
   place-items: center;
   border-radius: 999px;
 }
-.agent-bell-top .agent-bell-object {
-  width: 1.75rem;
-  height: 1.75rem;
+@media (min-width: 64rem) {
+  .agent-bell {
+    display: none;
+  }
+}
+.agent-bell-object {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+}
+.agent-bell:active .agent-bell-object {
+  transform: scale(0.95);
 }
 .agent-bell-count {
   position: absolute;
@@ -138,15 +61,37 @@ body[data-typing] .agent-corner {
   }
 }
 
-/* Réponse arrivée panneau fermé. */
+/* Réponse arrivée panneau fermé : sous la barre du haut (téléphone), à côté de sa carte du menu
+   (ordinateur). */
 .agent-news {
+  position: fixed;
+  top: 4.625rem;
+  right: 0.75rem;
+  z-index: 40;
   display: flex;
   align-items: flex-start;
-  width: min(22rem, calc(100vw - 2rem));
+  width: min(22rem, calc(100vw - 1.5rem));
   border: 1px solid var(--color-border);
-  border-radius: 1.25rem 1.25rem 0.375rem;
+  border-radius: 1.25rem 0.375rem 1.25rem 1.25rem;
   background: var(--color-surface);
   box-shadow: 0 24px 50px -20px rgb(17 23 40 / 0.4);
+}
+@media (min-width: 64rem) {
+  .agent-news {
+    top: auto;
+    right: auto;
+    bottom: 1.25rem;
+    left: 18.25rem;
+    border-radius: 1.25rem 1.25rem 1.25rem 0.375rem;
+  }
+  .wk:has(> .wk-side[data-collapsed]) .agent-news {
+    left: 6rem;
+  }
+}
+@media print {
+  .agent-news {
+    display: none;
+  }
 }
 .agent-news-text {
   display: flex;

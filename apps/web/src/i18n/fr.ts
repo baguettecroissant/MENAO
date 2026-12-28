@@ -5735,6 +5735,8 @@ export const fr = {
       growth: "Croissance",
       system: "Système",
     },
+    /** Barre du bas de l'espace artisan, sur téléphone (F-454). */
+    bar: { label: "Rubriques principales", add: "Ajouter" },
     help: "Aide et support",
     toDo: (n: number) => (n === 1 ? "1 élément à traiter" : `${n} éléments à traiter`),
     badge: (n: number) => (n > 99 ? "99+" : String(n)),
@@ -6574,6 +6576,29 @@ export const fr = {
     version: (date: string) => `Version du ${date}`,
   },
   pro: {
+    /** « Que voulez-vous faire ? » : bouton « + » du téléphone et « Nouveau » de l'accueil (F-454). */
+    quick: {
+      title: "Que voulez-vous faire ?",
+      open: "Nouveau",
+      back: "Retour",
+      loading: "Chargement…",
+      quote: "Préparer un devis",
+      quoteDetail: "À la voix, vide ou depuis un modèle",
+      forMyClient: "Pour un de mes clients",
+      forMyClientHint: "Carnet ou nouveau client",
+      allQuotes: "Tous mes devis",
+      expense: "Ajouter une dépense",
+      expenseDetail: "Photo de la facture ou du ticket",
+      photo: "Photo de chantier",
+      photoDetail: "Votre client la voit tout de suite",
+      photoFor: "Pour quel chantier ?",
+      photoEmpty: "Aucun chantier en cours pour le moment.",
+      block: "Bloquer un créneau",
+      blockDetail: "Dans votre agenda",
+      client: "Nouveau client",
+      share: "Partager ma fiche",
+      manon: "Demander à Manon",
+    },
     /** Gamification artisan (F-24) : maquettes « Mon grade Menao », mêmes textes que l'application. */
     /** Notation du client par l'artisan (F-23, ADR 0106). */
     clientRating: {
@@ -6631,9 +6656,9 @@ export const fr = {
       tipPoints: (n: number) => `+${n} point${n > 1 ? "s" : ""}`,
       progressHint:
         "Vos avis et votre réactivité feront progresser votre score au fil de vos chantiers.",
-      planningUpdated: (date: string) => `Planning confirmé le ${date}.`,
-      planningNever: "Planning jamais confirmé.",
-      planningHint: "Confirmez-le chaque semaine, même sans changement.",
+      planningTitle: "Rien n'a changé cette semaine\u00a0?",
+      planningUpdated: (date: string) => `Planning confirmé le ${date}`,
+      planningNever: "Confirmez votre planning chaque semaine.",
       confirm: "Mon planning est à jour",
       confirmed: "Merci, votre planning est confirmé.",
       learnMore: "Comprendre le classement",
@@ -6659,6 +6684,9 @@ export const fr = {
       tabsLabel: "Mon niveau",
       objectivesTitle: "Mes objectifs",
       noObjective: "Tous vos objectifs sont atteints. Bravo\u00a0!",
+      nextTitle: "Votre prochain objectif",
+      othersCount: (n: number) => `${n} ${n > 1 ? "autres objectifs" : "autre objectif"}`,
+      achievedCount: (n: number) => `${n} ${n > 1 ? "objectifs" : "objectif"}`,
       achievedTitle: "Objectifs atteints",
       achievedOn: (date: string) => `Objectif atteint le ${date}`,
       xpGain: (xp: number) => `+${xp}\u00a0pts`,
@@ -6747,7 +6775,6 @@ export const fr = {
         clients: "Clients",
         depenses: "Dépenses",
       },
-      moneyIntro: "Vos encaissements, vos devis, vos factures et vos dépenses.",
       // Lot B (lot 104, ADR 0447) : un seul bouton « Réglages » pour l'échéancier (lot 40), les
       // réglages de devis et l'envoi au comptable, rangés avant à trois endroits.
       moneySettings: {
@@ -6775,7 +6802,6 @@ export const fr = {
         grade: "Mon niveau",
         partager: "Partager",
       },
-      storefrontIntro: "Ce que voient les particuliers quand ils vous cherchent.",
     },
     /** Exemples de l'espace (ADR 0184) : données fictives, en lecture seule. */
     examples: {
@@ -7002,7 +7028,6 @@ export const fr = {
     /** « Mon entreprise » (lot 104, ADR 0447), à la place de « Mon profil ». */
     company: {
       title: "Mon entreprise",
-      intro: "Votre entreprise en règle, vos paiements, votre formule et votre équipe.",
       // Chef d'équipe ou ouvrier (F-267) : l'entreprise n'est pas la sienne.
       introMember: "L'entreprise pour laquelle vous travaillez.",
       // Retour d'un réglage enregistré (F-332, ADR 0515).
@@ -7013,23 +7038,55 @@ export const fr = {
       },
       siret: (siret: string) => `SIRET ${siret}`,
       verified: "Entreprise vérifiée",
-      insured: "Décennale et RC Pro à jour",
-      plan: (name: string) => `Formule ${name}`,
+      // Quatre groupes de lignes (F-454, ADR 0616) : titre, résumé, et le détail à un toucher.
       activity: {
         title: "Mon activité",
-        hint: "Ce qui décide des demandes que vous recevez",
+        radius: (km: number, place: string) => `${km} km autour ${deMot(place)}`,
+      },
+      papers: {
+        title: "Mes papiers",
+        allGood: "Tout est à jour",
+        next: (name: string, date: string) => `Prochain à renouveler : ${name}, le ${date}`,
+        verified: (n: number) => `${n} document${n > 1 ? "s" : ""} vérifié${n > 1 ? "s" : ""}`,
+        // Page « Mes papiers » : l'essentiel en tête, puis une ligne par pièce.
+        nextLong: (name: string, date: string) =>
+          `Prochain à renouveler : ${name}, le ${date}. Nous vous préviendrons avant.`,
+        noExpiry: "Aucun document à renouveler pour l'instant.",
+        inReview: "Document en vérification",
+        inReviewText: "Rien à faire : l'équipe MENAO le vérifie.",
+        toSend: (n: number) => (n > 1 ? `${n} documents à déposer` : "1 document à déposer"),
+        toSendText: "Une photo nette ou un PDF suffit.",
+        checked: "Vérifiée par l'équipe MENAO",
+        registry: "Vérifiée au registre des entreprises",
+        noEnd: "Sans échéance",
+        replace: "Remplacer",
+        add: "Déposer",
+        view: "Voir",
+        viewVerso: "Verso",
+        names: {
+          kbis: "Kbis ou extrait INSEE/RNE",
+          decennale: "Assurance décennale",
+          rc_pro: "Responsabilité civile professionnelle",
+          identite: "Pièce d'identité",
+          urssaf: "Attestation URSSAF ou MSA",
+        } as Record<string, string>,
+        privacy: "Vos papiers restent privés : seule l'équipe MENAO peut les consulter.",
+        /** Noms courts, à la suite l'un de l'autre. */
+        short: {
+          kbis: "Kbis",
+          decennale: "décennale",
+          rc_pro: "RC Pro",
+          identite: "identité",
+          urssaf: "URSSAF",
+        } as Record<string, string>,
       },
       compliance: {
-        title: "Dossier et conformité",
-        hint: "Vérifié par l'équipe MENAO, surveillé à chaque échéance",
         until: (date: string) => `Jusqu'au ${date}`,
         expiresIn: (days: number) =>
           days < 0 ? "Expiré" : `Expire dans ${days} jour${days > 1 ? "s" : ""}`,
-        verified: "Vérifié",
         inReview: "En vérification",
         refused: "Refusé",
         missing: "À déposer",
-        registry: "Vérifiée au registre",
         names: {
           kbis: "Kbis",
           decennale: "Décennale",
@@ -7040,14 +7097,25 @@ export const fr = {
       },
       money: {
         title: "Être payé",
-        hint: "L'argent des chantiers va directement sur votre compte",
         online: "Paiement en ligne",
-        onlineHint: "Compte Stripe à votre nom",
+        onlineOn: "Activé, sur votre compte",
         // Grand rangement (F-332, ADR 0515) : les réglages eux-mêmes, un nom par chose.
         settings: "Réglages de devis et échéancier",
+        /** Échéancier habituel : « 30 % à la signature, 70 % à la fin ». */
+        schedule: (deposit: number, start: number) =>
+          [
+            deposit > 0 && `${deposit} % à la signature`,
+            start > 0 && `${start} % au démarrage`,
+            deposit + start < 100 && `${100 - deposit - start} % à la fin`,
+          ]
+            .filter(Boolean)
+            .join(", "),
         accountant: "Envoi au comptable",
+        accountantOff: "Pas encore réglé",
+        accountantPaused: "En pause",
         // Lot 113 (ADR 0491) : IBAN facultatif, sur les liens de paiement et les factures.
         iban: "IBAN pour les virements",
+        ibanMissing: "Pas encore ajouté",
         ibanHint: "Facultatif : affiché sur vos liens de paiement et vos factures",
         ibanAdd: "Ajouter",
         ibanEdit: "Modifier",
@@ -7059,19 +7127,20 @@ export const fr = {
         ibanRemoved: "IBAN retiré.",
         ibanEmptyHint: "Laissez vide pour le retirer.",
       },
-      planCard: {
-        title: "Ma formule",
+      planTeam: {
+        title: "Formule et équipe",
+        plan: (name: string) => `Formule ${name}`,
+        planNone: "Ma formule",
         none: "Aucune formule choisie pour l'instant.",
-        choose: "Choisir ma formule",
-        see: "Voir les formules",
-        price: (euros: string) => `${euros} € HT par mois`,
-      },
-      teamCard: {
-        invite: "Inviter un membre",
+        minutes: "Minutes de Manon",
+        minutesOf: (used: number, total: number) => `${used} sur ${total} ce mois-ci`,
+        minutesTopUp: (n: number) => `+ ${n} rechargées`,
+        seats: (used: number, seats: number) => `${used} compte${used > 1 ? "s" : ""} sur ${seats}`,
       },
       // Lot 118 (F-311, ADR 0502) : régime de TVA et mentions des factures, confirmés une fois.
       vat: {
-        title: "Ma TVA et mes factures",
+        rowTitle: "TVA et mentions des factures",
+        toConfirm: "À confirmer, une seule fois",
         hint: "Ce qui s'imprime sur vos devis et vos factures",
         readOnly: "Seul le responsable de l'entreprise peut modifier ces réglages.",
         regime: {
@@ -7259,8 +7328,10 @@ export const fr = {
     share: {
       title: "Partager",
       cardsTitle: "Mes cartes de visite",
-      cardsText: "Le QR code de votre fiche sur des cartes à imprimer, pour chaque client.",
-      cardsAction: "Choisir un modèle",
+      cardsText: "À imprimer, avec le QR code de votre fiche",
+      referralText: "Un mois offert pour vous dès son premier paiement",
+      webText: "Son adresse, Google et le badge pour votre site",
+      webHidden: "En ligne dès que vous serez visible des particuliers",
       unavailable: "Le partage s'ouvre quand votre fiche est visible des particuliers.",
       // Fiche retirée du site public par l'équipe (masque_public) : le QR code et le lien mènent
       // à une page introuvable (point 130 du test de A à Z). Seule l'équipe peut la remettre.
@@ -7280,20 +7351,8 @@ export const fr = {
         empty:
           "Aucun chantier ne vous est attribué pour l'instant. Votre patron ou votre chef d'équipe vous l'attribue depuis la fiche du chantier.",
       },
-      /** Activité de l'artisan (ADR 0185) : raccourcis, chiffre d'affaires, devis, chantiers. */
+      /** Activité de l'artisan (ADR 0185) : chiffre d'affaires, devis, chantiers. */
       activity: {
-        shortcuts: {
-          title: "Raccourcis",
-          quote: "Préparer un devis",
-          /** Menu du bouton : un client du carnet ou un nouveau (F-291). */
-          forMyClient: "Pour un de mes clients",
-          forMyClientHint: "Carnet ou nouveau client",
-          /** Menu du bouton : les chantiers qui attendent un devis, puis tous les devis. */
-          quoteMenu: "Chantiers en attente de devis",
-          allQuotes: "Tous mes devis",
-          block: "Bloquer un créneau",
-          share: "Partager ma fiche",
-        },
         revenue: {
           title: "Chiffre d'affaires",
           titleYear: (year: number) => `Chiffre d'affaires ${year}`,
@@ -7335,9 +7394,8 @@ export const fr = {
       },
       /** Artisan sans photo de profil : invitation à en ajouter une (aucun chiffre avancé). */
       photo: {
-        title: "Une photo rassure vos futurs clients",
-        text: "Ajoutez votre photo de profil : vos clients sauront qui viendra chez eux.",
-        add: "Ajouter ma photo",
+        title: "Ajoutez votre photo",
+        text: "Elle rassure vos futurs clients",
       },
       greeting: (firstName: string | null) => (firstName ? `Bonjour ${firstName}` : "Bonjour"),
       /** « Vous avez **2 choses à faire**. » sous la salutation (refonte « Nette », ADR 0245). */
@@ -7711,14 +7769,11 @@ export const fr = {
       },
       availability: {
         title: "Mes disponibilités",
-        intro:
-          "Choisissez quand vous recevez de nouvelles demandes, vos horaires de travail, vos absences, et retrouvez votre agenda MENAO dans celui de votre téléphone.",
+        back: "Agenda",
         status: {
-          title: "Votre statut",
-          disponible: {
-            title: "Vous recevez de nouvelles demandes",
-            text: "Vous apparaissez dans les recherches des particuliers de votre zone.",
-          },
+          title: "Vous recevez de nouvelles demandes",
+          titleShort: "Je reçois des demandes",
+          toggle: "Recevoir de nouvelles demandes",
           pause: {
             title: "En pause",
             text: "Vous n'apparaissez plus dans les recherches. Vos chantiers en cours et vos rendez-vous ne changent pas.",
@@ -7727,12 +7782,6 @@ export const fr = {
             title: (until: string) => `En congés jusqu'au ${until}`,
             text: "Vous n'apparaissez plus dans les recherches pendant votre absence, et vous y réapparaissez de vous-même le lendemain.",
           },
-          aPartirDu: {
-            title: (date: string) => `Nouveaux chantiers à partir du ${date}`,
-            text: "Vous apparaissez dans les recherches avec la mention « Disponible à partir du » et cette date.",
-          },
-          pauseAction: "Me mettre en pause",
-          resumeAction: "Reprendre les demandes",
           paused: "Vous êtes en pause : vous n'apparaissez plus dans les recherches.",
           resumed: "Vous recevez de nouveau des demandes.",
           visibilityHidden:
@@ -7740,6 +7789,11 @@ export const fr = {
         },
         from: {
           title: "Nouveaux chantiers à partir du",
+          lead: "Nouveaux chantiers possibles\u00a0:",
+          leadShort: "Chantiers possibles",
+          nowShort: "dès maintenant",
+          since: (date: string) => `à partir du ${date}`,
+          change: "Changer la date",
           text: "Carnet bien rempli ? Indiquez quand vous pouvez commencer un nouveau chantier : vous restez visible, avec cette date sur votre profil.",
           choices: {
             maintenant: "Dès maintenant",
@@ -7752,15 +7806,19 @@ export const fr = {
           otherLabel: "Date de disponibilité",
           save: "Enregistrer la date",
           saved: "Date enregistrée.",
-          current: (date: string) => `Enregistré : à partir du ${date}`,
-          now: "Enregistré : dès maintenant",
           errors: {
             invalide: "Choisissez une date valide.",
             tropLoin: "Choisissez une date dans l'année à venir.",
           },
         },
         hours: {
-          title: "Horaires de travail",
+          title: "Vos horaires",
+          edit: "Modifier",
+          cancel: "Annuler",
+          daySpan: (from: string, to: string) => `${from} à ${to}`,
+          and: " et ",
+          perWeek: (total: string) => ` · ${total}`,
+          openDays: (n: number) => `${n}\u00a0jour${n > 1 ? "s" : ""} par semaine`,
           text: "Ils servent à vous proposer des créneaux de rendez-vous libres et s'affichent dans votre agenda. Ils ne sont pas publiés sur votre profil.",
           open: (day: string) => `Ouvert le ${day}`,
           openShort: "Ouvert",
@@ -7798,6 +7856,8 @@ export const fr = {
           title: "Congés et absences",
           text: "Pendant une absence, vous n'apparaissez plus dans les recherches et votre profil indique que vous êtes indisponible. Vos chantiers en cours et vos rendez-vous ne changent pas.",
           empty: "Aucune absence prévue.",
+          open: "Ajouter",
+          more: (n: number) => ` · et ${n} autre${n > 1 ? "s" : ""}`,
           from: "Premier jour",
           to: "Dernier jour",
           label: "Motif",
@@ -7821,7 +7881,10 @@ export const fr = {
           },
         },
         sync: {
-          title: "Synchroniser avec votre agenda",
+          title: "Agenda de mon téléphone",
+          brief: "Google, Apple ou Outlook",
+          open: "Relier",
+          linked: (ago: string | null) => (ago ? `Relié · lu ${ago}` : "Lien créé, pas encore lu"),
           text: "Retrouvez vos visites, démarrages, créneaux bloqués et absences MENAO dans Google Agenda, Apple Calendrier ou Outlook, mis à jour automatiquement.",
           create: "Créer mon lien d'abonnement",
           created: "Lien créé : ajoutez-le à votre agenda.",
@@ -8019,6 +8082,7 @@ export const fr = {
       subtitle:
         "Les avis de vos clients après la réception de leur chantier, et leur note moyenne.",
       scoreTitle: "La note de vos clients",
+      scoreDetail: "Qualité, délais, communication et prix",
       scoreEmpty: "Votre note apparaîtra avec votre premier avis publié.",
       toAnswer: (n: number) =>
         n === 0
@@ -8027,6 +8091,7 @@ export const fr = {
             ? "1\u00a0avis attend votre réponse."
             : `${n}\u00a0avis attendent votre réponse.`,
       howTitle: "Comment ça marche",
+      howDetail: "Qui donne son avis, et comment répondre",
       how: [
         "Votre client est invité à donner son avis une fois le chantier clôturé, puis relancé une seule fois 3\u00a0jours plus tard.",
         "Chaque avis porte sur un vrai chantier réceptionné sur MENAO : il est marqué «\u00a0Avis vérifié\u00a0».",
@@ -8043,13 +8108,8 @@ export const fr = {
       seePublic: "Voir ma fiche publique",
       // Refonte « Nette », lot 5 (ADR 0250).
       figuresLabel: "Chiffres de vos avis",
-      global: "Note globale",
-      globalShort: "note globale",
-      globalHint: "moyenne des avis publiés",
-      globalEmpty: "dès votre premier avis",
-      count: "Avis vérifiés",
-      countShort: "avis vérifiés",
-      countHint: "sur de vrais chantiers MENAO",
+      summary: (percent: string, n: number) =>
+        `${percent} de moyenne sur ${n}\u00a0avis ${n > 1 ? "vérifiés" : "vérifié"}.`,
       unanswered: "Sans réponse",
       unansweredShort: "sans réponse",
       unansweredHint: (n: number) =>
@@ -8201,7 +8261,22 @@ export const fr = {
       },
       // Fil du suivi, visible par le client : distinct de la conversation (lot A, ADR 0446).
       addMessage: "Donner des nouvelles du chantier",
+      messagePlaceholder: "Donner des nouvelles",
       messageLabel: "Nouvelles pour votre client",
+      /** Nouvelle dictée (F-454) : le texte arrive dans le champ, à relire avant de publier. */
+      dictation: {
+        start: "Dicter une nouvelle",
+        stop: "Terminer",
+        listening: (s: number) => `Je vous écoute… ${s}\u00a0s`,
+        transcribing: "J'écris…",
+        denied: "Autorisez le micro pour dicter une nouvelle.",
+        unsupported: "La dictée n'est pas disponible sur ce navigateur.",
+        failed: "La dictée n'a pas fonctionné. Réessayez ou écrivez votre message.",
+        rate_limited: "Trop de dictées en peu de temps : réessayez dans un moment.",
+        limit: "Dictée limitée à 2 minutes.",
+        silent: "Je n'ai rien entendu. Vérifiez votre micro.",
+        quiet: "Je vous entends mal",
+      },
       messageSubmit: "Publier dans le suivi",
       messageCancel: "Annuler",
       messageSent: "Publié dans le suivi du chantier.",
@@ -8648,7 +8723,6 @@ export const fr = {
       retention: {
         title: "Retenue de garantie",
         hint: "Le client garde une part jusqu'à un an après la réception",
-        add: "Ajouter une retenue de garantie",
         remove: "Retirer la retenue de garantie",
         onInvoices: "Retenue sur les factures",
         onInvoicesHint: "Prise sur les situations et le solde, jamais sur les acomptes",
@@ -8679,6 +8753,8 @@ export const fr = {
           `Ce devis vous laisse ${rate} de marge, sous votre seuil ${deMot(threshold)}. L'envoi reste possible : vous décidez.`,
         // Maquette du lot 36 : jauge, lignes sans coût, recherche, fenêtre avant l'envoi.
         withoutCost: (n: number) => (n > 1 ? `${n} lignes sans coût.` : "1 ligne sans coût."),
+        missingCost: (n: number) =>
+          n > 1 ? `Ajoutez le coût de ${n} lignes` : "Ajoutez le coût de la ligne",
         addCost: "Ajouter leur coût",
         cost: "Votre coût unitaire (€)",
         gaugeLabel: (max: string) => `Votre marge sur l'échelle de 0 à ${max}`,
@@ -8693,17 +8769,30 @@ export const fr = {
         sendAnyway: "Envoyer quand même",
         privacy: "Le client ne voit ni vos coûts ni votre marge.",
       },
-      back: "Rendez-vous",
+      back: "Chantier",
+      backOf: (client: string) => ` ${deMot(client)}`,
       statusDraft: "Brouillon",
-      statusDirty: "Modifications apportées",
-      statusSaved: "Enregistré et à jour",
+      statusSaved: "Enregistré",
       save: "Enregistrer",
-      generate: "Générer le devis",
-      generating: "Génération du devis…",
+      generate: "Voir le devis",
+      generating: "Un instant…",
       saving: "Enregistrement…",
       lines: "Lignes du devis",
       lineCount: (n: number) => (n <= 1 ? `${n} ligne` : `${n} lignes`),
-      addManual: "Ajouter manuellement",
+      totalDetail: (ht: string, vat: string) => `${ht} HT · TVA ${vat}`,
+      emptyLines: "Votre devis est vide. Dictez vos lignes, MENAO les écrit.",
+      // « Ajouter » (F-454, ADR 0616).
+      add: {
+        title: "Ajouter",
+        dictate: "Dicter",
+        dictateLines: "les lignes",
+        byHand: "À la main",
+        more: "Partie, option, remise, note…",
+        extras: { discount: "Remise", note: "Note", retention: "Retenue de garantie" },
+        templates: "Ancien devis",
+        withManon: "Avec Manon",
+      },
+      lineMenu: (designation: string) => `Actions pour « ${designation} »`,
       // Saisie rapide (F-377) : les mots de l'application.
       nextLine: "Ligne suivante",
       details: "Plus de détails",
@@ -8719,14 +8808,14 @@ export const fr = {
       // Mes articles : la liste où piocher, les plus utilisés d'abord.
       articles: {
         back: "Retour au devis",
-        search: "Rechercher l'article",
+        search: "Rechercher un ouvrage",
         sources: "Où piocher",
         inQuotes: (n: number) => `Dans ${n} de vos devis`,
-        empty: "Aucun article pour l'instant. Ils arrivent avec vos devis.",
+        empty: "Aucun ouvrage pour l'instant. Ils arrivent avec vos devis.",
         add: (designation: string) => `Ajouter « ${designation} »`,
         remove: (designation: string) => `Retirer « ${designation} »`,
         quantity: (designation: string) => `Quantité de « ${designation} »`,
-        submit: (n: number) => (n > 1 ? `Ajouter ${n} articles au devis` : "Ajouter au devis"),
+        submit: (n: number) => (n > 1 ? `Ajouter ${n} ouvrages au devis` : "Ajouter au devis"),
         added: (n: number) => (n > 1 ? `${n} lignes ajoutées.` : "1 ligne ajoutée."),
       },
       addLine: "Ajout d'une ligne",
@@ -8734,7 +8823,7 @@ export const fr = {
       lineType: "Type de ligne",
       types: { materiel: "Matériel", main_oeuvre: "Main d'œuvre", autre: "Autre" },
       designation: "Désignation",
-      noResult: "Aucun article de vos devis ne correspond.",
+      noResult: "Aucun ouvrage de vos devis ne correspond.",
       description: "Description",
       optional: "(optionnel)",
       quantity: "Quantité",
@@ -8820,12 +8909,13 @@ export const fr = {
         unitList: "Revenir à la liste",
         moveUp: (d: string) => `Monter ${d}`,
         moveDown: (d: string) => `Descendre ${d}`,
+        up: "Monter",
+        down: "Descendre",
         drag: (d: string) => `Glisser pour déplacer ${d}`,
         arrange: "Ranger",
         arrangeDone: "Terminé",
         moved: (d: string, position: number) => `${d} déplacée en position ${position}.`,
         discount: "Remise commerciale",
-        discountAdd: "Ajouter une remise",
         discountRemove: "Retirer la remise",
         discountPercent: "En %",
         discountAmount: "En €",
@@ -8835,7 +8925,7 @@ export const fr = {
         linesTotal: "Total des lignes HT",
         withOptions: "Si les options sont prises",
         note: "Note du devis",
-        noteAdd: "Ajouter une note à ce devis",
+        noteRemove: "Retirer la note",
         noteHint: "Imprimée sur ce devis seulement, avant la note de vos réglages.",
         templates: "Modèles et anciens devis",
         templatesHint: "Repartir d'un modèle ou d'un devis déjà envoyé",
@@ -9176,10 +9266,16 @@ export const fr = {
         sentNotice: (client: string | null) =>
           client ? `Votre devis a bien été envoyé à ${client}.` : "Votre devis a bien été envoyé.",
         // Liste en lignes (ADR 0189).
-        filtersLabel: "Filtrer les devis",
         filterToSend: "À envoyer",
-        filterSent: "Envoyés",
         replaced: "Remplacé",
+        // Une seule page, par groupe (F-454, ADR 0616).
+        waiting: "En attente de réponse",
+        signed: "Signés",
+        past: "Refusés et remplacés",
+        count: (n: number) => `${n} devis`,
+        sentDay: (day: string) => `Envoyé le ${day}`,
+        signRate: (percent: string) => `${percent} de devis signés sur les 6 derniers mois.`,
+        empty: "Vous n'avez encore préparé aucun devis.",
         open: (title: string) => `Ouvrir le devis ${title}`,
       },
     },
@@ -9187,6 +9283,8 @@ export const fr = {
       title: "Factures",
       subtitle:
         "Factures émises en votre nom à chaque paiement reçu, numérotées sans interruption.",
+      yearLine: (amount: string) => `${amount} facturés cette année.`,
+      countLine: (n: number) => `${n} facture${n > 1 ? "s" : ""}`,
       link: "Mes factures",
       empty:
         "Aucune facture pour le moment : elles sont émises à chaque paiement reçu, ou en facture libre.",
@@ -9271,6 +9369,8 @@ export const fr = {
     },
     // Listes de l'espace pro (ADR 0189) : menu « … » des actions secondaires.
     lists: {
+      month: (name: string, year: string) =>
+        `${name.charAt(0).toUpperCase()}${name.slice(1)} ${year}`,
       more: "Plus d'actions",
       search: "Rechercher",
     },
@@ -9319,6 +9419,14 @@ export const fr = {
         "Chaque paiement a sa facture, et le client reçoit un rappel le jour où il est dû.",
       tipTitle: "Bon à savoir",
       tip: "Avec un paiement au démarrage, vos chantiers longs sont mieux financés. Sans acompte, le client signe plus facilement les petits travaux : la date se fixe dès la signature.",
+    },
+    // Relancer un devis envoyé, d'un toucher (F-454, ADR 0616).
+    quoteReminder: {
+      action: "Relancer",
+      sending: "Envoi…",
+      done: "Relancé",
+      hint: "Votre client reçoit un e-mail qui lui rappelle votre devis.",
+      tooSoon: "Relancé il y a moins de 3 jours",
     },
     moneyOverview: {
       title: "Suivi",
@@ -9841,6 +9949,7 @@ export const fr = {
       nothingSigned: "Aucun pour l'instant",
       chantiersLabel: "Chantiers",
       lastActivity: (date: string) => `Dernière activité le ${date}`,
+      call: (name: string) => `Appeler ${name}`,
       menaoHint: "Venu par votre fiche MENAO",
       openChantier: "Ouvrir son chantier",
       // Tiroir « Nouveau devis » : deux portes, le client, le chantier.
@@ -10430,6 +10539,7 @@ export const fr = {
       since: (date: string) => `Depuis le ${date}`,
       invite: {
         title: "Inviter un membre",
+        short: "Il a son propre accès, sur le site et l'application",
         hint: "Il reçoit un e-mail pour choisir son mot de passe, puis se connecte sur le site ou dans l'application.",
         firstName: "Prénom",
         lastName: "Nom",
@@ -10746,17 +10856,11 @@ export const fr = {
       },
       historyTitle: "Derniers envois",
       historyEmpty: "Aucun envoi pour le moment.",
-      // Chiffres de l'envoi au comptable (refonte « Nette », ADR 0253).
-      figuresLabel: "Envoi au comptable en chiffres",
-      figNext: "Prochain envoi",
-      figNextOff: "désactivé",
-      figNextHint: (period: string) => `automatique, pour ${period}`,
-      figNextOffHint: "envoi automatique désactivé",
-      figLast: "Dernier envoi",
-      figLastNone: "aucun envoi pour le moment",
-      figMissing: "Dépenses sans pièce",
+      nextLine: (date: string, period: string) => `Prochain envoi le ${date}, pour ${period}.`,
       // Période de « Envoyer maintenant » (F-267) : le compteur concorde avec l'export.
-      figMissingHint: (period: string) => `pour ${period} · ajoutez la facture ou le ticket`,
+      missingTitle: (n: number) =>
+        n > 1 ? `${n} dépenses sans leur facture` : "1 dépense sans sa facture",
+      missingText: (period: string) => `Pour ${period} : ajoutez la facture ou le ticket`,
       kinds: { automatique: "Automatique", manuel: "À la main" },
       statuses: { envoye: "Envoyé", echec: "Échec" },
       historyLine: (date: string, recipient: string) => `${date} · ${recipient}`,
@@ -11078,6 +11182,9 @@ export const fr = {
         chip: "MENAO",
         startTitle: "Comment voulez-vous remplir votre bibliothèque ?",
         startLead: "Vous pourrez combiner les trois plus tard.",
+        stepOf: (step: number) => `Étape ${step} sur 2`,
+        next: "Continuer",
+        back: "Retour",
         choiceLabel: "Point de départ de la bibliothèque",
         menaoTitle: "Démarrer avec la bibliothèque MENAO",
         menaoText:
@@ -11332,7 +11439,17 @@ export const fr = {
         "Aucune dépense pour le moment. Photographiez une facture ou un ticket : MENAO lit les montants pour vous.",
       noResults: "Aucune dépense ne correspond.",
       filtersLabel: "Filtrer les dépenses",
-      filters: { toutes: "Toutes", a_payer: "À payer", en_retard: "En retard", paye: "Payées" },
+      monthLine: (spent: string, vat: string) => `${spent} ce mois-ci, dont ${vat} de TVA.`,
+      nothingYet: "Rien ce mois-ci.",
+      countLine: (n: number) => `${n} dépense${n > 1 ? "s" : ""}`,
+      toClassifyLine: (n: number) => `${n} dépense${n > 1 ? "s" : ""} sans chantier`,
+      filters: {
+        toutes: "Toutes",
+        a_payer: "À payer",
+        en_retard: "En retard",
+        paye: "Payées",
+        a_classer: "À classer",
+      },
       searchLabel: "Rechercher une dépense",
       searchPlaceholder: "Titre, fournisseur ou numéro",
       searchSubmit: "Rechercher",
@@ -11440,11 +11557,17 @@ export const fr = {
           dropText:
             "MENAO lit le fournisseur, les montants et les lignes pour vous. Il ne reste qu'à vérifier.",
           dropHint: "PDF, JPEG ou PNG, 10 Mo au plus",
-          noDocument: "Sans pièce : remplissez simplement la dépense à droite.",
-          noDocumentBelow: "Sans pièce : remplissez simplement la dépense ci-dessous.",
+          manual: "Saisir à la main",
           change: "Changer de fichier",
           open: "Ouvrir la pièce",
           previewAlt: "Aperçu de la pièce",
+        },
+        // Ce qui sert plus rarement, une ligne à ouvrir (F-454, ADR 0616).
+        more: {
+          title: "Plus de détails",
+          text: "Numéro, type de pièce, échéance et note",
+          reference: (value: string) => `N° ${value}`,
+          due: (day: string) => `à payer le ${day}`,
         },
         /** Chantier proposé d'après la pièce lue (lot 115 B, F-301, ADR 0494). */
         proposal: {
@@ -11500,7 +11623,6 @@ export const fr = {
           chantierNone: "À classer (aucun chantier)",
           paid: "Déjà payée",
           paidHint: "Sinon, elle reste dans « À payer ».",
-          addNote: "Ajouter une note",
           paidOn: "Date du paiement",
           notes: "Note",
           notesHint: "Facultatif, visible de vous seul.",
@@ -13636,6 +13758,39 @@ export const fr = {
       answerWithin: "Répondez sous",
       hoursLeft: (h: number) => (h < 1 ? "< 1 h" : `${h} h`),
       expiryNote: "Au-delà de 72 h, la demande expire.",
+      /** En tête d'une fiche (F-454) : retour à la liste, d'un mot. */
+      backRequests: "Demandes",
+      backChantiers: "Chantiers",
+      receivedAgo: (ago: string) => `reçue ${ago}`,
+      writes: (name: string | null) => `${name ?? "Le client"} vous écrit`,
+      quoted: (text: string) => `«\u00a0${text}\u00a0»`,
+      /** Quatre repères sous le titre d'une demande. */
+      facts: { where: "Où", budget: "Budget", when: "Quand", what: "Quoi" },
+      whereNear: (city: string, km: number) => `${city}, à ${km}\u00a0km`,
+      unknown: "Non précisé",
+      briefTitle: "Le résumé de MENAO",
+      sizeTitle: "Taille estimée",
+      homeLine: (type: string, m2: number | null) =>
+        m2 ? `${type} de ${m2.toLocaleString("fr-FR")}\u00a0m²` : type,
+      homeEmpty: "Pièce, surface, travaux",
+      expertiseShort: "MENAO trouve l'artisan",
+      /** Fiche d'un chantier (F-454) : gros boutons, étapes, lignes à ouvrir. */
+      tiles: { route: "Itinéraire", photo: "Photo" },
+      stageLine: (stage: string, n: number, total: number) => `${stage} · étape ${n} sur ${total}`,
+      newsSeen: (name: string) =>
+        `${name.charAt(0).toUpperCase()}${name.slice(1)} voit ces nouvelles`,
+      lines: {
+        money: "Argent",
+        moneyOf: (paid: string, total: string) => `${paid} encaissés sur ${total}`,
+        documents: "Devis, factures, avenants",
+        invoices: (n: number) => (n === 1 ? "1 facture" : `${n} factures`),
+        amendments: (n: number) => (n === 1 ? "1 avenant" : `${n} avenants`),
+        noDocuments: "Aucun document pour l'instant",
+        request: "La demande et le logement",
+        notes: "Mes notes",
+        noNotes: "Pour vous seul · aucune",
+        report: "Signaler un problème",
+      },
       received: (day: string) => `reçue le ${day}`,
       waiting: (name: string | null) => `${name ?? "Le client"} attend votre réponse`,
       waitingHint: "Fixez une visite : le client reçoit le créneau et vous voyez ses coordonnées.",
@@ -13681,7 +13836,7 @@ export const fr = {
         depositWaitingText: "La date de démarrage se fixe une fois l'acompte reçu.",
         start: "Confirmez la date de démarrage des travaux.",
         startText: "Le client est prévenu de la date choisie.",
-        finish: "Travaux finis ? Déclarez le chantier terminé.",
+        finish: "Travaux finis ?",
         finishText: (name: string) => `Nous invitons ${name} à réceptionner les travaux.`,
         finishTextBalance: (name: string, amount: string) =>
           `Nous invitons ${name} à réceptionner, puis à payer le solde ${deMot(amount)}.`,
@@ -13738,8 +13893,6 @@ export const fr = {
       start: "Démarrage",
       clientCard: "Client",
       messages: "Messages",
-      quoteHeading: (title: string) => `Devis · ${title}`,
-      visitOn: (day: string) => `visite du ${day}`,
       steps: { lignes: "Lignes", apercu: "Aperçu", envoi: "Envoi" },
       figures: {
         quotesLabel: "Chiffres des devis",
@@ -13763,14 +13916,8 @@ export const fr = {
           overdue ? `dont ${overdue} en retard` : "rien en retard",
       },
       quick: {
-        dictation: "Dites vos lignes, MENAO les écrit",
-        articles: "Mes articles",
-        articlesHint: "Reprendre un article déjà chiffré",
-        nextSteps: "Échéancier, dates des travaux et durée de validité à l'étape « Envoi ».",
+        articles: "Mes ouvrages",
       },
-      tabSuivi: "Suivi",
-      tabArgent: "Argent",
-      tabDossier: "Dossier",
       /** Onglet « Argent » du chantier : rentabilité et dépenses (lot 115 B, F-301, ADR 0494). */
       profit: {
         title: "Rentabilité du chantier",
@@ -15914,9 +16061,8 @@ export const fr = {
           intro:
             "Il apparaît en haut de vos devis, factures, procès-verbaux de réception, DPGF et cartes de visite. Les documents déjà envoyés gardent le logo qu'ils avaient.",
           // Rappel dans l'éditeur de devis tant qu'il n'y a pas de logo (ADR 0300).
-          promptTitle: "Ajoutez le logo de votre entreprise",
-          promptText:
-            "Il apparaîtra en haut de ce devis, de vos factures, de vos DPGF et sur vos cartes de visite.",
+          rowTitle: "Votre logo",
+          rowMissing: "Pas encore ajouté",
           file: "Fichier du logo",
           hint: "PNG, JPEG ou WebP, 10 Mo maximum. Un PNG à fond transparent rend le mieux.",
           send: "Envoyer mon logo",
@@ -16476,9 +16622,17 @@ export const fr = {
             retry: "Réessayer",
             edit: "Modifier",
             choose: "Choisir",
-            close: "Fermer",
-            names: "Son nom et le vôtre",
             spokenAsk: "Votre nom est mal prononcé ?",
+            // Résumés des lignes à ouvrir (F-454, ADR 0616).
+            booksSome: (duration: string) => `Dans vos créneaux libres, ${duration} chacun`,
+            booksNone: (il: string) => `${il} n'en pose pas`,
+            can: {
+              urgence: "urgences transférées",
+              sms: "SMS au client",
+              demarchage: "démarchage écarté",
+              horaires: "fermeture annoncée",
+            },
+            canNone: "Tout est coupé",
             bookTitle: "Vos rendez-vous",
             hours: "Horaires proposés",
             hoursNone: "Pas encore d'horaires",
@@ -16994,7 +17148,7 @@ export const fr = {
           },
           viewVerso: "Voir le verso",
         },
-        coverageLegend: "Votre attestation couvre-t-elle ces métiers ?",
+        coverageLegend: "Votre attestation couvre-t-elle ces métiers\u00a0?",
         coverageHint: "Un métier non couvert passe en vérification manuelle par l'équipe MENAO.",
         exemptTitle: "Métiers non soumis à la décennale ?",
         exemptText:
@@ -21559,15 +21713,22 @@ export const fr = {
     stepState: { done: "terminée", now: "en cours", next: "à venir" },
     hoursLeft: (h: number) => (h > 99 ? `${Math.floor(h / 24)}\u00a0j` : `${h}\u00a0h`),
     expired: "Expirée",
+    // En jours au-delà de 99 h (F-454) : « 332 h » ne dit rien à personne.
     hoursLeftLabel: (h: number) =>
-      h > 0 ? `Encore ${h} heure${h > 1 ? "s" : ""} pour répondre` : "Délai de réponse dépassé",
+      h > 99
+        ? `Encore ${Math.floor(h / 24)} jours pour répondre`
+        : h > 0
+          ? `Encore ${h} heure${h > 1 ? "s" : ""} pour répondre`
+          : "Délai de réponse dépassé",
     barLabel: (month: string, amount: string) => `${month} : ${amount} encaissés`,
     barsLabel: "Encaissements des derniers mois",
     home: {
-      heroChantier: "Votre chantier du jour",
-      heroAppointment: "Votre prochain rendez-vous",
-      heroRequest: "La demande la plus pressée",
-      workDay: (index: number, count: number) => `Jour ${index} sur ${count}`,
+      previousMonth: (month: string, amount: string) =>
+        `${month.charAt(0).toUpperCase()}${month.slice(1)} : ${amount}`,
+      documentAction: "Mettre à jour",
+      workDay: (index: number, count: number) => `jour ${index} sur ${count}`,
+      from: (time: string) => `Dès ${time}`,
+      near: (km: number) => `à ${km}\u00a0km`,
       addPhoto: "Ajouter une photo",
       openChantier: "Ouvrir le chantier",
       seeRequest: "Voir la demande",
@@ -21575,6 +21736,18 @@ export const fr = {
       agenda: "Agenda",
       now: "Maintenant",
       emptyDay: "Rien de prévu aujourd'hui dans votre agenda.",
+      relativeDay: { today: "Aujourd'hui", tomorrow: "Demain" },
+      budgets: {
+        moins_1000: "moins de 1\u00a0000\u00a0€",
+        "1000_5000": "1\u00a0000 à 5\u00a0000\u00a0€",
+        "5000_15000": "5\u00a0000 à 15\u00a0000\u00a0€",
+        "15000_50000": "15\u00a0000 à 50\u00a0000\u00a0€",
+        plus_50000: "plus de 50\u00a0000\u00a0€",
+      },
+      appointmentAt: {
+        visite: (client: string) => `Visite chez ${client}`,
+        demarrage: (client: string) => `Démarrage chez ${client}`,
+      },
       kinds: {
         visite: "Visite",
         demarrage: "Démarrage",
@@ -21593,13 +21766,8 @@ export const fr = {
           `${month.charAt(0).toUpperCase()}${month.slice(1)} entier déjà dépassé`,
         en_cours: (percent: number, month: string) => `${percent}\u00a0% ${deMot(month)} entier`,
       },
-      previousMonth: (month: string, amount: string) =>
-        `${month.charAt(0).toUpperCase()}${month.slice(1)} : ${amount}`,
-      since: (month: string, amount: string) => `Depuis ${month} : ${amount}`,
       upcoming: "À venir",
-      upcomingHint: "Reste à payer sur vos devis signés",
       toCollect: "Soldes à réclamer",
-      toCollectHint: "Chantiers réceptionnés non soldés",
       money: "Argent",
       watchTitle: "À surveiller",
       documentNames: {
@@ -21618,14 +21786,12 @@ export const fr = {
         expired
           ? "Déposez un nouveau document pour rester visible des particuliers."
           : `Déposez le nouveau document avant le ${date} pour rester visible des particuliers.`,
-      documentAction: "Mettre à jour",
-      level: (level: number, points: number) => `Mon niveau · ${points} points`,
-      levelBadge: (level: number) => `Niveau ${level}`,
-      toNext: (points: number, reward: string | null) =>
-        reward
-          ? `Encore ${points} points pour la récompense : ${reward}`
-          : `Encore ${points} points pour le niveau suivant`,
-      maxLevel: "Dernier niveau atteint",
+      levelTitle: "Mon niveau",
+      points: (points: number, next: string) =>
+        `${points.toLocaleString("fr-FR")} points · ${next}`,
+      rewardAt: (points: number) => `récompense à ${points.toLocaleString("fr-FR")}`,
+      nextAt: (points: number) => `niveau suivant à ${points.toLocaleString("fr-FR")}`,
+      maxLevel: "dernier niveau atteint",
       review: (name: string) => `Nouvel avis ${deMot(name)}`,
       reviewScore: (score: number) => `Note ${score} sur 100`,
       respond: "Répondre",
@@ -21644,13 +21810,11 @@ export const fr = {
       whenAsap: "Dès que possible",
       whenUnknown: "Date à définir",
       whenDate: (date: string) => `À partir du ${date}`,
-      leftLine: (hours: number, who: string | null) =>
-        [hours > 0 ? `Encore ${hours}\u00a0h pour répondre` : "Délai dépassé", who]
-          .filter(Boolean)
-          .join(" · "),
       photos: (n: number) => `${n} photo${n > 1 ? "s" : ""}`,
-      mostUrgent: "La plus urgente",
-      mostUrgentShort: "plus urgente",
+      see: "Voir la demande",
+      toAnswer: "pour répondre",
+      answerTime: (time: string) => `Vous répondez en ${time} en moyenne.`,
+      doneCount: (n: number) => `${n} demande${n > 1 ? "s" : ""}`,
       unknown: "Non précisé",
       clientWords: "Ce que dit le client",
       accepted: "Rendez-vous fixé : la demande est devenue un chantier.",
@@ -21658,16 +21822,41 @@ export const fr = {
       gone: "Cette demande n'est plus disponible.",
       loading: "Chargement de la demande…",
     },
+    // Liste des chantiers rangée par « qui doit agir » (F-454, ADR 0616).
     chantiers: {
       all: "Tous",
       filtersLabel: "Filtrer par étape",
-      count: (n: number, ongoing: number) =>
-        `${n} chantier${n > 1 ? "s" : ""}${ongoing > 0 ? ` · ${ongoing} en travaux` : ""}`,
-      paid: (paid: string, total: string) => `${paid} payés sur ${total}`,
-      cover: "Photo du chantier",
+      groups: {
+        a_vous: "À vous de jouer",
+        en_cours: "En cours et à venir",
+        attente_client: "On attend le client",
+        termines: "Terminés",
+      },
+      count: (n: number) => `${n} chantier${n > 1 ? "s" : ""}`,
+      stageShort: (n: number, total: number) => `${n} sur ${total}`,
       progress: "Avancement",
-      stageOf: (n: number, total: number) => `Étape ${n} sur ${total}`,
+      paid: (paid: string, total: string) => `${paid} payés sur ${total}`,
       noMatch: "Aucun chantier dans cette étape.",
+      days: { today: "aujourd'hui", tomorrow: "demain" },
+      visit: (day: string, time: string) => `Visite ${day} à ${time}`,
+      starts: (day: string) => `Démarrage ${day}`,
+      until: (day: string) => `Jusqu'au ${day}`,
+      sentOn: (day: string) => `Envoyé ${day}`,
+      // Le geste attendu de l'artisan, et le bouton de la ligne.
+      tasks: {
+        faire_devis: { line: () => "Visite faite : devis à envoyer", action: "Faire le devis" },
+        revoir_devis: {
+          line: (client: string) => `${client} demande une modification`,
+          action: "Revoir le devis",
+        },
+        fixer_date: { line: () => "Il manque la date des travaux", action: "Fixer la date" },
+        declarer_fin: { line: () => "Dernier jour des travaux", action: "Travaux finis" },
+        lever_reserves: { line: () => "Réserves à lever", action: "Voir les réserves" },
+        noter_reception: {
+          line: (client: string) => `Travaux finis : à constater avec ${client}`,
+          action: "Noter la réception",
+        },
+      } satisfies Record<string, { line: (client: string) => string; action: string }>,
     },
     schedule: {
       title: "Échéancier",
@@ -21683,9 +21872,27 @@ export const fr = {
     money: {
       tab: "Vue d'ensemble",
       title: "Vue d'ensemble",
+      // « À faire rentrer » (F-454, ADR 0616) : paiements dus, devis à relancer ou à terminer.
+      followTitle: "À faire rentrer",
+      followEmpty: "Rien à relancer : tout est à jour.",
+      draft: "brouillon",
+      revision: "demande une modification",
+      sent: "envoyé",
+      remindedAgo: (ago: string) => `relancé ${ago}`,
+      actions: {
+        modifier: "Modifier",
+        terminer: "Terminer",
+        ouvrir: "Ouvrir",
+      },
+      actionOn: (action: string, title: string) => `${action} : ${title}`,
+      // Graphique : un mois touché se lit en grand.
       collectedIn: (month: string) => `Encaissé en ${month}`,
-      since: (month: string, amount: string, count: number) =>
-        `Depuis ${month} : ${amount} en ${count} paiement${count > 1 ? "s" : ""}`,
+      views: { collected: "Encaissé", margin: "Marge" },
+      viewsLabel: "Voir l'encaissé ou la marge",
+      bar: (month: string, amount: string) => `${month} : ${amount}`,
+      periodTotal: (amount: string, year: number | null) =>
+        year === null ? `${amount} en 12 mois` : `${amount} en ${year}`,
+      lastMonths: "12 derniers mois",
       upcoming: "À venir",
       upcomingHint: (n: number) =>
         n > 0
@@ -21698,25 +21905,34 @@ export const fr = {
       toCollectHint: (n: number) =>
         n > 0
           ? `${n} chantier${n > 1 ? "s" : ""} réceptionné${n > 1 ? "s" : ""} non soldé${n > 1 ? "s" : ""}`
-          : "Aucun chantier réceptionné non soldé",
+          : "Rien : tout est à jour",
       marginTitle: (month: string) => `Marge ${deMot(month)}`,
-      marginHint: "Facturé − dépenses (HT)",
+      marginNote: "facturé moins dépenses",
       invoiced: "Facturé HT",
       expenses: (n: number) => `Dépenses HT · ${n} pièce${n > 1 ? "s" : ""}`,
       // « Marge de mes chantiers » (lot 115 B, F-301, ADR 0494).
       profitsTitle: "Marge de mes chantiers",
+      profitsLine: (n: number, range: readonly [number, number] | null) =>
+        `${n} chantier${n > 1 ? "s" : ""}${
+          range === null
+            ? ""
+            : range[0] === range[1]
+              ? `, ${range[0]}\u00a0%`
+              : `, de ${range[0]} à ${range[1]}\u00a0%`
+        }`,
       profitLine: (client: string | null, n: number) =>
         [client, `${n} dépense${n > 1 ? "s" : ""}`].filter(Boolean).join(" · "),
       profitPercent: (percent: number) => `${percent} %`,
       profitLoss: "à perte",
       openProfit: (title: string) => `Ouvrir l'argent du chantier ${title}`,
-      quotesTitle: "Devis récents",
+      signatureTitle: "Taux de signature",
+      signatureLine: (rate: string | null, average: string | null) =>
+        [rate, average ? `devis moyen ${average}` : null].filter(Boolean).join(" · ") ||
+        "Aucun devis signé sur 6 mois",
+      signatureHint: "Part des devis envoyés depuis 6 mois que vos clients ont signés.",
       allQuotes: "Voir tous les devis",
-      noQuotes: "Aucun devis pour l'instant.",
-      states: { brouillon: "Brouillon", envoye: "Envoyés", signe: "Signés", refuse: "Refusés" },
-      stateCount: (state: string, n: number) => `${state} ${n}`,
-      sentOn: (date: string) => `envoyé le ${date}`,
-      openQuote: (title: string) => `Ouvrir le devis « ${title} »`,
+      autoHint: "Un rappel à 7, 15 et 30 jours",
+      states: { brouillon: "Brouillons", envoye: "Envoyés", signe: "Signés", refuse: "Refusés" },
       marginLabel: (month: string) => `Répartition ${deMot(month)} : facturé et dépenses`,
       error: "Impossible d'afficher votre argent pour le moment. Réessayez dans quelques instants.",
     },

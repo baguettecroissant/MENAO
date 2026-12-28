@@ -1,4 +1,5 @@
 import {
+  EXPENSE_FILTERS,
   expenseMonthFigures,
   expenseStatus,
   expensesSummary,
@@ -9,17 +10,18 @@ import {
   type ExpenseStatus,
   type EInvoiceConnectionView,
 } from "@menao/core";
-import { Search } from "lucide-react";
+import { FolderOpen, Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
-import { ListFilters, ListHeader, ListPanel, ListRow, type ListTone } from "@/components/list-kit";
+import { ListHeader, ListPanel, ListRow, type ListTone } from "@/components/list-kit";
 import { MoreMenu } from "@/components/more-menu";
 import { MiniSheet } from "@/components/objects/sheet";
-import { inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { formatCentsSigned } from "@/lib/format";
+import { formatCentsSigned, formatDayMonthAbbr } from "@/lib/format";
 import { ExampleBadge, ExampleLock } from "./examples";
-import { MoneyFigures } from "./money-figures";
+import { FoldGroup, FoldRow } from "./fold";
+import { MonthLists } from "./month-lists";
+import { SubmitSelect } from "./submit-select";
 
 const t = fr.pro.expenses;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -27,11 +29,6 @@ const roundEuros = new Intl.NumberFormat("fr-FR", {
   style: "currency",
   currency: "EUR",
   maximumFractionDigits: 0,
-});
-const shortDate = new Intl.DateTimeFormat("fr-FR", {
-  day: "2-digit",
-  month: "2-digit",
-  timeZone: "Europe/Paris",
 });
 
 /** Couleur du statut ; l'orangé reste à « À classer », qui demande une action. */
@@ -42,8 +39,9 @@ export const EXPENSE_STATUS_TONE: Record<ExpenseStatus, ListTone> = {
 };
 
 /**
- * Dépenses de l'artisan (F-62), en lignes (ADR 0189) : filtres avec le reste à payer et la part
- * en retard, recherche, puis une ligne par dépense (chantier ou « À classer », montant, état).
+ * Dépenses de l'artisan (F-62 ; F-454, ADR 0616) : ce qui reste à payer d'abord (la plus proche
+ * échéance en tête), les dépenses à classer en une ligne, puis les dépenses payées par mois. Avec
+ * un filtre ou une recherche : la liste simple.
  * « Ajouter » seul en bouton principal ; exporter, envoi au comptable et factures électroniques
  * dans « … ». Exemples (ADR 0184) : pastille « Exemple », actions inactives, lignes sans lien.
  */
@@ -75,10 +73,13 @@ export function ExpenseList({
     (e) => matchesExpenseFilter(e, filter, today) && matchesExpenseQuery(e, query),
   );
   const summary = expensesSummary(expenses, today);
-  const href = (value: ExpenseFilter) =>
-    `${base}/depenses${value === "toutes" ? "" : `?statut=${value}`}`;
-  const paidCount = expenses.length - summary.toPayCount;
-  const fig = fr.pro.sheet.figures;
+  // Sans filtre ni recherche : ce qui reste à payer d'abord, puis les dépenses payées, par mois.
+  const grouped = filter === "toutes" && !query;
+  const toPay = expenses
+    .filter((e) => !e.paid_on)
+    .sort((x, y) => (x.due_on ?? "9999").localeCompare(y.due_on ?? "9999"));
+  const paid = expenses.filter((e) => e.paid_on);
+  const toClassify = expenses.filter((e) => matchesExpenseFilter(e, "a_classer", today)).length;
   const month = expenseMonthFigures(
     expenses.map((e) => ({
       issuedOn: e.issued_on,
@@ -88,29 +89,54 @@ export function ExpenseList({
     today,
   );
 
+  const row = (expense: ExpenseRow) => {
+    const status = expenseStatus(expense, today);
+    const chantier = expense.chantier_title ?? <span className="text-warning">{t.toClassify}</span>;
+    return (
+      <ListRow
+        key={expense.id}
+        href={example ? undefined : `/pro/depenses/${expense.id}`}
+        label={t.open(expense.title)}
+        visual={<MiniSheet kind={expense.document_mime || example ? "ticket" : "sans_piece"} />}
+        title={expense.title}
+        badge={example ? <ExampleBadge /> : undefined}
+        detail={
+          <>
+            {[formatDayMonthAbbr(expense.issued_on), expense.supplier_name]
+              .filter(Boolean)
+              .join(" · ")}
+            <span className="md:hidden"> · {chantier}</span>
+          </>
+        }
+        context={chantier}
+        value={
+          expense.total_ttc_cents < 0 ? (
+            <span className="text-danger">{formatCentsSigned(expense.total_ttc_cents)}</span>
+          ) : (
+            euros.format(expense.total_ttc_cents / 100)
+          )
+        }
+        status={{ text: t.statuses[status], tone: EXPENSE_STATUS_TONE[status] }}
+      />
+    );
+  };
+
   return (
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 pt-5 pb-10 sm:px-6">
-        <MoneyFigures
-          label={fig.expensesLabel}
-          cells={[
-            {
-              label: fig.spentMonth,
-              value: roundEuros.format(Math.round(month.monthCents / 100)),
-              hint: fig.spentMonthHint(month.monthCount, euros.format(month.monthTvaCents / 100)),
-            },
-            {
-              label: fig.toPay,
-              value: roundEuros.format(Math.round(summary.toPayCents / 100)),
-              hint: fig.toPayHint(
-                summary.overdueCount > 0 ? euros.format(summary.overdueCents / 100) : null,
-              ),
-            },
-          ]}
-        />
         <ListHeader
           level={2}
           title={t.title}
+          detail={
+            expenses.length === 0
+              ? undefined
+              : month.monthCount > 0
+                ? t.monthLine(
+                    roundEuros.format(Math.round(month.monthCents / 100)),
+                    roundEuros.format(Math.round(month.monthTvaCents / 100)),
+                  )
+                : t.nothingYet
+          }
           actions={
             <ExampleLock locked={example}>
               <div className="flex items-center gap-2">
@@ -163,101 +189,87 @@ export function ExpenseList({
           <EmptyState illustration="documents">{t.empty}</EmptyState>
         ) : (
           <>
-            <ListFilters
-              label={t.filtersLabel}
-              items={[
-                {
-                  href: href("toutes"),
-                  label: t.filters.toutes,
-                  detail: String(expenses.length),
-                  active: filter === "toutes",
-                },
-                {
-                  href: href("a_payer"),
-                  label: t.filters.a_payer,
-                  detail: euros.format(summary.toPayCents / 100),
-                  active: filter === "a_payer",
-                },
-                {
-                  href: href("en_retard"),
-                  label: t.filters.en_retard,
-                  detail: euros.format(summary.overdueCents / 100),
-                  active: filter === "en_retard",
-                  tone: summary.overdueCount > 0 ? "danger" : undefined,
-                },
-                {
-                  href: href("paye"),
-                  label: t.filters.paye,
-                  detail: String(paidCount),
-                  active: filter === "paye",
-                },
-              ]}
-            />
-            <form role="search" action={`${base}/depenses`} className="relative">
-              {filter !== "toutes" && <input type="hidden" name="statut" value={filter} />}
-              <label htmlFor="expense-search" className="sr-only">
-                {t.searchLabel}
-              </label>
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-subtle-foreground"
-              />
-              <input
-                id="expense-search"
-                type="search"
-                name="q"
-                defaultValue={query}
-                placeholder={t.searchPlaceholder}
-                className={`${inputClasses} min-h-11 pl-11`}
+            <form role="search" action={`${base}/depenses`} className="flex items-center gap-2.5">
+              <span className="relative min-w-0 flex-1">
+                <label htmlFor="expense-search" className="sr-only">
+                  {t.searchLabel}
+                </label>
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-muted-foreground"
+                />
+                <input
+                  id="expense-search"
+                  type="search"
+                  name="q"
+                  defaultValue={query}
+                  placeholder={fr.pro.lists.search}
+                  className="h-12 w-full rounded-pill border border-border bg-surface pr-4 pl-12 text-base text-foreground placeholder:text-muted-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                />
+              </span>
+              <SubmitSelect
+                name="statut"
+                label={t.filtersLabel}
+                value={filter}
+                options={EXPENSE_FILTERS.map((value) => ({ value, label: t.filters[value] }))}
               />
               <button type="submit" className="sr-only">
                 {t.searchSubmit}
               </button>
             </form>
-            {rows.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t.noResults}</p>
+            {!grouped ? (
+              rows.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t.noResults}</p>
+              ) : (
+                <ListPanel label={t.filters[filter]}>{rows.map(row)}</ListPanel>
+              )
             ) : (
-              <ListPanel label={t.title}>
-                {rows.map((expense) => {
-                  const status = expenseStatus(expense, today);
-                  const chantier = expense.chantier_title ?? (
-                    <span className="text-warning">{t.toClassify}</span>
-                  );
-                  return (
-                    <ListRow
-                      key={expense.id}
-                      href={example ? undefined : `/pro/depenses/${expense.id}`}
-                      label={t.open(expense.title)}
-                      visual={
-                        <MiniSheet
-                          kind={expense.document_mime || example ? "ticket" : "sans_piece"}
-                        />
-                      }
-                      title={expense.title}
-                      badge={example ? <ExampleBadge /> : undefined}
-                      detail={
-                        <>
-                          {[shortDate.format(new Date(expense.issued_on)), expense.supplier_name]
-                            .filter(Boolean)
-                            .join(" · ")}
-                          <span className="md:hidden"> · {chantier}</span>
-                        </>
-                      }
-                      context={chantier}
-                      value={
-                        expense.total_ttc_cents < 0 ? (
-                          <span className="text-danger">
-                            {formatCentsSigned(expense.total_ttc_cents)}
-                          </span>
-                        ) : (
-                          euros.format(expense.total_ttc_cents / 100)
-                        )
-                      }
-                      status={{ text: t.statuses[status], tone: EXPENSE_STATUS_TONE[status] }}
+              <>
+                {toPay.length > 0 && (
+                  <section aria-labelledby="depenses-a-payer" className="flex flex-col gap-3">
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-0.5">
+                      <h2 id="depenses-a-payer" className="text-[1.3125rem] leading-tight">
+                        {t.filters.a_payer}
+                      </h2>
+                      {summary.overdueCount > 0 && (
+                        <span className="text-sm font-semibold text-danger">
+                          {t.overdue(euros.format(summary.overdueCents / 100))}
+                        </span>
+                      )}
+                      <span className="ml-auto font-display text-[1.3125rem] font-bold tabular-nums">
+                        {euros.format(summary.toPayCents / 100)}
+                      </span>
+                    </div>
+                    <ListPanel label={t.filters.a_payer}>{toPay.map(row)}</ListPanel>
+                  </section>
+                )}
+                {toClassify > 0 && (
+                  <FoldGroup>
+                    <FoldRow
+                      href={`${base}/depenses?statut=a_classer`}
+                      icon={FolderOpen}
+                      title={t.filters.a_classer}
+                      detail={t.toClassifyLine(toClassify)}
                     />
-                  );
-                })}
-              </ListPanel>
+                  </FoldGroup>
+                )}
+                {paid.length > 0 && (
+                  <section aria-labelledby="depenses-payees" className="flex flex-col gap-3">
+                    <h2 id="depenses-payees" className="px-0.5 text-[1.3125rem] leading-tight">
+                      {t.filters.paye}
+                    </h2>
+                    <MonthLists
+                      rows={paid}
+                      dateOf={(e) => e.issued_on}
+                      centsOf={(e) => e.total_ttc_cents}
+                      countOf={(list) => t.countLine(list.length)}
+                      open={1}
+                    >
+                      {row}
+                    </MonthLists>
+                  </section>
+                )}
+              </>
             )}
           </>
         )}

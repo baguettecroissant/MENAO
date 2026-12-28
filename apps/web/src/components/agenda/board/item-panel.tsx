@@ -37,7 +37,8 @@ import {
 } from "@/lib/artisan/agenda-board-actions";
 import { formatDay, formatDayLong, formatPhone, formatTime } from "@/lib/format";
 import { ConfirmationMark } from "./confirmation-mark";
-import { endOf, routeHref } from "./item-card";
+import { endOf } from "./item-card";
+import { routeHref } from "@/lib/route-href";
 import { colorOf, kindLabel, placeOf } from "./look";
 
 const t = fr.pro.agenda;

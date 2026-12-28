@@ -2,7 +2,6 @@
 
 import { exampleChantierRows, spaceExamplesShown, teamCan, upcomingAgenda } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { PageLoading } from "@/components/page-loading";
@@ -15,7 +14,11 @@ import { RequestsView } from "@/components/pro/requests-view";
 import { RequestPreview } from "@/components/pro/live/request-preview";
 import { fr } from "@/i18n/fr";
 import { PRO_KEY, agendaActivityQuery } from "@/lib/artisan/agenda-queries";
-import { chantierCardsKey, fetchChantierCards } from "@/lib/artisan/chantier-cards-data";
+import {
+  chantierCardsKey,
+  fetchChantierCards,
+  NO_CHANTIER_CARDS,
+} from "@/lib/artisan/chantier-cards-data";
 import { dashboardModel } from "@/lib/artisan/dashboard-data";
 import { EXAMPLES_BASE } from "@/lib/artisan/examples-base";
 import { dashboardQuery, requestsQuery } from "@/lib/artisan/menu-queries";
@@ -44,7 +47,6 @@ export function DashboardScreen() {
 
 function OwnerDashboard() {
   const space = useProSpace();
-  const params = useSearchParams();
   const [supabase] = useState(createClient);
   const [now] = useState(() => new Date());
   const queryClient = useQueryClient();
@@ -54,7 +56,7 @@ function OwnerDashboard() {
   const patron = space.teamPosition === "patron";
   return (
     <DashboardView
-      {...dashboardModel(data, space, now, params.get("annee"))}
+      {...dashboardModel(data, space, now)}
       banner={
         data.examples ? (
           <ExamplesCard />
@@ -96,6 +98,7 @@ function WorkerDashboard() {
         startsAt: at,
         title: row.title,
         place: row.adresse || [row.code_postal, row.ville_nom].filter(Boolean).join(" "),
+        client: null,
       }))}
       chantiers={chantiers}
     />
@@ -156,8 +159,7 @@ export function ChantiersScreen() {
   const money = teamCan(space.teamPosition, "money");
   const { data: cards } = useQuery({
     queryKey: chantierCardsKey(space.artisanId, money),
-    queryFn: () =>
-      activity ? fetchChantierCards(supabase, activity, money) : { photos: {}, money: {} },
+    queryFn: () => (activity ? fetchChantierCards(supabase, activity, money) : NO_CHANTIER_CARDS),
     enabled: Boolean(activity),
   });
   useLiveRefresh("chantiers", space.artisanId, LIVE, PRO_KEY);
@@ -174,8 +176,14 @@ export function ChantiersScreen() {
   return (
     <ChantiersView
       rows={examples ? exampleChantierRows(now) : rows}
-      photos={examples ? undefined : cards?.photos}
-      money={examples ? undefined : cards?.money}
+      now={now}
+      can={(task) =>
+        teamCan(
+          space.teamPosition,
+          task === "faire_devis" || task === "revoir_devis" ? "money" : "chantierDecisions",
+        )
+      }
+      {...(examples ? {} : cards)}
       base={examples ? EXAMPLES_BASE : undefined}
       example={examples}
       notice={examples ? <SpaceExamplesNotice /> : undefined}

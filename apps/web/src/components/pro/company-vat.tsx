@@ -3,6 +3,7 @@
 import { VAT_REGIMES, type VatRegime } from "@menao/core";
 import { centsToEurosInput } from "@menao/validation";
 import { useQueryClient } from "@tanstack/react-query";
+import { Percent } from "lucide-react";
 import { useActionState, useState } from "react";
 import { Alert, Button, FieldError, Hint, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -10,6 +11,7 @@ import { MONEY_KEY } from "@/lib/artisan/money-data";
 import { COMPANY_KEY } from "@/lib/artisan/menu-queries";
 import { saveVatSettings } from "@/lib/artisan/vat-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { HashFold } from "./hash-fold";
 
 const t = fr.pro.company.vat;
 
@@ -17,6 +19,8 @@ export type CompanyVat = {
   /** Régime enregistré, sinon celui proposé d'après la forme juridique. */
   regime: VatRegime;
   debits: boolean;
+  /** Régime confirmé par le responsable (lot 118) ; sinon, la ligne le demande. */
+  confirmed: boolean;
   immatriculation: string | null;
   capitalCents: number | null;
   /** Entrepreneur individuel : pas de capital social, « EI » ajouté au nom. */
@@ -31,11 +35,11 @@ export type CompanyVat = {
 };
 
 /**
- * « Ma TVA et mes factures » (lot 118, F-311, ADR 0502), sous l'identité de l'entreprise : régime,
- * exigibilité de la TVA et mentions des factures. Enregistré par la base, puis la page et le
- * bandeau d'Argent sont relus.
+ * « TVA et mentions des factures » (lot 118, F-311, ADR 0502), une ligne d'« Être payé » qui
+ * s'ouvre sur place (F-454, ADR 0616) : régime, exigibilité de la TVA et mentions des factures.
+ * Enregistré par la base, puis la page et le bandeau d'Argent sont relus.
  */
-export function CompanyVatCard({ vat, example = false }: { vat: CompanyVat; example?: boolean }) {
+export function CompanyVatFold({ vat, example = false }: { vat: CompanyVat; example?: boolean }) {
   const queryClient = useQueryClient();
   const [state, formAction, pending] = useActionState(
     async (prev: Awaited<ReturnType<typeof saveVatSettings>>, formData: FormData) => {
@@ -59,15 +63,22 @@ export function CompanyVatCard({ vat, example = false }: { vat: CompanyVat; exam
   const regimeError = errors?.regime?.[0];
 
   return (
-    <section
+    <HashFold
       id="tva"
-      aria-labelledby="entreprise-tva"
-      className="scroll-mt-24 rounded-card border border-border bg-surface p-4 shadow-card sm:px-[1.125rem]"
+      icon={Percent}
+      title={t.rowTitle}
+      detail={
+        vat.confirmed ? (
+          fr.pro.company.einvoice.ereporting.vatValue(
+            t.regime.options[vat.regime].title,
+            vat.regime === "franchise" ? null : vat.debits,
+          )
+        ) : (
+          <span className="font-medium text-warning">{t.toConfirm}</span>
+        )
+      }
     >
-      <h2 id="entreprise-tva" className="font-sans text-base font-semibold">
-        {t.title}
-      </h2>
-      <p className="pb-3 text-[0.8125rem] text-muted-foreground">{t.hint}</p>
+      <p className="text-sm text-muted-foreground">{t.hint}</p>
       <form action={formAction} noValidate className="flex flex-col gap-5">
         {state.error && <Alert tone="error">{state.error}</Alert>}
         <input type="hidden" name="regime" value={regime} />
@@ -189,7 +200,7 @@ export function CompanyVatCard({ vat, example = false }: { vat: CompanyVat; exam
           </div>
         )}
       </form>
-    </section>
+    </HashFold>
   );
 }
 

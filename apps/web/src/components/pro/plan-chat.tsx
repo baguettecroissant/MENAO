@@ -446,6 +446,7 @@ export function PlanChat({
             e.preventDefault();
             ask(draft);
           }}
+          data-dock=""
           className="sticky bottom-0 z-20 -mx-4 flex flex-col gap-2 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:px-6 xl:static xl:mx-0 xl:bg-surface xl:px-5 xl:backdrop-blur-none"
         >
           {error && <Alert tone="error">{error}</Alert>}

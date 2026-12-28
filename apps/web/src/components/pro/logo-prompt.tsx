@@ -1,12 +1,12 @@
 "use client";
 
 import { MAX_UPLOAD_BYTES } from "@menao/core";
-import { Check, ImagePlus } from "lucide-react";
+import { Image as ImageIcon } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
-import { Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { processUpload } from "@/lib/artisan/actions";
 import { resizeImage, uploadRaw } from "@/lib/upload/client";
+import { FoldLine, FoldRow } from "./fold";
 
 const t = fr.pro.onboarding.company.logo;
 const up = fr.pro.onboarding.upload;
@@ -14,9 +14,9 @@ const up = fr.pro.onboarding.upload;
 const LOGO_MAX_SIDE = 600;
 
 /**
- * Rappel du logo dans l'éditeur de devis (ADR 0300), tant que l'entreprise n'en a pas. Un seul
- * bouton (F-377) : choisir le fichier l'envoie aussitôt, par le circuit de « Mon entreprise »
- * (ADR 0038).
+ * Rappel du logo dans l'éditeur de devis (ADR 0300 ; en une ligne depuis F-454), tant que
+ * l'entreprise n'en a pas : choisir le fichier l'envoie aussitôt, par le circuit de « Mon
+ * entreprise » (ADR 0038).
  */
 export function LogoPrompt({ userId, onSent }: { userId: string; onSent: () => void }) {
   const input = useRef<HTMLInputElement>(null);
@@ -44,46 +44,9 @@ export function LogoPrompt({ userId, onSent }: { userId: string; onSent: () => v
     });
   }
 
-  if (sent) {
-    return (
-      <p
-        role="alert"
-        className="flex items-center gap-2 rounded-card border border-success/25 bg-success-soft px-4 py-3 text-sm font-semibold text-success"
-      >
-        <Check aria-hidden="true" className="size-4" strokeWidth={2.6} />
-        {up.status.ok}
-      </p>
-    );
-  }
+  if (sent) return <FoldLine icon={ImageIcon} title={t.rowTitle} detail={up.status.ok} />;
   return (
-    <section
-      aria-labelledby="logo-prompt"
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-primary/25 bg-primary-softer px-3.5 py-3 sm:px-4"
-    >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface text-primary-strong shadow-card">
-        <ImagePlus aria-hidden="true" className="size-[1.125rem]" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <h2
-          id="logo-prompt"
-          className="text-sm leading-tight font-semibold text-pretty sm:text-[0.9375rem]"
-        >
-          {t.promptTitle}
-        </h2>
-        <p className="mt-0.5 text-[0.8125rem] text-label max-sm:hidden">{t.promptText}</p>
-      </div>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        block={false}
-        className="max-sm:px-3 max-sm:text-[0.8125rem]"
-        disabled={sending}
-        title={t.hint}
-        onClick={() => input.current?.click()}
-      >
-        {sending ? up.sending : t.send}
-      </Button>
+    <>
       <input
         ref={input}
         type="file"
@@ -97,11 +60,24 @@ export function LogoPrompt({ userId, onSent }: { userId: string; onSent: () => v
           if (file) send(file);
         }}
       />
-      {error && (
-        <p role="alert" className="w-full text-[0.8125rem] text-danger">
-          {error}
-        </p>
-      )}
-    </section>
+      <FoldRow
+        icon={ImageIcon}
+        title={t.rowTitle}
+        detail={
+          error ? (
+            <span role="alert" className="text-danger">
+              {error}
+            </span>
+          ) : sending ? (
+            up.sending
+          ) : (
+            t.rowMissing
+          )
+        }
+        onClick={() => {
+          if (!sending) input.current?.click();
+        }}
+      />
+    </>
   );
 }

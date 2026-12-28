@@ -160,7 +160,10 @@ export function GuideBar({
   children: ReactNode;
 }) {
   return (
-    <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface px-4 py-3 shadow-[0_-6px_18px_rgb(0_0_0/0.06)]">
+    <div
+      data-dock=""
+      className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface px-4 py-3 shadow-[0_-6px_18px_rgb(0_0_0/0.06)]"
+    >
       {back}
       {text ? (
         <span className="flex flex-1 items-start gap-2 text-sm text-label max-sm:order-first max-sm:basis-full sm:min-w-48">

@@ -21,9 +21,6 @@ import { type LibraryTab, LibraryView } from "@/components/pro/library-view";
 import { MenaoLibraryStart } from "@/components/pro/menao-library-start";
 import { MoneyEnsembleView } from "@/components/pro/live/money-ensemble-view";
 import { PaymentMoment } from "@/components/pro/live/payment-moment";
-import { MoneyFollowUp, MoneyRefunds } from "@/components/pro/money-follow-up";
-import { MoneyRetentions } from "@/components/pro/money-retentions";
-import { MoneyTransfers } from "@/components/pro/money-transfers";
 import { QuoteList } from "@/components/pro/quote-list";
 import { SectionTabs } from "@/components/pro/section-tabs";
 import { VatBanner } from "@/components/pro/vat-banner";
@@ -56,6 +53,8 @@ import {
   invoicesKey,
   moneyEnsembleKey,
   moneyOverviewKey,
+  fetchQuoteReminders,
+  quoteRemindersKey,
   quotesKey,
   vatPendingKey,
 } from "@/lib/artisan/money-data";
@@ -87,10 +86,10 @@ function MoneyFrame({ children }: { children: ReactNode }) {
 }
 
 /**
- * « Vue d'ensemble » d'Argent (lot 102, F-246, ADR 0444) : le mois, ce qui est à venir, la marge,
- * les devis récents et le chiffre d'affaires ; carte « Paiement reçu » quand un paiement arrive.
- * Lot 104 (ADR 0447) : l'ancien onglet « Suivi » y vient, avec ce qui reste à encaisser et les
- * relances automatiques, quand la formule comprend l'agent comptable avancé (ADR 0237).
+ * « Vue d'ensemble » d'Argent (lot 102, F-246, ADR 0444 ; simplifiée par F-454, ADR 0616) : ce
+ * qu'il faut faire rentrer, les mois, les marges ; carte « Paiement reçu » quand un paiement arrive.
+ * Les paiements dus et les relances automatiques, quand la formule comprend l'agent comptable
+ * avancé (ADR 0237).
  */
 export function MoneyEnsembleScreen() {
   const { artisanId, teamPosition } = useProSpace();
@@ -138,6 +137,9 @@ export function MoneyEnsembleScreen() {
         <>
           <MoneyEnsembleView
             model={model}
+            overview={overview ?? null}
+            followed={Boolean(overview?.included && advanced === true)}
+            now={now}
             notice={
               notices.length === 0 ? null : notices.length === 1 ? (
                 notices[0]
@@ -145,19 +147,7 @@ export function MoneyEnsembleScreen() {
                 <div className="flex flex-col gap-3">{notices}</div>
               )
             }
-          >
-            {overview?.included && advanced === true ? (
-              <MoneyFollowUp overview={overview} now={now} />
-            ) : overview ? (
-              <div className="flex flex-col gap-4">
-                <MoneyRetentions retentions={overview.retentions} />
-                <div className="flex flex-col gap-4 lg:max-w-[21rem]">
-                  <MoneyTransfers transfers={overview.transfers} />
-                  <MoneyRefunds refunds={overview.refunds} />
-                </div>
-              </div>
-            ) : null}
-          </MoneyEnsembleView>
+          />
           <PaymentMoment artisanId={artisanId} payment={model.lastPayment} />
         </>
       ) : isError ? (
@@ -179,6 +169,12 @@ export function QuotesScreen() {
     queryKey: quotesKey(artisanId),
     queryFn: () => fetchQuotes(supabase),
   });
+  // « Relancer » d'un toucher (F-454) : dernière relance de chaque devis en attente.
+  const { data: reminders } = useQuery({
+    queryKey: quoteRemindersKey(artisanId),
+    queryFn: () => fetchQuoteReminders(supabase),
+  });
+  const [now] = useState(() => new Date());
   useLiveRefresh("devis", artisanId, LIVE, MONEY_KEY);
   // Retour de « Envoyer le devis » (maquette « Devis envoyé »).
   const justSentId = params.get("envoye");
@@ -188,7 +184,8 @@ export function QuotesScreen() {
       {quotes ? (
         <QuoteList
           quotes={quotes}
-          tab={params.get("onglet") === "envoyes" ? "envoyes" : "a-envoyer"}
+          reminders={reminders ?? null}
+          now={now}
           justSentTo={justSent ? justSent.client_name : null}
         />
       ) : (

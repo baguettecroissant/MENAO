@@ -1,8 +1,8 @@
-import { EyeOff, QrCode } from "lucide-react";
-import type { Route } from "next";
+import { EyeOff, Gift, Globe, QrCode } from "lucide-react";
 import type { ComponentProps } from "react";
 import { ArtisanCard, type ArtisanCardData } from "@/components/business-card/artisan-card";
 import { CardThumb } from "@/components/business-card/card-view";
+import { Fold, FoldGroup, FoldRow } from "@/components/pro/fold";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { ShareCard } from "./share-card";
@@ -12,8 +12,8 @@ const t = fr.pro.share;
 
 /**
  * Ma vitrine › « Partager » (lot 104, F-249, ADR 0447) : tout ce qui sert à se faire connaître.
- * À gauche, la carte « Nuit » (QR de la fiche, lien, WhatsApp) et les cartes de visite à
- * imprimer ; à droite, la fiche sur internet (Google, badge) et le parrainage d'un confrère.
+ * D'abord la carte avec le QR code de la fiche (lien, WhatsApp) ; puis une ligne chacun (F-454,
+ * ADR 0616) : cartes à imprimer, parrainage d'un confrère, fiche sur internet (Google, badge).
  * Fiche retirée du site public par l'équipe : un encadré le dit au-dessus du QR code (point 130).
  */
 export function SharePanel({
@@ -45,47 +45,57 @@ export function SharePanel({
               {t.unavailable}
             </p>
           )}
+        </div>
+        <FoldGroup className={focus === "referral" ? "max-lg:order-first" : ""}>
           {card && (
-            <section
-              aria-labelledby="partager-cartes"
-              className="flex flex-wrap items-center gap-4 rounded-card border border-border bg-surface p-[1.125rem] shadow-card"
-            >
-              {printedCard && (
-                <span className="flex shrink-0 py-1.5 pr-1">
-                  {(["nuit", "relief"] as const).map((model, i) => (
-                    <CardThumb
-                      key={model}
-                      className={`[--card-scale:0.36] ${i ? "-ml-[4.6rem] translate-y-1.5 rotate-3" : "-rotate-6"}`}
-                    >
-                      <ArtisanCard
-                        model={model}
-                        card={printedCard}
-                        qr={card.qr}
-                        texts={fr.pro.businessCards}
-                      />
-                    </CardThumb>
-                  ))}
-                </span>
-              )}
-              <span className="flex min-w-0 flex-1 flex-col">
-                <h2 id="partager-cartes" className="font-sans text-[0.97rem] font-semibold">
-                  {t.cardsTitle}
-                </h2>
-                <span className="text-[0.84rem] text-muted-foreground">{t.cardsText}</span>
-              </span>
-              <ButtonLink href={"/pro/cartes-de-visite" as Route} variant="secondary" block={false}>
-                <QrCode aria-hidden="true" className="size-4" />
-                {t.cardsAction}
-              </ButtonLink>
-            </section>
+            <FoldRow
+              href="/pro/cartes-de-visite"
+              icon={QrCode}
+              visual={
+                printedCard && (
+                  <span className="flex shrink-0 py-1 pr-1">
+                    {(["nuit", "relief"] as const).map((model, i) => (
+                      <CardThumb
+                        key={model}
+                        className={`[--card-scale:0.24] ${i ? "-ml-[3.4rem] translate-y-1 rotate-3" : "-rotate-6"}`}
+                      >
+                        <ArtisanCard
+                          model={model}
+                          card={printedCard}
+                          qr={card.qr}
+                          texts={fr.pro.businessCards}
+                        />
+                      </CardThumb>
+                    ))}
+                  </span>
+                )
+              }
+              title={t.cardsTitle}
+              detail={t.cardsText}
+            />
           )}
-        </div>
-        <div
-          className={`flex min-w-0 flex-col gap-4 ${focus === "referral" ? "max-lg:order-first" : ""}`}
-        >
-          {webPresence && <WebPresence {...webPresence} />}
-          {referral && <ShareCard card={null} referral={referral} />}
-        </div>
+          {referral && (
+            <Fold
+              icon={Gift}
+              title={fr.pro.hub.referral.title}
+              detail={t.referralText}
+              open={focus === "referral"}
+            >
+              <div>
+                <ShareCard card={null} referral={referral} />
+              </div>
+            </Fold>
+          )}
+          {webPresence && (
+            <Fold
+              icon={Globe}
+              title={fr.pro.publicProfile.web.title}
+              detail={webPresence.visible ? t.webText : t.webHidden}
+            >
+              <WebPresence {...webPresence} />
+            </Fold>
+          )}
+        </FoldGroup>
       </div>
     </main>
   );

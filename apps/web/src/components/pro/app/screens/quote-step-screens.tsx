@@ -69,7 +69,6 @@ export function QuotePreviewScreen({ params }: ScreenProps) {
       <QuoteHeader
         backHref={editorHref}
         backLabel={t.preview.back}
-        title={t.title}
         {...view.header}
         step="apercu"
         chantierId={id}
@@ -155,7 +154,6 @@ export function QuoteSendScreen({ params }: ScreenProps) {
       <QuoteHeader
         backHref={`/pro/chantiers/${id}/devis`}
         backLabel={t.preview.back}
-        title={t.title}
         {...view.header}
         step="envoi"
         chantierId={id}

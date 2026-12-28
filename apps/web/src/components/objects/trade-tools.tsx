@@ -55,9 +55,10 @@ const COLUMNS = 3;
 const ROWS = 2;
 
 /** Même dossier, même outil : la case (ou la rangée, parfois en miroir) vient de l'identifiant. */
-function cell(seed: string, show: "one" | "two" | "row") {
+function cell(seed: string, show: "one" | "two" | "row" | "all") {
   let sum = 7;
   for (const letter of seed) sum = (sum * 31 + letter.charCodeAt(0)) >>> 0;
+  if (show === "all") return { at: 0.5, row: 0, mirror: false };
   if (show === "row") return { at: 0.5, row: sum % ROWS, mirror: (sum >> 1) % 2 === 1 };
   const col = sum % COLUMNS;
   return {
@@ -80,7 +81,8 @@ export function TradeTools({
   trade: string | null | undefined;
   /** Identifiant du chantier ou de la demande. */
   seed: string;
-  show?: "one" | "two" | "row";
+  /** `all` : les deux rangées, pour la vignette carrée en tête d'une fiche (F-454). */
+  show?: "one" | "two" | "row" | "all";
   className?: string;
 }) {
   const sheet = trade ? SHEETS[trade] : undefined;
@@ -89,6 +91,7 @@ export function TradeTools({
     <span
       aria-hidden="true"
       data-mirror={mirror ? "" : undefined}
+      data-all={show === "all" ? "" : undefined}
       className={`tt ${className}`}
       style={{ "--at": String(at), "--row": String(row) } as CSSProperties}
     >

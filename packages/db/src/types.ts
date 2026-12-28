@@ -12584,6 +12584,13 @@ export type Database = {
         }[];
       };
       artisan_quote_link: { Args: { p_quote_id: string }; Returns: string };
+      artisan_quote_reminders: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          quote_id: string;
+          reminded_at: string;
+        }[];
+      };
       artisan_quotes: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -12646,6 +12653,7 @@ export type Database = {
         Args: { p_note: string; p_piece_id: string; p_reason: string };
         Returns: string;
       };
+      artisan_remind_quote: { Args: { p_quote_id: string }; Returns: string };
       artisan_remove_logo: { Args: Record<PropertyKey, never>; Returns: string };
       artisan_remove_plan_room: {
         Args: { p_room_id: string; p_tender_id: string };

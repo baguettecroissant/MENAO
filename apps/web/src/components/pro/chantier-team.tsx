@@ -1,7 +1,6 @@
 "use client";
 
 import { teamMemberName, type ChantierTeamMember } from "@menao/core";
-import { Users } from "lucide-react";
 import { useActionState } from "react";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -14,7 +13,7 @@ const t = fr.pro.chantierTeam;
  * « Équipe sur ce chantier » (ADR 0241) : le patron ou le chef d'équipe coche les membres qui y
  * travaillent. Un ouvrier ne voit que les chantiers qui lui sont attribués.
  */
-export function ChantierTeamCard({
+export function ChantierTeamForm({
   chantierId,
   members,
 }: {
@@ -23,14 +22,7 @@ export function ChantierTeamCard({
 }) {
   const [state, action, pending] = useActionState(saveChantierTeam, initialFormState);
   return (
-    <section
-      aria-labelledby="chantier-team-title"
-      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card"
-    >
-      <h2 id="chantier-team-title" className="flex items-center gap-2 text-[1.0625rem] font-medium">
-        <Users aria-hidden="true" className="size-5 text-primary" />
-        {t.title}
-      </h2>
+    <>
       <p className="text-sm text-muted-foreground">{t.intro}</p>
       <form action={action} className="flex flex-col gap-3">
         <input type="hidden" name="chantierId" value={chantierId} />
@@ -55,14 +47,14 @@ export function ChantierTeamCard({
         {state.success && <Alert tone="success">{state.success}</Alert>}
         <Button
           type="submit"
-          variant="secondary"
+          variant="outline"
           block={false}
           disabled={pending}
-          className="sm:self-start sm:px-6"
+          className="sm:self-start"
         >
           {t.save}
         </Button>
       </form>
-    </section>
+    </>
   );
 }

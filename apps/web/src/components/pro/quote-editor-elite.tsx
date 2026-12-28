@@ -8,21 +8,9 @@ import {
   parseEuros,
   parsePercentBp,
   type QuoteRetention,
-  RETENTION_DEFAULT_PERCENT,
 } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Check,
-  Layers,
-  Lightbulb,
-  Pencil,
-  Percent,
-  Plus,
-  ShieldCheck,
-  StickyNote,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Check, Layers, Lightbulb, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useId, useState, useTransition } from "react";
 import { Alert, Button, FieldError, Hint, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -66,31 +54,41 @@ export const NO_TERMS: QuoteTerms = {
 export const hasTerms = (terms: QuoteTerms | null | undefined) =>
   Boolean(terms && (terms.discountPercentBp || terms.discountAmountCents || terms.note?.trim()));
 
-const linkButton =
-  "inline-flex items-center gap-1.5 self-start rounded-md text-sm font-semibold text-primary-strong hover:underline focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
+const closeButton =
+  "inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
+
+/** Ce que l'artisan vient d'ouvrir depuis « Ajouter » : sa saisie est prête. */
+export type OpenedTerms = { discount: boolean; note: boolean };
+
+export const NO_OPENED: OpenedTerms = { discount: false, note: false };
+
+export const hasDiscount = (terms: QuoteTerms) =>
+  Boolean(terms.discountPercentBp || terms.discountAmountCents);
 
 /**
- * « Remise commerciale » (en % ou en €), « Note du devis » et « Retenue de garantie » : trois liens,
- * qui s'ouvrent quand ils servent (F-390).
+ * Remise commerciale (en % ou en €), note du devis et retenue de garantie : seulement celles qui
+ * sont au devis, ou que l'artisan vient d'ouvrir depuis « Ajouter » (F-454).
  */
 export function TermsCard({
   terms,
+  opened,
   discountHtCents,
   totalTtcCents,
   onChange,
+  onClose,
 }: {
   terms: QuoteTerms;
+  opened: OpenedTerms;
   /** Remise calculée sur le devis (centimes HT), pour l'afficher sous la saisie. */
   discountHtCents: number;
   totalTtcCents: number;
   onChange: (terms: QuoteTerms) => void;
+  /** Remise ou note retirée du devis. */
+  onClose: (term: keyof OpenedTerms) => void;
 }) {
   const id = useId();
   const [mode, setMode] = useState<"percent" | "amount">(
     terms.discountAmountCents ? "amount" : "percent",
-  );
-  const [discountOpen, setDiscountOpen] = useState(
-    Boolean(terms.discountPercentBp || terms.discountAmountCents),
   );
   const [input, setInput] = useState(() =>
     terms.discountAmountCents
@@ -99,8 +97,9 @@ export function TermsCard({
         ? formatPercentBp(terms.discountPercentBp)
         : "",
   );
-  const [noteOpen, setNoteOpen] = useState(Boolean(terms.note));
   const [invalid, setInvalid] = useState(false);
+  const discountOpen = opened.discount || hasDiscount(terms);
+  const noteOpen = opened.note || Boolean(terms.note);
 
   function apply(value: string, nextMode: "percent" | "amount") {
     setInput(value);
@@ -123,35 +122,34 @@ export function TermsCard({
   }
 
   function removeDiscount() {
-    setDiscountOpen(false);
     setInput("");
     setInvalid(false);
-    onChange({ ...terms, discountPercentBp: null, discountAmountCents: null });
+    onClose("discount");
   }
 
+  if (!discountOpen && !noteOpen && !terms.retention) return null;
   return (
-    <section className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 shadow-card sm:p-5">
-      {discountOpen ? (
-        <div className="flex flex-col gap-2">
+    <section className="flex flex-col divide-y divide-border rounded-card border border-border bg-surface px-4 shadow-card sm:px-6">
+      {discountOpen && (
+        <div className="flex flex-col gap-2 py-4">
           <div className="flex items-center justify-between gap-3">
-            <label htmlFor={`${id}-discount`} className="flex items-center gap-2 font-semibold">
-              <Percent aria-hidden="true" className="size-4 text-primary-strong" />
+            <label htmlFor={`${id}-discount`} className="font-semibold">
               {t.discount}
             </label>
             <button
               type="button"
               onClick={removeDiscount}
               aria-label={t.discountRemove}
-              className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+              className={closeButton}
             >
-              <X aria-hidden="true" className="size-4" />
+              <X aria-hidden="true" className="size-4.5" />
             </button>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div
               role="radiogroup"
               aria-label={t.discount}
-              className="grid grid-cols-2 gap-1 rounded-pill border border-border bg-background p-1"
+              className="grid grid-cols-2 gap-1 rounded-pill bg-background p-1"
             >
               {(["percent", "amount"] as const).map((m) => (
                 <button
@@ -175,6 +173,7 @@ export function TermsCard({
                 value={input}
                 onChange={(e) => apply(e.target.value, mode)}
                 inputMode="decimal"
+                autoFocus={opened.discount}
                 placeholder={mode === "percent" ? "5" : "0,00"}
                 aria-invalid={invalid || undefined}
                 aria-describedby={invalid ? `${id}-discount-error` : undefined}
@@ -188,63 +187,47 @@ export function TermsCard({
               </span>
             </div>
             {discountHtCents > 0 && (
-              <span className="text-sm font-semibold text-primary-strong tabular-nums">
+              <span className="font-semibold text-primary-strong tabular-nums">
                 {money(-discountHtCents)} HT
               </span>
             )}
           </div>
           {invalid && <FieldError id={`${id}-discount-error`}>{t.discountInvalid}</FieldError>}
         </div>
-      ) : (
-        <button type="button" className={linkButton} onClick={() => setDiscountOpen(true)}>
-          <Percent aria-hidden="true" className="size-4" />
-          {t.discountAdd}
-        </button>
       )}
-      {noteOpen ? (
-        <div className="flex flex-col gap-1.5 border-t border-border pt-4">
-          <label htmlFor={`${id}-note`} className="flex items-center gap-2 font-semibold">
-            <StickyNote aria-hidden="true" className="size-4 text-primary-strong" />
-            {t.note}
-          </label>
+      {noteOpen && (
+        <div className="flex flex-col gap-1.5 py-4">
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor={`${id}-note`} className="font-semibold">
+              {t.note}
+            </label>
+            <button
+              type="button"
+              onClick={() => onClose("note")}
+              aria-label={t.noteRemove}
+              className={closeButton}
+            >
+              <X aria-hidden="true" className="size-4.5" />
+            </button>
+          </div>
           <textarea
             id={`${id}-note`}
             value={terms.note ?? ""}
             onChange={(e) => onChange({ ...terms, note: e.target.value || null })}
             maxLength={QUOTE_OWN_NOTE_MAX_LENGTH}
             rows={3}
+            autoFocus={opened.note}
             className={`${inputClasses} py-3`}
           />
           <Hint>{t.noteHint}</Hint>
         </div>
-      ) : (
-        <button type="button" className={linkButton} onClick={() => setNoteOpen(true)}>
-          <StickyNote aria-hidden="true" className="size-4" />
-          {t.noteAdd}
-        </button>
       )}
-      {terms.retention ? (
+      {terms.retention && (
         <RetentionFields
           retention={terms.retention}
           totalTtcCents={totalTtcCents}
           onChange={(retention) => onChange({ ...terms, retention })}
         />
-      ) : (
-        terms.retention === null && (
-          <button
-            type="button"
-            className={linkButton}
-            onClick={() =>
-              onChange({
-                ...terms,
-                retention: { mode: "retenue", percent: RETENTION_DEFAULT_PERCENT },
-              })
-            }
-          >
-            <ShieldCheck aria-hidden="true" className="size-4" />
-            {fr.pro.quote.retention.add}
-          </button>
-        )
       )}
     </section>
   );
@@ -339,7 +322,7 @@ export function NewSectionForm({
   const id = useId();
   return (
     <form
-      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-card sm:p-5"
+      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (name.trim()) onCreate(name.trim());

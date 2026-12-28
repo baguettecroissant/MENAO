@@ -8,7 +8,9 @@ import {
   addDays,
   agendaItemsFrom,
   copyMondayToWeekdays,
+  hoursGroups,
   hoursOfWeek,
+  hoursSpan,
   nextDayRange,
   weekHours,
   weeklyMinutes,
@@ -646,5 +648,31 @@ describe("agenda idéal : durées, jours de travaux, créneaux proposés, répé
         to,
       }).map((i) => i.id),
     ).toEqual(["b1~2026-11-30"]);
+  });
+});
+
+describe("la semaine d'un coup d'œil (F-454)", () => {
+  it("regroupe les jours qui se suivent avec les mêmes horaires", () => {
+    const groups = hoursGroups(weekHours(HOURS_PRESETS.samedi));
+    expect(groups.map(({ from, to }) => [from, to])).toEqual([
+      [1, 5],
+      [6, 6],
+    ]);
+    // Mercredi fermé : deux groupes, jamais « lundi à vendredi ».
+    const closed = weekHours(HOURS_PRESETS.semaine.filter((h) => h.weekday !== 3));
+    expect(hoursGroups(closed).map(({ from, to }) => [from, to])).toEqual([
+      [1, 2],
+      [4, 5],
+    ]);
+    expect(hoursGroups(weekHours([]))).toEqual([]);
+  });
+
+  it("dessine la journée avec une heure de marge, sans dépasser minuit", () => {
+    expect(hoursSpan(HOURS_PRESETS.semaine)).toEqual({ start: 7 * 60, end: 19 * 60 });
+    expect(hoursSpan([{ weekday: 1, start: "00:15", end: "23:45" }])).toEqual({
+      start: 0,
+      end: 24 * 60,
+    });
+    expect(hoursSpan([])).toEqual({ start: 7 * 60, end: 19 * 60 });
   });
 });
