@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     paddingHorizontal: spacing(5),
   },
-  paper: { borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: "#fffdf8" },
+  paper: { borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.paper },
   // Toute la largeur du haut se tire, pas seulement la poignée.
   top: { marginHorizontal: -spacing(5), paddingHorizontal: spacing(5), paddingTop: spacing(3) },
   handle: {

@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
   bar: {
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
-    backgroundColor: "#fffdf8",
+    backgroundColor: colors.paper,
   },
   row: {
     height: 58,

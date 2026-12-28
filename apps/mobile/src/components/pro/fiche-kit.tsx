@@ -123,6 +123,7 @@ export function FicheScreen({
   const deskTop = useDeskTop();
   const table = desk?.look === "wood";
   const tableTop = spacing(3) + (band ? 0 : insets.top);
+  const sheet = useSheet();
   const keyboard = keyboardProp ?? footer !== undefined;
   const [refreshing, setRefreshing] = useState(false);
   // Écran sous la barre d'état (lavis) : un fond crème la couvre dès que le contenu passe dessous,
@@ -189,6 +190,7 @@ export function FicheScreen({
         <View
           style={[
             styles.footer,
+            sheet && styles.footerPaper,
             desk && deskStyles.footer,
             { paddingBottom: insets.bottom + spacing(3) },
           ]}
@@ -812,6 +814,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
+  footerPaper: { backgroundColor: colors.paper },
   skeleton: { gap: spacing(4) },
   skeletonCard: { padding: spacing(5), gap: spacing(3) },
   head: { gap: spacing(2) },

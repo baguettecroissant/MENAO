@@ -17,6 +17,7 @@ import { BottomSheet } from "@/components/bottom-sheet";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { Tappable } from "@/ui";
+import { useSheet } from "@/ui/ink";
 import { theme } from "@/ui/theme";
 
 const t = fr.proLists;
@@ -305,8 +306,9 @@ export function ListSearch({
 
 /** Cadre des lignes, séparées par un trait fin. */
 export function ListGroup({ children }: { children: ReactNode }) {
+  const sheet = useSheet();
   return (
-    <View style={styles.group}>
+    <View style={[styles.group, sheet]}>
       {Children.toArray(children).map((child, index) => (
         <View key={index} style={index > 0 && styles.separator}>
           {child}

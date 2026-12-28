@@ -14,6 +14,8 @@ export const theme = {
     ...netteColors,
     /** Aplats de l'espace artisan (« Établi », F-452) : `--color-ink` du site. */
     ink: "#2746c9",
+    /** Papier des barres et des feuilles de l'espace artisan (en-tête, pied d'écran, menu « + »). */
+    paper: "#fffdf8",
   },
   radius: nativeRadius,
   touchTarget: nativeTouchTarget,
