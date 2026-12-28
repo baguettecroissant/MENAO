@@ -167,6 +167,8 @@ export * from "./secretary-client";
 export * from "./agenda-day";
 export * from "./agenda-entry";
 export * from "./agenda-month";
+export * from "./agenda-planning";
+export * from "./agenda-works";
 export * from "./agenda-view";
 export * from "./agenda-travel";
 export * from "./client-home-figures";

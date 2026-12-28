@@ -17,7 +17,7 @@ import {
 } from "@menao/core";
 import { Check, Sparkles, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Drawer } from "@/components/drawer";
+import { Drawer, DrawerFooter } from "@/components/drawer";
 import { Alert, Button, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { AgendaAbsence, AgendaChoice, AgendaItem } from "@/lib/artisan/agenda";
@@ -30,7 +30,7 @@ import {
   type BoardResult,
 } from "@/lib/artisan/agenda-board-actions";
 import { formatTime } from "@/lib/format";
-import { LOOKS, titleOf } from "./look";
+import { titleOf } from "./look";
 
 const t = fr.pro.agenda;
 const te = t.board.editor;
@@ -39,7 +39,7 @@ type Kind = "visite" | "chantier" | "creneau";
 
 /** Ouverture de la fenêtre : création (jour et heures choisis) ou modification d'un élément. */
 export type EditorOpen =
-  | { mode: "create"; date: string; startMinutes: number; endMinutes: number }
+  | { mode: "create"; date: string; startMinutes: number; chantierId?: string }
   | { mode: "edit"; item: AgendaItem; repeatUntil?: string | null };
 
 const fold = (s: string) =>
@@ -47,6 +47,18 @@ const fold = (s: string) =>
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
+
+const isPreset = (minutes: number) => (DURATIONS as readonly number[]).includes(minutes);
+
+const endAfter = (start: string, minutes: number) =>
+  minutesToTime(Math.min(timeToMinutes(start) + minutes, 23 * 60 + 59));
+
+const chip = (on: boolean) =>
+  `min-h-11 rounded-pill px-3.5 text-sm font-semibold focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
+    on ? "bg-foreground text-surface" : "border border-border bg-surface hover:bg-background"
+  }`;
+const field = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
+const check = "flex min-h-11 cursor-pointer items-center gap-2.5 text-[0.9375rem] font-medium";
 
 /** La demande ou le chantier dont le libellé contient un mot du titre saisi. */
 function guess(choices: readonly AgendaChoice[], title: string): string | null {
@@ -79,7 +91,11 @@ export function ItemEditor({
   const editing = open.mode === "edit" ? open.item : null;
   const initial = (() => {
     if (open.mode === "create") {
-      return { date: open.date, start: open.startMinutes, end: open.endMinutes };
+      return {
+        date: open.date,
+        start: open.startMinutes,
+        end: Math.min(open.startMinutes + 60, 24 * 60 - 1),
+      };
     }
     const at = parisDateTime(new Date(open.item.start));
     return {
@@ -95,15 +111,21 @@ export function ItemEditor({
         : editing.kind === "chantier"
           ? "chantier"
           : "creneau"
-      : "visite",
+      : open.mode === "create" && open.chantierId
+        ? "chantier"
+        : "visite",
   );
   const [quick, setQuick] = useState("");
   const [date, setDate] = useState(initial.date);
   const [until, setUntil] = useState(initial.date);
   const [start, setStart] = useState(minutesToTime(initial.start));
   const [end, setEnd] = useState(minutesToTime(initial.end));
+  // L'heure de fin ne s'affiche que pour une durée hors des choix.
+  const [customEnd, setCustomEnd] = useState(!isPreset(initial.end - initial.start));
   const [requestId, setRequestId] = useState("");
-  const [chantierId, setChantierId] = useState(editing?.chantierId ?? "");
+  const [chantierId, setChantierId] = useState(
+    editing?.chantierId ?? (open.mode === "create" ? open.chantierId : null) ?? "",
+  );
   const [label, setLabel] = useState(editing?.kind === "creneau" ? (editing.title ?? "") : "");
   const [place, setPlace] = useState(editing?.kind === "creneau" ? (editing.place ?? "") : "");
   const [repeat, setRepeat] = useState(Boolean(open.mode === "edit" && open.repeatUntil));
@@ -132,8 +154,10 @@ export function ItemEditor({
     if (q.endDate) setUntil(q.endDate);
     const s = q.start ?? (q.durationMinutes ? start : null);
     if (q.start) setStart(q.start);
-    if (s && q.durationMinutes) {
-      setEnd(minutesToTime(Math.min(timeToMinutes(s) + q.durationMinutes, 23 * 60 + 59)));
+    if (s) {
+      const length = q.durationMinutes ?? minutes;
+      setEnd(endAfter(s, length));
+      if (!isPreset(length)) setCustomEnd(true);
     }
     const k = q.kind ?? kind;
     if (k === "creneau") setLabel(q.title);
@@ -142,7 +166,14 @@ export function ItemEditor({
   }
 
   function setDuration(d: number) {
-    setEnd(minutesToTime(Math.min(timeToMinutes(start) + d, 23 * 60 + 59)));
+    setEnd(endAfter(start, d));
+    setCustomEnd(false);
+  }
+
+  /** Nouvelle heure de début : la durée suit, sauf quand la fin est choisie à la main. */
+  function changeStart(value: string) {
+    setStart(value);
+    if (!customEnd && /^\d{2}:\d{2}$/.test(value)) setEnd(endAfter(value, minutes || 60));
   }
 
   // Jours de travaux : du premier jour au dernier, jours travaillés seulement (s'ils sont connus).
@@ -247,26 +278,28 @@ export function ItemEditor({
     });
   }
 
-  const pill = (k: Kind) => {
-    const look = LOOKS[k];
-    const Icon = look.icon;
-    const on = kind === k;
-    return (
-      <button
-        key={k}
-        type="button"
-        aria-pressed={on}
-        onClick={() => setKind(k)}
-        className={`inline-flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:outline-none ${
-          on ? "shadow-raised" : "border border-border text-label hover:bg-background"
-        }`}
-        style={on ? look.block : undefined}
-      >
-        <Icon aria-hidden="true" className="size-4" />
-        {te.types[k]}
-      </button>
-    );
-  };
+  const choice = (
+    options: readonly AgendaChoice[],
+    value: string,
+    set: (id: string) => void,
+    texts: { label: string; pick: string; none: string },
+  ) => (
+    <label className={field}>
+      {texts.label}
+      {options.length === 0 ? (
+        <span className="text-sm font-normal text-muted-foreground">{texts.none}</span>
+      ) : (
+        <select value={value} onChange={(e) => set(e.target.value)} className={inputClasses}>
+          <option value="">{texts.pick}</option>
+          {options.map((o) => (
+            <option key={o.id} value={o.id}>
+              {[o.label, o.place].filter(Boolean).join(" · ")}
+            </option>
+          ))}
+        </select>
+      )}
+    </label>
+  );
 
   return (
     <Drawer
@@ -274,8 +307,9 @@ export function ItemEditor({
       onClose={onClose}
       title={editing ? te.titleEdit : te.titleNew}
       backLabel={te.close}
+      side
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-1 flex-col gap-5">
         {!editing && (
           <label className="flex flex-col gap-1.5">
             <span className="sr-only">{te.quickLabel}</span>
@@ -289,38 +323,108 @@ export function ItemEditor({
                 className="min-w-0 flex-1 bg-transparent text-base outline-none"
               />
             </span>
-            <span className="text-[0.8125rem] text-muted-foreground">{te.quickHint}</span>
+            <span className="text-sm text-muted-foreground">{te.quickHint}</span>
           </label>
         )}
 
         {!editing && (
-          <div role="group" aria-label={te.typeLabel} className="flex flex-wrap gap-2">
-            {(["visite", "chantier", "creneau"] as const).map(pill)}
+          <div
+            role="group"
+            aria-label={te.typeLabel}
+            className="grid grid-cols-3 gap-1 rounded-pill bg-background p-1"
+          >
+            {(["visite", "chantier", "creneau"] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={kind === k}
+                onClick={() => setKind(k)}
+                className={`min-h-11 rounded-pill px-2 text-[0.9375rem] font-semibold focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
+                  kind === k ? "bg-surface text-foreground shadow-card" : "text-muted-foreground"
+                }`}
+              >
+                {te.types[k]}
+              </button>
+            ))}
           </div>
         )}
 
-        <div className="flex flex-col gap-3 rounded-card bg-background p-3.5">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <label className="flex flex-col gap-1 text-sm font-medium">
-              {te.date}
+        {kind === "visite" &&
+          !editing &&
+          choice(requests, requestId, setRequestId, {
+            label: te.request,
+            pick: te.requestPick,
+            none: te.requestNone,
+          })}
+        {kind === "chantier" &&
+          !editing &&
+          choice(chantiers, chantierId, setChantierId, {
+            label: te.chantier,
+            pick: te.chantierPick,
+            none: te.chantierNone,
+          })}
+        {kind === "creneau" && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className={field}>
+              {te.label}
+              <input
+                value={label}
+                maxLength={80}
+                onChange={(e) => setLabel(e.target.value)}
+                placeholder={te.labelPlaceholder}
+                className={inputClasses}
+              />
+            </label>
+            <label className={field}>
+              {te.place}
+              <input
+                value={place}
+                maxLength={120}
+                onChange={(e) => setPlace(e.target.value)}
+                placeholder={te.placePlaceholder}
+                className={inputClasses}
+              />
+            </label>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-3">
+          <label className={field}>
+            {te.date}
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => {
+                setDate(e.target.value);
+                if (until < e.target.value) setUntil(e.target.value);
+              }}
+              className={inputClasses}
+            />
+          </label>
+          {kind === "chantier" && !editing && (
+            <label className={field}>
+              {te.until}
               <input
                 type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
+                min={date}
+                value={until}
+                onChange={(e) => setUntil(e.target.value)}
                 className={inputClasses}
               />
             </label>
-            <label className="flex flex-col gap-1 text-sm font-medium">
-              {te.start}
-              <input
-                type="time"
-                step={900}
-                value={start}
-                onChange={(e) => setStart(e.target.value)}
-                className={inputClasses}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm font-medium">
+          )}
+          <label className={field}>
+            {te.start}
+            <input
+              type="time"
+              step={900}
+              value={start}
+              onChange={(e) => changeStart(e.target.value)}
+              className={inputClasses}
+            />
+          </label>
+          {customEnd && (
+            <label className={field}>
               {te.end}
               <input
                 type="time"
@@ -330,159 +434,64 @@ export function ItemEditor({
                 className={inputClasses}
               />
             </label>
-          </div>
-          <div role="group" aria-label={te.duration} className="flex flex-wrap gap-1.5">
-            {DURATIONS.map((d) => (
-              <button
-                key={d}
-                type="button"
-                aria-pressed={minutes === d}
-                onClick={() => setDuration(d)}
-                className={`h-8 rounded-pill px-3 text-[0.8125rem] font-semibold focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
-                  minutes === d
-                    ? "bg-foreground text-surface"
-                    : "border border-border bg-surface hover:bg-background"
-                }`}
-              >
-                {te.durations[d]}
-              </button>
-            ))}
-          </div>
-
-          {kind === "visite" && !editing && (
-            <label className="flex flex-col gap-1 text-sm font-medium">
-              {te.request}
-              {requests.length === 0 ? (
-                <span className="text-sm font-normal text-muted-foreground">{te.requestNone}</span>
-              ) : (
-                <select
-                  value={requestId}
-                  onChange={(e) => setRequestId(e.target.value)}
-                  className={inputClasses}
-                >
-                  <option value="">{te.requestPick}</option>
-                  {requests.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {[r.label, r.place].filter(Boolean).join(" · ")}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </label>
-          )}
-
-          {kind === "chantier" && !editing && (
-            <>
-              <label className="flex flex-col gap-1 text-sm font-medium">
-                {te.chantier}
-                {chantiers.length === 0 ? (
-                  <span className="text-sm font-normal text-muted-foreground">
-                    {te.chantierNone}
-                  </span>
-                ) : (
-                  <select
-                    value={chantierId}
-                    onChange={(e) => setChantierId(e.target.value)}
-                    className={inputClasses}
-                  >
-                    <option value="">{te.chantierPick}</option>
-                    {chantiers.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {[c.label, c.place].filter(Boolean).join(" · ")}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </label>
-              <label className="flex flex-col gap-1 text-sm font-medium">
-                {te.until}
-                <input
-                  type="date"
-                  min={date}
-                  value={until}
-                  onChange={(e) => setUntil(e.target.value)}
-                  className={inputClasses}
-                />
-                <span className="text-[0.8125rem] font-normal text-muted-foreground">
-                  {te.days(workDays.length)}
-                </span>
-              </label>
-            </>
-          )}
-
-          {kind === "creneau" && (
-            <>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="flex flex-col gap-1 text-sm font-medium">
-                  {te.label}
-                  <input
-                    value={label}
-                    maxLength={80}
-                    onChange={(e) => setLabel(e.target.value)}
-                    placeholder={te.labelPlaceholder}
-                    className={inputClasses}
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-sm font-medium">
-                  {te.place}
-                  <input
-                    value={place}
-                    maxLength={120}
-                    onChange={(e) => setPlace(e.target.value)}
-                    placeholder={te.placePlaceholder}
-                    className={inputClasses}
-                  />
-                </label>
-              </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="flex items-center gap-2 text-sm font-medium">
-                  <input
-                    type="checkbox"
-                    checked={repeat}
-                    onChange={(e) => setRepeat(e.target.checked)}
-                    className="size-4 accent-primary"
-                  />
-                  {te.repeat}
-                </label>
-                {repeat && (
-                  <label className="flex items-center gap-2 text-sm">
-                    {te.repeatUntil}
-                    <input
-                      type="date"
-                      min={date}
-                      max={addDays(date, 365)}
-                      value={repeatUntil}
-                      onChange={(e) => setRepeatUntil(e.target.value)}
-                      className={`${inputClasses} min-h-10 w-auto`}
-                    />
-                  </label>
-                )}
-              </div>
-            </>
-          )}
-
-          {warnings.length === 0 && validTime ? (
-            <p className="flex items-center gap-2 text-sm font-semibold text-success">
-              <Check aria-hidden="true" className="size-4" />
-              {te.free}
-            </p>
-          ) : (
-            warnings.map((w) => (
-              <p key={w} className="flex items-start gap-2 text-sm font-medium text-warning">
-                <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                {w}
-              </p>
-            ))
           )}
         </div>
 
+        <div role="group" aria-label={te.duration} className="flex flex-wrap gap-2">
+          {DURATIONS.map((d) => (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={!customEnd && minutes === d}
+              onClick={() => setDuration(d)}
+              className={chip(!customEnd && minutes === d)}
+            >
+              {te.durations[d]}
+            </button>
+          ))}
+          <button
+            type="button"
+            aria-pressed={customEnd}
+            onClick={() => setCustomEnd(true)}
+            className={chip(customEnd)}
+          >
+            {te.otherDuration}
+          </button>
+        </div>
+
+        {kind === "creneau" && (
+          <div className="flex flex-wrap items-center gap-x-4">
+            <label className={check}>
+              <input
+                type="checkbox"
+                checked={repeat}
+                onChange={(e) => setRepeat(e.target.checked)}
+                className="size-5 accent-primary"
+              />
+              {te.repeat}
+            </label>
+            {repeat && (
+              <label className="flex items-center gap-2 text-sm font-medium">
+                {te.repeatUntil}
+                <input
+                  type="date"
+                  min={date}
+                  max={addDays(date, 365)}
+                  value={repeatUntil}
+                  onChange={(e) => setRepeatUntil(e.target.value)}
+                  className={`${inputClasses} w-auto`}
+                />
+              </label>
+            )}
+          </div>
+        )}
         {kind === "chantier" && (
-          <label className="flex items-center gap-2.5 text-sm font-medium">
+          <label className={check}>
             <input
               type="checkbox"
               checked={notify}
               onChange={(e) => setNotify(e.target.checked)}
-              className="size-4 accent-primary"
+              className="size-5 accent-primary"
             />
             {te.notifyChantier}
           </label>
@@ -491,13 +500,29 @@ export function ItemEditor({
           <p className="text-sm text-muted-foreground">{te.notifyVisit}</p>
         )}
 
+        {warnings.length === 0 && validTime ? (
+          <p className="flex items-center gap-2 text-sm font-semibold text-success">
+            <Check aria-hidden="true" className="size-4" />
+            {kind === "chantier" && !editing
+              ? `${te.days(workDays.length)} · ${te.free.toLowerCase()}`
+              : te.free}
+          </p>
+        ) : (
+          warnings.map((w) => (
+            <p key={w} className="flex items-start gap-2 text-sm font-medium text-warning">
+              <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              {w}
+            </p>
+          ))
+        )}
+
         {error && <Alert tone="error">{error}</Alert>}
 
-        <div className="flex justify-end">
+        <DrawerFooter>
           <Button type="button" onClick={submit} disabled={pending}>
             {pending ? te.saving : te.save}
           </Button>
-        </div>
+        </DrawerFooter>
       </div>
     </Drawer>
   );

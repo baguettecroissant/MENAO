@@ -1,17 +1,26 @@
 "use client";
 
 import {
+  addDays,
   agendaLoadRange,
   agendaViewFrom,
   artisanStage,
+  freeDays,
+  mondayOf,
   shiftAgendaDate,
   type HoursRange,
 } from "@menao/core";
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
 import { PageLoading } from "@/components/page-loading";
-import { FREE_DAYS_HORIZON, monthStatsOf } from "@/lib/artisan/agenda-month-stats";
+import {
+  FEED_MAX,
+  FEED_STEP,
+  FREE_DAYS_HORIZON,
+  SEARCH_AHEAD_DAYS,
+  SEARCH_BACK_DAYS,
+} from "@/lib/artisan/agenda-free-days";
 import {
   PRO_KEY,
   agendaAbsencesQuery,
@@ -25,7 +34,7 @@ import {
 } from "@/lib/artisan/chantier-cards-data";
 import { useLiveRefresh, type LiveTable } from "@/lib/query/use-live-refresh";
 import { createClient } from "@/lib/supabase/client";
-import { AgendaBoard } from "./agenda-board";
+import { AgendaBoard, useWide } from "./agenda-board";
 import type { AgendaChantierLook } from "./look";
 import { AgendaNavigateContext } from "./nav";
 
@@ -49,7 +58,20 @@ export function AgendaApp({
   today,
   hours,
   ...board
-}: Omit<BoardProps, "view" | "date" | "days" | "items" | "absences" | "monthStats" | "busy"> & {
+}: Omit<
+  BoardProps,
+  | "view"
+  | "date"
+  | "days"
+  | "feed"
+  | "items"
+  | "absences"
+  | "nextFree"
+  | "works"
+  | "searchItems"
+  | "onSearch"
+  | "busy"
+> & {
   artisanId: string;
   today: string;
   hours: HoursRange[];
@@ -68,6 +90,26 @@ export function AgendaApp({
   );
   const range = agendaLoadRange(view, date, today, FREE_DAYS_HORIZON);
 
+  // Liste du téléphone et de la tablette (F-450) : les semaines suivantes se lisent en descendant.
+  const listed = useWide() === false && view === "semaine";
+  const monday = mondayOf(date);
+  const [read, setRead] = useState({ key: date, ahead: FEED_STEP, back: 0 });
+  const { ahead, back } = read.key === date ? read : { ahead: FEED_STEP, back: 0 };
+  const feedLast = addDays(monday, 7 * FEED_MAX + 6);
+  const feedMondays = listed
+    ? [
+        ...Array.from({ length: back }, (_, i) => addDays(monday, -7 * (back - i))),
+        ...Array.from({ length: ahead }, (_, i) => addDays(monday, 7 * (i + 1))),
+      ]
+    : [];
+  const others = useQueries({
+    queries: feedMondays.map((m) => agendaItemsQuery(supabase, artisanId, m, addDays(m, 6))),
+    combine: (results) => ({
+      data: results.map((q) => q.data),
+      pending: results.some((q) => q.isPending),
+    }),
+  });
+
   const items = useQuery({
     ...agendaItemsQuery(supabase, artisanId, range.first, range.last),
     placeholderData: keepPreviousData,
@@ -76,11 +118,28 @@ export function AgendaApp({
     ...agendaAbsencesQuery(supabase, artisanId, range.first, range.absencesTo),
     placeholderData: keepPreviousData,
   });
+  const feedAbsences = useQuery({
+    ...agendaAbsencesQuery(supabase, artisanId, addDays(monday, -7 * back), feedLast),
+    enabled: listed,
+    placeholderData: keepPreviousData,
+  });
   const upcomingFirst = range.upcoming?.first ?? today;
   const upcomingLast = range.upcoming?.last ?? today;
   const upcoming = useQuery({
     ...agendaItemsQuery(supabase, artisanId, upcomingFirst, upcomingLast),
     enabled: range.upcoming !== null,
+  });
+
+  // Recherche : lue seulement quand la loupe s'ouvre.
+  const [searched, setSearched] = useState(false);
+  const search = useQuery({
+    ...agendaItemsQuery(
+      supabase,
+      artisanId,
+      addDays(today, -SEARCH_BACK_DAYS),
+      addDays(today, SEARCH_AHEAD_DAYS),
+    ),
+    enabled: searched,
   });
 
   // Couleur de l'étape, métier et photo de chaque chantier (lot 103) : la liste des chantiers
@@ -130,22 +189,36 @@ export function AgendaApp({
     window.history.pushState(null, "", href);
   }, []);
 
+  // Semaines lues à la suite, sans trou : celles qui manquent encore attendent leur tour.
+  const feed = useMemo(() => {
+    const main = items.data ?? [];
+    const before = others.data.slice(0, back);
+    const after = others.data.slice(back);
+    const hole = [...before].reverse().findIndex((d) => !d);
+    const from = hole < 0 ? 0 : before.length - hole;
+    const gap = after.findIndex((d) => !d);
+    const until = gap < 0 ? after.length : gap;
+    const all = [...before.slice(from), main, ...after.slice(0, until)].flatMap((d) => d ?? []);
+    return {
+      weeksBack: before.length - from,
+      weeksAhead: until,
+      items: [...new Map(all.map((i) => [i.id, i])).values()],
+    };
+  }, [items.data, others.data, back]);
+
   // Première lecture de la période : rien à montrer encore (ensuite, la période précédente reste
   // affichée le temps de lire la suivante).
   if (items.data === undefined || absences.data === undefined) return <PageLoading />;
-  const shownItems = items.data;
-  const shownAbsences = absences.data;
-  const monthStats =
+  const firstMonday = addDays(monday, -7 * feed.weeksBack);
+  const nextFree =
     view === "mois" && upcoming.data
-      ? monthStatsOf({
-          month: date.slice(0, 7),
-          weeks: range.days,
-          items: shownItems,
+      ? (freeDays({
+          from: today,
+          days: FREE_DAYS_HORIZON,
           hours,
-          absences: shownAbsences,
-          upcoming: upcoming.data,
-          today,
-        })
+          absences: absences.data,
+          items: upcoming.data,
+        })[0] ?? null)
       : null;
 
   return (
@@ -157,10 +230,27 @@ export function AgendaApp({
         date={date}
         today={today}
         days={range.days}
+        feed={{
+          days: Array.from({ length: 7 * (feed.weeksBack + 1 + feed.weeksAhead) }, (_, i) =>
+            addDays(firstMonday, i),
+          ),
+          from: feed.weeksBack > 0 ? firstMonday : date,
+          onMore:
+            others.pending || ahead >= FEED_MAX
+              ? null
+              : () => setRead({ key: date, back, ahead: Math.min(FEED_MAX, ahead + FEED_STEP) }),
+          onEarlier:
+            others.pending || back >= FEED_MAX
+              ? null
+              : () => setRead({ key: date, ahead, back: back + FEED_STEP }),
+        }}
         hours={hours}
-        items={shownItems}
-        absences={shownAbsences}
-        monthStats={monthStats}
+        items={listed ? feed.items : items.data}
+        absences={(listed && feedAbsences.data) || absences.data}
+        searchItems={search.data ?? null}
+        onSearch={() => setSearched(true)}
+        nextFree={nextFree}
+        works={activity?.chantiers ?? []}
         busy={items.isPlaceholderData || absences.isPlaceholderData}
       />
     </AgendaNavigateContext.Provider>

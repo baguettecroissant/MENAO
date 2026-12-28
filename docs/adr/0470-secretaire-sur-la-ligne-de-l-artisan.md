@@ -14,7 +14,7 @@ au lot 2, la maquette étant en cours de validation.
 
 1. **Renvoi conditionnel.** L'artisan garde son numéro : il renvoie sa ligne vers un numéro MENAO
    avec le code de renvoi « sur non-réponse, occupation et injoignabilité »
-   (`**004*numéro**20#`, délai de 20 s). Ses clients composent toujours son numéro.
+   (`**004*numéro**15#`, délai de 15 s ; 20 s avant F-450, la messagerie passait devant). Ses clients composent toujours son numéro.
 2. **Numéros Twilio importés dans Vapi, sans assistante.** Chaque numéro a la Server URL de l'Edge
    Function `voice-assistant` (même identifiant, en-tête `X-Vapi-Secret`). Vapi envoie alors un
    message `assistant-request` à chaque appel ; la réponse (en moins de 7,5 s, limite fixe de

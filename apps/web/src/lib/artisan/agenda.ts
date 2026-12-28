@@ -121,32 +121,20 @@ export type AgendaChantierInfo = {
   status: string;
   requestId: string | null;
 };
-/** Créneaux proposés à un client qui n'a pas encore choisi (colonne de gauche, F-201). */
-export type AgendaPending = { requestId: string; title: string | null; slots: string[] };
 
 const NOT_PLANNABLE = new Set(["annule", "cloture", "devis_refuse"]);
 
 /**
  * Données de l'écran « Agenda » en plus des éléments : demandes qui attendent une visite et
- * chantiers à planifier (saisie rapide), client et adresse de chaque chantier (fiche), créneaux
- * proposés en attente du client.
+ * chantiers à planifier (saisie rapide), client et adresse de chaque chantier (fiche).
  */
 export async function agendaBoardData(): Promise<{
   requests: AgendaChoice[];
   chantiers: AgendaChoice[];
   chantierInfo: Record<string, AgendaChantierInfo>;
-  pending: AgendaPending[];
 }> {
-  const { supabase, artisanId } = await requireProSpace();
   const now = new Date();
-  const [{ inbox, chantiers }, { data: proposals }] = await Promise.all([
-    artisanActivity(),
-    supabase
-      .from("appointment_proposals")
-      .select("request_id, slots")
-      .eq("artisan_id", artisanId)
-      .eq("status", "proposee"),
-  ]);
+  const { inbox, chantiers } = await artisanActivity();
   const withChantier = new Set(chantiers.map((c) => c.request_id));
   const place = (cp: string | null, ville: string | null) =>
     [cp, ville].filter(Boolean).join(" ") || null;
@@ -154,7 +142,6 @@ export async function agendaBoardData(): Promise<{
     [r.client_first_name, r.summary ? shortTitle(r.summary) : r.trade_label]
       .filter(Boolean)
       .join(" · ");
-  const byRequest = new Map(inbox.map((r) => [r.request_id, r]));
   return {
     requests: inbox
       .filter(
@@ -195,12 +182,6 @@ export async function agendaBoardData(): Promise<{
         },
       ]),
     ),
-    pending: (proposals ?? [])
-      .filter((p) => p.slots.some((s) => new Date(s) > now))
-      .map((p) => {
-        const r = byRequest.get(p.request_id);
-        return { requestId: p.request_id, title: r ? requestTitle(r) : null, slots: p.slots };
-      }),
   };
 }
 

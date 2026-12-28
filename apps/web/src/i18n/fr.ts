@@ -7435,60 +7435,44 @@ export const fr = {
       title: "Agenda",
       subtitle:
         "Vos visites, démarrages de chantier, créneaux bloqués et absences, semaine par semaine.",
-      // Écran « Agenda » (F-201, ADR 0401) : vues, création en glissant, glisser-déposer, fiche.
+      // Écran « Agenda » (F-450, ADR 0612) : planning et mois, fiche, ajout.
       board: {
-        views: { jour: "Jour", semaine: "Semaine", mois: "Mois", liste: "Liste" },
+        views: { semaine: "Planning", mois: "Mois", chantiers: "Chantiers" },
+        // Vue « Chantiers » : passés, en cours, à venir.
+        works: {
+          groups: {
+            en_cours: "En cours",
+            a_venir: "À venir",
+            a_planifier: "Dates à choisir",
+            termines: "Terminés",
+          },
+          since: (day: string) => `Depuis le ${day}`,
+          startsIn: (n: number) => (n === 1 ? "Commence demain" : `Dans ${n} jours`),
+          endsIn: (n: number) =>
+            n === 0 ? "Dernier jour" : n === 1 ? "Encore 1 jour" : `Encore ${n} jours`,
+          late: (n: number) => `Fin prévue dépassée de ${n} jour${n > 1 ? "s" : ""}`,
+          plan: "Choisir les dates",
+          noDates: "Aucune date",
+          more: (n: number) => (n === 1 ? "Voir l'autre chantier" : `Voir les ${n} autres`),
+          empty: "Vos chantiers signés s'afficheront ici.",
+        },
         viewsLabel: "Affichage de l'agenda",
         today: "Aujourd'hui",
         previous: "Période précédente",
         next: "Période suivante",
-        weekNumber: (n: number) => `Semaine ${n}`,
-        summary: (visits: number, chantiers: number) =>
-          [
-            visits > 0 ? `${visits} RDV` : "",
-            chantiers > 0
-              ? chantiers === 1
-                ? "1 jour de chantier"
-                : `${chantiers} jours de chantier`
-              : "",
-          ]
-            .filter(Boolean)
-            .join(" · ") || "Rien de prévu",
-        daySummary: (visits: number, chantiers: number, proposed: number) =>
-          [
-            visits > 0 ? `${visits} RDV` : "",
-            chantiers > 0 ? "Chantier" : "",
-            proposed > 0 ? (proposed === 1 ? "1 proposé" : `${proposed} proposés`) : "",
-          ]
-            .filter(Boolean)
-            .join(" · "),
-        firstAt: (time: string) => `Début à ${time}`,
+        weeks: { cette: "Cette semaine", prochaine: "Semaine prochaine" },
+        earlier: "Jours d'avant",
+        weekFree: "Rien de prévu, semaine libre",
+        weekEmpty: "Rien de prévu",
         searchPlaceholder: "Client, ville, chantier…",
         searchLabel: "Chercher dans l'agenda",
-        searchEmpty: "Rien ne correspond dans cette période.",
-        newItem: "Nouveau",
-        miniMonth: "Mois en cours",
-        previousMonth: "Mois précédent",
-        nextMonth: "Mois suivant",
-        show: "Afficher",
-        layers: {
-          visite: "Visites et devis",
-          chantier: "Chantiers",
-          secretaire: "Pris par Manon",
-          creneau: "Perso et bureau",
-          occupe: "Téléphone (occupé)",
-          propose: "Créneaux proposés",
-        },
-        // Couleurs franches et réponse du client au rappel (lot 6, F-333, ADR 0516).
-        legendLabel: "Légende des couleurs",
-        legend: {
-          visite: "Visite",
-          chantier: "Chantier",
-          secretaire: "Manon",
-          creneau: "Perso",
-          occupe: "Occupé",
-          propose: "Proposé",
-        },
+        searchClose: "Fermer la recherche",
+        searchEmpty: "Rien à ce nom dans votre agenda.",
+        searching: "Recherche…",
+        newItem: "Ajouter",
+        addOn: (day: string) => `Ajouter le ${day}`,
+        byManon: "Pris par Manon",
+        // Réponse du client au rappel (lot 6, F-333, ADR 0516).
         confirmation: {
           confirme: "Confirmé par le client",
           en_attente: "En attente de réponse du client",
@@ -7499,45 +7483,25 @@ export const fr = {
           en_attente: "En attente",
           a_decaler: "À décaler",
         },
-        pendingTitle: "En attente du client",
-        pendingText: (who: string, n: number) =>
-          `${who} n'a pas encore choisi entre vos ${n} créneaux.`,
-        pendingSomeone: "Le client",
-        pendingOpen: "Voir la demande",
-        shortcuts: "Raccourcis clavier",
-        shortcutViews: "vues",
-        shortcutNew: "nouveau",
-        shortcutToday: "aujourd'hui",
         availability: "Mes disponibilités",
-        allDay: "Journée",
-        workDay: (index: number, count: number) => `J${index}/${count}`,
-        daysCount: (n: number) => (n === 1 ? "1 jour" : `${n} jours`),
         workDayLong: (index: number, count: number) => `jour ${index} sur ${count}`,
+        /** Bande de la semaine : « jours 2 à 5 sur 8 ». */
+        workDays: ({ index, count }: { index: number; count: number }, shown: number) =>
+          shown > 1
+            ? `jours ${index} à ${index + shown - 1} sur ${count}`
+            : `jour ${index} sur ${count}`,
         absent: "Absent",
-        now: "Maintenant",
-        freeSlot: "Cliquer ou glisser pour ajouter",
         more: (n: number) => (n === 1 ? "+1 autre" : `+${n} autres`),
-        freeDay: "Journée libre",
-        monthTitle: (month: string) => `${month} en bref`,
-        monthStats: {
-          visits: "visites",
-          chantiers: "chantiers",
-          workDays: "de chantier",
-          freeDays: "jours libres",
+        free: {
+          journee: "Journée libre",
+          matin: "Matin libre",
+          apres_midi: "Après-midi libre",
+          ranges: (ranges: readonly string[]) => `Libre ${ranges.join(", ")}`,
         },
-        fillTitle: "Remplissage par semaine",
-        fillWeek: (n: number) => `Sem. ${n}`,
-        nextFree: (day: string) => `Prochain jour libre : ${day}`,
-        nextFreeText: "Manon et vos créneaux proposés s'en servent en priorité.",
-        noFreeDay: "Aucun jour libre dans les 60 prochains jours.",
-        listEmpty: "Rien de prévu sur ces 30 jours.",
-        hint: {
-          create: "Glissez dans la grille, ou appuyez sur N, pour ajouter un rendez-vous.",
-          move: "Glissez un rendez-vous pour le déplacer, tirez son bas pour l'allonger.",
-        },
+        nextFree: "Prochain jour libre :",
         // Saisie rapide et modification.
         editor: {
-          titleNew: "Nouveau",
+          titleNew: "Ajouter à l'agenda",
           titleEdit: "Modifier",
           close: "Fermer",
           quickLabel: "Écrivez comme vous parlez",
@@ -7551,6 +7515,7 @@ export const fr = {
           start: "Début",
           end: "Fin",
           duration: "Durée",
+          otherDuration: "Autre",
           durations: {
             30: "30 min",
             60: "1 h",
@@ -7588,26 +7553,21 @@ export const fr = {
         },
         // Trajets, « En route », vue Équipe (F-203, ADR 0403).
         travel: {
-          block: (minutes: number) => `≈ ${minutes} min de route`,
           detail: (minutes: number, fromHome: boolean, depart: string) =>
             `≈ ${minutes} min de route depuis ${fromHome ? "votre point de départ" : "le rendez-vous d'avant"} · partez à ${depart}`,
-          day: (minutes: string, depart: string) => `${minutes} de route · départ ${depart}`,
-          week: (minutes: string) => `${minutes} de route`,
+          leave: (time: string, minutes: number) => `Partez à ${time} · ${minutes} min de route`,
           estimate: "Temps estimé à vol d'oiseau, pour vous donner l'ordre de grandeur.",
         },
         team: {
           label: "Agenda de qui ?",
-          me: "Moi",
-          all: "Équipe",
+          all: "Toute l'équipe",
           roles: { patron: "patron", chef: "chef d'équipe", ouvrier: "ouvrier" } as Record<
             string,
             string
           >,
-          you: "vous",
         },
         onMyWay: {
-          button: "En route",
-          title: "Prévenir le client que vous arrivez",
+          open: "Prévenir que j'arrive",
           arrival: "Arrivée dans",
           minutes: (n: number) => `${n} min`,
           estimated: (n: number) => `${n} min (estimé)`,
@@ -7688,77 +7648,46 @@ export const fr = {
       weekdayInitials: ["L", "M", "M", "J", "V", "S", "D"],
       tabsLabel: "Rubriques de l'agenda",
       week: (from: string, to: string) => `Du ${from} au ${to}`,
-      previousWeek: "Semaine précédente",
-      nextWeek: "Semaine suivante",
       // Téléphone (refonte « Nette », ADR 0249) : bande des jours et jour choisi.
       daysLabel: "Jours de la semaine",
       dayLabel: (day: string, n: number) =>
         `${day}, ${n === 0 ? "rien de prévu" : n === 1 ? "1 rendez-vous" : `${n} rendez-vous`}`,
-      dayCount: (n: number) => (n === 0 ? "" : n === 1 ? "1 rendez-vous" : `${n} rendez-vous`),
       later: "Plus tard cette semaine",
       free: (ranges: readonly string[]) =>
         `Libre : ${ranges.length > 1 ? `${ranges.slice(0, -1).join(", ")} et ${ranges[ranges.length - 1]}` : (ranges[0] ?? "")}`,
       upcoming: "À venir",
-      upcomingEmpty: "Aucune visite ni aucun démarrage à venir.",
-      seeChantier: "Voir le chantier",
       calendarTitle: "Calendrier du téléphone",
-      calendarText: "Vos rendez-vous MENAO s'y ajoutent tout seuls.",
-      calendarCta: "Brancher mon calendrier",
-      thisWeek: "Aujourd'hui",
-      allDay: "Journée",
       closed: "Fermé",
       kinds: {
         visite: "Visite",
         demarrage: "Démarrage",
         chantier: "Chantier",
-        creneau: "Occupé",
+        creneau: "Perso",
         propose: "Proposé au client",
         occupe: "Pris ailleurs",
         absence: "Absent",
       },
       // Détail d'un créneau (ADR 0232) : fenêtre ouverte au clic.
       details: {
-        secretaryKind: "RDV client",
         open: (what: string) => `Voir le détail : ${what}`,
         close: "Fermer",
-        titles: {
-          secretaire: "Rendez-vous pris par votre secrétaire",
-          creneau: "Créneau bloqué",
-          occupe: "Rendez-vous de votre téléphone",
-        } as Record<string, string>,
         when: (day: string, range: string) => `${day} · ${range}`,
         client: "Client",
         phone: "Téléphone",
         city: "Commune",
         reason: "Motif",
         urgent: "Urgent",
-        takenAt: (date: string) => `Pris par votre secrétaire ${date}.`,
         label: "Motif",
-        noLabel: "Sans motif.",
-        phoneBusy:
-          "Plage occupée de l'agenda de votre téléphone : elle n'est plus proposée pour vos rendez-vous.",
         call: (phone: string) => `Appeler le ${phone}`,
         messages: "Voir les messages de votre secrétaire",
         release: "Libérer le créneau",
-        released: "Créneau libéré.",
-      },
-      legendLabel: "Légende",
-      legend: {
-        visite: "Visite chez le client",
-        demarrage: "Démarrage de chantier",
-        creneau: "Créneau bloqué",
-        occupe: "Rendez-vous de votre téléphone",
-        absence: "Absence",
-        hours: "Vos horaires",
       },
       emptyDay: "Rien de prévu",
-      emptyWeek: "Rien de prévu cette semaine.",
       hoursMissing: "Renseignez vos horaires de travail pour les voir dans l'agenda.",
       setHours: "Renseigner mes horaires",
       openChantier: (title: string) => `Ouvrir le chantier « ${title} »`,
       at: (time: string) => `à ${time}`,
       range: (from: string, to: string) => `${from} – ${to}`,
-      upcomingAbsence: (period: string) => `Absence prévue ${period}`,
       block: {
         open: "Bloquer un créneau",
         title: "Bloquer un créneau",
@@ -10320,7 +10249,7 @@ export const fr = {
         missTitle: "Quand je ne décroche pas",
         recommended: "Conseillé",
         missText: (name: string) =>
-          `Votre téléphone sonne d'abord. Si vous ne répondez pas en 20 secondes, si vous êtes déjà en ligne ou sans réseau, ${name} prend l'appel.`,
+          `Votre téléphone sonne d'abord. Si vous ne répondez pas en 15 secondes, si vous êtes déjà en ligne ou sans réseau, ${name} prend l'appel.`,
         allTitle: "Tout le temps",
         allText: (name: string) =>
           `Votre téléphone ne sonne plus : ${name} filtre tout et vous passe seulement les urgences. Idéal sur un chantier bruyant.`,

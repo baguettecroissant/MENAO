@@ -1,154 +1,193 @@
 "use client";
 
-import { absenceOn, parisDateTime, weekdayOf } from "@menao/core";
-import { Palmtree } from "lucide-react";
+import { absenceOn, monthWeeks, parisDateTime, planningWeeks, type HoursRange } from "@menao/core";
+import { useState } from "react";
 import { fr } from "@/i18n/fr";
 import type { AgendaAbsence, AgendaItem } from "@/lib/artisan/agenda";
-import { formatDayInline, formatTime } from "@/lib/format";
-import { LOOKS, lookOf, titleOf } from "./look";
+import { formatTime, formatWeekdayDayMonth } from "@/lib/format";
+import { cardStyle, colorOf, titleOf } from "./look";
+import { NavLink } from "./nav";
+import { DayRow, type DayRowProps } from "./planning-list";
 
-const tb = fr.pro.agenda.board;
-const MAX_PER_DAY = 3;
+const t = fr.pro.agenda;
+const tb = t.board;
+const SHOWN = 3;
 
-/**
- * Mois de l'agenda (F-201) : chaque jour avec ses premiers éléments (étiquette orange pleine pour
- * un jour de chantier, point de couleur franche sinon, F-333), absences rayées, jours libres
- * repérés en vert. Un clic sur un jour ouvre la vue Jour.
- */
-export function MonthView({
-  weeks,
-  month,
+const byDay = (items: readonly AgendaItem[]) => {
+  const map = new Map<string, AgendaItem[]>();
+  for (const item of [...items].sort((a, b) => a.start.localeCompare(b.start))) {
+    const { date } = parisDateTime(new Date(item.start));
+    map.set(date, [...(map.get(date) ?? []), item]);
+  }
+  return map;
+};
+
+const dayLabel = (date: string, n: number) => t.dayLabel(formatWeekdayDayMonth(date), n);
+
+/** Mois sur ordinateur (F-450) : une case par jour, qui ouvre la semaine de ce jour. */
+export function MonthGrid({
+  date,
   today,
   items,
   absences,
-  freeDays,
-  selectedDate,
-  onOpenDay,
-  onSelect,
-  weekdayLabels,
+  hrefFor,
 }: {
-  weeks: readonly (readonly string[])[];
-  /** AAAA-MM du mois affiché. */
-  month: string;
+  date: string;
   today: string;
   items: readonly AgendaItem[];
   absences: readonly AgendaAbsence[];
-  freeDays: ReadonlySet<string>;
-  selectedDate: string;
-  onOpenDay: (date: string) => void;
-  onSelect: (item: AgendaItem) => void;
-  weekdayLabels: readonly string[];
+  hrefFor: (date: string) => string;
 }) {
-  const byDay = new Map<string, AgendaItem[]>();
-  for (const item of items) {
-    const date = parisDateTime(new Date(item.start)).date;
-    byDay.set(date, [...(byDay.get(date) ?? []), item]);
-  }
+  const month = date.slice(0, 7);
+  const days = byDay(items);
+  const weeks = monthWeeks(date);
   return (
     <div className="overflow-hidden rounded-card border border-border bg-surface">
-      <div className="grid grid-cols-7 border-b border-border">
-        {weekdayLabels.map((d) => (
-          <div
+      <div aria-hidden="true" className="grid grid-cols-7 border-b border-border">
+        {t.weekdaysShort.map((d) => (
+          <span
             key={d}
-            className="border-r border-border px-2.5 py-2.5 text-xs font-bold tracking-wide text-muted-foreground uppercase last:border-r-0"
+            className="py-2.5 text-center text-[0.8125rem] font-semibold text-muted-foreground"
           >
             {d}
-          </div>
+          </span>
         ))}
       </div>
-      <div className="grid grid-cols-7">
-        {weeks.flat().map((date) => {
-          const inMonth = date.startsWith(month);
-          const list = byDay.get(date) ?? [];
-          const absence = absenceOn(absences, date);
-          const isToday = date === today;
-          const weekend = weekdayOf(date) >= 6;
+      <div
+        className="grid min-h-[calc(100dvh-18rem)] grid-cols-7"
+        style={{ gridTemplateRows: `repeat(${weeks.length}, minmax(7rem, 1fr))` }}
+      >
+        {weeks.flat().map((d, i) => {
+          const list = days.get(d) ?? [];
+          const absence = absenceOn(absences, d);
+          const other = !d.startsWith(month);
           return (
-            <div
-              key={date}
-              className={`flex min-h-28 flex-col gap-1 border-r border-b border-border p-1.5 last:border-r-0 sm:min-h-32 sm:p-2 [&:nth-child(7n)]:border-r-0 ${
-                inMonth ? (weekend ? "bg-background/50" : "bg-surface") : "bg-background/70"
-              } ${date === selectedDate ? "ring-2 ring-foreground ring-inset" : ""}`}
-              style={
-                absence
-                  ? {
-                      backgroundImage:
-                        "repeating-linear-gradient(135deg, var(--color-warning-soft) 0 7px, transparent 7px 14px)",
-                    }
-                  : undefined
-              }
+            <NavLink
+              key={d}
+              href={hrefFor(d)}
+              scroll={false}
+              aria-label={dayLabel(d, list.length)}
+              aria-current={d === today ? "date" : undefined}
+              className={`flex min-w-0 flex-col gap-1 border-border p-1.5 hover:bg-background focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset ${i % 7 > 0 ? "border-l" : ""} ${i >= 7 ? "border-t" : ""} ${other ? "opacity-45" : ""}`}
             >
-              <button
-                type="button"
-                onClick={() => onOpenDay(date)}
-                aria-label={formatDayInline(date)}
-                className={`inline-flex size-7 items-center justify-center self-start rounded-full text-[0.8125rem] font-bold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
-                  isToday
-                    ? "bg-danger text-white hover:bg-danger"
-                    : inMonth
-                      ? ""
-                      : "text-subtle-foreground"
-                }`}
+              <span
+                className={`flex size-7 items-center justify-center rounded-full text-sm font-bold ${d === today ? "bg-primary text-white" : ""}`}
               >
-                {Number(date.slice(8, 10))}
-              </button>
+                {Number(d.slice(8, 10))}
+              </span>
               {absence && (
-                <span className="flex items-center gap-1 truncate text-[0.6875rem] font-bold text-warning">
-                  <Palmtree aria-hidden="true" className="size-3 shrink-0" />
-                  {absence.label || fr.pro.agenda.kinds.absence}
+                <span className="truncate rounded-md bg-background px-1.5 py-0.5 text-[0.8125rem] font-medium text-muted-foreground">
+                  {tb.absent}
                 </span>
               )}
-              {!absence && inMonth && freeDays.has(date) && (
-                <span className="self-start rounded-[0.3125rem] bg-success-soft px-1.5 py-px text-[0.6875rem] font-bold text-success">
-                  {tb.freeDay}
-                </span>
-              )}
-              {list.slice(0, MAX_PER_DAY).map((item) =>
-                item.kind === "chantier" ? (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onSelect(item)}
-                    className="truncate rounded-[0.3125rem] px-1.5 py-0.5 text-left text-[0.6875rem] font-bold focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-1 focus-visible:outline-none"
-                    style={LOOKS.chantier.block}
-                  >
-                    {titleOf(item)}
-                  </button>
-                ) : (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onSelect(item)}
-                    className={`flex min-w-0 items-center gap-1.5 rounded-[0.3125rem] px-1 text-left text-[0.6875rem] text-label hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
-                      item.kind === "propose"
-                        ? "border border-dashed border-primary text-primary-strong"
-                        : ""
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="size-2 shrink-0 rounded-full"
-                      style={lookOf(item).dot}
-                    />
-                    <span className="truncate">
-                      <span className="tabular-nums">{formatTime(item.start)}</span> {titleOf(item)}
-                    </span>
-                  </button>
-                ),
-              )}
-              {list.length > MAX_PER_DAY && (
-                <button
-                  type="button"
-                  onClick={() => onOpenDay(date)}
-                  className="self-start px-1 text-[0.6875rem] font-bold text-muted-foreground hover:underline"
+              {list.slice(0, SHOWN).map((item) => (
+                <span
+                  key={item.id}
+                  className="truncate rounded-md px-1.5 py-0.5 text-[0.8125rem] leading-snug font-medium"
+                  style={cardStyle(item)}
                 >
-                  {tb.more(list.length - MAX_PER_DAY)}
-                </button>
+                  {item.kind !== "chantier" && (
+                    <b style={{ color: colorOf(item).fg }}>{formatTime(item.start)} </b>
+                  )}
+                  {titleOf(item)}
+                </span>
+              ))}
+              {list.length > SHOWN && (
+                <span className="px-1.5 text-[0.8125rem] font-medium text-muted-foreground">
+                  {tb.more(list.length - SHOWN)}
+                </span>
               )}
-            </div>
+            </NavLink>
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/** Mois sur téléphone et tablette (F-450) : un petit calendrier à points, puis le jour touché. */
+export function MonthPicker({
+  date,
+  items,
+  hours,
+  absences,
+  now,
+  ...row
+}: DayRowProps & {
+  date: string;
+  items: readonly AgendaItem[];
+  hours: readonly HoursRange[];
+  absences: readonly AgendaAbsence[];
+  now: Date;
+}) {
+  const month = date.slice(0, 7);
+  const [pick, setPick] = useState<{ month: string; day: string } | null>(null);
+  const selected =
+    pick?.month === month ? pick.day : row.today.startsWith(month) ? row.today : date;
+  const days = byDay(items);
+  const [week] = planningWeeks({ days: [selected], items, hours, absences, now });
+  const day = week?.days[0];
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-7 gap-y-1 rounded-card border border-border bg-surface p-2">
+        {t.weekdayInitials.map((d, i) => (
+          <span
+            key={`${d}-${i}`}
+            aria-hidden="true"
+            className="py-1 text-center text-[0.8125rem] font-semibold text-muted-foreground"
+          >
+            {d}
+          </span>
+        ))}
+        {monthWeeks(date)
+          .flat()
+          .map((d) => {
+            const list = days.get(d) ?? [];
+            const on = d === selected;
+            const dots = [...new Set(list.map((i) => colorOf(i).dot))].slice(0, 3);
+            return (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={on}
+                aria-label={dayLabel(d, list.length)}
+                onClick={() => setPick({ month, day: d })}
+                className={`mx-auto flex h-12 w-full max-w-14 flex-col items-center justify-center gap-1 rounded-xl text-base font-semibold focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
+                  on
+                    ? "bg-primary text-white"
+                    : d === row.today
+                      ? "text-primary-strong"
+                      : d.startsWith(month)
+                        ? ""
+                        : "text-subtle-foreground"
+                }`}
+              >
+                <span className="leading-none">{Number(d.slice(8, 10))}</span>
+                <span aria-hidden="true" className="flex h-1.5 gap-0.5">
+                  {dots.map((c) => (
+                    <span
+                      key={c}
+                      className="size-1.5 rounded-full"
+                      style={{ backgroundColor: on ? "#ffffff" : c }}
+                    />
+                  ))}
+                </span>
+              </button>
+            );
+          })}
+      </div>
+      <section aria-live="polite">
+        <h2 className="border-b border-border pb-2 text-[1.0625rem]">
+          {formatWeekdayDayMonth(selected)}
+        </h2>
+        {day ? (
+          <ol>
+            <DayRow day={day} {...row} />
+          </ol>
+        ) : (
+          <p className="py-4 text-[0.9375rem] text-muted-foreground">{t.emptyDay}</p>
+        )}
+      </section>
     </div>
   );
 }

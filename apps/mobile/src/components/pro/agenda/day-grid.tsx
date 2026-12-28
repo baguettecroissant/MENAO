@@ -1,11 +1,8 @@
 import {
   agendaItemMovable,
-  gridSpan,
-  layoutDay,
   minutesToTime,
   parisDateTime,
   rangesOn,
-  snapMinutes,
   timeToMinutes,
   weekdayOf,
   type HoursRange,
@@ -18,6 +15,7 @@ import { confirmationBadge } from "@/lib/agenda-view";
 import type { AgendaEntry } from "@/lib/pro-agenda";
 import { theme } from "@/ui/theme";
 import { ConfirmationPill, Stripes } from "./agenda-kit";
+import { gridSpan, layoutDay, snapMinutes } from "./hour-grid-rules";
 import { blockBorder, kindLabel, lookOf, placeOf, titleOf } from "./look";
 
 const { colors, font } = theme;

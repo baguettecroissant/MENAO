@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { AgendaSeed, type AgendaServed } from "@/components/agenda/board/agenda-seed";
 import { fr } from "@/i18n/fr";
 import { absencesBetween, agendaItems } from "@/lib/artisan/agenda";
-import { FREE_DAYS_HORIZON } from "@/lib/artisan/agenda-month-stats";
+import { FREE_DAYS_HORIZON } from "@/lib/artisan/agenda-free-days";
 import { loadAgendaFrame } from "@/lib/artisan/menu-views";
 import { requireProSpace } from "@/lib/artisan/space";
 
@@ -12,8 +12,8 @@ export const metadata: Metadata = { title: `${fr.pro.agenda.title} — MENAO` };
 const dayStart = (d: string) => parisLocalToDate(d, "00:00");
 
 /**
- * Agenda de l'artisan (F-44, F-201) : vues Jour, Semaine, Mois et Liste (?vue=…&date=AAAA-MM-JJ ;
- * les anciens liens ?semaine=…&jour=… restent valables). L'écran est affiché par le navigateur
+ * Agenda de l'artisan (F-44, F-201) : planning et mois (?vue=semaine|mois&date=AAAA-MM-JJ ;
+ * les anciens liens restent valables). L'écran est affiché par le navigateur
  * (ADR 0405, 0414) ; le serveur envoie au cache le cadre et la période demandée.
  */
 export default async function AgendaPage({ searchParams }: PageProps<"/pro/agenda">) {

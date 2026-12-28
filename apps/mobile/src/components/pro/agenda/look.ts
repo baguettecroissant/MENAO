@@ -1,5 +1,4 @@
 import type { AgendaItemKind } from "@menao/core";
-import { AGENDA_COLORS } from "@menao/ui-tokens";
 import {
   CalendarClock,
   HardHat,
@@ -9,6 +8,7 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react-native";
+import { AGENDA_COLORS } from "./hour-grid-rules";
 import type { ViewStyle } from "react-native";
 import { fr } from "@/i18n/fr";
 import type { AgendaEntry } from "@/lib/pro-agenda";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AgendaItem } from "../src/agenda";
 import { preferFreeDays } from "../src/agenda";
-import { dayRoutes, dayTravel, roadMinutes, travelMinutes } from "../src/agenda-travel";
+import { dayRoutes, roadMinutes, travelMinutes } from "../src/agenda-travel";
 import { distanceMeters } from "../src/commercial-tour";
 
 // Antibes, Vallauris, Juan-les-Pins, Nice (centres approximatifs).
@@ -58,10 +58,6 @@ describe("trajets de la journée (F-203)", () => {
     expect(routes.has("perso")).toBe(false);
     // Nouveau jour : on repart de chez soi.
     expect(routes.get("v3")?.fromHome).toBe(true);
-    expect(dayTravel(routes, ["w1", "v2"])).toEqual({
-      minutes: 25,
-      firstDepart: "2026-12-01T06:50:00.000Z",
-    });
   });
 
   it("sans point de départ connu, le premier trajet du jour n'est pas compté", () => {

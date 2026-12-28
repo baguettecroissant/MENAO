@@ -15,12 +15,12 @@ import {
 } from "../src";
 
 describe("codes de renvoi à composer (F-275, ADR 0471)", () => {
-  it("sans réponse, occupé ou injoignable : **004*numéro national**20#", () => {
+  it("sans réponse, occupé ou injoignable : **004*numéro national**15#", () => {
     const codes = forwardingCodes("+33970021901", "sans_reponse");
     expect(codes).toEqual({
-      activation: "**004*0970021901**20#",
+      activation: "**004*0970021901**15#",
       deactivation: "##004#",
-      activationHref: "tel:**004*0970021901**20%23",
+      activationHref: "tel:**004*0970021901**15%23",
       deactivationHref: "tel:%23%23004%23",
     });
   });

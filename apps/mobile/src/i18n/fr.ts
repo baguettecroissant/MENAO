@@ -7976,7 +7976,7 @@ const texts = {
       missTitle: "Quand je ne décroche pas",
       recommended: "Conseillé",
       missText: (name: string) =>
-        `Votre téléphone sonne d'abord. Si vous ne répondez pas en 20 secondes, si vous êtes déjà en ligne ou sans réseau, ${name} prend l'appel.`,
+        `Votre téléphone sonne d'abord. Si vous ne répondez pas en 15 secondes, si vous êtes déjà en ligne ou sans réseau, ${name} prend l'appel.`,
       allTitle: "Tout le temps",
       allText: (name: string) =>
         `Votre téléphone ne sonne plus : ${name} filtre tout et vous passe seulement les urgences. Idéal sur un chantier bruyant.`,

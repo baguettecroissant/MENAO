@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SUGGESTED_HOURS, type AgendaItem } from "../src/agenda";
-import {
-  agendaItemsAfter,
-  defaultAgendaDay,
-  freeRangesOn,
-  placeAgendaItem,
-} from "../src/agenda-day";
+import { freeRangesOn, placeAgendaItem } from "../src/agenda-day";
 
 const item = (over: Partial<AgendaItem> & Pick<AgendaItem, "start">): AgendaItem => ({
   id: over.start,
@@ -28,29 +23,6 @@ describe("journée de l'agenda (F-44, lot 4)", () => {
     expect(
       placeAgendaItem(item({ start: "2026-11-10T22:30:00Z", durationMinutes: 120 })),
     ).toMatchObject({ date: "2026-11-10", startMinutes: 23 * 60 + 30, endMinutes: 24 * 60 });
-  });
-
-  it("choisit aujourd'hui dans la semaine en cours, sinon le lundi", () => {
-    expect(defaultAgendaDay("2026-11-09", "2026-11-10")).toBe("2026-11-10");
-    expect(defaultAgendaDay("2026-11-09", "2026-11-15")).toBe("2026-11-15");
-    expect(defaultAgendaDay("2026-11-16", "2026-11-10")).toBe("2026-11-16");
-    expect(defaultAgendaDay("2026-11-02", "2026-11-10")).toBe("2026-11-02");
-  });
-
-  it("liste les éléments des jours suivants de la semaine, dans l'ordre", () => {
-    const items = [
-      { id: "a", date: "2026-11-12", startMinutes: 600 },
-      { id: "b", date: "2026-11-10", startMinutes: 480 },
-      { id: "c", date: "2026-11-11", startMinutes: 900 },
-      { id: "d", date: "2026-11-11", startMinutes: 480 },
-      { id: "e", date: "2026-11-16", startMinutes: 480 },
-    ];
-    expect(agendaItemsAfter(items, "2026-11-10", "2026-11-15").map((i) => i.id)).toEqual([
-      "d",
-      "c",
-      "a",
-    ]);
-    expect(agendaItemsAfter(items, "2026-11-15", "2026-11-15")).toEqual([]);
   });
 
   describe("plages libres", () => {
