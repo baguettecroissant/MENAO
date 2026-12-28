@@ -8,7 +8,7 @@ Mêmes réglages que Manon : Soniox en français, Claude Haiku 5.5, voix ElevenL
 
 **Transfert d'urgence** (F-277, ADR 0473) : attacher aussi un outil natif **« Transfer Call » (`transferCall`) sans aucune destination** : Vapi demande alors la destination au serveur (« transfer-destination-request » sur la Server URL de l'assistante), qui renvoie le portable des urgences ou la ligne de l'artisan, en transfert `warm-transfer-experimental` avec plan de repli (la secrétaire reprend le client si l'artisan ne décroche pas). Activer aussi « End Call Function » (outil `endCall`) pour écourter le démarchage.
 
-**Voix choisie par l'artisan** (F-273, ADR 0469) : la voix passe en surcharge de l'appel (`assistantOverrides.voice`) ; la voix réglée dans l'assistante ne sert que de repli (garder celle de Manon, clé `claire`).
+**Voix choisie par l'artisan** (F-273, ADR 0469 ; voix et moteurs revus par F-453, ADR 0615) : la voix passe en surcharge de l'appel (`assistantOverrides.voice`) ; la voix réglée dans l'assistante ne sert que de repli (garder celle de Manon, clé `claire`).
 
 **Variables de l'appel**, envoyées par `voice-session` (appel d'essai) et par `voice-assistant` (« assistant-request », vrais appels) :
 

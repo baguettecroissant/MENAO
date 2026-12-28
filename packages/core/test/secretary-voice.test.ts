@@ -18,28 +18,34 @@ describe("voix de la secrétaire (F-273, ADR 0469)", () => {
     expect(SECRETARY_VOICES.map((v) => v.key)).toEqual([...SECRETARY_VOICE_KEYS]);
     expect(SECRETARY_VOICES.map((v) => `${v.name} ${v.tone} ${v.gender}`)).toEqual([
       "Manon posée f",
-      "Lucie souriante f",
-      "Marcel chaleureux m",
-      "Alexandre calme m",
+      "Marine souriante f",
+      "Max chaleureux m",
+      "Jules calme m",
     ]);
     expect(DEFAULT_SECRETARY_VOICE).toBe("claire");
   });
 
-  it("ElevenLabs Flash v2.5, un identifiant distinct et un extrait par voix", () => {
+  it("ElevenLabs, un identifiant distinct et un extrait par voix", () => {
     for (const v of SECRETARY_VOICES) {
       expect(v.provider).toBe("11labs");
-      expect(v.model).toBe("eleven_flash_v2_5");
       expect(v.voiceId.length).toBeGreaterThan(0);
       expect(v.sample).toBe(`/audio/secretaire/${v.key}.m4a`);
     }
     expect(new Set(SECRETARY_VOICES.map((v) => v.voiceId)).size).toBe(4);
+    // F-453 : Manon ne change pas ; les trois voix remplacées ont le moteur sur lequel elles ont été choisies.
+    expect(SECRETARY_VOICES.map((v) => v.model)).toEqual([
+      "eleven_flash_v2_5",
+      "eleven_v4_turbo",
+      "eleven_v4_turbo",
+      "eleven_v4_turbo",
+    ]);
   });
 
   it("clé validée ; inconnue ou absente : la voix par défaut", () => {
     expect(isSecretaryVoiceKey("marcel")).toBe(true);
     expect(isSecretaryVoiceKey("Marcel")).toBe(false);
     expect(isSecretaryVoiceKey(null)).toBe(false);
-    expect(secretaryVoice("alexandre").name).toBe("Alexandre");
+    expect(secretaryVoice("alexandre").name).toBe("Jules");
     expect(secretaryVoice("inconnue").key).toBe("claire");
     expect(secretaryVoice(undefined).key).toBe("claire");
   });
@@ -49,7 +55,7 @@ describe("voix de la secrétaire (F-273, ADR 0469)", () => {
     expect(secretaryVoiceOverride("marcel")).toEqual({
       provider: "11labs",
       voiceId: marcel?.voiceId,
-      model: "eleven_flash_v2_5",
+      model: "eleven_v4_turbo",
       // F-423 : langue imposée, sinon la voix prend parfois l'accent anglais.
       language: "fr",
       chunkPlan: { formatPlan: { enabled: false } },

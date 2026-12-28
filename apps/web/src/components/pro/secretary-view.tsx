@@ -390,7 +390,7 @@ function LineCard({
           {!example && line?.target && (
             <Link
               href={href as Route}
-              className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-pill bg-primary px-[1.125rem] text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
+              className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-pill bg-surface px-[1.125rem] text-sm font-semibold text-ink hover:bg-primary-soft focus-visible:ring-4 focus-visible:ring-surface/40 focus-visible:outline-none"
             >
               <Phone aria-hidden="true" className="size-4" />
               {tl.connect}
