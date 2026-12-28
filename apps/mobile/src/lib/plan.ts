@@ -103,27 +103,28 @@ export async function loadMyPlan(): Promise<MyPlan | null> {
   };
 }
 
-/** Carte « Ma formule » de « Mon entreprise » (lot 105, ADR 0449) : ni prix ni achat (règle 10). */
+/** Lignes « Formule » et « Minutes de Manon » de « Mon entreprise » : ni prix ni achat (règle 10). */
 export type PlanCard = {
-  name: string;
+  /** Null : aucune formule en cours. */
+  name: string | null;
+  /** Paiement en échec, que Stripe réessaie. */
+  pastDue: boolean;
   /** Essai, engagement ou arrêt en cours : la ligne sous le nom. */
   state: string | null;
   /** Minutes du forfait, et recharges à part (valables 12 mois), comme sur le site. */
   voice: { used: number; included: number; ratio: number; topUp: number } | null;
-  /** Trois avantages de la formule, comme sur le site. */
-  perks: string[];
 };
 
-/** Formule en cours pour « Mon entreprise » ; null sans formule, en exemple ou en cas d'erreur. */
+/** Formule en cours pour « Mon entreprise » ; null en exemple ou en cas d'erreur. */
 export async function loadPlanCard(): Promise<PlanCard | null> {
   if (examplesActive()) return null;
   const { data, error } = await supabase.rpc("my_ai_agents");
   if (error) return null;
   const agents = parseAiAgents(data);
   const code = PLAN_CODES.find((p) => p === agents.plan);
-  if (!code) return null;
+  if (!code) return { name: null, pastDue: false, state: null, voice: null };
   const [plan, subscription] = await Promise.all([
-    supabase.from("plans").select("nom, avantages").eq("code", code).maybeSingle(),
+    supabase.from("plans").select("nom").eq("code", code).maybeSingle(),
     supabase
       .from("subscriptions")
       .select(SUBSCRIPTION_TERM_COLUMNS)
@@ -132,11 +133,9 @@ export async function loadPlanCard(): Promise<PlanCard | null> {
   ]);
   const sub = subscription.data as TermSubscription | null;
   const gauge = voiceGauge(agents);
-  const perks = Array.isArray(plan.data?.avantages)
-    ? plan.data.avantages.filter((p): p is string => typeof p === "string").slice(0, 3)
-    : [];
   return {
     name: plan.data?.nom ?? t.names[code],
+    pastDue: sub?.status === "past_due",
     state: sub ? termView(sub, parisToday()).state : null,
     voice:
       gauge.level === "sans_voix"
@@ -147,7 +146,6 @@ export async function loadPlanCard(): Promise<PlanCard | null> {
             ratio: gauge.ratio,
             topUp: gauge.topUpMinutes,
           },
-    perks,
   };
 }
 

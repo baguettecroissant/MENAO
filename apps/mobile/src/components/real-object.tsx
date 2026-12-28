@@ -17,6 +17,7 @@ import { theme } from "@/ui/theme";
  * encore vide. Décor seul, le texte à côté porte le sens (F-376, ADR 0546).
  */
 const OBJECTS = {
+  attestation: require("../../assets/objects/attestation.webp"),
   cafe: require("../../assets/objects/cafe.webp"),
   carte: require("../../assets/objects/carte.webp"),
   casque: require("../../assets/objects/casque.webp"),

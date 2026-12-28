@@ -235,7 +235,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   texts: { flex: 1, minWidth: 0, gap: 1 },
-  title: { fontFamily: font.semibold, fontSize: 16, lineHeight: 21, color: colors.foreground },
+  title: {
+    fontFamily: font.semibold,
+    fontSize: 16,
+    lineHeight: 21,
+    letterSpacing: -0.25,
+    color: colors.foreground,
+  },
   strong: { fontFamily: font.display, fontSize: 18, lineHeight: 23, letterSpacing: -0.3 },
   detail: {
     fontFamily: font.regular,

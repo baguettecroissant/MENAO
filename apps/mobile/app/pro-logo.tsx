@@ -6,7 +6,7 @@ import { loadCompany } from "@/lib/my-company";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice } from "@/ui";
 
-const title = fr.proCompanyPage.identity.logo;
+const title = fr.proCompanyPage.activity.logo;
 
 /**
  * « Logo de l'entreprise » (lot 5, F-332), ouvert depuis Mon entreprise › Identité, comme sur le

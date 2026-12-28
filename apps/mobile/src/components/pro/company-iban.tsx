@@ -1,12 +1,11 @@
 import { formatIban, ibanSchema } from "@menao/validation";
 import { Landmark } from "lucide-react-native";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { ExampleLock } from "@/components/examples";
 import { FicheButton } from "@/components/pro/fiche-kit";
+import { FoldLine } from "@/components/pro/fold";
 import { fr } from "@/i18n/fr";
 import { supabase } from "@/lib/supabase";
-import { useFocusData } from "@/lib/use-focus-data";
 import { TextField } from "@/ui";
 import { theme } from "@/ui/theme";
 import { toast } from "@/ui/toast";
@@ -14,27 +13,27 @@ import { toast } from "@/ui/toast";
 const t = fr.proCompanyPage.money;
 const { colors, font, spacing } = theme;
 
-/** IBAN du responsable (RLS : lui seul le lit), null sans IBAN. */
-async function loadIban(): Promise<string | null> {
-  const { data } = await supabase.from("artisan_bank_details").select("iban").maybeSingle();
-  return data?.iban ?? null;
-}
-
 /**
- * IBAN facultatif dans « Être payé » (F-298, lot 113, ADR 0491), comme sur le site : affiché sur
- * les liens de paiement et imprimé sur les factures à régler. Responsable de l'entreprise seul.
+ * IBAN facultatif dans « Être payé » (F-298, lot 113, ADR 0491), comme sur le site : une ligne et
+ * son bouton, le champ sur place. Affiché sur les liens de paiement et imprimé sur les factures à
+ * régler. Responsable de l'entreprise seul.
  */
-export function CompanyIban({ example }: { example: boolean }) {
-  const [iban, reload] = useFocusData(loadIban, undefined, "entreprise:iban");
+export function CompanyIban({
+  iban,
+  onSaved,
+}: {
+  iban: string | null;
+  onSaved: () => Promise<void>;
+}) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
-  const open = useCallback(() => {
+  const open = () => {
     setValue(iban ? formatIban(iban) : "");
     setError(undefined);
     setEditing(true);
-  }, [iban]);
+  };
   const save = async () => {
     const parsed = ibanSchema.safeParse(value);
     if (!parsed.success) {
@@ -45,8 +44,8 @@ export function CompanyIban({ example }: { example: boolean }) {
     const { error: rpcError } = await supabase.rpc("artisan_set_iban", {
       p_iban: parsed.data ?? "",
     });
-    setSaving(false);
     if (rpcError) {
+      setSaving(false);
       setError(
         rpcError.code === "22023" || rpcError.code === "42501"
           ? rpcError.message
@@ -54,25 +53,25 @@ export function CompanyIban({ example }: { example: boolean }) {
       );
       return;
     }
+    await onSaved();
+    setSaving(false);
     setEditing(false);
     toast.success(parsed.data ? t.ibanSaved : t.ibanRemoved);
-    void reload();
   };
   return (
-    <View style={styles.wrap}>
-      <View style={styles.row}>
-        <View style={styles.tile}>
-          <Landmark size={18} color={colors.label} />
-        </View>
-        <View style={styles.text}>
-          <Text style={styles.label}>{t.iban}</Text>
-          <Text style={iban ? styles.value : styles.hint}>
-            {iban ? formatIban(iban) : t.ibanHint}
-          </Text>
-        </View>
-      </View>
+    <FoldLine
+      icon={Landmark}
+      title={t.iban}
+      detail={iban ? formatIban(iban) : t.ibanMissing}
+      trailing={
+        editing ? null : (
+          <FicheButton label={iban ? t.ibanEdit : t.ibanAdd} variant="secondary" onPress={open} />
+        )
+      }
+    >
       {editing ? (
         <View style={styles.form}>
+          <Text style={styles.hint}>{t.ibanHint}</Text>
           <TextField
             label={t.ibanLabel}
             value={value}
@@ -92,30 +91,18 @@ export function CompanyIban({ example }: { example: boolean }) {
             />
           </View>
         </View>
-      ) : iban !== undefined ? (
-        <ExampleLock locked={example}>
-          <FicheButton label={iban ? t.ibanEdit : t.ibanAdd} variant="secondary" onPress={open} />
-        </ExampleLock>
       ) : null}
-    </View>
+    </FoldLine>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: spacing(2.5), paddingTop: spacing(2) },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
-  tile: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.background,
+  form: { gap: spacing(3), paddingHorizontal: spacing(4), paddingBottom: spacing(5) },
+  hint: {
+    fontFamily: font.regular,
+    fontSize: 14,
+    lineHeight: 19,
+    color: colors["muted-foreground"],
   },
-  text: { flex: 1, minWidth: 0, gap: 2 },
-  label: { fontFamily: font.medium, fontSize: 15, color: colors.foreground },
-  value: { fontFamily: font.regular, fontSize: 13, color: colors.label, letterSpacing: 0.3 },
-  hint: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
-  form: { gap: spacing(2) },
   actions: { flexDirection: "row", gap: spacing(2) },
 });

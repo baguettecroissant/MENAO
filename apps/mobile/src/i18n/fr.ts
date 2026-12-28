@@ -7417,17 +7417,15 @@ const texts = {
    */
   proCompanyPage: {
     title: "Mon entreprise",
-    lead: "Tout ce qui ne se voit pas",
+    // Chef d'équipe ou ouvrier (F-267) : l'entreprise n'est pas la sienne.
+    introMember: "L'entreprise pour laquelle vous travaillez.",
     siret: (siret: string) => `SIRET ${siret}`,
     verified: "Entreprise vérifiée",
-    insured: "Décennale et RC Pro à jour",
     planBadge: (name: string) => `Formule ${name}`,
-    takePhoto: "Prendre en photo",
     // Bloc « Facture électronique » (lot 120, F-313, ADR 0504), comme sur le site : le responsable
     // relie son entreprise à la plateforme agréée SUPER PDP, une fois pour toutes.
     einvoice: {
       title: "Facture électronique",
-      platform: "SUPER PDP",
       badges: {
         bientot: "Bientôt",
         a_relier: "À relier",
@@ -7544,17 +7542,89 @@ const texts = {
         action: "Relier",
       },
     },
-    // Rangement du lot 5 (F-332), comme le site : Identité, Mon activité, Être payé, Dossier.
-    identity: { title: "Identité", logo: "Logo de l'entreprise" },
-    activity: { title: "Mon activité", hint: "Ce qui décide des demandes que vous recevez" },
+    // Quatre groupes de lignes, comme le site (F-455, ADR 0616) : titre, résumé, détail à un toucher.
+    papers: {
+      title: "Mes papiers",
+      pageTitle: "Mes papiers",
+      allGood: "Tout est à jour",
+      next: (name: string, date: string) => `Prochain à renouveler : ${name}, le ${date}`,
+      verified: (n: number) => `${n} document${n > 1 ? "s" : ""} vérifié${n > 1 ? "s" : ""}`,
+      nextLong: (name: string, date: string) =>
+        `Prochain à renouveler : ${name}, le ${date}. Nous vous préviendrons avant.`,
+      noExpiry: "Aucun document à renouveler pour l'instant.",
+      inReview: "Document en vérification",
+      inReviewShort: "En vérification",
+      inReviewText: "Rien à faire : l'équipe MENAO le vérifie.",
+      toSend: (n: number) => (n > 1 ? `${n} documents à déposer` : "1 document à déposer"),
+      toSendText: "Une photo nette ou un PDF suffit.",
+      replacement: {
+        en_attente: "Remplacement en vérification",
+        refuse: "Remplacement refusé, à redéposer",
+      },
+      until: (date: string) => `Jusqu'au ${date}`,
+      expiresIn: (days: number) =>
+        days < 0 ? "Expiré" : `Expire dans ${days} jour${days > 1 ? "s" : ""}`,
+      refused: "Refusé",
+      missing: "À déposer",
+      checked: "Vérifiée par l'équipe MENAO",
+      registry: "Vérifiée au registre des entreprises",
+      replace: "Remplacer",
+      add: "Déposer",
+      view: "Voir",
+      viewVerso: "Verso",
+      renewal: "Renouvellement",
+      issuedOn: (date: string) => `émis le ${date}`,
+      validUntil: (date: string) => `valable jusqu'au ${date}`,
+      refusedBecause: (motif: string) => `Motif du refus : ${motif}`,
+      statuses: { en_attente: "En vérification", valide: "Vérifié", refuse: "Refusé" } as Record<
+        string,
+        string
+      >,
+      names: {
+        kbis: "Kbis ou extrait INSEE/RNE",
+        decennale: "Assurance décennale",
+        rc_pro: "Responsabilité civile professionnelle",
+        identite: "Pièce d'identité",
+        urssaf: "Attestation URSSAF ou MSA",
+      } as Record<string, string>,
+      /** Noms courts, à la suite l'un de l'autre. */
+      short: {
+        kbis: "Kbis",
+        decennale: "décennale",
+        rc_pro: "RC Pro",
+        identite: "identité",
+        urssaf: "URSSAF",
+      } as Record<string, string>,
+      privacy: "Vos papiers restent privés : seule l'équipe MENAO peut les consulter.",
+    },
+    activity: {
+      title: "Mon activité",
+      logo: "Logo de l'entreprise",
+      radius: (km: number, place: string) => `${km} km autour ${deMot(place)}`,
+    },
     money: {
       title: "Être payé",
-      hint: "L'argent des chantiers va directement sur votre compte",
       online: "Paiement en ligne",
-      onlineHint: "Compte Stripe à votre nom",
+      onlineOn: "Activé, sur votre compte",
+      vat: "TVA et mentions des factures",
+      vatToConfirm: "À confirmer, une seule fois",
+      vatValue: (regime: string, debits: boolean | null) =>
+        debits === null ? regime : `${regime} · ${debits ? "sur les débits" : "à l'encaissement"}`,
       quoteSettings: "Réglages de devis et échéancier",
+      /** Échéancier habituel : « 30 % à la signature, 70 % à la fin ». */
+      schedule: (deposit: number, start: number) =>
+        [
+          deposit > 0 && `${deposit}\u00a0% à la signature`,
+          start > 0 && `${start}\u00a0% au démarrage`,
+          deposit + start < 100 && `${100 - deposit - start}\u00a0% à la fin`,
+        ]
+          .filter(Boolean)
+          .join(", "),
+      accountantOff: "Pas encore réglé",
+      accountantPaused: "En pause",
       // Lot 113 (ADR 0491) : IBAN facultatif, sur les liens de paiement et les factures.
       iban: "IBAN pour les virements",
+      ibanMissing: "Pas encore ajouté",
       ibanHint: "Facultatif : affiché sur vos liens de paiement et vos factures",
       ibanAdd: "Ajouter",
       ibanEdit: "Modifier",
@@ -7565,41 +7635,15 @@ const texts = {
       ibanRemoved: "IBAN retiré.",
       ibanEmptyHint: "Laissez vide pour le retirer.",
     },
-    compliance: {
-      title: "Dossier et conformité",
-      hint: "Vérifié par l'équipe MENAO, surveillé à chaque échéance",
-      until: (date: string) => `Jusqu'au ${date}`,
-      expiresIn: (days: number) =>
-        days < 0 ? "Expiré" : `Expire dans ${days} jour${days > 1 ? "s" : ""}`,
-      verified: "Vérifié",
-      inReview: "En vérification",
-      refused: "Refusé",
-      missing: "À déposer",
-      registry: "Vérifiée au registre",
-      names: {
-        kbis: "Kbis",
-        decennale: "Décennale",
-        rc_pro: "RC Pro",
-        identite: "Pièce d'identité",
-        urssaf: "Attestation URSSAF ou MSA",
-      } as Record<string, string>,
-    },
-    team: {
-      title: "Mon équipe",
-      seats: (used: number, seats: number) => `${used} sur ${seats}`,
-      you: (name: string) => `${name} · vous`,
-      patron: "Patron · tous les droits",
-      note: "Les ouvriers ne voient que les chantiers qui leur sont attribués, sans aucun montant.",
-      invite: "Inviter un membre",
-    },
-    plan: {
-      title: "Ma formule",
-      voice: (used: number, included: number) => `${used} / ${included} minutes de voix`,
-      topUp: (minutes: number) => `+ ${minutes} min de recharge`,
-      voiceHint: "Secrétaire, devis dictés · remises à zéro le 1er",
-      voiceLabel: (used: number, included: number) =>
-        `${used} minutes de voix utilisées sur ${included}`,
-      see: "Voir ma formule",
+    planTeam: {
+      title: "Formule et équipe",
+      none: "Aucune formule choisie pour l'instant.",
+      pastDue: "Paiement en échec",
+      minutes: "Minutes de Manon",
+      minutesOf: (used: number, total: number) => `${used} sur ${total} ce mois-ci`,
+      minutesTopUp: (n: number) => `+ ${n} rechargées`,
+      team: "Mon équipe",
+      seats: (used: number, seats: number) => `${used} compte${used > 1 ? "s" : ""} sur ${seats}`,
     },
     loadError: "Votre entreprise n'a pas pu être chargée. Tirez vers le bas pour réessayer.",
   },
