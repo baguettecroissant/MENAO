@@ -30,6 +30,7 @@ import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native
 import { BottomSheet } from "@/components/bottom-sheet";
 import { HelpVideoPlayer } from "@/components/help-video-player";
 import { Segmented } from "@/components/segmented";
+import { deskStyles, LYING, useDesk } from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import { env } from "@/lib/env";
 import { theme } from "@/ui/theme";
@@ -46,6 +47,7 @@ const { colors, font, radius, spacing } = theme;
  */
 export function DocumentHelpButton({ type }: { type: RequiredDocumentType }) {
   const [open, setOpen] = useState(false);
+  const desk = useDesk();
   const help = DOCUMENT_HELP[type];
   return (
     <>
@@ -53,7 +55,11 @@ export function DocumentHelpButton({ type }: { type: RequiredDocumentType }) {
         role="button"
         aria-label={t.where}
         onPress={() => setOpen(true)}
-        style={({ pressed }) => [styles.whereRow, pressed && styles.pressed]}
+        style={({ pressed }) => [
+          styles.whereRow,
+          desk && deskStyles.sheet,
+          pressed && styles.pressed,
+        ]}
       >
         <Info size={18} color={colors["primary-strong"]} />
         <Text style={styles.whereText}>{t.where}</Text>
@@ -79,6 +85,7 @@ export function DocumentHelpButton({ type }: { type: RequiredDocumentType }) {
  */
 export function HelpVideoCard({ id }: { id: HelpVideoId }) {
   const [playing, setPlaying] = useState(false);
+  const desk = useDesk();
   if (!isAppHelpVideo(id)) return null;
   const { title, seconds } = HELP_VIDEOS[id];
   const urls = helpVideoUrls(env.supabaseUrl, id);
@@ -90,7 +97,11 @@ export function HelpVideoCard({ id }: { id: HelpVideoId }) {
         onPress={() =>
           Platform.OS === "web" ? void WebBrowser.openBrowserAsync(urls.video) : setPlaying(true)
         }
-        style={({ pressed }) => [styles.video, pressed && styles.pressed]}
+        style={({ pressed }) => [
+          styles.video,
+          desk && styles.videoPhoto,
+          pressed && styles.pressed,
+        ]}
       >
         <View style={styles.videoThumb}>
           <Image source={{ uri: urls.poster }} style={styles.videoPoster} alt="" />
@@ -217,6 +228,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
+  // Posée sur la chemise du dossier : une photo.
+  videoPhoto: { borderWidth: 0, borderRadius: 3, backgroundColor: "#fffefb", boxShadow: LYING },
   videoThumb: {
     width: 54,
     height: 96,

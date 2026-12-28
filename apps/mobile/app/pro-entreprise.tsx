@@ -17,6 +17,7 @@ import { SignupHelpButton } from "@/components/pro/signup-help";
 import { IconSquare, ToolField } from "@/components/pro/tools-kit";
 import { ChoiceGroup } from "@/components/pro-signup/signup-parts";
 import { fr } from "@/i18n/fr";
+import { forgetCompanyName } from "@/lib/company-name";
 import { formatLongDate } from "@/lib/dates";
 import {
   loadCompany,
@@ -29,6 +30,7 @@ import {
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Tappable, toast } from "@/ui";
 import { theme } from "@/ui/theme";
+import { deskStyles, useDesk, withDesk } from "@/components/scene/desk";
 import { withTeamPermission } from "@/components/team-gate";
 
 const t = fr.proCompany;
@@ -102,6 +104,7 @@ function CompanyContent({
   const [busy, setBusy] = useState(false);
   const editable = Boolean(company.checkedAt && company.active);
   const signup = inSignup(company);
+  const desk = useDesk();
 
   function patch(next: Partial<CompanyForm>) {
     setStored((prev) => ({ ...(prev.key === key ? prev : initialForm(company)), ...next }));
@@ -123,6 +126,8 @@ function CompanyContent({
     });
     if (result.ok) {
       toast.success(t.saved);
+      // L'étiquette de la chemise porte le nouveau nom.
+      forgetCompanyName();
       // Artisan validé : retour à Mon entreprise après l'enregistrement.
       if (!signup && router.canGoBack()) return router.back();
       await onChange();
@@ -153,7 +158,7 @@ function CompanyContent({
       {signup ? (
         <>
           <LogoCard logoUrl={company.logoUrl} onChange={onChange} />
-          <View style={styles.links}>
+          <View style={[styles.links, desk && styles.linksPaper]}>
             <LinkRow icon={Wrench} title={t.trades} hint={t.tradesHint} href="/pro-metiers" />
             <LinkRow icon={MapPin} title={t.zone} hint={t.zoneHint} href="/pro-zone" border />
             {/* Lot 118 (ADR 0502) : régime de TVA et mentions des factures. */}
@@ -340,6 +345,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
+  linksPaper: { ...StyleSheet.flatten(deskStyles.sheet), overflow: "visible" },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -359,4 +365,4 @@ const styles = StyleSheet.create({
 });
 
 // Réservé selon la place dans l'entreprise (ADR 0241).
-export default withTeamPermission("storefront", CompanyScreen);
+export default withDesk(withTeamPermission("storefront", CompanyScreen));

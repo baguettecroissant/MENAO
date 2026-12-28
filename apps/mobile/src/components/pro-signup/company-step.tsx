@@ -7,20 +7,21 @@ import {
   type ArtisanSignupDraft,
 } from "@menao/core";
 import { COMPANY_SEARCH_SLOW_MS, messages } from "@menao/validation";
-import { ArrowLeftRight, Building2, ChevronRight } from "lucide-react-native";
+import { ArrowLeftRight, Building2, ChevronRight, CircleCheck } from "lucide-react-native";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { FicheButton, FicheTag } from "@/components/pro/fiche-kit";
 import { IconSquare, ToolField } from "@/components/pro/tools-kit";
+import { PaperCard, PaperRule, PaperStamp } from "@/components/scene/paper-card";
 import { fr } from "@/i18n/fr";
 import { searchCompanies, type CompanySuggestion } from "@/lib/artisan-signup";
-import { LinkText, Notice } from "@/ui";
+import { LinkText, Notice, Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
 import { ChoiceGroup, Muted, SearchField, StepTitle } from "./signup-parts";
 
 const t = fr.proSignup.company;
-const { colors, font, radius, spacing } = theme;
+const { colors, font, spacing } = theme;
 
 type Search =
   | { status: "idle" }
@@ -32,18 +33,6 @@ const formatSiret = (siret: string) =>
   siret.replace(/^(\d{3})(\d{3})(\d{3})(\d{5})$/, "$1 $2 $3 $4");
 const legalForm = (code: string | null) => (code ? (FORMES_JURIDIQUES[code] ?? null) : null);
 const managerName = (m: { firstName: string; lastName: string }) => `${m.firstName} ${m.lastName}`;
-
-/** Initiales de l'entreprise (« Plomberie des Oliviers » → « PO »), comme l'aperçu de la fiche. */
-function initials(name: string | null): string {
-  return (
-    (name ?? "")
-      .split(/\s+/)
-      .filter((w) => w.length > 2)
-      .slice(0, 2)
-      .map((w) => w.charAt(0).toUpperCase())
-      .join("") || "?"
-  );
-}
 
 function toDraftCompany(c: CompanySuggestion): ArtisanSignupCompany {
   const { siren: _siren, active: _active, ...company } = c;
@@ -263,37 +252,40 @@ function CompanyCard({
   ];
   return (
     <>
-      {/* Entreprise trouvée : carte bordée de bleu nuit (maquette « InscriptionEntrepriseNette »). */}
-      <View style={styles.company}>
+      {/* Sa fiche, tamponnée « Active », comme sur le site. */}
+      <PaperCard>
         <View style={styles.cardHead}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initials(company.name)}</Text>
-          </View>
-          <View style={styles.cardTitle}>
-            <Text style={styles.cardName}>{company.name ?? t.manualName}</Text>
-            {form || company.creationYear ? (
-              <Text style={styles.resultMeta}>
-                {[form, company.creationYear && t.createdIn(company.creationYear)]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </Text>
-            ) : null}
-          </View>
-          {company.name ? <FicheTag text={t.active} tone="success" dot /> : null}
+          <Text style={styles.cardName}>{company.name ?? t.manualName}</Text>
+          {company.name ? (
+            <PaperStamp icon={CircleCheck} text={t.active} style={styles.stamp} />
+          ) : null}
         </View>
-        {/* Changer d'entreprise, en haut de la carte, là où se pose le regard. */}
-        <FicheButton label={t.change} variant="secondary" icon={ArrowLeftRight} onPress={reset} />
+        {form || company.creationYear ? (
+          <Text style={styles.cardMeta}>
+            {[form, company.creationYear && t.createdIn(company.creationYear)]
+              .filter(Boolean)
+              .join(" · ")}
+          </Text>
+        ) : null}
+        {/* Changer d'entreprise, là où se pose le regard : sous le nom. */}
+        <Tappable role="button" aria-label={t.change} onPress={reset} style={styles.change}>
+          <ArrowLeftRight size={16} color={colors["primary-strong"]} strokeWidth={2.2} />
+          <Text style={styles.changeText}>{t.change}</Text>
+        </Tappable>
         <View style={styles.details}>
           {rows
             .filter((row): row is [string, string] => row[1] !== null)
             .map(([label, value]) => (
-              <View key={label} style={styles.detail}>
-                <Text style={styles.detailLabel}>{label}</Text>
-                <Text style={styles.detailValue}>{value}</Text>
+              <View key={label}>
+                <PaperRule />
+                <View style={styles.detail}>
+                  <Text style={styles.detailLabel}>{label}</Text>
+                  <Text style={styles.detailValue}>{value}</Text>
+                </View>
               </View>
             ))}
         </View>
-      </View>
+      </PaperCard>
       <ChoiceGroup<boolean>
         legend={single ? t.isManager(managerName(single)) : t.isManagerGeneric}
         value={draft.isDirigeant}
@@ -342,7 +334,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing(3),
     padding: 14,
-    borderRadius: 14,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -353,35 +345,35 @@ const styles = StyleSheet.create({
   resultName: { fontFamily: font.bold, fontSize: 16, color: colors.foreground },
   resultMeta: { fontFamily: font.regular, fontSize: 14, color: colors["muted-foreground"] },
   resultSiret: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
-  company: {
-    gap: spacing(3.5),
-    padding: spacing(4.5),
-    borderRadius: radius.card,
-    borderWidth: 2,
-    borderColor: colors.foreground,
-    backgroundColor: colors.surface,
-  },
-  cardHead: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.foreground,
-  },
-  avatarText: { fontFamily: font.bold, fontSize: 16, color: colors["primary-foreground"] },
   wrongCompany: { gap: spacing(1) },
   taken: { gap: spacing(2) },
-  cardTitle: { flex: 1, gap: 2 },
+  cardHead: { flexDirection: "row", alignItems: "flex-start", gap: spacing(3) },
   cardName: {
+    flex: 1,
     fontFamily: font.display,
-    fontSize: 18,
-    letterSpacing: -0.36,
+    fontSize: 22,
+    lineHeight: 25,
+    letterSpacing: -0.55,
     color: colors.foreground,
   },
-  details: { flexDirection: "row", flexWrap: "wrap", rowGap: spacing(2.5), columnGap: spacing(4) },
-  detail: { flexBasis: "45%", flexGrow: 1, gap: 2 },
-  detailLabel: { fontFamily: font.regular, fontSize: 14, color: colors["muted-foreground"] },
-  detailValue: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
+  cardMeta: { marginTop: 4, fontFamily: font.regular, fontSize: 15, color: colors.label },
+  stamp: { marginRight: -4 },
+  change: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: spacing(2),
+    minHeight: 44,
+    marginTop: spacing(3),
+    paddingHorizontal: spacing(4),
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    backgroundColor: "rgba(255, 255, 255, 0.72)",
+  },
+  changeText: { fontFamily: font.semibold, fontSize: 15, color: colors["primary-strong"] },
+  details: { marginTop: spacing(4) },
+  detail: { flexDirection: "row", gap: spacing(4), paddingVertical: 9 },
+  detailLabel: { width: 76, fontFamily: font.regular, fontSize: 15, color: colors.label },
+  detailValue: { flex: 1, fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
 });

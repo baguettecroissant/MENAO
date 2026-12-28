@@ -10,11 +10,17 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, ChevronRight } from "lucide-react-native";
 import { useCallback, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { ArtisanPickCard, HelpCard, type CardSelection } from "@/components/artisan-card";
+import {
+  ArtisanPickCard,
+  ArtisanRow,
+  HelpCard,
+  type CardSelection,
+} from "@/components/artisan-card";
 import { LotStart } from "@/components/lot-start";
 import { NeedSummaryBand } from "@/components/need-summary";
 import { ActionScreen, ActionSubmit } from "@/components/pro/action-kit";
 import { FicheLink, FicheSkeleton } from "@/components/pro/fiche-kit";
+import { deskStyles, useOnTable, withTable } from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import { loadResults, type MatchedArtisan, type ProjectResults } from "@/lib/project";
 import { loadProjectRequests, sendScreenParams, type ProjectRequests } from "@/lib/requests";
@@ -24,6 +30,9 @@ import { theme } from "@/ui/theme";
 const t = fr.results;
 const s = fr.selection;
 const { colors, font, spacing } = theme;
+/** Ajoute un artisan à la sélection s'il reste une place. */
+const addWithin = (list: string[], artisanId: string, places: number) =>
+  list.includes(artisanId) || list.length >= places ? list : [...list, artisanId];
 
 /**
  * Artisans proposés pour le projet (F-09) : fiche de chacun, et sélection de 3 artisans au plus
@@ -33,8 +42,22 @@ const { colors, font, spacing } = theme;
  * une carte par artisan avec son rond de sélection, et barre collée en bas (« N sélectionnés sur
  * 3 » et bouton d'envoi).
  */
-export default function ProjetArtisans() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+export default withTable(ProjetArtisans);
+
+function ProjetArtisans() {
+  const onTable = useOnTable();
+  const white = onTable && deskStyles.white;
+  const pale = onTable && deskStyles.whiteLabel;
+  // « Sélectionner cet artisan », depuis sa fiche : il revient coché, dans son métier (`lot`).
+  const {
+    id,
+    choisi,
+    lot: chosenLot,
+  } = useLocalSearchParams<{
+    id: string;
+    choisi?: string;
+    lot?: string;
+  }>();
   const [data, setData] = useState<
     { results: ProjectResults | null; requests: ProjectRequests } | undefined
   >(undefined);
@@ -62,21 +85,31 @@ export default function ProjetArtisans() {
       if (preselect) preselected.current = true;
       setSelected((current) => {
         const kept = current.filter((a) => !requests.requested.has(a));
-        return preselect && !kept.includes(chosen) ? [chosen, ...kept] : kept;
+        const next = preselect && !kept.includes(chosen) ? [chosen, ...kept] : kept;
+        return choisi && !chosenLot && !requests.requested.has(choisi)
+          ? addWithin(next, choisi, requests.slots)
+          : next;
       });
       setLotSelected((current) =>
         Object.fromEntries(
-          (results?.lots ?? []).map((lot) => [
-            lot.id,
-            (current[lot.id] ?? []).filter((a) => !lot.requested.has(a)),
-          ]),
+          (results?.lots ?? []).map((lot) => {
+            const kept = (current[lot.id] ?? []).filter((a) => !lot.requested.has(a));
+            const places = Math.min(lot.slots, MAX_ARTISANS_PER_REQUEST);
+            return [
+              lot.id,
+              choisi && chosenLot === lot.id && !lot.requested.has(choisi)
+                ? addWithin(kept, choisi, places)
+                : kept,
+            ];
+          }),
         ),
       );
+      if (choisi) router.setParams({ choisi: undefined, lot: undefined });
     });
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, choisi, chosenLot]);
   useFocusEffect(load);
 
   if (data === undefined) return <FicheSkeleton />;
@@ -186,6 +219,7 @@ export default function ProjetArtisans() {
           pathname: "/projet/[id]/artisan/[artisanId]",
           params: {
             id: lot.id,
+            root: id,
             artisanId: artisan.id,
             canRequest: lot.slots > 0 && !lot.requested.has(artisan.id) ? "1" : "0",
           },
@@ -283,12 +317,12 @@ export default function ProjetArtisans() {
       )}
       {direct ? (
         severalTrades ? (
-          <Text style={styles.hint}>{s.hintLots}</Text>
+          <Text style={[styles.hint, pale]}>{s.hintLots}</Text>
         ) : null
       ) : (
         shown.length > 0 &&
         (requests.slots > 0 ? (
-          <Text style={styles.hint}>{severalTrades ? s.hintLots : s.hint}</Text>
+          <Text style={[styles.hint, pale]}>{severalTrades ? s.hintLots : s.hint}</Text>
         ) : (
           <Notice tone="info">{s.noSlot}</Notice>
         ))
@@ -297,16 +331,16 @@ export default function ProjetArtisans() {
       {/* Partenaires recommandés par un artisan du chantier (ADR 0174), hors du classement. */}
       {results.recommended.length > 0 ? (
         <View style={styles.group}>
-          <Text role="heading" style={styles.heading}>
+          <Text role="heading" style={[styles.heading, white]}>
             {t.recommended.title}
           </Text>
-          <Text style={styles.hint}>{t.recommended.lead}</Text>
-          {results.recommended.map((r) => rootTile(r.artisan, r.by))}
+          <Text style={[styles.hint, pale]}>{t.recommended.lead}</Text>
+          <ArtisanRow>{results.recommended.map((r) => rootTile(r.artisan, r.by))}</ArtisanRow>
         </View>
       ) : null}
       {/* Une carte par artisan (maquette « ResultatsApp »). */}
       <View style={styles.list}>
-        {shown.map((artisan) => rootTile(artisan))}
+        <ArtisanRow>{shown.map((artisan) => rootTile(artisan))}</ArtisanRow>
         {/* Demande directe (ADR 0198) : le client a déjà choisi son artisan. */}
         {direct ? null : (
           <HelpCard
@@ -316,20 +350,22 @@ export default function ProjetArtisans() {
       </View>
       {results.lots.length > 0 ? (
         <View style={styles.lots}>
-          <Text role="heading" style={styles.heading}>
+          <Text role="heading" style={[styles.heading, white]}>
             {t.lots.title}
           </Text>
           {results.workOrder.length > 1 ? (
-            <Text style={styles.lotFound}>{t.lots.workOrder(results.workOrder.join(", "))}</Text>
+            <Text style={[styles.lotFound, pale]}>
+              {t.lots.workOrder(results.workOrder.join(", "))}
+            </Text>
           ) : null}
           {results.lots.map((lot) => (
-            <View key={lot.id} style={styles.lot}>
+            <View key={lot.id} style={[styles.lot, onTable && styles.lotTable]}>
               <View style={styles.lotRow}>
                 <View style={styles.lotText}>
-                  <Text role="heading" style={styles.lotTrade}>
+                  <Text role="heading" style={[styles.lotTrade, white]}>
                     {lot.trade}
                   </Text>
-                  <Text style={styles.lotFound}>
+                  <Text style={[styles.lotFound, pale]}>
                     {lot.sent ? t.lots.sent : t.lots.found(lot.found)}
                   </Text>
                 </View>
@@ -358,8 +394,10 @@ export default function ProjetArtisans() {
               ) : null}
               {limitReached === lot.id && <Notice tone="info">{s.limitLots}</Notice>}
               {/* Partenaires recommandés (ADR 0174), avant les artisans du classement. */}
-              {lot.recommended.map((r) => lotTile(lot, r.artisan, r.by))}
-              {lot.artisans.map((artisan) => lotTile(lot, artisan))}
+              <ArtisanRow>
+                {lot.recommended.map((r) => lotTile(lot, r.artisan, r.by))}
+                {lot.artisans.map((artisan) => lotTile(lot, artisan))}
+              </ArtisanRow>
             </View>
           ))}
         </View>
@@ -386,6 +424,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     paddingTop: spacing(3),
   },
+  lotTable: { borderTopColor: "rgba(255, 255, 255, 0.3)" },
   lotRow: {
     flexDirection: "row",
     alignItems: "center",

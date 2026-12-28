@@ -1,20 +1,13 @@
 import { companyInitials, isLogoImagePath } from "@menao/core";
+import { tradeWall, tradeWallHex } from "@menao/ui-tokens";
 import type { CSSProperties, ReactNode } from "react";
 import { EnamelPlate } from "../objects/enamel-plate";
 import { SunnyWall } from "../site-decors/wall/sunny-wall";
 import oak from "./assets/cadre-chene.webp";
 import walnut from "./assets/cadre-noyer.webp";
-import { tradeWall } from "./walls";
 import "./front-wall.css";
 
 const frames = { "--oak": `url(${oak.src})`, "--walnut": `url(${walnut.src})` } as CSSProperties;
-
-/** « 243 218 180 » en `#f3dab4` : la barre d'état de l'iPhone prend la couleur du mur. */
-const hex = (wall: string) =>
-  `#${wall
-    .split(" ")
-    .map((part) => Number(part).toString(16).padStart(2, "0"))
-    .join("")}`;
 
 /**
  * Le mur devant chez l'artisan (F-358), à la couleur de son métier : ce qu'on y accroche, puis ce
@@ -29,15 +22,15 @@ export function FrontWall({
   className?: string;
   children: ReactNode;
 }) {
-  const wall = tradeWall(trade);
   return (
+    // La barre d'état de l'iPhone prend la couleur du mur.
     <div
       className={`front ${className}`}
-      data-edge-top={hex(wall)}
+      data-edge-top={tradeWallHex(trade)}
       data-opening="ink"
       style={frames}
     >
-      <SunnyWall color={wall}>{children}</SunnyWall>
+      <SunnyWall color={tradeWall(trade)}>{children}</SunnyWall>
     </div>
   );
 }

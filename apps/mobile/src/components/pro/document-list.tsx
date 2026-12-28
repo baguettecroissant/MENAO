@@ -1,6 +1,7 @@
 import { router, type Href } from "expo-router";
 import { ChevronRight, FileText } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
+import { deskStyles, useDesk } from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import { formatLongDate } from "@/lib/dates";
 import type { DocumentRow } from "@/lib/document-rows";
@@ -91,6 +92,7 @@ function Row({
   href?: Href;
 }) {
   const chip = toneColors[tone];
+  const desk = useDesk();
   const content = (
     <>
       <View style={styles.icon}>
@@ -104,13 +106,13 @@ function Row({
       {href ? <ChevronRight size={20} color={colors["muted-foreground"]} /> : null}
     </>
   );
-  if (!href) return <View style={styles.row}>{content}</View>;
+  if (!href) return <View style={[styles.row, desk && deskStyles.sheet]}>{content}</View>;
   return (
     <Tappable
       role="link"
       aria-label={`${title}, ${status}`}
       onPress={() => router.push(href)}
-      style={styles.row}
+      style={[styles.row, desk && deskStyles.sheet]}
     >
       {content}
     </Tappable>

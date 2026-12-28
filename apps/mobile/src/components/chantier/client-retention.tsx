@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { FicheButton, FicheRow, NextStepCard } from "@/components/pro/fiche-kit";
+import { ActionCard } from "@/components/chantier/action-card";
+import { FicheButton, FicheRow } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import { formatCents, formatDay } from "@/lib/format";
 import { openHostedPage } from "@/lib/hosted";
@@ -67,7 +68,7 @@ export function ClientRetentionCard({
   }
 
   return (
-    <NextStepCard title={t.payTitle} text={t.payHint}>
+    <ActionCard object="terminal" title={t.payTitle} text={t.payHint}>
       <View>
         <FicheRow label={t.dueNow} value={formatCents(retention.amountCents)} />
       </View>
@@ -80,7 +81,7 @@ export function ClientRetentionCard({
       ) : null}
       {failure ? <Notice tone="error">{failure}</Notice> : null}
       {reserve}
-    </NextStepCard>
+    </ActionCard>
   );
 }
 

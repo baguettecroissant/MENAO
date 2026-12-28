@@ -32,6 +32,7 @@ import {
 import { fr } from "@/i18n/fr";
 import type { ChantierDetail } from "@/lib/chantiers";
 import { clientRetention } from "@/lib/retention-view";
+import { tradeCover } from "@/lib/trade-cover";
 import { formatDateNumeric, formatDayAndTime, formatDayMonthShort } from "@/lib/format";
 import { Body, LinkText, Notice } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -73,6 +74,10 @@ export function ChantierView({
   onChanged: () => void | Promise<void>;
 }) {
   const { c } = detail;
+  // En couverture, comme sur le site : la dernière photo du chantier, sinon la scène du métier.
+  const cover =
+    detail.journal.photos.map((path) => detail.photoUrlByPath[path]).find(Boolean) ?? null;
+  const scene = tradeCover(c.trade_label)?.wide ?? null;
   const status = c.status as ChantierStatus;
   // Même jauge en quatre étapes que la carte du chantier (accueil, onglet « Chantiers »).
   const step = clientChantierGauge(status);
@@ -121,9 +126,10 @@ export function ChantierView({
 
   return (
     // Le bandeau défile avec la fiche et passe sous la barre d'état, comme chez l'artisan.
-    <FicheScreen band={<View />} underStatusBar onRefresh={async () => onChanged()}>
+    <FicheScreen band={<View />} underStatusBar lightStatus onRefresh={async () => onChanged()}>
       <ChantierBanner
-        photoUrl={detail.coverUrl}
+        photoUrl={cover ?? (scene ? null : detail.coverUrl)}
+        scene={scene}
         trade={c.trade_label}
         seed={c.chantier_id}
         meta={[c.trade_label, address].filter(Boolean).join(" · ")}

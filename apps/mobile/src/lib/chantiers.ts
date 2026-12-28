@@ -277,6 +277,7 @@ export function invoiceDocumentKind(
 
 export type DocumentSection = {
   chantierId: string;
+  projectId: string;
   title: string;
   /** Artisan du chantier, sous son titre (refonte « Nette », lot 11). */
   artisan: string | null;
@@ -319,6 +320,7 @@ export async function loadMyDocuments(): Promise<DocumentSection[] | null> {
       ? [
           {
             chantierId: c.chantier_id,
+            projectId: c.project_id,
             title: c.title,
             artisan: c.artisan_name ?? null,
             documents,

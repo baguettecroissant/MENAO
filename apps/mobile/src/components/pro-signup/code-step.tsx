@@ -1,8 +1,6 @@
-import { Mail } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { FicheButton } from "@/components/pro/fiche-kit";
-import { IconSquare } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
 import { resendArtisanCode, verifyArtisanCode } from "@/lib/artisan-signup";
 import { LinkText, Notice } from "@/ui";
@@ -27,6 +25,7 @@ export function CodeStep({
 }) {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [focused, setFocused] = useState(false);
   const [resent, setResent] = useState(false);
   const [pending, setPending] = useState(false);
 
@@ -41,20 +40,37 @@ export function CodeStep({
 
   return (
     <>
-      <IconSquare icon={Mail} size={56} />
       <StepTitle title={t.title} lead={t.lead(email)} />
-      <TextInput
-        aria-label={t.label}
-        value={code}
-        onChangeText={(text) => setCode(text.replace(/\D/g, "").slice(0, 6))}
-        keyboardType="number-pad"
-        textContentType="oneTimeCode"
-        autoComplete="one-time-code"
-        maxLength={6}
-        placeholder="000000"
-        placeholderTextColor={colors["subtle-foreground"]}
-        style={[styles.code, error ? styles.codeError : null]}
-      />
+      {/* Une case par chiffre ; le champ, invisible, est posé dessus. */}
+      <View>
+        <View aria-hidden style={styles.cells}>
+          {Array.from({ length: 6 }, (_, i) => (
+            <View
+              key={i}
+              style={[
+                styles.cell,
+                focused && i === code.length && styles.cellNext,
+                error ? styles.cellError : null,
+              ]}
+            >
+              <Text style={styles.digit}>{code[i] ?? ""}</Text>
+            </View>
+          ))}
+        </View>
+        <TextInput
+          aria-label={t.label}
+          value={code}
+          onChangeText={(text) => setCode(text.replace(/\D/g, "").slice(0, 6))}
+          keyboardType="number-pad"
+          textContentType="oneTimeCode"
+          autoComplete="one-time-code"
+          maxLength={6}
+          caretHidden
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          style={styles.code}
+        />
+      </View>
       {error ? <Notice tone="error">{error}</Notice> : null}
       {resent ? <Notice tone="success">{t.resent}</Notice> : null}
       <Text style={styles.hint}>{t.spam}</Text>
@@ -81,19 +97,32 @@ export function CodeStep({
 }
 
 const styles = StyleSheet.create({
-  code: {
-    minHeight: 64,
-    borderRadius: 14,
-    borderWidth: 1,
+  cells: { flexDirection: "row", gap: 6 },
+  cell: {
+    flex: 1,
+    maxWidth: 58,
+    height: 64,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    borderWidth: 1.5,
     borderColor: colors["border-strong"],
     backgroundColor: colors.surface,
-    textAlign: "center",
-    fontFamily: font.bold,
-    fontSize: 28,
-    letterSpacing: 12,
-    color: colors.foreground,
   },
-  codeError: { borderColor: colors.danger },
+  cellNext: { borderWidth: 2, borderColor: colors.primary },
+  cellError: { borderColor: colors.danger },
+  digit: { fontFamily: font.display, fontSize: 30, color: colors.foreground },
+  code: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    // Le texte tapé est dessiné par les cases.
+    fontSize: 16,
+    color: "transparent",
+    outlineWidth: 0,
+  },
   hint: {
     fontFamily: font.regular,
     fontSize: 14,

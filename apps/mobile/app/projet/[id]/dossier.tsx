@@ -4,6 +4,7 @@ import { z } from "zod";
 import { ActionScreen, ActionSubmit, SentCard } from "@/components/pro/action-kit";
 import { FicheCard } from "@/components/pro/fiche-kit";
 import { ToolField } from "@/components/pro/tools-kit";
+import { withTable } from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import { sendProjectToMenao } from "@/lib/project";
 import { useSession } from "@/lib/session";
@@ -17,7 +18,9 @@ const t = fr.dossier;
  * (recherche anonyme, ADR 0012), pour que l'équipe puisse répondre. Écran « Nette » (lot 12) :
  * grand titre, champs en carte et bouton collé en bas.
  */
-export default function DossierScreen() {
+export default withTable(DossierScreen);
+
+function DossierScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { signedIn } = useSession();
   const [message, setMessage] = useState("");

@@ -29,7 +29,7 @@ const SCREEN_HREF: Partial<Record<AssistantScreen, string>> = {
   agenda: "/pro-agenda",
   disponibilites: "/pro-disponibilites",
   messages: "/pro-messages",
-  devis: "/pro/devis",
+  devis: "/pro/argent?vue=devis",
   factures: "/pro/argent?vue=factures",
   depenses: "/pro/argent?vue=depenses",
   comptable: "/pro-comptable",

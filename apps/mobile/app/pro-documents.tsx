@@ -6,6 +6,7 @@ import { fr } from "@/i18n/fr";
 import { loadMyDocuments } from "@/lib/artisan-documents";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice } from "@/ui";
+import { withDesk } from "@/components/scene/desk";
 import { withTeamPermission } from "@/components/team-gate";
 
 const t = fr.proDocuments;
@@ -22,7 +23,7 @@ function MyDocumentsScreen() {
   const validated = data?.status === "valide" || data?.status === "suspendu";
   return (
     <FicheScreen right={<SignupHelpButton />}>
-      <PageHead title={t.title} lead={t.lead} />
+      <PageHead title={t.title} lead={validated ? t.lead : t.signupLead} />
       {data === null ? (
         <Notice tone="error">{t.error}</Notice>
       ) : (
@@ -34,4 +35,4 @@ function MyDocumentsScreen() {
 }
 
 // Réservé selon la place dans l'entreprise (ADR 0241).
-export default withTeamPermission("dossier", MyDocumentsScreen);
+export default withDesk(withTeamPermission("dossier", MyDocumentsScreen));

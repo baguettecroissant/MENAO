@@ -212,7 +212,9 @@ export function DayTimeline({
               .join(" · ");
             const body = (
               <>
-                <Text style={styles.dayTime}>{formatTime(item.start)}</Text>
+                <Text maxFontSizeMultiplier={1.1} style={styles.dayTime}>
+                  {formatTime(item.start)}
+                </Text>
                 <View style={[styles.dayDot, { backgroundColor: color }]} />
                 <View style={styles.dayText}>
                   <View style={styles.dayTitleRow}>

@@ -1,6 +1,6 @@
 import { router, type Href } from "expo-router";
-import { FileSignature } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { MiniSheet } from "@/components/mini-sheet";
 import { fr } from "@/i18n/fr";
 import { formatCents, formatDayMonth } from "@/lib/format";
 import type { ThreadQuote } from "@/lib/messages";
@@ -25,9 +25,7 @@ export function QuoteInThread({
   return (
     <View style={styles.card}>
       <View style={styles.quote}>
-        <View style={styles.icon}>
-          <FileSignature size={20} color={colors["primary-strong"]} />
-        </View>
+        <MiniSheet signed={quote.signed} />
         <View style={styles.text}>
           <Text style={styles.title}>{t.quoteTitle(quote.numero)}</Text>
           <Text style={styles.detail}>
@@ -71,14 +69,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-  },
-  icon: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.input,
-    backgroundColor: colors["primary-soft"],
   },
   quote: {
     flexDirection: "row",

@@ -19,8 +19,9 @@ import {
   FicheCard,
   FicheRow,
   FicheTag,
-  NextStepCard,
 } from "@/components/pro/fiche-kit";
+import { ActionCard } from "@/components/chantier/action-card";
+import { DayLeaf, TODO_OBJECTS } from "@/components/real-object";
 import { fr } from "@/i18n/fr";
 import { paymentLineDetail, paymentLineLabel } from "@/lib/chantier-payments";
 import { formatCents, formatDayAndTime, formatSignedCents } from "@/lib/format";
@@ -29,7 +30,7 @@ import { Body } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.chantier;
-const { colors, font, radius, spacing } = theme;
+const { colors, font, spacing } = theme;
 
 /**
  * Briques de la fiche d'un chantier côté particulier, refonte « Nette » (lot 6, maquette
@@ -59,62 +60,57 @@ export function ClientNextStep({
   artisan: string;
   calendar: { title: string; location: string | null };
 }) {
-  if (action?.kind === "payer_demarrage") {
-    // Lot 40 (F-146) : carte violette « Travaux commencés » et paiement au démarrage.
+  if (action) {
+    const start = action.kind === "payer_demarrage";
+    const sign = action.kind === "signer_devis";
     const percent =
-      totalTtcCents && totalTtcCents > 0
+      start && totalTtcCents && totalTtcCents > 0
         ? Math.round((action.amountCents * 100) / totalTtcCents)
         : null;
-    return (
-      <View style={styles.start}>
-        <Text style={styles.startChip}>{fr.startPayment.chip}</Text>
-        <Text style={styles.startTitle}>{fr.startPayment.title}</Text>
-        {percent !== null ? (
-          <Text style={styles.startText}>{fr.startPayment.action(percent)}</Text>
-        ) : null}
-        <Text style={styles.startAmount}>{formatCents(action.amountCents)}</Text>
-        <FicheButton
-          tall
-          label={fr.startPayment.submit(formatCents(action.amountCents))}
-          onPress={() => router.push(`/chantier/${chantierId}/demarrage`)}
-        />
-      </View>
-    );
-  }
-  if (action) {
-    const sign = action.kind === "signer_devis";
+    const text = start
+      ? percent !== null && fr.startPayment.action(percent)
+      : sign
+        ? t.action.signText
+        : action.kind === "payer_solde"
+          ? t.action.payBalanceText
+          : t.action.payText;
     const open = () => {
-      if (action.kind === "payer_solde") router.push(`/chantier/${chantierId}/solde`);
+      if (start) router.push(`/chantier/${chantierId}/demarrage`);
+      else if (action.kind === "payer_solde") router.push(`/chantier/${chantierId}/solde`);
       else if (sign) router.push(`/devis/${action.quoteId}`);
       else router.push(`/devis/${action.quoteId}/acompte`);
     };
     return (
-      <NextStepCard
-        title={sign ? t.action.signTitle : t.action.payTitle}
-        text={
-          sign
-            ? t.action.signText
-            : action.kind === "payer_solde"
-              ? t.action.payBalanceText
-              : t.action.payText
-        }
+      <ActionCard
+        object={TODO_OBJECTS[action.kind]}
+        chip={start ? fr.startPayment.chip : undefined}
+        title={start ? fr.startPayment.title : sign ? t.action.signTitle : t.action.payTitle}
+        text={text}
+        amount={sign ? null : formatCents(action.amountCents)}
       >
-        <View>
-          {!sign ? (
-            <FicheRow label={t.action.dueNow} value={formatCents(action.amountCents)} />
-          ) : null}
-          {totalTtcCents !== null ? (
-            <FicheRow label={t.dossier.total} value={formatCents(totalTtcCents)} />
-          ) : null}
-        </View>
-        <FicheButton tall label={sign ? t.action.sign : t.action.pay} onPress={open} />
-      </NextStepCard>
+        {!start && totalTtcCents !== null ? (
+          <FicheRow label={t.dossier.total} value={formatCents(totalTtcCents)} />
+        ) : null}
+        <FicheButton
+          tall
+          label={
+            start
+              ? fr.startPayment.submit(formatCents(action.amountCents))
+              : sign
+                ? t.action.sign
+                : t.action.pay
+          }
+          onPress={open}
+        />
+      </ActionCard>
     );
   }
   if (next) {
     const { day, time } = formatDayAndTime(next.startsAt);
     return (
-      <NextStepCard
+      <ActionCard
+        quiet
+        media={<DayLeaf iso={next.startsAt} width={60} />}
         title={
           next.kind === "rendez_vous" ? t.next.appointmentOn(day, time) : t.next.startOn(day, time)
         }
@@ -132,11 +128,18 @@ export function ClientNextStep({
             description: t.next.description(artisan),
           }}
         />
-      </NextStepCard>
+      </ActionCard>
     );
   }
   if (status === "en_cours") {
-    return <NextStepCard title={t.fiche.works.title(artisan)} text={t.fiche.works.text} />;
+    return (
+      <ActionCard
+        quiet
+        object="casque"
+        title={t.fiche.works.title(artisan)}
+        text={t.fiche.works.text}
+      />
+    );
   }
   return null;
 }
@@ -327,32 +330,6 @@ export function DescriptionCard({ text }: { text: string }) {
 const styles = StyleSheet.create({
   description: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: colors.label },
   link: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
-  start: {
-    gap: spacing(2),
-    padding: spacing(4),
-    borderRadius: radius.card,
-    backgroundColor: colors["violet-soft"],
-  },
-  startChip: {
-    alignSelf: "flex-start",
-    overflow: "hidden",
-    borderRadius: 999,
-    backgroundColor: colors.violet,
-    paddingHorizontal: spacing(2.5),
-    paddingVertical: spacing(1),
-    fontFamily: font.semibold,
-    fontSize: 12,
-    color: "#ffffff",
-  },
-  startTitle: { fontFamily: font.display, fontSize: 19, lineHeight: 24, color: colors.foreground },
-  startText: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
-  startAmount: {
-    fontFamily: font.display,
-    fontSize: 28,
-    lineHeight: 34,
-    letterSpacing: -0.5,
-    color: colors.foreground,
-  },
   artisan: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
   artisanText: { flex: 1, minWidth: 0, gap: 3 },
   artisanName: { fontFamily: font.bold, fontSize: 16, color: colors.foreground },

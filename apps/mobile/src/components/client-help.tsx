@@ -1,11 +1,20 @@
 import { CLIENT_FAQ, CLIENT_FAQ_THEMES, type ClientFaqTheme } from "@menao/core";
 import { router } from "expo-router";
 import { ArrowRight, ChevronRight, Mail, Sparkles } from "lucide-react-native";
-import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useRef, useState } from "react";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type ScrollViewInstance,
+} from "react-native";
 import { Question } from "@/components/faq-question";
 import { PageHead } from "@/components/pro/dossier-kit";
-import { FicheScreen } from "@/components/pro/fiche-kit";
+import { SceneScreen } from "@/components/scene/scene-screen";
+import { IntercomArt, intercomStrip } from "@/components/scene/wall-arts";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { Tappable } from "@/ui";
@@ -17,12 +26,44 @@ const { colors, font, spacing } = theme;
 /**
  * « Aide » du particulier (lot 67, ADR 0361, maquette « AideClientApp ») : l'assistant, « Écrire
  * à l'équipe MENAO », puis les questions fréquentes du site par thème. Tout reste dans
- * l'application : plus de renvoi vers le site pour les questions et le contact.
+ * l'application : plus de renvoi vers le site pour les questions et le contact. L'interphone du site
+ * (F-444) : un bouton par thème mène à ses questions, le dernier à l'équipe.
  */
 export function ClientHelp() {
   const [theme_, setTheme] = useState<ClientFaqTheme>("project");
+  const { width } = useWindowDimensions();
+  const strip = intercomStrip(width);
+  const list = useRef<ScrollViewInstance | null>(null);
+  const faqAt = useRef(0);
+
+  function ring(key: ClientFaqTheme) {
+    setTheme(key);
+    // Le titre des questions passe juste sous la rangée du retour.
+    list.current?.scrollTo({ y: strip + faqAt.current - 60, animated: true });
+  }
+
   return (
-    <FicheScreen>
+    <SceneScreen
+      logo={false}
+      sunny
+      live
+      list={list}
+      strip={strip}
+      art={(box) => (
+        <IntercomArt
+          box={box}
+          label={t.themesLabel}
+          items={[
+            ...CLIENT_FAQ_THEMES.map((key) => ({
+              title: CLIENT_FAQ[key].title,
+              on: key === theme_,
+              onPress: () => ring(key),
+            })),
+            { title: t.contact.short, on: false, onPress: () => router.push("/contact") },
+          ]}
+        />
+      )}
+    >
       <PageHead title={t.title} />
       <Tappable
         role="link"
@@ -64,7 +105,13 @@ export function ClientHelp() {
         </View>
       </Tappable>
 
-      <Text role="heading" style={styles.faqTitle}>
+      <Text
+        role="heading"
+        style={styles.faqTitle}
+        onLayout={(event) => {
+          faqAt.current = event.nativeEvent.layout.y;
+        }}
+      >
         {t.faqTitle}
       </Text>
       <ScrollView
@@ -100,7 +147,7 @@ export function ClientHelp() {
           <Question key={item.q} question={item.q} answer={item.a} />
         ))}
       </View>
-    </FicheScreen>
+    </SceneScreen>
   );
 }
 
@@ -151,8 +198,8 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
     color: colors.foreground,
   },
-  themes: { marginHorizontal: -spacing(4), flexGrow: 0 },
-  themesContent: { paddingHorizontal: spacing(4), gap: spacing(2) },
+  themes: { marginHorizontal: -spacing(5), flexGrow: 0 },
+  themesContent: { paddingHorizontal: spacing(5), gap: spacing(2) },
   theme: {
     height: 36,
     paddingHorizontal: spacing(3.5),

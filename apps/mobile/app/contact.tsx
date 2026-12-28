@@ -1,10 +1,13 @@
 import { router } from "expo-router";
 import { ChevronRight, Lock, Send } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { PageHead } from "@/components/pro/dossier-kit";
-import { FicheButton, FicheScreen } from "@/components/pro/fiche-kit";
+import { FicheButton } from "@/components/pro/fiche-kit";
 import { ToolField } from "@/components/pro/tools-kit";
+import { SceneScreen } from "@/components/scene/scene-screen";
+import { signupStrip } from "@/components/scene/signup-arts";
+import { LetterboxArt } from "@/components/scene/wall-arts";
 import { fr } from "@/i18n/fr";
 import { loadMyChantiers } from "@/lib/chantiers";
 import { haptic } from "@/lib/haptics";
@@ -24,10 +27,12 @@ const nothing = async () => null;
 /**
  * « Écrire à l'équipe MENAO » dans l'application (lot 67, ADR 0361) : le sujet en pastilles, le
  * chantier concerné s'il y en a un, le message. Le compte connecté est joint par la base ; un
- * visiteur donne son adresse e-mail. La réponse arrive dans « Mes échanges avec MENAO ».
+ * visiteur donne son adresse e-mail. La réponse arrive dans « Mes échanges avec MENAO ». La boîte aux
+ * lettres du site (F-444) ; le bouton suit le message, pour rester joignable au-dessus du clavier.
  */
 export default function Contact() {
   const { signedIn, session } = useSession();
+  const { width } = useWindowDimensions();
   // Visiteur : ni chantiers ni échanges à lire.
   const [mine] = useFocusData(signedIn ? loadMyChantiers : nothing);
   const [exchanges] = useFocusData(signedIn ? loadExchanges : nothing);
@@ -59,17 +64,11 @@ export default function Contact() {
   }
 
   return (
-    <FicheScreen
-      keyboard
-      footer={
-        <FicheButton
-          label={t.send}
-          icon={Send}
-          tall
-          onPress={() => void send()}
-          loading={sending}
-        />
-      }
+    <SceneScreen
+      logo={false}
+      sunny
+      strip={signupStrip(width)}
+      art={(box) => <LetterboxArt box={box} />}
     >
       <PageHead title={t.title} lead={t.intro} />
       {error ? <Notice tone="error">{error}</Notice> : null}
@@ -146,6 +145,7 @@ export default function Contact() {
           <Text style={styles.noteText}>{t.joined}</Text>
         </View>
       ) : null}
+      <FicheButton label={t.send} icon={Send} tall onPress={() => void send()} loading={sending} />
       {signedIn ? (
         <Tappable role="link" onPress={() => router.push("/echanges")} style={styles.exchanges}>
           <View style={styles.exchangesText}>
@@ -157,7 +157,7 @@ export default function Contact() {
           <ChevronRight size={20} color={colors["muted-foreground"]} />
         </Tappable>
       ) : null}
-    </FicheScreen>
+    </SceneScreen>
   );
 }
 

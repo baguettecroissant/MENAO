@@ -1,43 +1,49 @@
-import { FileText } from "lucide-react-native";
 import { useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { documentInfo, openChantierDocument } from "@/components/chantier/dossier";
 import { EmptyState } from "@/components/empty-state";
-import { type FicheTone } from "@/components/pro/fiche-kit";
-import { IconSquare } from "@/components/pro/tools-kit";
+import { ListFilters } from "@/components/list-kit";
+import { MiniSheet } from "@/components/mini-sheet";
+import { RealObject } from "@/components/real-object";
 import { TabHeader } from "@/components/tab-header";
 import { fr } from "@/i18n/fr";
-import { loadMyDocuments, type ChantierDocument, type DocumentSection } from "@/lib/chantiers";
+import type { ChantierDocument, DocumentSection } from "@/lib/chantiers";
+import { loadDocumentsWithTrades } from "@/lib/client-space";
 import { keepHyphens } from "@/lib/format";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, ScreenSkeleton, Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
-import { BlueWash } from "@/components/client-space-kit";
+import { BlueWash, TradePill } from "@/components/client-space-kit";
 
 const t = fr.clientDocuments;
 const { colors, font, radius, spacing } = theme;
-/**
- * Couleur du carré d'icône de chaque type de document. Plus de pastille « Devis » ou « Facture » à
- * droite : le titre (« Devis signé », « Facture d'acompte ») le dit déjà (F-239).
- */
-const KIND: Record<"devis" | "avenant" | "facture" | "pv", FicheTone> = {
-  devis: "primary",
-  avenant: "primary",
-  facture: "success",
-  pv: "neutral",
-};
+const FILTERS = ["all", "devis", "facture", "pv"] as const;
+type Filter = (typeof FILTERS)[number];
+
+/** Un avenant se range avec les devis, comme sur le site. */
+function matches(d: ChantierDocument, filter: Filter): boolean {
+  if (filter === "all") return true;
+  const { type } = documentInfo(d);
+  return type === filter || (filter === "devis" && type === "avenant");
+}
 
 /**
  * « Mes documents » du client (onglet Documents des maquettes), comme sur le site : devis signés,
- * factures et PV, par chantier ; chacun s'ouvre en aperçu, puis se télécharge en PDF. Refonte
- * « Nette » (lot 11) : un groupe en carte par chantier, lignes avec carré d'icône coloré selon le type.
+ * factures et PV, par chantier ; chacun s'ouvre en aperçu, puis se télécharge en PDF. Filtres par
+ * type, une chemise par chantier et une petite feuille par document, comme sur le site (F-444).
  */
 export function DocumentsScreen() {
-  const [sections, reload] = useFocusData(loadMyDocuments);
+  const [sections, reload] = useFocusData(loadDocumentsWithTrades);
+  const [filter, setFilter] = useState<Filter>("all");
   const [refreshing, setRefreshing] = useState(false);
 
   if (sections === undefined) return <ScreenSkeleton />;
+  const all = (sections ?? []).flatMap((s) => s.documents);
+  const count = (kind: Filter) => all.filter((d) => matches(d, kind)).length;
+  const shown = (sections ?? [])
+    .map((s) => ({ ...s, documents: s.documents.filter((d) => matches(d, filter)) }))
+    .filter((s) => s.documents.length > 0);
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <BlueWash />
@@ -60,7 +66,21 @@ export function DocumentsScreen() {
         {sections?.length === 0 ? (
           <EmptyState illustration="documents">{t.empty}</EmptyState>
         ) : null}
-        {(sections ?? []).map((section) => (
+        {all.length > 0 ? (
+          <ListFilters
+            chips
+            label={t.filtersLabel}
+            value={filter}
+            onChange={setFilter}
+            items={FILTERS.map((kind) => ({
+              value: kind,
+              label: t.filters[kind],
+              detail: String(count(kind)),
+            }))}
+          />
+        ) : null}
+        {all.length > 0 && shown.length === 0 ? <Text style={styles.meta}>{t.none}</Text> : null}
+        {shown.map((section) => (
           <DocumentGroup key={section.chantierId} section={section} />
         ))}
       </ScrollView>
@@ -68,15 +88,17 @@ export function DocumentsScreen() {
   );
 }
 
-/** Documents d'un chantier : titre (Inter Tight), artisan et nombre, puis une ligne par document. */
-function DocumentGroup({ section }: { section: DocumentSection }) {
+/** Documents d'un chantier : sa chemise, son titre, son métier, puis une ligne par document. */
+function DocumentGroup({ section }: { section: DocumentSection & { tradeCode: string | null } }) {
   return (
     <View style={styles.group}>
       <View style={styles.groupHead}>
-        <View style={styles.flex}>
+        <RealObject name="chemise" width={42} height={56} />
+        <View style={[styles.flex, styles.groupTexts]}>
           <Text role="heading" style={styles.groupTitle}>
             {keepHyphens(section.title)}
           </Text>
+          <TradePill code={section.tradeCode} small />
           {section.artisan ? <Text style={styles.meta}>{section.artisan}</Text> : null}
         </View>
         <Text style={styles.count}>{t.count(section.documents.length)}</Text>
@@ -98,7 +120,7 @@ function DocumentLine({ document: d }: { document: ChantierDocument }) {
       onPress={() => void openChantierDocument(d)}
       style={styles.row}
     >
-      <IconSquare icon={FileText} tone={KIND[type]} size={38} />
+      <MiniSheet kind={type} signed={type === "pv" || ("signed" in d && Boolean(d.signed))} />
       <View style={styles.flex}>
         <Text style={styles.rowTitle}>{title}</Text>
         <Text style={styles.meta}>{meta}</Text>
@@ -119,11 +141,10 @@ const styles = StyleSheet.create({
   },
   groupHead: {
     flexDirection: "row",
-    alignItems: "baseline",
-    gap: spacing(3),
-    paddingHorizontal: 14,
-    paddingTop: 14,
-    paddingBottom: spacing(2),
+    alignItems: "center",
+    gap: spacing(3.5),
+    paddingHorizontal: spacing(4),
+    paddingVertical: spacing(4),
   },
   groupTitle: {
     fontFamily: font.display,
@@ -134,12 +155,13 @@ const styles = StyleSheet.create({
   },
   count: { fontFamily: font.semibold, fontSize: 13, color: colors["muted-foreground"] },
   flex: { flex: 1, minWidth: 0, gap: 2 },
+  groupTexts: { gap: spacing(1.5) },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing(3),
-    paddingVertical: spacing(3),
-    paddingHorizontal: 14,
+    gap: spacing(4),
+    paddingVertical: spacing(3.5),
+    paddingHorizontal: spacing(5),
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },

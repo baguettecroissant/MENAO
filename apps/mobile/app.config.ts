@@ -130,6 +130,8 @@ const config: ExpoConfig = {
     ],
     // Android : retire le SDK privé de Google Wallet, inutile ici et introuvable au build (ADR 0526).
     "./plugins/with-stripe-sans-google-wallet",
+    // Android : le composant de flou est demandé à JitPack, son seul dépôt (jamais à Maven Central).
+    "./plugins/with-depot-jitpack",
     // Android : thème clair et accent bleu (« primary-strong ») des boîtes de dialogue et du curseur.
     ["./plugins/with-theme-menao", { accent: "#3451d1" }],
     [

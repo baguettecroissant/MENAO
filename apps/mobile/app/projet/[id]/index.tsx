@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CriteriaReview } from "@/components/criteria-review";
 import { ActionScreen } from "@/components/pro/action-kit";
 import { FicheSkeleton } from "@/components/pro/fiche-kit";
+import { withTable } from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import {
   loadProject,
@@ -13,8 +14,10 @@ import {
 } from "@/lib/project";
 import { Notice } from "@/ui";
 
+export default withTable(ProjetCriteres);
+
 /** Critères d'un projet analysé (F-07), et ses photos (F-05). */
-export default function ProjetCriteres() {
+function ProjetCriteres() {
   const { id, photos: photosParam } = useLocalSearchParams<{ id: string; photos?: string }>();
   const [loaded, setLoaded] = useState<
     { project: ProjectForReview | null; photos: ProjectPhoto[] } | undefined

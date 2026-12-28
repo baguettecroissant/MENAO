@@ -2,7 +2,7 @@ import { ARTISAN_STAGES, frenchSpacing, type ArtisanStage } from "@menao/core";
 import { Check, ChevronLeft, MessageCircle, Navigation, Phone } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, type ImageSourcePropType, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearFill } from "@/components/client-space-kit";
 import { STAGE_TONES } from "@/components/pro/live-kit";
@@ -46,7 +46,9 @@ function RoundButton({
       <Icon size={20} color={colors.foreground} strokeWidth={2.2} />
       {badge > 0 ? (
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>{badge > 9 ? "9+" : String(badge)}</Text>
+          <Text allowFontScaling={false} style={styles.badgeText}>
+            {badge > 9 ? "9+" : String(badge)}
+          </Text>
         </View>
       ) : null}
     </Pressable>
@@ -73,6 +75,7 @@ const VEIL_TOOLS = [
  */
 export function ChantierBanner({
   photoUrl,
+  scene = null,
   trade,
   seed,
   meta,
@@ -84,6 +87,8 @@ export function ChantierBanner({
   onRoute,
 }: {
   photoUrl: string | null;
+  /** Scène du métier, chez le particulier, quand le chantier n'a pas encore de photo (F-444). */
+  scene?: ImageSourcePropType | null;
   /** Code ou libellé du métier. */
   trade: string | null;
   /** Identifiant du chantier : toujours les mêmes outils. */
@@ -99,22 +104,23 @@ export function ChantierBanner({
   onRoute: (() => void) | null;
 }) {
   const insets = useSafeAreaInsets();
-  const height = (photoUrl ? BANNER_HEIGHT : BANNER_HEIGHT_TOOLS) + insets.top;
+  const picture = photoUrl ? { uri: photoUrl } : scene;
+  const height = (picture ? BANNER_HEIGHT : BANNER_HEIGHT_TOOLS) + insets.top;
   return (
     <View style={[styles.banner, { height }]}>
-      {photoUrl ? (
+      {picture ? (
         <Image
-          source={{ uri: photoUrl }}
+          source={picture}
           aria-hidden
           accessibilityIgnoresInvertColors
           resizeMode="cover"
-          style={StyleSheet.absoluteFill}
+          style={styles.bannerPhoto}
         />
       ) : (
         <TradeTools trade={trade} seed={seed} show="cover" style={StyleSheet.absoluteFill} />
       )}
       {/* Voile sombre en haut (barre d'état, boutons) et en bas (titre) ; plus fort sur l'enduit clair. */}
-      <LinearFill stops={photoUrl ? VEIL_PHOTO : VEIL_TOOLS} />
+      <LinearFill stops={picture ? VEIL_PHOTO : VEIL_TOOLS} />
       <View style={[styles.bannerBar, { top: insets.top + spacing(1) }]}>
         <RoundButton icon={ChevronLeft} label={fr.nav.back} onPress={goBack} />
         <View style={styles.bannerActions}>
@@ -254,6 +260,8 @@ const styles = StyleSheet.create({
     marginTop: -spacing(5),
     backgroundColor: colors.foreground,
   },
+  // Une image embarquée garde sa taille d'origine sans largeur ni hauteur.
+  bannerPhoto: { position: "absolute", width: "100%", height: "100%" },
   bannerBar: {
     position: "absolute",
     left: spacing(4),

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { DateTimeFields } from "@/components/date-time-fields";
 import { RadioGroup } from "@/components/radio-group";
+import { DeskSheet, deskStyles, useOnTable } from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import { formatLongDate } from "@/lib/dates";
 import { saveLotStart } from "@/lib/project";
@@ -36,6 +37,7 @@ export function LotStart({
   editable: boolean;
   onSaved: () => void;
 }) {
+  const onTable = useOnTable();
   const [editing, setEditing] = useState(false);
   const [choice, setChoice] = useState<Choice>(own ? dateMode : "chantier");
   const [date, setDate] = useState<string | null>(own ? dateSouhaitee : null);
@@ -67,16 +69,18 @@ export function LotStart({
   if (!editing) {
     return (
       <View style={styles.line}>
-        <Text style={styles.text}>
+        <Text style={[styles.text, onTable && deskStyles.whiteLabel]}>
           {t.label(when)}
           {!own && editable ? ` (${t.same})` : ""}
         </Text>
-        {editable ? <LinkText label={t.edit} onPress={() => setEditing(true)} /> : null}
+        {editable ? (
+          <LinkText light={onTable} label={t.edit} onPress={() => setEditing(true)} />
+        ) : null}
       </View>
     );
   }
-  return (
-    <View style={styles.editor}>
+  const editor = (
+    <>
       {error ? <Notice tone="error">{error}</Notice> : null}
       <RadioGroup
         legend={t.legend(trade)}
@@ -101,12 +105,15 @@ export function LotStart({
           setError(null);
         }}
       />
-    </View>
+    </>
   );
+  if (onTable) return <DeskSheet style={[styles.editor, styles.sheet]}>{editor}</DeskSheet>;
+  return <View style={styles.editor}>{editor}</View>;
 }
 
 const styles = StyleSheet.create({
   line: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: theme.spacing(2) },
   text: { fontFamily: theme.font.regular, fontSize: 13, color: theme.colors["muted-foreground"] },
+  sheet: { padding: theme.spacing(4) },
   editor: { gap: theme.spacing(3) },
 });

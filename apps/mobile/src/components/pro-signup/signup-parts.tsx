@@ -1,7 +1,8 @@
 import { Check, Search } from "lucide-react-native";
-import { useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { PageHead, StepsBar } from "@/components/pro/dossier-kit";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Pressable, StyleSheet, Text, TextInput, View, type ViewInstance } from "react-native";
+import { PageHead } from "@/components/pro/dossier-kit";
+import { useRaiseField } from "@/components/scene/scene-screen";
 import { theme } from "@/ui/theme";
 import { haptic } from "@/lib/haptics";
 
@@ -9,8 +10,8 @@ const { colors, font, radius, spacing } = theme;
 
 /**
  * Briques communes aux étapes de l'inscription artisan (ADR 0113), reprises par les écrans du
- * dossier (entreprise, métiers, zone). Refonte « Nette » (lot 9) : grand titre, barre d'étapes
- * segmentée, champ de recherche en 16 points, questions en cartes de choix bordées de bleu nuit.
+ * dossier (entreprise, métiers, zone). Refonte « Nette » (lot 9) : grand titre, champ de recherche en
+ * 16 points, questions en cartes de choix bordées de bleu nuit.
  */
 
 /** Comparaison sans accents ni majuscules (« electricien » trouve « Électricien »). */
@@ -20,20 +21,6 @@ export function normalizeSearch(value: string): string {
 
 export function StepTitle({ title, lead }: { title: string; lead?: string }) {
   return <PageHead title={title} lead={lead} />;
-}
-
-export function Progress({
-  label,
-  step,
-  total,
-  text,
-}: {
-  label: string;
-  step: number;
-  total: number;
-  text: string;
-}) {
-  return <StepsBar label={label} step={step} total={total} text={text} />;
 }
 
 export function SearchField({
@@ -48,18 +35,28 @@ export function SearchField({
   hint?: string;
 }) {
   const [focused, setFocused] = useState(false);
+  const field = useRef<ViewInstance | null>(null);
+  const raise = useRaiseField();
+  // Un résultat choisi retire le champ sans qu'il soit « quitté » : la page reprend sa place.
+  useEffect(() => () => raise(null), [raise]);
   return (
-    <View style={styles.searchWrap}>
+    <View ref={field} style={styles.searchWrap}>
       <View style={[styles.search, focused && styles.searchFocused]}>
-        <Search size={18} color={colors["muted-foreground"]} />
+        <Search size={20} color={colors["muted-foreground"]} />
         <TextInput
           aria-label={label}
           placeholder={label}
           placeholderTextColor={colors["muted-foreground"]}
           value={value}
           onChangeText={onChangeText}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onFocus={() => {
+            setFocused(true);
+            raise(field);
+          }}
+          onBlur={() => {
+            setFocused(false);
+            raise(null);
+          }}
           autoCorrect={false}
           autoCapitalize="none"
           style={styles.searchInput}
@@ -160,9 +157,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing(2.5),
-    minHeight: 48,
-    paddingHorizontal: 14,
-    borderRadius: 14,
+    minHeight: 54,
+    paddingHorizontal: 16,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: colors["border-strong"],
     backgroundColor: colors.surface,
@@ -185,11 +182,18 @@ const styles = StyleSheet.create({
   },
   choice: { gap: spacing(2.5) },
   legendBox: { gap: spacing(1) },
-  legend: { fontFamily: font.bold, fontSize: 16, lineHeight: 22, color: colors.foreground },
+  legend: {
+    fontFamily: font.display,
+    fontSize: 19,
+    lineHeight: 24,
+    letterSpacing: -0.38,
+    color: colors.foreground,
+  },
   options: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2.5) },
   option: {
     flexGrow: 1,
-    minHeight: 52,
+    minHeight: 56,
+    alignItems: "center",
     justifyContent: "center",
     paddingVertical: 12,
     paddingHorizontal: 14,
@@ -205,7 +209,12 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     paddingHorizontal: 13,
   },
-  optionText: { fontFamily: font.bold, fontSize: 15, color: colors.foreground },
+  optionText: {
+    fontFamily: font.semibold,
+    fontSize: 15,
+    textAlign: "center",
+    color: colors.foreground,
+  },
   pressed: { opacity: 0.85 },
   row: {
     flexDirection: "row",

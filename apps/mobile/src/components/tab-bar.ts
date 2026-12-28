@@ -1,5 +1,6 @@
 import type { Tabs } from "expo-router";
 import type { ComponentProps } from "react";
+import { Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { theme } from "@/ui/theme";
 
@@ -9,11 +10,12 @@ import { theme } from "@/ui/theme";
  */
 const TAB_BAR_HEIGHT = 54;
 /**
- * Marge sous les libellés : celle de la barre d'accueil de l'iPhone (34), réduite pour ne pas
- * laisser de bande blanche ; les libellés restent au-dessus de la barre d'accueil. Au moins 8
- * sans barre d'accueil (Android, anciens iPhone).
+ * Marge sous les libellés. iPhone : celle de la barre d'accueil (34), réduite pour ne pas laisser de
+ * bande blanche ; les libellés restent au-dessus. Android : la marge entière, sinon les trois
+ * boutons du téléphone (retour, accueil, applications) recouvrent les libellés. Au moins 8 partout.
  */
-const bottomPadding = (inset: number) => (inset > 0 ? Math.max(inset - 14, 8) : 8);
+const bottomPadding = (inset: number) =>
+  Math.max(Platform.OS === "android" ? inset : inset - 14, 8);
 
 /** Hauteur prise par la barre d'onglets, marge du bas comprise. */
 export function useTabBarHeight(): number {

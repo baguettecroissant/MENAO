@@ -1,4 +1,4 @@
-import { detectUrgency, MAX_PROJECT_LOTS, parisToday } from "@menao/core";
+import { detectUrgency, highlightParts, MAX_PROJECT_LOTS, parisToday } from "@menao/core";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
 import { Minus, Pencil, Plus, Search, Siren, TriangleAlert } from "lucide-react-native";
@@ -16,6 +16,7 @@ import {
 } from "@/components/pro/fiche-kit";
 import { ProjectPhotosCard } from "@/components/project-photos-card";
 import { PillRow, SelectPill } from "@/components/request-kit";
+import { DeskSheet, deskStyles, PENCIL, useOnTable } from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import { formatLongDate, fromIsoDate, toIsoDate } from "@/lib/dates";
 import { searchAddresses, searchCommunes } from "@/lib/geo";
@@ -69,6 +70,9 @@ export function CriteriaReview({
   photosFailed: boolean;
 }) {
   const { trades, workTypes, rooms } = useReferentials();
+  const onTable = useOnTable();
+  const white = onTable && deskStyles.white;
+  const pale = onTable && deskStyles.whiteLabel;
   const [criteria, setCriteria] = useState<Criteria>(project.criteria);
   // Carte en cours de modification : brouillon validé par « Enregistrer ». Le métier ou la ville
   // manquants ouvrent directement leur carte.
@@ -202,6 +206,17 @@ export function CriteriaReview({
     delay === "date" && criteria.dateSouhaitee
       ? r.startsOn(formatLongDate(criteria.dateSouhaitee))
       : r.dateModes[delay];
+  // Mots reconnus dans la description, soulignés au crayon sur la table du visiteur.
+  const tradeLabel = criteria.tradeCode ? labelOf(trades, criteria.tradeCode) : null;
+  const marks = highlightParts(project.description, [
+    { term: urgent ? (detectUrgency(project.description)?.excerpt ?? null) : null, tone: "urgent" },
+    ...[
+      tradeLabel,
+      ...(tradeLabel?.split("/") ?? []),
+      criteria.ville?.nom,
+      ...(criteria.roomCodes ?? []).map((code) => labelOf(rooms, code)),
+    ].map((term) => ({ term, tone: "info" as const })),
+  ]);
   // D'où vient l'urgence : le particulier l'a réglée, ou sa description la dit.
   const manual = urgencyTouched || project.urgency.manual === true;
   const excerpt = manual ? null : (detectUrgency(project.description)?.excerpt ?? null);
@@ -228,12 +243,13 @@ export function CriteriaReview({
       {photosFailed && <Notice tone="error">{fr.search.errors.photos}</Notice>}
 
       {urgent ? (
-        <View style={styles.urgency}>
-          <View style={styles.urgencyIcon}>
-            <Siren size={19} color={colors.danger} />
-          </View>
+        <UrgencyFrame>
           <View style={styles.urgencyText}>
-            <Text role="heading" aria-level={2} style={styles.urgencyTitle}>
+            <Text
+              role="heading"
+              aria-level={2}
+              style={[styles.urgencyTitle, onTable && styles.stamp]}
+            >
               {r.urgency.title}
             </Text>
             <Text style={styles.urgencyBody}>
@@ -258,13 +274,13 @@ export function CriteriaReview({
               <Text style={styles.notUrgentText}>{r.urgency.notUrgent}</Text>
             </Pressable>
           </View>
-        </View>
+        </UrgencyFrame>
       ) : null}
       <View style={styles.group}>
-        <Text role="heading" aria-level={2} style={styles.groupTitle}>
+        <Text role="heading" aria-level={2} style={[styles.groupTitle, white]}>
           {r.groups.essential.title}
         </Text>
-        <Text style={styles.groupDescription}>{r.groups.essential.description}</Text>
+        <Text style={[styles.groupDescription, pale]}>{r.groups.essential.description}</Text>
       </View>
       <EditableCard
         title={r.trade}
@@ -394,15 +410,21 @@ export function CriteriaReview({
       </EditableCard>
 
       <View style={styles.group}>
-        <Text role="heading" aria-level={2} style={styles.groupTitle}>
+        <Text role="heading" aria-level={2} style={[styles.groupTitle, white]}>
           {r.groups.site.title}
         </Text>
-        <Text style={styles.groupDescription}>{r.groups.site.description}</Text>
+        <Text style={[styles.groupDescription, pale]}>{r.groups.site.description}</Text>
       </View>
       <FicheCard padding={4.5} gap={2.5}>
         <CardHeading title={r.yourText} />
         <Text style={styles.description} numberOfLines={expanded ? undefined : 4}>
-          {project.description}
+          {onTable
+            ? marks.map((part, i) => (
+                <Text key={i} style={part.tone ? MARKS[part.tone] : null}>
+                  {part.text}
+                </Text>
+              ))
+            : project.description}
         </Text>
         {project.description.length > 180 && (
           <Pressable role="button" hitSlop={8} onPress={() => setExpanded(!expanded)}>
@@ -504,11 +526,24 @@ export function CriteriaReview({
 
       {urgent ? (
         <View style={styles.danger}>
-          <TriangleAlert size={15} color={colors["muted-foreground"]} />
-          <Text style={styles.dangerText}>{fr.search.urgency.danger}</Text>
+          <TriangleAlert size={15} color={onTable ? "#ffffff" : colors["muted-foreground"]} />
+          <Text style={[styles.dangerText, pale]}>{fr.search.urgency.danger}</Text>
         </View>
       ) : null}
     </ActionScreen>
+  );
+}
+
+/** « Demande urgente » : un encadré rouge, ou une feuille et son coup de tampon sur la table. */
+function UrgencyFrame({ children }: { children: ReactNode }) {
+  if (useOnTable()) return <DeskSheet style={styles.urgencySheet}>{children}</DeskSheet>;
+  return (
+    <View style={styles.urgency}>
+      <View style={styles.urgencyIcon}>
+        <Siren size={19} color={colors.danger} />
+      </View>
+      {children}
+    </View>
   );
 }
 
@@ -542,6 +577,7 @@ function EditableCard({
   onSave: () => void;
   children: ReactNode;
 }) {
+  const onTable = useOnTable();
   return (
     <FicheCard padding={4.5} gap={3}>
       <CardHeading
@@ -576,10 +612,19 @@ function EditableCard({
           </View>
         </>
       ) : summary.length > 0 ? (
-        <View style={styles.tags}>
-          {summary.map((tag) => (
-            <FicheTag key={tag} text={tag} tone={summaryTone} />
-          ))}
+        <View style={[styles.tags, onTable && styles.values]}>
+          {summary.map((tag) =>
+            onTable ? (
+              <Text
+                key={tag}
+                style={[styles.value, summaryTone === "danger" && styles.valueDanger]}
+              >
+                {tag}
+              </Text>
+            ) : (
+              <FicheTag key={tag} text={tag} tone={summaryTone} />
+            ),
+          )}
         </View>
       ) : (
         <Text style={styles.muted}>{r.notSet}</Text>
@@ -704,6 +749,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  urgencySheet: { padding: spacing(4.5) },
+  // Un coup de tampon rouge, un peu de travers.
+  stamp: {
+    alignSelf: "flex-start",
+    marginBottom: spacing(1),
+    paddingHorizontal: 9,
+    paddingVertical: 1,
+    borderWidth: 2.5,
+    borderRadius: 5,
+    borderColor: "#b3281b",
+    color: "#b3281b",
+    transform: [{ rotate: "-1.5deg" }],
+  },
+  // Ce qui a été compris : écrit au crayon bleu, une ligne par réponse.
+  values: { flexDirection: "column", gap: 2 },
+  value: { fontFamily: font.semibold, fontSize: 16, lineHeight: 24, color: PENCIL },
+  valueDanger: { color: "#b3281b" },
   urgencyText: { flex: 1, gap: 3 },
   urgencyTitle: { fontFamily: font.display, fontSize: 17, color: colors.danger },
   urgencyBody: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
@@ -722,4 +784,14 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: colors["muted-foreground"],
   },
+});
+
+/** Mots repérés dans la description : le métier, le lieu, la pièce ; ceux qui disent l'urgence. */
+const MARKS = StyleSheet.create({
+  info: {
+    fontFamily: font.semibold,
+    textDecorationLine: "underline",
+    textDecorationColor: PENCIL,
+  },
+  urgent: { fontFamily: font.semibold, color: "#a02418", backgroundColor: "#f9cfc6" },
 });

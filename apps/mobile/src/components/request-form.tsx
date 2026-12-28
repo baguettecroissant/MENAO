@@ -110,6 +110,14 @@ export function RequestForm({
       params: {
         id: projectId,
         names: context.names,
+        // Une porte par artisan, même choisi pour deux métiers (P2-7).
+        portes: [
+          ...new Set(
+            [...context.artisans, ...context.lots.flatMap((lot) => lot.artisans)].map(
+              (a) => a.name,
+            ),
+          ),
+        ].join("|"),
         count: String(count),
         from: outcome.callbackFrom ?? "",
         to: outcome.callbackTo ?? "",

@@ -35,7 +35,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <AuthScreen title={fr.auth.resetTitle} lead={fr.auth.resetText}>
+    <AuthScreen title={fr.auth.resetTitle} lead={fr.auth.resetText} proLine>
       {sent && <SentCard text={fr.auth.resetSent} />}
       <ToolField
         label={fr.auth.email}

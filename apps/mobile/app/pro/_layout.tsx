@@ -26,7 +26,7 @@ import { useTeamPosition } from "@/lib/team";
  * d'abord (ADR 0109), comme sur le site.
  */
 export default function ProLayout() {
-  const { space } = useSession();
+  const { space, role } = useSession();
   const { requests } = useUnread();
   const tabBarOptions = useTabBarOptions();
   const tabBarHeight = useTabBarHeight();
@@ -57,9 +57,17 @@ export default function ProLayout() {
   }, [space, charter, examples]);
   if (space !== "artisan") return <Redirect href="/" />;
   if (charter === "a_signer") return <Redirect href="/pro-charte" />;
+  // Inscription en cours (F-444) : seulement la chemise du dossier, sans onglets, comme sur le
+  // site. L'espace rempli d'exemples (ADR 0184), lui, garde les siens.
+  const signup = role === "artisan_en_attente" && !examples;
   return (
-    <BottomSpace.Provider value={dockSpace}>
-      <Tabs screenOptions={tabBarOptions} screenListeners={{ tabPress: () => haptic.select() }}>
+    <BottomSpace.Provider value={signup ? 0 : dockSpace}>
+      <Tabs
+        screenOptions={
+          signup ? { ...tabBarOptions, tabBarStyle: { display: "none" } } : tabBarOptions
+        }
+        screenListeners={{ tabPress: () => haptic.select() }}
+      >
         <Tabs.Screen
           name="index"
           options={{
@@ -112,7 +120,7 @@ export default function ProLayout() {
         {/* Messages : icône de l'en-tête, avec leur pastille (ADR 0188). */}
         <Tabs.Screen name="messages" options={{ href: null }} />
       </Tabs>
-      <AgentDock bottom={tabBarHeight} />
+      {signup ? null : <AgentDock bottom={tabBarHeight} />}
       <QuickActions open={actions} onClose={() => setActions(false)} />
     </BottomSpace.Provider>
   );

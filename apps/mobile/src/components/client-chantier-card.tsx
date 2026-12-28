@@ -29,8 +29,8 @@ import {
 } from "@/components/client-space-kit";
 import { fr } from "@/i18n/fr";
 import { artisanAvatar, type ClientChantier } from "@/lib/chantiers";
-import { tradePhotoUrl } from "@/lib/client-space";
 import { formatCents, formatDayMonthShort, formatTime, keepHyphens } from "@/lib/format";
+import { tradeCover } from "@/lib/trade-cover";
 import { Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -145,7 +145,7 @@ export function ClientChantierCard({
   const tag = tagOf(c);
   const step = clientChantierGauge(c.status as ChantierStatus);
   const lines = bottomLines(c, todo, workSlots);
-  const cover = photoUrl ?? tradePhotoUrl(tradeCode);
+  const cover = photoUrl ? { uri: photoUrl } : tradeCover(tradeCode ?? c.trade_label)?.card;
   const domain = tradeDomain(tradeCode) ?? c.trade_label;
   return (
     <Tappable
@@ -166,7 +166,7 @@ export function ClientChantierCard({
       <View style={styles.photo}>
         <View style={StyleSheet.absoluteFill}>
           {cover ? (
-            <Image source={{ uri: cover }} style={styles.photoImage} resizeMode="cover" alt="" />
+            <Image source={cover} style={styles.photoImage} resizeMode="cover" alt="" />
           ) : (
             <ChantierCover url={null} trade={c.trade_label} seed={c.chantier_id} height="100%" />
           )}

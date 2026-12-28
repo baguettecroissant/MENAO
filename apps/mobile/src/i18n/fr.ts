@@ -45,16 +45,21 @@ const texts = {
     config: "L'application n'est pas configurée : adresse du serveur manquante.",
   },
   auth: {
-    signInTitle: "Connexion à votre espace",
-    signInText: "Retrouvez vos demandes, vos devis et l'avancement de vos chantiers.",
+    // Mêmes mots que le site (F-444).
+    signInTitle: "Bon retour parmi nous",
+    signInText: "Connectez-vous pour suivre vos demandes et vos chantiers.",
+    emailPlaceholder: "vous@exemple.fr",
     email: "Adresse e-mail",
     password: "Mot de passe",
     signIn: "Me connecter",
     forgotPassword: "Mot de passe oublié ?",
     noAccount: "Pas encore de compte ?",
-    createAccount: "Créer mon compte",
-    signUpTitle: "Créer mon compte particulier",
-    signUpText: "Vous êtes artisan ?",
+    createAccount: "Créer un compte",
+    signUpContext: "Pour envoyer votre demande aux artisans",
+    signUpTitle: "Créez votre espace client",
+    signUpIntro: "Une minute suffit. C'est gratuit.",
+    proQuestion: "Vous êtes artisan ?",
+    proHere: "Vous êtes artisan ? Connectez-vous ici aussi.",
     proSignUpLink: "Créer mon profil professionnel",
     firstName: "Prénom",
     lastName: "Nom",
@@ -74,7 +79,7 @@ const texts = {
     continueBrowsing: "Continuer la visite",
     resetTitle: "Mot de passe oublié",
     resetText:
-      "Indiquez votre adresse : vous recevrez un lien pour choisir un nouveau mot de passe.",
+      "Saisissez votre adresse e-mail : nous vous enverrons un lien pour choisir un nouveau mot de passe.",
     resetSubmit: "Recevoir le lien",
     resetSent: "Si un compte existe pour cette adresse, un e-mail vient de vous être envoyé.",
     // Connexion en deux temps et inscription allégée (F-244, lot 100), comme le site (F-228).
@@ -291,6 +296,93 @@ const texts = {
     },
   },
   /** Parcours guidé du dossier (ADR 0374), comme sur le site (ADR 0373). */
+  /** « Votre inscription » (F-444) : la liste des étapes, mêmes textes que le site (ADR 0376). */
+  proInscription: {
+    home: "Mon inscription",
+    title: "Votre inscription",
+    counter: (done: number, total: number) =>
+      `${done} étape${done > 1 ? "s" : ""} faite${done > 1 ? "s" : ""} sur ${total}`,
+    left: (minutes: number) => `encore ${minutes} min environ`,
+    current: (minutes: number) => `Prochaine étape · ≈ ${minutes} min`,
+    modify: "Modifier",
+    reread: "Relire",
+    company: "Votre entreprise",
+    kbisRegistry: "Kbis vérifié au registre",
+    steps: {
+      entreprise: {
+        title: "Votre entreprise",
+        todo: "À vérifier auprès de l'INSEE avec votre SIRET",
+        done: "Vérifiée auprès de l'INSEE",
+      },
+      metiers: {
+        title: "Vos métiers",
+        todo: "Ceux des demandes que vous voulez recevoir",
+        done: "Choisis",
+      },
+      zone: {
+        title: "Votre zone d'intervention",
+        todo: "Là où vous vous déplacez",
+        done: "Choisie",
+      },
+      charte: {
+        title: "Charte qualité MENAO",
+        todo: "À lire et à signer en ligne",
+        done: "Signée",
+      },
+      kbis: {
+        title: "Kbis ou extrait INSEE/RNE",
+        todo: "De moins de 3 mois",
+        done: "Déposé",
+      },
+      identite: {
+        title: "Pièce d'identité du dirigeant",
+        todo: "Carte d'identité ou passeport, en photo",
+        done: "Déposée",
+      },
+      profil: {
+        title: "Votre fiche",
+        todo: "La présentation est déjà écrite : relisez-la",
+        done: "Présentation enregistrée",
+      },
+      attestations: {
+        title: "Vos attestations",
+        todo: "Décennale, RC Pro, URSSAF ou MSA : déposez celles que vous avez",
+        done: "Déposées",
+      },
+      paiements: {
+        title: "Recevoir vos paiements",
+        todo: "Votre compte Stripe, à votre nom",
+        done: "Compte transmis à Stripe",
+      },
+    },
+    count: (done: number, total: number) => `${done} sur ${total}`,
+    sent: "Dossier transmis à l'équipe MENAO : la vérification a commencé.",
+    online: "Votre fiche en ligne",
+    onlineHint: "Dès que tout est validé par l'équipe MENAO.",
+    barLeft: (n: number) =>
+      n === 1
+        ? "Encore 1 étape avant la mise en ligne"
+        : `Encore ${n} étapes avant la mise en ligne`,
+    barDone: "Tout est fait de votre côté : l'équipe MENAO vérifie votre dossier.",
+    continueWith: (name: string) => `Continuer : ${name}`,
+    /** Noms des étapes dans une phrase. */
+    names: {
+      entreprise: "votre entreprise",
+      metiers: "vos métiers",
+      zone: "votre zone",
+      charte: "la charte",
+      kbis: "votre Kbis",
+      identite: "votre pièce d'identité",
+      profil: "votre fiche",
+      attestations: "vos attestations",
+      paiements: "vos paiements",
+    },
+    resendTitle: "Votre dossier est prêt à repartir",
+    resend: "Renvoyer mon dossier",
+    nextHint: "Tout est enregistré : vous pouvez vous arrêter et reprendre quand vous voulez.",
+    validation:
+      "Votre fiche n'est visible des clients qu'après la validation de votre dossier par l'équipe MENAO. Vous recevez un e-mail dès qu'il est validé.",
+  },
   proGuide: {
     progressLabel: "Avancement du dossier",
     step: (index: number, total: number, name: string) => `Étape ${index} sur ${total} · ${name}`,
@@ -829,6 +921,10 @@ const texts = {
   /** Compte de paiement Stripe (ADR 0124), comme l'étape « Paiements » du site. */
   proPayments: {
     title: "Paiements",
+    // Pendant l'inscription : les mots du site (F-444).
+    signupTitle: "Recevoir les paiements de vos clients",
+    signupLead:
+      "Un compte Stripe à votre nom. Vous pouvez le préparer dès maintenant, sans attendre l'envoi de votre dossier.",
     // « Stripe, c'est quoi ? » (F-185, ADR 0384, maquette du lot 80), comme sur le site.
     explainer: {
       cardTitle: "Stripe, c'est quoi ?",
@@ -1070,6 +1166,9 @@ const texts = {
   proDocuments: {
     title: "Mes documents",
     lead: "Vos documents obligatoires. Renouvelez-les avant leur échéance pour rester visible des particuliers.",
+    // Pendant l'inscription : les mots du site (F-444).
+    signupLead:
+      "Déposez les justificatifs ci-dessous. Ils restent privés : seule l'équipe MENAO peut les consulter pour vérifier votre entreprise.",
     validUntil: (date: string) => `Valable jusqu'au ${date}`,
     expiresIn: (n: number) =>
       n <= 0 ? "Expire aujourd'hui" : n === 1 ? "Expire demain" : `Expire dans ${n} jours`,
@@ -1092,6 +1191,7 @@ const texts = {
   },
   /** Un document du dossier, en photo (ADR 0113) : mêmes champs et contrôles que le site. */
   proDocument: {
+    photoHintOther: "Une photo nette, à plat et bien éclairée, ou le document en PDF.",
     photoHint:
       "Une photo nette, à plat et bien éclairée, ou le fichier PDF reçu de votre assureur.",
     take: "Prendre en photo",
@@ -1222,9 +1322,7 @@ const texts = {
   },
   /** Photo et présentation de la fiche de l'artisan (ADR 0113), comme sur le site. */
   proPublicProfile: {
-    title: "Votre présentation et votre image",
-    // Artisan validé (lot 5, F-332) : le nom de la ligne de Ma vitrine qui y mène.
-    titleValidated: "Ma fiche",
+    title: "Ma fiche",
     // Une seule image, logo ou photo, facultative (ADR 0355), comme sur le site.
     image: {
       title: "Votre image",
@@ -1531,6 +1629,8 @@ const texts = {
       line: (title: string, state: string) => `${title} · ${state}`,
       rated: (stars: number) => `Votre note : ${stars} / 5`,
       rehire: "Redemander un devis",
+      chantier: "Chantier",
+      verified: "Vérifié",
       emptyTitle: "Vos artisans apparaîtront ici",
       emptyText:
         "Dès qu'un artisan travaille pour vous, retrouvez-le ici pour lui redemander un devis ou lui écrire.",
@@ -1541,7 +1641,9 @@ const texts = {
     logement: {
       title: "Mon logement",
       secondaryTitle: "Résidence secondaire",
-      lead: "Repris dans chaque demande : plus besoin de le répéter.",
+      lead: "Ces informations sont reprises dans chaque demande. Vous n'avez plus à les répéter, et les artisans chiffrent plus juste.",
+      complete: "Complet",
+      progress: (done: number, total: number) => `${done} sur ${total} renseignés`,
       secondaryLead: "Repris dans les demandes faites pour cette adresse.",
       addSecondary: "Plusieurs logements ? Ajoutez une résidence secondaire.",
       editSecondary: "Ma résidence secondaire",
@@ -1720,6 +1822,7 @@ const texts = {
       ],
       photosStep: "Envoi de vos photos",
       // Refonte de l'écran (F-128, F-130) : ce qui est déjà compris de la demande.
+      yourText: "Votre description",
       understoodTitle: "Ce que nous avons compris",
       understood: { trade: "Métier", place: "Lieu", timing: "Délai" },
       pending: "Travaux…",
@@ -2022,10 +2125,17 @@ const texts = {
     experienceValue: (years: number) => (years <= 1 ? `${years} an` : `${years} ans`),
     zone: "Zone d'intervention",
     unavailable: "Indisponible pour le moment",
-    // Cartes d'informations de la fiche (maquette « Fiche artisan ») : valeur courte. Badge
-    // « Répond en moyenne en moins de 2 h » (ADR 0160), absent au-delà.
-    responseLabel: "Répond en moyenne",
-    fastResponse: "En moins de 2\u00a0h",
+    insurance: "Assurance décennale",
+    insuranceValue: "Vérifiée par MENAO",
+    insuranceRcPro: "Assurance",
+    insuranceRcProValue: "RC Pro vérifiée par MENAO",
+    // Badge du temps de réponse moyen (ADR 0160), absent au-delà de 2 h.
+    fastResponse: "Répond en moyenne en moins de 2\u00a0h",
+    // Choix d'un artisan depuis sa fiche (lot 48, ADR 0317), comme sur le site.
+    projectTitle: "Votre projet",
+    select: "Sélectionner cet artisan",
+    selectHint: "Jusqu'à 3 artisans par demande.",
+    requestOnly: "Lui envoyer une demande à lui seul",
     // Réseau du parrainage (ADR 0161).
     recommendedBy: (name: string) => `Recommandé par ${name}`,
     partners: "Artisans partenaires",
@@ -2036,7 +2146,7 @@ const texts = {
     seeLess: "Voir moins",
     about: (name: string) => `À propos ${deMot(name)}`,
     expertise: "Expertises",
-    guarantees: "Garanties & assurances",
+    guarantees: "Garanties & Assurances",
     verifiedBadge: "Assuré et vérifié",
     verifiedTitle: "Assuré et vérifié par MENAO",
     verifiedDetail: (exempt: boolean) =>
@@ -2053,8 +2163,7 @@ const texts = {
     certificationDetail: (numero: string, date: string) =>
       `N° ${numero} · valable jusqu'au ${date}`,
     rgeTitle: "Reconnu Garant de l'Environnement (RGE)",
-    rgeDetail: (domains: string) =>
-      `Vérifié dans l'annuaire officiel des entreprises RGE : ${domains}`,
+    rgeDetail: "Vérifié dans l'annuaire officiel des entreprises RGE",
     score: "Score MENAO",
     scoreOutOf: "/ 100",
     scoreParts: {
@@ -2086,7 +2195,9 @@ const texts = {
       n <= 1 ? "Calculé sur 1 avis vérifié" : `Calculé sur ${n} avis vérifiés`,
     recent: "Chantiers récents",
     reviews: "Derniers avis clients",
-    reviewsEmpty: "Pas encore d'avis vérifié.",
+    reviewsRule:
+      "Seuls les clients ayant réalisé un chantier via MENAO peuvent noter un artisan, une fois les travaux réceptionnés.",
+    showAllReviews: (n: number) => `Afficher les ${n} avis`,
     receivedOn: (date: string) => `Chantier réceptionné le ${date}`,
     replyFrom: (name: string) => `Réponse ${deMot(name)}`,
     notFound: "Cet artisan n'est plus disponible.",
@@ -4250,6 +4361,8 @@ const texts = {
     signer: "Signataire",
     edit: "Modifier",
     accepted: "Validé",
+    partTag: "Charte qualité",
+    reread: "Relire la charte",
     error: "La charte n'a pas pu être chargée.",
   },
   /** Score MENAO de l'artisan (ADR 0155), avec les points à gagner : mêmes textes que le site. */
@@ -5696,6 +5809,9 @@ const texts = {
     empty: "Vos documents (devis signés, factures, PV de réception) apparaîtront ici.",
     error: "Vos documents n'ont pas pu être chargés. Tirez vers le bas pour réessayer.",
     count: (n: number) => (n <= 1 ? `${n} document` : `${n} documents`),
+    filtersLabel: "Type de document",
+    filters: { all: "Tous", devis: "Devis", facture: "Factures", pv: "PV" },
+    none: "Aucun document de ce type.",
   },
   /** Bouton (+) de l'artisan (ADR 0084) : actions rapides et choix du chantier. */
   proQuickActions: {
@@ -7915,6 +8031,7 @@ const texts = {
     },
     contact: {
       title: "Écrire à l'équipe MENAO",
+      short: "Nous écrire",
       lead: "La réponse arrive dans l'application",
       intro: "Nous vous répondons ici et par e-mail.",
       about: "C'est à propos de…",
@@ -7979,7 +8096,11 @@ const texts = {
     faqTitle: "Questions fréquentes",
     themesLabel: "Thèmes des questions",
     assistantChat: {
-      title: "Assistant MENAO",
+      // Mêmes mots que le site (F-444).
+      title: "MENAO",
+      subtitle: "IA · répond en quelques secondes",
+      close: "Fermer l'assistant",
+      suggestionsLabel: "Vous pouvez répondre :",
       greeting:
         "Bonjour ! Décrivez votre problème avec vos mots, ou posez votre question : je vous aide à trouver le bon artisan et à préparer votre demande.",
       quick: [
@@ -7988,8 +8109,8 @@ const texts = {
         "C'est gratuit pour moi ?",
         "Comment les artisans sont vérifiés ?",
       ],
-      placeholder: "Votre question…",
-      inputLabel: "Votre question à l'assistant",
+      placeholder: "Écrivez votre message…",
+      inputLabel: "Votre message",
       send: "Envoyer",
       thinking: "L'assistant écrit…",
       unavailable:
@@ -8002,8 +8123,6 @@ const texts = {
         use: "Utiliser cette description",
         hint: "Vous pourrez la relire et la compléter avant de l'envoyer.",
       },
-      disclaimer:
-        "Réponses données par un assistant automatique, à partir des informations de MENAO. Pour un cas particulier, écrivez à l'équipe.",
     },
   },
   /** L'assistante personnelle (F-427, ADR 0595) : mêmes textes que le site. */

@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Avatar } from "@/components/avatar";
+import { TradePill } from "@/components/client-space-kit";
 import { fr } from "@/i18n/fr";
 import { formatListDate } from "@/lib/format";
 import type { ConversationItem } from "@/lib/messages";
@@ -15,7 +16,16 @@ const { colors, font, spacing } = theme;
  * Une conversation de la liste « Messages » (F-40), refonte « Nette » (lot 4) : avatar de 46 px,
  * nom (gras si non lu), heure à droite (bleue si non lu), chantier, dernier message, non lus.
  */
-export function ConversationRow({ row, now }: { row: ConversationItem; now: Date }) {
+export function ConversationRow({
+  row,
+  now,
+  trade = null,
+}: {
+  row: ConversationItem;
+  now: Date;
+  /** Métier du chantier, chez le particulier (F-237, F-444). */
+  trade?: string | null;
+}) {
   const preview = row.last_hidden ? t.hiddenPreview : messagePreview(row.last_kind, row.last_body);
   const time = formatListDate(row.last_at, now);
   const unread = row.unread > 0;
@@ -44,10 +54,13 @@ export function ConversationRow({ row, now }: { row: ConversationItem; now: Date
           </Text>
           <Text style={[styles.time, unread && styles.timeUnread]}>{time}</Text>
         </View>
-        <Text style={styles.title} numberOfLines={1}>
-          {row.title}
-          {row.blocked_by_me ? ` · ${t.block.tag}` : row.closed ? ` · ${t.closedTag}` : ""}
-        </Text>
+        <View style={styles.subject}>
+          {trade ? <TradePill code={trade} small /> : null}
+          <Text style={styles.title} numberOfLines={1}>
+            {row.title}
+            {row.blocked_by_me ? ` · ${t.block.tag}` : row.closed ? ` · ${t.closedTag}` : ""}
+          </Text>
+        </View>
         <View style={styles.line}>
           <Text style={[styles.preview, unread && styles.previewUnread]} numberOfLines={1}>
             {row.last_mine ? t.you : ""}
@@ -85,7 +98,13 @@ const styles = StyleSheet.create({
   bold: { fontFamily: font.bold },
   time: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
   timeUnread: { fontFamily: font.bold, color: colors["primary-strong"] },
-  title: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
+  subject: { flexDirection: "row", alignItems: "center", gap: spacing(1.5) },
+  title: {
+    flexShrink: 1,
+    fontFamily: font.regular,
+    fontSize: 13,
+    color: colors["muted-foreground"],
+  },
   preview: { flex: 1, fontFamily: font.regular, fontSize: 14, color: colors.label },
   previewUnread: { fontFamily: font.semibold, color: colors.foreground },
   badge: {

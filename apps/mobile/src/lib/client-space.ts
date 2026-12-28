@@ -1,5 +1,10 @@
 import { clientArtisans, reviewStars, tradeDomain, type ChantierStatus } from "@menao/core";
-import { artisanAvatar, type ClientChantier } from "./chantiers";
+import {
+  artisanAvatar,
+  loadMyDocuments,
+  type ClientChantier,
+  type DocumentSection,
+} from "./chantiers";
 import { env } from "./env";
 import { supabase } from "./supabase";
 
@@ -26,6 +31,29 @@ export async function loadTradeCodes(
   );
 }
 
+/** « Mes documents », chaque chantier avec son métier, comme sur le site (F-237, F-444). */
+export async function loadDocumentsWithTrades(): Promise<
+  (DocumentSection & { tradeCode: string | null })[] | null
+> {
+  const sections = await loadMyDocuments();
+  if (!sections) return null;
+  const codes = await loadTradeCodes(sections.map((s) => s.projectId));
+  return sections.map((s) => ({ ...s, tradeCode: codes[s.projectId] ?? null }));
+}
+
+/** Métier de chaque chantier du particulier, pour sa liste « Messages ». */
+export async function loadChantierTrades(): Promise<Record<string, string>> {
+  const { data } = await supabase.rpc("particulier_chantiers");
+  const rows = data ?? [];
+  const codes = await loadTradeCodes(rows.map((c) => c.project_id));
+  return Object.fromEntries(
+    rows.flatMap((c) => {
+      const code = codes[c.project_id];
+      return code ? [[c.chantier_id, code] as const] : [];
+    }),
+  );
+}
+
 export type MyArtisan = {
   artisanId: string;
   name: string;
@@ -34,6 +62,7 @@ export type MyArtisan = {
   tradeLabel: string | null;
   /** Chantier le plus récent avec cet artisan (titre, état, conversation, nouvelle demande). */
   chantier: ClientChantier;
+  /** Photo du projet, pour un métier sans couverture. */
   photoUrl: string | null;
   /** Étoiles du dernier avis laissé à cet artisan, null sans avis. */
   stars: number | null;
@@ -78,7 +107,7 @@ export async function loadMyArtisans(): Promise<MyArtisan[] | null> {
       tradeCode: code,
       tradeLabel: c.trade_label,
       chantier: c,
-      photoUrl: (c.photo_path ? photos[c.photo_path] : null) ?? tradePhotoUrl(code),
+      photoUrl: c.photo_path ? (photos[c.photo_path] ?? null) : null,
       stars: score === undefined ? null : reviewStars(score),
     };
   });

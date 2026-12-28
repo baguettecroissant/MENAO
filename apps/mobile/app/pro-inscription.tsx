@@ -8,7 +8,8 @@ import {
 } from "@menao/core";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import Animated, { FadeInLeft, FadeInRight } from "react-native-reanimated";
 import {
   AccountStep,
   EMPTY_ACCOUNT_ENTRY,
@@ -16,15 +17,14 @@ import {
 } from "@/components/pro-signup/account-step";
 import { CodeStep } from "@/components/pro-signup/code-step";
 import { CompanyStep } from "@/components/pro-signup/company-step";
-import { Progress } from "@/components/pro-signup/signup-parts";
 import { TradesStep } from "@/components/pro-signup/trades-step";
 import { ZoneStep } from "@/components/pro-signup/zone-step";
-import { HelpVideoCard } from "@/components/pro/onboarding-help";
 import { FicheButton, FicheTag } from "@/components/pro/fiche-kit";
 import { GuestHelpButton } from "@/components/pro/signup-help";
-import { BagArt } from "@/components/scene/door-arts";
 import { PencilTick } from "@/components/scene/pencil-tick";
 import { SceneScreen } from "@/components/scene/scene-screen";
+import { isSunny, SignupArt, signupStrip, type SignupScene } from "@/components/scene/signup-arts";
+import { TapeBar } from "@/components/scene/tape-bar";
 import { TapeSteps } from "@/components/scene/tape-steps";
 import { TopBar } from "@/components/top-bar";
 import { fr } from "@/i18n/fr";
@@ -46,20 +46,35 @@ const t = fr.proSignup;
 const { colors, font, spacing } = theme;
 
 type Step = "intro" | ArtisanSignupStep | "code";
+/** La photo de chaque étape, comme sur le site. */
+const SCENE_OF: Record<Step, SignupScene> = {
+  intro: "bag",
+  metiers: "tools",
+  entreprise: "plate",
+  zone: "map",
+  compte: "key",
+  code: "letter",
+};
 type Identity = { firstName: string; lastName: string };
 
 /**
  * Inscription artisan dans l'application (ADR 0113), comme sur le site (ADR 0110) : une question
  * par écran, bouton principal en bas, choix gardés sur le téléphone. Après Google ou Apple, le
- * compte se finalise ici. Jamais d'abonnement dans l'application (règle 10). Refonte « Nette »
- * (lot 9, maquettes « InscriptionNette », « MetiersMobile ») : barre d'étapes segmentée, grand
- * titre, métiers en pastilles, entreprise trouvée bordée de bleu nuit, bouton collé en bas.
+ * compte se finalise ici. Jamais d'abonnement dans l'application (règle 10). Même habillage que le
+ * site (F-348, F-444) : une photo par étape derrière l'heure, la feuille crème, le mètre qui se
+ * déroule, bouton collé en bas.
  */
 export default function ArtisanSignupScreen() {
   const { session, signedIn, role } = useSession();
   const trades = useTrades();
   const [draft, setDraft] = useState<ArtisanSignupDraft | null>(null);
-  const [step, setStep] = useState<Step>("intro");
+  const { width } = useWindowDimensions();
+  // `back` : l'étape arrive de la gauche.
+  const [{ step, back: backwards }, setShown] = useState<{ step: Step; back: boolean }>({
+    step: "intro",
+    back: false,
+  });
+  const setStep = (next: Step, back = false) => setShown({ step: next, back });
   // Compte tapé et dernier envoi du code : en mémoire seulement (mot de passe, ADR 0529).
   const [entry, setEntry] = useState<AccountEntry>(EMPTY_ACCOUNT_ENTRY);
   const [sent, setSent] = useState<SentSignup | null>(null);
@@ -104,7 +119,7 @@ export default function ArtisanSignupScreen() {
     loadProviderName().then((identity) => {
       if (!active) return;
       setOauth(identity);
-      setStep(firstOpenSignupStep(draft));
+      setShown({ step: firstOpenSignupStep(draft), back: false });
     });
     return () => {
       active = false;
@@ -149,7 +164,7 @@ export default function ArtisanSignupScreen() {
   function back() {
     if (step === "intro") return goBack();
     const previous = index > 0 ? steps[index - 1] : oauth ? null : "intro";
-    if (previous) setStep(previous);
+    if (previous) setStep(previous, true);
   }
 
   async function finish() {
@@ -181,76 +196,71 @@ export default function ArtisanSignupScreen() {
       />
     ) : undefined;
 
-  if (step === "intro") {
-    return (
-      <SceneScreen
-        logo={false}
-        onBack={back}
-        right={<GuestHelpButton />}
-        art={(box) => <BagArt box={box} />}
-        footer={footer}
-      >
-        <Intro />
-      </SceneScreen>
-    );
-  }
-
+  const scene = SCENE_OF[step];
   return (
-    <Screen
-      header={
-        <TopBar
-          onBack={oauth && step === "metiers" ? undefined : back}
-          right={<GuestHelpButton />}
-        />
-      }
+    <SceneScreen
+      logo={false}
+      strip={signupStrip(width)}
+      sunny={isSunny(scene)}
+      back={!(oauth && step === "metiers")}
+      onBack={back}
+      right={<GuestHelpButton />}
+      art={(box) => <SignupArt box={box} scene={scene} draft={current} />}
       footer={footer}
       page={step}
     >
+      {step === "intro" ? <Intro /> : null}
       {index >= 0 ? (
-        <Progress
+        <TapeBar
           label={t.progressLabel}
           step={index + 1}
           total={steps.length}
           text={t.progress(index + 1, steps.length)}
         />
       ) : null}
-      {step === "metiers" || step === "zone" ? <HelpVideoCard id="v03-metiers-zone" /> : null}
-      {step === "entreprise" ? <HelpVideoCard id="v02-entreprise" /> : null}
-      {step === "metiers" ? (
-        <TradesStep
-          trades={trades}
-          selected={current.tradeCodes}
-          onChange={(tradeCodes) => update({ tradeCodes })}
-        />
+      {step !== "intro" ? (
+        <Animated.View
+          key={step}
+          entering={(backwards ? FadeInLeft : FadeInRight).duration(380)}
+          style={styles.panel}
+        >
+          {step === "metiers" ? (
+            <TradesStep
+              trades={trades}
+              selected={current.tradeCodes}
+              onChange={(tradeCodes) => update({ tradeCodes })}
+            />
+          ) : null}
+          {step === "entreprise" ? (
+            <CompanyStep draft={current} update={update} taken={siretTaken} />
+          ) : null}
+          {step === "zone" ? <ZoneStep draft={current} update={update} /> : null}
+          {step === "compte" ? (
+            <AccountStep
+              draft={current}
+              oauth={oauth}
+              entry={entry}
+              onEntry={(patch) => setEntry((typed) => ({ ...typed, ...patch }))}
+              sent={sent}
+              onCodeSent={(signup) => {
+                setSent(signup);
+                setStep("code");
+              }}
+              onProfileInvalid={() => setStep(firstOpenSignupStep(current), true)}
+              onDone={finish}
+            />
+          ) : null}
+          {step === "code" && sent ? (
+            <CodeStep
+              email={sent.email}
+              password={sent.password}
+              onVerified={finish}
+              onChangeEmail={() => setStep("compte", true)}
+            />
+          ) : null}
+        </Animated.View>
       ) : null}
-      {step === "entreprise" ? (
-        <CompanyStep draft={current} update={update} taken={siretTaken} />
-      ) : null}
-      {step === "zone" ? <ZoneStep draft={current} update={update} /> : null}
-      {step === "compte" ? (
-        <AccountStep
-          draft={current}
-          oauth={oauth}
-          entry={entry}
-          onEntry={(patch) => setEntry((typed) => ({ ...typed, ...patch }))}
-          sent={sent}
-          onCodeSent={(signup) => {
-            setSent(signup);
-            setStep("code");
-          }}
-          onProfileInvalid={() => setStep(firstOpenSignupStep(current))}
-          onDone={finish}
-        />
-      ) : null}
-      {step === "code" && sent ? (
-        <CodeStep
-          email={sent.email}
-          password={sent.password}
-          onVerified={finish}
-          onChangeEmail={() => setStep("compte")}
-        />
-      ) : null}
-    </Screen>
+    </SceneScreen>
   );
 }
 
@@ -281,6 +291,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   intro: { gap: spacing(3) },
+  panel: { gap: spacing(5), paddingTop: spacing(1) },
   title: {
     fontFamily: font.display,
     fontSize: 32,

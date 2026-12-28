@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { Pencil } from "lucide-react-native";
 import { StyleSheet, Text } from "react-native";
-import { ArtisanProfileView } from "@/components/artisan-profile";
+import { ArtisanProfileScreen } from "@/components/artisan-profile";
 import { FicheButton, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import { loadMyPage } from "@/lib/profile-hub";
@@ -33,7 +33,8 @@ function MaFiche() {
     );
   }
   return (
-    <FicheScreen
+    <ArtisanProfileScreen
+      page={page}
       footer={
         <>
           <Text style={styles.preview}>{t.preview}</Text>
@@ -47,9 +48,7 @@ function MaFiche() {
           </ExampleLock>
         </>
       }
-    >
-      <ArtisanProfileView page={page} />
-    </FicheScreen>
+    />
   );
 }
 

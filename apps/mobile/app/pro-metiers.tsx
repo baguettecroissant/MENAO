@@ -38,6 +38,7 @@ import {
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
+import { withDesk } from "@/components/scene/desk";
 import { withTeamPermission } from "@/components/team-gate";
 
 const t = fr.proTrades;
@@ -360,4 +361,4 @@ const styles = StyleSheet.create({
 });
 
 // Réservé selon la place dans l'entreprise (ADR 0241).
-export default withTeamPermission("storefront", TradesScreen);
+export default withDesk(withTeamPermission("storefront", TradesScreen));

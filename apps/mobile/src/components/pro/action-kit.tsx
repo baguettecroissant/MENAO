@@ -8,6 +8,7 @@ import {
 } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { RealObject } from "@/components/real-object";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { theme } from "@/ui/theme";
@@ -126,10 +127,16 @@ export function PayCard({
 }) {
   return (
     <View style={styles.pay}>
-      <Text style={styles.payTitle}>{title}</Text>
-      <Text style={styles.payAmount} numberOfLines={1} adjustsFontSizeToFit>
-        {amount}
-      </Text>
+      {/* Le terminal de paiement, comme sur le site (F-444). */}
+      <View style={styles.payHead}>
+        <RealObject name="terminal" width={64} height={76} />
+        <View style={styles.payTexts}>
+          <Text style={styles.payTitle}>{title}</Text>
+          <Text style={styles.payAmount} numberOfLines={1} adjustsFontSizeToFit>
+            {amount}
+          </Text>
+        </View>
+      </View>
       {rows.length > 0 ? (
         <View>
           {rows.map((row) => (
@@ -476,6 +483,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
+  payHead: { flexDirection: "row", alignItems: "center", gap: spacing(4) },
+  payTexts: { flex: 1, minWidth: 0, gap: spacing(0.5) },
   payTitle: { fontFamily: font.semibold, fontSize: 14, color: colors.label },
   payAmount: {
     fontFamily: font.display,

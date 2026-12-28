@@ -1,5 +1,6 @@
 import { QUOTE_TEXTS, type QuoteDocumentModel } from "@menao/documents";
 import { Image, StyleSheet, Text, View } from "react-native";
+import { PaperSheet } from "@/components/paper-sheet";
 import { theme } from "@/ui/theme";
 
 const t = QUOTE_TEXTS;
@@ -12,14 +13,17 @@ const { colors, font, radius, spacing } = theme;
 export function QuotePaper({
   model,
   logoUrl = null,
+  stamp = null,
 }: {
   model: QuoteDocumentModel;
   /** Logo de l'entreprise (URL signée), s'il y en a un. */
   logoUrl?: string | null;
+  /** Mot du tampon, une fois le devis signé. */
+  stamp?: string | null;
 }) {
   const last = model.totals.length - 1;
   return (
-    <View style={styles.paper}>
+    <PaperSheet stamp={stamp} style={styles.paper}>
       <View style={styles.titleBlock}>
         <Text style={styles.title}>{model.title}</Text>
         <Text style={styles.text}>{model.numberLine}</Text>
@@ -134,7 +138,7 @@ export function QuotePaper({
           </Text>
         ))}
       </View>
-    </View>
+    </PaperSheet>
   );
 }
 
@@ -143,11 +147,9 @@ const text = { fontFamily: font.regular, fontSize: 12, lineHeight: 17, color: co
 const styles = StyleSheet.create({
   paper: {
     gap: spacing(3.5),
-    borderRadius: radius.chip,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    padding: spacing(4),
+    paddingTop: spacing(6),
+    paddingHorizontal: spacing(5),
+    paddingBottom: spacing(6),
   },
   titleBlock: { gap: 1 },
   title: { fontFamily: font.display, fontSize: 18, color: colors.primary, marginBottom: 2 },

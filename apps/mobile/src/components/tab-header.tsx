@@ -59,7 +59,9 @@ export function TabHeader({
           <MessageCircle size={20} color={colors.foreground} />
           {messages > 0 ? (
             <View style={[styles.badge, styles.messagesBadge]}>
-              <Text style={styles.badgeText}>{messages > 9 ? "9+" : messages}</Text>
+              <Text allowFontScaling={false} style={styles.badgeText}>
+                {messages > 9 ? "9+" : messages}
+              </Text>
             </View>
           ) : null}
         </Pressable>
@@ -73,7 +75,9 @@ export function TabHeader({
         <Bell size={20} color={colors.foreground} />
         {notifications > 0 ? (
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>{notifications > 9 ? "9+" : notifications}</Text>
+            <Text allowFontScaling={false} style={styles.badgeText}>
+              {notifications > 9 ? "9+" : notifications}
+            </Text>
           </View>
         ) : null}
       </Pressable>

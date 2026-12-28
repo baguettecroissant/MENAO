@@ -8,6 +8,7 @@ import { PageHead, PrivacyNote } from "@/components/pro/dossier-kit";
 import { FicheButton, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { SignupHelpButton } from "@/components/pro/signup-help";
 import { SwitchCard, ToolField } from "@/components/pro/tools-kit";
+import { withDesk } from "@/components/scene/desk";
 import { withTeamPermission } from "@/components/team-gate";
 import { fr } from "@/i18n/fr";
 import { loadInsurerContext } from "@/lib/insurer-request";
@@ -130,4 +131,4 @@ const styles = StyleSheet.create({
 });
 
 // Réservé selon la place dans l'entreprise, comme les documents (ADR 0241).
-export default withTeamPermission("dossier", InsurerScreen);
+export default withDesk(withTeamPermission("dossier", InsurerScreen));

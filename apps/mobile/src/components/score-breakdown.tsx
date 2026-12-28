@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
 import { theme } from "@/ui/theme";
+import { ScoreRow } from "./menao-score";
 
 const t = fr.profile;
 const { colors, font, spacing } = theme;
@@ -14,64 +15,61 @@ export type ScoreDetail = Record<(typeof ROWS)[number], number> & {
 };
 
 /**
- * Score MENAO détaillé (F-28), comme sur le site : une barre par critère, le score global et le
- * nombre d'avis vérifiés. Sur la fiche d'un artisan et dans « Mes avis ».
+ * Note des clients détaillée (F-28), comme sur le site : la note globale, une ligne par critère et
+ * le nombre d'avis vérifiés. Sur la fiche d'un artisan et dans « Mes avis ».
  */
 export function ScoreBreakdown({ score }: { score: ScoreDetail }) {
   return (
-    <>
-      {ROWS.map((row) => (
-        <View key={row} style={styles.row}>
-          <View style={styles.line}>
-            <Text style={styles.label}>{t.scoreRows[row]}</Text>
-            <Text style={styles.value}>{t.percent(score[row])}</Text>
-          </View>
-          <View style={styles.bar}>
-            <View style={[styles.barFill, { width: `${score[row]}%` }]} />
-          </View>
-        </View>
-      ))}
+    <View style={styles.body}>
       <View style={styles.global}>
         <Text style={styles.globalLabel}>{t.scoreGlobal}</Text>
         <Text style={styles.globalValue}>{t.percent(score.global)}</Text>
       </View>
+      {ROWS.map((row) => (
+        <ScoreRow
+          key={row}
+          label={t.scoreRows[row]}
+          value={t.percent(score[row])}
+          percent={score[row]}
+        />
+      ))}
       {score.cleanliness != null ? (
-        <View style={styles.row}>
-          <View style={styles.line}>
-            <Text style={styles.label}>{t.scoreCleanliness}</Text>
-            <Text style={styles.value}>{t.percent(score.cleanliness)}</Text>
-          </View>
-          <View style={styles.bar}>
-            <View style={[styles.barFill, { width: `${score.cleanliness}%` }]} />
-          </View>
-        </View>
+        <ScoreRow
+          label={t.scoreCleanliness}
+          value={t.percent(score.cleanliness)}
+          percent={score.cleanliness}
+        />
       ) : null}
       <Text style={styles.basis}>{t.scoreBasis(score.review_count)}</Text>
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { gap: spacing(1.5) },
-  line: { flexDirection: "row", justifyContent: "space-between", gap: spacing(3) },
-  label: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
-  value: { fontFamily: font.medium, fontSize: 13, color: colors["primary-strong"] },
-  bar: { height: 6, borderRadius: 3, backgroundColor: colors["primary-soft"], overflow: "hidden" },
-  barFill: { height: 6, borderRadius: 3, backgroundColor: colors.primary },
+  body: { gap: spacing(3.5) },
   global: {
     flexDirection: "row",
     alignItems: "baseline",
     justifyContent: "space-between",
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingTop: spacing(3),
+    gap: spacing(4),
   },
-  globalLabel: { fontFamily: font.medium, fontSize: 17, color: colors.foreground },
-  globalValue: { fontFamily: font.display, fontSize: 24, color: colors["primary-strong"] },
+  globalLabel: {
+    fontFamily: font.display,
+    fontSize: 18,
+    letterSpacing: -0.35,
+    color: colors.foreground,
+  },
+  globalValue: {
+    fontFamily: font.display,
+    fontSize: 40,
+    lineHeight: 44,
+    letterSpacing: -1,
+    color: colors.foreground,
+  },
   basis: {
     fontFamily: font.regular,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 19,
     color: colors["muted-foreground"],
   },
 });

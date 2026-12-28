@@ -1,59 +1,102 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { Check } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { ArtisanProfileView } from "@/components/artisan-profile";
+import { StyleSheet, Text } from "react-native";
+import { ArtisanProfileScreen } from "@/components/artisan-profile";
 import { ActionSubmit } from "@/components/pro/action-kit";
 import { FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
+import { loadNeedSummary, type NeedSummary } from "@/lib/project";
 import { loadArtisanPage, type ArtisanPage } from "@/lib/requests";
-import { Notice } from "@/ui";
+import { LinkText, Notice } from "@/ui";
+import { theme } from "@/ui/theme";
+
+const t = fr.profile;
+const { colors, font } = theme;
 
 /**
- * Fiche d'un artisan proposé pour le projet (F-10), avec l'envoi direct de la demande. Écran
- * « Nette » (lot 12, maquette « FicheParcoursNette » transposée) : barre de retour, grand en-tête
- * et rubriques en cartes, bouton bleu nuit collé en bas.
+ * Fiche d'un artisan proposé pour le projet (F-10), comme sur le site (lot 48, ADR 0317) : son mur,
+ * sa fiche, puis sa porte avec « Votre projet ». Le bouton le coche dans la liste des artisans
+ * trouvés ; un lien lui envoie la demande à lui seul.
  */
 export default function ArtisanFiche() {
-  const { id, artisanId, canRequest } = useLocalSearchParams<{
+  const { id, artisanId, canRequest, root } = useLocalSearchParams<{
     id: string;
     artisanId: string;
     canRequest?: string;
+    /** Projet de la liste ouverte, si l'artisan y figure pour un autre métier (ADR 0170). */
+    root?: string;
   }>();
-  const [page, setPage] = useState<ArtisanPage | null | undefined>(undefined);
+  const [loaded, setLoaded] = useState<
+    { page: ArtisanPage | null; project: NeedSummary | null } | undefined
+  >(undefined);
 
   useEffect(() => {
     let active = true;
-    loadArtisanPage(artisanId).then((found) => {
-      if (active) setPage(found);
+    Promise.all([loadArtisanPage(artisanId), loadNeedSummary(id)]).then(([page, project]) => {
+      if (active) setLoaded({ page, project });
     });
     return () => {
       active = false;
     };
-  }, [artisanId]);
+  }, [artisanId, id]);
 
-  if (page === undefined) return <FicheSkeleton />;
+  if (loaded === undefined) return <FicheSkeleton />;
+  const { page, project } = loaded;
   if (page === null) {
     return (
       <FicheScreen>
-        <Notice tone="error">{fr.profile.notFound}</Notice>
+        <Notice tone="error">{t.notFound}</Notice>
       </FicheScreen>
     );
   }
-  const request = canRequest === "1";
+  if (canRequest !== "1") {
+    return <ArtisanProfileScreen page={page} tradeCode={project?.tradeCode} />;
+  }
+  const line = [project?.tradeLabel, project?.city].filter(Boolean).join(" · ");
   return (
-    <FicheScreen
-      footer={
-        request ? (
-          <ActionSubmit
-            label={fr.profile.request}
-            variant="dark"
+    <ArtisanProfileScreen
+      page={page}
+      tradeCode={project?.tradeCode}
+      door={
+        <>
+          <Text role="heading" style={styles.title}>
+            {t.projectTitle}
+          </Text>
+          {line ? <Text style={styles.line}>{line}</Text> : null}
+          <LinkText
+            label={t.requestOnly}
             onPress={() =>
               router.push({ pathname: "/projet/[id]/envoyer", params: { id, artisans: artisanId } })
             }
           />
-        ) : undefined
+        </>
       }
-    >
-      <ArtisanProfileView page={page} />
-    </FicheScreen>
+      footer={
+        <ActionSubmit
+          label={t.select}
+          variant="dark"
+          icon={Check}
+          footnote={t.selectHint}
+          onPress={() =>
+            router.dismissTo({
+              pathname: "/projet/[id]/artisans",
+              params: { id: root ?? id, choisi: artisanId, ...(root ? { lot: id } : {}) },
+            })
+          }
+        />
+      }
+    />
   );
 }
+
+const styles = StyleSheet.create({
+  title: {
+    fontFamily: font.display,
+    fontSize: 20,
+    lineHeight: 24,
+    letterSpacing: -0.4,
+    color: colors.foreground,
+  },
+  line: { fontFamily: font.regular, fontSize: 16, lineHeight: 22, color: colors.label },
+});

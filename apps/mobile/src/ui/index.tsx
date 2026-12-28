@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlueWash } from "@/components/client-space-kit";
+import { DeskFrame, deskStyles, useDesk, useDeskTop } from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { useBottomSpace } from "./bottom-space";
@@ -77,6 +78,9 @@ export function Screen({
 }) {
   const insets = useSafeAreaInsets();
   const bottomSpace = useBottomSpace();
+  // Inscription de l'artisan : la chemise bleue ouverte sur l'établi (F-444).
+  const desk = useDesk();
+  const deskTop = useDeskTop();
   const [refreshing, setRefreshing] = useState(false);
   const metrics = useRef({ offset: 0, viewport: 0, content: 0 });
   const ownList = useRef<ScrollViewInstance | null>(null);
@@ -98,53 +102,64 @@ export function Screen({
       setRefreshing(false);
     }
   }
+  const body = (
+    <KeyboardShift active={Boolean(footer)}>
+      <ScrollView
+        ref={list}
+        contentContainerStyle={[
+          styles.screen,
+          centered && styles.centered,
+          desk ? { ...styles.desk, paddingTop: deskTop } : null,
+          { paddingBottom: spacing(desk ? 10 : 5) + bottomSpace },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        // Le contenu défile au-dessus du clavier : un bouton sous le champ reste joignable ; avec
+        // un pied d'écran, c'est l'écran entier qui remonte (F-264).
+        automaticallyAdjustKeyboardInsets={!footer}
+        scrollEventThrottle={scroll ? 64 : undefined}
+        onScroll={
+          scroll ? (e) => report({ offset: e.nativeEvent.contentOffset.y }, "scroll") : undefined
+        }
+        onLayout={
+          scroll ? (e) => report({ viewport: e.nativeEvent.layout.height }, "layout") : undefined
+        }
+        onContentSizeChange={
+          scroll ? (_, height) => report({ content: height }, "content") : undefined
+        }
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={desk ? "#ffffff" : colors.primary}
+              colors={[colors.primary]}
+              accessibilityLabel={fr.nav.refreshing}
+            />
+          ) : undefined
+        }
+      >
+        {children}
+      </ScrollView>
+      {footer ? (
+        <View
+          style={[
+            styles.footer,
+            desk && [deskStyles.footer, styles.deskFooter],
+            { paddingBottom: insets.bottom + spacing(3) },
+          ]}
+        >
+          {footer}
+        </View>
+      ) : null}
+    </KeyboardShift>
+  );
+  if (desk) return <DeskFrame right={header}>{body}</DeskFrame>;
   return (
     <SafeAreaView style={styles.safe} edges={band ? ["left", "right"] : ["top", "left", "right"]}>
       {voile && !band ? <BlueWash /> : null}
       {band}
       {header && !band ? <View style={styles.header}>{header}</View> : null}
-      <KeyboardShift active={Boolean(footer)}>
-        <ScrollView
-          ref={list}
-          contentContainerStyle={[
-            styles.screen,
-            centered && styles.centered,
-            { paddingBottom: spacing(5) + bottomSpace },
-          ]}
-          keyboardShouldPersistTaps="handled"
-          // Le contenu défile au-dessus du clavier : un bouton sous le champ reste joignable ; avec
-          // un pied d'écran, c'est l'écran entier qui remonte (F-264).
-          automaticallyAdjustKeyboardInsets={!footer}
-          scrollEventThrottle={scroll ? 64 : undefined}
-          onScroll={
-            scroll ? (e) => report({ offset: e.nativeEvent.contentOffset.y }, "scroll") : undefined
-          }
-          onLayout={
-            scroll ? (e) => report({ viewport: e.nativeEvent.layout.height }, "layout") : undefined
-          }
-          onContentSizeChange={
-            scroll ? (_, height) => report({ content: height }, "content") : undefined
-          }
-          refreshControl={
-            onRefresh ? (
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={refresh}
-                tintColor={colors.primary}
-                colors={[colors.primary]}
-                accessibilityLabel={fr.nav.refreshing}
-              />
-            ) : undefined
-          }
-        >
-          {children}
-        </ScrollView>
-        {footer ? (
-          <View style={[styles.footer, { paddingBottom: insets.bottom + spacing(3) }]}>
-            {footer}
-          </View>
-        ) : null}
-      </KeyboardShift>
+      {body}
     </SafeAreaView>
   );
 }
@@ -154,13 +169,14 @@ export function Screen({
  * qu'un rond qui tourne (perçu plus rapide), avec la barre de retour pour pouvoir repartir.
  */
 export function ScreenSkeleton({ header, cards = 3 }: { header?: ReactNode; cards?: number }) {
+  const desk = useDesk();
   return (
     <Screen header={header}>
       <View role="progressbar" aria-label={fr.nav.loading} aria-busy style={styles.skeleton}>
         <Skeleton width="60%" height={28} />
         <Skeleton width="85%" height={14} />
         {Array.from({ length: cards }, (_, i) => (
-          <View key={i} style={styles.card}>
+          <View key={i} style={[styles.card, desk && deskStyles.sheet]}>
             <Skeleton width="45%" height={18} />
             <Skeleton height={14} />
             <Skeleton width="70%" height={14} />
@@ -441,10 +457,19 @@ export function Card({
   return <View style={[styles.card, tone === "soft" && styles.cardSoft]}>{children}</View>;
 }
 
-export function LinkText({ label, onPress }: { label: string; onPress: () => void }) {
+export function LinkText({
+  label,
+  onPress,
+  light = false,
+}: {
+  label: string;
+  onPress: () => void;
+  /** Sur un fond sombre (table du visiteur). */
+  light?: boolean;
+}) {
   return (
     <Pressable role="link" onPress={onPress} hitSlop={8}>
-      <Text style={styles.link}>{label}</Text>
+      <Text style={[styles.link, light && styles.linkLight]}>{label}</Text>
     </Pressable>
   );
 }
@@ -461,6 +486,8 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   screen: { flexGrow: 1, padding: spacing(5), gap: spacing(4) },
+  desk: { paddingHorizontal: spacing(4), gap: spacing(5) },
+  deskFooter: { paddingHorizontal: spacing(4) },
   centered: { justifyContent: "center" },
   title: {
     fontFamily: font.display,
@@ -599,4 +626,5 @@ const styles = StyleSheet.create({
   },
   cardSoft: { backgroundColor: colors["primary-softer"], borderColor: colors["primary-soft"] },
   link: { fontFamily: font.semibold, fontSize: 15, color: colors["primary-strong"] },
+  linkLight: { color: "#ffffff", textDecorationLine: "underline" },
 });

@@ -65,6 +65,9 @@ export const siteLinks = {
   emailChanged: confirmUrl("/compte?email=confirme"),
 };
 
+/** Guide MENAO cité par l'assistant (P2-2). */
+export const guidePage = (slug: string) => sitePage(`/guides/${slug}`);
+
 /** Conditions des prestataires, à lire avant de signer (mêmes liens que le site). */
 export const providerLinks = {
   docusealTerms: "https://www.docuseal.com/terms",

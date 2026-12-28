@@ -1,10 +1,14 @@
 import { PAYMENTS_OPEN } from "@menao/core";
 import { router } from "expo-router";
-import { Check, Wallet } from "lucide-react-native";
-import { StyleSheet, Text, View } from "react-native";
+import { Wallet } from "lucide-react-native";
+import type { ReactNode } from "react";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { ExamplesCard } from "@/components/examples";
 import { DossierGroup, DossierRow, PageHead } from "@/components/pro/dossier-kit";
-import { FicheButton, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
+import { FicheButton, FicheSkeleton } from "@/components/pro/fiche-kit";
+import { MailArt } from "@/components/scene/door-arts";
+import { SceneScreen } from "@/components/scene/scene-screen";
+import { signupStrip } from "@/components/scene/signup-arts";
 import { fr } from "@/i18n/fr";
 import { loadDossier } from "@/lib/artisan-dossier";
 import { useFocusData } from "@/lib/use-focus-data";
@@ -16,7 +20,8 @@ const { colors } = theme;
 /**
  * « Dossier envoyé » (ADR 0374), comme sur le site (ADR 0373) : la fin du parcours guidé. Pendant
  * que l'équipe vérifie, les paiements expliqués en une phrase, puis l'espace rempli d'exemples
- * (ADR 0184). Rien sur la formule dans l'application (règle 10).
+ * (ADR 0184). Rien sur la formule dans l'application (règle 10). Le dossier tombe dans la boîte aux
+ * lettres de MENAO (F-444), comme sur le site.
  */
 export default function DossierSentScreen() {
   const [dossier] = useFocusData(loadDossier);
@@ -27,7 +32,7 @@ export default function DossierSentScreen() {
   // Paiements fermés jusqu'au lancement (ADR 0387) : pas d'invitation à les activer.
   const closed = !paid && !PAYMENTS_OPEN;
   return (
-    <FicheScreen
+    <Sent
       footer={
         paid || closed ? (
           <FicheButton label={t.back} tall onPress={() => router.back()} />
@@ -39,9 +44,6 @@ export default function DossierSentScreen() {
         )
       }
     >
-      <View style={styles.success}>
-        <Check size={28} color={colors["primary-foreground"]} strokeWidth={2.6} />
-      </View>
       <PageHead title={t.title} lead={t.lead} />
       <DossierGroup title={t.nextTitle}>
         <DossierRow
@@ -58,29 +60,30 @@ export default function DossierSentScreen() {
         text={fr.proExamples.dossierCard.text}
         action={fr.proExamples.dossierCard.open}
       />
-    </FicheScreen>
+    </Sent>
   );
 }
 
-const styles = StyleSheet.create({
-  success: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.success,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});
+function Sent({ footer, children }: { footer: ReactNode; children: ReactNode }) {
+  const { width } = useWindowDimensions();
+  return (
+    <SceneScreen
+      logo={false}
+      back={false}
+      strip={signupStrip(width)}
+      art={(box) => <MailArt box={box} letter="inside" />}
+      footer={footer}
+    >
+      {children}
+    </SceneScreen>
+  );
+}
 
 const e = fr.proDossier.essai.validated;
 
 function TestValidated() {
   return (
-    <FicheScreen footer={<FicheButton label={e.cta} tall onPress={() => router.replace("/pro")} />}>
-      <View style={styles.success}>
-        <Check size={28} color={colors["primary-foreground"]} strokeWidth={2.6} />
-      </View>
+    <Sent footer={<FicheButton label={e.cta} tall onPress={() => router.replace("/pro")} />}>
       <PageHead title={e.title} lead={e.text} />
       <View style={testStyles.box}>
         <Text style={testStyles.boxTitle}>{e.fictiveTitle}</Text>
@@ -90,7 +93,7 @@ function TestValidated() {
           </Text>
         ))}
       </View>
-    </FicheScreen>
+    </Sent>
   );
 }
 

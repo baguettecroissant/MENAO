@@ -11,9 +11,10 @@ import {
 import { documentMetadataSchema } from "@menao/validation";
 import { Camera, Check, CreditCard, FileText, ImageIcon, Info } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { AiProgress } from "@/components/ai-progress";
 import { DateTimeFields } from "@/components/date-time-fields";
+import { DeskGroup, useDesk } from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import { rememberBirthDate } from "@/lib/birth-date-memo";
 import { formatLongDate } from "@/lib/dates";
@@ -37,6 +38,8 @@ const i = t.identity;
 const r = t.reading;
 const g = fr.proGuide;
 const { colors, font, radius, spacing } = theme;
+
+const CLIP = require("../../../assets/scene/paper-clip.webp") as number;
 
 const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 /** Date de fin : à partir de demain (celle du jour est refusée, ADR 0176). */
@@ -76,6 +79,7 @@ export function IdentityForm({
   /** Parcours guidé sans la pièce sous la main : étape suivante. */
   onSkip: () => Promise<void>;
 }) {
+  const desk = useDesk();
   const [piece, setPiece] = useState<IdentityPiece>("carte_identite");
   const [sides, setSides] = useState<Sides>({});
   const latest = useRef<Sides>({});
@@ -227,6 +231,7 @@ export function IdentityForm({
   return (
     <FicheScreen
       right={<SignupHelpButton />}
+      deskNav={!guided}
       footer={
         <>
           {failure ? <Notice tone="error">{failure}</Notice> : null}
@@ -259,137 +264,145 @@ export function IdentityForm({
     >
       {intro}
       {help}
-      <View style={styles.block}>
-        {started ? null : <Text style={styles.question}>{i.question}</Text>}
-        <View style={styles.chips} accessibilityRole="radiogroup">
-          {IDENTITY_PIECES.map((value) => {
-            const selected = piece === value;
-            return (
-              <Pressable
-                key={value}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
-                onPress={() => choosePiece(value)}
-                style={[styles.chip, selected && styles.chipOn]}
-              >
-                <Text style={[styles.chipText, selected && styles.chipTextOn]}>
-                  {i.pieces[value]}
-                </Text>
-              </Pressable>
-            );
-          })}
+      <DeskGroup>
+        <View style={styles.block}>
+          {started ? null : <Text style={styles.question}>{i.question}</Text>}
+          <View style={styles.chips} accessibilityRole="radiogroup">
+            {IDENTITY_PIECES.map((value) => {
+              const selected = piece === value;
+              return (
+                <Pressable
+                  key={value}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
+                  onPress={() => choosePiece(value)}
+                  style={[styles.chip, selected && styles.chipOn]}
+                >
+                  <Text style={[styles.chipText, selected && styles.chipTextOn]}>
+                    {i.pieces[value]}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
-      </View>
 
-      {wanted.map((side) => {
-        const text = sideText(side);
-        const entry = sides[side];
-        if (!entry) {
-          const now = side === firstMissing;
-          return (
-            <View key={side} style={[styles.slot, now && styles.slotNow]}>
-              <Text style={styles.slotTitle}>{text.title}</Text>
-              <Text style={styles.slotHint}>{text.hint}</Text>
-              <View style={styles.slotButtons}>
-                <FicheButton
-                  label={i.photo}
-                  icon={Camera}
-                  grow
-                  onPress={() => void pick(side, "camera")}
-                />
-                <FicheButton
-                  label={i.library}
-                  icon={ImageIcon}
-                  variant="secondary"
-                  grow
-                  onPress={() => void pick(side, "library")}
-                />
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={i.fileLabel(text.title)}
-                onPress={() => void pick(side, "file")}
-                style={styles.fileLink}
+        {wanted.map((side) => {
+          const text = sideText(side);
+          const entry = sides[side];
+          if (!entry) {
+            const now = side === firstMissing;
+            return (
+              <View
+                key={side}
+                style={[styles.slot, desk && styles.slotPaper, now && styles.slotNow]}
               >
-                <FileText size={15} color={colors["primary-strong"]} />
-                <Text style={styles.fileLinkText}>{t.chooseFile}</Text>
-              </Pressable>
+                <Text style={styles.slotTitle}>{text.title}</Text>
+                <Text style={styles.slotHint}>{text.hint}</Text>
+                <View style={styles.slotButtons}>
+                  <FicheButton
+                    label={i.photo}
+                    icon={Camera}
+                    grow
+                    onPress={() => void pick(side, "camera")}
+                  />
+                  <FicheButton
+                    label={i.library}
+                    icon={ImageIcon}
+                    variant="secondary"
+                    grow
+                    onPress={() => void pick(side, "library")}
+                  />
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={i.fileLabel(text.title)}
+                  onPress={() => void pick(side, "file")}
+                  style={styles.fileLink}
+                >
+                  <FileText size={15} color={colors["primary-strong"]} />
+                  <Text style={styles.fileLinkText}>{t.chooseFile}</Text>
+                </Pressable>
+              </View>
+            );
+          }
+          return (
+            <View key={side} style={styles.sideBlock}>
+              <View style={[styles.done, desk && styles.donePaper]}>
+                {desk ? (
+                  <Image source={CLIP} fadeDuration={0} aria-hidden style={styles.clip} />
+                ) : null}
+                <View style={styles.doneIcon}>
+                  <Check size={18} color={colors["primary-foreground"]} strokeWidth={3} />
+                </View>
+                <View style={styles.doneTexts}>
+                  <Text style={styles.doneTitle}>{text.deposited}</Text>
+                  <Text style={styles.doneName} numberOfLines={2}>
+                    {entry.photo.pdf ? entry.photo.pdf.name : t.added}
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={i.changeLabel(text.title)}
+                  onPress={() => remove(side)}
+                  style={styles.change}
+                >
+                  <Text style={styles.changeText}>{i.change}</Text>
+                </Pressable>
+              </View>
+              {entry.status === "reading" ? <AiProgress steps={fr.aiProgress.document} /> : null}
+              {entry.status === "failed" ? <Notice tone="info">{r.failed}</Notice> : null}
+              {entry.warnings.map((warning) => (
+                <Notice key={warning} tone="error">
+                  {warning === "autre_document"
+                    ? r.otherDocument(fr.proDossier.documents.identite)
+                    : r.warnings[warning]}
+                </Notice>
+              ))}
+              {!complete && entry.reading ? readBanner(text.readOn, readRows(entry.reading)) : null}
             </View>
           );
-        }
-        return (
-          <View key={side} style={styles.sideBlock}>
-            <View style={styles.done}>
-              <View style={styles.doneIcon}>
-                <Check size={18} color={colors["primary-foreground"]} strokeWidth={3} />
-              </View>
-              <View style={styles.doneTexts}>
-                <Text style={styles.doneTitle}>{text.deposited}</Text>
-                <Text style={styles.doneName} numberOfLines={1}>
-                  {entry.photo.pdf ? entry.photo.pdf.name : t.added}
-                </Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={i.changeLabel(text.title)}
-                onPress={() => remove(side)}
-                style={styles.change}
-              >
-                <Text style={styles.changeText}>{i.change}</Text>
+        })}
+        {errors.photo ? <Notice tone="error">{errors.photo}</Notice> : null}
+
+        {started && !complete && sides.recto && wanted.includes("verso") ? (
+          <View style={styles.hintRow}>
+            <Info size={15} color={colors["muted-foreground"]} />
+            <Text style={styles.hint}>{i.versoLeft}</Text>
+          </View>
+        ) : null}
+        {complete && !busy ? readBanner(i.readAll, readRows(merged)) : null}
+        {started ? (
+          <DateTimeFields
+            date={dateValue}
+            minDate={tomorrow()}
+            onDate={(value) => {
+              setDateTouched(true);
+              setDateFin(value);
+            }}
+            dateLabel={t.dateFinIdentite}
+            error={errors.dateFin}
+          />
+        ) : null}
+        {complete && shareable ? (
+          <View style={[styles.share, desk && styles.sharePaper]}>
+            <CreditCard size={19} color={colors["primary-strong"]} />
+            <View style={styles.shareTexts}>
+              <Text style={styles.shareTitle}>{share ? i.share.title : i.share.declinedTitle}</Text>
+              <Text style={styles.shareText}>{share ? i.share.text : i.share.declinedText}</Text>
+              <Pressable accessibilityRole="button" onPress={() => setShare(!share)}>
+                <Text style={styles.shareLink}>{share ? i.share.decline : i.share.accept}</Text>
               </Pressable>
             </View>
-            {entry.status === "reading" ? <AiProgress steps={fr.aiProgress.document} /> : null}
-            {entry.status === "failed" ? <Notice tone="info">{r.failed}</Notice> : null}
-            {entry.warnings.map((warning) => (
-              <Notice key={warning} tone="error">
-                {warning === "autre_document"
-                  ? r.otherDocument(fr.proDossier.documents.identite)
-                  : r.warnings[warning]}
-              </Notice>
-            ))}
-            {!complete && entry.reading ? readBanner(text.readOn, readRows(entry.reading)) : null}
           </View>
-        );
-      })}
-      {errors.photo ? <Notice tone="error">{errors.photo}</Notice> : null}
-
-      {started && !complete && sides.recto && wanted.includes("verso") ? (
-        <View style={styles.hintRow}>
-          <Info size={15} color={colors["muted-foreground"]} />
-          <Text style={styles.hint}>{i.versoLeft}</Text>
-        </View>
-      ) : null}
-      {complete && !busy ? readBanner(i.readAll, readRows(merged)) : null}
-      {started ? (
-        <DateTimeFields
-          date={dateValue}
-          minDate={tomorrow()}
-          onDate={(value) => {
-            setDateTouched(true);
-            setDateFin(value);
-          }}
-          dateLabel={t.dateFinIdentite}
-          error={errors.dateFin}
-        />
-      ) : null}
-      {complete && shareable ? (
-        <View style={styles.share}>
-          <CreditCard size={19} color={colors["primary-strong"]} />
-          <View style={styles.shareTexts}>
-            <Text style={styles.shareTitle}>{share ? i.share.title : i.share.declinedTitle}</Text>
-            <Text style={styles.shareText}>{share ? i.share.text : i.share.declinedText}</Text>
-            <Pressable accessibilityRole="button" onPress={() => setShare(!share)}>
-              <Text style={styles.shareLink}>{share ? i.share.decline : i.share.accept}</Text>
-            </Pressable>
+        ) : null}
+        {started ? null : (
+          <View style={styles.hintRow}>
+            <Camera size={15} color={colors["muted-foreground"]} />
+            <Text style={styles.hint}>{i.photoHint}</Text>
           </View>
-        </View>
-      ) : null}
-      {started ? null : (
-        <View style={styles.hintRow}>
-          <Camera size={15} color={colors["muted-foreground"]} />
-          <Text style={styles.hint}>{i.photoHint}</Text>
-        </View>
-      )}
+        )}
+      </DeskGroup>
       <PrivacyNote text={fr.proDossier.privacy} />
     </FicheScreen>
   );
@@ -435,6 +448,11 @@ const styles = StyleSheet.create({
     borderColor: colors["border-strong"],
     backgroundColor: colors.surface,
   },
+  slotPaper: {
+    borderRadius: 6,
+    borderColor: "rgba(110, 88, 44, 0.55)",
+    backgroundColor: "rgba(255, 255, 255, 0.4)",
+  },
   slotNow: { borderColor: colors.primary, backgroundColor: colors["primary-softer"] },
   slotTitle: { fontFamily: font.semibold, fontSize: 15.5, color: colors.foreground },
   slotHint: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
@@ -458,6 +476,23 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
+  // Dossier d'inscription : la pièce déposée, tenue par un trombone.
+  donePaper: {
+    borderWidth: 0,
+    borderRadius: 3,
+    paddingLeft: 46,
+    backgroundColor: "#fffefb",
+    boxShadow: "0 0 0 1px rgba(120, 98, 52, 0.18), 0 8px 16px -10px rgba(52, 34, 8, 0.5)",
+  },
+  clip: {
+    position: "absolute",
+    top: -13,
+    left: 17,
+    width: 15,
+    height: 63,
+    transform: [{ rotate: "5deg" }],
+  },
+  sharePaper: { borderRadius: 6, backgroundColor: "#fffefb" },
   doneIcon: {
     width: 38,
     height: 38,
