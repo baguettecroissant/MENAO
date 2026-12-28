@@ -4654,22 +4654,23 @@ const texts = {
     add: "Ajouter",
     search: "Rechercher",
     close: "Fermer",
+    month: (name: string, year: string) =>
+      `${name.charAt(0).toUpperCase()}${name.slice(1)} ${year}`,
   },
   /** Devis de l'artisan : mêmes textes que l'espace pro du site. */
   proQuotes: {
     title: "Devis",
-    open: "Mes devis",
-    toSend: "Devis à envoyer",
-    sent: "Devis envoyés",
-    filtersLabel: "Filtrer les devis",
+    // Une seule page, par groupe (F-455, ADR 0616).
     filterToSend: "À envoyer",
-    filterSent: "Envoyés",
-    emptyToSend: "Vous n'avez aucun devis à envoyer.",
-    emptySent: "Vous n'avez encore envoyé aucun devis.",
+    waiting: "En attente de réponse",
+    signed: "Signés",
+    past: "Refusés et remplacés",
+    count: (n: number) => `${n} devis`,
+    signRate: (percent: number) => `${percent}\u00a0% de devis signés sur les 6 derniers mois.`,
+    emptySent: "Vous n'avez encore préparé aucun devis.",
     visit: (day: string, time: string) => `Visite le ${day} à ${time}`,
-    sentOn: (day: string, time: string) => `Envoyé le ${day} à ${time}`,
+    sentDay: (day: string) => `Envoyé le ${day}`,
     version: (n: number) => `Version ${n}`,
-    draft: "Brouillon",
     lineCount: (n: number) => (n <= 1 ? `${n} ligne` : `${n} lignes`),
     statuses: {
       brouillon: "Brouillon",
@@ -4681,21 +4682,6 @@ const texts = {
       remplace: "Remplacé",
     },
     openQuote: (title: string) => `Ouvrir le devis ${title}`,
-    /** Chiffres clés de l'onglet (refonte « Nette », lot 2), comme sur le site. */
-    figures: {
-      pending: "En attente de signature",
-      pendingHint: (n: number) =>
-        n === 0
-          ? "Aucun devis envoyé en attente"
-          : n === 1
-            ? "1 devis envoyé"
-            : `${n} devis envoyés`,
-      toSend: "À envoyer",
-      toSendHint: "Brouillons à finir",
-      signRate: "Taux de signature",
-      signRateHint: "Sur les 6 derniers mois",
-      none: "—",
-    },
     error: "Impossible d'afficher vos devis pour le moment. Réessayez dans quelques instants.",
   },
   /** Factures de l'artisan (F-35) : mêmes textes que l'espace pro du site. */
@@ -4717,14 +4703,12 @@ const texts = {
     },
     kindOfAmendment: (kind: string, n: number) => `${kind} n° ${n}`,
     view: (numero: string) => `Partager la facture ${numero} (PDF)`,
-    /** Chiffres clés de l'onglet (refonte « Nette », lot 2), comme sur le site. */
-    figures: {
-      month: "Facturé ce mois",
-      monthHint: (n: number) =>
-        n === 0 ? "Aucune facture ce mois-ci" : n === 1 ? "1 facture" : `${n} factures`,
-      year: "Facturé cette année",
-      hint: "Les factures se créent toutes seules à chaque paiement reçu : rien à saisir.",
-    },
+    // Rangées par mois (F-455, ADR 0616).
+    yearLine: (amount: string) => `${amount} facturés cette année.`,
+    countLine: (n: number) => `${n} facture${n > 1 ? "s" : ""}`,
+    countCredits: (n: number) => `${n} avoir${n > 1 ? "s" : ""}`,
+    countToPay: (n: number) => `${n} à encaisser`,
+    countRefused: (n: number) => (n > 1 ? `${n} refusées` : "1 refusée"),
     // Facture libre, avoir et règlement (lot 111 C2a, ADR 0482).
     toPay: "À régler",
     dueBy: (date: string) => `à régler avant le ${date}`,
@@ -5208,7 +5192,19 @@ const texts = {
     noResults: "Aucune dépense ne correspond.",
     error: "Impossible d'afficher vos dépenses pour le moment. Réessayez dans quelques instants.",
     filtersLabel: "Filtrer les dépenses",
-    filters: { toutes: "Toutes", a_payer: "À payer", en_retard: "En retard", paye: "Payées" },
+    filters: {
+      toutes: "Toutes",
+      a_payer: "À payer",
+      en_retard: "En retard",
+      paye: "Payées",
+      a_classer: "À classer",
+    },
+    // Rangées (F-455, ADR 0616) : à payer d'abord, puis les payées par mois.
+    monthLine: (spent: string, vat: string) => `${spent} ce mois-ci, dont ${vat} de TVA.`,
+    nothingYet: "Rien ce mois-ci.",
+    countLine: (n: number) => `${n} dépense${n > 1 ? "s" : ""}`,
+    toClassifyLine: (n: number) => `${n} dépense${n > 1 ? "s" : ""} sans chantier`,
+    overdue: (amount: string) => `dont ${amount} en retard`,
     searchPlaceholder: "Titre, fournisseur ou numéro",
     statuses: { a_payer: "À payer", en_retard: "En retard", paye: "Payée" },
     // « avoir » : avoir d'un fournisseur reçu par facture électronique (lot 119), jamais choisi.
@@ -5224,15 +5220,6 @@ const texts = {
     },
     toClassify: "À classer",
     open: (title: string) => `Ouvrir la dépense ${title}`,
-    /** Chiffres clés et actions de l'onglet (refonte « Nette », lot 2). */
-    figures: {
-      month: (month: string) => (month ? `Dépenses ${deMot(month)}` : "Dépenses du mois"),
-      monthHint: (n: number, tva: string) =>
-        `${n <= 1 ? `${n} dépense` : `${n} dépenses`} · dont ${tva} de TVA`,
-      toPay: "Reste à payer",
-      toPayHint: (n: number) => (n <= 1 ? `${n} dépense` : `${n} dépenses`),
-      overdue: (amount: string) => `dont ${amount} en retard`,
-    },
     photo: "Photo du ticket",
     manual: "Saisir",
     // Réception par la plateforme agréée (décision D13) : « Bientôt » tant qu'elle est fermée.
@@ -6095,45 +6082,71 @@ const texts = {
     // Le fil du suivi, visible par le client (pas une note privée) : comme sur le site.
     dictate: "Donner des nouvelles",
   },
-  /** Onglet Argent « vivant » (lot 101, F-245, ADR 0443) : vue d'ensemble, devis, paiement reçu. */
+  /** Onglet Argent (lot 101, F-245 ; F-455, ADR 0616) : mêmes textes que le site. */
   proLiveMoney: {
-    // « Vue d'ensemble » sur le site : trop long pour l'onglet sur un iPhone.
-    tab: "Aperçu",
-    error: "Impossible d'afficher votre argent pour le moment. Réessayez dans quelques instants.",
-    collectedIn: (month: string) => `Encaissé en ${month}`,
-    // Au-delà du double, le pourcentage ne dit plus rien (« +1616 % ») : des mots, comme à l'accueil.
-    against: (kind: "depasse" | "en_cours", percent: number, month: string) => {
-      const name = `${month.charAt(0).toUpperCase()}${month.slice(1)}`;
-      if (kind === "en_cours") return `${percent} % ${deMot(month)} entier`;
-      if (percent > 200) return `${name} entier déjà dépassé`;
-      return percent > 100 ? `+${percent - 100} % sur ${month} entier` : `${name} entier égalé`;
+    tab: "Vue d'ensemble",
+    clients: "Clients",
+    settings: {
+      label: "Réglages",
+      quotes: "Devis",
+      quotesHint: "Prix, conditions, échéancier et document",
+      accountant: "Comptable",
+      accountantHint: "Factures et dépenses envoyées à votre comptable",
     },
-    since: (month: string, amount: string, count: number) =>
-      `Depuis ${month} : ${amount} encaissés sur ${count} paiement${count > 1 ? "s" : ""}`,
+    error: "Impossible d'afficher votre argent pour le moment. Réessayez dans quelques instants.",
+    // « À faire rentrer » : paiements dus, devis à relancer ou à terminer.
+    followTitle: "À faire rentrer",
+    followEmpty: "Rien à relancer : tout est à jour.",
+    openTotal: (total: string, n: number) =>
+      `${total} · ${n <= 1 ? `${n} paiement` : `${n} paiements`}`,
+    draft: "brouillon",
+    revision: "demande une modification",
+    sentAgo: (ago: string) => `envoyé ${ago}`,
+    remindedAgo: (ago: string) => `relancé ${ago}`,
+    actions: { modifier: "Modifier", terminer: "Terminer" },
+    allQuotes: "Voir tous les devis",
+    // Graphique : un mois touché se lit en grand.
+    collectedIn: (month: string) => `Encaissé en ${month}`,
+    views: { collected: "Encaissé", margin: "Marge" },
+    viewsLabel: "Voir l'encaissé ou la marge",
+    bar: (month: string, amount: string) => `${month} : ${amount}`,
+    periodTotal: (amount: string, year: number | null) =>
+      year === null ? `${amount} en 12 mois` : `${amount} en ${year}`,
+    yearsLabel: "Année",
+    lastMonths: "12 derniers mois",
     upcoming: "À venir",
     upcomingHint: (n: number) =>
-      n === 0
-        ? "Rien à venir sur vos devis signés"
-        : `Reste dû sur ${n} devis signé${n > 1 ? "s" : ""}`,
+      n > 0
+        ? `Reste à payer sur ${n} devis signé${n > 1 ? "s" : ""}`
+        : "Aucun devis signé en cours",
     pending: "En attente de signature",
     pendingHint: (n: number) =>
-      n === 0 ? "Aucun devis en attente" : n === 1 ? "1 devis envoyé" : `${n} devis envoyés`,
-    expensesOf: (month: string) => `Dépenses ${deMot(month)}`,
-    expensesHint: (n: number) =>
-      n === 0 ? "Aucune pièce ce mois-ci · HT" : `${n} pièce${n > 1 ? "s" : ""} · HT`,
-    margin: "Marge du mois",
-    marginHint: "Facturé − dépenses (HT)",
-    openQuotes: "Voir les devis",
-    openExpenses: "Voir les dépenses",
-    /** Compteurs des devis par état (pastilles, un toucher filtre la liste). */
-    quoteGroups: {
-      brouillon: (n: number) => `Brouillon${n > 1 ? "s" : ""} ${n}`,
-      envoye: (n: number) => `Envoyé${n > 1 ? "s" : ""} ${n}`,
-      signe: (n: number) => `Signé${n > 1 ? "s" : ""} ${n}`,
-      refuse: (n: number) => `Refusé${n > 1 ? "s" : ""} ${n}`,
-    },
-    quoteGroupsLabel: "Filtrer les devis par état",
-    emptyGroup: "Aucun devis dans cet état.",
+      n > 0 ? `${n} devis envoyé${n > 1 ? "s" : ""}` : "Aucun devis en attente",
+    toCollect: "Soldes à réclamer",
+    toCollectHint: (n: number) =>
+      n > 0
+        ? `${n} chantier${n > 1 ? "s" : ""} réceptionné${n > 1 ? "s" : ""} non soldé${n > 1 ? "s" : ""}`
+        : "Rien : tout est à jour",
+    marginTitle: (month: string) => `Marge ${deMot(month)}`,
+    marginLabel: (month: string) => `Répartition ${deMot(month)} : facturé et dépenses`,
+    invoiced: "Facturé HT",
+    expensesOf: (n: number) => `Dépenses HT · ${n} pièce${n > 1 ? "s" : ""}`,
+    profitsLine: (n: number, range: readonly [number, number] | null) =>
+      `${n} chantier${n > 1 ? "s" : ""}${
+        range === null
+          ? ""
+          : range[0] === range[1]
+            ? `, ${range[0]}\u00a0%`
+            : `, de ${range[0]} à ${range[1]}\u00a0%`
+      }`,
+    signatureTitle: "Taux de signature",
+    signatureLine: (rate: number | null, average: string | null) =>
+      [rate === null ? null : `${rate}\u00a0%`, average ? `devis moyen ${average}` : null]
+        .filter(Boolean)
+        .join(" · ") || "Aucun devis signé sur 6 mois",
+    signatureHint: "Part des devis envoyés depuis 6 mois que vos clients ont signés.",
+    states: { brouillon: "Brouillons", envoye: "Envoyés", signe: "Signés", refuse: "Refusés" },
+    autoHint: "Un rappel à 7, 15 et 30 jours",
     /** Moment « paiement reçu », plein écran à l'ouverture de la notification. */
     received: {
       title: "Paiement reçu",
@@ -6436,7 +6449,15 @@ const texts = {
         : chantiers === 1
           ? "1 chantier"
           : `${chantiers} chantiers`,
-    menaoHint: "Venu par votre fiche MENAO : ouvrez son chantier.",
+    menaoHint: "Venu par votre fiche MENAO",
+    showArchived: (n: number) => `Voir les clients rangés (${n})`,
+    hideArchived: "Masquer les clients rangés",
+    edit: "Modifier la fiche",
+    signedTotal: "Devis signés",
+    nothingSigned: "Aucun pour l'instant",
+    chantiersLabel: "Chantiers",
+    lastActivity: (date: string) => `Dernière activité le ${date}`,
+    call: (name: string) => `Appeler ${name}`,
     archive: "Ranger ce client",
     unarchive: "Ressortir ce client",
     forWho: "Pour qui ?",

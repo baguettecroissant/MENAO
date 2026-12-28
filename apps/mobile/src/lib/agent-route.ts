@@ -18,7 +18,7 @@ const SCREENS: Record<AgentScreen, string | null> = {
   devis: "/pro/argent?vue=devis",
   factures: "/pro/argent?vue=factures",
   depenses: "/pro/argent?vue=depenses",
-  clients: "/pro-clients",
+  clients: "/pro/argent?vue=clients",
   bibliotheque: "/pro/argent?vue=bibliotheque",
   comptable: "/pro-comptable",
   fiche: "/pro-vitrine",

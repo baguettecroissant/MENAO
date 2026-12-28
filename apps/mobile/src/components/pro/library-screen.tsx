@@ -7,9 +7,9 @@ import { ListFilters, ListGroup, ListRow, ListSearch } from "@/components/list-k
 import { FicheButton } from "@/components/pro/fiche-kit";
 import { MenaoCatalogue } from "@/components/pro/menao-catalogue";
 import { MenaoLibraryStart } from "@/components/pro/menao-library-start";
+import { MoneyHeader } from "@/components/pro/money-switcher";
 import { Segmented } from "@/components/segmented";
 import { ListRowsSkeleton } from "@/components/skeletons";
-import { TabHeader } from "@/components/tab-header";
 import { fr } from "@/i18n/fr";
 import { formatCents } from "@/lib/format";
 import { useExamplesActive } from "@/lib/examples";
@@ -81,7 +81,7 @@ export function LibraryScreen({ switcher }: { switcher: ReactNode }) {
   const [view, setView] = useState<"menao" | "ouvrages">("menao");
   const [added, setAdded] = useState<number | null>(null);
   const examples = useExamplesActive();
-  const header = <TabHeader title={fr.tabs.money}>{switcher}</TabHeader>;
+  const header = <MoneyHeader switcher={switcher} />;
 
   if (data === undefined) {
     return (

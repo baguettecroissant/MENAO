@@ -376,6 +376,8 @@ export function ToolSwitch({
       }}
       trackColor={{ true: colors.success, false: colors["border-strong"] }}
       thumbColor={colors.surface}
+      // iOS le colle en haut de sa rangée : au milieu, à côté de son libellé.
+      style={styles.switch}
       // Version web : même pastille blanche, piste verte.
       {...(Platform.OS === "web" ? { activeThumbColor: colors.surface } : null)}
     />
@@ -545,6 +547,7 @@ export function CheckRow({
 }
 
 const styles = StyleSheet.create({
+  switch: { alignSelf: "center" },
   field: { gap: spacing(1.5) },
   label: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
   labelRow: { flexDirection: "row", alignItems: "baseline", gap: spacing(3) },

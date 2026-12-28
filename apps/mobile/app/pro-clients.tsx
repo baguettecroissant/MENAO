@@ -24,15 +24,22 @@ const { colors, font, spacing } = theme;
 
 type Step = { kind: "list" } | { kind: "chantier"; client: SavedClient };
 
+const saved = (c: CarnetClient): SavedClient => ({
+  id: c.client_id,
+  name: c.display_name,
+  kind: c.kind,
+  city: c.ville_nom,
+});
+
 /**
  * « Mes clients » et « Nouveau devis » dans l'appli (F-285, ADR 0480) : le carnet, un nouveau
  * client (particulier ou entreprise), puis le chantier ; l'éditeur de devis s'ouvre ensuite.
  */
 function ClientsScreen() {
   const [carnet, reload] = useFocusData(useCallback(() => loadCarnet(), []));
-  const [step, setStep] = useState<Step>({ kind: "list" });
+  const [picked, setStep] = useState<Step | null>(null);
   /** Nouveau client en cours de saisie, avec le nom déjà tapé dans la recherche. */
-  const { ajouter } = useLocalSearchParams<{ ajouter?: string }>();
+  const { ajouter, client: chosen } = useLocalSearchParams<{ ajouter?: string; client?: string }>();
   const [adding, setAdding] = useState<{ kind: ClientKind; typed: string } | null>(
     // « Nouveau client » du bouton « + » : la feuille de saisie est déjà ouverte.
     ajouter ? { kind: "particulier", typed: "" } : null,
@@ -46,6 +53,10 @@ function ClientsScreen() {
       </FicheScreen>
     );
   }
+  // « Nouveau devis » depuis la fiche d'un client (F-455) : son chantier, sans repasser par la liste.
+  const direct = carnet.clients.find((c) => c.client_id === chosen && c.origin === "client");
+  const step: Step =
+    picked ?? (direct ? { kind: "chantier", client: saved(direct) } : { kind: "list" });
   if (step.kind === "chantier") {
     return (
       <ChantierStep
@@ -68,10 +79,7 @@ function ClientsScreen() {
         onRefresh={reload}
         onPick={(c) =>
           c.origin === "client"
-            ? setStep({
-                kind: "chantier",
-                client: { id: c.client_id, name: c.display_name, kind: c.kind, city: c.ville_nom },
-              })
+            ? setStep({ kind: "chantier", client: saved(c) })
             : c.last_chantier_id
               ? router.push(`/pro-chantier/${c.last_chantier_id}`)
               : undefined

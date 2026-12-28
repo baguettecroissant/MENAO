@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { CircleAlert, CircleCheck, Lock } from "lucide-react-native";
 import { useCallback } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { FoldLines } from "@/components/pro/fold";
 import { fr } from "@/i18n/fr";
 import { formatProfitCents, loadChantierProfit } from "@/lib/chantier-profit";
 import { useFocusData } from "@/lib/use-focus-data";
@@ -175,17 +176,12 @@ function Bar({ share, color }: { share: number; color: string }) {
 }
 
 /**
- * « Marge de mes chantiers » dans l'onglet Argent (maquette P115Chantier, téléphone de droite) :
- * une ligne par chantier qui a des dépenses, marge et pourcentage du devis ; un toucher ouvre le
- * chantier.
+ * « Marge de mes chantiers » dans l'onglet Argent (maquette P115Chantier) : une ligne par chantier
+ * qui a des dépenses, marge et pourcentage du devis ; un toucher ouvre le chantier.
  */
-export function ChantierProfitListCard({ lines }: { lines: readonly ChantierProfitLine[] }) {
-  if (lines.length === 0) return null;
+export function ChantierProfitLines({ lines }: { lines: readonly ChantierProfitLine[] }) {
   return (
-    <View style={styles.list}>
-      <Text role="heading" aria-level={2} style={styles.listTitle}>
-        {t.listTitle}
-      </Text>
+    <FoldLines>
       {lines.map((line) => {
         const amount = formatProfitCents(line.marginCents);
         const share = shareText(line, t.percent);
@@ -198,7 +194,7 @@ export function ChantierProfitListCard({ lines }: { lines: readonly ChantierProf
             style={styles.line}
           >
             <View style={styles.lineText}>
-              <Text style={styles.lineTitle} numberOfLines={1}>
+              <Text style={styles.lineTitle} numberOfLines={3}>
                 {line.title}
               </Text>
               <Text style={styles.lineSub} numberOfLines={1}>
@@ -214,7 +210,7 @@ export function ChantierProfitListCard({ lines }: { lines: readonly ChantierProf
           </Tappable>
         );
       })}
-    </View>
+    </FoldLines>
   );
 }
 
@@ -264,28 +260,12 @@ const styles = StyleSheet.create({
   fill: { height: 10, borderRadius: 5 },
   gap: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
   gapText: { flexShrink: 1, fontFamily: font.semibold, fontSize: 13 },
-  list: {
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 14,
-    paddingTop: 14,
-    paddingBottom: 4,
-  },
-  listTitle: {
-    fontFamily: font.bold,
-    fontSize: 15,
-    color: colors.foreground,
-    paddingBottom: spacing(2),
-  },
   line: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing(3),
-    paddingVertical: spacing(3),
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+    paddingHorizontal: spacing(4),
+    paddingVertical: spacing(3.25),
   },
   lineText: { flex: 1, minWidth: 0 },
   lineTitle: {

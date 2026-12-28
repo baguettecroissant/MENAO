@@ -65,7 +65,7 @@ describe("liens des notifications vers les écrans de l'application", () => {
     expect(appRouteForSitePath("/pro/paiements")).toBe("/pro-reglages-devis/conditions");
     expect(appRouteForSitePath("/pro/onboarding/paiements")).toBe("/pro-paiements");
     expect(appRouteForSitePath("/pro/comptable")).toBe("/pro-comptable");
-    expect(appRouteForSitePath("/pro/clients")).toBe("/pro-clients");
+    expect(appRouteForSitePath("/pro/clients")).toBe("/pro/argent?vue=clients");
     expect(appRouteForSitePath("/pro/secretaire")).toBe("/pro-secretaire");
     expect(appRouteForSitePath("/pro/secretaire/brancher")).toBe("/pro-secretaire-brancher");
     expect(appRouteForSitePath("/pro/secretaire/appels/00000000-0000-4000-8000-000000000001")).toBe(

@@ -638,9 +638,9 @@ export function NextStepCard({
 
 /**
  * Onglets en pilule pleine largeur : actif en bleu nuit, pastille de non-lus facultative.
- * `scrollable` (quatre onglets ou plus, « Argent ») : chaque onglet garde la largeur de son texte
- * et la rangée défile, au lieu de serrer les libellés jusqu'à les couper ; l'onglet actif est
- * ramené à l'écran.
+ * `scrollable` (quatre onglets ou plus, « Argent ») : des pastilles détachées, chacune à la largeur
+ * de son texte, qui défilent jusqu'au bord de l'écran (F-455, comme le site au téléphone) ; l'onglet
+ * actif est ramené au milieu.
  */
 export function PillTabs<V extends string>({
   label,
@@ -658,15 +658,18 @@ export function PillTabs<V extends string>({
   const ink = useInk();
   const tight = useNarrow();
   const scroller = useRef<ScrollViewInstance>(null);
-  const offsets = useRef(new Map<V, number>());
-  const reveal = (key: V) => {
-    const x = offsets.current.get(key);
-    if (x !== undefined) scroller.current?.scrollTo({ x: Math.max(0, x - 24), animated: true });
+  const spots = useRef(new Map<V, { x: number; width: number }>());
+  const width = useRef(0);
+  const reveal = (key: V, animated: boolean) => {
+    const spot = spots.current.get(key);
+    if (!spot || width.current === 0) return;
+    const x = spot.x - (width.current - spot.width) / 2;
+    scroller.current?.scrollTo({ x: Math.max(0, x), animated });
   };
   // L'onglet actif change (ou l'écran s'ouvre) : il est ramené à l'écran une fois mesuré.
   useEffect(() => {
     if (!scrollable) return;
-    const timer = setTimeout(() => reveal(value), 80);
+    const timer = setTimeout(() => reveal(value, false), 80);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `reveal` ne lit que des références
   }, [scrollable, value]);
@@ -681,18 +684,21 @@ export function PillTabs<V extends string>({
         onPress={() => {
           if (!on) haptic.select();
           onChange(o.value);
-          if (scrollable) reveal(o.value);
+          if (scrollable) reveal(o.value, true);
         }}
         onLayout={
           scrollable
             ? (event) => {
-                offsets.current.set(o.value, event.nativeEvent.layout.x);
-                // À l'ouverture : l'onglet actif, s'il est hors de l'écran.
-                if (on) reveal(o.value);
+                const { x, width: tab } = event.nativeEvent.layout;
+                spots.current.set(o.value, { x, width: tab });
               }
             : undefined
         }
-        style={[styles.tab, scrollable && styles.tabFree, on && { backgroundColor: ink }]}
+        style={[
+          styles.tab,
+          scrollable && styles.tabFree,
+          on && { backgroundColor: ink, borderColor: ink },
+        ]}
       >
         <Text
           numberOfLines={1}
@@ -714,20 +720,23 @@ export function PillTabs<V extends string>({
   });
   if (scrollable) {
     return (
-      <View style={styles.tabsFrame}>
-        <ScrollView
-          ref={scroller}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          role="tablist"
-          aria-label={label}
-          contentContainerStyle={styles.tabsContent}
-          // Une fois la rangée mesurée : l'onglet actif est ramené à l'écran.
-          onContentSizeChange={() => reveal(value)}
-        >
-          {tabs}
-        </ScrollView>
-      </View>
+      <ScrollView
+        ref={scroller}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        role="tablist"
+        aria-label={label}
+        style={styles.tabsBleed}
+        contentContainerStyle={styles.tabsContent}
+        onLayout={(event) => {
+          width.current = event.nativeEvent.layout.width;
+          reveal(value, false);
+        }}
+        // Une fois la rangée mesurée : l'onglet actif est ramené à l'écran.
+        onContentSizeChange={() => reveal(value, false)}
+      >
+        {tabs}
+      </ScrollView>
     );
   }
   return (
@@ -968,17 +977,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing(1.5),
     borderRadius: 20,
   },
-  // Rangée qui défile : le cadre arrondi reste fixe, les onglets glissent dedans.
-  tabsFrame: {
-    overflow: "hidden",
-    backgroundColor: colors.surface,
+  // Rangée qui défile : elle sort des marges de l'écran, jusqu'au bord.
+  tabsBleed: { flexGrow: 0, marginHorizontal: -spacing(5) },
+  tabsContent: { gap: spacing(2), paddingHorizontal: spacing(5) },
+  // Largeur du libellé, jamais rétrécie : c'est la rangée qui défile.
+  tabFree: {
+    flexGrow: 0,
+    flexShrink: 0,
+    paddingHorizontal: spacing(4),
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 24,
+    backgroundColor: colors.surface,
   },
-  tabsContent: { flexGrow: 1, gap: spacing(1), padding: spacing(1) },
-  // Largeur du libellé, jamais rétrécie : c'est la rangée qui défile.
-  tabFree: { flexGrow: 1, flexShrink: 0, flexBasis: "auto", paddingHorizontal: spacing(4) },
   tabText: { fontFamily: font.medium, fontSize: 15, color: colors.foreground },
   tabTextOn: { fontFamily: font.semibold, color: colors["primary-foreground"] },
   /** Téléphone étroit (360 points, courant sur Android). */

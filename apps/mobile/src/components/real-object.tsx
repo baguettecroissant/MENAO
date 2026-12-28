@@ -29,6 +29,7 @@ const OBJECTS = {
   lettre: require("../../assets/objects/lettre.webp"),
   manon: require("../../assets/objects/manon.webp"),
   planchette: require("../../assets/objects/planchette.webp"),
+  plume: require("../../assets/objects/plume.webp"),
   recu: require("../../assets/objects/recu.webp"),
   signature: require("../../assets/objects/signature.webp"),
   sonnette: require("../../assets/objects/sonnette.webp"),

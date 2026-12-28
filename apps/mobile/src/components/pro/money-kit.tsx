@@ -3,12 +3,9 @@ import { StyleSheet, Text, View } from "react-native";
 import { useNarrow } from "@/lib/use-narrow";
 import { theme } from "@/ui/theme";
 
-const { colors, font, radius, spacing } = theme;
+const { colors, font, spacing } = theme;
 
-/**
- * Briques de la rubrique « Argent » refondue (« Nette », lot 2), d'après les maquettes
- * « ArgentApp » : carte des chiffres clés en tête de chaque onglet et rangée d'actions.
- */
+/** Pièces communes aux onglets d'Argent (F-455, ADR 0616). */
 
 export type MoneyFigure = { label: string; value: string; hint?: string | null };
 
@@ -53,6 +50,29 @@ function Cell({ figure, big = false }: { figure: MoneyFigure; big?: boolean }) {
   );
 }
 
+/** Titre d'une partie (« Devis », « Factures »…), sa phrase de résumé et son bouton à droite. */
+export function SectionHead({
+  title,
+  detail,
+  children,
+}: {
+  title: string;
+  detail?: string | null;
+  children?: ReactNode;
+}) {
+  return (
+    <View style={styles.head}>
+      <View style={styles.headTexts}>
+        <Text role="heading" style={styles.title}>
+          {title}
+        </Text>
+        {detail ? <Text style={styles.detail}>{detail}</Text> : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
 /** Rangée d'actions sous les chiffres (« Photo du ticket », « Saisir », « … »). */
 export function MoneyActions({ children }: { children: ReactNode }) {
   const narrow = useNarrow();
@@ -63,10 +83,11 @@ export function MoneyActions({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   card: {
     overflow: "hidden",
-    borderRadius: radius.card,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    boxShadow: theme.cardShadow,
   },
   row: { flexDirection: "row", borderTopWidth: 1, borderTopColor: colors.border },
   half: { flex: 1, minWidth: 0 },
@@ -84,6 +105,21 @@ const styles = StyleSheet.create({
     fontFamily: font.regular,
     fontSize: 13,
     lineHeight: 18,
+    color: colors["muted-foreground"],
+  },
+  head: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing(3) },
+  headTexts: { flexGrow: 1, flexShrink: 1, flexBasis: 150, gap: 2 },
+  title: {
+    fontFamily: font.display,
+    fontSize: 25,
+    lineHeight: 30,
+    letterSpacing: -0.7,
+    color: colors.foreground,
+  },
+  detail: {
+    fontFamily: font.regular,
+    fontSize: 15,
+    lineHeight: 20,
     color: colors["muted-foreground"],
   },
   // Un libellé long (« Envoi au comptable ») passe dessous plutôt que d'être coupé.

@@ -30,6 +30,8 @@ type Line = {
   brief?: boolean;
   /** À droite, avant la flèche : montant, état. */
   trailing?: ReactNode;
+  /** Titre en grand : le mois d'une liste. */
+  strong?: boolean;
 };
 
 const spoken = (line: Line) => [line.title, line.detail, line.alert].filter(Boolean).join(", ");
@@ -43,6 +45,7 @@ function Body({
   alertTone = "warning",
   brief = false,
   trailing,
+  strong = false,
 }: Line) {
   return (
     <>
@@ -53,7 +56,7 @@ function Body({
           </View>
         ) : null)}
       <View style={styles.texts}>
-        <Text style={styles.title}>{title}</Text>
+        <Text style={[styles.title, strong && styles.strong]}>{title}</Text>
         {detail || alert ? (
           <Text style={styles.detail} numberOfLines={brief ? 1 : 3}>
             {detail}
@@ -233,6 +236,7 @@ const styles = StyleSheet.create({
   },
   texts: { flex: 1, minWidth: 0, gap: 1 },
   title: { fontFamily: font.semibold, fontSize: 16, lineHeight: 21, color: colors.foreground },
+  strong: { fontFamily: font.display, fontSize: 18, lineHeight: 23, letterSpacing: -0.3 },
   detail: {
     fontFamily: font.regular,
     fontSize: 14,

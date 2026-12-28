@@ -389,6 +389,8 @@ export function ListRow({
   titleLines,
   busy = false,
   disabled = false,
+  arrow = true,
+  detailLines = 2,
 }: {
   onPress?: () => void;
   /** Doigt posé : la fiche commence à se charger (ADR 0193). */
@@ -406,7 +408,7 @@ export function ListRow({
   leading?: ReactNode;
   statusBelow?: boolean;
   /**
-   * Montant sur la ligne de la pastille, à droite, avec `statusBelow` : le titre garde toute la
+   * Montant sur la ligne de la pastille, à droite, même sans état : le titre garde toute la
    * largeur (liste des devis, où la vignette en prend déjà).
    */
   valueBelow?: boolean;
@@ -414,10 +416,14 @@ export function ListRow({
   titleLines?: number;
   busy?: boolean;
   disabled?: boolean;
+  /** Faux : un autre bouton suit la ligne (appeler le client). */
+  arrow?: boolean;
+  /** Lignes d'infos au plus sous le titre. */
+  detailLines?: number;
 }) {
   const Icon = icon?.icon;
   const pill = statusBelow && status;
-  const below = valueBelow && pill && value !== undefined;
+  const below = valueBelow && value !== undefined;
   return (
     <Pressable
       role={onPress ? "button" : undefined}
@@ -435,26 +441,28 @@ export function ListRow({
           <Icon size={20} color={TONES[icon.tone]} />
         </View>
       ) : null}
-      <View style={[styles.texts, pill && styles.textsPill]}>
+      <View style={[styles.texts, (pill || below) && styles.textsPill]}>
         {/* Avec une vignette (devis, lot 101), le titre et la ligne d'infos gardent plus de place. */}
         <Text style={styles.rowTitle} numberOfLines={titleLines ?? (leading ? 3 : 2)}>
           {title}
         </Text>
         {detail ? (
-          <Text style={styles.detail} numberOfLines={2}>
+          <Text style={styles.detail} numberOfLines={detailLines}>
             {detail}
           </Text>
         ) : null}
-        {pill ? (
+        {pill || below ? (
           <View style={[styles.pills, below && styles.pillsWithValue]}>
-            <Text
-              style={[
-                styles.pill,
-                { color: TONES[status.tone], backgroundColor: SOFT_TONES[status.tone] },
-              ]}
-            >
-              {status.text}
-            </Text>
+            {pill ? (
+              <Text
+                style={[
+                  styles.pill,
+                  { color: TONES[pill.tone], backgroundColor: SOFT_TONES[pill.tone] },
+                ]}
+              >
+                {pill.text}
+              </Text>
+            ) : null}
             {badge}
             {below ? <Text style={[styles.value, styles.valueBelow]}>{value}</Text> : null}
           </View>
@@ -472,7 +480,7 @@ export function ListRow({
       ) : null}
       {busy ? (
         <ActivityIndicator size="small" color={colors.primary} />
-      ) : onPress ? (
+      ) : onPress && arrow ? (
         <ChevronRight size={18} color={colors["muted-foreground"]} />
       ) : null}
     </Pressable>
