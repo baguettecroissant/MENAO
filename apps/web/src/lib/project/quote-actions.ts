@@ -118,12 +118,12 @@ export async function startSignature(
  * F-31 « Payer l'acompte » : paiement Stripe Checkout ouvert directement sur le compte de
  * l'artisan (aucune commission MENAO), où le client est redirigé.
  */
-export async function payDeposit(quoteId: string): Promise<FormState> {
+export async function payDeposit(quoteId: string, installments: boolean): Promise<FormState> {
   if (!z.uuid().safeParse(quoteId).success) return { error: fr.errors.generic };
   const supabase = await createClient();
   const { data, error } = await supabase.functions.invoke<{ status: string; url?: string }>(
     "deposit-checkout",
-    { body: { quoteId, origin: env.NEXT_PUBLIC_SITE_URL } },
+    { body: { quoteId, installments, origin: env.NEXT_PUBLIC_SITE_URL } },
   );
   if (error || !data?.url) {
     const body =

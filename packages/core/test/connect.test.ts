@@ -80,6 +80,7 @@ describe("connectAccountFromStripe", () => {
       requirementsPending: [],
       disabledReason: null,
       requirementsDeadline: null,
+      almaStatus: null,
     });
   });
 

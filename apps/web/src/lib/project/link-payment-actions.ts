@@ -17,13 +17,13 @@ import { createClient } from "@/lib/supabase/server";
 const TOKEN = /^[0-9a-f]{64}$/;
 const t = fr.linkPayment;
 
-/** « Payer par carte » : Stripe Checkout sur le compte de l'artisan (link-checkout). */
-export async function payByLink(token: string): Promise<FormState> {
+/** « Payer par carte » ou en plusieurs fois (F-447) : Stripe Checkout de l'artisan (link-checkout). */
+export async function payByLink(token: string, installments: boolean): Promise<FormState> {
   if (!TOKEN.test(token)) return { error: fr.errors.generic };
   const supabase = await createClient();
   const { data, error } = await supabase.functions.invoke<{ status: string; url?: string }>(
     "link-checkout",
-    { body: { token, origin: env.NEXT_PUBLIC_SITE_URL } },
+    { body: { token, installments, origin: env.NEXT_PUBLIC_SITE_URL } },
   );
   if (error || !data?.url) {
     const body =

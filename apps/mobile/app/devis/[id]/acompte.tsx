@@ -3,6 +3,7 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { CalendarDays, Lock } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { InstallmentsPay, type PayMode } from "@/components/installments-pay";
 import {
   ActionScreen,
   ActionSubmit,
@@ -35,7 +36,7 @@ export default function DepositScreen() {
   const load = useCallback(() => loadQuote(id), [id]);
   const [quote] = useFocusData(load);
   const [failure, setFailure] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState<PayMode | null>(null);
 
   if (quote === undefined) return <FicheSkeleton title={t.deposit.title} />;
   if (quote === null) {
@@ -57,17 +58,17 @@ export default function DepositScreen() {
   const amount = formatCents(deposit?.amountCents ?? 0);
   const inProgress = quote.deposit?.status === "en_cours";
 
-  async function pay() {
+  async function pay(mode: PayMode) {
     setFailure(null);
-    setPending(true);
-    const opened = await startDepositPayment(id);
+    setPending(mode);
+    const opened = await startDepositPayment(id, mode === "fois");
     if ("error" in opened) {
-      setPending(false);
+      setPending(null);
       setFailure(opened.error);
       return;
     }
     const result = await openHostedPage(opened.url);
-    setPending(false);
+    setPending(null);
     if (result === "paiement") {
       router.dismissTo({ pathname: "/devis/[id]", params: { id, retour: "paiement" } });
     }
@@ -118,13 +119,19 @@ export default function DepositScreen() {
       meta={site}
       footer={
         inProgress ? undefined : (
-          <ActionSubmit
-            label={t.deposit.submit(amount)}
-            onPress={pay}
-            loading={pending}
-            footnote={t.deposit.secure}
-            footnoteIcon={Lock}
-          />
+          <>
+            <ActionSubmit
+              label={t.deposit.submit(amount)}
+              onPress={() => pay("une")}
+              loading={pending === "une"}
+              disabled={pending === "fois"}
+              footnote={quote.installments ? undefined : t.deposit.secure}
+              footnoteIcon={Lock}
+            />
+            {quote.installments ? (
+              <InstallmentsPay onPress={() => pay("fois")} pending={pending} />
+            ) : null}
+          </>
         )
       }
     >

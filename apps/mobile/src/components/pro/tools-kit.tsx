@@ -356,15 +356,19 @@ export function ToolSwitch({
   label,
   value,
   onChange,
+  disabled = false,
 }: {
   label: string;
   value: boolean;
   onChange: (value: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
     <Switch
-      aria-label={label}
+      // Nom lu par VoiceOver : `aria-label` seul n'atteint pas l'interrupteur d'iOS.
+      accessibilityLabel={label}
       value={value}
+      disabled={disabled}
       onValueChange={(next) => {
         haptic.select();
         onChange(next);

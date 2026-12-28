@@ -100,6 +100,7 @@ function demoArtisan(
     plan_choisi: demo.plan,
     stripe_account_id: stripe ? "acct_demonstration" : null,
     stripe_customer_id: null,
+    connect_alma_status: null,
     connect_charges_enabled: false,
     connect_details_submitted: stripe,
     connect_disabled_reason: null,

@@ -1,9 +1,10 @@
 "use client";
 
-import type { LinkPaymentView } from "@menao/core";
+import { installmentsAmountOk, type LinkPaymentView } from "@menao/core";
 import { formatIban } from "@menao/validation";
 import { Landmark } from "lucide-react";
 import { useActionState } from "react";
+import { InstallmentsPay } from "@/components/project/installments-pay";
 import { sheetCard } from "@/components/pro/sheet";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -45,7 +46,7 @@ export function LinkPaymentPanel({
 }) {
   const due = view.due;
   const [payState, payAction, paying] = useActionState(
-    payByLink.bind(null, token),
+    payByLink.bind(null, token, false),
     initialFormState,
   );
   const [announceState, announceAction, announcing] = useActionState(
@@ -80,6 +81,9 @@ export function LinkPaymentPanel({
             {paying ? t.paying : t.payCard}
           </Button>
         </form>
+      )}
+      {cardOpen && view.card && view.installments && installmentsAmountOk(due.amountCents) && (
+        <InstallmentsPay action={payByLink.bind(null, token, true)} />
       )}
       <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-card p-3.5">
         <div className="flex items-center gap-3">

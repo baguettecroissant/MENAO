@@ -16,6 +16,8 @@ export async function saveConnectAccount(
     connect_requirements_pending: account.requirementsPending,
     connect_disabled_reason: account.disabledReason?.slice(0, 100) ?? null,
     connect_requirements_deadline: account.requirementsDeadline,
+    // Accord d'Alma pour le paiement en plusieurs fois (F-447).
+    connect_alma_status: account.almaStatus,
     connect_updated_at: new Date().toISOString(),
   };
   const { data: updated, error } = await admin

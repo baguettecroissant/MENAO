@@ -86,12 +86,12 @@ export async function confirmReservesLifted(chantierId: string): Promise<FormSta
  * F-32 « Payer le solde » : paiement Stripe Checkout ouvert directement sur le compte de l'artisan
  * (aucune commission MENAO), où le client est redirigé.
  */
-export async function payBalance(chantierId: string): Promise<FormState> {
+export async function payBalance(chantierId: string, installments: boolean): Promise<FormState> {
   if (!z.uuid().safeParse(chantierId).success) return { error: fr.errors.generic };
   const supabase = await createClient();
   const { data, error } = await supabase.functions.invoke<{ status: string; url?: string }>(
     "deposit-checkout",
-    { body: { chantierId, origin: env.NEXT_PUBLIC_SITE_URL } },
+    { body: { chantierId, installments, origin: env.NEXT_PUBLIC_SITE_URL } },
   );
   if (error || !data?.url) {
     const body =
@@ -106,12 +106,14 @@ export async function payBalance(chantierId: string): Promise<FormState> {
 }
 
 /** « Payer au démarrage » (F-146) : paiement Stripe sur le compte de l'artisan, travaux commencés. */
-export async function payStart(chantierId: string): Promise<FormState> {
+export async function payStart(chantierId: string, installments: boolean): Promise<FormState> {
   if (!z.uuid().safeParse(chantierId).success) return { error: fr.errors.generic };
   const supabase = await createClient();
   const { data, error } = await supabase.functions.invoke<{ status: string; url?: string }>(
     "deposit-checkout",
-    { body: { chantierId, kind: "demarrage", origin: env.NEXT_PUBLIC_SITE_URL } },
+    {
+      body: { chantierId, kind: "demarrage", installments, origin: env.NEXT_PUBLIC_SITE_URL },
+    },
   );
   if (error || !data?.url) {
     const body =
@@ -127,12 +129,12 @@ export async function payStart(chantierId: string): Promise<FormState> {
  * « Payer la retenue de garantie » (F-308, ADR 0500) : réclamée par l'artisan, sans réserve en
  * cours ; paiement Stripe sur le compte de l'artisan, comme le solde.
  */
-export async function payRetention(chantierId: string): Promise<FormState> {
+export async function payRetention(chantierId: string, installments: boolean): Promise<FormState> {
   if (!z.uuid().safeParse(chantierId).success) return { error: fr.errors.generic };
   const supabase = await createClient();
   const { data, error } = await supabase.functions.invoke<{ status: string; url?: string }>(
     "deposit-checkout",
-    { body: { chantierId, kind: "retenue", origin: env.NEXT_PUBLIC_SITE_URL } },
+    { body: { chantierId, kind: "retenue", installments, origin: env.NEXT_PUBLIC_SITE_URL } },
   );
   if (error || !data?.url) {
     const body =

@@ -8,6 +8,7 @@ import { BalancePayButton } from "@/components/project/balance-pay-button";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDayMonth } from "@/lib/format";
+import { canPayInstallments } from "@/lib/project/installments";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.startPayment;
@@ -44,9 +45,10 @@ export default async function StartPaymentPage({
     (c.start_payment_cents ?? 0) > 0 &&
     c.start_payment_status !== "paye";
   if (!payable || !c.quote_id) redirect(chantierHref);
-  const [{ data: quote }, { data: issuer }] = await Promise.all([
+  const [{ data: quote }, { data: issuer }, installments] = await Promise.all([
     supabase.from("quotes").select("payment_schedule").eq("id", c.quote_id).single(),
     supabase.rpc("quote_document", { p_quote_id: c.quote_id }),
+    canPayInstallments(supabase, id, c.start_payment_cents ?? 0),
   ]);
   const schedule = ((quote?.payment_schedule ?? []) as Tranche[]).map((s) => ({
     trigger: s.trigger,
@@ -95,7 +97,12 @@ export default async function StartPaymentPage({
           {c.start_payment_status === "en_cours" ? (
             <Alert tone="info">{t.inProgress}</Alert>
           ) : (
-            <BalancePayButton chantierId={id} amount={amount} kind="demarrage" />
+            <BalancePayButton
+              chantierId={id}
+              amount={amount}
+              kind="demarrage"
+              installments={installments}
+            />
           )}
         </PaymentAside>
       }

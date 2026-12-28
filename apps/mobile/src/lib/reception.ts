@@ -13,6 +13,7 @@ import { fr } from "@/i18n/fr";
 import { env } from "./env";
 import { chantierAddress } from "./chantiers";
 import { functionError, sqlError, type Opened } from "./functions";
+import { canPayInstallments } from "./installments";
 import { supabase } from "./supabase";
 
 /** Logo de l'entreprise en tête des documents (ADR 0038) : le bucket décide de l'accès. */
@@ -133,6 +134,8 @@ export type BalanceStart =
       inProgress: boolean;
       /** Retenue de garantie gardée par le client (lot 114) : 0 sans retenue. */
       retentionCents: number;
+      /** Payable en 2, 3 ou 4 fois avec Alma (F-447). */
+      installments: boolean;
     };
 
 /**
@@ -161,19 +164,21 @@ export async function loadBalance(chantierId: string): Promise<BalanceStart | nu
   const total = money?.totalCents ?? quote?.total_ttc_cents ?? 0;
   const progress = toProgress(quote?.total_ttc_cents ?? 0, payments);
   const issuer = (document as unknown as QuoteDocument | null)?.issuer;
+  const remainingCents = c.balance_cents ?? progress.remainingCents;
   return {
     ready: true,
     title: c.title,
     address: chantierAddress(c),
     totalCents: total,
     paidCents: money?.collectedCents ?? progress.paidCents,
-    remainingCents: c.balance_cents ?? progress.remainingCents,
+    remainingCents,
     company: issuer?.raison_sociale ?? c.artisan_name,
     inProgress: c.balance_status === "en_cours",
     retentionCents:
       summary?.retention?.mode === "retenue" && summary.retention.state !== "payee"
         ? summary.retention.totalCents
         : 0,
+    installments: await canPayInstallments(chantierId, remainingCents),
   };
 }
 
@@ -181,10 +186,13 @@ export async function loadBalance(chantierId: string): Promise<BalanceStart | nu
  * F-32 « Payer le solde » : Stripe Checkout ouvert directement sur le compte de l'artisan (aucune
  * commission MENAO), avec retour dans l'application (ADR 0060).
  */
-export async function startBalancePayment(chantierId: string): Promise<Opened> {
+export async function startBalancePayment(
+  chantierId: string,
+  installments = false,
+): Promise<Opened> {
   const { data, error } = await supabase.functions.invoke<{ status: string; url?: string }>(
     "deposit-checkout",
-    { body: { chantierId, origin: env.siteUrl, app: true } },
+    { body: { chantierId, origin: env.siteUrl, app: true, ...(installments && { installments }) } },
   );
   if (error || !data?.url) return { error: await functionError(error, fr.balance.unavailable) };
   return { url: data.url };
@@ -206,6 +214,8 @@ export type StartPaymentData =
       receptionCents: number;
       company: string;
       inProgress: boolean;
+      /** Payable en 2, 3 ou 4 fois avec Alma (F-447). */
+      installments: boolean;
     };
 
 /**
@@ -228,9 +238,10 @@ export async function loadStartPayment(chantierId: string): Promise<StartPayment
   ) {
     return { ready: false };
   }
-  const [{ data: quote }, { data: document }] = await Promise.all([
+  const [{ data: quote }, { data: document }, installments] = await Promise.all([
     supabase.from("quotes").select("payment_schedule").eq("id", c.quote_id).single(),
     supabase.rpc("quote_document", { p_quote_id: c.quote_id }),
+    canPayInstallments(chantierId, c.start_payment_cents),
   ]);
   const schedule = (quote?.payment_schedule ?? []) as {
     trigger: string;
@@ -250,14 +261,23 @@ export async function loadStartPayment(chantierId: string): Promise<StartPayment
     receptionCents: trancheAmount(schedule, "reception"),
     company: issuer?.raison_sociale ?? c.artisan_name,
     inProgress: c.start_payment_status === "en_cours",
+    installments,
   };
 }
 
 /** F-146 « Payer au démarrage » : Stripe Checkout sur le compte de l'artisan (règle 12). */
-export async function startStartPayment(chantierId: string): Promise<Opened> {
+export async function startStartPayment(chantierId: string, installments = false): Promise<Opened> {
   const { data, error } = await supabase.functions.invoke<{ status: string; url?: string }>(
     "deposit-checkout",
-    { body: { chantierId, kind: "demarrage", origin: env.siteUrl, app: true } },
+    {
+      body: {
+        chantierId,
+        kind: "demarrage",
+        origin: env.siteUrl,
+        app: true,
+        ...(installments && { installments }),
+      },
+    },
   );
   if (error || !data?.url)
     return { error: await functionError(error, fr.startPayment.unavailable) };

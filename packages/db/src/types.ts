@@ -1355,6 +1355,7 @@ export type Database = {
           document_template: string;
           hour_cost_cents: number | null;
           hour_price_cents: number | null;
+          installments_enabled: boolean;
           library_onboarded_at: string | null;
           library_trades: string[];
           margin_alert_bp: number | null;
@@ -1380,6 +1381,7 @@ export type Database = {
           document_template?: string;
           hour_cost_cents?: number | null;
           hour_price_cents?: number | null;
+          installments_enabled?: boolean;
           library_onboarded_at?: string | null;
           library_trades?: string[];
           margin_alert_bp?: number | null;
@@ -1404,6 +1406,7 @@ export type Database = {
           document_template?: string;
           hour_cost_cents?: number | null;
           hour_price_cents?: number | null;
+          installments_enabled?: boolean;
           library_onboarded_at?: string | null;
           library_trades?: string[];
           margin_alert_bp?: number | null;
@@ -2113,6 +2116,7 @@ export type Database = {
           budget_minimum: Database["public"]["Enums"]["project_budget"] | null;
           capital_social_cents: number | null;
           compte_essai: boolean;
+          connect_alma_status: string | null;
           connect_charges_enabled: boolean;
           connect_details_submitted: boolean;
           connect_disabled_reason: string | null;
@@ -2194,6 +2198,7 @@ export type Database = {
           budget_minimum?: Database["public"]["Enums"]["project_budget"] | null;
           capital_social_cents?: number | null;
           compte_essai?: boolean;
+          connect_alma_status?: string | null;
           connect_charges_enabled?: boolean;
           connect_details_submitted?: boolean;
           connect_disabled_reason?: string | null;
@@ -2274,6 +2279,7 @@ export type Database = {
           budget_minimum?: Database["public"]["Enums"]["project_budget"] | null;
           capital_social_cents?: number | null;
           compte_essai?: boolean;
+          connect_alma_status?: string | null;
           connect_charges_enabled?: boolean;
           connect_details_submitted?: boolean;
           connect_disabled_reason?: string | null;
@@ -12480,6 +12486,7 @@ export type Database = {
           ville_nom: string;
         }[];
       };
+      artisan_installments: { Args: Record<PropertyKey, never>; Returns: Json };
       artisan_issue_credit_note: {
         Args: { p_amount_cents: number; p_id: string; p_invoice_id: string; p_reason: string };
         Returns: Json;
@@ -12799,6 +12806,7 @@ export type Database = {
         Returns: boolean;
       };
       artisan_set_iban: { Args: { p_iban: string }; Returns: string };
+      artisan_set_installments: { Args: { p_on: boolean }; Returns: Json };
       artisan_set_menao_supply_price: {
         Args: { p_code: string; p_price_cents: number };
         Returns: undefined;
@@ -13530,6 +13538,10 @@ export type Database = {
         Returns: boolean;
       };
       hide_space_examples: { Args: Record<PropertyKey, never>; Returns: undefined };
+      installments_open_for_quote: {
+        Args: { p_quote_id: string };
+        Returns: boolean;
+      };
       invite_artisan: {
         Args: {
           p_city: string;

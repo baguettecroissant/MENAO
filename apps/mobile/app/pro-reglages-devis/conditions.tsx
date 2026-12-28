@@ -1,7 +1,9 @@
 import {
+  INSTALLMENT_COUNTS,
   QUOTE_VALIDITY_CHOICES,
   RETENTION_DEFAULT_PERCENT,
   RETENTION_MAX_PERCENT,
+  installmentFeeCents,
   paymentSchedule,
   type DocumentTemplate,
   type PaymentTrigger,
@@ -36,6 +38,7 @@ import {
   saveDefaultRetention,
   saveDefaultVat,
   saveDocumentTemplate,
+  saveInstallments,
   saveReminders,
   saveSchedule,
   saveValidity,
@@ -61,6 +64,9 @@ const t = fr.proQuoteSettings;
 const tc = t.conditions;
 const { colors, font, spacing } = theme;
 
+/** Exemple des frais du paiement en plusieurs fois (F-447) : 1 500 €. */
+const INSTALLMENTS_EXAMPLE_CENTS = 150_000;
+
 /** Choix de la retenue de garantie par défaut (F-308). */
 type RetentionChoice = "aucune" | "retenue" | "caution";
 
@@ -81,6 +87,7 @@ function ConditionsScreen() {
           data.schedule,
           data.reminders,
           data.retention ?? null,
+          data.installments,
         ])
       : "",
   );
@@ -123,6 +130,7 @@ function ConditionsForm({
   const [retentionPercent, setRetentionPercent] = useState(
     String(data.retention?.mode === "retenue" ? data.retention.percent : RETENTION_DEFAULT_PERCENT),
   );
+  const [installments, setInstallments] = useState(data.installments?.enabled === true);
   const [previewOpen, setPreviewOpen] = useState(false);
   const depositField = useRef<TextInputInstance>(null);
 
@@ -308,6 +316,42 @@ function ConditionsForm({
         ) : null}
       </Section>
 
+      {data.installments ? (
+        <Section title={tc.installments.title}>
+          <SettingsCard>
+            <View style={styles.switchRow}>
+              <Text style={styles.switchText}>{tc.installments.toggle}</Text>
+              <ToolSwitch
+                label={tc.installments.toggle}
+                value={installments}
+                disabled={data.installments.step !== "pret"}
+                onChange={(on) => {
+                  setInstallments(on);
+                  onTouch();
+                  save.run("installments", () => saveInstallments(on));
+                }}
+              />
+            </View>
+            <Hint>{tc.installments.hint}</Hint>
+            {data.installments.step !== "pret" ? (
+              <Text style={styles.strong}>{tc.installments.steps[data.installments.step]}</Text>
+            ) : null}
+            <Hint>{tc.installments.fees(formatCents(INSTALLMENTS_EXAMPLE_CENTS))}</Hint>
+            <View style={styles.fees}>
+              {INSTALLMENT_COUNTS.map((count) => (
+                <View key={count} style={styles.fee}>
+                  <Text style={styles.feeLabel}>{tc.installments.times(count)}</Text>
+                  <Text style={styles.feeAmount}>
+                    {formatCents(installmentFeeCents(INSTALLMENTS_EXAMPLE_CENTS, count))}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </SettingsCard>
+          {save.errors.installments ? <Hint error>{save.errors.installments}</Hint> : null}
+        </Section>
+      ) : null}
+
       <Section title={tc.remindersTitle} aside={tc.remindersAside}>
         <SettingsCard>
           <View style={styles.switchRow}>
@@ -403,6 +447,10 @@ function ConditionsForm({
 }
 
 const styles = StyleSheet.create({
+  fees: { flexDirection: "row", gap: spacing(2) },
+  fee: { flex: 1, gap: 2 },
+  feeLabel: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
+  feeAmount: { fontFamily: font.bold, fontSize: 15, color: colors.foreground },
   strong: { fontFamily: font.bold, fontSize: 15, color: colors.foreground },
   retention: { gap: spacing(2.5), paddingTop: spacing(1) },
   percentRow: { gap: spacing(1) },

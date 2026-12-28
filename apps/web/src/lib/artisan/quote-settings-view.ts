@@ -5,8 +5,10 @@ import {
   documentStyle,
   formatCoefficient,
   parisToday,
+  parseInstallments,
   quoteRetentionFrom,
   type DocumentStyle,
+  type InstallmentsSettings,
   type QuoteRetention,
   type QuoteLineType,
   type QuoteUnit,
@@ -64,6 +66,8 @@ export type QuoteSettingsView = {
   schedule: { deposit: number; start: number };
   /** Retenue de garantie proposée sur chaque nouveau devis (F-308) ; null : aucune. */
   retention: QuoteRetention;
+  /** Paiement en 2, 3 ou 4 fois avec Alma (F-447) ; null : base pas encore à jour, réglage masqué. */
+  installments: InstallmentsSettings | null;
   /** Lot 116 « Mon document » : modèle, couleur et logo de Mon entreprise. */
   document: { style: DocumentStyle; logoUrl: string | null };
   /** Émetteur du devis d'exemple : la vraie entreprise, comme sur ses devis. */
@@ -86,6 +90,7 @@ export async function loadQuoteSettingsView(
     {
       data: { user },
     },
+    { data: installments },
   ] = await Promise.all([
     planRights(supabase),
     supabase
@@ -128,6 +133,7 @@ export async function loadQuoteSettingsView(
       .limit(1)
       .maybeSingle(),
     supabase.auth.getUser(),
+    supabase.rpc("artisan_installments"),
   ]);
   // Contact de l'exemple : celui du patron ; un chef d'équipe ne lit pas le sien.
   const owner = user && artisan && user.id === artisan.user_id;
@@ -198,6 +204,7 @@ export async function loadQuoteSettingsView(
       retentionRow?.default_retention_mode,
       retentionRow?.default_retention_percent,
     ),
+    installments: parseInstallments(installments),
     document: {
       style: documentStyle({ template: style?.document_template, color: style?.document_color }),
       logoUrl: await documentLogoUrl(supabase, artisan?.logo_path),

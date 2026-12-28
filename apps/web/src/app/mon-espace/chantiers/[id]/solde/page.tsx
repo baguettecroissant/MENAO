@@ -7,6 +7,7 @@ import { PaymentAside } from "@/components/chantier/payment-aside";
 import { BalancePayButton } from "@/components/project/balance-pay-button";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { canPayInstallments } from "@/lib/project/installments";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.balance;
@@ -53,7 +54,9 @@ export default async function BalancePage({
     (issuer as { issuer?: { raison_sociale?: string | null } } | null)?.issuer?.raison_sociale ??
     c.artisan_name;
   // Reste réel lu en base : avenants et situations compris (F-297), net de la retenue (F-308).
-  const amount = euros.format((c.balance_cents ?? progress.remainingCents) / 100);
+  const amountCents = c.balance_cents ?? progress.remainingCents;
+  const amount = euros.format(amountCents / 100);
+  const installments = await canPayInstallments(supabase, id, amountCents);
   // Retenue de garantie (lot 114) gardée par le client : le solde en est net.
   const retention = parseChantierMoneySummary(money)?.retention;
   const retentionCents =
@@ -87,7 +90,7 @@ export default async function BalancePage({
           {c.balance_status === "en_cours" ? (
             <Alert tone="info">{t.inProgress}</Alert>
           ) : (
-            <BalancePayButton chantierId={id} amount={amount} />
+            <BalancePayButton chantierId={id} amount={amount} installments={installments} />
           )}
         </PaymentAside>
       }

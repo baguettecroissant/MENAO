@@ -152,7 +152,7 @@ export default function ProjetGarde() {
                 <Switch
                   value={push}
                   onValueChange={setPush}
-                  aria-label={t.alertPush}
+                  accessibilityLabel={t.alertPush}
                   trackColor={{ true: colors.primary, false: colors["border-strong"] }}
                 />
               </View>

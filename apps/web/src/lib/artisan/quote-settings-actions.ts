@@ -149,6 +149,13 @@ export async function saveSchedule(input: {
   return error ? { ok: false, error: ruleError(error) } : { ok: true };
 }
 
+/** « Mes conditions › Paiement en plusieurs fois » (F-447, ADR 0609) : la base relit les droits. */
+export async function saveInstallments(on: boolean): Promise<QuoteSettingsResult> {
+  const { supabase } = await requireTeamPermission("money");
+  const { error } = await supabase.rpc("artisan_set_installments", { p_on: on === true });
+  return error ? { ok: false, error: ruleError(error) } : { ok: true };
+}
+
 /** « Mes conditions › Relances » (F-285) : délai (0 : aucune), avant la fin, mot ajouté. */
 export async function saveReminders(input: {
   days: number;
