@@ -12,6 +12,8 @@ import {
   type DocumentStyle,
   type DocumentTemplate,
   type QuoteRetention,
+  parseInstallments,
+  type InstallmentsSettings,
 } from "@menao/core";
 import { issuerData, type QuoteDocument, type QuotePdfData } from "@menao/documents";
 import {
@@ -57,6 +59,8 @@ export type QuoteSettings = {
   validityDays: number;
   note: string;
   schedule: { deposit: number; start: number };
+  /** Paiement en plusieurs fois avec Alma (F-447) ; null : base pas à jour, réglage masqué. */
+  installments: InstallmentsSettings | null;
   reminders: { days: number; beforeEnd: boolean; message: string };
   /**
    * Retenue de garantie proposée sur chaque nouveau devis (F-308) ; `undefined` si la base ne la
@@ -73,44 +77,53 @@ export type QuoteSettings = {
 /** Réglages et entreprise ; null en cas d'erreur de lecture. */
 export async function loadQuoteSettings(): Promise<QuoteSettings | null> {
   const artisanId = await myArtisanKey();
-  const [rights, settingsRes, styleRes, retentionRes, artisanRes, decennaleRes, authRes] =
-    await Promise.all([
-      loadPlanRights(),
-      supabase
-        .from("artisan_pricing_settings")
-        .select(
-          "auto_draft, hour_cost_cents, hour_price_cents, supply_coef_bp, margin_alert_bp, default_vat_bp, validity_days, quote_note, quote_reminder_days, quote_reminder_before_end, quote_reminder_message",
-        )
-        .maybeSingle(),
-      // Lu à part : une base pas encore à jour n'empêche pas de lire les autres réglages.
-      supabase
-        .from("artisan_pricing_settings")
-        .select("document_template, document_color")
-        .maybeSingle(),
-      // Retenue par défaut (F-308) lue à part pour la même raison.
-      supabase
-        .from("artisan_pricing_settings")
-        .select("default_retention_mode, default_retention_percent")
-        .maybeSingle(),
-      supabase
-        .from("artisans")
-        .select(
-          "user_id, raison_sociale, nom_commercial, forme_juridique_code, siret, tva_intracom, assujetti_tva, adresse_ligne, adresse_code_postal, adresse_commune, logo_path, decennale_non_soumis, default_deposit_percent, default_start_percent",
-        )
-        .eq("id", artisanId)
-        .maybeSingle(),
-      // Attestation décennale de l'exemple : comme l'émetteur figé des documents (sauf refusée).
-      supabase
-        .from("artisan_documents")
-        .select("assureur, numero, couverture, date_fin, status")
-        .eq("artisan_id", artisanId)
-        .eq("type", "decennale")
-        .neq("status", "refuse")
-        .order("status", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      supabase.auth.getUser(),
-    ]);
+  const [
+    rights,
+    settingsRes,
+    styleRes,
+    retentionRes,
+    artisanRes,
+    decennaleRes,
+    authRes,
+    installmentsRes,
+  ] = await Promise.all([
+    loadPlanRights(),
+    supabase
+      .from("artisan_pricing_settings")
+      .select(
+        "auto_draft, hour_cost_cents, hour_price_cents, supply_coef_bp, margin_alert_bp, default_vat_bp, validity_days, quote_note, quote_reminder_days, quote_reminder_before_end, quote_reminder_message",
+      )
+      .maybeSingle(),
+    // Lu à part : une base pas encore à jour n'empêche pas de lire les autres réglages.
+    supabase
+      .from("artisan_pricing_settings")
+      .select("document_template, document_color")
+      .maybeSingle(),
+    // Retenue par défaut (F-308) lue à part pour la même raison.
+    supabase
+      .from("artisan_pricing_settings")
+      .select("default_retention_mode, default_retention_percent")
+      .maybeSingle(),
+    supabase
+      .from("artisans")
+      .select(
+        "user_id, raison_sociale, nom_commercial, forme_juridique_code, siret, tva_intracom, assujetti_tva, adresse_ligne, adresse_code_postal, adresse_commune, logo_path, decennale_non_soumis, default_deposit_percent, default_start_percent",
+      )
+      .eq("id", artisanId)
+      .maybeSingle(),
+    // Attestation décennale de l'exemple : comme l'émetteur figé des documents (sauf refusée).
+    supabase
+      .from("artisan_documents")
+      .select("assureur, numero, couverture, date_fin, status")
+      .eq("artisan_id", artisanId)
+      .eq("type", "decennale")
+      .neq("status", "refuse")
+      .order("status", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase.auth.getUser(),
+    supabase.rpc("artisan_installments"),
+  ]);
   const a = artisanRes.data;
   if (settingsRes.error || artisanRes.error || !a) return null;
   const s = settingsRes.data;
@@ -159,6 +172,7 @@ export async function loadQuoteSettings(): Promise<QuoteSettings | null> {
       deposit: a.default_deposit_percent ?? DEFAULT_DEPOSIT_PERCENT,
       start: a.default_start_percent ?? DEFAULT_START_PERCENT,
     },
+    installments: parseInstallments(installmentsRes.data),
     reminders: {
       days: s?.quote_reminder_days ?? QUOTE_REMINDER_DEFAULTS.days,
       beforeEnd: s?.quote_reminder_before_end ?? QUOTE_REMINDER_DEFAULTS.beforeEnd,
@@ -288,6 +302,12 @@ export async function saveSchedule(input: { deposit: string; start: string }): P
     p_deposit_percent: parsed.data.depositPercent,
     p_start_percent: parsed.data.startPercent,
   });
+  return error ? failed(ruleError(error)) : { ok: true };
+}
+
+/** « Mes conditions › Paiement en plusieurs fois » (F-447) : la base relit les droits. */
+export async function saveInstallments(on: boolean): Promise<SaveResult> {
+  const { error } = await supabase.rpc("artisan_set_installments", { p_on: on });
   return error ? failed(ruleError(error)) : { ok: true };
 }
 

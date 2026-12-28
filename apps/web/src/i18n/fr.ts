@@ -6120,6 +6120,14 @@ export const fr = {
     secure: "Lien personnel et sécurisé",
   },
   // Lot 113 (F-298, ADR 0491) : payer depuis le lien, sans compte (maquette lot 113).
+  // Paiement en 2, 3 ou 4 fois avec Alma (F-447, ADR 0609).
+  // TODO(legal) : crédit à la consommation depuis le 20/11/2026 ; textes à faire valider.
+  installments: {
+    pay: "Payer en 2, 3 ou 4\u00a0fois",
+    opening: "Ouverture du paiement…",
+    payHint: "Avec Alma : vous voyez les échéances avant de valider.",
+    creditNotice: "Attention ! Un crédit coûte de l'argent et doit être remboursé.",
+  },
   linkPayment: {
     payNow: "À payer maintenant",
     due: {
@@ -8489,6 +8497,21 @@ export const fr = {
           signature: { title: "À la signature", hint: "Payé en ligne dès que le client signe" },
           demarrage: { title: "Au démarrage", hint: "Demandé le jour où le chantier commence" },
           reception: { title: "À la réception", hint: "Le reste, calculé" },
+        },
+        // Paiement en plusieurs fois avec Alma (F-447, ADR 0609).
+        installments: {
+          title: "Paiement en plusieurs fois",
+          toggle: "Mes clients peuvent payer en 2, 3 ou 4\u00a0fois",
+          hint: "Avec Alma, de 50 à 5 000 € par paiement. Vous recevez toute la somme en une fois, Alma se charge des échéances.",
+          fees: "Vos frais, retenus sur le paiement",
+          times: (count: number) => `${count} fois`,
+          example: (amount: string) => `Exemple sur ${amount}`,
+          steps: {
+            formule: "Compris dans les formules Premium et Ultimate.",
+            compte: "Activez d'abord vos paiements en ligne dans Mon entreprise.",
+            entreprise: "Alma n'accepte pas les entreprises individuelles pour le moment.",
+            verification: "Alma n'a pas encore accepté votre entreprise.",
+          },
         },
         remindersTitle: "Relances",
         remindersAside: "Par e-mail, au nom de votre entreprise",

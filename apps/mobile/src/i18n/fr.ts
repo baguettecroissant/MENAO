@@ -2771,6 +2771,12 @@ const texts = {
     retention: "Retenue de garantie · un an après la réception",
   },
   /** Paiement au démarrage des travaux (F-146, maquette lot 40) : mêmes textes que le site. */
+  // Paiement en plusieurs fois avec Alma (F-447), mêmes textes que le site.
+  installments: {
+    pay: "Payer en 2, 3 ou 4\u00a0fois",
+    payHint: "Avec Alma : vous voyez les échéances avant de valider.",
+    creditNotice: "Attention ! Un crédit coûte de l'argent et doit être remboursé.",
+  },
   startPayment: {
     title: "Paiement au démarrage",
     chip: "Travaux commencés",
@@ -6488,6 +6494,20 @@ const texts = {
         reception: { title: "À la réception", hint: "Le reste, calculé" },
       },
       percentLabel: (title: string) => `${title}, en pourcentage`,
+      // Paiement en plusieurs fois avec Alma (F-447), mêmes textes que le site.
+      installments: {
+        title: "Paiement en plusieurs fois",
+        toggle: "Mes clients peuvent payer en 2, 3 ou 4\u00a0fois",
+        hint: "Avec Alma, de 50 à 5\u00a0000\u00a0€ par paiement. Vous recevez toute la somme en une fois, Alma se charge des échéances.",
+        fees: (amount: string) => `Vos frais, retenus sur le paiement. Exemple sur ${amount}`,
+        times: (count: number) => `${count} fois`,
+        steps: {
+          formule: "Non compris dans votre formule.",
+          compte: "Activez d'abord vos paiements en ligne dans Mon entreprise.",
+          entreprise: "Alma n'accepte pas les entreprises individuelles pour le moment.",
+          verification: "Alma n'a pas encore accepté votre entreprise.",
+        },
+      },
       remindersTitle: "Relances",
       remindersAside: "Par e-mail, au nom de votre entreprise",
       reminderAfter: "Relancer le client s'il n'a pas signé, après",

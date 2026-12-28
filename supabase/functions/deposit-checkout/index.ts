@@ -12,11 +12,18 @@
 // Retenue de garantie réclamée (F-308, ADR 0500) : `{ chantierId, kind: "retenue" }`,
 // particulier_start_retention décide de l'accès et du montant ; menao_kind « retenue », enregistrée
 // par stripe-webhook comme depuis le lien (lot 114), sans nouvelle facture.
+// Paiement en 2, 3 ou 4 fois (F-447, ADR 0609) : `installments: true`, Alma seul, si l'artisan
+// l'accepte et si la somme est entre 50 et 5 000 €.
 import { createClient } from "@supabase/supabase-js";
 import { appReturnUrl, type AppReturn } from "../../../packages/core/src/app-return.ts";
 import { adminClient, json } from "../_shared/artisan.ts";
 import { env } from "../_shared/env.ts";
 import { logStripeError, returnOrigin, stripeClient } from "../_shared/stripe.ts";
+import {
+  INSTALLMENTS_REFUSED,
+  installmentsAllowed,
+  paymentChoice,
+} from "../_shared/installments.ts";
 import { paymentsClosed, paymentsOpenFor } from "../_shared/launch.ts";
 
 const LABELS = {
@@ -53,7 +60,9 @@ Deno.serve(async (req) => {
     origin?: unknown;
     app?: unknown;
     amendmentId?: unknown;
+    installments?: unknown;
   } | null;
+  const installments = body?.installments === true;
   // Acompte : devis signé ; démarrage : travaux commencés ; solde : chantier réceptionné ;
   // acompte d'avenant : avenant signé (lot 112 F2).
   const amendmentId = typeof body?.amendmentId === "string" ? body.amendmentId : "";
@@ -114,6 +123,9 @@ Deno.serve(async (req) => {
   // Acompte d'avenant : retour sur le chantier (donné par la base).
   const chantierId = onAmendment ? (started.chantier_id ?? "") : requestedChantier;
   const toChantier = UUID.test(chantierId);
+  if (installments && !(await installmentsAllowed(admin, quoteId, started.amount_cents))) {
+    return json(INSTALLMENTS_REFUSED, 409);
+  }
 
   try {
     const stripe = stripeClient();
@@ -147,6 +159,7 @@ Deno.serve(async (req) => {
         // Toujours en euros, le montant du devis (F-262) : sans cela, Stripe propose d'office la
         // devise du pays détecté, avec des frais de conversion pour le client.
         adaptive_pricing: { enabled: false },
+        ...paymentChoice(installments),
         line_items: [
           {
             quantity: 1,

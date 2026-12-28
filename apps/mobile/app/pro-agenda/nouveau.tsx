@@ -373,6 +373,7 @@ function AgendaEditorScreen() {
           />
           <View style={styles.switchRow}>
             <Switch
+              accessibilityLabel={te.repeat}
               value={repeat}
               onValueChange={setRepeat}
               trackColor={{ true: colors.success, false: colors["border-strong"] }}
@@ -407,6 +408,7 @@ function AgendaEditorScreen() {
         {kind === "chantier" ? (
           <View style={styles.switchRow}>
             <Switch
+              accessibilityLabel={te.notifyChantier}
               value={notify}
               onValueChange={setNotify}
               trackColor={{ true: colors.success, false: colors["border-strong"] }}

@@ -71,6 +71,8 @@ export type LinkPaymentView = {
   announcedAt: string | null;
   /** L'artisan peut recevoir un paiement par carte (compte Stripe prêt). */
   card: boolean;
+  /** Paiement en 2, 3 ou 4 fois ouvert par l'artisan (F-447) ; reste à vérifier le montant. */
+  installments: boolean;
   /** Retenue de garantie du chantier (lot 114) : réserve possible tant qu'elle n'est pas payée. */
   retention: RetentionView;
 };
@@ -115,6 +117,7 @@ export function parseLinkPaymentView(value: unknown): LinkPaymentView | null {
     reference: text(r.reference),
     announcedAt: text(r.announced_at),
     card: r.card === true,
+    installments: r.installments === true,
     retention: parseRetention(r.retention),
   };
 }

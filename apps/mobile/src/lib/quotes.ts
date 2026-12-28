@@ -18,6 +18,7 @@ import { fr } from "@/i18n/fr";
 import { env } from "./env";
 import { formatCents } from "./format";
 import { functionError, sqlError, type Opened } from "./functions";
+import { canPayInstallments } from "./installments";
 import { supabase } from "./supabase";
 
 type Tables = Database["public"]["Tables"];
@@ -41,6 +42,8 @@ export type ClientQuote = {
   logoUrl: string | null;
   deposit: { status: PaymentStatus; amountCents: number; paidAt: string | null } | null;
   depositInvoice: { id: string; numero: string } | null;
+  /** Acompte payable en 2, 3 ou 4 fois avec Alma (F-447). */
+  installments?: boolean;
   /** Nouvelle version, si ce devis a été remplacé. */
   newerId: string | null;
 };
@@ -75,7 +78,10 @@ export async function loadQuote(id: string): Promise<ClientQuote | null> {
   if (!document || !quote || quote.status === "brouillon") return null;
   const doc = document as unknown as QuoteDocument;
   const data = quotePdfData(doc);
-  const [{ data: newer }, logo, { data: attestation }] = await Promise.all([
+  // Acompte encore à payer : peut-être en plusieurs fois (F-447).
+  const depositDue = quote.status === "signe" && deposit?.status !== "paye";
+  const depositCents = data.schedule.find((s) => s.trigger === "signature")?.amountCents ?? 0;
+  const [{ data: newer }, logo, { data: attestation }, installments] = await Promise.all([
     quote.status === "remplace"
       ? supabase
           .from("quotes")
@@ -89,6 +95,7 @@ export async function loadQuote(id: string): Promise<ClientQuote | null> {
       ? supabase.storage.from("artisan-logos").createSignedUrl(doc.issuer.logo_path, 3600)
       : Promise.resolve({ data: null }),
     supabase.rpc("chantier_decennale_attestation", { p_chantier_id: quote.chantier_id }),
+    canPayInstallments(depositDue ? quote.chantier_id : null, depositCents),
   ]);
   return {
     id: quote.id,
@@ -106,6 +113,7 @@ export async function loadQuote(id: string): Promise<ClientQuote | null> {
       ? { status: deposit.status, amountCents: deposit.amount_cents, paidAt: deposit.paid_at }
       : null,
     depositInvoice: invoice,
+    installments,
     newerId: newer?.id ?? null,
   };
 }
@@ -152,10 +160,10 @@ export async function startQuoteSignature(
  * F-31 « Payer l'acompte » : Stripe Checkout ouvert directement sur le compte de l'artisan (aucune
  * commission MENAO), avec retour dans l'application (ADR 0060).
  */
-export async function startDepositPayment(quoteId: string): Promise<Opened> {
+export async function startDepositPayment(quoteId: string, installments = false): Promise<Opened> {
   const { data, error } = await supabase.functions.invoke<{ status: string; url?: string }>(
     "deposit-checkout",
-    { body: { quoteId, origin: env.siteUrl, app: true } },
+    { body: { quoteId, origin: env.siteUrl, app: true, ...(installments && { installments }) } },
   );
   if (error || !data?.url) {
     return { error: await functionError(error, fr.quote.deposit.unavailable) };

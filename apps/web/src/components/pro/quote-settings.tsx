@@ -5,12 +5,14 @@ import {
   DOCUMENT_COLORS,
   DOCUMENT_COLOR_KEYS,
   DOCUMENT_TEMPLATES,
+  INSTALLMENT_COUNTS,
   QUOTE_NOTE_MAX_LENGTH,
   QUOTE_VALIDITY_CHOICES,
   RETENTION_DEFAULT_PERCENT,
   RETENTION_MAX_PERCENT,
   RETENTION_MIN_PERCENT,
   formatEurosInput,
+  installmentFeeCents,
   parisToday,
   parseCoefficient,
   parseEuros,
@@ -58,6 +60,7 @@ import { MONEY_KEY } from "@/lib/artisan/money-data";
 import { QUOTE_SETTINGS_KEY } from "@/lib/artisan/quote-settings-queries";
 import {
   saveDocumentStyle,
+  saveInstallments,
   savePricing,
   saveQuotePresentation,
   saveReminders,
@@ -73,6 +76,8 @@ const t = fr.pro.quoteSettings;
 const lib = fr.pro.library.settings;
 const MAX_LINES = 10;
 const TYPING_DELAY = 700;
+/** Exemple des frais du paiement en plusieurs fois (F-447) : 1 500 €. */
+const INSTALLMENTS_EXAMPLE_CENTS = 150_000;
 const BLOCKS = ["prix", "conditions", "document"] as const;
 type BlockKey = (typeof BLOCKS)[number];
 type Trigger = "signature" | "demarrage" | "reception";
@@ -680,6 +685,7 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
   const [beforeEnd, setBeforeEnd] = useState(view.reminders.beforeEnd);
   const [message, setMessage] = useState(view.reminders.message);
   const [retention, setRetention] = useState<QuoteRetention>(view.retention);
+  const [installments, setInstallments] = useState(view.installments?.enabled === true);
 
   // Mon document
   const [template, setTemplate] = useState<DocumentTemplate>(view.document.style.template);
@@ -750,6 +756,11 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
   function retentionDefault(next: QuoteRetention) {
     setRetention(next);
     save("retenue", () => saveRetentionDefault(next));
+  }
+
+  function installmentsChange(on: boolean) {
+    setInstallments(on);
+    save("fois", () => saveInstallments(on));
   }
 
   function documentStyle(next: { template: DocumentTemplate; color: DocumentColor }) {
@@ -851,6 +862,8 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
     reminder: `${uid}-relance`,
     beforeEnd: `${uid}-avant-fin`,
     message: `${uid}-mot`,
+    installments: `${uid}-fois`,
+    installmentsToggle: `${uid}-fois-choix`,
   };
   const modalTitle = t.preview.modalTitle(nameOfTemplate(template), nameOfColor(color));
 
@@ -1164,6 +1177,62 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
               {scheduleProblem && <ErrorText>{fr.pro.payments.total}</ErrorText>}
               {errors.echeancier && <ErrorText>{errors.echeancier}</ErrorText>}
             </Section>
+
+            {view.installments && (
+              <Section
+                title={t.conditions.installments.title}
+                id={ids.installments}
+                aside={
+                  <span className="max-sm:hidden">
+                    {t.conditions.installments.example(money(INSTALLMENTS_EXAMPLE_CENTS))}
+                  </span>
+                }
+              >
+                <div className="flex items-start gap-3">
+                  <Switch
+                    checked={installments}
+                    onChange={installmentsChange}
+                    disabled={view.installments.step !== "pret"}
+                    labelledBy={ids.installmentsToggle}
+                  />
+                  <span className="flex min-w-0 flex-col gap-1">
+                    <span id={ids.installmentsToggle} className="text-[0.9375rem] font-semibold">
+                      {t.conditions.installments.toggle}
+                    </span>
+                    <span className="text-[0.8125rem] leading-relaxed text-pretty text-muted-foreground">
+                      {t.conditions.installments.hint}
+                    </span>
+                    {view.installments.step !== "pret" && (
+                      <span className="text-[0.8125rem] font-semibold text-label">
+                        {t.conditions.installments.steps[view.installments.step]}
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-2 rounded-[0.875rem] bg-background p-3.5">
+                  <span className="text-[0.8125rem] font-semibold text-label">
+                    {t.conditions.installments.fees}
+                    <span className="sm:hidden">
+                      {" · "}
+                      {t.conditions.installments.example(money(INSTALLMENTS_EXAMPLE_CENTS))}
+                    </span>
+                  </span>
+                  <dl className="grid grid-cols-3 gap-2">
+                    {INSTALLMENT_COUNTS.map((count) => (
+                      <div key={count} className="flex flex-col">
+                        <dt className="text-[0.8125rem] text-muted-foreground">
+                          {t.conditions.installments.times(count)}
+                        </dt>
+                        <dd className="text-[0.9375rem] font-bold tabular-nums">
+                          {money(installmentFeeCents(INSTALLMENTS_EXAMPLE_CENTS, count))}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+                {errors.fois && <ErrorText>{errors.fois}</ErrorText>}
+              </Section>
+            )}
 
             <Section title={t.conditions.remindersTitle} aside={t.conditions.remindersAside}>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

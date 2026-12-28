@@ -7,6 +7,7 @@ import { PaymentAside } from "@/components/chantier/payment-aside";
 import { DepositPayButton } from "@/components/project/deposit-pay-button";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { canPayInstallments } from "@/lib/project/installments";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.clientQuote;
@@ -28,7 +29,7 @@ export default async function DepositPage({ params }: PageProps<"/mon-espace/dev
     redirect(`/connexion?next=/mon-espace/devis/${id}/acompte` as Route);
   }
   const quoteHref = `/mon-espace/devis/${id}`;
-  const [{ data: document }, { data: payment }] = await Promise.all([
+  const [{ data: document }, { data: payment }, { data: row }] = await Promise.all([
     supabase.rpc("quote_document", { p_quote_id: id }),
     supabase
       .from("payments")
@@ -37,6 +38,7 @@ export default async function DepositPage({ params }: PageProps<"/mon-espace/dev
       .eq("kind", "acompte")
       .in("status", ["en_attente", "en_cours", "paye"])
       .maybeSingle(),
+    supabase.from("quotes").select("chantier_id").eq("id", id).maybeSingle(),
   ]);
   if (!document) notFound();
   const doc = document as unknown as QuoteDocument;
@@ -46,7 +48,9 @@ export default async function DepositPage({ params }: PageProps<"/mon-espace/dev
   // (démarrage, réception) avec son moment (F-262).
   const deposit = data.schedule.find((s) => s.trigger === "signature");
   const later = data.schedule.filter((s) => s.trigger !== "signature");
-  const depositAmount = euros.format((deposit?.amountCents ?? 0) / 100);
+  const depositCents = deposit?.amountCents ?? 0;
+  const depositAmount = euros.format(depositCents / 100);
+  const installments = await canPayInstallments(supabase, row?.chantier_id, depositCents);
 
   // Refonte « Nette » (ADR 0256) : l'échéancier à gauche, le paiement à droite.
   return (
@@ -75,7 +79,7 @@ export default async function DepositPage({ params }: PageProps<"/mon-espace/dev
           {payment?.status === "en_cours" ? (
             <Alert tone="info">{t.depositInProgress}</Alert>
           ) : (
-            <DepositPayButton quoteId={id} amount={depositAmount} />
+            <DepositPayButton quoteId={id} amount={depositAmount} installments={installments} />
           )}
         </PaymentAside>
       }

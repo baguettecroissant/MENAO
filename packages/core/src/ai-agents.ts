@@ -36,6 +36,8 @@ export type AiAgentsRights = {
   clientsPro: boolean;
   /** Factures de situation (ADR 0483) : Premium et Ultimate. */
   situations: boolean;
+  /** Paiement en plusieurs fois pour ses clients (F-447, ADR 0609) : Premium et Ultimate. */
+  installments: boolean;
 };
 
 export type AiAgentsCall = { agent: string; seconds: number; at: string };
@@ -87,6 +89,7 @@ export function parseAiAgents(raw: unknown): AiAgentsState {
       quoteDraft: bool(a.brouillon_devis),
       clientsPro: bool(a.clients_pro),
       situations: bool(a.situations),
+      installments: bool(a.paiement_fois),
     },
     month: typeof r.mois === "string" ? r.mois : null,
     includedSeconds: int(r.secondes_incluses),

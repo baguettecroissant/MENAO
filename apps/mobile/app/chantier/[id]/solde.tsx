@@ -2,6 +2,7 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Lock } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { InstallmentsPay, type PayMode } from "@/components/installments-pay";
 import {
   ActionScreen,
   ActionSubmit,
@@ -36,7 +37,7 @@ export default function BalanceScreen() {
   const load = useCallback(() => loadBalance(id), [id]);
   const [balance] = useFocusData(load);
   const [failure, setFailure] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState<PayMode | null>(null);
 
   if (balance === undefined) return <FicheSkeleton title={t.title} />;
   if (balance === null) {
@@ -51,17 +52,17 @@ export default function BalanceScreen() {
 
   const amount = formatCents(balance.remainingCents);
 
-  async function pay() {
+  async function pay(mode: PayMode) {
     setFailure(null);
-    setPending(true);
-    const opened = await startBalancePayment(id);
+    setPending(mode);
+    const opened = await startBalancePayment(id, mode === "fois");
     if ("error" in opened) {
-      setPending(false);
+      setPending(null);
       setFailure(opened.error);
       return;
     }
     const result = await openHostedPage(opened.url);
-    setPending(false);
+    setPending(null);
     if (result === "paiement") {
       router.dismissTo({ pathname: "/chantier/[id]", params: { id, retour: "paiement" } });
     }
@@ -76,13 +77,19 @@ export default function BalanceScreen() {
       meta={[balance.title, balance.address].filter(Boolean).join(" · ")}
       footer={
         balance.inProgress ? undefined : (
-          <ActionSubmit
-            label={t.submit(amount)}
-            onPress={pay}
-            loading={pending}
-            footnote={d.secure}
-            footnoteIcon={Lock}
-          />
+          <>
+            <ActionSubmit
+              label={t.submit(amount)}
+              onPress={() => pay("une")}
+              loading={pending === "une"}
+              disabled={pending === "fois"}
+              footnote={balance.installments ? undefined : d.secure}
+              footnoteIcon={Lock}
+            />
+            {balance.installments ? (
+              <InstallmentsPay onPress={() => pay("fois")} pending={pending} />
+            ) : null}
+          </>
         )
       }
     >

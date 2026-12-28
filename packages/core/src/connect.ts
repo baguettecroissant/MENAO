@@ -18,7 +18,11 @@ export type ConnectAccountSnapshot = {
   disabledReason: string | null;
   /** Date limite des informations demandées (ISO), si Stripe en fixe une. */
   requirementsDeadline: string | null;
+  /** Accord d'Alma pour le paiement en plusieurs fois (F-447) ; null : jamais demandé. */
+  almaStatus: "active" | "pending" | "inactive" | null;
 };
+
+const ALMA_STATUSES = ["active", "pending", "inactive"] as const;
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -30,6 +34,7 @@ export function connectAccountFromStripe(input: unknown): ConnectAccountSnapshot
   if (!isObj(input) || input.object !== "account" || typeof input.id !== "string") return null;
   const metadata = isObj(input.metadata) ? input.metadata : {};
   const requirements = isObj(input.requirements) ? input.requirements : {};
+  const capabilities = isObj(input.capabilities) ? input.capabilities : {};
   return {
     stripeAccountId: input.id,
     chargesEnabled: input.charges_enabled === true,
@@ -42,6 +47,7 @@ export function connectAccountFromStripe(input: unknown): ConnectAccountSnapshot
     requirementsPending: strings(requirements.pending_verification),
     disabledReason:
       typeof requirements.disabled_reason === "string" ? requirements.disabled_reason : null,
+    almaStatus: ALMA_STATUSES.find((s) => s === capabilities.alma_payments) ?? null,
     requirementsDeadline:
       typeof requirements.current_deadline === "number"
         ? new Date(requirements.current_deadline * 1000).toISOString()

@@ -579,6 +579,7 @@ export function AgendaApp({
             {confirm.item.kind === "chantier" ? (
               <View style={styles.switchRow}>
                 <Switch
+                  accessibilityLabel={tb.move.notify}
                   value={confirm.notify}
                   onValueChange={(notify) => setConfirm({ ...confirm, notify })}
                   trackColor={{ true: colors.success, false: colors["border-strong"] }}

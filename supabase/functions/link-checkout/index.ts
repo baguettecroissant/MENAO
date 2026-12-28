@@ -9,7 +9,14 @@
 // retenue de garantie (lot 114), menao_kind « retenue ».
 // Fonction à part de deposit-checkout : ni utilisateur ni auth.uid(), droits et limites propres.
 // Aucune donnée personnelle ni jeton journalisés.
+// Paiement en 2, 3 ou 4 fois (F-447, ADR 0609) : `installments: true`, Alma seul, si l'artisan
+// l'accepte et si la somme est entre 50 et 5 000 €.
 import { adminClient, json } from "../_shared/artisan.ts";
+import {
+  INSTALLMENTS_REFUSED,
+  installmentsAllowed,
+  paymentChoice,
+} from "../_shared/installments.ts";
 import { paymentsClosed, paymentsOpen } from "../_shared/launch.ts";
 import { logStripeError, returnOrigin, stripeClient } from "../_shared/stripe.ts";
 
@@ -54,7 +61,9 @@ Deno.serve(async (req) => {
   const body = (await req.json().catch(() => null)) as {
     token?: unknown;
     origin?: unknown;
+    installments?: unknown;
   } | null;
+  const installments = body?.installments === true;
   const token = typeof body?.token === "string" ? body.token : "";
   if (!TOKEN.test(token)) return json({ status: "invalid" }, 400);
 
@@ -81,6 +90,9 @@ Deno.serve(async (req) => {
   }
   const stripeAccount = started.stripe_account_id;
   const situation = started.kind === "situation";
+  if (installments && !(await installmentsAllowed(admin, started.quote_id, started.amount_cents))) {
+    return json(INSTALLMENTS_REFUSED, 409);
+  }
 
   try {
     const stripe = stripeClient();
@@ -109,6 +121,7 @@ Deno.serve(async (req) => {
         locale: "fr",
         // Toujours en euros, le montant dû (F-262).
         adaptive_pricing: { enabled: false },
+        ...paymentChoice(installments),
         line_items: [
           {
             quantity: 1,
@@ -127,8 +140,9 @@ Deno.serve(async (req) => {
       },
       {
         stripeAccount,
-        // Une session par paiement préparé et par montant : un double clic n'en ouvre qu'une.
-        idempotencyKey: `link-checkout:${started.ref}:${started.amount_cents}:${started.previous_session_id ?? ""}`,
+        // Une session par paiement préparé, par montant et par façon de payer : un double clic
+        // n'en ouvre qu'une.
+        idempotencyKey: `link-checkout:${started.ref}:${started.amount_cents}:${started.previous_session_id ?? ""}${installments ? ":fois" : ":une"}`,
       },
     );
     const { error: updateError } = await admin
