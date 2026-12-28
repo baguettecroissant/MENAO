@@ -339,6 +339,7 @@ export function ArtisanExpensesScreen({ switcher }: { switcher: ReactNode }) {
           <>
             <ListSearch value={query} onChangeText={setQuery} placeholder={t.searchPlaceholder} />
             <ListFilters
+              chips
               label={t.filtersLabel}
               value={filter}
               onChange={setFilter}

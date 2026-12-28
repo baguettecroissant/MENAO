@@ -1,11 +1,12 @@
 import type { Href } from "expo-router";
 import { router } from "expo-router";
 import { ChevronDown, ChevronRight, type LucideIcon } from "lucide-react-native";
-import { Children, isValidElement, useState, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from "react";
+import { StyleSheet, Text, View, type ViewInstance } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { haptic } from "@/lib/haptics";
 import { Tappable } from "@/ui";
+import { useReveal } from "@/ui/reveal";
 import { theme } from "@/ui/theme";
 
 const { colors, font, spacing } = theme;
@@ -171,14 +172,24 @@ export function Fold({
 }) {
   const [open, setOpen] = useState(openAtFirst);
   const [mounted, setMounted] = useState(openAtFirst);
+  const box = useRef<ViewInstance>(null);
+  const reveal = useReveal();
+  // Ouverte tout en bas de l'écran : son contenu remonte dans la partie visible.
+  const byHand = useRef(false);
+  useEffect(() => {
+    if (!open || !byHand.current) return;
+    const timer = setTimeout(() => reveal(box.current), 80);
+    return () => clearTimeout(timer);
+  }, [open, reveal]);
   return (
-    <View>
+    <View ref={box}>
       <Tappable
         role="button"
         aria-expanded={open}
         aria-label={spoken(line)}
         onPress={() => {
           haptic.select();
+          byHand.current = true;
           setMounted(true);
           setOpen(!open);
         }}

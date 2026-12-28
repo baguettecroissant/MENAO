@@ -1,10 +1,14 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { theme } from "@/ui/theme";
 import { haptic } from "@/lib/haptics";
+import { useSession } from "@/lib/session";
+import { theme } from "@/ui/theme";
 
 const { colors, font, radius, spacing } = theme;
 
-/** Choix unique en quelques boutons côte à côte (type de ligne, taux de TVA). */
+/**
+ * Choix unique en quelques boutons côte à côte (type de ligne, taux de TVA). Dans l'espace artisan,
+ * mêmes pastilles que sur le site (`quote-ui.tsx`, F-455).
+ */
 export function Segmented<V extends string | number>({
   label,
   options,
@@ -16,8 +20,9 @@ export function Segmented<V extends string | number>({
   value: V;
   onChange: (value: V) => void;
 }) {
+  const pro = useSession().space === "artisan";
   return (
-    <View role="radiogroup" aria-label={label} style={styles.group}>
+    <View role="radiogroup" aria-label={label} style={[styles.group, pro && styles.groupPro]}>
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -29,7 +34,11 @@ export function Segmented<V extends string | number>({
               haptic.select();
               onChange(option.value);
             }}
-            style={[styles.option, selected && styles.optionOn]}
+            style={[
+              styles.option,
+              pro && styles.optionPro,
+              selected && (pro ? styles.optionOnPro : styles.optionOn),
+            ]}
           >
             <Text
               style={[styles.text, selected && styles.textOn]}
@@ -64,6 +73,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: radius.input - 4,
     paddingHorizontal: spacing(2),
+  },
+  groupPro: { borderRadius: radius.pill, backgroundColor: colors.background },
+  optionPro: { borderRadius: radius.pill },
+  optionOnPro: {
+    backgroundColor: colors.surface,
+    boxShadow: "0 1px 2px rgba(60, 44, 14, 0.12), 0 4px 10px -4px rgba(60, 44, 14, 0.3)",
   },
   optionOn: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary },
   text: { fontFamily: font.medium, fontSize: 14, color: colors["muted-foreground"] },

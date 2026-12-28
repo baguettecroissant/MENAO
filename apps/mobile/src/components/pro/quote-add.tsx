@@ -13,12 +13,13 @@ import {
   ShieldCheck,
   StickyNote,
 } from "lucide-react-native";
-import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { StyleSheet, Text, View, type ViewInstance } from "react-native";
 import type { QuoteSetting } from "@/components/pro/quote-settings";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { Tappable } from "@/ui";
+import { useReveal } from "@/ui/reveal";
 import { theme } from "@/ui/theme";
 
 const t = fr.proQuote.add;
@@ -62,8 +63,15 @@ export function QuoteAdd({
   onArrange?: () => void;
 }) {
   const [more, setMore] = useState(false);
+  const box = useRef<ViewInstance>(null);
+  const reveal = useReveal();
+  useEffect(() => {
+    if (!more) return;
+    const timer = setTimeout(() => reveal(box.current), 80);
+    return () => clearTimeout(timer);
+  }, [more, reveal]);
   return (
-    <View role="group" aria-label={t.title} style={styles.box}>
+    <View ref={box} role="group" aria-label={t.title} style={styles.box}>
       <Tappable
         role="button"
         aria-label={t.dictate}

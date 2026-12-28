@@ -36,6 +36,7 @@ import { Skeleton, Tappable } from "@/ui";
 import { KeyboardShift } from "@/ui/keyboard";
 import { useInk, useSheet } from "@/ui/ink";
 import { theme } from "@/ui/theme";
+import { RevealContext, useRevealScroll } from "@/ui/reveal";
 import { useScreenEdges, useUnderTopBar } from "@/ui/top-edge";
 
 const { colors, font, radius, spacing } = theme;
@@ -135,6 +136,9 @@ export function FicheScreen({
   // pour que l'heure ne se lise pas sur le texte (fiche d'une demande, lot 101).
   const underStatus = (wash && !band) || underStatusBar;
   const [shaded, setShaded] = useState(false);
+  const ownScroller = useRef<ScrollViewInstance | null>(null);
+  const scroller = scrollRef ?? ownScroller;
+  const { moved, reveal } = useRevealScroll(scroller);
   const focused = useIsFocused();
   async function refresh() {
     if (!onRefresh) return;
@@ -169,19 +173,17 @@ export function FicheScreen({
         // Sans pied qui remonte, le contenu défile au-dessus du clavier : un bouton sous le champ
         // reste joignable sans fermer le clavier (F-264).
         automaticallyAdjustKeyboardInsets={!keyboard}
-        ref={scrollRef}
-        scrollEventThrottle={underStatus || onNearEnd ? 32 : undefined}
-        onScroll={
-          underStatus || onNearEnd
-            ? (e) => {
-                const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-                const next = contentOffset.y > SHADE_AFTER;
-                if (underStatus && next !== shaded) setShaded(next);
-                if (contentSize.height - layoutMeasurement.height - contentOffset.y < NEAR_END)
-                  onNearEnd?.();
-              }
-            : undefined
-        }
+        ref={scroller}
+        onLayout={(e) => moved({ height: e.nativeEvent.layout.height })}
+        scrollEventThrottle={32}
+        onScroll={(e) => {
+          const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+          moved({ y: contentOffset.y });
+          const next = contentOffset.y > SHADE_AFTER;
+          if (underStatus && next !== shaded) setShaded(next);
+          if (contentSize.height - layoutMeasurement.height - contentOffset.y < NEAR_END)
+            onNearEnd?.();
+        }}
         refreshControl={
           onRefresh ? (
             <RefreshControl
@@ -197,7 +199,7 @@ export function FicheScreen({
         {wash ? <BlueWash /> : null}
         {table && !band && back ? <DeskBack /> : null}
         {desk && !table && deskNav ? <DeskNav /> : null}
-        {children}
+        <RevealContext value={reveal}>{children}</RevealContext>
       </ScrollView>
       {footer ? (
         <View
