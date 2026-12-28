@@ -126,7 +126,7 @@ export function ChantierAppointmentView({
   /** Métier demandé : outils de la vignette sans photo. */
   tradeCode?: string | null;
   /** « Avenants » (lot 112 F1) ; `count` pour le résumé de la ligne. */
-  amendments?: { count: number; block: ReactNode } | null;
+  amendments?: { summary: string | null; block: ReactNode } | null;
   /** Retour d'un avenant signé sur place : la ligne est ouverte. */
   amendmentSigned?: boolean;
   /** « Équipe sur ce chantier » pour le patron ou le chef. */
@@ -412,7 +412,7 @@ export function ChantierAppointmentView({
               <Fold
                 icon={Files}
                 title={fr.pro.amendment.blockTitle}
-                detail={amendments.count > 0 ? st.lines.amendments(amendments.count) : null}
+                detail={amendments.summary}
                 open={amendmentSigned}
               >
                 {amendments.block}

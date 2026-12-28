@@ -18,6 +18,7 @@ describe("relancer un devis (F-454)", () => {
     const quote = (id: string, status: string, sentAt: string | null, chantierStatus: string) => ({
       id,
       status,
+      chantierId: id,
       sentAt,
       chantierStatus,
     });
@@ -35,6 +36,18 @@ describe("relancer un devis (F-454)", () => {
       "recent",
       "brouillon",
     ]);
+  });
+
+  it("ne compte pas deux fois un devis que le client veut faire modifier", () => {
+    const quote = (id: string, status: string) => ({
+      id,
+      status,
+      chantierId: "c1",
+      sentAt: null,
+      chantierStatus: "devis_en_revision",
+    });
+    const rows = [quote("v2", "brouillon"), quote("v1", "revision_demandee")];
+    expect(quotesToFollow(rows).map((q) => q.id)).toEqual(["v1"]);
   });
 });
 
@@ -66,10 +79,12 @@ describe("quoteGroups", () => {
 
   it("laisse la place à la nouvelle version commencée", () => {
     const groups = quoteGroups([
+      quote("autre", "brouillon", "c2"),
       quote("v1", "revision_demandee", "c1"),
       quote("v2", "brouillon", "c1"),
     ]);
-    expect(ids(groups.toSend)).toEqual(["v2"]);
+    expect(ids(groups.toSend)).toEqual(["v2", "autre"]);
+    expect([...groups.revising]).toEqual(["c1"]);
     expect(ids(groups.past)).toEqual(["v1"]);
   });
 });

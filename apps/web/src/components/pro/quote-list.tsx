@@ -102,6 +102,8 @@ export function QuoteList({
   const row = (q: QuoteListItem) => {
     const draft = q.status === "brouillon";
     const waiting = quoteAwaitsReply(q.status);
+    // Nouvelle version demandée par le client : il attend, cela se dit.
+    const asked = draft && groups.revising.has(q.chantier_id);
     const remindedAt = reminders?.[q.quote_id];
     const remindable =
       waiting &&
@@ -144,12 +146,14 @@ export function QuoteList({
         value={q.line_count > 0 ? euros.format(q.total_ttc_cents / 100) : undefined}
         // Le groupe dit déjà « à envoyer », « en attente » ou « signé ».
         status={
-          draft || waiting || q.status === "signe"
-            ? undefined
-            : {
-                text: q.status === "remplace" ? t.list.replaced : t.list.statuses[q.status],
-                tone: statusTone[q.status],
-              }
+          asked
+            ? { text: t.list.statuses.revision_demandee, tone: "warning" }
+            : draft || waiting || q.status === "signe"
+              ? undefined
+              : {
+                  text: q.status === "remplace" ? t.list.replaced : t.list.statuses[q.status],
+                  tone: statusTone[q.status],
+                }
         }
         trailing={
           remindable ? (

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   companyCompliance,
   companyDocumentLines,
+  isDocumentInOrder,
   nextDocumentExpiry,
 } from "../src/company-documents";
 
@@ -134,5 +135,21 @@ describe("conformité de « Mon entreprise » dans l'appli (lot 105)", () => {
     );
     expect(nextDocumentExpiry(lines)).toMatchObject({ type: "urssaf", dateFin: "2027-05-17" });
     expect(nextDocumentExpiry(companyDocumentLines([], base))).toBeNull();
+  });
+
+  it("dit qu'un remplacement attend ou a été refusé, même si la pièce est encore valable", () => {
+    const line = (status: string) =>
+      companyDocumentLines(
+        [
+          { type: "decennale", status: "valide", date_fin: "2027-06-30" },
+          { type: "decennale", status, date_fin: null },
+        ],
+        base,
+      ).find((l) => l.type === "decennale");
+    expect(line("en_attente")).toMatchObject({ state: "ok", replacement: "en_attente" });
+    expect(line("refuse")).toMatchObject({ state: "ok", replacement: "refuse" });
+    const [waiting, refused] = [line("en_attente"), line("refuse")];
+    expect(waiting && isDocumentInOrder(waiting)).toBe(true);
+    expect(refused && isDocumentInOrder(refused)).toBe(false);
   });
 });

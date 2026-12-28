@@ -100,7 +100,9 @@ export function TodoCard({
           const l = todoLine(item, base);
           const request = item.kind === "demande" ? requests[item.id] : undefined;
           const detail =
-            request?.detail ?? (item.kind === "devis" && clients[item.chantierId]) ?? l.detail;
+            request?.detail ??
+            (item.kind === "devis" ? clients[item.chantierId] : undefined) ??
+            l.detail;
           const label = [l.title, l.detail, l.accessoryLabel ?? l.accessory]
             .filter(Boolean)
             .join(", ");

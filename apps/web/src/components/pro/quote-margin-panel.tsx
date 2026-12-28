@@ -61,9 +61,15 @@ export function MarginPanel({
       icon={EyeOff}
       title={t.marginTitle}
       detail={
-        <span className={`font-semibold tabular-nums ${tone.text}`}>
-          {money(margin.marginCents)} · {formatRateBp(margin.markupBp)}
-        </span>
+        <>
+          <span className={`font-semibold tabular-nums ${tone.text}`}>
+            {money(margin.marginCents)} · {formatRateBp(margin.markupBp)}
+          </span>
+          {below && alertBp !== null && (
+            <span className="text-warning"> · {t.belowShort(formatRateBp(alertBp))}</span>
+          )}
+          {missing > 0 && <span className="text-warning"> · {t.withoutCostShort(missing)}</span>}
+        </>
       }
     >
       <div className="flex flex-col gap-1.5">

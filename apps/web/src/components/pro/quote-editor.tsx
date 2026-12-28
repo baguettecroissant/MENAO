@@ -962,7 +962,7 @@ export function QuoteEditor({
             : "text-muted-foreground"
       }`}
     >
-      {dirty
+      {dirty && (hasSaved || !empty)
         ? autoError
           ? te.autosaveError
           : te.autosaving
@@ -1067,35 +1067,34 @@ export function QuoteEditor({
               />
             )}
             {/* Une nouvelle ligne ouverte prend toute l'attention. */}
-            {opened?.key !== null && (
-              <QuoteAddCard
-                onDictate={() => setPanel("dictation")}
-                onArticles={() => setPanel("articles")}
-                onLine={() => addLine()}
-                onSection={(section) => addLine({ section })}
-                onOption={() => addLine({ isOption: true })}
-                extras={extras}
-                onExtra={openExtra}
-                onTemplates={margin !== null ? () => setPanel("templates") : undefined}
-                onTender={tenders.length > 0 ? () => setPanel("tender") : undefined}
-                onArrange={lines.length > 1 && !arranging ? arrange : undefined}
-                conversation={
-                  conversation
-                    ? (trigger) => (
-                        <QuoteConversation
-                          chantierId={chantierId}
-                          assujettiTva={assujettiTva}
-                          onStart={() => {
-                            camille.current = new Set();
-                          }}
-                          onLines={setCamilleLines}
-                          trigger={trigger}
-                        />
-                      )
-                    : undefined
-                }
-              />
-            )}
+            <QuoteAddCard
+              tucked={opened?.key === null}
+              onDictate={() => setPanel("dictation")}
+              onArticles={() => setPanel("articles")}
+              onLine={() => addLine()}
+              onSection={(section) => addLine({ section })}
+              onOption={() => addLine({ isOption: true })}
+              extras={extras}
+              onExtra={openExtra}
+              onTemplates={margin !== null ? () => setPanel("templates") : undefined}
+              onTender={tenders.length > 0 ? () => setPanel("tender") : undefined}
+              onArrange={lines.length > 1 && !arranging ? arrange : undefined}
+              conversation={
+                conversation
+                  ? (trigger) => (
+                      <QuoteConversation
+                        chantierId={chantierId}
+                        assujettiTva={assujettiTva}
+                        onStart={() => {
+                          camille.current = new Set();
+                        }}
+                        onLines={setCamilleLines}
+                        trigger={trigger}
+                      />
+                    )
+                  : undefined
+              }
+            />
             <ForgottenPanel
               items={forgotten.map((f) => ({
                 key: f.key,

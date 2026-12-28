@@ -29,7 +29,7 @@ import {
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { AvailabilityScreen } from "@/components/agenda/availability-screen";
 import { EmptyState } from "@/components/empty-state";
 import { PageLoading } from "@/components/page-loading";
@@ -182,16 +182,7 @@ export function TeamScreen() {
 
               <FoldGroup label={t.invite.title}>
                 {teamSeatsLeft(team) > 0 ? (
-                  <Fold
-                    icon={UserPlus}
-                    title={t.invite.title}
-                    detail={t.invite.short}
-                    // Seul dans l'équipe : inviter est la chose à faire.
-                    open={team.members.length === 0}
-                  >
-                    <p className="text-sm text-label">{t.invite.hint}</p>
-                    <TeamInviteForm />
-                  </Fold>
+                  <InviteFold alone={team.members.length === 0} />
                 ) : (
                   <p className="p-5 text-sm text-label">{t.full}</p>
                 )}
@@ -201,6 +192,19 @@ export function TeamScreen() {
         )}
       </div>
     </main>
+  );
+}
+
+/** Inviter quelqu'un. Seul dans l'équipe : c'est la chose à faire, la ligne est déjà ouverte. */
+function InviteFold({ alone }: { alone: boolean }) {
+  const t = fr.pro.team.invite;
+  // Retenu à l'arrivée : la première invitation envoyée ne referme pas la ligne sur sa confirmation.
+  const [open] = useState(alone);
+  return (
+    <Fold icon={UserPlus} title={t.title} detail={t.short} open={open}>
+      <p className="text-sm text-label">{t.hint}</p>
+      <TeamInviteForm />
+    </Fold>
   );
 }
 
@@ -268,6 +272,8 @@ export function AccountantScreen() {
   const { settings, exports, missing } = data;
   const period: AccountantPeriod = settings?.period ?? "mensuel";
   const last = exports.find((row) => row.status === "envoye") ?? null;
+  // Le tout dernier envoi a échoué : la ligne le dit et s'ouvre.
+  const failed = exports[0] && exports[0].status !== "envoye" ? exports[0] : null;
   const nextLabel = settings?.enabled ? nextAccountantSendLabel(period, today) : null;
   // « Envoyer maintenant » : dernière période complète, peut-être déjà envoyée (F-267).
   const sendRange = accountantPeriodRange(period, today);
@@ -328,12 +334,19 @@ export function AccountantScreen() {
               id="derniers-envois"
               icon={History}
               title={t.historyTitle}
+              open={failed !== null}
               detail={
-                last
-                  ? [formatDay(last.created_at), t.counts(last.invoices_count, last.expenses_count)]
-                      .filter(Boolean)
-                      .join(" · ")
-                  : t.historyEmpty
+                failed ? (
+                  <span className="font-medium text-danger">
+                    {t.failedOn(formatDay(failed.created_at))}
+                  </span>
+                ) : last ? (
+                  [formatDay(last.created_at), t.counts(last.invoices_count, last.expenses_count)]
+                    .filter(Boolean)
+                    .join(" · ")
+                ) : (
+                  t.historyEmpty
+                )
               }
             >
               {exports.length === 0 ? (

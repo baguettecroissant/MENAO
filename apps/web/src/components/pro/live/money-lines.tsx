@@ -44,10 +44,13 @@ const MAX_QUOTES = 5;
 export function MoneyLines({
   quotes,
   overview,
+  allGood,
   now,
   base = "/pro",
 }: {
   quotes: readonly Quote[];
+  /** Vrai s'il n'y a vraiment rien à réclamer : « tout est à jour » ne se dit qu'à ce moment-là. */
+  allGood: boolean;
   /** Paiements dus ; null quand la formule ne les suit pas. */
   overview: MoneyOverview | null;
   now: Date;
@@ -57,6 +60,7 @@ export function MoneyLines({
   const invoices = overview?.openInvoices ?? [];
   const dues = open.length + invoices.length;
   const count = dues + quotes.length;
+  if (count === 0 && !allGood) return null;
   const shown = quotes.slice(0, MAX_QUOTES);
   const first = dues > 0 ? null : (shown.find((q) => quoteAction(q, now) !== "ouvrir") ?? null);
   return (

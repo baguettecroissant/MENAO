@@ -7050,6 +7050,10 @@ export const fr = {
         inReviewText: "Rien à faire : l'équipe MENAO le vérifie.",
         toSend: (n: number) => (n > 1 ? `${n} documents à déposer` : "1 document à déposer"),
         toSendText: "Une photo nette ou un PDF suffit.",
+        replacement: {
+          en_attente: "Remplacement en vérification",
+          refuse: "Remplacement refusé, à redéposer",
+        },
         checked: "Vérifiée par l'équipe MENAO",
         registry: "Vérifiée au registre des entreprises",
         noEnd: "Sans échéance",
@@ -8647,6 +8651,8 @@ export const fr = {
           `Ce devis vous laisse ${rate} de marge, sous votre seuil ${deMot(threshold)}. L'envoi reste possible : vous décidez.`,
         // Maquette du lot 36 : jauge, lignes sans coût, recherche, fenêtre avant l'envoi.
         withoutCost: (n: number) => (n > 1 ? `${n} lignes sans coût.` : "1 ligne sans coût."),
+        withoutCostShort: (n: number) => (n > 1 ? `${n} lignes sans coût` : "1 ligne sans coût"),
+        belowShort: (threshold: string) => `sous votre seuil ${deMot(threshold)}`,
         missingCost: (n: number) =>
           n > 1 ? `Ajoutez le coût de ${n} lignes` : "Ajoutez le coût de la ligne",
         addCost: "Ajouter leur coût",
@@ -9176,6 +9182,9 @@ export const fr = {
         "Factures émises en votre nom à chaque paiement reçu, numérotées sans interruption.",
       yearLine: (amount: string) => `${amount} facturés cette année.`,
       countLine: (n: number) => `${n} facture${n > 1 ? "s" : ""}`,
+      countCredits: (n: number) => `${n} avoir${n > 1 ? "s" : ""}`,
+      countToPay: (n: number) => `${n} à encaisser`,
+      countRefused: (n: number) => (n > 1 ? `${n} refusées` : "1 refusée"),
       link: "Mes factures",
       empty:
         "Aucune facture pour le moment : elles sont émises à chaque paiement reçu, ou en facture libre.",
@@ -10713,6 +10722,7 @@ export const fr = {
       },
       historyTitle: "Derniers envois",
       historyEmpty: "Aucun envoi pour le moment.",
+      failedOn: (day: string) => `L'envoi du ${day} a échoué`,
       nextLine: (date: string, period: string) => `Prochain envoi le ${date}, pour ${period}.`,
       // Période de « Envoyer maintenant » (F-267) : le compteur concorde avec l'export.
       missingTitle: (n: number) =>
@@ -11417,6 +11427,7 @@ export const fr = {
           text: "Numéro, type de pièce, échéance et note",
           reference: (value: string) => `N° ${value}`,
           due: (day: string) => `à payer le ${day}`,
+          note: "une note",
         },
         /** Chantier proposé d'après la pièce lue (lot 115 B, F-301, ADR 0494). */
         proposal: {
@@ -13628,6 +13639,7 @@ export const fr = {
       lines: {
         money: "Argent",
         moneyOf: (paid: string, total: string) => `${paid} encaissés sur ${total}`,
+        startDue: "démarrage à encaisser",
         documents: "Devis, factures, avenants",
         invoices: (n: number) => (n === 1 ? "1 facture" : `${n} factures`),
         amendments: (n: number) => (n === 1 ? "1 avenant" : `${n} avenants`),
@@ -13643,6 +13655,7 @@ export const fr = {
       detail: {
         lieu: "Logement",
         rooms: "Pièce",
+        trade: "Métier",
         works: "Travaux",
         budget: "Budget",
         start: "Début souhaité",
@@ -21607,7 +21620,7 @@ export const fr = {
           action: "Revoir le devis",
         },
         fixer_date: { line: () => "Il manque la date des travaux", action: "Fixer la date" },
-        declarer_fin: { line: () => "Dernier jour des travaux", action: "Travaux finis" },
+        declarer_fin: { line: () => "Fin des travaux à déclarer", action: "Travaux finis" },
         lever_reserves: { line: () => "Réserves à lever", action: "Voir les réserves" },
         noter_reception: {
           line: (client: string) => `Travaux finis : à constater avec ${client}`,

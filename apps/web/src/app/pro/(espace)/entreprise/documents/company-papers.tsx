@@ -83,7 +83,9 @@ export async function CompanyPapers({ type: asked }: { type?: string }) {
             .filter((doc) => doc.type === line.type && (doc.status as string) !== "remplace")
             .sort((a, b) => Number(b.status === "valide") - Number(a.status === "valide"));
           const current = papers[0];
-          const mark = MARK[line.state];
+          // Remplacement d'une pièce encore valable : ce qu'il devient se lit sans ouvrir la ligne.
+          const replacing = line.state === "ok" ? line.replacement : null;
+          const mark = MARK[replacing === "refuse" ? "refused" : line.state];
           const Icon = mark.icon;
           const until = line.dateFin
             ? t.compliance.until(formatDay(line.dateFin))
@@ -100,7 +102,13 @@ export async function CompanyPapers({ type: asked }: { type?: string }) {
               </span>
             ),
             title: names[line.type] ?? line.type,
-            detail: (
+            detail: replacing ? (
+              <span
+                className={`font-medium ${replacing === "refuse" ? "text-danger" : "text-primary-strong"}`}
+              >
+                {p.replacement[replacing]}
+              </span>
+            ) : (
               <>
                 <span className={until && isDocumentInOrder(line) ? "@max-3xl:hidden" : ""}>
                   <Detail line={line} current={current} />
@@ -125,7 +133,13 @@ export async function CompanyPapers({ type: asked }: { type?: string }) {
                     {current && <View doc={current} urls={urls} />}
                   </>
                 }
-              />
+              >
+                {current?.status === "refuse" && current.refusal_reason && (
+                  <div className="px-4 pb-4 sm:px-5">
+                    <Alert tone="error">{d.refusedBecause(current.refusal_reason)}</Alert>
+                  </div>
+                )}
+              </FoldLine>
             );
           }
           return (
@@ -147,6 +161,19 @@ export async function CompanyPapers({ type: asked }: { type?: string }) {
                 trades={line.type === "decennale" ? (trades ?? []) : undefined}
                 label={d.renew}
               />
+              {line.type === asked && (
+                <div className="flex flex-col gap-2 text-sm text-label">
+                  <p className="font-semibold text-foreground">{d.checksTitle}</p>
+                  <ul className="flex flex-col gap-2">
+                    {d.checks[line.type].map((check) => (
+                      <li key={check} className="flex gap-2.5">
+                        <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
+                        {check}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </Fold>
           );
         })}

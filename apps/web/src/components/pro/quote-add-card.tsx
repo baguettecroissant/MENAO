@@ -68,6 +68,7 @@ export function QuoteAddCard({
   onTender,
   onArrange,
   conversation,
+  tucked,
 }: {
   onDictate: () => void;
   onArticles: () => void;
@@ -83,6 +84,11 @@ export function QuoteAddCard({
   onArrange?: (() => void) | undefined;
   /** « Avec Manon » : son lien, et l'appel en cours sur toute la largeur. */
   conversation?: ((trigger: (start: () => void) => ReactNode) => ReactNode) | undefined;
+  /**
+   * Une ligne s'écrit au-dessus : la carte s'efface, sauf l'appel en cours avec Manon. Elle reste
+   * montée, sinon l'appel serait raccroché.
+   */
+  tucked: boolean;
 }) {
   const [more, setMore] = useState(false);
   const [naming, setNaming] = useState(false);
@@ -91,13 +97,22 @@ export function QuoteAddCard({
     note: StickyNote,
     retention: ShieldCheck,
   };
+  const onlyCall = tucked || naming;
   return (
-    <section aria-labelledby="ajouter-au-devis" className="@container">
+    <section
+      aria-labelledby="ajouter-au-devis"
+      className={`@container ${tucked ? "hidden has-[[role=status]]:block" : ""}`}
+    >
       <div className="flex flex-col gap-3 @2xl:rounded-card @2xl:border @2xl:border-border @2xl:bg-surface @2xl:px-6 @2xl:pt-5 @2xl:pb-4 @2xl:shadow-card">
-        <h2 id="ajouter-au-devis" className="text-[1.3125rem] @max-2xl:sr-only">
+        <h2
+          id="ajouter-au-devis"
+          className={`text-[1.3125rem] @max-2xl:sr-only ${tucked ? "sr-only" : ""}`}
+        >
           {ta.title}
         </h2>
-        <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-[1.25fr_1fr_1fr] @2xl:gap-3">
+        <div
+          className={`grid-cols-2 gap-2.5 @2xl:grid-cols-[1.25fr_1fr_1fr] @2xl:gap-3 ${tucked ? "hidden" : "grid"}`}
+        >
           <button
             type="button"
             onClick={onDictate}
@@ -127,7 +142,7 @@ export function QuoteAddCard({
             {ta.byHand}
           </button>
         </div>
-        {naming ? (
+        {naming && !tucked && (
           <NewSectionForm
             onCreate={(name) => {
               setNaming(false);
@@ -135,66 +150,67 @@ export function QuoteAddCard({
             }}
             onCancel={() => setNaming(false)}
           />
-        ) : (
-          <>
-            {!more && (
-              <button
-                type="button"
-                aria-expanded={false}
-                onClick={() => setMore(true)}
-                className={`${quiet} self-center px-3 @2xl:hidden`}
-              >
-                <Plus aria-hidden="true" className="size-5" />
-                {ta.more}
-              </button>
-            )}
-            <div
-              className={`grid-cols-2 gap-x-6 gap-y-1 px-1 @2xl:flex @2xl:flex-wrap @2xl:gap-x-5 @2xl:px-0 [&>[role=status]]:col-span-2 [&>[role=status]]:basis-full ${
-                more ? "grid" : "hidden"
-              }`}
-            >
-              <Extra
-                icon={Layers}
-                label={t.elite.sectionShort}
-                title={t.elite.addSection}
-                onClick={() => setNaming(true)}
-              />
-              <Extra
-                icon={CirclePlus}
-                label={t.elite.optionShort}
-                title={t.elite.addOption}
-                onClick={onOption}
-              />
-              {extras.map((extra) => (
-                <Extra
-                  key={extra}
-                  icon={icons[extra]}
-                  label={ta.extras[extra]}
-                  onClick={() => onExtra(extra)}
-                />
-              ))}
-              {onTemplates && (
-                <Extra
-                  icon={Files}
-                  label={ta.templates}
-                  title={t.elite.templates}
-                  onClick={onTemplates}
-                />
-              )}
-              {onTender && (
-                <Extra icon={FileSpreadsheet} label={t.fromTender.label} onClick={onTender} />
-              )}
-              {conversation?.((start) => (
-                <Extra icon={Headset} label={ta.withManon} onClick={start} />
-              ))}
-              {onArrange && (
-                <span className="contents @2xl:hidden">
-                  <Extra icon={ArrowUpDown} label={t.elite.arrange} onClick={onArrange} />
-                </span>
-              )}
-            </div>
-          </>
         )}
+        {!more && !onlyCall && (
+          <button
+            type="button"
+            aria-expanded={false}
+            onClick={() => setMore(true)}
+            className={`${quiet} self-center px-3 @2xl:hidden`}
+          >
+            <Plus aria-hidden="true" className="size-5" />
+            {ta.more}
+          </button>
+        )}
+        <div
+          className={
+            onlyCall
+              ? "hidden has-[>[role=status]]:block [&>:not([role=status])]:hidden"
+              : `grid-cols-2 gap-x-6 gap-y-1 px-1 @2xl:flex @2xl:flex-wrap @2xl:gap-x-5 @2xl:px-0 [&>[role=status]]:col-span-2 [&>[role=status]]:basis-full ${
+                  more ? "grid" : "hidden"
+                }`
+          }
+        >
+          <Extra
+            icon={Layers}
+            label={t.elite.sectionShort}
+            title={t.elite.addSection}
+            onClick={() => setNaming(true)}
+          />
+          <Extra
+            icon={CirclePlus}
+            label={t.elite.optionShort}
+            title={t.elite.addOption}
+            onClick={onOption}
+          />
+          {extras.map((extra) => (
+            <Extra
+              key={extra}
+              icon={icons[extra]}
+              label={ta.extras[extra]}
+              onClick={() => onExtra(extra)}
+            />
+          ))}
+          {onTemplates && (
+            <Extra
+              icon={Files}
+              label={ta.templates}
+              title={t.elite.templates}
+              onClick={onTemplates}
+            />
+          )}
+          {onTender && (
+            <Extra icon={FileSpreadsheet} label={t.fromTender.label} onClick={onTender} />
+          )}
+          {conversation?.((start) => (
+            <Extra icon={Headset} label={ta.withManon} onClick={start} />
+          ))}
+          {onArrange && (
+            <span className="contents @2xl:hidden">
+              <Extra icon={ArrowUpDown} label={t.elite.arrange} onClick={onArrange} />
+            </span>
+          )}
+        </div>
       </div>
     </section>
   );

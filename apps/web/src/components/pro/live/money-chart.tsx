@@ -45,7 +45,9 @@ export function MoneyChart({
   const cents = (m: MoneyChartMonth) => (view === "margin" ? m.marginCents : m.collectedCents);
   const max = Math.max(1, ...months.map((m) => Math.abs(cents(m))));
   const total = months.reduce((sum, m) => sum + cents(m), 0);
-  const shown = months.find((m) => m.month === picked) ?? months.at(-1);
+  // À l'arrivée : le mois en cours ; dans une année passée, son dernier mois.
+  const shown =
+    months.find((m) => m.month === picked) ?? months.find((m) => m.current) ?? months.at(-1);
   if (!shown) return null;
   const name = formatMonthName(shown.month);
   const comparison =

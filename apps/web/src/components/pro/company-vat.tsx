@@ -68,7 +68,7 @@ export function CompanyVatFold({ vat, example = false }: { vat: CompanyVat; exam
       icon={Percent}
       title={t.rowTitle}
       detail={
-        vat.confirmed ? (
+        vat.confirmed || !vat.canEdit ? (
           fr.pro.company.einvoice.ereporting.vatValue(
             t.regime.options[vat.regime].title,
             vat.regime === "franchise" ? null : vat.debits,

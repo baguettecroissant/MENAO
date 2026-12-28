@@ -64,6 +64,8 @@ function nextLine(
     if (next.kind === "demarrage") return t.starts(day);
     if (next.kind === "travaux") return t.until(formatDayNear(next.at, now));
   }
+  // Visite passée : le chef et l'ouvrier, qui ne font pas le devis, le savent aussi.
+  if (next.kind === "devis_a_envoyer") return l.quoteToSend;
   if (r.status === "devis_envoye" && sentAt) return t.sentOn(formatDayNear(sentAt, now));
   return l.next[r.status];
 }

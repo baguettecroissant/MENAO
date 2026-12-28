@@ -250,6 +250,7 @@ export function ExpenseForm({
     values.reference.trim() && f.more.reference(values.reference.trim()),
     values.dueOn && f.more.due(formatDayMonthAbbr(values.dueOn)),
     values.kind !== "facture" && t.kinds[values.kind as keyof typeof t.kinds],
+    values.notes.trim() && f.more.note,
   ]
     .filter(Boolean)
     .join(" · ");

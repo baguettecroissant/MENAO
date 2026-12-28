@@ -104,6 +104,18 @@ export function InvoiceList({
     const label = t.einvoiceSend.states[m.state] ?? null;
     return label && m.note ? t.einvoiceSend.withNote(label, m.note) : label;
   };
+  /** Facture libre ou de situation pas encore réglée, avoirs et retenue déduits. */
+  const isToPay = (i: InvoiceListItem) =>
+    (i.kind === "libre" || i.kind === "situation") &&
+    !i.paid_on &&
+    i.total_ttc_cents - (credited.get(i.id) ?? 0) - (i.retention_cents ?? 0) > 0;
+  /** Facture refusée par le client pro (lot 122), à corriger et renvoyer. */
+  const refusedBy = (i: InvoiceListItem) => {
+    const electronic = electronicOf(i);
+    return electronic?.source === "emission" && electronic.state === "refusee" ? electronic : null;
+  };
+  const isToCorrect = (i: InvoiceListItem) =>
+    i.kind !== "avoir" && i.total_ttc_cents > (credited.get(i.id) ?? 0) && refusedBy(i) !== null;
   const figures = invoiceFigures(
     invoices.map((i) => ({
       issuedOn: i.issued_on,
@@ -158,7 +170,22 @@ export function InvoiceList({
             rows={invoices}
             dateOf={(i) => i.issued_on}
             centsOf={(i) => (i.kind === "avoir" ? -i.total_ttc_cents : i.total_ttc_cents)}
-            countOf={(rows) => t.countLine(rows.length)}
+            countOf={(rows) => {
+              const credits = rows.filter((i) => i.kind === "avoir").length;
+              const count = rows.length - credits;
+              return [count > 0 && t.countLine(count), credits > 0 && t.countCredits(credits)]
+                .filter(Boolean)
+                .join(" · ");
+            }}
+            pendingOf={(rows) => {
+              const unpaid = rows.filter(isToPay).length;
+              const toCorrect = rows.filter(isToCorrect).length;
+              return (
+                [unpaid > 0 && t.countToPay(unpaid), toCorrect > 0 && t.countRefused(toCorrect)]
+                  .filter(Boolean)
+                  .join(" · ") || null
+              );
+            }}
           >
             {(invoice) => {
               const doc = invoice.document as Snapshot;
@@ -170,16 +197,9 @@ export function InvoiceList({
               // Un avoir porte sur le TTC ; le client, lui, paie le TTC moins la retenue.
               const remainingCents = invoice.total_ttc_cents - creditedCents;
               const avoir = invoice.kind === "avoir";
-              const toPay =
-                (invoice.kind === "libre" || invoice.kind === "situation") &&
-                !invoice.paid_on &&
-                remainingCents - retentionCents > 0;
+              const toPay = isToPay(invoice);
               // Facture refusée par le client pro (lot 122) : avoir prérempli, l'artisan valide.
-              const electronic = electronicOf(invoice);
-              const refused =
-                electronic?.source === "emission" && electronic.state === "refusee"
-                  ? electronic
-                  : null;
+              const refused = refusedBy(invoice);
               const menu = manage
                 ? [
                     ...(toPay

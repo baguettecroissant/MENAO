@@ -69,6 +69,7 @@ export function MoneyEnsembleView({
             <MoneyLines
               quotes={follow}
               overview={followed ? overview : null}
+              allGood={overview !== null && model.figures.toCollect.cents === 0}
               now={now}
               base={base}
             />
@@ -232,7 +233,7 @@ function ChantierMargins({ model: { chantierProfits }, base }: { model: Model; b
         {chantierProfits.map((p) => (
           <li key={p.chantierId}>
             <Link
-              href={`${base}/chantiers/${p.chantierId}` as Route}
+              href={`${base}/chantiers/${p.chantierId}?onglet=argent` as Route}
               aria-label={t.openProfit(p.title)}
               className="flex items-center gap-3 px-4 py-3 hover:bg-background focus-visible:bg-background focus-visible:outline-none sm:px-5"
             >

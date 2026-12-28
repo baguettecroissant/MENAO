@@ -7,6 +7,7 @@ import {
   SECRETARY_VOICES,
   defaultSecretaryGreeting,
   hoursPhrase,
+  parisToday,
   phoneToE164,
   secretaryGreeting,
   secretaryGreetingNoted,
@@ -131,6 +132,7 @@ export function SecretarySettings({
   const [values, setValues] = useState(settings);
   const [spoken, setSpoken] = useState(Boolean(settings.spokenName));
   const [phoneError, setPhoneError] = useState(false);
+  const [today] = useState(parisToday);
   const refreshed = useRefreshed(SECRETARY_KEY);
   const { status, error, push, retry } = useAutosave(async (next: SecretaryValues) => {
     const result = await saveSecretary(next, company);
@@ -265,9 +267,13 @@ export function SecretarySettings({
           icon={CalendarDays}
           title={tl.bookTitle}
           detail={
-            values.canBook
-              ? tl.booksSome(t.visitChoices[values.visitMinutes] ?? "")
-              : tl.booksNone(capitalize(words.il))
+            !values.canBook ? (
+              tl.booksNone(capitalize(words.il))
+            ) : hours.length === 0 ? (
+              <span className="font-medium text-warning">{tl.hoursNone}</span>
+            ) : (
+              tl.booksSome(t.visitChoices[values.visitMinutes] ?? "")
+            )
           }
         >
           <Toggle
@@ -377,7 +383,12 @@ export function SecretarySettings({
         <Fold
           icon={NotebookPen}
           title={t.knowTitle(words.il)}
-          detail={extras?.notice || values.instructions.trim() || t.knowText}
+          detail={
+            // Une consigne dont la date est passée n'est plus donnée à la secrétaire.
+            extras?.notice && extras.noticeUntil && extras.noticeUntil < today
+              ? tl.nowOver(dayLabel(extras.noticeUntil))
+              : extras?.notice || values.instructions.trim() || t.knowText
+          }
         >
           {(extras?.notice || values.instructions.trim()) && (
             <p className="text-sm text-label">{t.knowText}</p>
@@ -447,9 +458,7 @@ function NoticeField({ notice, until }: { notice: string | null; until: string |
   const [saved, setSaved] = useState({ text: notice ?? "", end: until ?? "" });
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const [today] = useState(() =>
-    new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date()),
-  );
+  const [today] = useState(parisToday);
   const refreshed = useRefreshed(SECRETARY_KEY);
   const over = saved.text !== "" && saved.end !== "" && saved.end < today;
   const dirty = text.trim() !== saved.text || (text.trim() !== "" && end !== saved.end);

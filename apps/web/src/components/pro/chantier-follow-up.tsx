@@ -214,7 +214,7 @@ export function ArtisanFollowUpView({
   /** Ce que la place dans l'équipe permet (ADR 0241) ; tout par défaut (patron, exemples). */
   rights?: ChantierRights;
   /** « Avenants » (lot 112 F1), avec les devis et factures ; `count` pour le résumé. */
-  amendments?: { count: number; block: ReactNode } | null;
+  amendments?: { summary: string | null; block: ReactNode } | null;
   /** « Équipe sur ce chantier » pour le patron ou le chef. */
   team?: { names: string; form: ReactNode } | null;
 }) {
@@ -325,6 +325,11 @@ export function ArtisanFollowUpView({
         ? balancePayment === null && balanceCents > 0
         : false,
   );
+  // Tranche du démarrage due et pas encore reçue : la ligne « Argent » s'ouvre et le dit.
+  const startDue =
+    rights.money &&
+    settleKind === "demarrage" &&
+    ["en_cours", "travaux_termines", "reserves_a_lever"].includes(status);
   // La date de démarrage reste à fixer (même règle que la liste : chantierTask, @menao/core).
   const toStart =
     rights.decisions && (status === "acompte_paye" || (status === "planifie" && !startAt));
@@ -444,7 +449,7 @@ export function ArtisanFollowUpView({
       : invoices.length > 0
         ? st.lines.invoices(invoices.length)
         : null,
-    amendments && amendments.count > 0 ? st.lines.amendments(amendments.count) : null,
+    amendments?.summary,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -648,9 +653,18 @@ export function ArtisanFollowUpView({
                 id="argent"
                 icon={Wallet}
                 title={st.lines.money}
-                detail={st.lines.moneyOf(formatEuros(paidCents), formatEuros(totalCents))}
+                detail={
+                  <>
+                    {st.lines.moneyOf(formatEuros(paidCents), formatEuros(totalCents))}
+                    {startDue && (
+                      <span className="font-medium text-warning"> · {st.lines.startDue}</span>
+                    )}
+                  </>
+                }
                 trailing={<PaidBar paidCents={paidCents} totalCents={totalCents} />}
-                open={line === "argent"}
+                open={
+                  line === "argent" || startDue || (settle !== null && onsitePaymentUntil !== null)
+                }
               >
                 <ChantierMoney
                   totalCents={quote.total_ttc_cents}

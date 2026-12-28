@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { notFound, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PageLoading } from "@/components/page-loading";
-import { ChantierAmendments } from "@/components/pro/chantier-amendments";
+import { amendmentsSummary, ChantierAmendments } from "@/components/pro/chantier-amendments";
 import { ChantierAppointmentView } from "@/components/pro/chantier-appointment";
 import { ArtisanFollowUpView } from "@/components/pro/chantier-follow-up";
 import { ChantierTeamForm } from "@/components/pro/chantier-team";
@@ -61,7 +61,7 @@ export function ChantierScreen({ params }: ScreenProps) {
   const amendments =
     view.rights.decisions && (canAmend(status) || view.amendments.length > 0)
       ? {
-          count: view.amendments.length,
+          summary: amendmentsSummary(view.amendments),
           block: (
             <ChantierAmendments chantierId={id} status={status} amendments={view.amendments} />
           ),

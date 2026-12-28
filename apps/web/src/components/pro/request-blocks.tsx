@@ -143,6 +143,7 @@ export function RequestDetails({
     [st.detail.lieu, type ?? (r.lieu_type ? s.lieux[r.lieu_type] : null)],
     [h.surface, l.surfaceValue(home?.surface_m2 ?? null, home?.pieces ?? null) || null],
     [st.detail.rooms, roomsLine(r) || null],
+    [st.detail.trade, r.trade],
     [st.detail.works, r.work_types.join(", ") || null],
     [h.year, home?.annee_construction ? String(home.annee_construction) : null],
     [h.heating, home?.chauffage ? (l.chauffages[home.chauffage] ?? null) : null],
@@ -154,7 +155,17 @@ export function RequestDetails({
         ]
       : []),
   ].filter((item): item is [string, string] => Boolean(item[1]));
-  return <Facts items={items} />;
+  return (
+    <>
+      <Facts items={items} />
+      {full && r.autres_metiers.length > 0 && (
+        // Chantier à plusieurs métiers (ADR 0167) : utile aussi au moment de préparer le devis.
+        <p className="rounded-input bg-primary-softer px-4 py-3 text-sm text-primary-strong">
+          {t.otherTrades(r.autres_metiers.join(", "))}
+        </p>
+      )}
+    </>
+  );
 }
 
 /** Quand rappeler le client. */
@@ -242,6 +253,11 @@ export function RequestContact({ detail: r }: { detail: RequestDetail }) {
         )}
       </div>
       <RequestCallback detail={r} />
+      {r.hors_zone && (
+        <p className="rounded-input bg-warning-soft px-3 py-2 text-sm text-warning">
+          {t.outsideZone}
+        </p>
+      )}
     </div>
   );
 }
