@@ -3,74 +3,22 @@ import {
   type AvailabilityStatus,
   type AvailableFromChoice,
 } from "@menao/core";
-import {
-  CalendarClock,
-  CircleCheck,
-  CirclePause,
-  Palmtree,
-  type LucideIcon,
-} from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { DateTimeFields } from "@/components/date-time-fields";
+import { FicheButton } from "@/components/pro/fiche-kit";
+import { DateField, ToolSwitch } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
 import { formatDayMonth, formatDayMonthShort } from "@/lib/format";
 import { setAvailableFrom, setPaused } from "@/lib/pro-availability";
-import {
-  CardHeading,
-  FicheButton,
-  FicheCard,
-  TAG_TONES,
-  type FicheTone,
-} from "@/components/pro/fiche-kit";
-import { IconSquare } from "@/components/pro/tools-kit";
-import { Chip, Notice } from "@/ui";
+import { Chip, Notice, Tappable, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proAvailability;
-const { colors, font, radius, spacing } = theme;
-
-type Outcome = { success: string } | { error: string };
-
-const LOOK: Record<AvailabilityStatus["kind"], { icon: LucideIcon; tone: FicheTone }> = {
-  disponible: { icon: CircleCheck, tone: "success" },
-  a_partir_du: { icon: CalendarClock, tone: "primary" },
-  pause: { icon: CirclePause, tone: "warning" },
-  conges: { icon: Palmtree, tone: "warning" },
-};
-
-function statusText(status: AvailabilityStatus): { title: string; text: string } {
-  switch (status.kind) {
-    case "pause":
-      return t.status.pause;
-    case "conges":
-      return {
-        title: t.status.conges.title(formatDayMonth(status.until)),
-        text: t.status.conges.text,
-      };
-    case "a_partir_du":
-      return {
-        title: t.status.aPartirDu.title(formatDayMonth(status.date)),
-        text: t.status.aPartirDu.text,
-      };
-    default:
-      return t.status.disponible;
-  }
-}
-
-function OutcomeNotice({ outcome }: { outcome: Outcome | null }) {
-  if (!outcome) return null;
-  return "error" in outcome ? (
-    <Notice tone="error">{outcome.error}</Notice>
-  ) : (
-    <Notice tone="success">{outcome.success}</Notice>
-  );
-}
+const { colors, font, spacing } = theme;
 
 /**
- * Statut de disponibilité (F-44), comme sur le site : recevoir ou non de nouvelles demandes
- * (pause), et date à partir de laquelle un nouveau chantier peut commencer. Refonte « Nette »
- * (lot 8) : carte colorée « VOTRE STATUT » (vert si disponible), puis la date dans sa carte.
+ * Recevoir ou non de nouvelles demandes (F-44 ; F-455), comme sur le site : un interrupteur, et la
+ * date des prochains chantiers possibles, à changer d'un toucher.
  */
 export function StatusCard({
   status,
@@ -83,86 +31,121 @@ export function StatusCard({
   paused: boolean;
   availableFrom: string | null;
   today: string;
-  onChanged: () => void;
+  onChanged: () => Promise<void>;
 }) {
-  const { icon, tone } = LOOK[status.kind];
-  const c = TAG_TONES[tone];
-  const { title, text } = statusText(status);
-  const [pending, setPending] = useState(false);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
-  // La date (congés, reprise) se lit sous le mot court ; « Disponible » et « En pause » s'en passent.
-  const dated = status.kind === "conges" || status.kind === "a_partir_du";
+  // Le geste se voit tout de suite, sans attendre la réponse.
+  const [wanted, setWanted] = useState<boolean | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const on = wanted ?? !paused;
+  const saved = availableFrom && availableFrom > today ? availableFrom : null;
 
-  async function togglePause() {
-    setPending(true);
-    const result = await setPaused(!paused);
-    setPending(false);
-    setOutcome(result);
-    if ("success" in result) onChanged();
+  async function toggle(next: boolean) {
+    setWanted(next);
+    setError(null);
+    const result = await setPaused(!next);
+    if ("error" in result) setError(result.error);
+    else {
+      toast.success(result.success);
+      await onChanged();
+    }
+    setWanted(null);
   }
 
   return (
-    <>
-      <View style={[styles.status, { backgroundColor: c.bg }]}>
-        <View style={styles.head}>
-          <IconSquare icon={icon} tone={tone} size={44} white />
-          <View style={styles.headText}>
-            <Text style={[styles.eyebrow, { color: c.fg }]}>{t.status.title.toUpperCase()}</Text>
-            <Text role="heading" style={styles.title}>
-              {t.status.short[status.kind]}
+    <View style={styles.card}>
+      <View style={styles.head}>
+        <View style={styles.texts}>
+          <Text role="heading" style={styles.title}>
+            {status.kind === "pause"
+              ? t.status.pause.title
+              : status.kind === "conges"
+                ? t.status.conges.title(formatDayMonth(status.until))
+                : t.status.title}
+          </Text>
+          {status.kind === "pause" || status.kind === "conges" ? (
+            <Text style={styles.text}>{t.status[status.kind].text}</Text>
+          ) : (
+            <Text style={styles.text}>
+              {t.from.lead}{" "}
+              <Text style={styles.when}>
+                {saved ? t.from.since(formatDayMonth(saved)) : t.from.nowShort}
+              </Text>
             </Text>
-            {dated ? <Text style={styles.dated}>{title}</Text> : null}
-            <Text style={styles.text}>{text}</Text>
-          </View>
+          )}
         </View>
-        <FicheButton
-          label={paused ? t.status.resumeAction : t.status.pauseAction}
-          variant={paused ? "primary" : "secondary"}
-          onPress={() => void togglePause()}
-          loading={pending}
+        <ToolSwitch
+          label={t.status.toggle}
+          value={on}
+          disabled={wanted !== null}
+          tone="primary"
+          onChange={(next) => void toggle(next)}
         />
-        <OutcomeNotice outcome={outcome} />
       </View>
-      <FicheCard gap={3}>
-        <AvailableFrom availableFrom={availableFrom} today={today} onChanged={onChanged} />
-      </FicheCard>
-    </>
+      {error ? <Notice tone="error">{error}</Notice> : null}
+      <Tappable
+        role="button"
+        aria-expanded={choosing}
+        hitSlop={8}
+        onPress={() => setChoosing((v) => !v)}
+        style={styles.change}
+      >
+        <Text style={styles.changeText}>{t.from.change}</Text>
+      </Tappable>
+      {choosing ? (
+        <AvailableFrom
+          saved={saved}
+          today={today}
+          onSaved={async () => {
+            await onChanged();
+            setChoosing(false);
+          }}
+        />
+      ) : null}
+    </View>
   );
 }
 
-/** « Nouveaux chantiers à partir du » : raccourcis (1 ou 2 semaines, 1 mois) ou autre date. */
+/** Date des prochains chantiers possibles : quatre choix, ou une autre date. */
 function AvailableFrom({
-  availableFrom,
+  saved,
   today,
-  onChanged,
+  onSaved,
 }: {
-  availableFrom: string | null;
+  saved: string | null;
   today: string;
-  onChanged: () => void;
+  onSaved: () => Promise<void>;
 }) {
   const choices = availableFromChoices(today);
-  const saved = availableFrom && availableFrom > today ? availableFrom : null;
   const matching = choices.find((c) => c.date === saved)?.key ?? null;
   const [other, setOther] = useState(saved !== null && matching === null);
-  const [otherDate, setOtherDate] = useState<string | null>(saved);
+  const [otherDate, setOtherDate] = useState(saved ?? today);
   const [pending, setPending] = useState(false);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const label = (key: AvailableFromChoice, date: string | null) =>
     date ? t.from.choiceLabel(t.from.choices[key], formatDayMonthShort(date)) : t.from.choices[key];
 
   async function save(value: string) {
     if (pending) return;
     setPending(true);
+    setError(null);
     const result = await setAvailableFrom(value);
+    if ("error" in result) setError(result.error);
+    else {
+      toast.success(result.success);
+      await onSaved();
+    }
     setPending(false);
-    setOutcome(result);
-    if ("success" in result) onChanged();
   }
 
   return (
     <View style={styles.from}>
-      <CardHeading title={t.from.title} size={17} />
-      <Text style={styles.text}>{t.from.text}</Text>
+      <View style={styles.fromHead}>
+        <Text role="heading" style={styles.fromTitle}>
+          {t.from.title}
+        </Text>
+        <Text style={styles.text}>{t.from.text}</Text>
+      </View>
       <View style={styles.chips}>
         {choices.map(({ key, date }) => (
           <Chip
@@ -179,48 +162,57 @@ function AvailableFrom({
       </View>
       {other ? (
         <>
-          <DateTimeFields
+          <DateField
+            label={t.from.otherLabel}
             date={otherDate}
             minDate={today}
-            dateLabel={t.from.otherLabel}
             onDate={setOtherDate}
-            compact
           />
-          <FicheButton
-            label={t.from.save}
-            variant="secondary"
-            onPress={() => void save(otherDate ?? "")}
-            loading={pending}
-          />
+          <FicheButton label={t.from.save} onPress={() => void save(otherDate)} loading={pending} />
         </>
       ) : null}
-      {outcome && "error" in outcome ? (
-        <Notice tone="error">{outcome.error}</Notice>
-      ) : (
-        <Text role="status" style={styles.small}>
-          {(outcome ? `${outcome.success} ` : "") +
-            (saved ? t.from.current(formatDayMonth(saved)) : t.from.now)}
-        </Text>
-      )}
+      {error ? <Notice tone="error">{error}</Notice> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  status: { gap: spacing(4), borderRadius: radius.card, padding: spacing(5) },
-  head: { flexDirection: "row", alignItems: "flex-start", gap: spacing(3.5) },
-  headText: { flex: 1, gap: 2 },
-  eyebrow: { fontFamily: font.bold, fontSize: 13, letterSpacing: 0.5 },
+  card: {
+    gap: spacing(1.5),
+    padding: spacing(4),
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    boxShadow: theme.cardShadow,
+  },
+  head: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
+  texts: { flex: 1, minWidth: 0, gap: 2 },
   title: {
     fontFamily: font.display,
-    fontSize: 22,
-    lineHeight: 27,
+    fontSize: 18,
+    lineHeight: 23,
     letterSpacing: -0.4,
     color: colors.foreground,
   },
-  dated: { fontFamily: font.semibold, fontSize: 14, lineHeight: 20, color: colors.foreground },
-  text: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
-  from: { gap: spacing(3) },
+  text: {
+    fontFamily: font.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: -0.15,
+    color: colors["muted-foreground"],
+  },
+  when: { fontFamily: font.semibold, color: colors.foreground },
+  change: { alignSelf: "flex-start", minHeight: 32, justifyContent: "center" },
+  changeText: { fontFamily: font.semibold, fontSize: 15, color: colors.ink },
+  from: {
+    gap: spacing(3),
+    marginTop: spacing(2),
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: spacing(4),
+  },
+  fromHead: { gap: 3 },
+  fromTitle: { fontFamily: font.semibold, fontSize: 16, color: colors.foreground },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
-  small: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
 });

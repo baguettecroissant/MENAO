@@ -4526,9 +4526,8 @@ const texts = {
     tipPoints: (n: number) => `+${n} point${n > 1 ? "s" : ""}`,
     progressHint:
       "Vos avis et votre réactivité feront progresser votre score au fil de vos chantiers.",
-    planningUpdated: (date: string) => `Planning confirmé le ${date}.`,
-    planningNever: "Planning jamais confirmé.",
-    planningHint: "Confirmez-le chaque semaine, même sans changement.",
+    planningUpdated: (date: string) => `Planning confirmé le ${date}`,
+    planningNever: "Confirmez votre planning chaque semaine.",
     confirm: "Mon planning est à jour",
     confirmed: "Merci, votre planning est confirmé.",
     error: "Votre score n'a pas pu être chargé.",
@@ -5678,23 +5677,11 @@ const texts = {
   /** « Mes disponibilités » de l'artisan (F-44) : mêmes textes que l'espace pro du site. */
   proAvailability: {
     title: "Mes disponibilités",
-    intro:
-      "Choisissez quand vous recevez de nouvelles demandes, vos horaires de travail, vos absences, et retrouvez votre agenda MENAO dans celui de votre téléphone.",
     error:
       "Impossible d'afficher vos disponibilités pour le moment. Réessayez dans quelques instants.",
     status: {
-      title: "Votre statut",
-      // Mot court de la carte de statut (refonte « Nette », lot 8).
-      short: {
-        disponible: "Disponible",
-        a_partir_du: "Disponible",
-        pause: "En pause",
-        conges: "En congés",
-      } as Record<"disponible" | "a_partir_du" | "pause" | "conges", string>,
-      disponible: {
-        title: "Vous recevez de nouvelles demandes",
-        text: "Vous apparaissez dans les recherches des particuliers de votre zone.",
-      },
+      title: "Je reçois des demandes",
+      toggle: "Recevoir de nouvelles demandes",
       pause: {
         title: "En pause",
         text: "Vous n'apparaissez plus dans les recherches. Vos chantiers en cours et vos rendez-vous ne changent pas.",
@@ -5703,17 +5690,15 @@ const texts = {
         title: (until: string) => `En congés jusqu'au ${until}`,
         text: "Vous n'apparaissez plus dans les recherches pendant votre absence, et vous y réapparaissez de vous-même le lendemain.",
       },
-      aPartirDu: {
-        title: (date: string) => `Nouveaux chantiers à partir du ${date}`,
-        text: "Vous apparaissez dans les recherches avec la mention « Disponible à partir du » et cette date.",
-      },
-      pauseAction: "Me mettre en pause",
-      resumeAction: "Reprendre les demandes",
       paused: "Vous êtes en pause : vous n'apparaissez plus dans les recherches.",
       resumed: "Vous recevez de nouveau des demandes.",
     },
     from: {
       title: "Nouveaux chantiers à partir du",
+      lead: "Chantiers possibles",
+      nowShort: "dès maintenant",
+      since: (date: string) => `à partir du ${date}`,
+      change: "Changer la date",
       text: "Carnet bien rempli ? Indiquez quand vous pouvez commencer un nouveau chantier : vous restez visible, avec cette date sur votre profil.",
       choices: {
         maintenant: "Dès maintenant",
@@ -5726,18 +5711,20 @@ const texts = {
       otherLabel: "Date de disponibilité",
       save: "Enregistrer la date",
       saved: "Date enregistrée.",
-      current: (date: string) => `Enregistré : à partir du ${date}`,
-      now: "Enregistré : dès maintenant",
       errors: {
         invalide: "Choisissez une date valide.",
         tropLoin: "Choisissez une date dans l'année à venir.",
       },
     },
     hours: {
-      title: "Horaires de travail",
+      title: "Vos horaires",
+      cancel: "Annuler",
+      daySpan: (from: string, to: string) => `${from} à ${to}`,
+      and: " et ",
+      perWeek: (total: string) => `\u00a0·\u00a0${total}`,
+      openDays: (n: number) => `${n}\u00a0jour${n > 1 ? "s" : ""} par semaine`,
       text: "Ils servent à vous proposer des créneaux de rendez-vous libres et s'affichent dans votre agenda. Ils ne sont pas publiés sur votre profil.",
       open: (day: string) => `Ouvert le ${day}`,
-      openShort: "Ouvert",
       closed: "Fermé",
       addRange: "Ajouter une plage",
       addRangeTo: (day: string) => `Ajouter une plage le ${day}`,
@@ -5775,8 +5762,8 @@ const texts = {
       title: "Congés et absences",
       text: "Pendant une absence, vous n'apparaissez plus dans les recherches et votre profil indique que vous êtes indisponible. Vos chantiers en cours et vos rendez-vous ne changent pas.",
       empty: "Aucune absence prévue.",
-      planned: "Absences prévues",
-      addTitle: "Ajouter une absence",
+      open: "Ajouter",
+      more: (n: number) => ` · et ${n} autre${n > 1 ? "s" : ""}`,
       from: "Premier jour",
       to: "Dernier jour",
       label: "Motif (facultatif, visible par vous seul)",
@@ -5796,6 +5783,15 @@ const texts = {
         trop_longue: "Une absence dure un an au plus.",
         trop_loin: "Une absence se déclare au plus un an à l'avance.",
       },
+    },
+    // La ligne « Agenda de mon téléphone » : le calendrier de ce téléphone, puis l'abonnement.
+    phone: {
+      title: "Agenda de mon téléphone",
+      brief: "Google, Apple ou Outlook",
+      open: "Relier",
+      linked: (ago: string | null) => (ago ? `Relié · synchronisé ${ago}` : "Relié"),
+      feedLinked: (ago: string | null) => (ago ? `Relié · lu ${ago}` : "Lien créé, pas encore lu"),
+      lost: "Accès au calendrier retiré",
     },
     sync: {
       title: "Synchroniser avec votre agenda",
@@ -6807,7 +6803,6 @@ const texts = {
   },
   /** Synchronisation avec le calendrier du téléphone (ADR 0203). */
   phoneCalendar: {
-    title: "Calendrier de votre téléphone",
     text: "Vos rendez-vous MENAO apparaissent tout de suite dans votre calendrier (iCloud, Google, Outlook…), et MENAO tient compte de vos autres rendez-vous.",
     privacy:
       "MENAO ne lit que les heures de début et de fin de vos autres rendez-vous, jamais leur titre ni leur détail.",

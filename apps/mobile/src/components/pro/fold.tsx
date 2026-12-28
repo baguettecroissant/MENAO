@@ -158,10 +158,13 @@ export function FoldLine({ children, ...line }: Line & { children?: ReactNode })
 export function Fold({
   open: openAtFirst = false,
   flush = false,
+  action,
   children,
   ...line
 }: Line & {
   open?: boolean;
+  /** Bouton à la place de la flèche tant que la ligne est fermée (« Ajouter »). */
+  action?: string;
   /** Contenu bord à bord (une liste), sans marge. */
   flush?: boolean;
   children: ReactNode;
@@ -183,9 +186,15 @@ export function Fold({
         style={styles.line}
       >
         <Body {...line} />
-        <View style={open && styles.turned}>
-          <ChevronDown size={20} color={colors["subtle-foreground"]} />
-        </View>
+        {action && !open ? (
+          <View style={styles.action}>
+            <Text style={styles.actionText}>{action}</Text>
+          </View>
+        ) : (
+          <View style={open && styles.turned}>
+            <ChevronDown size={20} color={colors["subtle-foreground"]} />
+          </View>
+        )}
       </Tappable>
       {mounted ? (
         <Animated.View
@@ -250,6 +259,16 @@ const styles = StyleSheet.create({
     color: colors["muted-foreground"],
   },
   alert: { fontFamily: font.semibold },
+  action: {
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: spacing(4),
+    borderRadius: theme.radius.pill,
+    borderWidth: 1,
+    borderColor: colors["border-strong"],
+    backgroundColor: colors.surface,
+  },
+  actionText: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
   turned: { transform: [{ rotate: "180deg" }] },
   content: {
     gap: spacing(4),

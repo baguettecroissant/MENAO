@@ -358,11 +358,14 @@ export function ToolSwitch({
   value,
   onChange,
   disabled = false,
+  tone = "success",
 }: {
   label: string;
   value: boolean;
   onChange: (value: boolean) => void;
   disabled?: boolean;
+  /** « primary » : bleu, dans « Mes disponibilités » comme sur le site. */
+  tone?: "success" | "primary";
 }) {
   return (
     <Switch
@@ -374,7 +377,7 @@ export function ToolSwitch({
         haptic.select();
         onChange(next);
       }}
-      trackColor={{ true: colors.success, false: colors["border-strong"] }}
+      trackColor={{ true: colors[tone], false: colors["border-strong"] }}
       thumbColor={colors.surface}
       // iOS le colle en haut de sa rangée : au milieu, à côté de son libellé.
       style={styles.switch}

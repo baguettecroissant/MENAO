@@ -1,9 +1,10 @@
-import { Check, ShieldCheck, Smartphone } from "lucide-react-native";
+import { Check, ShieldCheck } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
-import { Linking, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { FicheButton } from "@/components/pro/fiche-kit";
+import { ToolSwitch } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
 import { formatAgo } from "@/lib/format";
-import { haptic } from "@/lib/haptics";
 import {
   clearPhoneBusy,
   defaultReadCalendars,
@@ -20,19 +21,14 @@ import {
   type PhoneCalendarInfo,
   type PhoneCalendarPrefs,
 } from "@/lib/phone-calendar";
-import { Button, Card, LinkText, Notice } from "@/ui";
+import { LinkText, Notice } from "@/ui";
 import { theme } from "@/ui/theme";
-import { IconSquare } from "@/components/pro/tools-kit";
 
 const t = fr.phoneCalendar;
 const { colors, font, radius, spacing } = theme;
 
-/**
- * « Calendrier de votre téléphone » (ADR 0203) : écrire les rendez-vous MENAO dans un calendrier
- * du téléphone, et tenir compte des autres rendez-vous des calendriers choisis. Réglages propres
- * à ce téléphone ; l'abonnement .ics reste proposé en dessous pour les autres appareils.
- */
-export function PhoneCalendarCard() {
+/** Le calendrier du téléphone : accès, réglages et dernière synchronisation. */
+export function usePhoneCalendar() {
   const [permission, setPermission] = useState<CalendarPermission | null>(null);
   const [calendars, setCalendars] = useState<PhoneCalendarInfo[]>([]);
   const [prefs, setPrefs] = useState<PhoneCalendarPrefs | null>(null);
@@ -88,17 +84,50 @@ export function PhoneCalendarCard() {
     }
   }
 
-  if (!phoneCalendarSupported || permission === null || prefs === null) return null;
+  async function allow() {
+    const status = await requestPhoneCalendarPermission();
+    setPermission(status);
+    if (status !== "granted") return;
+    const list = await listPhoneCalendars().catch(() => []);
+    setCalendars(list);
+    // Premier accès : les deux réglages activés, avec les calendriers proposés.
+    await update({
+      writeTo: await defaultWritableCalendar(list),
+      readFrom: await defaultReadCalendars().catch(() => []),
+    });
+  }
+
+  const chosen = prefs !== null && (prefs.writeTo !== null || prefs.readFrom.length > 0);
+  return {
+    ready: phoneCalendarSupported && permission !== null && prefs !== null,
+    permission,
+    calendars,
+    prefs,
+    last,
+    syncing,
+    outcome,
+    /** Relié : l'accès est donné et au moins un réglage est en marche. */
+    linked: permission === "granted" && chosen,
+    /** Relié auparavant, mais l'accès a été retiré dans les réglages du téléphone. */
+    lost: permission === "denied" && chosen,
+    update,
+    sync,
+    allow,
+  };
+}
+
+/**
+ * Le calendrier de ce téléphone (ADR 0203) : y écrire les rendez-vous MENAO, et tenir compte des
+ * autres rendez-vous des calendriers choisis. Réglages propres à ce téléphone, dans la ligne
+ * « Agenda de mon téléphone » (F-455) ; l'abonnement .ics suit, pour les autres appareils.
+ */
+export function PhoneCalendarSettings({ phone }: { phone: ReturnType<typeof usePhoneCalendar> }) {
+  const { permission, calendars, prefs, last, syncing, outcome, update, sync, allow } = phone;
+  if (!phone.ready || prefs === null) return null;
   const writable = calendars.filter((c) => c.writable);
 
   return (
-    <Card>
-      <View style={styles.titleRow}>
-        <IconSquare icon={Smartphone} size={36} />
-        <Text role="heading" style={styles.heading}>
-          {t.title}
-        </Text>
-      </View>
+    <View style={styles.settings}>
       <Text style={styles.text}>{t.text}</Text>
 
       {permission !== "granted" ? (
@@ -108,21 +137,7 @@ export function PhoneCalendarCard() {
             <LinkText label={t.openSettings} onPress={() => void Linking.openSettings()} />
           </View>
         ) : (
-          <Button
-            label={t.allow}
-            onPress={async () => {
-              const status = await requestPhoneCalendarPermission();
-              setPermission(status);
-              if (status !== "granted") return;
-              const list = await listPhoneCalendars().catch(() => []);
-              setCalendars(list);
-              // Premier accès : les deux réglages activés, avec les calendriers proposés.
-              await update({
-                writeTo: await defaultWritableCalendar(list),
-                readFrom: await defaultReadCalendars().catch(() => []),
-              });
-            }}
-          />
+          <FicheButton label={t.allow} tall onPress={() => void allow()} />
         )
       ) : (
         <>
@@ -189,7 +204,12 @@ export function PhoneCalendarCard() {
           {prefs.writeTo !== null || prefs.readFrom.length > 0 ? (
             <View style={styles.group}>
               <Text style={styles.small}>{last ? t.lastSync(formatAgo(last)) : t.neverSynced}</Text>
-              <Button label={t.syncNow} variant="secondary" loading={syncing} onPress={sync} />
+              <FicheButton
+                label={t.syncNow}
+                variant="secondary"
+                loading={syncing}
+                onPress={() => void sync()}
+              />
             </View>
           ) : null}
           <View style={styles.privacy}>
@@ -198,7 +218,7 @@ export function PhoneCalendarCard() {
           </View>
         </>
       )}
-    </Card>
+    </View>
   );
 }
 
@@ -214,16 +234,7 @@ function Toggle({
   return (
     <View style={styles.toggle}>
       <Text style={[styles.label, styles.flex]}>{label}</Text>
-      <Switch
-        accessibilityLabel={label}
-        value={value}
-        onValueChange={(next) => {
-          haptic.select();
-          onChange(next);
-        }}
-        trackColor={{ true: colors.primary, false: colors["border-strong"] }}
-        thumbColor={colors.surface}
-      />
+      <ToolSwitch label={label} value={value} tone="primary" onChange={onChange} />
     </View>
   );
 }
@@ -264,14 +275,7 @@ function CalendarRow({
 }
 
 const styles = StyleSheet.create({
-  titleRow: { flexDirection: "row", alignItems: "center", gap: spacing(2.5) },
-  heading: {
-    flexShrink: 1,
-    fontFamily: font.display,
-    fontSize: 16,
-    letterSpacing: -0.3,
-    color: colors.foreground,
-  },
+  settings: { gap: spacing(3) },
   text: {
     fontFamily: font.regular,
     fontSize: 14,

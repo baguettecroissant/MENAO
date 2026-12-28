@@ -15,16 +15,17 @@ import {
   type WeekHours,
   type Weekday,
 } from "@menao/core";
-import { Copy, Plus, Trash2 } from "lucide-react-native";
+import { Copy, Pencil, Plus, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { CompactTimePicker } from "@/components/date-time-fields";
-import { CardHeading, FicheButton, FicheCard } from "@/components/pro/fiche-kit";
+import { FicheButton } from "@/components/pro/fiche-kit";
+import { WeekGlance, weekText, weekTotal } from "@/components/availability/week-glance";
 import { ToolSwitch } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
 import { formatHour } from "@/lib/format";
 import { saveHours } from "@/lib/pro-availability";
-import { Chip, Notice } from "@/ui";
+import { Chip, Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proAvailability.hours;
@@ -38,16 +39,17 @@ const rangesText = (ranges: readonly DayRange[]) =>
   ranges.map((r) => `${formatHour(r.start)} – ${formatHour(r.end)}`).join(" · ");
 
 /**
- * Horaires de travail de la semaine (F-44), comme sur le site : jusqu'à trois plages par jour,
- * modèles courants, recopie du lundi. Enregistrés en une fois, après les contrôles de
- * `@menao/core`. Refonte « Nette » (lot 8) : une ligne par jour (interrupteur, plages en clair,
- * « Modifier » qui déplie les heures du jour).
+ * Horaires de travail de la semaine (F-44 ; F-455), comme sur le site : la semaine d'un coup d'œil,
+ * puis « Modifier » ouvre le détail. Jusqu'à trois plages par jour, modèles courants, recopie du
+ * lundi ; enregistrés en une fois, après les contrôles de `@menao/core`.
  */
 export function HoursEditor({ initial, onSaved }: { initial: HoursRange[]; onSaved: () => void }) {
+  // Sans horaires, il n'y a rien à montrer : le choix est déjà ouvert.
+  const [detail, setDetail] = useState(initial.length === 0);
   const [week, setWeek] = useState<WeekHours>(() => weekHours(initial));
   const [saved, setSaved] = useState(() => JSON.stringify(hoursOfWeek(weekHours(initial))));
   const [pending, setPending] = useState(false);
-  const [outcome, setOutcome] = useState<{ success: string } | { error: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
   // Jour dont les heures sont dépliées (« Modifier »).
   const [editing, setEditing] = useState<Weekday | null>(null);
   const hours = hoursOfWeek(week);
@@ -57,7 +59,7 @@ export function HoursEditor({ initial, onSaved }: { initial: HoursRange[]; onSav
   const total = weeklyMinutes(hours);
 
   const update = (weekday: Weekday, ranges: DayRange[]) => {
-    setOutcome(null);
+    setError(null);
     setWeek((current) => ({ ...current, [weekday]: ranges }));
   };
   const setRange = (weekday: Weekday, index: number, patch: Partial<DayRange>) =>
@@ -70,16 +72,45 @@ export function HoursEditor({ initial, onSaved }: { initial: HoursRange[]; onSav
     setPending(true);
     const result = await saveHours(hours);
     setPending(false);
-    setOutcome(result);
-    if ("success" in result) {
-      setSaved(json);
-      onSaved();
+    if ("error" in result) {
+      setError(result.error);
+      return;
     }
+    toast.success(result.success);
+    setSaved(json);
+    setEditing(null);
+    if (hours.length > 0) setDetail(false);
+    onSaved();
+  }
+
+  if (!detail) {
+    return (
+      <View style={styles.card}>
+        <View style={styles.head}>
+          <Text role="heading" style={[styles.title, styles.flex]}>
+            {t.title}
+          </Text>
+          <FicheButton
+            label={t.edit}
+            icon={Pencil}
+            variant="secondary"
+            onPress={() => setDetail(true)}
+          />
+        </View>
+        <WeekGlance week={week} />
+        <Text style={styles.text}>
+          {weekText(week)}
+          {t.perWeek(weekTotal(week))}
+        </Text>
+      </View>
+    );
   }
 
   return (
-    <FicheCard gap={3}>
-      <CardHeading title={t.title} />
+    <View style={styles.card}>
+      <Text role="heading" style={styles.title}>
+        {t.title}
+      </Text>
       <Text style={styles.text}>{t.text}</Text>
       <View aria-label={t.presetsLabel} style={styles.chips}>
         {PRESET_KEYS.map((key) => (
@@ -87,7 +118,7 @@ export function HoursEditor({ initial, onSaved }: { initial: HoursRange[]; onSav
             key={key}
             label={t.presets[key]}
             onPress={() => {
-              setOutcome(null);
+              setError(null);
               setWeek(weekHours(HOURS_PRESETS[key]));
             }}
           />
@@ -122,6 +153,7 @@ export function HoursEditor({ initial, onSaved }: { initial: HoursRange[]; onSav
                 <ToolSwitch
                   label={t.open(lower)}
                   value={open}
+                  tone="primary"
                   onChange={(value) => {
                     update(weekday, value ? [...DEFAULT_DAY_RANGES] : []);
                     if (!value && editing === weekday) setEditing(null);
@@ -192,7 +224,7 @@ export function HoursEditor({ initial, onSaved }: { initial: HoursRange[]; onSav
         aria-disabled={week[1].length === 0}
         disabled={week[1].length === 0}
         onPress={() => {
-          setOutcome(null);
+          setError(null);
           setWeek(copyMondayToWeekdays);
         }}
         style={[styles.link, week[1].length === 0 && styles.disabled]}
@@ -212,16 +244,43 @@ export function HoursEditor({ initial, onSaved }: { initial: HoursRange[]; onSav
           loading={pending}
           disabled={issue !== null || !dirty}
         />
-        {outcome && "error" in outcome ? <Notice tone="error">{outcome.error}</Notice> : null}
-        {outcome && "success" in outcome && !dirty ? (
-          <Notice tone="success">{outcome.success}</Notice>
+        {saved !== "[]" ? (
+          <FicheButton
+            label={t.cancel}
+            variant="secondary"
+            onPress={() => {
+              setWeek(weekHours(JSON.parse(saved) as HoursRange[]));
+              setError(null);
+              setEditing(null);
+              setDetail(false);
+            }}
+          />
         ) : null}
+        {error ? <Notice tone="error">{error}</Notice> : null}
       </View>
-    </FicheCard>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  card: {
+    gap: spacing(3.5),
+    padding: spacing(4),
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    boxShadow: theme.cardShadow,
+  },
+  head: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
+  flex: { flex: 1 },
+  title: {
+    fontFamily: font.display,
+    fontSize: 21,
+    lineHeight: 26,
+    letterSpacing: -0.5,
+    color: colors.foreground,
+  },
   text: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
   day: {

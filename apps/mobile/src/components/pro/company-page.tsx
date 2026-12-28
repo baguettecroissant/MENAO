@@ -42,7 +42,7 @@ import { useExamplesActive } from "@/lib/examples";
 import { formatDay } from "@/lib/format";
 import { loadPlanCard, type PlanCard } from "@/lib/plan";
 import { loadProfileHub, type ProfileHub } from "@/lib/profile-hub";
-import type { HubStatus } from "@/lib/profile-hub-status";
+import { lineSummary, type LineSummary } from "@/lib/profile-hub-status";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -141,7 +141,7 @@ function CompanyContent({
               <Row
                 icon={CreditCard}
                 title={t.money.online}
-                {...summary(hub.statuses.payments, t.money.onlineOn)}
+                {...lineSummary(hub.statuses.payments, t.money.onlineOn)}
                 href={link("/pro-paiements")}
               />
             ) : null}
@@ -191,7 +191,7 @@ function CompanyContent({
             <Row
               icon={Building2}
               title={rows.company}
-              {...summary(
+              {...lineSummary(
                 hub.statuses.company,
                 [business.legalForm, sireneDisplayName(hub.city)].filter(Boolean).join(" · "),
               )}
@@ -208,13 +208,13 @@ function CompanyContent({
             <Row
               icon={Wrench}
               title={rows.trades}
-              {...summary(hub.statuses.trades, example ? null : tradeList(hub.trades))}
+              {...lineSummary(hub.statuses.trades, example ? null : tradeList(hub.trades))}
               href={link("/pro-metiers")}
             />
             <Row
               icon={MapPin}
               title={rows.zone}
-              {...summary(
+              {...lineSummary(
                 hub.statuses.zone,
                 lines?.zone ? t.activity.radius(lines.zone.km, lines.zone.place) : null,
               )}
@@ -271,17 +271,6 @@ function Row({ href, ...line }: ComponentProps<typeof FoldLine> & { href: Href |
   return href ? <FoldRow {...line} href={href} /> : <FoldLine {...line} />;
 }
 
-type Summary = { detail?: string | null; alert?: string; alertTone?: "warning" | "danger" };
-
-/** Résumé d'une ligne : en règle, ce qu'elle contient ; sinon ce qui manque, en couleur. */
-function summary(status: HubStatus, whenFine: string | null): Summary {
-  if (!status) return { detail: whenFine };
-  if (status.tone === "warning" || status.tone === "danger") {
-    return { alert: status.text, alertTone: status.tone };
-  }
-  return { detail: whenFine || status.text };
-}
-
 /** Écran d'une pièce à renouveler : la photo tout de suite. */
 const documentHref = (type: string): Href => ({ pathname: "/pro-document", params: { type } });
 
@@ -297,7 +286,7 @@ function accountantSummary(settings: CompanySummaries["accountant"]): string {
 }
 
 /** Minutes de Manon : en couleur à partir de 80 % du forfait, comme sur le site. */
-function minutesSummary(voice: NonNullable<PlanCard["voice"]>): Summary {
+function minutesSummary(voice: NonNullable<PlanCard["voice"]>): LineSummary {
   const text = [
     t.planTeam.minutesOf(voice.used, voice.included),
     voice.topUp > 0 ? t.planTeam.minutesTopUp(voice.topUp) : null,
@@ -377,7 +366,7 @@ function Papers({ hub, link }: { hub: ProfileHub; link: (href: Href) => Href | n
         <Row
           icon={BadgeCheck}
           title={rows.charter}
-          {...summary(hub.statuses.charter, null)}
+          {...lineSummary(hub.statuses.charter, null)}
           href={link("/pro-charte")}
         />
       ) : null}
@@ -386,7 +375,7 @@ function Papers({ hub, link }: { hub: ProfileHub; link: (href: Href) => Href | n
 }
 
 /** Pièce qui attend un geste. */
-function documentSummary(doc: CompanyDocumentLine): Summary {
+function documentSummary(doc: CompanyDocumentLine): LineSummary {
   const p = t.papers;
   if (doc.state === "ok" && doc.replacement === "refuse") {
     return { alert: p.replacement.refuse, alertTone: "danger" };
