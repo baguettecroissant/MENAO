@@ -121,7 +121,12 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
     .click();
   const main = proPage.getByRole("main");
   await expect(main.getByText("Merci de me rappeler au [téléphone].")).toBeVisible();
-  await expect(main.getByText("Ses coordonnées et l'adresse exacte s'affichent")).toBeVisible();
+  // Ordinateur : sous les boutons de la décision (la même phrase est en bas de page au téléphone).
+  await expect(
+    main
+      .getByRole("region", { name: "Dominique attend votre réponse" })
+      .getByText("Ses coordonnées et l'adresse exacte s'affichent"),
+  ).toBeVisible();
   await expect(main.getByText("À contacter de préférence entre 09h00 et 12h00")).toBeVisible();
   // Ni sous la forme enregistrée, ni sous celle qui s'affiche une fois la demande acceptée.
   const seen = (await main.innerText()).replace(/\s/g, "");
