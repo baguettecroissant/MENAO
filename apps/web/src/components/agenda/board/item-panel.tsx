@@ -13,13 +13,13 @@ import {
   CalendarX2,
   Car,
   ExternalLink,
+  Headset,
   MapPin,
   MessageCircle,
   Navigation,
   Phone,
   Repeat,
   Send,
-  X,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -36,8 +36,9 @@ import {
   skipPersonalSlotDay,
 } from "@/lib/artisan/agenda-board-actions";
 import { formatDay, formatDayLong, formatPhone, formatTime } from "@/lib/format";
-import { ConfirmationMark } from "./legend";
-import { kindLabel, lookOf, placeOf, titleOf } from "./look";
+import { ConfirmationMark } from "./confirmation-mark";
+import { endOf, routeHref } from "./item-card";
+import { colorOf, kindLabel, placeOf } from "./look";
 
 const t = fr.pro.agenda;
 const tp = t.board.panel;
@@ -46,8 +47,8 @@ const action =
   "flex flex-1 flex-col items-center gap-1.5 rounded-[0.875rem] bg-background px-1.5 py-3 text-[0.8125rem] font-semibold text-foreground hover:bg-border/40 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
 
 /**
- * Fiche d'un élément de l'agenda (F-201) : quand, où, qui, itinéraire, chantier ou demande, et
- * « Modifier » / « Retirer » pour le patron et le chef d'équipe.
+ * Fiche d'un élément de l'agenda (F-201), dans un tiroir : quand, où, qui, itinéraire, chantier ou
+ * demande, et « Modifier » / « Retirer » pour le patron et le chef d'équipe.
  */
 export function ItemPanel({
   item,
@@ -56,8 +57,6 @@ export function ItemPanel({
   canEdit,
   onEdit,
   onDeleted,
-  onClose,
-  inline = false,
   travel = null,
   canNotify = false,
   onNotified,
@@ -72,9 +71,6 @@ export function ItemPanel({
   canEdit: boolean;
   onEdit: (item: AgendaItem) => void;
   onDeleted: (message: string) => void;
-  onClose: () => void;
-  /** Colonne de droite (grand écran) plutôt que tiroir. */
-  inline?: boolean;
   /** Trajet estimé avant ce rendez-vous (F-203). */
   travel?: TravelRoute | null;
   /** « En route » : rendez-vous du jour, hors pages d'exemple (F-203). */
@@ -92,15 +88,9 @@ export function ItemPanel({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const look = lookOf(item);
-  const end = new Date(
-    new Date(item.start).getTime() + item.durationMinutes * 60_000,
-  ).toISOString();
   // Ville et code postal sans répétition quand la voie les contient (F-265, P2-14).
   const where = info?.adresse ? addressWithPlace(info.adresse, item.place) : placeOf(item);
-  const route = where
-    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(where)}`
-    : null;
+  const route = where ? routeHref(where) : null;
   const chantierHref = item.chantierId ? (`${base}/chantiers/${item.chantierId}` as Route) : null;
   const requestHref = item.requestId ? (`${base}/demandes/${item.requestId}` as Route) : null;
   const s = item.secretary;
@@ -133,6 +123,7 @@ export function ItemPanel({
   const messageHref =
     shown?.canMessage && item.chantierId ? (`${base}/messages/${item.chantierId}` as Route) : null;
   const [minutes, setMinutes] = useState<number>(travel?.minutes ?? 20);
+  const [telling, setTelling] = useState(false);
   const choices = [
     ...new Set([travel?.minutes, 10, 20, 30, 45].filter((m): m is number => Boolean(m))),
   ]
@@ -212,33 +203,20 @@ export function ItemPanel({
   const editable =
     canEdit && (item.kind === "visite" || item.kind === "chantier" || item.kind === "creneau");
   return (
-    <div className={`flex flex-col gap-4 ${inline ? "p-5" : ""}`}>
-      {inline && (
-        <div className="flex items-center justify-between gap-3">
-          <span
-            className="inline-flex items-center gap-1 rounded-[0.375rem] px-2 py-1 text-xs font-bold"
-            style={look.block}
-          >
-            <look.icon aria-hidden="true" className="size-3.5" />
-            {kindLabel(item)}
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={tp.close}
-            className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-          >
-            <X aria-hidden="true" className="size-5" />
-          </button>
-        </div>
-      )}
-      <div className="flex flex-col gap-1.5">
-        <h2 className="text-[1.5rem] leading-tight">{titleOf(item)}</h2>
-        <p className="text-[0.9375rem] text-label first-letter:uppercase">
+    <div className="flex flex-col gap-4">
+      <div className="-mt-3 flex flex-col gap-1.5">
+        <p className="text-base text-label">
+          <b style={{ color: colorOf(item).fg }}>{kindLabel(item)}</b> ·{" "}
           {formatDayLong(parisDateTime(new Date(item.start)).date)} · {formatTime(item.start)} –{" "}
-          {formatTime(end)}
-          {item.workDay ? ` · ${t.board.workDay(item.workDay.index, item.workDay.count)}` : ""}
+          {formatTime(endOf(item))}
+          {item.workDay ? ` · ${t.board.workDayLong(item.workDay.index, item.workDay.count)}` : ""}
         </p>
+        {item.secretary && (
+          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <Headset aria-hidden="true" className="size-4" />
+            {t.board.byManon}
+          </p>
+        )}
         {item.seriesId && item.repeatUntil && (
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <Repeat aria-hidden="true" className="size-4" />
@@ -331,48 +309,53 @@ export function ItemPanel({
         </p>
       )}
 
-      {(notifiable || smsTo) && (
-        <div className="flex flex-col gap-2.5 rounded-card border border-border p-3.5">
-          <p className="flex items-center gap-2 text-sm font-semibold">
-            <Send aria-hidden="true" className="size-4" />
-            {t.board.onMyWay.title}
-          </p>
-          <div role="group" aria-label={t.board.onMyWay.arrival} className="flex flex-wrap gap-1.5">
-            {choices.map((m) => (
-              <button
-                key={m}
+      {(notifiable || smsTo) &&
+        (telling ? (
+          <div className="flex flex-col gap-3 rounded-card border border-border p-3.5">
+            <p className="text-sm font-semibold">{t.board.onMyWay.arrival}</p>
+            <div role="group" aria-label={t.board.onMyWay.arrival} className="flex flex-wrap gap-2">
+              {choices.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={minutes === m}
+                  onClick={() => setMinutes(m)}
+                  className={`min-h-11 rounded-pill px-4 text-sm font-semibold focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
+                    minutes === m
+                      ? "bg-foreground text-surface"
+                      : "border border-border bg-surface hover:bg-background"
+                  }`}
+                >
+                  {m === travel?.minutes
+                    ? t.board.onMyWay.estimated(m)
+                    : t.board.onMyWay.minutes(m)}
+                </button>
+              ))}
+            </div>
+            {smsTo ? (
+              <Button
                 type="button"
-                aria-pressed={minutes === m}
-                onClick={() => setMinutes(m)}
-                className={`h-8 rounded-pill px-3 text-[0.8125rem] font-semibold ${
-                  minutes === m
-                    ? "bg-foreground text-surface"
-                    : "border border-border bg-surface hover:bg-background"
-                }`}
+                onClick={() => {
+                  window.location.href = smsHref(smsTo, t.board.onMyWay.smsText(arrival()));
+                }}
               >
-                {m === travel?.minutes ? t.board.onMyWay.estimated(m) : t.board.onMyWay.minutes(m)}
-              </button>
-            ))}
+                {t.board.onMyWay.sendSms}
+              </Button>
+            ) : (
+              <Button type="button" onClick={notify} disabled={pending}>
+                {t.board.onMyWay.send}
+              </Button>
+            )}
+            <p className="text-sm text-muted-foreground">
+              {smsTo ? t.board.onMyWay.howSms : t.board.onMyWay.how}
+            </p>
           </div>
-          {smsTo ? (
-            <Button
-              type="button"
-              onClick={() => {
-                window.location.href = smsHref(smsTo, t.board.onMyWay.smsText(arrival()));
-              }}
-            >
-              {t.board.onMyWay.sendSms}
-            </Button>
-          ) : (
-            <Button type="button" onClick={notify} disabled={pending}>
-              {t.board.onMyWay.send}
-            </Button>
-          )}
-          <p className="text-[0.8125rem] text-muted-foreground">
-            {smsTo ? t.board.onMyWay.howSms : t.board.onMyWay.how}
-          </p>
-        </div>
-      )}
+        ) : (
+          <Button type="button" variant="secondary" onClick={() => setTelling(true)}>
+            <Send aria-hidden="true" className="size-4" />
+            {t.board.onMyWay.open}
+          </Button>
+        ))}
 
       {item.confirmation && (
         <div className="flex flex-col gap-2 rounded-card border border-border p-3.5">

@@ -55,7 +55,7 @@ describe("codes à composer en changeant de ligne ou de mode (F-424)", () => {
     ).toEqual({
       cancel: null,
       sameLine: true,
-      activation: "**004*0970000000**20#",
+      activation: "**004*0970000000**15#",
     });
   });
   it("autre mode, même ligne : l'ancien renvoi s'annule d'abord", () => {
@@ -65,7 +65,7 @@ describe("codes à composer en changeant de ligne ou de mode (F-424)", () => {
         { line: "+33612345678", mode: "sans_reponse" },
         "+33970000000",
       ),
-    ).toEqual({ cancel: "##21#", sameLine: true, activation: "**004*0970000000**20#" });
+    ).toEqual({ cancel: "##21#", sameLine: true, activation: "**004*0970000000**15#" });
   });
   it("autre ligne : l'ancien renvoi s'annule depuis l'ancien téléphone", () => {
     expect(
@@ -74,7 +74,7 @@ describe("codes à composer en changeant de ligne ou de mode (F-424)", () => {
         { line: "+33698765432", mode: "sans_reponse" },
         "+33970000000",
       ),
-    ).toEqual({ cancel: "##004#", sameLine: false, activation: "**004*0970000000**20#" });
+    ).toEqual({ cancel: "##004#", sameLine: false, activation: "**004*0970000000**15#" });
   });
   it("rien n'a changé : rien à annuler", () => {
     const same = { line: "+33612345678", mode: "toujours" } as const;

@@ -80,14 +80,6 @@ export const weekDates = (date: string) => {
   return WEEKDAYS.map((d) => addDays(monday, d - 1));
 };
 
-/** Semaine affichée par l'agenda (?semaine=AAAA-MM-JJ) : celle du jour si absente ou incohérente. */
-export function weekStartFrom(param: string | null | undefined, today: string): string {
-  if (param && isValidDate(param) && Math.abs(daysBetween(today, param)) <= 2 * 366) {
-    return mondayOf(param);
-  }
-  return mondayOf(today);
-}
-
 /** Date et heure (en minutes depuis minuit) d'un instant, à Paris. */
 export function parisDateTime(at: Date): { date: string; minutes: number } {
   const parts = PARIS.formatToParts(at);
@@ -384,62 +376,8 @@ export function preferFreeDays(
 }
 
 // ---------------------------------------------------------------------------
-// Vue semaine
+// Éléments de l'agenda
 // ---------------------------------------------------------------------------
-
-type Timed = { startMinutes: number; endMinutes: number };
-
-/** Heures affichées par la grille : 8 h – 18 h au moins, élargies aux horaires et aux événements. */
-export function gridSpan(
-  hours: readonly HoursRange[],
-  events: readonly Timed[],
-): { start: number; end: number } {
-  let start = 8 * 60;
-  let end = 18 * 60;
-  for (const h of hours) {
-    start = Math.min(start, timeToMinutes(h.start));
-    end = Math.max(end, timeToMinutes(h.end));
-  }
-  for (const e of events) {
-    start = Math.min(start, e.startMinutes);
-    end = Math.max(end, e.endMinutes);
-  }
-  return { start: Math.floor(start / 60) * 60, end: Math.min(24 * 60, Math.ceil(end / 60) * 60) };
-}
-
-/**
- * Événements d'une journée placés en colonnes : ceux qui se chevauchent s'affichent côte à côte,
- * sur autant de colonnes que le groupe en demande.
- */
-export function layoutDay<T extends Timed>(
-  items: readonly T[],
-): { item: T; column: number; columns: number }[] {
-  const sorted = [...items].sort(
-    (a, b) => a.startMinutes - b.startMinutes || b.endMinutes - a.endMinutes,
-  );
-  const out: { item: T; column: number; columns: number }[] = [];
-  let group: { item: T; column: number; columns: number }[] = [];
-  let columnEnds: number[] = [];
-  let groupEnd = Number.NEGATIVE_INFINITY;
-  const close = () => {
-    const columns = columnEnds.length;
-    for (const placed of group) placed.columns = columns;
-    group = [];
-    columnEnds = [];
-  };
-  for (const item of sorted) {
-    if (item.startMinutes >= groupEnd) close();
-    let column = columnEnds.findIndex((end) => end <= item.startMinutes);
-    if (column === -1) column = columnEnds.push(item.endMinutes) - 1;
-    else columnEnds[column] = item.endMinutes;
-    const placed = { item, column, columns: 1 };
-    group.push(placed);
-    out.push(placed);
-    groupEnd = Math.max(groupEnd, item.endMinutes);
-  }
-  close();
-  return out;
-}
 
 /**
  * « occupe » : plage occupée lue dans le calendrier du téléphone (ADR 0203), sans détail.

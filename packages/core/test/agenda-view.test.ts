@@ -2,15 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { AgendaItem } from "../src/agenda";
 import {
   agendaLoadRange,
-  agendaRange,
   agendaViewFrom,
   chantierSpans,
-  dayHeadline,
-  isoWeek,
   movedItem,
   searchAgenda,
   shiftAgendaDate,
-  snapMinutes,
 } from "../src/agenda-view";
 
 const base: AgendaItem = {
@@ -39,36 +35,18 @@ describe("vues de l'agenda (F-201)", () => {
     });
   });
 
-  it("donne les jours affichés par chaque vue", () => {
-    expect(agendaRange("jour", "2026-12-01").days).toEqual(["2026-12-01"]);
-    expect(agendaRange("semaine", "2026-12-03").days[0]).toBe("2026-11-30");
-    const month = agendaRange("mois", "2026-12-17");
-    expect([month.days[0], month.days.at(-1), month.days.length]).toEqual([
-      "2026-11-30",
-      "2027-01-03",
-      35,
-    ]);
-    expect(agendaRange("liste", "2026-12-01").days).toHaveLength(30);
+  it("ouvre le planning pour les anciennes vues Jour et Liste (F-450)", () => {
+    for (const vue of ["jour", "liste", undefined]) {
+      expect(agendaViewFrom({ vue, date: "2026-12-17" }, "2026-12-01")).toEqual({
+        view: "semaine",
+        date: "2026-12-17",
+      });
+    }
   });
 
-  it("avance d'un jour, d'une semaine, d'un mois ou d'une liste", () => {
-    expect(shiftAgendaDate("jour", "2026-12-01", 1)).toBe("2026-12-02");
+  it("avance d'une semaine ou d'un mois", () => {
     expect(shiftAgendaDate("semaine", "2026-12-01", -1)).toBe("2026-11-24");
     expect(shiftAgendaDate("mois", "2026-12-17", 1)).toBe("2027-01-01");
-    expect(shiftAgendaDate("liste", "2026-12-01", 1)).toBe("2026-12-31");
-  });
-
-  it("numérote les semaines comme le calendrier (ISO)", () => {
-    expect(isoWeek("2026-12-01")).toBe(49);
-    expect(isoWeek("2027-01-03")).toBe(53);
-    expect(isoWeek("2027-01-04")).toBe(1);
-  });
-
-  it("arrondit au quart d'heure", () => {
-    expect(snapMinutes(8 * 60 + 7)).toBe(8 * 60);
-    expect(snapMinutes(8 * 60 + 8)).toBe(8 * 60 + 15);
-    expect(snapMinutes(-20)).toBe(0);
-    expect(snapMinutes(24 * 60 + 5)).toBe(24 * 60);
   });
 });
 
@@ -124,33 +102,15 @@ describe("chantiers sur plusieurs jours (F-201)", () => {
   });
 });
 
-describe("recherche et résumé du jour (F-201)", () => {
-  it("cherche sans tenir compte des accents ni des majuscules", () => {
+describe("recherche (F-201)", () => {
+  it("cherche sans tenir compte des accents ni des majuscules, client compris", () => {
     const items = [base, { ...base, id: "y", title: "Fuite cuisine", place: "06400 Cannes" }];
     expect(searchAgenda(items, "vallaURIS").map((i) => i.id)).toEqual(["x"]);
     expect(searchAgenda(items, "fuîte").map((i) => i.id)).toEqual(["y"]);
-    expect(searchAgenda(items, "  ")).toHaveLength(2);
-  });
-
-  it("compte les rendez-vous et les chantiers d'un jour", () => {
-    const items: AgendaItem[] = [
-      base,
-      { ...base, id: "w", kind: "chantier", start: "2026-12-01T07:00:00Z", durationMinutes: 240 },
-      { ...base, id: "p", kind: "propose", start: "2026-12-01T15:00:00Z" },
-      { ...base, id: "o", kind: "occupe", start: "2026-12-02T15:00:00Z" },
-    ];
-    expect(dayHeadline(items, "2026-12-01")).toEqual({
-      visits: 1,
-      chantiers: 1,
-      proposed: 1,
-      first: "08:00",
-    });
-    expect(dayHeadline(items, "2026-12-03")).toEqual({
-      visits: 0,
-      chantiers: 0,
-      proposed: 0,
-      first: null,
-    });
+    expect(
+      searchAgenda(items, "leroy", (i) => (i.id === "y" ? "Mme Leroy" : null)).map((i) => i.id),
+    ).toEqual(["y"]);
+    expect(searchAgenda(items, "  ")).toHaveLength(0);
   });
 });
 
@@ -205,21 +165,11 @@ describe("déplacer ou allonger un élément (F-201)", () => {
 });
 
 describe("agendaLoadRange", () => {
-  it("lit la semaine entière en vue Jour (bande des jours du téléphone)", () => {
-    const r = agendaLoadRange("jour", "2026-12-02", "2026-11-29", 60);
-    expect(r.days).toEqual(["2026-12-02"]);
-    expect(r.first).toBe("2026-11-30");
-    expect(r.last).toBe("2026-12-06");
-    expect(r.absencesTo).toBe("2026-12-06");
+  it("lit la semaine du jour demandé pour le planning", () => {
+    const r = agendaLoadRange("semaine", "2026-12-02", "2026-11-29", 60);
+    expect(r.days).toHaveLength(7);
+    expect([r.first, r.last, r.absencesTo]).toEqual(["2026-11-30", "2026-12-06", "2026-12-06"]);
     expect(r.upcoming).toBeNull();
-  });
-
-  it("lit les jours affichés en vue Semaine et Liste", () => {
-    const week = agendaLoadRange("semaine", "2026-12-02", "2026-11-29", 60);
-    expect([week.first, week.last]).toEqual(["2026-11-30", "2026-12-06"]);
-    const list = agendaLoadRange("liste", "2026-12-02", "2026-11-29", 60);
-    expect(list.first).toBe("2026-12-02");
-    expect(list.last).toBe(list.days.at(-1));
   });
 
   it("en vue Mois, prolonge les absences et lit les 60 prochains jours (jours libres)", () => {

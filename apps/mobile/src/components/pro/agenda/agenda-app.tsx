@@ -1,9 +1,7 @@
 import {
   absenceOn,
   addDays,
-  dayHeadline,
   dayRoutes,
-  dayTravel,
   freeDays,
   mondayOf,
   monthWeeks,
@@ -50,6 +48,7 @@ import { Notice, Skeleton, Tappable, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 import { AgendaLegend, ConfirmationPill, OfflineBanner } from "./agenda-kit";
 import { DayGrid } from "./day-grid";
+import { dayHeadline, dayTravel } from "./hour-grid-rules";
 import { ItemSheet } from "./item-sheet";
 import { dotStyle, lookOf, placeOf, titleOf, type Look } from "./look";
 import { MonthGrid } from "./month-grid";

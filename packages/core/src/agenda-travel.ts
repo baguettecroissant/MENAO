@@ -79,18 +79,3 @@ export function dayRoutes(
   }
   return routes;
 }
-
-/** Route totale d'une journée (éléments donnés) et première heure de départ. */
-export function dayTravel(
-  routes: ReadonlyMap<string, Route>,
-  itemIds: readonly string[],
-): { minutes: number; firstDepart: string | null } {
-  const list = itemIds.flatMap((id) => {
-    const r = routes.get(id);
-    return r ? [r] : [];
-  });
-  return {
-    minutes: list.reduce((sum, r) => sum + r.minutes, 0),
-    firstDepart: list.map((r) => r.departAt).sort()[0] ?? null,
-  };
-}

@@ -1,7 +1,7 @@
 /**
- * Écran « Agenda » (F-201) : vues jour, semaine, mois et liste, navigation, barres des chantiers
- * sur plusieurs jours, recherche, résumé du jour et glisser-déposer. Dates AAAA-MM-JJ et heures
- * HH:MM à Paris ; aucun accès réseau ici, les écrans du site et de l'application s'en servent.
+ * Écran « Agenda » (F-201, simplifié par F-450) : planning et mois, navigation, barres des chantiers
+ * sur plusieurs jours et glisser-déposer. Dates AAAA-MM-JJ et heures HH:MM à Paris ; aucun accès
+ * réseau ici, les écrans du site et de l'application s'en servent.
  */
 import {
   addDays,
@@ -9,23 +9,23 @@ import {
   minutesToTime,
   parisDateTime,
   weekDates,
-  weekdayOf,
   type AgendaItem,
 } from "./agenda";
 import { monthWeeks, shiftMonth } from "./agenda-month";
+import { WORKS_STEP_DAYS } from "./agenda-works";
 import { isValidDate } from "./appointment";
 
-export const AGENDA_VIEWS = ["jour", "semaine", "mois", "liste"] as const;
+/**
+ * « semaine » : le planning, une semaine en colonnes ou une liste de jours (F-450). « chantiers » :
+ * les chantiers passés, en cours et à venir sur une frise.
+ */
+export const AGENDA_VIEWS = ["semaine", "mois", "chantiers"] as const;
 export type AgendaView = (typeof AGENDA_VIEWS)[number];
-/** Jours couverts par la vue « Liste ». */
-export const AGENDA_LIST_DAYS = 30;
-/** Pas du glisser-déposer, en minutes. */
-export const AGENDA_SNAP_MINUTES = 15;
 
 /**
- * Vue et date demandées (?vue=jour|semaine|mois|liste&date=AAAA-MM-JJ). Les anciens liens
- * (?semaine=…&jour=…) ouvrent la semaine sur le jour donné. Date absente, invalide ou à plus de deux
- * ans : aujourd'hui.
+ * Vue et date demandées (?vue=semaine|mois|chantiers&date=AAAA-MM-JJ). Les anciens liens (?semaine=…&jour=…,
+ * ?vue=jour, ?vue=liste) ouvrent le planning sur le jour donné. Date absente, invalide ou à plus de
+ * deux ans : aujourd'hui.
  */
 export function agendaViewFrom(
   params: { vue?: unknown; date?: unknown; semaine?: unknown; jour?: unknown },
@@ -39,9 +39,9 @@ export function agendaViewFrom(
 }
 
 /**
- * Ce que l'agenda lit pour une vue (F-201, F-204, ADR 0405) : jours affichés, période des
- * éléments (la semaine entière en vue Jour, pour la bande des jours du téléphone), fin de lecture
- * des absences et, en vue Mois, les `horizonDays` prochains jours (« prochain jour libre »).
+ * Ce que l'agenda lit pour une vue (F-201, ADR 0405) : jours affichés, période des éléments, fin
+ * de lecture des absences et, en vue Mois, les `horizonDays` prochains jours (« prochain jour
+ * libre »).
  */
 export function agendaLoadRange(
   view: AgendaView,
@@ -55,10 +55,9 @@ export function agendaLoadRange(
   absencesTo: string;
   upcoming: { first: string; last: string } | null;
 } {
-  const { days } = agendaRange(view, date);
-  const loaded = view === "jour" ? weekDates(date) : days;
-  const first = loaded[0] ?? date;
-  const last = loaded[loaded.length - 1] ?? date;
+  const days = view === "mois" ? monthWeeks(date).flat() : weekDates(date);
+  const first = days[0] ?? date;
+  const last = days[days.length - 1] ?? date;
   if (view !== "mois") return { days, first, last, absencesTo: last, upcoming: null };
   const horizon = addDays(today, horizonDays);
   return {
@@ -70,44 +69,10 @@ export function agendaLoadRange(
   };
 }
 
-/** Jours affichés par la vue, du premier au dernier inclus. */
-export function agendaRange(view: AgendaView, date: string): { days: string[] } {
-  switch (view) {
-    case "jour":
-      return { days: [date] };
-    case "semaine":
-      return { days: weekDates(date) };
-    case "mois":
-      return { days: monthWeeks(date).flat() };
-    case "liste":
-      return { days: Array.from({ length: AGENDA_LIST_DAYS }, (_, i) => addDays(date, i)) };
-  }
-}
-
 /** Date de la période précédente (-1) ou suivante (+1). */
 export function shiftAgendaDate(view: AgendaView, date: string, direction: 1 | -1): string {
-  switch (view) {
-    case "jour":
-      return addDays(date, direction);
-    case "semaine":
-      return addDays(date, 7 * direction);
-    case "mois":
-      return shiftMonth(date, direction);
-    case "liste":
-      return addDays(date, AGENDA_LIST_DAYS * direction);
-  }
-}
-
-/** Numéro de semaine ISO 8601 (la semaine 1 contient le premier jeudi de l'année). */
-export function isoWeek(date: string): number {
-  const thursday = addDays(date, 4 - weekdayOf(date));
-  const jan1 = `${thursday.slice(0, 4)}-01-01`;
-  return Math.floor(daysBetween(jan1, thursday) / 7) + 1;
-}
-
-/** Minutes arrondies au pas du glisser-déposer, dans la journée. */
-export function snapMinutes(minutes: number, step = AGENDA_SNAP_MINUTES): number {
-  return Math.min(24 * 60, Math.max(0, Math.round(minutes / step) * step));
+  if (view === "mois") return shiftMonth(date, direction);
+  return addDays(date, (view === "chantiers" ? WORKS_STEP_DAYS : 7) * direction);
 }
 
 export type ChantierSpan = {
@@ -163,33 +128,20 @@ const fold = (text: string) =>
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
 
-/** Éléments dont le titre ou le lieu contient la recherche (sans accents ni majuscules). */
-export function searchAgenda<T extends AgendaItem>(items: readonly T[], query: string): T[] {
+/**
+ * Éléments dont le titre, le lieu ou `more` (client du chantier) contient la recherche, sans
+ * accents ni majuscules. Recherche vide : aucun résultat.
+ */
+export function searchAgenda<T extends AgendaItem>(
+  items: readonly T[],
+  query: string,
+  more: (item: T) => string | null | undefined = () => null,
+): T[] {
   const q = fold(query.trim());
-  if (!q) return [...items];
-  return items.filter((i) => fold([i.title, i.place].filter(Boolean).join(" ")).includes(q));
-}
-
-/** Résumé d'un jour : visites, chantiers, créneaux proposés et première heure. */
-export function dayHeadline(
-  items: readonly AgendaItem[],
-  date: string,
-): { visits: number; chantiers: number; proposed: number; first: string | null } {
-  const ofDay = items
-    .map((i) => ({ i, at: parisDateTime(new Date(i.start)) }))
-    .filter(({ at }) => at.date === date);
-  const firstAt = ofDay
-    .filter(({ i }) => i.kind !== "propose" && i.kind !== "occupe")
-    .reduce<number | null>(
-      (min, { at }) => (min === null ? at.minutes : Math.min(min, at.minutes)),
-      null,
-    );
-  return {
-    visits: ofDay.filter(({ i }) => i.kind === "visite").length,
-    chantiers: ofDay.filter(({ i }) => i.kind === "chantier" || i.kind === "demarrage").length,
-    proposed: ofDay.filter(({ i }) => i.kind === "propose").length,
-    first: firstAt === null ? null : minutesToTime(firstAt),
-  };
+  if (!q) return [];
+  return items.filter((i) =>
+    fold([i.title, i.place, more(i)].filter(Boolean).join(" ")).includes(q),
+  );
 }
 
 /** Ce qu'il faut enregistrer après un glisser-déposer ou un étirement. */

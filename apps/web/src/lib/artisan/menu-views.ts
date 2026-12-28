@@ -45,7 +45,6 @@ export async function loadAgendaFrame(): Promise<AgendaFrame> {
   return {
     today: space.today,
     hours,
-    pending: board.pending,
     requests: board.requests,
     chantiers: board.chantiers,
     chantierInfo: board.chantierInfo,

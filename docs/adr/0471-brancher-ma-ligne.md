@@ -15,7 +15,7 @@ le renvoi marche, mettre sa secrétaire en pause et la débrancher. Maquette val
 1. **Deux modes de renvoi** (`secretary_settings.forward_mode`, vide tant que la ligne n'est pas
    branchée) :
    - `sans_reponse` (conseillé) : renvoi sur non-réponse en 20 s, occupation et injoignabilité,
-     code `**004*<numéro national>**20#`, annulé par `##004#` ;
+     code `**004*<numéro national>**15#`, annulé par `##004#` ;
    - `toujours` : renvoi inconditionnel, `**21*<numéro national>#`, annulé par `##21#`.
      Codes GSM communs à Orange, SFR, Bouygues et Free. Calcul pur dans `@menao/core`
      (`forwardingCodes`), lien `tel:` avec « # » encodé `%23` (RFC 3966), « \* » gardé.

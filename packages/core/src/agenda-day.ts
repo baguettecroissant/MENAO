@@ -1,11 +1,9 @@
 /**
- * Journée de l'agenda de l'artisan (F-44, refonte « Nette », lot 4) : éléments placés à l'heure de
- * Paris, jour choisi par défaut, rendez-vous des jours suivants et plages libres d'une journée
+ * Journée de l'agenda de l'artisan (F-44) : éléments placés à l'heure de Paris et plages libres
  * (horaires de travail moins rendez-vous, démarrages et créneaux bloqués). Dates AAAA-MM-JJ.
  */
 import {
   absenceOn,
-  addDays,
   minutesToTime,
   parisDateTime,
   rangesOn,
@@ -32,22 +30,6 @@ export function placeAgendaItem<T extends AgendaItem>(item: T): PlacedAgendaItem
     startMinutes: minutes,
     endMinutes: Math.min(24 * 60, minutes + item.durationMinutes),
   };
-}
-
-/** Jour choisi à l'ouverture d'une semaine : aujourd'hui s'il en fait partie, sinon le lundi. */
-export function defaultAgendaDay(monday: string, today: string): string {
-  return today >= monday && today <= addDays(monday, 6) ? today : monday;
-}
-
-/** Éléments des jours qui suivent `day` dans la même semaine (« Plus tard cette semaine »), dans l'ordre. */
-export function agendaItemsAfter<T extends { date: string; startMinutes: number }>(
-  items: readonly T[],
-  day: string,
-  sunday: string,
-): T[] {
-  return items
-    .filter((i) => i.date > day && i.date <= sunday)
-    .sort((a, b) => a.date.localeCompare(b.date) || a.startMinutes - b.startMinutes);
 }
 
 /** Plage libre d'une journée (HH:MM). */

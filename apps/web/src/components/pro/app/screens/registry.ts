@@ -3,7 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { lazy } from "react";
 import type { BaseScreen } from "@/components/app/screens";
 import { fr } from "@/i18n/fr";
-import { FREE_DAYS_HORIZON } from "@/lib/artisan/agenda-month-stats";
+import { FREE_DAYS_HORIZON } from "@/lib/artisan/agenda-free-days";
 import {
   agendaAbsencesQuery,
   agendaActivityQuery,

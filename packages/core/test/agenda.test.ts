@@ -14,9 +14,7 @@ import {
   availabilityStatus,
   availableFromChoices,
   blockedSlotError,
-  gridSpan,
   hoursErrors,
-  layoutDay,
   mondayOf,
   parisDateTime,
   slotConflicts,
@@ -25,7 +23,6 @@ import {
   suggestSlots,
   visitConfirmation,
   weekDates,
-  weekStartFrom,
   weekdayOf,
   withinHours,
 } from "../src/agenda";
@@ -48,13 +45,6 @@ describe("calendrier de la semaine (F-44)", () => {
       "2026-10-31",
       "2026-11-01",
     ]);
-  });
-
-  it("semaine affichée : celle de la date demandée, sinon celle du jour", () => {
-    expect(weekStartFrom("2026-10-29", "2026-10-11")).toBe("2026-10-26");
-    expect(weekStartFrom(undefined, "2026-10-11")).toBe("2026-10-05");
-    expect(weekStartFrom("2026-02-30", "2026-10-11")).toBe("2026-10-05");
-    expect(weekStartFrom("2031-01-01", "2026-10-11")).toBe("2026-10-05");
   });
 
   it("date et heure de Paris d'un instant, en été comme en hiver", () => {
@@ -261,33 +251,6 @@ describe("créneaux de rendez-vous (F-18, F-44)", () => {
       { date: "2026-10-13", minutes: 13 * 60 + 30 },
       { date: "2026-10-14", minutes: 8 * 60 },
       { date: "2026-10-14", minutes: 13 * 60 + 30 },
-    ]);
-  });
-});
-
-describe("vue semaine (F-44)", () => {
-  it("heures affichées : 8 h – 18 h au moins, élargies aux horaires et aux événements", () => {
-    expect(gridSpan(SUGGESTED_HOURS, [])).toEqual({ start: 8 * 60, end: 18 * 60 });
-    expect(
-      gridSpan(
-        [{ weekday: 6, start: "07:30", end: "12:00" }],
-        [{ startMinutes: 18 * 60 + 30, endMinutes: 19 * 60 + 30 }],
-      ),
-    ).toEqual({ start: 7 * 60, end: 20 * 60 });
-  });
-
-  it("événements qui se chevauchent côte à côte, les autres sur toute la largeur", () => {
-    const placed = layoutDay([
-      { id: "b", startMinutes: 510, endMinutes: 570 },
-      { id: "a", startMinutes: 480, endMinutes: 540 },
-      { id: "c", startMinutes: 570, endMinutes: 600 },
-      { id: "d", startMinutes: 780, endMinutes: 840 },
-    ]);
-    expect(placed.map((p) => [p.item.id, p.column, p.columns])).toEqual([
-      ["a", 0, 2],
-      ["b", 1, 2],
-      ["c", 0, 1],
-      ["d", 0, 1],
     ]);
   });
 });

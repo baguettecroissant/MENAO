@@ -42,16 +42,23 @@ export type ForwardingCodes = {
 };
 
 /**
+ * Sonnerie avant le renvoi, « Quand je ne décroche pas » (F-450) : 15 s. À 20 s, la messagerie de
+ * l'opérateur prenait l'appel avant Manon. Les réseaux n'acceptent que des paliers de 5 s, de 5 à 30.
+ */
+export const FORWARD_AFTER_SECONDS = 15;
+
+/**
  * Codes de renvoi vers le numéro MENAO `target` (E.164) :
- * - `sans_reponse` : renvoi sur non-réponse (20 s), occupation et injoignabilité,
- *   `**004*numéro**20#`, annulé par `##004#` ;
+ * - `sans_reponse` : renvoi sur non-réponse (15 s), occupation et injoignabilité,
+ *   `**004*numéro**15#`, annulé par `##004#` ;
  * - `toujours` : renvoi inconditionnel, `**21*numéro#`, annulé par `##21#`.
  * Null si le numéro ou le mode est invalide.
  */
 export function forwardingCodes(target: string, mode: ForwardMode): ForwardingCodes | null {
   if (!E164.test(target) || !isForwardMode(mode)) return null;
   const number = nationalNumber(target);
-  const activation = mode === "sans_reponse" ? `**004*${number}**20#` : `**21*${number}#`;
+  const activation =
+    mode === "sans_reponse" ? `**004*${number}**${FORWARD_AFTER_SECONDS}#` : `**21*${number}#`;
   const deactivation = mode === "sans_reponse" ? "##004#" : "##21#";
   return {
     activation,
@@ -125,7 +132,7 @@ export const SECRETARY_CHECK = {
   perHour: 3,
   pollMs: 2_500,
   timeoutMs: 60_000,
-  /** Durée maximale de l'appel sortant (le renvoi « sans réponse » attend 20 s). */
+  /** Durée maximale de l'appel sortant (le renvoi « sans réponse » attend 15 s). */
   maxCallSeconds: 45,
   /** Marge pour les horloges du téléphone et du serveur. */
   skewMs: 5_000,

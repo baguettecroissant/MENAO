@@ -100,12 +100,12 @@ test("agenda : horaires, absence, pause, abonnement .ics et créneau bloqué", a
   await expect(sync.getByText("Nouveau lien créé")).toBeVisible();
   expect((await page.request.get(feedUrl)).status()).toBe(404);
 
-  // Créneau perso : ajouté depuis l'agenda (« Nouveau »), visible dans sa semaine, puis supprimé
-  // depuis sa fiche (F-201).
+  // Créneau perso : ajouté depuis l'agenda, visible dans sa semaine, puis supprimé depuis sa
+  // fiche (F-450).
   const date = day(2);
   await page.goto(`/pro/agenda?vue=semaine&date=${date}`);
-  const slot = page.getByRole("button", { name: "Occupé · 14h00 – 16h00 · Chantier hors MENAO" });
-  const panel = page.getByRole("complementary").filter({ hasText: "Chantier hors MENAO" });
+  const slot = page.getByRole("button", { name: "Perso · 14h00 – 16h00 · Chantier hors MENAO" });
+  const panel = page.getByRole("dialog", { name: "Chantier hors MENAO" });
   const releaseSlot = async () => {
     const before = await slot.count();
     await slot.first().click();
@@ -114,12 +114,12 @@ test("agenda : horaires, absence, pause, abonnement .ics et créneau bloqué", a
     await expect(slot).toHaveCount(before - 1);
   };
   while ((await slot.count()) > 0) await releaseSlot();
-  await page.getByRole("button", { name: "Nouveau", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Nouveau" });
+  await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Ajouter à l'agenda" });
   await dialog.getByRole("button", { name: "Perso / bureau" }).click();
   await dialog.getByLabel("Jour", { exact: true }).fill(date);
   await dialog.getByLabel("Début", { exact: true }).fill("14:00");
-  await dialog.getByLabel("Fin", { exact: true }).fill("16:00");
+  await dialog.getByRole("button", { name: "2 h", exact: true }).click();
   await dialog.getByLabel("Motif").fill("Chantier hors MENAO");
   await dialog.getByRole("button", { name: "Enregistrer" }).click();
   await expect(dialog).toBeHidden();
@@ -141,4 +141,13 @@ test("agenda : horaires, absence, pause, abonnement .ics et créneau bloqué", a
   expect(await page.evaluate(() => "agendaSansRechargement" in window)).toBe(true);
   await releaseSlot();
   await expect(slot).toHaveCount(0);
+
+  // Mois et chantiers : la période suit, sans recharger.
+  await page.getByRole("link", { name: "Mois", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`vue=mois&date=${date}$`));
+  await page
+    .getByRole("navigation", { name: "Affichage de l'agenda" })
+    .getByRole("link", { name: "Chantiers", exact: true })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`vue=chantiers&date=${date}$`));
 });
