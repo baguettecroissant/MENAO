@@ -10699,6 +10699,7 @@ export const fr = {
         timeout: "C'était trop long pour une seule fois. Demandez-moi une chose à la fois.",
         error: "Je n'ai pas réussi à répondre. Ce que j'ai fait est noté ci-dessus. Réessayez ?",
       } as Record<string, string>,
+      signIn: "Se reconnecter",
       retry: "Réessayer",
       today: "Aujourd'hui",
       example:

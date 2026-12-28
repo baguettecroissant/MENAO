@@ -25,15 +25,12 @@ export function TabHeader({
   title,
   subtitle,
   eyebrow,
-  onPhoto = false,
   children,
 }: {
   title: string;
   subtitle?: string;
   /** Petite ligne au-dessus du titre (date du jour de l'accueil, ADR 0245). */
   eyebrow?: string;
-  /** Posé sur la baie de l'accueil (F-376) : textes en blanc. */
-  onPhoto?: boolean;
   children?: ReactNode;
 }) {
   const { notifications, messages, refresh } = useUnread();
@@ -100,10 +97,7 @@ export function TabHeader({
   );
   const tight = useNarrow();
   const heading = (
-    <Text
-      role="heading"
-      style={[styles.title, tight && styles.titleTight, onPhoto && styles.onPhoto]}
-    >
+    <Text role="heading" style={[styles.title, tight && styles.titleTight]}>
       {title}
     </Text>
   );
@@ -115,7 +109,7 @@ export function TabHeader({
       <View style={styles.header}>
         <View style={styles.top}>
           {eyebrow ? (
-            <Text style={[styles.eyebrow, styles.texts, onPhoto && styles.onPhoto]}>{eyebrow}</Text>
+            <Text style={[styles.eyebrow, styles.texts]}>{eyebrow}</Text>
           ) : (
             <View style={styles.texts}>
               <Logo size={24} />
@@ -125,9 +119,7 @@ export function TabHeader({
         </View>
         <View style={styles.stacked}>
           {heading}
-          {subtitle ? (
-            <Text style={[styles.subtitle, onPhoto && styles.onPhoto]}>{subtitle}</Text>
-          ) : null}
+          {subtitle ? <Text style={[styles.subtitle]}>{subtitle}</Text> : null}
         </View>
         {children}
       </View>
@@ -164,7 +156,6 @@ const styles = StyleSheet.create({
   titleTight: { fontSize: 28, lineHeight: 33 },
   subtitle: { fontFamily: font.regular, fontSize: 15, color: colors["muted-foreground"] },
   subtitleBelow: { marginTop: -spacing(1.5) },
-  onPhoto: { color: "#ffffff", ...theme.onPhoto },
   pressed: { opacity: 0.85 },
   bell: {
     width: theme.touchTarget,

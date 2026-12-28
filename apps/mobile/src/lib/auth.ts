@@ -65,8 +65,12 @@ export async function signIn(input: SignIn) {
     : { error: null, user: data.user };
 }
 
-/** Déconnexion : l'appareil cesse d'abord de recevoir les notifications de ce compte (ADR 0079). */
+/**
+ * Déconnexion de ce téléphone seulement : l'ordinateur et les autres téléphones du compte restent
+ * connectés (F-448), comme sur le site. L'appareil cesse d'abord de recevoir les notifications de ce
+ * compte (ADR 0079).
+ */
 export async function signOut(): Promise<void> {
   await unregisterDevice().catch(() => undefined);
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" });
 }

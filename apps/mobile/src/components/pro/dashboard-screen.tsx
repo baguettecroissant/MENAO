@@ -3,15 +3,15 @@ import { ArrowRight, CalendarDays, ChevronRight, Clock, MapPin, Phone } from "lu
 import { useState, type ReactNode } from "react";
 import {
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   View,
-  type LayoutChangeEvent,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
 import Animated from "react-native-reanimated";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { dashboardActivity, teamCan, todoForPosition } from "@menao/core";
 import { NewBadgeModal } from "@/components/grade/new-badge-modal";
@@ -29,7 +29,6 @@ import {
 } from "@/components/pro/day-kit";
 import { ExamplesCard } from "@/components/examples";
 import { PushPrompt } from "@/components/push-prompt";
-import { Bay, StatusVeil, useBayScroll } from "@/components/scene/bay";
 import { DashboardSkeleton } from "@/components/skeletons";
 import { TabHeader } from "@/components/tab-header";
 import { fr } from "@/i18n/fr";
@@ -195,13 +194,10 @@ function Upcoming({ appointments }: { appointments: Dashboard["appointments"] })
   );
 }
 
-/** Hauteur de la date, du bonjour et de la vue sur les toits, au-dessus de la journée. */
-const HEAD = 212;
-
 /**
  * Tableau de bord de l'artisan (F-16), d'après les maquettes « Dashboard » et « Dashboard avec
- * RDV » et comme sur le site : en-tête (bonjour, cloche, photo) sur la baie de Nice à l'heure qu'il
- * est (F-376), puis la journée, les choses à faire, l'argent du mois et ce qui est à surveiller.
+ * RDV » et comme sur le site : en-tête (bonjour, cloche, photo) sur fond uni (F-448), puis la
+ * journée, les choses à faire, l'argent du mois et ce qui est à surveiller.
  * Aucun lien vers l'abonnement ni vers le site (règle 10).
  */
 export function DashboardScreen() {
@@ -212,13 +208,8 @@ export function DashboardScreen() {
   // Photo de profil : carte d'invitation tant qu'il n'y en a pas.
   const profile = useProfileSummary();
   const { refresh } = useUnread();
-  const insets = useSafeAreaInsets();
   const bottomSpace = useBottomSpace();
   const [refreshing, setRefreshing] = useState(false);
-  const { y, covered, onScroll } = useBayScroll(HEAD);
-  /** Haut du contenu, en points depuis le haut de la page. */
-  const [top, setTop] = useState(0);
-  const measure = (event: LayoutChangeEvent) => setTop(Math.round(event.nativeEvent.layout.y));
   const examples = useExamplesActive();
   // Place dans l'entreprise (ADR 0241) : l'ouvrier voit ses rendez-vous et ses chantiers ; le chef,
   // tout sauf ce qui revient au patron (dossier, paiements en ligne, avis, grade, parrainage).
@@ -249,19 +240,13 @@ export function DashboardScreen() {
       (profile && !profile.avatarUrl));
 
   return (
-    <SafeAreaView style={styles.safe} edges={["left", "right"]}>
-      <Animated.ScrollView
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: insets.top + spacing(2), paddingBottom: spacing(10) + bottomSpace },
-        ]}
-        style={styles.scroll}
+    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: spacing(10) + bottomSpace }]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            tintColor="#ffffff"
+            tintColor={colors.primary}
             colors={[colors.primary]}
             onRefresh={async () => {
               setRefreshing(true);
@@ -272,35 +257,24 @@ export function DashboardScreen() {
           />
         }
       >
-        {/* Sans photo de chantier en tête, la ville s'arrête derrière la première carte. */}
-        <Bay
-          horizon={insets.top + 58}
-          y={y}
-          end={
-            top && data && (position === "ouvrier" || !data.hero) ? top + spacing(16) : undefined
-          }
+        <TabHeader
+          eyebrow={formatToday(now)}
+          title={t.greeting(data?.firstName ?? null)}
+          subtitle={data && position !== "ouvrier" ? t.todoLead(todo.length) : undefined}
         />
-        <View style={styles.head}>
-          <TabHeader
-            onPhoto
-            eyebrow={formatToday(now)}
-            title={t.greeting(data?.firstName ?? null)}
-            subtitle={data && position !== "ouvrier" ? t.todoLead(todo.length) : undefined}
-          />
-        </View>
 
         {data === undefined ? (
           <DashboardSkeleton />
         ) : data === null ? (
           <Notice tone="error">{t.error}</Notice>
         ) : position === "ouvrier" ? (
-          <Animated.View entering={reveal} style={styles.revealed} onLayout={measure}>
+          <Animated.View entering={reveal} style={styles.revealed}>
             {examples ? null : <PushPrompt />}
             <Upcoming appointments={data.appointments} />
             <Kpi label={t.worker.chantiers} value={t.worker.open} href="/pro/chantiers" wide />
           </Animated.View>
         ) : (
-          <Animated.View entering={reveal} style={styles.revealed} onLayout={measure}>
+          <Animated.View entering={reveal} style={styles.revealed}>
             {/* Compte suspendu sans document en cause : l'alerte générique reste. */}
             {data.suspended && !data.renewals.some((r) => r.daysLeft < 0) ? (
               <Notice tone="error">{t.suspended}</Notice>
@@ -328,11 +302,7 @@ export function DashboardScreen() {
               </Cascade>
             ) : null}
             <Cascade index={1}>
-              <DayTimeline
-                items={data.day}
-                currentId={data.currentDayItemId}
-                onScene={!data.hero}
-              />
+              <DayTimeline items={data.day} currentId={data.currentDayItemId} />
             </Cascade>
             {/* Appels pris par la secrétaire, encore à traiter (ADR 0362) : patron et chef d'équipe. */}
             {secretaryTodo && secretaryTodo.count > 0 && teamCan(position, "secretary") ? (
@@ -396,13 +366,12 @@ export function DashboardScreen() {
             {examples ? null : <PushPrompt compact />}
           </Animated.View>
         )}
-      </Animated.ScrollView>
+      </ScrollView>
       <NewBadgeModal
         badge={newBadge}
         onClose={() => closeBadge()}
         onCollection={() => closeBadge(() => router.push("/pro-grade"))}
       />
-      <StatusVeil shown={covered} />
     </SafeAreaView>
   );
 }
@@ -431,8 +400,6 @@ const styles = StyleSheet.create({
   secretaryTitle: { fontFamily: font.bold, fontSize: 15, color: colors.foreground },
   secretaryHint: { fontFamily: font.regular, fontSize: 13, color: colors.label },
   safe: { flex: 1, backgroundColor: colors.background },
-  scroll: { backgroundColor: "transparent" },
-  head: { minHeight: HEAD - spacing(8) },
   todoBlock: { gap: spacing(3) },
   content: { padding: spacing(4), gap: spacing(6) },
   revealed: { gap: spacing(6) },

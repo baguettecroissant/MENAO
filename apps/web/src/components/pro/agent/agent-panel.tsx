@@ -42,6 +42,12 @@ import type { Agent } from "./use-agent";
 
 const t = fr.pro.agent;
 
+/** Mois épuisé, session fermée : redemander ne change rien. */
+const NO_RETRY: ReadonlySet<string> = new Set(["quota", "forbidden"]);
+/** La connexion, puis retour à la page où la discussion était ouverte. */
+const signInHref = () =>
+  `/connexion?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+
 /** Espace d'exemples (ADR 0594) : son point du jour, ses écrans, et des demandes prêtes à toucher. */
 export type AgentExample = {
   brief: (props: BriefProps) => ReactNode;
@@ -436,7 +442,19 @@ export function AgentPanel({
                     <Said text={t.failures[failure.kind] ?? ""} />
                   </>
                 )}
-                {failure && !agent.working && failure.kind !== "quota" && (
+                {failure?.kind === "forbidden" && !agent.working && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    block={false}
+                    // Page entière : la connexion ramène ici, la session rouverte.
+                    onClick={() => window.location.assign(signInHref())}
+                    className="self-start"
+                  >
+                    {t.signIn}
+                  </Button>
+                )}
+                {failure && !agent.working && !NO_RETRY.has(failure.kind) && (
                   <Button
                     type="button"
                     variant="secondary"

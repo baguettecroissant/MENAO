@@ -1,6 +1,7 @@
 import {
   agentFailure,
   agentRefusal,
+  askRenewed,
   createAgentChat,
   exampleAgentBackend,
   readAgentAnswer,
@@ -31,18 +32,23 @@ const backend: AgentBackend = {
     return data as unknown as AgentThread;
   },
   async ask(body, on) {
-    const { data, error } = await supabase.functions.invoke<{ status?: string } | Response>(
-      "artisan-agent",
-      { method: "POST", body },
+    return askRenewed(
+      async () => {
+        const { data, error } = await supabase.functions.invoke<{ status?: string } | Response>(
+          "artisan-agent",
+          { method: "POST", body },
+        );
+        if (error instanceof FunctionsHttpError) {
+          return agentFailure(
+            (await error.context.json().catch(() => null)) as { status?: string } | null,
+          );
+        }
+        if (error || !data) return "error";
+        // Réponse au fil de l'eau : rendue telle quelle, à lire à mesure qu'elle arrive.
+        return "body" in data ? readAgentAnswer(data, on) : agentFailure(data);
+      },
+      async () => !(await supabase.auth.refreshSession()).error,
     );
-    if (error instanceof FunctionsHttpError) {
-      return agentFailure(
-        (await error.context.json().catch(() => null)) as { status?: string } | null,
-      );
-    }
-    if (error || !data) return "error";
-    // Réponse au fil de l'eau : rendue telle quelle, à lire à mesure qu'elle arrive.
-    return "body" in data ? readAgentAnswer(data, on) : agentFailure(data);
   },
   async settle(act, id, text) {
     const { data, error } = await supabase.rpc(

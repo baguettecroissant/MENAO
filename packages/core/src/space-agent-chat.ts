@@ -58,6 +58,18 @@ export type AgentFailure = (typeof FAILURES)[number] | "timeout" | "error";
 export const agentFailure = (value: { status?: string } | null): AgentFailure =>
   FAILURES.find((s) => s === value?.status) ?? "error";
 
+/**
+ * Session périmée ou fermée depuis un autre appareil (F-448) : on la renouvelle, puis on redemande
+ * une seule fois. Renouvellement refusé : la personne doit se reconnecter.
+ */
+export async function askRenewed(
+  ask: () => Promise<AgentFailure | null>,
+  renew: () => Promise<boolean>,
+): Promise<AgentFailure | null> {
+  const refused = await ask();
+  return refused === "forbidden" && (await renew()) ? ask() : refused;
+}
+
 export type AgentStep = { outil: string; sujet: string | null };
 export type AgentEvents = {
   onStart(ids: { question: string; answer: string }): void;

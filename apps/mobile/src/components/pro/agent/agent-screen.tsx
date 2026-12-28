@@ -28,6 +28,7 @@ import { capitalize, FicheButton } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import type { Agent } from "@/lib/agent";
 import { agentRoute } from "@/lib/agent-route";
+import { signOut } from "@/lib/auth";
 import { goBack } from "@/lib/navigation";
 import { KeyboardShift } from "@/ui/keyboard";
 import { theme } from "@/ui/theme";
@@ -38,6 +39,13 @@ import { AgentComposer } from "./agent-composer";
 import { AgentMemory } from "./agent-memory";
 
 const t = fr.proAgent;
+/** Mois épuisé, session fermée : redemander ne change rien. */
+const NO_RETRY: ReadonlySet<string> = new Set(["quota", "forbidden"]);
+/** Session fermée depuis un autre appareil : on repart de la connexion. */
+async function signInAgain() {
+  await signOut().catch(() => undefined);
+  router.replace("/connexion");
+}
 const { colors, font, radius, spacing } = theme;
 
 const MAPS = Platform.OS === "ios" ? "apple" : "google";
@@ -362,7 +370,12 @@ function Discussion({
             <Said text={t.failures[failure.kind] ?? ""} />
           </>
         ) : null}
-        {failure && !agent.working && failure.kind !== "quota" ? (
+        {failure?.kind === "forbidden" && !agent.working ? (
+          <View style={styles.retry}>
+            <FicheButton label={t.signIn} onPress={() => void signInAgain()} />
+          </View>
+        ) : null}
+        {failure && !agent.working && !NO_RETRY.has(failure.kind) ? (
           <View style={styles.retry}>
             <FicheButton
               label={t.retry}

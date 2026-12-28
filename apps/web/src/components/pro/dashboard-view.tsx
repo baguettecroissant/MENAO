@@ -18,7 +18,6 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
-import { SiteHead } from "@/components/bay/bay";
 import { DayLeaf } from "@/components/objects/objects";
 import { ChantierList } from "@/components/pro/chantier-list";
 import { BadgeIcon } from "@/components/pro/grade/badge-icon";
@@ -47,10 +46,10 @@ const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR
 const cardLink =
   "rounded-card border border-border bg-surface shadow-card transition-shadow hover:shadow-raised focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
 
-/** Colonne de l'accueil : même bord que l'en-tête, la première carte mord sur les toits. */
+/** Colonne de l'accueil. */
 const COLUMN = "mx-auto w-full max-w-app px-4 sm:px-6 xl:px-10";
 
-/** Date, « Bonjour », une phrase et les boutons, en blanc sur la baie (F-354). */
+/** Date, « Bonjour », une phrase et les boutons, sur le fond uni de la page (F-448). */
 function Hello({
   now,
   title,
@@ -63,20 +62,29 @@ function Hello({
   children?: ReactNode;
 }) {
   return (
-    <div
-      className={`${COLUMN} bay-site-in relative z-10 grid gap-6 text-white sm:pt-8 sm:pb-7 3xl:pt-11`}
+    <header
+      className={`${COLUMN} flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pt-6 pb-6 sm:pt-9 sm:pb-7 3xl:pt-12`}
     >
-      <div className="bay-text self-start max-sm:pt-4">
-        <p className="text-sm font-semibold text-white/90">{formatToday(now)}</p>
-        <h1
-          id="bonjour"
-          className="mt-1.5 text-[2.25rem] leading-[1.02] sm:text-[2.75rem] 3xl:text-[3.5rem]"
-        >
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-muted-foreground">{formatToday(now)}</p>
+        <h1 className="mt-1 text-[2.125rem] leading-[1.05] sm:text-[2.5rem] 3xl:text-[3rem]">
           {title}
         </h1>
-        <p className="mt-2 text-base 3xl:text-lg">{lead}</p>
+        <p className="mt-1.5 text-base text-label 3xl:text-lg">{lead}</p>
       </div>
       {children}
+    </header>
+  );
+}
+
+/** La place de l'en-tête, dès le clic, le temps que les chiffres arrivent : rien ne saute ensuite. */
+export function HelloLoading() {
+  const bar = "block animate-pulse rounded-md bg-border/70 motion-reduce:animate-none";
+  return (
+    <div className={`${COLUMN} flex flex-col gap-3 pt-6 pb-6 sm:pt-9 sm:pb-7 3xl:pt-12`}>
+      <span className={`${bar} h-4 w-32`} />
+      <span className={`${bar} h-9 w-60`} />
+      <span className={`${bar} h-4 w-48`} />
     </div>
   );
 }
@@ -317,13 +325,11 @@ export function DashboardView({
   // devis en attente et chiffre d'affaires de l'année vivent dans leurs pages (Chantiers, Argent).
   if (activity && live) {
     return (
-      <main className={`bay-scope flex-1 ${appTheme}`}>
-        <SiteHead now={live.now} labelledBy="bonjour">
-          <Hello now={live.now} title={t.greeting(firstName)} lead={lead}>
-            <DashboardActions links={activity.shortcuts} />
-          </Hello>
-        </SiteHead>
-        <div className={`${COLUMN} relative flex flex-col gap-7 pt-6 pb-8 sm:pt-0 sm:pb-10`}>
+      <main className={`flex-1 ${appTheme}`}>
+        <Hello now={live.now} title={t.greeting(firstName)} lead={lead}>
+          <DashboardActions links={activity.shortcuts} />
+        </Hello>
+        <div className={`${COLUMN} flex flex-col gap-7 pb-8 sm:pb-10`}>
           {alerts}
           <div className="grid grid-cols-1 gap-[1.125rem] lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <HeroCard hero={live.hero} base={base} now={live.now} />
@@ -512,11 +518,9 @@ export function WorkerDashboardView({
   chantiers: ComponentProps<typeof ChantierList>["rows"];
 }) {
   return (
-    <main className={`bay-scope flex-1 ${appTheme}`}>
-      <SiteHead now={now} labelledBy="bonjour">
-        <Hello now={now} title={t.greeting(firstName)} lead={t.worker.subtitle(company)} />
-      </SiteHead>
-      <div className={`${COLUMN} relative flex flex-col gap-7 pt-6 pb-8 sm:pt-0 sm:pb-10`}>
+    <main className={`flex-1 ${appTheme}`}>
+      <Hello now={now} title={t.greeting(firstName)} lead={t.worker.subtitle(company)} />
+      <div className={`${COLUMN} flex flex-col gap-7 pb-8 sm:pb-10`}>
         {/* Refonte « Nette » (lot 46, ADR 0315) : chantiers à gauche, rendez-vous à droite. */}
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_23.75rem]">
           <Section title={t.worker.chantiers}>

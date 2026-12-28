@@ -7,6 +7,7 @@ import {
   agentTextParts,
   agentToConfirm,
   agentTypography,
+  askRenewed,
   createAgentChat,
   readAgentAnswer,
   type AgentBackend,
@@ -432,5 +433,27 @@ describe("ce que la discussion affiche", () => {
       { text: "06 39 98 01 01", phone: "0639980101" },
       { text: ", ou demain.", phone: null },
     ]);
+  });
+});
+
+describe("askRenewed", () => {
+  it("redemande une seule fois, session renouvelée", async () => {
+    const ask = vi.fn().mockResolvedValueOnce("forbidden").mockResolvedValueOnce(null);
+    const renew = vi.fn().mockResolvedValue(true);
+    expect(await askRenewed(ask, renew)).toBeNull();
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(renew).toHaveBeenCalledTimes(1);
+  });
+
+  it("dit de se reconnecter quand la session ne se renouvelle pas", async () => {
+    const ask = vi.fn().mockResolvedValue("forbidden");
+    expect(await askRenewed(ask, () => Promise.resolve(false))).toBe("forbidden");
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("ne touche pas à la session pour un autre refus", async () => {
+    const renew = vi.fn();
+    expect(await askRenewed(() => Promise.resolve("busy"), renew)).toBe("busy");
+    expect(renew).not.toHaveBeenCalled();
   });
 });
