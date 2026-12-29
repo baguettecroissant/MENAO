@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
-import type { ShellAccount } from "@/lib/client/shell";
+import type { ShellAccount, ShellHome } from "@/lib/client/shell";
 import { AppFrame } from "./app-frame";
 import { MENU_COOKIE, type Badges, type Space } from "./nav-config";
 import type { Visibility } from "./workbench-menu";
@@ -15,6 +15,7 @@ export async function AppShell({
   badges = {},
   visibility = null,
   company = null,
+  home = null,
   topBanner = null,
   children,
 }: {
@@ -25,6 +26,8 @@ export async function AppShell({
   visibility?: Visibility | null;
   /** Espace artisan : nom de l'entreprise, sur la plaque du menu (ADR 0614). */
   company?: string | null;
+  /** Particulier : son logement, en tête du menu (F-461). */
+  home?: ShellHome | null;
   /** Bandeau fin en haut de l'écran (données d'exemple, ADR 0184). */
   topBanner?: ReactNode;
   children: ReactNode;
@@ -37,6 +40,7 @@ export async function AppShell({
       badges={badges}
       visibility={visibility}
       company={company}
+      home={home}
       initialCollapsed={collapsed}
       topBanner={topBanner}
     >

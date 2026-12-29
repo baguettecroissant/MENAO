@@ -170,7 +170,7 @@ export function LockedNotice({
       : t.closed;
   return (
     <div
-      data-dock={audience === "artisan" ? "" : undefined}
+      data-dock=""
       className="sticky bottom-0 mt-auto flex flex-col gap-3 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">

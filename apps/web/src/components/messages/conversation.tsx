@@ -696,9 +696,9 @@ function Composer({
   const chips = tools && !noteMode && !body && panel === null ? templates.slice(0, 3) : [];
 
   return (
-    // Artisan au téléphone : la saisie prend la place de la barre du bas (F-454).
+    // Au téléphone, la saisie prend la place de la barre du bas (F-454 ; particulier, F-461).
     <div
-      data-dock={tools ? "" : undefined}
+      data-dock=""
       className="sticky bottom-0 mt-auto flex flex-col gap-2 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6"
     >
       {panelNode}

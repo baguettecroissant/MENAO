@@ -1,0 +1,103 @@
+/* Espace particulier, « Chez vous » (F-461) : le menu de l'Établi, avec la maison du client en tête. */
+.cv-home {
+  position: relative;
+  display: block;
+  flex: none;
+  height: 9.5rem;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: #3d58ad;
+  box-shadow:
+    0 1px 2px rgb(60 44 14 / 0.12),
+    0 16px 28px -16px rgb(30 34 90 / 0.65);
+  color: #fff;
+}
+.cv-view {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cv-home:hover .cv-view {
+  transform: scale(1.04);
+}
+.cv-home::after {
+  content: "";
+  position: absolute;
+  inset: 35% 0 0;
+  background: linear-gradient(transparent, rgb(13 20 58 / 0.82) 72%);
+}
+.cv-name {
+  position: absolute;
+  inset: auto 0.875rem 0.6875rem;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+.cv-name > b {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cv-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wk-object > .cv-plate {
+  position: static;
+  width: calc(var(--object) - 0.25rem);
+}
+.cv-plus {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  border-radius: 99px;
+  background: linear-gradient(#5b79fb, #3451d1);
+  box-shadow: 0 8px 16px -6px rgb(39 70 201 / 0.6);
+  color: #fff;
+}
+/* Téléphone : pas de barre en haut. La cloche et le compte sont posés à côté du titre et défilent
+   avec la page ; les autres pages ont leur retour. */
+.cv-top {
+  position: absolute;
+  top: calc(0.875rem + env(safe-area-inset-top));
+  right: 0.75rem;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+@media (max-width: 63.99rem) {
+  .cv-top ~ .wk-content h1 {
+    padding-right: 6.75rem;
+  }
+}
+@media (min-width: 64rem) {
+  .cv-top {
+    display: none;
+  }
+}
+@media (max-height: 52rem) and (min-width: 64rem) {
+  .cv-home {
+    height: 8rem;
+  }
+}
+@media (max-height: 45rem) and (min-width: 64rem) {
+  .cv-home {
+    height: 6rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cv-view {
+    transition: none;
+  }
+}

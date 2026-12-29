@@ -93,7 +93,8 @@ export function ArtisansScreen() {
           {a.empty}
         </EmptyState>
       ) : (
-        <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4 4xl:grid-cols-5">
+        // Une carte couchée par artisan : la photo à gauche, qui il est, puis ce qu'on peut faire (F-461).
+        <ul className="grid gap-5 xl:grid-cols-2 4xl:grid-cols-3">
           {data.artisans.map((artisan) => {
             const cover = tradeCover(artisan.tradeCode)?.card ?? artisan.photoUrl;
             const step = clientChantierGauge(artisan.status);
@@ -102,12 +103,16 @@ export function ArtisansScreen() {
             return (
               <li
                 key={artisan.artisanId}
-                className="flex flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card"
+                className="flex flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card sm:flex-row"
               >
-                <div className="relative h-32 3xl:h-40">
+                <div className="relative h-32 shrink-0 sm:h-auto sm:w-44 3xl:w-56">
                   {cover ? (
                     // eslint-disable-next-line @next/next/no-img-element -- URL signée ou photo précompressée (spec §4.4)
-                    <img src={cover} alt="" className="size-full object-cover" />
+                    <img
+                      src={cover}
+                      alt=""
+                      className="absolute inset-0 size-full object-cover sm:object-[82%_50%]"
+                    />
                   ) : (
                     <ChantierCover
                       url={null}
@@ -116,48 +121,50 @@ export function ArtisansScreen() {
                       className="size-full"
                     />
                   )}
-                  <ArtisanPhoto
-                    url={artisan.avatarUrl}
-                    name={artisan.name}
-                    className="absolute -bottom-9 left-5 size-24 rounded-2xl shadow-raised ring-4 ring-surface"
-                    initialsClassName="text-xl"
-                  />
                 </div>
-                <div className="flex flex-1 flex-col gap-3 px-5 pt-2.5 pb-5">
-                  <div className="flex min-h-8 items-center justify-end pl-28">
+                <div className="flex min-w-0 flex-1 flex-col gap-4 p-5 sm:p-6">
+                  <div className="flex items-center gap-3.5">
+                    <ArtisanPhoto
+                      url={artisan.avatarUrl}
+                      name={artisan.name}
+                      className="size-16 shrink-0 rounded-2xl"
+                      initialsClassName="text-xl"
+                    />
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      <h2 className="text-[1.375rem] leading-tight font-bold">{artisan.name}</h2>
+                      <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <BadgeCheck aria-hidden="true" className="size-4 shrink-0 text-success" />
+                        {[a.verified, artisan.city].filter(Boolean).join(" · ")}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-start gap-2">
                     <TradePill code={artisan.tradeCode} label={artisan.tradeLabel} small />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <h2 className="text-[1.375rem] leading-tight font-bold">{artisan.name}</h2>
-                    <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                      <BadgeCheck aria-hidden="true" className="size-4 text-success" />
-                      {[a.verified, artisan.city].filter(Boolean).join(" · ")}
+                    <p className="text-[0.9375rem] text-label">
+                      {artisan.title} · {state}
                     </p>
+                    {/* Note : seulement après la clôture, comme dans l'appli (ADR 0439). */}
+                    {artisan.score !== null ? (
+                      <p className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
+                        <span aria-hidden="true" className="flex gap-0.5">
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <Star
+                              key={n}
+                              className={`size-4 ${artisan.score && n <= artisan.score ? "fill-[#f5b400] text-[#f5b400]" : "text-border-strong"}`}
+                            />
+                          ))}
+                        </span>
+                        {a.rated(artisan.score)}
+                      </p>
+                    ) : artisan.status === "cloture" ? (
+                      <TextLink
+                        href={`/mon-espace/chantiers/${artisan.chantierId}/avis` as Route}
+                        className="self-start text-sm font-semibold"
+                      >
+                        {fr.chantier.reviewInvite.cta(artisan.name)}
+                      </TextLink>
+                    ) : null}
                   </div>
-                  <p className="text-[0.9375rem] text-label">
-                    {artisan.title} · {state}
-                  </p>
-                  {/* Note : seulement après la clôture, comme dans l'appli (ADR 0439). */}
-                  {artisan.score !== null ? (
-                    <p className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
-                      <span aria-hidden="true" className="flex gap-0.5">
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <Star
-                            key={n}
-                            className={`size-4 ${artisan.score && n <= artisan.score ? "fill-[#f5b400] text-[#f5b400]" : "text-border-strong"}`}
-                          />
-                        ))}
-                      </span>
-                      {a.rated(artisan.score)}
-                    </p>
-                  ) : artisan.status === "cloture" ? (
-                    <TextLink
-                      href={`/mon-espace/chantiers/${artisan.chantierId}/avis` as Route}
-                      className="self-start text-sm font-semibold"
-                    >
-                      {fr.chantier.reviewInvite.cta(artisan.name)}
-                    </TextLink>
-                  ) : null}
                   {/* Lot 107 : « Redemander un devis » sur chaque carte, comme le promet la page. */}
                   <div className="mt-auto flex flex-col gap-2 pt-1.5">
                     <ButtonLink
@@ -188,28 +195,12 @@ export function ArtisansScreen() {
               </li>
             );
           })}
+          <li className="flex">
+            <InviteCard />
+          </li>
         </ul>
       )}
-      <section
-        aria-labelledby="inviter"
-        className="group flex flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-card sm:flex-row sm:items-center sm:gap-6 sm:px-7"
-      >
-        <RealObject name="carte" className="size-20" />
-        <div className="flex flex-1 flex-col gap-1">
-          <h2 id="inviter" className="text-lg font-bold">
-            {fr.inviteArtisan.title}
-          </h2>
-          <p className="text-[0.9375rem] text-label">{fr.inviteArtisan.cardText}</p>
-        </div>
-        <ButtonLink
-          href="/mon-espace/inviter-un-artisan"
-          variant="secondary"
-          size="md"
-          block={false}
-        >
-          {fr.inviteArtisan.cardAction}
-        </ButtonLink>
-      </section>
+      {data.artisans.length === 0 && <InviteCard />}
     </main>
   );
 }
@@ -226,6 +217,27 @@ const ROWS: readonly [key: keyof typeof t.logement.fields, icon: LucideIcon][] =
   ["chauffage", Flame],
   ["statut", ReceiptText],
 ];
+
+/** « Invitez votre artisan de confiance » (ADR 0162), à côté des artisans déjà connus. */
+function InviteCard() {
+  return (
+    <section
+      aria-labelledby="inviter"
+      className="group flex w-full flex-col items-start gap-4 rounded-card border border-border bg-surface p-5 shadow-card sm:flex-row sm:items-center sm:gap-6 sm:p-6"
+    >
+      <RealObject name="carte" className="size-20" />
+      <div className="flex flex-1 flex-col gap-1">
+        <h2 id="inviter" className="text-lg font-bold">
+          {fr.inviteArtisan.title}
+        </h2>
+        <p className="text-[0.9375rem] text-label">{fr.inviteArtisan.cardText}</p>
+      </div>
+      <ButtonLink href="/mon-espace/inviter-un-artisan" variant="secondary" size="md" block={false}>
+        {fr.inviteArtisan.cardAction}
+      </ButtonLink>
+    </section>
+  );
+}
 
 function rowValue(key: keyof typeof t.logement.fields, l: Logement | null): string | null {
   if (!l) return null;
@@ -676,20 +688,22 @@ export function HelpScreen() {
                 <li key={item.q}>
                   <details className="group">
                     <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 font-semibold [&::-webkit-details-marker]:hidden">
-                      {item.q}
+                      {frenchSpacing(item.q)}
                       <ChevronRight
                         aria-hidden="true"
                         className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none"
                       />
                     </summary>
-                    <p className="pb-4 text-sm leading-relaxed text-label">{item.a}</p>
+                    <p className="pb-4 text-sm leading-relaxed text-label">
+                      {frenchSpacing(item.a)}
+                    </p>
                   </details>
                 </li>
               ))}
             </ul>
           )}
         </section>
-        <aside className="flex flex-col gap-2.5 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6 xl:sticky xl:top-24">
+        <aside className="flex flex-col gap-2.5 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6 xl:sticky xl:top-8">
           <RealObject name="lettre" className="mx-auto mb-2 h-24 w-28" />
           <Button type="button" size="md" onClick={() => setAssistant(true)}>
             <MessageSquareText aria-hidden="true" className="size-4" />
@@ -758,7 +772,7 @@ export function AppScreen() {
                       href={url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-foreground px-6 text-[0.9375rem] font-semibold text-white hover:opacity-90"
+                      className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-ink px-6 text-[0.9375rem] font-semibold text-white hover:opacity-90"
                     >
                       {label}
                     </a>

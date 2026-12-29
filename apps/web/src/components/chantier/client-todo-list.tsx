@@ -25,6 +25,7 @@ export type ClientTodoRow = {
 
 export const CLIENT_TODO_ICONS: Record<ClientTodoKind, LucideIcon> = {
   signer_devis: FilePen,
+  signer_avenant: FilePen,
   payer_acompte: CreditCard,
   payer_demarrage: CreditCard,
   valider_reception: ClipboardCheck,
@@ -49,6 +50,7 @@ export function clientTodoHref(todo: ClientTodo<ClientTodoRow>): string {
       return `/mon-espace/chantiers/${id}/reception`;
     case "donner_avis":
       return `/mon-espace/chantiers/${id}/avis`;
+    case "signer_avenant":
     case "confirmer_levee":
       return `/mon-espace/chantiers/${id}`;
   }
@@ -59,7 +61,8 @@ export function clientTodoAmount(todo: ClientTodo<ClientTodoRow>): number | null
   if (
     todo.kind === "payer_acompte" ||
     todo.kind === "payer_demarrage" ||
-    todo.kind === "payer_solde"
+    todo.kind === "payer_solde" ||
+    todo.kind === "signer_avenant"
   )
     return todo.amountCents;
   if (todo.kind === "signer_devis") return todo.row.quote_total_ttc_cents;

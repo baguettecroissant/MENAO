@@ -37,6 +37,8 @@ export function ConversationList({
       }`}
     >
       {rows.map((row) => {
+        // Le particulier a souvent plusieurs chantiers avec le même artisan : le chantier d'abord.
+        const byChantier = basePath === "/mon-espace/messages";
         const preview = row.last_hidden
           ? t.hiddenPreview
           : messagePreview(row.last_kind, row.last_body);
@@ -56,20 +58,23 @@ export function ConversationList({
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <div className="flex items-baseline justify-between gap-3">
                   <p className={`truncate ${row.unread ? "font-semibold" : "font-medium"}`}>
-                    {row.other_name}
+                    {byChantier ? row.title : row.other_name}
                   </p>
                   <span className="shrink-0 text-xs text-muted-foreground">
                     {formatListDate(row.last_at, now)}
                   </span>
                 </div>
                 <div className="flex min-w-0 items-center gap-1.5">
-                  {tradeCodes?.[row.chantier_id] && (
-                    <TradePill code={tradeCodes[row.chantier_id]} small />
-                  )}
                   <p className="truncate text-xs text-muted-foreground">
-                    {row.title}
+                    {byChantier ? row.other_name : row.title}
                     {row.blocked_by_me ? ` · ${t.block.tag}` : row.closed && ` · ${t.closedTag}`}
                   </p>
+                  {tradeCodes?.[row.chantier_id] && (
+                    // iPad couché : la colonne est étroite, le nom passe d'abord.
+                    <span className="flex lg:max-xl:hidden">
+                      <TradePill code={tradeCodes[row.chantier_id]} small />
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <p

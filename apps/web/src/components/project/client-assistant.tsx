@@ -21,19 +21,17 @@ const ClientAssistantPanel = lazy(() =>
 export function ClientAssistant({
   trades,
   onUseDraft,
-  onImage = false,
+  left = false,
 }: {
   trades: { code: string; label: string }[];
-  /** Posé sur une image (« Démarrer un chantier », F-353) : à gauche, sur une pastille blanche. */
-  onImage?: boolean;
+  /** Aligné à gauche, sous la carte de saisie (« Démarrer un chantier »). */
+  left?: boolean;
   onUseDraft: (draft: ClientDraft) => void;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <p
-        className={`max-w-xl text-sm text-muted-foreground ${onImage ? "mt-3 sm:w-fit sm:max-w-full sm:rounded-[1.25rem] sm:bg-surface sm:px-4 sm:py-2.5 sm:shadow-card" : "text-center"}`}
-      >
+      <p className={`max-w-xl text-sm text-muted-foreground ${left ? "mt-3" : "text-center"}`}>
         {t.open}{" "}
         <button
           type="button"

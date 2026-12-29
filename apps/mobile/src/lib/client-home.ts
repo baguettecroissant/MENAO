@@ -56,7 +56,7 @@ export async function loadClientHome(): Promise<ClientHome | null> {
   const { data: session } = await supabase.auth.getSession();
   const userId = session.session?.user.id;
   if (!userId) return null;
-  const [mine, profile, reviews, lifts, proposals, logement] = await Promise.all([
+  const [mine, profile, reviews, lifts, proposals, logement, amendments] = await Promise.all([
     loadMyChantiers(),
     supabase.from("profiles").select("first_name").eq("user_id", userId).maybeSingle(),
     supabase.from("reviews").select("chantier_id").eq("particulier_id", userId),
@@ -68,11 +68,14 @@ export async function loadClientHome(): Promise<ClientHome | null> {
       .is("lifted_at", null),
     loadSlotProposals(),
     loadLogementProgress(),
+    // Avenants envoyés, à signer (F-461).
+    supabase.from("quote_amendments").select("chantier_id, total_ttc_cents").eq("status", "envoye"),
   ]);
   if (!mine) return null;
   const tradeCodes = await loadTradeCodes(mine.chantiers.map((c) => c.project_id));
   const reviewed = new Set((reviews.data ?? []).map((r) => r.chantier_id));
   const liftSignaled = new Set((lifts.data ?? []).map((r) => r.chantier_id));
+  const toSign = new Map((amendments.data ?? []).map((a) => [a.chantier_id, a.total_ttc_cents]));
   const now = new Date();
   const rows = mine.chantiers.map((c) => ({
     c,
@@ -87,6 +90,7 @@ export async function loadClientHome(): Promise<ClientHome | null> {
     startStatus: c.start_payment_status,
     appointmentAt: c.appointment_at as string | null,
     startAt: c.start_at as string | null,
+    amendmentCents: toSign.get(c.chantier_id) ?? null,
     liftSignaled: liftSignaled.has(c.chantier_id),
     reviewed: reviewed.has(c.chantier_id),
   }));

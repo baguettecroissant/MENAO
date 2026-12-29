@@ -5,7 +5,6 @@ import {
   MessageCircle,
   PanelLeftClose,
   PanelLeftOpen,
-  Plus,
   Search,
   UserPlus,
   X,
@@ -17,7 +16,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { fr } from "@/i18n/fr";
-import type { ShellAccount } from "@/lib/client/shell";
+import type { ShellAccount, ShellHome } from "@/lib/client/shell";
 import { appTheme } from "@/lib/fonts";
 import { useLiveUnreadMessages } from "@/lib/messages/use-live-unread";
 import { SearchLink } from "@/components/commercial/search-link";
@@ -28,15 +27,16 @@ import {
   COMMERCIAL_TABS,
   isActive,
   MENU_COOKIE,
-  BAY_PAGES,
   SPACE_HOME,
   SPACE_MESSAGES,
   activeItem,
+  CLIENT_TOP_PAGES,
   type Badges,
   type Space,
 } from "./nav-config";
 import { SidebarContent } from "./sidebar";
 import { AGENT_TOP_ID } from "./agent-slots";
+import { HomeBar, HomeMenu } from "./home-menu";
 import { WorkbenchBar } from "./workbench-bar";
 import { WorkbenchMenu, type Visibility } from "./workbench-menu";
 
@@ -58,6 +58,7 @@ export function AppFrame({
   account,
   visibility,
   company = null,
+  home = null,
   initialCollapsed,
   topBanner = null,
   children,
@@ -68,6 +69,8 @@ export function AppFrame({
   account: ShellAccount | null;
   visibility: Visibility | null;
   company?: string | null;
+  /** Particulier : son logement, en tête du menu (F-461). */
+  home?: ShellHome | null;
   initialCollapsed: boolean;
   /** Bandeau fin au-dessus de la barre du haut (données d'exemple, ADR 0184). */
   topBanner?: ReactNode;
@@ -109,7 +112,8 @@ export function AppFrame({
   // faisait que répéter le titre de la page ; repli du menu et cloche passent dans le menu latéral.
   // Client et back-office la gardent pour leur recherche.
   const workbench = space === "pro" || space === "exemples" ? space : null;
-  const sidebarTools = workbench !== null || space === "commercial";
+  const chezVous = space === "client";
+  const sidebarTools = workbench !== null || chezVous || space === "commercial";
   // Pastille des messages à jour sans recharger la page (F-40).
   const unreadMessages = useLiveUnreadMessages(badges.messages, Boolean(messagesHref && account));
   const liveBadges = useMemo(
@@ -131,7 +135,9 @@ export function AppFrame({
   }
 
   return (
-    <div className={`flex min-h-dvh bg-background ${appTheme} ${workbench ? "wk" : ""}`}>
+    <div
+      className={`flex min-h-dvh bg-background ${appTheme} ${workbench || chezVous ? "wk" : ""}`}
+    >
       <a
         href="#contenu"
         className="sr-only z-50 rounded-pill bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -142,7 +148,7 @@ export function AppFrame({
       <aside
         data-collapsed={collapsed || undefined}
         className={`sticky top-0 hidden h-dvh shrink-0 lg:block ${
-          workbench
+          workbench || chezVous
             ? "wk-side"
             : `border-r border-border bg-surface transition-[width] duration-200 ${collapsed ? "w-[4.75rem]" : "w-[17rem]"}`
         }`}
@@ -158,6 +164,15 @@ export function AppFrame({
             collapsed={collapsed}
             onToggle={toggle}
           />
+        ) : chezVous ? (
+          // Espace particulier : « Chez vous » (F-461).
+          <HomeMenu
+            badges={liveBadges}
+            account={account}
+            home={home}
+            collapsed={collapsed}
+            onToggle={toggle}
+          />
         ) : (
           <SidebarContent
             space={space as Exclude<Space, "pro" | "exemples">}
@@ -169,10 +184,16 @@ export function AppFrame({
         )}
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative flex min-w-0 flex-1 flex-col">
         {topBanner}
+        {chezVous && CLIENT_TOP_PAGES.includes(pathname) && (
+          <div className="cv-top">
+            <NotificationBell />
+            {account && <AccountMenu account={account} links={accountLinksFor("client")} />}
+          </div>
+        )}
         <header
-          className={`sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-surface/90 px-3 backdrop-blur sm:gap-3 sm:px-5 ${space === "commercial" ? "hidden" : sidebarTools ? "lg:hidden" : space === "client" ? `lg:static lg:border-transparent lg:bg-transparent lg:backdrop-blur-none ${BAY_PAGES.includes(pathname) ? "bay-bar" : ""}` : ""}`}
+          className={`sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-surface/90 px-3 backdrop-blur sm:gap-3 sm:px-5 ${space === "commercial" || chezVous ? "hidden" : sidebarTools ? "lg:hidden" : ""}`}
         >
           <button
             type="button"
@@ -215,23 +236,14 @@ export function AppFrame({
                   <PanelLeftClose aria-hidden="true" className="size-5" />
                 )}
               </button>
-              {/* Particulier (lot 107) : pas de rubrique, le titre de la page la porte déjà. */}
-              {space !== "client" && (
-                <>
-                  <span aria-hidden="true" className="hidden h-6 w-px bg-border lg:block" />
-                  <p className="hidden min-w-0 items-center gap-2 text-sm font-medium lg:flex">
-                    {CurrentIcon && (
-                      <CurrentIcon aria-hidden="true" className="size-4 text-primary" />
-                    )}
-                    <span className="truncate">{current?.label ?? t.spaces[space]}</span>
-                  </p>
-                </>
-              )}
+              <span aria-hidden="true" className="hidden h-6 w-px bg-border lg:block" />
+              <p className="hidden min-w-0 items-center gap-2 text-sm font-medium lg:flex">
+                {CurrentIcon && <CurrentIcon aria-hidden="true" className="size-4 text-primary" />}
+                <span className="truncate">{current?.label ?? t.spaces[space]}</span>
+              </p>
             </>
           )}
 
-          {/* Particulier (lot 107) : plus de recherche en haut, une seule façon de démarrer un
-              chantier, le bouton « Démarrer un chantier » ci-dessous. */}
           {space === "admin" && (
             // Recherche globale du back-office (ADR 0047) : personnes, artisans, devis, factures.
             <form
@@ -267,18 +279,6 @@ export function AppFrame({
                 className="inline-flex size-11 items-center justify-center rounded-full text-foreground hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none md:hidden"
               >
                 <Search aria-hidden="true" className="size-5" />
-              </Link>
-            )}
-            {space === "client" && (
-              // « Démarrer un chantier », toujours visible (ADR 0435) ; libellé court sur téléphone.
-              <Link
-                href="/mon-espace/nouvelle-demande"
-                aria-label={fr.clientSpace.top.start}
-                className="mr-1 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-primary px-3.5 text-sm font-semibold whitespace-nowrap text-primary-foreground shadow-[0_6px_16px_rgb(72_105_246/0.28)] transition-colors hover:bg-primary-strong focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none sm:min-h-11 sm:px-5 sm:text-[0.9375rem]"
-              >
-                <Plus aria-hidden="true" className="size-4" />
-                <span className="sm:hidden">{fr.clientSpace.top.startShort}</span>
-                <span className="max-sm:hidden">{fr.clientSpace.top.start}</span>
               </Link>
             )}
             {/* Le portrait de l'assistante se pose ici sur téléphone (ADR 0616). */}
@@ -339,7 +339,7 @@ export function AppFrame({
         <div
           id="contenu"
           tabIndex={-1}
-          className={`flex flex-1 flex-col outline-none ${space === "commercial" ? "pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0" : workbench ? "wk-content" : ""}`}
+          className={`flex flex-1 flex-col outline-none ${space === "commercial" ? "pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0" : workbench || chezVous ? "wk-content" : ""}`}
         >
           {children}
         </div>
@@ -386,6 +386,7 @@ export function AppFrame({
         </nav>
       )}
 
+      {chezVous && <HomeBar badges={liveBadges} />}
       {workbench && <WorkbenchBar space={workbench} account={account} badges={badges} />}
 
       <dialog

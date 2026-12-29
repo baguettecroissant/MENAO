@@ -52,7 +52,7 @@ export function ChantierDocuments({
           {issuer && <p className="w-full text-sm text-muted-foreground">{issuer}</p>}
         </div>
         {documents.length > 0 && (
-          <span className="text-sm font-semibold whitespace-nowrap text-muted-foreground">
+          <span className="text-sm font-semibold whitespace-nowrap text-muted-foreground max-sm:sr-only">
             {t.count(documents.length)}
           </span>
         )}

@@ -142,7 +142,7 @@ export function ProConversationPane({
               {otherName}
             </h2>
             {/* Téléphone : le nom entier d'abord, le métier se lit dans la liste. */}
-            {badge && <span className="flex max-sm:hidden">{badge}</span>}
+            {badge && <span className="flex max-sm:hidden lg:max-xl:hidden">{badge}</span>}
           </div>
           <Link
             href={chantierHref as Route}
@@ -154,7 +154,7 @@ export function ProConversationPane({
         {chantierButton && (
           <Link
             href={chantierHref as Route}
-            className="hidden min-h-10 shrink-0 items-center rounded-full border border-border bg-surface px-4 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:inline-flex"
+            className="hidden min-h-10 shrink-0 items-center rounded-full border border-border bg-surface px-4 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:inline-flex lg:max-xl:hidden"
           >
             {chantierButton}
           </Link>

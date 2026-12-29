@@ -42,6 +42,7 @@ export type HomeTodo = ClientTodo<{ c: ClientChantier }>;
 /** Icône de chaque chose à faire : carte jaune de l'accueil et ligne du bas de la carte. */
 export const TODO_ICONS: Record<HomeTodo["kind"], LucideIcon> = {
   signer_devis: FilePen,
+  signer_avenant: FilePen,
   payer_acompte: CreditCard,
   payer_demarrage: CreditCard,
   valider_reception: ClipboardCheck,
@@ -55,7 +56,8 @@ export function todoAmount(todo: HomeTodo): number | null {
   if (
     todo.kind === "payer_acompte" ||
     todo.kind === "payer_demarrage" ||
-    todo.kind === "payer_solde"
+    todo.kind === "payer_solde" ||
+    todo.kind === "signer_avenant"
   )
     return todo.amountCents;
   if (todo.kind === "signer_devis") return todo.row.c.quote_total_ttc_cents ?? null;

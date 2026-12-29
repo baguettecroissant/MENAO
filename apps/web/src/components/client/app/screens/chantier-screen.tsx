@@ -10,7 +10,6 @@ import {
   parisToday,
   paymentProgress,
   reviewInvited,
-  tradeDomain,
   upcomingIntervention,
   type ChantierStatus,
 } from "@menao/core";
@@ -33,6 +32,8 @@ import { ChantierStatusTag } from "@/components/chantier/chantier-status-tag";
 import { JournalCard } from "@/components/chantier/journal-card";
 import { NextIntervention } from "@/components/chantier/next-intervention";
 import { ChantierGauge } from "@/components/objects/tape-gauge";
+import { ChantierHead } from "@/components/client/space/chantier-head";
+import { TradePill } from "@/components/client/space/parts";
 import { tradeCover } from "@/components/client/space/trade-cover";
 import { ConfirmLiftActions, ReceptionActions } from "@/components/chantier/reception-actions";
 import { WarrantyCard } from "@/components/chantier/warranty-card";
@@ -40,7 +41,7 @@ import { PageLoading } from "@/components/page-loading";
 import { AmendmentCard, SignedAmendmentCard } from "@/components/project/amendment-card";
 import { ChantierPaymentsCard, hasDetailedPayments } from "@/components/pro/chantier-sheet";
 import { PhotoStrip } from "@/components/pro/detail";
-import { SheetChip, SheetColumns, SheetHeader, SheetPage, sheetCard } from "@/components/pro/sheet";
+import { SheetColumns, SheetPage, sheetCard } from "@/components/pro/sheet";
 import { CancelChantierButton } from "@/components/project/cancel-buttons";
 import { RetentionPay } from "@/components/project/retention-pay";
 import { RetentionReserve } from "@/components/project/retention-reserve";
@@ -206,116 +207,112 @@ export function ChantierScreen({ params }: ScreenProps) {
       })}
     />
   );
-  // Refonte « Nette » (ADR 0251) : en-tête à grand titre, frise, action attendue, puis deux
+  // Refonte « Nette » (ADR 0251) : en-tête (photo, titre, avancement), puis deux
   // colonnes (suivi ou dossier ; artisan et aide à droite), comme les fiches de l'artisan.
   return (
     <SheetPage>
-      <SheetHeader
-        backHref="/mon-espace"
-        backLabel={fr.clientSpace.nav.home}
+      <ChantierHead
         chips={
           <>
-            {(tradeDomain(view.tradeCode) ?? c.trade_label) && (
-              <SheetChip>{tradeDomain(view.tradeCode) ?? c.trade_label}</SheetChip>
-            )}
+            <TradePill code={view.tradeCode} label={c.trade_label} />
             {tag}
           </>
         }
         title={keepHyphens(shortTitle(c.title))}
-        meta={addressOf(c) ?? undefined}
-        cover={cover ?? scene?.wide}
-        coverAt={cover ? 50 : scene?.at}
-      />
-      {step !== null && (
-        <section className={`${sheetCard} gap-3`}>
-          <ChantierGauge status={status} />
-          {status === "cloture" && c.closed_at && (
-            <p className="flex items-center gap-2 text-xs text-muted-foreground">
-              <CircleCheck aria-hidden="true" className="size-4 shrink-0 text-success" />
-              {t.reception.closed(formatDay(c.closed_at))}
-            </p>
-          )}
-        </section>
-      )}
-      {action && (
-        <ChantierActionBlock
-          action={action}
-          totalTtcCents={c.quote_total_ttc_cents}
-          chantierId={id}
-          startPercent={
-            c.quote_total_ttc_cents && c.start_payment_cents
-              ? Math.round((c.start_payment_cents * 100) / c.quote_total_ttc_cents)
-              : null
-          }
-        />
-      )}
-      {search.get("avenant") === "signe" && (
-        <Alert tone="info">{fr.clientAmendment.signedReturn}</Alert>
-      )}
-      {view.amendmentsToSign.map((a) => (
-        <AmendmentCard
-          key={a.id}
-          view={a}
-          pdfHref={`/devis/${a.quote.id}/avenants/${a.id}/pdf`}
-          messageHref={`/mon-espace/messages/${id}`}
-        />
-      ))}
-      {view.amendmentsMoney.map((a) => (
-        <SignedAmendmentCard key={a.id} view={a} canPayOnline />
-      ))}
-      {(status === "en_litige" || view.openTicketId) && (
-        <Alert tone="info">
-          {status === "en_litige" ? fr.dispute.ongoing : fr.dispute.pending}
-          {view.openTicketId && (
-            <>
-              {" "}
-              <TextLink href={`/signalements/${view.openTicketId}` as Route}>
-                {fr.dispute.follow}
-              </TextLink>
-            </>
-          )}
-        </Alert>
-      )}
-      {status === "travaux_termines" && signed === "signee" && (
-        <Alert tone="info">{t.reception.processing}</Alert>
-      )}
-      {status === "reserves_a_lever" && reception?.reserves && (
-        <section aria-labelledby="reserves-title" className={`${sheetCard} border-warning/40`}>
-          <h2 id="reserves-title" className="text-lg">
-            {t.reception.yourReserves}
-          </h2>
-          <p className="text-sm whitespace-pre-line">{reception.reserves}</p>
-          <p className="text-xs text-muted-foreground">{t.reception.reservesNext}</p>
-        </section>
-      )}
-      {status === "reserves_a_lever" && reception?.lift_signaled_at && (
-        <Alert tone="info">
-          {t.reception.liftSignaled(c.artisan_name, formatDay(reception.lift_signaled_at))}
-          {reception.lift_message && (
-            <span className="mt-1 block whitespace-pre-line italic">
-              « {reception.lift_message} »
-            </span>
-          )}
-        </Alert>
-      )}
-      {status === "receptionne" && paiement === "termine" && (
-        <Alert tone="info">{t.reception.balanceProcessing}</Alert>
-      )}
-      {/* Retour de Stripe (paiement du démarrage ou du solde), F-268 point 80 : un merci dès que
-          le paiement est confirmé, sinon « confirmation en cours ». */}
-      {status !== "receptionne" &&
-        paiement === "termine" &&
-        (status === "cloture" || c.start_payment_status === "paye" ? (
-          <Alert tone="success">{t.reception.paymentThanks}</Alert>
-        ) : (
-          <Alert tone="info">{t.reception.balanceProcessing}</Alert>
-        ))}
-      {status === "receptionne" && paiement !== "termine" && c.received_at && (
-        <Alert tone="success">{t.reception.received(formatDay(c.received_at))}</Alert>
-      )}
+        address={addressOf(c)}
+        photo={cover ?? scene?.card ?? null}
+      >
+        {step !== null && <ChantierGauge status={status} />}
+        {status === "cloture" && c.closed_at && (
+          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+            <CircleCheck aria-hidden="true" className="size-4 shrink-0 text-success" />
+            {t.reception.closed(formatDay(c.closed_at))}
+          </p>
+        )}
+      </ChantierHead>
       <SheetColumns
         main={
           <>
+            {/* Ce qui attend une réponse d'abord, à côté de l'artisan (F-461). */}
+            {action && (
+              <ChantierActionBlock
+                action={action}
+                totalTtcCents={c.quote_total_ttc_cents}
+                chantierId={id}
+                startPercent={
+                  c.quote_total_ttc_cents && c.start_payment_cents
+                    ? Math.round((c.start_payment_cents * 100) / c.quote_total_ttc_cents)
+                    : null
+                }
+              />
+            )}
+            {search.get("avenant") === "signe" && (
+              <Alert tone="info">{fr.clientAmendment.signedReturn}</Alert>
+            )}
+            {view.amendmentsToSign.map((a) => (
+              <AmendmentCard
+                key={a.id}
+                view={a}
+                pdfHref={`/devis/${a.quote.id}/avenants/${a.id}/pdf`}
+                messageHref={`/mon-espace/messages/${id}`}
+              />
+            ))}
+            {view.amendmentsMoney.map((a) => (
+              <SignedAmendmentCard key={a.id} view={a} canPayOnline />
+            ))}
+            {(status === "en_litige" || view.openTicketId) && (
+              <Alert tone="info">
+                {status === "en_litige" ? fr.dispute.ongoing : fr.dispute.pending}
+                {view.openTicketId && (
+                  <>
+                    {" "}
+                    <TextLink href={`/signalements/${view.openTicketId}` as Route}>
+                      {fr.dispute.follow}
+                    </TextLink>
+                  </>
+                )}
+              </Alert>
+            )}
+            {status === "travaux_termines" && signed === "signee" && (
+              <Alert tone="info">{t.reception.processing}</Alert>
+            )}
+            {status === "reserves_a_lever" && reception?.reserves && (
+              <section
+                aria-labelledby="reserves-title"
+                className={`${sheetCard} border-warning/40`}
+              >
+                <h2 id="reserves-title" className="text-lg">
+                  {t.reception.yourReserves}
+                </h2>
+                <p className="text-sm whitespace-pre-line">{reception.reserves}</p>
+                <p className="text-xs text-muted-foreground">{t.reception.reservesNext}</p>
+              </section>
+            )}
+            {status === "reserves_a_lever" && reception?.lift_signaled_at && (
+              <Alert tone="info">
+                {t.reception.liftSignaled(c.artisan_name, formatDay(reception.lift_signaled_at))}
+                {reception.lift_message && (
+                  <span className="mt-1 block whitespace-pre-line italic">
+                    « {reception.lift_message} »
+                  </span>
+                )}
+              </Alert>
+            )}
+            {status === "receptionne" && paiement === "termine" && (
+              <Alert tone="info">{t.reception.balanceProcessing}</Alert>
+            )}
+            {/* Retour de Stripe (paiement du démarrage ou du solde), F-268 point 80 : un merci dès que
+          le paiement est confirmé, sinon « confirmation en cours ». */}
+            {status !== "receptionne" &&
+              paiement === "termine" &&
+              (status === "cloture" || c.start_payment_status === "paye" ? (
+                <Alert tone="success">{t.reception.paymentThanks}</Alert>
+              ) : (
+                <Alert tone="info">{t.reception.balanceProcessing}</Alert>
+              ))}
+            {status === "receptionne" && paiement !== "termine" && c.received_at && (
+              <Alert tone="success">{t.reception.received(formatDay(c.received_at))}</Alert>
+            )}
             <ChantierTabs base={`/mon-espace/chantiers/${id}`} active={tab} />
             {tab === "suivi" ? (
               <>

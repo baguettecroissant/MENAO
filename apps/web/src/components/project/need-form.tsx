@@ -93,7 +93,7 @@ export function NeedForm({
   /**
    * « hero » : saisie du bandeau d'accueil du particulier (F-237, ADR 0435) : la carte seule, avec
    * « Trouver mon artisan » dans sa barre ; les pastilles de métiers fournies par `chips`.
-   * « cover » : « Démarrer un chantier » de l'espace client (F-353), sur la même image : aide et
+   * « cover » : « Démarrer un chantier » de l'espace client (F-353) : aide et
    * mention vie privée au bas de la carte, ce qui est compris en dessous, puis les métiers.
    * « search » : page /recherche (F-271, ADR 0467) : grande carte avec le bouton dans sa barre
    * (sous la carte sur téléphone), mention vie privée, pastilles « Tous les métiers » ; ce qui est
@@ -103,7 +103,7 @@ export function NeedForm({
   chips?: (selected: string | null, toggle: (code: string) => void) => ReactNode;
 }) {
   const cover = variant === "cover";
-  // Sur une image : petits textes blancs, bouton dans la barre de la carte.
+  // Bouton dans la barre de la carte.
   const hero = variant === "hero" || cover;
   const search = variant === "search";
   const bridge = useSearchBridge();
@@ -713,9 +713,7 @@ export function NeedForm({
                 </div>
               </div>
             )}
-            <p
-              className={`flex items-start gap-2 text-[0.8125rem] leading-snug ${hero ? "text-white/90" : "text-muted-foreground"}`}
-            >
+            <p className="flex items-start gap-2 text-[0.8125rem] leading-snug text-muted-foreground">
               <TriangleAlert aria-hidden="true" className="mt-px size-4 shrink-0" />
               {ur.danger}
             </p>
@@ -745,11 +743,7 @@ export function NeedForm({
             ) : (
               <p
                 className={`flex items-start gap-1.5 text-xs ${
-                  hero
-                    ? "text-white/90"
-                    : photoDraft.step === "failed"
-                      ? "text-muted-foreground"
-                      : "text-primary-strong"
+                  photoDraft.step === "failed" ? "text-muted-foreground" : "text-primary-strong"
                 }`}
               >
                 <Sparkles
@@ -901,7 +895,7 @@ export function NeedForm({
       {phase === "idle" && (variant === "page" || cover) && (
         <ClientAssistant
           trades={trades}
-          onImage={cover}
+          left={cover}
           onUseDraft={(draft) => {
             setText(draft.description);
             if (draft.trade) setTradeHint(draft.trade);

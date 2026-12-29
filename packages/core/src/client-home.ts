@@ -16,6 +16,7 @@ export const CLIENT_TODO_KINDS = [
   "payer_demarrage",
   "payer_solde",
   "signer_devis",
+  "signer_avenant",
   "valider_reception",
   "confirmer_levee",
   "donner_avis",
@@ -24,6 +25,7 @@ export type ClientTodoKind = (typeof CLIENT_TODO_KINDS)[number];
 
 export type ClientTodo<T> =
   | { kind: "signer_devis"; quoteId: string; row: T }
+  | { kind: "signer_avenant"; amountCents: number; row: T }
   | {
       kind: "payer_acompte" | "payer_demarrage" | "payer_solde";
       quoteId: string;
@@ -43,18 +45,26 @@ export type ClientTodoChantier = {
   /** Paiement au démarrage des travaux (F-146). */
   startCents?: number | null;
   startStatus?: PaymentStatus | null;
+  /** Avenant envoyé, à signer ou à refuser (F-461) : son total TTC ; rien sans avenant. */
+  amendmentCents?: number | null;
   /** Levée des réserves signalée par l'artisan, pas encore confirmée (F-26). */
   liftSignaled: boolean;
   /** Avis déjà laissé sur ce chantier (F-28). */
   reviewed: boolean;
 };
 
-/** Ce qui attend le client : une entrée au plus par chantier, dans l'ordre de CLIENT_TODO_KINDS. */
+/**
+ * Ce qui attend le client, dans l'ordre de CLIENT_TODO_KINDS : une entrée au plus par chantier, et
+ * l'avenant à signer en plus.
+ */
 export function clientTodos<T extends ClientTodoChantier>(
   chantiers: readonly T[],
 ): ClientTodo<T>[] {
   const todos: ClientTodo<T>[] = [];
   for (const row of chantiers) {
+    if (typeof row.amendmentCents === "number") {
+      todos.push({ kind: "signer_avenant", amountCents: row.amendmentCents, row });
+    }
     const action = clientChantierAction(row);
     if (action) todos.push({ ...action, row });
     else if (row.status === "travaux_termines") todos.push({ kind: "valider_reception", row });

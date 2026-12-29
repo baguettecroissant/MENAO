@@ -8,7 +8,6 @@ import { Suspense, useMemo, useState } from "react";
 import { InviteArtisanForm } from "@/app/mon-espace/inviter-un-artisan/invite-form";
 import type { ScreenProps } from "@/components/app/screens";
 import { ChantierDocuments, type ChantierDocument } from "@/components/chantier/chantier-dossier";
-import { BayHead } from "@/components/bay/bay";
 import { GuaranteesCard, StepsCard } from "@/components/client/space/guide-cards";
 import { TradePill } from "@/components/client/space/parts";
 import { VisitingCard, type CardDraft } from "@/components/client/space/visiting-card";
@@ -24,6 +23,7 @@ import { StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { clientKey, clientQuery } from "@/lib/client/queries";
 import { formatDay, formatDayMonth } from "@/lib/format";
+import { useMedia } from "@/lib/use-media";
 
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 
@@ -32,13 +32,20 @@ const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR
  * ADR 0417) : depuis le cache dès le clic, puis avec les données fraîches.
  */
 
+const WIDE = "(min-width: 64rem)";
+
 /** Messages du client (F-40) : une conversation par chantier, la plus récente en premier. */
 export function MessagesScreen() {
   const t = fr.messages;
   const { data } = useQuery(clientQuery("messages"));
   const [now] = useState(() => new Date());
   const avatars = useMemo(() => new Map(Object.entries(data?.avatars ?? {})), [data]);
+  const wide = useMedia(WIDE);
   if (!data) return <PageLoading />;
+  // Ordinateur (F-461) : la dernière conversation est déjà ouverte, sans un panneau vide à côté.
+  // Seulement là où elle se voit : l'ouvrir la marque comme lue.
+  const latest = wide ? data.rows[0]?.chantier_id : undefined;
+  if (latest) return <ConversationScreen params={{ id: latest }} />;
   // Refonte « Nette » (ADR 0256) : mêmes deux colonnes que l'espace pro.
   return (
     <ProMessagesLayout
@@ -202,16 +209,16 @@ export function DocumentsScreen() {
         </div>
         {/* Lot 107 : plus de compteurs au-dessus, les filtres portent déjà le nombre de chaque type. */}
         {data.sections.length > 0 && (
-          <div role="group" aria-label={f.filtersLabel} className="flex flex-wrap gap-2">
+          <div role="group" aria-label={f.filtersLabel} className="flex flex-wrap gap-1.5 sm:gap-2">
             {DOC_FILTERS.map((k) => (
               <button
                 key={k}
                 type="button"
                 aria-pressed={filter === k}
                 onClick={() => setFilter(k)}
-                className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
+                className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors sm:gap-2 sm:px-4 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
                   filter === k
-                    ? "border-foreground bg-foreground text-surface"
+                    ? "border-ink bg-ink text-white"
                     : "border-border bg-surface text-label hover:bg-background"
                 }`}
               >
@@ -255,47 +262,39 @@ export function DocumentsScreen() {
 
 /**
  * « Démarrer un chantier » dans l'espace client (maquettes « Démarrer un projet ») : même saisie que la page
- * publique (texte, dictée, photos, analyse), sans quitter l'espace. Même couverture que l'accueil
- * (F-353) : la baie, à l'heure qu'il est ; dessous, les étapes et les garanties.
+ * publique (texte, dictée, photos, analyse), sans quitter l'espace ; les étapes et les garanties à
+ * côté, sur le fond uni de l'espace (F-461).
  */
 export function NewRequestScreen() {
   const t = fr.myChantiers;
   const n = t.newRequest;
   const { data } = useQuery(clientQuery("nouvelle-demande"));
-  const [now] = useState(() => new Date());
-  if (!data) return <PageLoading cover={<BayHead now={now} tall />} />;
+  if (!data) return <PageLoading />;
   const { trades } = data;
   return (
-    <main>
-      <BayHead now={now} tall labelledBy="demarrer">
-        <div className="relative mx-auto w-full max-w-app px-4 pt-6 text-white sm:px-6 sm:pt-8 lg:px-10 lg:pt-6 lg:pb-8">
-          <div className="bay-text">
-            <h1
-              id="demarrer"
-              className="font-display text-[2.25rem] leading-[1.02] font-bold tracking-tight sm:text-[3rem] 3xl:text-[3.75rem]"
-            >
-              {t.start}
-            </h1>
-            <p className="mt-2.5 max-w-xl text-[0.9375rem] leading-relaxed text-pretty sm:text-[1.0625rem] 3xl:text-xl">
-              {n.intro}
-            </p>
-          </div>
-          <div className="mt-6 max-w-[42rem] 3xl:max-w-[48rem]">
+    <main className="mx-auto w-full max-w-app px-4 pt-5 pb-8 sm:px-6 sm:pt-8 lg:px-10 3xl:pt-12">
+      <h1 className="text-[1.9375rem] leading-[1.05] sm:text-[2.5rem] 3xl:text-[3rem]">
+        {t.start}
+      </h1>
+      <p className="mt-1.5 max-w-2xl text-base text-pretty text-label 3xl:text-lg">{n.intro}</p>
+      <div className="@container mt-5 sm:mt-7">
+        <div className="grid items-start gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(19rem,min(34%,23.25rem))]">
+          <div className="min-w-0">
             <Suspense fallback={<NeedForm trades={trades} variant="cover" />}>
               <NeedFormFromQuery trades={trades} variant="cover" />
             </Suspense>
           </div>
+          <div className="flex flex-col gap-4 lg:gap-6">
+            <StepsCard title={n.howTitle} items={n.howSteps} stacked />
+            <GuaranteesCard
+              title={n.guaranteesTitle}
+              items={[
+                [n.verifiedTitle, n.verifiedText],
+                [n.freeTitle, n.freeText],
+              ]}
+            />
+          </div>
         </div>
-      </BayHead>
-      <div className="relative mx-auto grid w-full max-w-app items-start gap-6 px-4 pt-6 pb-8 sm:px-6 lg:px-10 lg:pt-0 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <StepsCard title={n.howTitle} items={n.howSteps} />
-        <GuaranteesCard
-          title={n.guaranteesTitle}
-          items={[
-            [n.verifiedTitle, n.verifiedText],
-            [n.freeTitle, n.freeText],
-          ]}
-        />
       </div>
     </main>
   );

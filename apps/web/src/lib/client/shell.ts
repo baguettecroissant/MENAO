@@ -1,6 +1,7 @@
 import "server-only";
 import {
   clientTodos,
+  logementProgress,
   roleFromAppMetadata,
   type ChantierStatus,
   type PaymentStatus,
@@ -20,13 +21,29 @@ export type ShellAccount = {
   teamPosition?: TeamPosition;
 };
 
+/** Logement du particulier, en tête de son menu (F-461). */
+export type ShellHome = {
+  type: string | null;
+  floor: number | null;
+  street: string | null;
+  /** L'adresse commence par un numéro : il est sur la plaque. */
+  numbered: boolean;
+  done: number;
+  total: number;
+};
+
 /**
  * Compte affiché dans la coque de l'application (ADR 0034, 0035) : nom, photo, rôle, messages non
  * lus et, pour un particulier, le nombre de « À faire maintenant » de l'accueil. null sans compte connecté (les pages redirigent alors vers la connexion). Mis en cache
  * pour la durée de la requête.
  */
 export const getShellAccount = cache(
-  async (): Promise<{ account: ShellAccount; unreadMessages: number; actions: number } | null> => {
+  async (): Promise<{
+    account: ShellAccount;
+    unreadMessages: number;
+    actions: number;
+    home: ShellHome | null;
+  } | null> => {
     const supabase = await createClient();
     const { data: auth } = await supabase.auth.getClaims();
     if (!auth || auth.claims.is_anonymous) return null;
@@ -38,6 +55,8 @@ export const getShellAccount = cache(
       { data: chantiers },
       { data: reviews },
       { data: lifts },
+      { data: logement },
+      { data: amendments },
     ] = await Promise.all([
       supabase
         .from("profiles")
@@ -57,9 +76,24 @@ export const getShellAccount = cache(
             .not("lift_signaled_at", "is", null)
             .is("lifted_at", null)
         : Promise.resolve({ data: [] }),
+      particulier
+        ? supabase
+            .from("client_logements")
+            .select("adresse, ville_nom, type, etage, surface_m2, annee_construction, chauffage")
+            .eq("kind", "principale")
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      particulier
+        ? supabase
+            .from("quote_amendments")
+            .select("chantier_id, total_ttc_cents")
+            .eq("status", "envoye")
+        : Promise.resolve({ data: [] }),
     ]);
+    const progress = logementProgress(logement);
     const reviewed = new Set((reviews ?? []).map((r) => r.chantier_id));
     const liftSignaled = new Set((lifts ?? []).map((r) => r.chantier_id));
+    const toSign = new Map((amendments ?? []).map((a) => [a.chantier_id, a.total_ttc_cents]));
     return {
       account: {
         firstName: profile?.first_name ?? null,
@@ -67,6 +101,18 @@ export const getShellAccount = cache(
         avatarUrl: avatarUrl(supabase, profile?.avatar_path),
         role,
       },
+      home: particulier
+        ? {
+            type: logement?.type ?? null,
+            floor: logement?.etage ?? null,
+            street: logement?.adresse?.trim() || null,
+            numbered: /^\s*\d{1,4}\s*(bis|ter|quater|[a-d](?=[\s,]|$))?(?=[\s,]|$)/i.test(
+              logement?.adresse ?? "",
+            ),
+            done: progress.done,
+            total: progress.total,
+          }
+        : null,
       unreadMessages: unread ?? 0,
       actions: clientTodos(
         (chantiers ?? []).map((c) => ({
@@ -79,6 +125,7 @@ export const getShellAccount = cache(
           balanceStatus: c.balance_status as PaymentStatus | null,
           startCents: c.start_payment_cents,
           startStatus: c.start_payment_status as PaymentStatus | null,
+          amendmentCents: toSign.get(c.chantier_id) ?? null,
           liftSignaled: liftSignaled.has(c.chantier_id),
           reviewed: reviewed.has(c.chantier_id),
         })),

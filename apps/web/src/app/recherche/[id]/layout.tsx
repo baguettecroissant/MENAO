@@ -18,6 +18,7 @@ export default async function ProjectSearchLayout({ children }: { children: Reac
         space="client"
         account={shell.account}
         badges={{ actions: shell.actions, messages: shell.unreadMessages }}
+        home={shell.home}
       >
         {children}
       </AppShell>
