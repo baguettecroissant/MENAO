@@ -234,7 +234,7 @@ export const fr = {
     },
   },
   // Carte de France de la zone d'intervention (F-162, ADR 0349).
-  tradeCover: { label: (trade: string) => `Image d'illustration · ${trade}` },
+  tradeCover: { mark: "Image d'illustration" },
   franceMap: {
     label: {
       departements: "Carte des départements",
@@ -16298,6 +16298,7 @@ export const fr = {
           intro:
             "Ces informations partent directement chez Stripe, sans être enregistrées par MENAO : vous n'aurez plus à les saisir.",
           birthDate: "Votre date de naissance",
+          birthDatePlaceholder: "JJ/MM/AAAA",
           birthDateRead: "Lue sur votre pièce d'identité. Vérifiez-la, corrigez-la si besoin.",
           homeAddress: "Votre adresse personnelle",
           sameAddress: "Même adresse que l'entreprise",
@@ -17274,6 +17275,7 @@ export const fr = {
           kinds: {
             logo: { label: "Mon logo", hint: "Le logo de mon entreprise" },
             photo: { label: "Une photo", hint: "Mon visage, mon équipe, mon camion" },
+            metier: { label: "Une image de mon métier", hint: "Cinq images prêtes" },
           },
           logoFile: "Fichier du logo",
           logoDrop: "Glissez votre logo ici",
@@ -17287,8 +17289,11 @@ export const fr = {
             "En haut de vos devis, factures et cartes de visite : rien d'autre à déposer",
           ],
           photoWhere: "Sur votre fiche publique, en rond",
+          tradeWhere: "Sur votre fiche, marquée « Image d'illustration »",
+          tradeAlt: (n: number) => `Image ${n}`,
+          tradePick: "Choisissez une image",
           noneTitle: "Vous ne voulez rien montrer ?",
-          none: "Ce n'est pas un problème : votre fiche affiche l'image de votre métier et vos initiales, et votre dossier part quand même.",
+          none: "Ce n'est pas un problème : votre fiche affiche vos initiales, et votre dossier part quand même.",
         },
         avatar: "Photo de profil",
         avatarHint: "Votre visage ou votre équipe. Elle apparaît sur votre fiche publique.",
@@ -17309,8 +17314,6 @@ export const fr = {
           "Jusqu'à 12 photos de chantiers terminés (sans personne ni adresse visible). Vous pouvez en choisir plusieurs à la fois.",
         portfolioAlt: (n: number) => `Réalisation ${n}`,
         portfolioAdd: "Ajouter des photos",
-        coverNote:
-          "Sans photo de vous, l'image de votre métier s'affiche, marquée « Image d'illustration ».",
         portfolioIdeas: ["Un chantier terminé", "Un avant / après", "Un détail soigné"],
         portfolioSending: (done: number, total: number) =>
           `Envoi de la photo ${done} sur ${total}…`,

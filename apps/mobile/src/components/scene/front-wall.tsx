@@ -1,4 +1,4 @@
-import { companyInitials } from "@menao/core";
+import { companyInitials, tradeImageOf } from "@menao/core";
 import { tradeWallHex } from "@menao/ui-tokens";
 import { useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   Image,
   StyleSheet,
+  Text,
   useWindowDimensions,
   View,
   type ImageSourcePropType,
@@ -25,12 +26,13 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
+import { fr } from "@/i18n/fr";
 import { theme } from "@/ui/theme";
 import { EnamelPlate } from "./enamel-plate";
 import { ScrollSpyProvider, useScrollSpy } from "./in-view";
 import { BAR, SceneBack, SceneFooter, SceneShade, SHEET_ROUND } from "./scene-screen";
 
-const { colors, spacing } = theme;
+const { colors, font, spacing } = theme;
 const PLASTER: ImageSourcePropType = require("../../../assets/scene/wall-plaster.webp");
 const OLIVE: ImageSourcePropType = require("../../../assets/scene/wall-olive.webp");
 const FRAMES = {
@@ -293,12 +295,29 @@ function Frame({
         }}
       />
       <Image source={source} fadeDuration={0} resizeMode="stretch" style={{ width, height }} />
+      {tradeImageOf(uri) ? (
+        <View style={[styles.mark, { bottom: inset + 6 }]}>
+          <Text style={styles.markText}>{fr.proPublicProfile.image.tradeMark}</Text>
+        </View>
+      ) : null}
     </Hung>
   );
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background },
+  // Image de son métier (F-471) : jamais prise pour une photo de l'artisan.
+  mark: { position: "absolute", left: 0, right: 0, alignItems: "center" },
+  markText: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    overflow: "hidden",
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
+    fontFamily: font.semibold,
+    fontSize: 10,
+    color: "#ffffff",
+  },
   content: { flexGrow: 1 },
   fill: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
   wall: { overflow: "hidden", transformOrigin: "top" },

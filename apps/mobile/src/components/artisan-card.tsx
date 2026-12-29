@@ -1,4 +1,10 @@
-import { availability, isLogoImagePath, parisToday, specialtiesPreview } from "@menao/core";
+import {
+  availability,
+  isLogoImagePath,
+  parisToday,
+  specialtiesPreview,
+  tradeImageOf,
+} from "@menao/core";
 import { BadgeCheck, Briefcase, Check, MapPin, ShieldCheck } from "lucide-react-native";
 import { Children, type ReactNode } from "react";
 import {
@@ -212,6 +218,9 @@ export function ArtisanPickCard({
   );
 }
 
+/** Image de son métier (F-471), jamais prise pour une photo de l'artisan. */
+const markText = fr.proPublicProfile.image.tradeMark;
+
 /** La photo de l'artisan en haut de son tirage ; ses initiales s'il n'en a pas. */
 function PrintPhoto({ name, uri }: { name: string; uri: string | null }) {
   if (!uri) {
@@ -222,12 +231,15 @@ function PrintPhoto({ name, uri }: { name: string; uri: string | null }) {
     );
   }
   return (
-    <Image
-      alt=""
-      source={{ uri }}
-      resizeMode={isLogoImagePath(uri) ? "contain" : "cover"}
-      style={styles.printPhoto}
-    />
+    <View>
+      <Image
+        alt=""
+        source={{ uri }}
+        resizeMode={isLogoImagePath(uri) ? "contain" : "cover"}
+        style={styles.printPhoto}
+      />
+      {tradeImageOf(uri) ? <Text style={styles.printMark}>{markText}</Text> : null}
+    </View>
   );
 }
 
@@ -363,6 +375,19 @@ const styles = StyleSheet.create({
   printPaper: { flex: 1, borderRadius: 4, padding: spacing(2), boxShadow: "none" },
   printMain: { flex: 1 },
   printPhoto: { width: "100%", aspectRatio: 1.8, borderRadius: 2, backgroundColor: "#ece3cf" },
+  printMark: {
+    position: "absolute",
+    right: 6,
+    bottom: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+    overflow: "hidden",
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
+    fontFamily: font.semibold,
+    fontSize: 11,
+    color: "#ffffff",
+  },
   printEmpty: { alignItems: "center", justifyContent: "center", backgroundColor: "#9fb1ef" },
   printInitials: { fontFamily: font.bold, fontSize: 40, color: colors["primary-foreground"] },
   printBody: { gap: spacing(1.5), padding: spacing(2.5) },

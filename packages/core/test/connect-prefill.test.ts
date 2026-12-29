@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type ConnectPrefillSource,
   birthDateOf,
+  typedBirthDate,
   businessUrlOf,
   completeConnectPrefill,
   connectBusinessType,
@@ -261,6 +262,26 @@ describe("compléments saisis dans MENAO (ADR 0215)", () => {
     expect(birthDateOf("23/04/1985", "2026-11-02")).toEqual({ day: 23, month: 4, year: 1985 });
     expect(birthDateOf("31/02/1985", "2026-11-02")).toBeNull();
     expect(birthDateOf("23-04-1985", "2026-11-02")).toBeNull();
+  });
+
+  it("date de naissance pendant la saisie : les barres se mettent toutes seules", () => {
+    const typed: [string, string][] = [
+      ["", ""],
+      ["1", "1"],
+      ["12", "12"],
+      ["120", "12/0"],
+      ["12041985", "12/04/1985"],
+      ["12/04/19859", "12/04/1985"],
+      ["9/", "09/"],
+      ["09/4/", "09/04/"],
+      ["9/4/1985", "09/04/1985"],
+      ["12.04.1985", "12/04/1985"],
+      ["1985-04-12", "12/04/1985"],
+      ["12/", "12/"],
+      ["/", ""],
+      ["abc", ""],
+    ];
+    for (const [value, shown] of typed) expect(typedBirthDate(value)).toBe(shown);
   });
 
   it("adresse personnelle complète et en métropole seulement", () => {

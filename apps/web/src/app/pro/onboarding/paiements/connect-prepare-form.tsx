@@ -1,6 +1,11 @@
 "use client";
 
-import { type ConnectTokenPrefill, completeConnectPrefill, type ConnectDetails } from "@menao/core";
+import {
+  type ConnectTokenPrefill,
+  completeConnectPrefill,
+  type ConnectDetails,
+  typedBirthDate,
+} from "@menao/core";
 import { connectDetailsSchema } from "@menao/validation";
 import { type FormEvent, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { z } from "zod";
@@ -44,6 +49,9 @@ export function ConnectPrepareForm({
     () => recallBirthDate(userId),
     () => null,
   );
+  // Null tant que l'artisan n'a rien tapé : le champ montre alors la date lue, s'il y en a une.
+  const [typed, setTyped] = useState<string | null>(null);
+  const birthDate = typed ?? typedBirthDate(readBirthDate ?? "");
   const [pending, startTransition] = useTransition();
   const settings = useSettingsRoute();
   const [error, setError] = useState<string | null>(null);
@@ -131,16 +139,21 @@ export function ConnectPrepareForm({
       {personal && (
         <>
           <Field
-            // Remonté quand la date lue arrive : le champ non contrôlé prend sa valeur de départ.
-            key={readBirthDate ?? "vide"}
             label={t.prepare.birthDate}
             name="birthDate"
-            type="date"
-            max={today}
+            // Au clavier, sans calendrier : une date de naissance est trop loin pour le parcourir.
+            inputMode="numeric"
+            placeholder={t.prepare.birthDatePlaceholder}
             autoComplete="bday"
             required
-            defaultValue={readBirthDate ?? undefined}
-            hint={readBirthDate ? t.prepare.birthDateRead : undefined}
+            value={birthDate}
+            onChange={(event) => {
+              const { value, selectionStart } = event.currentTarget;
+              // Correction au milieu : laissée telle quelle, sinon le curseur saute à la fin.
+              setTyped(selectionStart === value.length ? typedBirthDate(value) : value);
+            }}
+            onBlur={() => setTyped(typedBirthDate(birthDate))}
+            hint={readBirthDate && typed === null ? t.prepare.birthDateRead : undefined}
             errors={errors.birthDate}
           />
           <fieldset className="flex flex-col gap-3">

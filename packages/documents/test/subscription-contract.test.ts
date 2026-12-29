@@ -71,10 +71,10 @@ describe("contrat d'abonnement de l'artisan (F-337, ADR 0520)", () => {
     expect(essentials["Dès la 2e année"]).toBe("500 € HT par mois");
     expect(essentials["Premier paiement"]).toBe("1er juin 2027 au plus tôt");
     expect(plain(contractEngagementText(premium))).toBe(
-      "Je m'engage pour 12 mois sur la formule Premium : 350 € HT par mois la première année payante, puis 500 € HT par mois à partir de la deuxième. Mon engagement commence à mon premier paiement, après 2 mois gratuits pendant lesquels je peux renoncer sans frais. Il se renouvelle pour 12 mois, sauf si je demande l'arrêt au moins 3 mois avant l'échéance.",
+      "Je m'engage pour 12 mois sur la formule Premium, après 2 mois gratuits. 350 € HT par mois la première année payante, puis 500 € HT par mois. Renouvelé pour 12 mois, sauf arrêt demandé 3 mois avant.",
     );
     const base = { ...premium, planName: "Base", monthlyCents: 15000, secondYearCents: 15000 };
-    expect(contractEngagementText(base)).toContain("puis le même prix à partir de la deuxième");
+    expect(contractEngagementText(base)).toContain("puis le même prix.");
     const yearly = contractEssentials({ ...premium, period: "annuel", method: "carte" });
     expect(plain(yearly[1]?.[1] ?? "")).toBe("3 850 € HT pour l'année, 1 mois offert");
     expect(yearly.at(-1)).toEqual(["Règlement", "En une fois, par carte bancaire"]);

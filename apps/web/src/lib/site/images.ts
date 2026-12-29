@@ -38,6 +38,9 @@ export const TRADE_IMAGES: Partial<Record<string, string>> = {
   paysagiste: "/images/metiers/paysagiste.webp",
 };
 
+/** Image prête d'un métier, au choix de l'artisan (F-471) : « plombier-3 », 800 × 500. */
+export const tradeChoiceSrc = (choice: string) => `/images/metiers/choix/${choice}.jpg`;
+
 /** Cartes de partage des pages (ADR 0541) : le décor et le titre de la page, 1 200 × 630. */
 export type ShareCard =
   | "a-propos"

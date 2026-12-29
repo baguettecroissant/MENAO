@@ -1,4 +1,10 @@
-import { PORTFOLIO_MAX_PHOTOS, parisToday, presentationDraft } from "@menao/core";
+import {
+  PORTFOLIO_MAX_PHOTOS,
+  parisToday,
+  presentationDraft,
+  tradeImageChoices,
+  tradeImageOf,
+} from "@menao/core";
 import { ArrowLeft, Eye } from "lucide-react";
 import Image from "next/image";
 import { ButtonLink, Card } from "@/components/ui";
@@ -10,8 +16,6 @@ import { GuideBarSpace } from "@/components/pro/guide-bar";
 import { PortfolioUpload } from "./portfolio-upload";
 import { PresentationForm } from "./presentation-form";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
-import { TradeCover } from "@/components/trade-cover";
-import { TRADE_IMAGES } from "@/lib/site/images";
 import { documentLogoUrl } from "@/lib/documents/logo";
 import { ImageCard } from "./image-card";
 import { LogoCard } from "./logo-card";
@@ -36,7 +40,7 @@ export async function ProfileStep({ settings }: { settings: boolean }) {
   const [trades, rge] = await Promise.all([
     supabase
       .from("trades")
-      .select("label")
+      .select("code, label")
       .in("code", tradeCodes.length ? tradeCodes : ["-"])
       .order("sort_order"),
     supabase
@@ -63,6 +67,12 @@ export async function ProfileStep({ settings }: { settings: boolean }) {
     Number(today.slice(0, 4)),
   );
 
+  // Images prêtes (F-471) : celles de son premier métier qui en a, et celle déjà choisie.
+  const tradeImage = tradeImageOf(avatarPath);
+  const tradeChoices = tradeImageChoices(
+    tradeImage?.replace(/-\d+$/, "") ??
+      (trades.data ?? []).find((trade) => tradeImageChoices(trade.code).length > 0)?.code,
+  );
   const name = artisan.nom_commercial ?? artisan.raison_sociale ?? "";
   const tradeLabels = (trades.data ?? []).map((trade) => trade.label);
   const logoUrl = settings ? null : await documentLogoUrl(supabase, artisan.logo_path);
@@ -81,13 +91,17 @@ export async function ProfileStep({ settings }: { settings: boolean }) {
           userId={userId}
           imageUrl={avatarPath ? publicUrl("avatars", avatarPath) : null}
           isLogo={artisan.image_logo}
+          tradeChoices={tradeChoices}
+          tradeImage={tradeImage}
           initial={
-            artisan.image_logo ||
-            (!avatarPath &&
-              !artisan.logo_path &&
-              (artisan.status === "brouillon" || artisan.status === "refuse"))
-              ? "logo"
-              : "photo"
+            tradeImage
+              ? "metier"
+              : artisan.image_logo ||
+                  (!avatarPath &&
+                    !artisan.logo_path &&
+                    (artisan.status === "brouillon" || artisan.status === "refuse"))
+                ? "logo"
+                : "photo"
           }
           logoCard={
             settings ? null : (
@@ -176,15 +190,17 @@ export async function ProfileStep({ settings }: { settings: boolean }) {
           <Eye aria-hidden="true" className="size-4" />
           {t.previewTitle}
         </p>
-        {!avatarPath && tradeCodes[0] && TRADE_IMAGES[tradeCodes[0]] && (
-          <TradeCover code={tradeCodes[0]} label={tradeLabels[0] ?? ""} className="h-28 w-full" />
+        {/* L'aperçu dit vrai (F-471) : l'image du métier n'apparaît que si l'artisan l'a choisie. */}
+        {avatarPath && tradeImage && (
+          <ArtisanPhoto
+            url={publicUrl("avatars", avatarPath)}
+            name={name}
+            className="aspect-[16/10] w-full"
+          />
         )}
         <div className="flex flex-col gap-3.5 p-5">
-          {!avatarPath && tradeCodes[0] && TRADE_IMAGES[tradeCodes[0]] && (
-            <p className="text-xs text-muted-foreground">{t.coverNote}</p>
-          )}
           <div className="flex items-center gap-3.5">
-            {avatarPath ? (
+            {avatarPath && !tradeImage ? (
               <Image
                 src={publicUrl("avatars", avatarPath)}
                 alt=""

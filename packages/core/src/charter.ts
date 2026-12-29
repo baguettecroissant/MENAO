@@ -3,7 +3,7 @@
  * l'inscription pro (étape « charte », F-14). Contenu repris tel quel, tutoiement compris.
  * Chaque règle a un numéro (R1.1…) repris dans les rappels et les sanctions du back-office.
  * TODO(legal): faire valider la charte par l'avocat (sanctions au regard du règlement P2B UE 2019/1150,
- * clause de non-contournement sans limite de durée, rôle de médiateur, challenge avec lots) et
+ * clause de non-contournement sans limite de durée, rôle de médiateur) et
  * l'annexer aux CGV artisans.
  * TODO(legal): sur le site, l'artisan accepte la charte partie par partie (ADR 0373) et non plus
  * règle par règle ; faire confirmer que ce geste suffit comme preuve d'acceptation.
@@ -19,7 +19,7 @@ export type CharterSection = {
   title: string;
   why: string;
   icon: CharterIcon;
-  /** Bandeau « 72 h », bloc du score et du challenge, paliers des sanctions. */
+  /** Bandeau « 72 h », bloc du score, paliers des sanctions. */
   key?: boolean;
   score?: boolean;
   ladder?: boolean;
@@ -145,7 +145,7 @@ export const CHARTER_SECTIONS: readonly CharterSection[] = [
   },
   {
     id: "notes",
-    title: "Avis, score et challenge",
+    title: "Avis et score",
     why: "Tes notes décident de ta place dans les résultats. Bien travailler, c’est recevoir plus de chantiers.",
     icon: "star",
     score: true,
@@ -285,10 +285,6 @@ export const CHARTER_TEXT = {
   scoreNote:
     "Plus ton score est élevé, plus ton profil apparaît en tête quand un client cherche un artisan. Les meilleurs scores débloquent des badges et le statut ",
   scoreElite: "Élite Menao",
-  challengeTitle: "Le Challenge Menao du trimestre",
-  challengeText:
-    "Tous les trois mois, on récompense les meilleurs artisans de chaque région. Respecte les règles, fais ton maximum et termine dans les premiers.",
-  challengeChips: ["🚀 Ta note Menao boostée", "🏅 Un nouveau badge", "🎁 Un super cadeau"],
   promisesTitle: "Ce que Menao fait pour toi",
   promisesWhy:
     "Une charte, c’est un engagement des deux côtés. Pour t’aider, on met le client dans les meilleures conditions pour travailler avec toi.",
@@ -364,6 +360,6 @@ export const CHARTER_TEXT = {
   doneTitle: (firstName: string | null) =>
     `Félicitations${firstName ? ` ${firstName}` : ""} ! Tu fais partie de Menao 🎉`,
   doneLead:
-    "Tu as signé la Charte qualité. Respecte-la à chaque chantier : ton score montera, Menao t’enverra de plus en plus de demandes, et tu pourras viser le podium du Challenge du trimestre 🏆",
+    "Tu as signé la Charte qualité. Respecte-la à chaque chantier : ton score montera, Menao t’enverra de plus en plus de demandes.",
   startLevel: "Niveau 1 · Artisan Menao",
 } as const;

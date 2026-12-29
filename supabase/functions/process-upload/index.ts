@@ -3,7 +3,11 @@
 // range dans son espace définitif et l'enregistre. Le fichier brut est toujours supprimé.
 // TODO [À VALIDER] : analyse antivirus des documents (prestataire à choisir).
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { logoImageName } from "../../../packages/core/src/avatar.ts";
+import {
+  isTradeImageChoice,
+  logoImageName,
+  tradeImageName,
+} from "../../../packages/core/src/avatar.ts";
 import { identitySides, isIdentityPiece } from "../../../packages/core/src/identity-document.ts";
 import {
   VOICE_MAX_BYTES,
@@ -35,6 +39,7 @@ const ALLOWED: Record<Purpose, DetectedFileType[]> = {
   portfolio: ["jpeg", "png"],
   logo: ["jpeg", "png"],
   image_logo: ["jpeg", "png"],
+  trade_image: ["jpeg"],
   project_photo: ["jpeg", "png"],
   chantier_photo: ["jpeg", "png"],
   reception_photo: ["jpeg", "png"],
@@ -64,6 +69,7 @@ type Purpose =
   | "portfolio"
   | "logo"
   | "image_logo"
+  | "trade_image"
   | "project_photo"
   | "chantier_photo"
   | "reception_photo"
@@ -149,6 +155,8 @@ Deno.serve(
       /** Facture d'un conseiller (ADR 0397) : relevé concerné et numéro de sa facture. */
       statementId?: string;
       invoiceNumber?: string;
+      /** Image de son métier (F-471) : « plombier-3 ». */
+      tradeImage?: string;
     } | null;
     // « Retirer ma photo » (ADR 0360) : aucun fichier à lire, la photo du compte est supprimée.
     if (body?.purpose === "avatar_remove") {
@@ -297,6 +305,18 @@ Deno.serve(
         const { error } = await admin
           .from("artisans")
           .update({ image_logo: true })
+          .eq("id", artisan.id);
+        if (error) throw error;
+        return respond("ok");
+      }
+      // Image de son métier (F-471) : copiée dans son dossier, au nom qui la dit d'illustration.
+      if (purpose === "trade_image") {
+        const choice = body?.tradeImage;
+        if (!isTradeImageChoice(choice)) return respond("invalid", 400);
+        await saveAvatar(admin, user.id, { ...file, name: tradeImageName(choice, file.name) });
+        const { error } = await admin
+          .from("artisans")
+          .update({ image_logo: false })
           .eq("id", artisan.id);
         if (error) throw error;
         return respond("ok");

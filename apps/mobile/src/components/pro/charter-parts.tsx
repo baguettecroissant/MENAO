@@ -10,7 +10,6 @@ import {
 } from "@menao/core";
 import {
   ArrowDown,
-  Award,
   BarChart3,
   Check,
   Clock,
@@ -30,7 +29,6 @@ import {
   Star,
   Target,
   TrendingUp,
-  Trophy,
   Wrench,
   Zap,
   type LucideIcon,
@@ -77,7 +75,6 @@ const PROMISE_ICONS = [
   Hand,
 ];
 const CHEER_ICONS = [TrendingUp, Smile, Handshake];
-const CHIP_ICONS = [Rocket, Award, Star];
 /** « 🚀 Ta note Menao boostée » : l'émoticône est déjà dessinée à côté. */
 const withoutEmoji = (text: string) =>
   text.replace(/\p{Extended_Pictographic}|\u{FE0F}/gu, "").trim();
@@ -265,22 +262,6 @@ function ScoreBlock() {
         {T.scoreNote}
         <Text style={styles.bold}>{T.scoreElite}</Text>.
       </Text>
-      <DeskSheet kraft style={styles.cup}>
-        <Trophy size={40} color="#6b430a" strokeWidth={1.7} />
-        <Text style={styles.cupTitle}>{T.challengeTitle}</Text>
-        <Text style={styles.cupText}>{T.challengeText}</Text>
-        <View style={styles.chips}>
-          {T.challengeChips.map((chip, i) => {
-            const Icon = CHIP_ICONS[i] ?? Star;
-            return (
-              <View key={chip} style={styles.chip}>
-                <Icon size={13} color="#2c1c07" strokeWidth={2.2} />
-                <Text style={styles.chipText}>{withoutEmoji(chip)}</Text>
-              </View>
-            );
-          })}
-        </View>
-      </DeskSheet>
     </View>
   );
 }
@@ -566,22 +547,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: INK.strong,
   },
-  cup: { gap: spacing(1.5), marginTop: spacing(2), padding: spacing(4) },
-  cupTitle: { fontFamily: font.bold, fontSize: 17, lineHeight: 23, color: "#2c1c07" },
-  cupText: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: "#4a320f" },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 4 },
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 3,
-    borderWidth: 1,
-    borderColor: "rgba(74, 50, 15, 0.55)",
-    backgroundColor: "rgba(255, 253, 247, 0.34)",
-  },
-  chipText: { fontFamily: font.bold, fontSize: 12, color: "#2c1c07" },
   ladder: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   rung: {
     flexGrow: 1,

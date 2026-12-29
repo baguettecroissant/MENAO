@@ -29,7 +29,7 @@ import { fr } from "@/i18n/fr";
 
 /**
  * Éléments de la charte qualité (ADR 0104), d'après la maquette V5 : introduction, en-têtes de
- * section, bandeau des 72 h, score et challenge, procédure, engagements de MENAO, encouragement.
+ * section, bandeau des 72 h, score, procédure, engagements de MENAO, encouragement.
  * Sans état : utilisés par le formulaire de signature et par la relecture de la charte signée.
  */
 const T = CHARTER_TEXT;
@@ -187,22 +187,6 @@ export function ScoreBlock() {
           <b className="text-foreground">{T.scoreElite}</b>.
         </p>
       </div>
-      <div className="oc-cup ob-kraft mt-4 flex items-center gap-4 overflow-hidden rounded-card bg-[linear-gradient(135deg,#141a33_0%,#2b3a8c_100%)] p-5 text-white">
-        <span aria-hidden="true" className="oc-emoji shrink-0 text-5xl leading-none">
-          🏆
-        </span>
-        <div>
-          <b className="text-lg">{T.challengeTitle}</b>
-          <p className="mt-1 text-sm text-[#d8deff]">{T.challengeText}</p>
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {T.challengeChips.map((chip) => (
-              <span key={chip} className="rounded-pill bg-white/15 px-2.5 py-1 text-xs font-bold">
-                {chip}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
     </>
   );
 }
@@ -230,7 +214,7 @@ export function Ladder() {
   );
 }
 
-/** Contenu propre à une section : bandeau des 72 h, score et challenge, procédure. */
+/** Contenu propre à une section : bandeau des 72 h, score, procédure. */
 export function SectionExtras({ section }: { section: CharterSection }) {
   return (
     <>
