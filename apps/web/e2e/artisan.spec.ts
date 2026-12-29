@@ -247,7 +247,7 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await page.getByRole("button", { name: "Retirer Nice" }).click();
   await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding$/);
-  await page.getByRole("link", { name: /Charte qualité MENAO/ }).click();
+  await page.getByRole("link", { name: "Continuer : la charte" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding\/charte$/);
 
   // Étape 4 — charte qualité (ADR 0104), une partie par écran (ADR 0373) : chaque partie
@@ -596,7 +596,7 @@ test("page entreprise du dossier : recherche par nom, SIRET inconnu, entreprise 
   await page.getByRole("button", { name: "Me connecter" }).click();
   // Le dossier (ADR 0111), puis l'étape « Entreprise ».
   await expect(page).toHaveURL(/\/pro\/onboarding$/);
-  await page.getByRole("link", { name: /Votre entreprise/ }).click();
+  await page.getByRole("link", { name: "Continuer : votre entreprise" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding\/entreprise$/);
 
   // SIRET saisi à la main : enregistré et vérifié d'un seul geste (F-341, ADR 0524).
