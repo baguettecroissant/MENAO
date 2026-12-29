@@ -4,6 +4,7 @@ import {
   type DocumentReadingWarning,
   type ReadableDocumentType,
 } from "@menao/core";
+import { allowAi } from "./ai-consent";
 import { supabase } from "./supabase";
 
 export type DocumentReadResult =
@@ -24,6 +25,7 @@ export async function readDocument(
   path: string,
   type: ReadableDocumentType,
 ): Promise<DocumentReadResult> {
+  if (!(await allowAi())) return { status: "unavailable" };
   const { data, error } = await supabase.functions.invoke<{
     status: string;
     fields?: DocumentPrefill;

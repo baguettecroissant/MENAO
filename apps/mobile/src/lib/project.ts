@@ -19,6 +19,7 @@ import {
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
+import { allowAi } from "./ai-consent";
 import { supabase } from "./supabase";
 
 export type Criteria = ProjectCriteriaInput;
@@ -55,6 +56,8 @@ export async function analyzeNeed(
   /** Choix du particulier sur le bouton « Urgent » (ADR 0279) ; absent : l'analyse décide. */
   urgency: "oui" | "non" | null = null,
 ): Promise<AnalyzeOutcome> {
+  // Refus (F-467) : le projet est créé quand même, ses critères se remplissent à la main.
+  const withAi = await allowAi();
   if (!(await ensureSession())) return { status: "session" };
   const { data, error } = await supabase.functions.invoke<{ status: string; projectId?: string }>(
     "analyze-need",
@@ -67,6 +70,7 @@ export async function analyzeNeed(
           ? { preferredArtisanId: rehire.artisanId, fromChantierId: rehire.chantierId }
           : {}),
         ...(urgency ? { urgency } : {}),
+        ...(withAi ? {} : { sansIa: true }),
       },
     },
   );

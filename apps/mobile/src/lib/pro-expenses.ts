@@ -17,6 +17,7 @@ import { expensesCsv } from "@menao/documents";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { fr } from "@/i18n/fr";
+import { allowAi } from "./ai-consent";
 import { examplesActive } from "./examples";
 import { fileValidatedPieces, loadEInvoiceOriginalUrl } from "./expense-inbox";
 import { loadUpcomingAgendaItems } from "./pro-agenda";
@@ -219,6 +220,7 @@ export type ExpenseReadResult =
  * comme sur le site. En cas d'échec, l'artisan remplit les champs lui-même.
  */
 export async function readExpense(path: string): Promise<ExpenseReadResult> {
+  if (!(await allowAi())) return { status: "unavailable" };
   const { data, error } = await supabase.functions.invoke<{
     status: string;
     fields?: ExpensePrefill;

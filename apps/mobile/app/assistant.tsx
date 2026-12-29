@@ -32,6 +32,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearFill } from "@/components/client-space-kit";
 import { FicheButton } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
+import { allowAi } from "@/lib/ai-consent";
 import { guidePage } from "@/lib/env";
 import { haptic } from "@/lib/haptics";
 import { goBack } from "@/lib/navigation";
@@ -73,7 +74,7 @@ export default function Assistant() {
 
   async function send(value: string) {
     const clean = value.trim();
-    if (!clean || pending || limitReached) return;
+    if (!clean || pending || limitReached || !(await allowAi())) return;
     haptic.select();
     const history = messages.map(({ role, text: content }) => ({ role, text: content }));
     setMessages((current) => [...current, { role: "user", text: clean }]);

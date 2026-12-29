@@ -138,6 +138,6 @@ function MoneySettings() {
 const styles = StyleSheet.create({
   pills: { flexDirection: "row", alignItems: "center", gap: theme.spacing(2) },
   pillsList: { flex: 1, minWidth: 0, overflow: "hidden" },
-  fade: { left: undefined, right: 0, width: 34 },
+  fade: { left: "auto", right: 0, width: 34 },
   actions: { flexDirection: "row", alignItems: "center", gap: theme.spacing(2) },
 });

@@ -17,6 +17,7 @@ import {
 import { useRef, useState } from "react";
 import { Alert, Linking } from "react-native";
 import { fr } from "@/i18n/fr";
+import { allowAi } from "./ai-consent";
 import { transcribeCapture } from "./dictation";
 
 export type DictationState = "idle" | "listening" | "transcribing";
@@ -108,6 +109,7 @@ export function useDictation({
   async function start() {
     onError(null);
     if (maxSeconds <= 0) return onError("limit");
+    if (!(await allowAi())) return;
     const known = await getRecordingPermissionsAsync();
     const already = known.granted;
     const permission = already ? known : await requestRecordingPermissionsAsync();

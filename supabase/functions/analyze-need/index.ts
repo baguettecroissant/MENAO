@@ -347,6 +347,7 @@ Deno.serve(
       projectId?: unknown;
       partnerCode?: unknown;
       urgency?: unknown;
+      sansIa?: unknown;
     } | null;
     const description = typeof body?.description === "string" ? body.description.trim() : "";
     if (description.length === 0 || description.length > PROJECT_TEXT_MAX_LENGTH) {
@@ -406,10 +407,12 @@ Deno.serve(
 
       const runs: AiRun[] = [];
       let best: Attempt = null;
-      const llm = llmConfig();
+      // Appli, accord refusé (F-467) : aucun envoi au modèle, critères remplis à la main.
+      const refused = body?.sansIa === true;
+      const llm = refused ? null : llmConfig();
       if (llm) {
         best = await analyzeNeed(llm, ref, userContent, today, tradeHint, runs);
-      } else {
+      } else if (!refused) {
         console.error("analyze-need : aucune clé de modèle configurée");
       }
 

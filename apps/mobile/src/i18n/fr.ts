@@ -6673,6 +6673,16 @@ const texts = {
     openSettings: "Les activer dans les réglages",
   },
   /** Micro refusé auparavant : le téléphone ne redemande plus (F-449). */
+  /** Accord avant tout envoi à l'IA (F-467, ADR 0630). */
+  aiConsent: {
+    title: "Utiliser l'IA de MENAO ?",
+    text: "Pour vous répondre, écrire ce que vous dictez et lire vos photos et documents, MENAO envoie ce contenu à deux prestataires d'IA : Anthropic (Claude) et Mistral AI. Sans votre accord, rien ne leur est envoyé depuis l'appli. Vous pouvez changer d'avis dans « Mon compte ».",
+    allow: "Autoriser",
+    refuse: "Ne pas autoriser",
+    more: "En savoir plus",
+    row: "Autoriser l'IA de MENAO",
+    needed: "Cette fonction a besoin de l'IA. Vous pouvez l'autoriser dans « Mon compte ».",
+  },
   microphone: {
     title: "Micro désactivé pour MENAO",
     text: "Activez « Micro » dans les réglages du téléphone, puis revenez dicter.",

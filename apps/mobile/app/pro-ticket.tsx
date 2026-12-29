@@ -6,6 +6,7 @@ import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { FicheButton, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { SelectField, ToolField } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
+import { allowAi } from "@/lib/ai-consent";
 import { loadTicketChantiers, sendExpenseTicket } from "@/lib/expense-inbox";
 import { pickPhotos, type PickedPhoto } from "@/lib/photos";
 import { useTeamPosition } from "@/lib/team";
@@ -49,6 +50,7 @@ export default function TicketScreen() {
     if (!photo) return setFailure(t.noPhoto);
     if (!chantierId) return setFailure(t.noChantier);
     setFailure(null);
+    if (!(await allowAi())) return setFailure(fr.aiConsent.needed);
     setSending(true);
     const status = await sendExpenseTicket(photo, chantierId, note.trim());
     setSending(false);

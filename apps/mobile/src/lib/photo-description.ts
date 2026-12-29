@@ -1,4 +1,5 @@
 import { PHOTO_DESCRIPTION_MAX_BASE64, PHOTO_DESCRIPTION_MAX_SIDE } from "@menao/core";
+import { allowAi } from "./ai-consent";
 import { photoBase64, type PickedPhoto } from "./photos";
 import { supabase } from "./supabase";
 
@@ -8,7 +9,7 @@ import { supabase } from "./supabase";
  * photo est illisible, hors sujet, un PDF, ou si la fonction ne répond pas.
  */
 export async function describeProjectPhoto(photo: PickedPhoto): Promise<string | null> {
-  if (photo.pdf) return null;
+  if (photo.pdf || !(await allowAi())) return null;
   const image = await photoBase64(photo.uri, PHOTO_DESCRIPTION_MAX_SIDE);
   if (!image || image.length > PHOTO_DESCRIPTION_MAX_BASE64) return null;
   const { data, error } = await supabase.functions.invoke<{

@@ -18,7 +18,7 @@ import {
 } from "lucide-react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { PageHead } from "@/components/pro/dossier-kit";
 import { FicheCard, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
@@ -169,7 +169,8 @@ function Plan({ plan }: { plan: MyPlan }) {
         </Rubric>
       ))}
 
-      {plan.excluded.length > 0 ? (
+      {/* iPhone : aucune fonction à acheter n'est annoncée (règle 3.1.3 d'Apple, F-467). */}
+      {plan.excluded.length > 0 && Platform.OS !== "ios" ? (
         <Rubric icon={Layers} title={t.excluded} count={plan.excluded.length} muted>
           {plan.excluded.map((label) => (
             <View key={label} style={styles.line}>
