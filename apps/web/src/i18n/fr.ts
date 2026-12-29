@@ -1801,7 +1801,7 @@ export const fr = {
         },
         training: { title: "M'entraîner", hint: "Un artisan joué par l'IA, noté sur 20" },
         guide: { title: "Guide terrain", hint: "Les rubriques à connaître avant de partir" },
-        cards: { title: "Cartes et mémo", hint: "Votre code et votre QR code sur papier" },
+        cards: { title: "Ma carte de visite", hint: "Votre QR code, à montrer ou imprimer" },
         memo: { title: "Mémo pour l'artisan", hint: "La feuille à lui laisser" },
         announcements: { title: "Annonces", hint: "Les nouvelles de l'équipe MENAO" },
         challenge: { title: "Défi d'équipe", hint: "L'objectif commun du moment" },
