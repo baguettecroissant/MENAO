@@ -73,16 +73,14 @@ export function DemoDocument({
         <Attestation context={context} type="kbis" />
       ) : (
         <>
-          <p className="ob-on text-[0.9375rem] text-label">{i.question}</p>
-          <ul className="grid grid-cols-3 gap-1.5">
+          <p className="text-[0.9375rem] text-label">{i.question}</p>
+          <ul className="grid grid-cols-3 gap-1 rounded-[1.5rem] bg-[#efe9da] p-1">
             {IDENTITY_PIECES.map((piece) => (
               <li
                 key={piece}
                 aria-current={piece === "carte_identite" || undefined}
-                className={`flex min-h-11 items-center justify-center rounded-pill border px-1.5 text-center text-[0.8125rem] leading-tight font-bold ${
-                  piece === "carte_identite"
-                    ? "border-ink bg-ink text-surface"
-                    : "border-border bg-surface text-label"
+                className={`flex min-h-11 items-center justify-center rounded-[1.25rem] px-1.5 text-center text-[0.8125rem] leading-tight font-semibold ${
+                  piece === "carte_identite" ? "bg-surface shadow-sm" : "text-label"
                 }`}
               >
                 {i.pieces[piece]}
@@ -102,7 +100,7 @@ export function DemoDocument({
 export function DemoAttestations({ context }: { context: OnboardingContext }) {
   return (
     <div className="flex max-w-3xl flex-col gap-4">
-      <p className="ob-on leading-relaxed text-label">{g.attestations.lead}</p>
+      <p className="leading-relaxed text-label">{g.attestations.lead}</p>
       {ATTESTATION_TYPES.map((type) => (
         <Attestation key={type} context={context} type={type} />
       ))}

@@ -1,21 +1,42 @@
-import tall from "./assets/chemise-haut.avif";
-import wide from "./assets/chemise-large.avif";
+"use client";
+
+import { usePathname } from "next/navigation";
+import keyDoor from "@/components/auth/assets/cle.avif";
+import keyStrip from "@/components/auth/assets/cle-bande.avif";
+import bag from "@/components/auth/assets/sacoche.avif";
+import bagStrip from "@/components/auth/assets/sacoche-bande.avif";
+import yard from "@/components/pro/signup/assets/arrivee.avif";
+import yardStrip from "@/components/pro/signup/assets/arrivee-bande.avif";
 import "./dossier.css";
 
+const PHOTOS = {
+  cle: { tall: keyDoor, strip: keyStrip },
+  sacoche: { tall: bag, strip: bagStrip },
+  cour: { tall: yard, strip: yardStrip },
+} as const;
+
+/** La clé à l'accueil, la sacoche quand on remplit, la cour ouverte quand on arrive au bout. */
+function photoOf(pathname: string): keyof typeof PHOTOS {
+  if (/\/(paiements|essai-valide|demonstration)/.test(pathname)) return "cour";
+  if (/\/(entreprise|metiers|zone|documents|attestations|profil)/.test(pathname)) return "sacoche";
+  return "cle";
+}
+
 /**
- * Le dossier de l'artisan après son inscription (F-348) : une chemise bleue ouverte sur l'établi, à
- * son nom. Elle reste à l'écran, les feuilles du dossier défilent dessus. Les classes `ob-…` et
- * `oc-…` des étapes ne changent d'allure qu'ici : les mêmes écrans, ouverts depuis « Mon
- * entreprise », gardent la leur.
+ * L'inscription de l'artisan après la création du compte (F-476) : la suite de la porte bleue. Sur
+ * téléphone, une bande de photo puis la fiche ; sur ordinateur, la fiche à gauche et la photo à
+ * droite. Les classes `ob-…` des étapes ne changent d'allure qu'ici : les mêmes écrans, ouverts
+ * depuis « Mon entreprise », gardent la leur.
  */
-export function DossierDesk({ name }: { name: string | null }) {
+export function DossierDesk() {
+  const name = photoOf(usePathname());
+  const photo = PHOTOS[name];
   return (
-    <div aria-hidden="true" className="ob-desk">
-      <picture>
-        <source media="(min-width: 64rem) and (min-aspect-ratio: 1/1)" srcSet={wide.src} />
-        <img src={tall.src} alt="" fetchPriority="high" />
+    <div aria-hidden="true" className="ob-desk" data-photo={name}>
+      <picture key={name}>
+        <source media="(min-width: 80rem)" srcSet={photo.tall.src} />
+        <img src={photo.strip.src} alt="" fetchPriority="high" />
       </picture>
-      {name && <span className="ob-tab" data-name={name} />}
     </div>
   );
 }

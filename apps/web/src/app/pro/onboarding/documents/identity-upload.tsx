@@ -235,7 +235,7 @@ export function IdentityUpload({
         <legend className={started ? "sr-only" : "mb-3 text-[0.9375rem] text-label"}>
           {i.question}
         </legend>
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-3 gap-1 rounded-[1.5rem] bg-[#efe9da] p-1">
           {IDENTITY_PIECES.map((value) => (
             <label key={value} className="relative">
               <input
@@ -246,7 +246,7 @@ export function IdentityUpload({
                 onChange={() => choosePiece(value)}
                 className="peer absolute inset-0 z-10 size-full cursor-pointer opacity-0"
               />
-              <span className="flex min-h-11 items-center justify-center rounded-pill border border-border bg-surface px-1.5 text-center text-[0.8125rem] leading-tight font-bold text-label peer-checked:border-foreground peer-checked:bg-foreground peer-checked:text-surface peer-focus-visible:ring-4 peer-focus-visible:ring-primary/20">
+              <span className="flex min-h-11 items-center justify-center rounded-[1.25rem] px-1.5 text-center text-[0.8125rem] leading-tight font-semibold text-label peer-checked:bg-surface peer-checked:text-foreground peer-checked:shadow-sm peer-focus-visible:ring-4 peer-focus-visible:ring-primary/20">
                 {i.pieces[value]}
               </span>
             </label>
@@ -270,15 +270,25 @@ export function IdentityUpload({
                 const file = event.dataTransfer.files[0];
                 if (file) void pick(side, file);
               }}
-              className={`flex flex-col gap-2.5 rounded-card border-[1.5px] border-dashed p-3.5 ${
-                now ? "border-primary bg-primary-softer" : "border-border-strong bg-surface"
+              className={`flex flex-col items-center gap-3 rounded-[1.75rem] border-2 border-dashed px-4 py-5 text-center ${
+                now ? "border-primary/45 bg-primary-softer" : "border-border-strong bg-surface"
               }`}
             >
+              <span
+                aria-hidden="true"
+                className={`flex size-13 items-center justify-center rounded-full ${
+                  now ? "bg-primary text-primary-foreground" : "bg-primary-soft text-primary-strong"
+                }`}
+              >
+                <Camera className="size-6" />
+              </span>
               <div className="flex flex-col">
-                <p className="font-semibold">{text.title}</p>
-                <p className="text-sm text-muted-foreground">{text.hint}</p>
+                <p className={`text-lg font-bold ${now ? "text-primary-strong" : ""}`}>
+                  {text.title}
+                </p>
+                <p className="text-sm text-label">{text.hint}</p>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid w-full max-w-md grid-cols-2 gap-2">
                 <CameraButton
                   id={`identite-${side}-camera`}
                   inputRef={{ current: null }}
@@ -307,14 +317,14 @@ export function IdentityUpload({
           <div key={side} className="flex flex-col gap-2">
             <section
               aria-label={text.title}
-              className="ob-clipped flex items-center gap-3 rounded-card border border-border bg-surface p-3.5"
+              className="flex items-center gap-3.5 rounded-[1.75rem] bg-success-soft px-4 py-4"
             >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-input bg-success text-white">
-                <Check aria-hidden="true" className="size-[1.125rem]" strokeWidth={3} />
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-success text-white">
+                <Check aria-hidden="true" className="size-5" strokeWidth={3} />
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="font-semibold">{text.deposited}</span>
-                <span className="truncate text-sm text-muted-foreground">{entry.name}</span>
+                <span className="font-bold text-success">{text.deposited}</span>
+                <span className="truncate text-sm text-label">{entry.name}</span>
               </span>
               <button
                 type="button"

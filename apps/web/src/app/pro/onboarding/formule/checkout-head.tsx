@@ -36,7 +36,7 @@ export function CheckoutHead({
       }`}
     >
       {videoFirst && film}
-      {children && <div className="ob-on flex min-w-0 flex-col gap-1 lg:self-end">{children}</div>}
+      {children && <div className="flex min-w-0 flex-col gap-1 lg:self-end">{children}</div>}
       {!videoFirst && film}
       <div className={film && children ? "lg:max-xl:col-span-2" : undefined}>
         <CheckoutSteps current={current} />

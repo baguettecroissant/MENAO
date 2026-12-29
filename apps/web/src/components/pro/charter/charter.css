@@ -1,0 +1,115 @@
+/*
+ * La charte qualité (F-475) : ce que Tailwind ne dit pas simplement. Les coches qui arrivent l'une
+ * après l'autre, la feuille qui laisse la place à la suivante, et le sommaire à côté sur ordinateur.
+ */
+
+@keyframes oc-in {
+  from {
+    opacity: 0;
+    translate: 0 0.875rem;
+  }
+}
+@keyframes oc-tick {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+@keyframes oc-seal {
+  from {
+    opacity: 0;
+    scale: 1.4;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .oc-pile > * {
+    animation: oc-in 0.34s cubic-bezier(0.2, 0.8, 0.3, 1);
+    transition:
+      translate 0.24s ease-in,
+      opacity 0.24s ease-in;
+  }
+  .oc-pile[data-ticking] .oc-tick {
+    animation: oc-tick 0.24s cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--i) * 0.055s) backwards;
+  }
+  .oc-pile[data-ticking] > * {
+    opacity: 0;
+    translate: -2rem 0;
+    transition-delay: 0.48s;
+  }
+  .oc-seal {
+    animation: oc-seal 0.42s cubic-bezier(0.3, 1.4, 0.5, 1) 0.2s backwards;
+  }
+}
+
+/* La page de l'inscription est agrandie sur grand écran (`--grow`) : pas le cadre où l'on signe, sinon
+   Safari décale le trait du doigt. */
+.ob-page .oc-pad {
+  zoom: calc(1 / var(--grow));
+  height: calc(9.375rem * var(--grow));
+}
+.ob-page .oc-pad > span {
+  font-size: calc(0.875rem * var(--grow));
+}
+
+/* Sur ordinateur, pendant l'inscription : le sommaire des neuf parties reste à côté. */
+@media (min-width: 80rem) {
+  .ob-page .oc-wrap {
+    max-width: none;
+  }
+  .ob-page .oc {
+    display: grid;
+    grid-template-columns: 13.5rem minmax(0, 47rem);
+    gap: 1.25rem 2.75rem;
+    align-items: start;
+  }
+  .ob-page .oc > * {
+    grid-column: 2;
+  }
+  .ob-page .oc > :first-child {
+    grid-column: 1 / -1;
+  }
+  .ob-page .oc > .oc-index {
+    position: sticky;
+    top: calc(1.5rem + var(--demo-bar, 0rem));
+    grid-column: 1;
+    grid-row: 2 / span 5;
+    display: grid;
+    gap: 0.125rem;
+  }
+  .ob-page .oc-index > li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    border-radius: 999px;
+    padding-inline: 0.625rem 1rem;
+    color: var(--color-muted-foreground);
+    font-size: 0.9375rem;
+    font-weight: 550;
+    line-height: 1.2;
+  }
+  .ob-page .oc-index > li::after {
+    content: attr(data-name);
+  }
+  .ob-page .oc-index svg {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: rgb(60 46 16 / 0.1);
+    padding: 0.3125rem;
+    color: transparent;
+  }
+  .ob-page .oc-index [data-state="done"] svg {
+    background: var(--color-success);
+    color: #fff;
+  }
+  .ob-page .oc-index [data-state="now"] {
+    background: var(--color-primary-soft);
+    color: var(--color-primary-strong);
+    font-weight: 700;
+  }
+  .ob-page .oc-index [data-state="now"] svg {
+    background: var(--color-primary);
+  }
+}

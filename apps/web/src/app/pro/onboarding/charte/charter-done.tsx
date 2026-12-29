@@ -2,8 +2,7 @@ import { CHARTER_RULES, CHARTER_TEXT, ENGAGEMENT_VERSION } from "@menao/core";
 import { ArrowRight } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { LogoMark } from "@/components/brand/logo";
-import { CHARTER_TOTAL, HexBadge } from "@/components/pro/charter/charter-parts";
+import { CHARTER_TOTAL, CharterSeal, charterSheet } from "@/components/pro/charter/charter-parts";
 import { fr } from "@/i18n/fr";
 import { firstOfMonth } from "@/lib/format";
 
@@ -54,26 +53,20 @@ export function CharterDone({
     [t.recap.level, T.startLevel],
   ];
   return (
-    <div className="oc-done mx-auto flex w-full max-w-xl flex-col items-center gap-4 py-6 text-center">
-      <span className="oc-hex">
-        <HexBadge />
-      </span>
-      {/* Dossier de l'inscription (F-348) : le sceau de MENAO sur la charte signée. */}
-      <span className="oc-seal hidden">
-        <LogoMark tone="white" />
-      </span>
-      <span className="text-xs font-bold tracking-[0.06em] text-primary-strong uppercase">
-        {T.doneEyebrow}
-      </span>
-      <h2 className="text-3xl leading-tight font-bold tracking-tight text-balance">
+    <div
+      className={`${charterSheet} mx-auto flex w-full max-w-xl flex-col items-center gap-4 text-center`}
+    >
+      <CharterSeal />
+      <p className="text-sm font-semibold text-primary-strong">{T.doneEyebrow}</p>
+      <h2 className="text-[2rem] leading-[1.04] font-extrabold tracking-[-0.04em] text-balance">
         {T.doneTitle(charter.signer_name.split(" ")[0] ?? null)}
       </h2>
       <p className="text-muted-foreground">{T.doneLead}</p>
-      <dl className="oc-recap flex w-full flex-col gap-2 rounded-card border border-border bg-surface p-4 text-left text-sm">
+      <dl className="flex w-full flex-col gap-2.5 border-t border-border pt-4 text-left text-sm">
         {recap.map(([label, value], i) => (
           <div
             key={label}
-            className={`flex justify-between gap-2.5 ${i ? "border-t border-border pt-2" : ""}`}
+            className={`flex justify-between gap-2.5 ${i ? "border-t border-border pt-2.5" : ""}`}
           >
             <dt className="text-muted-foreground">{label}</dt>
             <dd className="text-right font-bold">{value}</dd>

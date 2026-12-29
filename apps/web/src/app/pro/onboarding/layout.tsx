@@ -40,7 +40,7 @@ export default async function OnboardingLayout({ children }: { children: ReactNo
     </form>
   );
   const content = (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 pt-5 pb-8 sm:px-8 sm:pt-7 sm:pb-12">
       {/* useSearchParams (document ouvert) : limite de Suspense demandée par Next. */}
       <Suspense>
         <OnboardingHeader
@@ -73,17 +73,21 @@ export default async function OnboardingLayout({ children }: { children: ReactNo
   );
 
   return (
-    // Inscription de l'artisan (ADR 0034) : sa chemise ouverte sur l'établi (F-348).
+    // Inscription de l'artisan (ADR 0034) : la suite de la porte bleue (F-476).
     <div
       className={`${appTheme} group/inscription ob-page flex min-h-lvh flex-col ${
         demo ? "[--demo-bar:2.5rem]" : ""
       }`}
     >
-      <DossierDesk name={artisan.nom_commercial ?? artisan.raison_sociale} />
+      <DossierDesk />
+      {demo && (
+        <div className="sticky top-0 z-40">
+          <SignupDemoBanner />
+        </div>
+      )}
       {/* À l'heure de la visio, sa carte s'affiche sous la barre : la page descend d'autant. */}
-      <header className="ob-bar sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur has-data-visio:mb-[11.5rem]">
-        {demo && <SignupDemoBanner />}
-        <div className="relative mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
+      <header className="ob-bar has-data-visio:mb-[11.5rem]">
+        <div className="relative mx-auto flex h-16 max-w-6xl items-center gap-3 px-5 sm:px-8 xl:h-22">
           <Link href="/pro/onboarding" aria-label={fr.pro.onboarding.title} className="rounded-md">
             <Logo />
           </Link>
@@ -101,7 +105,7 @@ export default async function OnboardingLayout({ children }: { children: ReactNo
           </Suspense>
         </div>
       </header>
-      {content}
+      <div className="ob-leaf flex flex-col">{content}</div>
       {demo && (
         <Suspense>
           <SignupDemoGuard filled={demo.filled} />

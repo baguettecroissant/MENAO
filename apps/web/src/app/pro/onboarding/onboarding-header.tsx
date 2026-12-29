@@ -43,7 +43,7 @@ export type GuideHeader = {
 };
 
 /**
- * En-tête du dossier (ADR 0111) : sur la page du dossier, son titre ; sur une étape, le nom de
+ * En-tête d'une étape du dossier (ADR 0111) : le nom de
  * l'étape et le retour au dossier. Pendant le parcours guidé (ADR 0373) : l'étape précédente,
  * l'avancement « Étape 2 sur 6 », le temps restant et « Mon inscription ».
  */
@@ -71,6 +71,8 @@ export function OnboardingHeader({
   const position = guide && guideKey ? guidePosition(guide.steps, guideKey) : null;
   // Fin de l'inscription de démonstration : l'écran a son propre titre.
   if (pathname.startsWith("/pro/onboarding/demonstration")) return null;
+  // L'accueil du dossier porte lui-même son avancement et son titre (F-476).
+  if (pathname === "/pro/onboarding") return null;
   // La charte à signer se lit partie par partie, avec son propre avancement.
   if (guide && guideKey === "charte" && !guide.steps.find((s) => s.key === "charte")?.done)
     return null;
@@ -93,18 +95,16 @@ export function OnboardingHeader({
       ? g.attestations.title(attestationCount)
       : step
         ? (page?.title ?? t.steps[step as OnboardingStep])
-        : guide
-          ? g.path.title
-          : t.dossier.title;
+        : t.dossier.title;
   const previous = guide && guideKey ? previousGuideStep(guide.steps, guideKey) : null;
 
   const video = step && STEP_VIDEOS[step];
-  const heading = <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{title}</h1>;
+  const heading = <h1 className="text-[2rem] text-balance sm:text-[2.6rem]">{title}</h1>;
 
   return (
     <div className="flex flex-col gap-2">
       {guide && guideKey && position ? (
-        <div className="ob-on flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2.5">
           <div className="flex items-center gap-3">
             <Link
               href={(previous ? guideStepPath(previous) : "/pro/onboarding") as Route}
@@ -138,7 +138,7 @@ export function OnboardingHeader({
           </div>
         </div>
       ) : (
-        <div className="ob-on flex min-h-11 flex-wrap items-center justify-between gap-2">
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
           {step ? (
             // Artisan validé : ses réglages ont leurs pages dans « Mon entreprise » (F-332,
             // ADR 0515) ; ici, l'inscription seulement.
@@ -156,7 +156,7 @@ export function OnboardingHeader({
         </div>
       )}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
-        <div className="ob-on flex min-w-0 flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-2">
           {(step || guideKey) && heading}
           {page?.lead && !document && <p className="text-base text-label">{page.lead}</p>}
         </div>

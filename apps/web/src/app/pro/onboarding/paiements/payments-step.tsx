@@ -156,7 +156,7 @@ export async function PaymentsStep({
         {status === "a_demarrer" && !closed && <StripeChecklist withoutIdentity={pieceShared} />}
         <PaymentHow />
         {status === "actif" && (
-          <div className="ob-on">
+          <div>
             <StripeExplainerLink />
           </div>
         )}

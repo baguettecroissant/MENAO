@@ -147,6 +147,11 @@ export function TradesForm(props: {
           </p>
         )}
       </fieldset>
+      {/* La taille des chantiers, juste après les métiers (F-473). */}
+      <div className="flex flex-col gap-1.5 border-t border-border pt-4">
+        <JobRangeSlider initial={props.jobRange} />
+        {errors.jobRange && <FieldError>{errors.jobRange[0]}</FieldError>}
+      </div>
       {selected.size > 0 && (
         // Métier principal et intitulés au féminin (F-270, ADR 0466).
         <div className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2 sm:items-start">
@@ -207,10 +212,6 @@ export function TradesForm(props: {
             </option>
           ))}
         </SelectField>
-      </div>
-      <div className="flex flex-col gap-1.5 border-t border-border pt-4">
-        <JobRangeSlider initial={props.jobRange} />
-        {errors.jobRange && <FieldError>{errors.jobRange[0]}</FieldError>}
       </div>
       <Button type="submit" disabled={pending} className="!min-h-12 !rounded-pill">
         {settings ? fr.pro.onboarding.save : fr.pro.onboarding.saveAndContinue}

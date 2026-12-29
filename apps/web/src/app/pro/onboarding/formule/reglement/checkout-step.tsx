@@ -37,7 +37,7 @@ export async function CheckoutStep({ session, settings }: { session: unknown; se
         aria-labelledby="coordonnees"
         className="mx-auto flex w-full max-w-2xl flex-col gap-4"
       >
-        <div className="ob-on flex flex-col gap-1">
+        <div className="flex flex-col gap-1">
           <h2 id="coordonnees" className="text-[1.0625rem] font-bold tracking-tight">
             {t.detailsTitle}
           </h2>
@@ -53,7 +53,7 @@ export async function CheckoutStep({ session, settings }: { session: unknown; se
         )}
         <Link
           href={back as Route}
-          className={`ob-on self-start rounded-sm text-sm font-semibold text-muted-foreground underline hover:text-foreground ${focusRing}`}
+          className={`self-start rounded-sm text-sm font-semibold text-muted-foreground underline hover:text-foreground ${focusRing}`}
         >
           {t.changePlan}
         </Link>

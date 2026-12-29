@@ -131,11 +131,11 @@ export async function DocumentsStep({ only, settings }: { only?: string; setting
   const cards = (
     <div className="flex flex-col gap-6">
       {focused && !guided && onboarding && types[0] && counted.includes(types[0]) && (
-        <span className="ob-on self-start rounded-pill bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary-strong">
+        <span className="self-start rounded-pill bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary-strong">
           {t.position(counted.indexOf(types[0]) + 1, counted.length)}
         </span>
       )}
-      <p className="ob-on text-label">
+      <p className="text-label">
         {!focused
           ? t.intro
           : types[0] === "kbis"
@@ -152,7 +152,15 @@ export async function DocumentsStep({ only, settings }: { only?: string; setting
       {types.map((type) => {
         const { current, pending, monitored, registryFailed, canUpload, help } = stateOf(type);
         return (
-          <Card key={type}>
+          <Card
+            key={type}
+            // Pièce d'identité du parcours guidé : ses deux faces sont déjà des cartes (F-476).
+            className={
+              guided === "identite" && canUpload
+                ? "!border-0 !bg-transparent !p-0 !shadow-none"
+                : ""
+            }
+          >
             <section aria-labelledby={`doc-${type}`} className="flex flex-col gap-4">
               <div
                 className={
@@ -395,7 +403,7 @@ export async function DocumentsStep({ only, settings }: { only?: string; setting
             </ul>
           </div>
         )}
-        <p className="ob-on flex items-start gap-2 px-1 text-sm text-muted-foreground">
+        <p className="flex items-start gap-2 px-1 text-sm text-muted-foreground">
           <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {fr.pro.onboarding.dossier.privacy}
         </p>

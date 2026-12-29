@@ -169,7 +169,7 @@ export async function ContractStep({
             engagement={contractEngagement(terms)}
             annexes={filled.annexes.length}
           />
-          <div className="ob-on flex flex-col">{changePlan}</div>
+          <div className="flex flex-col">{changePlan}</div>
         </div>
         <section
           id="contrat"
