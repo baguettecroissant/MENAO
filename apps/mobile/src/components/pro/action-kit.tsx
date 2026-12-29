@@ -12,6 +12,7 @@ import { RealObject } from "@/components/real-object";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { useInk } from "@/ui/ink";
+import { useErrorReveal } from "@/ui/reveal";
 import { theme } from "@/ui/theme";
 import { PageHead } from "./dossier-kit";
 import { FicheButton, FicheScreen } from "./fiche-kit";
@@ -279,8 +280,9 @@ export function RadioCards<V extends string>({
   error?: string;
 }) {
   const ink = useInk();
+  const box = useErrorReveal(error);
   return (
-    <View style={styles.group}>
+    <View ref={box} style={styles.group}>
       {hideLegend ? null : <SectionLabel text={legend} />}
       <View role="radiogroup" aria-label={legend} style={styles.cards}>
         {options.map((option) => {
@@ -386,8 +388,9 @@ export function ChoicePills<V extends string>({
   error?: string;
 }) {
   const ink = useInk();
+  const box = useErrorReveal(error);
   return (
-    <View style={styles.group}>
+    <View ref={box} style={styles.group}>
       <View role="radiogroup" aria-label={label} style={styles.pills}>
         {options.map((option) => {
           const on = option.value === value;

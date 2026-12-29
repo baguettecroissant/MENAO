@@ -22,6 +22,7 @@ import { formatDay } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
 import { FramedInput } from "@/ui/framed-input";
 import { useInk } from "@/ui/ink";
+import { useErrorReveal } from "@/ui/reveal";
 import { theme } from "@/ui/theme";
 import { TAG_TONES, type FicheTone } from "./fiche-kit";
 
@@ -54,8 +55,9 @@ function FieldFrame({
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
+  const box = useErrorReveal(error);
   return (
-    <View style={[styles.field, style]}>
+    <View ref={box} style={[styles.field, style]}>
       {labelHidden ? null : labelRight ? (
         <View style={styles.labelRow}>
           <Text style={[styles.label, styles.labelGrow]}>{label}</Text>

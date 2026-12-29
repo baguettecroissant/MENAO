@@ -120,12 +120,12 @@
   color: var(--color-muted-foreground);
 }
 .tg-marks [data-reached] b {
-  border-color: var(--color-foreground);
-  background: var(--color-foreground);
+  border-color: var(--color-ink);
+  background: var(--color-ink);
   color: var(--color-surface);
 }
 .tg-marks [data-now] b {
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-foreground) 12%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-ink) 12%, transparent);
 }
 .tg-marks span {
   font-size: 0.75rem;

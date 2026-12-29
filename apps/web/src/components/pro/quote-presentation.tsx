@@ -199,7 +199,7 @@ export function QuotePresentation({ initial }: { initial: QuoteSettingsView["pre
                       key={option.bp ?? "aucun"}
                       className={`flex cursor-pointer items-start gap-3 rounded-card border p-4 transition-colors has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 ${
                         on
-                          ? "border-primary bg-primary-softer in-[.app-nette]:border-foreground in-[.app-nette]:bg-surface in-[.app-nette]:shadow-[inset_0_0_0_1px_var(--color-foreground)]"
+                          ? "border-primary bg-primary-softer in-[.app-nette]:border-ink in-[.app-nette]:bg-surface in-[.app-nette]:shadow-[inset_0_0_0_1px_var(--color-ink)]"
                           : "border-border bg-surface hover:bg-background"
                       }`}
                     >
@@ -208,7 +208,7 @@ export function QuotePresentation({ initial }: { initial: QuoteSettingsView["pre
                         name={`${id}-tva`}
                         checked={on}
                         onChange={() => setVat(option.bp)}
-                        className="mt-1 size-4 accent-primary in-[.app-nette]:accent-foreground"
+                        className="mt-1 size-4 accent-primary in-[.app-nette]:accent-ink"
                       />
                       <span className="flex min-w-0 flex-col gap-0.5">
                         <span className="flex flex-wrap items-baseline gap-x-2.5">

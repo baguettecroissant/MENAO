@@ -265,7 +265,12 @@ export function ArtisanExpensesScreen({ switcher }: { switcher: ReactNode }) {
           }
           badge={examples ? <ExampleBadge /> : undefined}
           value={formatCentsMinus(expense.total_ttc_cents)}
-          status={{ text: t.statuses[status], tone: STATUS_TONE[status] }}
+          // Dans « À payer » et « Payées », le titre du groupe le dit déjà : seul un retard s'écrit.
+          status={
+            grouped && status !== "en_retard"
+              ? undefined
+              : { text: t.statuses[status], tone: STATUS_TONE[status] }
+          }
           statusBelow
           valueBelow
         />
@@ -304,7 +309,7 @@ export function ArtisanExpensesScreen({ switcher }: { switcher: ReactNode }) {
               label={t.manual}
               variant="secondary"
               icon={PenLine}
-              onPress={() => router.push("/pro-depense/nouvelle")}
+              onPress={() => router.push("/pro-depense/nouvelle?saisie=1")}
             />
             <MoreButton
               items={[

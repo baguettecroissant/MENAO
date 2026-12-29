@@ -1,25 +1,21 @@
-import { claimableReward } from "@menao/core";
+import { claimableReward, nearestObjectives } from "@menao/core";
 import { router } from "expo-router";
-import { Check } from "lucide-react-native";
+import { Award, Gauge, Target } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { BadgeIcon } from "@/components/grade/badge-icon";
 import { LevelCard } from "@/components/grade/level-card";
-import { GroupTitle, ListGroup } from "@/components/list-kit";
-import {
-  FicheButton,
-  FicheScreen,
-  FicheSkeleton,
-  FicheTag,
-  NextStepCard,
-} from "@/components/pro/fiche-kit";
-import { MenaoScoreCard } from "@/components/pro/menao-score-card";
-import { IconSquare, ProgressBar } from "@/components/pro/tools-kit";
+import { FicheButton, FicheScreen, FicheSkeleton, NextStepCard } from "@/components/pro/fiche-kit";
+import { Fold, FoldGroup, FoldLines } from "@/components/pro/fold";
+import { MenaoScoreDetails } from "@/components/pro/menao-score-card";
 import { StorefrontTabs } from "@/components/pro/storefront";
+import { ProgressBar } from "@/components/pro/tools-kit";
+import { PencilTick } from "@/components/scene/pencil-tick";
 import { fr } from "@/i18n/fr";
 import { formatDateNumeric } from "@/lib/format";
 import { loadGrade, type GradeView } from "@/lib/grade";
+import { loadMenaoScore } from "@/lib/score";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -29,17 +25,18 @@ const t = fr.grade;
 const { colors, font, radius, spacing } = theme;
 
 type Badge = GradeView["badges"][number];
+type Objective = GradeView["objectives"][number];
 
 /**
- * « Mon grade MENAO » (F-24) : niveau et points, score MENAO de la charte (ADR 0105), prochaine
- * récompense, objectifs en cours puis atteints, badges obtenus puis à obtenir (un appui ouvre la
- * progression du badge), récompense du niveau 5 à réclamer. Refonte « Nette » (lot 8, maquette
- * « GradeNette » en une colonne) : carte de niveau bleu nuit, objectifs avec leur barre et leurs
- * points, badges en grille (à obtenir estompés).
+ * « Mon niveau » (F-24 ; F-455, ADR 0617), comme sur le site : les points au mètre ruban, la
+ * récompense du niveau 5 à réclamer, l'objectif le plus proche en grand. Les autres objectifs, ceux
+ * déjà atteints, les badges (un appui ouvre leur progression) et le score MENAO (ADR 0105)
+ * tiennent en une ligne à ouvrir chacun.
  */
 function GradeScreen() {
   // Rechargé à chaque retour sur l'écran (récompense demandée, nouveau badge).
   const [grade] = useFocusData(loadGrade);
+  const [score] = useFocusData(loadMenaoScore);
   const [open, setOpen] = useState<Badge | null>(null);
 
   if (grade === undefined) return <FicheSkeleton title={fr.proStorefront.title} />;
@@ -53,7 +50,7 @@ function GradeScreen() {
   }
   const claimable = claimableReward(grade.levels, grade.level, grade.claimedLevels);
   const claimed = grade.levels.some((l) => l.reward && grade.claimedLevels.includes(l.level));
-  const current = grade.objectives.filter((o) => !o.achieved_at);
+  const [nearest, ...others] = nearestObjectives(grade.objectives.filter((o) => !o.achieved_at));
   const achieved = grade.objectives.filter((o) => o.achieved_at);
   const toEarn = grade.badges.filter((b) => !b.unlocked_at);
   const earned = grade.badges.filter((b) => b.unlocked_at);
@@ -61,7 +58,6 @@ function GradeScreen() {
   return (
     <FicheScreen title={fr.proStorefront.title}>
       <StorefrontTabs value="niveau" />
-      <LevelCard xp={grade.xp} levels={grade.levels} />
       {claimable ? (
         <NextStepCard title={t.rewardReady} text={claimable.reward}>
           <FicheButton
@@ -72,59 +68,69 @@ function GradeScreen() {
             }
           />
         </NextStepCard>
-      ) : claimed ? (
-        <Notice tone="success">{t.claimed}</Notice>
       ) : null}
-      <MenaoScoreCard />
+      <LevelCard xp={grade.xp} levels={grade.levels} />
+      {!claimable && claimed ? <Notice tone="success">{t.claimed}</Notice> : null}
 
-      <GroupTitle title={t.howToEarn} count={current.length} />
-      {current.length === 0 ? (
-        <Notice tone="success">{t.noObjective}</Notice>
+      {nearest ? (
+        <View style={styles.next}>
+          <Text role="heading" style={styles.nextHeading}>
+            {t.nextTitle}
+          </Text>
+          <NextObjective objective={nearest} />
+        </View>
       ) : (
-        <ListGroup>
-          {current.map((o) => (
-            <View key={o.code} style={styles.objective}>
-              <View style={styles.objectiveHead}>
-                <Text style={styles.objectiveTitle}>{o.title}</Text>
-                <FicheTag text={t.xpGain(o.xp)} tone="warning" />
-              </View>
-              <Text style={styles.small}>{o.description}</Text>
-              <ProgressBar
-                value={o.progress}
-                target={o.target}
-                label={t.objectiveProgress(o.title)}
-              />
-              <Text style={styles.small}>{t.badgesCount(o.progress, o.target)}</Text>
-            </View>
-          ))}
-        </ListGroup>
+        <Notice tone="success">{t.noObjective}</Notice>
       )}
 
-      {achieved.length > 0 ? (
-        <>
-          <GroupTitle title={t.achievedTitle} count={achieved.length} />
-          <ListGroup>
-            {achieved.map((o) => (
-              <View key={o.code} style={styles.achieved}>
-                <IconSquare icon={Check} tone="success" />
-                <View style={styles.achievedText}>
-                  <Text style={styles.objectiveTitle}>{o.title}</Text>
-                  {o.achieved_at ? (
-                    <Text style={styles.small}>
-                      {t.achievedOn(formatDateNumeric(o.achieved_at))}
-                    </Text>
-                  ) : null}
-                </View>
-                <FicheTag text={t.xpGain(o.xp)} tone="success" />
+      <FoldGroup>
+        {others.length > 0 ? (
+          <Fold
+            key="objectifs"
+            flush
+            icon={Target}
+            title={t.howToEarn}
+            detail={t.othersCount(others.length)}
+          >
+            <ObjectiveLines objectives={others} />
+          </Fold>
+        ) : null}
+        {achieved.length > 0 ? (
+          <Fold
+            key="atteints"
+            flush
+            visual={
+              <View style={styles.tick}>
+                <PencilTick size={24} />
               </View>
-            ))}
-          </ListGroup>
-        </>
-      ) : null}
-
-      <GroupTitle title={t.tabs.badges} count={t.badgesCount(earned.length, grade.badges.length)} />
-      {earned.length === 0 ? <Text style={styles.small}>{t.noBadge}</Text> : null}
-      <BadgeGrid badges={[...earned, ...toEarn]} onOpen={setOpen} />
+            }
+            title={t.achievedTitle}
+            detail={t.achievedCount(achieved.length)}
+          >
+            <ObjectiveLines objectives={achieved} />
+          </Fold>
+        ) : null}
+        <Fold
+          key="badges"
+          icon={Award}
+          title={t.badgesTitle}
+          detail={t.badgesCount(earned.length, grade.badges.length)}
+        >
+          {grade.badges.length === 0 ? (
+            <Text style={styles.small}>{t.noBadge}</Text>
+          ) : (
+            <BadgeGrid badges={[...earned, ...toEarn]} onOpen={setOpen} />
+          )}
+        </Fold>
+        <Fold
+          key="score"
+          icon={Gauge}
+          title={fr.proScore.title}
+          detail={score ? fr.proScore.outOf100(Math.round(score.score)) : null}
+        >
+          {score === undefined ? null : <MenaoScoreDetails score={score} />}
+        </Fold>
+      </FoldGroup>
 
       {/* Maquette « Artisan exceptionnel » : progression d'un badge. */}
       <BottomSheet
@@ -157,6 +163,63 @@ function GradeScreen() {
         ) : null}
       </BottomSheet>
     </FicheScreen>
+  );
+}
+
+/** L'objectif le plus proche, en grand : ce qu'il demande, où l'artisan en est, ce qu'il rapporte. */
+function NextObjective({ objective: o }: { objective: Objective }) {
+  return (
+    <View style={styles.nextCard}>
+      <View style={styles.objectiveHead}>
+        <Text style={styles.nextTitle}>{o.title}</Text>
+        <View style={styles.gain}>
+          <Text style={styles.gainText}>{t.xpGain(o.xp)}</Text>
+        </View>
+      </View>
+      <Text style={styles.nextText}>{o.description}</Text>
+      <View style={styles.nextProgress}>
+        <View style={styles.nextBar}>
+          <ProgressBar
+            value={o.progress}
+            target={o.target}
+            label={t.objectiveProgress(o.title)}
+            track={colors.surface}
+          />
+        </View>
+        <Text style={styles.nextCount}>{t.progress(o.progress, o.target)}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** Les autres objectifs, ou ceux déjà atteints : une ligne chacun. */
+function ObjectiveLines({ objectives }: { objectives: Objective[] }) {
+  return (
+    <FoldLines>
+      {objectives.map((o) => (
+        <View key={o.code} style={styles.objective}>
+          <View style={styles.objectiveHead}>
+            <Text style={styles.objectiveTitle}>{o.title}</Text>
+            <Text style={styles.percent}>{t.xpGain(o.xp)}</Text>
+          </View>
+          <Text style={styles.small}>
+            {o.description}
+            {" · "}
+            {o.achieved_at
+              ? t.achievedOn(formatDateNumeric(o.achieved_at))
+              : t.progress(o.progress, o.target)}
+          </Text>
+          {o.achieved_at ? null : (
+            <ProgressBar
+              value={o.progress}
+              target={o.target}
+              label={t.objectiveProgress(o.title)}
+              height={6}
+            />
+          )}
+        </View>
+      ))}
+    </FoldLines>
   );
 }
 
@@ -200,7 +263,51 @@ const styles = StyleSheet.create({
   },
   center: { textAlign: "center" },
   percent: { fontFamily: font.semibold, fontSize: 13, color: colors["primary-strong"] },
-  objective: { gap: spacing(2), paddingHorizontal: spacing(5), paddingVertical: spacing(4) },
+  next: { gap: spacing(3) },
+  nextHeading: {
+    paddingHorizontal: 2,
+    fontFamily: font.display,
+    fontSize: 21,
+    lineHeight: 26,
+    letterSpacing: -0.5,
+    color: colors.foreground,
+  },
+  nextCard: {
+    gap: spacing(3),
+    padding: spacing(5),
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "rgba(72, 105, 246, 0.2)",
+    backgroundColor: colors["primary-softer"],
+  },
+  nextTitle: {
+    flexShrink: 1,
+    fontFamily: font.display,
+    fontSize: 20,
+    lineHeight: 25,
+    letterSpacing: -0.4,
+    color: colors.foreground,
+  },
+  gain: {
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing(3),
+    paddingVertical: spacing(1),
+  },
+  gainText: { fontFamily: font.bold, fontSize: 14, color: colors["primary-strong"] },
+  nextText: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: colors.label },
+  nextProgress: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
+  nextBar: { flex: 1 },
+  nextCount: { fontFamily: font.bold, fontSize: 14, color: colors.foreground },
+  tick: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    backgroundColor: colors.background,
+  },
+  objective: { gap: spacing(2), paddingHorizontal: spacing(4), paddingVertical: spacing(3.5) },
   objectiveHead: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -214,17 +321,10 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: colors.foreground,
   },
-  achieved: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing(3.5),
-    paddingHorizontal: spacing(4),
-    paddingVertical: spacing(3.5),
-  },
-  achievedText: { flex: 1, gap: 2 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing(3) },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
   badge: {
-    width: "31%",
+    // Trois par ligne, intervalles compris, même sur un petit iPhone.
+    flexBasis: "29%",
     flexGrow: 1,
     maxWidth: "32%",
     alignItems: "center",

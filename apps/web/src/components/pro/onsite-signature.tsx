@@ -187,7 +187,7 @@ export function OnsiteSignForm({ setup }: { setup: OnsiteSignatureSetup }) {
                 name={name}
                 checked={checked[name] ?? false}
                 onChange={(e) => setChecked((c) => ({ ...c, [name]: e.target.checked }))}
-                className="mt-0.5 size-[1.125rem] shrink-0 accent-foreground"
+                className="mt-0.5 size-[1.125rem] shrink-0 accent-ink"
               />
               <span>{labels[name]}</span>
             </label>

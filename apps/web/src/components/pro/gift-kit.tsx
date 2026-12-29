@@ -59,7 +59,7 @@ export function SizePills({
               defaultChecked={value === size}
               className="peer sr-only"
             />
-            <span className="flex min-h-11 cursor-pointer items-center justify-center rounded-input border border-border bg-surface text-[0.9375rem] font-semibold text-label transition-colors peer-checked:border-2 peer-checked:border-foreground peer-checked:text-foreground peer-focus-visible:ring-4 peer-focus-visible:ring-primary/20 hover:bg-background">
+            <span className="flex min-h-11 cursor-pointer items-center justify-center rounded-input border border-border bg-surface text-[0.9375rem] font-semibold text-label transition-colors peer-checked:border-2 peer-checked:border-ink peer-checked:text-foreground peer-focus-visible:ring-4 peer-focus-visible:ring-primary/20 hover:bg-background">
               {size}
             </span>
           </label>
@@ -96,7 +96,7 @@ export function ChoiceTile({
         onChange={onChange}
         className="peer sr-only"
       />
-      <span className="flex h-full cursor-pointer flex-col items-center gap-2 rounded-card border border-border bg-surface p-4 text-center transition-colors peer-checked:border-2 peer-checked:border-foreground peer-focus-visible:ring-4 peer-focus-visible:ring-primary/20 hover:bg-background sm:p-5">
+      <span className="flex h-full cursor-pointer flex-col items-center gap-2 rounded-card border border-border bg-surface p-4 text-center transition-colors peer-checked:border-2 peer-checked:border-ink peer-focus-visible:ring-4 peer-focus-visible:ring-primary/20 hover:bg-background sm:p-5">
         {art}
         <span className="text-[0.9375rem] font-semibold">{label}</span>
       </span>

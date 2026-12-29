@@ -99,7 +99,12 @@ function PieceExpenseScreen({ pieceId, refusing }: { pieceId: string; refusing: 
 }
 
 function ManualExpenseScreen() {
-  const { chantier, photo } = useLocalSearchParams<{ chantier?: string; photo?: string }>();
+  const { chantier, photo, saisie } = useLocalSearchParams<{
+    chantier?: string;
+    photo?: string;
+    /** « Saisir » de la liste des dépenses : les champs tout de suite. */
+    saisie?: string;
+  }>();
   const [chantiers] = useFocusData(loadNewExpenseChantiers);
   const title = fr.proExpenses.form.newTitle;
   if (chantiers === undefined) return <FicheSkeleton title={title} />;
@@ -127,6 +132,7 @@ function ManualExpenseScreen() {
       hasDocument={false}
       chantiers={list}
       takePhoto={photo === "1"}
+      byHand={saisie === "1"}
     />
   );
 }

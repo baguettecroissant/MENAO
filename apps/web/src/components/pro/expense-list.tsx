@@ -116,7 +116,10 @@ export function ExpenseList({
             euros.format(expense.total_ttc_cents / 100)
           )
         }
-        status={{ text: t.statuses[status], tone: EXPENSE_STATUS_TONE[status] }}
+        // Dans « À payer » et « Payées », le titre du groupe le dit déjà : seul un retard s'écrit.
+        {...(!grouped || status === "en_retard"
+          ? { status: { text: t.statuses[status], tone: EXPENSE_STATUS_TONE[status] } }
+          : {})}
       />
     );
   };

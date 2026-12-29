@@ -1,12 +1,11 @@
 import { menaoScoreTips, type MenaoScoreTip } from "@menao/core";
+import type { MyMenaoScore } from "@menao/validation";
 import { router, type Href } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import { MenaoScore } from "@/components/menao-score";
 import { fr } from "@/i18n/fr";
-import { loadMenaoScore } from "@/lib/score";
-import { useFocusData } from "@/lib/use-focus-data";
-import { Body, Card, Notice, Tappable } from "@/ui";
+import { Body, Notice, Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proScore;
@@ -21,13 +20,11 @@ const TIP_HREF: Record<MenaoScoreTip["key"], Href> = {
 };
 
 /**
- * Score MENAO de l'artisan (ADR 0155), comme sur le site : total, points de chaque critère et
- * conseils pour en gagner, sur « Mon grade MENAO ». Rechargé à chaque retour sur l'écran. Sans
- * lien vers le site (règle 10).
+ * Score MENAO de l'artisan (ADR 0155), dans sa ligne de « Mon niveau » (F-455) : total, points de
+ * chaque critère et conseils pour en gagner. `null` : lecture ratée. Sans lien vers le site
+ * (règle 10).
  */
-export function MenaoScoreCard() {
-  const [score] = useFocusData(loadMenaoScore);
-  if (score === undefined) return null;
+export function MenaoScoreDetails({ score }: { score: MyMenaoScore | null }) {
   if (score === null) return <Notice tone="error">{t.error}</Notice>;
   const tips = menaoScoreTips(score.parts, {
     verified: score.facts.verified,
@@ -35,44 +32,35 @@ export function MenaoScoreCard() {
     qualification: score.facts.qualification,
   });
   return (
-    <Card>
-      <View style={styles.body}>
-        <View style={styles.headText}>
-          <Text role="heading" style={styles.title}>
-            {t.title}
+    <View style={styles.body}>
+      <Body muted>{t.intro}</Body>
+      <MenaoScore score={{ score: score.score, ...score.parts }} />
+      {tips.length > 0 ? (
+        <View style={styles.tips}>
+          <Text role="heading" style={styles.tipsTitle}>
+            {t.tipsTitle}
           </Text>
-          <Body muted>{t.intro}</Body>
+          {tips.map((tip) => (
+            <Tappable
+              key={tip.key}
+              onPress={() => router.push(TIP_HREF[tip.key])}
+              accessibilityRole="link"
+              style={styles.tip}
+            >
+              <Text style={styles.tipText}>{t.tips[tip.key]}</Text>
+              <Text style={styles.tipPoints}>{t.tipPoints(tip.points)}</Text>
+              <ChevronRight size={18} color={colors["muted-foreground"]} />
+            </Tappable>
+          ))}
         </View>
-        <MenaoScore score={{ score: score.score, ...score.parts }} />
-        {tips.length > 0 ? (
-          <View style={styles.tips}>
-            <Text role="heading" style={styles.tipsTitle}>
-              {t.tipsTitle}
-            </Text>
-            {tips.map((tip) => (
-              <Tappable
-                key={tip.key}
-                onPress={() => router.push(TIP_HREF[tip.key])}
-                accessibilityRole="link"
-                style={styles.tip}
-              >
-                <Text style={styles.tipText}>{t.tips[tip.key]}</Text>
-                <Text style={styles.tipPoints}>{t.tipPoints(tip.points)}</Text>
-                <ChevronRight size={18} color={colors["muted-foreground"]} />
-              </Tappable>
-            ))}
-          </View>
-        ) : null}
-        <Text style={styles.hint}>{t.progressHint}</Text>
-      </View>
-    </Card>
+      ) : null}
+      <Text style={styles.hint}>{t.progressHint}</Text>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   body: { gap: spacing(4) },
-  headText: { gap: spacing(1) },
-  title: { fontFamily: font.display, fontSize: 17, letterSpacing: -0.3, color: colors.foreground },
   tips: {
     gap: spacing(1),
     borderTopWidth: 1,

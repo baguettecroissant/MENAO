@@ -1384,7 +1384,7 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
                       onClick={() => documentStyle({ template: value, color })}
                       className={`flex flex-col items-center gap-2 rounded-[0.875rem] p-2.5 text-center transition-colors sm:p-3 ${
                         on
-                          ? "border-2 border-foreground bg-surface"
+                          ? "border-2 border-ink bg-surface"
                           : "border border-border bg-background/60 hover:border-border-strong"
                       }`}
                     >
@@ -1422,7 +1422,7 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
                       <span
                         aria-hidden="true"
                         className={`flex size-9 items-center justify-center rounded-full ring-offset-2 ring-offset-surface ${
-                          on ? "ring-2 ring-foreground" : ""
+                          on ? "ring-2 ring-ink" : ""
                         }`}
                         style={{ background: DOCUMENT_COLORS[value].hex }}
                       >

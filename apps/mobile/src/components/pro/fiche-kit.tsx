@@ -36,7 +36,7 @@ import { Skeleton, Tappable } from "@/ui";
 import { KeyboardShift } from "@/ui/keyboard";
 import { useInk, useSheet } from "@/ui/ink";
 import { theme } from "@/ui/theme";
-import { RevealContext, useRevealScroll } from "@/ui/reveal";
+import { FirstErrorContext, RevealContext, useRevealScroll } from "@/ui/reveal";
 import { useScreenEdges, useUnderTopBar } from "@/ui/top-edge";
 
 const { colors, font, radius, spacing } = theme;
@@ -138,7 +138,7 @@ export function FicheScreen({
   const [shaded, setShaded] = useState(false);
   const ownScroller = useRef<ScrollViewInstance | null>(null);
   const scroller = scrollRef ?? ownScroller;
-  const { moved, reveal } = useRevealScroll(scroller);
+  const { moved, reveal, revealError } = useRevealScroll(scroller);
   const focused = useIsFocused();
   async function refresh() {
     if (!onRefresh) return;
@@ -199,7 +199,9 @@ export function FicheScreen({
         {wash ? <BlueWash /> : null}
         {table && !band && back ? <DeskBack /> : null}
         {desk && !table && deskNav ? <DeskNav /> : null}
-        <RevealContext value={reveal}>{children}</RevealContext>
+        <RevealContext value={reveal}>
+          <FirstErrorContext value={revealError}>{children}</FirstErrorContext>
+        </RevealContext>
       </ScrollView>
       {footer ? (
         <View

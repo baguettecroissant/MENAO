@@ -6690,9 +6690,9 @@ export const fr = {
         toNext: (n: number, level: number) =>
           `Encore ${n.toLocaleString("fr-FR")}\u00a0points pour le niveau ${level}`,
         levelsLabel: "Paliers des niveaux",
-        threshold: (n: number) => `${n.toLocaleString("fr-FR")}\u00a0pts`,
+        // Sous le numéro du niveau ; sans « pts », que le titre dit déjà : deux repères se touchaient.
+        threshold: (n: number) => n.toLocaleString("fr-FR"),
         rewardOf: (level: number) => `Récompense du niveau ${level}`,
-        unlockedAt: (level: number) => `Débloquée au niveau ${level}`,
         howTitle: "Comment gagner des points",
         badgesTitle: "Mes badges",
         badgesCount: (earned: number, total: number) => `${earned} sur ${total}`,

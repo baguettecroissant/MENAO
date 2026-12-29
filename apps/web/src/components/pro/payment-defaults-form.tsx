@@ -67,9 +67,7 @@ export function PaymentDefaultsForm({
                     setStart(String(model.start));
                   }}
                   className={`flex flex-col gap-0.5 rounded-input bg-surface px-3.5 py-3 text-left transition-colors focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
-                    active
-                      ? "border-2 border-foreground"
-                      : "border border-border hover:bg-background"
+                    active ? "border-2 border-ink" : "border border-border hover:bg-background"
                   }`}
                 >
                   <span className="text-[0.9375rem] font-bold tabular-nums">{model.label}</span>

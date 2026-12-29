@@ -636,7 +636,7 @@ export function WorkEditor({
                           }
                         }}
                         className={`flex-1 rounded-input bg-surface px-1 py-2 text-[0.8125rem] font-semibold whitespace-nowrap ${
-                          on ? "border-2 border-foreground" : "border border-border"
+                          on ? "border-2 border-ink" : "border border-border"
                         }`}
                       >
                         {t.picks[p]}

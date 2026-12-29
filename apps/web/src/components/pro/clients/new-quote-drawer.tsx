@@ -175,7 +175,7 @@ export function NewQuoteDrawer({
 
 function Doors({ onMine }: { onMine: () => void }) {
   const door =
-    "flex w-full items-center gap-3.5 rounded-[1.25rem] border border-border bg-surface p-4 text-left transition-colors hover:border-foreground/40 hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
+    "flex w-full items-center gap-3.5 rounded-[1.25rem] border border-border bg-surface p-4 text-left transition-colors hover:border-ink/40 hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm font-semibold text-label">{td.forWho}</p>
@@ -430,7 +430,7 @@ function ChantierStep({
           type="checkbox"
           checked={other}
           onChange={(e) => setOther(e.target.checked)}
-          className="size-[1.125rem] shrink-0 accent-foreground"
+          className="size-[1.125rem] shrink-0 accent-ink"
         />
         {td.otherAddress}
       </label>

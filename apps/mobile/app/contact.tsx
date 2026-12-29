@@ -15,6 +15,7 @@ import { useSession } from "@/lib/session";
 import { loadExchanges, sendContactMessage } from "@/lib/support";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Tappable, toast } from "@/ui";
+import { useInk } from "@/ui/ink";
 import { theme } from "@/ui/theme";
 
 const t = fr.clientHelp.contact;
@@ -31,6 +32,8 @@ const nothing = async () => null;
  * lettres du site (F-444) ; le bouton suit le message, pour rester joignable au-dessus du clavier.
  */
 export default function Contact() {
+  const ink = useInk();
+  const chosen = { borderColor: ink, backgroundColor: ink };
   const { signedIn, session } = useSession();
   const { width } = useWindowDimensions();
   // Visiteur : ni chantiers ni échanges à lire.
@@ -86,7 +89,7 @@ export default function Contact() {
                   haptic.select();
                   setSubject(s);
                 }}
-                style={[styles.chip, on && styles.chipOn]}
+                style={[styles.chip, on && chosen]}
               >
                 <Text style={[styles.chipText, on && styles.chipTextOn]}>{t.subjects[s]}</Text>
               </Pressable>
@@ -109,7 +112,7 @@ export default function Contact() {
                     haptic.select();
                     setChantier(c.chantier_id);
                   }}
-                  style={[styles.chip, on && styles.chipOn]}
+                  style={[styles.chip, on && chosen]}
                 >
                   <Text style={[styles.chipText, on && styles.chipTextOn]} numberOfLines={1}>
                     {c.title}
@@ -175,7 +178,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     justifyContent: "center",
   },
-  chipOn: { borderColor: colors.foreground, backgroundColor: colors.foreground },
   chipText: { fontFamily: font.semibold, fontSize: 13.5, color: colors.foreground },
   chipTextOn: { color: colors["primary-foreground"] },
   note: { flexDirection: "row", alignItems: "flex-start", gap: spacing(2) },

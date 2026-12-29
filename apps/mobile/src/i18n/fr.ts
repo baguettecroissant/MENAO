@@ -4382,7 +4382,7 @@ const texts = {
   /** Score MENAO de l'artisan (ADR 0155), avec les points à gagner : mêmes textes que le site. */
   proScore: {
     title: "Votre score MENAO",
-    outOf: "/ 100",
+    outOf100: (score: number) => `${score} sur 100`,
     intro:
       "Affiché sur votre fiche, il détermine aussi votre place quand un client cherche un artisan.",
     tipsTitle: "Pour gagner des points",
@@ -4404,45 +4404,37 @@ const texts = {
   /** Gamification artisan (F-24) : maquettes « Mon grade Menao », badges et récompense. */
   grade: {
     // Lot 101 : « Mon niveau », les points expliqués.
-    title: "Mon niveau",
-    subtitle: "Vos objectifs, vos badges et vos récompenses.",
     points: (n: number) => `${n.toLocaleString("fr-FR")} points`,
-    pointsForReward: (n: number, reward: string) =>
-      `Encore ${n.toLocaleString("fr-FR")} points pour la récompense : ${reward}`,
     pointsForLevel: (n: number, level: number) =>
       `Encore ${n.toLocaleString("fr-FR")} points pour le niveau ${level}`,
     stepPoints: (n: number) => n.toLocaleString("fr-FR"),
     howToEarn: "Comment gagner des points",
-    // Carte de niveau bleu nuit (refonte « Nette », lot 8).
-    levelEyebrow: "VOTRE NIVEAU",
-    levelBig: (n: number) => `Niveau ${n}`,
+    // Un objectif à la fois (F-455, ADR 0617) : mêmes textes que le site.
+    yourLevel: "Votre niveau",
+    rewardOf: (level: number) => `Récompense du niveau ${level}`,
+    nextTitle: "Votre prochain objectif",
+    othersCount: (n: number) => `${n} ${n > 1 ? "autres objectifs" : "autre objectif"}`,
+    achievedCount: (n: number) => `${n} ${n > 1 ? "objectifs" : "objectif"}`,
+    badgesTitle: "Mes badges",
     levelProgress: "Progression vers le niveau suivant",
-    nextRewardText: (reward: string) => `Prochaine récompense de niveau : ${reward}.`,
     badgesCount: (earned: number, total: number) => `${earned} sur ${total}`,
     objectiveProgress: (title: string) => `Progression : ${title}`,
     badgeEarned: (label: string) => `${label}, obtenu`,
     badgeToEarn: (label: string, done: number, target: number) =>
       `${label}, à obtenir, ${done} sur ${target}`,
-    xp: (xp: number, next: number | null) =>
-      next === null ? `${xp}\u00a0XP` : `${xp} / ${next}\u00a0XP`,
     level: (n: number) => `Niv. ${n}`,
     maxLevel: "Niveau maximal atteint",
-    nextReward: "Prochaine récompense de niveau :",
     outfitAlt: "Illustration de l'ensemble de chantier MENAO : veste et pantalon bleus, logo brodé",
     /** La tenue n'existe pas encore : le dessin est indicatif (aucune promesse sur son aspect). */
     illustrationNote: "Illustration : la tenue définitive peut différer.",
     rewardReady: "Votre récompense vous attend\u00a0!",
     claim: "Réclamer ma récompense",
     claimed: "Récompense demandée : l'équipe MENAO prépare son envoi.",
-    tabs: { label: "Mon niveau", objectives: "Mes objectifs", badges: "Mes badges MENAO" },
-    objectivesTitle: "Mes objectifs",
     noObjective: "Tous vos objectifs sont atteints. Bravo\u00a0!",
     achievedTitle: "Objectifs atteints",
     achievedOn: (date: string) => `Objectif atteint le ${date}`,
-    xpGain: (xp: number) => `+${xp}`,
+    xpGain: (xp: number) => `+${xp}\u00a0pts`,
     progress: (done: number, target: number) => `${done}/${target}`,
-    badgesToEarn: "Badges MENAO à obtenir",
-    badgesEarned: "Badges MENAO obtenus",
     noBadge: "Aucun badge pour l'instant : vos chantiers vous en feront gagner.",
     inProgress: "En cours d'acquisition",
     earnedOn: (date: string) => `Obtenu le ${date}`,
@@ -4451,7 +4443,6 @@ const texts = {
     continue: "Continuer mes quêtes",
     close: "Fermer",
     error: "Votre niveau n'a pas pu être chargé. Réessayez dans un instant.",
-    card: (level: number) => `Niveau ${level}`,
     newBadge: {
       title: "Nouveau badge MENAO débloqué\u00a0!",
       congrats: "MENAO vous félicite\u00a0!",
@@ -4462,14 +4453,8 @@ const texts = {
     reward: {
       title: (name: string | null) =>
         name ? `Félicitations, ${name}\u00a0!` : "Félicitations\u00a0!",
-      intro: (level: number) =>
-        `Vous avez atteint le niveau ${level} sur MENAO. Votre excellence est désormais reconnue par toute la communauté.`,
-      waiting: "Votre récompense vous attend\u00a0!",
-      sizesTitle: "Sélectionnez votre taille pour l'envoi",
       jacket: "Veste",
       pants: "Pantalon",
-      delivery: "Adresse de livraison",
-      checkAddress: "Vérifier mon adresse de livraison",
       address: "Adresse",
       city: "Ville",
       country: "Pays",
@@ -4858,12 +4843,20 @@ const texts = {
       `Prix indicatifs HT : vos réglages et prix publics des fournitures au ${date}`,
     added: (n: number) =>
       `${n} ouvrage${n > 1 ? "s" : ""} MENAO ajouté${n > 1 ? "s" : ""}. Ajustez les temps de pose et vos prix d'achat sur ordinateur : la fourchette devient votre prix.`,
+    // Une question à la fois (F-455, ADR 0617) : mêmes textes que le site.
     start: {
-      title: "Remplir ma bibliothèque",
-      menaoTitle: "Bibliothèque MENAO",
-      menaoText: (n: number, trades: number) =>
-        `${n} ouvrage${n > 1 ? "s" : ""} pour ${trades > 1 ? `vos ${trades} métiers` : trades === 1 ? "votre métier" : "vos métiers"}, prêts à chiffrer.`,
+      startTitle: "Comment voulez-vous remplir votre bibliothèque ?",
+      startLead: "Vous pourrez combiner les trois plus tard.",
+      stepOf: (step: number) => `Étape ${step} sur 2`,
+      next: "Continuer",
+      back: "Retour",
+      choiceLabel: "Point de départ de la bibliothèque",
+      menaoTitle: "Démarrer avec la bibliothèque MENAO",
+      menaoText:
+        "Des ouvrages prêts à chiffrer pour vos métiers : désignation, unité, TVA, temps de pose et fournitures.",
       tradesLabel: "Vos métiers, repris de votre fiche",
+      tradesHint: (n: number) =>
+        `${n.toLocaleString("fr-FR")} ouvrage${n > 1 ? "s" : ""} prêt${n > 1 ? "s" : ""} à chiffrer, à vos prix. Temps de pose et quantités sont des repères MENAO, que vous adaptez.`,
       importTitle: "Importer mon catalogue",
       importText: "Plus simple depuis un ordinateur, sur menao.fr.",
       devisTitle: "Partir de mes devis",
@@ -4871,7 +4864,15 @@ const texts = {
         n > 0
           ? `${n} ouvrage${n > 1 ? "s" : ""} déjà repris.`
           : "Les ouvrages de vos prochains devis.",
-      settingsTitle: "Pour chiffrer",
+      settingsTitle: "Pour chiffrer vos ouvrages",
+      settingsLead:
+        "Deux réglages suffisent : chaque prix de la bibliothèque en découle. Personne d'autre ne les voit.",
+      settingsNote:
+        "Prix d'achat × coefficient = prix de vente des fournitures. Le coût de l'heure, pour la marge, peut attendre.",
+      exampleTitle: "Exemple : cloison BA13, au m²",
+      examplePose: (price: string) => `Pose : 0,35 h × ${price}`,
+      exampleSupplies: (coef: string) => `Fournitures : vos prix d'achat × ${coef}`,
+      exampleSuppliesValue: "selon vos prix",
       hourPrice: "Prix de vente de l'heure",
       coef: "Coefficient fournitures",
       create: "Créer ma bibliothèque",
@@ -5125,6 +5126,10 @@ const texts = {
         camera: "Prendre en photo",
         library: "Choisir une photo",
         file: "Choisir un fichier (PDF)",
+        manual: "Saisir à la main",
+        // Résumé de la ligne « Pièce », quand les champs passent devant.
+        brief: "Photo ou PDF, lu par MENAO",
+        briefStored: "Une pièce est enregistrée",
         chosen: "Pièce choisie",
         chosenPdf: (name: string) => `PDF choisi : ${name}`,
         current: "Une pièce est enregistrée. Choisissez-en une autre pour la remplacer.",
@@ -5139,6 +5144,14 @@ const texts = {
         attached: "Pièce jointe",
         retake: "Reprendre la photo",
         otherFile: "Choisir un autre fichier",
+      },
+      // Ce qui sert plus rarement, une ligne à ouvrir, comme sur le site (F-455, ADR 0617).
+      more: {
+        title: "Plus de détails",
+        text: "Numéro, type de pièce, échéance et note",
+        reference: (value: string) => `N° ${value}`,
+        due: (day: string) => `à payer le ${day}`,
+        note: "une note",
       },
       reading: {
         done: "Champs remplis d'après la pièce : vérifiez-les avant d'enregistrer.",
@@ -7262,8 +7275,9 @@ const texts = {
       shareFiche: "Partager ma fiche",
       cardTitle: "Ma carte de visite",
       referralTitle: "Parrainer un confrère",
+      referralText: REFERRAL_TEXTS.brief,
       // L'avantage du parrainage, comme sur le site (point 134 du test de A à Z).
-      referralHint: REFERRAL_TEXTS.advantage,
+      referralHint: REFERRAL_TEXTS.rest,
       unavailable: "Le partage s'ouvre quand votre fiche est visible des particuliers.",
       // Fiche retirée du site public par l'équipe (masque_public) : le QR code et le lien mènent
       // à une page introuvable (point 130 du test de A à Z). Seule l'équipe peut la remettre.

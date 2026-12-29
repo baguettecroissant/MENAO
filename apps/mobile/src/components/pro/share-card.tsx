@@ -1,11 +1,12 @@
 import { cardObject, cardTrades, partnerLinks } from "@menao/core";
 import type { ReferralRow } from "@menao/validation";
 import { router } from "expo-router";
-import { EyeOff, Maximize2, Share2, X } from "lucide-react-native";
+import { EyeOff, Gift, Maximize2, Share2, X } from "lucide-react-native";
 import { useState } from "react";
 import { Modal, Pressable, Share, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BusinessCardViewer } from "@/components/business-card/viewer";
+import { Fold, FoldGroup } from "@/components/pro/fold";
 import { QrCode } from "@/components/qr-code";
 import { fr } from "@/i18n/fr";
 import { useDismissable } from "@/lib/dismiss-sheets";
@@ -26,13 +27,13 @@ type Full = "card" | "referral";
 
 /**
  * Ma vitrine › Partager (lot 105, ADR 0449), comme sur le site (ADR 0447) : tout ce qui sert à se
- * faire connaître, en trois cartes.
+ * faire connaître.
  * - Le code QR de la fiche publique, que le client scanne avec l'appareil photo de son téléphone,
  *   avec l'adresse, « Partager ma fiche » et « Agrandir ».
  * - « Ma carte de visite » (F-379, `BusinessCardViewer`) : recto d'abord, un glissement la retourne ;
  *   quatre modèles, les mêmes que sur le site.
- * - « Parrainer un confrère » (ADR 0137) : le code et son QR code d'inscription ; « Partager »
- *   reste du texte seul ; le suivi des filleuls (ADR 0161).
+ * - « Parrainer un confrère » (ADR 0137), en une ligne à ouvrir (F-455, ADR 0617) : le code et son
+ *   QR code d'inscription ; « Partager » reste du texte seul ; le suivi des filleuls (ADR 0161).
  * Un toucher sur un QR code (ou « Agrandir ») l'affiche en plein écran. Fiche retirée du site
  * public par l'équipe (`publicHidden`) : un encadré le dit au-dessus du QR code, qui mène pour
  * l'instant à une page introuvable (point 130 du test de A à Z). L'avantage du parrainage est
@@ -104,55 +105,52 @@ export function SharePanel({ hub }: { hub: ProfileHub }) {
       ) : null}
 
       {referral ? (
-        <View style={styles.card}>
-          <View style={styles.qrText}>
-            <Text role="heading" style={styles.cardTitle}>
-              {v.referralTitle}
-            </Text>
+        <FoldGroup>
+          <Fold icon={Gift} title={v.referralTitle} detail={v.referralText}>
             <Text style={styles.hint}>{v.referralHint}</Text>
-          </View>
-          <View style={styles.ticket}>
-            <QrTile
-              value={referralUrl}
-              label={s.referral.qrLabel}
-              onPress={() => setFull("referral")}
-            />
-            <View
-              style={styles.codeBox}
-              accessible
-              accessibilityLabel={`${r.codeLabel} : ${code.toUpperCase()}`}
-            >
-              <Text style={styles.codeLabel}>{s.referral.orCode}</Text>
-              <Text style={styles.code} selectable>
-                {code.toUpperCase()}
-              </Text>
-            </View>
-          </View>
-          <Text style={styles.hint}>{s.referral.hint}</Text>
-          <View style={styles.actions}>
-            <View style={styles.action}>
-              <Button
-                label={s.expand}
-                icon={Maximize2}
-                variant="secondary"
+            <View style={styles.ticket}>
+              <QrTile
+                value={referralUrl}
+                label={s.referral.qrLabel}
                 onPress={() => setFull("referral")}
               />
+              <View
+                style={styles.codeBox}
+                accessible
+                accessibilityLabel={`${r.codeLabel} : ${code.toUpperCase()}`}
+              >
+                <Text style={styles.codeLabel}>{s.referral.orCode}</Text>
+                <Text style={styles.code} selectable>
+                  {code.toUpperCase()}
+                </Text>
+              </View>
             </View>
-            <View style={styles.action}>
-              <Button
-                label={s.share}
-                icon={Share2}
-                variant="secondary"
-                onPress={() => Share.share({ message: r.shareMessage(code.toUpperCase()) })}
-              />
+            <Text style={styles.hint}>{s.referral.hint}</Text>
+            <View style={styles.actions}>
+              <View style={styles.action}>
+                <Button
+                  label={s.expand}
+                  icon={Maximize2}
+                  variant="secondary"
+                  onPress={() => setFull("referral")}
+                />
+              </View>
+              <View style={styles.action}>
+                <Button
+                  label={s.share}
+                  icon={Share2}
+                  variant="secondary"
+                  onPress={() => Share.share({ message: r.shareMessage(code.toUpperCase()) })}
+                />
+              </View>
             </View>
-          </View>
-          <ReferralProgress
-            joined={referral.joined}
-            rewarded={referral.rewarded}
-            referrals={hub.referrals}
-          />
-        </View>
+            <ReferralProgress
+              joined={referral.joined}
+              rewarded={referral.rewarded}
+              referrals={hub.referrals}
+            />
+          </Fold>
+        </FoldGroup>
       ) : null}
 
       <FullScreenQr
@@ -307,10 +305,11 @@ const styles = StyleSheet.create({
   card: {
     gap: spacing(3.5),
     padding: spacing(4),
-    borderRadius: radius.card,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    boxShadow: theme.cardShadow,
   },
   ticket: {
     alignItems: "center",
