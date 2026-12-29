@@ -10,6 +10,7 @@ import {
   tradePlural,
   type AuditAction,
   type DiplomeMetier,
+  type DraftSource,
   type LaunchCategory,
   type LaunchChannel,
   type LaunchIndicator,
@@ -8578,8 +8579,9 @@ export const fr = {
         devis: "Vos anciens devis",
         menao: "Bibliothèque MENAO",
         reglages: "Vos réglages",
+        estime: "Prix estimé",
         a_chiffrer: "À chiffrer",
-      } as Record<string, string>,
+      } satisfies Record<DraftSource, string>,
       estimatedShort: "estimée",
       originTitle: (position: number, designation: string) =>
         `D'où vient la ligne ${position} ${designation}`,
@@ -8596,7 +8598,10 @@ export const fr = {
           `Prix : l'ouvrage MENAO « ${ref} », ${price}, chiffré avec votre prix de l'heure et votre coefficient.`,
         reglages: (_ref: string, price: string) =>
           `Prix : ${price}, ligne ajoutée à chaque brouillon dans vos réglages de devis.`,
+        estime: (ref: string, price: string) =>
+          `Prix estimé : ${ref}, soit ${price}, avec votre prix de l'heure et votre coefficient.`,
       },
+      originAdded: "Ligne proposée : vous ne l'avez pas demandée. Gardez-la, ou retirez-la.",
       originNoPrice: "Prix : MENAO ne le connaît pas. Indiquez le vôtre, ou retirez la ligne.",
       pricePer: (price: string, unit: string) => `${price} ${unit}`,
       perUnit: {

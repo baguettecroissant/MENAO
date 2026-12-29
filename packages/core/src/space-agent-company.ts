@@ -217,6 +217,10 @@ export type AgentSupply = {
   origin: string;
 };
 
+/** Sans prix de l'heure, ni les ouvrages MENAO ni une estimation n'ont de prix. */
+export const AGENT_NO_HOUR_PRICE =
+  "L'artisan n'a pas donné son prix de l'heure : les ouvrages MENAO et tes estimations restent sans prix. Demande-le-lui une seule fois, garde-le avec regler_devis, puis chiffre.";
+
 /** Prix trouvés ; avec une quantité, le montant et le temps de chacun sont déjà calculés. */
 export function agentPriceText(input: {
   prices: readonly AgentPrice[];
@@ -273,9 +277,7 @@ export function agentPriceText(input: {
           )
           .join("\n")}`
       : null,
-    input.noHourPrice
-      ? "L'artisan n'a pas donné son prix de l'heure (bibliothèque, « Mes tarifs ») : les ouvrages MENAO restent sans prix de vente. Dis-le-lui."
-      : null,
+    input.noHourPrice ? AGENT_NO_HOUR_PRICE : null,
   ]
     .filter(Boolean)
     .join("\n");

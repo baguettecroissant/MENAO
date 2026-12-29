@@ -75,6 +75,9 @@ export type AgentSettings = {
   reminderBeforeEnd: boolean;
   reminderMessage: string | null;
   hourPriceCents: number | null;
+  /** Coût d'une heure et coefficient sur les fournitures : pour chiffrer une estimation. */
+  hourCostCents: number | null;
+  supplyCoefBp: number;
 };
 
 export type AgentInvoice = {
@@ -233,8 +236,13 @@ export function prepareAgentMoney(tool: AgentToolName, kit: AgentKit): AgentPrep
   const settings = (): AgentSettings =>
     book.reglages ?? refuse("réglages de devis illisibles pour le moment");
   const facts = (): AgentQuoteFacts => {
-    const { vatLiable, vatBp } = settings();
-    return { works: book.ouvrages, vat: { liable: vatLiable, proposedBp: vatBp }, heard };
+    const { vatLiable, vatBp, hourPriceCents, hourCostCents, supplyCoefBp } = settings();
+    return {
+      works: book.ouvrages,
+      vat: { liable: vatLiable, proposedBp: vatBp },
+      heard,
+      rates: { hourPriceCents, hourCostCents, supplyCoefBp },
+    };
   };
   const open = (c: AgentChantier) =>
     book.brouillons.get(c.id) ?? refuse(CLOSED[c.status] ?? SIGNED);

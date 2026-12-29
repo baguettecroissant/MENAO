@@ -7,6 +7,12 @@ import type { TeamPosition } from "../../../../packages/core/src/team.ts";
 
 type Row = Record<string, unknown>;
 
+/**
+ * Bibliothèque MENAO du compte : un extrait public, ou la vraie, lue dans un fichier gardé hors du
+ * dépôt (`--bibliotheque=`), pour juger un devis complet.
+ */
+export const LIBRARY: { catalogues: unknown[] } = { catalogues: [EXAMPLE_CATALOGUE] };
+
 /** Mardi 12 janvier 2027, 10 h à Paris. */
 export const NOW = new Date("2027-01-12T09:00:00Z");
 export const ARTISAN_ID = "e4300000-0000-4000-8000-0000000000a1";
@@ -642,7 +648,22 @@ const TABLES: Record<string, Row[]> = {
     cost_cents: null,
     position: 0,
   })),
-  trades: [{ code: "plombier", active: true, sort_order: 1 }],
+  trades: [
+    "plombier",
+    "electricien",
+    "macon",
+    "climaticien",
+    "peintre",
+    "plaquiste",
+    "carreleur",
+    "menuisier",
+    "couvreur",
+    "etancheur",
+    "facadier",
+    "serrurier",
+    "terrassier",
+    "paysagiste",
+  ].map((code, at) => ({ code, active: true, sort_order: at })),
 };
 
 /** Ce que lit l'assistante, sur l'état du moment : un chantier ouvert à l'instant s'y trouve. */
@@ -860,7 +881,7 @@ function rpcs(
       demandes: { recues: 6, limite: 15 },
     }),
     artisan_price_history: () => [],
-    menao_catalogue_for: () => [EXAMPLE_CATALOGUE],
+    menao_catalogue_for: () => LIBRARY.catalogues,
     artisan_set_work_prices: ({ p_prices }) => {
       for (const price of p_prices as Row[]) {
         const work = tables.artisan_works?.find((w) => w.id === price.id);
@@ -1048,6 +1069,7 @@ export function fakeDatabase(position: TeamPosition): SupabaseClient {
             chantier_id: args.chantier_id,
             number: 1,
             status: "brouillon",
+            updated_at: NOW.toISOString(),
             total_ttc_cents: rows.reduce(
               (sum, l) => sum + (l.direction === "plus" ? 1.1 : -1.1) * l.total_ht_cents,
               0,

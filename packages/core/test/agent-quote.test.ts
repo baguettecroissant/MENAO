@@ -485,6 +485,130 @@ describe("ce qu'une relecture a trouvé (F-458)", () => {
   });
 });
 
+describe("devis complet à partir d'une description (F-460)", () => {
+  const rates = { hourPriceCents: 5_800, hourCostCents: 3_800, supplyCoefBp: 13_000 };
+
+  it("fait un prix avec les heures et les achats estimés, à ses tarifs", () => {
+    const { draft, remarks } = write(
+      {
+        ajouter: [
+          {
+            designation: "Niche dans la douche",
+            unite: "u",
+            estime: { heures: 3, fournitures: 40 },
+            deduite: true,
+          },
+          {
+            designation: "Plinthes",
+            quantite: "2 x 3 + 2 x 2",
+            unite: "ml",
+            estime: { heures: 2, fournitures: 60 },
+            hypothese: "tour de pièce, porte déduite",
+          },
+        ],
+      },
+      "une salle de bain de 2 mètres sur 3",
+      emptyAgentQuote(),
+      { rates },
+    );
+    // 3 h × 58 € + 40 € × 1,3 = 226 €, à 5 € près ; coût 3 h × 38 € + 40 €.
+    expect(draft.lines[0]).toMatchObject({
+      unitPriceHtCents: 22_500,
+      unitCostCents: 15_400,
+      origin: { source: "estime", added: true, verified: false },
+    });
+    expect(nb(draft.lines[0]?.origin?.priceRef ?? "")).toBe("3 h et 40 € de fournitures");
+    // (2 h × 58 € + 60 € × 1,3) pour 10 m = 19,40 € le mètre, à 50 centimes près.
+    expect(draft.lines[1]).toMatchObject({ quantityMilli: 10_000, unitPriceHtCents: 1_950 });
+    expect(draft.lines[1]?.origin?.quantityNote).toContain("tour de pièce, porte déduite");
+    expect(remarks).toEqual([]);
+    const rows = agentTable(draft.lines).lignes;
+    expect(rows.map((r) => r.source)).toEqual(["ligne proposée, prix estimé", "prix estimé"]);
+    expect(nb(agentQuoteText(draft))).toContain("prix estimé (3 h et 40 € de fournitures)");
+  });
+
+  it("sans prix de l'heure : la ligne attend, son estimation est gardée", () => {
+    const { draft, remarks } = write(
+      { ajouter: [{ designation: "Niche", unite: "u", estime: { heures: 3 } }] },
+      "une niche",
+      emptyAgentQuote(),
+      { rates: { ...rates, hourPriceCents: null } },
+    );
+    expect(agentUnpriced(draft.lines)).toEqual([1]);
+    expect(draft.lines[0]?.origin?.priceRef).toBe("3 h");
+    expect(remarks.join()).toContain("il manque son prix de l'heure");
+    // Des achats seuls n'en ont pas besoin.
+    const bought = write(
+      { ajouter: [{ designation: "Benne", unite: "u", estime: { fournitures: 300 } }] },
+      "",
+      emptyAgentQuote(),
+      { rates: { ...rates, hourPriceCents: null } },
+    );
+    expect(bought.draft.lines[0]?.unitPriceHtCents).toBe(39_000);
+  });
+
+  it("l'ouvrage trouvé et le prix dit passent avant l'estimation", () => {
+    const { draft } = write(
+      {
+        ajouter: [
+          { code: "b_wc", quantite: 1, estime: { heures: 9 }, deduite: true },
+          {
+            designation: "Dépose",
+            unite: "forfait",
+            prix: 180,
+            estime: { heures: 9 },
+            deduite: true,
+          },
+          { designation: "Joints", unite: "forfait", prix: 77, estime: { heures: 1 } },
+        ],
+      },
+      "la dépose à 180 euros",
+      emptyAgentQuote(),
+      { rates },
+    );
+    expect(draft.lines.map((l) => l.unitPriceHtCents)).toEqual([65_000, 18_000, 5_800]);
+    expect(draft.lines[0]?.origin).toMatchObject({ source: "bibliotheque", added: true });
+    // Un prix qu'il a dit est à lui : la ligne n'est pas « proposée ».
+    expect(draft.lines[1]?.origin).toBeNull();
+    expect(draft.lines[2]?.origin?.source).toBe("estime");
+  });
+
+  it("n'efface jamais un prix de l'artisan, et une ligne proposée le reste", () => {
+    const start = write(
+      {
+        ajouter: [
+          { designation: "Ragréage", unite: "forfait", estime: { heures: 4 }, deduite: true },
+        ],
+      },
+      "",
+      three(),
+      { rates },
+    ).draft;
+    const { draft } = write(
+      {
+        modifier: [
+          { ligne: 1, estime: { heures: 1 } },
+          { ligne: 4, estime: { heures: 6 } },
+        ],
+      },
+      "",
+      start,
+      { rates },
+    );
+    expect(draft.lines[0]?.unitPriceHtCents).toBe(100_000);
+    expect(draft.lines[3]).toMatchObject({
+      unitPriceHtCents: 35_000,
+      origin: { source: "estime", added: true },
+    });
+    // Il donne le prix : la ligne reste proposée jusqu'à ce qu'il la valide.
+    const priced = write({ modifier: [{ ligne: 4, prix: 300 }] }, "300 euros", draft, { rates });
+    expect(priced.draft.lines[3]).toMatchObject({ unitPriceHtCents: 30_000 });
+    expect(refused({ ajouter: [{ designation: "x", estime: { heures: -1 } }] })).toContain(
+      "estime",
+    );
+  });
+});
+
 describe("facture et avenant écrits par Manon (F-458)", () => {
   it("une facture n'a que des lignes chiffrées", () => {
     const said = facts("un dépannage à 180 euros et 2 joints à 15");

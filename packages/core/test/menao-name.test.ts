@@ -54,6 +54,14 @@ describe("le nom MENAO dans un texte dicté (F-458)", () => {
     ).toEqual({ titre: "Client MENAO", lignes: [{ nom: "MENAO", n: 2 }], x: null });
   });
 
+  it("laisse le code « menao » d'une origine, sinon le prix perd la sienne", () => {
+    const cost = { position: 1, origin: { source: "menao", priceRef: "Ouvrage ménao" } };
+    expect(spellMenaoIn(cost)).toEqual({
+      position: 1,
+      origin: { source: "menao", priceRef: "Ouvrage MENAO" },
+    });
+  });
+
   it("le vocabulaire commence par le nom et reste court", () => {
     expect(DICTATION_VOCABULARY[0]).toBe("MENAO");
     expect(DICTATION_VOCABULARY.length).toBeLessThanOrEqual(80);

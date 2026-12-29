@@ -943,8 +943,8 @@ export async function loadAccount(input: {
       }
 
       case "trouver_prix": {
-        const query = String(call.input.texte).trim().slice(0, 120);
-        return { result: await priceOf(query, n(call.input.quantite)), step: query };
+        const { result, step, failed } = await priceOf(call.input);
+        return { result, step, ...(failed ? { failed } : {}) };
       }
 
       case "voir_entreprise": {

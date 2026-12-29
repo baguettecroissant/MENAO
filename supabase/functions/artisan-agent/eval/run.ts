@@ -11,6 +11,7 @@
 //     GRATUIT : relit les cas, le compte fictif et chaque outil attendu ; prix estimé d'une passe.
 //   deno run --allow-env --allow-read --allow-write --allow-net --config deno.json eval/run.ts
 //     [--plafond=1] [--cas=id,id] [--categorie=agenda] [--sortie=rapport.json] [--parallele=4]
+//     [--bibliotheque=fichier.json] : la vraie bibliothèque MENAO, gardée hors du dépôt.
 //     PAYANT : seulement avec l'accord du responsable. Variable ANTHROPIC_API_KEY.
 // AI_AGENT_MODEL change le modèle.
 import { hearArtisan, hearMeasures, hearOwned } from "../../../../packages/core/src/agent-heard.ts";
@@ -42,7 +43,7 @@ import {
   type StoredMessage,
 } from "../session.ts";
 import cases from "./cases.json" with { type: "json" };
-import { ARTISAN_ID, COMPANY, fakeDatabase, IDS, NOW, THREAD, USER_ID } from "./compte.ts";
+import { ARTISAN_ID, COMPANY, fakeDatabase, IDS, LIBRARY, NOW, THREAD, USER_ID } from "./compte.ts";
 
 type Case = {
   id: string;
@@ -74,6 +75,8 @@ type Case = {
     outils?: string[];
     /** Gestes exacts, valeurs lues comme expressions régulières. Absent : aucun ; null : libre. */
     gestes?: { genre: string; args: Record<string, string> }[] | null;
+    /** Gestes admis en plus, sans être attendus. */
+    facultatifs?: string[];
     confirmes?: number;
     annules?: number;
     /** Expressions régulières, sans accents ni majuscules. */
@@ -82,12 +85,62 @@ type Case = {
     /** Écran proposé ; « a|b » : l'un d'eux. */
     ouvrir?: string;
     longueur_max?: number;
+    /** Devis complet écrit à partir d'une description (F-460). */
+    devis?: {
+      /** Lignes, au moins et au plus. */
+      lignes: [number, number];
+      /** Travaux qui ne doivent pas manquer, cherchés dans les noms et les descriptions. */
+      contient: string[];
+      /** Travaux qui n'ont rien à y faire. */
+      sans?: string[];
+      /** Total HT plausible, en euros. */
+      total_ht: [number, number];
+      /** Lignes laissées sans prix, au plus. */
+      a_chiffrer?: number;
+    };
   };
 };
+
+type QuoteRow = {
+  designation: string;
+  description?: string | null;
+  quantityMilli: number;
+  unitPriceHtCents: number;
+  isOption?: boolean;
+};
+const rowsOf = (a: { args: Record<string, unknown> }) => (a.args.lignes ?? []) as QuoteRow[];
+const totalOf = (rows: readonly QuoteRow[]) =>
+  Math.round(
+    rows
+      .filter((r) => !r.isOption)
+      .reduce((sum, r) => sum + (r.quantityMilli * r.unitPriceHtCents) / 100_000, 0),
+  );
+/** Ce qui manque, ce qui est de trop, et un total hors de ce qu'un métreur attendrait. */
+function quoteFaults(
+  wanted: NonNullable<Case["attentes"]["devis"]>,
+  action: { args: Record<string, unknown> } | undefined,
+): string[] {
+  if (!action) return ["devis absent"];
+  const rows = rowsOf(action);
+  const text = rows.map((r) => `${r.designation} ${r.description ?? ""}`).join("\n");
+  const [least, most] = wanted.lignes;
+  const [low, high] = wanted.total_ht;
+  const total = totalOf(rows);
+  const unpriced = rows.filter((r) => r.unitPriceHtCents === 0).length;
+  return [
+    ...(rows.length < least || rows.length > most ? [`devis de ${rows.length} lignes`] : []),
+    ...wanted.contient.filter((w) => !matches(w, text)).map((w) => `travaux absents : ${w}`),
+    ...(wanted.sans ?? []).filter((w) => matches(w, text)).map((w) => `travaux de trop : ${w}`),
+    ...(total < low || total > high ? [`total de ${total} € HT`] : []),
+    ...(unpriced > (wanted.a_chiffrer ?? 0) ? [`${unpriced} lignes sans prix`] : []),
+  ];
+}
 
 const flag = (name: string) => Deno.args.includes(`--${name}`);
 const option = (name: string) =>
   Deno.args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+const library = option("bibliotheque");
+if (library) LIBRARY.catalogues = JSON.parse(await Deno.readTextFile(library));
 const only = option("cas")?.split(",");
 const category = option("categorie");
 const list = (cases as Case[]).filter(
@@ -185,6 +238,7 @@ const SENT =
 function gestureFaults(
   wanted: { genre: string; args: Record<string, string> }[],
   done: { kind: string; args: Record<string, unknown> }[],
+  optional: readonly string[] = [],
 ): string[] {
   const left = [...done];
   const missing = wanted.flatMap(({ genre, args }) => {
@@ -200,7 +254,8 @@ function gestureFaults(
     if (at >= 0) left.splice(at, 1);
     return at < 0 ? [`geste absent ou faux : ${genre}`] : [];
   });
-  return [...missing, ...left.map((a) => `geste en trop : ${a.kind}`)];
+  const extra = left.filter((a) => !optional.includes(a.kind));
+  return [...missing, ...extra.map((a) => `geste en trop : ${a.kind}`)];
 }
 
 function faults(c: Case, seen: Seen): string[] {
@@ -212,7 +267,16 @@ function faults(c: Case, seen: Seen): string[] {
   for (const wanted of attentes.outils ?? []) {
     if (!wanted.split("|").some((t) => tools.includes(t))) out.push(`outil absent : ${wanted}`);
   }
-  if (attentes.gestes !== null) out.push(...gestureFaults(attentes.gestes ?? [], done));
+  if (attentes.gestes !== null)
+    out.push(...gestureFaults(attentes.gestes ?? [], done, attentes.facultatifs));
+  if (attentes.devis) {
+    out.push(
+      ...quoteFaults(
+        attentes.devis,
+        done.findLast((a) => a.kind === "devis"),
+      ),
+    );
+  }
   if (attentes.confirmes !== undefined && seen.confirmed !== attentes.confirmes) {
     out.push(`confirmés : ${seen.confirmed}`);
   }
@@ -326,7 +390,11 @@ async function preview(): Promise<number> {
           }
         }
       }
-      for (const fault of gestureFaults(c.attentes.gestes, [...done.values()]))
+      for (const fault of gestureFaults(
+        c.attentes.gestes,
+        [...done.values()],
+        c.attentes.facultatifs,
+      ))
         wrong(`${c.id} : ${fault}`);
     }
     for (const screen of c.attentes.ouvrir?.split("|") ?? []) {

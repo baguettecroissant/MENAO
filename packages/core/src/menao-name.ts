@@ -31,9 +31,12 @@ export function spellMenao(text: string): string {
   );
 }
 
-/** Même règle dans une valeur JSON : textes d'un geste ou d'une carte. */
+/**
+ * Même règle dans une valeur JSON : textes d'un geste ou d'une carte. « menao » seul est un code
+ * (origine d'un prix, d'un client), jamais une phrase : il ne bouge pas.
+ */
 export function spellMenaoIn<T>(value: T): T {
-  if (typeof value === "string") return spellMenao(value) as T;
+  if (typeof value === "string") return (value === "menao" ? value : spellMenao(value)) as T;
   if (Array.isArray(value)) return value.map((item) => spellMenaoIn(item)) as T;
   if (value && typeof value === "object") {
     return Object.fromEntries(

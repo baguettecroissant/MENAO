@@ -98,6 +98,14 @@ export type AgentQuoteFacts = {
   vat: { liable: boolean; proposedBp: number | null };
   /** Ce que l'artisan a dit et ce que ses documents portent : rien d'autre ne devient un prix. */
   heard: AgentHeard;
+  /** Ses tarifs : une estimation en heures et en fournitures devient un prix avec eux, jamais sans. */
+  rates?: AgentRates;
+};
+export type AgentRates = {
+  hourPriceCents: number | null;
+  hourCostCents: number | null;
+  /** Coefficient sur les fournitures, en points de base. */
+  supplyCoefBp: number;
 };
 
 type Raw = Record<string, unknown>;
@@ -166,6 +174,46 @@ const UNPRICED: LineOrigin = {
   verified: false,
 };
 
+/** Prix estimé, sans fausse précision : à 5 €, à 50 centimes ou à 10 centimes près. */
+const roundEstimate = (cents: number) => {
+  const step = cents >= 10_000 ? 500 : cents >= 1_000 ? 50 : 10;
+  return Math.max(step, Math.round(cents / step) * step);
+};
+const COUNT = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+
+/** Temps et achats estimés pour toute une ligne : ce que le modèle sait dire, sans jamais de prix. */
+type Estimate = { said: string; priceCents: number | null; costCents: number | null };
+function estimateOf(value: unknown, milli: number, rates: AgentRates | undefined): Estimate | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const read = (key: "heures" | "fournitures", max: number) => {
+    const n = (value as Raw)[key];
+    if (n === undefined || n === null) return 0;
+    return typeof n === "number" && n >= 0 && n <= max
+      ? n
+      : refuse(`estime : ${key} de 0 à ${COUNT.format(max)}`);
+  };
+  const hours = read("heures", 5_000);
+  const supplies = read("fournitures", 500_000);
+  if (hours + supplies === 0) return null;
+  const per = (cents: number) => Math.round((cents * 1000) / milli);
+  const at = (hourCents: number | null | undefined, coefBp: number) =>
+    hours > 0 && (hourCents === null || hourCents === undefined)
+      ? null
+      : hours * (hourCents ?? 0) + (supplies * 100 * coefBp) / 10_000;
+  const sale = at(rates?.hourPriceCents, rates?.supplyCoefBp ?? 10_000);
+  const cost = at(rates?.hourCostCents, 10_000);
+  return {
+    said: [
+      hours > 0 ? `${COUNT.format(hours)} h` : null,
+      supplies > 0 ? `${agentEuros(Math.round(supplies * 100))} de fournitures` : null,
+    ]
+      .filter(Boolean)
+      .join(" et "),
+    priceCents: sale === null ? null : roundEstimate(per(sale)),
+    costCents: cost === null ? null : per(cost),
+  };
+}
+
 type Read = { line: AgentQuoteLine; remark: string | null };
 
 /** Ligne nouvelle (`before` absent) ou ligne du devis changée. */
@@ -197,7 +245,7 @@ function readLine(
     ? quantityOf(raw.quantite, heard.measures)
     : before
       ? { milli: before.quantityMilli, estimated: null, formula: null }
-      : { milli: 1000, estimated: unit !== "forfait", formula: null };
+      : { milli: 1000, estimated: unit !== "forfait" && unit !== "u", formula: null };
   let { milli } = quantity;
   const line: AgentQuoteLine = {
     type,
@@ -229,7 +277,14 @@ function readLine(
   // Prix d'un de ses devis ou d'une de ses factures : repris, et montré comme à vérifier.
   const owned = given !== null && !dictated && wasHeard(given, heard.owned);
   const price = dictated || owned ? given : null;
-  const refused = given !== null && price === null && raw.offert !== true;
+  // Ni prix dit, ni ouvrage trouvé : le temps et les achats que l'assistante estime.
+  const guess =
+    price === null && raw.offert !== true && !work?.unitPriceCents
+      ? estimateOf(raw.estime, milli, facts.rates)
+      : null;
+  const settledPrice =
+    !!before && before.unitPriceHtCents > 0 && (!before.origin || before.origin.verified);
+  const refused = given !== null && price === null && raw.offert !== true && !guess;
   if (refused) {
     const said = `le prix ${agentEuros(Math.round(given * 100))} n'a pas été dit par l'artisan`;
     const kept =
@@ -272,6 +327,22 @@ function readLine(
       line.origin = { ...UNPRICED, group, extract, quantityNote };
     } else line.origin = before?.origin ? { ...before.origin, verified: true } : null;
     if (work) Object.assign(line, { unitCostCents: work.unitCostCents, workId: work.workId });
+  } else if (guess) {
+    if (settledPrice) {
+      remark = `prix déjà donné par l'artisan, ${agentEuros(line.unitPriceHtCents)} : gardé`;
+    } else {
+      line.unitPriceHtCents = guess.priceCents ?? 0;
+      line.unitCostCents = guess.costCents;
+      line.workId = null;
+      line.origin = {
+        ...UNPRICED,
+        source: guess.priceCents === null ? "a_chiffrer" : "estime",
+        priceRef: guess.said,
+      };
+      if (guess.priceCents === null) {
+        remark = `estimé à ${guess.said}, sans prix : il manque son prix de l'heure`;
+      }
+    }
   } else if (work && !(refused && !work.unitPriceCents)) {
     if (askedUnit && !sameUnit(work.unit ?? undefined, askedUnit)) {
       refuse(
@@ -294,13 +365,20 @@ function readLine(
   } else if (!before) line.origin = UNPRICED;
   // Une quantité supposée se voit toujours, même sur une ligne dont le prix était bon.
   if (quantity.estimated && !line.origin && line.unitPriceHtCents > 0) line.origin = UNPRICED;
+  // Ligne qu'il n'a pas dite : elle le reste, jusqu'à ce qu'il la relise.
+  const added = raw.deduite === true ? !before && !dictated : before?.origin?.added === true;
+  if (added && raw.offert !== true) line.origin ??= UNPRICED;
+  const supposed = clean(raw.hypothese, 200, "hypothese");
   if (line.origin) {
     const settled = line.origin.source === "a_chiffrer" && line.unitPriceHtCents > 0 && !doubtful;
     line.origin = {
       ...line.origin,
       estimated: doubtful || (quantity.estimated ?? line.origin.estimated),
-      quantityNote: quantity.formula?.slice(0, 300) ?? line.origin.quantityNote,
-      verified: settled || (line.origin.verified === true && !quantity.estimated),
+      quantityNote:
+        [quantity.formula, supposed].filter(Boolean).join(", ").slice(0, 300) ||
+        line.origin.quantityNote,
+      verified: (settled && !added) || (line.origin.verified === true && !quantity.estimated),
+      ...(added ? { added: true } : {}),
     };
   }
   if (line.unitPriceHtCents > QUOTE_LIMITS.maxUnitPriceCents) refuse("prix : trop élevé");
@@ -732,6 +810,7 @@ const ORIGIN_SAID: Partial<Record<LineOrigin["source"], string>> = {
   devis: "votre dernier devis",
   menao: "bibliothèque MENAO",
   reglages: "votre prix de l'heure",
+  estime: "prix estimé",
 };
 
 /** Tableau montré sur la carte, prêt à afficher. */
@@ -759,7 +838,10 @@ export type AgentTable = {
 
 const rowOf = (l: AgentQuoteLine): AgentTable["lignes"][number] => {
   const missing = isBlockingDraftLine(l);
-  const source = l.origin && !l.origin.verified ? ORIGIN_SAID[l.origin.source] : undefined;
+  const open = l.origin && !l.origin.verified ? l.origin : null;
+  const source = [open?.added ? "ligne proposée" : null, open && ORIGIN_SAID[open.source]]
+    .filter(Boolean)
+    .join(", ");
   return {
     nom: l.designation,
     quantite: agentQuantity(l),
@@ -775,7 +857,7 @@ const rowOf = (l: AgentQuoteLine): AgentTable["lignes"][number] => {
     ...(l.section ? { partie: l.section } : {}),
     ...(l.isOption ? { option: true } : {}),
     ...(l.origin?.estimated && !l.origin.verified ? { a_verifier: true } : {}),
-    ...(source && !missing ? { source } : {}),
+    ...(source ? { source } : {}),
   };
 };
 
@@ -868,7 +950,7 @@ export function agentQuoteText(draft: AgentQuoteDraft): string {
         row.prix
           ? `${row.prix} HT, total ${row.total}${l.unitPriceHtCents ? " HT" : ""}`
           : "À CHIFFRER"
-      } | TVA ${agentRate(l.vatRateBp)}${row.option ? " | option" : ""}${row.source ? ` | prix : ${row.source}` : ""}${row.a_verifier ? " | quantité supposée" : ""}${l.description ? ` | détail : ${l.description.replace(/\s+/g, " ").slice(0, DETAIL_MAX)}${l.description.length > DETAIL_MAX ? "…" : ""}` : ""}`,
+      } | TVA ${agentRate(l.vatRateBp)}${row.option ? " | option" : ""}${row.source ? ` | ${row.source}${l.origin?.priceRef && (l.origin.source === "estime" || !row.prix) ? ` (${l.origin.priceRef})` : ""}` : ""}${row.a_verifier ? " | quantité supposée" : ""}${l.description ? ` | détail : ${l.description.replace(/\s+/g, " ").slice(0, DETAIL_MAX)}${l.description.length > DETAIL_MAX ? "…" : ""}` : ""}`,
     ];
   });
   return [

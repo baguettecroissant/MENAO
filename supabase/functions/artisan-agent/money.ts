@@ -200,7 +200,7 @@ export function moneyDesk(input: {
       asUser
         .from("artisan_pricing_settings")
         .select(
-          "default_vat_bp, validity_days, quote_note, quote_reminder_days, quote_reminder_before_end, quote_reminder_message, hour_price_cents",
+          "default_vat_bp, validity_days, quote_note, quote_reminder_days, quote_reminder_before_end, quote_reminder_message, hour_price_cents, hour_cost_cents, supply_coef_bp",
         )
         .eq("artisan_id", artisanId)
         .maybeSingle(),
@@ -219,6 +219,8 @@ export function moneyDesk(input: {
             reminderBeforeEnd: pricing?.quote_reminder_before_end !== false,
             reminderMessage: s(pricing?.quote_reminder_message),
             hourPriceCents: num(pricing?.hour_price_cents),
+            hourCostCents: num(pricing?.hour_cost_cents),
+            supplyCoefBp: num(pricing?.supply_coef_bp) ?? 10_000,
           };
   }
 

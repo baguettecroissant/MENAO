@@ -77,6 +77,7 @@ export function LineOriginNote({ line, origin }: { line: QuoteLineInput; origin:
       className="flex flex-col gap-1.5 rounded-input bg-primary-softer px-3.5 py-3 text-sm text-label"
     >
       {origin.extract && <li>{td.originRequest(origin.extract)}</li>}
+      {origin.added && <li>{td.originAdded}</li>}
       {origin.estimated && (
         <li>
           {td.originQuantity(

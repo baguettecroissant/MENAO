@@ -201,6 +201,21 @@ const quoteLine = {
   partie: str("Partie du devis où ranger la ligne (« Démolition »), quand le devis en a"),
   option: bool("true : en option, hors du total"),
   offert: bool("true : ligne offerte, à 0 €"),
+  estime: {
+    type: "object",
+    description:
+      "Ni prix dit, ni ouvrage trouvé : ton estimation de métreur, pour TOUTE la quantité de la ligne. Le prix est calculé avec son prix de l'heure et son coefficient, et montré comme estimé",
+    properties: {
+      heures: number("Heures de travail, toutes personnes comprises"),
+      fournitures: number("Achats HT en euros : matériaux, location, évacuation"),
+    },
+  },
+  deduite: bool(
+    "true : ligne que l'artisan n'a pas dite, que tu ajoutes parce que ces travaux la demandent",
+  ),
+  hypothese: str(
+    "Comment tu as trouvé la quantité, s'il ne l'a pas dite (« hauteur 2,50 m supposée »)",
+  ),
 };
 const payment = {
   moyen: choice("Comment il a été payé", ["virement", "cheque", "especes", "carte"]),
@@ -284,12 +299,13 @@ const TOOLS = [
     "Prix de vente HT, temps de travail et fournitures d'un ouvrage : sa bibliothèque, ses anciens devis, puis la bibliothèque MENAO chiffrée à ses tarifs. À utiliser dès qu'il demande un prix, un temps de pose ou ce qu'il facture d'habitude.",
     {
       texte: str("L'ouvrage, en quelques mots de métier (« pose carrelage sol 60x60 »)"),
-      quantite: {
-        type: "number",
-        description: "Quantité, si elle est donnée : le montant et le temps sont alors calculés",
-      },
+      quantite: number("Quantité, si elle est donnée : le montant et le temps sont alors calculés"),
+      recherches: rows(
+        "Plusieurs ouvrages d'un coup, 30 au plus : toutes les lignes d'un devis dans un seul appel",
+        { texte: str("L'ouvrage, en quelques mots de métier"), quantite: number("Quantité") },
+        ["texte"],
+      ),
     },
-    ["texte"],
   ),
   tool(
     "voir_entreprise",
@@ -469,7 +485,7 @@ const TOOLS = [
   ),
   tool(
     "ecrire_devis",
-    "Écrit le devis d'un chantier, ou le modifie : c'est TOI qui écris les lignes, tout de suite, dans son vrai devis. Un seul appel pour tout ce qu'il vient de dire. Une ligne par prestation, dans l'ordre du chantier. Écris les lignes même sans prix : elles restent à chiffrer et il te les donne après. MENAO pose les prix et calcule les totaux ; tu reçois le devis relu, avec le numéro de chaque ligne.",
+    "Écrit le devis d'un chantier, ou le modifie : c'est TOI qui écris les lignes, tout de suite, dans son vrai devis. Un seul appel pour tout ce qu'il vient de dire. Une ligne par prestation, dans l'ordre du chantier. Un prix : celui qu'il a dit, le code d'un ouvrage trouvé, ou ton estimation ; sans rien de tout cela, la ligne reste à chiffrer. MENAO pose les prix et calcule les totaux ; tu reçois le devis relu, avec le numéro de chaque ligne.",
     {
       chantier,
       ajouter: rows("Lignes à ajouter", {

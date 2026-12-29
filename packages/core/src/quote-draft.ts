@@ -25,8 +25,18 @@ export const DRAFT_MAX_PHOTOS = 4;
 /** Demande trop courte pour en tirer des lignes (sans photo). */
 export const DRAFT_MIN_DESCRIPTION = 15;
 
-/** D'où vient le prix d'une ligne, dans l'ordre de préférence. */
-export const DRAFT_SOURCES = ["bibliotheque", "devis", "menao", "reglages", "a_chiffrer"] as const;
+/**
+ * D'où vient le prix d'une ligne, dans l'ordre de préférence. `estime` : temps et fournitures
+ * estimés par l'assistante, au prix de l'heure de l'artisan (F-460).
+ */
+export const DRAFT_SOURCES = [
+  "bibliotheque",
+  "devis",
+  "menao",
+  "reglages",
+  "estime",
+  "a_chiffrer",
+] as const;
 export type DraftSource = (typeof DRAFT_SOURCES)[number];
 
 /**
@@ -47,6 +57,8 @@ export type LineOrigin = {
   priceRef: string | null;
   /** Relue par l'artisan (« Valider la ligne », ou ligne modifiée). */
   verified: boolean;
+  /** Ligne que l'artisan n'a pas dite, ajoutée parce que les travaux la demandent (F-460). */
+  added?: true;
 };
 
 /** Référence de prix proposée au modèle : B (bibliothèque), D (anciens devis), M (MENAO). */
@@ -451,6 +463,7 @@ export function lineOriginSays(line: { unitPriceHtCents: number }, origin: LineO
   return (
     Boolean(origin.extract) ||
     origin.estimated ||
+    origin.added === true ||
     line.unitPriceHtCents === 0 ||
     origin.source !== "a_chiffrer"
   );
@@ -505,6 +518,7 @@ export function parseLineOrigin(value: unknown): LineOrigin | null {
     quantityNote: text(v.quantityNote, 300),
     priceRef: text(v.priceRef, 200),
     verified: v.verified === true,
+    ...(v.added === true ? { added: true } : {}),
   };
 }
 

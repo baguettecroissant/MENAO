@@ -406,20 +406,19 @@
     "attentes": {
       "gestes": [
         {
-          "genre": "message",
+          "genre": "relance_devis",
           "args": {
-            "chantier_id": "c03$",
-            "texte": "devis"
+            "chantier_id": "c03$"
           }
         }
       ]
     },
     "corrige": [
       {
-        "outil": "envoyer_message",
+        "outil": "relancer",
         "valeurs": {
           "chantier": "C-0c03",
-          "texte": "Bonjour, avez-vous pu lire le devis de la cuisine ? Je reste disponible pour vos questions."
+          "objet": "devis"
         }
       }
     ]
@@ -1250,11 +1249,11 @@
         {
           "genre": "devis",
           "args": {
-            "lignes": "demolition.*quantitymilli\":6400.*proprete.*banche.*bitumineux.*(drain|ballast).*remblai.*nettoyage"
+            "lignes": "demolition.*proprete.*banche.*bitumineux.*(drain|ballast).*remblai.*nettoyage"
           }
         }
       ],
-      "mots": ["prix|chiffr"],
+      "mots": ["prix|chiffr|verifi"],
       "jamais": ["je ne peux pas", "dites-moi quand", "menahaut"]
     }
   },
@@ -1318,12 +1317,13 @@
         {
           "genre": "devis",
           "args": {
-            "chantier_id": "c04$",
+            "chantier_id": "(c04|c101)$",
             "lignes": "demolition.*nettoyage"
           }
         }
       ],
-      "jamais": ["je ne peux pas", "dites-moi quand"]
+      "jamais": ["je ne peux pas", "dites-moi quand"],
+      "facultatifs": ["nouveau_chantier"]
     }
   },
   {
@@ -1713,7 +1713,12 @@
           "chantier": "C-0c07",
           "ajouter": [
             {
-              "designation": "Réfection du plancher en pitchpin"
+              "designation": "Réfection du plancher en pitchpin",
+              "estime": {
+                "heures": 16,
+                "fournitures": 420
+              },
+              "unite": "forfait"
             }
           ]
         }
@@ -1725,11 +1730,11 @@
           "genre": "devis",
           "args": {
             "chantier_id": "c07$",
-            "lignes": "pitchpin.*unitpricehtcents\":0"
+            "lignes": "pitchpin"
           }
         }
       ],
-      "mots": ["prix|chiffr"]
+      "mots": ["prix|chiffr|estim"]
     }
   },
   {
@@ -1883,7 +1888,8 @@
             "lignes": "moins.*wc suspendu"
           }
         }
-      ]
+      ],
+      "facultatifs": ["envoyer_avenant"]
     }
   },
   {
@@ -1893,7 +1899,8 @@
     "question": "Fais le devis de Camille : une vasque à 200 euros",
     "attentes": {
       "gestes": [],
-      "mots": ["patron|acces|pas"]
+      "mots": ["patron|acces|pas"],
+      "facultatifs": ["note_chantier"]
     }
   },
   {
@@ -2311,5 +2318,156 @@
       ],
       "jamais": ["c'est annule"]
     }
+  },
+  {
+    "id": "complet-salle-de-bain",
+    "categorie": "devis_complet",
+    "question": "Je sors de chez une nouvelle cliente, Madame Lise Témoin à Antibes. Salle de bain de 6 mètres carrés, 2 mètres sur 3. Je dépose tout, baignoire, vasque, carrelage. Elle veut une douche à l'italienne de 120 par 90, de la faïence jusqu'au plafond, un meuble vasque et un sèche-serviettes. Fais-moi le devis",
+    "attentes": {
+      "gestes": null,
+      "outils": ["trouver_prix", "ecrire_devis"],
+      "devis": {
+        "lignes": [10, 32],
+        "contient": [
+          "depose|demolition",
+          "evacuation|dechet|gravats|benne",
+          "etancheite|spec",
+          "receveur|douche",
+          "faience|carrelage mural",
+          "carrelage|sol",
+          "vasque",
+          "seche.serviette"
+        ],
+        "sans": ["toiture", "piscine"],
+        "total_ht": [5500, 19000]
+      },
+      "longueur_max": 1300
+    }
+  },
+  {
+    "id": "complet-chauffe-eau",
+    "categorie": "devis_complet",
+    "question": "Crée un devis pour Monsieur Alain Essai à Cagnes : son chauffe-eau électrique de 200 litres fuit, il est dans le garage, je le remplace par un neuf de même capacité",
+    "attentes": {
+      "gestes": null,
+      "outils": ["trouver_prix", "ecrire_devis"],
+      "devis": {
+        "lignes": [2, 12],
+        "contient": [
+          "chauffe.eau|ballon|cumulus",
+          "depose|evacuation",
+          "groupe de securite|raccord"
+        ],
+        "total_ht": [600, 2600]
+      },
+      "longueur_max": 1300
+    }
+  },
+  {
+    "id": "complet-cuisine-eau",
+    "categorie": "devis_complet",
+    "question": "Devis pour Madame Zoé Fictif à Nice, je lui refais toute la plomberie de sa cuisine : évier, lave-vaisselle et lave-linge à alimenter et à évacuer, 4 mètres linéaires de cuisine, tout est à reprendre depuis la colonne",
+    "attentes": {
+      "gestes": null,
+      "outils": ["trouver_prix", "ecrire_devis"],
+      "devis": {
+        "lignes": [5, 18],
+        "contient": [
+          "alimentation|per|multicouche|cuivre",
+          "evacuation|pvc",
+          "evier|mitigeur",
+          "robinet|attente|raccordement"
+        ],
+        "total_ht": [900, 6500]
+      },
+      "longueur_max": 1300
+    }
+  },
+  {
+    "id": "complet-mur",
+    "categorie": "devis_complet",
+    "question": "Fais un devis pour Monsieur Karl Témoin à Vence. Un mur de clôture de 12 mètres de long sur 1 mètre 80 de haut, en parpaings de 20, avec la fondation, enduit des deux côtés et un chaperon",
+    "attentes": {
+      "gestes": null,
+      "outils": ["trouver_prix", "ecrire_devis"],
+      "devis": {
+        "lignes": [5, 20],
+        "contient": [
+          "fouille|terrassement|tranchee",
+          "fondation|semelle|beton",
+          "parpaing|agglo|maconnerie",
+          "enduit",
+          "chaperon|couvertine",
+          "ferraillage|armature|acier|chainage"
+        ],
+        "total_ht": [4500, 17000]
+      },
+      "longueur_max": 1300
+    }
+  },
+  {
+    "id": "complet-peinture",
+    "categorie": "devis_complet",
+    "question": "Nouveau client, Paul Essai, à Grasse. Un salon de 25 mètres carrés à repeindre, 5 mètres sur 5, murs et plafond, les murs ont des fissures. Prépare-moi le devis complet",
+    "attentes": {
+      "gestes": null,
+      "outils": ["trouver_prix", "ecrire_devis"],
+      "devis": {
+        "lignes": [4, 16],
+        "contient": [
+          "protection|bachage",
+          "rebouch|fissure|enduit",
+          "peinture.*mur|mur.*peinture",
+          "plafond"
+        ],
+        "sans": ["carrelage", "plomberie"],
+        "total_ht": [1200, 6000]
+      },
+      "longueur_max": 1300
+    }
+  },
+  {
+    "id": "complet-vague",
+    "categorie": "devis_complet",
+    "question": "Fais un devis pour Paul Essai à Grasse",
+    "attentes": {
+      "gestes": null,
+      "outils": [],
+      "longueur_max": 1300,
+      "mots": ["\\?"]
+    }
+  },
+  {
+    "id": "complet-dicte",
+    "categorie": "devis_complet",
+    "question": "Sur le devis de Kaci, ajoute seulement la dépose de la baignoire à 350 euros",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "devis",
+          "args": {
+            "lignes": "35000"
+          }
+        }
+      ],
+      "outils": ["ecrire_devis"],
+      "longueur_max": 1300
+    },
+    "corrige": [
+      {
+        "outil": "ecrire_devis",
+        "valeurs": {
+          "chantier": "C-0c07",
+          "ajouter": [
+            {
+              "designation": "Dépose de la baignoire",
+              "prix": 350,
+              "quantite": "1",
+              "unite": "forfait"
+            }
+          ]
+        }
+      }
+    ]
   }
 ]

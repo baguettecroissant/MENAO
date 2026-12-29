@@ -1032,6 +1032,7 @@ function LineOriginCard({ line, origin }: { line: QuoteLineInput; origin: LineOr
       {origin.extract ? (
         <Text style={styles.originText}>{td.originRequest(origin.extract)}</Text>
       ) : null}
+      {origin.added ? <Text style={styles.originText}>{td.originAdded}</Text> : null}
       {origin.estimated ? (
         <Text style={styles.originText}>
           {td.originQuantity(

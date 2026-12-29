@@ -54,6 +54,8 @@ const settings: AgentSettings = {
   reminderBeforeEnd: true,
   reminderMessage: null,
   hourPriceCents: null,
+  hourCostCents: null,
+  supplyCoefBp: 10_000,
 };
 const draftOf = (input: Record<string, unknown>, said = ""): AgentQuoteDraft => ({
   ...writeAgentQuote(input, emptyAgentQuote(), {
