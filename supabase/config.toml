@@ -559,6 +559,10 @@ verify_jwt = false
 [functions.plan-chat]
 verify_jwt = true
 
+# Note technique d'un devis (F-470) : l'entreprise seule, jamais le client.
+[functions.quote-note]
+verify_jwt = true
+
 # Assistante personnelle de l'artisan (F-422, ADR 0590) : jeton Supabase exigé.
 [functions.artisan-agent]
 verify_jwt = true

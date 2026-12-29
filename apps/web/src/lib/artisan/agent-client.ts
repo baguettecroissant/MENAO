@@ -123,6 +123,8 @@ export function agentHref({ ecran, id, adresse }: AgentLink): string | null {
       return id ? `/pro/chantiers/${id}` : null;
     case "preparer_devis":
       return id ? `/pro/chantiers/${id}/devis` : null;
+    case "note_technique":
+      return id ? `/pro/chantiers/${id}/note` : null;
     case "demande":
       return id ? `/pro/demandes/${id}` : null;
     case "conversation":

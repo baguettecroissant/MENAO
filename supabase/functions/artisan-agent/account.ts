@@ -49,6 +49,7 @@ import {
   refreshWorkPrices,
 } from "./money.ts";
 import type { AgentThread } from "./session.ts";
+import { type AskNote, noteRead } from "./note.ts";
 
 type Row = Record<string, unknown>;
 /** Marge de lecture des jours de travaux, pour compter « jour 2 sur 3 » (comme l'agenda du site). */
@@ -123,6 +124,8 @@ export async function loadAccount(input: {
   /** Rappels et choses retenues, lus avec le fil. */
   thread: Pick<AgentThread, "rappels" | "memoire">;
   now: Date;
+  /** Note technique d'un devis (F-470). */
+  askNote?: AskNote;
 }): Promise<AgentAccount> {
   const { asUser, artisanId, position, now } = input;
   const can = (permission: Parameters<typeof teamCan>[1]) => teamCan(position, permission);
@@ -598,6 +601,14 @@ export async function loadAccount(input: {
         };
       }
 
+      case "voir_note_technique": {
+        const c = chantierOf(call);
+        if (!c) return unknown("chantier");
+        return {
+          result: noteRead((await input.askNote?.(c.id)) ?? null),
+          step: c.client ?? c.title,
+        };
+      }
       case "voir_demande": {
         const id = refs.id("demande", String(call.input.demande));
         const known = id ? book.demandes.get(id) : null;

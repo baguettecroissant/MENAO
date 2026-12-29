@@ -8464,6 +8464,96 @@ export type Database = {
           },
         ];
       };
+      quote_technical_note_costs: {
+        Row: {
+          artisan_id: string;
+          money: NonNullable<Json>;
+          quote_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          money: NonNullable<Json>;
+          quote_id: string;
+        };
+        Update: {
+          artisan_id?: string;
+          money?: NonNullable<Json>;
+          quote_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "quote_technical_note_costs_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "quote_technical_note_costs_quote_id_fkey";
+            columns: ["quote_id"];
+            isOneToOne: true;
+            referencedRelation: "quote_technical_notes";
+            referencedColumns: ["quote_id"];
+          },
+        ];
+      };
+      quote_technical_notes: {
+        Row: {
+          artisan_id: string;
+          chantier_id: string;
+          fingerprint: string | null;
+          note: Json | null;
+          quote_id: string;
+          started_at: string;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          chantier_id: string;
+          fingerprint?: string | null;
+          note?: Json | null;
+          quote_id: string;
+          started_at?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          artisan_id?: string;
+          chantier_id?: string;
+          fingerprint?: string | null;
+          note?: Json | null;
+          quote_id?: string;
+          started_at?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "quote_technical_notes_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "quote_technical_notes_chantier_id_fkey";
+            columns: ["chantier_id"];
+            isOneToOne: false;
+            referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "quote_technical_notes_quote_id_fkey";
+            columns: ["quote_id"];
+            isOneToOne: true;
+            referencedRelation: "quotes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       quote_templates: {
         Row: {
           artisan_id: string;
@@ -14132,6 +14222,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      quote_note_claim: { Args: { p_quote_id: string }; Returns: boolean };
       reception_document: { Args: { p_reception_id: string }; Returns: Json };
       reception_status: { Args: Record<PropertyKey, never>; Returns: Json };
       recommend_partner: {

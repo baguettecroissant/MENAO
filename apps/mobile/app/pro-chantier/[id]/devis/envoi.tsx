@@ -32,6 +32,7 @@ import { fr } from "@/i18n/fr";
 import { formatCents, formatCivilDay, formatPhone } from "@/lib/format";
 import { loadQuoteSendContext, sendQuote } from "@/lib/pro-quotes";
 import { useFocusData, useLastLoaded } from "@/lib/use-focus-data";
+import { askTechnicalNote } from "@/lib/technical-note";
 import { Notice, celebrate } from "@/ui";
 import { theme } from "@/ui/theme";
 import { withTeamPermission } from "@/components/team-gate";
@@ -120,6 +121,8 @@ function QuoteSendScreen() {
     if (result && "startDate" in result) return setErrors({ startDate: result.startDate });
     if (result && "validUntil" in result) return setErrors({ validUntil: result.validUntil });
     if (result) return setFailure(result.error);
+    // La note technique (F-470) se prépare pendant ce temps : rien n'attend sa réponse.
+    void askTechnicalNote(id, { action: "lire" });
     // Moment de réussite (ADR 0197).
     celebrate(fr.moments.quoteSent);
     router.dismissTo({ pathname: "/pro-chantier/[id]", params: { id, envoye: "1" } });

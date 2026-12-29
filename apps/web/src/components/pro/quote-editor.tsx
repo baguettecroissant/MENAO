@@ -24,6 +24,7 @@ import {
   quoteVatBp,
   verifiedOrigin,
 } from "@menao/core";
+import { NotebookPen } from "lucide-react";
 import type { QuoteLineInput } from "@menao/validation";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
@@ -43,7 +44,7 @@ import {
 } from "@/lib/artisan/quote-actions";
 import type { QuoteWork } from "@/lib/artisan/quote-articles-query";
 import { RETRY_MS, reachServer } from "@/lib/reach-server";
-import { FoldGroup } from "./fold";
+import { FoldGroup, FoldRow } from "./fold";
 import { QuoteAddCard, type QuoteExtra } from "./quote-add-card";
 import { type PickedLine, QuoteArticlesPanel } from "./quote-articles-panel";
 import { QuoteConversation } from "./quote-conversation";
@@ -201,6 +202,7 @@ export function QuoteEditor({
   onStored,
   onPreview,
   header = null,
+  noteHref,
   logo = null,
 }: {
   chantierId: string;
@@ -252,6 +254,8 @@ export function QuoteEditor({
   onPreview?: (href: string) => void;
   /** En-tête de la page (retour, titre, étapes), où se dit l'état de l'enregistrement (F-454). */
   header?: QuoteHeaderProps | null;
+  /** Note technique du devis (F-470), une fois qu'il a des lignes. */
+  noteHref?: string;
   /** Rappel du logo manquant, sous la marge. */
   logo?: ReactNode;
 }) {
@@ -1128,7 +1132,7 @@ export function QuoteEditor({
                 if (first) openLine(first.key);
               }}
             />
-            {(showMargin || logo) && (
+            {(showMargin || logo || (noteHref && !empty)) && (
               <FoldGroup className="@5xl/page:rounded-t-none @5xl/page:border-0 @5xl/page:border-t @5xl/page:bg-transparent @5xl/page:shadow-none">
                 {showMargin && (
                   <MarginPanel
@@ -1140,6 +1144,14 @@ export function QuoteEditor({
                       );
                       if (first) openLine(first.key, true);
                     }}
+                  />
+                )}
+                {noteHref && !empty && (
+                  <FoldRow
+                    href={noteHref}
+                    icon={NotebookPen}
+                    title={fr.pro.note.title}
+                    detail={fr.pro.note.row}
                   />
                 )}
                 {logo}
