@@ -30,6 +30,8 @@ export function ConversationRow({
   const time = formatListDate(row.last_at, now);
   const unread = row.unread > 0;
   const artisan = useSession().space === "artisan";
+  // Chez le particulier, le chantier d'abord : un même artisan peut en avoir plusieurs (F-461).
+  const [first, second] = artisan ? [row.other_name, row.title] : [row.title, row.other_name];
   return (
     <Pressable
       role="link"
@@ -50,14 +52,14 @@ export function ConversationRow({
       <View style={styles.text}>
         <View style={styles.line}>
           <Text style={[styles.name, unread && styles.bold]} numberOfLines={1}>
-            {row.other_name}
+            {first}
           </Text>
           <Text style={[styles.time, unread && styles.timeUnread]}>{time}</Text>
         </View>
         <View style={styles.subject}>
           {trade ? <TradePill code={trade} small /> : null}
           <Text style={styles.title} numberOfLines={1}>
-            {row.title}
+            {second}
             {row.blocked_by_me ? ` · ${t.block.tag}` : row.closed ? ` · ${t.closedTag}` : ""}
           </Text>
         </View>

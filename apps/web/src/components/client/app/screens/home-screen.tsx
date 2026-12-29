@@ -2,6 +2,7 @@
 
 import {
   shortTitle,
+  alternateCovers,
   clientHomeFigures,
   isChantierFinished,
   logementProgress,
@@ -174,30 +175,39 @@ function HelloLoading() {
 /** La saisie d'un projet et les métiers les plus demandés, en images. */
 function Need({ data }: { data: HomeView }) {
   return (
-    <NeedForm
-      trades={data.trades}
-      variant="hero"
-      chips={(selected, toggle) => (
-        <div
-          role="group"
-          aria-label={t.hero.chipsLabel}
-          className="grid w-full grid-cols-3 gap-2.5 sm:grid-cols-6 sm:gap-3"
-        >
-          {HERO_TRADES.filter((code) => data.trades.some((tr) => tr.code === code)).map(
-            (code) => (
-              <button
-                key={code}
-                type="button"
-                aria-pressed={selected === code}
-                onClick={() => toggle(code)}
-                className="group flex flex-col gap-1.5 rounded-2xl text-center text-[0.8125rem] font-semibold focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none aria-pressed:text-ink sm:text-sm"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- photo précompressée (spec §4.4) */}
-                <img
-                  src={tradePhoto(code) ?? undefined}
-                  alt=""
-                  className="h-20 w-full rounded-2xl object-cover object-[50%_28%] shadow-card ring-ink transition-transform group-hover:-translate-y-0.5 group-aria-pressed:ring-3 sm:h-24"
-                />
+    <div className="min-w-0">
+      <NeedForm
+        trades={data.trades}
+        variant="hero"
+        chips={(selected, toggle) => (
+          <div
+            role="group"
+            aria-label={t.hero.chipsLabel}
+            className="grid w-full grid-cols-3 gap-2.5 sm:grid-cols-6 sm:gap-3"
+          >
+            {HERO_TRADES.filter((code) => data.trades.some((tr) => tr.code === code)).map(
+              (code) => (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={selected === code}
+                  onClick={() => toggle(code)}
+                  className="group flex flex-col gap-1.5 rounded-2xl text-center text-[0.8125rem] font-semibold focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none aria-pressed:text-ink sm:text-sm"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- photo précompressée (spec §4.4) */}
+                  <img
+                    src={tradePhoto(code) ?? undefined}
+                    alt=""
+                    className="h-20 w-full rounded-2xl object-cover object-[50%_28%] shadow-card ring-ink transition-transform group-hover:-translate-y-0.5 group-aria-pressed:ring-3 sm:h-24"
+                  />
+                  {tradeDomain(code)}
+                </button>
+              ),
+            )}
+          </div>
+        )}
+      />
+    </div>
   );
 }
 
@@ -426,15 +436,13 @@ function ActiveHome({ data, now }: { data: HomeView; now: Date }) {
   ];
   // Deux chantiers du même métier sans photo du client : la scène, puis le geste de près, en
   // alternance, pour ne pas répéter la même image côte à côte.
-  const closeUps = new Set<string>();
-  const seen = new Map<string, number>();
-  for (const c of active) {
-    const trade = data.tradeCodes[c.project_id];
-    if (!trade || photoOf(c.photo_path)) continue;
-    const n = seen.get(trade) ?? 0;
-    if (n % 2 === 1) closeUps.add(c.chantier_id);
-    seen.set(trade, n + 1);
-  }
+  const closeUps = alternateCovers(
+    active.map((c) => ({
+      id: c.chantier_id,
+      trade: data.tradeCodes[c.project_id] ?? null,
+      hasPhoto: Boolean(photoOf(c.photo_path)),
+    })),
+  );
   const finishedOn = new Map(chantiers.map((c) => [c.chantier_id, c.finished_at]));
   const figureTiles = (
     <dl className={`grid grid-cols-2 gap-3 ${todos.length > 0 ? "xl:grid-cols-1" : ""}`}>

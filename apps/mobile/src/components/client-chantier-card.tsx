@@ -136,6 +136,7 @@ export function ClientChantierCard({
   tradeCode,
   todo,
   workSlots = [],
+  wide = false,
 }: {
   c: ClientChantier;
   photoUrl: string | null;
@@ -143,11 +144,14 @@ export function ClientChantierCard({
   todo: HomeTodo | null;
   /** Jours de travaux à venir (« Prochaine intervention », F-268). */
   workSlots?: readonly { startsAt: string }[];
+  /** La scène plutôt que le geste de près : pas deux fois la même photo à la suite (F-461). */
+  wide?: boolean;
 }) {
   const tag = tagOf(c);
   const step = clientChantierGauge(c.status as ChantierStatus);
   const lines = bottomLines(c, todo, workSlots);
-  const cover = photoUrl ? { uri: photoUrl } : tradeCover(tradeCode ?? c.trade_label)?.card;
+  const covers = tradeCover(tradeCode ?? c.trade_label);
+  const cover = photoUrl ? { uri: photoUrl } : wide ? covers?.wide : covers?.card;
   const domain = tradeDomain(tradeCode) ?? c.trade_label;
   return (
     <Tappable

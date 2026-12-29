@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { ChantierStatus } from "../src/chantier-state";
-import { CLIENT_TODO_KINDS, clientHomeSummary, clientTodos } from "../src/client-home";
+import {
+  alternateCovers,
+  CLIENT_TODO_KINDS,
+  clientHomeSummary,
+  clientTodos,
+} from "../src/client-home";
 
 const chantier = (id: string, status: ChantierStatus, more: Record<string, unknown> = {}) => ({
   id,
@@ -113,5 +118,22 @@ describe("message d'accueil du client connecté", () => {
     expect(clientHomeSummary({ todos: 0, activeChantiers: 0, awaitingRequests: 0 })).toEqual({
       kind: "accueil",
     });
+  });
+});
+
+describe("alternateCovers", () => {
+  it("change la photo une fois sur deux pour un même métier, sans toucher aux vraies photos", () => {
+    const row = (id: string, trade: string | null, hasPhoto = false) => ({ id, trade, hasPhoto });
+    expect([
+      ...alternateCovers([
+        row("a", "plombier"),
+        row("b", "carreleur"),
+        row("c", "plombier", true),
+        row("d", "plombier"),
+        row("e", "plombier"),
+        row("f", "carreleur"),
+        row("g", null),
+      ]),
+    ]).toEqual(["d", "f"]);
   });
 });

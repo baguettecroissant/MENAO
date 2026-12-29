@@ -100,3 +100,21 @@ export function clientHomeSummary(c: {
   if (c.awaitingRequests > 0) return { kind: "demandes", count: c.awaitingRequests };
   return { kind: "accueil" };
 }
+
+/**
+ * Chantiers dont la photo de métier change pour ne pas répéter celle du précédent (F-461) : un sur
+ * deux pour un même métier. Un chantier avec sa propre photo n'est pas concerné.
+ */
+export function alternateCovers(
+  rows: readonly { id: string; trade: string | null; hasPhoto: boolean }[],
+): Set<string> {
+  const seen = new Map<string, number>();
+  const alternate = new Set<string>();
+  for (const row of rows) {
+    if (!row.trade || row.hasPhoto) continue;
+    const n = seen.get(row.trade) ?? 0;
+    if (n % 2 === 1) alternate.add(row.id);
+    seen.set(row.trade, n + 1);
+  }
+  return alternate;
+}

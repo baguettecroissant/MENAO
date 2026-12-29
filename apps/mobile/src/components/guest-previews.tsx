@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  bubbleMine: { alignSelf: "flex-end", borderWidth: 0, backgroundColor: colors.foreground },
+  bubbleMine: { alignSelf: "flex-end", borderWidth: 0, backgroundColor: colors.ink },
   bubbleText: {
     fontFamily: font.regular,
     fontSize: 14.5,

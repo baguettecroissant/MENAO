@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
     gap: spacing(1),
     padding: spacing(4),
     borderRadius: 18,
-    backgroundColor: colors.foreground,
+    backgroundColor: colors.ink,
   },
   payNowLabel: { fontFamily: font.regular, fontSize: 13, color: "#c7cbe0" },
   payNowAmount: {

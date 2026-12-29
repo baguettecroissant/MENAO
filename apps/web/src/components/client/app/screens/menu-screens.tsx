@@ -216,7 +216,7 @@ export function DocumentsScreen() {
                 type="button"
                 aria-pressed={filter === k}
                 onClick={() => setFilter(k)}
-                className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors sm:gap-2 sm:px-4 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
+                className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-2.5 text-sm font-semibold transition-colors sm:gap-2 sm:px-4 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
                   filter === k
                     ? "border-ink bg-ink text-white"
                     : "border-border bg-surface text-label hover:bg-background"

@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
   pillText: { fontFamily: font.bold, fontSize: 12.5 },
   pillTextSmall: { fontSize: 11.5 },
   initialsFrame: {
-    backgroundColor: colors.foreground,
+    backgroundColor: colors.ink,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -119,8 +119,9 @@ export function ProConversationPane({
   return (
     <section
       aria-labelledby="conversation-title"
-      // Téléphone, espace artisan : tout l'écran sous l'en-tête, la saisie reste en bas (F-454).
-      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip max-lg:in-[.wk]:min-h-[calc(100dvh-3.875rem)]"
+      // Téléphone : tout l'écran, la saisie reste en bas (F-454) ; sous l'en-tête côté artisan, sans
+      // en-tête côté particulier (F-461).
+      className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip ${backHref === "/mon-espace/messages" ? "max-lg:min-h-dvh" : "max-lg:in-[.wk]:min-h-[calc(100dvh-3.875rem)]"}`}
     >
       <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-surface px-3 py-3 sm:px-5">
         <Link

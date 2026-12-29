@@ -2796,6 +2796,7 @@ const texts = {
   },
   /** Devis reçu (F-21), signature (F-13) et acompte (F-31) : mêmes textes que le site. */
   quote: {
+    totalTtc: "Total TTC",
     // Attestation décennale dès le devis (F-270, ADR 0466). TODO(legal): intitulé à valider.
     decennaleAttestation: "Voir l'attestation d'assurance décennale",
     title: (artisan: string) => `Devis ${deMot(artisan)}`,
