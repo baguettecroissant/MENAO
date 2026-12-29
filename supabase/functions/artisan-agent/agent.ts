@@ -138,7 +138,11 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
   const started = Date.now();
   const tools = agentToolsFor(position);
   const system: Anthropic.TextBlockParam[] = [
-    { type: "text", text: agentGuide(input.who, input.inApp), cache_control: { type: "ephemeral" } },
+    {
+      type: "text",
+      text: agentGuide(input.who, input.inApp),
+      cache_control: { type: "ephemeral" },
+    },
   ];
   const messages: Anthropic.MessageParam[] = [
     ...input.history,

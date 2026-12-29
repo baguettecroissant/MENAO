@@ -756,12 +756,9 @@ const TOOLS = [
       consigne: str("Consigne à ajouter, par exemple « Pas de dépannage le week-end »"),
     },
   ),
-  tool(
-    "appel_traite",
-    "Marque un appel comme traité.",
-    { appel: str("Repère de l'appel (S-…)") },
-    ["appel"],
-  ),
+  tool("appel_traite", "Marque un appel comme traité.", { appel: str("Repère de l'appel (S-…)") }, [
+    "appel",
+  ]),
   tool(
     "noter_depense",
     "Note une dépense de l'entreprise (« j'ai pris 45 € de gasoil », « 230 € chez le grossiste pour le chantier Martin »). Le montant est celui qu'il a payé, TVA comprise.",

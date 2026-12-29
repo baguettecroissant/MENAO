@@ -435,7 +435,9 @@ async function preview(): Promise<number> {
   }
 
   const model = agentModel();
-  const fixed = tokens(agentGuide(assistantOf(null)).length + JSON.stringify(agentToolsFor("patron")).length);
+  const fixed = tokens(
+    agentGuide(assistantOf(null)).length + JSON.stringify(agentToolsFor("patron")).length,
+  );
   const own = tokens(situation) + 60;
   const usage = {
     input_tokens: 0,
