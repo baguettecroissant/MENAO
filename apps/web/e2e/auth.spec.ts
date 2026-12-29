@@ -33,9 +33,9 @@ test("inscription, confirmation de l'e-mail, déconnexion puis connexion", async
   await page.goto(await authLinkFor(request, email));
   await expect(page).toHaveURL(/\/mon-espace$/);
   await expect(page.getByRole("heading", { level: 1, name: /^Bonjour/ })).toBeVisible();
-  // Coque de l'application (ADR 0034) : rôle et déconnexion dans le menu du compte.
+  // Coque de l'application (ADR 0034, 0622) : ses échanges et la déconnexion dans le menu du compte.
   await page.getByRole("button", { name: "Mon compte" }).click();
-  await expect(page.getByText("Particulier", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Mes échanges avec MENAO" })).toBeVisible();
   await page.getByRole("button", { name: "Me déconnecter" }).click();
   await expect(page).toHaveURL("/");
 
@@ -56,9 +56,9 @@ test("connexion par lien magique d'un compte existant (seed)", async ({ page, re
 
   await page.goto(await authLinkFor(request, "particulier@example.test"));
   await expect(page).toHaveURL(/\/mon-espace$/);
-  // Type de compte affiché dans le menu du compte (ADR 0034).
-  await page.getByRole("button", { name: "Mon compte" }).click();
-  await expect(page.getByText("Particulier", { exact: true })).toBeVisible();
+  // Son espace, et son nom sur le bouton du compte (ADR 0622).
+  await expect(page.getByRole("link", { name: "MENAO, Espace client" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mon compte" })).toContainText("Camille");
 });
 
 test("le lien magique ne crée pas de compte et ne révèle rien", async ({ page }) => {

@@ -304,11 +304,11 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await expect(proPage.getByText(/N°\sDEVIS-\d{4}-0001/).first()).toBeVisible();
 
   // Devis reçu (F-21) : contenu figé, PDF numéroté, demande de modification.
-  // Accueil (lot 96, ADR 0435) : la chose à faire en tête, « Devis reçu le … » sur la carte.
+  // Accueil (ADR 0435, 0622) : la chose à faire en tête, « à signer avant le … » sur la carte.
   await page.goto("/mon-espace");
   await expect(page.getByRole("button", { name: "Ajouter à mon agenda" })).toHaveCount(0);
   await expect(page.getByText("Une chose à faire aujourd'hui.")).toBeVisible();
-  await expect(page.getByText(/^Devis reçu le /)).toBeVisible();
+  await expect(page.getByRole("tabpanel").getByText(/^à signer avant le /)).toBeVisible();
   await page
     .getByRole("region", { name: "À faire", exact: true })
     .getByRole("link", { name: /^Signer le devis, / })
