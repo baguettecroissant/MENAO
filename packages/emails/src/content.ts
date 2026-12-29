@@ -85,6 +85,8 @@ export const NOTIFICATION_TYPES = [
   // Message ou rendez-vous pris par la secrétaire dédiée de l'artisan (ADR 0232).
   "secretaire_message",
   "assistante_rappel",
+  // Point du matin, point du soir ou longue mission terminée (F-472, ADR 0635).
+  "assistante_message",
   // Synthèse du mois de l'agent comptable avancé (ADR 0237).
   "synthese_mois",
   // Relance d'un paiement dû, au nom de l'artisan (ADR 0238).
@@ -2187,6 +2189,24 @@ export function notificationContent(
         cta: site
           ? { label: "Ouvrir le chantier", url: link(`/pro/chantiers/${site}`) }
           : { label: "Ouvrir mon espace", url: link("/pro/tableau-de-bord") },
+      };
+    }
+    case "assistante_message": {
+      // L'assistante écrit la première (F-472) : son message, et la discussion au toucher.
+      const moment = text(data, "moment");
+      const title =
+        moment === "matin"
+          ? "Votre journée"
+          : moment === "soir"
+            ? "Votre point du soir"
+            : "C'est terminé";
+      return {
+        subject: title,
+        preview: text(data, "texte") ?? "Votre assistante vous a écrit.",
+        title,
+        paragraphs: [hello(ctx.firstName)],
+        quote: text(data, "texte"),
+        cta: { label: "Ouvrir la discussion", url: link("/pro/tableau-de-bord?assistante=1") },
       };
     }
     case "synthese_mois": {

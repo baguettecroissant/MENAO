@@ -2364,6 +2364,7 @@ export type Database = {
       };
       assistant_actions: {
         Row: {
+          appris_at: string | null;
           args: NonNullable<Json>;
           artisan_id: string;
           created_at: string;
@@ -2372,6 +2373,8 @@ export type Database = {
           kind: string;
           message_id: string;
           position: number;
+          propose: string | null;
+          refusee: boolean;
           status: string;
           undo: Json | null;
           user_id: string;
@@ -2379,6 +2382,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          appris_at?: string | null;
           args: NonNullable<Json>;
           artisan_id: string;
           created_at?: string;
@@ -2387,12 +2391,15 @@ export type Database = {
           kind: string;
           message_id: string;
           position?: number;
+          propose?: string | null;
+          refusee?: boolean;
           status?: string;
           undo?: Json | null;
           user_id: string;
           view: NonNullable<Json>;
         };
         Update: {
+          appris_at?: string | null;
           args?: NonNullable<Json>;
           artisan_id?: string;
           created_at?: string;
@@ -2401,6 +2408,8 @@ export type Database = {
           kind?: string;
           message_id?: string;
           position?: number;
+          propose?: string | null;
+          refusee?: boolean;
           status?: string;
           undo?: Json | null;
           user_id?: string;
@@ -2490,10 +2499,15 @@ export type Database = {
           content: string;
           created_at: string;
           id: string;
+          mission: Json | null;
+          moment: string | null;
+          moment_le: string | null;
+          passage: number;
           result: Json | null;
           role: string;
           status: string;
           user_id: string;
+          vu_at: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -2501,20 +2515,30 @@ export type Database = {
           content?: string;
           created_at?: string;
           id?: string;
+          mission?: Json | null;
+          moment?: string | null;
+          moment_le?: string | null;
+          passage?: number;
           result?: Json | null;
           role: string;
           status?: string;
           user_id: string;
+          vu_at?: string | null;
         };
         Update: {
           artisan_id?: string;
           content?: string;
           created_at?: string;
           id?: string;
+          mission?: Json | null;
+          moment?: string | null;
+          moment_le?: string | null;
+          passage?: number;
           result?: Json | null;
           role?: string;
           status?: string;
           user_id?: string;
+          vu_at?: string | null;
         };
         Relationships: [
           {
@@ -2530,23 +2554,38 @@ export type Database = {
         Row: {
           artisan_id: string;
           body: string;
+          chantier_id: string | null;
+          client_id: string | null;
           created_at: string;
           id: string;
+          origine: string;
+          sujet: string;
+          updated_at: string;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
           artisan_id: string;
           body: string;
+          chantier_id?: string | null;
+          client_id?: string | null;
           created_at?: string;
           id?: string;
+          origine?: string;
+          sujet?: string;
+          updated_at?: string;
           user_id: string;
         };
         Update: {
           artisan_id?: string;
           body?: string;
+          chantier_id?: string | null;
+          client_id?: string | null;
           created_at?: string;
           id?: string;
+          origine?: string;
+          sujet?: string;
+          updated_at?: string;
           user_id?: string;
         };
         Relationships: [
@@ -2555,6 +2594,20 @@ export type Database = {
             columns: ["artisan_id"];
             isOneToOne: false;
             referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "assistant_notes_chantier_id_fkey";
+            columns: ["chantier_id"];
+            isOneToOne: false;
+            referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "assistant_notes_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
             referencedColumns: ["id"];
           },
         ];
@@ -2604,6 +2657,45 @@ export type Database = {
             columns: ["chantier_id"];
             isOneToOne: false;
             referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      assistant_settings: {
+        Row: {
+          apprendre: boolean;
+          artisan_id: string;
+          heure: number;
+          matin: boolean;
+          soir: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          apprendre?: boolean;
+          artisan_id: string;
+          heure?: number;
+          matin?: boolean;
+          soir?: boolean;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          apprendre?: boolean;
+          artisan_id?: string;
+          heure?: number;
+          matin?: boolean;
+          soir?: boolean;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assistant_settings_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
             referencedColumns: ["id"];
           },
         ];
@@ -13074,11 +13166,23 @@ export type Database = {
       artisans_feminine_trades: { Args: { p_artisan_ids: string[] }; Returns: string[] };
       assistant_ask: { Args: { p_question: string }; Returns: Json };
       assistant_clear: { Args: Record<PropertyKey, never>; Returns: undefined };
+      assistant_continue: { Args: { p_message_id: string; p_passage: number }; Returns: Json };
       assistant_drop_action: { Args: { p_action_id: string }; Returns: undefined };
       assistant_drop_reminder: { Args: { p_id: string }; Returns: undefined };
       assistant_edit_action: { Args: { p_action_id: string; p_text: string }; Returns: undefined };
       assistant_forget: { Args: { p_id: string }; Returns: undefined };
+      assistant_forget_all: { Args: Record<PropertyKey, never>; Returns: undefined };
+      assistant_learn: {
+        Args: { p_artisan: string; p_lessons?: string[]; p_notes: Json; p_user: string };
+        Returns: number;
+      };
+      assistant_lessons: { Args: Record<PropertyKey, never>; Returns: Json };
+      assistant_mission_done: { Args: { p_message_id: string }; Returns: undefined };
       assistant_run_action: { Args: { p_action_id: string; p_text?: string }; Returns: Json };
+      assistant_save_note: {
+        Args: { p_id: string; p_sujet?: string; p_texte: string };
+        Returns: string;
+      };
       assistant_undo_action: { Args: { p_action_id: string }; Returns: undefined };
       attribute_project_partner: {
         Args: { p_code: string; p_project_id: string };
@@ -14605,6 +14709,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      set_assistant_settings: {
+        Args: { p_apprendre: boolean; p_heure: number; p_matin: boolean; p_soir: boolean };
+        Returns: undefined;
+      };
       set_chantier_team: {
         Args: { p_chantier_id: string; p_user_ids: string[] };
         Returns: undefined;
@@ -15176,7 +15284,8 @@ export type Database = {
         | "aide_visio"
         | "aide_injoignable"
         | "aide_lien"
-        | "assistante_rappel";
+        | "assistante_rappel"
+        | "assistante_message";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -15600,6 +15709,7 @@ export const Constants = {
         "aide_injoignable",
         "aide_lien",
         "assistante_rappel",
+        "assistante_message",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],

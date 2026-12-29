@@ -14,6 +14,7 @@ import {
   agentTenderText,
 } from "../../../packages/core/src/space-agent-company.ts";
 import { agentFlat, agentMatches } from "../../../packages/core/src/space-agent-context.ts";
+import type { AgentBook } from "../../../packages/core/src/space-agent-actions.ts";
 import type { AgentRefs } from "../../../packages/core/src/space-agent-tools.ts";
 import type { ZoneMode } from "../../../packages/core/src/zone-territories.ts";
 import { type LibraryData, ORIGINS } from "../plan-chat/library.ts";
@@ -58,12 +59,14 @@ export async function readTender(
   query: string | null,
   refs: AgentRefs,
   now: Date,
+  /** Postes connus, pour y poser un prix (F-472). */
+  posts: AgentBook["postes"],
 ): Promise<string | null> {
   const page = (from: number) =>
     asUser
       .from("tender_lines")
       .select(
-        "kind, lot, code, designation, unit, unit_label, architect_quantity_milli, quantity_milli, unit_price_ht_cents, added, option",
+        "id, kind, lot, code, designation, unit, unit_label, architect_quantity_milli, quantity_milli, unit_price_ht_cents, added, option",
       )
       .eq("tender_id", tender.id)
       .order("position")
@@ -74,6 +77,7 @@ export async function readTender(
   ]);
   if (first.error) return null;
   const lines = rows(first).map((l): AgentTenderLine & { added: boolean } => ({
+    id: String(l.id),
     kind: l.kind === "titre" ? "titre" : "poste",
     lot: s(l.lot),
     code: s(l.code),
@@ -85,6 +89,16 @@ export async function readTender(
     added: l.added === true,
     option: typeof l.option === "boolean" ? l.option : null,
   }));
+  for (const l of lines) {
+    if (l.kind === "poste" && l.id) {
+      posts.set(l.id, {
+        id: l.id,
+        tenderId: tender.id,
+        designation: l.designation,
+        unit: l.unit,
+      });
+    }
+  }
   return agentTenderText({
     tender,
     lines,

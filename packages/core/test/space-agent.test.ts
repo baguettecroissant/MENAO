@@ -115,7 +115,16 @@ function book(): AgentBook {
   b.creneaux.set(ids.sport, { id: ids.sport, label: "Sport", weekly: true, caller: null, ...slot });
   b.absences.set(ids.conges, { label: "Congés", startsOn: "2027-02-08", endsOn: "2027-02-12" });
   b.rappels.set(ids.rappel, { text: "Appeler le fournisseur", at: "2026-12-28T08:00:00Z" });
-  b.memoire.set(ids.memoire, "Pas de rendez-vous le vendredi");
+  b.memoire.set(ids.memoire, {
+    id: ids.memoire,
+    texte: "Pas de rendez-vous le vendredi",
+    sujet: "horaires",
+    origine: "dit",
+    le: null,
+    client_id: null,
+    chantier_id: null,
+    nom: null,
+  });
   b.equipe.set(ids.karim, "Karim Benali").set(ids.lea, "Léa Roche");
   b.impayes.push({ chantierId: ids.leroy, tranche: "solde", cents: 123_450 });
   return b;
@@ -226,8 +235,11 @@ describe("outils ouverts selon la place", () => {
       "lire_messages",
       "chercher",
       "voir_agenda",
+      "relire_conversations",
+      "etapes",
       "envoyer_message",
       "prevenir_en_route",
+      "ecrire_suivi",
       "noter",
       "rappel",
       "retirer_rappel",

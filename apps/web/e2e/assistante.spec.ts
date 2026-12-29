@@ -49,10 +49,10 @@ test("assistante : gestes faits, annulés, préparés puis confirmés d'un mot",
   await manon.getByRole("button", { name: "Annuler" }).last().click();
   await expect(manon.getByText("Annulé").last()).toBeVisible();
 
-  // Un rappel : visible dans « Rappels et mémoire », et supprimable.
+  // Un rappel : visible dans ses réglages, et supprimable.
   await ask("Rappelle-moi les rails");
   await expect(manon.getByText("Je vous le rappellerai après-demain")).toBeVisible();
-  await manon.getByRole("button", { name: "Rappels et mémoire" }).click();
+  await manon.getByRole("button", { name: /^Réglages de/ }).click();
   // Un essai rejoué peut en trouver un d'avant : on en retire un.
   const reminders = manon.getByRole("button", { name: "Supprimer : Commander les rails" });
   await expect(reminders.first()).toBeVisible();

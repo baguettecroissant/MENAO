@@ -11,6 +11,7 @@ import { parisLocalToDate } from "./appointment";
 import { AGENT_FILE_ROWS_MAX, type AgentFileKind } from "./agent-files";
 import { EXPENSE_CATEGORIES, type ExpenseCategory, type ExpenseReading } from "./expense-reading";
 import { type AgentMoneyBook, emptyAgentMoneyBook, prepareAgentMoney } from "./space-agent-money";
+import { type AgentNote, AGENT_MEMORY_TOPICS } from "./space-agent-memory";
 import type { AgentCall, AgentLink, AgentRefKind, AgentRefs } from "./space-agent-tools";
 import {
   agentClock,
@@ -29,6 +30,7 @@ import {
   refuse,
   text,
 } from "./space-agent-values";
+import { type AgentWorkBook, emptyAgentWorkBook, prepareAgentWork } from "./space-agent-work";
 
 export { agentClock, agentDate, agentDay, agentInstant, agentTime } from "./space-agent-values";
 
@@ -84,24 +86,25 @@ export type AgentPiece = {
 };
 
 /** Choses citées par un repère pendant une question. */
-export type AgentBook = AgentMoneyBook & {
-  chantiers: Map<string, AgentChantier>;
-  demandes: Map<string, AgentRequest>;
-  devis: Map<string, AgentQuote>;
-  clients: Map<string, { id: string; name: string }>;
-  avis: Map<string, { author: string; replied: boolean }>;
-  appels: Map<string, { caller: string; done: boolean }>;
-  creneaux: Map<string, AgentBlocked>;
-  absences: Map<string, { label: string | null; startsOn: string; endsOn: string }>;
-  rappels: Map<string, { text: string; at: string }>;
-  memoire: Map<string, string>;
-  /** Équipe de l'entreprise, hors patron. */
-  equipe: Map<string, string>;
-  /** Paiements en attente : chantier et tranche. */
-  /** Photos, images de vidéo et documents joints à la discussion (F-466). */
-  fichiers: Map<string, AgentPiece>;
-  impayes: { chantierId: string; tranche: string; cents: number; avenantId?: string | null }[];
-};
+export type AgentBook = AgentMoneyBook &
+  AgentWorkBook & {
+    chantiers: Map<string, AgentChantier>;
+    demandes: Map<string, AgentRequest>;
+    devis: Map<string, AgentQuote>;
+    clients: Map<string, { id: string; name: string }>;
+    avis: Map<string, { author: string; replied: boolean }>;
+    appels: Map<string, { caller: string; done: boolean }>;
+    creneaux: Map<string, AgentBlocked>;
+    absences: Map<string, { label: string | null; startsOn: string; endsOn: string }>;
+    rappels: Map<string, { text: string; at: string }>;
+    memoire: Map<string, AgentNote>;
+    /** Équipe de l'entreprise, hors patron. */
+    equipe: Map<string, string>;
+    /** Paiements en attente : chantier et tranche. */
+    /** Photos, images de vidéo et documents joints à la discussion (F-466). */
+    fichiers: Map<string, AgentPiece>;
+    impayes: { chantierId: string; tranche: string; cents: number; avenantId?: string | null }[];
+  };
 
 export const emptyAgentBook = (): AgentBook => ({
   chantiers: new Map(),
@@ -118,6 +121,7 @@ export const emptyAgentBook = (): AgentBook => ({
   fichiers: new Map(),
   impayes: [],
   ...emptyAgentMoneyBook(),
+  ...emptyAgentWorkBook(),
 });
 
 // ---------------------------------------------------------------------------
@@ -179,6 +183,19 @@ export const AGENT_ACTION_KINDS = [
   "modifier_client",
   "annuler_chantier",
   "horaires",
+  "reception",
+  "reserves_levees",
+  "decaler_travaux",
+  "journal_client",
+  "demande_photos",
+  "virement",
+  "depense_payee",
+  "corriger_depense",
+  "supprimer_depense",
+  "appel_rdv",
+  "appel_chantier",
+  "prix_appel_offres",
+  "vitrine",
 ] as const;
 export type AgentActionKind = (typeof AGENT_ACTION_KINDS)[number];
 
@@ -250,6 +267,7 @@ const TARGETS = [
   "avis_id",
   "facture_id",
   "client_id",
+  "appel_id",
   "id",
 ];
 
@@ -1235,15 +1253,58 @@ export function prepareAgentActions(
 
       case "retenir": {
         const body = needText(input, "texte", 240);
-        if ([...book.memoire.values()].some((m) => m.toLowerCase() === body.toLowerCase())) {
+        const old = input.remplace ? find("memoire", "remplace", book.memoire) : null;
+        if ([...book.memoire.values()].some((m) => m.texte.toLowerCase() === body.toLowerCase())) {
           refuse("c'est déjà retenu");
         }
-        return single({
+        const c = typeof input.chantier === "string" && input.chantier ? site() : null;
+        const card =
+          !c && typeof input.client === "string" && input.client
+            ? find("client", "client", book.clients).it
+            : null;
+        const topic = AGENT_MEMORY_TOPICS.find((t) => t === input.sujet) ?? "habitude";
+        if (!c && !card && (topic === "client" || topic === "chantier")) {
+          refuse("donne le repère du client ou du chantier concerné");
+        }
+        // Dit d'un client de l'entreprise : gardé avec lui, pour ses prochains chantiers.
+        const clientId = card?.id ?? (topic === "client" ? c?.clientId : null) ?? null;
+        const about = card?.name ?? (c ? who(c) : null);
+        const keep: AgentAction = {
           kind: "retenir",
-          args: { texte: body },
-          view: { titre: "Retenir", fait: "C'est retenu", details: [body], bouton: "Retenir" },
+          args: {
+            texte: body,
+            sujet: clientId ? "client" : c ? "chantier" : topic,
+            ...(clientId ? { client_id: clientId } : c ? { chantier_id: c.id } : {}),
+          },
+          view: {
+            titre: "Retenir",
+            fait: "C'est retenu",
+            details: [about ? `${about} : ${body}` : body],
+            bouton: "Retenir",
+          },
           direct: true,
-        });
+        };
+        return {
+          ok: true,
+          actions: [
+            ...(old
+              ? [
+                  {
+                    kind: "oublier" as const,
+                    args: { id: old.id },
+                    view: {
+                      titre: "Oublier",
+                      fait: "C'est oublié",
+                      details: [old.it.texte],
+                      bouton: "Oublier",
+                    },
+                    direct: true,
+                  },
+                ]
+              : []),
+            keep,
+          ],
+        };
       }
 
       case "oublier": {
@@ -1251,7 +1312,7 @@ export function prepareAgentActions(
         return single({
           kind: "oublier",
           args: { id },
-          view: { titre: "Oublier", fait: "C'est oublié", details: [it], bouton: "Oublier" },
+          view: { titre: "Oublier", fait: "C'est oublié", details: [it.texte], bouton: "Oublier" },
           direct: true,
         });
       }
@@ -1307,21 +1368,14 @@ export function prepareAgentActions(
         });
       }
 
-      default:
+      default: {
+        const kit = { input, book, refs, today, heard, newId, find, site, who, about, person };
         return (
-          prepareAgentMoney(tool, {
-            input,
-            book,
-            today,
-            heard,
-            newId,
-            find,
-            site,
-            who,
-            about,
-            person,
-          }) ?? refuse("ce n'est pas un geste")
+          prepareAgentMoney(tool, kit) ??
+          prepareAgentWork(tool, kit) ??
+          refuse("ce n'est pas un geste")
         );
+      }
     }
   }
 

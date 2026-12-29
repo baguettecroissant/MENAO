@@ -1962,6 +1962,17 @@ describe("rappel de l'assistante personnelle (ADR 0590)", () => {
   });
 });
 
+it("message de l'assistante : ses mots, et la discussion au toucher (F-472)", () => {
+  const ctx = { siteUrl: "https://menao.example", firstName: "Paul" };
+  const about = (moment: string) =>
+    notificationContent("assistante_message", { moment, texte: "Trois visites." }, ctx);
+  expect(about("matin").subject).toBe("Votre journée");
+  expect(about("soir").subject).toBe("Votre point du soir");
+  expect(about("mission").subject).toBe("C'est terminé");
+  expect(about("matin").quote).toBe("Trois visites.");
+  expect(about("matin").cta.url).toBe("https://menao.example/pro/tableau-de-bord?assistante=1");
+});
+
 describe("synthèse du mois de l'agent comptable (ADR 0237)", () => {
   const ctx = { siteUrl: "https://menao.example", firstName: "Paul" };
   const eur = (cents: number) =>

@@ -2,6 +2,8 @@
 
 import { agentToConfirm, type AgentMessage } from "@menao/core";
 import { X } from "lucide-react";
+import type { Route } from "next";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { lazy, Suspense, useEffect, useEffectEvent, useState } from "react";
 import { createPortal } from "react-dom";
 import { AGENT_MENU_ID, AGENT_BAR_ID } from "@/components/app-shell/agent-slots";
@@ -25,6 +27,26 @@ const CALL = "menao:assistante";
 export const callAgent = (question?: string) =>
   window.dispatchEvent(new CustomEvent(CALL, { detail: { question } }));
 
+/** Ouvre ses réglages depuis un écran de l'espace. */
+export const callAgentSettings = () =>
+  window.dispatchEvent(new CustomEvent(CALL, { detail: { settings: true } }));
+
+/** Venu d'une notification (`?assistante=1`) : la discussion s'ouvre, l'adresse redevient simple. */
+function OpenFromLink({ onOpen }: { onOpen: () => void }) {
+  const asked = useSearchParams().get("assistante") === "1";
+  const router = useRouter();
+  const pathname = usePathname();
+  const open = useEffectEvent(() => {
+    onOpen();
+    // Par le routeur : une adresse changée à côté de lui rechargerait la page au geste suivant.
+    router.replace(pathname as Route, { scroll: false });
+  });
+  useEffect(() => {
+    if (asked) open();
+  }, [asked]);
+  return null;
+}
+
 const stamp = (m: AgentMessage | undefined) => (m ? `${m.id}:${m.status}` : null);
 
 /**
@@ -43,17 +65,17 @@ export function SpaceAgent() {
  */
 export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentExample }) {
   const who = useAssistant();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<"discussion" | "reglages" | null>(null);
   // Dernière réponse vue ; `undefined` tant que rien n'a été demandé depuis cette page.
   const [seen, setSeen] = useState<string | null | undefined>(undefined);
   const available = !!agent.thread;
   const last = agent.thread?.messages.at(-1);
   const confirms = agentToConfirm(last);
 
-  const show = () => setOpen(true);
+  const show = () => setOpen("discussion");
   const hide = () => {
     setSeen(stamp(last));
-    setOpen(false);
+    setOpen(null);
     // Le curseur revient sur son portrait, celui du menu ou celui de la barre du bas.
     requestAnimationFrame(() => {
       const faces = document.querySelectorAll<HTMLElement>(".wk-manon, .wk-plus");
@@ -61,13 +83,17 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
     });
   };
   // Ouverte par un écran de l'espace (page Aide), avec ou sans question.
-  const onCall = useEffectEvent((question?: string) => {
-    show();
+  const onCall = useEffectEvent((question?: string, settings = false) => {
+    setOpen(settings ? "reglages" : "discussion");
     if (question) void agent.ask(question);
   });
   useEffect(() => {
-    const listen = (event: Event) =>
-      onCall((event as CustomEvent<{ question?: string }>).detail.question);
+    const listen = (event: Event) => {
+      const { question, settings } = (
+        event as CustomEvent<{ question?: string; settings?: boolean }>
+      ).detail;
+      onCall(question, settings);
+    };
     window.addEventListener(CALL, listen);
     return () => window.removeEventListener(CALL, listen);
   }, []);
@@ -109,7 +135,7 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
     type: "button",
     onClick: show,
     "aria-label": agent.working ? `${t.bell(who.name)} (${t.working(who.name)})` : t.bell(who.name),
-    "aria-expanded": open,
+    "aria-expanded": open !== null,
     "aria-keyshortcuts": "Meta+K Control+K",
     "data-working": agent.working || undefined,
   } as const;
@@ -121,6 +147,9 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
   );
   return (
     <>
+      <Suspense>
+        <OpenFromLink onOpen={show} />
+      </Suspense>
       {menu &&
         createPortal(
           <button
@@ -171,7 +200,13 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
       )}
       {available && open && (
         <Suspense>
-          <AgentPanel agent={agent} onClose={hide} example={example} />
+          <AgentPanel
+            key={open}
+            agent={agent}
+            onClose={hide}
+            example={example}
+            settings={open === "reglages"}
+          />
         </Suspense>
       )}
     </>

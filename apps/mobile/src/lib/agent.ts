@@ -81,6 +81,28 @@ const backend: AgentBackend = {
       ? supabase.rpc("assistant_drop_reminder", { p_id: id })
       : supabase.rpc("assistant_forget", { p_id: id }));
   },
+  async saveNote(id, text, topic) {
+    const { error } = await supabase.rpc("assistant_save_note", {
+      // Nouvelle : pas d'identifiant, que le type généré ne prévoit pas.
+      p_id: id as string,
+      p_texte: text,
+      p_sujet: topic,
+    });
+    return error && (agentRefusal(error) ?? "");
+  },
+  async forgetAll() {
+    const { error } = await supabase.rpc("assistant_forget_all");
+    return error && (agentRefusal(error) ?? "");
+  },
+  async setPreferences({ apprendre, matin, soir, heure }) {
+    const { error } = await supabase.rpc("set_assistant_settings", {
+      p_apprendre: apprendre,
+      p_matin: matin,
+      p_soir: soir,
+      p_heure: heure,
+    });
+    return error && (agentRefusal(error) ?? "");
+  },
   async clear() {
     return !(await supabase.rpc("assistant_clear")).error;
   },

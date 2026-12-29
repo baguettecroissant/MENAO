@@ -27,6 +27,7 @@ import {
   type AgentChantier,
 } from "./space-agent-actions";
 import { agentCount, agentTenderList, type AgentTender } from "./space-agent-company";
+import { agentMemoryLines } from "./space-agent-memory";
 import type { AgentRefs } from "./space-agent-tools";
 import type { TeamPosition } from "./team";
 
@@ -390,7 +391,10 @@ export function agentSituationText(
     artisanAccountText(s.account),
     section(
       "CE QUE TU AS RETENU",
-      [...book.memoire].map(([id, body]) => `- [${refs.ref("memoire", id)}] ${body}`),
+      agentMemoryLines(book.memoire.values(), refs, {
+        clients: new Set(open.flatMap((c) => c.clientId ?? [])),
+        chantiers: new Set(open.map((c) => c.id)),
+      }),
     ),
     section(
       "DEMANDES QUI ATTENDENT UNE RÉPONSE",
@@ -448,6 +452,15 @@ export function agentSituationText(
       agentTenderList(s.tenders ?? [], refs, now).slice(0, MAX_ROWS),
     ),
     section("À ENCAISSER", due.slice(0, MAX_ROWS * 2)),
+    section(
+      "VIREMENTS ANNONCÉS PAR DES CLIENTS, À VÉRIFIER SUR LE COMPTE",
+      [...book.virements.values()]
+        .slice(0, MAX_ROWS)
+        .map(
+          (v) =>
+            `- [${refs.ref("virement", v.id)}] ${v.client} | ${agentEuros(v.cents)} | chantier [${refs.ref("chantier", v.chantierId)}]`,
+        ),
+    ),
     s.agendaMissing
       ? "AGENDA : illisible pour le moment ; dis-le et propose d'ouvrir l'agenda."
       : `AGENDA DES ${AGENT_AGENDA_DAYS} PROCHAINS JOURS${s.agenda.hours.length ? "" : " (horaires de travail pas encore réglés)"}\n${agentAgendaText(

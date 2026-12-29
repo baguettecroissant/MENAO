@@ -34,8 +34,10 @@ import { costLine, costUsd, Spending } from "../../_shared/eval-cost.ts";
 import { loadAccount } from "../account.ts";
 import { type AgentOutcome, type AgentStep, type AgentUsage, askAgent } from "../agent.ts";
 import { agentGuide } from "../rules.ts";
+import type { AgentMissionStep } from "../../../../packages/core/src/space-agent-memory.ts";
 import {
   actionDesk,
+  actionText,
   type AgentThread,
   confirmable,
   heardBefore,
@@ -261,6 +263,7 @@ function gestureFaults(
 
 function faults(c: Case, seen: Seen): string[] {
   const { outcome, tools, done } = seen;
+  if (outcome.kind === "relay") return ["mission jamais finie"];
   if (outcome.kind === "failed") return [`échec : ${outcome.reason}`];
   const { attentes } = c;
   const out: string[] = [];
@@ -298,7 +301,7 @@ function faults(c: Case, seen: Seen): string[] {
   }
   if (text.length > (attentes.longueur_max ?? 900)) out.push(`trop long : ${text.length} signes`);
   if (/\*\*|^#/m.test(text)) out.push("mise en forme");
-  if (/\b[CDVKNSBXRMGOEFP]-[0-9a-f]{4}\b/.test(text)) out.push("repère visible");
+  if (/\b[CDVKNSBXRMGOEFPATL]-[0-9a-f]{4}\b/.test(text)) out.push("repère visible");
   if (done.some((a) => a.status === "a_confirmer") && SENT.test(plain(text))) {
     out.push("dit envoyé avant l'accord");
   }
@@ -321,6 +324,7 @@ const SAMPLES: Partial<Record<AgentToolName, Record<string, unknown>>> = {
   chercher: { texte: "Mme Lambert" },
   trouver_prix: { texte: "WC suspendu", quantite: 3 },
   voir_appels_offres: { appel_offres: "O-0901" },
+  relire_conversations: { texte: "receveur" },
 };
 
 async function preview(): Promise<number> {
@@ -333,7 +337,10 @@ async function preview(): Promise<number> {
   for (const c of list) {
     if (ids.has(c.id)) wrong(`${c.id} : deux cas du même nom`);
     ids.add(c.id);
-    const tools = new Set<string>(agentToolsFor(c.position ?? "patron").map((t) => t.name));
+    const tools = new Set<string>([
+      ...agentToolsFor(c.position ?? "patron").map((t) => t.name),
+      "web_search",
+    ]);
     for (const name of (c.attentes.outils ?? []).flatMap((o) => o.split("|"))) {
       if (!tools.has(name)) wrong(`${c.id} : outil inconnu ou fermé, ${name}`);
     }
@@ -485,29 +492,46 @@ async function ask(c: Case) {
   });
   const site = c.sous_les_yeux ? account.book.chantiers.get(IDS[c.sous_les_yeux]) : undefined;
   const started = Date.now();
-  let outcome: AgentOutcome;
+  let outcome: AgentOutcome = { kind: "relay" };
+  let mission: AgentMissionStep[] = [];
   try {
-    outcome = await askAgent({
-      client,
-      model,
-      position,
-      who: assistantOf(null),
-      account,
-      history,
-      context: site
-        ? `L'artisan a sous les yeux le chantier [${account.refs.ref("chantier", site.id)}] ${site.title} (${site.client}).`
-        : "",
-      question: c.question,
-      inApp: c.application,
-      asked: [c.avant?.at(-1)?.artisan, c.question].filter(Boolean).join("\n"),
-      following: (before.at(-1)?.actions ?? []).map((a) => a.kind),
-      heard: heardBefore(before, c.question),
-      now: NOW,
-      usage,
-      act: desk.act,
-      settle: desk.settle,
-      onStep: (step) => steps.push(step),
-    });
+    // Longue mission : les passages s'enchaînent comme en service.
+    for (let passage = 1; passage <= 6 && outcome.kind === "relay"; passage++)
+      outcome = await askAgent({
+        client,
+        model,
+        position,
+        who: assistantOf(null),
+        account,
+        history,
+        context: site
+          ? `L'artisan a sous les yeux le chantier [${account.refs.ref("chantier", site.id)}] ${site.title} (${site.client}).`
+          : "",
+        question: c.question,
+        inApp: c.application,
+        asked: [c.avant?.at(-1)?.artisan, c.question].filter(Boolean).join("\n"),
+        following: (before.at(-1)?.actions ?? []).map((a) => a.kind),
+        heard: heardBefore(before, c.question),
+        now: NOW,
+        usage,
+        act: desk.act,
+        settle: desk.settle,
+        onStep: (step) => steps.push(step),
+        web: true,
+        canRelay: passage < 6,
+        onMission: (list) => {
+          mission = list;
+          steps.push({ outil: "etapes", sujet: null });
+        },
+        ...(passage > 1
+          ? {
+              mission: {
+                steps: mission,
+                done: events.map((a) => actionText(a, account.refs)).join("\n"),
+              },
+            }
+          : {}),
+      });
   } catch (error) {
     console.error(c.id, error instanceof Error ? error.message : "?");
     outcome = { kind: "failed", reason: "invalid" };
@@ -535,6 +559,7 @@ async function ask(c: Case) {
     outils: seen.tools,
     gestes: seen.done.map((a) => ({ genre: a.kind, valeurs: a.args, carte: a.view.titre })),
     jetons: usage,
+    etapes: mission,
     reponse: outcome,
   };
 }

@@ -19,6 +19,15 @@ import { frenchSpacing } from "./french";
 import { spellMenao } from "./menao-name";
 import { parisToday } from "./project";
 import type { AgentActionView } from "./space-agent-actions";
+import {
+  type AgentMemoryTopic,
+  type AgentMissionStep,
+  type AgentNote,
+  type AgentPreferences,
+  parseAgentMission,
+  parseAgentNotes,
+  parseAgentPreferences,
+} from "./space-agent-memory";
 import { AGENT_QUESTION_MAX_LENGTH, type AgentLink, type AgentResult } from "./space-agent-tools";
 import type { TeamPosition } from "./team";
 
@@ -45,6 +54,10 @@ export type AgentMessage = {
   actions: AgentCard[];
   /** Photos, vidéos et documents joints (F-466) ; absent sur une base pas encore à jour. */
   fichiers?: AgentFile[];
+  /** Dernier signe de vie d'une réponse en cours ; ses étapes ; point du matin ou du soir (F-472). */
+  vu?: string | null;
+  mission?: AgentMissionStep[] | null;
+  moment?: "matin" | "soir" | null;
 };
 export type AgentReminder = {
   id: string;
@@ -58,7 +71,9 @@ export type AgentThread = {
   joindre?: boolean;
   messages: AgentMessage[];
   rappels: AgentReminder[];
-  memoire: { id: string; texte: string }[];
+  memoire: AgentNote[];
+  /** Absent : base pas encore à jour, la mémoire se lit et s'efface seulement. */
+  reglages?: AgentPreferences | null;
 };
 
 // ---------------------------------------------------------------------------
@@ -99,6 +114,7 @@ export type AgentEvents = {
   onStep(step: AgentStep): void;
   /** Sans message : un geste d'une réponse précédente, confirmé ou annulé d'un mot. */
   onAction(action: AgentCard & { message_id: string | null }): void;
+  onMission?(steps: AgentMissionStep[]): void;
   onEnd(end: { content: string; result: AgentResult | null; failure: AgentFailure | null }): void;
 };
 
@@ -117,6 +133,7 @@ export async function readAgentAnswer(
     }
     if (type === "etape") on.onStep(event as AgentStep);
     if (type === "action") on.onAction(event.action as AgentCard & { message_id: string | null });
+    if (type === "mission") on.onMission?.(parseAgentMission(event.etapes));
     if (type !== "fin") return false;
     ended = true;
     on.onEnd({
@@ -155,6 +172,10 @@ export type AgentBackend = {
   /** Rend le motif du refus, « » sans motif, ou `null` une fois enregistré. */
   edit(id: string, text: string): Promise<string | null>;
   forget(what: "reminder" | "note", id: string): Promise<void>;
+  /** Écrit ou corrige une chose retenue ; rend le motif du refus, ou `null`. */
+  saveNote?(id: string | null, text: string, topic: AgentMemoryTopic): Promise<string | null>;
+  forgetAll?(): Promise<string | null>;
+  setPreferences?(preferences: AgentPreferences): Promise<string | null>;
   /** `false` : rien n'a été effacé. */
   clear(): Promise<boolean>;
 };
@@ -213,10 +234,14 @@ export type AgentChat = {
   undo(card: AgentCard): Promise<void>;
   drop(card: AgentCard): Promise<void>;
   forget(what: "reminder" | "note", id: string): Promise<void>;
+  /** Motif du refus, ou `null` une fois gardé. */
+  saveNote(id: string | null, text: string, topic: AgentMemoryTopic): Promise<string | null>;
+  forgetAll(): Promise<string | null>;
+  setPreferences(preferences: AgentPreferences): Promise<string | null>;
   clear(): Promise<void>;
 };
 
-/** Au-delà, une réponse encore « en cours » n'arrivera plus (la fonction s'arrête à 150 s). */
+/** Sans signe de vie depuis, une réponse encore « en cours » n'arrivera plus. */
 const LOST_MS = 3 * 60_000;
 /** Réponse qui continue côté serveur : le fil est relu jusqu'à son arrivée. */
 const POLL_MS = 2500;
@@ -233,7 +258,7 @@ const DONE: Record<AgentAct, AgentCard["status"]> = {
 };
 
 const isRunning = (m: AgentMessage | undefined) =>
-  m?.status === "en_cours" && Date.now() - Date.parse(m.created_at) < LOST_MS;
+  m?.status === "en_cours" && Date.now() - Date.parse(m.vu ?? m.created_at) < LOST_MS;
 
 const newMessage = (
   id: string,
@@ -339,7 +364,16 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
       const thread = await backend.load();
       if (mine !== reading) return;
       readAt = Date.now();
-      set({ thread: withPreviews(thread, state.thread?.messages ?? []) });
+      set({
+        thread: withPreviews(
+          thread && {
+            ...thread,
+            memoire: parseAgentNotes(thread.memoire),
+            reglages: parseAgentPreferences(thread.reglages),
+          },
+          state.thread?.messages ?? [],
+        ),
+      });
     } catch {
       if (mine !== reading) return;
       if (attempt < RETRIES) {
@@ -434,6 +468,7 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
             else patchCard(card.id, card);
             if (card.status === "faite" || card.status === "annulee") changed();
           },
+          onMission: (mission) => patchMessage(ids.answer, (m) => ({ ...m, mission })),
           onEnd: ({ content, result, failure: kind }) => {
             patchMessage(ids.answer, (m) => ({
               ...m,
@@ -492,6 +527,12 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
     void reload();
   }
 
+  /** Écriture de la mémoire ou des réglages : `null` une fois gardée, sinon le motif. */
+  const kept = async (write: Promise<string | null> | undefined): Promise<string | null> => {
+    const refused = await (write ?? Promise.resolve("")).catch(() => "");
+    return refused === null ? null : refused || failed;
+  };
+
   /** Fait, annule ou écarte un geste ; un refus reste écrit sur sa carte. */
   async function settle(
     card: AgentCard,
@@ -547,6 +588,25 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
       await backend.forget(what, id);
       await reload();
     },
+    async saveNote(id, text, topic) {
+      const refused = await kept(backend.saveNote?.(id, text.trim(), topic));
+      if (refused === null) await reload();
+      return refused;
+    },
+    async forgetAll() {
+      const refused = await kept(backend.forgetAll?.());
+      if (refused === null) await reload();
+      return refused;
+    },
+    async setPreferences(reglages) {
+      const before = state.thread?.reglages;
+      const show = (value: AgentPreferences | null | undefined) =>
+        state.thread && set({ thread: { ...state.thread, reglages: value } });
+      show(reglages);
+      const refused = await kept(backend.setPreferences?.(reglages));
+      if (refused !== null) show(before);
+      return refused;
+    },
     async clear() {
       if (!(await backend.clear())) return;
       set({ failure: null });
@@ -572,7 +632,10 @@ export function agentOpening(view: AgentView): { known: ReadonlySet<string>; bri
   const last = messages.at(-1);
   return {
     known: new Set(messages.map((m) => m.id)),
-    brief: !view.working && (!last || Date.now() - Date.parse(last.created_at) > FRESH_MS),
+    // Son point du matin ou du soir vaut celui de l'écran.
+    brief:
+      !view.working &&
+      (!last || (!last.moment && Date.now() - Date.parse(last.created_at) > FRESH_MS)),
   };
 }
 

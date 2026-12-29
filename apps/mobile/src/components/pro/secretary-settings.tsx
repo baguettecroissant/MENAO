@@ -18,6 +18,7 @@ import {
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { router } from "expo-router";
 import {
+  Brain,
   CalendarDays,
   Check,
   MessageCircle,
@@ -31,11 +32,12 @@ import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ExampleLock } from "@/components/examples";
 import { FicheButton } from "@/components/pro/fiche-kit";
-import { Fold, FoldGroup } from "@/components/pro/fold";
+import { Fold, FoldGroup, FoldRow } from "@/components/pro/fold";
 import { DateField, ToolField, ToolSwitch } from "@/components/pro/tools-kit";
 import { VoiceAvatar } from "@/components/pro/voice-avatar";
 import { Segmented } from "@/components/segmented";
 import { fr } from "@/i18n/fr";
+import { useAgentAvailable } from "@/lib/agent";
 import { env } from "@/lib/env";
 import { formatDay, formatPhone } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
@@ -97,6 +99,8 @@ export function SecretarySettingsLines({
   const noticeOver = Boolean(notice?.text && notice.until && notice.until < today);
   const ideas = [...t.ideas.common, ...trades.flatMap((trade) => t.ideas.byTrade[trade] ?? [])];
 
+  // Sa mémoire et ses points du matin se règlent chez elle, derrière son portrait (F-472).
+  const agent = useAgentAvailable();
   return (
     <FoldGroup>
       <SettingLine
@@ -321,6 +325,14 @@ export function SecretarySettingsLines({
           placeholder={t.instructionsHint}
         />
       </SettingLine>
+      {agent && !locked ? (
+        <FoldRow
+          icon={Brain}
+          title={fr.proAgent.memory.notes(voice.name)}
+          detail={t.quick.assistantDetail}
+          onPress={() => router.push({ pathname: "/pro-assistante", params: { reglages: "1" } })}
+        />
+      ) : null}
     </FoldGroup>
   );
 }

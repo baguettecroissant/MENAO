@@ -5,7 +5,11 @@ import { useExamplesActive } from "@/lib/examples";
 
 /** L'assistante personnelle (F-427, ADR 0595), ouverte par son portrait sur chaque écran. */
 export default function Assistante() {
-  const { chantier, dicter } = useLocalSearchParams<{ chantier?: string; dicter?: string }>();
+  const { chantier, dicter, reglages } = useLocalSearchParams<{
+    chantier?: string;
+    dicter?: string;
+    reglages?: string;
+  }>();
   const agent = useAgent();
   const example = useExamplesActive();
   // Pas en service ici : l'aide de l'espace.
@@ -16,6 +20,7 @@ export default function Assistante() {
       chantierId={chantier}
       speak={dicter === "1" && !example}
       example={example}
+      settings={reglages === "1"}
     />
   );
 }
