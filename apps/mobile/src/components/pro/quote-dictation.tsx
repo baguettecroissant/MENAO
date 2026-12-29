@@ -30,6 +30,7 @@ import {
 import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
 import { AiProgress } from "@/components/ai-progress";
 import { fr } from "@/i18n/fr";
+import { allowAi } from "@/lib/ai-consent";
 import { haptic } from "@/lib/haptics";
 import { linesFromDictation, loadDictationLanguage, saveDictationLanguage } from "@/lib/pro-quotes";
 import { useDictation } from "@/lib/use-dictation";
@@ -203,6 +204,7 @@ export function QuoteDictation({
   async function generate(text: string) {
     setError(null);
     setInfo(null);
+    if (!(await allowAi())) return setError(fr.aiConsent.needed);
     setGenerating(true);
     const result = await linesFromDictation(chantierId, text, defaultVatBp, existing, mode);
     setGenerating(false);

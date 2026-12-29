@@ -11,9 +11,11 @@ import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, View } from "
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LevelBars } from "@/components/dictation-button";
 import { fr } from "@/i18n/fr";
+import { allowAi } from "@/lib/ai-consent";
 import type { Agent } from "@/lib/agent";
 import { attachTo, type AgentFileSource } from "@/lib/agent-files";
 import { useAssistant } from "@/lib/assistant";
+import { useExamplesActive } from "@/lib/examples";
 import { haptic } from "@/lib/haptics";
 import { discardDeposit } from "@/lib/photos";
 import { useDictation } from "@/lib/use-dictation";
@@ -56,6 +58,7 @@ export function AgentComposer({
   };
   // « Envoyer » reste en place tant que le doigt y est : remplacé dessous par le micro, il gardait la
   // main et le toucher suivant, n'importe où sur l'écran, ne faisait rien (F-458).
+  const examples = useExamplesActive();
   const [held, setHeld] = useState(false);
   const { state, seconds, level, quiet, start, stop, discard } = useDictation({
     onText: (said) => (resuming || sending ? setText(said) : go(said)),
@@ -76,10 +79,11 @@ export function AgentComposer({
     const timer = setTimeout(onSpeak, 350);
     return () => clearTimeout(timer);
   }, [speak]);
-  const send = () => {
+  const send = async () => {
     if (blocked) return;
     haptic.tap();
-    go(text);
+    // Refus : la phrase reste dans la saisie.
+    if (examples || (await allowAi())) go(text);
   };
   const pick = async (source: AgentFileSource) => {
     setMenu(false);

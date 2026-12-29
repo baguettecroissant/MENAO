@@ -39,6 +39,7 @@ import { MoneyActions, SectionHead } from "@/components/pro/money-kit";
 import { MoneyHeader } from "@/components/pro/money-switcher";
 import { MonthLists } from "@/components/pro/month-lists";
 import { fr } from "@/i18n/fr";
+import { allowAi } from "@/lib/ai-consent";
 import { loadEInvoiceConnection, syncEInvoices } from "@/lib/einvoice";
 import { useExamplesActive } from "@/lib/examples";
 import {
@@ -132,6 +133,7 @@ export function ArtisanExpensesScreen({ switcher }: { switcher: ReactNode }) {
   // dans « À vérifier ».
   async function depositMany() {
     setFailure(null);
+    if (!(await allowAi())) return setFailure(fr.aiConsent.needed);
     const picked = await pickPhotos("library", EXPENSE_BULK_MAX_FILES);
     if ("error" in picked) return setFailure(picked.error);
     if (picked.photos.length === 0) return;

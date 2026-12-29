@@ -10,6 +10,7 @@ import { ArrowRight, Mail, RotateCcw, Send, Sparkles } from "lucide-react-native
 import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { fr } from "@/i18n/fr";
+import { allowAi } from "@/lib/ai-consent";
 import { haptic } from "@/lib/haptics";
 import { supabase } from "@/lib/supabase";
 import { theme } from "@/ui/theme";
@@ -68,7 +69,7 @@ export function ArtisanAssistant({ onWrite }: { onWrite: () => void }) {
 
   async function ask(text: string) {
     const clean = text.trim();
-    if (!clean || pending || limitReached) return;
+    if (!clean || pending || limitReached || !(await allowAi())) return;
     haptic.select();
     const history = messages.map(({ role, text: content }) => ({ role, text: content }));
     const askedTexts = new Set(asked.map((m) => m.text));

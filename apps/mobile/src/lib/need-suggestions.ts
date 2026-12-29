@@ -6,6 +6,7 @@ import {
 } from "@menao/core";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
+import { aiAllowed } from "./ai-consent";
 import { supabase } from "./supabase";
 
 const NOTHING_UNDERSTOOD: NeedSuggestion["understood"] = {
@@ -37,6 +38,7 @@ export function useNeedSuggestions(text: string, enabled: boolean): ActiveSugges
     const cached = cache.current.get(text);
     const timer = setTimeout(
       async () => {
+        if (!(await aiAllowed())) return;
         const request = ++lastRequest.current;
         let result = cached;
         if (result === undefined) {

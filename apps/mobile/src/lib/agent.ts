@@ -14,6 +14,7 @@ import {
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useSyncExternalStore } from "react";
 import { fr } from "@/i18n/fr";
+import { allowAi } from "./ai-consent";
 import { useExamplesActive } from "./examples";
 import { refreshWorkPrices } from "./library-prices";
 import { emitLiveChange } from "./live-signal";
@@ -89,11 +90,15 @@ const backend: AgentBackend = {
 const silent: AgentBackend = { ...backend, load: () => Promise.resolve(null) };
 
 /** Un geste passé change l'agenda, les messages… : les écrans affichés se relisent. */
-function openChat(from: AgentBackend): AgentChat {
+function openChat(from: AgentBackend, usesAi = true): AgentChat {
   const chat = createAgentChat(from, { failed: fr.proAgent.card.failed });
   let { changes } = chat.view();
   return {
     ...chat,
+    // Rien ne part sans l'accord de la personne (F-467) ; les exemples n'appellent aucune IA.
+    ask: async (...asked) => {
+      if (!usesAi || (await allowAi())) await chat.ask(...asked);
+    },
     subscribe: (listener) =>
       chat.subscribe(() => {
         const now = chat.view().changes;
@@ -112,7 +117,7 @@ function chatOf(userId: string | null, artisan: boolean, examples: boolean): Age
   if (!userId || !(artisan || examples)) return nobody;
   const key = `${userId}:${examples}`;
   if (current?.key !== key) {
-    current = { key, chat: openChat(examples ? exampleAgentBackend() : backend) };
+    current = { key, chat: examples ? openChat(exampleAgentBackend(), false) : openChat(backend) };
   }
   return current.chat;
 }

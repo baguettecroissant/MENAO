@@ -13,6 +13,7 @@ import {
   MessageSquare,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Trash2,
   UserRound,
   Users,
@@ -25,9 +26,10 @@ import { BottomSheet } from "@/components/bottom-sheet";
 import { LightMark } from "@/components/light-mark";
 import { PageHead } from "@/components/pro/dossier-kit";
 import { FicheScreen, FicheTag, TAG_TONES } from "@/components/pro/fiche-kit";
-import { SettingsRow, SettingsSection } from "@/components/settings-list";
+import { SettingsRow, SettingsSection, SettingsSwitch } from "@/components/settings-list";
 import { AvatarImage } from "@/components/avatar";
 import { fr } from "@/i18n/fr";
+import { useAiConsent } from "@/lib/ai-consent";
 import { loadAccount, shareAccountData } from "@/lib/account";
 import { signOut } from "@/lib/auth";
 import { siteLinks } from "@/lib/env";
@@ -59,6 +61,7 @@ export function AccountScreen({ title = t.title }: { title?: string }) {
   const { session, role } = useSession();
   const summary = useProfileSummary();
   const [account] = useFocusData(loadAccount);
+  const [ai, setAi] = useAiConsent();
   const [leaving, setLeaving] = useState<"here" | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportFailed, setExportFailed] = useState(false);
@@ -296,6 +299,13 @@ export function AccountScreen({ title = t.title }: { title?: string }) {
             href="/echanges"
           />
         )}
+        <SettingsSwitch
+          icon={Sparkles}
+          iconTone="warning"
+          label={fr.aiConsent.row}
+          value={ai}
+          onChange={setAi}
+        />
         <SettingsRow
           icon={FileText}
           iconTone="neutral"
