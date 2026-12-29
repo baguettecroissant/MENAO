@@ -1,7 +1,7 @@
 import { spaceExamplesShown } from "@menao/core";
 import { useSyncExternalStore } from "react";
 import { emitLiveChange } from "./live-signal";
-import { clearScreenCache, setScreenCachePersistence } from "./screen-cache";
+import { clearScreenCache, resetScreens, setScreenCachePersistence } from "./screen-cache";
 import { supabase } from "./supabase";
 import { myArtisanKey, myTeamContext } from "./team";
 
@@ -27,7 +27,7 @@ export function setExamplesActive(on: boolean): void {
   active = on;
   // Les exemples ne sont jamais gardés sur le téléphone à la place des vraies données.
   setScreenCachePersistence(!on);
-  clearScreenCache();
+  resetScreens();
   for (const listener of listeners) listener();
   // L'accueil est déjà ouvert dessous : il se relit, sans attendre qu'on y revienne.
   emitLiveChange();

@@ -210,6 +210,29 @@ export function clearScreenCache(): void {
   generation += 1;
 }
 
+/** Change à chaque oubli : une lecture partie avant ne vaut plus rien à son retour. */
+export function screenGeneration(): number {
+  return generation;
+}
+
+const resetListeners = new Set<() => void>();
+
+/**
+ * Exemples ouverts ou quittés : les écrans déjà affichés repassent à leur écran d'attente, sans
+ * montrer un instant les données de l'autre mode (F-455).
+ */
+export function resetScreens(): void {
+  clearScreenCache();
+  for (const listener of [...resetListeners]) listener();
+}
+
+export function onScreensReset(listener: () => void): () => void {
+  resetListeners.add(listener);
+  return () => {
+    resetListeners.delete(listener);
+  };
+}
+
 /**
  * Compte connecté (identifiant, ou null) : les données d'un autre compte sont oubliées. À la
  * déconnexion ou au changement de compte, le fichier du téléphone est effacé aussi.

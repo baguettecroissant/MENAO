@@ -5,8 +5,10 @@ import { networkFailedSince } from "./network";
 import {
   inflightScreen,
   onScreenInvalidated,
+  onScreensReset,
   readScreenCache,
   sameScreenData,
+  screenGeneration,
   takeFreshPreload,
   writeScreenCache,
   type ScreenCacheKey,
@@ -38,9 +40,15 @@ export function useFocusData<T>(
   const [data, setData] = useState<T | undefined>(() => readScreenCache<T>(key));
   /** Lecture ; `lost` : rien n'est revenu à cause du réseau. */
   const read = useCallback(async () => {
-    const startedAt = Date.now();
-    const value = await load();
-    return { value, lost: value === null && networkFailedSince(startedAt) };
+    for (;;) {
+      const generation = screenGeneration();
+      const startedAt = Date.now();
+      const value = await load();
+      // Compte ou exemples changés pendant la lecture : elle est refaite.
+      if (generation === screenGeneration()) {
+        return { value, lost: value === null && networkFailedSince(startedAt) };
+      }
+    }
   }, [load]);
   /** Affiche une lecture ; perdue, elle n'efface jamais un écran déjà rempli. */
   const apply = useCallback(
@@ -100,6 +108,8 @@ export function useFocusData<T>(
     if (typeof key !== "string") return;
     return onScreenInvalidated(key, () => void reload());
   }, [key, reload]);
+  // Exemples ouverts ou quittés : l'écran d'attente, jamais les données de l'autre mode.
+  useEffect(() => onScreensReset(() => setData(undefined)), []);
   return [data, reload] as const;
 }
 
