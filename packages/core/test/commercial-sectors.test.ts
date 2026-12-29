@@ -4,6 +4,7 @@ import { ALPES_MARITIMES_COMMUNES } from "../src/alpes-maritimes";
 import {
   COMMERCIAL_MONTHLY_TARGET,
   COMMERCIAL_SECTORS,
+  COMMERCIAL_TERRITORIES,
   COMMERCIAL_TRADE_TARGETS,
   sectorOfZone,
 } from "../src/commercial-sectors";
@@ -45,8 +46,17 @@ describe("secteurs des commerciaux (ADR 0367)", () => {
     expect(ALPES_MARITIMES_COMMUNES).toHaveLength(163);
   });
 
+  it("secteurs de vente : tout le 06, un seul conseiller par code postal, Nice partagée", () => {
+    const all = COMMERCIAL_TERRITORIES.flatMap((s) => s.postalCodes);
+    expect(new Set(all).size).toBe(all.length);
+    expect([...all].sort()).toEqual(COMMERCIAL_SECTORS.flatMap((s) => s.postalCodes).sort());
+    const of = (code: string) =>
+      COMMERCIAL_TERRITORIES.find((s) => s.postalCodes.includes(code))?.number;
+    expect(["06000", "06100", "06200", "06300"].map(of)).toEqual([4, 5, 3, 5]);
+  });
+
   it("reconnaît un secteur à sa zone, quel que soit l'ordre ; zone libre : aucun", () => {
-    const cannes = COMMERCIAL_SECTORS[3];
+    const cannes = COMMERCIAL_TERRITORIES[0];
     expect(sectorOfZone([...(cannes?.postalCodes ?? [])].reverse())).toBe(cannes);
     expect(sectorOfZone(["06"])).toBeNull();
     expect(sectorOfZone([])).toBeNull();

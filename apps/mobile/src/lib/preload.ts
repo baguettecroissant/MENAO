@@ -16,7 +16,7 @@ const TABS: [key: string, load: () => Promise<unknown>][] = [
   ["tab:factures", loadArtisanInvoices],
   ["tab:depenses", loadExpenses],
   ["tab:messages", loadConversations],
-  // Menu ☰ : la plaque et les compteurs sont là dès la première ouverture (F-455).
+  // Menu du compte : la plaque et les compteurs sont là dès la première ouverture (F-455).
   ["tab:menu", loadProMenu],
 ];
 

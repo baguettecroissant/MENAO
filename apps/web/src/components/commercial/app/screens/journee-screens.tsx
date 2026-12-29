@@ -136,7 +136,7 @@ export function DayScreen() {
             <span className="text-[0.8125rem] font-medium text-muted-foreground first-letter:uppercase">
               {formatDayFull(view.now)}
             </span>
-            <h1 className="font-display text-[2rem] leading-[1.05] font-extrabold tracking-[-0.03em] lg:text-[2.5rem]">
+            <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">
               {h.greeting(view.advisor)}
             </h1>
           </div>
@@ -288,9 +288,7 @@ export function PlanningScreen() {
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
         <div className="flex flex-col gap-2">
-          <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-            {l.title}
-          </h1>
+          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{l.title}</h1>
           <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">
             {frenchSpacing(l.intro)}
           </p>
@@ -335,7 +333,7 @@ export function AnnouncementsScreen() {
           <ArrowLeft aria-hidden="true" className="size-4" />
           {a.back}
         </Link>
-        <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight">{a.title}</h1>
+        <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{a.title}</h1>
         {!view.active ? (
           <Alert tone="error">{fr.commercialSpace.suspended}</Alert>
         ) : view.rows.length === 0 ? (
@@ -364,9 +362,7 @@ export function ObjectionScreen() {
           {o.back}
         </Link>
         <div className="flex flex-col gap-2">
-          <h1 className="text-[1.625rem] leading-tight font-bold tracking-tight sm:text-[2rem]">
-            {o.title}
-          </h1>
+          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{o.title}</h1>
           <p className="text-[0.9375rem] text-label">{o.intro}</p>
         </div>
         {view.active ? (

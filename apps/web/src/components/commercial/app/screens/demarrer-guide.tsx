@@ -41,9 +41,7 @@ export function GuideScreen() {
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
         <div className="flex flex-col gap-2">
-          <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-            {t.title}
-          </h1>
+          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
           <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
         </div>
         {/* Refonte « Nette » (ADR 0260) : l'entraînement en grande carte, les rubriques en cartes. */}
@@ -112,9 +110,7 @@ export function GuideSectionScreen({ params }: ScreenProps) {
         </Link>
         <div className="flex items-center gap-5">
           <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-              {current.title}
-            </h1>
+            <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{current.title}</h1>
             <p className="text-muted-foreground">{current.summary}</p>
           </div>
           <RealObject name={objectOf(current.slug)} className="size-28 max-sm:hidden!" />

@@ -4473,6 +4473,7 @@ export type Database = {
       commercials: {
         Row: {
           code: string;
+          compte_essai: boolean;
           created_at: string;
           created_by: string | null;
           id: string;
@@ -4487,6 +4488,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           code: string;
+          compte_essai?: boolean;
           created_at?: string;
           created_by?: string | null;
           id?: string;
@@ -4500,6 +4502,7 @@ export type Database = {
         };
         Update: {
           code?: string;
+          compte_essai?: boolean;
           created_at?: string;
           created_by?: string | null;
           id?: string;
@@ -13190,6 +13193,13 @@ export type Database = {
       commercial_demo_open: { Args: { p_key: string }; Returns: boolean };
       commercial_do_not_contact: { Args: { p_id: string }; Returns: undefined };
       commercial_end_tour: { Args: { p_tour: string }; Returns: undefined };
+      commercial_follow_counts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          nombre: number;
+          status: Database["public"]["Enums"]["prospect_status"];
+        }[];
+      };
       commercial_follow_prospect: { Args: { p_id: string }; Returns: undefined };
       commercial_gains: { Args: Record<PropertyKey, never>; Returns: Json };
       commercial_hot_contacts: {
@@ -13292,6 +13302,7 @@ export type Database = {
           siret: string;
           stage: string;
           status: Database["public"]["Enums"]["prospect_status"];
+          suivi_par: string;
           tranche_effectif: string;
         }[];
       };
@@ -13335,6 +13346,7 @@ export type Database = {
           rge: boolean;
           stage: string;
           status: Database["public"]["Enums"]["prospect_status"];
+          suivi_par: string;
           total: number;
         }[];
       };
@@ -13773,6 +13785,13 @@ export type Database = {
           id: string;
           last_active_at: string;
           user_agent: string;
+        }[];
+      };
+      my_signup_advisor: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          email: string;
+          nom: string;
         }[];
       };
       my_team: { Args: Record<PropertyKey, never>; Returns: Json };

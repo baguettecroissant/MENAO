@@ -48,8 +48,6 @@ function blockedKind(target: Element, account: boolean): Kind | null {
 export function CommercialDemoBanner({ account }: { account: boolean }) {
   return (
     <div className="border-b border-example-soft bg-example-soft px-4 py-2 text-[0.8125rem] leading-snug text-example-strong sm:px-6 lg:flex lg:py-2.5 lg:text-sm lg:items-center lg:gap-x-3">
-      {/* Sur téléphone, la place de la loupe et du compte, posés sur la page : le texte passe à côté. */}
-      <span aria-hidden="true" className="float-right h-11 w-24 lg:hidden" />
       <span className="mr-2 inline-flex h-6 items-center gap-1.5 rounded-pill bg-example px-2.5 align-middle text-xs font-bold tracking-wide text-white uppercase lg:mr-0">
         <Eye aria-hidden="true" className="size-3.5" />
         {t.badge}

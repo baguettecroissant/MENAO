@@ -76,9 +76,24 @@
   align-items: center;
   gap: 0.125rem;
 }
+/* Sous le bandeau des exemples ou du dossier, quand il y en a un. `data-back` : la page commence par
+   son retour, le titre est dessous et prend toute la largeur. */
+.cv-row {
+  position: relative;
+}
 @media (max-width: 63.99rem) {
-  .cv-top ~ .wk-content h1 {
+  .cv-row:not([data-back]) ~ .wk-content h1:not([data-clear]) {
     padding-right: 6.75rem;
+  }
+  /* Conseiller : la loupe en plus, le chevron du compte en moins. */
+  .cv-top[data-search] .lucide-chevron-down {
+    display: none;
+  }
+  .cv-row:has([data-search]):not([data-back]) ~ .wk-content h1:not([data-clear]) {
+    padding-right: 7.75rem;
+  }
+  .cv-row:has([data-wide]):not([data-back]) ~ .wk-content h1:not([data-clear]) {
+    padding-right: 9rem;
   }
 }
 @media (min-width: 64rem) {

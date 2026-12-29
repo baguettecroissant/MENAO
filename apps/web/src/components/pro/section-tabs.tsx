@@ -91,14 +91,14 @@ export function SectionTabs({
   }, [activeTab]);
   if (!onSettings && !entries.some(([slug]) => slug === activeTab)) return null;
   return (
-    <div className={`mx-auto flex w-full flex-col gap-5 px-4 pt-6 sm:px-6 sm:pt-8 ${width}`}>
-      <div className="relative flex flex-wrap items-end justify-between gap-4 max-sm:min-h-11 max-sm:items-center">
-        <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{label}</h1>
+    <div
+      className={`relative mx-auto flex w-full flex-col gap-5 px-4 pt-6 sm:px-6 sm:pt-8 ${width}`}
+    >
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="text-[2rem] leading-[1.05] max-lg:w-full sm:text-[2.5rem]">{label}</h1>
         {(settingsItems.length > 0 || addLink || primaryAction) && (
-          // Téléphone : les réglages à droite du titre ; deux ajouts passent côte à côte en dessous.
-          <div
-            className={`flex flex-wrap gap-2 ${onPhone.length > 1 ? "max-sm:w-full max-sm:*:flex-1 max-sm:*:justify-center" : "max-sm:mr-[3.25rem]"}`}
-          >
+          // Téléphone : les réglages à droite des onglets (F-456) ; l'ajout de l'onglet sous le titre.
+          <div className={`flex flex-wrap gap-2 ${onPhone.length > 0 ? "" : "max-sm:contents"}`}>
             {settings && settingsItems.length > 0 && (
               <SettingsMenu
                 label={settings.label}
@@ -129,7 +129,7 @@ export function SectionTabs({
         ref={nav}
         aria-label={label}
         // Téléphone : des pastilles détachées qui filent jusqu'au bord de l'écran.
-        className="relative flex w-max max-w-full gap-1 overflow-x-auto rounded-pill border border-border bg-surface p-1 sm:shadow-card max-sm:-mx-4 max-sm:w-auto max-sm:max-w-none max-sm:gap-2 max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-4 max-sm:py-0.5 max-sm:[scrollbar-width:none]"
+        className={`relative flex w-max max-w-full gap-1 overflow-x-auto rounded-pill border border-border bg-surface p-1 sm:shadow-card max-sm:-ml-4 max-sm:w-auto max-sm:max-w-none max-sm:gap-2 max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-4 max-sm:py-0.5 max-sm:[scrollbar-width:none] ${settingsItems.length > 0 ? "max-lg:mr-14 max-lg:max-w-[calc(100%-3.5rem)] max-sm:mask-r-from-[calc(100%-1.5rem)]" : "max-sm:-mr-4"}`}
       >
         {entries.map(([slug, name]) => (
           <Link
@@ -178,23 +178,26 @@ function SettingsMenu({
     };
   }, [open]);
   return (
-    <div ref={root} className="relative max-sm:absolute max-sm:top-0 max-sm:right-0">
+    <div
+      ref={root}
+      className="relative z-10 max-lg:absolute max-lg:right-6 max-lg:bottom-0.5 max-sm:right-4 max-sm:bottom-0"
+    >
       <button
         type="button"
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen((v) => !v)}
-        className={`${pill} max-sm:size-11 max-sm:justify-center max-sm:px-0 ${here ? "bg-ink text-surface hover:bg-ink/90" : "border border-border bg-surface text-foreground hover:bg-background"}`}
+        className={`${pill} max-lg:size-11 max-lg:justify-center max-lg:px-0 ${here ? "bg-ink text-surface hover:bg-ink/90" : "border border-border bg-surface text-foreground hover:bg-background"}`}
       >
-        <SlidersHorizontal aria-hidden="true" className="size-4 max-sm:size-[1.125rem]" />
-        <span className="max-sm:sr-only">{label}</span>
+        <SlidersHorizontal aria-hidden="true" className="size-4 max-lg:size-[1.125rem]" />
+        <span className="max-lg:sr-only">{label}</span>
         <ChevronDown
           aria-hidden="true"
-          className={`size-4 transition-transform max-sm:hidden ${open ? "rotate-180" : ""}`}
+          className={`size-4 transition-transform max-lg:hidden ${open ? "rotate-180" : ""}`}
         />
       </button>
       {open && (
-        <ul className="absolute left-0 z-30 max-sm:right-0 max-sm:left-auto mt-2 flex w-[19rem] max-w-[calc(100vw-2rem)] flex-col rounded-[1.25rem] border border-border bg-surface py-1.5 shadow-raised">
+        <ul className="absolute left-0 z-30 max-lg:right-0 max-lg:left-auto mt-2 flex w-[19rem] max-w-[calc(100vw-2rem)] flex-col rounded-[1.25rem] border border-border bg-surface py-1.5 shadow-raised">
           {items.map((item) => (
             <li key={item.href}>
               <Link

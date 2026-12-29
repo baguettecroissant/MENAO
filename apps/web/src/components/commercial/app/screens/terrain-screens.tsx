@@ -56,7 +56,7 @@ export function CommercialHomeScreen() {
           <DemoWelcome copilotHref={view.copilotHref} figures={view.figures} now={view.now} />
         ) : (
           <div className="flex flex-col gap-2">
-            <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
+            <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">
               {t.greeting(view.firstName)}
             </h1>
             <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
@@ -188,9 +188,7 @@ export function SignupsScreen() {
     <main className="bg-background">
       <AutoRefresh />
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 xl:max-w-app xl:px-10">
-        <h1 className="font-display text-[1.875rem] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[2.5rem]">
-          {hub.title}
-        </h1>
+        <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{hub.title}</h1>
         {view.active && (
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 xl:gap-4">
             <HubChoice
@@ -346,9 +344,7 @@ export function PrepareScreen() {
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
         <div className="flex max-w-3xl flex-col gap-2">
-          <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-            {t.title}
-          </h1>
+          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
           <p className="text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
         </div>
         {!view.hasCommercial ? (

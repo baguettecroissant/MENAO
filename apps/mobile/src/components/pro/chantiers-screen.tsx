@@ -18,6 +18,7 @@ import { SpaceExamplesNotice } from "@/components/examples";
 import { GroupTitle, ListFilters, ListSearch, RoundButton } from "@/components/list-kit";
 import { ChantierListRow } from "@/components/pro/chantier-row";
 import { Fold, FoldGroup, FoldLines } from "@/components/pro/fold";
+import { AllRequestsRow, NewRequests } from "@/components/pro/new-requests";
 import { ChantierCardsSkeleton } from "@/components/skeletons";
 import { TabHeader } from "@/components/tab-header";
 import { fr } from "@/i18n/fr";
@@ -25,11 +26,12 @@ import { exampleChantierList } from "@/lib/example-data";
 import { loadSpaceExamplesShown } from "@/lib/examples";
 import { PREFETCH_DELAY_MS, PREFETCH_FIRST, prefetchChantier } from "@/lib/prefetch";
 import { loadArtisanChantiers, type ArtisanChantierRow } from "@/lib/pro-chantiers";
+import { proTabs } from "@/lib/pro-tabs";
 import { useTeamPosition } from "@/lib/team";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, useReveal } from "@/ui";
 import { theme } from "@/ui/theme";
-import { useScreenEdges } from "@/ui/top-edge";
+import { useInTab, useScreenEdges } from "@/ui/top-edge";
 
 const t = fr.proChantiers;
 const tl = fr.proLiveChantiers;
@@ -65,6 +67,11 @@ export function ArtisanChantiersScreen({ switcher }: { switcher?: ReactNode }) {
   const position = useTeamPosition();
   const [refreshing, setRefreshing] = useState(false);
   const edges = useScreenEdges();
+  const inTab = useInTab();
+  // Un chantier commence par une demande (F-456) : les nouvelles en tête, toutes en bas de la page.
+  // Pas quand Demandes a son onglet (chef d'équipe).
+  const withRequests =
+    inTab && teamCan(position ?? "patron", "requests") && !proTabs(position).includes("demandes");
   const [filter, setFilter] = useState<Filter>("tous");
   const [query, setQuery] = useState("");
   const [tool, setTool] = useState<"recherche" | "filtres" | null>(null);
@@ -105,6 +112,30 @@ export function ArtisanChantiersScreen({ switcher }: { switcher?: ReactNode }) {
   const lines = (group: readonly ArtisanChantierRow[]) =>
     group.map((r) => <ChantierListRow key={r.chantier_id} row={r} now={now} can={can} />);
 
+  const tools =
+    list.length > 0 ? (
+      <View style={styles.tools}>
+        <RoundButton
+          label={tl.searchLabel}
+          icon={Search}
+          pressed={tool === "recherche" || needle !== ""}
+          onPress={() => toggle("recherche")}
+        />
+        <RoundButton
+          label={tl.filtersLabel}
+          icon={SlidersHorizontal}
+          pressed={tool === "filtres" || active !== "tous"}
+          onPress={() => toggle("filtres")}
+        />
+      </View>
+    ) : null;
+  // Une recherche ou un filtre en cours : seulement les chantiers, sans les demandes autour.
+  const sorting = tool !== null || needle !== "" || active !== "tous";
+  const folded = (group: (typeof CHANTIER_GROUPS)[number]) =>
+    group === "termines" && active === "tous" && !needle;
+  // Recherche et filtres sur la ligne du premier groupe ; sur la leur quand il n'y en a pas.
+  const firstGroup = CHANTIER_GROUPS.find((g) => groups[g].length > 0);
+  const toolsAlone = !firstGroup || folded(firstGroup);
   return (
     <SafeAreaView style={styles.safe} edges={edges}>
       <ScrollView
@@ -121,29 +152,7 @@ export function ArtisanChantiersScreen({ switcher }: { switcher?: ReactNode }) {
           />
         }
       >
-        <TabHeader
-          title={t.title}
-          right={
-            list.length > 0 ? (
-              <>
-                <RoundButton
-                  label={tl.searchLabel}
-                  icon={Search}
-                  pressed={tool === "recherche" || needle !== ""}
-                  onPress={() => toggle("recherche")}
-                />
-                <RoundButton
-                  label={tl.filtersLabel}
-                  icon={SlidersHorizontal}
-                  pressed={tool === "filtres" || active !== "tous"}
-                  onPress={() => toggle("filtres")}
-                />
-              </>
-            ) : null
-          }
-        >
-          {switcher}
-        </TabHeader>
+        <TabHeader title={t.title}>{switcher}</TabHeader>
         {list.length > 0 && (tool === "recherche" || needle) ? (
           <ListSearch autoFocus value={query} onChangeText={setQuery} placeholder={tl.search} />
         ) : null}
@@ -178,10 +187,10 @@ export function ArtisanChantiersScreen({ switcher }: { switcher?: ReactNode }) {
             {list.length > 0 && shown.length === 0 ? (
               <Text style={styles.none}>{needle ? tl.noFound : tl.noMatch}</Text>
             ) : null}
+            {withRequests && !sorting ? <NewRequests /> : null}
+            {toolsAlone && tools ? <View style={styles.toolsAlone}>{tools}</View> : null}
             {CHANTIER_GROUPS.map((group) =>
-              groups[group].length === 0 ? null : group === "termines" &&
-                active === "tous" &&
-                !needle ? (
+              groups[group].length === 0 ? null : folded(group) ? (
                 <FoldGroup key={group}>
                   <Fold
                     icon={CircleCheck}
@@ -194,15 +203,21 @@ export function ArtisanChantiersScreen({ switcher }: { switcher?: ReactNode }) {
                 </FoldGroup>
               ) : (
                 <View key={group} style={styles.group}>
-                  <GroupTitle
-                    title={tl.groups[group]}
-                    count={groups[group].length}
-                    strong={group === "a_vous"}
-                  />
+                  <View style={styles.groupHead}>
+                    <View style={styles.groupTitle}>
+                      <GroupTitle
+                        title={tl.groups[group]}
+                        count={groups[group].length}
+                        strong={group === "a_vous"}
+                      />
+                    </View>
+                    {group === firstGroup ? tools : null}
+                  </View>
                   <FoldGroup>{lines(groups[group])}</FoldGroup>
                 </View>
               ),
             )}
+            {withRequests && !sorting ? <AllRequestsRow /> : null}
           </Animated.View>
         )}
       </ScrollView>
@@ -215,6 +230,10 @@ const styles = StyleSheet.create({
   content: { padding: spacing(5), gap: spacing(4) },
   list: { gap: spacing(6) },
   group: { gap: spacing(4) },
+  groupHead: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
+  groupTitle: { flex: 1 },
+  tools: { flexDirection: "row", gap: spacing(2) },
+  toolsAlone: { alignItems: "flex-end" },
   none: {
     padding: spacing(5),
     fontFamily: font.regular,

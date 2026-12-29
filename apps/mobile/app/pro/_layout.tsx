@@ -8,11 +8,10 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react-native";
-import { useEffect, useState, type ComponentProps } from "react";
-import { CenterTabButton } from "@/components/center-tab-button";
+import { useCallback, useEffect, useState, type ComponentProps } from "react";
+import { AssistantTabButton } from "@/components/pro/assistant-tab-button";
+import { MoreSheet } from "@/components/pro/more-sheet";
 import { QuickActions } from "@/components/pro/quick-actions";
-import { ProMenuDrawer } from "@/components/pro/pro-menu";
-import { ProTopBar } from "@/components/pro/pro-top-bar";
 import { useTabBarOptions } from "@/components/tab-bar";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
@@ -22,30 +21,43 @@ import { preloadArtisanTabs } from "@/lib/preload";
 import { PRO_TABS, proTabs, type ProTab } from "@/lib/pro-tabs";
 import { useSession } from "@/lib/session";
 import { useUnread } from "@/lib/unread";
-import { theme } from "@/ui/theme";
-import { UnderTopBar } from "@/ui/top-edge";
 import { useTeamPosition } from "@/lib/team";
+import { theme } from "@/ui/theme";
+import { OpenMore } from "@/ui/top-edge";
 
 type TabOptions = Extract<ComponentProps<typeof Tabs.Screen>["options"], { title?: string }>;
 
-const tab = (title: string, Icon: LucideIcon): TabOptions => ({
+/** Un onglet ; `count` : ce qui y attend, en pastille, dit par `counted`. */
+const tab = (
+  title: string,
+  Icon: LucideIcon,
+  count = 0,
+  counted: (n: number) => string = fr.tabs.requestsBadge,
+): TabOptions => ({
   title,
   tabBarIcon: ({ color, size }) => <Icon color={color} size={size} />,
+  ...(count > 0 && {
+    tabBarBadge: count > 99 ? "99+" : count,
+    tabBarBadgeStyle: { backgroundColor: theme.colors.primary, fontSize: 11 },
+    tabBarAccessibilityLabel: `${title}, ${counted(count)}`,
+  }),
 });
 
 /**
- * Espace artisan (F-16, ADR 0084, 0130 puis 0188) : accueil « À faire maintenant », demandes (72 h
- * pour répondre, avec leur pastille), (+) actions rapides, chantiers, argent (devis, factures,
- * dépenses) ; sans l'argent, l'agenda puis les messages prennent la place (`proTabs`). La barre du haut, fixe, porte le menu, Manon, les messages et la cloche, comme sur le
- * site au téléphone (F-455, ADR 0616). L'agenda s'ouvre depuis l'accueil et le menu. Aucun lien vers l'abonnement ni vers le site (CLAUDE.md règle 10). Charte qualité en vigueur signée
- * d'abord (ADR 0109), comme sur le site.
+ * Espace artisan (F-16, ADR 0084), barre du bas de F-456 (ADR 0619) : accueil, agenda, Manon au
+ * milieu (« Que voulez-vous faire ? »), chantiers avec les demandes en tête, argent ; un chef ou un
+ * ouvrier a les rubriques de sa place (`proTabs`). Pas de barre en haut : les messages, la cloche et
+ * le rond du compte sont sur la ligne du titre et défilent avec la page. Aucun lien vers
+ * l'abonnement ni vers le site (CLAUDE.md règle 10). Charte qualité en vigueur signée d'abord
+ * (ADR 0109), comme sur le site.
  */
 export default function ProLayout() {
   const { space, role } = useSession();
-  const { requests } = useUnread();
+  const { requests, messages } = useUnread();
   const tabBarOptions = useTabBarOptions();
   const [actions, setActions] = useState(false);
   const [menu, setMenu] = useState(false);
+  const openMenu = useCallback(() => setMenu(true), []);
   const [charter, setCharter] = useState<"a_verifier" | "a_signer" | "ok">("a_verifier");
   useEffect(() => {
     if (space !== "artisan") return;
@@ -74,34 +86,27 @@ export default function ProLayout() {
   const signup = role === "artisan_en_attente" && !examples;
   const options: Record<ProTab | "nouveau", TabOptions> = {
     index: tab(fr.tabs.home, House),
-    demandes: {
-      ...tab(fr.tabs.requests, Inbox),
-      tabBarBadge: requests > 0 ? requests : undefined,
-      tabBarBadgeStyle: { backgroundColor: theme.colors.primary, fontSize: 11 },
-      tabBarAccessibilityLabel:
-        requests > 0 ? `${fr.tabs.requests}, ${fr.tabs.requestsBadge(requests)}` : undefined,
-    },
+    demandes: tab(fr.tabs.requests, Inbox, requests),
     nouveau: {
       title: fr.tabs.quickActions,
       tabBarButton: () => (
-        <CenterTabButton label={fr.tabs.quickActions} onPress={() => setActions(true)} />
+        <AssistantTabButton label={fr.tabs.quickActions} onPress={() => setActions(true)} />
       ),
     },
-    chantiers: tab(fr.tabs.chantiers, HardHat),
+    // Un chantier commence par une demande : les nouvelles sont en tête de cet onglet.
+    chantiers: tab(fr.tabs.chantiers, HardHat, shown.includes("demandes") ? 0 : requests),
     argent: tab(fr.tabs.money, Wallet),
     agenda: tab(fr.proAgenda.title, CalendarDays),
-    messages: tab(fr.tabs.messages, MessageCircle),
+    messages: tab(fr.tabs.messages, MessageCircle, messages, fr.messages.unread),
   };
   return (
-    <UnderTopBar.Provider value={!signup}>
+    <OpenMore.Provider value={openMenu}>
       <Tabs
         screenOptions={{
           ...tabBarOptions,
           ...(signup
             ? { tabBarStyle: { display: "none" } }
             : {
-                headerShown: true,
-                header: () => <ProTopBar onMenu={() => setMenu(true)} />,
                 tabBarActiveTintColor: theme.colors.ink,
               }),
         }}
@@ -118,7 +123,7 @@ export default function ProLayout() {
         <Tabs.Screen name="devis" options={{ href: null }} />
       </Tabs>
       <QuickActions open={actions} onClose={() => setActions(false)} />
-      <ProMenuDrawer open={menu} onClose={() => setMenu(false)} />
-    </UnderTopBar.Provider>
+      <MoreSheet open={menu} onClose={() => setMenu(false)} />
+    </OpenMore.Provider>
   );
 }

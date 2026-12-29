@@ -1,34 +1,26 @@
-import { Plus, type LucideIcon } from "lucide-react-native";
+import type { LucideIcon } from "lucide-react-native";
 import { Pressable, StyleSheet, View } from "react-native";
-import { LinearFill } from "@/components/client-space-kit";
 import { haptic } from "@/lib/haptics";
 import { theme } from "@/ui/theme";
 
 const { colors, radius } = theme;
-const SIZE = 56;
-/** Dégradé du rond « + », comme sur le site. */
-const BLUE = [
-  [0, "#5b79fb"],
-  [1, "#3451d1"],
-] as const;
+export const CENTER_SIZE = 56;
 
 /**
- * Bouton rond au centre de la barre d'onglets, comme les maquettes : loupe de la recherche du
- * client ; pour l'artisan, un « + » qui ouvre « Que voulez-vous faire ? » (F-455, comme le site). Il
- * dépasse au-dessus de la barre.
+ * Bouton rond au centre de la barre d'onglets, comme les maquettes : la loupe de la recherche du
+ * client. Il dépasse au-dessus de la barre. Celui de l'artisan : `AssistantTabButton`.
  */
 export function CenterTabButton({
   icon: Icon,
   label,
   onPress,
 }: {
-  /** Sans icône : le « + » de l'artisan. */
-  icon?: LucideIcon;
+  icon: LucideIcon;
   label: string;
   onPress: () => void;
 }) {
   return (
-    <View style={styles.slot}>
+    <View style={centerTab.slot}>
       <Pressable
         role="button"
         aria-label={label}
@@ -36,30 +28,23 @@ export function CenterTabButton({
           haptic.tap();
           onPress();
         }}
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+        style={({ pressed }) => [centerTab.button, pressed && centerTab.pressed]}
       >
         {/* Le dessin ne capte aucun toucher : tout le rond ouvre le menu (F-264, point 90). */}
-        <View pointerEvents="none" style={styles.inner}>
-          {Icon ? (
-            <Icon size={26} color={colors["primary-foreground"]} />
-          ) : (
-            <>
-              <LinearFill stops={BLUE} style={styles.round} />
-              <Plus size={28} strokeWidth={2.4} color={colors["primary-foreground"]} />
-            </>
-          )}
+        <View pointerEvents="none" style={centerTab.inner}>
+          <Icon size={26} color={colors["primary-foreground"]} />
         </View>
       </Pressable>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+export const centerTab = StyleSheet.create({
   slot: { flex: 1, alignItems: "center" },
   button: {
-    width: SIZE,
-    height: SIZE,
-    marginTop: -SIZE / 3,
+    width: CENTER_SIZE,
+    height: CENTER_SIZE,
+    marginTop: -CENTER_SIZE / 3,
     borderRadius: radius.pill,
     backgroundColor: colors.primary,
     alignItems: "center",
@@ -68,5 +53,4 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.85 },
   inner: { position: "absolute", inset: 0, alignItems: "center", justifyContent: "center" },
-  round: { overflow: "hidden", borderRadius: radius.pill },
 });

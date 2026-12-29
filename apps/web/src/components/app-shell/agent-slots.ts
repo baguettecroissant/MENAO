@@ -1,6 +1,6 @@
-/** Places que le cadre garde à l'assistante : elle vient s'y poser elle-même (ADR 0614, 0616). */
+/** Places que le cadre garde à l'assistant, qui vient s'y poser (ADR 0614, 0619). */
 
 /** Dans le menu, sur ordinateur. */
 export const AGENT_MENU_ID = "agent-menu";
-/** Dans la barre du haut, sur téléphone. */
-export const AGENT_TOP_ID = "agent-entete";
+/** Au milieu de la barre du bas, sur téléphone. */
+export const AGENT_BAR_ID = "agent-barre";

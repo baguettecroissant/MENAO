@@ -7,7 +7,7 @@ import { agentRouteUrl, type AgentLink, type AgentScreen } from "@menao/core";
  */
 const SCREENS: Record<AgentScreen, string | null> = {
   accueil: "/pro",
-  demandes: "/pro/demandes",
+  demandes: "/pro-demandes",
   appels_offres: null,
   chantiers: "/pro/chantiers",
   agenda: "/pro-agenda",

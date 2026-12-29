@@ -48,8 +48,8 @@ const MISSING_HREF: Record<VisibilityCondition, string> = {
 
 /**
  * Menu de l'espace artisan, « Établi » (F-452, ADR 0614) : la plaque de l'entreprise, un objet réel
- * par rubrique, Manon et le compte en bas. « collapsed » : les objets seuls. Sans `onToggle`, c'est
- * le tiroir du téléphone : Manon et la cloche sont déjà dans la barre du haut.
+ * par rubrique, l'assistant et le compte en bas. « collapsed » : les objets seuls. Sur téléphone, la
+ * barre du bas et la feuille du compte le remplacent (`WorkbenchBar`, `WorkbenchTop`).
  */
 export function WorkbenchMenu({
   space,
@@ -57,7 +57,7 @@ export function WorkbenchMenu({
   badges,
   account,
   visibility,
-  collapsed = false,
+  collapsed,
   onToggle,
 }: {
   space: "pro" | "exemples";
@@ -65,8 +65,8 @@ export function WorkbenchMenu({
   badges: Badges;
   account: ShellAccount | null;
   visibility: Visibility | null;
-  collapsed?: boolean;
-  onToggle?: () => void;
+  collapsed: boolean;
+  onToggle: () => void;
 }) {
   const pathname = usePathname();
   const items = navFor(space, account?.role, account?.teamPosition).flatMap(
@@ -82,31 +82,24 @@ export function WorkbenchMenu({
         >
           {collapsed ? <LogoMark className="size-9" /> : <Logo />}
         </Link>
-        {onToggle && (
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-label={collapsed ? t.expand : t.collapse}
-            aria-pressed={collapsed}
-            title={collapsed ? t.expand : t.collapse}
-            className={`inline-flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-surface hover:text-foreground ${ring}`}
-          >
-            {collapsed ? (
-              <PanelLeftOpen aria-hidden="true" className="size-5" />
-            ) : (
-              <PanelLeftClose aria-hidden="true" className="size-5" />
-            )}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label={collapsed ? t.expand : t.collapse}
+          aria-pressed={collapsed}
+          title={collapsed ? t.expand : t.collapse}
+          className={`inline-flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-surface hover:text-foreground ${ring}`}
+        >
+          {collapsed ? (
+            <PanelLeftOpen aria-hidden="true" className="size-5" />
+          ) : (
+            <PanelLeftClose aria-hidden="true" className="size-5" />
+          )}
+        </button>
       </div>
 
-      <Sign
-        name={company ?? t.spaces[space]}
-        state={space === "exemples" ? { ok: false, label: t.spaces.exemples } : stateOf(visibility)}
-        href={visibility ? AVAILABILITY_HREF : null}
-        collapsed={collapsed}
-      />
-      {visibility && !collapsed && <Note visibility={visibility} />}
+      <CompanySign space={space} company={company} visibility={visibility} collapsed={collapsed} />
+      {visibility && !collapsed && <VisibilityNote visibility={visibility} />}
 
       <nav aria-label={t.nav[space]} className="wk-nav">
         <ul>
@@ -123,7 +116,7 @@ export function WorkbenchMenu({
         </ul>
       </nav>
 
-      {onToggle && <div id={AGENT_MENU_ID} className="contents" />}
+      <div id={AGENT_MENU_ID} className="contents" />
       <div className="wk-foot">
         {account && (
           <AccountMenu
@@ -137,12 +130,11 @@ export function WorkbenchMenu({
           href={(space === "pro" ? "/pro/aide" : "/contact") as Route}
           aria-label={t.help}
           title={t.help}
-          className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-foreground hover:bg-surface ${onToggle ? "size-10" : "min-h-11 px-3 text-sm font-medium"} ${ring}`}
+          className={`inline-flex size-10 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-surface ${ring}`}
         >
           <LifeBuoy aria-hidden="true" className="size-5" />
-          {!onToggle && t.help}
         </Link>
-        {onToggle && <NotificationBell />}
+        <NotificationBell />
       </div>
     </div>
   );
@@ -160,6 +152,28 @@ function stateOf(visibility: Visibility | null): SignState | null {
   if (availability?.kind === "pause" || availability?.kind === "conges")
     return { ok: false, label: availabilityLabel(availability) };
   return { ok: true, label: t.visibility.visibleShort };
+}
+
+/** La plaque de l'entreprise et l'état de sa fiche ; elle mène à ses disponibilités. */
+export function CompanySign({
+  space,
+  company,
+  visibility,
+  collapsed = false,
+}: {
+  space: "pro" | "exemples";
+  company: string | null;
+  visibility: Visibility | null;
+  collapsed?: boolean;
+}) {
+  return (
+    <Sign
+      name={company ?? t.spaces[space]}
+      state={space === "exemples" ? { ok: false, label: t.spaces.exemples } : stateOf(visibility)}
+      href={visibility ? AVAILABILITY_HREF : null}
+      collapsed={collapsed}
+    />
+  );
 }
 
 /** Plaque émaillée au nom de l'entreprise ; menu replié, ses initiales. */
@@ -216,7 +230,7 @@ const initialsOf = (name: string) =>
     .join("");
 
 /** Sous la plaque, seulement quand il y a quelque chose à faire ou à savoir sur la fiche. */
-function Note({ visibility }: { visibility: Visibility }) {
+export function VisibilityNote({ visibility }: { visibility: Visibility }) {
   const { visible, missing, publicHidden, availability } = visibility;
   if (!visible)
     return (
@@ -272,7 +286,7 @@ function NoteLink({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-function MenuLink({
+export function MenuLink({
   item,
   active,
   count,

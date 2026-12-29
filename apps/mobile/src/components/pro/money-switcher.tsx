@@ -7,6 +7,7 @@ import { BottomSheet, SHEET_CLOSED_MS } from "@/components/bottom-sheet";
 import { RoundButton } from "@/components/list-kit";
 import { PillTabs } from "@/components/pro/fiche-kit";
 import { FoldGroup, FoldRow } from "@/components/pro/fold";
+import { LinearFill } from "@/components/client-space-kit";
 import { TabHeader } from "@/components/tab-header";
 import { fr } from "@/i18n/fr";
 import { useExamplesActive } from "@/lib/examples";
@@ -66,18 +67,27 @@ export function MoneySwitcher({
 export function MoneyHeader({ switcher, add }: { switcher: ReactNode; add?: ReactNode }) {
   const examples = useExamplesActive();
   return (
-    <TabHeader
-      title={fr.tabs.money}
-      right={
-        examples ? undefined : (
+    <TabHeader title={fr.tabs.money}>
+      <View style={styles.pills}>
+        <View style={styles.pillsList}>
+          {switcher}
+          {/* Les onglets filent sous « Réglages » : ils s'effacent au lieu d'être coupés. */}
+          <LinearFill
+            horizontal
+            style={styles.fade}
+            stops={[
+              [0, theme.colors.background, 0],
+              [1, theme.colors.background],
+            ]}
+          />
+        </View>
+        {examples ? null : (
           <View style={styles.actions}>
             {add}
             <MoneySettings />
           </View>
-        )
-      }
-    >
-      {switcher}
+        )}
+      </View>
     </TabHeader>
   );
 }
@@ -126,5 +136,8 @@ function MoneySettings() {
 }
 
 const styles = StyleSheet.create({
+  pills: { flexDirection: "row", alignItems: "center", gap: theme.spacing(2) },
+  pillsList: { flex: 1, minWidth: 0, overflow: "hidden" },
+  fade: { left: undefined, right: 0, width: 34 },
   actions: { flexDirection: "row", alignItems: "center", gap: theme.spacing(2) },
 });

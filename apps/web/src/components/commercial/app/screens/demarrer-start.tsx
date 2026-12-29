@@ -290,7 +290,7 @@ function StartContent({ data }: { data: StartView }) {
       )}
       <div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
         <div className="flex max-w-3xl flex-col gap-2">
-          <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
+          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">
             {view.ready ? t.titleReady : t.title(firstName)}
           </h1>
           <p className="text-[0.9375rem] text-label sm:text-base">

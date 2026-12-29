@@ -7,15 +7,17 @@ import { usePathname } from "next/navigation";
 import { Fragment, useState } from "react";
 import { fr } from "@/i18n/fr";
 import type { ShellAccount } from "@/lib/client/shell";
+import { AGENT_BAR_ID } from "./agent-slots";
 import { barItems, isActive, type Badges } from "./nav-config";
 import { openQuickActions } from "./quick-event";
 
 const t = fr.appShell;
 
 /**
- * Barre du bas de l'espace artisan sur téléphone et tablette debout (F-454, ADR 0616) : quatre
- * rubriques selon la place dans l'entreprise, « + » au centre. Le reste est dans le menu ☰. Un
- * écran qui a sa propre barre d'action (`data-dock`) la remplace.
+ * Barre du bas de l'espace artisan sur téléphone et tablette debout (F-456, ADR 0619) : quatre
+ * rubriques selon la place dans l'entreprise, l'assistant et son petit « + » au centre (`AgentCorner`
+ * y pose son portrait). Le reste est derrière le rond du compte (`WorkbenchTop`). Un écran qui a sa
+ * propre barre d'action (`data-dock`) la remplace.
  */
 export function WorkbenchBar({
   space,
@@ -30,24 +32,30 @@ export function WorkbenchBar({
   // Rubrique touchée, allumée tout de suite, sans attendre la page.
   const [tapped, setTapped] = useState<{ href: string; from: string } | null>(null);
   const here = tapped?.from === pathname ? tapped.href : pathname;
+  const items = barItems(space, account?.role, account?.teamPosition);
+  // Un chantier commence par une demande : sans rubrique à elle, elle se compte sur Chantiers.
+  const withRequests = items.some((item) => item.badge === "requests");
   return (
     <nav aria-label={t.bar.label} className="wk-bar">
-      {barItems(space, account?.role, account?.teamPosition).map((item, index) => {
+      {items.map((item, index) => {
         const on = isActive(item, here);
         const Icon = item.icon;
-        // Un seul compteur ici : les demandes à traiter. Les messages ont le leur en haut.
-        const count = item.badge === "requests" ? (badges.requests ?? 0) : 0;
+        const badge = item.badge ?? (item.object === "casque" && !withRequests ? "requests" : null);
+        const count = badge === "requests" || badge === "messages" ? (badges[badge] ?? 0) : 0;
         return (
           <Fragment key={item.href}>
             {index === 2 && (
               <button
                 type="button"
-                aria-label={t.bar.add}
                 aria-haspopup="dialog"
                 onClick={(event) => openQuickActions(event.currentTarget)}
                 className="wk-plus"
               >
-                <Plus aria-hidden="true" className="size-7" strokeWidth={2.4} />
+                <span className="sr-only">{t.bar.add}</span>
+                <span id={AGENT_BAR_ID} className="contents" />
+                <span aria-hidden="true" className="wk-plus-sign">
+                  <Plus strokeWidth={2.4} />
+                </span>
               </button>
             )}
             <Link

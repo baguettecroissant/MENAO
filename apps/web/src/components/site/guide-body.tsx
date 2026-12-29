@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { CircleAlert, Sparkles } from "lucide-react";
 import type { GuideBlock } from "@/content/guides";
 import { frenchSpacing } from "@/lib/site/typography";
@@ -71,50 +72,77 @@ export function GuideBody({
               </Tag>
             );
           }
-          case "table":
+          case "table": {
+            // Guide des conseillers, au téléphone : trois colonnes serrées ne se lisent pas devant un
+            // artisan ; chaque ligne devient une carte (F-462).
+            const cards = look === "app" && block.head.length > 2;
             return (
-              <div
-                key={i}
-                role="group"
-                aria-label={block.caption}
-                tabIndex={0}
-                className={`overflow-x-auto border bg-surface ${style.table}`}
-              >
-                <table className="w-full border-collapse text-left text-sm sm:text-[0.9375rem]">
-                  <caption className="sr-only">{block.caption}</caption>
-                  <thead className="bg-primary-softer text-sm text-primary-strong">
-                    <tr>
-                      {block.head.map((cell) => (
-                        <th key={cell} scope="col" className="px-3 py-3 font-semibold sm:px-4">
-                          {frenchSpacing(cell)}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
+              <Fragment key={i}>
+                {cards && (
+                  <ul aria-label={block.caption} className="flex flex-col gap-3 sm:hidden">
                     {block.rows.map((row) => (
-                      <tr key={row.join("|")}>
-                        {row.map((cell, c) =>
-                          c === 0 ? (
-                            <th
-                              key={c}
-                              scope="row"
-                              className="px-3 py-3 align-top font-medium text-foreground sm:px-4"
-                            >
-                              {frenchSpacing(cell)}
-                            </th>
-                          ) : (
-                            <td key={c} className="px-3 py-3 align-top text-pretty sm:px-4">
-                              <RichText text={cell} />
-                            </td>
-                          ),
-                        )}
-                      </tr>
+                      <li
+                        key={row.join("|")}
+                        className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-card"
+                      >
+                        <p className="text-[1.125rem] leading-snug font-bold text-foreground">
+                          {frenchSpacing(row[0] ?? "")}
+                        </p>
+                        {row.slice(1).map((cell, c) => (
+                          <p key={c} className="text-base leading-normal">
+                            <span className="block text-sm font-semibold text-primary-strong">
+                              {frenchSpacing(block.head[c + 1] ?? "")}
+                            </span>
+                            <RichText text={cell} />
+                          </p>
+                        ))}
+                      </li>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+                  </ul>
+                )}
+                <div
+                  role="group"
+                  aria-label={block.caption}
+                  tabIndex={0}
+                  className={`overflow-x-auto border bg-surface ${style.table} ${cards ? "max-sm:hidden" : ""}`}
+                >
+                  <table className="w-full border-collapse text-left text-sm sm:text-[0.9375rem]">
+                    <caption className="sr-only">{block.caption}</caption>
+                    <thead className="bg-primary-softer text-sm text-primary-strong">
+                      <tr>
+                        {block.head.map((cell) => (
+                          <th key={cell} scope="col" className="px-3 py-3 font-semibold sm:px-4">
+                            {frenchSpacing(cell)}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {block.rows.map((row) => (
+                        <tr key={row.join("|")}>
+                          {row.map((cell, c) =>
+                            c === 0 ? (
+                              <th
+                                key={c}
+                                scope="row"
+                                className="px-3 py-3 align-top font-medium text-foreground sm:px-4"
+                              >
+                                {frenchSpacing(cell)}
+                              </th>
+                            ) : (
+                              <td key={c} className="px-3 py-3 align-top text-pretty sm:px-4">
+                                <RichText text={cell} />
+                              </td>
+                            ),
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Fragment>
             );
+          }
           case "periods":
             return <PeriodsFigure key={i} block={block} />;
           case "decision":

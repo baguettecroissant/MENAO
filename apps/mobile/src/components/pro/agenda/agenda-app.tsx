@@ -50,7 +50,7 @@ import { useTeamPosition } from "@/lib/team";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Skeleton, Tappable, toast } from "@/ui";
 import { theme } from "@/ui/theme";
-import { useUnderTopBar } from "@/ui/top-edge";
+import { useInTab } from "@/ui/top-edge";
 import { OfflineBanner } from "./agenda-kit";
 import { ItemCard, capitalize, type NextUp } from "./item-card";
 import { ItemSheet } from "./item-sheet";
@@ -103,7 +103,7 @@ export function AgendaApp({
   // Visite annulée avec « Proposer d'autres créneaux » : conversation du chantier (lot 6).
   const [slotsFor, setSlotsFor] = useState<string | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
-  const under = useUnderTopBar();
+  const inTab = useInTab();
   const position = useTeamPosition();
   const example = examplesActive();
   const allowed = (!position || teamCan(position, "agenda")) && !example;
@@ -244,6 +244,21 @@ export function AgendaApp({
     onOpen: setSelected,
     onAdd: add,
   };
+  // Dans l'onglet, la recherche est au bout des vues ; le « + » de la barre du bas ajoute.
+  const search = (
+    <Tappable
+      role="button"
+      aria-label={tb.searchLabel}
+      onPress={() => {
+        haptic.select();
+        setQuery("");
+        toTop();
+      }}
+      style={styles.outline}
+    >
+      <Search size={20} color={colors.foreground} />
+    </Tappable>
+  );
   const actions = (
     <>
       {searching ? null : (
@@ -294,7 +309,7 @@ export function AgendaApp({
           : undefined
       }
     >
-      {under ? <TabHeader title={t.title} right={actions} /> : null}
+      {inTab ? <TabHeader title={t.title} /> : null}
       {query !== null ? (
         <SearchPanel
           query={query}
@@ -316,6 +331,7 @@ export function AgendaApp({
                 }}
               />
             </View>
+            {inTab ? search : null}
             {allowed ? (
               <Tappable
                 role="button"

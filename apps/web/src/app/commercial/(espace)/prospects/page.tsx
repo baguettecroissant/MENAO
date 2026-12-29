@@ -1,4 +1,5 @@
 import {
+  PROSPECT_STATUSES,
   TOUR_TRADES,
   apeLabel,
   isTourTrade,
@@ -33,7 +34,9 @@ const PAGE_SIZE = 50;
 const FILTERS = ["tous", "miens", "relances", "libres"] as const;
 /** Avec une zone (ADR 0207), « Ma zone » en premier et par défaut. */
 const ZONE_FILTERS = ["zone", ...FILTERS] as const;
-type Filter = (typeof ZONE_FILTERS)[number];
+/** « Mes prospects », étape par étape (ADR 0625). */
+const STEP_FILTERS = PROSPECT_STATUSES;
+type Filter = (typeof ZONE_FILTERS)[number] | (typeof STEP_FILTERS)[number];
 
 export const metadata: Metadata = {
   title: `${fr.commercialField.terrain.title} — MENAO`,
@@ -45,6 +48,14 @@ const STATUS_TONES: Record<string, ListTone> = {
   rdv_pris: "success",
   demo_faite: "success",
   pas_interesse: "neutral",
+};
+
+/** Chez un collègue : ce qui est fait, et par qui. */
+const OTHER_TONES: Record<string, ListTone> = {
+  a_contacter: "neutral",
+  rdv_pris: "warning",
+  demo_faite: "warning",
+  pas_interesse: "danger",
 };
 
 const one = (value: string | string[] | undefined) =>
@@ -85,7 +96,9 @@ export default async function CommercialProspectsPage({
   const filters: readonly Filter[] = space.zone.length > 0 ? ZONE_FILTERS : FILTERS;
   const defaultFilter = filters[0] ?? "tous";
   const query = one(params.q)?.trim().slice(0, 100) || null;
-  const filter: Filter = filters.find((f) => f === one(params.filtre)) ?? defaultFilter;
+  const filter: Filter =
+    [...filters, ...STEP_FILTERS].find((f) => f === one(params.filtre)) ?? defaultFilter;
+  const step = STEP_FILTERS.find((s) => s === filter);
   const view = one(params.vue) === "carte" ? "carte" : "liste";
   const page = Math.max(1, Math.min(10_000, Number.parseInt(one(params.page) ?? "", 10) || 1));
   const done = one(params.retire) === "1";
@@ -128,7 +141,7 @@ export default async function CommercialProspectsPage({
   const mapped =
     space.active && view === "carte"
       ? await space.supabase.rpc("commercial_prospect_map", {
-          p_filter: filter,
+          p_filter: step ? "miens" : filter,
           p_search: query ?? undefined,
           p_ape: trade ? tourApeCodes([trade]) : undefined,
         })
@@ -145,9 +158,12 @@ export default async function CommercialProspectsPage({
     redirect(href({ page: 1 }));
   }
 
-  const { data: hotRows } = space.active
-    ? await space.supabase.rpc("commercial_hot_contacts")
-    : { data: null };
+  const mine = view === "liste" && (filter === "miens" || step !== undefined);
+  const [{ data: hotRows }, { data: stepRows }] = await Promise.all([
+    space.active ? space.supabase.rpc("commercial_hot_contacts") : { data: null },
+    space.active && mine ? space.supabase.rpc("commercial_follow_counts") : { data: null },
+  ]);
+  const stepCounts = new Map((stepRows ?? []).map((r) => [r.status, r.nombre]));
   const hotCount = hotContactCount(hotRows);
 
   return (
@@ -155,7 +171,7 @@ export default async function CommercialProspectsPage({
       <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="font-display text-[1.875rem] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[2.5rem]">
+            <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">
               {fr.commercialField.terrain.title}
             </h1>
             <SearchLink className="max-lg:hidden" />
@@ -227,9 +243,28 @@ export default async function CommercialProspectsPage({
               items={filters.map((key) => ({
                 href: href({ filtre: key, page: 1 }),
                 label: t.list.filters[key] ?? key,
-                active: key === filter,
+                active: key === filter || (key === "miens" && step !== undefined),
               }))}
             />
+
+            {mine && (
+              <nav aria-label={t.list.stepsLabel} className="grid grid-cols-4 gap-2 sm:max-w-2xl">
+                {STEP_FILTERS.map((key) => (
+                  <Link
+                    key={key}
+                    // Toucher l'étape choisie : retour à tous mes prospects.
+                    href={href({ filtre: key === filter ? "miens" : key, page: 1 })}
+                    aria-current={key === filter ? "page" : undefined}
+                    className="flex flex-col items-center gap-0.5 rounded-card bg-surface px-1 py-3 text-center shadow-card focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none aria-[current=page]:bg-foreground aria-[current=page]:text-surface"
+                  >
+                    <b className="font-heading text-xl leading-none tabular-nums">
+                      {stepCounts.get(key) ?? 0}
+                    </b>
+                    <span className="text-xs font-medium">{t.list.steps[key] ?? key}</span>
+                  </Link>
+                ))}
+              </nav>
+            )}
 
             <nav
               aria-label={t.list.tradesLabel}
@@ -302,7 +337,14 @@ export default async function CommercialProspectsPage({
                           tone: STATUS_TONES[r.status] ?? "neutral",
                         }
                       : r.followed_by_other
-                        ? { text: t.list.followedByOther, tone: "warning" as const }
+                        ? {
+                            text: !r.suivi_par
+                              ? t.list.followedByOther
+                              : r.status === "a_contacter"
+                                ? t.list.followedBy(r.suivi_par)
+                                : t.list.stepBy(t.status[r.status] ?? r.status, r.suivi_par),
+                            tone: OTHER_TONES[r.status] ?? "warning",
+                          }
                         : r.stage
                           ? { text: t.stage[r.stage] ?? r.stage, tone: "success" as const }
                           : { text: t.list.free, tone: "neutral" as const };

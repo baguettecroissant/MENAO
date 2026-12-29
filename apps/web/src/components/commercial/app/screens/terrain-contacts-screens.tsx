@@ -127,9 +127,7 @@ export function HotContactsScreen() {
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10 xl:max-w-app xl:px-10">
         <div className="flex flex-col gap-3">
-          <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight sm:text-[2rem]">
-            {t.title}
-          </h1>
+          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
           <p className="flex items-center gap-4 rounded-card bg-surface px-4 py-3 text-[0.9375rem] leading-snug shadow-card sm:px-5">
             <RealObject name="cafe" className="size-14" />
             <span className="flex-1">{t.intro}</span>
@@ -195,9 +193,7 @@ export function HotContactScreen({ params }: ScreenProps) {
           {t.back}
         </Link>
         <div className="flex flex-col gap-1">
-          <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight">
-            {view.company || "—"}
-          </h1>
+          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{view.company || "—"}</h1>
           <p className="text-sm text-label">
             {[view.trade, view.city, t.source[view.source]].filter(Boolean).join(" · ")}
           </p>

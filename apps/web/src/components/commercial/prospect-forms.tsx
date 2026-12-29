@@ -3,7 +3,7 @@
 import { PROSPECT_STATUSES } from "@menao/core";
 import { Ban, Phone, UserPlus, X } from "lucide-react";
 import { useActionState, useRef } from "react";
-import { Alert, Button, Field, Hint, SelectField, inputClasses } from "@/components/ui";
+import { Alert, Button, Field, Hint, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
 import {
@@ -59,18 +59,26 @@ export function ProspectFollowForm({
       <input type="hidden" name="id" value={id} />
       {state.success && <Alert tone="success">{state.success}</Alert>}
       {state.error && <Alert tone="error">{state.error}</Alert>}
-      <SelectField
-        key={`status-${status}`}
-        label={d.statusLabel}
-        name="status"
-        defaultValue={v?.status ?? status}
-      >
-        {PROSPECT_STATUSES.map((s) => (
-          <option key={s} value={s}>
-            {t.status[s] ?? s}
-          </option>
-        ))}
-      </SelectField>
+      <fieldset key={`status-${status}`} className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 text-sm font-medium">{d.statusLabel}</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {PROSPECT_STATUSES.map((s) => (
+            <label
+              key={s}
+              className="flex min-h-12 cursor-pointer items-center justify-center rounded-[0.875rem] border border-border bg-surface px-2 text-center text-sm font-semibold text-label has-checked:border-primary has-checked:bg-primary-soft has-checked:text-primary-strong has-focus-visible:ring-4 has-focus-visible:ring-primary/20"
+            >
+              <input
+                type="radio"
+                name="status"
+                value={s}
+                defaultChecked={(v?.status ?? status) === s}
+                className="sr-only"
+              />
+              {t.status[s] ?? s}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <Field
         key={`next-${nextActionAt}`}
         label={d.nextActionLabel}

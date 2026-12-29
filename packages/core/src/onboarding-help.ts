@@ -184,6 +184,8 @@ export type InsurerRequestInput = {
   documents: readonly InsuranceDocument[];
   /** Nom du dirigeant ; à défaut, le message est signé du nom de l'entreprise. */
   signature: string | null;
+  /** Conseiller MENAO mis en copie (F-463) : l'assureur est prié de répondre à tous. */
+  advisorName?: string | null;
 };
 
 const DECENNALE_LINE =
@@ -225,6 +227,12 @@ export function buildInsurerRequest(input: InsurerRequestInput): { subject: stri
     input.siret ? `${company} · SIRET ${formatSiret(input.siret)}` : company,
     "Contrat n° : [à compléter]",
     "",
+    ...(input.advisorName?.trim()
+      ? [
+          `Merci de « répondre à tous » : ${input.advisorName.trim()}, mon conseiller MENAO, est en copie et m’aide à finir mon inscription.`,
+          "",
+        ]
+      : []),
     "Bien cordialement,",
     input.signature?.trim() || company,
   ];
@@ -232,8 +240,9 @@ export function buildInsurerRequest(input: InsurerRequestInput): { subject: stri
 }
 
 /** Lien qui ouvre la messagerie de l'artisan, message rempli ; l'adresse peut rester vide. */
-export function insurerMailto(to: string, subject: string, body: string): string {
-  return `mailto:${to.trim()}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+export function insurerMailto(to: string, subject: string, body: string, cc?: string): string {
+  const copy = cc?.trim() ? `cc=${encodeURIComponent(cc.trim())}&` : "";
+  return `mailto:${to.trim()}?${copy}subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 /**

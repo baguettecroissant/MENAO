@@ -169,7 +169,7 @@ export function SecretarySettings({
     <div className="flex flex-col gap-4">
       <p className="text-sm text-label">{tl.lead}</p>
       {/* Reste sous les yeux pendant qu'on descend dans la page. */}
-      <div className="pointer-events-none sticky top-[8.5rem] z-20 -mt-4 -mb-1 flex h-0 justify-end lg:top-[4.75rem]">
+      <div className="pointer-events-none sticky top-[4.75rem] z-20 -mt-4 -mb-1 flex h-0 justify-end">
         <span
           role="status"
           className={`pointer-events-auto inline-flex h-10 -translate-y-16 items-center gap-1.5 rounded-pill text-sm font-semibold whitespace-nowrap ${

@@ -540,7 +540,13 @@ function build(today: string, now: Date): Portfolio {
             : null;
     addProspect(420 + i, named, "mine", { status, next });
   });
-  names.slice(219, 219 + OTHER_COUNT).forEach((named, i) => addProspect(600 + i, named, "other"));
+  names.slice(219, 219 + OTHER_COUNT).forEach((named, i) =>
+    // Chez un collègue : son étape se voit, pas ses notes (ADR 0625).
+    addProspect(600 + i, named, "other", {
+      status: pick(["a_contacter", "demo_faite", "pas_interesse", "rdv_pris"] as const, i),
+      next: null,
+    }),
+  );
   names.slice(219 + OTHER_COUNT).forEach((named, i) => addProspect(700 + i, named, "free"));
 
   // Tournées passées : l'inscrit du jour et les prospects vus autour de lui.

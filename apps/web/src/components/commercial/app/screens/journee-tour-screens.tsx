@@ -2,7 +2,7 @@
 
 import { tourSummary, type TourOutcome, sireneDisplayName } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, DoorClosed, Map as MapIcon, Phone, QrCode } from "lucide-react";
+import { ArrowLeft, ChevronRight, DoorClosed, Map as MapIcon, Phone, QrCode } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -56,7 +56,11 @@ export function TourScreen() {
   if (view.kind === "tour") {
     return (
       <main className="bg-background">
-        <div className="px-4 py-5 sm:px-6 sm:py-8">
+        {/* Le titre laisse la place aux icônes du haut ; l'arrêt en cours vient dessous. */}
+        <div className="flex flex-col gap-4 px-4 py-6 sm:px-6 sm:py-8">
+          <h1 className="mx-auto w-full max-w-xl text-[2rem] leading-[1.05] sm:text-[2.5rem]">
+            {t.title}
+          </h1>
           <TourStopView tour={view.tour} link={view.link} />
         </div>
       </main>
@@ -68,7 +72,7 @@ export function TourScreen() {
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h1 className="font-display text-[1.875rem] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[2.5rem]">
+          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">
             {fr.commercialField.terrain.title}
           </h1>
           {/* Liste, carte et tournée : trois vues du terrain (ADR 0427). */}
@@ -175,13 +179,18 @@ export function TourSummaryScreen({ params }: ScreenProps) {
   return (
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-6 sm:py-10">
-        <p className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
+        <Link
+          href={"/commercial/tournee" as Route}
+          className="inline-flex items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft aria-hidden="true" className="size-4" />
+          {fr.commercialField.tour.title}
+        </Link>
+        <p className="mt-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
           {t.when(formatDayFull(tour.created_at))}
           {tour.ended_at ? ` · ${formatTime(tour.created_at)} – ${formatTime(tour.ended_at)}` : ""}
         </p>
-        <h1 className="text-[1.875rem] leading-tight font-medium tracking-tight">
-          {t.title(view.firstName)}
-        </h1>
+        <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title(view.firstName)}</h1>
         <section
           aria-label={t.funnelLabel}
           className="flex flex-col gap-2.5 rounded-card border border-border bg-surface p-4"

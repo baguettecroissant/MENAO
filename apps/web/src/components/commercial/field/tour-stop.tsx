@@ -197,7 +197,11 @@ export function TourStopView({ tour, link }: { tour: Tour; link: string | null }
               {t.call}
             </a>
           )}
-          <ButtonLink href={"/commercial/montrer" as Route} variant="dark" className="flex-1">
+          <ButtonLink
+            href={"/commercial/montrer" as Route}
+            variant="dark"
+            className="flex-1 px-3 whitespace-nowrap"
+          >
             <Smartphone aria-hidden="true" className="size-4" />
             {t.show}
           </ButtonLink>

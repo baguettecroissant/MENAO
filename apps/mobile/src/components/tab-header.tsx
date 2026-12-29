@@ -4,13 +4,14 @@ import { useCallback, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AvatarImage } from "@/components/avatar";
 import { Logo } from "@/components/logo";
+import { TitleActions } from "@/components/pro/title-actions";
 import { fr } from "@/i18n/fr";
 import { useProfileSummary } from "@/lib/profile-summary";
 import { useSession } from "@/lib/session";
 import { useUnread } from "@/lib/unread";
 import { useNarrow } from "@/lib/use-narrow";
 import { theme } from "@/ui/theme";
-import { useUnderTopBar } from "@/ui/top-edge";
+import { useInTab } from "@/ui/top-edge";
 
 const { colors, font, radius, spacing } = theme;
 /** Au-delà, le titre passe sous les boutons au lieu de s'écraser à côté (« Faire vérifier… »). */
@@ -20,28 +21,25 @@ const LONG_TITLE = 18;
  * En-tête des onglets, comme les maquettes (« Dashboard », « Mes chantiers », « Devis ») : grand
  * titre et sous-titre, cloche des notifications avec sa pastille, photo du compte qui ouvre
  * « Mon compte ». Artisan : les messages, qui n'ont plus d'onglet (ADR 0188), avec leur pastille.
- * `children` : contenu sous le sous-titre (compteurs, lien). Sous la barre fixe de l'artisan (F-455),
- * qui a déjà les messages, la cloche et le menu : la date, le titre et les boutons de la page.
+ * `children` : contenu sous le sous-titre (compteurs, lien). Onglets de l'artisan (F-456) : le titre
+ * et, à sa droite, les messages, la cloche et le rond du compte (`TitleActions`).
  */
 export function TabHeader({
   title,
   subtitle,
   eyebrow,
-  right,
   children,
 }: {
   title: string;
   subtitle?: string;
   /** Petite ligne au-dessus du titre (date du jour de l'accueil, ADR 0245). */
   eyebrow?: string;
-  /** Boutons de la page à droite du titre (recherche, filtres), sous la barre fixe seulement. */
-  right?: ReactNode;
   children?: ReactNode;
 }) {
   const { notifications, messages, refresh } = useUnread();
   const { space } = useSession();
   const profile = useProfileSummary();
-  const under = useUnderTopBar();
+  const inTabs = useInTab();
   // Retour sur l'onglet : pastille de la cloche à jour.
   useFocusEffect(
     useCallback(() => {
@@ -107,21 +105,29 @@ export function TabHeader({
       {title}
     </Text>
   );
-  if (under) {
+  if (inTabs) {
     return (
-      <View style={styles.header}>
+      <View style={[styles.header, styles.headerTabs]}>
         <View style={styles.top}>
-          <View style={styles.texts}>
-            {eyebrow ? <Text style={styles.eyebrowUnder}>{eyebrow}</Text> : null}
+          {eyebrow ? (
+            <Text style={[styles.eyebrow, styles.texts]}>{eyebrow}</Text>
+          ) : (
             <Text
               role="heading"
-              style={[styles.title, styles.titleUnder, tight && styles.titleTight]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={[styles.title, styles.titleTab, styles.texts, tight && styles.titleTight]}
             >
               {title}
             </Text>
-          </View>
-          {right}
+          )}
+          <TitleActions />
         </View>
+        {eyebrow ? (
+          <Text role="heading" style={[styles.title, styles.titleTab, styles.titleStacked]}>
+            {title}
+          </Text>
+        ) : null}
         {subtitle ? <Text style={[styles.subtitle, styles.subtitleBelow]}>{subtitle}</Text> : null}
         {children}
       </View>
@@ -167,17 +173,13 @@ export function TabHeader({
 
 const styles = StyleSheet.create({
   header: { gap: spacing(2.5) },
+  headerTabs: { marginTop: -spacing(3) },
+  titleStacked: { marginTop: -spacing(2.5) },
   top: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
   texts: { flex: 1, gap: spacing(0.5) },
   stacked: { gap: spacing(1), marginTop: -spacing(1) },
   eyebrow: { fontFamily: font.semibold, fontSize: 14, color: colors["muted-foreground"] },
-  eyebrowUnder: {
-    fontFamily: font.semibold,
-    fontSize: 14,
-    lineHeight: 19,
-    color: colors["muted-foreground"],
-  },
-  titleUnder: { fontSize: 31, lineHeight: 36, letterSpacing: -1 },
+  titleTab: { fontSize: 31, lineHeight: 36, letterSpacing: -1 },
   title: {
     fontFamily: font.display,
     fontSize: 32,

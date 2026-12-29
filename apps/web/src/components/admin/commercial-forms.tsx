@@ -1,6 +1,6 @@
 "use client";
 
-import { COMMERCIAL_SECTORS, formatZoneCodes, parseZoneCodes, sectorOfZone } from "@menao/core";
+import { COMMERCIAL_TERRITORIES, formatZoneCodes, parseZoneCodes, sectorOfZone } from "@menao/core";
 import { useActionState, useRef, useState } from "react";
 import { Alert, Button, Field, FieldError, Hint, SelectField, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -265,7 +265,7 @@ export function CommercialZoneForm({
       <div role="group" aria-label={d.sectorsLabel} className="flex flex-col gap-1.5">
         <span className="text-sm font-medium">{d.sectorsLabel}</span>
         <div className="flex flex-wrap gap-2">
-          {COMMERCIAL_SECTORS.map((sector) => (
+          {COMMERCIAL_TERRITORIES.map((sector) => (
             <button
               key={sector.number}
               type="button"

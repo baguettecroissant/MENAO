@@ -24,7 +24,7 @@ const { colors, font, radius, spacing } = theme;
  */
 const SCREEN_HREF: Partial<Record<AssistantScreen, string>> = {
   accueil: "/pro",
-  demandes: "/pro/demandes",
+  demandes: "/pro-demandes",
   chantiers: "/pro/chantiers",
   agenda: "/pro-agenda",
   disponibilites: "/pro-disponibilites",

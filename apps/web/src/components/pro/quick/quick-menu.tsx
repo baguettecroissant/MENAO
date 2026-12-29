@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Mic, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { QUICK_EVENT } from "@/components/app-shell/quick-event";
 import { AssistantFace, useAssistant } from "@/components/pro/assistant";
@@ -24,7 +24,7 @@ export type QuickAction = {
 };
 
 /**
- * « Que voulez-vous faire ? » (F-454, ADR 0616) : tout ce qui s'ajoute, au même endroit. Une feuille
+ * « Que voulez-vous faire ? » (F-454, F-456) : l'assistant d'abord, puis tout ce qui s'ajoute. Une feuille
  * qui monte du bas sur téléphone, un menu sous le bouton « Nouveau » sur ordinateur.
  */
 export function QuickMenu({
@@ -52,8 +52,8 @@ export function QuickMenu({
       const from = (event as CustomEvent<DOMRect>).detail;
       dialog.style.setProperty("--quick-top", `${from.bottom + 10}px`);
       dialog.style.setProperty("--quick-right", `${window.innerWidth - from.right}px`);
-      // Elle n'est là que pour qui y a droit : son portrait est dans la page, ou pas.
-      setReachable(document.querySelector(".agent-bell, .wk-manon") !== null);
+      // L'assistant n'est là que pour qui y a droit : son portrait est dans la page, ou pas.
+      setReachable(document.querySelector(".wk-plus-face, .wk-manon") !== null);
       setStep(null);
       opened.current?.();
       dialog.showModal();
@@ -95,8 +95,33 @@ export function QuickMenu({
           </div>
         ) : (
           <>
-            <h2 className="quick-title">{t.title}</h2>
-            <div className="quick-list" data-lead>
+            <div className="flex items-baseline gap-3 pr-5">
+              <h2 className="quick-title flex-1">{t.title}</h2>
+              <button
+                type="button"
+                onClick={close}
+                className={`min-h-11 rounded-md px-1 text-[0.9375rem] font-medium text-muted-foreground lg:hidden ${focusRing}`}
+              >
+                {fr.appShell.close}
+              </button>
+            </div>
+            {reachable && (
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  callAgent();
+                }}
+                className={`quick-assistant ${focusRing}`}
+              >
+                <AssistantFace className="size-[3.25rem] rounded-full" />
+                <span className="flex-1 text-left">{t.assistant(name)}</span>
+                <span aria-hidden="true" className="quick-mic">
+                  <Mic className="size-6" />
+                </span>
+              </button>
+            )}
+            <div className="quick-list">
               {actions.map((action) => (
                 <FoldRow
                   key={action.key}
@@ -108,19 +133,6 @@ export function QuickMenu({
                 />
               ))}
             </div>
-            {reachable && (
-              <button
-                type="button"
-                onClick={() => {
-                  close();
-                  callAgent();
-                }}
-                className={`quick-manon ${focusRing}`}
-              >
-                <AssistantFace className="agent-bell-object" />
-                {t.assistant(name)}
-              </button>
-            )}
           </>
         )}
       </div>

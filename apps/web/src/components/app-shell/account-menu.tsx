@@ -16,8 +16,7 @@ const t = fr.clientApp;
 /**
  * Menu du compte : nom, type de compte, liens de l'espace et déconnexion. « sidebar » : carte en
  * bas du menu latéral (ordinateur), menu ouvert vers le haut ; « compact » : avatar de la barre du
- * haut (mobile) ; « menu » : photo et nom seuls, dans le menu de l'espace artisan (ADR 0614) ; « floating » : photo en pastille posée sur la page, à côté de la cloche (téléphone
- * du conseiller, sans barre du haut, ADR 0428). Se ferme en naviguant, avec Échap ou au clic en dehors.
+ * haut (mobile) ; « menu » : photo et nom seuls, dans le menu de l'espace artisan (ADR 0614). Se ferme en naviguant, avec Échap ou au clic en dehors.
  */
 export function AccountMenu({
   account,
@@ -27,7 +26,7 @@ export function AccountMenu({
 }: {
   account: ShellAccount;
   links: readonly { href: string; label: string }[];
-  variant?: "compact" | "sidebar" | "menu" | "floating";
+  variant?: "compact" | "sidebar" | "menu";
   collapsed?: boolean;
 }) {
   const pathname = usePathname();
@@ -44,7 +43,6 @@ export function AccountMenu({
       : null;
   const roleLabel = member ? fr.pro.team.roles[member] : fr.roles[account.role];
   const sidebar = variant === "sidebar" || variant === "menu";
-  const floating = variant === "floating";
 
   // Reconnexion dans le même onglet : les lectures automatiques reprennent (F-326).
   useEffect(() => clearSigningOut(), []);
@@ -88,12 +86,10 @@ export function AccountMenu({
         className={`flex items-center rounded-pill hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none aria-expanded:bg-background ${
           sidebar
             ? `w-full gap-3 rounded-xl p-2 text-left ${collapsed ? "justify-center" : ""}`
-            : floating
-              ? "size-11 justify-center border border-border bg-surface/95 p-0.5 shadow-raised backdrop-blur"
-              : "gap-1 p-1"
+            : "gap-1 p-1"
         }`}
       >
-        {avatar(sidebar || floating ? "size-10" : "size-9")}
+        {avatar(sidebar ? "size-10" : "size-9")}
         {sidebar && !collapsed && (
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-sm font-medium">{name}</span>
@@ -107,7 +103,7 @@ export function AccountMenu({
           !collapsed && (
             <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
           )
-        ) : floating ? null : (
+        ) : (
           <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" />
         )}
       </button>

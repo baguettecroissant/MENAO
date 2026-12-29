@@ -1,4 +1,4 @@
-import { buildInsurerRequest, type InsuranceDocument } from "@menao/core";
+import type { InsuranceDocument } from "@menao/core";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { Card, focusRing } from "@/components/ui";
@@ -23,13 +23,15 @@ export async function InsurerRequestStep({
 }) {
   const from: InsuranceDocument = type === "rc_pro" ? "rc_pro" : "decennale";
   const { supabase, userId, artisan, tradeCodes } = await getOnboardingContext();
-  const [{ data: trades }, { data: profile }] = await Promise.all([
+  const [{ data: trades }, { data: profile }, { data: advisors }] = await Promise.all([
     supabase
       .from("trades")
       .select("label")
       .in("code", tradeCodes.length ? tradeCodes : ["-"])
       .order("sort_order"),
     supabase.from("profiles").select("first_name, last_name").eq("user_id", userId).single(),
+    // Le conseiller qui l'a inscrit, mis en copie (F-463).
+    supabase.rpc("my_signup_advisor"),
   ]);
   const input = {
     companyName: artisan.nom_commercial || artisan.raison_sociale || "",
@@ -37,9 +39,6 @@ export async function InsurerRequestStep({
     tradeLabels: (trades ?? []).map((trade) => trade.label),
     signature: [profile?.first_name, profile?.last_name].filter(Boolean).join(" ").trim() || null,
   };
-  // Les deux messages possibles, calculés ici : le choix « aussi la RC Pro » bascule de l'un à l'autre.
-  const both = buildInsurerRequest({ ...input, documents: ["decennale", "rc_pro"] });
-  const alone = buildInsurerRequest({ ...input, documents: [from] });
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
@@ -58,7 +57,7 @@ export async function InsurerRequestStep({
             </h2>
             <p className="text-label">{t.intro}</p>
           </div>
-          <InsurerRequest both={both} alone={alone} />
+          <InsurerRequest input={input} from={from} advisor={advisors?.[0] ?? null} />
         </section>
       </Card>
     </div>

@@ -370,8 +370,9 @@ export function AgendaBoard({
         className={`mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6 sm:px-6 lg:py-8 xl:max-w-app xl:px-10`}
       >
         <div className="flex flex-wrap items-center gap-x-4 gap-y-4">
-          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
-          <div className="ml-auto flex items-center gap-2">
+          {/* Téléphone (F-456) : le titre seul, puis les vues, la recherche et les disponibilités. */}
+          <h1 className="text-[2rem] leading-[1.05] max-lg:w-full sm:text-[2.5rem]">{t.title}</h1>
+          <div className="ml-auto flex items-center gap-2 max-lg:order-2">
             <button
               type="button"
               onClick={() => {
@@ -406,7 +407,7 @@ export function AgendaBoard({
               <button
                 type="button"
                 onClick={() => openNew(newDay)}
-                className={`${buttonClasses({ block: false })} min-h-11 px-4`}
+                className={`${buttonClasses({ block: false })} min-h-11 px-4 max-lg:hidden`}
               >
                 <Plus aria-hidden="true" className="size-5" />
                 {tb.newItem}
@@ -414,10 +415,10 @@ export function AgendaBoard({
             )}
           </div>
 
-          <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-3">
+          <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-3 max-lg:contents">
             <nav
               aria-label={tb.viewsLabel}
-              className="grid grid-cols-3 gap-1 rounded-pill bg-border/45 p-1 max-sm:w-full xl:order-last xl:ml-auto"
+              className="grid grid-cols-3 gap-1 rounded-pill bg-border/45 p-1 max-lg:order-1 max-sm:flex-1 max-sm:grid-cols-[repeat(3,auto)] xl:order-last xl:ml-auto"
             >
               {AGENDA_VIEWS.map((v) => (
                 <NavLink
@@ -425,7 +426,7 @@ export function AgendaBoard({
                   href={hrefFor(v, date)}
                   scroll={false}
                   aria-current={v === view ? "page" : undefined}
-                  className={`inline-flex min-h-10 items-center justify-center rounded-pill px-4 text-[0.9375rem] font-semibold focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
+                  className={`inline-flex min-h-10 items-center justify-center rounded-pill px-4 text-[0.9375rem] font-semibold max-sm:px-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
                     v === view
                       ? "bg-surface text-foreground shadow-card"
                       : "text-muted-foreground hover:text-foreground"
@@ -437,7 +438,7 @@ export function AgendaBoard({
             </nav>
             {/* La liste défile : pas de période à changer sur téléphone et tablette. */}
             <div
-              className={`flex min-w-0 items-center gap-1 ${listOnly ? "max-xl:hidden" : "max-sm:w-full"}`}
+              className={`flex min-w-0 items-center gap-1 max-lg:order-3 ${listOnly ? "max-xl:hidden" : "max-sm:w-full"}`}
             >
               <NavLink
                 href={hrefFor(view, shiftAgendaDate(view, date, -1))}
@@ -458,18 +459,29 @@ export function AgendaBoard({
               >
                 <ChevronRight aria-hidden="true" className="size-5" />
               </NavLink>
+              {/* Le mois n'a pas de jour où toucher « + », contrairement au planning. */}
+              {editable && (
+                <button
+                  type="button"
+                  onClick={() => openNew(newDay)}
+                  aria-label={tb.newItem}
+                  className={`${iconButton} lg:hidden`}
+                >
+                  <Plus aria-hidden="true" className="size-5" />
+                </button>
+              )}
             </div>
             {away && (
               <NavLink
                 href={hrefFor(view, today)}
                 scroll={false}
-                className={`inline-flex min-h-11 items-center rounded-pill border border-border bg-surface px-4 text-[0.9375rem] font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${view === "chantiers" ? "max-xl:hidden" : ""}`}
+                className={`inline-flex min-h-11 items-center rounded-pill border border-border bg-surface px-4 text-[0.9375rem] font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none max-lg:order-3 ${view === "chantiers" ? "max-xl:hidden" : ""}`}
               >
                 {tb.today}
               </NavLink>
             )}
             {view === "mois" && nextFree && (
-              <p className="text-[0.9375rem] text-muted-foreground">
+              <p className="text-[0.9375rem] text-muted-foreground max-lg:order-3">
                 {tb.nextFree}{" "}
                 <NavLink
                   href={hrefFor("semaine", nextFree)}
@@ -481,7 +493,7 @@ export function AgendaBoard({
               </p>
             )}
             {people && (
-              <label className="flex items-center gap-2 text-[0.9375rem] font-medium">
+              <label className="flex items-center gap-2 text-[0.9375rem] font-medium max-lg:order-3">
                 <span className="sr-only">{tb.team.label}</span>
                 <select
                   value={person ?? ""}

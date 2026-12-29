@@ -1153,6 +1153,10 @@ const texts = {
       message: "Message",
       withRcPro: "Demander aussi la RC Pro",
       withRcProHint: "Souvent chez le même assureur.",
+      // Conseiller en copie (F-463, ADR 0626).
+      advisor: (name: string) => `Mettre ${name} en copie`,
+      advisorHint: (email: string) =>
+        `Votre conseiller reçoit aussi la réponse et vous aide à finir. ${email}`,
       privacy:
         "Le message part de votre messagerie, à votre nom : MENAO ne l'envoie pas à votre place.",
       send: "Envoyer avec ma messagerie",
@@ -3315,6 +3319,9 @@ const texts = {
     title: "Demandes",
     // Onglet « Demandes » (ADR 0130), refonte « Nette » (lot 3) : chiffres puis deux groupes.
     openTitle: "À traiter",
+    // En tête et en bas de Chantiers (F-456).
+    newTitle: "Nouvelles demandes",
+    allTitle: "Toutes les demandes",
     doneTitle: "Déjà traitées",
     toAnswer: "pour répondre",
     swipeHint: "Glissez une demande vers la gauche pour proposer un rendez-vous.",
@@ -7227,10 +7234,9 @@ const texts = {
    * Page ouverte par la photo de l'en-tête (lot 105, ADR 0449), à la place de « Mon profil » : la
    * disponibilité, deux portes (Ma vitrine, Mon entreprise), puis les réglages personnels.
    */
-  /** Menu ☰ de l'artisan (F-455), mêmes mots que sur le site (`appShell`). */
+  /** Menu du compte de l'artisan (F-455, F-456), mêmes mots que sur le site (`appShell`). */
   proMenu: {
     label: "Navigation de l'espace artisan",
-    close: "Fermer le menu",
     secretary: "Appels",
     help: "Aide et support",
     example: "Exemples",
@@ -7252,7 +7258,7 @@ const texts = {
   },
   proMe: {
     title: "Moi",
-    /** Bouton ☰ de la barre du haut (F-455). */
+    /** Rond du compte, à droite du titre des onglets (F-456). */
     menu: "Menu",
     availability: {
       on: "Disponible · fiche visible",
