@@ -83,8 +83,10 @@ export async function CompanyPapers({ type: asked }: { type?: string }) {
             .filter((doc) => doc.type === line.type && (doc.status as string) !== "remplace")
             .sort((a, b) => Number(b.status === "valide") - Number(a.status === "valide"));
           const current = papers[0];
-          // Remplacement d'une pièce encore valable : ce qu'il devient se lit sans ouvrir la ligne.
-          const replacing = line.state === "ok" ? line.replacement : null;
+          // Remplacement déposé : ce qu'il devient se lit sans ouvrir la ligne. Refusé, il passe
+          // avant l'échéance de la pièce, qui reste écrite à côté.
+          const replacing =
+            line.state === "ok" || line.replacement === "refuse" ? line.replacement : null;
           const mark = MARK[replacing === "refuse" ? "refused" : line.state];
           const Icon = mark.icon;
           const until = line.dateFin
@@ -106,7 +108,9 @@ export async function CompanyPapers({ type: asked }: { type?: string }) {
               <span
                 className={`font-medium ${replacing === "refuse" ? "text-danger" : "text-primary-strong"}`}
               >
-                {p.replacement[replacing]}
+                {line.state === "ok"
+                  ? p.replacement[replacing]
+                  : `${t.compliance.expiresIn(line.daysLeft ?? -1)} · ${p.replacement[replacing].toLowerCase()}`}
               </span>
             ) : (
               <>

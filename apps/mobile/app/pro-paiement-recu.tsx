@@ -30,7 +30,7 @@ import { useFocusData } from "@/lib/use-focus-data";
 import { theme } from "@/ui/theme";
 
 const t = fr.proLiveMoney.received;
-const { colors, font, radius, spacing } = theme;
+const { colors, font, spacing } = theme;
 
 /** Confettis légers : positions et couleurs fixes, une seule chute douce à l'ouverture. */
 const CONFETTI = [
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
   },
   card: {
     alignSelf: "stretch",
-    borderRadius: radius.card,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

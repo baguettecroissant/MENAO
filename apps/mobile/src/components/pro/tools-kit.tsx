@@ -21,6 +21,8 @@ import { fromIsoDate, toIsoDate } from "@/lib/dates";
 import { formatDay } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
 import { FramedInput } from "@/ui/framed-input";
+import { useInk } from "@/ui/ink";
+import { useErrorReveal } from "@/ui/reveal";
 import { theme } from "@/ui/theme";
 import { TAG_TONES, type FicheTone } from "./fiche-kit";
 
@@ -53,8 +55,9 @@ function FieldFrame({
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
+  const box = useErrorReveal(error);
   return (
-    <View style={[styles.field, style]}>
+    <View ref={box} style={[styles.field, style]}>
       {labelHidden ? null : labelRight ? (
         <View style={styles.labelRow}>
           <Text style={[styles.label, styles.labelGrow]}>{label}</Text>
@@ -76,6 +79,7 @@ function FieldFrame({
 /** Champ de saisie des maquettes : 48 px, coins de 12 px, texte en 16 points. */
 export function ToolField({
   label,
+  labelHidden,
   labelRight,
   hint,
   error,
@@ -86,6 +90,8 @@ export function ToolField({
   ...input
 }: TextInputProps & {
   label: string;
+  /** Le titre juste au-dessus dit déjà le libellé. */
+  labelHidden?: boolean;
   /** Lien aligné à droite du libellé (« Mot de passe oublié ? » : refonte « Nette », lot 13). */
   labelRight?: ReactNode;
   hint?: string;
@@ -120,7 +126,14 @@ export function ToolField({
     />
   );
   return (
-    <FieldFrame label={label} labelRight={labelRight} hint={hint} error={error} style={style}>
+    <FieldFrame
+      label={label}
+      labelRight={labelRight}
+      labelHidden={labelHidden}
+      hint={hint}
+      error={error}
+      style={style}
+    >
       {trailing ? (
         <View>
           {field}
@@ -241,10 +254,13 @@ export function DateField({
   date,
   minDate,
   onDate,
+  labelHidden,
   error,
   style,
 }: {
   label: string;
+  /** Le titre juste au-dessus dit déjà le libellé. */
+  labelHidden?: boolean;
   /** AAAA-MM-JJ, ou vide. */
   date: string;
   minDate: string;
@@ -257,6 +273,7 @@ export function DateField({
     return (
       <ToolField
         label={label}
+        labelHidden={labelHidden}
         value={date}
         onChangeText={onDate}
         placeholder={t.datePlaceholder}
@@ -268,7 +285,7 @@ export function DateField({
   }
   const value = fromIsoDate(date || minDate);
   return (
-    <FieldFrame label={label} error={error} style={style}>
+    <FieldFrame label={label} labelHidden={labelHidden} error={error} style={style}>
       {Platform.OS === "ios" ? (
         <View
           accessible
@@ -357,11 +374,14 @@ export function ToolSwitch({
   value,
   onChange,
   disabled = false,
+  tone = "success",
 }: {
   label: string;
   value: boolean;
   onChange: (value: boolean) => void;
   disabled?: boolean;
+  /** « primary » : bleu, dans « Mes disponibilités » comme sur le site. */
+  tone?: "success" | "primary";
 }) {
   return (
     <Switch
@@ -373,8 +393,10 @@ export function ToolSwitch({
         haptic.select();
         onChange(next);
       }}
-      trackColor={{ true: colors.success, false: colors["border-strong"] }}
+      trackColor={{ true: colors[tone], false: colors["border-strong"] }}
       thumbColor={colors.surface}
+      // iOS le colle en haut de sa rangée : au milieu, à côté de son libellé.
+      style={styles.switch}
       // Version web : même pastille blanche, piste verte.
       {...(Platform.OS === "web" ? { activeThumbColor: colors.surface } : null)}
     />
@@ -393,6 +415,7 @@ export function ChoiceCards<V extends string>({
   value: V;
   onChange: (value: V) => void;
 }) {
+  const ink = useInk();
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -411,7 +434,7 @@ export function ChoiceCards<V extends string>({
               }}
               style={({ pressed }) => [
                 styles.choice,
-                on && styles.choiceOn,
+                on && [styles.choiceOn, { borderColor: ink }],
                 pressed && styles.pressed,
               ]}
             >
@@ -513,6 +536,7 @@ export function CheckRow({
   error?: string;
   children?: ReactNode;
 }) {
+  const ink = useInk();
   const row = (
     <Pressable
       role="checkbox"
@@ -524,7 +548,7 @@ export function CheckRow({
       }}
       style={({ pressed }) => [styles.check, pressed && styles.pressed]}
     >
-      <View style={[styles.box, checked && styles.boxOn]}>
+      <View style={[styles.box, checked && { borderColor: ink, backgroundColor: ink }]}>
         {checked ? <Check size={14} color={colors["primary-foreground"]} strokeWidth={3} /> : null}
       </View>
       <View style={styles.checkBody}>
@@ -542,6 +566,7 @@ export function CheckRow({
 }
 
 const styles = StyleSheet.create({
+  switch: { alignSelf: "center" },
   field: { gap: spacing(1.5) },
   label: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
   labelRow: { flexDirection: "row", alignItems: "baseline", gap: spacing(3) },
@@ -647,7 +672,6 @@ const styles = StyleSheet.create({
   // Bordure de 2 px : la marge intérieure perd 1 px, la carte garde sa taille.
   choiceOn: {
     borderWidth: 2,
-    borderColor: colors.foreground,
     paddingVertical: 11,
     paddingHorizontal: 13,
   },
@@ -671,7 +695,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  boxOn: { borderColor: colors.foreground, backgroundColor: colors.foreground },
   checkBody: { flex: 1, paddingTop: 2 },
   checkLabel: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: colors.foreground },
 });

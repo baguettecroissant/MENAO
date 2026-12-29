@@ -17,17 +17,21 @@ import { theme } from "@/ui/theme";
  * encore vide. Décor seul, le texte à côté porte le sens (F-376, ADR 0546).
  */
 const OBJECTS = {
+  attestation: require("../../assets/objects/attestation.webp"),
   cafe: require("../../assets/objects/cafe.webp"),
   carte: require("../../assets/objects/carte.webp"),
   casque: require("../../assets/objects/casque.webp"),
   chemise: require("../../assets/objects/chemise.webp"),
   cles: require("../../assets/objects/cles.webp"),
+  cocarde: require("../../assets/objects/cocarde.webp"),
   colis: require("../../assets/objects/colis.webp"),
+  combine: require("../../assets/objects/combine-claire.webp"),
   ephemeride: require("../../assets/objects/ephemeride.webp"),
   etoile: require("../../assets/objects/etoile.webp"),
   lettre: require("../../assets/objects/lettre.webp"),
   manon: require("../../assets/objects/manon.webp"),
   planchette: require("../../assets/objects/planchette.webp"),
+  plume: require("../../assets/objects/plume.webp"),
   recu: require("../../assets/objects/recu.webp"),
   signature: require("../../assets/objects/signature.webp"),
   sonnette: require("../../assets/objects/sonnette.webp"),

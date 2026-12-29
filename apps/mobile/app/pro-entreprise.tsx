@@ -1,6 +1,6 @@
 import { frenchVatNumber } from "@menao/core";
 import { router, type Href } from "expo-router";
-import { ChevronRight, MapPin, Receipt, Wrench, type LucideIcon } from "lucide-react-native";
+import { ChevronRight, MapPin, ReceiptEuro, Wrench, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { PageHead } from "@/components/pro/dossier-kit";
@@ -34,7 +34,7 @@ import { deskStyles, useDesk, withDesk } from "@/components/scene/desk";
 import { withTeamPermission } from "@/components/team-gate";
 
 const t = fr.proCompany;
-const { colors, font, radius, spacing } = theme;
+const { colors, font, spacing } = theme;
 
 type Message = { tone: "error" | "success" | "info"; text: string } | null;
 
@@ -162,7 +162,7 @@ function CompanyContent({
             <LinkRow icon={Wrench} title={t.trades} hint={t.tradesHint} href="/pro-metiers" />
             <LinkRow icon={MapPin} title={t.zone} hint={t.zoneHint} href="/pro-zone" border />
             {/* Lot 118 (ADR 0502) : régime de TVA et mentions des factures. */}
-            <LinkRow icon={Receipt} title={t.vat} hint={t.vatHint} href="/pro-tva" border />
+            <LinkRow icon={ReceiptEuro} title={t.vat} hint={t.vatHint} href="/pro-tva" border />
           </View>
         </>
       ) : null}
@@ -205,6 +205,7 @@ function SiretCard({ company, onChange }: { company: Company; onChange: () => Pr
       {editable ? (
         <ToolField
           label={t.siret}
+          labelHidden
           value={siret}
           onChangeText={setSiret}
           keyboardType="number-pad"
@@ -340,7 +341,7 @@ const styles = StyleSheet.create({
   text: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
   links: {
     overflow: "hidden",
-    borderRadius: radius.card,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
 import { recommendPartner, type PartnerOption } from "@/lib/pro-requests";
-import { Body, Button, Card, Notice, toast } from "@/ui";
+import { Body, Button, Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proPartners;
@@ -42,10 +42,7 @@ export function PartnerRecommendations({
   ].filter((g) => g.rows.length > 0);
 
   return (
-    <Card>
-      <Text role="heading" style={styles.heading}>
-        {t.title}
-      </Text>
+    <>
       <Body muted>{t.lead}</Body>
       {error ? <Notice tone="error">{error}</Notice> : null}
       {groups.map((group) => (
@@ -77,12 +74,11 @@ export function PartnerRecommendations({
           })}
         </View>
       ))}
-    </Card>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  heading: { fontFamily: font.medium, fontSize: 17, color: colors.foreground },
   group: { gap: spacing(2) },
   groupTitle: { fontFamily: font.medium, fontSize: 13, color: colors["muted-foreground"] },
   row: {

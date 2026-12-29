@@ -24,6 +24,7 @@ import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-nat
 import { AvatarImage } from "@/components/avatar";
 import { Ribbon } from "@/components/scene/tape-bar";
 import { fr } from "@/i18n/fr";
+import { useSession } from "@/lib/session";
 import { theme } from "@/ui/theme";
 
 const { colors, font, radius } = theme;
@@ -254,6 +255,8 @@ export function LinearFill({
  * conteneur, en position absolue. Sans lueur depuis F-376 (ADR 0546).
  */
 export function BlueWash() {
+  // Espace artisan : fond uni, comme sur le site (F-455).
+  if (useSession().space === "artisan") return null;
   return (
     <View style={styles.wash} aria-hidden pointerEvents="none">
       <View style={styles.washOverscroll} />

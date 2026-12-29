@@ -45,6 +45,7 @@ import { chantierTag, nextIntervention } from "@/lib/chantier/view";
 import {
   formatDateNumeric,
   formatDayFull,
+  formatDayMonth,
   formatDayNear,
   formatEuros,
   formatTime,
@@ -78,6 +79,7 @@ import { SituationButton } from "./situation-drawer";
 import {
   RequestBrief,
   RequestContact,
+  clientPhoto,
   RequestDetails,
   RequestWords,
   requestHomeLine,
@@ -656,8 +658,16 @@ export function ArtisanFollowUpView({
                 detail={
                   <>
                     {st.lines.moneyOf(formatEuros(paidCents), formatEuros(totalCents))}
-                    {startDue && (
-                      <span className="font-medium text-warning"> · {st.lines.startDue}</span>
+                    {/* Signé chez le client : le délai de 7 jours passe avant l'encaissement. */}
+                    {settle !== null && onsitePaymentUntil !== null ? (
+                      <span className="font-medium text-warning">
+                        {" "}
+                        · {st.lines.onsiteWait(formatDayMonth(onsitePaymentUntil))}
+                      </span>
+                    ) : (
+                      startDue && (
+                        <span className="font-medium text-warning"> · {st.lines.startDue}</span>
+                      )
                     )}
                   </>
                 }
@@ -720,11 +730,11 @@ export function ArtisanFollowUpView({
                 {amendments?.block}
               </Fold>
             )}
-            <Fold icon={UserRound} title={clientName} detail={placeOf(c)}>
+            <Fold icon={UserRound} visual={clientPhoto(c)} title={clientName} detail={placeOf(c)}>
               {mine ? (
                 <ClientChantierCard c={c} example={example} />
               ) : (
-                <RequestContact detail={c} />
+                <RequestContact detail={c} person={false} />
               )}
             </Fold>
             {!mine && (

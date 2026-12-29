@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View, type ViewInstance } from "react-native";
 import { PageHead } from "@/components/pro/dossier-kit";
 import { useRaiseField } from "@/components/scene/scene-screen";
+import { useInk } from "@/ui/ink";
 import { theme } from "@/ui/theme";
 import { haptic } from "@/lib/haptics";
 
@@ -83,6 +84,7 @@ export function ChoiceGroup<T extends string | number | boolean>({
   onChange: (value: T) => void;
   columns?: 2 | 3;
 }) {
+  const ink = useInk();
   return (
     <View style={styles.choice}>
       <View style={styles.legendBox}>
@@ -105,7 +107,7 @@ export function ChoiceGroup<T extends string | number | boolean>({
               style={({ pressed }) => [
                 styles.option,
                 { flexBasis: columns === 3 ? "30%" : "45%" },
-                selected && styles.optionOn,
+                selected && [styles.optionOn, { borderColor: ink }],
                 pressed && styles.pressed,
               ]}
             >
@@ -128,6 +130,7 @@ export function CheckRow({
   checked: boolean;
   onToggle: () => void;
 }) {
+  const ink = useInk();
   return (
     <Pressable
       role="checkbox"
@@ -137,9 +140,13 @@ export function CheckRow({
         haptic.select();
         onToggle();
       }}
-      style={({ pressed }) => [styles.row, checked && styles.rowOn, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.row,
+        checked && [styles.rowOn, { borderColor: ink }],
+        pressed && styles.pressed,
+      ]}
     >
-      <View style={[styles.box, checked && styles.boxOn]}>
+      <View style={[styles.box, checked && { borderColor: ink, backgroundColor: ink }]}>
         {checked ? <Check size={14} color={colors["primary-foreground"]} strokeWidth={3} /> : null}
       </View>
       <Text style={styles.rowText}>{label}</Text>
@@ -205,7 +212,6 @@ const styles = StyleSheet.create({
   // Bordure de 2 px : la marge intérieure perd 1 px, la carte garde sa taille.
   optionOn: {
     borderWidth: 2,
-    borderColor: colors.foreground,
     paddingVertical: 11,
     paddingHorizontal: 13,
   },
@@ -227,7 +233,7 @@ const styles = StyleSheet.create({
     borderColor: colors["border-strong"],
     backgroundColor: colors.surface,
   },
-  rowOn: { borderWidth: 2, borderColor: colors.foreground, paddingHorizontal: 13 },
+  rowOn: { borderWidth: 2, paddingHorizontal: 13 },
   box: {
     width: 22,
     height: 22,
@@ -238,6 +244,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  boxOn: { borderColor: colors.foreground, backgroundColor: colors.foreground },
   rowText: { flex: 1, fontFamily: font.regular, fontSize: 16, color: colors.foreground },
 });

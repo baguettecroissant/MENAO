@@ -1,167 +1,184 @@
 import {
   ARTISAN_STAGES,
-  artisanStageIndex,
+  artisanStage,
   chantierNext,
+  chantierTask,
   isExampleId,
   type ChantierStatus,
+  type ChantierTask,
 } from "@menao/core";
-import { CalendarDays, Clock } from "lucide-react-native";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
+import { ChevronRight } from "lucide-react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { ExampleBadge } from "@/components/examples";
-import { FicheTag, TAG_TONES, type FicheTone } from "@/components/pro/fiche-kit";
-import { STAGE_TONES, StageBars, StageTag, Thumb, stageOf } from "@/components/pro/live-kit";
+import { StageDots, Thumb, stageOf } from "@/components/pro/live-kit";
 import { fr } from "@/i18n/fr";
-import { formatDayMonthShort, formatTime } from "@/lib/format";
+import { formatDayNear, formatDayRelative, formatTime, keepTogether } from "@/lib/format";
 import { prefetchChantier } from "@/lib/prefetch";
 import type { ArtisanChantierRow } from "@/lib/pro-chantiers";
+import { Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proChantiers;
 const tl = fr.proLiveChantiers;
-const { colors, font, spacing } = theme;
+const { colors, font, radius, spacing } = theme;
 
-/**
- * Couleur de l'état, d'après les maquettes « Nette » (lot 3) et comme sur le site : bleu avant la
- * signature, orange quand l'acompte est attendu, vert pendant les travaux, gris une fois terminé.
- */
-export function chantierTone(status: ChantierStatus): FicheTone {
-  switch (status) {
-    case "demande_envoyee":
-    case "rdv_planifie":
-    case "devis_envoye":
-    case "devis_en_revision":
-      return "primary";
-    case "devis_signe":
-      return "warning";
-    case "en_litige":
-      return "danger";
-    case "cloture":
-    case "annule":
-    case "devis_refuse":
-      return "neutral";
-    default:
-      return "success";
+/** Ce qui se passe ensuite, en quelques mots : le geste attendu, la date, ou ce qu'on attend. */
+function nextLine(r: ArtisanChantierRow, task: ChantierTask | null, now: Date): string {
+  const status = r.status as ChantierStatus;
+  const name = r.client_first_name ?? fr.proFollowUp.yourClientFallback;
+  if (task === "faire_devis" && r.appointment_at === null) return t.quoteToSend;
+  if (task) return tl.tasks[task].line(name);
+  const next = chantierNext(
+    {
+      status,
+      appointment_at: r.appointment_at,
+      start_at: r.start_at,
+      works_end_at: r.works_end_at,
+    },
+    now,
+  );
+  if (next.at) {
+    const day = formatDayRelative(next.at, now);
+    if (next.kind === "rdv") return tl.visit(day, formatTime(next.at));
+    if (next.kind === "demarrage") return tl.starts(day);
+    if (next.kind === "travaux") return tl.until(formatDayNear(next.at, now));
   }
-}
-
-/** Prochaine étape : rendez-vous ou démarrage daté, sinon un libellé court selon l'état. */
-function nextStep(r: ArtisanChantierRow, status: ChantierStatus) {
-  // Date à venir, devis à envoyer une fois la visite passée, ou l'attendu (@menao/core).
-  const next = chantierNext({
-    status,
-    appointment_at: r.appointment_at,
-    start_at: r.start_at,
-    works_end_at: r.works_end_at,
-  });
-  if (next.kind === "devis_a_envoyer") return { text: t.quoteToSend, dated: false };
-  if (!next.at) return { text: t.next[status], dated: false };
-  if (next.kind === "travaux") {
-    return { text: t.worksUntil(formatDayMonthShort(next.at)), dated: true };
-  }
-  const day = formatDayMonthShort(next.at);
-  const time = formatTime(next.at);
-  return {
-    text: next.kind === "rdv" ? t.appointmentOn(day, time) : t.startOn(day, time),
-    dated: true,
-  };
+  // Visite passée : le chef et l'ouvrier, qui ne font pas le devis, le savent aussi.
+  if (next.kind === "devis_a_envoyer") return t.quoteToSend;
+  if (status === "devis_envoye" && r.sentAt) return tl.sentOn(formatDayNear(r.sentAt, now));
+  return t.next[status];
 }
 
 /**
- * Chantier de l'artisan dans une liste, espace artisan « vivant » (lot 101, ADR 0443) : carte au
- * liseré de la couleur de l'étape, vignette (dernière photo du journal, sinon la tuile du métier),
- * étape en couleur et « Étape 4 sur 6 », titre, ville et client, frise compacte et prochaine
- * action. Hors des six étapes (annulé, refusé, litige) : la pastille d'état, sans frise.
+ * Un chantier dans la liste (F-455, ADR 0616), comme sur le site au téléphone : photo ou outils du
+ * métier, titre et client, étape en six traits, ce qui vient ensuite et, quand c'est à l'artisan de
+ * jouer, le bouton qui y mène.
  */
 export function ChantierListRow({
   row: r,
-  onPress,
+  now,
+  can,
 }: {
   row: ArtisanChantierRow;
-  onPress: () => void;
+  now: Date;
+  /** Gestes permis par la place dans l'équipe. */
+  can: (task: ChantierTask) => boolean;
 }) {
   const status = r.status as ChantierStatus;
-  const stageIndex = artisanStageIndex(status);
-  const stage = stageIndex === null ? null : ARTISAN_STAGES[stageIndex]!;
-  const tone = chantierTone(status);
-  const accent = stage ? STAGE_TONES[stage].fg : TAG_TONES[tone].fg;
+  const found = chantierTask({ ...r, status }, now);
+  const task = found && can(found) ? found : null;
+  const stage = artisanStage(status);
+  const stageIndex = stage ? ARTISAN_STAGES.indexOf(stage) : null;
+  // « Date fixée » serait faux tant que l'artisan doit la fixer.
+  const name = stage
+    ? ((found === "fixer_date" ? undefined : fr.proLive.stageNow[status]) ??
+      fr.proLive.stages[stage])
+    : t.status[status];
   const client = [r.client_first_name, r.client_last_name].filter(Boolean).join(" ");
-  const place = [r.ville_nom || r.code_postal, client].filter(Boolean).join(" · ");
-  const next = nextStep(r, status);
-  const NextIcon = next.dated ? CalendarDays : Clock;
+  const place = [client, r.ville_nom || r.code_postal].filter(Boolean).join(" · ");
+  const next = nextLine(r, task, now);
+  const example = isExampleId(r.chantier_id);
   return (
-    <Pressable
-      role="link"
-      aria-label={[
-        stage && stageIndex !== null
-          ? tl.rowSpoken(fr.proLive.stages[stage], stageOf(stageIndex))
-          : t.status[status],
-        r.title,
-        place,
-        next.text,
-      ]
-        .filter(Boolean)
-        .join(", ")}
-      onPressIn={() => prefetchChantier(r.chantier_id, r.title, place)}
-      onPress={onPress}
-      style={({ pressed }) => [styles.card, { borderLeftColor: accent }, pressed && styles.pressed]}
-    >
-      <Thumb url={r.photoUrl} code={r.trade_code} seed={r.chantier_id} radius={12} />
-      <View style={styles.texts}>
-        <View style={styles.top}>
-          {stage ? (
-            <StageTag stage={stage} status={status} />
-          ) : (
-            <FicheTag text={t.status[status]} tone={tone} dot />
-          )}
-          {stageIndex !== null ? <Text style={styles.step}>{stageOf(stageIndex)}</Text> : null}
-        </View>
-        <Text style={styles.title}>{r.title}</Text>
-        {place ? (
-          <Text style={styles.meta} numberOfLines={1}>
-            {place}
+    <View style={styles.row}>
+      <Tappable
+        role="link"
+        aria-label={[
+          r.title,
+          place,
+          stageIndex === null ? name : tl.rowSpoken(name, stageOf(stageIndex)),
+          next,
+        ]
+          .filter(Boolean)
+          .join(", ")}
+        onPressIn={() => prefetchChantier(r.chantier_id, r.title, place)}
+        onPress={() => router.push(`/pro-chantier/${r.chantier_id}`)}
+        scaleTo={0.985}
+        style={styles.line}
+      >
+        <Thumb url={r.photoUrl} code={r.trade_code} seed={r.chantier_id} size={54} radius={14} />
+        <View style={styles.texts}>
+          <Text style={styles.title} numberOfLines={3}>
+            {keepTogether(r.title)}
           </Text>
-        ) : null}
-        {stageIndex !== null ? <StageBars index={stageIndex} style={styles.bars} /> : null}
-        <View style={styles.next}>
-          <NextIcon size={14} color={colors.label} />
-          <Text style={styles.nextText}>{next.text}</Text>
-        </View>
-        {isExampleId(r.chantier_id) ? (
-          <View style={styles.badge}>
-            <ExampleBadge />
+          <View style={[styles.inline, styles.place]}>
+            {place ? (
+              <Text style={styles.meta} numberOfLines={2}>
+                {place}
+              </Text>
+            ) : null}
+            {r.origin === "client" ? <Text style={styles.chip}>{tl.fromClient}</Text> : null}
           </View>
-        ) : null}
-      </View>
-    </Pressable>
+          <View style={[styles.inline, styles.stage]}>
+            {stageIndex !== null ? <StageDots index={stageIndex} done={stage === "clos"} /> : null}
+            <Text style={styles.stageName}>{name}</Text>
+          </View>
+          <Text style={styles.meta}>{next}</Text>
+          {example ? (
+            <View style={styles.badge}>
+              <ExampleBadge />
+            </View>
+          ) : null}
+        </View>
+        {task ? null : <ChevronRight size={20} color={colors["subtle-foreground"]} />}
+      </Tappable>
+      {task ? (
+        <Tappable
+          role="link"
+          aria-label={`${tl.tasks[task].action} : ${r.title}`}
+          onPress={() =>
+            router.push(
+              // Exemples : la fiche, le devis d'un exemple ne s'écrit pas.
+              !example && (task === "faire_devis" || task === "revoir_devis")
+                ? `/pro-chantier/${r.chantier_id}/devis`
+                : `/pro-chantier/${r.chantier_id}`,
+            )
+          }
+          scaleTo={0.985}
+          style={styles.button}
+        >
+          <Text style={styles.buttonText}>{tl.tasks[task].action}</Text>
+        </Tappable>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing(3),
-    borderRadius: 18,
-    borderWidth: 1,
-    borderLeftWidth: 4,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    padding: spacing(3.5),
-    boxShadow: "0 1px 3px rgba(17, 23, 40, 0.06)",
-  },
-  pressed: { backgroundColor: colors.background },
-  texts: { flex: 1, minWidth: 0, gap: 4 },
-  top: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing(2),
-  },
-  step: { fontFamily: font.medium, fontSize: 12, color: colors["muted-foreground"] },
+  row: { gap: spacing(3.5), padding: spacing(4) },
+  line: { flexDirection: "row", alignItems: "center", gap: 14 },
+  texts: { flex: 1, minWidth: 0, gap: 2 },
   title: { fontFamily: font.semibold, fontSize: 16, lineHeight: 21, color: colors.foreground },
-  meta: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
-  bars: { marginTop: spacing(1) },
+  inline: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
+  meta: {
+    flexShrink: 1,
+    fontFamily: font.regular,
+    fontSize: 14,
+    lineHeight: 19,
+    color: colors["muted-foreground"],
+  },
+  chip: {
+    overflow: "hidden",
+    borderRadius: radius.pill,
+    backgroundColor: colors["primary-soft"],
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    fontFamily: font.semibold,
+    fontSize: 11,
+    color: colors["primary-strong"],
+  },
+  // Le nom et la ville entiers : la pastille passe dessous sur un petit écran.
+  place: { flexWrap: "wrap", rowGap: 3 },
+  stage: { gap: 10, marginTop: 3, marginBottom: 1 },
+  stageName: { flexShrink: 1, fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
   badge: { marginTop: spacing(1), alignItems: "flex-start" },
-  next: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 2 },
-  nextText: { flexShrink: 1, fontFamily: font.semibold, fontSize: 13, color: colors.label },
+  button: {
+    minHeight: theme.touchTarget,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing(5),
+  },
+  buttonText: { fontFamily: font.semibold, fontSize: 16, color: colors.surface },
 });

@@ -36,13 +36,19 @@ export function referralProgress(monthsThisYear: number): {
 export const REFERRAL_STEPS = ["inscription", "valide", "abonne", "annule"] as const;
 export type ReferralStep = (typeof REFERRAL_STEPS)[number];
 
+const MONTH_OFFERED = "Un mois offert pour vous dès son premier paiement";
+const WELCOME_GIFT = "Votre confrère reçoit un cadeau de bienvenue.";
+
 /**
  * Textes du parrainage communs au site et à l'application (test de A à Z, point 134 : l'avantage
  * manquait dans l'application) : une seule source, reprise par les deux fichiers de textes. Ils
  * énoncent l'avantage sans lien ni bouton vers les formules (CLAUDE.md règle 10).
  */
 export const REFERRAL_TEXTS = {
-  advantage: `Un mois offert pour vous dès son premier paiement, jusqu'à ${REFERRAL_MONTHS_PER_YEAR} par an. Votre confrère reçoit un cadeau de bienvenue.`,
+  advantage: `${MONTH_OFFERED}, jusqu'à ${REFERRAL_MONTHS_PER_YEAR} par an. ${WELCOME_GIFT}`,
+  /** L'avantage en deux temps : le résumé d'une ligne, puis le reste une fois ouverte (F-455). */
+  brief: MONTH_OFFERED,
+  rest: `Jusqu'à ${REFERRAL_MONTHS_PER_YEAR} par an. ${WELCOME_GIFT}`,
   loyaltyHint: "Un point par confrère devenu abonné.",
   steps: {
     inscription: "Inscription en cours",

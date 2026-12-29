@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     color: colors["muted-foreground"],
   },
   list: {
-    borderRadius: 18,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

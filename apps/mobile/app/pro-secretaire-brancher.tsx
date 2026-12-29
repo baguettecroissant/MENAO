@@ -328,7 +328,11 @@ function Wizard({
               </Pressable>
             </View>
           </View>
-          <FicheButton label={tl.customize(voice.name)} tall onPress={() => router.back()} />
+          <FicheButton
+            label={tl.customize(voice.name)}
+            tall
+            onPress={() => router.dismissTo("/pro-secretaire-reglages")}
+          />
           <FicheButton label={tl.restart} variant="secondary" onPress={() => setStep(1)} />
         </View>
       ) : null}
@@ -509,7 +513,7 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 22,
     borderRadius: 24,
-    backgroundColor: colors.foreground,
+    backgroundColor: colors.ink,
   },
   codeLabel: { fontFamily: font.semibold, fontSize: 13, color: colors["primary-soft"] },
   code: {

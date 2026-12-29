@@ -179,7 +179,7 @@ export function QuoteArticlesSheet({
       onBackdrop={() => {
         if (!picking.current) onClose();
       }}
-      title={t.quick.articles}
+      title={t.add.works}
       closeLabel={t.cancelLine}
     >
       <Articles
@@ -283,7 +283,7 @@ function Articles({
         <Segmented
           label={ta.sources}
           options={[
-            { value: "mine", label: t.quick.articles },
+            { value: "mine", label: t.add.works },
             { value: "menao", label: fr.proLibrary.views.menao },
           ]}
           value={source}

@@ -267,7 +267,7 @@ function Paper({
   );
 }
 
-/** Bouton sombre « Voir l'aperçu » (carte de la liste des blocs, bouton flottant des blocs). */
+/** Bouton sombre « Voir l'aperçu » (carte de la liste des blocs, barre du bas des blocs). */
 function OpenButton({ onPress, tall = false }: { onPress: () => void; tall?: boolean }) {
   return (
     <Tappable
@@ -318,18 +318,15 @@ export function PreviewCard({
   );
 }
 
-/** Bouton flottant des blocs, en bas de l'écran. */
-export function PreviewFab({ onPress }: { onPress: () => void }) {
+/** Barre du bas des blocs, comme sur les autres fiches : le bouton ne couvre jamais un réglage. */
+export function PreviewBar({ onPress }: { onPress: () => void }) {
   const insets = useSafeAreaInsets();
   return (
-    <View pointerEvents="box-none" style={[styles.fab, { bottom: insets.bottom + spacing(3) }]}>
+    <View style={[styles.bar, { paddingBottom: insets.bottom + spacing(3) }]}>
       <OpenButton onPress={onPress} tall />
     </View>
   );
 }
-
-/** Espace laissé sous le contenu d'un bloc pour le bouton flottant. */
-export const PREVIEW_FAB_SPACE = 76;
 
 /**
  * Aperçu plein écran sur fond sombre : la vraie page, zoomable au pincement (iOS) ou à faire
@@ -522,12 +519,18 @@ const styles = StyleSheet.create({
     height: 36,
     paddingHorizontal: spacing(3),
     borderRadius: radius.pill,
-    backgroundColor: colors.foreground,
+    backgroundColor: colors.ink,
   },
   openTall: { height: 50, justifyContent: "center", gap: spacing(2.5) },
   openText: { fontFamily: font.semibold, fontSize: 13.5, color: colors["primary-foreground"] },
   openTextTall: { fontSize: 16.5 },
-  fab: { position: "absolute", left: spacing(4), right: spacing(4) },
+  bar: {
+    paddingHorizontal: spacing(4),
+    paddingTop: spacing(3),
+    backgroundColor: colors.paper,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
   dark: { flex: 1, backgroundColor: colors.foreground },
   top: {
     flexDirection: "row",

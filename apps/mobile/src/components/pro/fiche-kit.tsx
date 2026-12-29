@@ -34,7 +34,10 @@ import type { ScreenPreview } from "@/lib/screen-cache";
 import { useNarrow } from "@/lib/use-narrow";
 import { Skeleton, Tappable } from "@/ui";
 import { KeyboardShift } from "@/ui/keyboard";
+import { useInk, useSheet } from "@/ui/ink";
 import { theme } from "@/ui/theme";
+import { FirstErrorContext, RevealContext, useRevealScroll } from "@/ui/reveal";
+import { useScreenEdges, useUnderTopBar } from "@/ui/top-edge";
 
 const { colors, font, radius, spacing } = theme;
 
@@ -65,7 +68,7 @@ export function FicheScreen({
   title,
   right,
   band,
-  back = true,
+  back: backProp = true,
   footer,
   keyboard: keyboardProp,
   wash = false,
@@ -117,17 +120,25 @@ export function FicheScreen({
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  // Onglet de l'artisan (agenda du chef) : la barre du haut, fixe, a déjà le retour et l'heure.
+  const under = useUnderTopBar();
+  const edges = useScreenEdges();
+  const back = backProp && !under;
   // Inscription de l'artisan : la chemise bleue ouverte sur l'établi (F-444).
   const desk = useDesk();
   const deskTop = useDeskTop();
   const table = desk?.look === "wood";
   const tableTop = spacing(3) + (band ? 0 : insets.top);
+  const sheet = useSheet();
   const keyboard = keyboardProp ?? footer !== undefined;
   const [refreshing, setRefreshing] = useState(false);
   // Écran sous la barre d'état (lavis) : un fond crème la couvre dès que le contenu passe dessous,
   // pour que l'heure ne se lise pas sur le texte (fiche d'une demande, lot 101).
   const underStatus = (wash && !band) || underStatusBar;
   const [shaded, setShaded] = useState(false);
+  const ownScroller = useRef<ScrollViewInstance | null>(null);
+  const scroller = scrollRef ?? ownScroller;
+  const { moved, reveal, revealError } = useRevealScroll(scroller);
   const focused = useIsFocused();
   async function refresh() {
     if (!onRefresh) return;
@@ -144,7 +155,15 @@ export function FicheScreen({
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          band ? styles.contentBand : floatingBack ? null : !back ? styles.contentBare : null,
+          band
+            ? styles.contentBand
+            : floatingBack
+              ? null
+              : under
+                ? styles.contentUnder
+                : back
+                  ? null
+                  : styles.contentBare,
           // Le lavis défile avec la page : l'écran passe alors sous la barre d'état.
           wash && !band ? { paddingTop: insets.top + spacing(1.5) } : null,
           desk ? { gap: spacing(5), paddingTop: table ? tableTop : deskTop } : null,
@@ -154,19 +173,17 @@ export function FicheScreen({
         // Sans pied qui remonte, le contenu défile au-dessus du clavier : un bouton sous le champ
         // reste joignable sans fermer le clavier (F-264).
         automaticallyAdjustKeyboardInsets={!keyboard}
-        ref={scrollRef}
-        scrollEventThrottle={underStatus || onNearEnd ? 32 : undefined}
-        onScroll={
-          underStatus || onNearEnd
-            ? (e) => {
-                const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-                const next = contentOffset.y > SHADE_AFTER;
-                if (underStatus && next !== shaded) setShaded(next);
-                if (contentSize.height - layoutMeasurement.height - contentOffset.y < NEAR_END)
-                  onNearEnd?.();
-              }
-            : undefined
-        }
+        ref={scroller}
+        onLayout={(e) => moved({ height: e.nativeEvent.layout.height })}
+        scrollEventThrottle={32}
+        onScroll={(e) => {
+          const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+          moved({ y: contentOffset.y });
+          const next = contentOffset.y > SHADE_AFTER;
+          if (underStatus && next !== shaded) setShaded(next);
+          if (contentSize.height - layoutMeasurement.height - contentOffset.y < NEAR_END)
+            onNearEnd?.();
+        }}
         refreshControl={
           onRefresh ? (
             <RefreshControl
@@ -182,12 +199,15 @@ export function FicheScreen({
         {wash ? <BlueWash /> : null}
         {table && !band && back ? <DeskBack /> : null}
         {desk && !table && deskNav ? <DeskNav /> : null}
-        {children}
+        <RevealContext value={reveal}>
+          <FirstErrorContext value={revealError}>{children}</FirstErrorContext>
+        </RevealContext>
       </ScrollView>
       {footer ? (
         <View
           style={[
             styles.footer,
+            sheet && styles.footerPaper,
             desk && deskStyles.footer,
             { paddingBottom: insets.bottom + spacing(3) },
           ]}
@@ -212,10 +232,7 @@ export function FicheScreen({
     );
   }
   return (
-    <SafeAreaView
-      style={styles.safe}
-      edges={band || wash ? ["left", "right"] : ["top", "left", "right"]}
-    >
+    <SafeAreaView style={styles.safe} edges={band || wash ? ["left", "right"] : edges}>
       {lightStatus && focused ? <StatusBar style={shaded ? "dark" : "light"} /> : null}
       {voile && !band && !wash ? <BlueWash /> : null}
       {band}
@@ -226,9 +243,13 @@ export function FicheScreen({
             aria-label={fr.nav.back}
             onPress={goBack}
             hitSlop={8}
-            style={({ pressed }) => [styles.barButton, pressed && styles.barPressed]}
+            style={({ pressed }) => [
+              title ? styles.barButton : styles.barBack,
+              pressed && styles.barPressed,
+            ]}
           >
             <ChevronLeft size={26} color={colors.foreground} strokeWidth={2.2} />
+            {title ? null : <Text style={styles.barBackText}>{fr.nav.back}</Text>}
           </Pressable>
           {title ? (
             <Text role="heading" style={styles.barTitle} numberOfLines={1}>
@@ -370,9 +391,10 @@ export function FicheCard({
   gap?: number;
 }) {
   const desk = useDesk();
+  const sheet = useSheet();
   const inside = { padding: spacing(padding), gap: spacing(gap) };
   if (desk?.on === "folder") return <DeskSheet style={inside}>{children}</DeskSheet>;
-  return <View style={[styles.card, desk && deskStyles.nested, inside]}>{children}</View>;
+  return <View style={[styles.card, desk ? deskStyles.nested : sheet, inside]}>{children}</View>;
 }
 
 /** Titre d'une carte (Inter Tight), avec un lien ou un élément à droite. */
@@ -438,6 +460,7 @@ export function FicheButton({
   loading?: boolean;
   disabled?: boolean;
 }) {
+  const ink = useInk();
   // Texte blanc sur fond bleu ou rouge.
   const primary = variant !== "secondary";
   const fg = primary ? colors["primary-foreground"] : colors.foreground;
@@ -456,7 +479,7 @@ export function FicheButton({
         { height: tall ? 50 : 44 },
         primary ? styles.buttonPrimary : styles.buttonSecondary,
         variant === "danger" && styles.buttonDanger,
-        variant === "dark" && styles.buttonDark,
+        variant === "dark" && { backgroundColor: ink },
         grow && (grow === "fit" ? styles.growFit : styles.grow),
         grow && styles.buttonTight,
         inactive && styles.disabled,
@@ -632,9 +655,9 @@ export function NextStepCard({
 
 /**
  * Onglets en pilule pleine largeur : actif en bleu nuit, pastille de non-lus facultative.
- * `scrollable` (quatre onglets ou plus, « Argent ») : chaque onglet garde la largeur de son texte
- * et la rangée défile, au lieu de serrer les libellés jusqu'à les couper ; l'onglet actif est
- * ramené à l'écran.
+ * `scrollable` (quatre onglets ou plus, « Argent ») : des pastilles détachées, chacune à la largeur
+ * de son texte, qui défilent jusqu'au bord de l'écran (F-455, comme le site au téléphone) ; l'onglet
+ * actif est ramené au milieu.
  */
 export function PillTabs<V extends string>({
   label,
@@ -649,17 +672,21 @@ export function PillTabs<V extends string>({
   onChange: (value: V) => void;
   scrollable?: boolean;
 }) {
+  const ink = useInk();
   const tight = useNarrow();
   const scroller = useRef<ScrollViewInstance>(null);
-  const offsets = useRef(new Map<V, number>());
-  const reveal = (key: V) => {
-    const x = offsets.current.get(key);
-    if (x !== undefined) scroller.current?.scrollTo({ x: Math.max(0, x - 24), animated: true });
+  const spots = useRef(new Map<V, { x: number; width: number }>());
+  const width = useRef(0);
+  const reveal = (key: V, animated: boolean) => {
+    const spot = spots.current.get(key);
+    if (!spot || width.current === 0) return;
+    const x = spot.x - (width.current - spot.width) / 2;
+    scroller.current?.scrollTo({ x: Math.max(0, x), animated });
   };
   // L'onglet actif change (ou l'écran s'ouvre) : il est ramené à l'écran une fois mesuré.
   useEffect(() => {
     if (!scrollable) return;
-    const timer = setTimeout(() => reveal(value), 80);
+    const timer = setTimeout(() => reveal(value, false), 80);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `reveal` ne lit que des références
   }, [scrollable, value]);
@@ -674,18 +701,21 @@ export function PillTabs<V extends string>({
         onPress={() => {
           if (!on) haptic.select();
           onChange(o.value);
-          if (scrollable) reveal(o.value);
+          if (scrollable) reveal(o.value, true);
         }}
         onLayout={
           scrollable
             ? (event) => {
-                offsets.current.set(o.value, event.nativeEvent.layout.x);
-                // À l'ouverture : l'onglet actif, s'il est hors de l'écran.
-                if (on) reveal(o.value);
+                const { x, width: tab } = event.nativeEvent.layout;
+                spots.current.set(o.value, { x, width: tab });
               }
             : undefined
         }
-        style={[styles.tab, scrollable && styles.tabFree, on && styles.tabOn]}
+        style={[
+          styles.tab,
+          scrollable && styles.tabFree,
+          on && { backgroundColor: ink, borderColor: ink },
+        ]}
       >
         <Text
           numberOfLines={1}
@@ -707,20 +737,23 @@ export function PillTabs<V extends string>({
   });
   if (scrollable) {
     return (
-      <View style={styles.tabsFrame}>
-        <ScrollView
-          ref={scroller}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          role="tablist"
-          aria-label={label}
-          contentContainerStyle={styles.tabsContent}
-          // Une fois la rangée mesurée : l'onglet actif est ramené à l'écran.
-          onContentSizeChange={() => reveal(value)}
-        >
-          {tabs}
-        </ScrollView>
-      </View>
+      <ScrollView
+        ref={scroller}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        role="tablist"
+        aria-label={label}
+        style={styles.tabsBleed}
+        contentContainerStyle={styles.tabsContent}
+        onLayout={(event) => {
+          width.current = event.nativeEvent.layout.width;
+          reveal(value, false);
+        }}
+        // Une fois la rangée mesurée : l'onglet actif est ramené à l'écran.
+        onContentSizeChange={() => reveal(value, false)}
+      >
+        {tabs}
+      </ScrollView>
     );
   }
   return (
@@ -757,7 +790,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   // Action de droite plus large qu'une icône (« Enregistré » de l'éditeur de devis).
-  barRight: { flexDirection: "row", width: "auto", minWidth: theme.touchTarget },
+  barRight: { flexDirection: "row", gap: 8, width: "auto", minWidth: theme.touchTarget },
+  barBack: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    paddingRight: spacing(3),
+    borderRadius: radius.pill,
+  },
+  barBackText: { fontFamily: font.semibold, fontSize: 16, color: colors.foreground },
   barPressed: { backgroundColor: colors["primary-soft"] },
   barSpacer: { flex: 1 },
   barTitle: {
@@ -770,6 +812,8 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing(4), paddingTop: spacing(1.5), gap: spacing(4) },
   contentBand: { paddingTop: spacing(5) },
   contentBare: { paddingTop: spacing(10) },
+  /** Onglet sous la barre du haut : même marge que les autres onglets. */
+  contentUnder: { paddingTop: spacing(5) },
   floatingBack: {
     position: "absolute",
     left: spacing(2),
@@ -786,6 +830,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
+  footerPaper: { backgroundColor: colors.paper },
   skeleton: { gap: spacing(4) },
   skeletonCard: { padding: spacing(5), gap: spacing(3) },
   head: { gap: spacing(2) },
@@ -835,7 +880,6 @@ const styles = StyleSheet.create({
   },
   buttonPrimary: { backgroundColor: colors.primary },
   buttonDanger: { backgroundColor: colors.danger },
-  buttonDark: { backgroundColor: colors.foreground },
   buttonSecondary: {
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -953,18 +997,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing(1.5),
     borderRadius: 20,
   },
-  // Rangée qui défile : le cadre arrondi reste fixe, les onglets glissent dedans.
-  tabsFrame: {
-    overflow: "hidden",
-    backgroundColor: colors.surface,
+  // Rangée qui défile : elle sort des marges de l'écran, jusqu'au bord.
+  tabsBleed: { flexGrow: 0, marginHorizontal: -spacing(5) },
+  tabsContent: { gap: spacing(2), paddingHorizontal: spacing(5) },
+  // Largeur du libellé, jamais rétrécie : c'est la rangée qui défile.
+  tabFree: {
+    flexGrow: 0,
+    flexShrink: 0,
+    paddingHorizontal: spacing(4),
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 24,
+    backgroundColor: colors.surface,
   },
-  tabsContent: { flexGrow: 1, gap: spacing(1), padding: spacing(1) },
-  // Largeur du libellé, jamais rétrécie : c'est la rangée qui défile.
-  tabFree: { flexGrow: 1, flexShrink: 0, flexBasis: "auto", paddingHorizontal: spacing(4) },
-  tabOn: { backgroundColor: colors.foreground },
   tabText: { fontFamily: font.medium, fontSize: 15, color: colors.foreground },
   tabTextOn: { fontFamily: font.semibold, color: colors["primary-foreground"] },
   /** Téléphone étroit (360 points, courant sur Android). */

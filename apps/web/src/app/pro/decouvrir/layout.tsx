@@ -18,7 +18,7 @@ export default async function ExamplesLayout({ children }: { children: ReactNode
       space="exemples"
       account={account}
       company={company}
-      badges={{ requests: 2, quotes: 1, messages: 1, reviews: 1 }}
+      badges={{ requests: 2, quotes: 1, messages: 1, reviews: 1, secretary: 3 }}
       topBanner={<ExamplesBanner validated={validated} presenter={presenter} />}
     >
       {children}

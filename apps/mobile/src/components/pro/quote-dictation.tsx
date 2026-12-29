@@ -661,7 +661,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  chipOn: { backgroundColor: colors.foreground, borderColor: colors.foreground },
+  chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   chipText: { fontFamily: font.semibold, fontSize: 13, color: colors.foreground },
   chipTextOn: { color: colors.surface },
   said: { gap: spacing(1.5) },

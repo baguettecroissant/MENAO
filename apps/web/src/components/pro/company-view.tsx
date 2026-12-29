@@ -373,8 +373,8 @@ function Papers({
 /** Pièce qui attend un geste. */
 function documentStatus(doc: CompanyDocumentLine): HubLineStatus {
   const c = t.compliance;
-  if (doc.state === "ok" && doc.replacement === "refuse")
-    return { text: t.papers.replacement.refuse, tone: "danger" };
+  // Un renouvellement refusé passe avant l'échéance : c'est lui qu'il faut redéposer.
+  if (doc.replacement === "refuse") return { text: t.papers.replacement.refuse, tone: "danger" };
   switch (doc.state) {
     case "renew":
     case "expired":

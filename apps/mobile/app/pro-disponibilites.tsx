@@ -1,25 +1,31 @@
-import { StyleSheet, Text } from "react-native";
-import { AbsencesManager } from "@/components/availability/absences-manager";
+import { Palmtree, RefreshCw } from "lucide-react-native";
+import { View } from "react-native";
+import { AbsencesManager, nextAbsence } from "@/components/availability/absences-manager";
 import { CalendarSync } from "@/components/availability/calendar-sync";
-import { PhoneCalendarCard } from "@/components/availability/phone-calendar-card";
 import { HoursEditor } from "@/components/availability/hours-editor";
+import {
+  PhoneCalendarSettings,
+  usePhoneCalendar,
+} from "@/components/availability/phone-calendar-card";
+import { PlanningConfirm } from "@/components/availability/planning-confirm";
 import { StatusCard } from "@/components/availability/status-card";
 import { FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
-import { PlanningCard } from "@/components/pro/menao-score-card";
+import { Fold, FoldGroup } from "@/components/pro/fold";
+import { withTeamPermission } from "@/components/team-gate";
 import { fr } from "@/i18n/fr";
-import { loadAvailability } from "@/lib/pro-availability";
+import { formatAgo } from "@/lib/format";
+import { loadAvailability, type Availability } from "@/lib/pro-availability";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice } from "@/ui";
 import { theme } from "@/ui/theme";
-import { withTeamPermission } from "@/components/team-gate";
 
 const t = fr.proAvailability;
 
 /**
- * « Mes disponibilités » de l'artisan (F-44), comme sur le site : statut (pause, date de reprise),
- * horaires de travail, congés et absences, score MENAO et « Mon planning est à jour » (ADR 0105),
- * calendrier du téléphone (ADR 0203) et abonnement .ics. Aucun lien vers les pages du site (règle 10).
- * Refonte « Nette » (lot 8, maquette « DisponibilitesNette » en une colonne).
+ * « Mes disponibilités » de l'artisan (F-44 ; F-455, ADR 0616), comme sur le site : recevoir ou non
+ * des demandes, la semaine d'un coup d'œil, puis les congés et l'agenda du téléphone (ADR 0203),
+ * chacun sur sa ligne, et « Mon planning est à jour » (ADR 0105). Aucun lien vers les pages du site
+ * (règle 10).
  */
 function AvailabilityScreen() {
   const [data, reload] = useFocusData(loadAvailability);
@@ -27,7 +33,6 @@ function AvailabilityScreen() {
   if (data === undefined) return <FicheSkeleton title={t.title} />;
   return (
     <FicheScreen title={t.title} onRefresh={reload}>
-      <Text style={styles.lead}>{t.intro}</Text>
       {data === null ? (
         <Notice tone="error">{t.error}</Notice>
       ) : (
@@ -40,24 +45,58 @@ function AvailabilityScreen() {
             onChanged={reload}
           />
           <HoursEditor initial={data.hours} onSaved={reload} />
-          <AbsencesManager absences={data.absences} today={data.today} onChanged={reload} />
-          <PlanningCard />
-          <PhoneCalendarCard />
-          <CalendarSync feed={data.feed} onChanged={reload} />
+          <FoldGroup>
+            <Fold
+              icon={Palmtree}
+              title={t.absences.title}
+              detail={nextAbsence(data.absences)}
+              action={t.absences.open}
+            >
+              <AbsencesManager absences={data.absences} today={data.today} onChanged={reload} />
+            </Fold>
+            <CalendarLine feed={data.feed} onChanged={reload} />
+          </FoldGroup>
+          <PlanningConfirm />
         </>
       )}
     </FicheScreen>
   );
 }
 
-const styles = StyleSheet.create({
-  lead: {
-    fontFamily: theme.font.regular,
-    fontSize: 15,
-    lineHeight: 21,
-    color: theme.colors.label,
-  },
-});
+/** L'agenda du téléphone : relié ou non, le calendrier de ce téléphone, puis l'abonnement. */
+function CalendarLine({
+  feed,
+  onChanged,
+}: {
+  feed: Availability["feed"];
+  onChanged: () => Promise<void>;
+}) {
+  const phone = usePhoneCalendar();
+  const p = t.phone;
+  const linked = phone.linked || feed !== null;
+  return (
+    <Fold
+      icon={RefreshCw}
+      title={p.title}
+      {...(phone.lost
+        ? { alert: p.lost }
+        : {
+            detail: phone.linked
+              ? p.linked(phone.last && formatAgo(phone.last))
+              : feed
+                ? p.feedLinked(feed.lastReadAt && formatAgo(feed.lastReadAt))
+                : p.brief,
+          })}
+      action={linked || phone.lost ? undefined : p.open}
+    >
+      <PhoneCalendarSettings phone={phone} />
+      {phone.ready ? <View style={separator} /> : null}
+      <CalendarSync feed={feed} onChanged={onChanged} />
+    </Fold>
+  );
+}
+
+const separator = { height: 1, backgroundColor: theme.colors.border };
 
 // Réservé selon la place dans l'entreprise (ADR 0241).
 export default withTeamPermission("agenda", AvailabilityScreen);

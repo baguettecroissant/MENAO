@@ -108,7 +108,7 @@ export function ProgressPart({
           value={value}
           aria-label={t.progressOf(title)}
           onChange={(e) => onChange(Math.max(before, Number(e.target.value)))}
-          className="min-w-0 flex-1 accent-foreground"
+          className="min-w-0 flex-1 accent-ink"
         />
         <PercentField
           value={value}

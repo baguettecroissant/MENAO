@@ -13,7 +13,7 @@ import { toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.moneyOverview;
-const { colors, font, radius, spacing } = theme;
+const { colors, font, spacing } = theme;
 
 function itemLabel(item: MoneyTransferNotice): string {
   if (item.kind === "situation") return t.situationNumber(item.situationNumber ?? 1);
@@ -104,10 +104,11 @@ export function MoneyTransfers({
 const styles = StyleSheet.create({
   list: {
     overflow: "hidden",
-    borderRadius: radius.card,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    boxShadow: theme.cardShadow,
   },
   listHead: { paddingTop: 14, paddingBottom: 10, paddingHorizontal: spacing(4) },
   row: {

@@ -11,6 +11,7 @@ import { haptic } from "@/lib/haptics";
 import { reportMessage, type ConversationMessage } from "@/lib/messages";
 import { NoteBubble, PhotosRequestCard, SlotsCard, VoiceMessage } from "./rich";
 import { Button, Notice, TextField } from "@/ui";
+import { useInk } from "@/ui/ink";
 import { theme } from "@/ui/theme";
 
 const t = fr.messages;
@@ -110,6 +111,7 @@ export function MessageBubble({
 }
 
 function Content({ message: m }: { message: ConversationMessage }) {
+  const ink = useInk();
   if (m.hidden) {
     return (
       <View style={styles.hidden}>
@@ -117,6 +119,7 @@ function Content({ message: m }: { message: ConversationMessage }) {
       </View>
     );
   }
+  const mine = [styles.bubbleMine, { backgroundColor: ink }];
   if (m.kind === "vocal") return <VoiceMessage message={m} />;
   if (m.kind === "photo" && m.url) return <PhotoMessage url={m.url} />;
   if (m.kind === "fichier" && m.url) {
@@ -126,7 +129,7 @@ function Content({ message: m }: { message: ConversationMessage }) {
         role="link"
         aria-label={t.openFile}
         onPress={() => WebBrowser.openBrowserAsync(url)}
-        style={[styles.bubble, styles.file, m.mine ? styles.bubbleMine : styles.bubbleTheirs]}
+        style={[styles.bubble, styles.file, m.mine ? mine : styles.bubbleTheirs]}
       >
         <FileText size={16} color={m.mine ? colors["primary-foreground"] : colors.foreground} />
         <Text style={[styles.bubbleText, m.mine && styles.bubbleTextMine, styles.fileText]}>
@@ -136,7 +139,7 @@ function Content({ message: m }: { message: ConversationMessage }) {
     );
   }
   return (
-    <View style={[styles.bubble, m.mine ? styles.bubbleMine : styles.bubbleTheirs]}>
+    <View style={[styles.bubble, m.mine ? mine : styles.bubbleTheirs]}>
       <Text selectable style={[styles.bubbleText, m.mine && styles.bubbleTextMine]}>
         {m.body}
       </Text>
@@ -239,7 +242,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: spacing(2.5),
   },
-  bubbleMine: { borderBottomRightRadius: 6, backgroundColor: colors.foreground },
+  bubbleMine: { borderBottomRightRadius: 6 },
   bubbleTheirs: {
     borderBottomLeftRadius: 6,
     borderWidth: 1,

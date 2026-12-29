@@ -53,9 +53,7 @@ export function ProposeSlotsForm({
               aria-pressed={on}
               onClick={() => toggle(iso)}
               className={`flex min-h-14 items-center gap-3 rounded-input bg-surface px-4 text-left transition-colors focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
-                on
-                  ? "border-2 border-foreground"
-                  : "border border-border hover:border-foreground/40"
+                on ? "border-2 border-ink" : "border border-border hover:border-ink/40"
               }`}
             >
               <span

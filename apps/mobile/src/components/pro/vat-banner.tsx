@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Receipt } from "lucide-react-native";
+import { ReceiptEuro } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import { FicheButton } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
@@ -17,7 +17,7 @@ export function VatBanner() {
   return (
     <View role="status" style={styles.banner}>
       <View style={styles.head}>
-        <Receipt size={20} color={colors["primary-strong"]} />
+        <ReceiptEuro size={20} color={colors["primary-strong"]} />
         <View style={styles.texts}>
           <Text style={styles.title}>{t.title}</Text>
           <Text style={styles.text}>{t.text}</Text>

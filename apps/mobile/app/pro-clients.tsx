@@ -1,6 +1,14 @@
 import { matchClients, type CarnetClient, type ClientKind } from "@menao/validation";
-import { router } from "expo-router";
-import { Archive, Building2, ChevronLeft, HardHat, Pencil, UserRound } from "lucide-react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import {
+  Archive,
+  Building2,
+  ChevronLeft,
+  HardHat,
+  Pencil,
+  UserRound,
+  UserRoundPlus,
+} from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ListGroup, ListRow, ListSearch } from "@/components/list-kit";
@@ -12,6 +20,7 @@ import {
   FicheScreen,
   FicheSkeleton,
 } from "@/components/pro/fiche-kit";
+import { FoldGroup, FoldRow } from "@/components/pro/fold";
 import { withTeamPermission } from "@/components/team-gate";
 import { fr } from "@/i18n/fr";
 import { archiveClient, createClientChantier, loadCarnet, type Carnet } from "@/lib/pro-clients";
@@ -24,24 +33,41 @@ const { colors, font, spacing } = theme;
 
 type Step = { kind: "list" } | { kind: "chantier"; client: SavedClient };
 
+const saved = (c: CarnetClient): SavedClient => ({
+  id: c.client_id,
+  name: c.display_name,
+  kind: c.kind,
+  city: c.ville_nom,
+});
+
 /**
  * « Mes clients » et « Nouveau devis » dans l'appli (F-285, ADR 0480) : le carnet, un nouveau
  * client (particulier ou entreprise), puis le chantier ; l'éditeur de devis s'ouvre ensuite.
  */
 function ClientsScreen() {
   const [carnet, reload] = useFocusData(useCallback(() => loadCarnet(), []));
-  const [step, setStep] = useState<Step>({ kind: "list" });
+  const [picked, setStep] = useState<Step | null>(null);
   /** Nouveau client en cours de saisie, avec le nom déjà tapé dans la recherche. */
-  const [adding, setAdding] = useState<{ kind: ClientKind; typed: string } | null>(null);
+  const { ajouter, client: chosen } = useLocalSearchParams<{ ajouter?: string; client?: string }>();
+  const [adding, setAdding] = useState<{ kind: ClientKind; typed: string } | null>(
+    // « Nouveau client » du bouton « + » : la feuille de saisie est déjà ouverte.
+    ajouter ? { kind: "particulier", typed: "" } : null,
+  );
 
-  if (carnet === undefined) return <FicheSkeleton title={t.title} />;
+  // « Nouveau client » du bouton « + » ouvre le carnet ; sinon, on commence un devis.
+  const bar = ajouter ? t.title : t.newQuote;
+  if (carnet === undefined) return <FicheSkeleton title={bar} />;
   if (carnet === null) {
     return (
-      <FicheScreen title={t.title} onRefresh={reload}>
+      <FicheScreen title={bar} onRefresh={reload}>
         <Notice tone="error">{fr.errors.generic}</Notice>
       </FicheScreen>
     );
   }
+  // « Nouveau devis » depuis la fiche d'un client (F-455) : son chantier, sans repasser par la liste.
+  const direct = carnet.clients.find((c) => c.client_id === chosen && c.origin === "client");
+  const step: Step =
+    picked ?? (direct ? { kind: "chantier", client: saved(direct) } : { kind: "list" });
   if (step.kind === "chantier") {
     return (
       <ChantierStep
@@ -60,14 +86,13 @@ function ClientsScreen() {
   return (
     <>
       <ClientList
+        title={bar}
+        forQuote={!ajouter}
         carnet={carnet}
         onRefresh={reload}
         onPick={(c) =>
           c.origin === "client"
-            ? setStep({
-                kind: "chantier",
-                client: { id: c.client_id, name: c.display_name, kind: c.kind, city: c.ville_nom },
-              })
+            ? setStep({ kind: "chantier", client: saved(c) })
             : c.last_chantier_id
               ? router.push(`/pro-chantier/${c.last_chantier_id}`)
               : undefined
@@ -95,7 +120,12 @@ function ClientList({
   onRefresh,
   onPick,
   onNew,
+  title,
+  forQuote,
 }: {
+  title: string;
+  /** « Pour qui ? » : la liste sert à commencer un devis, pas à ranger son carnet. */
+  forQuote: boolean;
   carnet: Carnet;
   onRefresh: () => Promise<unknown>;
   onPick: (c: CarnetClient) => void;
@@ -108,24 +138,21 @@ function ClientList({
   // Nom cherché en vain : c'est celui du client à créer.
   const typed = shown.length === 0 ? query : "";
   return (
-    <FicheScreen title={t.title} onRefresh={onRefresh}>
-      <Text style={styles.lead}>{t.forWho}</Text>
-      <View style={styles.actions}>
-        <FicheButton
-          label={t.newParticulier}
-          icon={UserRound}
-          grow="fit"
+    <FicheScreen title={title} onRefresh={onRefresh}>
+      {forQuote ? (
+        <Text role="heading" style={styles.title}>
+          {t.forWho}
+        </Text>
+      ) : null}
+      <ListSearch value={query} onChangeText={setQuery} placeholder={t.search} />
+      <FoldGroup>
+        <FoldRow
+          icon={UserRoundPlus}
+          title={t.newParticulier}
           onPress={() => onNew("particulier", typed)}
         />
-        <FicheButton
-          label={t.newPro}
-          icon={Building2}
-          variant="secondary"
-          grow="fit"
-          onPress={() => onNew("pro", typed)}
-        />
-      </View>
-      <ListSearch value={query} onChangeText={setQuery} placeholder={t.search} />
+        <FoldRow icon={Building2} title={t.newPro} onPress={() => onNew("pro", typed)} />
+      </FoldGroup>
       {shown.length === 0 ? (
         <Text style={styles.muted}>{carnet.clients.length === 0 ? t.empty : t.noMatch}</Text>
       ) : (
@@ -274,8 +301,13 @@ function ChantierStep({
 }
 
 const styles = StyleSheet.create({
-  lead: { fontFamily: font.semibold, fontSize: 15, color: colors.label },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
+  title: {
+    fontFamily: font.display,
+    fontSize: 28,
+    lineHeight: 33,
+    letterSpacing: -0.9,
+    color: colors.foreground,
+  },
   links: { gap: spacing(2) },
   name: { fontFamily: font.semibold, fontSize: 17, color: colors.foreground },
   muted: { fontFamily: font.regular, fontSize: 14, color: colors["muted-foreground"] },

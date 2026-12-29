@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing(3),
     padding: spacing(4),
-    borderRadius: radius.card,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

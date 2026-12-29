@@ -1,4 +1,4 @@
-import { ChevronRight, Ellipsis, Plus, Search, type LucideIcon } from "lucide-react-native";
+import { ChevronRight, Ellipsis, Search, type LucideIcon } from "lucide-react-native";
 import { Children, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -16,6 +17,7 @@ import { BottomSheet } from "@/components/bottom-sheet";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { Tappable } from "@/ui";
+import { useInk, useSheet } from "@/ui/ink";
 import { theme } from "@/ui/theme";
 
 const t = fr.proLists;
@@ -41,43 +43,6 @@ export type MoreItem =
   | { label: string; onPress: () => void }
   /** Élément annoncé mais pas encore actif (« Bientôt ») : un toucher affiche `note`. */
   | { label: string; soon: string; note: string };
-
-/**
- * En-tête d'une liste : titre à gauche ; à droite « … » (feuille des actions secondaires) puis le
- * bouton principal. `locked` : exemples (ADR 0184), actions visibles mais inactives.
- */
-export function ListHeader({
-  title,
-  more,
-  primary,
-  locked = false,
-}: {
-  title: string;
-  more?: readonly MoreItem[];
-  primary?: { label: string; onPress: () => void };
-  locked?: boolean;
-}) {
-  return (
-    <View style={styles.header}>
-      <Text role="heading" style={styles.title}>
-        {title}
-      </Text>
-      <View
-        pointerEvents={locked ? "none" : "auto"}
-        aria-disabled={locked}
-        style={[styles.actions, locked && styles.locked]}
-      >
-        {more && more.length > 0 ? <MoreButton items={more} /> : null}
-        {primary ? (
-          <Tappable role="button" onPress={primary.onPress} scaleTo={0.98} style={styles.primary}>
-            <Plus size={18} color={colors["primary-foreground"]} />
-            <Text style={styles.primaryLabel}>{primary.label}</Text>
-          </Tappable>
-        ) : null}
-      </View>
-    </View>
-  );
-}
 
 /** Bouton rond « … » : ouvre la feuille des actions secondaires (exporter, comptable…). */
 export function MoreButton({ items }: { items: readonly MoreItem[] }) {
@@ -149,6 +114,7 @@ export function ListFilters<V extends string>({
   /** Marge de l'écran sous les pastilles (20 px dans les listes, 16 px dans les fiches). */
   gutter?: number;
 }) {
+  const ink = useInk();
   return (
     <ScrollView
       horizontal
@@ -176,7 +142,7 @@ export function ListFilters<V extends string>({
             }}
             style={
               chips
-                ? [styles.chip, active && styles.chipActive]
+                ? [styles.chip, active && { borderColor: ink, backgroundColor: ink }]
                 : [styles.filter, active && styles.filterActive]
             }
           >
@@ -248,7 +214,26 @@ export function FigureStrip({
 }
 
 /** Titre d'un groupe de lignes, avec son nombre en gris (« À traiter  2 », « … 2 rendez-vous »). */
-export function GroupTitle({ title, count }: { title: string; count: number | string }) {
+export function GroupTitle({
+  title,
+  count,
+  strong = false,
+}: {
+  title: string;
+  count: number | string;
+  /** Ce qui attend l'artisan : le nombre en pastille bleu nuit (F-455). */
+  strong?: boolean;
+}) {
+  if (strong) {
+    return (
+      <View role="heading" aria-label={`${title}, ${count}`} accessible style={styles.groupStrong}>
+        <Text style={styles.groupTitle}>{title}</Text>
+        <View style={styles.groupBadge}>
+          <Text style={styles.groupBadgeText}>{count}</Text>
+        </View>
+      </View>
+    );
+  }
   return (
     <Text role="heading" aria-label={`${title}, ${count}`} style={styles.groupTitle}>
       {title}
@@ -257,15 +242,49 @@ export function GroupTitle({ title, count }: { title: string; count: number | st
   );
 }
 
+/** Bouton rond en tête d'une liste : recherche, filtres (F-455), comme sur le site au téléphone. */
+export function RoundButton({
+  label,
+  icon: Icon,
+  pressed,
+  onPress,
+}: {
+  label: string;
+  icon: LucideIcon;
+  pressed: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      role="button"
+      aria-label={label}
+      aria-pressed={pressed}
+      onPress={() => {
+        haptic.select();
+        onPress();
+      }}
+      style={({ pressed: down }) => [
+        styles.round,
+        pressed && styles.roundOn,
+        down && styles.swipePressed,
+      ]}
+    >
+      <Icon size={20} color={pressed ? colors.surface : colors.foreground} />
+    </Pressable>
+  );
+}
+
 /** Champ de recherche compact, loupe à l'intérieur. */
 export function ListSearch({
   value,
   onChangeText,
   placeholder,
+  autoFocus = false,
 }: {
   value: string;
   onChangeText: (value: string) => void;
   placeholder: string;
+  autoFocus?: boolean;
 }) {
   return (
     <View style={styles.search}>
@@ -278,6 +297,7 @@ export function ListSearch({
         placeholderTextColor={colors["subtle-foreground"]}
         returnKeyType="search"
         autoCorrect={false}
+        autoFocus={autoFocus}
         clearButtonMode="while-editing"
         style={styles.searchInput}
       />
@@ -287,8 +307,9 @@ export function ListSearch({
 
 /** Cadre des lignes, séparées par un trait fin. */
 export function ListGroup({ children }: { children: ReactNode }) {
+  const sheet = useSheet();
   return (
-    <View style={styles.group}>
+    <View style={[styles.group, sheet]}>
       {Children.toArray(children).map((child, index) => (
         <View key={index} style={index > 0 && styles.separator}>
           {child}
@@ -334,6 +355,8 @@ export function ListRow({
   titleLines,
   busy = false,
   disabled = false,
+  arrow = true,
+  detailLines = 2,
 }: {
   onPress?: () => void;
   /** Doigt posé : la fiche commence à se charger (ADR 0193). */
@@ -351,7 +374,7 @@ export function ListRow({
   leading?: ReactNode;
   statusBelow?: boolean;
   /**
-   * Montant sur la ligne de la pastille, à droite, avec `statusBelow` : le titre garde toute la
+   * Montant sur la ligne de la pastille, à droite, même sans état : le titre garde toute la
    * largeur (liste des devis, où la vignette en prend déjà).
    */
   valueBelow?: boolean;
@@ -359,10 +382,14 @@ export function ListRow({
   titleLines?: number;
   busy?: boolean;
   disabled?: boolean;
+  /** Faux : un autre bouton suit la ligne (appeler le client). */
+  arrow?: boolean;
+  /** Lignes d'infos au plus sous le titre. */
+  detailLines?: number;
 }) {
   const Icon = icon?.icon;
   const pill = statusBelow && status;
-  const below = valueBelow && pill && value !== undefined;
+  const below = valueBelow && value !== undefined;
   return (
     <Pressable
       role={onPress ? "button" : undefined}
@@ -380,26 +407,28 @@ export function ListRow({
           <Icon size={20} color={TONES[icon.tone]} />
         </View>
       ) : null}
-      <View style={[styles.texts, pill && styles.textsPill]}>
+      <View style={[styles.texts, (pill || below) && styles.textsPill]}>
         {/* Avec une vignette (devis, lot 101), le titre et la ligne d'infos gardent plus de place. */}
         <Text style={styles.rowTitle} numberOfLines={titleLines ?? (leading ? 3 : 2)}>
           {title}
         </Text>
         {detail ? (
-          <Text style={styles.detail} numberOfLines={2}>
+          <Text style={styles.detail} numberOfLines={detailLines}>
             {detail}
           </Text>
         ) : null}
-        {pill ? (
+        {pill || below ? (
           <View style={[styles.pills, below && styles.pillsWithValue]}>
-            <Text
-              style={[
-                styles.pill,
-                { color: TONES[status.tone], backgroundColor: SOFT_TONES[status.tone] },
-              ]}
-            >
-              {status.text}
-            </Text>
+            {pill ? (
+              <Text
+                style={[
+                  styles.pill,
+                  { color: TONES[pill.tone], backgroundColor: SOFT_TONES[pill.tone] },
+                ]}
+              >
+                {pill.text}
+              </Text>
+            ) : null}
             {badge}
             {below ? <Text style={[styles.value, styles.valueBelow]}>{value}</Text> : null}
           </View>
@@ -417,7 +446,7 @@ export function ListRow({
       ) : null}
       {busy ? (
         <ActivityIndicator size="small" color={colors.primary} />
-      ) : onPress ? (
+      ) : onPress && arrow ? (
         <ChevronRight size={18} color={colors["muted-foreground"]} />
       ) : null}
     </Pressable>
@@ -464,8 +493,8 @@ export function Swipe({
       overshootRight={false}
       containerStyle={rounded ? styles.swipeRounded : undefined}
       onSwipeableWillOpen={() => haptic.select()}
-      renderRightActions={() => (
-        <View style={styles.swipeActions}>
+      renderRightActions={(progress) => (
+        <SwipeActions progress={progress}>
           {actions.map((action) => (
             <Pressable
               key={action.label}
@@ -486,7 +515,7 @@ export function Swipe({
               <Text style={styles.swipeText}>{action.label}</Text>
             </Pressable>
           ))}
-        </View>
+        </SwipeActions>
       )}
     >
       {children}
@@ -494,9 +523,21 @@ export function Swipe({
   );
 }
 
+/** Boutons du glissement : invisibles au repos, sinon leur couleur dépasse aux coins de la carte. */
+function SwipeActions({
+  progress,
+  children,
+}: {
+  progress: SharedValue<number>;
+  children: ReactNode;
+}) {
+  const visible = useAnimatedStyle(() => ({ opacity: progress.value > 0.01 ? 1 : 0 }));
+  return <Animated.View style={[styles.swipeActions, visible]}>{children}</Animated.View>;
+}
+
 const styles = StyleSheet.create({
   swipeActions: { flexDirection: "row" },
-  swipeRounded: { overflow: "hidden", borderRadius: radius.card },
+  swipeRounded: { overflow: "hidden", borderRadius: 20 },
   swipeAction: {
     width: 84,
     alignItems: "center",
@@ -505,17 +546,28 @@ const styles = StyleSheet.create({
   },
   swipePressed: { opacity: 0.85 },
   swipeText: { fontFamily: font.medium, fontSize: 12, color: colors["primary-foreground"] },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
-  title: {
-    flex: 1,
-    fontFamily: font.display,
-    fontSize: 22,
-    lineHeight: 28,
-    letterSpacing: -0.5,
-    color: colors.foreground,
+  round: {
+    width: theme.touchTarget,
+    height: theme.touchTarget,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
-  actions: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
-  locked: { opacity: 0.5 },
+  roundOn: { borderColor: colors.ink, backgroundColor: colors.ink },
+  groupStrong: { flexDirection: "row", alignItems: "center", gap: 10 },
+  groupBadge: {
+    minWidth: 26,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    paddingHorizontal: 7,
+    backgroundColor: colors.ink,
+  },
+  groupBadgeText: { fontFamily: font.bold, fontSize: 14, color: colors.surface },
   more: {
     width: theme.touchTarget,
     height: theme.touchTarget,
@@ -526,16 +578,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  primary: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing(1.5),
-    minHeight: theme.touchTarget,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-    paddingHorizontal: spacing(4),
-  },
-  primaryLabel: { fontFamily: font.semibold, fontSize: 15, color: colors["primary-foreground"] },
   menu: { gap: spacing(0.5) },
   menuItem: {
     flexDirection: "row",
@@ -589,7 +631,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     paddingHorizontal: 14,
   },
-  chipActive: { borderColor: colors.foreground, backgroundColor: colors.foreground },
   chipLabel: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
   chipLabelActive: { color: colors["primary-foreground"] },
   chipCount: { fontFamily: font.medium, opacity: 0.7 },
@@ -619,11 +660,11 @@ const styles = StyleSheet.create({
   stripDanger: { color: colors.danger },
   stripLabel: { fontFamily: font.semibold, fontSize: 12, lineHeight: 16, color: colors.label },
   groupTitle: {
-    marginTop: spacing(2),
     marginBottom: -spacing(1),
     fontFamily: font.display,
-    fontSize: 18,
-    letterSpacing: -0.4,
+    fontSize: 20,
+    lineHeight: 26,
+    letterSpacing: -0.5,
     color: colors.foreground,
   },
   groupCount: {

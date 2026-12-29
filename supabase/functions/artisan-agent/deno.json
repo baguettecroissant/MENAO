@@ -27,6 +27,7 @@
     "../../../packages/core/src/plan-takeoff": "../../../packages/core/src/plan-takeoff.ts",
     "../../../packages/core/src/plan-works": "../../../packages/core/src/plan-works.ts",
     "../../../packages/core/src/project": "../../../packages/core/src/project.ts",
+    "../../../packages/core/src/public-holidays": "../../../packages/core/src/public-holidays.ts",
     "../../../packages/core/src/quote": "../../../packages/core/src/quote.ts",
     "../../../packages/core/src/quote-draft": "../../../packages/core/src/quote-draft.ts",
     "../../../packages/core/src/retention": "../../../packages/core/src/retention.ts",

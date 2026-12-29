@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
 import { confirmationBadge } from "@/lib/agenda-view";
-import { formatClock, formatDayAndTime, formatTime, keepHyphens } from "@/lib/format";
+import { formatClock, formatDayAndTime, formatTime, keepTogether } from "@/lib/format";
 import type { AgendaEntry } from "@/lib/pro-agenda";
 import { theme } from "@/ui/theme";
 import { ConfirmationPill } from "./agenda-kit";
@@ -82,7 +82,7 @@ export function ItemCard({
               : ""}
           </Text>
           <Text numberOfLines={2} style={styles.title}>
-            {keepHyphens(titleOf(item))}
+            {keepTogether(titleOf(item))}
           </Text>
           {detail ? (
             <Text numberOfLines={1} style={styles.detail}>

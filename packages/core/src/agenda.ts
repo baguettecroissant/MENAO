@@ -5,6 +5,7 @@
  * 1 (lundi) à 7 (dimanche), comme en base (isodow). Mêmes contrôles en base.
  */
 import { APPOINTMENT_DURATION_MINUTES, isValidDate, parisLocalToDate } from "./appointment";
+import { isPublicHoliday } from "./public-holidays";
 
 export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 export type Weekday = (typeof WEEKDAYS)[number];
@@ -300,8 +301,8 @@ export function slotWarnings({
 }
 
 /**
- * Créneaux de rendez-vous proposés : jours travaillés hors absences, sans chevauchement avec
- * l'agenda, au moins deux heures plus tard ; au plus un le matin et un l'après-midi, par pas de
+ * Créneaux de rendez-vous proposés : jours travaillés hors absences et jours fériés, sans
+ * chevauchement avec l'agenda, au moins deux heures plus tard ; au plus un le matin et un l'après-midi, par pas de
  * 30 minutes. Sans horaires renseignés, les horaires proposés au départ servent de base.
  */
 export function suggestSlots({
@@ -342,7 +343,8 @@ export function suggestSlots({
   const out: Date[] = [];
   for (let i = 0; i <= horizonDays && out.length < count; i++) {
     const date = addDays(today, i);
-    if (absenceOn(absences, date)) continue;
+    // Jour férié : jamais proposé d'office, l'artisan peut toujours le choisir lui-même.
+    if (absenceOn(absences, date) || isPublicHoliday(date)) continue;
     const starts = rangesOn(ranges, weekdayOf(date)).flatMap((r) => {
       const list: number[] = [];
       for (let m = timeToMinutes(r.start); m + durationMinutes <= timeToMinutes(r.end); m += 30) {

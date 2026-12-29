@@ -3,6 +3,8 @@ import {
   exampleActivityInput,
   exampleInbox,
   examplePayments,
+  exampleSecretaryCalls,
+  isSecretaryTodoOutcome,
   laterAppointments,
   monthAgainstPrevious,
   monthBefore,
@@ -13,7 +15,7 @@ import {
 import type { Metadata } from "next";
 import { DashboardView } from "@/components/pro/dashboard-view";
 import { fr } from "@/i18n/fr";
-import { requestFacts } from "@/lib/artisan/dashboard-data";
+import { callsToHandle, requestFacts } from "@/lib/artisan/dashboard-data";
 import { exampleDay } from "@/lib/artisan/example-dashboard";
 import { EXAMPLES_BASE, requireExampleViewer } from "@/lib/artisan/examples";
 import { formatMonthName } from "@/lib/format";
@@ -46,6 +48,11 @@ export default async function ExampleDashboardPage() {
       activity={dashboardActivity(exampleActivityInput(now), now.getFullYear(), now)}
       live={{
         now,
+        calls: callsToHandle(
+          exampleSecretaryCalls(now).calls.filter(
+            (c) => isSecretaryTodoOutcome(c.outcome) && !c.done_at,
+          ),
+        ),
         day: { items: [], currentId: null },
         work: null,
         month: {

@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
   city: { flex: 3 },
   card: {
     padding: 18,
-    borderRadius: 16,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

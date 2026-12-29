@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  sizeOn: { borderWidth: 2, borderColor: colors.foreground },
+  sizeOn: { borderWidth: 2, borderColor: colors.ink },
   sizeText: { fontFamily: font.semibold, fontSize: 14.5, color: colors.label },
   sizeTextOn: { color: colors.foreground },
   address: {
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   // Bordure de 2 px : la marge intérieure perd 1 px, la tuile garde sa taille.
-  tileOn: { borderWidth: 2, borderColor: colors.foreground, padding: 13 },
+  tileOn: { borderWidth: 2, borderColor: colors.ink, padding: 13 },
   tileLabel: {
     textAlign: "center",
     fontFamily: font.bold,
@@ -224,6 +224,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  checkOn: { backgroundColor: colors.foreground },
+  checkOn: { backgroundColor: colors.ink },
   checkOff: { borderWidth: 1.5, borderColor: colors["border-strong"] },
 });

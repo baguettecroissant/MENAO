@@ -1,7 +1,7 @@
 import { spaceExamplesShown } from "@menao/core";
 import { useSyncExternalStore } from "react";
 import { emitLiveChange } from "./live-signal";
-import { clearScreenCache, setScreenCachePersistence } from "./screen-cache";
+import { clearScreenCache, resetScreens, setScreenCachePersistence } from "./screen-cache";
 import { supabase } from "./supabase";
 import { myArtisanKey, myTeamContext } from "./team";
 
@@ -18,13 +18,16 @@ export function examplesActive(): boolean {
   return active;
 }
 
+/** Pastilles du menu et des onglets pendant les exemples, comme sur le site (`/pro/decouvrir`). */
+export const EXAMPLE_BADGES = { requests: 2, messages: 1, quotes: 1, reviews: 1 } as const;
+
 /** Entre dans le mode exemples ou en sort ; les écrans repartent de zéro (cache vidé). */
 export function setExamplesActive(on: boolean): void {
   if (active === on) return;
   active = on;
   // Les exemples ne sont jamais gardés sur le téléphone à la place des vraies données.
   setScreenCachePersistence(!on);
-  clearScreenCache();
+  resetScreens();
   for (const listener of listeners) listener();
   // L'accueil est déjà ouvert dessous : il se relit, sans attendre qu'on y revienne.
   emitLiveChange();

@@ -1,29 +1,42 @@
 import { AGENDA_LABEL_MAX_LENGTH, daysBetween } from "@menao/core";
-import { CalendarDays, X } from "lucide-react-native";
+import { X } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { DateTimeFields } from "@/components/date-time-fields";
-import { GroupTitle, ListGroup } from "@/components/list-kit";
-import { CardHeading, FicheButton, FicheCard, FicheTag } from "@/components/pro/fiche-kit";
-import { IconSquare, ToolField } from "@/components/pro/tools-kit";
+import { FicheButton, FicheTag } from "@/components/pro/fiche-kit";
+import { DateField, ToolField } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
-import { formatDayMonthShort } from "@/lib/format";
+import { formatDayMonth, formatDayMonthShort } from "@/lib/format";
 import type { AgendaAbsence } from "@/lib/pro-agenda";
 import { addAbsence, deleteAbsence, type AbsenceErrors } from "@/lib/pro-availability";
 import { Chip, Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proAvailability.absences;
-const { colors, font, radius, spacing } = theme;
+const { colors, font, spacing } = theme;
 
 type Outcome = { success: string } | { error: string };
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
+/** « Du 13 au 20 février · 8 jours », la prochaine absence ; les suivantes sont comptées. */
+export function nextAbsence(absences: AgendaAbsence[]): string {
+  const first = absences[0];
+  if (!first) return t.empty;
+  const [from, to] = [formatDayMonth(first.startsOn), formatDayMonth(first.endsOn)];
+  // Même mois : dit une fois.
+  const sameMonth = first.startsOn.slice(0, 7) === first.endsOn.slice(0, 7);
+  return [
+    capitalize(t.period(sameMonth && from !== to ? (from.split(/\s/)[0] ?? from) : from, to)),
+    " · ",
+    t.days(daysBetween(first.startsOn, first.endsOn) + 1),
+    absences.length > 1 ? t.more(absences.length - 1) : "",
+  ].join("");
+}
+
 /**
  * Congés et absences (F-44), comme sur le site : pendant une absence, l'artisan n'est plus proposé
- * dans les recherches. Absences en cours et à venir, ajout avec motifs fréquents. Refonte « Nette »
- * (lot 8) : « Absences prévues » en lignes, puis la carte « Ajouter une absence ».
+ * dans les recherches. Absences en cours et à venir, ajout avec motifs fréquents, à l'intérieur de
+ * la ligne « Congés et absences » (F-455).
  */
 export function AbsencesManager({
   absences,
@@ -50,17 +63,12 @@ export function AbsencesManager({
 
   return (
     <>
-      <GroupTitle title={t.planned} count={absences.length} />
-      <Text style={styles.text}>{t.text}</Text>
-      {absences.length === 0 ? (
-        <Text style={styles.empty}>{t.empty}</Text>
-      ) : (
-        <ListGroup>
+      {absences.length > 0 ? (
+        <View style={styles.list}>
           {absences.map((a) => {
             const period = t.period(formatDayMonthShort(a.startsOn), formatDayMonthShort(a.endsOn));
             return (
               <View key={a.id} style={styles.item}>
-                <IconSquare icon={CalendarDays} tone="warning" />
                 <View style={styles.itemText}>
                   <Text style={styles.itemTitle}>{capitalize(period)}</Text>
                   <Text style={styles.small}>
@@ -88,26 +96,25 @@ export function AbsencesManager({
               </View>
             );
           })}
-        </ListGroup>
-      )}
+        </View>
+      ) : null}
       {outcome && "error" in outcome ? <Notice tone="error">{outcome.error}</Notice> : null}
-      <FicheCard gap={3}>
-        <CardHeading title={t.addTitle} size={17} />
-        <AddAbsenceForm
-          today={today}
-          onAdded={() => {
-            setOutcome(null);
-            onChanged();
-          }}
-        />
-      </FicheCard>
+      <AddAbsenceForm
+        today={today}
+        onAdded={() => {
+          setOutcome(null);
+          onChanged();
+        }}
+      />
+      <Text style={styles.text}>{t.text}</Text>
     </>
   );
 }
 
 function AddAbsenceForm({ today, onAdded }: { today: string; onAdded: () => void }) {
-  const [startsOn, setStartsOn] = useState<string | null>(null);
-  const [endsOn, setEndsOn] = useState<string | null>(null);
+  // Le calendrier montre toujours un jour : le même que celui qui sera enregistré.
+  const [startsOn, setStartsOn] = useState(today);
+  const [endsOn, setEndsOn] = useState(today);
   const [label, setLabel] = useState("");
   const [errors, setErrors] = useState<AbsenceErrors>({});
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -116,8 +123,8 @@ function AddAbsenceForm({ today, onAdded }: { today: string; onAdded: () => void
   async function submit() {
     setPending(true);
     const result = await addAbsence({
-      startsOn: startsOn ?? "",
-      endsOn: endsOn ?? startsOn ?? "",
+      startsOn,
+      endsOn,
       label,
     });
     setPending(false);
@@ -130,8 +137,8 @@ function AddAbsenceForm({ today, onAdded }: { today: string; onAdded: () => void
     setOutcome("success" in result ? null : result);
     if ("success" in result) {
       toast.success(result.success);
-      setStartsOn(null);
-      setEndsOn(null);
+      setStartsOn(today);
+      setEndsOn(today);
       setLabel("");
       onAdded();
     }
@@ -139,30 +146,32 @@ function AddAbsenceForm({ today, onAdded }: { today: string; onAdded: () => void
 
   return (
     <View style={styles.form}>
-      <DateTimeFields
-        date={startsOn}
-        minDate={today}
-        dateLabel={t.from}
-        onDate={(value) => {
-          setStartsOn(value);
-          // Le dernier jour ne peut pas précéder le premier : il le suit par défaut.
-          if (!endsOn || endsOn < value) setEndsOn(value);
-          setErrors({});
-        }}
-        error={errors.startsOn}
-        compact
-      />
-      <DateTimeFields
-        date={endsOn}
-        minDate={startsOn ?? today}
-        dateLabel={t.to}
-        onDate={(value) => {
-          setEndsOn(value);
-          setErrors({});
-        }}
-        error={errors.endsOn}
-        compact
-      />
+      <View style={styles.dates}>
+        <DateField
+          label={t.from}
+          date={startsOn}
+          minDate={today}
+          onDate={(value) => {
+            setStartsOn(value);
+            // Le dernier jour ne peut pas précéder le premier : il le suit par défaut.
+            if (endsOn < value) setEndsOn(value);
+            setErrors({});
+          }}
+          error={errors.startsOn}
+          style={styles.date}
+        />
+        <DateField
+          label={t.to}
+          date={endsOn}
+          minDate={startsOn}
+          onDate={(value) => {
+            setEndsOn(value);
+            setErrors({});
+          }}
+          error={errors.endsOn}
+          style={styles.date}
+        />
+      </View>
       <ToolField
         label={t.label}
         value={label}
@@ -177,37 +186,25 @@ function AddAbsenceForm({ today, onAdded }: { today: string; onAdded: () => void
       </View>
       {outcome && "error" in outcome ? <Notice tone="error">{outcome.error}</Notice> : null}
       {outcome && "success" in outcome ? <Notice tone="success">{outcome.success}</Notice> : null}
-      <FicheButton
-        label={t.add}
-        variant="secondary"
-        onPress={() => void submit()}
-        loading={pending}
-      />
+      <FicheButton label={t.add} onPress={() => void submit()} loading={pending} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   text: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
-  empty: {
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: colors["border-strong"],
-    paddingHorizontal: spacing(4),
-    paddingVertical: spacing(5),
-    textAlign: "center",
-    fontFamily: font.regular,
-    fontSize: 14,
-    color: colors["muted-foreground"],
-  },
+  list: { gap: spacing(2) },
   item: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing(3.5),
-    paddingVertical: spacing(3.5),
-    paddingLeft: spacing(4),
-    paddingRight: spacing(2),
+    gap: spacing(3),
+    paddingVertical: spacing(2),
+    paddingLeft: spacing(3.5),
+    paddingRight: spacing(1),
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
   },
   itemText: { flex: 1, gap: 3, alignItems: "flex-start" },
   itemTitle: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
@@ -219,5 +216,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   form: { gap: spacing(3) },
+  dates: { flexDirection: "row", gap: spacing(2.5) },
+  date: { flex: 1, minWidth: 0 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
 });

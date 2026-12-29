@@ -1,13 +1,13 @@
 import * as WebBrowser from "expo-web-browser";
-import { CalendarPlus, RefreshCw, ShieldCheck } from "lucide-react-native";
+import { CalendarPlus, ShieldCheck } from "lucide-react-native";
 import { useState } from "react";
 import { Linking, Platform, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
 import { formatAgo } from "@/lib/format";
 import { disableCalendarFeed, renewCalendarFeed } from "@/lib/pro-availability";
-import { Button, Card, Notice } from "@/ui";
+import { FicheButton } from "@/components/pro/fiche-kit";
+import { Notice } from "@/ui";
 import { theme } from "@/ui/theme";
-import { IconSquare } from "@/components/pro/tools-kit";
 
 const t = fr.proAvailability.sync;
 const { colors, font, radius, spacing } = theme;
@@ -49,13 +49,10 @@ export function CalendarSync({
   const webcal = feed ? feed.url.replace(/^https?:\/\//, "webcal://") : "";
 
   return (
-    <Card>
-      <View style={styles.titleRow}>
-        <IconSquare icon={RefreshCw} size={36} />
-        <Text role="heading" style={styles.heading}>
-          {t.title}
-        </Text>
-      </View>
+    <View style={styles.sync}>
+      <Text role="heading" style={styles.heading}>
+        {t.title}
+      </Text>
       <Text style={styles.text}>{t.text}</Text>
       {outcome && "error" in outcome ? <Notice tone="error">{outcome.error}</Notice> : null}
       {outcome && "success" in outcome ? <Notice tone="success">{outcome.success}</Notice> : null}
@@ -67,7 +64,7 @@ export function CalendarSync({
             <Text selectable style={styles.url}>
               {feed.url}
             </Text>
-            <Button
+            <FicheButton
               label={t.share}
               variant="secondary"
               onPress={() => {
@@ -132,14 +129,14 @@ export function CalendarSync({
           <Text style={styles.small}>{t.renewHint}</Text>
         </>
       ) : (
-        <Button
+        <FicheButton
           label={t.create}
           variant="secondary"
           onPress={() => run("renew")}
           loading={pending === "renew"}
         />
       )}
-    </Card>
+    </View>
   );
 }
 
@@ -157,9 +154,8 @@ function CalendarLink({ label, onPress }: { label: string; onPress: () => void }
 }
 
 const styles = StyleSheet.create({
-  titleRow: { flexDirection: "row", alignItems: "center", gap: spacing(2.5) },
+  sync: { gap: spacing(3) },
   heading: {
-    flexShrink: 1,
     fontFamily: font.display,
     fontSize: 16,
     letterSpacing: -0.3,

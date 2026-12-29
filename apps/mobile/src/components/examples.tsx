@@ -38,13 +38,16 @@ export function ExampleLock({
   if (!locked) return children;
   return (
     <View style={styles.lock}>
-      {note ? <Text style={styles.lockNote}>{t.locked}</Text> : null}
+      {note ? <ExampleNote /> : null}
       <View pointerEvents="none" aria-disabled style={styles.locked}>
         {children}
       </View>
     </View>
   );
 }
+
+/** « Les boutons sont désactivés », au-dessus d'un exemple qu'on peut encore ouvrir et lire. */
+export const ExampleNote = () => <Text style={styles.lockNote}>{t.locked}</Text>;
 
 /**
  * Bandeau fin en haut de l'application tant que le mode exemples est actif (ADR 0184), comme sur
@@ -218,7 +221,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors["example-strong"],
   },
-  locked: { opacity: 0.55 },
+  locked: { opacity: 0.55, gap: spacing(3) },
   banner: {
     // Au-dessus du lavis bleu des écrans, qui remonte quand on tire la page.
     zIndex: 1,

@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
   card: {
     gap: spacing(3),
     padding: spacing(3.5),
-    borderRadius: 18,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

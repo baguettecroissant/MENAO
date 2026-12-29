@@ -58,6 +58,9 @@ const dayLabel = (day: string) =>
     ),
   );
 
+/** Portable des urgences : vide (la ligne branchée) ou un vrai numéro. */
+const validPhone = (phone: string) => phone.trim() === "" || phoneToE164(phone) !== null;
+
 /**
  * Enregistrement automatique : un seul envoi à la fois, le dernier état l'emporte. Un échec se dit
  * et se rejoue, rien n'est perdu.
@@ -145,17 +148,25 @@ export function SecretarySettings({
   const defaultGreeting = defaultSecretaryGreeting(spokenAs, voice.name);
   const ideas = [...t.ideas.common, ...trades.flatMap((trade) => t.ideas.byTrade[trade] ?? [])];
 
+  /** Un portable mal écrit se signale sous son champ, sans retenir les autres réglages. */
+  const [lastPhone, setLastPhone] = useState(settings.urgentPhone);
+  function send(next: SecretaryValues) {
+    const valid = validPhone(next.urgentPhone);
+    if (valid) setLastPhone(next.urgentPhone);
+    push(valid ? next : { ...next, urgentPhone: lastPhone });
+  }
+
   /** Le changement s'affiche et part ; un texte (`keep`) part quand on quitte le champ. */
   function change(patch: Partial<SecretaryValues>, keep = false) {
     const next = { ...values, ...patch };
     setValues(next);
-    if (!keep) push(next);
+    if (!keep) send(next);
   }
   const typed = (key: "displayName" | "spokenName" | "instructions" | "urgentPhone") => ({
     value: values[key],
     onChange: (event: { target: { value: string } }) => change({ [key]: event.target.value }, true),
   });
-  const commit = () => push(values);
+  const commit = () => send(values);
   const greeting = secretaryGreetingNoted(secretaryGreeting(values.greeting, spokenAs, voice.name));
   const allowed = [
     values.transferUrgent && tl.can.urgence,
@@ -349,8 +360,7 @@ export function SecretarySettings({
                     autoComplete="tel"
                     {...typed("urgentPhone")}
                     onBlur={() => {
-                      const wrong =
-                        values.urgentPhone.trim() !== "" && !phoneToE164(values.urgentPhone);
+                      const wrong = !validPhone(values.urgentPhone);
                       setPhoneError(wrong);
                       if (!wrong) commit();
                     }}
@@ -462,6 +472,17 @@ function NoticeField({ notice, until }: { notice: string | null; until: string |
   const refreshed = useRefreshed(SECRETARY_KEY);
   const over = saved.text !== "" && saved.end !== "" && saved.end < today;
   const dirty = text.trim() !== saved.text || (text.trim() !== "" && end !== saved.end);
+
+  // Page quittée sans toucher « Enregistrer » : la consigne écrite part quand même.
+  const leave = useRef(() => {});
+  useEffect(() => {
+    leave.current = () => {
+      if (!dirty || pending) return;
+      const last = text.trim();
+      void reachServer(saveSecretaryNotice(last, last ? end : ""));
+    };
+  });
+  useEffect(() => () => leave.current(), []);
 
   function save(nextText: string, nextEnd: string) {
     setError(null);

@@ -591,7 +591,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     justifyContent: "center",
   },
-  chipOn: { backgroundColor: colors.foreground, borderColor: colors.foreground },
+  chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   chipText: { fontFamily: font.semibold, fontSize: 13, color: colors.foreground },
   chipTextOn: { color: colors.surface },
   send: {

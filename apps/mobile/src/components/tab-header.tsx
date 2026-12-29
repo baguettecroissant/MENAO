@@ -10,6 +10,7 @@ import { useSession } from "@/lib/session";
 import { useUnread } from "@/lib/unread";
 import { useNarrow } from "@/lib/use-narrow";
 import { theme } from "@/ui/theme";
+import { useUnderTopBar } from "@/ui/top-edge";
 
 const { colors, font, radius, spacing } = theme;
 /** Au-delà, le titre passe sous les boutons au lieu de s'écraser à côté (« Faire vérifier… »). */
@@ -19,23 +20,28 @@ const LONG_TITLE = 18;
  * En-tête des onglets, comme les maquettes (« Dashboard », « Mes chantiers », « Devis ») : grand
  * titre et sous-titre, cloche des notifications avec sa pastille, photo du compte qui ouvre
  * « Mon compte ». Artisan : les messages, qui n'ont plus d'onglet (ADR 0188), avec leur pastille.
- * `children` : contenu sous le sous-titre (compteurs, lien).
+ * `children` : contenu sous le sous-titre (compteurs, lien). Sous la barre fixe de l'artisan (F-455),
+ * qui a déjà les messages, la cloche et le menu : la date, le titre et les boutons de la page.
  */
 export function TabHeader({
   title,
   subtitle,
   eyebrow,
+  right,
   children,
 }: {
   title: string;
   subtitle?: string;
   /** Petite ligne au-dessus du titre (date du jour de l'accueil, ADR 0245). */
   eyebrow?: string;
+  /** Boutons de la page à droite du titre (recherche, filtres), sous la barre fixe seulement. */
+  right?: ReactNode;
   children?: ReactNode;
 }) {
   const { notifications, messages, refresh } = useUnread();
   const { space } = useSession();
   const profile = useProfileSummary();
+  const under = useUnderTopBar();
   // Retour sur l'onglet : pastille de la cloche à jour.
   useFocusEffect(
     useCallback(() => {
@@ -101,6 +107,26 @@ export function TabHeader({
       {title}
     </Text>
   );
+  if (under) {
+    return (
+      <View style={styles.header}>
+        <View style={styles.top}>
+          <View style={styles.texts}>
+            {eyebrow ? <Text style={styles.eyebrowUnder}>{eyebrow}</Text> : null}
+            <Text
+              role="heading"
+              style={[styles.title, styles.titleUnder, tight && styles.titleTight]}
+            >
+              {title}
+            </Text>
+          </View>
+          {right}
+        </View>
+        {subtitle ? <Text style={[styles.subtitle, styles.subtitleBelow]}>{subtitle}</Text> : null}
+        {children}
+      </View>
+    );
+  }
   // Avec une ligne au-dessus (accueil) : date et boutons sur une ligne, grand titre sur toute la
   // largeur dessous, pour que « Bonjour Prénom » tienne sur une ligne. Un long titre fait de même,
   // la marque à la place de la date (F-376).
@@ -145,6 +171,13 @@ const styles = StyleSheet.create({
   texts: { flex: 1, gap: spacing(0.5) },
   stacked: { gap: spacing(1), marginTop: -spacing(1) },
   eyebrow: { fontFamily: font.semibold, fontSize: 14, color: colors["muted-foreground"] },
+  eyebrowUnder: {
+    fontFamily: font.semibold,
+    fontSize: 14,
+    lineHeight: 19,
+    color: colors["muted-foreground"],
+  },
+  titleUnder: { fontSize: 31, lineHeight: 36, letterSpacing: -1 },
   title: {
     fontFamily: font.display,
     fontSize: 32,

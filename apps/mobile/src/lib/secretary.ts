@@ -1,4 +1,5 @@
 import {
+  HOURS_PRESETS,
   SECRETARY_CALL_COLUMNS,
   SECRETARY_TODO_OUTCOMES,
   exampleSecretary,
@@ -12,11 +13,13 @@ import {
   secretaryVoice,
   voiceGauge,
   type ForwardMode,
+  type HoursRange,
   type SecretaryCallRow,
   type SecretaryCallSheetRow,
   type SecretaryLine,
   type SecretaryVoiceKey,
   type VoiceGauge,
+  type Weekday,
 } from "@menao/core";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { fr } from "@/i18n/fr";
@@ -48,7 +51,12 @@ export type SecretarySettings = {
   announceClosed: boolean;
   /** F-279 : nom écrit comme il se prononce, pour la voix seulement (vide : le nom affiché). */
   spokenName: string;
+  /** Urgences transférées aussi la nuit (F-423) ; absent si la base ne le connaît pas encore. */
+  transferNight?: boolean;
 };
+
+/** Consigne du jour (« En ce moment », F-424) ; null si la base ne la connaît pas encore. */
+export type SecretaryNotice = { text: string | null; until: string | null } | null;
 
 /** « +33612345678 » → « 06 12 34 56 78 » ; un autre format est laissé tel quel. */
 const displayPhone = (e164: string) =>
@@ -69,8 +77,11 @@ export type Secretary =
       artisanId: string;
       gauge: VoiceGauge;
       settings: SecretarySettings;
-      /** Horaires renseignés : sans eux, elle ne prend pas de rendez-vous. */
-      hours: boolean;
+      notice: SecretaryNotice;
+      /** Horaires de rendez-vous : sans eux, elle n'en prend pas. */
+      hours: HoursRange[];
+      /** Métiers, pour les consignes à cocher. */
+      trades: string[];
       /** Appels à traiter, puis tous les appels (F-276). */
       todo: SecretaryCall[];
       all: SecretaryCall[];
@@ -106,7 +117,9 @@ function exampleSecretaryView(): Secretary {
       announceClosed: true,
       spokenName: "",
     },
-    hours: true,
+    notice: null,
+    hours: [...HOURS_PRESETS.semaine],
+    trades: ["plombier"],
     todo: calls.filter(isTodo),
     all: calls,
     week,
@@ -121,7 +134,7 @@ export async function loadSecretary(): Promise<Secretary | null> {
   const agents = parseAiAgents(agentsData);
   if (!agents.agents.secretary) return { included: false };
   const artisanId = await myArtisanKey();
-  const [settings, todo, all, hours, week, artisan, line] = await Promise.all([
+  const [settings, todo, all, hours, week, artisan, line, extras, trades] = await Promise.all([
     supabase
       .from("secretary_settings")
       .select(
@@ -145,7 +158,7 @@ export async function loadSecretary(): Promise<Secretary | null> {
       .limit(100),
     supabase
       .from("artisan_hours")
-      .select("id", { count: "exact", head: true })
+      .select("weekday, start_time, end_time")
       .eq("artisan_id", artisanId),
     supabase.rpc("my_secretary_week"),
     supabase
@@ -154,8 +167,16 @@ export async function loadSecretary(): Promise<Secretary | null> {
       .eq("id", artisanId)
       .maybeSingle(),
     supabase.rpc("my_secretary_line"),
+    // Colonnes récentes (F-423, F-424), lues à part : l'écran marche aussi sans elles.
+    supabase
+      .from("secretary_settings")
+      .select("transfer_night, notice, notice_until")
+      .eq("artisan_id", artisanId)
+      .maybeSingle(),
+    supabase.from("artisan_trades").select("trade_code").eq("artisan_id", artisanId),
   ]);
-  if (todo.error || all.error) return null;
+  // Réglages illisibles : rien à montrer, sinon le prochain changement écraserait les vrais.
+  if (settings.error || todo.error || all.error || hours.error) return null;
   const company = artisan.data?.nom_commercial ?? artisan.data?.raison_sociale ?? "";
   const displayName = settings.data?.display_name?.trim() ?? "";
   return {
@@ -177,8 +198,17 @@ export async function loadSecretary(): Promise<Secretary | null> {
       screenSpam: settings.data?.screen_spam ?? true,
       announceClosed: settings.data?.announce_closed ?? true,
       spokenName: settings.data?.spoken_name ?? "",
+      transferNight: extras.error ? undefined : (extras.data?.transfer_night ?? false),
     },
-    hours: (hours.count ?? 0) > 0,
+    notice: extras.error
+      ? null
+      : { text: extras.data?.notice ?? null, until: extras.data?.notice_until ?? null },
+    hours: hours.data.map((h) => ({
+      weekday: h.weekday as Weekday,
+      start: h.start_time.slice(0, 5),
+      end: h.end_time.slice(0, 5),
+    })),
+    trades: (trades.data ?? []).map((row) => row.trade_code),
     todo: todo.data ?? [],
     all: all.data ?? [],
     week: week.data?.[0] ?? { appels: 0, rendez_vous: 0, demarchages: 0 },
@@ -286,8 +316,18 @@ export async function saveSecretarySettings(
     p_screen_spam: settings.screenSpam,
     p_announce_closed: settings.announceClosed,
     p_spoken_name: settings.spokenName.trim(),
+    ...(settings.transferNight === undefined ? {} : { p_transfer_night: settings.transferNight }),
   });
   // 22023 : refus expliqué par la base.
+  return error ? (error.code === "22023" ? error.message : fr.errors.generic) : null;
+}
+
+/** « En ce moment » (F-424) : une consigne qui s'arrête à sa date ; vide pour l'effacer. */
+export async function saveSecretaryNotice(notice: string, until: string): Promise<string | null> {
+  const { error } = await supabase.rpc("secretary_set_notice", {
+    p_notice: notice,
+    ...(until ? { p_until: until } : {}),
+  });
   return error ? (error.code === "22023" ? error.message : fr.errors.generic) : null;
 }
 

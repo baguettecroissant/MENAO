@@ -1,37 +1,51 @@
 import { Redirect, Tabs } from "expo-router";
-import { ClipboardList, Inbox, LayoutGrid, Wallet } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import {
+  CalendarDays,
+  HardHat,
+  House,
+  Inbox,
+  MessageCircle,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react-native";
+import { useEffect, useState, type ComponentProps } from "react";
 import { CenterTabButton } from "@/components/center-tab-button";
 import { QuickActions } from "@/components/pro/quick-actions";
-import { AgentDock, useDockSpace } from "@/components/pro/agent/agent-bell";
-import { useTabBarHeight, useTabBarOptions } from "@/components/tab-bar";
+import { ProMenuDrawer } from "@/components/pro/pro-menu";
+import { ProTopBar } from "@/components/pro/pro-top-bar";
+import { useTabBarOptions } from "@/components/tab-bar";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { charterRequired } from "@/lib/charter";
 import { useExamplesActive } from "@/lib/examples";
 import { preloadArtisanTabs } from "@/lib/preload";
+import { PRO_TABS, proTabs, type ProTab } from "@/lib/pro-tabs";
 import { useSession } from "@/lib/session";
 import { useUnread } from "@/lib/unread";
-import { BottomSpace } from "@/ui/bottom-space";
 import { theme } from "@/ui/theme";
-import { teamCan } from "@menao/core";
+import { UnderTopBar } from "@/ui/top-edge";
 import { useTeamPosition } from "@/lib/team";
+
+type TabOptions = Extract<ComponentProps<typeof Tabs.Screen>["options"], { title?: string }>;
+
+const tab = (title: string, Icon: LucideIcon): TabOptions => ({
+  title,
+  tabBarIcon: ({ color, size }) => <Icon color={color} size={size} />,
+});
 
 /**
  * Espace artisan (F-16, ADR 0084, 0130 puis 0188) : accueil « À faire maintenant », demandes (72 h
  * pour répondre, avec leur pastille), (+) actions rapides, chantiers, argent (devis, factures,
- * dépenses). Les messages s'ouvrent depuis l'en-tête.
- * L'agenda s'ouvre depuis l'accueil et le (+), « Mon profil » depuis la photo de l'en-tête. Aucun
- * lien vers l'abonnement ni vers le site (CLAUDE.md règle 10). Charte qualité en vigueur signée
+ * dépenses) ; sans l'argent, l'agenda puis les messages prennent la place (`proTabs`). La barre du haut, fixe, porte le menu, Manon, les messages et la cloche, comme sur le
+ * site au téléphone (F-455, ADR 0616). L'agenda s'ouvre depuis l'accueil et le menu. Aucun lien vers l'abonnement ni vers le site (CLAUDE.md règle 10). Charte qualité en vigueur signée
  * d'abord (ADR 0109), comme sur le site.
  */
 export default function ProLayout() {
   const { space, role } = useSession();
   const { requests } = useUnread();
   const tabBarOptions = useTabBarOptions();
-  const tabBarHeight = useTabBarHeight();
-  const dockSpace = useDockSpace();
   const [actions, setActions] = useState(false);
+  const [menu, setMenu] = useState(false);
   const [charter, setCharter] = useState<"a_verifier" | "a_signer" | "ok">("a_verifier");
   useEffect(() => {
     if (space !== "artisan") return;
@@ -47,9 +61,7 @@ export default function ProLayout() {
   // l'entrée ou à la sortie des exemples, qui vident les écrans gardés.
   const examples = useExamplesActive();
   // Place dans l'entreprise (ADR 0241) : un ouvrier n'a ni demandes ni argent.
-  const position = useTeamPosition();
-  const requestsTab = !position || teamCan(position, "requests");
-  const moneyTab = !position || teamCan(position, "money");
+  const shown = proTabs(useTeamPosition());
   useEffect(() => {
     if (space !== "artisan" || charter !== "ok") return;
     const timer = setTimeout(preloadArtisanTabs, 800);
@@ -60,68 +72,53 @@ export default function ProLayout() {
   // Inscription en cours (F-444) : seulement la chemise du dossier, sans onglets, comme sur le
   // site. L'espace rempli d'exemples (ADR 0184), lui, garde les siens.
   const signup = role === "artisan_en_attente" && !examples;
+  const options: Record<ProTab | "nouveau", TabOptions> = {
+    index: tab(fr.tabs.home, House),
+    demandes: {
+      ...tab(fr.tabs.requests, Inbox),
+      tabBarBadge: requests > 0 ? requests : undefined,
+      tabBarBadgeStyle: { backgroundColor: theme.colors.primary, fontSize: 11 },
+      tabBarAccessibilityLabel:
+        requests > 0 ? `${fr.tabs.requests}, ${fr.tabs.requestsBadge(requests)}` : undefined,
+    },
+    nouveau: {
+      title: fr.tabs.quickActions,
+      tabBarButton: () => (
+        <CenterTabButton label={fr.tabs.quickActions} onPress={() => setActions(true)} />
+      ),
+    },
+    chantiers: tab(fr.tabs.chantiers, HardHat),
+    argent: tab(fr.tabs.money, Wallet),
+    agenda: tab(fr.proAgenda.title, CalendarDays),
+    messages: tab(fr.tabs.messages, MessageCircle),
+  };
   return (
-    <BottomSpace.Provider value={signup ? 0 : dockSpace}>
+    <UnderTopBar.Provider value={!signup}>
       <Tabs
-        screenOptions={
-          signup ? { ...tabBarOptions, tabBarStyle: { display: "none" } } : tabBarOptions
-        }
+        screenOptions={{
+          ...tabBarOptions,
+          ...(signup
+            ? { tabBarStyle: { display: "none" } }
+            : {
+                headerShown: true,
+                header: () => <ProTopBar onMenu={() => setMenu(true)} />,
+                tabBarActiveTintColor: theme.colors.ink,
+              }),
+        }}
         screenListeners={{ tabPress: () => haptic.select() }}
       >
-        <Tabs.Screen
-          name="index"
-          options={{
-            title: fr.tabs.home,
-            tabBarIcon: ({ color, size }) => <LayoutGrid color={color} size={size} />,
-          }}
-        />
-        <Tabs.Screen
-          name="demandes"
-          options={{
-            href: requestsTab ? undefined : null,
-            title: fr.tabs.requests,
-            tabBarIcon: ({ color, size }) => <Inbox color={color} size={size} />,
-            tabBarBadge: requests > 0 ? requests : undefined,
-            tabBarBadgeStyle: { backgroundColor: theme.colors.danger, fontSize: 11 },
-            tabBarAccessibilityLabel:
-              requests > 0 ? `${fr.tabs.requests}, ${fr.tabs.requestsBadge(requests)}` : undefined,
-          }}
-        />
-        <Tabs.Screen
-          name="nouveau"
-          options={{
-            title: fr.tabs.quickActions,
-            tabBarButton: () => (
-              <CenterTabButton
-                brand
-                label={fr.tabs.quickActions}
-                onPress={() => setActions(true)}
-              />
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="chantiers"
-          options={{
-            title: fr.tabs.chantiers,
-            tabBarIcon: ({ color, size }) => <ClipboardList color={color} size={size} />,
-          }}
-        />
-        <Tabs.Screen
-          name="argent"
-          options={{
-            href: moneyTab ? undefined : null,
-            title: fr.tabs.money,
-            tabBarIcon: ({ color, size }) => <Wallet color={color} size={size} />,
-          }}
-        />
+        {[...shown, ...PRO_TABS.filter((tab) => !shown.includes(tab))].map((name) => (
+          <Tabs.Screen
+            key={name}
+            name={name}
+            options={{ ...options[name], href: shown.includes(name) ? undefined : null }}
+          />
+        ))}
         {/* Ancien onglet « Devis » : renvoie vers l'onglet Argent (ADR 0188). */}
         <Tabs.Screen name="devis" options={{ href: null }} />
-        {/* Messages : icône de l'en-tête, avec leur pastille (ADR 0188). */}
-        <Tabs.Screen name="messages" options={{ href: null }} />
       </Tabs>
-      {signup ? null : <AgentDock bottom={tabBarHeight} />}
       <QuickActions open={actions} onClose={() => setActions(false)} />
-    </BottomSpace.Provider>
+      <ProMenuDrawer open={menu} onClose={() => setMenu(false)} />
+    </UnderTopBar.Provider>
   );
 }

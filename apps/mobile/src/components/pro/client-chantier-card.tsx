@@ -7,16 +7,17 @@ import { fr } from "@/i18n/fr";
 import { quoteLinkUrl, resendQuoteEmail } from "@/lib/pro-clients";
 import { toast } from "@/ui";
 import { theme } from "@/ui/theme";
-import { CardHeading, FicheButton, FicheCard } from "./fiche-kit";
+import { FicheButton } from "./fiche-kit";
 import { QuoteOpeningLine } from "./quote-opening-line";
 
 const t = fr.proClients.card;
-const { colors, font, radius, spacing } = theme;
+const { colors, font, spacing } = theme;
 const LINK_STATUSES = ["devis_envoye", "devis_en_revision", "devis_signe", "devis_refuse"];
 
 /**
- * Carte « Mon client » d'un chantier du carnet (F-285, ADR 0480) : le client, le lien personnel
- * du devis partagé par la feuille de partage du téléphone, le renvoi par e-mail et l'ouverture.
+ * Client du carnet, à l'intérieur de sa ligne (F-285, ADR 0480) : l'appeler, lui écrire, le lien
+ * personnel du devis partagé par la feuille de partage du téléphone, le renvoi par e-mail et
+ * l'ouverture.
  */
 export function ClientChantierCard({
   c,
@@ -53,23 +54,12 @@ export function ClientChantierCard({
   }
 
   return (
-    <FicheCard>
-      <CardHeading title={t.title} />
-      <View style={styles.row}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>
-            {(c.carnet?.display_name ?? "?").slice(0, 1).toUpperCase()}
-          </Text>
-        </View>
-        <View style={styles.who}>
-          <Text style={styles.name}>{c.carnet?.display_name}</Text>
-          {c.carnet?.siren ? (
-            <Text style={styles.meta}>
-              SIREN {c.carnet.siren.replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3")}
-            </Text>
-          ) : null}
-        </View>
-      </View>
+    <>
+      {c.carnet?.siren ? (
+        <Text style={styles.meta}>
+          SIREN {c.carnet.siren.replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3")}
+        </Text>
+      ) : null}
       {c.client.phone || c.client.email ? (
         <View style={styles.actions}>
           {c.client.phone ? (
@@ -119,35 +109,23 @@ export function ClientChantierCard({
           ) : null}
         </View>
       ) : null}
-    </FicheCard>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: spacing(2.5) },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.input,
-    backgroundColor: colors["primary-soft"],
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: { fontFamily: font.semibold, fontSize: 16, color: colors["primary-strong"] },
-  who: { flex: 1, gap: 2 },
-  name: { fontFamily: font.semibold, fontSize: 16, color: colors.foreground },
   meta: {
     flexShrink: 1,
     fontFamily: font.regular,
     fontSize: 14,
     color: colors["muted-foreground"],
   },
-  hint: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
-  actions: { flexDirection: "row", gap: spacing(2) },
-  link: {
-    gap: spacing(2.5),
-    padding: spacing(4),
-    borderRadius: radius.card,
-    backgroundColor: colors.background,
+  actions: { flexDirection: "row", gap: spacing(2.5) },
+  link: { gap: spacing(3) },
+  hint: {
+    fontFamily: font.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors["muted-foreground"],
   },
 });

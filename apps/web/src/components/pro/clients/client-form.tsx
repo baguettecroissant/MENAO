@@ -135,7 +135,7 @@ export function ClientForm({
           {(["particulier", "pro"] as const).map((k) => (
             <label
               key={k}
-              className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-input border border-border bg-surface px-3.5 text-[0.9375rem] font-medium has-[:checked]:border-foreground has-[:checked]:bg-background has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20"
+              className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-input border border-border bg-surface px-3.5 text-[0.9375rem] font-medium has-[:checked]:border-ink has-[:checked]:bg-background has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20"
             >
               <input
                 type="radio"

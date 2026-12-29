@@ -16,10 +16,11 @@ import { BlueWash } from "@/components/client-space-kit";
 import { DeskFrame, deskStyles, useDesk, useDeskTop } from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
-import { useBottomSpace } from "./bottom-space";
+import { useScreenEdges, useUnderTopBar } from "./top-edge";
 import { FramedInput } from "./framed-input";
 import { KeyboardShift } from "./keyboard";
 import { Skeleton, Tappable } from "./motion";
+import { FirstErrorContext, useErrorReveal, useRevealScroll } from "./reveal";
 import { theme } from "./theme";
 
 export { Skeleton, Tappable, useCountUp, useReveal } from "./motion";
@@ -77,7 +78,9 @@ export function Screen({
   voile?: boolean;
 }) {
   const insets = useSafeAreaInsets();
-  const bottomSpace = useBottomSpace();
+  // Onglets de l'artisan : la barre du haut, fixe, couvre déjà la barre d'état (F-455).
+  const under = useUnderTopBar();
+  const edges = useScreenEdges();
   // Inscription de l'artisan : la chemise bleue ouverte sur l'établi (F-444).
   const desk = useDesk();
   const deskTop = useDeskTop();
@@ -85,6 +88,7 @@ export function Screen({
   const metrics = useRef({ offset: 0, viewport: 0, content: 0 });
   const ownList = useRef<ScrollViewInstance | null>(null);
   const list = scroll?.ref ?? ownList;
+  const { moved, revealError } = useRevealScroll(list);
   useLayoutEffect(() => {
     if (page !== undefined) list.current?.scrollTo({ y: 0, animated: false });
   }, [page, list]);
@@ -110,19 +114,21 @@ export function Screen({
           styles.screen,
           centered && styles.centered,
           desk ? { ...styles.desk, paddingTop: deskTop } : null,
-          { paddingBottom: spacing(desk ? 10 : 5) + bottomSpace },
+          { paddingBottom: spacing(desk || under ? 10 : 5) },
         ]}
         keyboardShouldPersistTaps="handled"
         // Le contenu défile au-dessus du clavier : un bouton sous le champ reste joignable ; avec
         // un pied d'écran, c'est l'écran entier qui remonte (F-264).
         automaticallyAdjustKeyboardInsets={!footer}
-        scrollEventThrottle={scroll ? 64 : undefined}
-        onScroll={
-          scroll ? (e) => report({ offset: e.nativeEvent.contentOffset.y }, "scroll") : undefined
-        }
-        onLayout={
-          scroll ? (e) => report({ viewport: e.nativeEvent.layout.height }, "layout") : undefined
-        }
+        scrollEventThrottle={64}
+        onScroll={(e) => {
+          moved({ y: e.nativeEvent.contentOffset.y });
+          if (scroll) report({ offset: e.nativeEvent.contentOffset.y }, "scroll");
+        }}
+        onLayout={(e) => {
+          moved({ height: e.nativeEvent.layout.height });
+          if (scroll) report({ viewport: e.nativeEvent.layout.height }, "layout");
+        }}
         onContentSizeChange={
           scroll ? (_, height) => report({ content: height }, "content") : undefined
         }
@@ -138,14 +144,15 @@ export function Screen({
           ) : undefined
         }
       >
-        {children}
+        <FirstErrorContext value={revealError}>{children}</FirstErrorContext>
       </ScrollView>
       {footer ? (
         <View
           style={[
             styles.footer,
             desk && [deskStyles.footer, styles.deskFooter],
-            { paddingBottom: insets.bottom + spacing(3) },
+            // Au-dessus de la barre du bas : seule la bosse du « + » dépasse, pas la zone du téléphone.
+            { paddingBottom: under ? spacing(7) : insets.bottom + spacing(3) },
           ]}
         >
           {footer}
@@ -155,7 +162,7 @@ export function Screen({
   );
   if (desk) return <DeskFrame right={header}>{body}</DeskFrame>;
   return (
-    <SafeAreaView style={styles.safe} edges={band ? ["left", "right"] : ["top", "left", "right"]}>
+    <SafeAreaView style={styles.safe} edges={band ? ["left", "right"] : edges}>
       {voile && !band ? <BlueWash /> : null}
       {band}
       {header && !band ? <View style={styles.header}>{header}</View> : null}
@@ -359,8 +366,9 @@ export function TextField({
   ...input
 }: TextInputProps & { label: string; error?: string; hint?: string }) {
   const [focused, setFocused] = useState(false);
+  const box = useErrorReveal(error);
   return (
-    <View style={styles.field}>
+    <View ref={box} style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <FramedInput
         aria-label={label}
@@ -402,8 +410,9 @@ export function Checkbox({
   onChange: (checked: boolean) => void;
   error?: string;
 }) {
+  const box = useErrorReveal(error);
   return (
-    <View style={styles.field}>
+    <View ref={box} style={styles.field}>
       <Pressable
         role="checkbox"
         aria-checked={checked}

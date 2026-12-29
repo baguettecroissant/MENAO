@@ -254,6 +254,8 @@ const PRO_NAV: readonly NavSection[] = [
         object: "chemise",
         badge: "company",
         also: ["/pro/equipe"],
+        // Pour qui gère l'entreprise : la page n'aurait rien à montrer au chef ni à l'ouvrier.
+        team: "dossier",
       },
     ],
   },

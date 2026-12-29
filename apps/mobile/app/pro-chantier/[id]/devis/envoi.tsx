@@ -10,21 +10,23 @@ import {
 } from "@menao/core";
 import { messages, sendQuoteSchema } from "@menao/validation";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { FileText, UserRound, Wrench } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { z } from "zod";
 import { DateTimeFields } from "@/components/date-time-fields";
 import { Segmented } from "@/components/segmented";
-import { PageHead } from "@/components/pro/dossier-kit";
+import { Fold, FoldGroup } from "@/components/pro/fold";
 import { ScheduleBar, TrancheRow } from "@/components/pro/payment-schedule";
 import {
   CardHeading,
   FicheButton,
   FicheCard,
+  FicheLink,
   FicheScreen,
   FicheSkeleton,
 } from "@/components/pro/fiche-kit";
-import { QuoteSteps } from "@/components/pro/quote-kit";
+import { QuoteHead, QuoteSteps } from "@/components/pro/quote-kit";
 import { CheckRow, ToolField } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
 import { formatCents, formatCivilDay, formatPhone } from "@/lib/format";
@@ -47,8 +49,8 @@ const nextDay = (date: string) =>
  * « Envoi du devis » (F-21) : échéancier (maquette lot 40 : total, barre, acompte et démarrage
  * réglables à partir de l'échéancier par défaut, 0 % possible, solde calculé ; montants de
  * @menao/core), dates des travaux (F-20), puis envoi : la base attribue le numéro et fige le
- * devis. Écran d'action « Nette » (lot 10) : cartes Échéancier, Dates et récapitulatif (client,
- * chantier), bouton collé en bas.
+ * devis. Même tête que l'éditeur et l'aperçu (F-455) ; le client et le rappel du chantier tiennent
+ * chacun en une ligne, bouton collé en bas.
  */
 function QuoteSendScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -69,7 +71,7 @@ function QuoteSendScreen() {
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  if (context === undefined) return <FicheSkeleton title={t.barTitle} />;
+  if (context === undefined) return <FicheSkeleton />;
   if (context === null) return <Redirect href={`/pro-chantier/${id}/devis`} />;
   // Devis déjà envoyé (depuis le site, par exemple) : retour à la fiche du chantier (F-263).
   if (context === "envoye") return <Redirect href={`/pro-chantier/${id}`} />;
@@ -125,7 +127,6 @@ function QuoteSendScreen() {
 
   return (
     <FicheScreen
-      title={t.barTitle}
       footer={
         <FicheButton
           label={s.submit}
@@ -136,9 +137,25 @@ function QuoteSendScreen() {
         />
       }
     >
-      <QuoteSteps current="send" />
-      <PageHead title={s.title} />
-      {!ctx.insured ? <Notice tone="error">{s.insuranceMissing}</Notice> : null}
+      <QuoteHead title={ctx.chantier.title} who={ctx.clientLine} />
+      <QuoteSteps
+        current="send"
+        onBack={(step) =>
+          router.dismissTo(
+            step === "lines" ? `/pro-chantier/${id}/devis` : `/pro-chantier/${id}/devis/apercu`,
+          )
+        }
+      />
+      {!ctx.insured ? (
+        <>
+          <Notice tone="error">{s.insuranceMissing}</Notice>
+          <FicheLink
+            icon={FileText}
+            label={s.insuranceLink}
+            onPress={() => router.push("/pro-documents")}
+          />
+        </>
+      ) : null}
       {ctx.lowMargin ? (
         <Notice tone="info">
           {fr.proQuote.library.below(
@@ -282,23 +299,29 @@ function QuoteSendScreen() {
         <Text style={styles.small}>{s.datesHint}</Text>
       </FicheCard>
 
-      <FicheCard padding={4}>
-        <CardHeading title={s.attachTitle} size={16} />
-        <View style={styles.block}>
-          <Text style={styles.eyebrow}>{s.client}</Text>
-          {ctx.client.name ? <Text style={styles.strong}>{ctx.client.name}</Text> : null}
-          {ctx.client.email ? <Text style={styles.text}>{ctx.client.email}</Text> : null}
-          {ctx.client.phone ? (
-            <Text style={styles.text}>{formatPhone(ctx.client.phone)}</Text>
-          ) : null}
-        </View>
-        <View style={[styles.block, styles.blockBorder]}>
-          <Text style={styles.eyebrow}>{s.chantier}</Text>
-          <Text style={styles.strong}>{ctx.chantier.title}</Text>
-          {ctx.chantier.summary ? <Text style={styles.small}>{ctx.chantier.summary}</Text> : null}
-        </View>
-        <Text style={styles.notice}>{s.clientNotice}</Text>
-      </FicheCard>
+      <FoldGroup label={s.attachTitle}>
+        <Fold icon={UserRound} title={s.client} detail={ctx.client.name || ctx.client.email}>
+          <View style={styles.block}>
+            {ctx.client.email ? <Text style={styles.text}>{ctx.client.email}</Text> : null}
+            {ctx.client.phone ? (
+              <Text style={styles.text}>{formatPhone(ctx.client.phone)}</Text>
+            ) : null}
+          </View>
+        </Fold>
+        <Fold icon={Wrench} title={s.chantier} detail={ctx.chantier.title} brief>
+          <View style={styles.block}>
+            <Text style={styles.strong}>{ctx.chantier.title}</Text>
+            {ctx.chantier.summary ? <Text style={styles.text}>{ctx.chantier.summary}</Text> : null}
+          </View>
+        </Fold>
+      </FoldGroup>
+      <Text style={styles.notice}>
+        {!ctx.client.mine
+          ? s.clientNotice
+          : ctx.client.email
+            ? s.clientLinkNotice
+            : s.clientLinkNoEmail}
+      </Text>
 
       {/* Article 12.3 du contrat (F-382) : cochée à chaque envoi, jamais d'avance. */}
       <FicheCard padding={4}>
@@ -328,8 +351,6 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   block: { gap: 2 },
-  blockBorder: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing(3) },
-  eyebrow: { fontFamily: font.semibold, fontSize: 13, color: colors["muted-foreground"] },
   strong: { fontFamily: font.semibold, fontSize: 15, lineHeight: 21, color: colors.foreground },
   text: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
   small: {
@@ -339,15 +360,11 @@ const styles = StyleSheet.create({
     color: colors["muted-foreground"],
   },
   notice: {
-    overflow: "hidden",
-    borderRadius: radius.input,
-    backgroundColor: colors["primary-soft"],
-    paddingVertical: spacing(2.5),
-    paddingHorizontal: spacing(3),
+    paddingHorizontal: 2,
     fontFamily: font.regular,
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors["primary-strong"],
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.label,
   },
 });
 

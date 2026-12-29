@@ -4,12 +4,15 @@ import {
   inflightScreen,
   invalidateScreen,
   onScreenInvalidated,
+  onScreensReset,
   parseScreenCache,
   prefetchScreen,
   readScreenPreview,
   readScreenCache,
+  resetScreens,
   restoreScreenCache,
   sameScreenData,
+  screenGeneration,
   serializeScreenCache,
   setScreenCacheOwner,
   setScreenCachePersistence,
@@ -202,6 +205,22 @@ describe("écrans prévenus après une action annulable (ADR 0195)", () => {
     expect(listener).toHaveBeenCalledTimes(1);
     stop();
     invalidateScreen("tab:depenses");
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("exemples ouverts ou quittés (F-455)", () => {
+  it("vide les écrans affichés et périme les lectures en cours", () => {
+    const listener = vi.fn();
+    const stop = onScreensReset(listener);
+    writeScreenCache("tab:accueil", { calls: 3 });
+    const before = screenGeneration();
+    resetScreens();
+    expect(readScreenCache("tab:accueil")).toBeUndefined();
+    expect(screenGeneration()).not.toBe(before);
+    expect(listener).toHaveBeenCalledTimes(1);
+    stop();
+    resetScreens();
     expect(listener).toHaveBeenCalledTimes(1);
   });
 });

@@ -188,9 +188,14 @@ function Front({ profile, trade }: { profile: Profile; trade: string }) {
   const facts: [string, string][] = [
     ...(years === null ? [] : [[t.experience, t.experienceValue(years)] as [string, string]]),
     [t.zone, zone],
-    profile.decennale_exempt
-      ? [t.insuranceRcPro, t.insuranceRcProValue]
-      : [t.insurance, t.insuranceValue],
+    // Jamais « vérifiée » avant la vérification : l'aperçu s'ouvre dès l'inscription.
+    ...(profile.verified
+      ? [
+          (profile.decennale_exempt
+            ? [t.insuranceRcPro, t.insuranceRcProValue]
+            : [t.insurance, t.insuranceValue]) as [string, string],
+        ]
+      : []),
   ];
   return (
     <View style={styles.front}>

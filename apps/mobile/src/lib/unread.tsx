@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { AppState } from "react-native";
+import { EXAMPLE_BADGES, useExamplesActive } from "./examples";
 import { onLiveChange } from "./live-signal";
 import { useSession } from "./session";
 import { supabase } from "./supabase";
@@ -32,6 +33,7 @@ const UnreadContext = createContext<Unread>({ ...EMPTY, refresh: () => {} });
  */
 export function UnreadProvider({ children }: { children: ReactNode }) {
   const { signedIn, space } = useSession();
+  const examples = useExamplesActive();
   const [counts, setCounts] = useState(EMPTY);
 
   const refresh = useCallback(() => {
@@ -71,8 +73,12 @@ export function UnreadProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const value = useMemo<Unread>(
-    () => (signedIn ? { ...counts, refresh } : { ...EMPTY, refresh }),
-    [counts, signedIn, refresh],
+    () => ({
+      ...(signedIn ? counts : EMPTY),
+      ...(examples && { requests: EXAMPLE_BADGES.requests, messages: EXAMPLE_BADGES.messages }),
+      refresh,
+    }),
+    [counts, examples, signedIn, refresh],
   );
   return <UnreadContext.Provider value={value}>{children}</UnreadContext.Provider>;
 }

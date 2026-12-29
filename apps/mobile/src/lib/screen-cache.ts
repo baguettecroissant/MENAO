@@ -21,10 +21,10 @@ let owner: string | null = null;
 const PERSISTED_PREFIX = "tab:";
 /**
  * Version du contenu gardé : à augmenter quand la forme des données d'un onglet change (lot 101 :
- * accueil « ma journée », Argent, Chantiers ; F-378 : bibliothèque), sinon l'ancien contenu
- * s'afficherait au démarrage.
+ * accueil « ma journée », Argent, Chantiers ; F-378 : bibliothèque ; F-455 : accueil), sinon
+ * l'ancien contenu s'afficherait au démarrage, ou ferait planter l'écran.
  */
-const STORE_VERSION = 3;
+const STORE_VERSION = 5;
 /** Écrit sur le téléphone une seconde après la dernière mise à jour. */
 const SAVE_DELAY_MS = 1000;
 /** Préchargement encore frais : l'écran ouvert juste après ne recharge pas une seconde fois. */
@@ -208,6 +208,29 @@ export function clearScreenCache(): void {
   inflight.clear();
   previews.clear();
   generation += 1;
+}
+
+/** Change à chaque oubli : une lecture partie avant ne vaut plus rien à son retour. */
+export function screenGeneration(): number {
+  return generation;
+}
+
+const resetListeners = new Set<() => void>();
+
+/**
+ * Exemples ouverts ou quittés : les écrans déjà affichés repassent à leur écran d'attente, sans
+ * montrer un instant les données de l'autre mode (F-455).
+ */
+export function resetScreens(): void {
+  clearScreenCache();
+  for (const listener of [...resetListeners]) listener();
+}
+
+export function onScreensReset(listener: () => void): () => void {
+  resetListeners.add(listener);
+  return () => {
+    resetListeners.delete(listener);
+  };
 }
 
 /**

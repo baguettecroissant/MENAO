@@ -1,4 +1,5 @@
 import { PageHead, PrivacyNote } from "@/components/pro/dossier-kit";
+import { CompanyPapersList } from "@/components/pro/company-papers";
 import { DocumentList } from "@/components/pro/document-list";
 import { FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { SignupHelpButton } from "@/components/pro/signup-help";
@@ -11,24 +12,35 @@ import { withTeamPermission } from "@/components/team-gate";
 
 const t = fr.proDocuments;
 const d = fr.proDossier;
+const p = fr.proCompanyPage.papers;
 
 /**
- * « Mes documents » (ADR 0123), comme la page des documents du site : état de chaque document
- * obligatoire, échéances, renouvellement d'un document surveillé en photo ou en PDF. Refonte
- * « Nette » (lot 9) : grand titre et mention de confidentialité avec le cadenas.
+ * Pendant l'inscription, « Mes documents » (ADR 0123) : les pièces à déposer et leur état. Une fois
+ * l'entreprise validée, « Mes papiers » comme sur le site (F-455, ADR 0616) : tout est à jour ou
+ * non, puis une ligne par pièce.
  */
 function MyDocumentsScreen() {
-  const [data] = useFocusData(loadMyDocuments);
+  const [data, reload] = useFocusData(loadMyDocuments);
   if (data === undefined) return <FicheSkeleton />;
-  const validated = data?.status === "valide" || data?.status === "suspendu";
-  return (
-    <FicheScreen right={<SignupHelpButton />}>
-      <PageHead title={t.title} lead={validated ? t.lead : t.signupLead} />
-      {data === null ? (
+  if (data === null) {
+    return (
+      <FicheScreen title={t.title} onRefresh={reload}>
         <Notice tone="error">{t.error}</Notice>
-      ) : (
-        <DocumentList rows={data.rows} validated={validated} />
-      )}
+      </FicheScreen>
+    );
+  }
+  if (data.papers) {
+    return (
+      <FicheScreen title={p.pageTitle} onRefresh={reload}>
+        <CompanyPapersList papers={data.papers} />
+        <PrivacyNote text={p.privacy} />
+      </FicheScreen>
+    );
+  }
+  return (
+    <FicheScreen right={<SignupHelpButton />} onRefresh={reload}>
+      <PageHead title={t.title} lead={t.signupLead} />
+      <DocumentList rows={data.rows} validated={false} />
       <PrivacyNote text={d.privacy} />
     </FicheScreen>
   );

@@ -12,7 +12,7 @@ import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Thumb } from "@/components/pro/live-kit";
 import { fr } from "@/i18n/fr";
-import { formatDayMonthAbbr, keepHyphens } from "@/lib/format";
+import { formatDayMonthAbbr, keepTogether } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
 import type { ArtisanChantierRow } from "@/lib/pro-chantiers";
 import { theme } from "@/ui/theme";
@@ -104,7 +104,7 @@ export function WorksView({
                     />
                     <View style={styles.texts}>
                       <Text numberOfLines={2} style={styles.title}>
-                        {keepHyphens(row.title)}
+                        {keepTogether(row.title)}
                       </Text>
                       {place ? (
                         <Text numberOfLines={1} style={styles.place}>
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   headText: { fontFamily: font.bold, fontSize: 18, color: colors.foreground },
   count: { fontFamily: font.medium, fontSize: 16, color: colors["muted-foreground"] },
   card: {
-    borderRadius: 18,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

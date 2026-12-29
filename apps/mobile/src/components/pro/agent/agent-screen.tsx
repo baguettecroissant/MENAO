@@ -434,7 +434,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing(5),
   },
   bubble: { maxWidth: "90%", borderRadius: 18, paddingHorizontal: spacing(4), paddingVertical: 11 },
-  mine: { alignSelf: "flex-end", borderBottomRightRadius: 6, backgroundColor: colors.foreground },
+  mine: { alignSelf: "flex-end", borderBottomRightRadius: 6, backgroundColor: colors.ink },
   mineText: {
     fontFamily: font.regular,
     fontSize: 15,

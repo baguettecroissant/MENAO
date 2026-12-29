@@ -193,34 +193,61 @@ export function RequestContactLocked({ className = "" }: { className?: string })
 const contactLink =
   "inline-flex min-h-10 min-w-0 items-center gap-2.5 text-[0.9375rem] font-semibold text-primary-strong hover:underline";
 
-/** Le client une fois le rendez-vous fixé : photo, téléphone, e-mail, adresse et carte. */
-export function RequestContact({ detail: r }: { detail: RequestDetail }) {
+const avatarUrl = (path: string) =>
+  `${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${path}`;
+
+/** Photo du client, à la place de l'icône de sa ligne ; rien sans photo. */
+export const clientPhoto = (r: Pick<RequestDetail, "client">) =>
+  r.client.avatar_path ? (
+    // eslint-disable-next-line @next/next/no-img-element -- image non optimisée par Vercel (spec §4.4)
+    <img
+      src={avatarUrl(r.client.avatar_path)}
+      alt=""
+      className="size-10 shrink-0 rounded-xl object-cover"
+    />
+  ) : undefined;
+
+/**
+ * Le client une fois le rendez-vous fixé : photo, téléphone, e-mail, adresse et carte. `person` à
+ * `false` sous une ligne qui porte déjà son nom et son adresse (fiche d'un chantier, F-455).
+ */
+export function RequestContact({
+  detail: r,
+  person = true,
+}: {
+  detail: RequestDetail;
+  person?: boolean;
+}) {
   const name = [r.client.first_name, r.client.last_name].filter(Boolean).join(" ");
   const place = r.adresse ?? [r.code_postal, r.ville_nom].filter(Boolean).join(" ");
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        {/* Photo du client une fois la demande acceptée (ADR 0360), sinon son initiale. */}
-        {r.client.avatar_path ? (
-          // eslint-disable-next-line @next/next/no-img-element -- image non optimisée par Vercel (spec §4.4)
-          <img
-            src={`${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${r.client.avatar_path}`}
-            alt=""
-            className="size-11 shrink-0 rounded-full object-cover"
-          />
-        ) : (
-          <span
-            aria-hidden="true"
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft font-bold text-primary-strong"
-          >
-            {(r.client.first_name ?? "?").charAt(0).toUpperCase()}
+      {person && (
+        <div className="flex items-center gap-3">
+          {/* Photo du client une fois la demande acceptée (ADR 0360), sinon son initiale. */}
+          {r.client.avatar_path ? (
+            // eslint-disable-next-line @next/next/no-img-element -- image non optimisée par Vercel (spec §4.4)
+            <img
+              src={avatarUrl(r.client.avatar_path)}
+              alt=""
+              className="size-11 shrink-0 rounded-full object-cover"
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft font-bold text-primary-strong"
+            >
+              {(r.client.first_name ?? "?").charAt(0).toUpperCase()}
+            </span>
+          )}
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate font-semibold">{name || "—"}</span>
+            <span className="text-sm whitespace-pre-line text-muted-foreground">
+              {place || "—"}
+            </span>
           </span>
-        )}
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate font-semibold">{name || "—"}</span>
-          <span className="text-sm whitespace-pre-line text-muted-foreground">{place || "—"}</span>
-        </span>
-      </div>
+        </div>
+      )}
       <div className="flex flex-col">
         {r.client.phone && (
           <CallLink requestId={r.id} phone={r.client.phone} className={contactLink}>

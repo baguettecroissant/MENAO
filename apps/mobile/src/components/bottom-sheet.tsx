@@ -22,6 +22,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { useDismissable } from "@/lib/dismiss-sheets";
 import { OffDesk } from "./scene/desk";
 import { KeyboardShift, useKeyboardHeight } from "@/ui/keyboard";
+import { OffPage } from "@/ui/reveal-off";
 import { theme } from "@/ui/theme";
 
 const { colors, font, radius, spacing } = theme;
@@ -64,6 +65,7 @@ export function BottomSheet({
   onBackdrop = onClose,
   title,
   closeLabel,
+  large = false,
   children,
 }: {
   visible: boolean;
@@ -72,6 +74,8 @@ export function BottomSheet({
   onBackdrop?: () => void;
   title: string;
   closeLabel: string;
+  /** Menu « + » (F-455) : grand titre sur papier clair. */
+  large?: boolean;
   children: ReactNode;
 }) {
   // Comme un appui à côté : une saisie en cours n'est pas perdue.
@@ -136,13 +140,13 @@ export function BottomSheet({
             style={[styles.outside, { minHeight: insets.top + spacing(2) }]}
             onPress={onBackdrop}
           />
-          <Animated.View style={[styles.sheet, slide]}>
+          <Animated.View style={[styles.sheet, large && styles.paper, slide]}>
             <Held visible={visible}>
               <GestureDetector gesture={pull}>
                 <View style={styles.top}>
                   <View style={styles.handle} />
                   <View style={styles.head}>
-                    <Text role="heading" style={styles.title}>
+                    <Text role="heading" style={[styles.title, large && styles.largeTitle]}>
                       {title}
                     </Text>
                     <Pressable role="button" hitSlop={12} onPress={onClose}>
@@ -151,7 +155,9 @@ export function BottomSheet({
                   </View>
                 </View>
               </GestureDetector>
-              <OffDesk>{children}</OffDesk>
+              <OffDesk>
+                <OffPage>{children}</OffPage>
+              </OffDesk>
             </Held>
           </Animated.View>
         </Lift>
@@ -173,6 +179,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     paddingHorizontal: spacing(5),
   },
+  paper: { borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.paper },
   // Toute la largeur du haut se tire, pas seulement la poignée.
   top: { marginHorizontal: -spacing(5), paddingHorizontal: spacing(5), paddingTop: spacing(3) },
   handle: {
@@ -185,5 +192,6 @@ const styles = StyleSheet.create({
   },
   head: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
   title: { flex: 1, fontFamily: font.display, fontSize: 18, color: colors.foreground },
+  largeTitle: { fontSize: 23, lineHeight: 28, letterSpacing: -0.6 },
   close: { fontFamily: font.regular, fontSize: 14, color: colors["muted-foreground"] },
 });

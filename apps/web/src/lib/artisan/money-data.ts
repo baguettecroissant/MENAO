@@ -266,8 +266,16 @@ export async function fetchMoneyEnsemble(supabase: AgendaClient, artisanId: stri
       .select("id, chantier_id, quote_id, kind, status, amount_cents, paid_at"),
     supabase.rpc("artisan_quotes"),
     supabase.rpc("artisan_chantiers"),
-    supabase.from("invoices").select("issued_on, total_ht_cents").eq("artisan_id", artisanId),
-    supabase.from("expenses").select("issued_on, total_ht_cents"),
+    // Les plus récentes d'abord : au-delà de la limite de lecture, ce sont les vieilles qui manquent.
+    supabase
+      .from("invoices")
+      .select("issued_on, total_ht_cents")
+      .eq("artisan_id", artisanId)
+      .order("issued_on", { ascending: false }),
+    supabase
+      .from("expenses")
+      .select("issued_on, total_ht_cents")
+      .order("issued_on", { ascending: false }),
     // Rentabilité par chantier (F-301, ADR 0494) : rien sans le droit « argent ».
     supabase.rpc("artisan_chantier_profits"),
     fetchQuoteReminders(supabase),

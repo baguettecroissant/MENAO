@@ -22,6 +22,7 @@ import { useSession } from "@/lib/session";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, toast } from "@/ui";
 import { FramedInput } from "@/ui/framed-input";
+import { useInk } from "@/ui/ink";
 import { theme } from "@/ui/theme";
 
 const t = fr.dispute;
@@ -119,6 +120,7 @@ export default function TicketScreen() {
 
 /** Une bulle de l'échange : « qui · quand » au-dessus, texte ou photo dedans. */
 function Bubble({ entry, onOpenPhoto }: { entry: TicketEntry; onOpenPhoto: () => void }) {
+  const ink = useInk();
   const mine = !entry.fromStaff;
   const { day, time } = formatDayAndTime(entry.createdAt);
   return (
@@ -131,7 +133,12 @@ function Bubble({ entry, onOpenPhoto }: { entry: TicketEntry; onOpenPhoto: () =>
           <Image source={{ uri: entry.photoUrl }} style={styles.photo} alt="" />
         </Pressable>
       ) : (
-        <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleStaff]}>
+        <View
+          style={[
+            styles.bubble,
+            mine ? [styles.bubbleMine, { backgroundColor: ink }] : styles.bubbleStaff,
+          ]}
+        >
           <Text style={[styles.bubbleText, mine && styles.bubbleTextMine]}>{entry.body}</Text>
         </View>
       )}
@@ -265,7 +272,7 @@ const styles = StyleSheet.create({
   who: { fontFamily: font.semibold, fontSize: 12, color: colors["muted-foreground"] },
   whoMine: { textAlign: "right" },
   bubble: { paddingVertical: spacing(3), paddingHorizontal: spacing(4), borderRadius: 18 },
-  bubbleMine: { backgroundColor: colors.foreground, borderBottomRightRadius: 6 },
+  bubbleMine: { borderBottomRightRadius: 6 },
   bubbleStaff: {
     backgroundColor: colors.surface,
     borderWidth: 1,

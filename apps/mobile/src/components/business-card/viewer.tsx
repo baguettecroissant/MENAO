@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: "rgba(60, 48, 25, 0.28)",
   },
-  dotOn: { width: 20, backgroundColor: colors.foreground },
+  dotOn: { width: 20, backgroundColor: colors.ink },
   hint: {
     fontFamily: font.regular,
     fontSize: 13,
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
   model: { flex: 1, alignItems: "center", gap: spacing(1.5) },
   pressed: { opacity: 0.85 },
   frame: { padding: 2, borderRadius: 7, borderWidth: 2, borderColor: "transparent" },
-  frameOn: { borderColor: colors.foreground },
+  frameOn: { borderColor: colors.ink },
   thumb: {
     borderRadius: 2,
     boxShadow: "0 0 0 1px rgba(17, 23, 40, 0.08), 0 4px 9px -3px rgba(17, 23, 40, 0.28)",

@@ -1,4 +1,5 @@
 import {
+  einvoiceAttention,
   einvoiceBlockState,
   ereportingBlockState,
   parisToday,
@@ -6,10 +7,11 @@ import {
   type EInvoiceConnectionView,
 } from "@menao/core";
 import { router, useLocalSearchParams } from "expo-router";
-import { CalendarCheck, Check, Inbox, Link2, Plug, Receipt, X } from "lucide-react-native";
+import { CalendarCheck, Check, Inbox, Link2, Plug, ReceiptEuro, X } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
-import { FicheButton, FicheTag, type FicheTone } from "@/components/pro/fiche-kit";
+import { FicheButton } from "@/components/pro/fiche-kit";
+import { Fold } from "@/components/pro/fold";
 import { fr } from "@/i18n/fr";
 import {
   connectEInvoice,
@@ -20,33 +22,34 @@ import {
   setEReporting,
 } from "@/lib/einvoice";
 import { formatAgo, formatDay } from "@/lib/format";
-import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
 import { toast } from "@/ui/toast";
 
 const t = fr.proCompanyPage.einvoice;
-const { colors, font, radius, spacing } = theme;
+const { colors, font, spacing } = theme;
 
-const BADGE_TONE: Record<EInvoiceBlockState, FicheTone> = {
-  bientot: "neutral",
+/** État dans le résumé de la ligne : en couleur s'il attend un geste. */
+const ALERT_TONE: Partial<Record<EInvoiceBlockState, "warning" | "danger">> = {
   a_relier: "warning",
-  en_cours: "primary",
-  transfert: "primary",
-  reliee: "success",
   ailleurs: "warning",
   refusee: "danger",
   a_reconnecter: "danger",
 };
 
 /**
- * Bloc « Facture électronique » de Mon entreprise (lot 120, F-313, ADR 0504, maquette P120Relier),
- * comme sur le site : même bouton, mêmes états. « Relier » ouvre SUPER PDP dans la fenêtre
+ * « Facture électronique » de Mon entreprise (lot 120, F-313, ADR 0504), une ligne qui s'ouvre comme
+ * sur le site (F-455, ADR 0616) : même bouton, mêmes états. « Relier » ouvre SUPER PDP dans la fenêtre
  * sécurisée du téléphone, puis l'appli reprend la main et relit l'état. Responsable seulement
  * (la base renvoie null pour l'équipe : rien n'est affiché).
  */
-export function CompanyEInvoice() {
-  const [einvoice, reload] = useFocusData(loadEInvoiceConnection, undefined, "entreprise:fe");
+export function CompanyEInvoice({
+  einvoice,
+  reload,
+}: {
+  einvoice: EInvoiceConnectionView;
+  reload: () => Promise<void>;
+}) {
   const { retour } = useLocalSearchParams<{ retour?: string }>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,8 +60,10 @@ export function CompanyEInvoice() {
     if (retour === "facture_electronique") void reload();
   }, [retour, reload]);
 
-  if (!einvoice) return null;
   const state = einvoiceBlockState(einvoice);
+  const attention = einvoiceAttention(einvoice, parisToday());
+  // « Garder l'autre » choisi : plus rien n'attend.
+  const alertTone = state === "ailleurs" && einvoice.keepElsewhere ? undefined : ALERT_TONE[state];
   // Retour par le lien de l'appli avec un autre SIREN que celui de la fiche : rien n'est relié.
   const shownError =
     error ?? (retour === "facture_electronique_siren" ? t.errors.other_siren : null);
@@ -223,22 +228,17 @@ export function CompanyEInvoice() {
   }
 
   return (
-    <View style={styles.card}>
-      <View style={styles.head}>
-        <View style={styles.tile}>
-          <Plug size={19} color="#7c3aed" />
-        </View>
-        <View style={styles.headText}>
-          <Text role="heading" style={styles.title}>
-            {t.title}
-          </Text>
-          <Text style={styles.platform}>{t.platform}</Text>
-        </View>
-        <FicheTag text={t.badges[state]} tone={BADGE_TONE[state]} dot />
-      </View>
+    <Fold
+      icon={Plug}
+      title={t.title}
+      {...(alertTone
+        ? { alert: t.badges[state], alertTone }
+        : { detail: t.badges[state], alert: attention && t.attention[attention] })}
+      open={retour?.startsWith("facture_electronique") ?? false}
+    >
       {body}
       {shownError ? <Notice tone="error">{shownError}</Notice> : null}
-    </View>
+    </Fold>
   );
 }
 
@@ -271,7 +271,7 @@ function EReporting({
   return (
     <View style={styles.section}>
       <View style={styles.sectionHead}>
-        <Receipt size={16} color="#7c3aed" />
+        <ReceiptEuro size={16} color={colors["primary-strong"]} />
         <Text role="heading" style={styles.sectionTitle}>
           {e.title}
         </Text>
@@ -370,26 +370,7 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    gap: spacing(3),
-    padding: spacing(4),
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  head: { flexDirection: "row", alignItems: "center", gap: spacing(2.5) },
-  tile: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: "#efe8ff",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   headText: { flex: 1, minWidth: 0, gap: 2 },
-  title: { fontFamily: font.display, fontSize: 17, color: colors.foreground },
-  platform: { fontFamily: font.regular, fontSize: 12.5, color: colors.label },
   text: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
   hint: {
     fontFamily: font.regular,
@@ -431,7 +412,7 @@ const styles = StyleSheet.create({
     gap: spacing(2.5),
     padding: spacing(3),
     borderRadius: 12,
-    backgroundColor: "#f3f4ff",
+    backgroundColor: colors["primary-softer"],
   },
   readyText: { flex: 1, color: colors.foreground },
   linkRow: { alignSelf: "flex-start" },

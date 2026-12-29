@@ -23,37 +23,42 @@ import {
 } from "@menao/core";
 import type { QuoteLineInput, ReusableQuoteLine } from "@menao/validation";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
-import { ArrowUpDown, BookOpen, Files, Headset, Mic, Save } from "lucide-react-native";
+import {
+  CircleAlert,
+  ImageIcon,
+  Percent,
+  Plus,
+  ReceiptEuro,
+  Save,
+  ShieldCheck,
+  StickyNote,
+  Trash2,
+} from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { LinearTransition, ReduceMotion } from "react-native-reanimated";
 import { BottomSheet, SHEET_CLOSED_MS } from "@/components/bottom-sheet";
 import { ExampleLock } from "@/components/examples";
 import {
-  CardHeading,
   FicheButton,
-  FicheCard,
-  FicheHead,
+  FicheLink,
   FicheRow,
   FicheScreen,
   FicheSkeleton,
-  FicheTag,
 } from "@/components/pro/fiche-kit";
+import { Fold, FoldGroup, FoldRow } from "@/components/pro/fold";
+import { QuoteAdd } from "@/components/pro/quote-add";
 import { QuoteArrange } from "@/components/pro/quote-arrange";
 import { type PickedLine, QuoteArticlesSheet } from "@/components/pro/quote-articles-sheet";
 import { QuoteConversation } from "@/components/pro/quote-conversation";
 import { QuoteDictation } from "@/components/pro/quote-dictation";
 import { QuoteForgotten } from "@/components/pro/quote-forgotten";
 import {
-  AddLine,
-  QuickCard,
-  QuickStack,
-  QuickTile,
-  QuickTiles,
+  QuoteHead,
   QuoteSteps,
   SavedState,
   TotalFooter,
-  VatRow,
+  VatPill,
 } from "@/components/pro/quote-kit";
 import { LineRow } from "@/components/pro/quote-line-card";
 import {
@@ -61,8 +66,16 @@ import {
   type PrivateCost,
   QuoteLineSheet,
 } from "@/components/pro/quote-line-sheet";
-import { QuoteMarginCard, QuoteSettings, QuoteVatSheet } from "@/components/pro/quote-settings";
+import {
+  QuoteMargin,
+  QuoteSectionSheet,
+  type QuoteSetting,
+  QuoteSettingSheets,
+  QuoteVatSheet,
+  quoteSettingValue,
+} from "@/components/pro/quote-settings";
 import { QuoteSourcesSheet } from "@/components/pro/quote-sources-sheet";
+import { SheetCard } from "@/components/pro/sheet-kit";
 import { withTeamPermission } from "@/components/team-gate";
 import { fr } from "@/i18n/fr";
 import { formatCents, formatDayAndTime, formatVatRate } from "@/lib/format";
@@ -91,7 +104,7 @@ import {
 import { useTeamPosition } from "@/lib/team";
 import { useEditorSave, useOnLeave } from "@/lib/use-editor-save";
 import { useFocusData, useLastLoaded } from "@/lib/use-focus-data";
-import { Button, Notice, toast } from "@/ui";
+import { Notice, Tappable, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proQuote;
@@ -112,7 +125,14 @@ const termsPayload = (terms: QuoteTerms): QuoteTerms => ({
   note: terms.note?.trim() || null,
   retention: terms.retention ?? null,
 });
-const { colors, font, radius, spacing } = theme;
+const { colors, font, spacing } = theme;
+const SETTINGS: readonly QuoteSetting[] = ["discount", "note", "retention"];
+const SETTING_ICONS = { discount: Percent, note: StickyNote, retention: ShieldCheck } as const;
+const SETTING_TITLES: Record<QuoteSetting, string> = {
+  discount: te.discount,
+  note: te.note,
+  retention: te.retention.title,
+};
 
 /**
  * `generated` : ligne proposée par la dictée, à vérifier (non enregistrée). `unitCostCents` et
@@ -144,7 +164,7 @@ const readAt = new WeakMap<QuoteDraft, number>();
 
 /** Création ou modification du devis (F-19), une fois le brouillon chargé. */
 function QuoteEditorScreen() {
-  const { id, dicter } = useLocalSearchParams<{ id: string; dicter?: string }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const load = useCallback(async () => {
     const startedAt = Date.now();
     const draft = await loadQuoteDraft(id);
@@ -153,15 +173,15 @@ function QuoteEditorScreen() {
   }, [id]);
   const [loaded] = useFocusData(load);
   const draft = useLastLoaded(loaded);
-  if (draft === undefined) return <FicheSkeleton title={t.barTitle} />;
+  if (draft === undefined) return <FicheSkeleton />;
   if (draft === null) {
     return (
-      <FicheScreen title={t.barTitle}>
+      <FicheScreen>
         <Notice tone="error">{fr.proChantiers.notFound}</Notice>
       </FicheScreen>
     );
   }
-  return <FreshQuoteEditor chantierId={id} draft={draft} dictate={dicter === "1"} />;
+  return <FreshQuoteEditor chantierId={id} draft={draft} />;
 }
 
 /** Ce que l'éditeur montre, `busy` : quelque chose y est en train d'être saisi ou envoyé. */
@@ -172,15 +192,7 @@ type EditorState = { busy: boolean; content: string; storedAt: number };
  * repart de ces lignes-là dès qu'il est libre, au lieu de les réécrire avec les siennes. Rien de
  * saisi n'est effacé.
  */
-function FreshQuoteEditor({
-  chantierId,
-  draft,
-  dictate,
-}: {
-  chantierId: string;
-  draft: QuoteDraft;
-  dictate: boolean;
-}) {
+function FreshQuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDraft }) {
   const [shown, setShown] = useState({ draft, version: 0 });
   const [editor, setEditor] = useState<EditorState>(() => ({
     busy: false,
@@ -202,7 +214,6 @@ function FreshQuoteEditor({
       key={shown.version}
       chantierId={chantierId}
       draft={draft}
-      dictate={dictate && shown.version === 0}
       onStateChange={setEditor}
     />
   );
@@ -210,31 +221,31 @@ function FreshQuoteEditor({
 
 /** Feuille ouverte sur l'éditeur : une seule à la fois. */
 type Sheet =
-  | { kind: "new"; id: string }
+  | { kind: "new"; id: string; section?: string; isOption?: boolean }
   | { kind: "edit"; key: string }
   /** Relecture une par une : les lignes à vérifier à l'ouverture, et où l'on en est. */
   | { kind: "review"; keys: string[]; at: number }
   | { kind: "articles" }
   | { kind: "sources" }
-  | { kind: "vat" };
+  | { kind: "vat" }
+  /** « Partie » : son nom d'abord, sa première ligne ensuite. */
+  | { kind: "section" }
+  | { kind: "setting"; setting: QuoteSetting };
 
 /**
- * Éditeur de devis (F-19), refonte « Nette » puis F-377 : en-tête du chantier, étapes Lignes ·
- * Aperçu · Envoi, outils pour créer vite (dictée, Manon, articles, modèles et anciens devis),
- * lignes qui s'ouvrent d'un toucher dans une feuille, totaux en direct (calculs de @menao/core),
- * réglages du devis sur une rangée chacun et barre du bas avec le total TTC. Tout s'enregistre tout
- * seul ; une suppression se rattrape avec « Annuler ». La base recalcule les totaux et fait foi.
+ * Éditeur de devis (F-19 ; F-377 ; en simple depuis F-455, comme sur le site) : les lignes d'abord,
+ * qui s'ouvrent d'un toucher dans une feuille, puis trois façons d'en ajouter et le reste derrière
+ * « Partie, option, remise, note… ». Totaux, réglages posés et marge tiennent chacun en une ligne ;
+ * le total TTC reste en bas (calculs de @menao/core). Tout s'enregistre tout seul ; une suppression
+ * se rattrape avec « Annuler ». La base recalcule les totaux et fait foi.
  */
 function QuoteEditor({
   chantierId,
   draft,
-  dictate,
   onStateChange,
 }: {
   chantierId: string;
   draft: QuoteDraft;
-  /** « Dicter un devis » du bouton central (lot 101) : la dictée s'ouvre d'emblée. */
-  dictate: boolean;
   onStateChange: (state: EditorState) => void;
 }) {
   const navigation = useNavigation();
@@ -246,7 +257,7 @@ function QuoteEditor({
   const [sheet, setSheet] = useState<Sheet | null>(null);
   /** « Ranger » : l'ordre des lignes se change sur un écran à part. */
   const [arranging, setArranging] = useState(false);
-  const [dictating, setDictating] = useState(dictate);
+  const [dictating, setDictating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   // Devis avec Manon (ADR 0235) : lignes de l'appel en cours, remplacées à chaque proposition ;
@@ -330,6 +341,9 @@ function QuoteEditor({
     : forgottenLines(plain, past).filter((f) => !dismissed.has(f.line.designation));
   const blocking = blockingDraftLines(lines);
   const reviewing = lines.filter(toReview);
+  // Lignes de MENAO encore là : « Tout effacer » reste possible, même une fois validées.
+  const canClear = !example && autoBanner && lines.some((l) => l.origin);
+  const visit = draft.appointmentAt ? formatDayAndTime(draft.appointmentAt) : null;
   const rates = allowedVatRates(draft.assujettiTva);
   // Taux d'une nouvelle ligne : la TVA du devis (ou 0 % en franchise).
   const defaultVat = rates.includes(quoteVat) ? quoteVat : (rates.at(-1) ?? 0);
@@ -380,10 +394,6 @@ function QuoteEditor({
     (tranche) => tranche.trigger === "signature",
   );
   const conversation = draft.conversation && Platform.OS !== "web";
-  const visit = draft.appointmentAt ? formatDayAndTime(draft.appointmentAt) : null;
-  const meta = [draft.clientLine, visit ? t.visit(visit.day, visit.time) : null]
-    .filter(Boolean)
-    .join(" · ");
 
   /** Envoi du devis affiché ; la base recalcule les totaux. */
   async function send(): Promise<boolean> {
@@ -441,7 +451,7 @@ function QuoteEditor({
     setPendingAuto(null);
   }
 
-  /** « Suivant : aperçu » : enregistre les modifications, puis ouvre l'aperçu (F-20). */
+  /** « Voir le devis » : enregistre les modifications, puis ouvre l'aperçu (F-20). */
   async function generate() {
     setError(null);
     setGenerating(true);
@@ -517,7 +527,7 @@ function QuoteEditor({
     tell(t.duplicated);
   }
 
-  /** « Mes articles » : choisis par l'artisan, au taux du devis, rien à relire. */
+  /** « Mes ouvrages » : choisis par l'artisan, au taux du devis, rien à relire. */
   function addArticles(picked: PickedLine[]) {
     append(
       picked.map(({ line, cost }) => ({
@@ -667,7 +677,7 @@ function QuoteEditor({
   const opened = openedKey ? lines.find((l) => l.key === openedKey) : undefined;
   const target: LineSheetTarget | null =
     sheet?.kind === "new"
-      ? { key: sheet.id, initial: null }
+      ? { key: sheet.id, initial: null, section: sheet.section, isOption: sheet.isOption }
       : opened
         ? {
             key: opened.key,
@@ -710,152 +720,190 @@ function QuoteEditor({
     <SavedState />
   ) : null;
 
-  const openDictation = () => setDictating(true);
-  const openArticles = () => setSheet({ kind: "articles" });
-  const openSources = () => setSheet({ kind: "sources" });
-  const call = () => setCalling(true);
+  const newLine = (preset?: { section?: string; isOption?: boolean }) =>
+    setSheet({ kind: "new", id: newKey(), ...preset });
+  const firstBlocking = lines.find(isBlockingDraftLine);
+  const vatCents = totals.vat.reduce((sum, v) => sum + v.tvaCents, 0);
+  const vatLabel = formatVatRate(quoteVat);
+  const missingLogo = draft.logoMissing && patron;
 
   return (
     <FicheScreen
-      title={t.barTitle}
       right={saveState}
       footer={
-        <TotalFooter
-          label={draft.assujettiTva ? t.totalTtc : t.totalHt}
-          amount={lines.length ? formatCents(totals.totalTtcCents) : t.none}
-        >
-          <ExampleLock locked={example}>
-            <FicheButton
-              label={t.generate}
-              tall
-              onPress={generate}
-              loading={generating}
-              disabled={lines.length === 0 || blocking > 0 || saving}
-            />
-          </ExampleLock>
-        </TotalFooter>
+        <View style={styles.footer}>
+          {error ? <Notice tone="error">{error}</Notice> : null}
+          {blocking > 0 && firstBlocking ? (
+            <Tappable
+              role="button"
+              aria-label={td.blocked(blocking)}
+              onPress={() => setSheet({ kind: "edit", key: firstBlocking.key })}
+              scaleTo={0.985}
+              style={styles.blocked}
+            >
+              <CircleAlert size={18} color={colors.danger} />
+              <Text style={styles.blockedText}>{td.blocked(blocking)}</Text>
+            </Tappable>
+          ) : null}
+          <TotalFooter
+            label={draft.assujettiTva ? t.totalTtc : t.totalHt}
+            amount={lines.length ? formatCents(totals.totalTtcCents) : t.none}
+          >
+            <ExampleLock locked={example}>
+              <FicheButton
+                label={t.generate}
+                tall
+                onPress={generate}
+                loading={generating}
+                disabled={lines.length === 0 || blocking > 0 || saving}
+              />
+            </ExampleLock>
+          </TotalFooter>
+        </View>
       }
     >
-      <FicheHead
-        tags={<FicheTag text={t.statusDraft} tone="neutral" dot />}
+      <QuoteHead
         title={draft.chantierTitle ?? t.title}
-        meta={meta || null}
+        who={[draft.clientLine, visit ? t.visit(visit.day, visit.time) : null]
+          .filter(Boolean)
+          .join(" · ")}
       />
       <QuoteSteps current="lines" />
-      {error ? <Notice tone="error">{error}</Notice> : null}
-      {autoBanner && lines.some((l) => l.origin) ? (
-        <View style={styles.draft}>
-          <Text style={styles.draftText}>{td.banner}</Text>
-          <View style={styles.draftActions}>
-            <Button label={td.clear} variant="secondary" onPress={clearAutoDraft} />
-          </View>
-        </View>
-      ) : null}
       {pendingAuto && !example ? (
-        <View style={styles.draft}>
-          <Text style={styles.draftText}>{td.pending(pendingAuto.lines.length)}</Text>
-          <View style={styles.draftActions}>
-            <Button label={td.pendingAdd} onPress={() => resumeAutoDraft(true)} />
-            <Button
-              label={td.pendingDiscard}
-              variant="secondary"
-              onPress={() => resumeAutoDraft(false)}
-            />
-          </View>
-        </View>
-      ) : null}
-      {blocking > 0 ? <Notice tone="info">{td.blocked(blocking)}</Notice> : null}
-      {reviewing.length > 0 && !example ? (
-        <View style={styles.draft}>
-          <Text style={styles.draftText}>{td.reviewHint(reviewing.length)}</Text>
-          <View style={styles.reviewActions}>
-            <FicheButton
-              label={td.oneByOne}
-              grow="fit"
-              onPress={() => setSheet({ kind: "review", keys: reviewing.map((l) => l.key), at: 0 })}
-            />
-            <FicheButton
-              label={td.validateAll}
-              variant="secondary"
-              grow="fit"
-              onPress={validateAll}
-            />
-          </View>
-        </View>
+        <Pending
+          text={td.pending(pendingAuto.lines.length)}
+          add={td.pendingAdd}
+          discard={td.pendingDiscard}
+          onAnswer={resumeAutoDraft}
+        />
       ) : null}
       {pendingDraft && !example ? (
-        <View style={styles.draft}>
-          <Text style={styles.draftText}>{t.conversation.draft(pendingDraft.length)}</Text>
-          <View style={styles.draftActions}>
-            <Button label={t.conversation.draftAdd} onPress={() => resumeDraft(true)} />
-            <Button
-              label={t.conversation.draftDiscard}
-              variant="secondary"
-              onPress={() => resumeDraft(false)}
-            />
-          </View>
-        </View>
+        <Pending
+          text={t.conversation.draft(pendingDraft.length)}
+          add={t.conversation.draftAdd}
+          discard={t.conversation.draftDiscard}
+          onAnswer={resumeDraft}
+        />
       ) : null}
 
+      <SheetCard style={styles.lines}>
+        <View style={styles.linesHead}>
+          <Text role="heading" style={styles.linesTitle}>
+            {t.lines}
+          </Text>
+          {rates.length > 1 ? (
+            <VatPill
+              rate={vatLabel}
+              label={example ? t.vatLine(vatLabel) : tv.open(vatLabel)}
+              onPress={example ? undefined : () => setSheet({ kind: "vat" })}
+            />
+          ) : null}
+        </View>
+        {reviewing.length > 0 && !example ? (
+          // Brouillon de MENAO, ou lignes proposées : une seule bande dit quoi en faire.
+          <View style={[styles.review, !autoBanner && styles.reviewOther]}>
+            <Text style={styles.reviewText}>
+              {autoBanner ? td.banner : td.reviewHint(reviewing.length)}
+            </Text>
+            <View style={styles.actions}>
+              <FicheButton
+                label={td.oneByOne}
+                grow="fit"
+                onPress={() =>
+                  setSheet({ kind: "review", keys: reviewing.map((l) => l.key), at: 0 })
+                }
+              />
+              <FicheButton
+                label={td.validateAll}
+                variant="secondary"
+                grow="fit"
+                onPress={validateAll}
+              />
+            </View>
+            {canClear ? (
+              <FicheLink icon={Trash2} label={td.clear} onPress={clearAutoDraft} />
+            ) : null}
+          </View>
+        ) : canClear ? (
+          <FicheLink icon={Trash2} label={td.clear} onPress={clearAutoDraft} />
+        ) : null}
+        {lines.length === 0 ? <Text style={styles.empty}>{t.emptyLines}</Text> : null}
+        {lines.map((line, index) => {
+          const section = sections.find((s) => s.indexes[0] === index && s.title);
+          return (
+            <Animated.View key={line.key} layout={SLIDE} style={styles.separator}>
+              {section?.title ? (
+                <View style={styles.sectionHead}>
+                  <Text style={styles.sectionTitle} numberOfLines={1}>
+                    {section.title}
+                  </Text>
+                  <Text
+                    style={styles.sectionTotal}
+                    aria-label={`${te.sectionSubtotal(section.title)} : ${formatCents(section.subtotalHtCents)}`}
+                  >
+                    {formatCents(section.subtotalHtCents)} {t.ht}
+                  </Text>
+                  {example ? null : (
+                    <Pressable
+                      role="button"
+                      hitSlop={8}
+                      aria-label={t.add.addToSection(section.title)}
+                      onPress={() => newLine({ section: section.title ?? undefined })}
+                      style={({ pressed }) => [styles.sectionAdd, pressed && styles.dim]}
+                    >
+                      <Plus size={18} color={colors["primary-strong"]} strokeWidth={2.4} />
+                    </Pressable>
+                  )}
+                </View>
+              ) : null}
+              <LineRow
+                line={line}
+                generated={toReview(line)}
+                source={line.origin && toReview(line) ? td.sources[line.origin.source] : null}
+                sourceMissing={line.origin?.source === "a_chiffrer"}
+                estimated={line.origin?.estimated ?? false}
+                assujettiTva={draft.assujettiTva}
+                otherVat={rates.length > 1 && line.vatRateBp !== quoteVat}
+                costCents={
+                  example
+                    ? undefined
+                    : lineCostCents(line.unitCostCents ?? null, line.quantityMilli)
+                }
+                alertBp={alertBp}
+                readOnly={example}
+                onPress={() => setSheet({ kind: "edit", key: line.key })}
+                onDuplicate={() => duplicateLine(line.key)}
+                onDelete={() => removeLine(line)}
+              />
+            </Animated.View>
+          );
+        })}
+      </SheetCard>
+
       <ExampleLock locked={example} note>
-        {lines.length > 0 ? (
-          // Le devis est commencé : les outils se rangent sur une rangée, les lignes remontent.
-          <QuickTiles>
-            <QuickTile
-              icon={Mic}
-              label={t.dictation.record}
-              name={t.dictation.open}
-              tone="primary"
-              onPress={openDictation}
-            />
-            {conversation ? (
-              <QuickTile
-                icon={Headset}
-                label={t.quick.conversationShort}
-                name={t.conversation.open}
-                onPress={call}
-              />
-            ) : null}
-            <QuickTile icon={BookOpen} label={t.quick.articles} onPress={openArticles} />
-            <QuickTile
-              icon={Files}
-              label={t.quick.templatesShort}
-              name={te.templates}
-              onPress={openSources}
-            />
-          </QuickTiles>
-        ) : (
-          <QuickStack>
-            <QuickCard
-              icon={Mic}
-              title={t.dictation.open}
-              hint={t.quick.dictationHint}
-              onPress={openDictation}
-            />
-            {conversation && !calling ? (
-              <QuickCard
-                icon={Headset}
-                title={t.conversation.open}
-                hint={t.quick.conversationHint}
-                onPress={call}
-              />
-            ) : null}
-            <QuickCard
-              icon={BookOpen}
-              title={t.quick.articles}
-              hint={t.quick.articlesHint}
-              tone="neutral"
-              onPress={openArticles}
-            />
-            <QuickCard
-              icon={Files}
-              title={te.templates}
-              hint={te.templatesHint}
-              tone="neutral"
-              onPress={openSources}
-            />
-          </QuickStack>
-        )}
+        <QuoteAdd
+          onDictate={() => setDictating(true)}
+          onWorks={() => setSheet({ kind: "articles" })}
+          onLine={() => newLine()}
+          onSection={() => setSheet({ kind: "section" })}
+          onOption={() => newLine({ isOption: true })}
+          extras={
+            lines.length > 0
+              ? SETTINGS.filter((setting) => quoteSettingValue(setting, terms) === null)
+              : []
+          }
+          onExtra={(setting) => setSheet({ kind: "setting", setting })}
+          onTemplates={() => setSheet({ kind: "sources" })}
+          onManon={conversation && !calling ? () => setCalling(true) : undefined}
+          onArrange={
+            lines.length > 1
+              ? () => {
+                  haptic.select();
+                  setArranging(true);
+                }
+              : undefined
+          }
+        />
       </ExampleLock>
       {conversation && calling ? (
         <QuoteConversation
@@ -868,87 +916,6 @@ function QuoteEditor({
           onClose={() => setCalling(false)}
         />
       ) : null}
-
-      <ExampleLock locked={example}>
-        <FicheCard padding={0} gap={0}>
-          {rates.length > 1 ? (
-            <VatRow
-              title={tv.title}
-              hint={tv.options[quoteVat]?.title}
-              rate={formatVatRate(quoteVat)}
-              label={tv.open(formatVatRate(quoteVat))}
-              onPress={() => setSheet({ kind: "vat" })}
-            />
-          ) : null}
-          <View style={styles.linesHead}>
-            <CardHeading
-              title={t.lines}
-              size={20}
-              right={
-                !example && lines.length > 1 ? (
-                  <Pressable
-                    role="button"
-                    hitSlop={10}
-                    onPress={() => {
-                      haptic.select();
-                      setArranging(true);
-                    }}
-                    style={styles.arrange}
-                  >
-                    <ArrowUpDown size={15} color={colors["primary-strong"]} />
-                    <Text style={styles.arrangeText}>{te.arrange}</Text>
-                  </Pressable>
-                ) : (
-                  <Text style={styles.count}>{t.lineCount(lines.length)}</Text>
-                )
-              }
-            />
-          </View>
-          {lines.map((line, index) => {
-            const section = sections.find((s) => s.indexes[0] === index && s.title);
-            return (
-              <Animated.View
-                key={line.key}
-                layout={SLIDE}
-                style={index > 0 && !section?.title && styles.separator}
-              >
-                {section?.title ? (
-                  <View style={styles.sectionHead}>
-                    <Text style={styles.sectionTitle} numberOfLines={1}>
-                      {section.title}
-                    </Text>
-                    <Text
-                      style={styles.sectionTotal}
-                      aria-label={`${te.sectionSubtotal(section.title)} : ${formatCents(section.subtotalHtCents)}`}
-                    >
-                      {formatCents(section.subtotalHtCents)} {t.ht}
-                    </Text>
-                  </View>
-                ) : null}
-                <LineRow
-                  line={line}
-                  generated={toReview(line)}
-                  source={line.origin && toReview(line) ? td.sources[line.origin.source] : null}
-                  sourceMissing={line.origin?.source === "a_chiffrer"}
-                  estimated={line.origin?.estimated ?? false}
-                  assujettiTva={draft.assujettiTva}
-                  otherVat={rates.length > 1 && line.vatRateBp !== quoteVat}
-                  costCents={
-                    example
-                      ? undefined
-                      : lineCostCents(line.unitCostCents ?? null, line.quantityMilli)
-                  }
-                  alertBp={alertBp}
-                  onPress={() => setSheet({ kind: "edit", key: line.key })}
-                  onDuplicate={() => duplicateLine(line.key)}
-                  onDelete={() => removeLine(line)}
-                />
-              </Animated.View>
-            );
-          })}
-          <AddLine label={t.addManual} onPress={() => setSheet({ kind: "new", id: newKey() })} />
-        </FicheCard>
-      </ExampleLock>
 
       {forgotten.length > 0 ? (
         <QuoteForgotten
@@ -968,65 +935,88 @@ function QuoteEditor({
         />
       ) : null}
 
-      {lines.length ? (
-        <FicheCard padding={5} gap={1}>
-          <CardHeading title={t.totalsTitle} size={17} />
-          {totals.discountHtCents > 0 ? (
-            <>
-              <FicheRow label={te.linesTotal} value={formatCents(totals.grossHtCents)} />
-              <FicheRow
-                label={te.discountLine(
-                  terms.discountPercentBp ? formatPercentBp(terms.discountPercentBp) : null,
-                )}
-                value={formatCents(-totals.discountHtCents)}
-              />
-            </>
-          ) : null}
-          <FicheRow label={t.totalHt} value={formatCents(totals.totalHtCents)} />
-          {draft.assujettiTva ? (
-            totals.vat.map((v) => (
-              <FicheRow
-                key={v.rateBp}
-                label={t.vatLine(formatVatRate(v.rateBp))}
-                value={formatCents(v.tvaCents)}
-              />
-            ))
-          ) : (
-            <Text style={styles.small}>{t.vatExempt}</Text>
+      {lines.length > 0 ? (
+        <FoldGroup>
+          <Fold
+            icon={ReceiptEuro}
+            title={t.totalsTitle}
+            detail={
+              draft.assujettiTva
+                ? t.totalDetail(formatCents(totals.totalHtCents), formatCents(vatCents))
+                : t.vatExempt
+            }
+          >
+            <View>
+              {totals.discountHtCents > 0 ? (
+                <>
+                  <FicheRow label={te.linesTotal} value={formatCents(totals.grossHtCents)} />
+                  <FicheRow
+                    label={te.discountLine(
+                      terms.discountPercentBp ? formatPercentBp(terms.discountPercentBp) : null,
+                    )}
+                    value={formatCents(-totals.discountHtCents)}
+                  />
+                </>
+              ) : null}
+              <FicheRow label={t.totalHt} value={formatCents(totals.totalHtCents)} />
+              {draft.assujettiTva
+                ? totals.vat.map((v) => (
+                    <FicheRow
+                      key={v.rateBp}
+                      label={t.vatLine(formatVatRate(v.rateBp))}
+                      value={formatCents(v.tvaCents)}
+                    />
+                  ))
+                : null}
+              {deposit ? (
+                <FicheRow
+                  label={t.depositLine(deposit.percent)}
+                  value={formatCents(deposit.amountCents)}
+                />
+              ) : null}
+              {withOptions ? (
+                <FicheRow label={te.withOptions} value={formatCents(withOptions.totalTtcCents)} />
+              ) : null}
+            </View>
+          </Fold>
+          {example
+            ? null
+            : SETTINGS.map((setting) => {
+                const value = quoteSettingValue(setting, terms);
+                return value === null ? null : (
+                  <FoldRow
+                    key={setting}
+                    icon={SETTING_ICONS[setting]}
+                    title={SETTING_TITLES[setting]}
+                    detail={value}
+                    onPress={() => setSheet({ kind: "setting", setting })}
+                  />
+                );
+              })}
+          {example ? null : (
+            <QuoteMargin
+              margin={margin}
+              alertBp={alertBp}
+              missing={costless}
+              onCosts={(costs) =>
+                setLines((current) =>
+                  current.map((l) => {
+                    const cost = costs[l.key];
+                    return cost === undefined ? l : { ...l, unitCostCents: cost, workId: null };
+                  }),
+                )
+              }
+            />
           )}
-          {deposit ? (
-            <FicheRow
-              label={t.depositLine(deposit.percent)}
-              value={formatCents(deposit.amountCents)}
+          {missingLogo ? (
+            <FoldRow
+              icon={ImageIcon}
+              title={t.logo.title}
+              detail={t.logo.missing}
+              href="/pro-logo"
             />
           ) : null}
-          {withOptions ? (
-            <FicheRow label={te.withOptions} value={formatCents(withOptions.totalTtcCents)} />
-          ) : null}
-        </FicheCard>
-      ) : null}
-      {lines.length > 0 && !example ? (
-        <>
-          <QuoteSettings
-            terms={terms}
-            onTerms={setTerms}
-            totalTtcCents={totals.totalTtcCents}
-            totalsWith={(trial) => quoteTotals(plain, trial)}
-          />
-          <QuoteMarginCard
-            margin={margin}
-            alertBp={alertBp}
-            missing={costless}
-            onCosts={(costs) =>
-              setLines((current) =>
-                current.map((l) => {
-                  const cost = costs[l.key];
-                  return cost === undefined ? l : { ...l, unitCostCents: cost, workId: null };
-                }),
-              )
-            }
-          />
-        </>
+        </FoldGroup>
       ) : null}
 
       <QuoteLineSheet
@@ -1094,6 +1084,24 @@ function QuoteEditor({
         onApply={applyVat}
       />
 
+      <QuoteSectionSheet
+        visible={sheet?.kind === "section"}
+        onClose={() => setSheet(null)}
+        onCreate={(section) => {
+          setSheet(null);
+          // La feuille de la ligne monte une fois celle du nom redescendue.
+          setTimeout(() => newLine({ section }), SHEET_CLOSED_MS);
+        }}
+      />
+      <QuoteSettingSheets
+        open={sheet?.kind === "setting" ? sheet.setting : null}
+        onClose={() => setSheet(null)}
+        terms={terms}
+        onTerms={setTerms}
+        totalTtcCents={totals.totalTtcCents}
+        totalsWith={(trial) => quoteTotals(plain, trial)}
+      />
+
       {/* Maquette « Dictez votre devis » : feuille au-dessus de l'éditeur. */}
       <BottomSheet
         visible={dictating}
@@ -1122,42 +1130,118 @@ function QuoteEditor({
   );
 }
 
+/** Lignes préparées ailleurs (Manon, brouillon de MENAO) : les ajouter au devis, ou les écarter. */
+function Pending({
+  text,
+  add,
+  discard,
+  onAnswer,
+}: {
+  text: string;
+  add: string;
+  discard: string;
+  onAnswer: (add: boolean) => void;
+}) {
+  return (
+    <View style={styles.pending}>
+      <Text style={styles.reviewText}>{text}</Text>
+      <View style={styles.actions}>
+        <FicheButton label={add} grow="fit" onPress={() => onAnswer(true)} />
+        <FicheButton
+          label={discard}
+          variant="secondary"
+          grow="fit"
+          onPress={() => onAnswer(false)}
+        />
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  dim: { opacity: 0.6 },
+  footer: { gap: spacing(3) },
+  blocked: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing(2),
+    paddingHorizontal: spacing(3),
+    paddingVertical: spacing(2.5),
+    borderRadius: 14,
+    backgroundColor: colors["danger-soft"],
+  },
+  blockedText: {
+    flex: 1,
+    fontFamily: font.medium,
+    fontSize: 14,
+    lineHeight: 19,
+    color: colors.danger,
+  },
+  pending: {
+    gap: spacing(3),
+    padding: spacing(4),
+    borderRadius: 20,
+    backgroundColor: colors["primary-softer"],
+  },
+  review: {
+    gap: spacing(3),
+    paddingHorizontal: spacing(4),
+    paddingVertical: spacing(3.5),
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    backgroundColor: colors["primary-softer"],
+  },
+  reviewOther: { backgroundColor: "#fdf8ef" },
+  reviewText: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: colors.label },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
+  lines: { padding: 0, gap: 0, overflow: "hidden" },
+  linesHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing(3),
+    minHeight: 64,
+    paddingHorizontal: spacing(4),
+    paddingVertical: spacing(2.5),
+  },
+  linesTitle: {
+    flexShrink: 1,
+    fontFamily: font.display,
+    fontSize: 21,
+    lineHeight: 26,
+    letterSpacing: -0.5,
+    color: colors.foreground,
+  },
+  empty: {
+    paddingHorizontal: spacing(4),
+    paddingVertical: spacing(5),
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    fontFamily: font.regular,
+    fontSize: 16,
+    lineHeight: 22,
+    color: colors["muted-foreground"],
+  },
+  separator: { borderTopWidth: 1, borderTopColor: colors.border },
   sectionHead: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing(2),
+    minHeight: 44,
     paddingHorizontal: spacing(4),
-    paddingVertical: spacing(2),
     backgroundColor: colors.background,
   },
-  sectionTitle: { flex: 1, fontFamily: font.bold, fontSize: 14, color: colors.foreground },
+  sectionTitle: { flex: 1, fontFamily: font.bold, fontSize: 15, color: colors.foreground },
   sectionTotal: {
     fontFamily: font.semibold,
-    fontSize: 14,
+    fontSize: 14.5,
     color: colors.label,
     fontVariant: ["tabular-nums"],
   },
+  sectionAdd: { padding: spacing(1), marginRight: -spacing(1) },
   save: { flexDirection: "row", alignItems: "center", gap: spacing(1.5) },
-  saving: { fontFamily: font.medium, fontSize: 13, color: colors["muted-foreground"] },
-  saveText: { fontFamily: font.semibold, fontSize: 13, color: colors["primary-strong"] },
-  linesHead: { paddingHorizontal: spacing(4), paddingTop: spacing(4.5), paddingBottom: spacing(1) },
-  count: { fontFamily: font.regular, fontSize: 14, color: colors["muted-foreground"] },
-  separator: { borderTopWidth: 1, borderTopColor: colors.border },
-  small: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
-  draft: {
-    gap: spacing(3),
-    padding: spacing(4),
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    backgroundColor: colors["primary-softer"],
-  },
-  draftText: { fontFamily: font.regular, fontSize: 14, color: colors["primary-strong"] },
-  draftActions: { gap: spacing(2) },
-  reviewActions: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
-  arrange: { flexDirection: "row", alignItems: "center", gap: spacing(1.5) },
-  arrangeText: { fontFamily: font.semibold, fontSize: 15, color: colors["primary-strong"] },
+  saving: { fontFamily: font.medium, fontSize: 14, color: colors["muted-foreground"] },
+  saveText: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
 });
 
 // Réservé selon la place dans l'entreprise (ADR 0241).

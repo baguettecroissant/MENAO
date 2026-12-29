@@ -8,7 +8,7 @@ import {
   type GradeLevel,
 } from "@menao/core";
 import type { Grade } from "@menao/validation";
-import { Target, X } from "lucide-react";
+import { Award, Target, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PencilTick, RealObject } from "@/components/objects/objects";
 import { PointsTape } from "@/components/objects/tape-gauge";
@@ -27,10 +27,9 @@ type Badge = Grade["badges"][number];
 /**
  * « Mon grade MENAO » (F-24, maquettes « Mon grade Menao ») : niveau et points, prochaine
  * récompense (à réclamer au niveau 5), objectifs et badges, progression d'un badge en fenêtre,
- * « Nouveau badge MENAO débloqué ! » pour un badge pas encore montré. Lot 103 (F-247, ADR 0445) :
- * objectifs en cartes à gauche et badges en grille à droite. F-354 : points au mètre ruban, badges
- * en objets réels. F-454 (ADR 0616) : l'objectif le plus proche en grand, les autres et ceux déjà
- * atteints, une ligne à ouvrir chacun.
+ * « Nouveau badge MENAO débloqué ! » pour un badge pas encore montré. F-354 : points au mètre
+ * ruban, badges en objets réels. F-454 (ADR 0616) : l'objectif le plus proche en grand ; les
+ * autres, ceux déjà atteints et les badges, une ligne à ouvrir chacun.
  */
 export function GradeScreen({ grade, delivery }: { grade: Grade; delivery: DeliveryDefaults }) {
   const levels: GradeLevel[] = grade.levels.map((l) => ({
@@ -91,16 +90,19 @@ export function GradeScreen({ grade, delivery }: { grade: Grade; delivery: Deliv
         )}
         <LevelHero xp={grade.xp} levels={levels} />
         {!claimable && claimed ? <Alert tone="success">{t.claimed}</Alert> : null}
-        <div className="grid grid-cols-1 gap-[1.125rem] xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] xl:items-start">
-          <div className="flex min-w-0 flex-col gap-5">
-            {/* Un objectif à la fois (F-454) : le plus proche en grand, les autres à ouvrir. */}
+        {/* Un objectif à la fois (F-454) : le plus proche en grand, le reste à ouvrir. */}
+        <section
+          aria-labelledby={nearest ? "prochain-objectif" : undefined}
+          className="flex flex-col gap-3"
+        >
+          {nearest && (
+            <h2 id="prochain-objectif" className="text-[1.3125rem] leading-tight">
+              {t.nextTitle}
+            </h2>
+          )}
+          <div className="grid grid-cols-1 items-start gap-[1.125rem] xl:grid-cols-2">
             {nearest ? (
-              <section aria-labelledby="prochain-objectif" className="flex flex-col gap-2.5">
-                <h2 id="prochain-objectif" className="text-[1.3125rem] leading-tight">
-                  {t.nextTitle}
-                </h2>
-                <NextObjective objective={nearest} />
-              </section>
+              <NextObjective objective={nearest} />
             ) : (
               <Alert tone="success">{t.noObjective}</Alert>
             )}
@@ -129,19 +131,20 @@ export function GradeScreen({ grade, delivery }: { grade: Grade; delivery: Deliv
                   <ObjectiveList objectives={achieved} />
                 </Fold>
               )}
+              <Fold
+                icon={Award}
+                title={t.board.badgesTitle}
+                detail={t.board.badgesCount(earned.length, grade.badges.length)}
+              >
+                {grade.badges.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{t.noBadge}</p>
+                ) : (
+                  <BadgeGrid badges={[...earned, ...toEarn]} onOpen={setOpen} />
+                )}
+              </Fold>
             </FoldGroup>
           </div>
-          <Section
-            title={t.board.badgesTitle}
-            aside={t.board.badgesCount(earned.length, grade.badges.length)}
-          >
-            {grade.badges.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t.noBadge}</p>
-            ) : (
-              <BadgeGrid badges={[...earned, ...toEarn]} onOpen={setOpen} />
-            )}
-          </Section>
-        </div>
+        </section>
       </div>
 
       {open && <BadgeDialog badge={open} onClose={() => setOpen(null)} />}
@@ -212,9 +215,6 @@ function LevelHero({ xp, levels }: { xp: number; levels: readonly GradeLevel[] }
             </span>
           </span>
           <Bar share={rewardShare} />
-          <span className="text-[0.8125rem] text-muted-foreground">
-            {t.board.unlockedAt(reward.level)}
-          </span>
         </div>
       )}
     </section>
@@ -230,26 +230,6 @@ function Bar({ share }: { share: number }) {
         style={{ width: `${Math.round(Math.min(1, share) * 100)}%` }}
       />
     </span>
-  );
-}
-
-function Section({
-  title,
-  aside,
-  children,
-}: {
-  title: string;
-  aside?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section aria-label={title} className="flex flex-col gap-2.5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-sans text-[0.9375rem] font-semibold">{title}</h2>
-        {aside && <span className="text-[0.8125rem] text-muted-foreground">{aside}</span>}
-      </div>
-      {children}
-    </section>
   );
 }
 
@@ -317,7 +297,7 @@ function ObjectiveList({ objectives }: { objectives: readonly ObjectiveRow[] }) 
 
 function BadgeGrid({ badges, onOpen }: { badges: Badge[]; onOpen: (badge: Badge) => void }) {
   return (
-    <ul className="grid grid-cols-3 gap-2.5">
+    <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-4 3xl:grid-cols-6">
       {badges.map((b) => (
         <li key={b.code}>
           <button

@@ -51,7 +51,7 @@ export function QuoteRemindersCard({
             type="checkbox"
             name="beforeEnd"
             defaultChecked={values ? values.beforeEnd === "on" : initial.beforeEnd}
-            className="size-[1.125rem] shrink-0 accent-foreground"
+            className="size-[1.125rem] shrink-0 accent-ink"
           />
           {t.beforeEnd}
         </label>

@@ -109,6 +109,23 @@ export function einvoiceBlockState(view: EInvoiceConnectionView): EInvoiceBlockS
   return view.status;
 }
 
+/** Ce qui attend un geste à l'intérieur du bloc, à dire dans le résumé de sa ligne (ADR 0616). */
+export type EInvoiceAttention = "transfert" | "question" | "correction";
+
+/**
+ * E-mail de SUPER PDP à confirmer, question « Qui déclare vos ventes ? » sans réponse, ou
+ * déclaration en correction ; null quand rien n'attend.
+ */
+export function einvoiceAttention(
+  view: EInvoiceConnectionView,
+  today: string,
+): EInvoiceAttention | null {
+  if (einvoiceBlockState(view) === "transfert") return "transfert";
+  const reporting = ereportingBlockState(view, today);
+  if (reporting === "question") return "question";
+  return reporting === "actif" && view.reportsInCorrection > 0 ? "correction" : null;
+}
+
 /** Bandeau « Recevez vos factures fournisseurs dans MENAO » d'Argent (décision 8). */
 export function einvoiceInviteBanner(view: EInvoiceConnectionView | null): boolean {
   if (!view || !view.open || view.keepElsewhere) return false;

@@ -16,7 +16,7 @@ import Link from "next/link";
 import { Suspense, lazy, useState, type ReactNode } from "react";
 import { agendaWeekHref } from "@/components/pro/secretary-calls";
 import { fr } from "@/i18n/fr";
-import { SECRETARY_KEY } from "@/lib/artisan/menu-queries";
+import { PRO_KEY } from "@/lib/artisan/agenda-queries";
 import { attachSecretaryCall } from "@/lib/artisan/secretary-call-actions";
 import type { CallLink, KnownCaller } from "@/lib/artisan/secretary-people";
 import { useRefreshed } from "@/lib/query/use-refreshed";
@@ -71,7 +71,8 @@ export function SecretaryCallNext({
     setOpened(drawer);
     onHold?.(drawer !== null);
   };
-  const refreshed = useRefreshed(SECRETARY_KEY);
+  // Client, chantier ou rendez-vous né de l'appel : tout l'espace se relit, accueil et agenda compris.
+  const refreshed = useRefreshed(PRO_KEY);
   if (!isSecretaryTodoOutcome(callOutcome(call))) return null;
 
   const details = parseCallDetails(call.details);

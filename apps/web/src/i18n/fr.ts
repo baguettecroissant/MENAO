@@ -6690,9 +6690,9 @@ export const fr = {
         toNext: (n: number, level: number) =>
           `Encore ${n.toLocaleString("fr-FR")}\u00a0points pour le niveau ${level}`,
         levelsLabel: "Paliers des niveaux",
-        threshold: (n: number) => `${n.toLocaleString("fr-FR")}\u00a0pts`,
+        // Sous le numéro du niveau ; sans « pts », que le titre dit déjà : deux repères se touchaient.
+        threshold: (n: number) => n.toLocaleString("fr-FR"),
         rewardOf: (level: number) => `Récompense du niveau ${level}`,
-        unlockedAt: (level: number) => `Débloquée au niveau ${level}`,
         howTitle: "Comment gagner des points",
         badgesTitle: "Mes badges",
         badgesCount: (earned: number, total: number) => `${earned} sur ${total}`,
@@ -7193,6 +7193,12 @@ export const fr = {
           refusee: "Non validée",
           a_reconnecter: "À reconnecter",
         },
+        // Ce qui attend une réponse à l'intérieur, dit dans le résumé de la ligne.
+        attention: {
+          transfert: "e-mail de SUPER PDP à confirmer",
+          question: "dites qui déclare vos ventes",
+          correction: "une déclaration en correction",
+        },
         soon: "Bientôt, vos factures fournisseurs arriveront seules dans Dépenses, par la plateforme agréée SUPER PDP.",
         points: [
           {
@@ -7546,8 +7552,9 @@ export const fr = {
         // Trajets, « En route », vue Équipe (F-203, ADR 0403).
         travel: {
           detail: (minutes: number, fromHome: boolean, depart: string) =>
-            `≈ ${minutes} min de route depuis ${fromHome ? "votre point de départ" : "le rendez-vous d'avant"} · partez à ${depart}`,
-          leave: (time: string, minutes: number) => `Partez à ${time} · ${minutes} min de route`,
+            `≈ ${minutes}\u00a0min de route depuis ${fromHome ? "votre point de départ" : "le rendez-vous d'avant"} · partez à ${depart}`,
+          leave: (time: string, minutes: number) =>
+            `Partez à ${time} · ${minutes}\u00a0min de\u00a0route`,
           estimate: "Temps estimé à vol d'oiseau, pour vous donner l'ordre de grandeur.",
         },
         team: {
@@ -8217,7 +8224,7 @@ export const fr = {
         `Chantier clôturé le ${date} : solde ${deMot(amount)} reçu, facture de solde émise.`,
       reviewTitle: (client: string) => `Avis ${deMot(client)}`,
       reviewPending: (client: string) =>
-        `${client} a été invité à donner son avis sur votre intervention. Il sera publié sur votre fiche MENAO.`,
+        `${client} a reçu une invitation à donner son avis sur votre intervention. Il sera publié sur votre fiche MENAO.`,
       reviewHidden: (reason: string) => `Avis masqué par l'équipe MENAO : ${reason}`,
       replyLabel: "Votre réponse publique",
       replyHint: "Une seule réponse possible, visible sur votre fiche MENAO sous l'avis.",
@@ -13640,6 +13647,7 @@ export const fr = {
         money: "Argent",
         moneyOf: (paid: string, total: string) => `${paid} encaissés sur ${total}`,
         startDue: "démarrage à encaisser",
+        onsiteWait: (date: string) => `pas de paiement avant le ${date} inclus`,
         documents: "Devis, factures, avenants",
         invoices: (n: number) => (n === 1 ? "1 facture" : `${n} factures`),
         amendments: (n: number) => (n === 1 ? "1 avenant" : `${n} avenants`),
@@ -21504,6 +21512,16 @@ export const fr = {
       addPhoto: "Ajouter une photo",
       openChantier: "Ouvrir le chantier",
       seeRequest: "Voir la demande",
+      calls: {
+        title: (n: number) => (n === 1 ? "1 appel à traiter" : `${n} appels à traiter`),
+        text: (urgent: number) =>
+          urgent === 0
+            ? "Pris par votre secrétaire"
+            : urgent === 1
+              ? "Dont 1 urgent · pris par votre secrétaire"
+              : `Dont ${urgent} urgents · pris par votre secrétaire`,
+        action: "Voir les appels",
+      },
       dayTitle: "Votre journée",
       agenda: "Agenda",
       now: "Maintenant",

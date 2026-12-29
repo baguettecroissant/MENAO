@@ -1,6 +1,9 @@
-import { Redirect } from "expo-router";
+import { MessagesScreen } from "@/components/messages/messages-screen";
 
-/** Ancien onglet « Messages » : les messages s'ouvrent depuis la bulle de l'en-tête (ADR 0188). */
+/**
+ * Onglet « Messages » de l'ouvrier (F-455, comme la barre du site) ; les autres places ouvrent leurs
+ * messages depuis la bulle de la barre du haut (`/pro-messages`, ADR 0188).
+ */
 export default function ProMessagesTab() {
-  return <Redirect href="/pro-messages" />;
+  return <MessagesScreen />;
 }

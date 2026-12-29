@@ -3,13 +3,13 @@ import { router } from "expo-router";
 import { CircleAlert, CircleCheck, Lock } from "lucide-react-native";
 import { useCallback } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { FoldLines } from "@/components/pro/fold";
 import { fr } from "@/i18n/fr";
 import { formatProfitCents, loadChantierProfit } from "@/lib/chantier-profit";
 import { useFocusData } from "@/lib/use-focus-data";
 import { useNarrow } from "@/lib/use-narrow";
 import { LinkText, Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
-import { FicheCard } from "./fiche-kit";
 
 const t = fr.proChantierProfit;
 const { colors, font, spacing } = theme;
@@ -46,7 +46,7 @@ export function ChantierProfitCard({ chantierId }: { chantierId: string }) {
   const { planned } = profit;
   const share = shareText(profit, t.marginShare);
   return (
-    <FicheCard padding={4.5} gap={3.5}>
+    <View style={styles.inLine}>
       <View style={styles.head}>
         <Text role="heading" aria-level={2} style={styles.title}>
           {t.title}
@@ -72,7 +72,7 @@ export function ChantierProfitCard({ chantierId }: { chantierId: string }) {
         <Tile
           label={t.margin}
           value={formatProfitCents(profit.marginCents)}
-          background={colors.foreground}
+          background={colors.ink}
           dark
           note={share}
           noteColor={ON_DARK[profit.tone]}
@@ -125,7 +125,7 @@ export function ChantierProfitCard({ chantierId }: { chantierId: string }) {
           router.push({ pathname: "/pro-depense/nouvelle", params: { chantier: chantierId } })
         }
       />
-    </FicheCard>
+    </View>
   );
 }
 
@@ -151,7 +151,7 @@ function Tile({
       accessibilityLabel={[label, value, note].filter(Boolean).join(", ")}
       style={[styles.tile, { backgroundColor: background }]}
     >
-      <Text style={[styles.tileLabel, dark && { color: "#c7cbe0" }]} numberOfLines={1}>
+      <Text style={[styles.tileLabel, dark && { color: "#d9e1ff" }]} numberOfLines={2}>
         {label}
       </Text>
       <Text
@@ -176,17 +176,12 @@ function Bar({ share, color }: { share: number; color: string }) {
 }
 
 /**
- * « Marge de mes chantiers » dans l'onglet Argent (maquette P115Chantier, téléphone de droite) :
- * une ligne par chantier qui a des dépenses, marge et pourcentage du devis ; un toucher ouvre le
- * chantier.
+ * « Marge de mes chantiers » dans l'onglet Argent (maquette P115Chantier) : une ligne par chantier
+ * qui a des dépenses, marge et pourcentage du devis ; un toucher ouvre le chantier.
  */
-export function ChantierProfitListCard({ lines }: { lines: readonly ChantierProfitLine[] }) {
-  if (lines.length === 0) return null;
+export function ChantierProfitLines({ lines }: { lines: readonly ChantierProfitLine[] }) {
   return (
-    <View style={styles.list}>
-      <Text role="heading" aria-level={2} style={styles.listTitle}>
-        {t.listTitle}
-      </Text>
+    <FoldLines>
       {lines.map((line) => {
         const amount = formatProfitCents(line.marginCents);
         const share = shareText(line, t.percent);
@@ -199,7 +194,7 @@ export function ChantierProfitListCard({ lines }: { lines: readonly ChantierProf
             style={styles.line}
           >
             <View style={styles.lineText}>
-              <Text style={styles.lineTitle} numberOfLines={1}>
+              <Text style={styles.lineTitle} numberOfLines={3}>
                 {line.title}
               </Text>
               <Text style={styles.lineSub} numberOfLines={1}>
@@ -215,11 +210,18 @@ export function ChantierProfitListCard({ lines }: { lines: readonly ChantierProf
           </Tappable>
         );
       })}
-    </View>
+    </FoldLines>
   );
 }
 
 const styles = StyleSheet.create({
+  // À l'intérieur de la ligne « Argent » (F-455), sous l'échéancier.
+  inLine: {
+    gap: spacing(3.5),
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: spacing(4.5),
+  },
   head: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -258,28 +260,12 @@ const styles = StyleSheet.create({
   fill: { height: 10, borderRadius: 5 },
   gap: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
   gapText: { flexShrink: 1, fontFamily: font.semibold, fontSize: 13 },
-  list: {
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 14,
-    paddingTop: 14,
-    paddingBottom: 4,
-  },
-  listTitle: {
-    fontFamily: font.bold,
-    fontSize: 15,
-    color: colors.foreground,
-    paddingBottom: spacing(2),
-  },
   line: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing(3),
-    paddingVertical: spacing(3),
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+    paddingHorizontal: spacing(4),
+    paddingVertical: spacing(3.25),
   },
   lineText: { flex: 1, minWidth: 0 },
   lineTitle: {

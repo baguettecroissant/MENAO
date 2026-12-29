@@ -1,19 +1,29 @@
-import { quoteAwaitsReply, quoteOpeningState, type QuoteOpeningInput } from "@menao/core";
-import { FileText } from "lucide-react-native";
+import {
+  parisToday,
+  quoteAwaitsReply,
+  quoteExpired,
+  quoteOpeningState,
+  type QuoteOpeningInput,
+} from "@menao/core";
+import { router } from "expo-router";
+import { RefreshCw } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { DetailBlock } from "./request-blocks";
+import { FicheButton } from "./fiche-kit";
+import { SheetCard } from "./sheet-kit";
 import { QuoteOpeningLine } from "./quote-opening-line";
 import { QUOTE_STATUS_TONE } from "./quote-status";
+import { ExampleLock } from "@/components/examples";
 import { listToneColors } from "@/components/list-kit";
 import { fr } from "@/i18n/fr";
 import { formatCents, formatDay } from "@/lib/format";
 import { sharePdf } from "@/lib/pdf";
-import type { DepositPayment, SentQuote } from "@/lib/pro-chantiers";
-import { LinkText, Notice } from "@/ui";
+import { renewQuote, type DepositPayment, type SentQuote } from "@/lib/pro-chantiers";
+import { LinkText, Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proQuoteSent;
+const te = fr.proSheet.expired;
 const { colors, font, radius, spacing } = theme;
 
 /**
@@ -26,33 +36,55 @@ export function SentQuoteBlock({
   deposit,
   invoice,
   opening = null,
+  chantierId,
 }: {
   quote: SentQuote;
   deposit: DepositPayment | null;
   invoice: { id: string; numero: string } | null;
   /** Suivi d'ouverture du devis (F-306) ; null sans suivi ou s'il est déjà sur la carte du client. */
   opening?: QuoteOpeningInput;
+  /** Null dans un exemple : ni renvoi d'un devis expiré (F-236), ni PDF. */
+  chantierId: string | null;
 }) {
   const [failed, setFailed] = useState(false);
+  const [renewing, setRenewing] = useState(false);
+  const expired = quoteExpired(quote, parisToday());
+  // Les mêmes lignes dans une nouvelle version : à renvoyer telle quelle, ou à revoir d'abord.
+  async function renew(next: "envoi" | "editeur") {
+    if (!chantierId) return;
+    setRenewing(true);
+    const error = await renewQuote(quote.id);
+    setRenewing(false);
+    if (error) return toast.error(error);
+    router.push(
+      next === "envoi"
+        ? `/pro-chantier/${chantierId}/devis/envoi`
+        : `/pro-chantier/${chantierId}/devis`,
+    );
+  }
   async function share(target: { quoteId: string } | { invoiceId: string }, name: string) {
     setFailed(false);
     setFailed(!(await sharePdf(target, name)));
   }
-  const tone = listToneColors(QUOTE_STATUS_TONE[quote.status]);
+  const tone = listToneColors(expired ? "warning" : QUOTE_STATUS_TONE[quote.status]);
   return (
-    <DetailBlock
-      icon={<FileText size={18} color={tone.fg} />}
-      title={
-        quote.status === "signe"
-          ? t.titleSigned
-          : quote.status === "refuse"
-            ? t.titleRefused
-            : t.title
-      }
-    >
-      <Text style={[styles.status, { color: tone.fg, backgroundColor: tone.bg }]}>
-        {fr.proQuotes.statuses[quote.status]}
-      </Text>
+    <SheetCard>
+      <View style={styles.head}>
+        <Text role="heading" aria-level={2} style={styles.title}>
+          {expired
+            ? te.title
+            : quote.status === "signe"
+              ? t.titleSigned
+              : quote.status === "refuse"
+                ? t.titleRefused
+                : t.title}
+        </Text>
+        {expired || quote.status === "signe" || quote.status === "refuse" ? null : (
+          <Text style={[styles.status, { color: tone.fg, backgroundColor: tone.bg }]}>
+            {fr.proQuotes.statuses[quote.status]}
+          </Text>
+        )}
+      </View>
       {quote.numero ? (
         <Text style={styles.strong}>
           {t.summary(quote.numero, formatCents(quote.total_ttc_cents))}
@@ -60,10 +92,29 @@ export function SentQuoteBlock({
       ) : null}
       {quote.sent_at && quote.valid_until ? (
         <Text style={styles.meta}>
-          {t.sentOn(formatDay(quote.sent_at), formatDay(quote.valid_until))}
+          {expired
+            ? te.on(formatDay(quote.valid_until))
+            : t.sentOn(formatDay(quote.sent_at), formatDay(quote.valid_until))}
         </Text>
       ) : null}
-      {quote.status === "envoye" ? <Text style={styles.text}>{t.waiting}</Text> : null}
+      {expired ? (
+        <>
+          <Text style={styles.text}>{te.text}</Text>
+          <FicheButton
+            label={te.renew}
+            icon={RefreshCw}
+            tall
+            loading={renewing}
+            onPress={() => void renew("envoi")}
+          />
+          <FicheButton
+            label={te.review}
+            variant="secondary"
+            disabled={renewing}
+            onPress={() => void renew("editeur")}
+          />
+        </>
+      ) : null}
       <QuoteOpeningLine state={quoteOpeningState(opening, quoteAwaitsReply(quote.status))} />
       {quote.status === "signe" && quote.signed_at ? (
         <Text style={styles.success}>{t.signed(formatDay(quote.signed_at))}</Text>
@@ -97,19 +148,29 @@ export function SentQuoteBlock({
       (quote.status === "revision_demandee" || quote.status === "refuse") ? (
         <Text style={styles.quote}>{quote.client_message}</Text>
       ) : null}
-      <LinkText
-        label={quote.status === "signe" ? t.viewSigned : t.viewPdf}
-        onPress={() => share({ quoteId: quote.id }, quote.numero ?? "devis")}
-      />
+      <ExampleLock locked={chantierId === null}>
+        <LinkText
+          label={quote.status === "signe" ? t.viewSigned : t.viewPdf}
+          onPress={() => share({ quoteId: quote.id }, quote.numero ?? "devis")}
+        />
+      </ExampleLock>
       {failed ? <Notice tone="error">{fr.pdf.failed}</Notice> : null}
-    </DetailBlock>
+    </SheetCard>
   );
 }
 
 const styles = StyleSheet.create({
   group: { gap: spacing(1.5) },
+  head: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
+  title: {
+    flex: 1,
+    fontFamily: font.display,
+    fontSize: 21,
+    lineHeight: 26,
+    letterSpacing: -0.6,
+    color: colors.foreground,
+  },
   status: {
-    alignSelf: "flex-start",
     overflow: "hidden",
     borderRadius: 999,
     paddingHorizontal: spacing(2.5),
@@ -117,10 +178,15 @@ const styles = StyleSheet.create({
     fontFamily: font.semibold,
     fontSize: 12,
   },
-  text: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.foreground },
-  strong: { fontFamily: font.medium, fontSize: 15, color: colors.foreground },
-  meta: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
-  success: { fontFamily: font.medium, fontSize: 14, color: colors.success },
+  text: { fontFamily: font.regular, fontSize: 16, lineHeight: 22, color: colors.foreground },
+  strong: { fontFamily: font.semibold, fontSize: 16, color: colors.foreground },
+  meta: {
+    fontFamily: font.regular,
+    fontSize: 14,
+    lineHeight: 19,
+    color: colors["muted-foreground"],
+  },
+  success: { fontFamily: font.medium, fontSize: 15, lineHeight: 21, color: colors.success },
   quote: {
     overflow: "hidden",
     borderRadius: radius.input,

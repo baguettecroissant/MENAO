@@ -58,7 +58,7 @@ function ScopeCard({
   return (
     <label
       className={`flex flex-1 cursor-pointer items-start gap-3 rounded-input bg-surface px-3.5 py-[0.8125rem] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary ${
-        checked ? "border-2 border-foreground" : "border border-border"
+        checked ? "border-2 border-ink" : "border border-border"
       }`}
     >
       <input

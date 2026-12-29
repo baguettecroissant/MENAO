@@ -495,13 +495,13 @@ function Choice({
       aria-checked={on}
       onClick={onSelect}
       className={`flex items-start gap-3 rounded-input bg-surface px-3.5 py-3 text-left ${
-        on ? "border-2 border-foreground" : "border border-border"
+        on ? "border-2 border-ink" : "border border-border"
       }`}
     >
       <span
         aria-hidden="true"
         className={`mt-0.5 size-[1.125rem] shrink-0 rounded-full ${
-          on ? "border-[5px] border-foreground" : "border-[1.5px] border-border-strong"
+          on ? "border-[5px] border-ink" : "border-[1.5px] border-border-strong"
         }`}
       />
       <span className="flex flex-col gap-0.5">

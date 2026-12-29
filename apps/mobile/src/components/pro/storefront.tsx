@@ -4,7 +4,6 @@ import { StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { AvatarImage } from "@/components/avatar";
 import { ExampleLock } from "@/components/examples";
-import { ListGroup } from "@/components/list-kit";
 import {
   FicheButton,
   FicheScreen,
@@ -12,10 +11,12 @@ import {
   FicheTag,
   PillTabs,
 } from "@/components/pro/fiche-kit";
-import { LinkLine, NextStep, enter } from "@/components/pro/profile-hub";
+import { FoldGroup, FoldRow } from "@/components/pro/fold";
+import { NextStep, enter } from "@/components/pro/profile-hub";
 import { SharePanel } from "@/components/pro/share-card";
 import { fr } from "@/i18n/fr";
 import { useExamplesActive } from "@/lib/examples";
+import { lineSummary } from "@/lib/profile-hub-status";
 import { loadProfileHub, type ProfileHub } from "@/lib/profile-hub";
 import { countReviewsToAnswer, REVIEWS_TO_ANSWER_KEY } from "@/lib/pro-reviews";
 import { useFocusData } from "@/lib/use-focus-data";
@@ -24,7 +25,7 @@ import { theme } from "@/ui/theme";
 
 const t = fr.proStorefront;
 const h = fr.proHub;
-const { colors, font, radius, spacing } = theme;
+const { colors, font, spacing } = theme;
 
 export type StorefrontTab = "fiche" | "avis" | "niveau" | "partager";
 
@@ -82,29 +83,27 @@ export function StorefrontFicheScreen() {
           </Animated.View>
           <Animated.View entering={enter(2)}>
             <ExampleLock locked={example}>
-              <ListGroup>
+              <FoldGroup>
                 {/* Une seule ligne pour l'écran de la photo, la présentation et les réalisations
                     (lot 5, F-332) : son état, ou celui des réalisations s'il n'y en a aucune. */}
-                <LinkLine
+                <FoldRow
                   icon={ImageIcon}
-                  tone="primary"
-                  label={t.rows.fiche}
-                  status={
+                  title={t.rows.fiche}
+                  {...lineSummary(
                     hub.statuses.photo?.tone === "success" &&
-                    hub.statuses.portfolio?.tone === "warning"
+                      hub.statuses.portfolio?.tone === "warning"
                       ? hub.statuses.portfolio
-                      : hub.statuses.photo
-                  }
+                      : hub.statuses.photo,
+                  )}
                   href="/pro-profil-public"
                 />
-                <LinkLine
+                <FoldRow
                   icon={Wrench}
-                  tone="success"
-                  label={t.rows.trades}
-                  status={hub.statuses.trades}
+                  title={t.rows.trades}
+                  {...lineSummary(hub.statuses.trades)}
                   href="/pro-metiers"
                 />
-              </ListGroup>
+              </FoldGroup>
             </ExampleLock>
           </Animated.View>
           <Animated.View entering={enter(3)}>
@@ -175,10 +174,11 @@ function Cover({ hub }: { hub: ProfileHub }) {
 const styles = StyleSheet.create({
   cover: {
     overflow: "hidden",
-    borderRadius: radius.card,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    boxShadow: theme.cardShadow,
   },
   band: { height: 84, backgroundColor: colors["primary-soft"] },
   coverBody: { gap: spacing(1.5), paddingHorizontal: spacing(4), paddingBottom: spacing(4) },

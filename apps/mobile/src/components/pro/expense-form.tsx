@@ -20,14 +20,25 @@ import {
 import { expenseFormSchema } from "@menao/validation";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { Camera, Check, FileCode, FileText, ImageIcon, Sparkles, X } from "lucide-react-native";
+import {
+  Camera,
+  Check,
+  FileCode,
+  FileText,
+  ImageIcon,
+  ListPlus,
+  PenLine,
+  Sparkles,
+  X,
+} from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { AiProgress } from "@/components/ai-progress";
+import { RealObject } from "@/components/real-object";
 import { refuseEInvoice } from "@/lib/expense-inbox";
-import { formatCentsMinus, formatDay } from "@/lib/format";
+import { formatCentsMinus, formatDay, formatDayMonthAbbr } from "@/lib/format";
 import {
   depositPhoto,
   discardDeposit,
@@ -40,6 +51,7 @@ import { Notice, Tappable, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 import { ExpenseLines } from "./expense-parts";
 import { CardHeading, FicheButton, FicheCard, FicheScreen, FicheTag } from "./fiche-kit";
+import { Fold, FoldGroup } from "./fold";
 import { DateField, FieldPair, SelectField, SwitchCard, ToolField } from "./tools-kit";
 
 const t = fr.proExpenses;
@@ -95,6 +107,7 @@ export function ExpenseFormView({
   hasDocument,
   chantiers,
   takePhoto = false,
+  byHand = false,
   pieceId = null,
   documentUrl = null,
   initialProposal = null,
@@ -110,6 +123,8 @@ export function ExpenseFormView({
   chantiers: ExpenseChantierOption[];
   /** « Photo du ticket » (rubrique Argent) : l'appareil photo s'ouvre dès l'arrivée. */
   takePhoto?: boolean;
+  /** « Saisir » de la liste des dépenses : les champs tout de suite, sans passer par la photo. */
+  byHand?: boolean;
   /**
    * Pièce « À vérifier » ouverte pour être corrigée (F-302, ADR 0495) : déjà lue et rangée,
    * l'enregistrement la valide (elle devient cette dépense).
@@ -136,6 +151,8 @@ export function ExpenseFormView({
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // La photo d'abord (F-455) : les champs n'arrivent qu'avec une pièce, ou à la demande.
+  const [manual, setManual] = useState(byHand);
   // Chantier proposé d'après la pièce (F-301) : jamais choisi tout seul, l'artisan confirme. Une
   // fois proposé, le choix du chantier reste en haut, à la place de la carte.
   const [proposal, setProposal] = useState<ExpenseChantierProposal | null>(initialProposal);
@@ -159,6 +176,7 @@ export function ExpenseFormView({
     if (!takePhoto || photoAsked.current) return;
     photoAsked.current = true;
     void pick("camera");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [takePhoto]);
 
   const set = <K extends keyof ExpenseFormValues>(name: K, value: ExpenseFormValues[K]) =>
@@ -252,6 +270,18 @@ export function ExpenseFormView({
   const tva = amount(values.totalTva);
   const ttc = ht !== null && tva !== null ? ht + tva : null;
 
+  const filling =
+    photo !== null || manual || locked || expenseId !== null || pieceId !== null || hasDocument;
+  // Ce que la ligne « Plus de détails » contient déjà, sans l'ouvrir.
+  const more = [
+    values.reference.trim() && f.more.reference(values.reference.trim()),
+    values.dueOn && f.more.due(formatDayMonthAbbr(values.dueOn)),
+    values.kind !== "facture" && t.kinds[values.kind as keyof typeof t.kinds],
+    values.notes.trim() && f.more.note,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   const busy = reading?.step === "reading";
   const read = reading?.step === "done" && reading.filled;
   const chantierOptions = [
@@ -279,6 +309,51 @@ export function ExpenseFormView({
       initiallyOpen={initiallyOpen}
     />
   );
+
+  const pickers = (
+    <>
+      <FicheButton
+        label={f.document.camera}
+        // Champs affichés : le bouton bleu de l'écran est « Enregistrer la dépense ».
+        variant={filling ? "secondary" : "primary"}
+        icon={Camera}
+        onPress={() => void pick("camera")}
+      />
+      <FicheButton
+        label={f.document.library}
+        variant="secondary"
+        icon={ImageIcon}
+        onPress={() => void pick("library")}
+      />
+      <FicheButton
+        label={f.document.file}
+        variant="secondary"
+        icon={FileText}
+        onPress={() => void pick("file")}
+      />
+    </>
+  );
+
+  if (!filling) {
+    return (
+      <FicheScreen title={title}>
+        {failure ? <Notice tone="error">{failure}</Notice> : null}
+        <FicheCard padding={5} gap={3}>
+          <View style={styles.first}>
+            <RealObject name="recu" width={92} height={92} />
+            <Text style={styles.firstText}>{f.document.lead}</Text>
+          </View>
+          {pickers}
+        </FicheCard>
+        <FicheButton
+          label={f.document.manual}
+          variant="secondary"
+          icon={PenLine}
+          onPress={() => setManual(true)}
+        />
+      </FicheScreen>
+    );
+  }
 
   return (
     <FicheScreen
@@ -350,7 +425,7 @@ export function ExpenseFormView({
           </View>
           {busy ? <AiProgress steps={fr.aiProgress.expense} /> : null}
         </View>
-      ) : (
+      ) : locked || documentUrl ? (
         <FicheCard padding={4.5} gap={3}>
           <CardHeading title={f.document.title} size={17} />
           {locked ? <FicheTag text={r.badge} tone="primary" /> : null}
@@ -373,27 +448,23 @@ export function ExpenseFormView({
             ) : null
           ) : (
             <>
-              <Text style={styles.lead}>{hasDocument ? f.document.current : f.document.lead}</Text>
-              <FicheButton
-                label={f.document.camera}
-                icon={Camera}
-                onPress={() => void pick("camera")}
-              />
-              <FicheButton
-                label={f.document.library}
-                variant="secondary"
-                icon={ImageIcon}
-                onPress={() => void pick("library")}
-              />
-              <FicheButton
-                label={f.document.file}
-                variant="secondary"
-                icon={FileText}
-                onPress={() => void pick("file")}
-              />
+              <Text style={styles.lead}>{f.document.current}</Text>
+              {pickers}
             </>
           )}
         </FicheCard>
+      ) : (
+        // Saisie à la main, ou dépense déjà enregistrée : les champs d'abord, la pièce en une ligne.
+        <FoldGroup>
+          <Fold
+            icon={Camera}
+            title={f.document.title}
+            detail={hasDocument ? f.document.briefStored : f.document.brief}
+          >
+            <Text style={styles.lead}>{hasDocument ? f.document.current : f.document.lead}</Text>
+            {pickers}
+          </Fold>
+        </FoldGroup>
       )}
       {proposed && proposal ? (
         <ChantierProposalCard
@@ -429,6 +500,15 @@ export function ExpenseFormView({
         hint={f.fields.titleHint}
         error={errors.title}
       />
+      <ToolField
+        label={f.fields.supplier}
+        value={values.supplierName}
+        onChangeText={(value) => set("supplierName", value)}
+        maxLength={EXPENSE_LIMITS.supplierMaxLength}
+        error={errors.supplierName}
+        editable={!locked}
+        style={locked && styles.locked}
+      />
       <FieldPair>
         <ToolField
           label={f.fields.totalHtShort}
@@ -457,28 +537,6 @@ export function ExpenseFormView({
       </View>
       {locked ? <Text style={styles.lead}>{r.locked}</Text> : null}
       <FieldPair>
-        <ToolField
-          label={f.fields.supplier}
-          value={values.supplierName}
-          onChangeText={(value) => set("supplierName", value)}
-          maxLength={EXPENSE_LIMITS.supplierMaxLength}
-          error={errors.supplierName}
-          editable={!locked}
-          style={[styles.half, locked && styles.locked]}
-        />
-        <ToolField
-          label={f.fields.reference}
-          value={values.reference}
-          onChangeText={(value) => set("reference", value)}
-          maxLength={EXPENSE_LIMITS.referenceMaxLength}
-          autoCapitalize="characters"
-          error={errors.reference}
-          editable={!locked}
-          style={[styles.half, locked && styles.locked]}
-        />
-      </FieldPair>
-      {proposed || chantierOnTop ? null : chantierField(false)}
-      <FieldPair>
         {locked ? (
           <ToolField
             label={f.fields.issuedOn}
@@ -505,47 +563,7 @@ export function ExpenseFormView({
           style={styles.half}
         />
       </FieldPair>
-      <FieldPair>
-        {locked ? (
-          <ToolField
-            label={f.fields.kind}
-            value={t.kinds[values.kind as keyof typeof t.kinds] ?? ""}
-            editable={false}
-            style={[styles.half, styles.locked]}
-          />
-        ) : (
-          <SelectField
-            label={f.fields.kind}
-            value={values.kind}
-            options={kindOptions}
-            onChange={(value) => set("kind", value)}
-            error={errors.kind}
-            style={styles.half}
-          />
-        )}
-        {values.dueOn ? (
-          <DateField
-            label={f.fields.dueOn}
-            date={values.dueOn}
-            minDate={values.issuedOn || MIN_DATE}
-            onDate={(date) => set("dueOn", date)}
-            error={errors.dueOn}
-            style={styles.half}
-          />
-        ) : (
-          <View style={styles.half} />
-        )}
-      </FieldPair>
-      <Pressable
-        role="button"
-        hitSlop={6}
-        onPress={() => set("dueOn", values.dueOn ? "" : values.issuedOn || parisToday())}
-        style={styles.dueLink}
-      >
-        <Text style={styles.readLink}>
-          {values.dueOn ? f.fields.dueOnRemove : f.fields.dueOnAdd}
-        </Text>
-      </Pressable>
+      {proposed || chantierOnTop ? null : chantierField(false)}
 
       <SwitchCard
         label={f.fields.paid}
@@ -567,14 +585,68 @@ export function ExpenseFormView({
         ) : null}
       </SwitchCard>
 
-      <ToolField
-        label={f.fields.notes}
-        value={values.notes}
-        onChangeText={(value) => set("notes", value)}
-        maxLength={EXPENSE_LIMITS.notesMaxLength}
-        multiline
-        error={errors.notes}
-      />
+      <FoldGroup>
+        <Fold
+          icon={ListPlus}
+          title={f.more.title}
+          detail={more || f.more.text}
+          open={Boolean(errors.reference ?? errors.kind ?? errors.dueOn ?? errors.notes)}
+        >
+          <ToolField
+            label={f.fields.reference}
+            value={values.reference}
+            onChangeText={(value) => set("reference", value)}
+            maxLength={EXPENSE_LIMITS.referenceMaxLength}
+            autoCapitalize="characters"
+            error={errors.reference}
+            editable={!locked}
+            style={locked && styles.locked}
+          />
+          {locked ? (
+            <ToolField
+              label={f.fields.kind}
+              value={t.kinds[values.kind as keyof typeof t.kinds] ?? ""}
+              editable={false}
+              style={styles.locked}
+            />
+          ) : (
+            <SelectField
+              label={f.fields.kind}
+              value={values.kind}
+              options={kindOptions}
+              onChange={(value) => set("kind", value)}
+              error={errors.kind}
+            />
+          )}
+          {values.dueOn ? (
+            <DateField
+              label={f.fields.dueOn}
+              date={values.dueOn}
+              minDate={values.issuedOn || MIN_DATE}
+              onDate={(date) => set("dueOn", date)}
+              error={errors.dueOn}
+            />
+          ) : null}
+          <Pressable
+            role="button"
+            hitSlop={6}
+            onPress={() => set("dueOn", values.dueOn ? "" : values.issuedOn || parisToday())}
+            style={styles.dueLink}
+          >
+            <Text style={styles.readLink}>
+              {values.dueOn ? f.fields.dueOnRemove : f.fields.dueOnAdd}
+            </Text>
+          </Pressable>
+          <ToolField
+            label={f.fields.notes}
+            value={values.notes}
+            onChangeText={(value) => set("notes", value)}
+            maxLength={EXPENSE_LIMITS.notesMaxLength}
+            multiline
+            error={errors.notes}
+          />
+        </Fold>
+      </FoldGroup>
 
       {lines.length > 0 ? (
         <FicheCard padding={4.5} gap={3}>
@@ -776,6 +848,15 @@ const styles = StyleSheet.create({
   proposalConfirm: { backgroundColor: colors.primary },
   proposalChange: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   proposalButtonText: { fontFamily: font.semibold, fontSize: 13, color: colors.foreground },
+  first: { alignItems: "center", gap: spacing(3), paddingVertical: spacing(2) },
+  firstText: {
+    maxWidth: 300,
+    fontFamily: font.regular,
+    fontSize: 16,
+    lineHeight: 23,
+    textAlign: "center",
+    color: colors.label,
+  },
   lead: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
   read: {
     gap: spacing(3),

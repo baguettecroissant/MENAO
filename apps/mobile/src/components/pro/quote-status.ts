@@ -16,13 +16,3 @@ export const QUOTE_STATUS_TONE: Record<QuoteStatus, ListTone> = {
   revision_demandee: "warning",
   remplace: "neutral",
 };
-
-/** Compteurs de la liste des devis : quatre états, la modification demandée compte en envoyé. */
-export const QUOTE_GROUPS = ["brouillon", "envoye", "signe", "refuse"] as const;
-export type QuoteGroup = (typeof QUOTE_GROUPS)[number];
-
-/** Groupe d'un devis ; null pour une version remplacée (hors compteurs). */
-export function quoteGroup(status: QuoteStatus): QuoteGroup | null {
-  if (status === "remplace") return null;
-  return status === "revision_demandee" ? "envoye" : status;
-}

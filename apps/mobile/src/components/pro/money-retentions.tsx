@@ -28,7 +28,7 @@ import { toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.moneyOverview;
-const { colors, font, radius, spacing } = theme;
+const { colors, font, spacing } = theme;
 
 /** « 3 janvier » cette année, « 12 janvier 2028 » au-delà. */
 const releaseDay = (day: string, today: string) =>
@@ -94,10 +94,13 @@ export function MoneyRetentions({
   retentions,
   locked,
   onRefresh,
+  titled = true,
 }: {
   retentions: readonly MoneyRetentionItem[];
   locked: boolean;
   onRefresh: () => Promise<unknown>;
+  /** Faux : à l'intérieur de la ligne « Retenues de garantie », qui a déjà le cadre et le titre. */
+  titled?: boolean;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [reserveOpen, setReserveOpen] = useState<string | null>(null);
@@ -140,19 +143,24 @@ export function MoneyRetentions({
   };
 
   return (
-    <View style={styles.list}>
-      <View style={styles.listHead}>
-        <CardHeading
-          title={t.retentionsTitle}
-          size={17}
-          right={
-            <Text style={styles.meta}>
-              {t.retentionsTotal(formatCents(retentionsTotalCents(retentions)), retentions.length)}
-            </Text>
-          }
-        />
-      </View>
-      {retentions.map((item) => {
+    <View style={titled && styles.list}>
+      {titled ? (
+        <View style={styles.listHead}>
+          <CardHeading
+            title={t.retentionsTitle}
+            size={17}
+            right={
+              <Text style={styles.meta}>
+                {t.retentionsTotal(
+                  formatCents(retentionsTotalCents(retentions)),
+                  retentions.length,
+                )}
+              </Text>
+            }
+          />
+        </View>
+      ) : null}
+      {retentions.map((item, index) => {
         const l = look(item, today);
         const reserve = item.state === "bloquee" ? item.reserve : null;
         const claimable = item.state === "liberable" && !item.inProgress;
@@ -172,7 +180,10 @@ export function MoneyRetentions({
                 }
               : null;
         return (
-          <View key={item.chantierId} style={styles.row}>
+          <View
+            key={item.chantierId}
+            style={[styles.row, (titled || index > 0) && styles.separator]}
+          >
             <Pressable
               role="link"
               onPress={() => router.push(`/pro-chantier/${item.chantierId}` as Href)}
@@ -301,6 +312,7 @@ function ReceptionSheet({
           <Text style={styles.meta}>{t.retentionReceptionHint}</Text>
           <DateField
             label={t.retentionReceptionTitle}
+            labelHidden
             date={day}
             minDate={`${Number(today.slice(0, 4)) - 3}${today.slice(4)}`}
             onDate={setDay}
@@ -321,19 +333,19 @@ function ReceptionSheet({
 const styles = StyleSheet.create({
   list: {
     overflow: "hidden",
-    borderRadius: radius.card,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    boxShadow: theme.cardShadow,
   },
   listHead: { paddingTop: 14, paddingBottom: 10, paddingHorizontal: spacing(4) },
   row: {
     gap: spacing(2.5),
     paddingVertical: 14,
     paddingHorizontal: spacing(4),
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
   },
+  separator: { borderTopWidth: 1, borderTopColor: colors.border },
   rowHead: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
   actions: { flexDirection: "row", gap: spacing(2) },
   grow: { flex: 1, minWidth: 0 },
@@ -348,7 +360,7 @@ const styles = StyleSheet.create({
   reserve: {
     gap: spacing(2.5),
     padding: spacing(4),
-    borderRadius: 16,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

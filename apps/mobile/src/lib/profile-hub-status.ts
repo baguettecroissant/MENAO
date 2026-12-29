@@ -59,3 +59,21 @@ export function hubStatuses(f: HubFacts, now: Date = new Date()): Record<HubRow,
     Object.entries(statuses).map(([row, s]) => [row, s ? { text: text(s), tone: s.tone } : null]),
   ) as Record<HubRow, HubStatus>;
 }
+
+export type LineSummary = {
+  detail?: string | null;
+  alert?: string;
+  alertTone?: "warning" | "danger";
+};
+
+/**
+ * Résumé d'une ligne (F-455, ADR 0616) : en règle, ce qu'elle contient (`whenFine`, sinon son
+ * état) ; à compléter, ce qui manque, en couleur.
+ */
+export function lineSummary(status: HubStatus, whenFine: string | null = null): LineSummary {
+  if (!status) return { detail: whenFine };
+  if (status.tone === "warning" || status.tone === "danger") {
+    return { alert: status.text, alertTone: status.tone };
+  }
+  return { detail: whenFine || status.text };
+}

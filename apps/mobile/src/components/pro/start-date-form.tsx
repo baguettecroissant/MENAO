@@ -67,9 +67,6 @@ export function StartDateForm({
 
   return (
     <>
-      <Text role="heading" style={styles.title}>
-        {t.confirm}
-      </Text>
       <View style={styles.fields}>
         <View style={styles.field}>
           <CalendarDays size={16} color={colors["muted-foreground"]} />
@@ -112,7 +109,6 @@ export function StartDateForm({
 }
 
 const styles = StyleSheet.create({
-  title: { fontFamily: font.medium, fontSize: 16, color: colors.foreground },
   fields: { flexDirection: "row", flexWrap: "wrap", gap: spacing(3) },
   field: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
   hint: { fontFamily: font.regular, fontSize: 12, color: colors["muted-foreground"] },

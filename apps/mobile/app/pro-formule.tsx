@@ -20,7 +20,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
-import { LinearFill } from "@/components/client-space-kit";
 import { PageHead } from "@/components/pro/dossier-kit";
 import { FicheCard, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { ProgressBar } from "@/components/pro/tools-kit";
@@ -236,13 +235,6 @@ function voiceColor(level: NonNullable<MyPlan["voice"]>["level"]): string {
 function Hero({ plan }: { plan: MyPlan }) {
   return (
     <View style={styles.hero}>
-      <LinearFill
-        diagonal
-        stops={[
-          [0, colors.foreground],
-          [1, "#1d2a5c"],
-        ]}
-      />
       <Text style={styles.eyebrow}>{t.yourPlan}</Text>
       <Text role="heading" style={styles.name}>
         {plan.name}
@@ -457,9 +449,8 @@ const styles = StyleSheet.create({
   hero: {
     gap: spacing(1.5),
     padding: spacing(4.5),
-    borderRadius: 22,
-    overflow: "hidden",
-    backgroundColor: colors.foreground,
+    borderRadius: 20,
+    backgroundColor: colors.ink,
   },
   eyebrow: {
     fontFamily: font.bold,
@@ -558,7 +549,7 @@ const styles = StyleSheet.create({
   gaugeLabel: { fontFamily: font.bold, fontSize: 13.5, color: colors.foreground },
   gaugeValue: { fontFamily: font.regular, fontSize: 13.5, color: colors["muted-foreground"] },
   rubric: {
-    borderRadius: 18,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

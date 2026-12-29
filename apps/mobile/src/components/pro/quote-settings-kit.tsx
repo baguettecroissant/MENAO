@@ -25,7 +25,8 @@ import { goBack } from "@/lib/navigation";
 import type { SaveStatus } from "@/lib/use-auto-save";
 import { Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
-import { PREVIEW_FAB_SPACE, PreviewFab } from "./quote-preview";
+import { useScreenEdges } from "@/ui/top-edge";
+import { PreviewBar } from "./quote-preview";
 
 /**
  * Briques de « Mes réglages de devis » (lot 116, F-307, maquette « Sur téléphone ») : écran à
@@ -85,7 +86,7 @@ export function SaveBadge({ status }: { status: SaveStatus }) {
 
 /**
  * Écran des réglages : retour écrit en petit, grand titre, état de l'enregistrement, contenu sur
- * le fond crème ; `onPreview` pose le bouton flottant « Voir l'aperçu » en bas.
+ * le fond crème ; `onPreview` pose « Voir l'aperçu » dans la barre du bas.
  */
 export function SettingsScreen({
   back,
@@ -108,17 +109,15 @@ export function SettingsScreen({
   overlay?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const edges = useScreenEdges();
   const [refreshing, setRefreshing] = useState(false);
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+    <SafeAreaView style={styles.safe} edges={edges}>
       <BlueWash />
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          {
-            paddingBottom:
-              insets.bottom + (onPreview ? PREVIEW_FAB_SPACE + spacing(4) : spacing(10)),
-          },
+          { paddingBottom: onPreview ? spacing(8) : insets.bottom + spacing(10) },
         ]}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
@@ -156,7 +155,7 @@ export function SettingsScreen({
         </Text>
         {children}
       </ScrollView>
-      {onPreview ? <PreviewFab onPress={onPreview} /> : null}
+      {onPreview ? <PreviewBar onPress={onPreview} /> : null}
       {overlay}
     </SafeAreaView>
   );
@@ -473,7 +472,7 @@ const styles = StyleSheet.create({
     borderColor: colors["border-strong"],
     backgroundColor: colors.surface,
   },
-  gridCellOn: { backgroundColor: colors.foreground, borderColor: colors.foreground },
+  gridCellOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   gridTitle: { fontFamily: font.bold, fontSize: 18, color: colors.foreground },
   gridHint: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
   gridHintOn: { color: "#c7cbe0" },
@@ -493,7 +492,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing(1.5),
     borderRadius: 10,
   },
-  segmentOn: { backgroundColor: colors.foreground },
+  segmentOn: { backgroundColor: colors.ink },
   segmentText: { fontFamily: font.semibold, fontSize: 14, color: colors.label },
   disabled: { opacity: 0.45 },
   card: {

@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing(4),
     paddingVertical: spacing(3),
   },
-  mine: { alignSelf: "flex-end", borderBottomRightRadius: 6, backgroundColor: colors.foreground },
+  mine: { alignSelf: "flex-end", borderBottomRightRadius: 6, backgroundColor: colors.ink },
   theirs: {
     alignSelf: "flex-start",
     borderBottomLeftRadius: 6,

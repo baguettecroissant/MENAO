@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   },
   list: {
     overflow: "hidden",
-    borderRadius: 18,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

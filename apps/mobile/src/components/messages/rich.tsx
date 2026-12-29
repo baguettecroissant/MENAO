@@ -51,6 +51,7 @@ import { choosePhotoSource, pickPhotos, uploadPhoto } from "@/lib/photos";
 import { loadAppointmentAgenda } from "@/lib/pro-agenda";
 import { offerMicrophoneSettings } from "@/lib/use-dictation";
 import { Button, Notice, TextField } from "@/ui";
+import { useInk } from "@/ui/ink";
 import { theme } from "@/ui/theme";
 
 const t = fr.messages;
@@ -73,26 +74,38 @@ export function VoiceMessage({ message: m }: { message: ConversationMessage }) {
     await setAudioModeAsync({ playsInSilentMode: true });
     player.play();
   }
-  const ink = m.mine ? colors["primary-foreground"] : colors.foreground;
+  const ink = useInk();
   return (
-    <View style={[styles.voice, m.mine ? styles.voiceMine : styles.voiceTheirs]}>
+    <View
+      style={[
+        styles.voice,
+        m.mine ? [styles.voiceMine, { backgroundColor: ink }] : styles.voiceTheirs,
+      ]}
+    >
       <Pressable
         role="button"
         aria-label={status.playing ? t.voice.pause : t.voice.play}
         disabled={!m.url}
         onPress={() => void toggle()}
-        style={[styles.play, { backgroundColor: m.mine ? colors.surface : colors.foreground }]}
+        style={[styles.play, { backgroundColor: m.mine ? colors.surface : ink }]}
       >
         {status.playing ? (
-          <Pause size={16} color={m.mine ? colors.foreground : colors.surface} />
+          <Pause size={16} color={m.mine ? ink : colors.surface} />
         ) : (
-          <Play size={16} color={m.mine ? colors.foreground : colors.surface} />
+          <Play size={16} color={m.mine ? ink : colors.surface} />
         )}
       </Pressable>
       <View style={[styles.track, { backgroundColor: m.mine ? "#ffffff44" : colors.border }]}>
-        <View style={[styles.trackFill, { width: `${progress * 100}%`, backgroundColor: ink }]} />
+        <View
+          style={[
+            styles.trackFill,
+            { width: `${progress * 100}%`, backgroundColor: m.mine ? colors.surface : ink },
+          ]}
+        />
       </View>
-      <Text style={[styles.voiceTime, { color: ink }]}>{formatVoiceDuration(total)}</Text>
+      <Text style={[styles.voiceTime, { color: m.mine ? colors.surface : colors.foreground }]}>
+        {formatVoiceDuration(total)}
+      </Text>
     </View>
   );
 }
@@ -746,7 +759,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing(3),
     paddingVertical: spacing(2.5),
   },
-  voiceMine: { borderBottomRightRadius: 6, backgroundColor: colors.foreground },
+  voiceMine: { borderBottomRightRadius: 6 },
   voiceTheirs: {
     borderBottomLeftRadius: 6,
     borderWidth: 1,

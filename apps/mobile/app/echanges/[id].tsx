@@ -12,6 +12,7 @@ import { formatDayAndTime } from "@/lib/format";
 import { loadExchange } from "@/lib/support";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, toast } from "@/ui";
+import { useInk } from "@/ui/ink";
 import { theme } from "@/ui/theme";
 
 const t = fr.clientHelp.exchanges;
@@ -136,9 +137,15 @@ function Bubble({
   when: string;
   body: string;
 }) {
+  const ink = useInk();
   return (
     <View style={[styles.entry, mine ? styles.entryMine : styles.entryTeam]}>
-      <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTeam]}>
+      <View
+        style={[
+          styles.bubble,
+          mine ? [styles.bubbleMine, { backgroundColor: ink }] : styles.bubbleTeam,
+        ]}
+      >
         <Text style={[styles.body, mine && styles.bodyMine]}>{body}</Text>
       </View>
       <Text style={styles.meta}>
@@ -162,7 +169,7 @@ const styles = StyleSheet.create({
   entryMine: { alignSelf: "flex-end", alignItems: "flex-end" },
   entryTeam: { alignSelf: "flex-start", alignItems: "flex-start" },
   bubble: { paddingVertical: spacing(3), paddingHorizontal: spacing(3.5), borderRadius: 18 },
-  bubbleMine: { backgroundColor: colors.foreground, borderBottomRightRadius: 6 },
+  bubbleMine: { borderBottomRightRadius: 6 },
   bubbleTeam: {
     backgroundColor: colors.surface,
     borderWidth: 1,

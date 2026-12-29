@@ -686,7 +686,7 @@ const styles = StyleSheet.create({
   label: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
   list: {
     overflow: "hidden",
-    borderRadius: radius.card,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

@@ -7,6 +7,7 @@
  * Le modèle ne calcule jamais une date : il passe les mots du client, le serveur les comprend.
  * Jamais de montant, d'adresse ni de nom de famille dans ce qui est dit au téléphone.
  */
+import { isPublicHoliday } from "./public-holidays";
 import {
   frenchNumberWords,
   nextArtisanSlots,
@@ -332,10 +333,20 @@ function within(search: SlotSearch, days: readonly string[], time: SpokenWish["t
 
 /**
  * Créneaux à proposer pour ce souhait. `wished` : vrai s'ils y répondent, faux si rien n'est libre
- * à ce moment-là (les plus proches sont rendus), null sans souhait.
+ * à ce moment-là (les plus proches sont rendus), null sans souhait. Les jours fériés comptent comme
+ * des absences : la secrétaire n'y prend jamais de rendez-vous.
  */
-export function secretarySlots(search: SlotSearch): { slots: Date[]; wished: boolean | null } {
-  const { wish } = search;
+export function secretarySlots(asked: SlotSearch): { slots: Date[]; wished: boolean | null } {
+  const { wish } = asked;
+  const today = parisDay(asked.now);
+  const horizon = run(today, SECRETARY_WISH_HORIZON_DAYS + 1);
+  const search: SlotSearch = {
+    ...asked,
+    absences: [
+      ...asked.absences,
+      ...horizon.filter(isPublicHoliday).map((day) => ({ startsOn: day, endsOn: day })),
+    ],
+  };
   const general = () =>
     nextArtisanSlots({
       hours: search.hours,
@@ -348,16 +359,14 @@ export function secretarySlots(search: SlotSearch): { slots: Date[]; wished: boo
       preferFree: true,
     });
   if (!wish) return { slots: general(), wished: null };
-  const today = parisDay(search.now);
-  const horizon = run(today, SECRETARY_WISH_HORIZON_DAYS + 1);
-  const asked = (wish.days ?? horizon).filter((d) => d >= today && d <= (horizon.at(-1) ?? today));
-  const exact = within(search, asked, wish.time);
+  const wanted = (wish.days ?? horizon).filter((d) => d >= today && d <= (horizon.at(-1) ?? today));
+  const exact = within(search, wanted, wish.time);
   if (exact.length) return { slots: exact, wished: true };
   // Rien à ce moment-là : le même jour à une autre heure, puis les jours suivants.
-  const start = asked[0] ?? today;
+  const start = wanted[0] ?? today;
   const later = horizon.filter((d) => d >= start);
   for (const [days, time] of [
-    [asked, null],
+    [wanted, null],
     [later, wish.time],
     [later, null],
   ] as const) {

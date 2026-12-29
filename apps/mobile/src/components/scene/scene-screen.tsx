@@ -34,6 +34,7 @@ import { Logo } from "@/components/logo";
 import { fr } from "@/i18n/fr";
 import { goBack } from "@/lib/navigation";
 import { KeyboardShift } from "@/ui/keyboard";
+import { FirstErrorContext, useRevealScroll } from "@/ui/reveal";
 import { theme } from "@/ui/theme";
 
 const { colors, radius, spacing } = theme;
@@ -142,6 +143,7 @@ export function SceneScreen({
   const onScroll = useAnimatedScrollHandler((event) => {
     y.set(event.contentOffset.y);
   });
+  const { moved, revealError } = useRevealScroll(list, insets.top + BAR);
   useAnimatedReaction(
     () => y.get() > strip - BAR,
     (now, before) => {
@@ -163,6 +165,10 @@ export function SceneScreen({
         <Animated.ScrollView
           ref={list}
           onScroll={onScroll}
+          // La position se lit une fois le geste ou le défilement automatique terminé.
+          onScrollEndDrag={(e) => moved({ y: e.nativeEvent.contentOffset.y })}
+          onMomentumScrollEnd={(e) => moved({ y: e.nativeEvent.contentOffset.y })}
+          onLayout={(e) => moved({ height: e.nativeEvent.layout.height })}
           scrollEventThrottle={16}
           keyboardShouldPersistTaps="handled"
           // Sans pied, la page défile au-dessus du clavier ; avec un pied, tout l'écran remonte.
@@ -203,7 +209,9 @@ export function SceneScreen({
               },
             ]}
           >
-            <Raise value={raise}>{children}</Raise>
+            <Raise value={raise}>
+              <FirstErrorContext value={revealError}>{children}</FirstErrorContext>
+            </Raise>
           </View>
           {hang ? (
             <Animated.View

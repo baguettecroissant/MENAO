@@ -11,6 +11,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { RealObject } from "@/components/real-object";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
+import { useInk } from "@/ui/ink";
+import { useErrorReveal } from "@/ui/reveal";
 import { theme } from "@/ui/theme";
 import { PageHead } from "./dossier-kit";
 import { FicheButton, FicheScreen } from "./fiche-kit";
@@ -88,6 +90,7 @@ export function JourneySteps({
   /** Index de l'étape en cours, à partir de 0. */
   current: number;
 }) {
+  const ink = useInk();
   const total = steps.length;
   const step = Math.min(Math.max(current, 0), total - 1);
   const text = fr.nav.stepOf(step + 1, total, steps[step] ?? "");
@@ -102,7 +105,7 @@ export function JourneySteps({
         style={styles.segments}
       >
         {steps.map((name, i) => (
-          <View key={name} style={[styles.segment, i <= step && styles.segmentOn]} />
+          <View key={name} style={[styles.segment, i <= step && { backgroundColor: ink }]} />
         ))}
       </View>
       <Text style={styles.stepsText}>{text}</Text>
@@ -251,7 +254,8 @@ export function SectionLabel({ text, aside }: { text: string; aside?: string }) 
 
 /** Rond de choix des maquettes : bordure bleu nuit épaisse quand il est choisi. */
 function RadioDot({ on }: { on: boolean }) {
-  return <View style={[styles.dot, on && styles.dotOn]} />;
+  const ink = useInk();
+  return <View style={[styles.dot, on && [styles.dotOn, { borderColor: ink }]]} />;
 }
 
 /**
@@ -275,8 +279,10 @@ export function RadioCards<V extends string>({
   onChange: (value: V) => void;
   error?: string;
 }) {
+  const ink = useInk();
+  const box = useErrorReveal(error);
   return (
-    <View style={styles.group}>
+    <View ref={box} style={styles.group}>
       {hideLegend ? null : <SectionLabel text={legend} />}
       <View role="radiogroup" aria-label={legend} style={styles.cards}>
         {options.map((option) => {
@@ -296,7 +302,7 @@ export function RadioCards<V extends string>({
               style={({ pressed }) => [
                 styles.card,
                 styles.cardRow,
-                on && styles.cardOn,
+                on && [styles.cardOn, { borderColor: ink }],
                 option.disabled && styles.cardDisabled,
                 pressed && styles.pressed,
               ]}
@@ -335,6 +341,7 @@ export function SlotCard({
   disabled?: boolean;
   onToggle: () => void;
 }) {
+  const ink = useInk();
   return (
     <Pressable
       role="checkbox"
@@ -349,11 +356,11 @@ export function SlotCard({
       style={({ pressed }) => [
         styles.card,
         styles.cardRow,
-        checked && styles.cardOn,
+        checked && [styles.cardOn, { borderColor: ink }],
         pressed && !disabled && styles.pressed,
       ]}
     >
-      <View style={[styles.box, checked && styles.boxOn]}>
+      <View style={[styles.box, checked && { borderColor: ink, backgroundColor: ink }]}>
         {checked ? <Check size={13} color={colors["primary-foreground"]} strokeWidth={3} /> : null}
       </View>
       <View style={styles.cardText}>
@@ -380,8 +387,10 @@ export function ChoicePills<V extends string>({
   onChange: (value: V) => void;
   error?: string;
 }) {
+  const ink = useInk();
+  const box = useErrorReveal(error);
   return (
-    <View style={styles.group}>
+    <View ref={box} style={styles.group}>
       <View role="radiogroup" aria-label={label} style={styles.pills}>
         {options.map((option) => {
           const on = option.value === value;
@@ -395,7 +404,11 @@ export function ChoicePills<V extends string>({
                 if (!on) haptic.select();
                 onChange(option.value);
               }}
-              style={({ pressed }) => [styles.pill, on && styles.pillOn, pressed && styles.pressed]}
+              style={({ pressed }) => [
+                styles.pill,
+                on && { borderColor: ink, backgroundColor: ink },
+                pressed && styles.pressed,
+              ]}
             >
               <Text style={[styles.pillText, on && styles.pillTextOn]}>{option.label}</Text>
             </Pressable>
@@ -473,7 +486,6 @@ const styles = StyleSheet.create({
   steps: { gap: spacing(2) },
   segments: { flexDirection: "row", gap: 6 },
   segment: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.border },
-  segmentOn: { backgroundColor: colors.foreground },
   stepsText: { fontFamily: font.semibold, fontSize: 13, color: colors["muted-foreground"] },
   pay: {
     gap: spacing(2),
@@ -574,7 +586,6 @@ const styles = StyleSheet.create({
   // Bordure de 2 px : la marge intérieure perd 1 px, la carte garde sa taille.
   cardOn: {
     borderWidth: 2,
-    borderColor: colors.foreground,
     paddingVertical: 12,
     paddingHorizontal: 13,
   },
@@ -598,7 +609,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     flexShrink: 0,
   },
-  dotOn: { borderWidth: 7, borderColor: colors.foreground },
+  dotOn: { borderWidth: 7 },
   box: {
     width: 22,
     height: 22,
@@ -609,7 +620,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     flexShrink: 0,
   },
-  boxOn: { borderColor: colors.foreground, backgroundColor: colors.foreground },
   slotWarning: { fontFamily: font.semibold, fontSize: 13, lineHeight: 18, color: colors.warning },
   slotTime: { fontFamily: font.display, fontSize: 17, color: colors.foreground },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
@@ -623,7 +633,6 @@ const styles = StyleSheet.create({
     borderColor: colors["border-strong"],
     backgroundColor: colors.surface,
   },
-  pillOn: { borderColor: colors.foreground, backgroundColor: colors.foreground },
   pillText: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
   pillTextOn: { color: colors["primary-foreground"] },
   error: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.danger },

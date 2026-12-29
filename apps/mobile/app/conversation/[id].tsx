@@ -40,7 +40,9 @@ import { useFocusData } from "@/lib/use-focus-data";
 import { readScreenPreview } from "@/lib/screen-cache";
 import { Notice, Screen, Tappable } from "@/ui";
 import { KeyboardShift } from "@/ui/keyboard";
+import { useInk } from "@/ui/ink";
 import { theme } from "@/ui/theme";
+import { useScreenEdges } from "@/ui/top-edge";
 import { ExampleLock } from "@/components/examples";
 import { BlueWash } from "@/components/client-space-kit";
 
@@ -57,6 +59,7 @@ const { colors, font, radius, spacing } = theme;
 export default function ConversationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { refresh } = useUnread();
+  const edges = useScreenEdges();
   const artisan = useSession().space === "artisan";
   const agentHere = useAgentAvailable();
   const load = useCallback(() => loadConversation(id, artisan), [id, artisan]);
@@ -89,6 +92,7 @@ export default function ConversationScreen() {
   const followEnd = useRef(true);
   const seenLast = useRef<string | null>(null);
   const [newBelow, setNewBelow] = useState(false);
+  const ink = useInk();
   // Le client ouvre le devis pour le lire et le signer ; l'artisan retrouve la fiche du chantier.
   const quoteClient = conversation?.chantierPath.startsWith("/chantier/") ?? false;
   const quoteHref =
@@ -166,7 +170,7 @@ export default function ConversationScreen() {
   const phone = conversation.phone;
   const { block, lock } = conversation;
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+    <SafeAreaView style={styles.safe} edges={edges}>
       <BlueWash />
       <View style={styles.header}>
         <View style={styles.person}>
@@ -327,7 +331,7 @@ export default function ConversationScreen() {
                 followEnd.current = true;
                 scrollRef.current?.scrollToEnd({ animated: true });
               }}
-              style={styles.newBelow}
+              style={[styles.newBelow, { backgroundColor: ink }]}
             >
               <ArrowDown size={16} color={colors.surface} />
               <Text style={styles.newBelowText}>{t.newBelow}</Text>
@@ -476,7 +480,6 @@ const styles = StyleSheet.create({
     gap: spacing(1.5),
     paddingHorizontal: spacing(4),
     borderRadius: radius.pill,
-    backgroundColor: colors.foreground,
   },
   newBelowText: { fontFamily: font.semibold, fontSize: 14, color: colors.surface },
 });

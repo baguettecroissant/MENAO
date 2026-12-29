@@ -1,4 +1,4 @@
-import { inboxGroups, isExampleId, requestFigures, shortTitle } from "@menao/core";
+import { inboxGroups, isExampleId, shortTitle } from "@menao/core";
 import { router } from "expo-router";
 import { CalendarCheck, Inbox } from "lucide-react-native";
 import { useEffect, useState } from "react";
@@ -7,14 +7,8 @@ import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/empty-state";
 import { ExampleBadge, SpaceExamplesNotice } from "@/components/examples";
-import {
-  FigureStrip,
-  GroupTitle,
-  ListGroup,
-  ListRow,
-  Swipe,
-  type ListTone,
-} from "@/components/list-kit";
+import { GroupTitle, ListRow, Swipe, type ListTone } from "@/components/list-kit";
+import { Fold, FoldGroup, FoldLines } from "@/components/pro/fold";
 import { LiveRequestCard } from "@/components/pro/request-live";
 import { RequestCardsSkeleton } from "@/components/skeletons";
 import { TabHeader } from "@/components/tab-header";
@@ -28,9 +22,8 @@ import { loadInbox, loadResponseStats, type InboxItem } from "@/lib/pro-requests
 import { useUnread } from "@/lib/unread";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Title } from "@/ui";
-import { useBottomSpace } from "@/ui/bottom-space";
 import { theme } from "@/ui/theme";
-import { BlueWash } from "@/components/client-space-kit";
+import { useScreenEdges } from "@/ui/top-edge";
 
 const t = fr.proRequests;
 const { colors, font, spacing } = theme;
@@ -58,15 +51,12 @@ const openRequest = (r: InboxItem) =>
     },
   });
 const placeOf = (r: InboxItem) => [r.code_postal, r.ville_nom].filter(Boolean).join(" ");
-/** Moins de 24 heures pour répondre : le temps restant passe en rouge. */
-const URGENT_HOURS = 24;
 const live = fr.proLiveRequests;
 
 /**
- * Demandes reçues par l'artisan (F-16, F-17), refonte « Nette » (lot 3) puis espace « vivant »
- * (lot 101) : trois chiffres (à traiter, plus urgente, votre délai moyen), puis les demandes à
- * traiter en cartes (photo ou tuile du métier, budget, distance, anneau du délai), l'échéance la
- * plus proche en tête, et celles déjà traitées.
+ * Demandes reçues par l'artisan (F-16, F-17), comme sur le site (F-455, ADR 0616) : le temps de
+ * réponse moyen sous le titre, les demandes à traiter en grandes cartes, la plus pressée en tête,
+ * et celles déjà traitées dans une ligne qui s'ouvre.
  */
 export function RequestsScreen({ tab = false }: { tab?: boolean }) {
   const [rows, reload] = useFocusData(loadInbox, undefined, "tab:demandes");
@@ -75,7 +65,7 @@ export function RequestsScreen({ tab = false }: { tab?: boolean }) {
   const [examples, reloadExamples] = useFocusData(loadSpaceExamplesShown);
   const { refresh } = useUnread();
   const [refreshing, setRefreshing] = useState(false);
-  const bottomSpace = useBottomSpace();
+  const edges = useScreenEdges();
   // Premières demandes chargées d'avance : les ouvrir est instantané (ADR 0193).
   useEffect(() => {
     if (!rows?.length) return;
@@ -91,8 +81,8 @@ export function RequestsScreen({ tab = false }: { tab?: boolean }) {
   const showExamples = rows?.length === 0 && Boolean(examples);
   const list = showExamples ? exampleInboxItems(now) : (rows ?? []);
   const { open, done } = inboxGroups(list, now);
-  const figures = requestFigures(list, now);
-  const urgent = figures.mostUrgent;
+  const lead =
+    stats?.minutes != null ? live.answerTime(formatDuration(stats.minutes)) : live.subtitle;
   const swipeable = open.some((r) => !isExampleId(r.request_id));
   let index = 0;
   // Entrée en cascade discrète (ADR 0192).
@@ -100,7 +90,7 @@ export function RequestsScreen({ tab = false }: { tab?: boolean }) {
     FadeInDown.delay(40 * index++)
       .duration(260)
       .reduceMotion(ReduceMotion.System);
-  const openRow = (r: InboxItem) => {
+  const openRow = (r: InboxItem, i: number) => {
     const title = titleOf(r);
     const place = placeOf(r);
     return (
@@ -125,6 +115,7 @@ export function RequestsScreen({ tab = false }: { tab?: boolean }) {
           <LiveRequestCard
             request={r}
             now={now}
+            first={i === 0}
             onPressIn={() => prefetchOpportunity(r.request_id, title, place)}
             onPress={() => openRequest(r)}
           />
@@ -135,33 +126,31 @@ export function RequestsScreen({ tab = false }: { tab?: boolean }) {
   const doneRow = (r: InboxItem) => {
     const place = placeOf(r);
     return (
-      <Animated.View key={r.request_id} entering={entering()}>
-        <ListRow
-          label={[t.status[r.status], titleOf(r), place].filter(Boolean).join(", ")}
-          onPressIn={() => prefetchOpportunity(r.request_id, titleOf(r), place)}
-          onPress={() => openRequest(r)}
-          icon={{ icon: Inbox, tone: "neutral" }}
-          title={titleOf(r)}
-          detail={[r.ville_nom || r.code_postal, r.client_first_name, formatDayMonth(r.created_at)]
-            .filter(Boolean)
-            .join(" · ")}
-          statusBelow
-          status={{ text: t.status[r.status], tone: TONE[r.status] }}
-          badge={isExampleId(r.request_id) ? <ExampleBadge /> : undefined}
-        />
-      </Animated.View>
+      <ListRow
+        key={r.request_id}
+        label={[t.status[r.status], titleOf(r), place].filter(Boolean).join(", ")}
+        onPressIn={() => prefetchOpportunity(r.request_id, titleOf(r), place)}
+        onPress={() => openRequest(r)}
+        icon={{ icon: Inbox, tone: "neutral" }}
+        title={titleOf(r)}
+        detail={[r.ville_nom || r.code_postal, r.client_first_name, formatDayMonth(r.created_at)]
+          .filter(Boolean)
+          .join(" · ")}
+        statusBelow
+        status={{ text: t.status[r.status], tone: TONE[r.status] }}
+        badge={isExampleId(r.request_id) ? <ExampleBadge /> : undefined}
+      />
     );
   };
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
-      <BlueWash />
+    <SafeAreaView style={styles.safe} edges={edges}>
       {tab ? null : (
         <View style={styles.topBar}>
           <TopBar />
         </View>
       )}
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: spacing(10) + bottomSpace }]}
+        contentContainerStyle={[styles.content, { paddingBottom: spacing(12) }]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -175,7 +164,10 @@ export function RequestsScreen({ tab = false }: { tab?: boolean }) {
           />
         }
       >
-        {tab ? <TabHeader title={t.title} /> : <Title>{t.title}</Title>}
+        <View style={styles.head}>
+          {tab ? <TabHeader title={t.title} /> : <Title>{t.title}</Title>}
+          <Text style={styles.lead}>{lead}</Text>
+        </View>
         {/* Premier chargement : la forme des lignes (ADR 0192) ; elles arrivent ensuite en fondu. */}
         {rows === undefined ? <RequestCardsSkeleton /> : null}
         {rows === null ? <Notice tone="error">{t.error}</Notice> : null}
@@ -184,39 +176,26 @@ export function RequestsScreen({ tab = false }: { tab?: boolean }) {
         ) : rows?.length === 0 ? (
           <EmptyState illustration="demandes">{t.empty}</EmptyState>
         ) : null}
-        {list.length > 0 ? (
-          <FigureStrip
-            label={t.figures.label}
-            figures={[
-              { label: t.figures.open, value: String(figures.openCount) },
-              urgent
-                ? {
-                    label: t.figures.urgent,
-                    value: t.countdownValue(urgent.hours, urgent.minutes),
-                    danger: urgent.hours < URGENT_HOURS,
-                  }
-                : { label: t.figures.urgent, value: t.figures.none, spoken: t.figures.noneSpoken },
-              stats?.minutes != null
-                ? { label: live.figureResponse, value: formatDuration(stats.minutes) }
-                : {
-                    label: live.figureResponse,
-                    value: t.figures.none,
-                    spoken: t.figures.noneSpoken,
-                  },
-            ]}
-          />
-        ) : null}
         {open.length > 0 ? (
           <>
-            <GroupTitle title={t.openTitle} count={open.length} />
+            <GroupTitle title={t.openTitle} count={open.length} strong />
             <View style={styles.cards}>{open.map(openRow)}</View>
           </>
         ) : null}
         {done.length > 0 ? (
-          <>
-            <GroupTitle title={t.doneTitle} count={done.length} />
-            <ListGroup>{done.map(doneRow)}</ListGroup>
-          </>
+          <FoldGroup>
+            <Fold
+              // Rien à traiter : la ligne est déjà ouverte.
+              key={open.length === 0 ? "ouvert" : "ferme"}
+              icon={Inbox}
+              title={t.doneTitle}
+              detail={live.doneCount(done.length)}
+              open={open.length === 0}
+              flush
+            >
+              <FoldLines>{done.map(doneRow)}</FoldLines>
+            </Fold>
+          </FoldGroup>
         ) : null}
         {swipeable ? <Text style={styles.hint}>{t.swipeHint}</Text> : null}
       </ScrollView>
@@ -227,7 +206,9 @@ export function RequestsScreen({ tab = false }: { tab?: boolean }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   topBar: { paddingHorizontal: spacing(5), paddingTop: spacing(2) },
-  content: { padding: spacing(5), gap: spacing(4) },
+  content: { padding: spacing(5), gap: spacing(5) },
+  head: { gap: spacing(1.5) },
+  lead: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: colors.label },
   cards: { gap: spacing(3) },
   hint: {
     fontFamily: font.regular,

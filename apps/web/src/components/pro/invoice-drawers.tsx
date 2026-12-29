@@ -80,7 +80,7 @@ export function CreditNoteDrawer({
                   name="scope"
                   checked={all === value}
                   onChange={() => setAll(value)}
-                  className="size-[1.125rem] shrink-0 accent-foreground"
+                  className="size-[1.125rem] shrink-0 accent-ink"
                 />
                 {value ? tc.all(euros.format(invoice.remainingCents / 100)) : tc.part}
               </label>

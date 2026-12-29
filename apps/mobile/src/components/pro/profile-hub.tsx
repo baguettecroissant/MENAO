@@ -1,4 +1,9 @@
-import { teamCan, type ProfileTip, type TeamPermission } from "@menao/core";
+import {
+  teamCan,
+  type ProfileTip,
+  type TeamPermission,
+  type VisibilityCondition,
+} from "@menao/core";
 import type { WelcomeGift } from "@menao/validation";
 import Constants from "expo-constants";
 import { router, type Href } from "expo-router";
@@ -47,6 +52,7 @@ import { haptic } from "@/lib/haptics";
 import { choosePhotoSource, pickAvatar, uploadPhoto } from "@/lib/photos";
 import { loadProfileHub, type ProfileHub } from "@/lib/profile-hub";
 import { loadSecretaryTodo } from "@/lib/secretary";
+import { useSession } from "@/lib/session";
 import type { HubStatus } from "@/lib/profile-hub-status";
 import { forgetProfileSummary } from "@/lib/profile-summary";
 import { useFocusData } from "@/lib/use-focus-data";
@@ -57,6 +63,8 @@ import { setExamplesActive, useExamplesActive } from "@/lib/examples";
 
 const t = fr.proHub;
 const m = fr.proMe;
+/** Mêmes mots que la plaque du menu ☰ pour une fiche qui n'est pas en ligne. */
+const sign = fr.proMenu;
 const { colors, font, radius, spacing } = theme;
 
 type Row = {
@@ -109,8 +117,8 @@ const COMPANY_PERMISSIONS: readonly TeamPermission[] = [
 
 /**
  * Page ouverte par la photo de l'en-tête des onglets (lot 105, ADR 0449), à la place de « Mon
- * profil » (ADR 0129), comme le site rangé (ADR 0447) : la photo et le nom, la disponibilité, deux
- * portes (Ma vitrine, Mon entreprise) qui disent ce qui attend, puis les réglages personnels.
+ * profil » (ADR 0129), comme le site rangé (ADR 0447) : la photo et le nom, la disponibilité, puis
+ * les réglages personnels. Pendant l'inscription, deux portes (Ma vitrine, Mon entreprise) en plus.
  * Aucun abonnement ni lien vers le site (CLAUDE.md règle 10).
  */
 export function ProfileHubScreen() {
@@ -144,7 +152,12 @@ function ProfileHubContent({ hub, onChange }: { hub: ProfileHub; onChange: () =>
   const position = hub.teamPosition ?? "patron";
   const patron = position === "patron";
   const can = (permission: TeamPermission) => teamCan(position, permission);
-  const rows = ROWS.filter((row) => row.key !== "secretary" || can("secretary"));
+  // Espace ouvert : le menu ☰ mène déjà à la vitrine, à l'entreprise, à la secrétaire et à l'aide.
+  // Pendant l'inscription, sans menu, elles restent ici (F-455).
+  const menu = useSession().role === "artisan";
+  const rows = ROWS.filter((row) =>
+    menu ? row.key === "identity" : row.key !== "secretary" || can("secretary"),
+  );
   const reviews = hub.statuses.reviews;
   const renewal = hub.business.compliance.renewal;
   const documents = hub.statuses.documents;
@@ -182,7 +195,11 @@ function ProfileHubContent({ hub, onChange }: { hub: ProfileHub; onChange: () =>
       {can("agenda") ? (
         <Animated.View entering={enter(2)}>
           <ExampleLock locked={example}>
-            <Availability status={hub.statuses.availability} publicHidden={hub.publicHidden} />
+            <Availability
+              status={hub.statuses.availability}
+              publicHidden={hub.publicHidden}
+              missing={hub.missing}
+            />
           </ExampleLock>
         </Animated.View>
       ) : null}
@@ -191,7 +208,7 @@ function ProfileHubContent({ hub, onChange }: { hub: ProfileHub; onChange: () =>
           <WelcomeGiftCard gift={hub.welcomeGift} />
         </Animated.View>
       ) : null}
-      {can("storefront") ? (
+      {!menu && can("storefront") ? (
         <Animated.View entering={enter(3)}>
           <Door
             icon={Store}
@@ -208,7 +225,7 @@ function ProfileHubContent({ hub, onChange }: { hub: ProfileHub; onChange: () =>
           />
         </Animated.View>
       ) : null}
-      {COMPANY_PERMISSIONS.some(can) ? (
+      {!menu && COMPANY_PERMISSIONS.some(can) ? (
         <Animated.View entering={enter(4)}>
           <Door
             icon={Building2}
@@ -282,17 +299,38 @@ function ProfileHubContent({ hub, onChange }: { hub: ProfileHub; onChange: () =>
 /**
  * Disponibilité en tête (lot 105) : « Disponible · fiche visible » avec son point vert, ou l'état
  * de la pause ; « Modifier » ouvre « Mes disponibilités ». Fiche retirée du site public par
- * l'équipe : « Fiche masquée du site public » au lieu de « fiche visible » (point 130).
+ * l'équipe : « Fiche masquée du site public » au lieu de « fiche visible » (point 130). Fiche pas
+ * encore visible des particuliers (inscription, formule ou paiements) : ce qu'il reste, avec les
+ * mots du menu ☰.
  */
-function Availability({ status, publicHidden }: { status: HubStatus; publicHidden: boolean }) {
+function Availability({
+  status,
+  publicHidden,
+  missing,
+}: {
+  status: HubStatus;
+  publicHidden: boolean;
+  missing: VisibilityCondition[];
+}) {
   const available = status?.tone === "success";
-  const on = available && !publicHidden;
+  const joining = missing.includes("validation");
+  const on = available && !publicHidden && missing.length === 0;
   const title = on
     ? m.availability.on
-    : available
-      ? m.availability.hidden
-      : (status?.text ?? m.availability.on);
-  const hint = on ? m.availability.onHint : m.availability.offHint;
+    : !available
+      ? (status?.text ?? sign.note.manage)
+      : joining
+        ? sign.note.manage
+        : missing.length > 0
+          ? sign.state.hidden
+          : m.availability.hidden;
+  const hint = on
+    ? m.availability.onHint
+    : joining
+      ? m.availability.soon
+      : missing.length > 0
+        ? `${sign.note.hidden} ${missing.map((key) => sign.note.missing[key]).join(", ")}`
+        : m.availability.offHint;
   return (
     <Tappable
       role="link"
@@ -619,8 +657,7 @@ const styles = StyleSheet.create({
     height: 64,
     borderRadius: 32,
     overflow: "hidden",
-    // Bleu nuit, comme la photo du compte de l'en-tête : visible sur le lavis bleu du haut.
-    backgroundColor: colors.foreground,
+    backgroundColor: colors["primary-soft"],
     alignItems: "center",
     justifyContent: "center",
   },
@@ -631,7 +668,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  initials: { fontFamily: font.display, fontSize: 22, color: colors["primary-foreground"] },
+  initials: { fontFamily: font.display, fontSize: 22, color: colors.ink },
   camera: {
     position: "absolute",
     right: -2,
@@ -711,7 +748,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing(3),
     padding: spacing(3.5),
-    borderRadius: radius.card,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -725,7 +762,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing(3),
     padding: spacing(3.5),
-    borderRadius: radius.card,
+    ...theme.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

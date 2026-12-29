@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 14,
-    backgroundColor: colors.foreground,
+    backgroundColor: colors.ink,
   },
   offlineText: { flex: 1, fontFamily: font.semibold, fontSize: 13.5, color: colors.surface },
 });

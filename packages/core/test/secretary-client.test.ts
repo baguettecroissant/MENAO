@@ -169,6 +169,29 @@ describe("créneaux pour un souhait (F-425)", () => {
     expect(secretarySlotsResult(found)).toContain("(code 2027-01-1");
   });
 
+  it("jour férié : rien ce jour-là, même demandé ; les plus proches ensuite", () => {
+    // Mercredi 24 mars 2027 : le lundi 29 est le lundi de Pâques.
+    const easter = (wish: string | null) => {
+      const from = new Date("2027-03-24T09:30:00Z");
+      return secretarySlots({
+        hours,
+        absences: [],
+        busy: [],
+        now: from,
+        durationMinutes: 60,
+        wish: spokenWish(wish, from),
+        count: 8,
+      });
+    };
+    const days = (found: { slots: Date[] }) => [
+      ...new Set(found.slots.map((s) => s.toISOString().slice(0, 10))),
+    ];
+    expect(days(easter(null))).not.toContain("2027-03-29");
+    const monday = easter("lundi");
+    expect(monday.wished).toBe(false);
+    expect(days(monday)[0]).toBe("2027-03-30");
+  });
+
   it("sans horaires : prendre un message", () => {
     const found = secretarySlots({
       hours: [],

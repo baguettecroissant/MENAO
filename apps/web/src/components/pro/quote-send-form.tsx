@@ -37,7 +37,7 @@ const chipClasses = (selected: boolean) =>
 const optionClasses = (selected: boolean) =>
   `flex cursor-pointer items-start gap-3 rounded-card border p-4 transition-colors has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 ${
     selected
-      ? "border-primary bg-primary-softer in-[.app-nette]:border-foreground in-[.app-nette]:bg-surface in-[.app-nette]:shadow-[inset_0_0_0_1px_var(--color-foreground)]"
+      ? "border-primary bg-primary-softer in-[.app-nette]:border-ink in-[.app-nette]:bg-surface in-[.app-nette]:shadow-[inset_0_0_0_1px_var(--color-ink)]"
       : "border-border bg-surface hover:bg-background"
   }`;
 
@@ -199,7 +199,7 @@ export function QuoteSendForm({
               {t.validityTitle}
             </legend>
             {validUntil && (
-              <div className="flex items-center gap-3 rounded-input border-2 border-primary bg-surface px-4 py-3 in-[.app-nette]:border-foreground">
+              <div className="flex items-center gap-3 rounded-input border-2 border-primary bg-surface px-4 py-3 in-[.app-nette]:border-ink">
                 <CalendarDays aria-hidden="true" className="size-5 shrink-0 text-primary-strong" />
                 <span className="flex flex-col gap-0.5" aria-live="polite">
                   <span className="font-semibold">{t.validUntil(formatDayFull(validUntil))}</span>
@@ -264,7 +264,7 @@ export function QuoteSendForm({
                 value="defaut"
                 checked={schedule === "defaut"}
                 onChange={() => setSchedule("defaut")}
-                className="mt-0.5 size-4 accent-primary in-[.app-nette]:accent-foreground"
+                className="mt-0.5 size-4 accent-primary in-[.app-nette]:accent-ink"
               />
               <span className="flex flex-col gap-1">
                 <span className="font-medium">{t.defaultSchedule}</span>
@@ -283,7 +283,7 @@ export function QuoteSendForm({
                   value="personnalise"
                   checked={schedule === "personnalise"}
                   onChange={() => setSchedule("personnalise")}
-                  className="mt-0.5 size-4 accent-primary in-[.app-nette]:accent-foreground"
+                  className="mt-0.5 size-4 accent-primary in-[.app-nette]:accent-ink"
                 />
                 <span className="flex flex-col gap-1">
                   <span className="font-medium">{t.customSchedule}</span>
@@ -291,7 +291,7 @@ export function QuoteSendForm({
                 </span>
               </label>
               {schedule === "personnalise" && (
-                <div className="flex flex-col gap-1 rounded-b-card border border-t-0 border-primary bg-surface px-4 pt-1 pb-3 in-[.app-nette]:border-foreground in-[.app-nette]:shadow-[inset_0_0_0_1px_var(--color-foreground)]">
+                <div className="flex flex-col gap-1 rounded-b-card border border-t-0 border-primary bg-surface px-4 pt-1 pb-3 in-[.app-nette]:border-ink in-[.app-nette]:shadow-[inset_0_0_0_1px_var(--color-ink)]">
                   <TrancheRow
                     trigger="signature"
                     title={t.customRows.signature.title}

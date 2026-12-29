@@ -14,6 +14,7 @@ import {
 import { Tape } from "@/components/scene/tape-bar";
 import { haptic } from "@/lib/haptics";
 import { Tappable } from "@/ui";
+import { useInk, useSheet } from "@/ui/ink";
 import { theme } from "@/ui/theme";
 import { FicheTag, type FicheTone } from "./fiche-kit";
 import { IconSquare } from "./tools-kit";
@@ -66,6 +67,7 @@ export function DossierGroup({
   children: ReactNode;
 }) {
   const desk = useDesk();
+  const sheet = useSheet();
   const content = (
     <>
       <View style={styles.groupHead}>
@@ -77,7 +79,11 @@ export function DossierGroup({
       {children}
     </>
   );
-  return desk ? <DeskSheet>{content}</DeskSheet> : <View style={styles.group}>{content}</View>;
+  return desk ? (
+    <DeskSheet>{content}</DeskSheet>
+  ) : (
+    <View style={[styles.group, sheet]}>{content}</View>
+  );
 }
 
 /**
@@ -214,6 +220,7 @@ export function StepsBar({
   /** Lien « Mon inscription », sur la chemise du dossier. */
   home?: boolean;
 }) {
+  const ink = useInk();
   const onFolder = useOnFolder();
   if (onFolder) {
     // Comme sur le site (F-348) : le mètre se déroule jusqu'à l'étape en cours.
@@ -255,7 +262,7 @@ export function StepsBar({
         style={styles.segments}
       >
         {Array.from({ length: total }, (_, i) => (
-          <View key={i} style={[styles.segment, i < step && styles.segmentOn]} />
+          <View key={i} style={[styles.segment, i < step && { backgroundColor: ink }]} />
         ))}
       </View>
     </View>
@@ -272,6 +279,7 @@ export function TradePill({
   selected: boolean;
   onToggle: () => void;
 }) {
+  const ink = useInk();
   return (
     <Pressable
       role="checkbox"
@@ -281,7 +289,11 @@ export function TradePill({
         haptic.select();
         onToggle();
       }}
-      style={({ pressed }) => [styles.pill, selected && styles.pillOn, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.pill,
+        selected && { borderColor: ink, backgroundColor: ink },
+        pressed && styles.pressed,
+      ]}
     >
       {selected ? <Check size={15} color={colors["primary-foreground"]} strokeWidth={2.6} /> : null}
       <Text style={[styles.pillText, selected && styles.pillTextOn]}>{label}</Text>
@@ -378,7 +390,6 @@ const styles = StyleSheet.create({
   stepsText: { fontFamily: font.semibold, fontSize: 13, color: colors["muted-foreground"] },
   segments: { flexDirection: "row", gap: 6 },
   segment: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.border },
-  segmentOn: { backgroundColor: colors.foreground },
   pill: {
     flexDirection: "row",
     alignItems: "center",
@@ -391,7 +402,6 @@ const styles = StyleSheet.create({
     borderColor: colors["border-strong"],
     backgroundColor: colors.surface,
   },
-  pillOn: { borderColor: colors.foreground, backgroundColor: colors.foreground },
   pillText: { flexShrink: 1, fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
   pillTextOn: { color: colors["primary-foreground"] },
   pressed: { opacity: 0.8 },
