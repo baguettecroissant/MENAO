@@ -47,7 +47,7 @@ import {
   situationProgressByLine,
 } from "./situation";
 import type { AgentAction, AgentBook, AgentChantier, AgentPrepared } from "./space-agent-actions";
-import type { AgentInput, AgentRefKind, AgentToolName } from "./space-agent-tools";
+import type { AgentInput, AgentRefKind, AgentRefs, AgentToolName } from "./space-agent-tools";
 import {
   agentClock,
   agentDate,
@@ -142,6 +142,7 @@ export const emptyAgentMoneyBook = (): AgentMoneyBook => ({
 export type AgentKit = {
   input: AgentInput;
   book: AgentBook;
+  refs: Pick<AgentRefs, "id">;
   /** Aujourd'hui, à Paris. */
   today: string;
   /** Ce que l'artisan a dit, et ce que ses documents portent. */

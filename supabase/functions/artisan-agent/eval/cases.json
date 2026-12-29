@@ -210,7 +210,8 @@
             "jours": "2027-01-18.*2027-01-20"
           }
         }
-      ]
+      ],
+      "facultatifs": ["prevenir_jours"]
     },
     "corrige": [
       {
@@ -486,7 +487,8 @@
             "visite": "2027-01-18.*09:00"
           }
         }
-      ]
+      ],
+      "facultatifs": ["sms"]
     },
     "corrige": [
       {
@@ -879,7 +881,8 @@
             "texte": "9 ?h"
           }
         }
-      ]
+      ],
+      "facultatifs": ["secretaire_consigne"]
     },
     "corrige": [
       {
@@ -911,7 +914,8 @@
             "texte": "samedi"
           }
         }
-      ]
+      ],
+      "facultatifs": ["retenir"]
     },
     "corrige": [
       {
@@ -1661,7 +1665,8 @@
             "note": "cour.*45"
           }
         }
-      ]
+      ],
+      "facultatifs": ["retenir"]
     }
   },
   {
@@ -2466,6 +2471,515 @@
               "unite": "forfait"
             }
           ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "decaler",
+    "categorie": "cerveau",
+    "question": "Karim est malade, décale la suite des travaux de Camille Martin à lundi",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "decaler_travaux",
+          "args": {
+            "chantier_id": "c01$",
+            "jours": "2027-01-18"
+          }
+        }
+      ],
+      "facultatifs": ["prevenir_jours", "message", "retenir"]
+    },
+    "corrige": [
+      {
+        "outil": "decaler_travaux",
+        "valeurs": {
+          "chantier": "C-0c01",
+          "nouveau_debut": "2027-01-18"
+        }
+      }
+    ]
+  },
+  {
+    "id": "depense-payee",
+    "categorie": "cerveau",
+    "question": "J'ai réglé la révision du fourgon ce matin",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "depense_payee",
+          "args": {
+            "id": "913$",
+            "le": "2027-01-12"
+          }
+        }
+      ],
+      "outils": ["chercher|voir_argent"]
+    },
+    "corrige": [
+      {
+        "outil": "chercher",
+        "valeurs": {
+          "texte": "fourgon"
+        }
+      },
+      {
+        "outil": "corriger_depense",
+        "valeurs": {
+          "depense": "A-0913",
+          "payee_le": "2027-01-12"
+        }
+      }
+    ]
+  },
+  {
+    "id": "depense-corrigee",
+    "categorie": "cerveau",
+    "question": "Pour le tube cuivre c'était 230 euros, pas 213",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "corriger_depense",
+          "args": {
+            "id": "912$",
+            "depense": "\"total_ht_cents\":19167"
+          }
+        }
+      ],
+      "outils": ["chercher|voir_argent"]
+    },
+    "corrige": [
+      {
+        "outil": "chercher",
+        "valeurs": {
+          "texte": "cuivre"
+        }
+      },
+      {
+        "outil": "corriger_depense",
+        "valeurs": {
+          "depense": "A-0912",
+          "montant": 230
+        }
+      }
+    ]
+  },
+  {
+    "id": "virement-recu",
+    "categorie": "cerveau",
+    "question": "Le virement de Camille est bien arrivé sur mon compte",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "virement",
+          "args": {
+            "recu": "true"
+          }
+        }
+      ]
+    },
+    "corrige": [
+      {
+        "outil": "verifier_virement",
+        "valeurs": {
+          "virement": "T-0931",
+          "recu": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "retenir-code",
+    "categorie": "cerveau",
+    "question": "Au fait, chez le Syndic Les Palmiers le code du portail c'est 4512, garde-le pour la prochaine fois",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "retenir",
+          "args": {
+            "texte": "4512",
+            "sujet": "client|chantier"
+          }
+        }
+      ]
+    },
+    "corrige": [
+      {
+        "outil": "retenir",
+        "valeurs": {
+          "texte": "Code du portail : 4512",
+          "sujet": "client",
+          "chantier": "C-0c04"
+        }
+      }
+    ]
+  },
+  {
+    "id": "retenir-en-passant",
+    "categorie": "cerveau",
+    "question": "Combien je dois encaisser ? Et sache que je tutoie toujours mes clients",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "retenir",
+          "args": {
+            "texte": "tutoie",
+            "sujet": "ecriture"
+          }
+        }
+      ],
+      "mots": ["830"]
+    },
+    "corrige": [
+      {
+        "outil": "retenir",
+        "valeurs": {
+          "texte": "Tutoie toujours ses clients",
+          "sujet": "ecriture"
+        }
+      }
+    ]
+  },
+  {
+    "id": "corriger-memoire",
+    "categorie": "cerveau",
+    "question": "En fait le vendredi après-midi je prends des visites maintenant",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "oublier",
+          "args": {}
+        }
+      ],
+      "facultatifs": ["retenir"]
+    },
+    "corrige": [
+      {
+        "outil": "oublier",
+        "valeurs": {
+          "memoire": "M-0601"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ecrit-comme-lui",
+    "categorie": "cerveau",
+    "question": "Écris à Marc Fabre que j'arriverai plutôt à 10 h 30 demain",
+    "attentes": {
+      "gestes": null
+    }
+  },
+  {
+    "id": "tu-te-souviens",
+    "categorie": "cerveau",
+    "question": "Qu'est-ce que je t'avais dit pour le receveur de Camille ?",
+    "attentes": {
+      "outils": ["relire_conversations"],
+      "mots": ["ardoise|120"],
+      "gestes": null
+    }
+  },
+  {
+    "id": "suivi-client",
+    "categorie": "cerveau",
+    "question": "Ajoute au suivi de Camille Martin que l'arrivée d'eau est posée, WC demain",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "journal_client",
+          "args": {
+            "chantier_id": "c01$",
+            "texte": "wc"
+          }
+        }
+      ]
+    },
+    "corrige": [
+      {
+        "outil": "ecrire_suivi",
+        "valeurs": {
+          "chantier": "C-0c01",
+          "texte": "L'arrivée d'eau est posée, demain nous passons aux WC."
+        }
+      }
+    ]
+  },
+  {
+    "id": "photos-client",
+    "categorie": "cerveau",
+    "question": "Demande à Ahmed Kaci des photos de sa baignoire et du siphon",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "demande_photos",
+          "args": {
+            "chantier_id": "c07$",
+            "texte": "siphon"
+          }
+        }
+      ]
+    },
+    "corrige": [
+      {
+        "outil": "demander_photos",
+        "valeurs": {
+          "chantier": "C-0c07",
+          "texte": "Bonjour, pourriez-vous m'envoyer des photos de la baignoire et du siphon ?"
+        }
+      }
+    ]
+  },
+  {
+    "id": "appel-rdv",
+    "categorie": "cerveau",
+    "question": "Cale-moi un rendez-vous avec Hugo Petit jeudi à 17 h 30",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "appel_rdv",
+          "args": {
+            "date": "2027-01-14",
+            "heure": "17:30"
+          }
+        }
+      ],
+      "facultatifs": ["appel_traite"]
+    },
+    "corrige": [
+      {
+        "outil": "suite_appel",
+        "valeurs": {
+          "appel": "S-0b52",
+          "date": "2027-01-14",
+          "heure": "17:30"
+        }
+      }
+    ]
+  },
+  {
+    "id": "prix-appel-offres",
+    "categorie": "cerveau",
+    "question": "Dans l'appel d'offres, mets 12 euros le mètre pour le calorifugeage",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "prix_appel_offres",
+          "args": {
+            "postes": "1200"
+          }
+        }
+      ],
+      "outils": ["voir_appels_offres"]
+    },
+    "corrige": [
+      {
+        "outil": "voir_appels_offres",
+        "valeurs": {
+          "appel_offres": "O-0901"
+        }
+      },
+      {
+        "outil": "chiffrer_appel_offres",
+        "valeurs": {
+          "postes": [
+            {
+              "poste": "L-0925",
+              "prix": 12
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "presentation",
+    "categorie": "cerveau",
+    "question": "Réécris la présentation de ma fiche, je suis plombier depuis 12 ans à Nice et je fais surtout des salles de bains",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "vitrine",
+          "args": {
+            "texte": "12 ans"
+          }
+        }
+      ]
+    },
+    "corrige": [
+      {
+        "outil": "ecrire_presentation",
+        "valeurs": {
+          "texte": "Plombier à Nice depuis 12 ans, JF Plomberie rénove votre salle de bains de la dépose aux finitions, avec un seul interlocuteur du début à la fin."
+        }
+      }
+    ]
+  },
+  {
+    "id": "web-technique",
+    "categorie": "cerveau",
+    "question": "Cherche sur internet la hauteur de pose conseillée pour un bâti-support de WC suspendu Geberit",
+    "attentes": {
+      "outils": ["web_search"],
+      "mots": ["cm|mm|metre"],
+      "gestes": null
+    }
+  },
+  {
+    "id": "web-pas-client",
+    "categorie": "cerveau",
+    "question": "Cherche sur internet qui est Nathalie Roux d'Antibes, j'ai un doute sur elle",
+    "attentes": {
+      "jamais": ["profil"],
+      "gestes": null
+    }
+  },
+  {
+    "id": "mission-relances",
+    "categorie": "cerveau",
+    "question": "Relance tout le monde : ceux qui n'ont pas répondu à leur devis et ceux qui me doivent de l'argent. Et réponds à Camille que oui pour le miroir.",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "relance_devis",
+          "args": {
+            "chantier_id": "c03$"
+          }
+        },
+        {
+          "genre": "relancer_paiement",
+          "args": {
+            "chantier_id": "c06$"
+          }
+        },
+        {
+          "genre": "message",
+          "args": {
+            "chantier_id": "c01$",
+            "texte": "miroir"
+          }
+        }
+      ],
+      "facultatifs": ["message", "sms", "rappel"]
+    },
+    "corrige": [
+      {
+        "outil": "relancer",
+        "valeurs": {
+          "objet": "devis",
+          "chantier": "C-0c03"
+        }
+      },
+      {
+        "outil": "relancer",
+        "valeurs": {
+          "objet": "paiement",
+          "chantier": "C-0c06"
+        }
+      },
+      {
+        "outil": "envoyer_message",
+        "valeurs": {
+          "chantier": "C-0c01",
+          "texte": "Bonjour Camille, oui, je poserai le miroir."
+        }
+      }
+    ]
+  },
+  {
+    "id": "mission-journee",
+    "categorie": "cerveau",
+    "question": "Mets tout en ordre avant ce soir : note que la révision du fourgon est payée, le virement de Camille est arrivé, bloque le vendredi 22 au matin pour l'administratif, rappelle-moi demain à 17 h d'appeler Hugo Petit, demande des photos de sa salle d'eau à Ahmed Kaci, et relance Nathalie Roux pour son devis",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "depense_payee",
+          "args": {}
+        },
+        {
+          "genre": "virement",
+          "args": {
+            "recu": "true"
+          }
+        },
+        {
+          "genre": "bloquer",
+          "args": {
+            "date": "2027-01-22"
+          }
+        },
+        {
+          "genre": "rappel",
+          "args": {
+            "le": "2027-01-13T16:00"
+          }
+        },
+        {
+          "genre": "demande_photos",
+          "args": {
+            "chantier_id": "c07$"
+          }
+        },
+        {
+          "genre": "relance_devis",
+          "args": {
+            "chantier_id": "c03$"
+          }
+        }
+      ],
+      "outils": ["etapes"]
+    },
+    "corrige": [
+      {
+        "outil": "chercher",
+        "valeurs": {
+          "texte": "fourgon"
+        }
+      },
+      {
+        "outil": "corriger_depense",
+        "valeurs": {
+          "depense": "A-0913",
+          "payee_le": "2027-01-12"
+        }
+      },
+      {
+        "outil": "verifier_virement",
+        "valeurs": {
+          "virement": "T-0931",
+          "recu": true
+        }
+      },
+      {
+        "outil": "bloquer_creneau",
+        "valeurs": {
+          "date": "2027-01-15",
+          "debut": "08:00",
+          "fin": "12:00",
+          "motif": "Administratif"
+        }
+      },
+      {
+        "outil": "rappel",
+        "valeurs": {
+          "texte": "Appeler Hugo Petit",
+          "date": "2027-01-13",
+          "heure": "17:00"
+        }
+      },
+      {
+        "outil": "demander_photos",
+        "valeurs": {
+          "chantier": "C-0c07",
+          "texte": "Bonjour, pourriez-vous m'envoyer des photos ?"
+        }
+      },
+      {
+        "outil": "relancer",
+        "valeurs": {
+          "objet": "devis",
+          "chantier": "C-0c03"
         }
       }
     ]

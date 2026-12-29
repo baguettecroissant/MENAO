@@ -218,7 +218,12 @@ describe("discussion avec l'assistante (F-422, F-427)", () => {
     vi.mocked(backend.load).mockResolvedValue({ messages: [], rappels: [], memoire: [] });
     chat.refresh();
     await settle();
-    expect(chat.view().thread).toEqual({ messages: [], rappels: [], memoire: [] });
+    expect(chat.view().thread).toEqual({
+      messages: [],
+      rappels: [],
+      memoire: [],
+      reglages: null,
+    });
   });
 
   it("montre la demande aussitôt, les étapes, les gestes puis la réponse", async () => {

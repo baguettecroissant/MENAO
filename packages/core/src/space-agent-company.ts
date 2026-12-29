@@ -56,7 +56,13 @@ export type AgentTender = {
   vatRateBp: number;
 };
 export type AgentTenderLine = TenderLineAmounts &
-  TenderLotLine & { designation: string; code: string | null; unit: string | null };
+  TenderLotLine & {
+    /** Pour y poser un prix. */
+    id?: string;
+    designation: string;
+    code: string | null;
+    unit: string | null;
+  };
 
 const TENDER_STATUS: Record<TenderStatus, string> = {
   en_cours: "à rendre",
@@ -109,10 +115,13 @@ export function agentTenderList(
 const TENDER_ROWS = 25;
 
 /** Poste : numéro, désignation, quantité, prix et montant. */
-export function agentTenderPost(line: AgentTenderLine & { isOption?: boolean }): string {
+export function agentTenderPost(
+  line: AgentTenderLine & { isOption?: boolean },
+  refs?: Pick<AgentRefs, "ref">,
+): string {
   const { quantityMilli, unitPriceHtCents } = line;
   const unit = unitSaid(line.unit);
-  return `- ${join([
+  return `- ${line.id && refs ? `[${refs.ref("poste", line.id)}] ` : ""}${join([
     join([line.code, line.designation], " "),
     line.lot ? (/^lot\b/i.test(line.lot) ? line.lot : `lot ${line.lot}`) : null,
     quantityMilli === null
@@ -157,6 +166,7 @@ export function agentTenderText(input: {
   const lots = tenderLotProgress(lines).filter((l) => l.lot);
   const block = (title: string, rows: readonly string[]) =>
     rows.length ? `${title}\n${rows.join("\n")}` : null;
+  const post = (l: AgentTenderLine) => agentTenderPost(l, input.refs);
   const wanted = found?.map((f) => lines[input.lines.indexOf(f)] ?? f);
   return [
     agentTenderLine(tender, input.refs, input.now),
@@ -171,7 +181,7 @@ export function agentTenderText(input: {
       : null,
     documents.length ? `Pièces du dossier : ${documents.join(" ; ")}.` : null,
     wanted
-      ? (block("Postes trouvés", wanted.slice(0, TENDER_ROWS).map(agentTenderPost)) ??
+      ? (block("Postes trouvés", wanted.slice(0, TENDER_ROWS).map(post)) ??
         "Aucun poste avec ces mots.")
       : null,
     block(
@@ -184,12 +194,12 @@ export function agentTenderText(input: {
     wanted
       ? null
       : block("Postes sans prix ou sans quantité", [
-          ...toPrice.slice(0, TENDER_ROWS).map(agentTenderPost),
+          ...toPrice.slice(0, TENDER_ROWS).map(post),
           ...(toPrice.length > TENDER_ROWS
             ? [`(${toPrice.length - TENDER_ROWS} autres postes)`]
             : []),
         ]),
-    wanted ? null : block("Postes les plus lourds", heavy.map(agentTenderPost)),
+    wanted ? null : block("Postes les plus lourds", heavy.map(post)),
   ]
     .filter(Boolean)
     .join("\n");

@@ -17,6 +17,7 @@ import {
   type AgentAction,
   type AgentBook,
 } from "./space-agent-actions";
+import { AGENT_MEMORY_TOPICS, type AgentMemoryTopic, type AgentNote } from "./space-agent-memory";
 import type { AgentBackend, AgentCard, AgentMessage, AgentThread } from "./space-agent-chat";
 import { agentFreeSlots } from "./space-agent-context";
 import { frenchSpacing } from "./french";
@@ -385,7 +386,12 @@ export function exampleAgentReplies(now: Date = new Date()): Record<string, Exam
     [HABIT]: reply(
       [],
       "C'est retenu. J'en tiendrai compte chaque fois que je chercherai un créneau pour vous.",
-      { actions: act("retenir", { texte: "Pas de visite le vendredi après-midi" }) },
+      {
+        actions: act("retenir", {
+          texte: "Pas de visite le vendredi après-midi",
+          sujet: "horaires",
+        }),
+      },
     ),
   };
 }
@@ -416,6 +422,21 @@ const cardOf = (action: AgentAction, id: string): AgentCard => ({
   done_at: action.direct ? new Date().toISOString() : null,
 });
 
+const exampleNote = (
+  id: string,
+  texte: string,
+  sujet: AgentMemoryTopic = "habitude",
+): AgentNote => ({
+  id,
+  texte,
+  sujet,
+  origine: "dit",
+  le: new Date().toISOString(),
+  client_id: null,
+  chantier_id: null,
+  nom: null,
+});
+
 /**
  * La base et l'IA de la démonstration, dans la mémoire de l'écran : la même discussion que la vraie
  * (`createAgentChat`), qui repart de zéro à chaque ouverture. `wait` : le temps qui passe.
@@ -426,7 +447,8 @@ export function exampleAgentBackend(
   let thread: AgentThread = {
     messages: [],
     rappels: [],
-    memoire: EXAMPLE_AGENT_NOTES.map((texte, i) => ({ id: `note-${i}`, texte })),
+    memoire: EXAMPLE_AGENT_NOTES.map((texte, i) => exampleNote(`note-${i}`, texte)),
+    reglages: { apprendre: true, matin: true, soir: true, heure: 7 },
   };
   let count = 0;
 
@@ -437,14 +459,17 @@ export function exampleAgentBackend(
       memoire: thread.memoire.filter((n) => n.id !== id),
     };
   };
-  /** Un rappel ou une note se retrouve aussitôt dans « Rappels et mémoire ». */
+  /** Un rappel ou une note se retrouve aussitôt dans ses réglages. */
   const keep = ({ id, kind, args }: AgentCard) => {
     const texte = String(args.texte);
     if (kind === "rappel") {
       const rappel = { id, texte, le: String(args.le), chantier_id: null, chantier: null };
       thread = { ...thread, rappels: [...thread.rappels, rappel] };
     }
-    if (kind === "retenir") thread = { ...thread, memoire: [...thread.memoire, { id, texte }] };
+    if (kind === "retenir") {
+      const sujet = AGENT_MEMORY_TOPICS.find((t) => t === args.sujet);
+      thread = { ...thread, memoire: [...thread.memoire, exampleNote(id, texte, sujet)] };
+    }
   };
   const cards = (change: (card: AgentCard) => AgentCard) => {
     thread = {
@@ -525,6 +550,27 @@ export function exampleAgentBackend(
     forget(_what, id) {
       without(id);
       return Promise.resolve();
+    },
+    saveNote(id, texte, sujet) {
+      const written = {
+        ...exampleNote(id ?? `ecrit-${++count}`, texte, sujet),
+        origine: "ecrit" as const,
+      };
+      thread = {
+        ...thread,
+        memoire: id
+          ? thread.memoire.map((n) => (n.id === id ? written : n))
+          : [...thread.memoire, written],
+      };
+      return Promise.resolve(null);
+    },
+    forgetAll() {
+      thread = { ...thread, memoire: [] };
+      return Promise.resolve(null);
+    },
+    setPreferences(reglages) {
+      thread = { ...thread, reglages };
+      return Promise.resolve(null);
     },
     clear() {
       thread = { ...thread, messages: [] };

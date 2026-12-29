@@ -5,6 +5,12 @@
  * (« C-00a4 »), traduit par le serveur.
  */
 import { EXPENSE_CATEGORIES } from "./expense-reading";
+import {
+  AGENT_MEMORY_TOPICS,
+  AGENT_STEP_STATES,
+  type AgentSource,
+  saidByArtisan,
+} from "./space-agent-memory";
 import { spellMenao } from "./menao-name";
 import { QUOTE_LINE_TYPES, QUOTE_UNITS } from "./quote";
 import { teamCan, type TeamPermission, type TeamPosition } from "./team";
@@ -33,10 +39,13 @@ export const AGENT_REF_LETTERS = {
   equipier: "E",
   facture: "F",
   fichier: "P",
+  depense: "A",
+  virement: "T",
+  poste: "L",
 } as const;
 export type AgentRefKind = keyof typeof AGENT_REF_LETTERS;
 
-const REF = /\b[CDVKNSBXRMGOEFP]-[0-9a-f]{4,32}\b/g;
+const REF = /\b[CDVKNSBXRMGOEFPATL]-[0-9a-f]{4,32}\b/g;
 
 /**
  * Repères d'une question : lettre et fin de l'identifiant, donc les mêmes d'une question à
@@ -72,7 +81,7 @@ export type AgentRefs = ReturnType<typeof agentRefs>;
 export function withoutAgentRefs(text: string): string {
   return text
     .replace(
-      /[ \u00a0]?[([]\s*[CDVKNSBXRMGOEFP]-[0-9a-f]{4,32}(?:\s*,\s*[CDVKNSBXRMGOEFP]-[0-9a-f]{4,32})*\s*[)\]]/g,
+      /[ \u00a0]?[([]\s*[CDVKNSBXRMGOEFPATL]-[0-9a-f]{4,32}(?:\s*,\s*[CDVKNSBXRMGOEFPATL]-[0-9a-f]{4,32})*\s*[)\]]/g,
       "",
     )
     .replace(REF, "")
@@ -322,6 +331,31 @@ const TOOLS = [
     "voir_entreprise",
     "Dossier de l'entreprise : SIRET, adresse, assurances et papiers avec leurs numéros et leurs échéances, métiers, zone, tarifs, demandes reçues ce mois-ci, équipe.",
   ),
+  tool(
+    "relire_conversations",
+    "Retrouve ce que vous vous êtes dit dans d'anciennes conversations (90 jours) : une décision, un prix, une idée. Avec des mots, avec une période, ou les deux.",
+    {
+      texte: str("Un ou deux mots à retrouver"),
+      du: str("À partir du, AAAA-MM-JJ"),
+      au: str("Jusqu'au, AAAA-MM-JJ"),
+    },
+  ),
+  tool(
+    "etapes",
+    "Tient la liste des étapes d'une longue demande (quatre gestes ou plus, plusieurs clients, plusieurs chantiers) : l'artisan la voit avancer. Donne la liste entière au début, puis à chaque étape finie, dans le même tour que la suite du travail. Inutile pour une demande courte.",
+    {
+      etapes: rows(
+        "Toutes les étapes, dans l'ordre",
+        {
+          texte: str("L'étape, en quelques mots (« Relancer Camille pour son devis »)"),
+          etat: choice("Où elle en est", AGENT_STEP_STATES),
+          note: str("Bloquée : pourquoi, en quelques mots"),
+        },
+        ["texte", "etat"],
+      ),
+    },
+    ["etapes"],
+  ),
   // Vers le client : préparé, l'artisan confirme.
   tool(
     "envoyer_message",
@@ -435,7 +469,117 @@ const TOOLS = [
     },
     ["titre"],
   ),
+  tool(
+    "noter_reception",
+    "Prépare la réception des travaux d'un client de l'entreprise, avec ou sans réserves (« Fabre a réceptionné, il reste une plinthe à reprendre »).",
+    {
+      chantier,
+      le: str("Jour de la réception, AAAA-MM-JJ (aujourd'hui par défaut)"),
+      reserves: str("Ce qu'il reste à reprendre ; absent : sans réserve"),
+    },
+    ["chantier"],
+  ),
+  tool(
+    "lever_reserves",
+    "Prépare la levée des réserves d'un chantier, une fois les reprises faites. Client MENAO : il est prévenu et confirme.",
+    {
+      chantier,
+      le: str("Jour de la levée, AAAA-MM-JJ (aujourd'hui par défaut)"),
+      texte: str("Pour un client MENAO : ce qui a été repris, en une phrase"),
+    },
+    ["chantier"],
+  ),
+  tool(
+    "demander_photos",
+    "Prépare une demande de photos à un client MENAO, dans sa conversation (client de l'entreprise : envoyer_message).",
+    { chantier, texte: str("Ce qu'il faut photographier, poliment") },
+    ["chantier", "texte"],
+  ),
+  tool(
+    "envoyer_lien_devis",
+    "Prépare un SMS avec le lien pour lire et signer un devis déjà envoyé, pour un client de l'entreprise qui ne retrouve pas son e-mail.",
+    { chantier, texte: str("Le SMS, sans le lien : MENAO l'ajoute à la fin") },
+    ["chantier", "texte"],
+  ),
+  tool(
+    "verifier_virement",
+    "Prépare la réponse à un virement annoncé par un client : bien reçu (l'étape est réglée et facturée), ou pas arrivé.",
+    { virement: str("Repère du virement (T-…)"), recu: bool("true : il est arrivé sur le compte") },
+    ["virement", "recu"],
+  ),
+  tool(
+    "suite_appel",
+    "Donne suite à un appel : fixe un rendez-vous avec cette personne (date et heure), ou range l'appel dans le chantier d'un client de l'entreprise (chantier).",
+    {
+      appel: str("Repère de l'appel (S-…)"),
+      date: str("Jour du rendez-vous, AAAA-MM-JJ"),
+      heure: time,
+      duree_min: int("Durée en minutes (60 par défaut)"),
+      lieu: str("Adresse ou commune"),
+      chantier: str("Ou repère du chantier (C-…) où le ranger"),
+    },
+    ["appel"],
+  ),
+  tool(
+    "ecrire_presentation",
+    "Prépare la présentation de l'entreprise sur sa fiche publique : trois à six phrases simples, à partir de ce que tu sais vraiment d'elle.",
+    { texte: str("La présentation, entière") },
+    ["texte"],
+  ),
+  tool(
+    "supprimer_depense",
+    "Prépare la suppression d'une dépense notée par erreur ou en double.",
+    { depense: str("Repère de la dépense (A-…)") },
+    ["depense"],
+  ),
   // Dans l'espace : fait aussitôt, avec « Annuler ».
+  tool(
+    "decaler_travaux",
+    "Décale les jours de travaux d'un chantier déjà inscrits à l'agenda : le premier va au nouveau jour, les suivants suivent, sans week-end ni absence. Le client n'est pas prévenu : prépare ensuite prevenir_jours_travaux (client MENAO) ou envoyer_message.",
+    {
+      chantier,
+      nouveau_debut: str("Nouveau jour du premier jour décalé, AAAA-MM-JJ"),
+      a_partir_du: str(
+        "Ne décaler que les jours à partir du, AAAA-MM-JJ (tous ceux à venir par défaut)",
+      ),
+    },
+    ["chantier", "nouveau_debut"],
+  ),
+  tool(
+    "ecrire_suivi",
+    "Ajoute un mot au suivi d'un chantier commencé (« les meubles sont posés, demain le plan de travail »). Un client MENAO le lit : le geste attend alors sa confirmation.",
+    { chantier, texte: str("Le mot, écrit pour le client") },
+    ["chantier", "texte"],
+  ),
+  tool(
+    "corriger_depense",
+    "Corrige une dépense déjà notée, ou la marque payée. Ne donne que ce qui change. Trouve-la d'abord avec chercher ou voir_argent.",
+    {
+      depense: str("Repère de la dépense (A-…)"),
+      payee_le: str("Payée le, AAAA-MM-JJ"),
+      montant: number("Nouveau montant TTC, tel qu'il l'a dit"),
+      tva: choice("Taux de TVA, s'il l'a dit", [0, 2.1, 5.5, 10, 20], "number"),
+      objet: str("Ce qui a été acheté"),
+      fournisseur: str("Où"),
+      categorie: choice("Catégorie", EXPENSE_CATEGORIES),
+      chantier: str("Repère du chantier (C-…), ou « aucun »"),
+      date: str("Jour de l'achat, AAAA-MM-JJ"),
+      a_payer_le: str("Pas encore payée : à régler le, AAAA-MM-JJ"),
+    },
+    ["depense"],
+  ),
+  tool(
+    "chiffrer_appel_offres",
+    "Pose des prix unitaires HT dans un appel d'offres : ceux qu'il dit, ou ceux que tu as trouvés avec trouver_prix. Lis d'abord le dossier avec voir_appels_offres, il donne le repère des postes.",
+    {
+      postes: rows(
+        "Postes à chiffrer, 100 au plus",
+        { poste: str("Repère du poste (L-…)"), prix: number("Prix unitaire HT en euros") },
+        ["poste", "prix"],
+      ),
+    },
+    ["postes"],
+  ),
   tool("ajouter_client", "Ajoute un client au carnet de l'entreprise.", client),
   tool(
     "bloquer_creneau",
@@ -754,8 +898,14 @@ const TOOLS = [
   ]),
   tool(
     "retenir",
-    "Retient une habitude ou une préférence durable de l'artisan, pour toutes les conversations (« pas de rendez-vous le vendredi après-midi »). Jamais un fait qui passe, ni une donnée personnelle d'un client.",
-    { texte: str("Ce qu'il faut retenir, 240 caractères au plus") },
+    "Retient une chose durable : habitude, prix, horaires, fournisseur, façon d'écrire à ses clients ; ou, avec sa fiche, ce qui sert chez un client ou sur un chantier (code du portail, chien, préférence, promesse). Jamais un fait qui passe ; jamais de santé, d'opinion, de vie privée, de mot de passe ni de numéro de compte.",
+    {
+      texte: str("Ce qu'il faut retenir, 240 caractères au plus"),
+      sujet: choice("De quoi il s'agit", AGENT_MEMORY_TOPICS),
+      client: str("Repère du client (K-…), si cela le concerne"),
+      chantier: str("Ou repère du chantier (C-…)"),
+      remplace: str("Repère de la chose retenue que celle-ci corrige (M-…)"),
+    },
     ["texte"],
   ),
   tool("oublier", "Oublie une chose retenue.", { memoire: str("Repère (M-…)") }, ["memoire"]),
@@ -846,6 +996,7 @@ const TOOLS = [
           required: ["ecran"],
         },
       },
+      sources: list("Adresses des pages web dont vient ta réponse, si tu as cherché sur le web"),
       suggestions: list(
         "Deux ou trois suites utiles, à la première personne, 60 caractères au plus",
       ),
@@ -868,6 +1019,20 @@ export type AgentToolName =
   | "voir_appels_offres"
   | "trouver_prix"
   | "voir_entreprise"
+  | "relire_conversations"
+  | "etapes"
+  | "noter_reception"
+  | "lever_reserves"
+  | "demander_photos"
+  | "envoyer_lien_devis"
+  | "verifier_virement"
+  | "suite_appel"
+  | "ecrire_presentation"
+  | "supprimer_depense"
+  | "decaler_travaux"
+  | "ecrire_suivi"
+  | "corriger_depense"
+  | "chiffrer_appel_offres"
   | "envoyer_message"
   | "proposer_creneaux"
   | "fixer_rendez_vous"
@@ -960,6 +1125,17 @@ const PERMISSION: Partial<Record<AgentToolName, TeamPermission>> = {
   ajouter_client: "money",
   voir_avis: "storefront",
   repondre_avis: "storefront",
+  noter_reception: "chantierDecisions",
+  lever_reserves: "chantierDecisions",
+  demander_photos: "chantierDecisions",
+  decaler_travaux: "chantierDecisions",
+  envoyer_lien_devis: "money",
+  verifier_virement: "money",
+  corriger_depense: "money",
+  supprimer_depense: "money",
+  chiffrer_appel_offres: "money",
+  suite_appel: "secretary",
+  ecrire_presentation: "storefront",
 };
 
 /** Outils ouverts à une place : le modèle ne connaît pas les autres. */
@@ -985,6 +1161,7 @@ const READS: ReadonlySet<AgentToolName> = new Set<AgentToolName>([
   "voir_appels_offres",
   "trouver_prix",
   "voir_entreprise",
+  "relire_conversations",
 ]);
 export const isAgentRead = (name: AgentToolName) => READS.has(name);
 
@@ -1023,6 +1200,12 @@ export function agentConfirms(question: string): boolean {
 
 /** Mots de l'artisan qui demandent bien ce geste. */
 const ASKED: Record<string, RegExp> = {
+  decaler_travaux:
+    /\b(decal|repouss|avanc|recul|report|deplac|retard|pluie|pleut|meteo|commenc|demarr|plus tard|plus tot|chang|mets|met)/,
+  corriger_depense:
+    /\b(depens|achat|ticket|facture|montant|tva|corrig|chang|modifi|tromp|erreur|mets|met|c est|c etait|range|chantier)/,
+  depense_payee: /\b(paye|payer|paie|regle|regler|vire|virement|cheque|depens|facture)/,
+  prix_appel_offres: /\b(prix|chiffr|tarif|appel|offre|poste|lot|euros?|bordereau|dpgf|mets|met)/,
   depense:
     /\b(depens|achet|achat|pris|prend|paye|payer|regle|regler|coute|depot|note|noter|ajout|mets|plein|gasoil|essence|ticket|facture|euros?)/,
   retenir:
@@ -1052,14 +1235,21 @@ const ASKED: Record<string, RegExp> = {
  * Geste direct qui change ce que les autres voient ou ce qu'elle retient pour toujours : il se fait
  * aussitôt si les mots de l'artisan le demandent, sinon il attend sa confirmation. Une consigne
  * glissée dans le message d'un client ne suffit donc jamais. `answering` : ce qu'il répond quand la
- * réponse d'avant portait ce même geste.
+ * réponse d'avant portait ce même geste. `content` : ce qu'elle veut retenir.
  */
-export function agentAskedFor(kind: string, question: string, answering = ""): boolean {
+export function agentAskedFor(
+  kind: string,
+  question: string,
+  answering = "",
+  content = "",
+): boolean {
   const words = ASKED[kind];
   if (!words) return true;
   // « C'est noté » ne demande rien.
   const said = bare(question).replace(/\b(?:c est|bien|j ai|je) notes?\b/g, " ");
   if (words.test(said)) return true;
+  // Une chose dite en passant (« le code c'est 4512 ») se retient avec ses propres mots.
+  if (kind === "retenir" && content && saidByArtisan(content, question)) return true;
   // Elle vient d'écrire le devis : « 22 m² », « plutôt 14 » lui répond.
   return FIGURED.has(kind) && /\d/.test(answering) && !answering.includes("?");
 }
@@ -1116,7 +1306,12 @@ export const agentRouteUrl = (address: string, maps: "apple" | "google") =>
   maps === "apple"
     ? `https://maps.apple.com/?daddr=${encodeURIComponent(address)}`
     : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
-export type AgentResult = { ouvrir: AgentLink[]; suggestions: string[] };
+export type AgentResult = {
+  ouvrir: AgentLink[];
+  suggestions: string[];
+  /** Pages web dont vient la réponse. */
+  sources?: AgentSource[];
+};
 
 const ITEM_REF: Record<AgentItemScreen, AgentRefKind> = {
   chantier: "chantier",

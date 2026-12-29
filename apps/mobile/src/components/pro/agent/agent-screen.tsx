@@ -14,7 +14,7 @@ import {
   type AgentStep,
 } from "@menao/core";
 import { router } from "expo-router";
-import { BookmarkCheck, ChevronLeft, X } from "lucide-react-native";
+import { ChevronLeft, Settings, X } from "lucide-react-native";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AccessibilityInfo,
@@ -43,7 +43,8 @@ import { ActionCard } from "./agent-card";
 import { AgentComposer } from "./agent-composer";
 import { SentFiles } from "./agent-files";
 import { AgentLinkButton, MAPS } from "./agent-link";
-import { AgentMemory } from "./agent-memory";
+import { MissionSteps, Sources } from "./agent-mission";
+import { AgentSettings } from "./agent-settings";
 
 const t = fr.proAgent;
 /** Mois épuisé, session fermée : redemander ne change rien. */
@@ -158,6 +159,7 @@ function Reply({
   });
   return (
     <View style={styles.reply}>
+      <MissionSteps steps={message.mission ?? []} />
       {message.actions.map((card) => (
         <ActionCard key={`${card.id}-${card.status}`} card={card} agent={agent} />
       ))}
@@ -174,6 +176,7 @@ function Reply({
         />
       ) : null}
       {text ? <Said text={text} /> : null}
+      <Sources list={message.result?.sources ?? []} />
       {links.length > 0 ? (
         <View style={styles.links}>
           {links.map(({ ecran, href, titre }) => (
@@ -251,39 +254,48 @@ export function AgentScreen({
   chantierId,
   speak,
   example,
+  settings,
 }: {
   agent: Agent;
   chantierId: string | undefined;
   speak: boolean;
   example: boolean;
+  /** Ouvert sur ses réglages. */
+  settings: boolean;
 }) {
   const who = useAssistant();
-  const [memory, setMemory] = useState(false);
+  const [tuning, setTuning] = useState(settings);
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <View style={styles.header}>
-        {memory ? (
+        {tuning ? (
           <>
-            <HeaderButton label={t.memory.back} onPress={() => setMemory(false)}>
+            <HeaderButton label={t.memory.back} onPress={() => setTuning(false)}>
               <ChevronLeft size={25} strokeWidth={2.2} color={colors.foreground} />
             </HeaderButton>
             <Text role="heading" numberOfLines={1} style={[styles.name, styles.fill]}>
-              {t.memory.open}
+              {t.memory.open(who.name)}
             </Text>
           </>
         ) : (
           <>
-            <View style={styles.bell}>
-              <AssistantFace size={42} />
-            </View>
-            <View style={styles.fill}>
-              <Text role="heading" style={styles.name}>
-                {who.name}
-              </Text>
-              <Text style={styles.role}>{who.Votre}</Text>
-            </View>
-            <HeaderButton label={t.memory.open} onPress={() => setMemory(true)}>
-              <BookmarkCheck size={21} color={colors["muted-foreground"]} />
+            {/* Son portrait et son prénom ouvrent ses réglages, comme la roue. */}
+            <Pressable
+              role="button"
+              aria-label={`${who.name}, ${t.memory.open(who.name)}`}
+              onPress={() => setTuning(true)}
+              style={({ pressed }) => [styles.who, pressed && styles.headerPressed]}
+            >
+              <View style={styles.bell}>
+                <AssistantFace size={42} />
+              </View>
+              <View style={styles.fill}>
+                <Text style={styles.name}>{who.name}</Text>
+                <Text style={styles.role}>{who.Votre}</Text>
+              </View>
+            </Pressable>
+            <HeaderButton label={t.memory.open(who.name)} onPress={() => setTuning(true)}>
+              <Settings size={21} color={colors["muted-foreground"]} />
             </HeaderButton>
           </>
         )}
@@ -293,8 +305,8 @@ export function AgentScreen({
       </View>
       {/* Posé juste sous l'en-tête : c'est de là que se mesure la place prise par le clavier. */}
       <KeyboardShift style={styles.page}>
-        {memory ? (
-          <AgentMemory agent={agent} onCleared={() => setMemory(false)} />
+        {tuning ? (
+          <AgentSettings agent={agent} onCleared={() => setTuning(false)} />
         ) : agent.thread ? (
           <Discussion agent={agent} chantierId={chantierId} speak={speak} example={example} />
         ) : null}
@@ -413,6 +425,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
+  who: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", borderRadius: 30 },
   bell: { paddingLeft: spacing(2), paddingRight: spacing(2.5) },
   name: { fontFamily: font.bold, fontSize: 17, lineHeight: 22, color: colors.foreground },
   role: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },

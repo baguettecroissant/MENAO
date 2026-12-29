@@ -19,6 +19,7 @@ import {
 } from "../../../packages/core/src/space-agent-actions.ts";
 import { spellMenaoIn } from "../../../packages/core/src/menao-name.ts";
 import type { AgentRefs } from "../../../packages/core/src/space-agent-tools.ts";
+import type { AgentMissionStep } from "../../../packages/core/src/space-agent-memory.ts";
 import type { AgentFile } from "../../../packages/core/src/agent-files.ts";
 import type { AgentAccount } from "./account.ts";
 import type { AgentDone, AgentSettled } from "./agent.ts";
@@ -42,20 +43,27 @@ export type StoredMessage = {
   actions: StoredAction[];
   /** Photos, vidéos et documents joints. */
   fichiers?: AgentFile[];
+  mission?: AgentMissionStep[] | null;
+  /** Point du matin ou du soir, écrit sans qu'il ait rien demandé. */
+  moment?: "matin" | "soir" | null;
 };
 export type AgentThread = {
   messages: StoredMessage[];
   rappels: Record<string, unknown>[];
   memoire: Record<string, unknown>[];
+  reglages?: Record<string, unknown> | null;
 };
 
 /** Passé ce délai, un « oui » ne vaut plus pour la réponse d'avant : la carte reste à toucher. */
 const FRESH_MS = 2 * 3_600_000;
+/** Son point du matin se lit parfois à la pause de midi, celui du soir au réveil. */
+const FRESH_MOMENT_MS = 14 * 3_600_000;
 
 /** Gestes auxquels un « oui » écrit maintenant peut répondre : ceux de la toute dernière réponse. */
 export function confirmable(messages: readonly StoredMessage[], now: Date): Set<string> {
   const last = messages.findLast((m) => m.role === "assistante");
-  if (!last || now.getTime() - Date.parse(last.created_at) > FRESH_MS) return new Set();
+  const fresh = last?.moment ? FRESH_MOMENT_MS : FRESH_MS;
+  if (!last || now.getTime() - Date.parse(last.created_at) > fresh) return new Set();
   return new Set(last.actions.filter((a) => a.status === "a_confirmer").map((a) => a.id));
 }
 
@@ -94,7 +102,7 @@ const STATUS: Record<StoredAction["status"], (a: StoredAction) => string> = {
   ecartee: () => "écarté",
 };
 
-function actionText(a: StoredAction, refs: Pick<AgentRefs, "ref">): string {
+export function actionText(a: StoredAction, refs: Pick<AgentRefs, "ref">): string {
   const said = [...(a.view.details ?? []), a.view.texte ? `« ${a.view.texte} »` : null].filter(
     Boolean,
   );
@@ -111,21 +119,36 @@ export function historyOf(
   open: ReadonlyMap<string, OpenFile[]> = new Map(),
 ): Anthropic.MessageParam[] {
   const rows = messages.filter((m) => m.status !== "en_cours").slice(-HISTORY);
-  while (rows[0] && rows[0].role !== "artisan") rows.shift();
-  return rows.map((m) =>
-    m.role === "artisan"
-      ? { role: "user", content: askedBefore(m, open.get(m.id), refs) }
-      : {
-          role: "assistant",
-          content: [
-            m.content || "(réponse interrompue)",
-            ...(m.actions.length
-              ? [`Gestes :\n${m.actions.map((a) => actionText(a, refs)).join("\n")}`]
-              : []),
-          ].join("\n"),
-        },
-  );
+  while (rows[0] && rows[0].role !== "artisan" && !rows[0].moment) rows.shift();
+  return rows.flatMap((m): Anthropic.MessageParam[] => [
+    ...(m.moment
+      ? [
+          {
+            role: "user" as const,
+            content: `(${agentInstant(m.created_at)}) [MENAO, tout seul : le point du ${m.moment}]`,
+          },
+        ]
+      : []),
+    spoken(m, refs, open),
+  ]);
 }
+
+const spoken = (
+  m: StoredMessage,
+  refs: Pick<AgentRefs, "ref">,
+  open: ReadonlyMap<string, OpenFile[]>,
+): Anthropic.MessageParam =>
+  m.role === "artisan"
+    ? { role: "user", content: askedBefore(m, open.get(m.id), refs) }
+    : {
+        role: "assistant",
+        content: [
+          m.content || "(réponse interrompue)",
+          ...(m.actions.length
+            ? [`Gestes :\n${m.actions.map((a) => actionText(a, refs)).join("\n")}`]
+            : []),
+        ].join("\n"),
+      };
 
 function askedBefore(
   m: StoredMessage,
@@ -156,12 +179,14 @@ export function actionDesk(input: {
   learn: AgentAccount["learn"];
   /** Pièces jointes, copiées avec le geste qui les range. */
   files?: Pick<FilesDesk, "copy" | "drop">;
+  /** Gestes de cette réponse, faits dans un passage d'avant (F-472). */
+  earlier?: readonly StoredAction[];
   onAction?(action: StoredAction & { message_id: string }): void;
 }) {
   const { admin, asUser, userId, refs } = input;
-  let position = 0;
+  let position = input.earlier?.length ?? 0;
   /** Cartes de cette réponse, à confirmer. */
-  const prepared: StoredAction[] = [];
+  const prepared: StoredAction[] = (input.earlier ?? []).filter((a) => a.status === "a_confirmer");
 
   type Ran = {
     status: StoredAction["status"];

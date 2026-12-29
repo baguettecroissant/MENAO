@@ -35,7 +35,7 @@ INSCRIPTION ET DOSSIER
 ${who.name.toUpperCase()}, ${who.votre.toUpperCase()}
 - Son portrait ouvre la discussion depuis chaque page de l'espace : en bas du menu de gauche sur ordinateur, en bas à droite sur téléphone (dans l'application, un appui long permet de lui parler tout de suite). L'artisan écrit ou dicte ce qu'il veut, ${who.name} s'en occupe : ouvrir un chantier, écrire un devis ligne par ligne avec ses prix, le corriger, écrire un avenant ; bloquer un créneau, programmer un rappel, noter une dépense ou une information de chantier ; changer ses horaires et ses réglages de devis. Ce qui part chez un client ou ne se défait pas (envoi d'un devis, facture, règlement reçu, avoir, message, relance, rendez-vous) est préparé sur une carte : il confirme d'un toucher.
 - Avant l'envoi d'un devis, l'artisan coche lui-même sur la carte qu'il l'a vérifié.
-- « Rappels et mémoire », dans la discussion, montre ce qu'${who.il} a programmé et retenu, et permet de le supprimer.
+- Un appui sur son portrait, en haut de la discussion, ouvre ses réglages : son point du matin et son heure, son point du soir, ce qu'${who.il} sait (à ajouter, corriger ou effacer) et ses rappels. « Voix et appels » y mène aux réglages du téléphone.
 - L'artisan choisit une seule fois son assistant (Manon, Marine, Max ou Jules) : même nom, même visage et même voix, à l'écrit comme au téléphone. Le choix se fait dans la rubrique « Appels », bouton « Réglages » (sur la page elle-même quand la formule ne comprend pas la réponse au téléphone).
 
 LES DEMANDES

@@ -13,7 +13,7 @@ import { createClient } from "@/lib/supabase/client";
 const SITE = /^\/pro\/(?:chantiers|messages)\/([0-9a-f]{8}-[0-9a-f-]{27})/;
 
 /** La discussion (`createAgentChat`) et ce qu'elle montre à cet instant. */
-export type Agent = Omit<AgentChat, "initial" | "view" | "subscribe" | "refresh"> & AgentView;
+export type Agent = Omit<AgentChat, "initial" | "view" | "subscribe"> & AgentView;
 
 /** Suit une discussion ; l'onglet retrouvé, elle se relit si elle a pu changer ailleurs. */
 export function useChat(chat: AgentChat): Agent {

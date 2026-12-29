@@ -2,7 +2,15 @@
 // lectures demandées par le modèle. Tout passe par la session de la personne : la base ne rend que ce
 // qu'elle a le droit de voir (patron, chef d'équipe ou ouvrier).
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { addDays, agendaItemsFrom, type HoursRange } from "../../../packages/core/src/agenda.ts";
+import {
+  addDays,
+  agendaItemsFrom,
+  type HoursRange,
+  minutesToTime,
+  parisDateTime,
+} from "../../../packages/core/src/agenda.ts";
+import { env } from "../_shared/env.ts";
+import { type AgentNote, parseAgentNotes } from "../../../packages/core/src/space-agent-memory.ts";
 import { addressWithPlace, parisLocalToDate } from "../../../packages/core/src/appointment.ts";
 import { parseMoneyOverview } from "../../../packages/core/src/money-overview.ts";
 import { callTranscriptText, parseCallTurns } from "../../../packages/core/src/secretary-calls.ts";
@@ -56,6 +64,8 @@ type Row = Record<string, unknown>;
 const WORK_MARGIN_MS = 120 * 86_400_000;
 const PERIOD_MAX_DAYS = 35;
 const SLOTS_MAX_DAYS = 60;
+const EXPENSE_COLUMNS =
+  "id, supplier_name, title, total_ht_cents, total_tva_cents, total_ttc_cents, issued_on, paid_on, due_on, chantier_id";
 
 /** Texte sur une ligne, `null` s'il est vide : un client ne peut pas imiter une autre ligne. */
 const s = (value: unknown): string | null =>
@@ -267,7 +277,48 @@ export async function loadAccount(input: {
   }
   for (const r of input.thread.rappels ?? [])
     book.rappels.set(String(r.id), { text: String(r.texte), at: String(r.le) });
-  for (const m of input.thread.memoire ?? []) book.memoire.set(String(m.id), String(m.texte));
+  for (const note of parseAgentNotes(input.thread.memoire)) book.memoire.set(note.id, note);
+  for (const t of overview?.transfers ?? []) {
+    book.virements.set(t.id, {
+      id: t.id,
+      chantierId: t.chantierId,
+      client: t.client || (book.chantiers.get(t.chantierId)?.client ?? "un client"),
+      cents: t.amountCents,
+    });
+  }
+  /** Ce qu'elle a retenu d'un client ou d'un chantier. */
+  const remembered = (match: (note: AgentNote) => boolean) =>
+    [...book.memoire.values()]
+      .filter(match)
+      .map(
+        (m) =>
+          `- [${refs.ref("memoire", m.id)}] ${m.nom ? `${m.nom} : ` : ""}${agentFlat(m.texte)}`,
+      );
+  /** Dépense lue : elle peut alors se corriger. Rend sa ligne. */
+  const expenseLine = (e: Row): string => {
+    const id = String(e.id);
+    book.depenses.set(id, {
+      id,
+      title: s(e.title) ?? "Dépense",
+      supplier: s(e.supplier_name),
+      htCents: n(e.total_ht_cents),
+      tvaCents: n(e.total_tva_cents),
+      issuedOn: String(e.issued_on),
+      paidOn: s(e.paid_on),
+    });
+    const site = book.chantiers.get(String(e.chantier_id));
+    return `- [${refs.ref("depense", id)}] ${[
+      e.issued_on,
+      [s(e.supplier_name), s(e.title)].filter(Boolean).join(", "),
+      n(e.total_ttc_cents) === null
+        ? "montant inconnu"
+        : `${agentEuros(Number(e.total_ttc_cents))} TTC`,
+      s(e.due_on) && !s(e.paid_on) ? `à payer avant le ${e.due_on}` : null,
+      site?.title ?? "sans chantier",
+    ]
+      .filter(Boolean)
+      .join(" | ")}`;
+  };
 
   const workHours: HoursRange[] = rows(hours).map((h) => ({
     weekday: Number(h.weekday) as HoursRange["weekday"],
@@ -539,6 +590,9 @@ export async function loadAccount(input: {
         }
         c.team = crew.filter((m) => m.assigned).map((m) => m.userId);
         const own = [...billLines];
+        const aside = remembered(
+          (m) => m.chantier_id === c.id || (m.client_id !== null && m.client_id === c.clientId),
+        );
         const lines = rows(quoteRows).map((q, at) => {
           const quote = quoteOf(q);
           if (at === 0) own.push(agentQuoteText(quote));
@@ -591,6 +645,7 @@ export async function loadAccount(input: {
             s((dictation.data as Row | null)?.transcript)
               ? `Dictée du devis gardée : « ${s((dictation.data as Row | null)?.transcript)} »`
               : null,
+            aside.length ? `Ce que tu as retenu :\n${aside.join("\n")}` : null,
             messages.length ? `Derniers messages :\n${messages.join("\n")}` : "Aucun message.",
           ]
             .filter(Boolean)
@@ -653,7 +708,7 @@ export async function loadAccount(input: {
           can("money")
             ? asUser
                 .from("expenses")
-                .select("supplier_name, title, total_ttc_cents, issued_on, chantier_id")
+                .select(EXPENSE_COLUMNS)
                 .eq("artisan_id", artisanId)
                 .order("issued_on", { ascending: false })
                 .limit(500)
@@ -719,12 +774,16 @@ export async function loadAccount(input: {
           ["Factures", billLines],
           [
             `Dépenses, ${agentEuros(spent.reduce((sum, e) => sum + (n(e.total_ttc_cents) ?? 0), 0))} TTC en tout`,
-            spent
-              .slice(0, 10)
-              .map(
-                (e) =>
-                  `- ${e.issued_on} | ${s(e.supplier_name) ?? s(e.title) ?? ""} | ${e.total_ttc_cents === null ? "montant inconnu" : `${agentEuros(Number(e.total_ttc_cents))} TTC`} | ${book.chantiers.get(String(e.chantier_id))?.title ?? "sans chantier"}`,
-              ),
+            spent.slice(0, 10).map(expenseLine),
+          ],
+          [
+            "Ce que tu as retenu",
+            remembered(
+              (m) =>
+                agentMatches([m.texte, m.nom], query, (x) => [x]).length > 0 ||
+                sites.some((c) => c.id === m.chantier_id) ||
+                folk.some((c) => String(c.client_id) === m.client_id),
+            ).slice(0, 10),
           ],
           ["Appels d'offres", agentTenderList(offers.slice(0, 8), refs, now)],
           [
@@ -822,9 +881,7 @@ export async function loadAccount(input: {
             .limit(12),
           asUser
             .from("expenses")
-            .select(
-              "supplier_name, title, total_ttc_cents, issued_on, paid_on, due_on, chantier_id",
-            )
+            .select(EXPENSE_COLUMNS)
             .eq("artisan_id", artisanId)
             .order("issued_on", { ascending: false })
             .limit(12),
@@ -841,10 +898,7 @@ export async function loadAccount(input: {
         const site = (id: unknown) => book.chantiers.get(String(id));
         await readCredits(asUser, book, rows(invoices));
         const billLines = rows(invoices).map((i) => invoiceLine(i, book, refs));
-        const spent = rows(expenses).map(
-          (e) =>
-            `- ${e.issued_on} | ${s(e.supplier_name) ?? s(e.title) ?? ""} | ${e.total_ttc_cents === null ? "montant inconnu" : `${agentEuros(Number(e.total_ttc_cents))} TTC`}${s(e.due_on) && !s(e.paid_on) ? ` | à payer avant le ${e.due_on}` : ""}${site(e.chantier_id) ? ` | ${site(e.chantier_id)?.title}` : ""}`,
-        );
+        const spent = rows(expenses).map(expenseLine);
         return {
           own: [...billLines, ...spent].join("\n"),
           result: [
@@ -852,7 +906,7 @@ export async function loadAccount(input: {
             month("Mois dernier", overview.previous),
             `À encaisser au total : ${agentEuros(due)} (détail dans la situation).`,
             overview.transfers.length
-              ? `Virements annoncés par des clients, à vérifier : ${overview.transfers.map((x) => `${x.client} ${agentEuros(x.amountCents)}`).join(" ; ")}`
+              ? `Virements annoncés par des clients, à vérifier : ${overview.transfers.map((x) => `[${refs.ref("virement", x.id)}] ${x.client} ${agentEuros(x.amountCents)}`).join(" ; ")}`
               : null,
             overview.retentions.length
               ? `Retenues de garantie en cours : ${overview.retentions.length}.`
@@ -947,7 +1001,7 @@ export async function loadAccount(input: {
         const tender = id ? dossiers.get(id) : null;
         if (!tender) return unknown("appel_offres");
         const query = s(call.input.texte)?.slice(0, 80) ?? null;
-        const result = await readTender(asUser, tender, query, refs, now);
+        const result = await readTender(asUser, tender, query, refs, now, book.postes);
         return result
           ? { result, step: tender.name }
           : { result: "appel d'offres illisible pour le moment", step: null, failed: true };
@@ -965,9 +1019,100 @@ export async function loadAccount(input: {
           : { result: "dossier illisible pour le moment", step: null, failed: true };
       }
 
+      case "relire_conversations": {
+        const query = s(call.input.texte)?.slice(0, 80) ?? null;
+        const first = agentDate(call.input.du);
+        const last = agentDate(call.input.au);
+        if (!query && !first) {
+          return { result: "des mots ou une période sont attendus", step: null, failed: true };
+        }
+        let base = asUser
+          .from("assistant_messages")
+          .select("role, content, created_at, moment")
+          .eq("artisan_id", artisanId)
+          .eq("status", "terminee")
+          .neq("content", "");
+        if (first) base = base.gte("created_at", parisLocalToDate(first, "00:00").toISOString());
+        if (last) {
+          base = base.lt("created_at", parisLocalToDate(addDays(last, 1), "00:00").toISOString());
+        }
+        const { data, error } = await base.order("created_at", { ascending: false }).limit(1_000);
+        if (error) {
+          return { result: "conversations illisibles pour le moment", step: null, failed: true };
+        }
+        const all = rows({ data });
+        const found = query ? agentMatches(all, query, (m) => [s(m.content)]) : all;
+        return {
+          result:
+            found
+              .slice(0, 25)
+              .reverse()
+              .map(
+                (m) =>
+                  `${agentInstant(String(m.created_at))}, ${m.role === "artisan" ? "lui" : "toi"} : ${(s(m.content) ?? "").slice(0, 600)}`,
+              )
+              .join("\n") || "Rien là-dessus dans vos conversations.",
+          step: query,
+          failed: found.length === 0,
+        };
+      }
+
       default:
         return { result: "ce n'est pas une lecture", step: null, failed: true };
     }
+  }
+
+  /** Jours de travaux à venir et absences, ou lien du devis envoyé : relus juste avant d'agir. */
+  async function readyWork(call: AgentCall): Promise<void> {
+    if (call.tool !== "decaler_travaux" && call.tool !== "envoyer_lien_devis") return;
+    const site = chantierOf(call);
+    if (!site) return;
+    if (call.tool === "envoyer_lien_devis") {
+      const quote = [...book.devis.values()].find(
+        (q) => q.chantierId === site.id && q.status !== "brouillon",
+      );
+      const origin = (env("SITE_URLS").split(",")[0] ?? "").trim().replace(/\/$/, "");
+      if (!quote || !origin || site.origin !== "client") return;
+      const { data } = await asUser.rpc("artisan_quote_link", { p_quote_id: quote.id });
+      if (typeof data === "string" && data) book.liens.set(site.id, `${origin}/devis/${data}`);
+      return;
+    }
+    const [slots, absences] = await Promise.all([
+      asUser
+        .from("chantier_work_slots")
+        .select("id, starts_at, ends_at")
+        .eq("chantier_id", site.id)
+        .gte("starts_at", parisLocalToDate(from, "00:00").toISOString())
+        .order("starts_at")
+        .limit(120),
+      asUser
+        .from("artisan_absences")
+        .select("id, starts_on, ends_on, label")
+        .eq("artisan_id", artisanId)
+        .gte("ends_on", from)
+        .limit(60),
+    ]);
+    if (slots.error) throw new Error("jours de travaux illisibles");
+    for (const a of rows(absences)) {
+      book.absences.set(String(a.id), {
+        startsOn: String(a.starts_on),
+        endsOn: String(a.ends_on),
+        label: s(a.label),
+      });
+    }
+    book.travaux.set(
+      site.id,
+      rows(slots).map((w) => {
+        const start = parisDateTime(new Date(String(w.starts_at)));
+        const end = parisDateTime(new Date(String(w.ends_at)));
+        return {
+          id: String(w.id),
+          date: start.date,
+          start: minutesToTime(start.minutes),
+          end: minutesToTime(end.minutes),
+        };
+      }),
+    );
   }
 
   async function learn(action: Learned, made: Row | null = null) {
@@ -987,7 +1132,9 @@ export async function loadAccount(input: {
   return {
     book,
     refs,
-    ready: desk.ready,
+    ready: async (call) => {
+      await Promise.all([desk.ready(call), readyWork(call)]);
+    },
     learn,
     situation: agentSituationText(situation, book, refs),
     read,

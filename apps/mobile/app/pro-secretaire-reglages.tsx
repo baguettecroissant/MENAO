@@ -4,7 +4,7 @@ import {
   secretaryWords,
   type SecretaryLine,
 } from "@menao/core";
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { Check, Phone, Play } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -37,12 +37,12 @@ function SecretarySettingsScreen() {
   const [secretary, reload] = useFocusData(loadSecretary);
   const title = fr.proSecretaryCalls.settingsLabel(useAssistant().name);
   if (secretary === undefined) return <FicheSkeleton title={title} />;
-  if (secretary === null || !secretary.included) {
+  // Hors formule : la page Secrétaire, où la personne se choisit quand même.
+  if (secretary && !secretary.included) return <Redirect href="/pro-secretaire" />;
+  if (secretary === null) {
     return (
       <FicheScreen title={title} onRefresh={reload}>
-        <Notice tone={secretary ? "info" : "error"}>
-          {secretary ? t.notIncluded.note : fr.errors.generic}
-        </Notice>
+        <Notice tone="error">{fr.errors.generic}</Notice>
       </FicheScreen>
     );
   }

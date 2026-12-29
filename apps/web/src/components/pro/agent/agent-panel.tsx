@@ -18,7 +18,7 @@ import {
   type AgentMessage,
   type AgentStep,
 } from "@menao/core";
-import { ArrowLeft, ArrowUp, BookmarkCheck, Plus, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Plus, Settings, X } from "lucide-react";
 import {
   Fragment,
   useEffect,
@@ -43,7 +43,8 @@ import { discardRaw } from "@/lib/upload/client";
 import { AgentBrief } from "./agent-brief";
 import { ActionCard, OpenLink } from "./agent-card";
 import { ANY_FILE, FileMenu, PendingFiles, SentFiles } from "./agent-files";
-import { AgentMemory } from "./agent-memory";
+import { MissionSteps, Sources } from "./agent-mission";
+import { AgentSettings } from "./agent-settings";
 import type { BriefProps } from "./brief-view";
 import type { Agent } from "./use-agent";
 
@@ -149,6 +150,7 @@ function Reply({
   });
   return (
     <div className="flex flex-col gap-2.5">
+      <MissionSteps steps={message.mission ?? []} />
       {message.actions.map((card) => (
         // Une carte changée de texte ou d'état ailleurs repart de zéro.
         <ActionCard
@@ -174,6 +176,7 @@ function Reply({
         </Button>
       )}
       {text && <Said text={text} />}
+      <Sources list={message.result?.sources ?? []} />
       {links.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {links.map(({ ecran, href, titre }) => (
@@ -431,17 +434,20 @@ export function AgentPanel({
   agent,
   onClose,
   example,
+  settings = false,
 }: {
   agent: Agent;
   onClose: () => void;
   example?: AgentExample;
+  /** Ouverte sur ses réglages. */
+  settings?: boolean;
 }) {
   const who = useAssistant();
   const windowRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { closing, close } = usePhoneWindow(windowRef, onClose);
   const [phone] = useState(() => window.matchMedia(PHONE).matches);
-  const [memory, setMemory] = useState(false);
+  const [tuning, setTuning] = useState(settings);
   const messages = agent.thread?.messages ?? [];
   const last = messages.at(-1);
   // Messages déjà là à l'ouverture : le point du jour vient après eux, avant la suite.
@@ -466,7 +472,7 @@ export function AgentPanel({
     const seen = new ResizeObserver(down);
     seen.observe(content);
     return () => seen.disconnect();
-  }, [memory]);
+  }, [tuning]);
 
   const onNavigate = () => {
     if (phone) onClose();
@@ -474,7 +480,7 @@ export function AgentPanel({
   const { failure } = agent;
   const [trouble, setTrouble] = useState<string | null>(null);
   const [over, setOver] = useState(false);
-  const joins = !example && !memory && agent.thread?.joindre === true;
+  const joins = !example && !tuning && agent.thread?.joindre === true;
   const addFiles = (files: File[]) =>
     setTrouble(attachFiles(files, agent.attached, agent.setAttached));
   const brief: BriefProps = {
@@ -512,26 +518,35 @@ export function AgentPanel({
           </p>
         )}
         <header className="flex items-center gap-2.5 border-b border-border bg-surface pt-[max(0.625rem,env(safe-area-inset-top))] pr-2 pb-2.5 pl-4">
-          {memory ? (
+          {tuning ? (
             <>
               <span className="-ml-2">
-                <HeaderButton label={t.memory.back} onClick={() => setMemory(false)}>
+                <HeaderButton label={t.memory.back} onClick={() => setTuning(false)}>
                   <ArrowLeft aria-hidden="true" className="size-5" />
                 </HeaderButton>
               </span>
               <h2 className="min-w-0 flex-1 truncate font-sans text-base font-bold">
-                {t.memory.open}
+                {t.memory.open(who.name)}
               </h2>
             </>
           ) : (
             <>
-              <AssistantFace className="size-10" />
-              <div className="flex min-w-0 flex-1 flex-col">
-                <h2 className="font-sans text-base leading-tight font-bold">{who.name}</h2>
-                <p className="text-[0.8125rem] text-muted-foreground">{who.Votre}</p>
-              </div>
-              <HeaderButton label={t.memory.open} onClick={() => setMemory(true)}>
-                <BookmarkCheck aria-hidden="true" className="size-5" />
+              {/* Son portrait et son prénom ouvrent ses réglages, comme la roue. */}
+              <button
+                type="button"
+                onClick={() => setTuning(true)}
+                title={t.memory.open(who.name)}
+                className={`-my-1 -ml-2 flex min-w-0 flex-1 items-center gap-2.5 rounded-pill py-1 pl-2 text-left hover:bg-background ${focusRing}`}
+              >
+                <AssistantFace className="size-10" />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="text-base leading-tight font-bold">{who.name}</span>
+                  <span className="text-[0.8125rem] text-muted-foreground">{who.Votre}</span>
+                </span>
+                <span className="sr-only">{t.memory.open(who.name)}</span>
+              </button>
+              <HeaderButton label={t.memory.open(who.name)} onClick={() => setTuning(true)}>
+                <Settings aria-hidden="true" className="size-5" />
               </HeaderButton>
             </>
           )}
@@ -539,8 +554,13 @@ export function AgentPanel({
             <X aria-hidden="true" className="size-5" />
           </HeaderButton>
         </header>
-        {memory ? (
-          <AgentMemory agent={agent} onCleared={() => setMemory(false)} />
+        {tuning ? (
+          <AgentSettings
+            agent={agent}
+            hrefOf={list.hrefOf}
+            onNavigate={onClose}
+            onCleared={() => setTuning(false)}
+          />
         ) : (
           <>
             <div

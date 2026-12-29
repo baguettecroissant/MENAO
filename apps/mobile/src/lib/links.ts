@@ -106,6 +106,8 @@ export function sitePageForPath(link: string): string | null {
 export function appRouteForSitePath(link: string): Href | null {
   // « Choisir une heure » après un appel manqué (F-338) : le dossier, l'aide déjà ouverte.
   if (/^\/pro\/onboarding\/?\?aide=ouvrir$/.test(link)) return "/pro?aide=ouvrir";
+  // Message de l'assistante (F-472) : la discussion.
+  if (/^\/pro\/tableau-de-bord\/?\?assistante=1$/.test(link)) return "/pro-assistante";
   const path = link.split(/[?#]/)[0]?.replace(/\/+$/, "") || "/";
   for (const [pattern, route] of ROUTES) {
     const match = pattern.exec(path);

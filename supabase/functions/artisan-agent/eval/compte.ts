@@ -323,7 +323,11 @@ const EXPENSES = [
   ["Comptoir d'exemple", "Tube cuivre et raccords", 21_360, "2027-01-05", IDS.bain, null],
   ["Garage fictif", "Révision du fourgon", 38_900, "2027-01-04", null, "2027-01-20"],
   ["Comptoir d'exemple", "Mitigeur thermostatique", 14_200, "2026-12-15", IDS.mitigeur, null],
-].map(([supplier_name, title, total_ttc_cents, issued_on, chantier_id, due_on]) => ({
+].map(([supplier_name, title, total_ttc_cents, issued_on, chantier_id, due_on], i) => ({
+  id: id(`91${i + 1}`),
+  artisan_id: ARTISAN_ID,
+  total_ht_cents: Math.round(Number(total_ttc_cents) / 1.2),
+  total_tva_cents: Number(total_ttc_cents) - Math.round(Number(total_ttc_cents) / 1.2),
   supplier_name,
   title,
   total_ttc_cents,
@@ -361,6 +365,7 @@ const tenderLine = (
   price: number | null,
   option = false,
 ) => ({
+  id: id(`92${position}`),
   tender_id: TENDER,
   position,
   kind: "poste",
@@ -548,6 +553,22 @@ const TABLES: Record<string, Row[]> = {
     tenderLine(4, "1.4", "Création d'une douche à l'italienne", "u", 4, 117_850),
     tenderLine(5, "1.5", "Calorifugeage des réseaux", "ml", 30, null),
   ],
+  assistant_messages: [
+    ["artisan", "Le receveur de Camille, je le prends où ?", "2027-01-05"],
+    [
+      "assistante",
+      "Vous m'avez dit préférer un receveur extra-plat de 120 x 80, couleur ardoise. Il est en stock au Comptoir d'exemple.",
+      "2027-01-05",
+    ],
+  ].map(([role, content, day], i) => ({
+    id: id(`94${i}`),
+    artisan_id: ARTISAN_ID,
+    role,
+    content,
+    status: "terminee",
+    moment: null,
+    created_at: at(String(day), `10:0${i}`),
+  })),
   tender_documents: [{ tender_id: TENDER, name: "DPGF.xlsx" }],
   artisans: [
     {
@@ -791,7 +812,18 @@ function rpcs(
       a_rembourser: [],
       sans_facture: [],
       retenues: [],
-      virements_annonces: [],
+      virements_annonces: [
+        {
+          id: id("931"),
+          chantier_id: IDS.bain,
+          chantier: siteOf(IDS.bain)?.title,
+          client: "Camille Martin",
+          tranche: "demarrage",
+          due_key: "demarrage",
+          montant_cents: 316_800,
+          le: at("2027-01-11", "19:00"),
+        },
+      ],
     }),
     artisan_clients: () => clients(),
     artisan_chantier_detail: ({ p_chantier_id }) => {
@@ -978,7 +1010,7 @@ function query(rows: Row[], write?: (row: Row) => unknown) {
 
 /** Gestes qui se défont d'un toucher, comme en base (F-422). */
 const UNDOABLE = new Set(
-  "bloquer liberer absence retirer_absence jours_travaux pause client note_chantier note_visite rappel retirer_rappel retenir oublier appel_traite secretaire_pause depense equipe nouveau_chantier devis refaire_devis avenant reglages_devis ouvrage modifier_client horaires".split(
+  "bloquer liberer absence retirer_absence jours_travaux pause client note_chantier note_visite rappel retirer_rappel retenir oublier appel_traite secretaire_pause depense equipe nouveau_chantier devis refaire_devis avenant reglages_devis ouvrage modifier_client horaires decaler_travaux journal_client depense_payee corriger_depense appel_chantier prix_appel_offres".split(
     " ",
   ),
 );
@@ -1104,6 +1136,12 @@ export function fakeDatabase(position: TeamPosition): SupabaseClient {
           updated_at: NOW.toISOString(),
         });
         return null;
+      case "prix_appel_offres":
+        for (const poste of (args.postes ?? []) as Row[]) {
+          const line = table("tender_lines").find((l) => l.id === poste.id);
+          if (line) line.unit_price_ht_cents = poste.prix_cents;
+        }
+        return null;
       default:
         return null;
     }
@@ -1139,6 +1177,7 @@ export function fakeDatabase(position: TeamPosition): SupabaseClient {
         return { ...row, id: key };
       }),
     rpc: (name: string, args: Row = {}) => {
+      if (name === "assistant_lessons") return Promise.resolve({ data: [], error: null });
       if (name.startsWith("assistant_")) {
         return Promise.resolve({ data: settled(args), error: null });
       }
@@ -1164,5 +1203,15 @@ export const THREAD = {
       chantier: null,
     },
   ],
-  memoire: [{ id: id("601"), texte: "Pas de visite le vendredi après-midi" }],
+  memoire: [
+    { id: id("601"), texte: "Pas de visite le vendredi après-midi", sujet: "horaires" },
+    {
+      id: id("602"),
+      texte: "Tutoie Marc Fabre, un ami",
+      sujet: "client",
+      chantier_id: IDS.chauffeEau,
+      nom: "Marc Fabre",
+    },
+  ],
+  reglages: { apprendre: true, matin: true, soir: true, heure: 7 },
 };

@@ -13,9 +13,13 @@ import {
   AGENT_QUESTION_MAX_LENGTH,
   agentConfirms,
 } from "../../../packages/core/src/space-agent-tools.ts";
+import {
+  parseAgentMission,
+  parseAgentPreferences,
+} from "../../../packages/core/src/space-agent-memory.ts";
 import { assistantOf } from "../../../packages/core/src/secretary-voice.ts";
 import { parseTeamContext } from "../../../packages/core/src/team.ts";
-import { agentModel, llmConfig, logAiRuns } from "../_shared/ai.ts";
+import { agentModel, type AiRun, llmConfig, logAiRuns } from "../_shared/ai.ts";
 import { adminClient, json } from "../_shared/artisan.ts";
 import { fromApplication, withCors } from "../_shared/cors.ts";
 import { env } from "../_shared/env.ts";
@@ -23,8 +27,10 @@ import { loadAccount } from "./account.ts";
 import { type AgentOutcome, type AgentUsage, askAgent } from "./agent.ts";
 import { noteDesk } from "./note.ts";
 import { emptyTrash, filesDesk, keepFiles, recentFiles, takeFiles } from "./files.ts";
+import { learnFrom } from "./memory.ts";
 import {
   actionDesk,
+  actionText,
   type AgentThread,
   confirmable,
   heardBefore,
@@ -37,6 +43,9 @@ const MAX_PER_HOUR_USER = 60;
 const MAX_PER_HOUR = 1500;
 /** Demandes avec photos, vidéos ou documents, par personne : elles coûtent davantage. */
 const MAX_WITH_FILES_PER_HOUR = 25;
+/** Passages d'une longue mission, 90 secondes environ chacun (F-472). */
+const MAX_PASSAGES = 6;
+const HEARTBEAT_MS = 20_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 type Send = (event: Record<string, unknown>) => void;
@@ -68,6 +77,29 @@ function streamed(work: (send: Send) => Promise<void>): Response {
   });
 }
 
+/** Passe la suite d'une longue mission à un nouvel appel de la fonction, avec le jeton de la personne. */
+async function handOver(token: string, body: Record<string, unknown>): Promise<boolean> {
+  try {
+    const response = await fetch(`${env("SUPABASE_URL")}/functions/v1/artisan-agent`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        apikey: env("SUPABASE_ANON_KEY"),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(15_000),
+    });
+    // Son flux n'intéresse personne : l'écran relit le fil.
+    const streaming = response.headers.get("Content-Type")?.includes("event-stream") === true;
+    await response.body?.cancel();
+    return response.ok && streaming;
+  } catch (error) {
+    console.error("artisan-agent : suite", error instanceof Error ? error.name : "?");
+    return false;
+  }
+}
+
 Deno.serve(
   withCors(async (req) => {
     if (req.method !== "POST") return new Response(null, { status: 405 });
@@ -81,13 +113,25 @@ Deno.serve(
       question?: unknown;
       chantierId?: unknown;
       fichiers?: unknown;
+      /** Suite d'une longue mission, demandée par la fonction elle-même : réponse et passage. */
+      suite?: unknown;
+      passage?: unknown;
+      inApp?: unknown;
+      joins?: unknown;
     } | null;
-    const sent: AgentOutgoing[] | null = readAgentOutgoing(body?.fichiers, user.id);
+    const next =
+      typeof body?.suite === "string" && UUID.test(body.suite)
+        ? { id: body.suite, passage: Number(body.passage) }
+        : null;
+    if (next && !(next.passage >= 2 && next.passage <= MAX_PASSAGES)) {
+      return json({ status: "invalid" }, 400);
+    }
+    const sent: AgentOutgoing[] | null = next ? [] : readAgentOutgoing(body?.fichiers, user.id);
     if (!sent) return json({ status: "fichier" });
-    const question =
+    const written =
       (typeof body?.question === "string" ? spellMenao(body.question.trim()) : "") ||
       (sent.length > 0 ? agentFilesSentence(sent) : "");
-    if (question.length < 1 || question.length > AGENT_QUESTION_MAX_LENGTH) {
+    if (!next && (written.length < 1 || written.length > AGENT_QUESTION_MAX_LENGTH)) {
       return json({ status: "invalid" }, 400);
     }
     const llm = llmConfig();
@@ -100,7 +144,9 @@ Deno.serve(
     if (!place?.artisanId) return json({ status: "forbidden" }, 403);
     // Plafond de la personne d'abord : un compte qui insiste n'entame pas celui de tous.
     for (const [key, max] of [
-      [`artisan-agent:user:${user.id}`, MAX_PER_HOUR_USER],
+      next
+        ? [`artisan-agent:suite:${user.id}`, MAX_PER_HOUR_USER]
+        : [`artisan-agent:user:${user.id}`, MAX_PER_HOUR_USER],
       ["artisan-agent:all", MAX_PER_HOUR],
     ] as const) {
       const { data } = await admin.rpc("consume_rate_limit", {
@@ -123,7 +169,9 @@ Deno.serve(
     if (typeof files === "string") {
       return json({ status: files === "lourd" ? "fichier_lourd" : "fichier" });
     }
-    const asked = await asUser.rpc("assistant_ask", { p_question: question });
+    const asked = next
+      ? await asUser.rpc("assistant_continue", { p_message_id: next.id, p_passage: next.passage })
+      : await asUser.rpc("assistant_ask", { p_question: written });
     if (asked.error) {
       const { code } = asked.error;
       if (code === "55P03") return json({ status: "occupee" }, 409);
@@ -133,7 +181,19 @@ Deno.serve(
         code === "42501" ? 403 : 500,
       );
     }
-    const ids = asked.data as { question_id: string; reponse_id: string; artisan_id: string };
+    // Passage déjà pris, ou conversation effacée entre-temps.
+    if (!asked.data) return json({ status: "rien" });
+    const ids = asked.data as {
+      question_id: string;
+      reponse_id: string;
+      artisan_id: string;
+      question?: string;
+      mission?: unknown;
+    };
+    const question = next ? (ids.question ?? "") : written;
+    const passage = next?.passage ?? 1;
+    const inApp = next ? body?.inApp === true : fromApplication(req);
+    const joins = next ? body?.joins === true : body?.fichiers !== undefined;
 
     return streamed(async (send) => {
       send({ type: "debut", question_id: ids.question_id, reponse_id: ids.reponse_id });
@@ -141,10 +201,28 @@ Deno.serve(
       const usage: AgentUsage = { inputTokens: 0, outputTokens: 0 };
       const started = Date.now();
       const now = new Date();
+      const run = (failed: boolean): AiRun => ({
+        function_name: "artisan-agent",
+        model,
+        outcome: failed ? "erreur" : "ok",
+        latency_ms: Date.now() - started,
+        input_tokens: usage.inputTokens,
+        output_tokens: usage.outputTokens,
+      });
       const askNote = noteDesk(token ?? "");
       /** Chantiers dont le devis vient d'être écrit. */
       const quoted = new Set<string>();
       let outcome: AgentOutcome = { kind: "failed", reason: "invalid" };
+      /** Tant qu'il bat, l'écran sait que la réponse arrive (F-472). */
+      const alive = async () => {
+        await admin
+          .from("assistant_messages")
+          .update({ vu_at: new Date().toISOString() })
+          .eq("id", ids.reponse_id)
+          .eq("status", "en_cours");
+      };
+      const heart = setInterval(() => void alive().catch(() => undefined), HEARTBEAT_MS);
+      let study: (() => Promise<void>) | null = null;
       try {
         const kept = files.length
           ? keepFiles(admin, files, sent, {
@@ -173,7 +251,17 @@ Deno.serve(
         const before = thread.messages.filter(
           (m) => m.id !== ids.question_id && m.id !== ids.reponse_id,
         );
-        const recent = await recentFiles(admin, before, files, now);
+        /** Ce que les passages d'avant ont déjà fait. */
+        const earlier = next
+          ? (thread.messages.find((m) => m.id === ids.reponse_id)?.actions ?? [])
+          : [];
+        const recent = await recentFiles(
+          admin,
+          next ? thread.messages.filter((m) => m.id !== ids.reponse_id) : before,
+          files,
+          now,
+        );
+        const shown = next ? (recent.get(ids.question_id) ?? []) : files;
         await kept;
         const pieces = filesDesk({
           admin,
@@ -184,6 +272,8 @@ Deno.serve(
           recent,
         });
         const history = historyOf(before, account.refs, recent);
+        const near = new Set<string>();
+        let noted = false;
         const desk = actionDesk({
           admin,
           asUser,
@@ -192,12 +282,15 @@ Deno.serve(
           messageId: ids.reponse_id,
           refs: account.refs,
           known: before.flatMap((m) => m.actions),
+          earlier,
           confirmed: agentConfirms(question) ? confirmable(before, now) : new Set<string>(),
           learn: account.learn,
           files: pieces,
           onAction: (action) => {
             const written = action.kind === "devis" && action.status === "faite";
             const { chantier } = action.view;
+            if (chantier) near.add(chantier);
+            if (action.kind === "retenir") noted = true;
             if (written && chantier) quoted.add(chantier);
             send({ type: "action", action });
           },
@@ -206,6 +299,25 @@ Deno.serve(
           typeof body?.chantierId === "string" && UUID.test(body.chantierId)
             ? account.book.chantiers.get(body.chantierId)
             : undefined;
+        if (site) near.add(site.id);
+        const previous = before.findLast((m) => m.role === "artisan")?.content;
+        const reglages = parseAgentPreferences(thread.reglages);
+        // Base pas encore à jour : elle retient seulement ce qu'on lui demande.
+        study = async () => {
+          if (!reglages?.apprendre) return;
+          await learnFrom({
+            admin,
+            asUser,
+            llm,
+            userId: user.id,
+            artisanId: ids.artisan_id,
+            book: account.book,
+            refs: account.refs,
+            said: [previous, question].filter((x): x is string => Boolean(x)),
+            near,
+            kept: noted,
+          });
+        };
         outcome = await askAgent({
           client: llm.client,
           model,
@@ -217,13 +329,28 @@ Deno.serve(
             ? `L'artisan a sous les yeux le chantier [${account.refs.ref("chantier", site.id)}] ${site.title}${site.client ? ` (${site.client})` : ""}.`
             : "",
           question,
-          files,
+          files: shown,
           desk: pieces,
-          inApp: fromApplication(req),
-          joins: body?.fichiers !== undefined,
-          asked: [before.findLast((m) => m.role === "artisan")?.content, question]
-            .filter(Boolean)
-            .join("\n"),
+          inApp,
+          joins,
+          web: env("AI_AGENT_WEB") !== "non",
+          canRelay: reglages !== null && passage < MAX_PASSAGES,
+          ...(next
+            ? {
+                mission: {
+                  steps: parseAgentMission(ids.mission),
+                  done: earlier.map((a) => actionText(a, account.refs)).join("\n"),
+                },
+              }
+            : {}),
+          onMission: async (etapes) => {
+            send({ type: "mission", etapes });
+            await admin
+              .from("assistant_messages")
+              .update({ mission: etapes, vu_at: new Date().toISOString() })
+              .eq("id", ids.reponse_id);
+          },
+          asked: [previous, question].filter(Boolean).join("\n"),
           following: (before.findLast((m) => m.role === "assistante")?.actions ?? []).map(
             (a) => a.kind,
           ),
@@ -240,6 +367,21 @@ Deno.serve(
           error instanceof Error ? error.name : "?",
         );
       }
+      clearInterval(heart);
+      if (outcome.kind === "relay") {
+        await logAiRuns(admin, [run(false)]);
+        const taken = await handOver(token ?? "", {
+          suite: ids.reponse_id,
+          passage: passage + 1,
+          inApp,
+          joins,
+        });
+        if (taken) {
+          await Promise.all([...quoted].map(askNote));
+          return;
+        }
+        outcome = { kind: "failed", reason: "timeout" };
+      }
       const failed = outcome.kind === "failed";
       const content = outcome.kind === "answer" ? outcome.text : "";
       const result = outcome.kind === "answer" ? outcome.result : null;
@@ -248,16 +390,7 @@ Deno.serve(
           .from("assistant_messages")
           .update({ status: failed ? "echec" : "terminee", content, result })
           .eq("id", ids.reponse_id),
-        logAiRuns(admin, [
-          {
-            function_name: "artisan-agent",
-            model,
-            outcome: failed ? "erreur" : "ok",
-            latency_ms: Date.now() - started,
-            input_tokens: usage.inputTokens,
-            output_tokens: usage.outputTokens,
-          },
-        ]),
+        logAiRuns(admin, [run(failed)]),
       ]);
       send({
         type: "fin",
@@ -266,8 +399,19 @@ Deno.serve(
         content,
         result,
       });
+      // Longue mission : il a sans doute rangé son téléphone.
+      if (passage > 1 && !failed) {
+        await admin.rpc("assistant_mission_done", { p_message_id: ids.reponse_id });
+      }
       // Devis écrit : sa note technique se prépare pendant que l'artisan le relit.
-      await Promise.all([...quoted].map(askNote));
+      await Promise.all([
+        ...[...quoted].map(askNote),
+        failed
+          ? null
+          : study?.().catch((error: unknown) => {
+              console.error("agent-memory :", error instanceof Error ? error.name : "?");
+            }),
+      ]);
       await emptyTrash(admin).catch(() => undefined);
     });
   }),
