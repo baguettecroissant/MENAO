@@ -2,7 +2,6 @@ import {
   artisanVisibility,
   availabilityStatus,
   CHARTER_VERSION,
-  clientsAwaitingQuote,
   documentsToRenew,
   ENGAGEMENT_VERSION,
   parisToday,
@@ -15,13 +14,12 @@ import {
   type VisibilityCondition,
 } from "@menao/core";
 import { EXAMPLE_BADGES, examplesActive } from "./examples";
-import { loadArtisanChantiers } from "./pro-chantiers";
 import { countReviewsToAnswer } from "./pro-reviews";
 import { loadProfileHub } from "./profile-hub";
 import { loadSecretaryTodo } from "./secretary";
 import { supabase } from "./supabase";
 
-export type ProMenuBadge = "quotes" | "reviews" | "secretary" | "company";
+export type ProMenuBadge = "reviews" | "secretary" | "company";
 
 export type ProMenu = {
   /** Nom sur la plaque. */
@@ -54,9 +52,8 @@ type Context = {
 };
 
 /**
- * Menu ☰ de l'artisan (F-455), comme celui du site (ADR 0614) : le nom de l'entreprise, l'état de sa
- * fiche et ce qui attend dans chaque rubrique. Les demandes et les messages ont déjà leur compteur
- * (`useUnread`). Null : lecture impossible.
+ * Feuille du compte de l'artisan (F-456) : le nom de l'entreprise, l'état de sa fiche et ce qui
+ * attend dans ses rubriques. Les demandes et les messages ont déjà leur compteur (`useUnread`). Null : lecture impossible.
  */
 export async function loadProMenu(): Promise<ProMenu | null> {
   if (examplesActive()) {
@@ -68,7 +65,6 @@ export async function loadProMenu(): Promise<ProMenu | null> {
       visibility: null,
       example: true,
       badges: {
-        quotes: EXAMPLE_BADGES.quotes,
         reviews: EXAMPLE_BADGES.reviews,
         secretary: secretary?.count ?? 0,
         company: 0,
@@ -84,8 +80,7 @@ export async function loadProMenu(): Promise<ProMenu | null> {
   const artisan = context?.artisan;
   if (!context || !team || !artisan) return null;
   const { position } = team;
-  const [chantiers, reviews, secretary] = await Promise.all([
-    teamCan(position, "money") ? loadArtisanChantiers() : [],
+  const [reviews, secretary] = await Promise.all([
     teamCan(position, "storefront") ? countReviewsToAnswer() : 0,
     teamCan(position, "secretary") ? loadSecretaryTodo() : null,
   ]);
@@ -118,9 +113,6 @@ export async function loadProMenu(): Promise<ProMenu | null> {
         : null,
     example: false,
     badges: {
-      quotes: clientsAwaitingQuote(
-        (chantiers ?? []).map((c) => ({ status: c.status, particulierId: c.particulier_id })),
-      ),
       reviews,
       secretary: secretary?.count ?? 0,
       company: teamCan(position, "dossier") ? documentsToRenew(context.documents ?? []).length : 0,

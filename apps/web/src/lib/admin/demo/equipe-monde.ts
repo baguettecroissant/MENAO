@@ -1,5 +1,5 @@
 import {
-  COMMERCIAL_SECTORS,
+  COMMERCIAL_TERRITORIES,
   RECRUITMENT_PUBLISHED_RATES,
   addDays,
   addMonths,
@@ -61,7 +61,7 @@ export type DemoAdvisor = {
 };
 
 const zoneOf = (sector: number) => [
-  ...(COMMERCIAL_SECTORS.find((s) => s.number === sector)?.postalCodes ?? []),
+  ...(COMMERCIAL_TERRITORIES.find((s) => s.number === sector)?.postalCodes ?? []),
 ];
 
 const ready: Onboarding = {

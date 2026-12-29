@@ -173,7 +173,9 @@ export function HomeBar({ badges }: { badges: Badges }) {
           <Fragment key={item.href}>
             {index === 2 && (
               <Link href={START} aria-label={c.top.start} className="wk-plus">
-                <Plus aria-hidden="true" className="size-7" strokeWidth={2.4} />
+                <span aria-hidden="true" className="wk-plus-sign">
+                  <Plus strokeWidth={2.4} />
+                </span>
               </Link>
             )}
             <Link

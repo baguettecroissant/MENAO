@@ -128,11 +128,13 @@ export function CompanyView({
   return (
     // Largeur mesurée sur la page, menu déduit : sur iPad debout, les groupes passent l'un sous l'autre.
     <main className="@container flex-1">
-      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 pt-5 pb-10 sm:px-6 @2xl:pt-8">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 pt-5 pb-10 max-lg:pt-16 sm:px-6 lg:@2xl:pt-8">
         <header className="flex flex-wrap items-center gap-x-5 gap-y-4 @2xl:gap-x-6">
           <Logo url={company.logoUrl} name={company.name} />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h1 className="text-[1.75rem] leading-[1.05] @2xl:text-[2.5rem]">{company.name}</h1>
+            <h1 data-clear className="text-[1.75rem] leading-[1.05] @2xl:text-[2.5rem]">
+              {company.name}
+            </h1>
             <Identity company={company} />
           </div>
           {(company.verified || logoHref) && (

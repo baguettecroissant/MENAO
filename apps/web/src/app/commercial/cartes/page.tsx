@@ -17,25 +17,23 @@ const t = fr.commercialSpace.cards;
 export const metadata: Metadata = { title: `${t.title} — MENAO`, robots: { index: false } };
 
 /**
- * Cartes du commercial (ADR 0205, « Carte du commercial avec son code » du kit terrain) : nom,
- * « Conseiller MENAO », téléphone, code et QR code d'inscription, sur la carte « Nice » qui n'est
- * qu'à eux (ADR 0549). Planche A4 imprimée depuis le navigateur, hors de la coque de l'espace.
+ * Carte de visite du commercial (ADR 0205, 0608) : la même que celle remise à l'imprimeur, avec son
+ * nom, son téléphone, son adresse et le QR code de sa page. Planche A4 imprimée depuis le
+ * navigateur, hors de la coque de l'espace.
  */
 export default async function CommercialCardsPage() {
   const space = await getCommercialSpace("/commercial/cartes");
   const { commercial } = space;
   const link = signupLink(space, env.NEXT_PUBLIC_SITE_URL);
-  const name =
-    [space.account.firstName, space.account.lastName].filter(Boolean).join(" ").trim() ||
-    commercial?.nom ||
-    "";
-  const qr = link ? qrSvg(link, { withCompact: true }) : null;
+  const qr = link ? qrSvg(link) : null;
+  const { firstName, lastName } = space.account;
   const card = commercial && {
-    name,
-    role: `${t.role} · ${t.codeLine(commercial.code)}`,
+    firstName: firstName || commercial.nom,
+    lastName: firstName ? lastName : null,
     phone: space.phone ? formatPhone(space.phone) : null,
+    email: space.email,
   };
-  const texts = { qrAlt: fr.commercialSpace.code.qrAlt, scan: t.scan };
+  const texts = { ...t.card, qrAlt: fr.commercialSpace.code.qrAlt };
   const faces = fr.pro.businessCards.faces;
   const recto = card && qr && <AdvisorCard card={card} qr={qr} texts={texts} />;
   const verso = card && qr && <AdvisorCard face="verso" card={card} qr={qr} texts={texts} />;

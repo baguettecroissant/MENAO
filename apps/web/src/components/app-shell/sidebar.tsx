@@ -1,110 +1,65 @@
 "use client";
 
-import { LifeBuoy, PanelLeftClose, PanelLeftOpen, UserPlus } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo, LogoMark } from "@/components/brand/logo";
-import { NotificationBell } from "@/components/notifications/notification-bell";
 import { fr } from "@/i18n/fr";
 import type { ShellAccount } from "@/lib/client/shell";
 import { AccountMenu } from "./account-menu";
 import {
   ACCOUNT_LINKS,
-  COMMERCIAL_SIGNUP,
   SPACE_HOME,
   isActive,
   navFor,
   type Badges,
   type NavItem,
-  type Space,
 } from "./nav-config";
 
 const t = fr.appShell;
 
 /**
- * Contenu du menu latéral (ADR 0035) : logo et espace, rubriques avec compteurs d'éléments à
- * traiter, état de visibilité de l'artisan, aide et compte. « collapsed » : barre d'icônes.
+ * Contenu du menu latéral du back-office (ADR 0035) : logo, rubriques avec compteurs d'éléments à
+ * traiter, compte. Les autres espaces ont le leur. « collapsed » : barre d'icônes.
  */
 export function SidebarContent({
-  space,
   badges,
   account,
   collapsed = false,
   role = account?.role,
-  onToggle,
 }: {
-  space: Exclude<Space, "client" | "pro" | "exemples">;
   badges: Badges;
   account: ShellAccount | null;
   collapsed?: boolean;
   /** Rôle du compte, pour les rubriques du back-office (le tiroir n'affiche pas le compte). */
   role?: string | null;
-  /**
-   * Espaces sans barre du haut sur ordinateur (ADR 0262) : le bouton qui replie le menu passe
-   * dans son en-tête, et la cloche des notifications dans son pied.
-   */
-  onToggle?: () => void;
 }) {
   const pathname = usePathname();
-  const sections = navFor(space, role);
+  const sections = navFor("admin", role);
   return (
     <div className="flex h-full flex-col">
       <div
         className={`flex shrink-0 border-b border-border ${
           collapsed
-            ? `flex-col items-center justify-center gap-2 ${onToggle ? "py-3" : "h-16"}`
-            : `h-16 items-center ${onToggle ? "gap-2 pr-2 pl-5" : "gap-2.5 px-5"}`
+            ? "h-16 flex-col items-center justify-center gap-2"
+            : "h-16 items-center gap-2.5 px-5"
         }`}
       >
         <Link
-          href={SPACE_HOME[space] as Route}
-          aria-label={`MENAO, ${t.spaces[space]}`}
+          href={SPACE_HOME.admin as Route}
+          aria-label={`MENAO, ${t.spaces.admin}`}
           className="rounded-md focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
         >
-          {collapsed ? (
-            <LogoMark className="size-8" />
-          ) : (
-            // Avec le bouton de repli, la ligne tient dans les 17 rem du menu.
-            <Logo className={onToggle ? "text-[1.25rem]" : ""} />
-          )}
+          {collapsed ? <LogoMark className="size-8" /> : <Logo />}
         </Link>
         {!collapsed && (
           <span className="rounded-chip bg-primary-soft px-2 py-1 text-xs font-semibold whitespace-nowrap text-primary-strong">
-            {onToggle ? t.spacesShort[space] : t.spaces[space]}
+            {t.spaces.admin}
           </span>
-        )}
-        {onToggle && (
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-label={collapsed ? t.expand : t.collapse}
-            aria-pressed={collapsed}
-            title={collapsed ? t.expand : t.collapse}
-            className={`inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${collapsed ? "" : "ml-auto"}`}
-          >
-            {collapsed ? (
-              <PanelLeftOpen aria-hidden="true" className="size-5" />
-            ) : (
-              <PanelLeftClose aria-hidden="true" className="size-5" />
-            )}
-          </button>
         )}
       </div>
 
-      <nav aria-label={t.nav[space]} className="flex-1 overflow-y-auto px-3 py-4">
-        {space === "commercial" && (
-          // « Inscrire un artisan » en tête du menu (ADR 0427).
-          <Link
-            href={COMMERCIAL_SIGNUP.href as Route}
-            title={collapsed ? COMMERCIAL_SIGNUP.label : undefined}
-            aria-current={isActive(COMMERCIAL_SIGNUP, pathname) ? "page" : undefined}
-            className={`mb-4 flex min-h-13 items-center justify-center gap-2.5 rounded-full bg-primary font-semibold text-white shadow-[0_8px_20px_rgb(72_105_246/0.3)] transition-colors hover:bg-primary-strong focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none ${collapsed ? "px-0" : "px-4"}`}
-          >
-            <UserPlus aria-hidden="true" className="size-5 shrink-0" />
-            {!collapsed && COMMERCIAL_SIGNUP.label}
-          </Link>
-        )}
+      <nav aria-label={t.nav.admin} className="flex-1 overflow-y-auto px-3 py-4">
         {sections.map((section, index) => (
           <div key={section.label ?? index} className="mb-4 last:mb-0">
             {section.label &&
@@ -132,21 +87,10 @@ export function SidebarContent({
       </nav>
 
       <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-2.5">
-        {onToggle && <NotificationBell variant="sidebar" collapsed={collapsed} />}
-        {space === "commercial" && (
-          <Link
-            href="/commercial/aide"
-            title={collapsed ? t.help : undefined}
-            className={`flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${collapsed ? "justify-center px-0" : ""}`}
-          >
-            <LifeBuoy aria-hidden="true" className="size-5 shrink-0" />
-            <span className={collapsed ? "sr-only" : ""}>{t.help}</span>
-          </Link>
-        )}
         {account && (
           <AccountMenu
             account={account}
-            links={ACCOUNT_LINKS[space]}
+            links={ACCOUNT_LINKS.admin}
             variant="sidebar"
             collapsed={collapsed}
           />

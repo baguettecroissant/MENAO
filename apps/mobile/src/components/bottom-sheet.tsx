@@ -66,6 +66,7 @@ export function BottomSheet({
   title,
   closeLabel,
   large = false,
+  heading,
   children,
 }: {
   visible: boolean;
@@ -76,6 +77,8 @@ export function BottomSheet({
   closeLabel: string;
   /** Menu « + » (F-455) : grand titre sur papier clair. */
   large?: boolean;
+  /** À la place du titre écrit (plaque de l'entreprise). */
+  heading?: ReactNode;
   children: ReactNode;
 }) {
   // Comme un appui à côté : une saisie en cours n'est pas perdue.
@@ -146,9 +149,13 @@ export function BottomSheet({
                 <View style={styles.top}>
                   <View style={styles.handle} />
                   <View style={styles.head}>
-                    <Text role="heading" style={[styles.title, large && styles.largeTitle]}>
-                      {title}
-                    </Text>
+                    {heading ? (
+                      <View style={styles.heading}>{heading}</View>
+                    ) : (
+                      <Text role="heading" style={[styles.title, large && styles.largeTitle]}>
+                        {title}
+                      </Text>
+                    )}
                     <Pressable role="button" hitSlop={12} onPress={onClose}>
                       <Text style={styles.close}>{closeLabel}</Text>
                     </Pressable>
@@ -192,6 +199,7 @@ const styles = StyleSheet.create({
   },
   head: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
   title: { flex: 1, fontFamily: font.display, fontSize: 18, color: colors.foreground },
+  heading: { flex: 1 },
   largeTitle: { fontSize: 23, lineHeight: 28, letterSpacing: -0.6 },
   close: { fontFamily: font.regular, fontSize: 14, color: colors["muted-foreground"] },
 });

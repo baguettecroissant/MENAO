@@ -16,7 +16,7 @@ import { BlueWash } from "@/components/client-space-kit";
 import { DeskFrame, deskStyles, useDesk, useDeskTop } from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
-import { useScreenEdges, useUnderTopBar } from "./top-edge";
+import { useInTab, useScreenEdges } from "./top-edge";
 import { FramedInput } from "./framed-input";
 import { KeyboardShift } from "./keyboard";
 import { Skeleton, Tappable } from "./motion";
@@ -79,7 +79,7 @@ export function Screen({
 }) {
   const insets = useSafeAreaInsets();
   // Onglets de l'artisan : la barre du haut, fixe, couvre déjà la barre d'état (F-455).
-  const under = useUnderTopBar();
+  const inTab = useInTab();
   const edges = useScreenEdges();
   // Inscription de l'artisan : la chemise bleue ouverte sur l'établi (F-444).
   const desk = useDesk();
@@ -114,7 +114,7 @@ export function Screen({
           styles.screen,
           centered && styles.centered,
           desk ? { ...styles.desk, paddingTop: deskTop } : null,
-          { paddingBottom: spacing(desk || under ? 10 : 5) },
+          { paddingBottom: spacing(desk || inTab ? 10 : 5) },
         ]}
         keyboardShouldPersistTaps="handled"
         // Le contenu défile au-dessus du clavier : un bouton sous le champ reste joignable ; avec
@@ -151,8 +151,8 @@ export function Screen({
           style={[
             styles.footer,
             desk && [deskStyles.footer, styles.deskFooter],
-            // Au-dessus de la barre du bas : seule la bosse du « + » dépasse, pas la zone du téléphone.
-            { paddingBottom: under ? spacing(7) : insets.bottom + spacing(3) },
+            // Au-dessus de la barre du bas : seul le portrait de Manon dépasse, pas la zone du téléphone.
+            { paddingBottom: inTab ? spacing(7) : insets.bottom + spacing(3) },
           ]}
         >
           {footer}

@@ -279,7 +279,7 @@ export const fr = {
       print: "Cartes et mémo à imprimer",
       whatsappMessage: (link: string) =>
         `Bonjour, voici le lien pour vous inscrire sur MENAO avec votre conseiller : ${link}`,
-      cards: "Cartes à imprimer",
+      cards: "Ma carte de visite",
       memo: "Mémo pour l'artisan",
     },
     signups: {
@@ -311,18 +311,21 @@ export const fr = {
       open: "Ouvrir le guide terrain",
     },
     cards: {
-      title: "Cartes à imprimer",
+      title: "Ma carte de visite",
       intro:
-        "Votre carte, avec votre code et le QR code d'inscription : pour l'artisan qui préfère s'inscrire plus tard.",
+        "La même que vos cartes imprimées. Le QR code ouvre votre page : l'artisan enregistre votre contact et s'inscrit avec vous.",
       printHint: (cards: number) =>
         `${cards} cartes de 85 × 55 mm par feuille A4 : imprimez à 100 %, sans mise à l'échelle.`,
       print: "Imprimer la planche",
       // « Cartes et mémo » réunis dans Outils (lot 106, ADR 0453).
       memo: "Le mémo à laisser à l'artisan",
       back: "Outils",
-      role: "Conseiller MENAO",
-      codeLine: (code: string) => `Code ${code}`,
-      scan: "Inscription des artisans",
+      // Textes de la carte remise à l'imprimeur, mot pour mot.
+      card: {
+        role: "Agent commercial",
+        invite: ["Artisans,", "inscrivez-vous"],
+        site: "menao.fr",
+      },
       unavailable: "Vos cartes seront disponibles quand votre accès sera actif.",
       previewLabel: "Aperçu de votre carte",
     },
@@ -388,6 +391,16 @@ export const fr = {
       next: "Page suivante",
       pageOf: (page: number, pages: number) => `Page ${page} sur ${pages}`,
       followedByOther: "Suivi par un collègue",
+      // L'équipe voit où en est chaque entreprise, et avec qui (ADR 0625).
+      followedBy: (name: string) => `Suivi par ${name}`,
+      stepBy: (step: string, name: string) => `${step} · ${name}`,
+      stepsLabel: "Mes prospects par étape",
+      steps: {
+        a_contacter: "À contacter",
+        rdv_pris: "RDV pris",
+        demo_faite: "Démo faite",
+        pas_interesse: "Refus",
+      } as Record<string, string>,
       free: "Libre",
       rge: "RGE",
       nextAction: (date: string) => `Relance : ${date}`,
@@ -443,6 +456,15 @@ export const fr = {
       rge: "Qualifié RGE",
       followedByOther:
         "Ce prospect est suivi par un collègue. Pour éviter deux visites, voyez avec l'équipe avant de le démarcher.",
+      // Ce qu'un collègue a déjà fait ici (ADR 0625).
+      withOther: {
+        a_contacter: (name: string) => `${name} s'en occupe déjà`,
+        rdv_pris: (name: string) => `${name} a déjà un rendez-vous`,
+        demo_faite: (name: string) => `${name} a déjà fait la démo`,
+        pas_interesse: (name: string) => `Déjà contacté par ${name} : pas intéressé`,
+      } as Record<string, (name: string) => string>,
+      withOtherHint: (name: string) =>
+        `Voyez avec ${name} avant d'y retourner : l'artisan ne sera pas démarché deux fois.`,
       follow: "Suivre ce prospect",
       followHint: "Il apparaîtra dans « Mes prospects », avec vos relances.",
       followTitle: "Mon suivi",
@@ -1779,7 +1801,7 @@ export const fr = {
         },
         training: { title: "M'entraîner", hint: "Un artisan joué par l'IA, noté sur 20" },
         guide: { title: "Guide terrain", hint: "Les rubriques à connaître avant de partir" },
-        cards: { title: "Cartes et mémo", hint: "Votre code et votre QR code sur papier" },
+        cards: { title: "Ma carte de visite", hint: "Votre QR code, à montrer ou imprimer" },
         memo: { title: "Mémo pour l'artisan", hint: "La feuille à lui laisser" },
         announcements: { title: "Annonces", hint: "Les nouvelles de l'équipe MENAO" },
         challenge: { title: "Défi d'équipe", hint: "L'objectif commun du moment" },
@@ -5714,14 +5736,6 @@ export const fr = {
       exemples: "Exemples",
       commercial: "Espace commercial",
     },
-    /** Étiquette du menu quand le bouton de repli la côtoie (ADR 0262). */
-    spacesShort: {
-      client: "Espace client",
-      pro: "Espace pro",
-      admin: "Back-office",
-      exemples: "Exemples",
-      commercial: "Commercial",
-    },
     nav: {
       client: "Navigation de mon espace",
       pro: "Navigation de l'espace pro",
@@ -5744,6 +5758,9 @@ export const fr = {
       growth: "Croissance",
       system: "Système",
     },
+    /** Rond du compte, sur téléphone : tout ce qui n'est pas dans la barre du bas (F-456). */
+    more: "Mon compte et mes rubriques",
+    close: "Fermer",
     /** Barre du bas de l'espace artisan, sur téléphone (F-454). */
     bar: { label: "Rubriques principales", add: "Ajouter" },
     help: "Aide et support",
@@ -16836,6 +16853,10 @@ export const fr = {
           message: "Message",
           withRcPro: "Demander aussi la RC Pro",
           withRcProHint: "Souvent chez le même assureur.",
+          // Conseiller en copie (F-463, ADR 0626).
+          advisor: (name: string) => `Mettre ${name} en copie`,
+          advisorHint: (email: string) =>
+            `Votre conseiller reçoit aussi la réponse et vous aide à finir. ${email}`,
           privacy:
             "Le message part de votre messagerie, à votre nom : MENAO ne l'envoie pas à votre place.",
           send: "Envoyer avec ma messagerie",
@@ -21640,6 +21661,9 @@ export const fr = {
         attente_client: "On attend le client",
         termines: "Terminés",
       },
+      // Téléphone (F-456, ADR 0619) : les demandes au début et à la fin de la page.
+      newRequests: "Nouvelles demandes",
+      allRequests: "Toutes les demandes",
       count: (n: number) => `${n} chantier${n > 1 ? "s" : ""}`,
       stageShort: (n: number, total: number) => `${n} sur ${total}`,
       progress: "Avancement",

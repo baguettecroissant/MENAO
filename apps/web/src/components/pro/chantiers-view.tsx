@@ -5,14 +5,16 @@ import {
   artisanStage,
   CHANTIER_GROUPS,
   groupChantiers,
+  inboxGroups,
   type ArtisanStage,
   type ChantierTask,
 } from "@menao/core";
-import { CircleCheck, Search, SlidersHorizontal } from "lucide-react";
+import { CircleCheck, Inbox, Search, SlidersHorizontal } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { fr } from "@/i18n/fr";
 import { ChantierRows, type ChantierExtras, type ChantierListItem } from "./chantier-rows";
-import { Fold, FoldGroup } from "./fold";
+import { Fold, FoldGroup, FoldRow } from "./fold";
+import { InboxList, type InboxItem } from "./inbox-list";
 
 const t = fr.proLive.chantiers;
 const l = fr.pro.worklists;
@@ -35,11 +37,13 @@ const matches = (r: ChantierListItem, needle: string) =>
 /**
  * Page « Chantiers » (F-18), simplifiée (F-454, ADR 0616) : les chantiers rangés par qui doit agir
  * (groupChantiers, @menao/core) — à vous de jouer, en cours et à venir, on attend le client,
- * terminés (repliés). Filtres par étape et recherche en tête ; sur téléphone, derrière deux boutons.
+ * terminés (repliés). Filtres par étape et recherche en tête ; sur téléphone, derrière deux boutons,
+ * entre les nouvelles demandes et la ligne qui les ouvre toutes (F-456, ADR 0619).
  * Même vue pour les vrais chantiers et les exemples.
  */
 export function ChantiersView({
   rows,
+  requests = [],
   now,
   can,
   base,
@@ -49,6 +53,8 @@ export function ChantiersView({
   ...extras
 }: ChantierExtras & {
   rows: readonly ChantierListItem[];
+  /** Demandes reçues, montrées sur téléphone, où elles n'ont pas de rubrique dans la barre. */
+  requests?: readonly InboxItem[];
   now: Date;
   /** Gestes permis par la place dans l'équipe ; tous par défaut. */
   can?: (task: ChantierTask) => boolean;
@@ -73,9 +79,34 @@ export function ChantiersView({
 
   const toggle = (name: "recherche" | "filtres") => {
     const next = tool === name ? null : name;
+    if (tool === "recherche") setQuery("");
     setTool(next);
     if (next === "recherche") requestAnimationFrame(() => search.current?.focus());
   };
+
+  const asks = inboxGroups(requests, now).open;
+  // Une recherche ou un filtre en cours : seulement les chantiers, sans les demandes autour.
+  const sorting = tool !== null || needle !== "" || filter !== "tous";
+  const folded = (group: (typeof CHANTIER_GROUPS)[number]) =>
+    group === "termines" && filter === "tous" && !needle;
+  // Téléphone : les deux boutons sur la ligne du premier groupe, sur la leur quand il n'y en a pas.
+  const first = CHANTIER_GROUPS.find((group) => groups[group].length > 0);
+  const tools = (
+    <div className="ml-auto flex gap-2 lg:hidden">
+      <RoundButton
+        label={l.searchLabel}
+        icon={Search}
+        pressed={tool === "recherche" || needle !== ""}
+        onClick={() => toggle("recherche")}
+      />
+      <RoundButton
+        label={t.filtersLabel}
+        icon={SlidersHorizontal}
+        pressed={tool === "filtres" || filter !== "tous"}
+        onClick={() => toggle("filtres")}
+      />
+    </div>
+  );
 
   return (
     <main className="flex-1">
@@ -85,48 +116,38 @@ export function ChantiersView({
             {fr.pro.chantiers.title}
           </h1>
           {!empty && (
-            <>
-              <div className="flex gap-2 sm:hidden">
-                <RoundButton
-                  label={l.searchLabel}
-                  icon={Search}
-                  pressed={tool === "recherche" || needle !== ""}
-                  onClick={() => toggle("recherche")}
-                />
-                <RoundButton
-                  label={t.filtersLabel}
-                  icon={SlidersHorizontal}
-                  pressed={tool === "filtres" || filter !== "tous"}
-                  onClick={() => toggle("filtres")}
-                />
-              </div>
-              <label
-                className={`flex h-12 items-center gap-2.5 rounded-pill border border-border bg-surface px-5 focus-within:ring-4 focus-within:ring-primary/20 max-sm:w-full sm:w-72 lg:w-[20.5rem] ${
-                  tool === "recherche" || needle ? "" : "max-sm:hidden"
-                }`}
-              >
-                <Search aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-                <span className="sr-only">{l.searchLabel}</span>
-                <input
-                  ref={search}
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={l.search}
-                  className="min-w-0 flex-1 bg-transparent text-base text-foreground text-ellipsis outline-none placeholder:text-muted-foreground"
-                />
-              </label>
-            </>
+            <label
+              className={`flex h-12 items-center gap-2.5 rounded-pill border border-border bg-surface px-5 focus-within:ring-4 focus-within:ring-primary/20 w-full lg:w-[20.5rem] ${
+                tool === "recherche" || needle ? "" : "max-lg:hidden"
+              }`}
+            >
+              <Search aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+              <span className="sr-only">{l.searchLabel}</span>
+              <input
+                ref={search}
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={l.search}
+                className="min-w-0 flex-1 bg-transparent text-base text-foreground text-ellipsis outline-none placeholder:text-muted-foreground"
+              />
+            </label>
           )}
         </div>
         {notice}
+        {asks.length > 0 && !sorting && (
+          <section aria-labelledby="nouvelles-demandes" className="flex flex-col gap-3 lg:hidden">
+            <GroupTitle id="nouvelles-demandes" title={t.newRequests} count={asks.length} strong />
+            <InboxList rows={asks} now={now} base={base} example={example} label={t.newRequests} />
+          </section>
+        )}
         {empty ?? (
           <>
             <div
               role="group"
               aria-label={t.filtersLabel}
               className={`flex flex-wrap gap-2 ${
-                tool === "filtres" || filter !== "tous" ? "" : "max-sm:hidden"
+                tool === "filtres" || filter !== "tous" ? "" : "max-lg:hidden"
               }`}
             >
               {(["tous", ...ARTISAN_STAGES] as const).map((f) =>
@@ -153,10 +174,9 @@ export function ChantiersView({
                 {needle ? l.noMatch : t.noMatch}
               </p>
             )}
+            {(!first || folded(first)) && tools}
             {CHANTIER_GROUPS.map((group) =>
-              groups[group].length === 0 ? null : group === "termines" &&
-                filter === "tous" &&
-                !needle ? (
+              groups[group].length === 0 ? null : folded(group) ? (
                 <FoldGroup key={group}>
                   <Fold
                     icon={CircleCheck}
@@ -173,21 +193,15 @@ export function ChantiersView({
                   aria-labelledby={`groupe-${group}`}
                   className="flex flex-col gap-3"
                 >
-                  <h2
-                    id={`groupe-${group}`}
-                    className="flex items-center gap-2.5 px-0.5 text-[1.25rem] sm:text-[1.375rem]"
-                  >
-                    {t.groups[group]}
-                    <span
-                      className={`font-sans text-[0.9375rem] font-semibold tracking-normal tabular-nums ${
-                        group === "a_vous"
-                          ? "grid h-6 min-w-6 place-items-center rounded-full bg-ink px-1.5 text-sm text-surface"
-                          : "text-muted-foreground"
-                      }`}
-                    >
-                      {groups[group].length}
-                    </span>
-                  </h2>
+                  <div className="flex items-center">
+                    <GroupTitle
+                      id={`groupe-${group}`}
+                      title={t.groups[group]}
+                      count={groups[group].length}
+                      strong={group === "a_vous"}
+                    />
+                    {group === first && tools}
+                  </div>
                   <div className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
                     <ChantierRows rows={groups[group]} labelledBy={`groupe-${group}`} {...list} />
                   </div>
@@ -196,8 +210,46 @@ export function ChantiersView({
             )}
           </>
         )}
+        {requests.length > 0 && !sorting && (
+          <FoldGroup className="lg:hidden">
+            <FoldRow
+              icon={Inbox}
+              title={t.allRequests}
+              detail={fr.proLive.requests.doneCount(requests.length)}
+              href={`${base ?? "/pro"}/demandes`}
+            />
+          </FoldGroup>
+        )}
       </div>
     </main>
+  );
+}
+
+/** Titre d'un groupe et son nombre, plein quand c'est à l'artisan d'agir. */
+function GroupTitle({
+  id,
+  title,
+  count,
+  strong,
+}: {
+  id: string;
+  title: string;
+  count: number;
+  strong: boolean;
+}) {
+  return (
+    <h2 id={id} className="flex items-center gap-2.5 px-0.5 text-[1.25rem] sm:text-[1.375rem]">
+      {title}
+      <span
+        className={`font-sans text-[0.9375rem] font-semibold tracking-normal tabular-nums ${
+          strong
+            ? "grid h-6 min-w-6 place-items-center rounded-full bg-ink px-1.5 text-sm text-surface"
+            : "text-muted-foreground"
+        }`}
+      >
+        {count}
+      </span>
+    </h2>
   );
 }
 

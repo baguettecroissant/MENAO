@@ -1,10 +1,11 @@
-import { teamCan, type TeamPermission } from "@menao/core";
+import { agentToConfirm, teamCan, type TeamPermission } from "@menao/core";
 import { router, type Href } from "expo-router";
 import {
   CalendarX2,
   Camera,
   ChevronRight,
   FileText,
+  Mic,
   ReceiptEuro,
   Share2,
   UserPlus,
@@ -15,7 +16,7 @@ import { BottomSheet } from "@/components/bottom-sheet";
 import { ExampleLock } from "@/components/examples";
 import { AssistantFace, useOpenAgent } from "@/components/pro/agent/agent-bell";
 import { fr } from "@/i18n/fr";
-import { useAgentAvailable } from "@/lib/agent";
+import { useAgent } from "@/lib/agent";
 import { useAssistant } from "@/lib/assistant";
 import { useExamplesActive } from "@/lib/examples";
 import { useTeamPosition } from "@/lib/team";
@@ -82,15 +83,23 @@ const ACTIONS: Action[] = [
 ];
 
 /**
- * Bouton central « + » de l'artisan : « Que voulez-vous faire ? » (F-455, ADR 0616), la même liste que
- * sur le site au téléphone. Actions existantes seulement, aucun achat d'abonnement (règle 10).
+ * « Que voulez-vous faire ? », au milieu de la barre du bas de l'artisan (F-455, F-456) : Manon
+ * d'abord, puis la même liste que sur le site au téléphone. Actions existantes seulement, aucun
+ * achat d'abonnement (règle 10).
  */
 export function QuickActions({ open, onClose }: { open: boolean; onClose: () => void }) {
   const example = useExamplesActive();
   const position = useTeamPosition();
   const { name } = useAssistant();
-  const reachable = useAgentAvailable();
+  const { thread, working } = useAgent();
   const ask = useOpenAgent();
+  const confirms = working ? 0 : agentToConfirm(thread?.messages.at(-1));
+  // L'assistant travaille ou attend une réponse : sa discussion s'ouvre pour la lire, sans l'écoute.
+  const news = working
+    ? fr.proAgent.working(name)
+    : confirms > 0
+      ? fr.proAgent.toast.waiting(confirms)
+      : null;
   const actions = ACTIONS.filter(({ team }) => !team || !position || teamCan(position, team));
   return (
     <BottomSheet visible={open} onClose={onClose} title={t.title} closeLabel={t.close} large>
@@ -100,6 +109,31 @@ export function QuickActions({ open, onClose }: { open: boolean; onClose: () => 
         showsVerticalScrollIndicator={false}
         bounces={false}
       >
+        {thread ? (
+          <Tappable
+            role="button"
+            aria-label={[t.assistant(name), news].filter(Boolean).join(", ")}
+            onPress={() => {
+              onClose();
+              ask(news === null);
+            }}
+            scaleTo={0.985}
+            style={styles.ask}
+          >
+            <AssistantFace size={52} working={working} />
+            <View style={styles.texts}>
+              <Text style={styles.askText}>{t.assistant(name)}</Text>
+              {news ? <Text style={styles.news}>{news}</Text> : null}
+            </View>
+            {news ? (
+              <ChevronRight size={20} color={colors["subtle-foreground"]} />
+            ) : (
+              <View style={styles.mic}>
+                <Mic size={24} color="#ffffff" />
+              </View>
+            )}
+          </Tappable>
+        ) : null}
         <View>
           {actions.map(({ key, icon: Icon, title, detail, href, example: open }, i) => (
             <ExampleLock key={key} locked={example && !open}>
@@ -113,11 +147,8 @@ export function QuickActions({ open, onClose }: { open: boolean; onClose: () => 
                 scaleTo={0.985}
                 style={[styles.line, i > 0 && styles.separator]}
               >
-                <View style={[styles.icon, i === 0 && styles.lead]}>
-                  <Icon
-                    size={22}
-                    color={i === 0 ? colors["primary-foreground"] : colors["primary-strong"]}
-                  />
+                <View style={styles.icon}>
+                  <Icon size={22} color={colors["primary-strong"]} />
                 </View>
                 <View style={styles.texts}>
                   <Text style={styles.title}>{title}</Text>
@@ -128,19 +159,6 @@ export function QuickActions({ open, onClose }: { open: boolean; onClose: () => 
             </ExampleLock>
           ))}
         </View>
-        {reachable ? (
-          <Tappable
-            role="button"
-            onPress={() => {
-              onClose();
-              ask(false);
-            }}
-            style={styles.ask}
-          >
-            <AssistantFace size={34} />
-            <Text style={styles.askText}>{t.assistant(name)}</Text>
-          </Tappable>
-        ) : null}
       </ScrollView>
     </BottomSheet>
   );
@@ -159,7 +177,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors["primary-softer"],
   },
-  lead: { backgroundColor: colors.primary },
   texts: { flex: 1, gap: 1 },
   title: { fontFamily: font.semibold, fontSize: 17, lineHeight: 22, color: colors.foreground },
   detail: {
@@ -169,15 +186,21 @@ const styles = StyleSheet.create({
     color: colors["muted-foreground"],
   },
   ask: {
-    minHeight: 54,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: spacing(2.5),
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors["border-strong"],
-    backgroundColor: colors.surface,
+    gap: 14,
+    padding: 12,
+    borderRadius: 20,
+    backgroundColor: colors["primary-softer"],
   },
-  askText: { fontFamily: font.semibold, fontSize: 16, color: colors.foreground },
+  mic: {
+    width: 50,
+    height: 50,
+    borderRadius: radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.primary,
+  },
+  askText: { fontFamily: font.semibold, fontSize: 18, color: colors.foreground },
+  news: { fontFamily: font.medium, fontSize: 14, lineHeight: 19, color: colors.ink },
 });

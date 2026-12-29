@@ -63,7 +63,7 @@ import { setExamplesActive, useExamplesActive } from "@/lib/examples";
 
 const t = fr.proHub;
 const m = fr.proMe;
-/** Mêmes mots que la plaque du menu ☰ pour une fiche qui n'est pas en ligne. */
+/** Mêmes mots que la plaque du menu du compte pour une fiche qui n'est pas en ligne. */
 const sign = fr.proMenu;
 const { colors, font, radius, spacing } = theme;
 
@@ -152,7 +152,7 @@ function ProfileHubContent({ hub, onChange }: { hub: ProfileHub; onChange: () =>
   const position = hub.teamPosition ?? "patron";
   const patron = position === "patron";
   const can = (permission: TeamPermission) => teamCan(position, permission);
-  // Espace ouvert : le menu ☰ mène déjà à la vitrine, à l'entreprise, à la secrétaire et à l'aide.
+  // Espace ouvert : le menu du compte mène déjà à la vitrine, à l'entreprise, à la secrétaire et à l'aide.
   // Pendant l'inscription, sans menu, elles restent ici (F-455).
   const menu = useSession().role === "artisan";
   const rows = ROWS.filter((row) =>
@@ -301,7 +301,7 @@ function ProfileHubContent({ hub, onChange }: { hub: ProfileHub; onChange: () =>
  * de la pause ; « Modifier » ouvre « Mes disponibilités ». Fiche retirée du site public par
  * l'équipe : « Fiche masquée du site public » au lieu de « fiche visible » (point 130). Fiche pas
  * encore visible des particuliers (inscription, formule ou paiements) : ce qu'il reste, avec les
- * mots du menu ☰.
+ * mots du menu du compte.
  */
 function Availability({
   status,

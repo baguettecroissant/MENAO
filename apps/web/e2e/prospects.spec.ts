@@ -36,7 +36,10 @@ test("prospects : journée, recherche, suivi, rendez-vous et ne plus contacter",
   await page.getByRole("button", { name: "Suivre ce prospect" }).click();
   // Copilote (ADR 0223) : visible dès que le prospect est suivi, sans appel à l'IA ici.
   await expect(page.getByRole("tab", { name: "Préparer ma visite" })).toBeVisible();
-  await page.getByLabel("Étape").selectOption({ label: "Rendez-vous pris" });
+  await page
+    .getByRole("group", { name: "Étape" })
+    .getByText("Rendez-vous pris", { exact: true })
+    .click();
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date());
   await page.getByLabel("Prochaine action (rendez-vous ou relance)").fill(`${today}T23:30`);
   await page.getByLabel("Téléphone").fill("+33600000000");

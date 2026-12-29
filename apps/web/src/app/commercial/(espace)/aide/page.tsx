@@ -29,9 +29,7 @@ export default async function CommercialHelpPage() {
     <main className="bg-background">
       <div className="mx-auto grid w-full max-w-3xl grid-cols-1 items-start gap-6 px-4 py-6 sm:px-6 sm:py-10 xl:max-w-app xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] xl:gap-x-10 xl:px-10">
         <div className="flex flex-col gap-2 xl:col-span-2">
-          <h1 className="font-display text-[1.875rem] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[2.5rem]">
-            {t.title}
-          </h1>
+          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
           <p className="text-[0.9375rem] text-label">{t.intro}</p>
         </div>
 

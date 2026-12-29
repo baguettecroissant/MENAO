@@ -25,7 +25,7 @@ export function TerrainTabs({
   return (
     <nav
       aria-label={t.viewsLabel}
-      className="flex w-full gap-1 rounded-2xl border border-border bg-surface p-1 sm:w-auto"
+      className="flex w-full gap-1 rounded-2xl border border-border bg-surface p-1 sm:w-auto sm:self-start lg:self-auto"
     >
       {TABS.map(({ key, href, icon: Icon }) => (
         <Link

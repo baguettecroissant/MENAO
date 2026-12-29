@@ -71,7 +71,7 @@ export type NavItem = {
   roles?: readonly ("support" | "verification")[];
   /** Espace pro : rubrique réservée aux places qui ont ce droit (ADR 0241). */
   team?: TeamPermission;
-  /** Barre du bas de l'espace artisan (F-454) : les quatre premières rubriques permises, dans cet ordre. */
+  /** Barre du bas de l'espace artisan (F-456) : les quatre premières rubriques permises, dans cet ordre. */
   bar?: number;
   /** Exemples de l'espace pro (ADR 0184) : adresse à la place de `href` (page absente des exemples). */
   examplesHref?: string;
@@ -101,6 +101,7 @@ export const COMMERCIAL_TABS = [
     href: "/commercial/journee",
     label: fr.commercialField.tabs.home,
     icon: House,
+    object: "cafe",
     // « Ma semaine » s'ouvre depuis la carte de l'accueil (lot 106, ADR 0453).
     also: ["/commercial/semaine"],
   },
@@ -108,6 +109,7 @@ export const COMMERCIAL_TABS = [
     href: "/commercial/prospects",
     label: fr.commercialField.tabs.field,
     icon: MapIcon,
+    object: "carte_routiere",
     also: [
       "/commercial/tournee",
       "/commercial/montrer",
@@ -119,12 +121,14 @@ export const COMMERCIAL_TABS = [
     href: "/commercial/resultats",
     label: fr.commercialField.tabs.gains,
     icon: TrendingUp,
+    object: "recu",
     also: ["/commercial/documents"],
   },
   {
     href: "/commercial/outils",
     label: fr.commercialField.tabs.tools,
     icon: Wrench,
+    object: "carnet",
     also: [
       // « Ma facturation » est rangée dans Outils (ADR 0451).
       "/commercial/facturation",
@@ -175,7 +179,7 @@ const PRO_NAV: readonly NavSection[] = [
         label: fr.pro.space.requests,
         icon: Inbox,
         object: "lettre",
-        bar: 2,
+        bar: 5,
         badge: "requests",
         team: "requests",
       },
@@ -191,7 +195,7 @@ const PRO_NAV: readonly NavSection[] = [
         label: fr.pro.space.agenda,
         icon: CalendarDays,
         object: "ephemeride",
-        bar: 5,
+        bar: 2,
       },
       {
         href: "/pro/messages",
@@ -451,7 +455,7 @@ const APP_PUBLISHED = Boolean(
 );
 
 /** Particulier, téléphone : pages où la cloche et le compte sont posés à côté du titre (F-461). */
-export const CLIENT_TOP_PAGES: readonly string[] = [
+const CLIENT_TOP_PAGES: readonly string[] = [
   "/mon-espace",
   "/mon-espace/messages",
   "/mon-espace/documents",
@@ -462,6 +466,63 @@ export const CLIENT_TOP_PAGES: readonly string[] = [
   "/notifications",
   "/echanges",
 ];
+
+/**
+ * Artisan, téléphone : pages de rubrique, où les messages, la cloche et le compte sont posés à côté
+ * du titre (F-456). Les fiches et les formulaires ont leur retour.
+ */
+const PRO_TOP_PAGES: readonly string[] = [
+  "tableau-de-bord",
+  "demandes",
+  "demandes/appels-offres",
+  "chantiers",
+  "agenda",
+  "messages",
+  "secretaire",
+  "argent",
+  "devis",
+  "devis/reglages",
+  "factures",
+  "clients",
+  "depenses",
+  "bibliotheque",
+  "comptable",
+  "paiements",
+  "suivi",
+  "profil",
+  "avis",
+  "grade",
+  "partager",
+  "entreprise",
+  "equipe",
+  "aide",
+];
+/** Conseiller, téléphone : pages qui commencent par leur titre ; les autres, par un retour. */
+const FIELD_TOP_PAGES: readonly string[] = [
+  "journee",
+  "prospects",
+  "tournee",
+  "resultats",
+  "outils",
+  "inscriptions",
+  "inscrire",
+  "artisans",
+  "contacts-chauds",
+  "demarrer",
+  "guide",
+  "planning",
+  "annonces",
+  "aide",
+];
+const ACCOUNT_TOP_PAGES: readonly string[] = ["/compte", "/notifications", "/echanges"];
+
+export const isTopPage = (space: Space, pathname: string) =>
+  space === "client"
+    ? CLIENT_TOP_PAGES.includes(pathname)
+    : ACCOUNT_TOP_PAGES.includes(pathname) ||
+      (space === "commercial"
+        ? FIELD_TOP_PAGES.includes(pathname.replace("/commercial/", ""))
+        : PRO_TOP_PAGES.includes(pathname.replace(/^\/pro\/(decouvrir\/)?/, "")));
 
 /** Liens du menu du compte (en plus de la déconnexion). */
 export const ACCOUNT_LINKS: Record<
@@ -531,7 +592,7 @@ export function navFor(
     .filter((section) => section.items.length > 0);
 }
 
-/** Rubriques de la barre du bas de l'espace artisan, sur téléphone (F-454, ADR 0616). */
+/** Rubriques de la barre du bas, sur téléphone (F-456, ADR 0619). */
 export function barItems(
   space: "pro" | "exemples" | "client",
   role?: string | null,

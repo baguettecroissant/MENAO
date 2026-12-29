@@ -198,7 +198,8 @@ export function SecretaryView({
               )}
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Téléphone (F-456) : sous le rond du compte, posé en haut à droite. */}
+          <div className="flex flex-wrap items-center gap-2 max-lg:mt-10 max-lg:self-end">
             {/* Rien à mettre en pause tant que la ligne n'est pas branchée. */}
             {line && !example && status !== "non_branchee" && (
               <SecretaryPauseButton paused={line.paused} name={voice.name} />

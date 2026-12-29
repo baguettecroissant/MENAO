@@ -1,25 +1,9 @@
-/* L'assistante de l'espace artisan (F-422) : son portrait, dans la barre du haut du téléphone
-   (ADR 0616) et dans le menu de l'ordinateur (ADR 0614, `wk-manon`). */
-.agent-bell {
-  position: relative;
-  display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
-  place-items: center;
-  border-radius: 999px;
-}
-@media (min-width: 64rem) {
-  .agent-bell {
-    display: none;
-  }
-}
+/* L'assistante de l'espace artisan (F-422) : son portrait, au milieu de la barre du bas au téléphone
+   (ADR 0619) et dans le menu de l'ordinateur (ADR 0614, `wk-manon`). */
 .agent-bell-object {
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 999px;
-}
-.agent-bell:active .agent-bell-object {
-  transform: scale(0.95);
 }
 .agent-bell-count {
   position: absolute;
@@ -61,23 +45,28 @@
   }
 }
 
-/* Réponse arrivée panneau fermé : sous la barre du haut (téléphone), à côté de sa carte du menu
-   (ordinateur). */
+/* Réponse arrivée panneau fermé : au-dessus de son portrait dans la barre du bas (téléphone), à côté
+   de sa carte du menu (ordinateur). Sous la barre d'action d'un écran, elle passe en haut. */
 .agent-news {
   position: fixed;
-  top: 4.625rem;
   right: 0.75rem;
+  bottom: calc(5.75rem + env(safe-area-inset-bottom));
   z-index: 40;
   display: flex;
   align-items: flex-start;
   width: min(22rem, calc(100vw - 1.5rem));
   border: 1px solid var(--color-border);
-  border-radius: 1.25rem 0.375rem 1.25rem 1.25rem;
+  border-radius: 1.25rem;
   background: var(--color-surface);
   box-shadow: 0 24px 50px -20px rgb(17 23 40 / 0.4);
 }
+.wk:has([data-dock]) .agent-news {
+  top: calc(0.75rem + env(safe-area-inset-top));
+  bottom: auto;
+}
 @media (min-width: 64rem) {
-  .agent-news {
+  .agent-news,
+  .wk:has([data-dock]) .agent-news {
     top: auto;
     right: auto;
     bottom: 1.25rem;

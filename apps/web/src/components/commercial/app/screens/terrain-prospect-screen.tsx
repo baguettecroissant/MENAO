@@ -166,7 +166,7 @@ export function ProspectScreen({ params }: ScreenProps) {
               moment={skyMoment(new Date(view.now))}
             />
             <div className="flex min-w-0 flex-col justify-center gap-2 p-4 sm:p-6 lg:p-8">
-              <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight break-words sm:text-[2.5rem]">
+              <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem] break-words">
                 {sireneDisplayName(p.nom)}
               </h1>
               {p.denomination && p.denomination !== p.nom && (
@@ -176,13 +176,29 @@ export function ProspectScreen({ params }: ScreenProps) {
                 {p.mine && (
                   <StatusBadge tone="primary">{t.status[p.status] ?? p.status}</StatusBadge>
                 )}
-                {p.followed_by_other && (
-                  <StatusBadge tone="warning">{t.list.followedByOther}</StatusBadge>
-                )}
                 {p.stage && <StatusBadge tone="success">{t.stage[p.stage] ?? p.stage}</StatusBadge>}
                 {p.rge && <StatusBadge tone="neutral">{d.rge}</StatusBadge>}
                 {p.est_siege && <StatusBadge tone="neutral">{d.headOffice}</StatusBadge>}
               </div>
+              {p.followed_by_other && (
+                // Déjà vu par un collègue (ADR 0625) : dit en premier, avant toute action.
+                <div
+                  className={`mt-1 flex flex-col gap-0.5 rounded-[1.125rem] px-4 py-3 ${
+                    p.status === "pas_interesse"
+                      ? "bg-danger-soft text-danger"
+                      : "bg-warning-soft text-warning"
+                  }`}
+                >
+                  <b className="text-[0.9375rem]">
+                    {p.suivi_par
+                      ? (d.withOther[p.status]?.(p.suivi_par) ?? t.list.followedBy(p.suivi_par))
+                      : t.list.followedByOther}
+                  </b>
+                  <span className="text-[0.8125rem] text-foreground">
+                    {p.suivi_par ? d.withOtherHint(p.suivi_par) : d.followedByOther}
+                  </span>
+                </div>
+              )}
               {view.myArtisanId && (
                 // Inscrit avec ce conseiller (F-328) : sa fiche d'artisan, plus utile que le prospect.
                 <Link
@@ -326,9 +342,7 @@ export function ProspectScreen({ params }: ScreenProps) {
                     <ReleaseProspectForm id={p.id} />
                   </div>
                 </Card>
-              ) : p.followed_by_other ? (
-                <Alert tone="info">{d.followedByOther}</Alert>
-              ) : (
+              ) : p.followed_by_other ? null : (
                 <FollowProspectForm id={p.id} />
               )}
 

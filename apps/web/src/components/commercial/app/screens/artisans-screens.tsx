@@ -187,9 +187,7 @@ export function ArtisansScreen() {
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10 xl:max-w-app xl:px-10">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="font-display text-[1.875rem] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[2.5rem]">
-            {t.title}
-          </h1>
+          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
           <SearchLink className="max-lg:hidden" />
         </div>
         {view.kind === "suspended" ? (

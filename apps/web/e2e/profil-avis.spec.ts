@@ -67,16 +67,16 @@ test("aperçu de la fiche publique et page « Mes avis »", async ({ page }) => 
   await page.getByRole("link", { name: "Voir ma fiche publique" }).click();
   await expect(page).toHaveURL(/\/pro\/profil$/);
 
-  // Mobile (ADR 0043) : messages dans la barre du haut, menu latéral en tiroir ; plus d'onglets.
+  // Téléphone (ADR 0619) : messages à côté du titre, le reste derrière le rond du compte.
   const viewport = page.viewportSize();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole("link", { name: /^Messages/ })).toHaveAttribute(
     "href",
     "/pro/messages",
   );
-  await page.getByRole("button", { name: "Ouvrir le menu" }).click();
+  await page.getByRole("button", { name: /^Mon compte et mes rubriques/ }).click();
   await page
-    .getByRole("dialog", { name: "Navigation de l'espace pro" })
+    .getByRole("dialog", { name: "Mon compte et mes rubriques" })
     .getByRole("link", { name: /^Ma vitrine/ })
     .click();
   await expect(page).toHaveURL(/\/pro\/profil$/);

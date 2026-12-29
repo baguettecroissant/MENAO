@@ -311,6 +311,8 @@ function demoClient(
     launch_offer: async () => (await open.rpc("launch_offer")).data,
     my_artisan_base_point: async () => (has("zone") ? [DEMO_POINT] : []),
     my_help: async () => demoHelpState(new Date()),
+    // Le conseiller qui fait la démonstration se voit en copie du message à l'assureur (F-463).
+    my_signup_advisor: async () => (await session.rpc("my_signup_advisor")).data,
     // Avant la formule, les limites de Base s'appliquent, comme pour un vrai artisan.
     my_plan_usage: async () => {
       const code = has("formule") ? demo.plan : "base";

@@ -131,6 +131,26 @@ describe("insurerMailto", () => {
     );
   });
 
+  it("met le conseiller en copie", () => {
+    expect(insurerMailto("a@assureur.fr", "Objet", "Texte", " camille@example.test ")).toBe(
+      "mailto:a@assureur.fr?cc=camille%40example.test&subject=Objet&body=Texte",
+    );
+  });
+
+  it("demande de répondre à tous quand un conseiller est en copie", () => {
+    const input = {
+      companyName: "Exemple Toiture",
+      siret: null,
+      tradeLabels: [],
+      documents: ["decennale"] as const,
+      signature: null,
+    };
+    expect(buildInsurerRequest({ ...input, advisorName: "Camille Exemple" }).body).toContain(
+      "Merci de « répondre à tous » : Camille Exemple, mon conseiller MENAO",
+    );
+    expect(buildInsurerRequest(input).body).not.toContain("répondre à tous");
+  });
+
   it("laisse l'adresse vide si l'artisan ne la connaît pas", () => {
     expect(insurerMailto("", "Objet", "Texte")).toBe("mailto:?subject=Objet&body=Texte");
   });

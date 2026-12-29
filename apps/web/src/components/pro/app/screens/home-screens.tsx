@@ -154,6 +154,7 @@ export function ChantiersScreen() {
   const space = useProSpace();
   const [supabase] = useState(createClient);
   const [now] = useState(() => new Date());
+  const queryClient = useQueryClient();
   const { data: activity } = useQuery(agendaActivityQuery(supabase, space.artisanId));
   // Photos et argent des cartes (lot 102) : lus après la liste, qui s'affiche avec les tuiles.
   const money = teamCan(space.teamPosition, "money");
@@ -161,6 +162,11 @@ export function ChantiersScreen() {
     queryKey: chantierCardsKey(space.artisanId, money),
     queryFn: () => (activity ? fetchChantierCards(supabase, activity, money) : NO_CHANTIER_CARDS),
     enabled: Boolean(activity),
+  });
+  // Téléphone (F-456) : les demandes encadrent la page. Le chef d'équipe a leur rubrique.
+  const { data: requests } = useQuery({
+    ...requestsQuery(queryClient, supabase, space),
+    enabled: space.teamPosition === "patron",
   });
   useLiveRefresh("chantiers", space.artisanId, LIVE, PRO_KEY);
   if (!activity) return <PageLoading cover={<HelloLoading />} />;
@@ -173,6 +179,7 @@ export function ChantiersScreen() {
       hiddenAt: space.examplesHiddenAt,
     });
   const rows = activity.chantiers;
+  const asks = requests?.examples === examples ? requests : undefined;
   return (
     <ChantiersView
       rows={examples ? exampleChantierRows(now) : rows}
@@ -184,6 +191,7 @@ export function ChantiersScreen() {
         )
       }
       {...(examples ? {} : cards)}
+      requests={asks?.rows}
       base={examples ? EXAMPLES_BASE : undefined}
       example={examples}
       notice={examples ? <SpaceExamplesNotice /> : undefined}

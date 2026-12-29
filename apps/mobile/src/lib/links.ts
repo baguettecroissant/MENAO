@@ -48,7 +48,7 @@ const ROUTES: readonly [RegExp, (id: string) => Href][] = [
   [/^\/pro\/onboarding\/metiers$/, () => "/pro-metiers"],
   [/^\/pro\/onboarding\/zone$/, () => "/pro-zone"],
   [/^\/pro\/bienvenue$/, () => "/pro-bienvenue"],
-  [/^\/pro\/demandes$/, () => "/pro/demandes"],
+  [/^\/pro\/demandes$/, () => "/pro-demandes"],
   [new RegExp(`^/pro/demandes/${UUID}$`), (id) => `/opportunite/${id}`],
   [/^\/pro\/chantiers$/, () => "/pro/chantiers"],
   [new RegExp(`^/pro/chantiers/${UUID}$`), (id) => `/pro-chantier/${id}`],

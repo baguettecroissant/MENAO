@@ -78,9 +78,7 @@ export function ResultsScreen() {
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
         <div className="flex flex-col gap-2">
-          <h1 className="font-display text-[2rem] leading-[1.05] font-extrabold tracking-[-0.03em] sm:text-[2.5rem]">
-            {t.title}
-          </h1>
+          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
         </div>
 
         {view.kind === "missing" ? (
@@ -320,7 +318,7 @@ export function UpcomingScreen() {
           {t.back}
         </Link>
         <div className="flex flex-col gap-2">
-          <h1 className="text-[1.625rem] leading-tight font-bold tracking-tight sm:text-[2rem]">
+          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">
             {t.title(moneyRounded(upcomingTotal(items)))}
           </h1>
           <p className="text-[0.9375rem] text-label">{t.intro}</p>
@@ -401,9 +399,7 @@ export function StatementScreen({ params }: ScreenProps) {
           <ArrowLeft aria-hidden="true" className="size-4" />
           {t.back}
         </Link>
-        <h1 className="text-[1.625rem] leading-tight font-bold tracking-tight sm:text-[2rem]">
-          {t.title(view.month)}
-        </h1>
+        <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title(view.month)}</h1>
 
         <PaperSheet
           as="section"
@@ -514,9 +510,7 @@ export function BillingScreen() {
           {t.back}
         </Link>
         <div className="flex flex-col gap-2">
-          <h1 className="text-[1.625rem] leading-tight font-bold tracking-tight sm:text-[2rem]">
-            {t.title}
-          </h1>
+          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
           <p className="text-[0.9375rem] text-label">{t.intro}</p>
         </div>
         {view.kind === "suspended" ? (
@@ -657,9 +651,7 @@ export function WeekScreen() {
           {t.back}
         </Link>
         <div className="flex flex-col gap-1">
-          <h1 className="font-display text-[2rem] leading-[1.05] font-extrabold tracking-[-0.03em] sm:text-[2.5rem]">
-            {t.title}
-          </h1>
+          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
           {monday && (
             <p className="text-[0.9375rem] text-muted-foreground">
               {t.range(formatDayMonth(monday), formatDayMonth(shift(monday, 6)))}

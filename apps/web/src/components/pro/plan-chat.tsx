@@ -340,7 +340,7 @@ export function PlanChat({
     >
       <section
         aria-label={c.conversation}
-        className="flex min-h-[calc(100dvh-9.875rem)] sm:min-h-[calc(100dvh-11rem)] min-w-0 flex-col xl:min-h-0 xl:overflow-clip xl:rounded-card xl:border xl:border-border"
+        className="flex min-h-[calc(100dvh-5.875rem)] sm:min-h-[calc(100dvh-7rem)] min-w-0 flex-col xl:min-h-0 xl:overflow-clip xl:rounded-card xl:border xl:border-border"
       >
         <div
           ref={thread}

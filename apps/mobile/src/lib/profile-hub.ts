@@ -74,7 +74,7 @@ export type ProfileHub = {
    * code mènent à une page introuvable (point 130 du test de A à Z).
    */
   publicHidden: boolean;
-  /** Ce qui manque pour être visible des particuliers, comme dans le menu ☰ ; patron seulement. */
+  /** Ce qui manque pour être visible des particuliers, comme dans le menu du compte ; patron seulement. */
   missing: VisibilityCondition[];
   /** Parrainage (F-60) : code à partager, artisans validés seulement. */
   referral: Referral | null;

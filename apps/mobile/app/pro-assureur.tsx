@@ -30,6 +30,7 @@ function InsurerScreen() {
   const [context] = useFocusData(loadInsurerContext);
   const [to, setTo] = useState("");
   const [withBoth, setWithBoth] = useState(true);
+  const [withAdvisor, setWithAdvisor] = useState(true);
   // Objet et texte modifiés par l'artisan ; le choix « aussi la RC Pro » repart du message préparé.
   const [edited, setEdited] = useState<{ subject?: string; body?: string }>({});
   const [noMail, setNoMail] = useState(false);
@@ -39,9 +40,10 @@ function InsurerScreen() {
         ? buildInsurerRequest({
             ...context,
             documents: withBoth ? ["decennale", "rc_pro"] : [from],
+            advisorName: withAdvisor ? context.advisor?.nom : null,
           })
         : null,
-    [context, withBoth, from],
+    [context, withBoth, withAdvisor, from],
   );
   const subject = edited.subject ?? prepared?.subject ?? "";
   const body = edited.body ?? prepared?.body ?? "";
@@ -54,7 +56,7 @@ function InsurerScreen() {
   }
 
   async function send() {
-    const url = insurerMailto(to, subject, body);
+    const url = insurerMailto(to, subject, body, withAdvisor ? context?.advisor?.email : undefined);
     try {
       await Linking.openURL(url);
       setNoMail(false);
@@ -113,6 +115,17 @@ function InsurerScreen() {
             value={withBoth}
             onChange={toggle}
           />
+          {context.advisor ? (
+            <SwitchCard
+              label={t.advisor(context.advisor.nom)}
+              hint={t.advisorHint(context.advisor.email)}
+              value={withAdvisor}
+              onChange={(next) => {
+                setWithAdvisor(next);
+                setEdited({});
+              }}
+            />
+          ) : null}
           <PrivacyNote text={t.privacy} />
           <Text style={styles.after}>{t.after}</Text>
         </>

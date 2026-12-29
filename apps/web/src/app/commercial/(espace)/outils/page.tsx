@@ -148,9 +148,7 @@ export default async function CommercialToolsPage() {
   return (
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-app flex-col gap-4 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
-        <h1 className="font-display text-[1.875rem] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[2.5rem]">
-          {t.title}
-        </h1>
+        <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
         <h2 className={groupTitle}>{t.groups.sell}</h2>
         <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
           <li className="col-span-2">

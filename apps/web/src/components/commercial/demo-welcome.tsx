@@ -54,14 +54,17 @@ export function DemoWelcome({
   ] as const;
   return (
     <>
+      {/* Titre hors de la carte : au téléphone, la première ligne laisse la place aux icônes (F-462). */}
+      <div className="flex flex-col gap-2 lg:gap-1.5">
+        <span className="flex min-h-9 items-center text-[0.8125rem] font-medium text-muted-foreground lg:min-h-0">
+          {t.eyebrow}
+        </span>
+        <h1 className="text-[2rem] leading-[1.05] text-balance sm:text-[2.5rem]">{t.title}</h1>
+      </div>
       {/* La rue des ateliers (ADR 0538) : deux rideaux déjà levés, le scooter devant le troisième. */}
       <section className="overflow-clip rounded-card shadow-card">
         <StreetCard done={2} target={null} now={now}>
-          <div className="flex flex-col gap-4 px-5 py-6 sm:px-8 sm:py-8">
-            <span className="text-sm font-semibold opacity-80">{t.eyebrow}</span>
-            <h1 className="max-w-4xl font-display text-[1.75rem] leading-[1.1] font-bold tracking-tight text-balance sm:text-[2.5rem]">
-              {t.title}
-            </h1>
+          <div className="flex flex-col gap-4 px-5 py-5 sm:px-8 sm:py-7">
             <p className="max-w-3xl text-[0.9375rem] leading-relaxed opacity-90 sm:text-base">
               {frenchSpacing(t.text)}
             </p>
@@ -83,14 +86,16 @@ export function DemoWelcome({
           </div>
         </StreetCard>
       </section>
-      <ul className="grid grid-cols-1 overflow-hidden rounded-card bg-surface shadow-card sm:grid-cols-3">
+      <ul className="grid grid-cols-3 overflow-hidden rounded-card bg-surface shadow-card">
         {figures.map(([label, value, hint]) => (
           <li
             key={label}
-            className="flex flex-col gap-1 border-border px-5 py-4 not-first:border-t sm:not-first:border-t-0 sm:not-first:border-l"
+            className="flex min-w-0 flex-col gap-1 border-border px-3 py-3.5 not-first:border-l sm:px-5 sm:py-4"
           >
             <span className="text-sm font-semibold text-label">{label}</span>
-            <b className="text-[2rem] leading-none font-bold tracking-tight">{value}</b>
+            <b className="text-[1.375rem] leading-none font-bold tracking-tight whitespace-nowrap sm:text-[2rem]">
+              {value}
+            </b>
             <span className="text-[0.8125rem] text-muted-foreground">{hint}</span>
           </li>
         ))}

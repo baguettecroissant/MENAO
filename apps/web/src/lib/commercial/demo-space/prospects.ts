@@ -1,5 +1,12 @@
 import "server-only";
-import { addDays, distanceMeters, foldSearch, type GeoPoint, parisLocalToDate } from "@menao/core";
+import {
+  PROSPECT_STATUSES,
+  addDays,
+  distanceMeters,
+  foldSearch,
+  type GeoPoint,
+  parisLocalToDate,
+} from "@menao/core";
 import type { Database } from "@menao/db";
 import type { SearchResults } from "../search-data";
 import { HOT_CITY, TRADES } from "./names";
@@ -24,6 +31,19 @@ const codes = (value: unknown) => (Array.isArray(value) ? value.map(String) : []
 /** Demain à minuit : ce qui est prévu avant est à faire aujourd'hui. */
 const tomorrow = (today: string) => parisLocalToDate(addDays(today, 1), "00:00").toISOString();
 
+/** Collègue fictif de la démo. */
+const COLLEAGUE = "Hugo M.";
+const isStep = (value: unknown) => PROSPECT_STATUSES.some((s) => s === value);
+
+/** Mes prospects par étape. */
+export function demoFollowCounts(): Fn["commercial_follow_counts"]["Returns"] {
+  const mine = demoPortfolio().prospects.filter((p) => p.kind === "mine");
+  return PROSPECT_STATUSES.map((status) => ({
+    status,
+    nombre: mine.filter((p) => p.status === status).length,
+  }));
+}
+
 function stageOf(p: DemoProspect): string | null {
   const a = p.artisan;
   if (!a) return null;
@@ -47,6 +67,7 @@ function row(p: DemoProspect) {
     status: p.status as ProspectRow["status"],
     next_action_at: p.next as string,
     stage: stageOf(p) as string,
+    suivi_par: (p.kind === "other" ? COLLEAGUE : null) as string,
   };
 }
 
@@ -59,6 +80,7 @@ function filtered(args: Args): DemoProspect[] {
   return prospects.filter((p) => {
     if (ape.length > 0 && !ape.includes(TRADES[p.trade].ape)) return false;
     if (args.p_filter === "miens" && p.kind !== "mine") return false;
+    if (isStep(args.p_filter) && !(p.kind === "mine" && p.status === args.p_filter)) return false;
     if (args.p_filter === "libres" && p.kind !== "free") return false;
     if (args.p_filter === "relances" && !(p.kind === "mine" && p.next && p.next < end))
       return false;

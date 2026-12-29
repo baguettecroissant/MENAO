@@ -37,11 +37,6 @@
 .quick-list > :where(a, button) {
   border-radius: 0.75rem;
 }
-/* La première action, la plus demandée, a son icône pleine. */
-.quick-list[data-lead] > :first-child > :first-child {
-  background: var(--color-primary);
-  color: #fff;
-}
 .quick-back {
   display: inline-flex;
   align-items: center;
@@ -52,22 +47,27 @@
   border-radius: 99px;
   font-weight: 600;
 }
-.quick-manon {
+.quick-assistant {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.625rem;
+  gap: 0.875rem;
   width: calc(100% - 2rem);
-  min-height: 3.25rem;
-  margin: 0.875rem 1rem 0;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 99px;
-  background: #fff;
+  margin: 0.25rem 1rem 0.5rem;
+  padding: 0.75rem;
+  border-radius: 1.25rem;
+  background: var(--color-primary-softer, #eef2ff);
   font-weight: 600;
+  font-size: 1.125rem;
 }
-.quick-manon .agent-bell-object {
-  width: 2rem;
-  height: 2rem;
+.quick-mic {
+  display: grid;
+  width: 3.125rem;
+  height: 3.125rem;
+  flex: none;
+  place-items: center;
+  border-radius: 99px;
+  background: var(--color-primary);
+  color: #fff;
 }
 @media (prefers-reduced-motion: no-preference) {
   .quick-menu[open] {

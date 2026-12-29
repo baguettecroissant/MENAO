@@ -4,7 +4,7 @@ import { agentToConfirm, type AgentMessage } from "@menao/core";
 import { X } from "lucide-react";
 import { lazy, Suspense, useEffect, useEffectEvent, useState } from "react";
 import { createPortal } from "react-dom";
-import { AGENT_MENU_ID, AGENT_TOP_ID } from "@/components/app-shell/agent-slots";
+import { AGENT_MENU_ID, AGENT_BAR_ID } from "@/components/app-shell/agent-slots";
 import { AssistantFace, useAssistant } from "@/components/pro/assistant";
 import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -37,8 +37,8 @@ export function SpaceAgent() {
 }
 
 /**
- * Son portrait ouvre la discussion (⌘K au clavier) : dans le menu sur ordinateur (ADR 0614), dans la
- * barre du haut sur téléphone (ADR 0616). Panneau fermé, l'assistante continue et vient dire quand
+ * Son portrait ouvre la discussion (⌘K au clavier), dans le menu sur ordinateur (ADR 0614) ; sur
+ * téléphone, il est au milieu de la barre du bas et ouvre « Que voulez-vous faire ? » (ADR 0619). Panneau fermé, l'assistante continue et vient dire quand
  * c'est fait.
  */
 export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentExample }) {
@@ -54,9 +54,9 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
   const hide = () => {
     setSeen(stamp(last));
     setOpen(false);
-    // Le curseur revient sur son portrait, celui du menu ou celui de la barre du haut.
+    // Le curseur revient sur son portrait, celui du menu ou celui de la barre du bas.
     requestAnimationFrame(() => {
-      const faces = document.querySelectorAll<HTMLElement>(".wk-manon, .agent-bell");
+      const faces = document.querySelectorAll<HTMLElement>(".wk-manon, .wk-plus");
       [...faces].find((face) => face.offsetWidth > 0)?.focus({ preventScroll: true });
     });
   };
@@ -104,7 +104,7 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
 
   const slot = (id: string) => (available ? document.getElementById(id) : null);
   const menu = slot(AGENT_MENU_ID);
-  const top = slot(AGENT_TOP_ID);
+  const top = slot(AGENT_BAR_ID);
   const bell = {
     type: "button",
     onClick: show,
@@ -141,10 +141,14 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
         )}
       {top &&
         createPortal(
-          <button {...bell} className={`agent-bell ${focusRing}`}>
-            <AssistantFace className="agent-bell-object" />
+          <span
+            data-working={agent.working || undefined}
+            className="wk-plus-face animate-menao-fade-up"
+          >
+            <AssistantFace className="agent-bell-object size-full!" />
+            {agent.working && <span className="sr-only">, {t.working(who.name)}</span>}
             {waiting}
-          </button>,
+          </span>,
           top,
         )}
       {news && (

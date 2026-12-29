@@ -144,9 +144,19 @@ select results_eq(
   $$ values ('CARRELAGE C107 CINQ'::text, 1::bigint) $$,
   'libres : aucun suivi');
 select results_eq(
-  $$ select mine, followed_by_other, status::text, next_action_at from public.commercial_prospects('c107 quatre') $$,
-  $$ values (false, true, null::text, null::timestamptz) $$,
-  'suivi par un collègue : ni étape ni prochaine action');
+  $$ select mine, followed_by_other, status::text, suivi_par, next_action_at from public.commercial_prospects('c107 quatre') $$,
+  $$ values (false, true, 'rdv_pris'::text, 'Sami E.'::text, null::timestamptz) $$,
+  'suivi par un collègue : son étape et son nom, pas sa prochaine action');
+select results_eq(
+  $$ select nom, suivi_par from public.commercial_prospects('c107', 'demo_faite') $$,
+  $$ values ('ENSEIGNE C107 TROIS'::text, null::text) $$,
+  'par étape : mes prospects seulement');
+select results_eq(
+  $$ select status::text, nombre from public.commercial_follow_counts() order by status $$,
+  $$ values ('a_contacter'::text, 1), ('demo_faite', 1), ('rdv_pris', 1) $$,
+  'compteurs : mes prospects par étape');
+select is_empty($$ select * from public.commercial_prospects('c107 quatre', 'rdv_pris') $$,
+  'par étape : jamais ceux d''un collègue');
 select is((select count(*)::int from public.commercial_prospects('c107', 'inconnu')), 5, 'filtre inconnu : tous');
 select results_eq(
   $$ select nom, total from public.commercial_prospects('c107', 'tous', 2, 1) $$,
@@ -203,9 +213,9 @@ select throws_ok(
 select lives_ok($$ select public.commercial_release_prospect('c1073000-0000-4000-8000-000000000001') $$,
   'collègue : « ne plus suivre » sans effet');
 select results_eq(
-  $$ select mine, followed_by_other, status::text, phone, notes
+  $$ select mine, followed_by_other, status::text, suivi_par, phone, notes
      from public.commercial_prospect('c1073000-0000-4000-8000-000000000001') $$,
-  $$ values (false, true, null::text, null::text, null::text) $$,
+  $$ values (false, true, 'rdv_pris'::text, 'Julien E.'::text, null::text, null::text) $$,
   'collègue : fiche sans téléphone ni notes');
 select is((select count(*)::int from public.prospect_follows), 1, 'collègue : ses seuls suivis');
 select results_eq(

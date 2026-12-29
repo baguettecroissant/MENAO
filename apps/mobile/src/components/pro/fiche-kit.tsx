@@ -37,7 +37,7 @@ import { KeyboardShift } from "@/ui/keyboard";
 import { useInk, useSheet } from "@/ui/ink";
 import { theme } from "@/ui/theme";
 import { FirstErrorContext, RevealContext, useRevealScroll } from "@/ui/reveal";
-import { useScreenEdges, useUnderTopBar } from "@/ui/top-edge";
+import { useInTab, useScreenEdges } from "@/ui/top-edge";
 
 const { colors, font, radius, spacing } = theme;
 
@@ -120,10 +120,10 @@ export function FicheScreen({
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  // Onglet de l'artisan (agenda du chef) : la barre du haut, fixe, a déjà le retour et l'heure.
-  const under = useUnderTopBar();
   const edges = useScreenEdges();
-  const back = backProp && !under;
+  // Onglet de l'artisan (agenda) : pas de retour, le titre est sur la ligne des boutons.
+  const inTab = useInTab();
+  const back = backProp && !inTab;
   // Inscription de l'artisan : la chemise bleue ouverte sur l'établi (F-444).
   const desk = useDesk();
   const deskTop = useDeskTop();
@@ -159,8 +159,8 @@ export function FicheScreen({
             ? styles.contentBand
             : floatingBack
               ? null
-              : under
-                ? styles.contentUnder
+              : inTab
+                ? styles.contentTab
                 : back
                   ? null
                   : styles.contentBare,
@@ -813,7 +813,8 @@ const styles = StyleSheet.create({
   contentBand: { paddingTop: spacing(5) },
   contentBare: { paddingTop: spacing(10) },
   /** Onglet sous la barre du haut : même marge que les autres onglets. */
-  contentUnder: { paddingTop: spacing(5) },
+  /** Même hauteur de titre que les autres onglets. */
+  contentTab: { paddingTop: spacing(5) },
   floatingBack: {
     position: "absolute",
     left: spacing(2),

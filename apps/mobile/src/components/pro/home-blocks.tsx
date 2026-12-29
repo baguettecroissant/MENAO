@@ -355,7 +355,7 @@ export function TodayCard({
     <View style={styles.card}>
       <CardHead
         title={t.dayTitle}
-        right={<QuietLink label={t.agenda} onPress={() => router.push("/pro-agenda")} />}
+        right={<QuietLink label={t.agenda} onPress={() => router.navigate("/pro/agenda")} />}
       />
       {work ? <TodayWork work={work} /> : null}
       {items.length === 0 && !work ? (
