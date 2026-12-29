@@ -16037,11 +16037,6 @@ export const fr = {
           sent: "Dossier transmis à l'équipe MENAO : la vérification a commencé.",
           online: "Votre fiche en ligne",
           onlineHint: "Dès que tout est validé par l'équipe MENAO.",
-          barLeft: (n: number) =>
-            n === 1
-              ? "Encore 1 étape avant la mise en ligne"
-              : `Encore ${n} étapes avant la mise en ligne`,
-          barDone: "Tout est fait de votre côté : l'équipe MENAO vérifie votre dossier.",
           continueWith: (name: string) => `Continuer : ${name}`,
           resendTitle: "Votre dossier est prêt à repartir",
           resend: "Renvoyer mon dossier",

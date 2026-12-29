@@ -144,7 +144,9 @@ export function DeskFrame({ right, children }: { right?: ReactNode; children: Re
         />
       </View>
       <View style={[styles.bar, { height: top, paddingTop: inset }]}>
-        <Logo size={30} tone="white" />
+        <View>
+          <Logo size={30} tone="white" />
+        </View>
         <View style={styles.right}>{right}</View>
       </View>
       <View style={styles.leaf}>{children}</View>
