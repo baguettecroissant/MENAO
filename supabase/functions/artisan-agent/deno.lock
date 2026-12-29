@@ -1,15 +1,20 @@
 {
   "version": "5",
   "specifiers": {
-    "npm:@anthropic-ai/sdk@0.128.0": "0.128.0",
-    "npm:@supabase/supabase-js@2.117.3": "2.117.3"
+    "npm:@anthropic-ai/sdk@0.128.0": "0.128.0_zod@4.6.5",
+    "npm:@supabase/supabase-js@2.117.3": "2.117.3",
+    "npm:zod@4.6.5": "4.6.5"
   },
   "npm": {
-    "@anthropic-ai/sdk@0.128.0": {
+    "@anthropic-ai/sdk@0.128.0_zod@4.6.5": {
       "integrity": "sha512-tl5cBFZC1jVFrTuQyvQObA4WmuNgcYVeXfriqOumgtLAHUm4gPUj18YnszBW60v0PrjDB8nBDOC6wd9CmHQFlA==",
       "dependencies": [
         "json-schema-to-ts",
-        "standardwebhooks"
+        "standardwebhooks",
+        "zod"
+      ],
+      "optionalPeers": [
+        "zod"
       ],
       "bin": true
     },
@@ -89,6 +94,9 @@
     },
     "tslib@2.8.1": {
       "integrity": "sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w=="
+    },
+    "zod@4.6.5": {
+      "integrity": "sha512-v5l/aFXZQeai4awLbOpSoHecE9UiMrnfx75tEXLjNonXVARxQ5mOeipTjROUchszUNCqnE+hqAMujRsRHsut2Q=="
     }
   },
   "workspace": {
