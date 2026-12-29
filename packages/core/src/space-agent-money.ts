@@ -4,9 +4,11 @@
  * un client ou ne se défait pas (envoi, facture, règlement, avoir) attend qu'il touche la carte.
  */
 import { addDays, minutesToTime, timeToMinutes } from "./agenda";
+import { type AgentHeard, wasHeard } from "./agent-heard";
 import {
   agentAmendmentLines,
   agentAmendmentTable,
+  agentAmendmentText,
   type AgentAmendmentLine,
   agentDiscount,
   agentEuros,
@@ -83,6 +85,8 @@ export type AgentInvoice = {
   totalTtcCents: number;
   /** Reste à régler d'une facture directe ou d'avancement ; null : rien à noter dessus. */
   dueCents: number | null;
+  /** Déjà annulé par des avoirs. */
+  creditedCents: number;
 };
 
 /** Devis signé d'un chantier : de quoi écrire un avenant ou une facture de situation. */
@@ -97,10 +101,11 @@ export type AgentSigned = {
   /** Avenant en préparation. */
   draft: {
     id: string;
-    number: number | null;
-    totalTtcCents: number;
-    /** Travaux en plus encore sans prix : ils retiennent l'envoi. */
-    unpriced: string[];
+    updatedAt: string;
+    lines: AgentAmendmentLine[];
+    extraDays: number;
+    /** Acompte à la signature ; null : tout s'ajoute au solde. */
+    depositPercent: number | null;
   } | null;
 };
 
@@ -113,6 +118,8 @@ export type AgentMoneyBook = {
   brouillons: Map<string, AgentQuoteDraft & { requestId?: string | null }>;
   signes: Map<string, AgentSigned>;
   factures: Map<string, AgentInvoice>;
+  /** Déjà annulé par des avoirs, en centimes, par facture. */
+  avoirs: Map<string, number>;
   fiches: Map<string, AgentClientCard>;
   ouvrages: Map<string, AgentQuoteWork>;
   reglages: AgentSettings | null;
@@ -122,6 +129,7 @@ export const emptyAgentMoneyBook = (): AgentMoneyBook => ({
   brouillons: new Map(),
   signes: new Map(),
   factures: new Map(),
+  avoirs: new Map(),
   fiches: new Map(),
   ouvrages: new Map(),
   reglages: null,
@@ -133,8 +141,8 @@ export type AgentKit = {
   book: AgentBook;
   /** Aujourd'hui, à Paris. */
   today: string;
-  /** Nombres dits par l'artisan ou lus par un outil. */
-  said: ReadonlySet<number>;
+  /** Ce que l'artisan a dit, et ce que ses documents portent. */
+  heard: AgentHeard;
   /** Identifiant neuf : la base ne crée qu'une fois ce qui porte le même. */
   newId(): string;
   find<T>(kind: AgentRefKind, key: string, from: ReadonlyMap<string, T>): { id: string; it: T };
@@ -220,13 +228,13 @@ function scheduleSaid(totalTtcCents: number, deposit: number, start: number): st
 
 /** Prépare un geste d'argent ou de réglage ; `null` : cet outil n'en est pas un. */
 export function prepareAgentMoney(tool: AgentToolName, kit: AgentKit): AgentPrepared | null {
-  const { input, book, today, said, find, site, who, about } = kit;
+  const { input, book, today, heard, find, site, who, about } = kit;
   const single = (action: AgentAction): AgentPrepared => ({ ok: true, actions: [action] });
   const settings = (): AgentSettings =>
     book.reglages ?? refuse("réglages de devis illisibles pour le moment");
   const facts = (): AgentQuoteFacts => {
     const { vatLiable, vatBp } = settings();
-    return { works: book.ouvrages, vat: { liable: vatLiable, proposedBp: vatBp }, said };
+    return { works: book.ouvrages, vat: { liable: vatLiable, proposedBp: vatBp }, heard };
   };
   const open = (c: AgentChantier) =>
     book.brouillons.get(c.id) ?? refuse(CLOSED[c.status] ?? SIGNED);
@@ -385,8 +393,8 @@ export function prepareAgentMoney(tool: AgentToolName, kit: AgentKit): AgentPrep
           lien: { ecran: "preparer_devis", id: c.id },
         },
         modele:
-          "Le devis est rouvert avec les mêmes lignes. Corrige-le avec ecrire_devis s'il le demande, puis envoyer_devis.",
-        direct: true,
+          "Rien n'est rouvert tant qu'il n'a pas touché la carte. Ensuite, le devis se corrige avec ecrire_devis et repart avec envoyer_devis.",
+        direct: false,
       });
     }
 
@@ -445,6 +453,9 @@ export function prepareAgentMoney(tool: AgentToolName, kit: AgentKit): AgentPrep
           lien: { ecran: "facture", id },
         },
         ...(remarks.length ? { modele: `À dire à l'artisan : ${remarks.join(" ; ")}` } : {}),
+        ...(typeof input.corrige === "string" && input.corrige.trim()
+          ? { corrige: input.corrige.trim() }
+          : {}),
         direct: false,
       });
     }
@@ -486,10 +497,21 @@ export function prepareAgentMoney(tool: AgentToolName, kit: AgentKit): AgentPrep
       }
       const c = site();
       const due = book.impayes.filter((i) => i.chantierId === c.id && TRANCHES[i.tranche]);
-      const key = typeof input.etape === "string" && input.etape ? input.etape : due[0]?.tranche;
+      const key =
+        typeof input.etape === "string" && input.etape
+          ? input.etape
+          : (due.find((i) => i.cents === amount) ?? due[0])?.tranche;
       const step = key ? TRANCHES[key] : undefined;
       if (!key || !step) return refuse("aucun paiement attendu sur ce chantier pour le moment");
-      const waiting = due.find((i) => i.tranche === key);
+      // Deux avenants signés : deux acomptes attendus, jamais l'un pris pour l'autre.
+      const same = due.filter((i) => i.tranche === key);
+      const exact = same.filter((i) => i.cents === amount);
+      if (same.length > 1 && exact.length !== 1) {
+        refuse(
+          `${step.said.toLowerCase()} : ${same.length} sont attendus, de ${same.map((i) => agentEuros(i.cents)).join(" et de ")}. Demande lequel, puis donne son montant`,
+        );
+      }
+      const waiting = same.length > 1 ? exact[0] : same[0];
       if (!waiting && !step.status.includes(c.status)) {
         refuse(`${step.said.toLowerCase()} : se note ${step.when}`);
       }
@@ -529,8 +551,13 @@ export function prepareAgentMoney(tool: AgentToolName, kit: AgentKit): AgentPrep
       const { id, it } = find("facture", "facture", book.factures);
       if (it.kind === "avoir") refuse("c'est déjà un avoir");
       const amount = money(input, "montant");
-      if (amount !== null && amount > it.totalTtcCents) {
-        refuse(`montant : la facture est de ${agentEuros(it.totalTtcCents)}`);
+      const left = it.totalTtcCents - it.creditedCents;
+      if (left <= 0) refuse("cette facture est déjà entièrement annulée par un avoir");
+      const rest = it.creditedCents
+        ? `, dont ${agentEuros(it.creditedCents)} déjà annulés : il reste ${agentEuros(left)}`
+        : "";
+      if (amount !== null && amount > left) {
+        refuse(`montant : la facture est de ${agentEuros(it.totalTtcCents)}${rest}`);
       }
       const reason = needText(input, "motif", 300);
       return single({
@@ -541,9 +568,11 @@ export function prepareAgentMoney(tool: AgentToolName, kit: AgentKit): AgentPrep
           fait: `Avoir fait sur la facture ${it.numero}`,
           details: [
             ...(it.client ? [it.client] : []),
-            amount === null
-              ? `Toute la facture : ${agentEuros(it.totalTtcCents)} TTC`
-              : `${agentEuros(amount)} TTC sur ${agentEuros(it.totalTtcCents)}`,
+            amount !== null
+              ? `${agentEuros(amount)} TTC sur ${agentEuros(left)}`
+              : it.creditedCents
+                ? `Tout ce qui reste de la facture : ${agentEuros(left)} TTC`
+                : `Toute la facture : ${agentEuros(left)} TTC`,
             `Motif : ${reason}`,
             "Un avoir ne s'annule pas",
           ],
@@ -626,18 +655,36 @@ export function prepareAgentMoney(tool: AgentToolName, kit: AgentKit): AgentPrep
     case "ecrire_avenant": {
       const c = site();
       const { lines: base, draft } = signed(c);
-      const { lines, remarks } = agentAmendmentLines(input, base, facts());
-      const extra = whole(input, "jours_en_plus", -120, 120) ?? 0;
-      if (lines.length === 0 && extra === 0) {
-        refuse("en_plus, en_moins ou jours_en_plus : ce qui change");
+      const { lines, changes, remarks } = agentAmendmentLines(
+        input,
+        base,
+        facts(),
+        draft?.lines ?? [],
+      );
+      const extra = whole(input, "jours_en_plus", -120, 120) ?? draft?.extraDays ?? 0;
+      const wanted = whole(input, "acompte_pourcent", 0, 99);
+      const deposit = wanted === null ? (draft?.depositPercent ?? null) : wanted || null;
+      if (extra !== (draft?.extraDays ?? 0)) changes.push("durée des travaux");
+      if (deposit !== (draft?.depositPercent ?? null)) {
+        changes.push(deposit ? `acompte de ${deposit} %` : "sans acompte");
       }
-      const deposit = whole(input, "acompte_pourcent", 1, 99);
+      if (changes.length === 0) {
+        refuse(
+          remarks.length
+            ? `rien n'a changé. ${remarks.join(" ; ")}`
+            : "en_plus, en_moins, modifier, retirer ou jours_en_plus : ce qui change",
+        );
+      }
+      if (lines.length === 0 && extra === 0) {
+        refuse("l'avenant serait vide : garde une ligne, ou un changement de durée");
+      }
       const table = agentAmendmentTable(lines);
       return single({
         kind: "avenant",
         args: {
           chantier_id: c.id,
           avenant_id: draft?.id ?? null,
+          base: draft?.updatedAt ?? null,
           lignes: lines.map(amendmentRow),
           jours: extra,
           mode: deposit ? "acompte" : "solde",
@@ -645,19 +692,17 @@ export function prepareAgentMoney(tool: AgentToolName, kit: AgentKit): AgentPrep
         },
         view: {
           titre: `Avenant pour ${who(c)}`,
-          fait: `Avenant écrit pour ${who(c)}`,
-          details: [
-            ...about(c),
-            ...agentTableDetails(table, lines.length),
-            ...(extra ? [`${days(Math.abs(extra))} ${extra > 0 ? "de plus" : "de moins"}`] : []),
-          ],
+          fait: draft ? `Avenant de ${who(c)} mis à jour` : `Avenant écrit pour ${who(c)}`,
+          details: [...about(c), ...amendmentDetails(lines, extra, deposit), changes.join(", ")],
           bouton: "Enregistrer l'avenant",
           chantier: c.id,
           tableau: table,
         },
         modele: [
-          "Avenant enregistré en brouillon, pas envoyé. Pour l'envoyer au client : envoyer_avenant.",
-          ...remarks,
+          `L'avenant tel qu'il est maintenant, en brouillon, pas envoyé :\n${agentAmendmentText(lines)}`,
+          ...(remarks.length
+            ? [`À dire à l'artisan :\n${remarks.map((r) => `- ${r}`).join("\n")}`]
+            : []),
         ].join("\n"),
         direct: true,
       });
@@ -667,37 +712,40 @@ export function prepareAgentMoney(tool: AgentToolName, kit: AgentKit): AgentPrep
       const c = site();
       const { draft } = signed(c);
       if (!draft) return refuse("aucun avenant en préparation : écris-le avec ecrire_avenant");
-      if (draft.unpriced.length) {
+      const missing = draft.lines.filter((l) => l.unitPriceHtCents === 0);
+      if (missing.length) {
         refuse(
-          `il manque un prix à : ${draft.unpriced.join(", ")}. Demande-le, puis ecrire_avenant avec toutes ses lignes`,
+          `il manque un prix à : ${missing.map((l) => l.designation).join(", ")}. Demande-le, puis ecrire_avenant avec modifier`,
         );
       }
+      if (draft.lines.length === 0) refuse("l'avenant n'a aucune ligne : ajoute-la d'abord");
       return single({
         kind: "envoyer_avenant",
-        args: { chantier_id: c.id, avenant_id: draft.id },
+        args: { chantier_id: c.id, avenant_id: draft.id, base: draft.updatedAt },
         view: {
           titre: `Envoyer l'avenant à ${who(c)}`,
           fait: `Avenant envoyé à ${who(c)}`,
           details: [
             ...about(c),
-            `${draft.totalTtcCents < 0 ? "- " : "+ "}${agentEuros(Math.abs(draft.totalTtcCents))} TTC`,
+            ...amendmentDetails(draft.lines, draft.extraDays, draft.depositPercent),
             "Le client le lit et le signe",
           ],
           bouton: "Envoyer l'avenant",
           chantier: c.id,
+          tableau: agentAmendmentTable(draft.lines),
         },
         direct: false,
       });
     }
 
     case "regler_devis":
-      return single(quoteSettings(input, settings(), said));
+      return single(quoteSettings(input, settings(), heard));
 
     case "enregistrer_prix": {
       const designation = needText(input, "designation", 200);
       const unit = QUOTE_UNITS.find((u) => u === input.unite) ?? refuse("unite : l'unité du prix");
-      const cents = money(input, "prix") ?? refuse("prix : son prix de vente HT");
-      if (!priceSaid(said, cents)) refuse("prix : l'artisan ne l'a pas dit, demande-le");
+      const cents = netPrice(input, "prix", "prix_est", settings(), heard);
+      if (cents === null) return refuse("prix : son prix de vente");
       const one = agentQuantity({ quantityMilli: 1000, unit, unitLabel: null }).replace(/^1 ?/, "");
       return single({
         kind: "ouvrage",
@@ -861,22 +909,51 @@ const amendmentRow = (l: AgentAmendmentLine) => ({
   quoteLineId: l.quoteLineId,
 });
 
-/** « Mets-moi 40 % d'acompte par défaut », « mon heure est à 55 € » : seul ce qui est dit change. */
+/** Lignes, total, durée et acompte d'un avenant, en quelques mots. */
+function amendmentDetails(
+  lines: readonly AgentAmendmentLine[],
+  extra: number,
+  deposit: number | null,
+): string[] {
+  return [
+    ...(lines.length ? agentTableDetails(agentAmendmentTable(lines), lines.length) : []),
+    ...(extra ? [`${days(Math.abs(extra))} ${extra > 0 ? "de plus" : "de moins"}`] : []),
+    ...(deposit ? [`Acompte de ${deposit} % à la signature`] : []),
+  ];
+}
+
 /** « +33600000104 » et « 0600000104 » se lisent « 06 00 00 01 04 » ; un autre pays reste tel quel. */
 const readablePhone = (value: string) => {
   const digits = value.replace(/[^\d+]/g, "").replace(/^\+33|^0033/, "0");
   return /^0\d{9}$/.test(digits) ? digits.replace(/(\d{2})(?=\d)/g, "$1 ") : value;
 };
 
-/** Un prix se garde tel que l'artisan l'a dit, jamais tel que le modèle le suppose. */
-const priceSaid = (said: ReadonlySet<number>, cents: number) =>
-  [...said].some((n) => Math.round(n * 100) === cents);
-
-function quoteSettings(
+/**
+ * Prix hors taxes à garder, tel que l'artisan l'a dit : jamais supposé par le modèle, et ramené hors
+ * taxes à son taux habituel quand il l'a donné « tout compris ».
+ */
+function netPrice(
   input: AgentInput,
+  key: string,
+  as: string,
   own: AgentSettings,
-  said: ReadonlySet<number>,
-): AgentAction {
+  heard: AgentHeard,
+): number | null {
+  const cents = money(input, key);
+  if (cents === null) return null;
+  if (!wasHeard(cents / 100, heard.prices)) {
+    refuse(`${key} : l'artisan ne l'a pas dit, demande-le`);
+  }
+  if (input[as] !== "ttc" || !own.vatLiable) return cents;
+  const bp = typeof input.tva === "number" ? Math.round(input.tva * 100) : own.vatBp;
+  if (!bp || ![550, 1000, 2000].includes(bp)) {
+    return refuse(`${key} : il l'a dit TTC et n'a pas de taux de TVA habituel, demande lequel`);
+  }
+  return Math.round((cents * 10_000) / (10_000 + bp));
+}
+
+/** « Mets-moi 40 % d'acompte par défaut », « mon heure est à 55 € » : seul ce qui est dit change. */
+function quoteSettings(input: AgentInput, own: AgentSettings, heard: AgentHeard): AgentAction {
   const args: Record<string, unknown> = {};
   const details: string[] = [];
   const change = (key: string, label: string, was: string, now: string, value: unknown) => {
@@ -939,10 +1016,9 @@ function quoteSettings(
       input.relance_avant_fin,
     );
   }
-  const hour = money(input, "prix_heure");
+  const hour = netPrice(input, "prix_heure", "prix_heure_est", own, heard);
   if (hour !== null) {
     if (hour > 100_000) refuse("prix_heure : trop élevé");
-    if (!priceSaid(said, hour)) refuse("prix_heure : l'artisan ne l'a pas dit, demande-le");
     change(
       "prix_heure_cents",
       "Prix de l'heure",

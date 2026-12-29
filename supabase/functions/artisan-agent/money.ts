@@ -4,6 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { parseAiAgents } from "../../../packages/core/src/ai-agents.ts";
 import {
+  type AgentAmendmentLine,
   type AgentQuoteDraft,
   type AgentQuoteLine,
   type AgentQuoteWork,
@@ -70,6 +71,17 @@ function lineOf(l: Row, cost?: Row): AgentQuoteLine {
   };
 }
 
+/** Ligne d'un avenant en préparation ; sans prix, elle reste à chiffrer. */
+function amendmentLineOf(l: Row): AgentAmendmentLine {
+  const line = lineOf(l);
+  return {
+    ...line,
+    origin: line.unitPriceHtCents === 0 ? parseLineOrigin({ source: "a_chiffrer" }) : null,
+    direction: l.direction === "moins" ? "moins" : "plus",
+    quoteLineId: s(l.quote_line_id),
+  };
+}
+
 /** Devis lu en base avec `QUOTE_COLUMNS`. */
 export function quoteOf(row: Row): AgentQuoteDraft {
   const costs = new Map(list(row.quote_line_costs).map((c) => [n(c.position), c]));
@@ -83,27 +95,55 @@ export function quoteOf(row: Row): AgentQuoteDraft {
   };
 }
 
+/** Ce que des avoirs ont déjà annulé de ces factures : à lire avant `invoiceLine`. */
+export async function readCredits(
+  asUser: SupabaseClient,
+  book: AgentBook,
+  invoices: readonly Row[],
+): Promise<void> {
+  const ids = invoices.filter((i) => i.kind !== "avoir").map((i) => String(i.id));
+  if (ids.length === 0) return;
+  const { data, error } = await asUser
+    .from("invoices")
+    .select("credited_invoice_id, total_ttc_cents")
+    .in("credited_invoice_id", ids);
+  if (error) throw new Error("avoirs illisibles");
+  for (const id of ids) book.avoirs.set(id, 0);
+  for (const credit of list(data)) {
+    const id = String(credit.credited_invoice_id);
+    book.avoirs.set(id, (book.avoirs.get(id) ?? 0) + n(credit.total_ttc_cents));
+  }
+}
+
 /** Inscrit une facture au carnet et rend sa ligne, avec son repère. */
 export function invoiceLine(row: Row, book: AgentBook, refs: AgentRefs): string {
   const id = String(row.id);
   const site = book.chantiers.get(String(row.chantier_id));
   const settled = Boolean(s(row.paid_on) ?? s(row.payment_id));
   const total = n(row.total_ttc_cents);
-  const payable = !settled && (row.kind === "libre" || row.kind === "situation");
+  const credited = book.avoirs.get(id) ?? 0;
+  const left = total - credited;
+  const cancelled = credited > 0 && left <= 0;
+  const payable = !settled && !cancelled && (row.kind === "libre" || row.kind === "situation");
   const invoice: AgentInvoice = {
     id,
     numero: String(row.numero),
     kind: String(row.kind),
     client: site?.client ?? book.clients.get(String(row.client_id))?.name ?? null,
     totalTtcCents: total,
-    // Un avoir en partie a pu réduire ce qui reste : la vue de l'argent le sait.
-    dueCents: payable ? (book.factures.get(id)?.dueCents ?? total) : null,
+    dueCents: payable ? left : null,
+    creditedCents: credited,
   };
   book.factures.set(id, invoice);
   return [
     `- [${refs.ref("facture", id)}] ${invoice.numero} (${KINDS[invoice.kind] ?? invoice.kind})`,
     `${agentEuros(invoice.totalTtcCents)} TTC`,
     `du ${String(row.issued_on)}`,
+    cancelled
+      ? "entièrement annulée par un avoir"
+      : credited > 0
+        ? `${agentEuros(credited)} annulés par un avoir, reste ${agentEuros(left)}`
+        : null,
     s(row.paid_on)
       ? `réglée le ${String(row.paid_on)}`
       : settled
@@ -306,11 +346,11 @@ export function moneyDesk(input: {
       asUser
         .from("quote_amendments")
         .select(
-          "id, number, status, total_ttc_cents, quote_amendment_lines(position, direction, designation, vat_rate_bp, total_ht_cents, unit_price_ht_cents)",
+          "id, number, status, updated_at, extra_days, payment_mode, deposit_percent, quote_amendment_lines(position, direction, type, designation, description, quantity_milli, unit, vat_rate_bp, total_ht_cents, unit_price_ht_cents, quote_line_id)",
         )
         .eq("quote_id", quote.id)
         .in("status", ["signe", "brouillon"])
-        .order("number"),
+        .order("created_at"),
     ]);
     if (invoices.error || payments.error || amendments.error) throw new Error("devis illisible");
     const lines = inOrder((quote as Row).quote_lines);
@@ -325,7 +365,8 @@ export function moneyDesk(input: {
       .map((i) => ({ vat: vatParts(i.vat_breakdown), of: (i.situation ?? {}) as Row }))
       .sort((a, b) => n(b.of.number) - n(a.of.number));
     const all = list(amendments.data);
-    const writing = all.find((a) => a.status === "brouillon");
+    // Deux avenants en préparation : le dernier commencé.
+    const writing = all.findLast((a) => a.status === "brouillon");
     const value: AgentSigned = {
       lines: lines.map((l) => ({ ...lineOf(l), id: String(l.id) })),
       situation: {
@@ -364,11 +405,11 @@ export function moneyDesk(input: {
       draft: writing
         ? {
             id: String(writing.id),
-            number: num(writing.number),
-            totalTtcCents: n(writing.total_ttc_cents),
-            unpriced: list(writing.quote_amendment_lines)
-              .filter((l) => n(l.unit_price_ht_cents) === 0)
-              .map((l) => String(l.designation)),
+            updatedAt: String(writing.updated_at),
+            lines: inOrder(writing.quote_amendment_lines).map(amendmentLineOf),
+            extraDays: n(writing.extra_days),
+            depositPercent:
+              writing.payment_mode === "acompte" ? num(writing.deposit_percent) : null,
           }
         : null,
     };
@@ -383,7 +424,9 @@ export function moneyDesk(input: {
       .select(INVOICE_COLUMNS)
       .eq("id", id)
       .maybeSingle();
-    if (data) invoiceLine(data as Row, book, refs);
+    if (!data) return;
+    await readCredits(asUser, book, [data as Row]);
+    invoiceLine(data as Row, book, refs);
   }
 
   async function card(clientId: string | null | undefined): Promise<void> {
@@ -436,6 +479,7 @@ export function moneyDesk(input: {
         await Promise.all([settings(), works(call), site ? signed(site) : null]);
         break;
       case "regler_devis":
+      case "enregistrer_prix":
         await settings();
         break;
       case "modifier_client":

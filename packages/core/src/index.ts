@@ -262,6 +262,7 @@ export * from "./signup-demo";
 export * from "./read-failure";
 export * from "./menao-name";
 export * from "./spoken-numbers";
+export * from "./agent-heard";
 export * from "./agent-quote";
 export * from "./space-agent-money";
 export * from "./space-agent-tools";

@@ -12,6 +12,7 @@ import {
   catalogueQuoteLine,
   formatQuantity,
   guessLineType,
+  lineOriginSays,
   lineTotalHtCents,
   lineTtcCents,
   parseEuros,
@@ -504,7 +505,7 @@ function LineForm({
         showsVerticalScrollIndicator={false}
       >
         {header}
-        {review?.origin && initial ? (
+        {review?.origin && initial && lineOriginSays(initial, review.origin) ? (
           <LineOriginCard line={initial} origin={review.origin} />
         ) : null}
         {added > 0 ? (
@@ -1039,11 +1040,14 @@ function LineOriginCard({ line, origin }: { line: QuoteLineInput; origin: LineOr
           )}
         </Text>
       ) : null}
-      <Text style={styles.originText}>
-        {origin.source === "a_chiffrer" || line.unitPriceHtCents === 0
-          ? td.originNoPrice
-          : td.originPrice[origin.source](origin.priceRef ?? line.designation, price)}
-      </Text>
+      {line.unitPriceHtCents === 0 ? (
+        <Text style={styles.originText}>{td.originNoPrice}</Text>
+      ) : origin.source === "a_chiffrer" ? null : (
+        // Prix donné par l'artisan : rien à en dire, seule la quantité reste à vérifier.
+        <Text style={styles.originText}>
+          {td.originPrice[origin.source](origin.priceRef ?? line.designation, price)}
+        </Text>
+      )}
     </View>
   );
 }

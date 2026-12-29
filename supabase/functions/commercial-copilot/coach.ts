@@ -188,7 +188,7 @@ export async function findPhone(
   const run: AiRun = {
     function_name: "commercial-copilot",
     // Sonnet : la recherche demande de croiser plusieurs pages, Haiku abandonnait trop tôt.
-    model: env("AI_COMMERCIAL_PHONE_MODEL") || "claude-sonnet-5-5",
+    model: env("AI_COMMERCIAL_PHONE_MODEL") || "claude-sonnet-5-6",
     outcome: "erreur",
     latency_ms: 0,
   };
@@ -199,7 +199,9 @@ export async function findPhone(
     const response = await llm.client.messages.create(
       {
         model: run.model,
-        max_tokens: 1500,
+        // Le raisonnement compte dans la limite.
+        max_tokens: 6_000,
+        output_config: { effort: "medium" },
         tools: [
           {
             type: "web_search_20250305",

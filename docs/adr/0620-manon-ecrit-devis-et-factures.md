@@ -32,10 +32,22 @@ pas, et « Tout confirmer » laisse cette carte de côté.
 son code. Sinon la ligne reste « à chiffrer », et le devis ne part pas. Totaux, TVA, remise et
 arrondis sont calculés par `packages/core`, jamais par le modèle.
 
+`agent-heard.ts` range à part ce qui a été entendu : les prix dits par l'artisan (« 65 euros », pas
+« 65 m² » ni « à 8 h »), les montants de ses propres devis et factures, repris mais montrés comme à
+vérifier, et les simples mesures. Un nombre lu dans le message d'un client peut servir de quantité,
+jamais de prix. « Oui, mets ça » ne vaut que pour les prix qu'elle vient de proposer. Une quantité
+qu'il n'a pas dite reste marquée « à vérifier », même quand son prix est bon.
+
 **Il relit avant d'écrire.** Avant chaque geste d'argent, la fonction relit le devis, les réglages ou
 la facture avec les droits de la personne. Un devis modifié ailleurs entre-temps n'est pas écrasé, et
-« Annuler » refuse de défaire ce que l'artisan a retouché depuis. La base reste seule juge : les
-gestes passent par les fonctions métier existantes.
+« Annuler » refuse de défaire ce que l'artisan a retouché depuis : un chantier où une note, un message
+ou une visite est arrivé ne s'efface plus. La base reste seule juge : les gestes passent par les
+fonctions métier existantes. Un avenant commencé se complète, il ne se remplace pas ; il ne part que
+tel que la carte le montre. Un avoir s'arrête à ce qui reste de la facture après les avoirs d'avant.
+
+**Une facture de plus se dit.** Une facture attend déjà pour le même client : l'assistante doit dire si
+la nouvelle la remplace (`corrige`) ou si c'en est une autre. Rien n'est deviné : deux factures pour un
+seul travail, ou une facture perdue, se découvriraient trop tard.
 
 **La carte montre le document** : lignes, quantités, prix, totaux, ce qui reste à chiffrer, et un
 bouton pour l'ouvrir. Un devis repris dans la même réponse change sa carte au lieu d'en ajouter une.
@@ -43,6 +55,10 @@ bouton pour l'ouvrir. Un devis repris dans la même réponse change sa carte au 
 **Le nom MENAO.** La transcription reçoit une liste de mots (MENAO, puis le vocabulaire du bâtiment) ;
 si le service la refuse, la dictée repart sans elle. Une règle (`menao-name.ts`) remet ensuite le nom
 d'aplomb dans la dictée, dans la demande, sur les cartes et dans les réponses.
+
+**Modèle.** Claude Sonnet 5.6 (`AI_AGENT_MODEL`), au prix du 5.5, avec l'effort `medium` écrit en
+toutes lettres : sa valeur par défaut a changé d'une version à l'autre. Une coupure ou une surcharge du
+service est reprise deux fois, tant qu'il reste le temps de répondre.
 
 ## Ce qu'elle ne fait toujours pas
 

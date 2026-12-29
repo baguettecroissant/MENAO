@@ -58,7 +58,10 @@ export function agentBackend(supabase: BrowserClient): AgentBackend {
       );
       if (error) return { refused: agentRefusal(error) };
       // Prix de l'heure changé ou remis : les ouvrages calculés avec lui suivent.
-      if (kind === "reglages_devis" && act !== "drop") await refreshLibraryPrices();
+      if (kind === "reglages_devis" && act !== "drop") {
+        // Le réglage est fait : un recalcul raté ne le refuse pas.
+        await refreshLibraryPrices().catch(() => undefined);
+      }
       return (data ?? {}) as Pick<AgentCard, "status" | "reversible">;
     },
     async edit(id, text) {

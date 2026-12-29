@@ -5,6 +5,7 @@
  * aussitôt et s'annule.
  */
 import { addDays, parisDateTime, timeToMinutes } from "./agenda";
+import type { AgentHeard } from "./agent-heard";
 import { agentEuros, type AgentTable } from "./agent-quote";
 import { parisLocalToDate } from "./appointment";
 import { EXPENSE_CATEGORIES, type ExpenseCategory } from "./expense-reading";
@@ -200,6 +201,8 @@ export type AgentAction = {
   direct: boolean;
   /** Ce que le modèle en retient, en plus de la carte : devis relu, prix à demander. */
   modele?: string;
+  /** Facture : repère de celle qui attend et que celle-ci remplace, ou « non ». */
+  corrige?: string;
 };
 
 /** Refus de la base, dit à l'artisan : nos phrases en français, jamais un message technique. */
@@ -228,15 +231,35 @@ export function sameAgentTarget(
   a: { kind: string; args: Record<string, unknown>; view: Pick<AgentActionView, "titre"> },
   b: { kind: string; args: Record<string, unknown>; view: Pick<AgentActionView, "titre"> },
 ): boolean {
-  if (a.kind !== b.kind) return false;
-  // Deux factures d'un même client sont deux factures, sauf quand la seconde corrige la première.
-  if (a.kind === "facture") {
-    return a.view.titre === b.view.titre && a.args.titre === b.args.titre;
-  }
+  // Deux factures d'un même client sont deux factures : `agentInvoiceTwin` fait trancher.
+  if (a.kind !== b.kind || a.kind === "facture") return false;
   // Acompte et solde du même chantier : deux règlements.
   if (a.args.tranche !== b.args.tranche) return false;
   const key = TARGETS.find((k) => a.args[k] || b.args[k]);
   return key ? a.args[key] === b.args[key] : a.view.titre === b.view.titre;
+}
+
+type Card = {
+  kind: string;
+  args: Record<string, unknown>;
+  view: Pick<AgentActionView, "titre">;
+};
+/**
+ * Facture qui attend déjà, pour le même client ou les mêmes travaux : corrigée par la nouvelle, ou
+ * bien une autre ? L'assistante doit le dire ; deux factures pour un seul travail ne se devinent pas.
+ */
+export function agentInvoiceTwin<T extends Card>(action: Card, waiting: readonly T[]): T | null {
+  if (action.kind !== "facture") return null;
+  const same = (a: unknown, b: unknown) => typeof a === "string" && a !== "" && a === b;
+  return (
+    waiting.find(
+      (w) =>
+        w.kind === "facture" &&
+        (same(w.args.client_id, action.args.client_id) ||
+          same(w.view.titre, action.view.titre) ||
+          same(w.args.titre, action.args.titre)),
+    ) ?? null
+  );
 }
 
 /** Client de l'entreprise, sans compte : MENAO ne lui écrit pas. */
@@ -285,8 +308,8 @@ export type AgentPrepareContext = {
   book: AgentBook;
   refs: Pick<AgentRefs, "id">;
   now: Date;
-  /** Nombres dits par l'artisan ou lus par un outil : seuls eux peuvent devenir un prix. */
-  said: ReadonlySet<number>;
+  /** Ce que l'artisan a dit, et ce que ses documents portent : rien d'autre ne devient un prix. */
+  heard: AgentHeard;
   /** Identifiant neuf (UUID). */
   newId(): string;
 };
@@ -294,7 +317,7 @@ export type AgentPrepareContext = {
 /** Prépare le ou les gestes d'un appel ; l'erreur revient au modèle, dite simplement. */
 export function prepareAgentActions(
   { tool, input }: AgentCall,
-  { book, refs, now, said: numbers, newId }: AgentPrepareContext,
+  { book, refs, now, heard, newId }: AgentPrepareContext,
 ): AgentPrepared {
   const today = parisDateTime(now).date;
 
@@ -1162,7 +1185,7 @@ export function prepareAgentActions(
             input,
             book,
             today,
-            said: numbers,
+            heard,
             newId,
             find,
             site,

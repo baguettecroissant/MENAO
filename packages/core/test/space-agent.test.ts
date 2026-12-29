@@ -21,6 +21,7 @@ import {
   agentTime,
   agentToolsFor,
   emptyAgentBook,
+  emptyAgentHeard,
   isAgentRead,
   parseAgentCall,
   prepareAgentActions,
@@ -124,7 +125,13 @@ const L = refs.ref("chantier", ids.leroy);
 const prepare = (tool: string, input: Record<string, unknown>, b = book()) => {
   const parsed = parseAgentCall(tool, input, agentToolsFor("patron"));
   return parsed.ok
-    ? prepareAgentActions(parsed.call, { book: b, refs, now, said: new Set(), newId: () => "neuf" })
+    ? prepareAgentActions(parsed.call, {
+        book: b,
+        refs,
+        now,
+        heard: emptyAgentHeard(),
+        newId: () => "neuf",
+      })
     : parsed;
 };
 const one = (tool: string, input: Record<string, unknown>, b?: AgentBook) => {

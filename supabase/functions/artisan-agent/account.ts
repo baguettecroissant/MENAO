@@ -45,6 +45,7 @@ import {
   moneyDesk,
   QUOTE_COLUMNS,
   quoteOf,
+  readCredits,
   refreshWorkPrices,
 } from "./money.ts";
 import type { AgentThread } from "./session.ts";
@@ -87,7 +88,15 @@ function tidy(value: unknown, key = ""): unknown {
   return value;
 }
 
-export type AgentRead = { result: string; step: string | null; failed?: boolean };
+export type AgentRead = {
+  result: string;
+  step: string | null;
+  failed?: boolean;
+  /** Ses propres devis, factures et dépenses : leurs montants peuvent resservir de prix. */
+  own?: string;
+  /** Ce qu'il a dicté lui-même. */
+  dictated?: string;
+};
 export type AgentAccount = {
   book: AgentBook;
   refs: AgentRefs;
@@ -250,6 +259,7 @@ export async function loadAccount(input: {
       client: i.client,
       totalTtcCents: i.amountCents,
       dueCents: i.amountCents,
+      creditedCents: 0,
     });
   }
   for (const r of input.thread.rappels ?? [])
@@ -510,6 +520,8 @@ export async function loadAccount(input: {
             : nothing,
         ]);
         if (detail.error || !detail.data) return unknown("chantier");
+        await readCredits(asUser, book, rows(bills));
+        const billLines = rows(bills).map((i) => invoiceLine(i, book, refs));
         const raw = detail.data as {
           client?: { phone?: unknown };
           appointment?: { starts_at?: unknown };
@@ -523,8 +535,10 @@ export async function loadAccount(input: {
           );
         }
         c.team = crew.filter((m) => m.assigned).map((m) => m.userId);
+        const own = [...billLines];
         const lines = rows(quoteRows).map((q, at) => {
           const quote = quoteOf(q);
+          if (at === 0) own.push(agentQuoteText(quote));
           return [
             `Devis ${s(q.numero) ?? "sans numéro"} [${refs.ref("devis", String(q.id))}], ${agentSaid(q.status)}, ${agentEuros(Number(q.total_ht_cents))} HT, ${agentEuros(Number(q.total_ttc_cents))} TTC${s(q.sent_at) ? `, envoyé ${agentInstant(String(q.sent_at))}` : ""}${s(q.signed_at) ? `, signé ${agentInstant(String(q.signed_at))}` : ""}${q.status === "envoye" && s(q.valid_until) ? `, valable jusqu'au ${String(q.valid_until)}` : ""}${s(q.client_message) ? `, message du client : « ${s(q.client_message)} »` : ""}`,
             ...(at === 0 && quote.lines.length ? [agentQuoteText(quote)] : []),
@@ -551,11 +565,7 @@ export async function loadAccount(input: {
                   )
                   .join(" ; ")}`
               : null,
-            rows(bills).length
-              ? `Factures :\n${rows(bills)
-                  .map((i) => invoiceLine(i, book, refs))
-                  .join("\n")}`
-              : null,
+            billLines.length ? `Factures :\n${billLines.join("\n")}` : null,
             profits[0] ? `Rentabilité : ${profits[0].text}.` : null,
             crew.length
               ? `Équipe : ${crew
@@ -583,6 +593,8 @@ export async function loadAccount(input: {
             .filter(Boolean)
             .join("\n"),
           step: c.client ?? c.title,
+          own: own.join("\n"),
+          dictated: s((dictation.data as Row | null)?.transcript) ?? "",
         };
       }
 
@@ -656,7 +668,9 @@ export async function loadAccount(input: {
           book.chantiers.get(String(i.chantier_id))?.client,
           book.chantiers.get(String(i.chantier_id))?.title,
           book.clients.get(String(i.client_id))?.name,
-        ]);
+        ]).slice(0, 10);
+        await readCredits(asUser, book, bills);
+        const billLines = bills.map((i) => invoiceLine(i, book, refs));
         const rang = agentMatches(rows(past), query, (c) => [
           s(c.caller_name),
           s(c.caller_phone),
@@ -691,7 +705,7 @@ export async function loadAccount(input: {
                   `- [${refs.ref("demande", d.id)}] ${d.title} | ${d.client ?? ""} | ${agentSaid(d.status)}`,
               ),
           ],
-          ["Factures", bills.slice(0, 10).map((i) => invoiceLine(i, book, refs))],
+          ["Factures", billLines],
           [
             `Dépenses, ${agentEuros(spent.reduce((sum, e) => sum + (n(e.total_ttc_cents) ?? 0), 0))} TTC en tout`,
             spent
@@ -725,6 +739,7 @@ export async function loadAccount(input: {
             found.map(([title, list]) => `${title}\n${list.join("\n")}`).join("\n") ||
             "Rien trouvé.",
           step: query,
+          own: billLines.join("\n"),
           failed: found.length === 0,
         };
       }
@@ -813,7 +828,14 @@ export async function loadAccount(input: {
           0,
         );
         const site = (id: unknown) => book.chantiers.get(String(id));
+        await readCredits(asUser, book, rows(invoices));
+        const billLines = rows(invoices).map((i) => invoiceLine(i, book, refs));
+        const spent = rows(expenses).map(
+          (e) =>
+            `- ${e.issued_on} | ${s(e.supplier_name) ?? s(e.title) ?? ""} | ${e.total_ttc_cents === null ? "montant inconnu" : `${agentEuros(Number(e.total_ttc_cents))} TTC`}${s(e.due_on) && !s(e.paid_on) ? ` | à payer avant le ${e.due_on}` : ""}${site(e.chantier_id) ? ` | ${site(e.chantier_id)?.title}` : ""}`,
+        );
         return {
+          own: [...billLines, ...spent].join("\n"),
           result: [
             month("Ce mois-ci", overview.current),
             month("Mois dernier", overview.previous),
@@ -824,19 +846,8 @@ export async function loadAccount(input: {
             overview.retentions.length
               ? `Retenues de garantie en cours : ${overview.retentions.length}.`
               : null,
-            `Dernières factures :\n${
-              rows(invoices)
-                .map((i) => invoiceLine(i, book, refs))
-                .join("\n") || "aucune"
-            }`,
-            `Dernières dépenses :\n${
-              rows(expenses)
-                .map(
-                  (e) =>
-                    `- ${e.issued_on} | ${s(e.supplier_name) ?? s(e.title) ?? ""} | ${e.total_ttc_cents === null ? "montant inconnu" : `${agentEuros(Number(e.total_ttc_cents))} TTC`}${s(e.due_on) && !s(e.paid_on) ? ` | à payer avant le ${e.due_on}` : ""}${site(e.chantier_id) ? ` | ${site(e.chantier_id)?.title}` : ""}`,
-                )
-                .join("\n") || "aucune"
-            }`,
+            `Dernières factures :\n${billLines.join("\n") || "aucune"}`,
+            `Dernières dépenses :\n${spent.join("\n") || "aucune"}`,
             profits.length
               ? `Rentabilité des derniers chantiers :\n${profits
                   .slice(0, 8)
@@ -952,7 +963,10 @@ export async function loadAccount(input: {
     // Prix ou prix de l'heure changé : la bibliothèque se relit.
     if (action.kind === "ouvrage" || action.kind === "reglages_devis") {
       if (action.kind === "reglages_devis" && "prix_heure_cents" in action.args) {
-        await refreshWorkPrices(asUser, artisanId);
+        // Le réglage est fait : un recalcul raté se rattrape au prochain, il ne le fait pas échouer.
+        await refreshWorkPrices(asUser, artisanId).catch(() =>
+          console.error("artisan-agent : prix de la bibliothèque pas recalculés"),
+        );
       }
       shelf = null;
     }

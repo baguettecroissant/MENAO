@@ -85,11 +85,14 @@ export function LineOriginNote({ line, origin }: { line: QuoteLineInput; origin:
           )}
         </li>
       )}
-      <li>
-        {origin.source === "a_chiffrer" || line.unitPriceHtCents === 0
-          ? td.originNoPrice
-          : td.originPrice[origin.source](origin.priceRef ?? line.designation, price)}
-      </li>
+      {line.unitPriceHtCents === 0 ? (
+        <li>{td.originNoPrice}</li>
+      ) : (
+        // Prix donné par l'artisan : seule la quantité reste à vérifier.
+        origin.source !== "a_chiffrer" && (
+          <li>{td.originPrice[origin.source](origin.priceRef ?? line.designation, price)}</li>
+        )
+      )}
     </ul>
   );
 }

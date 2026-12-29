@@ -28,6 +28,7 @@ import {
   VAT_EXEMPT_BP,
 } from "./quote";
 import { isBlockingDraftLine, type LineOrigin, normalizeDesignation } from "./quote-draft";
+import { type AgentHeard, wasHeard } from "./agent-heard";
 import { refuse } from "./space-agent-values";
 
 /** Au-delà, le devis se reprend dans son éditeur. */
@@ -95,8 +96,8 @@ export type AgentQuoteFacts = {
   works: ReadonlyMap<string, AgentQuoteWork>;
   /** Assujetti à la TVA, et taux proposé par ses réglages. */
   vat: { liable: boolean; proposedBp: number | null };
-  /** Nombres dits par l'artisan ou lus par un outil : seuls eux peuvent devenir un prix. */
-  said: ReadonlySet<number>;
+  /** Ce que l'artisan a dit et ce que ses documents portent : rien d'autre ne devient un prix. */
+  heard: AgentHeard;
 };
 
 type Raw = Record<string, unknown>;
@@ -105,9 +106,6 @@ type Raw = Record<string, unknown>;
 // Lecture d'une ligne
 // ---------------------------------------------------------------------------
 
-const near = (a: number, b: number) => Math.abs(a - b) < 0.0051;
-const wasSaid = (value: number, said: ReadonlySet<number>) =>
-  [...said].some((known) => near(known, value));
 /** Une mesure dite en centimètres ou en millimètres s'écrit en mètres. */
 const wasMeasured = (value: number, said: ReadonlySet<number>) =>
   value === 1 ||
@@ -177,7 +175,7 @@ function readLine(
   vatRateBp: number,
   before: AgentQuoteLine | null,
 ): Read {
-  const { said, works, vat } = facts;
+  const { heard, works, vat } = facts;
   const code = clean(raw.code, 60, "code")?.toLowerCase() ?? null;
   const work = code ? works.get(code) : undefined;
   if (code && !work) refuse(`code : « ${code} » inconnu, reprends celui de trouver_prix`);
@@ -196,7 +194,7 @@ function readLine(
   let unit = askedUnit ?? workUnit ?? before?.unit ?? DEFAULT_UNIT[type];
   const counted = raw.quantite !== undefined && raw.quantite !== null && raw.quantite !== "";
   const quantity = counted
-    ? quantityOf(raw.quantite, said)
+    ? quantityOf(raw.quantite, heard.measures)
     : before
       ? { milli: before.quantityMilli, estimated: null, formula: null }
       : { milli: 1000, estimated: unit !== "forfait", formula: null };
@@ -223,16 +221,32 @@ function readLine(
     origin: before?.origin ?? null,
   };
   let remark: string | null = null;
-  const price = typeof raw.prix === "number" && raw.prix > 0 ? raw.prix : null;
-  const dictated = price !== null && wasSaid(price, said);
-  if (price !== null && !dictated) {
-    remark = `le prix ${agentEuros(Math.round(price * 100))} n'a été dit par personne et ne vient d'aucun outil : ligne laissée à chiffrer`;
+  // Quantité supposée, et pas encore confirmée par l'artisan.
+  const doubtful =
+    quantity.estimated ?? Boolean(before?.origin?.estimated && !before.origin.verified);
+  const given = typeof raw.prix === "number" && raw.prix > 0 ? raw.prix : null;
+  const dictated = given !== null && wasHeard(given, heard.prices);
+  // Prix d'un de ses devis ou d'une de ses factures : repris, et montré comme à vérifier.
+  const owned = given !== null && !dictated && wasHeard(given, heard.owned);
+  const price = dictated || owned ? given : null;
+  const refused = given !== null && price === null && raw.offert !== true;
+  if (refused) {
+    const said = `le prix ${agentEuros(Math.round(given * 100))} n'a pas été dit par l'artisan`;
+    const kept =
+      before && before.unitPriceHtCents > 0
+        ? `la ligne garde son prix de ${agentEuros(before.unitPriceHtCents)}`
+        : "la ligne reste à chiffrer (un prix de trouver_prix se cite par son code)";
+    // Un ouvrage cité garde son propre prix.
+    if (!work?.unitPriceCents) remark = `${said} : ${kept}`;
+    else if (Math.abs(work.unitPriceCents - given * 100) > 1) {
+      remark = `${said} : le prix de l'ouvrage est repris, ${agentEuros(work.unitPriceCents)}`;
+    }
   }
 
   if (raw.offert === true) {
     line.unitPriceHtCents = 0;
     line.origin = null;
-  } else if (price !== null && dictated) {
+  } else if (price !== null) {
     const as = PRICED_AS.find((p) => p === raw.prix_est) ?? "unitaire_ht";
     const cents = Math.round(price * 100);
     const net = as.endsWith("_ttc")
@@ -251,10 +265,14 @@ function readLine(
         line.quantityMilli = milli = 1000;
       }
     } else line.unitPriceHtCents = net;
-    // Son prix : la ligne n'a plus rien à vérifier, le coût connu de l'ouvrage reste.
-    line.origin = before?.origin ? { ...before.origin, verified: true } : null;
+    if (owned) line.origin = { ...UNPRICED, source: "devis" };
+    else if (doubtful) {
+      // Le prix est le sien ; la quantité, elle, reste à vérifier.
+      const { group = null, extract = null, quantityNote = null } = before?.origin ?? {};
+      line.origin = { ...UNPRICED, group, extract, quantityNote };
+    } else line.origin = before?.origin ? { ...before.origin, verified: true } : null;
     if (work) Object.assign(line, { unitCostCents: work.unitCostCents, workId: work.workId });
-  } else if (work && !remark) {
+  } else if (work && !(refused && !work.unitPriceCents)) {
     if (askedUnit && !sameUnit(work.unit ?? undefined, askedUnit)) {
       refuse(
         `code : « ${work.designation} » se compte en ${unitName(work.unit)}, pas en ${unitName(askedUnit)}`,
@@ -271,25 +289,27 @@ function readLine(
       };
     } else {
       if (line.unitPriceHtCents === 0) line.origin = UNPRICED;
-      remark = `« ${work.designation} » n'a pas de prix de vente`;
+      remark ??= `« ${work.designation} » n'a pas de prix de vente`;
     }
-  } else if (!before || remark) {
-    line.unitPriceHtCents = remark && before ? before.unitPriceHtCents : 0;
-    line.origin = remark && before ? before.origin : UNPRICED;
-  }
+  } else if (!before) line.origin = UNPRICED;
+  // Une quantité supposée se voit toujours, même sur une ligne dont le prix était bon.
+  if (quantity.estimated && !line.origin && line.unitPriceHtCents > 0) line.origin = UNPRICED;
   if (line.origin) {
+    const settled = line.origin.source === "a_chiffrer" && line.unitPriceHtCents > 0 && !doubtful;
     line.origin = {
       ...line.origin,
-      estimated: quantity.estimated ?? line.origin.estimated,
+      estimated: doubtful || (quantity.estimated ?? line.origin.estimated),
       quantityNote: quantity.formula?.slice(0, 300) ?? line.origin.quantityNote,
+      verified: settled || (line.origin.verified === true && !quantity.estimated),
     };
   }
   if (line.unitPriceHtCents > QUOTE_LIMITS.maxUnitPriceCents) refuse("prix : trop élevé");
   if (lineTotalHtCents(milli, line.unitPriceHtCents) > QUOTE_LIMITS.maxLineTotalCents) {
     refuse(`« ${designation} » : montant trop élevé`);
   }
-  if (quantity.estimated && !remark) {
-    remark = `quantité ${agentQuantity(line)} pas dite par l'artisan : à lui faire vérifier`;
+  if (quantity.estimated) {
+    const doubt = `quantité ${agentQuantity(line)} pas dite par l'artisan : à lui faire vérifier`;
+    remark = remark ? `${remark} ; ${doubt}` : doubt;
   }
   return { line, remark: remark ? `« ${designation} » : ${remark}` : null };
 }
@@ -342,7 +362,7 @@ export function writeAgentQuote(
   start: AgentQuoteDraft,
   facts: AgentQuoteFacts,
 ): AgentQuoteWritten {
-  const { vat, said } = facts;
+  const { vat, heard } = facts;
   const rates = allowedVatRates(vat.liable);
   const changes: string[] = [];
   const remarks: string[] = [];
@@ -395,17 +415,23 @@ export function writeAgentQuote(
     items.splice(at < 0 ? items.length : at + 1, 0, item);
   }
 
+  /** Lignes neuves ou chiffrées dans cet appel : une hausse générale vise les autres. */
+  const fresh = new Set<Item>();
   const edits = list(input.modifier);
+  let changed = 0;
   for (const raw of edits) {
     const item = itemOf(raw.ligne, "modifier");
-    const section = item.line.section;
+    const { section } = item.line;
+    const before = JSON.stringify(item.line);
     item.line = keep(readLine(raw, facts, vatRateBp, item.line));
     if (item.line.section && item.line.section !== section) {
       items = items.filter((i) => i !== item);
       place(item);
     }
+    if (typeof raw.prix === "number" || raw.code) fresh.add(item);
+    if (JSON.stringify(item.line) !== before) changed++;
   }
-  if (edits.length) changes.push(plural(edits.length, "ligne changée"));
+  if (changed) changes.push(plural(changed, "ligne changée"));
 
   const gone = new Set(
     (Array.isArray(input.retirer) ? input.retirer : []).map((n) => itemOf(n, "retirer")),
@@ -417,32 +443,49 @@ export function writeAgentQuote(
   for (const raw of added) {
     const after =
       raw.apres_ligne === undefined ? null : itemOf(raw.apres_ligne, "apres_ligne").from;
-    place({ from: null, after, line: keep(readLine(raw, facts, vatRateBp, null)) });
+    const item: Item = { from: null, after, line: keep(readLine(raw, facts, vatRateBp, null)) };
+    fresh.add(item);
+    place(item);
   }
   if (added.length) changes.push(plural(added.length, "ligne ajoutée"));
 
   const raise = (input.ajuster_prix ?? null) as Raw | null;
   if (raise) {
-    const percent = typeof raise.pourcent === "number" ? raise.pourcent : NaN;
-    if (!Number.isFinite(percent) || percent === 0 || percent < -90 || percent > 300) {
-      refuse("ajuster_prix : pourcent entre -90 et 300");
-    }
-    if (!wasSaid(Math.abs(percent), said)) refuse("ajuster_prix : ce pourcentage n'a pas été dit");
+    const read = (key: "pourcent" | "euros", low: number, high: number): number | null => {
+      const value = raise[key];
+      if (value === undefined || value === null || value === 0) return null;
+      if (typeof value !== "number" || value < low || value > high) {
+        return refuse(`ajuster_prix : ${key} entre ${low} et ${high}`);
+      }
+      return wasHeard(Math.abs(value), heard.numbers)
+        ? value
+        : refuse(`ajuster_prix : ${Math.abs(value)} n'a pas été dit`);
+    };
+    const percent = read("pourcent", -90, 300);
+    const amount = percent === null ? read("euros", -100_000, 100_000) : null;
+    const by = percent ?? amount ?? refuse("ajuster_prix : pourcent ou euros");
     const only = Array.isArray(raise.lignes) ? new Set(raise.lignes) : null;
+    const rest = start.lines.length > 0 && input.recommencer !== true;
     let count = 0;
     for (const item of items) {
-      if (item.line.unitPriceHtCents === 0 || (only && !only.has(item.from))) continue;
-      const cents = Math.round(item.line.unitPriceHtCents * (1 + percent / 100));
+      const { unitPriceHtCents } = item.line;
+      if (unitPriceHtCents === 0 || (only ? !only.has(item.from) : rest && fresh.has(item))) {
+        continue;
+      }
+      const cents = Math.round(
+        percent === null ? unitPriceHtCents + by * 100 : unitPriceHtCents * (1 + by / 100),
+      );
+      if (cents < 1) refuse(`ajuster_prix : « ${item.line.designation} » passerait sous zéro`);
       item.line = {
         ...item.line,
-        unitPriceHtCents: Math.min(Math.max(cents, 1), QUOTE_LIMITS.maxUnitPriceCents),
+        unitPriceHtCents: Math.min(cents, QUOTE_LIMITS.maxUnitPriceCents),
       };
       count++;
     }
     if (count === 0) refuse("ajuster_prix : aucune ligne chiffrée à changer");
-    changes.push(
-      `prix ${percent > 0 ? "augmentés" : "baissés"} de ${agentRate(Math.abs(percent) * 100)}`,
-    );
+    const size =
+      percent === null ? `${agentEuros(Math.abs(by) * 100)} HT` : agentRate(Math.abs(by) * 100);
+    changes.push(`prix ${by > 0 ? "augmentés" : "baissés"} de ${size}`);
   }
 
   const lines = items.map((i) => i.line);
@@ -466,10 +509,13 @@ export function writeAgentQuote(
       if (value === undefined || value === null) return null;
       const n =
         typeof value === "number" && value >= 0 ? value : refuse(`remise : ${key} invalide`);
-      return n === 0 || wasSaid(n, said) ? n : refuse(`remise : ${String(n)} n'a pas été dit`);
+      return n === 0 || wasHeard(n, heard.numbers)
+        ? n
+        : refuse(`remise : ${String(n)} n'a pas été dit`);
     };
     const percent = given("pourcent");
     const amount = given("euros_ht");
+    const off = given("euros_ttc");
     const gross = given("total_ttc");
     const net = given("total_ht");
     draft.discountPercentBp = null;
@@ -478,7 +524,11 @@ export function writeAgentQuote(
       draft.discountPercentBp =
         parsePercentBp(String(percent)) ?? refuse("remise : pourcent de 0 à 100");
     } else if (amount) draft.discountAmountCents = Math.round(amount * 100);
-    else if (gross) {
+    else if (off) {
+      const total = quoteTotals(lines).totalTtcCents - Math.round(off * 100);
+      if (total < 0) refuse(`remise : ${agentEuros(off * 100)} dépasse le total du devis`);
+      draft.discountAmountCents = discountTo(lines, total, (t) => t.totalTtcCents);
+    } else if (gross) {
       draft.discountAmountCents = discountTo(
         lines,
         Math.round(gross * 100),
@@ -486,8 +536,9 @@ export function writeAgentQuote(
       );
     } else if (net) {
       draft.discountAmountCents = discountTo(lines, Math.round(net * 100), (t) => t.totalHtCents);
-    } else if (percent === null && amount === null)
-      refuse("remise : pourcent, euros_ht ou total_ttc");
+    } else if (percent === null && amount === null && off === null) {
+      refuse("remise : pourcent, euros_ht, euros_ttc ou total_ttc");
+    }
     const { discountHtCents } = quoteTotals(lines, agentDiscount(draft));
     changes.push(
       discountHtCents === 0
@@ -499,8 +550,15 @@ export function writeAgentQuote(
     draft.note = clean(input.note, QUOTE_OWN_NOTE_MAX_LENGTH, "note");
     changes.push(draft.note ? "note ajoutée" : "note retirée");
   }
-  if (changes.length === 0)
-    refuse("rien à écrire : donne des lignes à ajouter, modifier ou retirer");
+  if (changes.length === 0) {
+    refuse(
+      remarks.length
+        ? `rien n'a changé. ${remarks.join(" ; ")}`
+        : edits.length
+          ? "rien n'a changé : ces lignes sont déjà ainsi"
+          : "rien à écrire : donne des lignes à ajouter, modifier ou retirer",
+    );
+  }
   return { draft, changes, remarks };
 }
 
@@ -545,42 +603,100 @@ export type AgentAmendmentLine = AgentQuoteLine & {
   direction: "plus" | "moins";
   quoteLineId: string | null;
 };
-/** Avenant : travaux en plus dictés, lignes du devis signé retirées ou réduites. */
+/**
+ * Avenant en préparation (`start`, vide la première fois), complété : travaux en plus dictés, lignes
+ * du devis signé retirées ou réduites. Rien de ce qui y était déjà ne disparaît sans être demandé.
+ */
 export function agentAmendmentLines(
   input: Raw,
   signed: readonly (AgentQuoteLine & { id: string })[],
   facts: AgentQuoteFacts,
-): { lines: AgentAmendmentLine[]; remarks: string[] } {
+  start: readonly AgentAmendmentLine[] = [],
+): { lines: AgentAmendmentLine[]; changes: string[]; remarks: string[] } {
   const vatRateBp = quoteVatBp(signed, allowedVatRates(facts.vat.liable), facts.vat.proposedBp);
+  const changes: string[] = [];
   const remarks: string[] = [];
+  const again = input.recommencer === true;
+  let lines = again ? [] : [...start];
+  if (again && start.length) changes.push("lignes d'avant retirées");
+  const numbered = [...lines];
+  const lineAt = (value: unknown, key: string): AgentAmendmentLine =>
+    numbered[(whole(value) ?? 0) - 1] ??
+    refuse(
+      `${key} : pas de ligne ${String(value)} dans l'avenant, qui en compte ${numbered.length}`,
+    );
+  const swap = (line: AgentAmendmentLine, next: AgentAmendmentLine) => {
+    lines = lines.map((l) => (l === line ? next : l));
+    const at = numbered.indexOf(line);
+    if (at >= 0) numbered[at] = next;
+    return JSON.stringify(next) !== JSON.stringify(line);
+  };
+  const lessOf = (raw: Raw, line: AgentQuoteLine): number => {
+    const quantity =
+      raw.quantite === undefined || raw.quantite === null || raw.quantite === ""
+        ? line.quantityMilli
+        : quantityOf(raw.quantite, facts.heard.measures).milli;
+    return quantity > line.quantityMilli
+      ? refuse(`en_moins : « ${line.designation} » compte ${agentQuantity(line)} au plus`)
+      : quantity;
+  };
+
+  let changed = 0;
+  for (const raw of list(input.modifier)) {
+    const line = lineAt(raw.ligne, "modifier");
+    if (line.direction === "moins") {
+      const whence = signed.find((l) => l.id === line.quoteLineId) ?? line;
+      if (swap(line, { ...line, quantityMilli: lessOf(raw, whence) })) changed++;
+      continue;
+    }
+    const read = readLine(raw, facts, vatRateBp, line);
+    if (read.remark) remarks.push(read.remark);
+    if (swap(line, { ...line, ...read.line, isOption: false, section: null })) changed++;
+  }
+
+  const gone = new Set(
+    (Array.isArray(input.retirer) ? input.retirer : []).map((n) => lineAt(n, "retirer")),
+  );
+  lines = lines.filter((l) => !gone.has(l));
+
   const more = list(input.en_plus).map((raw): AgentAmendmentLine => {
     const read = readLine(raw, facts, vatRateBp, null);
     if (read.remark) remarks.push(read.remark);
     return { ...read.line, isOption: false, section: null, direction: "plus", quoteLineId: null };
   });
-  const less = list(input.en_moins).map((raw): AgentAmendmentLine => {
+  let less = 0;
+  for (const raw of list(input.en_moins)) {
     const line = signed[(whole(raw.ligne) ?? 0) - 1];
     if (!line) return refuse(`en_moins : pas de ligne ${String(raw.ligne)} au devis signé`);
-    const quantity =
-      raw.quantite === undefined || raw.quantite === null
-        ? line.quantityMilli
-        : quantityOf(raw.quantite, facts.said).milli;
-    if (quantity > line.quantityMilli) {
-      refuse(`en_moins : la ligne ${String(raw.ligne)} compte ${agentQuantity(line)} au plus`);
-    }
     const { id, ...rest } = line;
-    return {
+    const next: AgentAmendmentLine = {
       ...rest,
-      quantityMilli: quantity,
+      quantityMilli: lessOf(raw, line),
       isOption: false,
       section: null,
       direction: "moins",
       quoteLineId: id,
     };
-  });
-  const lines = [...more, ...less];
+    // Déjà réduite par cet avenant : la nouvelle quantité remplace l'ancienne.
+    const already = lines.find((l) => l.direction === "moins" && l.quoteLineId === id);
+    if (already) {
+      if (swap(already, next)) changed++;
+    } else {
+      lines.push(next);
+      less++;
+    }
+  }
+  if (changed) changes.push(plural(changed, "ligne changée"));
+  if (gone.size) changes.push(plural(gone.size, "ligne retirée"));
+  if (more.length) changes.push(`${plural(more.length, "ligne")} en plus`);
+  if (less) changes.push(`${plural(less, "ligne")} en moins`);
+  lines = [
+    ...lines.filter((l) => l.direction === "plus"),
+    ...more,
+    ...lines.filter((l) => l.direction === "moins"),
+  ];
   if (lines.length > 50) refuse("50 lignes au plus");
-  return { lines, remarks };
+  return { lines, changes, remarks };
 }
 
 // ---------------------------------------------------------------------------
@@ -710,6 +826,21 @@ export function agentAmendmentTable(lines: readonly AgentAmendmentLine[]): Agent
     ],
     a_chiffrer: agentUnpriced(lines).length,
   };
+}
+
+/** Avenant entier, tel que le modèle le relit : numéros, prix, total. */
+export function agentAmendmentText(lines: readonly AgentAmendmentLine[]): string {
+  const missing = agentUnpriced(lines);
+  return [
+    ...lines.map((l, at) => {
+      const row = rowOf(l);
+      return `${at + 1}. ${l.direction === "moins" ? "EN MOINS " : ""}${l.designation} | ${row.quantite || "1"} | ${row.prix ? `${row.prix} HT, total ${row.total}` : "À CHIFFRER"} | TVA ${agentRate(l.vatRateBp)}${row.a_verifier ? " | quantité supposée" : ""}`;
+    }),
+    agentAmendmentTable(lines)
+      .totaux.map((t) => `${t.nom} : ${t.valeur}`)
+      .join(" ; "),
+    ...(missing.length ? [`Sans prix, l'envoi attend : lignes ${missing.join(", ")}.`] : []),
+  ].join("\n");
 }
 
 /** Résumé d'une ligne ou deux, lisible aussi par une application pas encore à jour. */

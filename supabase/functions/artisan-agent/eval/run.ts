@@ -13,6 +13,7 @@
 //     [--plafond=1] [--cas=id,id] [--categorie=agenda] [--sortie=rapport.json] [--parallele=4]
 //     PAYANT : seulement avec l'accord du responsable. Variable ANTHROPIC_API_KEY.
 // AI_AGENT_MODEL change le modèle.
+import { hearArtisan, hearMeasures, hearOwned } from "../../../../packages/core/src/agent-heard.ts";
 import {
   type AgentAction,
   prepareAgentActions,
@@ -25,8 +26,6 @@ import {
   type AgentToolName,
   isAgentRead,
 } from "../../../../packages/core/src/space-agent-tools.ts";
-import { numbersIn } from "../../../../packages/core/src/plan-chat-check.ts";
-import { spokenNumbers } from "../../../../packages/core/src/spoken-numbers.ts";
 import type { TeamPosition } from "../../../../packages/core/src/team.ts";
 import { agentModel, llmConfig } from "../../_shared/ai.ts";
 import { costLine, costUsd, Spending } from "../../_shared/eval-cost.ts";
@@ -37,6 +36,7 @@ import {
   actionDesk,
   type AgentThread,
   confirmable,
+  heardBefore,
   historyOf,
   type StoredAction,
   type StoredMessage,
@@ -152,15 +152,6 @@ function open(c: Case) {
     now: NOW,
   }).then((account) => ({ account, db, position }));
 }
-
-/** Ce qui a été dit avant et dans la question : seuls ces nombres peuvent devenir un prix. */
-const heard = (c: Case) => [
-  ...threadBefore(c).flatMap((m) => [
-    m.content,
-    ...m.actions.flatMap((a) => [...(a.view.details ?? []), a.view.texte ?? ""]),
-  ]),
-  c.question,
-];
 
 const counter = (
   c: Case,
@@ -294,8 +285,7 @@ async function preview(): Promise<number> {
         ...counter(c, account, db),
         onAction: (a) => done.set(a.id, a as Pick<AgentAction, "kind" | "args">),
       });
-      const said = numbersIn(heard(c));
-      for (const text of heard(c)) for (const n of spokenNumbers(text)) said.add(n);
+      const ears = heardBefore(threadBefore(c), c.question);
       let last = "";
       let code = "";
       for (const { outil, valeurs } of c.corrige ?? []) {
@@ -307,9 +297,11 @@ async function preview(): Promise<number> {
         ) as Record<string, unknown>;
         const call = { tool: outil, input };
         if (isAgentRead(outil)) {
-          const { result } = await account.read(call);
+          const { result, own, dictated } = await account.read(call);
           code = result.match(/ code (\S+)/)?.[1] ?? code;
-          numbersIn(result, said);
+          hearMeasures(ears, result);
+          if (own) hearOwned(ears, own);
+          if (dictated) hearArtisan(ears, dictated);
           continue;
         }
         await account.ready(call);
@@ -317,7 +309,7 @@ async function preview(): Promise<number> {
           book: account.book,
           refs: account.refs,
           now: NOW,
-          said,
+          heard: ears,
           newId: () => crypto.randomUUID(),
         });
         if (!made.ok) {
@@ -436,7 +428,8 @@ async function ask(c: Case) {
       question: c.question,
       inApp: c.application,
       asked: [c.avant?.at(-1)?.artisan, c.question].filter(Boolean).join("\n"),
-      heard: heard(c).slice(0, -1),
+      following: (before.at(-1)?.actions ?? []).map((a) => a.kind),
+      heard: heardBefore(before, c.question),
       now: NOW,
       usage,
       act: desk.act,

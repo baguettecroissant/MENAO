@@ -15,7 +15,14 @@ import { fromApplication, withCors } from "../_shared/cors.ts";
 import { env } from "../_shared/env.ts";
 import { loadAccount } from "./account.ts";
 import { type AgentOutcome, type AgentUsage, askAgent } from "./agent.ts";
-import { actionDesk, type AgentThread, confirmable, historyOf, threadLimit } from "./session.ts";
+import {
+  actionDesk,
+  type AgentThread,
+  confirmable,
+  heardBefore,
+  historyOf,
+  threadLimit,
+} from "./session.ts";
 
 /** Plafonds de dépense : par personne et par heure, et tous comptes confondus. */
 const MAX_PER_HOUR_USER = 60;
@@ -155,10 +162,10 @@ Deno.serve(
           asked: [before.findLast((m) => m.role === "artisan")?.content, question]
             .filter(Boolean)
             .join("\n"),
-          heard: before.flatMap((m) => [
-            m.content,
-            ...m.actions.flatMap((a) => [...(a.view.details ?? []), a.view.texte ?? ""]),
-          ]),
+          following: (before.findLast((m) => m.role === "assistante")?.actions ?? []).map(
+            (a) => a.kind,
+          ),
+          heard: heardBefore(before, question),
           now,
           usage,
           act: desk.act,

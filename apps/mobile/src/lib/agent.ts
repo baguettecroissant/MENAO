@@ -62,7 +62,10 @@ const backend: AgentBackend = {
     );
     if (error) return { refused: agentRefusal(error) };
     // Prix de l'heure changé ou remis : les ouvrages calculés avec lui suivent.
-    if (kind === "reglages_devis" && act !== "drop") await refreshWorkPrices();
+    if (kind === "reglages_devis" && act !== "drop") {
+      // Le réglage est fait : un recalcul raté ne le refuse pas.
+      await refreshWorkPrices().catch(() => undefined);
+    }
     return (data ?? {}) as Pick<AgentCard, "status" | "reversible">;
   },
   async edit(id, text) {

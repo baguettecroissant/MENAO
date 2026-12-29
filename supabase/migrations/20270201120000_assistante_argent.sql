@@ -111,6 +111,39 @@ language sql immutable set search_path = '' as $$
   select coalesce(jsonb_object_agg(k, p_value -> k), '{}'::jsonb) from jsonb_object_keys(p_keys) k
 $$;
 
+-- Visites d'un chantier, pour voir si elles ont bougé.
+create function app.assistant_visits(p_chantier uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'debut', v.starts_at,
+    'duree', v.duration_minutes, 'etat', v.status) order by v.starts_at, v.id), '[]'::jsonb)
+  from public.appointments v where v.chantier_id = p_chantier
+$$;
+
+-- Quelque chose a-t-il été rangé dans ce chantier depuis sa création ? Toute table qui s'y rattache
+-- compte, celles à venir aussi ; hors journal, visites (comparées à part) et simples renvois.
+create function app.assistant_chantier_used(p_chantier uuid) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  t record;
+  v_used boolean;
+begin
+  for t in
+    select k.conrelid::regclass as rel, a.attname as col
+    from pg_catalog.pg_constraint k
+    join pg_catalog.pg_attribute a on a.attrelid = k.conrelid and a.attnum = k.conkey[1]
+    where k.contype = 'f' and k.confrelid = 'public.chantiers'::regclass
+      and k.conrelid not in ('public.chantier_events'::regclass, 'public.appointments'::regclass,
+        'public.message_reads'::regclass, 'public.secretary_calls'::regclass, 'public.assistant_reminders'::regclass)
+  loop
+    execute format('select exists (select 1 from %s x where x.%I = $1)', t.rel, t.col) into v_used using p_chantier;
+    if v_used then
+      return true;
+    end if;
+  end loop;
+  return false;
+end;
+$$;
+
 -- 3. Gestes d'argent, de réglage et de carnet : au patron seul, sauf l'annulation d'un chantier et
 -- les horaires, qui gardent le contrôle de leur propre fonction. `resultat` : ce que le geste a créé.
 create function app.assistant_run_office(p_kind text, p_args jsonb) returns jsonb
@@ -126,6 +159,7 @@ declare
   v_settled boolean := false;
   v_at timestamptz;
   q public.quotes;
+  am public.quote_amendments;
   w public.artisan_works;
 begin
   if v_owner is null and p_kind not in ('annuler_chantier', 'horaires') then
@@ -144,6 +178,7 @@ begin
           (p_args #>> '{visite,heure}')::time, coalesce((p_args #>> '{visite,duree}')::int, 60));
       end if;
       return jsonb_build_object('id', v_id, 'client', case when v_new_client then v_client end,
+        'pose', app.assistant_visits(v_id),
         'resultat', jsonb_build_object('chantier_id', v_id, 'client_id', v_client));
 
     when 'devis' then
@@ -222,18 +257,31 @@ begin
         'facture_id', v_done -> 'invoice_id', 'numero', v_done -> 'numero'));
 
     when 'avenant' then
-      v_id := (p_args ->> 'avenant_id')::uuid;
-      if v_id is not null then
-        v_old := app.assistant_amendment(v_id);
+      select * into am from public.quote_amendments
+      where chantier_id = v_chantier and artisan_id = v_owner and status = 'brouillon'
+      order by created_at desc limit 1
+      for update;
+      if am.id is distinct from (p_args ->> 'avenant_id')::uuid
+         or am.updated_at is distinct from (p_args ->> 'base')::timestamptz then
+        raise exception 'Cet avenant vient de changer ailleurs : relisez-le, puis redemandez' using errcode = '22023';
       end if;
-      v_id := public.artisan_save_amendment(v_id, v_chantier, p_args -> 'lignes', (p_args ->> 'jours')::int,
+      if am.id is not null then
+        v_old := app.assistant_amendment(am.id);
+      end if;
+      v_id := public.artisan_save_amendment(am.id, v_chantier, p_args -> 'lignes', (p_args ->> 'jours')::int,
         null, null, p_args ->> 'mode', (p_args ->> 'acompte')::int);
       select updated_at into v_at from public.quote_amendments where id = v_id;
       return jsonb_build_object('id', v_id, 'avant', v_old, 'pose', v_at,
         'resultat', jsonb_build_object('avenant_id', v_id));
 
     when 'envoyer_avenant' then
-      perform public.artisan_send_amendment((p_args ->> 'avenant_id')::uuid);
+      select * into am from public.quote_amendments
+      where id = (p_args ->> 'avenant_id')::uuid and artisan_id = v_owner
+      for update;
+      if am.updated_at is distinct from (p_args ->> 'base')::timestamptz then
+        raise exception 'Cet avenant a changé depuis cette carte : redemandez l''envoi' using errcode = '22023';
+      end if;
+      perform public.artisan_send_amendment(am.id);
       return null;
 
     when 'reglages_devis' then
@@ -305,9 +353,9 @@ begin
       perform 1 from public.chantiers c
       where c.id = v_id and c.artisan_id = v_owner and c.status = 'rdv_planifie'
       for update;
-      if not found or exists (select 1 from public.quotes x where x.chantier_id = v_id)
-         or exists (select 1 from public.expenses x where x.chantier_id = v_id) then
-        raise exception 'Ce chantier a déjà servi (devis ou dépense) : retirez-les d''abord, ou annulez-le depuis sa page'
+      if not found or app.assistant_visits(v_id) is distinct from p_undo -> 'pose'
+         or app.assistant_chantier_used(v_id) then
+        raise exception 'Ce chantier a déjà servi (devis, visite, note, dépense) : annulez-le depuis sa page'
           using errcode = '22023';
       end if;
       delete from public.chantiers c where c.id = v_id;
@@ -418,6 +466,7 @@ $$;
 
 revoke all on function app.assistant_quote(uuid), app.assistant_set_quote(uuid, jsonb), app.assistant_amendment(uuid),
   app.assistant_quote_settings(uuid), app.assistant_set_quote_settings(uuid, jsonb), app.assistant_hours(uuid),
+  app.assistant_visits(uuid), app.assistant_chantier_used(uuid),
   app.assistant_keys(jsonb, jsonb), app.assistant_run_office(text, jsonb), app.assistant_undo_office(text, jsonb),
   app.assistant_office_kinds(), app.assistant_run(text, jsonb), app.assistant_undo(text, jsonb)
   from public, anon, authenticated;
@@ -462,8 +511,7 @@ begin
       and x.args ->> 'chantier_id' = a.args ->> 'chantier_id' and x.undo ->> 'id' = v_undo ->> 'id'
     order by x.position desc limit 1
     for update;
-    if f.id is not null and (a.kind = 'avenant'
-       or (f.undo ->> 'pose')::timestamptz = (a.args ->> 'base')::timestamptz) then
+    if f.id is not null and (f.undo ->> 'pose')::timestamptz = (a.args ->> 'base')::timestamptz then
       update public.assistant_actions
       set args = a.args, view = a.view || jsonb_build_object('fait', f.view -> 'fait'), done_at = now(),
         undo = f.undo || jsonb_build_object('pose', v_undo -> 'pose')

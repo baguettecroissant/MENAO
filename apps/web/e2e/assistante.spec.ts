@@ -17,7 +17,8 @@ test("assistante : gestes faits, annulés, préparés puis confirmés d'un mot",
 
   await page.getByRole("button", { name: "Demander à Manon" }).click();
   const manon = page.getByRole("dialog", { name: "Discussion avec Manon" });
-  await expect(manon.getByText("Bonjour Lina")).toBeVisible();
+  // Un essai rejoué retrouve la discussion d'avant, sans l'accueil.
+  await expect(manon.getByText(/Bonjour Lina|Vous : /).first()).toBeVisible();
   const ask = async (text: string) => {
     await manon.getByLabel("Votre demande à Manon").fill(text);
     await page.keyboard.press("Enter");
@@ -67,7 +68,7 @@ test("assistante : gestes faits, annulés, préparés puis confirmés d'un mot",
   await expect(manon.getByText("À chiffrer", { exact: true }).last()).toBeVisible();
   // Sans tous les prix, il ne part pas ; elle les note, puis la case se coche à chaque envoi.
   await ask("Envoie le devis");
-  await expect(manon.getByText(/^Je n'ai pas pu/).last()).toBeVisible();
+  await expect(manon.getByText("Je n'ai pas pu").last()).toBeVisible();
   await ask("Les joints à 90 euros");
   await expect(manon.getByText("Devis de Paule Exemple mis à jour").last()).toBeVisible();
   await ask("Envoie le devis");

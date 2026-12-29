@@ -49,9 +49,9 @@ describe("le nom MENAO dans un texte dicté (F-458)", () => {
   });
 
   it("dans une valeur entière, sans toucher aux nombres", () => {
-    expect(spellMenaoIn({ titre: "Client Ménahaut", lignes: [{ nom: "Ménao", n: 2 }], x: null })).toEqual(
-      { titre: "Client MENAO", lignes: [{ nom: "MENAO", n: 2 }], x: null },
-    );
+    expect(
+      spellMenaoIn({ titre: "Client Ménahaut", lignes: [{ nom: "Ménao", n: 2 }], x: null }),
+    ).toEqual({ titre: "Client MENAO", lignes: [{ nom: "MENAO", n: 2 }], x: null });
   });
 
   it("le vocabulaire commence par le nom et reste court", () => {

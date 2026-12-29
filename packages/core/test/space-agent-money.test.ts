@@ -9,19 +9,26 @@ import {
   agentConfirms,
   agentRefs,
   agentToolsFor,
+  agentInvoiceTwin,
   emptyAgentBook,
+  emptyAgentHeard,
+  hearArtisan,
   emptyAgentQuote,
   parseAgentCall,
   prepareAgentActions,
   QUOTE_SEND_STATEMENT,
   sameAgentTarget,
-  spokenNumbers,
   writeAgentQuote,
 } from "../src";
 
 /** Gestes d'argent, de réglage et de client faits par l'assistante (F-458, ADR 0620). */
 const now = new Date("2026-12-29T08:00:00Z");
 const nb = (text: string) => text.replace(/[\u00a0\u202f]/g, " ");
+const hears = (said: string) => {
+  const heard = emptyAgentHeard();
+  hearArtisan(heard, said);
+  return heard;
+};
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const site = (over: Partial<AgentChantier>): AgentChantier => ({
   id: uid(1),
@@ -52,7 +59,7 @@ const draftOf = (input: Record<string, unknown>, said = ""): AgentQuoteDraft => 
   ...writeAgentQuote(input, emptyAgentQuote(), {
     works: new Map(),
     vat: { liable: true, proposedBp: 1000 },
-    said: new Set(spokenNumbers(said)),
+    heard: hears(said),
   }).draft,
   id: uid(50),
   updatedAt: "2026-12-29T07:00:00Z",
@@ -167,6 +174,7 @@ function book(over: Partial<AgentBook> = {}): AgentBook {
     client: "Paul Leroy",
     totalTtcCents: 24_000,
     dueCents: 24_000,
+    creditedCents: 0,
   });
   b.factures.set(uid(71), {
     id: uid(71),
@@ -175,6 +183,7 @@ function book(over: Partial<AgentBook> = {}): AgentBook {
     client: "Paul Leroy",
     totalTtcCents: 132_000,
     dueCents: null,
+    creditedCents: 0,
   });
   b.reglages = settings;
   b.horaires = [1, 2, 3, 4, 5].flatMap((weekday) => [
@@ -203,7 +212,7 @@ const prepare = (
         book: b,
         refs,
         now,
-        said: new Set(spokenNumbers(said)),
+        heard: hears(said),
         newId: () => uid(next++),
       })
     : parsed;
@@ -340,7 +349,7 @@ describe("envoyer_devis : l'artisan relit, coche et envoie", () => {
     expect(one("refaire_devis", { chantier: C(EXPIRE) })).toMatchObject({
       kind: "refaire_devis",
       args: { devis_id: uid(62) },
-      direct: true,
+      direct: false,
     });
     expect(no("refaire_devis", { chantier: C(ENVOYE) })).toContain("chez le client");
     expect(no("refaire_devis", { chantier: C(VIDE) })).toContain("aucun devis envoyé");
@@ -445,6 +454,20 @@ describe("factures et règlements", () => {
     expect(no("noter_reglement", input)).toContain("avenant signé");
   });
 
+  it("deux avenants signés : jamais l'acompte de l'un pour l'autre", () => {
+    const b = book();
+    b.impayes.push(
+      { chantierId: SIGNE, tranche: "acompte_avenant", cents: 12_000, avenantId: uid(80) },
+      { chantierId: SIGNE, tranche: "acompte_avenant", cents: 30_000, avenantId: uid(81) },
+    );
+    const input = { chantier: C(SIGNE), etape: "acompte_avenant", moyen: "virement" };
+    expect(no("noter_reglement", input, "", b)).toContain("2 sont attendus, de 120 € et de 300 €");
+    expect(no("noter_reglement", { ...input, montant: 200 }, "", b)).toContain("Demande lequel");
+    expect(one("noter_reglement", { ...input, montant: 300 }, "", b).args).toMatchObject({
+      avenant_id: uid(81),
+    });
+  });
+
   it("avoir total ou partiel, jamais plus que la facture", () => {
     const whole = one("faire_avoir", { facture: F(71), motif: "Erreur de client" });
     expect(whole).toMatchObject({ kind: "avoir", direct: false, args: { montant_cents: null } });
@@ -453,6 +476,22 @@ describe("factures et règlements", () => {
     ).toBe(10_000);
     expect(no("faire_avoir", { facture: F(70), motif: "Geste", montant: 500 })).toContain("240 €");
     expect(no("faire_avoir", { facture: F(70) })).toContain("motif");
+  });
+
+  it("avoir après un premier avoir : seulement ce qui reste", () => {
+    const b = book();
+    const bill = b.factures.get(uid(70));
+    if (!bill) throw new Error("facture d'essai");
+    b.factures.set(uid(70), { ...bill, creditedCents: 10_000, dueCents: 14_000 });
+    const rest = one("faire_avoir", { facture: F(70), motif: "Erreur" }, "", b);
+    expect(rest.view.details).toContain("Tout ce qui reste de la facture : 140 € TTC");
+    expect(no("faire_avoir", { facture: F(70), motif: "x", montant: 200 }, "", b)).toContain(
+      "dont 100 € déjà annulés : il reste 140 €",
+    );
+    b.factures.set(uid(70), { ...bill, creditedCents: 24_000, dueCents: null });
+    expect(no("faire_avoir", { facture: F(70), motif: "x" }, "", b)).toContain(
+      "déjà entièrement annulée",
+    );
   });
 
   it("facture l'avancement d'un chantier, acomptes déduits", () => {
@@ -504,15 +543,89 @@ describe("avenant", () => {
       expect.objectContaining({ direction: "plus", unitPriceHtCents: 35_000, quoteLineId: null }),
       expect.objectContaining({ direction: "moins", quoteLineId: uid(201) }),
     ]);
-    expect(a.view.details.at(-1)).toBe("1 jour de plus");
+    expect(a.view.details).toContain("1 jour de plus");
+    expect(a.view.details.at(-1)).toBe("1 ligne en plus, 1 ligne en moins, durée des travaux");
+    expect(a.modele).toContain("1. Sèche-serviettes");
+  });
+
+  it("complète l'avenant en préparation, et l'envoie tel qu'il a été relu", () => {
+    const b = book();
+    const line = signed().lines[0];
+    if (!line) throw new Error("ligne d'essai");
+    const { id, ...rest } = line;
+    b.signes.set(SIGNE, {
+      ...signed(),
+      draft: {
+        id: uid(80),
+        updatedAt: "2026-12-29T07:30:00Z",
+        lines: [
+          { ...rest, designation: "Sèche-serviettes", direction: "plus", quoteLineId: null },
+          { ...rest, direction: "moins", quoteLineId: id },
+        ],
+        extraDays: 2,
+        depositPercent: 40,
+      },
+    });
+    const more = one(
+      "ecrire_avenant",
+      {
+        chantier: C(SIGNE),
+        en_plus: [{ designation: "Miroir", unite: "u", quantite: 1, prix: 90 }],
+      },
+      "ajoute un miroir à 90 euros",
+      b,
+    );
+    expect(more.args).toMatchObject({
+      avenant_id: uid(80),
+      base: "2026-12-29T07:30:00Z",
+      jours: 2,
+      mode: "acompte",
+      acompte: 40,
+    });
+    expect(more.args.lignes).toHaveLength(3);
+    expect(more.view.fait).toBe("Avenant de Paul Leroy mis à jour");
+    const sent = one("envoyer_avenant", { chantier: C(SIGNE) }, "", b);
+    expect(sent.args).toMatchObject({ avenant_id: uid(80), base: "2026-12-29T07:30:00Z" });
+    expect(sent.view.tableau?.lignes.map((l) => l.nom)).toEqual([
+      "Sèche-serviettes",
+      line.designation,
+    ]);
+    expect(
+      one("ecrire_avenant", { chantier: C(SIGNE), acompte_pourcent: 0 }, "", b).args,
+    ).toMatchObject({ mode: "solde", acompte: null });
   });
 
   it("n'envoie que ce qui existe", () => {
+    const extra = (cents: number): AgentSigned["draft"] => ({
+      id: uid(80),
+      updatedAt: "2026-12-29T07:30:00Z",
+      lines: [
+        {
+          type: "autre",
+          designation: "Sèche-serviettes",
+          description: "",
+          quantityMilli: 1000,
+          unit: "u",
+          unitLabel: null,
+          unitPriceHtCents: cents,
+          vatRateBp: 1000,
+          section: null,
+          isOption: false,
+          unitCostCents: null,
+          workId: null,
+          origin: null,
+          direction: "plus",
+          quoteLineId: null,
+        },
+      ],
+      extraDays: 0,
+      depositPercent: null,
+    });
     expect(no("envoyer_avenant", { chantier: C(SIGNE) })).toContain("ecrire_avenant");
     const b = book();
     b.signes.set(SIGNE, {
       ...signed(),
-      draft: { id: uid(80), number: 1, totalTtcCents: 38_500, unpriced: [] },
+      draft: extra(35_000),
     });
     expect(one("envoyer_avenant", { chantier: C(SIGNE) }, "", b)).toMatchObject({
       kind: "envoyer_avenant",
@@ -522,7 +635,7 @@ describe("avenant", () => {
     b.signes.set(SIGNE, {
       ...signed(),
       situations: false,
-      draft: { id: uid(80), number: 1, totalTtcCents: 0, unpriced: ["Sèche-serviettes"] },
+      draft: extra(0),
     });
     expect(no("envoyer_avenant", { chantier: C(SIGNE) }, "", b)).toContain("Sèche-serviettes");
     expect(no("facturer_avancement", { chantier: C(SIGNE), pourcent: 50 }, "", b)).toContain(
@@ -570,6 +683,18 @@ describe("réglages, prix, clients et chantiers", () => {
       view: { details: ["Faïence posée : 65 € HT par m²"] },
     });
     expect(no("enregistrer_prix", input)).toContain("ne l'a pas dit");
+  });
+
+  it("un prix dit TTC se garde hors taxes", () => {
+    const input = { designation: "Faïence posée", unite: "m2", prix: 66, prix_est: "ttc" };
+    expect(one("enregistrer_prix", input, "66 euros TTC").args.prix_cents).toBe(6000);
+    const hour = { prix_heure: 66, prix_heure_est: "ttc" };
+    expect(one("regler_devis", hour, "66 euros TTC de l'heure").args.prix_heure_cents).toBe(6000);
+    const unsaid = book({ reglages: { ...settings, vatBp: null } });
+    expect(no("enregistrer_prix", input, "66 euros TTC", unsaid)).toContain("demande lequel");
+    expect(
+      one("enregistrer_prix", { ...input, tva: 20 }, "66 euros TTC à 20", unsaid).args.prix_cents,
+    ).toBe(5500);
   });
 
   it("corrige la fiche d'un client, champ par champ", () => {
@@ -626,15 +751,34 @@ describe("garde-fous", () => {
     expect(agentAskedFor("horaires", "Merci beaucoup")).toBe(false);
   });
 
-  it("deux factures ne se remplacent pas, la même corrigée si", () => {
-    const bill = (titre: string, prix: number) =>
+  it("une facture de plus pour le même client : à elle de dire si elle remplace l'autre", () => {
+    const bill = (titre: string, prix: number, client = K) =>
       one(
         "creer_facture",
-        { client: K, titre, lignes: [{ designation: "Pose", prix }] },
-        String(prix),
+        { client, titre, lignes: [{ designation: "Pose", unite: "forfait", prix }] },
+        `${prix} euros`,
       );
-    expect(sameAgentTarget(bill("Évier", 100), bill("Évier", 120))).toBe(true);
-    expect(sameAgentTarget(bill("Évier", 100), bill("WC", 100))).toBe(false);
+    const waiting = [bill("Évier", 100)];
+    expect(sameAgentTarget(bill("Évier", 100), bill("Évier", 120))).toBe(false);
+    expect(agentInvoiceTwin(bill("Évier et siphon", 120), waiting)).toBe(waiting[0]);
+    expect(agentInvoiceTwin(bill("WC", 100), waiting)).toBe(waiting[0]);
+    expect(agentInvoiceTwin(bill("WC", 100), [])).toBeNull();
+    const fix = {
+      client: K,
+      titre: "Évier",
+      corrige: "G-12ab",
+      lignes: [{ designation: "Pose", unite: "forfait", prix: 120 }],
+    };
+    expect(one("creer_facture", fix, "120 euros").corrige).toBe("G-12ab");
+  });
+
+  it("« 22 m² » répond au devis qu'elle vient d'écrire", () => {
+    expect(agentAskedFor("devis", "C'est noté, merci")).toBe(false);
+    expect(agentAskedFor("devis", "note 20 m² de faïence")).toBe(true);
+    expect(agentAskedFor("devis", "22 m²")).toBe(false);
+    expect(agentAskedFor("devis", "22 m²", "22 m²")).toBe(true);
+    expect(agentAskedFor("devis", "Il passe à 14 h ?", "Il passe à 14 h ?")).toBe(false);
+    expect(agentAskedFor("horaires", "18", "18")).toBe(false);
   });
 
   it("« oui » vaut confirmation pour une carte simple", () => {

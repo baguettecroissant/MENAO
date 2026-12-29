@@ -5,7 +5,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
 /** Date du relevé des tarifs et page source (dollars US par million de jetons). */
-export const PRICES_CHECKED_ON = "2026-12-20";
+export const PRICES_CHECKED_ON = "2026-12-29";
 export const PRICES_SOURCE = "https://platform.claude.com/docs/en/about-claude/pricing";
 
 /** Dollars par million de jetons. */
@@ -22,6 +22,7 @@ type Price = {
 
 const PRICES: Record<string, Price & { overLongPrompt?: Price }> = {
   "claude-opus-5-5": { input: 4, write5m: 5, write1h: 8, read: 0.2, output: 20 },
+  "claude-sonnet-5-6": { input: 2, write5m: 2.5, write1h: 4, read: 0.1, output: 10 },
   "claude-sonnet-5-5": { input: 2, write5m: 2.5, write1h: 4, read: 0.1, output: 10 },
   // Haiku 5.5 : prix plus élevés pour une requête de plus de 100 000 jetons d'entrée (cache compris).
   "claude-haiku-5-5": {

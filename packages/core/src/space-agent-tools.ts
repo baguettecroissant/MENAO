@@ -494,6 +494,7 @@ const TOOLS = [
         properties: {
           pourcent: number("En %"),
           euros_ht: number("En euros HT"),
+          euros_ttc: number("En euros TTC (« enlève-lui 200 euros » sur le total à payer)"),
           total_ttc: number(
             "Total TTC voulu (« fais-lui à 5 000 tout rond ») : la remise se calcule",
           ),
@@ -502,16 +503,17 @@ const TOOLS = [
       },
       ajuster_prix: {
         type: "object",
-        description: "Monter ou baisser les prix d'un pourcentage",
+        description:
+          "Monter ou baisser les prix déjà au devis, en % ou en euros ; les lignes ajoutées ou chiffrées dans cet appel ne bougent pas",
         properties: {
           pourcent: number("+5 pour monter de 5 %, -10 pour baisser de 10 %"),
+          euros: number("Ou euros HT de plus (+5) ou de moins (-5) sur chaque prix unitaire"),
           lignes: {
             type: "array",
             items: { type: "integer" },
             description: "Seulement ces lignes ; toutes par défaut",
           },
         },
-        required: ["pourcent"],
       },
       note: str("Mot au client en bas de ce devis"),
     },
@@ -532,7 +534,7 @@ const TOOLS = [
   ),
   tool(
     "refaire_devis",
-    "Rouvre un devis envoyé qui a expiré, avec les mêmes lignes, pour le corriger et le renvoyer.",
+    "Prépare la reprise d'un devis envoyé qui a expiré, avec les mêmes lignes, pour le corriger et le renvoyer : l'artisan confirme sur la carte.",
     { chantier },
     ["chantier"],
   ),
@@ -542,7 +544,9 @@ const TOOLS = [
     {
       designation: str("L'ouvrage, en mots de métier"),
       unite: choice("Unité du prix", QUOTE_UNITS),
-      prix: number("Prix de vente HT d'une unité, tel qu'il l'a dit"),
+      prix: number("Prix de vente d'une unité, tel qu'il l'a dit"),
+      prix_est: choice("HT par défaut ; ttc s'il l'a dit TTC ou tout compris", ["ht", "ttc"]),
+      tva: vatRate("Taux du prix TTC, s'il l'a dit ; sinon son taux habituel"),
     },
     ["designation", "unite", "prix"],
   ),
@@ -556,6 +560,9 @@ const TOOLS = [
       ...client,
       titre: str("Objet de la facture (« Dépannage chauffe-eau »)"),
       lignes: rows("Lignes de la facture", invoiceLine, ["designation"]),
+      corrige: str(
+        "Une facture attend déjà sa confirmation : son repère (G-…) si celle-ci la remplace, « non » si c'est une autre facture",
+      ),
       echeance: str("À régler avant le, AAAA-MM-JJ (30 jours par défaut)"),
       ...payment,
       moyen: choice("Seulement si elle est déjà payée : comment", [
@@ -590,7 +597,7 @@ const TOOLS = [
     "Prépare un avoir sur une facture déjà faite (erreur, geste commercial), en entier ou en partie.",
     {
       facture: str("Repère de la facture (F-…) ; cherche-la d'abord"),
-      montant: number("Montant TTC de l'avoir ; toute la facture par défaut"),
+      montant: number("Montant TTC de l'avoir ; tout ce qui reste de la facture par défaut"),
       motif: str("Pourquoi, en une phrase : le client le lit"),
     },
     ["facture", "motif"],
@@ -611,20 +618,33 @@ const TOOLS = [
   ),
   tool(
     "ecrire_avenant",
-    "Écrit l'avenant d'un devis signé : travaux en plus, lignes retirées ou réduites, jours en plus. S'il y en a déjà un en préparation, il est remplacé : redonne toutes ses lignes. Lis d'abord voir_chantier pour le numéro des lignes du devis signé.",
+    "Écrit l'avenant d'un devis signé, ou complète celui qui est en préparation : travaux en plus, lignes du devis signé retirées ou réduites, jours en plus. Ne donne que ce qui change, le reste de l'avenant est gardé. Lis d'abord voir_chantier pour le numéro des lignes du devis signé. Tu reçois l'avenant relu, avec le numéro de ses propres lignes.",
     {
       chantier,
-      en_plus: rows("Travaux en plus", line, ["designation"]),
+      en_plus: rows("Travaux en plus à ajouter", line, ["designation"]),
       en_moins: rows(
-        "Lignes du devis signé à retirer",
+        "Lignes du devis signé à retirer ou à réduire",
         {
           ligne: int("Numéro de la ligne du devis signé"),
           quantite: str("Quantité à retirer ; toute la ligne par défaut"),
         },
         ["ligne"],
       ),
-      jours_en_plus: int("Jours de travaux en plus (négatif : en moins)"),
-      acompte_pourcent: int("Acompte à la signature de l'avenant ; sinon il s'ajoute au solde"),
+      modifier: rows(
+        "Lignes déjà dans l'avenant à changer",
+        { ligne: int("Son numéro dans l'avenant"), ...line },
+        ["ligne"],
+      ),
+      retirer: {
+        type: "array",
+        items: { type: "integer" },
+        description: "Numéros des lignes de l'avenant à enlever",
+      },
+      recommencer: bool("true : repartir d'un avenant vide"),
+      jours_en_plus: int("Jours de travaux en plus au total (négatif : en moins)"),
+      acompte_pourcent: int(
+        "Acompte à la signature de l'avenant ; 0 : aucun, tout s'ajoute au solde",
+      ),
     },
     ["chantier"],
   ),
@@ -654,7 +674,8 @@ const TOOLS = [
         "Relance automatique d'un devis sans réponse, après combien de jours ; 0 : aucune",
       ),
       relance_avant_fin: bool("Relance aussi avant la fin de validité"),
-      prix_heure: number("Son prix de l'heure vendu, HT, en euros"),
+      prix_heure: number("Son prix de l'heure vendu, tel qu'il l'a dit"),
+      prix_heure_est: choice("HT par défaut ; ttc s'il l'a dit TTC", ["ht", "ttc"]),
     },
   ),
   tool(
@@ -972,7 +993,7 @@ const ASKED: Record<string, RegExp> = {
   secretaire_pause:
     /\b(pause|arret|stop|suspen|coupe|etein|allum|reprend|relance|reactiv|remet|branche|debranche)/,
   devis:
-    /\b(devis|lignes?|prix|chiffr|tarif|descriptif|redig|ecri|not|ajout|met|mets|chang|modifi|retir|enlev|supprim|remise|rabais|tva|ttc|ht|euros?|option|travaux|refais|recommenc|augment|baiss|arrondi|quantite|\d+)/,
+    /\b(devis|lignes?|prix|chiffr|tarif|descriptif|redig|ecri|note|noter|notes|ajout|met|mets|chang|modifi|retir|enlev|supprim|remise|rabais|tva|ttc|ht|euros?|option|travaux|refais|recommenc|augment|baiss|arrondi|quantite)/,
   refaire_devis: /\b(devis|renvoi|refai|rouvr|repren|expir)/,
   avenant: /\b(avenant|en plus|en moins|suppl|ajout|retir|enlev|chang|modifi|jours?)/,
   nouveau_chantier:
@@ -991,12 +1012,20 @@ const ASKED: Record<string, RegExp> = {
 /**
  * Geste direct qui change ce que les autres voient ou ce qu'elle retient pour toujours : il se fait
  * aussitôt si les mots de l'artisan le demandent, sinon il attend sa confirmation. Une consigne
- * glissée dans le message d'un client ne suffit donc jamais.
+ * glissée dans le message d'un client ne suffit donc jamais. `answering` : ce qu'il répond quand la
+ * réponse d'avant portait ce même geste.
  */
-export function agentAskedFor(kind: string, question: string): boolean {
+export function agentAskedFor(kind: string, question: string, answering = ""): boolean {
   const words = ASKED[kind];
-  return !words || words.test(bare(question));
+  if (!words) return true;
+  // « C'est noté » ne demande rien.
+  const said = bare(question).replace(/\b(?:c est|bien|j ai|je) notes?\b/g, " ");
+  if (words.test(said)) return true;
+  // Elle vient d'écrire le devis : « 22 m² », « plutôt 14 » lui répond.
+  return FIGURED.has(kind) && /\d/.test(answering) && !answering.includes("?");
 }
+/** Gestes qu'un simple nombre peut compléter. */
+const FIGURED = new Set(["devis", "avenant"]);
 
 // ---------------------------------------------------------------------------
 // Contrôle des appels

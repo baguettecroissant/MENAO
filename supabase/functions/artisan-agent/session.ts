@@ -3,9 +3,17 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  type AgentHeard,
+  emptyAgentHeard,
+  hearArtisan,
+  hearMeasures,
+  hearOwned,
+} from "../../../packages/core/src/agent-heard.ts";
+import {
   type AgentAction,
   type AgentActionView,
   agentInstant,
+  agentInvoiceTwin,
   agentRefusal,
   sameAgentTarget,
 } from "../../../packages/core/src/space-agent-actions.ts";
@@ -45,6 +53,30 @@ export function confirmable(messages: readonly StoredMessage[], now: Date): Set<
   const last = messages.findLast((m) => m.role === "assistante");
   if (!last || now.getTime() - Date.parse(last.created_at) > FRESH_MS) return new Set();
   return new Set(last.actions.filter((a) => a.status === "a_confirmer").map((a) => a.id));
+}
+
+/**
+ * Ce que l'artisan a dit dans ce fil, sa demande comprise, et les montants des cartes. Les mots de
+ * l'assistante n'y valent un prix que s'il vient de les accepter (« oui, mets ça »).
+ */
+export function heardBefore(messages: readonly StoredMessage[], question: string): AgentHeard {
+  const heard = emptyAgentHeard();
+  let offered = "";
+  for (const m of messages) {
+    if (m.role === "artisan") {
+      hearArtisan(heard, m.content, offered);
+      continue;
+    }
+    offered = m.content;
+    hearMeasures(heard, m.content);
+    for (const { view } of m.actions) {
+      hearMeasures(heard, view.texte ?? "");
+      hearOwned(heard, (view.details ?? []).join("\n"));
+      for (const line of view.tableau?.lignes ?? []) hearOwned(heard, line.prix ?? "");
+    }
+  }
+  hearArtisan(heard, question, offered);
+  return heard;
 }
 
 /** Messages repris pour le contexte. */
@@ -148,9 +180,36 @@ export function actionDesk(input: {
     };
   }
 
+  /**
+   * Facture alors qu'une autre attend déjà : elle la remplace, ou c'en est une autre. Rien n'est
+   * supposé : deux factures pour un travail, ou une facture perdue, l'artisan le découvrirait trop tard.
+   */
+  function replacedInvoice(action: AgentAction): { id: string | null } | { error: string } {
+    const waiting = [
+      ...prepared,
+      ...input.known.filter((a) => a.kind === "facture" && a.status === "a_confirmer"),
+    ].filter((a) => !dropped.has(a.id));
+    const asked = action.corrige?.toLowerCase();
+    if (asked === "non") return { id: null };
+    if (action.corrige) {
+      const id = refs.id("geste", action.corrige);
+      return waiting.some((a) => a.kind === "facture" && a.id === id)
+        ? { id }
+        : { error: `corrige : ${action.corrige} n'est pas une facture qui attend` };
+    }
+    const twin = agentInvoiceTwin(action, waiting);
+    return twin
+      ? {
+          error: `une facture attend déjà d'être confirmée : [${refs.ref("geste", twin.id)}] ${twin.view.titre} (${twin.view.details.join(" ; ")}). Refais l'appel avec corrige : ce repère si la nouvelle la remplace, « non » si c'est une autre facture`,
+        }
+      : { id: null };
+  }
+  /** Cartes écartées pendant cette réponse. */
+  const dropped = new Set<string>();
+
   /** Le même geste repris dans la même réponse corrige sa carte : jamais deux factures à confirmer. */
-  async function rewrite(action: AgentAction): Promise<boolean> {
-    const card = prepared.find((a) => sameAgentTarget(a, action));
+  async function rewrite(action: AgentAction, invoice: string | null): Promise<boolean> {
+    const card = prepared.find((a) => a.id === invoice || sameAgentTarget(a, action));
     if (!card) return false;
     const { data } = await admin
       .from("assistant_actions")
@@ -171,7 +230,13 @@ export function actionDesk(input: {
       args: spellMenaoIn(wanted.args),
       view: spellMenaoIn(wanted.view),
     };
-    if (!action.direct && (await rewrite(action))) {
+    let invoice: string | null = null;
+    if (action.kind === "facture") {
+      const found = replacedInvoice(action);
+      if ("error" in found) return { ok: false, error: found.error };
+      invoice = found.id;
+    }
+    if (!action.direct && (await rewrite(action, invoice))) {
       return {
         ok: true,
         status: "a_confirmer",
@@ -183,7 +248,12 @@ export function actionDesk(input: {
     // Un nouveau message ou une nouvelle date remplace ce qui attendait d'être confirmé.
     const replaced = action.direct
       ? []
-      : input.known.filter((a) => a.status === "a_confirmer" && sameAgentTarget(a, action));
+      : input.known.filter(
+          (a) =>
+            a.status === "a_confirmer" &&
+            !dropped.has(a.id) &&
+            (a.id === invoice || sameAgentTarget(a, action)),
+        );
     if (replaced.length > 0) {
       await admin
         .from("assistant_actions")
@@ -194,7 +264,10 @@ export function actionDesk(input: {
           "id",
           replaced.map((a) => a.id),
         );
-      for (const a of replaced) input.onAction?.({ ...a, message_id: "", status: "ecartee" });
+      for (const a of replaced) {
+        dropped.add(a.id);
+        input.onAction?.({ ...a, message_id: "", status: "ecartee" });
+      }
     }
     const { data, error } = await admin
       .from("assistant_actions")
@@ -212,7 +285,13 @@ export function actionDesk(input: {
     if (error || !data) return { ok: false, error: "impossible pour le moment" };
     const id = String(data.id);
     const ran = action.direct ? await run({ ...action, id }) : null;
-    let done: AgentDone = ran?.done ?? { ok: true, status: "a_confirmer", reversible: false };
+    let done: AgentDone = ran?.done ?? {
+      ok: true,
+      status: "a_confirmer",
+      reversible: false,
+      // De quoi la corriger plus loin dans la même réponse.
+      learned: action.kind === "facture" ? `carte [${refs.ref("geste", id)}]` : null,
+    };
     if (!done.ok) {
       // Un geste refusé ne laisse pas de carte. Réponse perdue en route alors qu'il est fait : elle reste.
       const { data: kept } = await admin

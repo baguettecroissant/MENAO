@@ -1,7 +1,13 @@
 // Boucle de l'assistante personnelle (F-422, ADR 0590) : le modèle comprend la demande et choisit
 // ses outils ; packages/core contrôle et prépare chaque geste ; la base l'exécute avec les droits de
 // la personne. Un geste vers un client attend toujours la confirmation de l'artisan.
-import type Anthropic from "@anthropic-ai/sdk";
+import Anthropic from "@anthropic-ai/sdk";
+import {
+  type AgentHeard,
+  hearArtisan,
+  hearMeasures,
+  hearOwned,
+} from "../../../packages/core/src/agent-heard.ts";
 import { numbersIn, unsourcedFigures } from "../../../packages/core/src/plan-chat-check.ts";
 import { spokenNumbers } from "../../../packages/core/src/spoken-numbers.ts";
 import {
@@ -63,8 +69,10 @@ export type AgentTurn = {
   inApp?: boolean;
   /** Ce que l'artisan a écrit lui-même : sa demande et la précédente. */
   asked: string;
-  /** Messages et cartes déjà échangés : un prix qui s'y trouve a bien été dit. */
-  heard: readonly string[];
+  /** Genres des gestes de la réponse d'avant : « 22 m² » y répond. */
+  following: readonly string[];
+  /** Ce que l'artisan a dit jusqu'ici, et les montants de ses cartes (`heardBefore`). */
+  heard: AgentHeard;
   now: Date;
   usage: AgentUsage;
   /** Enregistre un geste, et l'exécute s'il est direct. */
@@ -91,6 +99,33 @@ function withCache(messages: readonly Anthropic.MessageParam[]): Anthropic.Messa
 
 /** Un texte écrit par un client ne peut pas refermer la situation pour parler à la place d'un autre. */
 const inert = (text: string) => text.replaceAll("<", "‹").replaceAll(">", "›");
+
+/** Coupure, surcharge ou panne passagère du service ; un délai dépassé ne se rejoue pas. */
+export function passing(error: unknown): boolean {
+  if (error instanceof Anthropic.APIConnectionTimeoutError) return false;
+  if (error instanceof Anthropic.APIConnectionError) return true;
+  const status = error instanceof Anthropic.APIError ? error.status : undefined;
+  return status === 429 || (typeof status === "number" && status >= 500);
+}
+const AGAIN_MS = [700, 2_500];
+/** Appel au modèle, repris deux fois au plus tant qu'il reste le temps de répondre. */
+export async function insist<T>(
+  until: number,
+  call: (timeout: number) => Promise<T>,
+  pauses: readonly number[] = AGAIN_MS,
+): Promise<T> {
+  for (let tries = 0; ; tries++) {
+    try {
+      return await call(Math.max(1_000, Math.min(CALL_MS, until - Date.now())));
+    } catch (error) {
+      const pause = pauses[tries];
+      if (pause === undefined || !passing(error) || until - Date.now() < 20_000 + pause) {
+        throw error;
+      }
+      await new Promise((done) => setTimeout(done, pause));
+    }
+  }
+}
 
 /** `more` : le résultat est à lire avant de répondre. */
 type Ran = { content: string; error?: boolean; more?: boolean };
@@ -120,11 +155,7 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
     input.history.map((m) => m.content),
     spokenNumbers(input.question),
   ]);
-  // Un prix ne se pose sur un devis que s'il a été dit, ou lu par un outil : jamais deviné.
-  const said = numbersIn([input.heard, input.question]);
-  for (const text of [...input.heard, input.question]) {
-    for (const value of spokenNumbers(text)) said.add(value);
-  }
+  const { heard } = input;
   let actions = 0;
   let returned = false;
 
@@ -149,7 +180,9 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
       const out = await account.read(call);
       input.onStep?.({ outil: call.tool, sujet: out.step });
       numbersIn(out.result, known);
-      numbersIn(out.result, said);
+      hearMeasures(heard, out.result);
+      if (out.own) hearOwned(heard, out.own);
+      if (out.dictated) hearArtisan(heard, out.dictated);
       return { content: inert(out.result), error: out.failed };
     }
     if (call.tool === "confirmer_gestes" || call.tool === "annuler_geste") {
@@ -171,7 +204,7 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
       book: account.book,
       refs: account.refs,
       now: input.now,
-      said,
+      heard,
       newId: () => crypto.randomUUID(),
     });
     if (!prepared.ok) return { content: prepared.error, error: true };
@@ -180,7 +213,12 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
     let more = false;
     for (const wanted of prepared.actions) {
       const action =
-        wanted.direct && !agentAskedFor(wanted.kind, input.asked)
+        wanted.direct &&
+        !agentAskedFor(
+          wanted.kind,
+          input.asked,
+          input.following.includes(wanted.kind) ? input.question : "",
+        )
           ? { ...wanted, direct: false }
           : wanted;
       if (actions >= MAX_ACTIONS) {
@@ -211,17 +249,19 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const left = DEADLINE_MS - (Date.now() - started);
     if (left < 5_000) break;
-    const response = await input.client.messages.create(
-      {
-        model: input.model,
-        max_tokens: MAX_TOKENS,
-        system,
-        tools: tools as unknown as Anthropic.Tool[],
-        thinking: { type: "adaptive" },
-        output_config: { effort: "medium" },
-        messages: withCache(messages),
-      },
-      { timeout: Math.min(CALL_MS, left), maxRetries: left > 2 * CALL_MS ? 1 : 0 },
+    const response = await insist(started + DEADLINE_MS, (timeout) =>
+      input.client.messages.create(
+        {
+          model: input.model,
+          max_tokens: MAX_TOKENS,
+          system,
+          tools: tools as unknown as Anthropic.Tool[],
+          thinking: { type: "adaptive" },
+          output_config: { effort: "medium" },
+          messages: withCache(messages),
+        },
+        { timeout, maxRetries: 0 },
+      ),
     );
     const { usage } = response;
     input.usage.inputTokens += Math.round(

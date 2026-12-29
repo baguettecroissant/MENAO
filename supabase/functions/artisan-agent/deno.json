@@ -3,6 +3,7 @@
   "imports": {
     "../../../packages/core/src/agenda": "../../../packages/core/src/agenda.ts",
     "../../../packages/core/src/agenda-day": "../../../packages/core/src/agenda-day.ts",
+    "../../../packages/core/src/agent-heard": "../../../packages/core/src/agent-heard.ts",
     "../../../packages/core/src/agent-quote": "../../../packages/core/src/agent-quote.ts",
     "../../../packages/core/src/ai-agents": "../../../packages/core/src/ai-agents.ts",
     "../../../packages/core/src/appointment": "../../../packages/core/src/appointment.ts",
@@ -23,6 +24,7 @@
     "../../../packages/core/src/menao-name": "../../../packages/core/src/menao-name.ts",
     "../../../packages/core/src/money-overview": "../../../packages/core/src/money-overview.ts",
     "../../../packages/core/src/payment": "../../../packages/core/src/payment.ts",
+    "../../../packages/core/src/plan-chat-check": "../../../packages/core/src/plan-chat-check.ts",
     "../../../packages/core/src/plan-chat-rooms": "../../../packages/core/src/plan-chat-rooms.ts",
     "../../../packages/core/src/plan-covered": "../../../packages/core/src/plan-covered.ts",
     "../../../packages/core/src/plan-notes": "../../../packages/core/src/plan-notes.ts",

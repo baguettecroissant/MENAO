@@ -446,6 +446,16 @@ export function verifiedOrigin(origin: LineOrigin | null | undefined): LineOrigi
 }
 
 /** Ligne proposée sans prix : « À chiffrer », comme dans un brouillon de MENAO (F-377). */
+/** Y a-t-il quelque chose à dire de l'origine d'une ligne ? Un prix donné par l'artisan : non. */
+export function lineOriginSays(line: { unitPriceHtCents: number }, origin: LineOrigin): boolean {
+  return (
+    Boolean(origin.extract) ||
+    origin.estimated ||
+    line.unitPriceHtCents === 0 ||
+    origin.source !== "a_chiffrer"
+  );
+}
+
 const UNPRICED_ORIGIN: LineOrigin = {
   source: "a_chiffrer",
   group: null,

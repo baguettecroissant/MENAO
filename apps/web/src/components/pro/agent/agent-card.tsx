@@ -164,8 +164,11 @@ export function ActionCard({
 }: { card: AgentCard; agent: Agent } & AgentOpen) {
   const { view } = card;
   const [busy, setBusy] = useState(false);
-  // Envoi d'un devis (ADR 0552) : cochée à chaque envoi, jamais d'avance.
-  const [agreed, setAgreed] = useState(false);
+  // Envoi d'un devis (ADR 0552) : cochée à chaque envoi, jamais d'avance, pour ce devis-là.
+  const shown = JSON.stringify([view.details, view.tableau]);
+  const [checked, setChecked] = useState<string | null>(null);
+  const agreed = checked === shown;
+  const setAgreed = (yes: boolean) => setChecked(yes ? shown : null);
   const target = agentCardLink(card);
   const href = target && hrefOf(target);
   const link = href && (

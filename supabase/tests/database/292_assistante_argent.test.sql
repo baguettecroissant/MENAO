@@ -116,6 +116,20 @@ select is((select total_ttc_cents from public.quotes where chantier_id = current
 select throws_ok($$ select pg_temp.annule('chantier') $$, '22023', null, 'chantier avec un devis : pas annulé');
 select lives_ok($$ select pg_temp.annule('devis1') $$, 'devis annulé');
 select is((select count(*)::int from public.quotes where chantier_id = current_setting('test.c')::uuid), 0, 'plus de devis');
+-- Une note rangée ou une visite déplacée depuis : l'annulation les perdrait.
+reset role;
+insert into public.chantier_notes (chantier_id, author_id, body)
+values (current_setting('test.c')::uuid, 'e2920000-0000-4000-8000-000000000001', 'Clé chez la voisine');
+set local role authenticated;
+select throws_ok($$ select pg_temp.annule('chantier') $$, '22023', null, 'chantier avec une note : pas annulé');
+reset role;
+delete from public.chantier_notes where chantier_id = current_setting('test.c')::uuid;
+set local role authenticated;
+select public.artisan_plan_client_visit(current_setting('test.c')::uuid, current_date + 5, '09:00', 60);
+select throws_ok($$ select pg_temp.annule('chantier') $$, '22023', null, 'une visite prise depuis : pas annulé');
+reset role;
+delete from public.appointments where chantier_id = current_setting('test.c')::uuid;
+set local role authenticated;
 select lives_ok($$ select pg_temp.annule('chantier') $$, 'chantier annulé');
 select is((select count(*)::int from public.chantiers where id = current_setting('test.c')::uuid), 0, 'plus de chantier');
 select is((select count(*)::int from public.clients where last_name = 'Martin292'), 0, 'ni de fiche créée pour lui');
@@ -185,6 +199,26 @@ select pg_temp.geste('avenant', 'avenant', jsonb_build_object('chantier_id', cur
 select set_config('test.r', pg_temp.fait('avenant')::text, true);
 select results_eq($$ select status::text, extra_days, plus_ht_cents from public.quote_amendments where chantier_id = current_setting('test.c')::uuid $$,
   $$ values ('brouillon'::text, 1, 35000::bigint) $$, 'avenant écrit, pas envoyé');
+select set_config('test.a', current_setting('test.r')::jsonb #>> '{resultat,avenant_id}', true);
+
+-- Complété dans la même réponse : une carte, et un seul retour en arrière.
+create function pg_temp.avenant(p_lignes jsonb, extra jsonb default '{}') returns jsonb language sql as $$
+  select jsonb_build_object('chantier_id', am.chantier_id, 'avenant_id', am.id, 'base', am.updated_at,
+    'lignes', p_lignes, 'jours', am.extra_days, 'mode', am.payment_mode, 'acompte', am.deposit_percent) || extra
+  from public.quote_amendments am where am.id = current_setting('test.a')::uuid
+$$;
+select pg_temp.geste('avenant2', 'avenant', pg_temp.avenant(jsonb_build_array(
+  pg_temp.ligne('Sèche-serviettes', 35000) || '{"direction": "plus"}', pg_temp.ligne('Miroir', 9000) || '{"direction": "plus"}')));
+select is(pg_temp.fait('avenant2') ->> 'id', (select id::text from g where cle = 'avenant'), 'avenant complété sur sa carte');
+select pg_temp.geste('avenant3', 'avenant', pg_temp.avenant('[]', '{"avenant_id": null, "base": null}'));
+select throws_ok($$ select pg_temp.fait('avenant3') $$, '22023', 'Cet avenant vient de changer ailleurs : relisez-le, puis redemandez',
+  'un avenant commencé ailleurs ne s''écrase pas');
+select pg_temp.geste('avenant4', 'avenant', pg_temp.avenant('[]', '{"base": "2026-01-01T00:00:00Z"}'));
+select throws_ok($$ select pg_temp.fait('avenant4') $$, '22023', null, 'ni un avenant retouché depuis');
+select pg_temp.geste('avenant5', 'envoyer_avenant', pg_temp.avenant('[]', '{"base": "2026-01-01T00:00:00Z"}'));
+select throws_ok($$ select pg_temp.fait('avenant5') $$, '22023', 'Cet avenant a changé depuis cette carte : redemandez l''envoi',
+  'la carte n''envoie que ce qu''elle montre');
+select is((select plus_ht_cents from public.quote_amendments where id = current_setting('test.a')::uuid), 44000::bigint, 'rien n''a bougé');
 select lives_ok($$ select pg_temp.annule('avenant') $$, 'avenant annulé');
 select is((select count(*)::int from public.quote_amendments where chantier_id = current_setting('test.c')::uuid), 0, 'plus d''avenant');
 
