@@ -57,7 +57,7 @@ describe("filtres, recherche et ordre", () => {
       { key: "location", count: 1 },
       { key: "client", count: 1 },
     ]);
-    expect(homeFilters([homes[3]!, homes[3]!])).toEqual([{ key: "tous", count: 2 }]);
+    expect(homeFilters(homes.slice(3).concat(homes.slice(3)))).toEqual([{ key: "tous", count: 2 }]);
   });
   it("tous les mots, sans accents ni majuscules, dans le filtre choisi", () => {
     expect(findHomes(homes, "tous", "dupre VENCE")).toEqual([homes[0]]);

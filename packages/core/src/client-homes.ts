@@ -98,7 +98,7 @@ export function homeFilters(homes: readonly ClientHome[]): { key: HomeFilter; co
   const used = HOME_FILTERS.filter((key) => counts.has(key));
   return [
     { key: "tous" as const, count: homes.length },
-    ...(used.length > 1 ? used.map((key) => ({ key, count: counts.get(key)! })) : []),
+    ...(used.length > 1 ? used.map((key) => ({ key, count: counts.get(key) ?? 0 })) : []),
   ];
 }
 
