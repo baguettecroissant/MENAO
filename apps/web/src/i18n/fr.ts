@@ -279,7 +279,7 @@ export const fr = {
       print: "Cartes et mémo à imprimer",
       whatsappMessage: (link: string) =>
         `Bonjour, voici le lien pour vous inscrire sur MENAO avec votre conseiller : ${link}`,
-      cards: "Cartes à imprimer",
+      cards: "Ma carte de visite",
       memo: "Mémo pour l'artisan",
     },
     signups: {
@@ -311,18 +311,21 @@ export const fr = {
       open: "Ouvrir le guide terrain",
     },
     cards: {
-      title: "Cartes à imprimer",
+      title: "Ma carte de visite",
       intro:
-        "Votre carte, avec votre code et le QR code d'inscription : pour l'artisan qui préfère s'inscrire plus tard.",
+        "La même que vos cartes imprimées. Le QR code ouvre votre page : l'artisan enregistre votre contact et s'inscrit avec vous.",
       printHint: (cards: number) =>
         `${cards} cartes de 85 × 55 mm par feuille A4 : imprimez à 100 %, sans mise à l'échelle.`,
       print: "Imprimer la planche",
       // « Cartes et mémo » réunis dans Outils (lot 106, ADR 0453).
       memo: "Le mémo à laisser à l'artisan",
       back: "Outils",
-      role: "Conseiller MENAO",
-      codeLine: (code: string) => `Code ${code}`,
-      scan: "Inscription des artisans",
+      // Textes de la carte remise à l'imprimeur, mot pour mot.
+      card: {
+        role: "Agent commercial",
+        invite: ["Artisans,", "inscrivez-vous"],
+        site: "menao.fr",
+      },
       unavailable: "Vos cartes seront disponibles quand votre accès sera actif.",
       previewLabel: "Aperçu de votre carte",
     },

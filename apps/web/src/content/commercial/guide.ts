@@ -664,21 +664,21 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
             items: [
               "Logo MENAO",
               "{votre prénom} {votre nom}",
-              "Conseiller MENAO",
-              "Code : {votre code}",
+              "Agent commercial",
               "{votre téléphone}",
+              "{votre e-mail}",
             ],
             shape: "header",
           },
           {
             title: "À droite",
-            items: ["QR code de votre lien d'inscription", "Inscription des artisans", "menao.fr"],
+            items: ["QR code de votre page", "Artisans, inscrivez-vous", "menao.fr"],
           },
         ],
       },
       {
         type: "p",
-        text: "Imprimez-la depuis [Cartes à imprimer](/commercial/cartes) : 10 cartes par feuille A4, à imprimer à 100 %.",
+        text: "Imprimez-la depuis [Ma carte de visite](/commercial/cartes) : 10 cartes par feuille A4, à imprimer à 100 %.",
       },
       { type: "h2", id: "rendez-vous-collectifs", text: "Les rendez-vous collectifs" },
       {

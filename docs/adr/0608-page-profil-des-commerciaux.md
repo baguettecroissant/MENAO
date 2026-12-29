@@ -20,3 +20,7 @@ Le QR code imprimé sur la carte de chaque commercial mène à `/p/<code>/pro`. 
 
 - Un commercial qui change son téléphone dans l'application change aussi sa page ; la carte imprimée, elle, ne suit pas.
 - Le code reste définitif : le changer casserait les cartes déjà imprimées.
+
+## Complément du 2026-12-29 (F-462)
+
+« Ma carte de visite », dans l'espace commercial, montre la carte remise à l'imprimeur au lieu de la carte « Nice » (ADR 0549) : même fond, mêmes textes, mêmes cotes, et un QR code vers la même adresse. Le dépôt ne contient que le fond, sans nom : les coordonnées sont celles du compte.

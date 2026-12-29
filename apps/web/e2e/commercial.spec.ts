@@ -122,11 +122,11 @@ test("espace commercial : code, QR code, inscrits, guide terrain et cartes", asy
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByText("Informations enregistrées")).toBeVisible();
 
-  // Cartes à imprimer, hors de la coque.
+  // Carte de visite, hors de la coque.
   await page.goto("/commercial/cartes");
-  await expect(page.getByRole("heading", { name: "Cartes à imprimer", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ma carte de visite", level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "Imprimer la planche" })).toBeVisible();
-  await expect(page.getByText("Conseiller MENAO · Code remi-06").first()).toBeVisible();
+  await expect(page.getByText("Agent commercial").first()).toBeVisible();
 
   // Mémo A4 pour l'artisan (ADR 0347) : la liste à préparer, le code et le QR code.
   await page.goto("/commercial/memo");
