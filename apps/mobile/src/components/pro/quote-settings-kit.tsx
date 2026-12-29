@@ -26,7 +26,7 @@ import type { SaveStatus } from "@/lib/use-auto-save";
 import { Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
 import { useScreenEdges } from "@/ui/top-edge";
-import { PREVIEW_FAB_SPACE, PreviewFab } from "./quote-preview";
+import { PreviewBar } from "./quote-preview";
 
 /**
  * Briques de « Mes réglages de devis » (lot 116, F-307, maquette « Sur téléphone ») : écran à
@@ -86,7 +86,7 @@ export function SaveBadge({ status }: { status: SaveStatus }) {
 
 /**
  * Écran des réglages : retour écrit en petit, grand titre, état de l'enregistrement, contenu sur
- * le fond crème ; `onPreview` pose le bouton flottant « Voir l'aperçu » en bas.
+ * le fond crème ; `onPreview` pose « Voir l'aperçu » dans la barre du bas.
  */
 export function SettingsScreen({
   back,
@@ -117,10 +117,7 @@ export function SettingsScreen({
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          {
-            paddingBottom:
-              insets.bottom + (onPreview ? PREVIEW_FAB_SPACE + spacing(4) : spacing(10)),
-          },
+          { paddingBottom: onPreview ? spacing(8) : insets.bottom + spacing(10) },
         ]}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
@@ -158,7 +155,7 @@ export function SettingsScreen({
         </Text>
         {children}
       </ScrollView>
-      {onPreview ? <PreviewFab onPress={onPreview} /> : null}
+      {onPreview ? <PreviewBar onPress={onPreview} /> : null}
       {overlay}
     </SafeAreaView>
   );

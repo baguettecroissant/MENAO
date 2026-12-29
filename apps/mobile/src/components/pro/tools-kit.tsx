@@ -77,6 +77,7 @@ function FieldFrame({
 /** Champ de saisie des maquettes : 48 px, coins de 12 px, texte en 16 points. */
 export function ToolField({
   label,
+  labelHidden,
   labelRight,
   hint,
   error,
@@ -87,6 +88,8 @@ export function ToolField({
   ...input
 }: TextInputProps & {
   label: string;
+  /** Le titre juste au-dessus dit déjà le libellé. */
+  labelHidden?: boolean;
   /** Lien aligné à droite du libellé (« Mot de passe oublié ? » : refonte « Nette », lot 13). */
   labelRight?: ReactNode;
   hint?: string;
@@ -121,7 +124,14 @@ export function ToolField({
     />
   );
   return (
-    <FieldFrame label={label} labelRight={labelRight} hint={hint} error={error} style={style}>
+    <FieldFrame
+      label={label}
+      labelRight={labelRight}
+      labelHidden={labelHidden}
+      hint={hint}
+      error={error}
+      style={style}
+    >
       {trailing ? (
         <View>
           {field}
@@ -242,10 +252,13 @@ export function DateField({
   date,
   minDate,
   onDate,
+  labelHidden,
   error,
   style,
 }: {
   label: string;
+  /** Le titre juste au-dessus dit déjà le libellé. */
+  labelHidden?: boolean;
   /** AAAA-MM-JJ, ou vide. */
   date: string;
   minDate: string;
@@ -258,6 +271,7 @@ export function DateField({
     return (
       <ToolField
         label={label}
+        labelHidden={labelHidden}
         value={date}
         onChangeText={onDate}
         placeholder={t.datePlaceholder}
@@ -269,7 +283,7 @@ export function DateField({
   }
   const value = fromIsoDate(date || minDate);
   return (
-    <FieldFrame label={label} error={error} style={style}>
+    <FieldFrame label={label} labelHidden={labelHidden} error={error} style={style}>
       {Platform.OS === "ios" ? (
         <View
           accessible

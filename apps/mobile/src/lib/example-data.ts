@@ -426,6 +426,7 @@ export function exampleProfileHub(
     statuses: hubStatuses(facts, now),
     pageUrl: null,
     publicHidden: false,
+    missing: [],
     referral: null,
     referrals: [],
     welcomeGift: null,

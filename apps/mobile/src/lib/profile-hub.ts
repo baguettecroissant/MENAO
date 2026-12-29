@@ -1,6 +1,7 @@
 import {
   FORMES_JURIDIQUES,
   artisanPageUrl,
+  artisanVisibility,
   availabilityStatus,
   companyCompliance,
   parisToday,
@@ -10,6 +11,7 @@ import {
   type CompanyCompliance,
   type ProfileTip,
   type TeamPosition,
+  type VisibilityCondition,
 } from "@menao/core";
 import {
   parseArtisanProfile,
@@ -72,6 +74,8 @@ export type ProfileHub = {
    * code mènent à une page introuvable (point 130 du test de A à Z).
    */
   publicHidden: boolean;
+  /** Ce qui manque pour être visible des particuliers, comme dans le menu ☰ ; patron seulement. */
+  missing: VisibilityCondition[];
   /** Parrainage (F-60) : code à partager, artisans validés seulement. */
   referral: Referral | null;
   /** Suivi de chaque filleul (ADR 0161). */
@@ -232,6 +236,14 @@ export async function loadProfileHub(): Promise<ProfileHub | null> {
         ? artisanPageUrl(env.siteUrl, artisan.slug)
         : null,
     publicHidden: artisan?.masque_public ?? false,
+    missing:
+      (context?.position ?? "patron") === "patron"
+        ? artisanVisibility({
+            status: dossier.status,
+            subscriptionActive: dossier.snapshot.subscriptionActive,
+            connectChargesEnabled: dossier.snapshot.connectChargesEnabled,
+          }).missing
+        : [],
     referral: parseReferral(referral),
     referrals: parseReferralRows(referralRows),
     welcomeGift,

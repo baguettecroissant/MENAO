@@ -205,6 +205,7 @@ function SiretCard({ company, onChange }: { company: Company; onChange: () => Pr
       {editable ? (
         <ToolField
           label={t.siret}
+          labelHidden
           value={siret}
           onChangeText={setSiret}
           keyboardType="number-pad"

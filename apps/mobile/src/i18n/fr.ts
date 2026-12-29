@@ -7147,7 +7147,8 @@ const texts = {
       radie: "Entreprise radiée",
     },
     dossier: "Faire vérifier mon entreprise",
-    dossierLeft: (n: number) => (n === 1 ? "1 étape restante" : `${n} étapes restantes`),
+    dossierLeft: (n: number) =>
+      n === 1 ? "1 étape avant l'envoi du dossier" : `${n} étapes avant l'envoi du dossier`,
     dossierSent: "Dossier envoyé : l'équipe MENAO le vérifie.",
     rows: {
       company: "Entreprise et SIRET",
@@ -7231,6 +7232,8 @@ const texts = {
       offHint: "Vous ne recevez pas de nouvelles demandes",
       // Fiche retirée du site public par l'équipe (point 130 du test de A à Z).
       hidden: "Fiche masquée du site public",
+      // Inscription : la fiche n'est pas encore en ligne.
+      soon: "Votre fiche sera visible après la vérification de votre dossier",
       edit: "Modifier",
     },
     storefront: {

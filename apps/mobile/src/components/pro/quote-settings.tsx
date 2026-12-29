@@ -257,6 +257,7 @@ function NoteForm({
     <>
       <ToolField
         label={te.note}
+        labelHidden
         hint={te.noteHint}
         value={text}
         onChangeText={setText}

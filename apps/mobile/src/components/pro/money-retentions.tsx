@@ -312,6 +312,7 @@ function ReceptionSheet({
           <Text style={styles.meta}>{t.retentionReceptionHint}</Text>
           <DateField
             label={t.retentionReceptionTitle}
+            labelHidden
             date={day}
             minDate={`${Number(today.slice(0, 4)) - 3}${today.slice(4)}`}
             onDate={setDay}

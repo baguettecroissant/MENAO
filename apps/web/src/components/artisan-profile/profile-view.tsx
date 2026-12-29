@@ -73,10 +73,15 @@ export function ProfileHeader({
   const facts = [
     ...(years === null ? [] : [[t.experience, t.experienceValue(years)] as const]),
     [t.zone, zone],
-    profile.decennale_exempt
-      ? [t.insuranceRcPro, t.insuranceRcProValue]
-      : [t.insurance, t.insuranceValue],
-  ] as const;
+    // Jamais « vérifiée » avant la vérification : l'aperçu s'ouvre dès l'inscription.
+    ...(profile.verified
+      ? [
+          profile.decennale_exempt
+            ? ([t.insuranceRcPro, t.insuranceRcProValue] as const)
+            : ([t.insurance, t.insuranceValue] as const),
+        ]
+      : []),
+  ];
   return (
     <FrontWall trade={tradeCode}>
       <div className="sd-wrap front-body">

@@ -1,4 +1,9 @@
-import { teamCan, type ProfileTip, type TeamPermission } from "@menao/core";
+import {
+  teamCan,
+  type ProfileTip,
+  type TeamPermission,
+  type VisibilityCondition,
+} from "@menao/core";
 import type { WelcomeGift } from "@menao/validation";
 import Constants from "expo-constants";
 import { router, type Href } from "expo-router";
@@ -58,6 +63,8 @@ import { setExamplesActive, useExamplesActive } from "@/lib/examples";
 
 const t = fr.proHub;
 const m = fr.proMe;
+/** Mêmes mots que la plaque du menu ☰ pour une fiche qui n'est pas en ligne. */
+const sign = fr.proMenu;
 const { colors, font, radius, spacing } = theme;
 
 type Row = {
@@ -188,7 +195,11 @@ function ProfileHubContent({ hub, onChange }: { hub: ProfileHub; onChange: () =>
       {can("agenda") ? (
         <Animated.View entering={enter(2)}>
           <ExampleLock locked={example}>
-            <Availability status={hub.statuses.availability} publicHidden={hub.publicHidden} />
+            <Availability
+              status={hub.statuses.availability}
+              publicHidden={hub.publicHidden}
+              missing={hub.missing}
+            />
           </ExampleLock>
         </Animated.View>
       ) : null}
@@ -288,17 +299,38 @@ function ProfileHubContent({ hub, onChange }: { hub: ProfileHub; onChange: () =>
 /**
  * Disponibilité en tête (lot 105) : « Disponible · fiche visible » avec son point vert, ou l'état
  * de la pause ; « Modifier » ouvre « Mes disponibilités ». Fiche retirée du site public par
- * l'équipe : « Fiche masquée du site public » au lieu de « fiche visible » (point 130).
+ * l'équipe : « Fiche masquée du site public » au lieu de « fiche visible » (point 130). Fiche pas
+ * encore visible des particuliers (inscription, formule ou paiements) : ce qu'il reste, avec les
+ * mots du menu ☰.
  */
-function Availability({ status, publicHidden }: { status: HubStatus; publicHidden: boolean }) {
+function Availability({
+  status,
+  publicHidden,
+  missing,
+}: {
+  status: HubStatus;
+  publicHidden: boolean;
+  missing: VisibilityCondition[];
+}) {
   const available = status?.tone === "success";
-  const on = available && !publicHidden;
+  const joining = missing.includes("validation");
+  const on = available && !publicHidden && missing.length === 0;
   const title = on
     ? m.availability.on
-    : available
-      ? m.availability.hidden
-      : (status?.text ?? m.availability.on);
-  const hint = on ? m.availability.onHint : m.availability.offHint;
+    : !available
+      ? (status?.text ?? sign.note.manage)
+      : joining
+        ? sign.note.manage
+        : missing.length > 0
+          ? sign.state.hidden
+          : m.availability.hidden;
+  const hint = on
+    ? m.availability.onHint
+    : joining
+      ? m.availability.soon
+      : missing.length > 0
+        ? `${sign.note.hidden} ${missing.map((key) => sign.note.missing[key]).join(", ")}`
+        : m.availability.offHint;
   return (
     <Tappable
       role="link"
