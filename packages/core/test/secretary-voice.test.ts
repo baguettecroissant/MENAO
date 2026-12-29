@@ -3,8 +3,10 @@ import {
   DEFAULT_SECRETARY_VOICE,
   SECRETARY_VOICES,
   SECRETARY_VOICE_KEYS,
+  assistantOf,
   isSecretaryVoiceKey,
   parseSecretaryVoiceOverride,
+  quoteCallGreeting,
   secretaryAssistantOverrides,
   secretaryCallVariables,
   secretaryVoice,
@@ -75,6 +77,8 @@ describe("voix de la secrétaire (F-273, ADR 0469)", () => {
   it("accords au genre de la voix", () => {
     expect(secretaryWords("lucie")).toEqual({
       assistant: "l'assistante",
+      votre: "votre assistante",
+      Votre: "Votre assistante",
       il: "elle",
       Il: "Elle",
       le: "la",
@@ -82,12 +86,26 @@ describe("voix de la secrétaire (F-273, ADR 0469)", () => {
     });
     expect(secretaryWords("alexandre")).toEqual({
       assistant: "l'assistant",
+      votre: "votre assistant",
+      Votre: "Votre assistant",
       il: "il",
       Il: "Il",
       le: "le",
       genre: "masculin",
     });
     expect(secretaryWords(null).assistant).toBe("l'assistante");
+  });
+
+  it("une seule personne, à l'écrit comme au téléphone (F-459, ADR 0623)", () => {
+    const jules = assistantOf("alexandre");
+    expect(jules.name).toBe("Jules");
+    expect(jules.Votre).toBe("Votre assistant");
+    expect(jules.voice).toBe(secretaryVoice("alexandre"));
+    expect(jules.il).toBe(secretaryWords("alexandre").il);
+    expect(quoteCallGreeting(jules)).toMatch(/^Bonjour, c'est Jules, votre assistant\. /);
+    // Aucun choix, ou un choix inconnu : Manon ; toujours le même objet.
+    expect(assistantOf(null).name).toBe("Manon");
+    expect(assistantOf("inconnue")).toBe(assistantOf("claire"));
   });
 
   it("variables d'accord de l'appel et surcharges complètes", () => {

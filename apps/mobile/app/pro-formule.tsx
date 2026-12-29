@@ -25,6 +25,7 @@ import { FicheCard, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-ki
 import { ProgressBar } from "@/components/pro/tools-kit";
 import { withTeamPermission } from "@/components/team-gate";
 import { fr } from "@/i18n/fr";
+import { useAssistant } from "@/lib/assistant";
 import { haptic } from "@/lib/haptics";
 import { loadMyPlan, type MyPlan } from "@/lib/plan";
 import { useFocusData } from "@/lib/use-focus-data";
@@ -248,6 +249,7 @@ function Hero({ plan }: { plan: MyPlan }) {
 }
 
 function Highlights({ plan }: { plan: MyPlan }) {
+  const who = useAssistant();
   const h = t.highlights;
   const cards = planHighlights(plan.column).map((key) => {
     const icon = HIGHLIGHT_ICONS[key];
@@ -255,7 +257,12 @@ function Highlights({ plan }: { plan: MyPlan }) {
       const voice = plan.voice;
       const total = voice ? voice.includedMinutes + voice.topUpMinutes : 0;
       return (
-        <HighlightCard key={key} icon={icon} title={h.secretary.title} text={h.secretary.text}>
+        <HighlightCard
+          key={key}
+          icon={icon}
+          title={h.secretary.title(who.name)}
+          text={h.secretary.text(who.Il)}
+        >
           {voice && total > 0 ? (
             <Meter
               label={t.usage.remaining(voice.remainingMinutes, total)}

@@ -17,16 +17,37 @@ describe("comptes d'équipe (ADR 0240)", () => {
   it("contexte du patron, d'un membre, d'un membre suspendu", () => {
     expect(
       parseTeamContext({ artisan_id: "a1", role: "patron", suspendu: false, entreprise: "Pro" }),
-    ).toEqual({ artisanId: "a1", position: "patron", suspended: false, company: "Pro" });
+    ).toEqual({
+      artisanId: "a1",
+      position: "patron",
+      suspended: false,
+      company: "Pro",
+      assistant: null,
+    });
     expect(parseTeamContext({ artisan_id: "a1", role: "chef", suspendu: false })).toEqual({
       artisanId: "a1",
       position: "chef",
       suspended: false,
       company: null,
+      assistant: null,
     });
     expect(
       parseTeamContext({ artisan_id: null, role: "ouvrier", suspendu: true, entreprise: "Pro" }),
-    ).toEqual({ artisanId: null, position: "ouvrier", suspended: true, company: "Pro" });
+    ).toEqual({
+      artisanId: null,
+      position: "ouvrier",
+      suspended: true,
+      company: "Pro",
+      assistant: null,
+    });
+  });
+
+  it("assistant choisi par l'entreprise (F-459)", () => {
+    const of = (assistant: unknown) =>
+      parseTeamContext({ artisan_id: "a1", role: "ouvrier", assistant })?.assistant;
+    expect(of("alexandre")).toBe("alexandre");
+    expect(of("inconnue")).toBeNull();
+    expect(of(undefined)).toBeNull();
   });
 
   it("contexte absent ou inattendu", () => {

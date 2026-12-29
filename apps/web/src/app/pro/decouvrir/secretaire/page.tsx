@@ -27,7 +27,6 @@ export default async function ExampleSecretaryPage({
   return (
     <SecretaryView
       view={view}
-      name={fr.pro.onboarding.plans.secretary.title}
       company={company}
       gauge={example.gauge}
       topUps={false}

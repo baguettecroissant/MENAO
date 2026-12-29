@@ -29,6 +29,7 @@ import type { Route } from "next";
 import type { ComponentProps, ReactNode } from "react";
 import { EnamelPlate } from "@/components/objects/enamel-plate";
 import { RealObject } from "@/components/objects/objects";
+import { useAssistant } from "@/components/pro/assistant";
 import { ButtonLink, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { HubLineStatus } from "@/lib/artisan/profile-hub";
@@ -393,6 +394,7 @@ function documentStatus(doc: CompanyDocumentLine): HubLineStatus {
 
 function Plan({ plan, link }: { plan: NonNullable<CompanyData["plan"]>; link: LinkTo }) {
   const p = t.planTeam;
+  const assistant = useAssistant();
   const { voice } = plan;
   return (
     <>
@@ -411,7 +413,7 @@ function Plan({ plan, link }: { plan: NonNullable<CompanyData["plan"]>; link: Li
       {voice && (
         <Row
           icon={Phone}
-          title={p.minutes}
+          title={p.minutes(assistant.name)}
           detail={
             <span className={voice.ratio >= 0.8 ? ATTENTION.warning : ""}>
               {p.minutesOf(voice.used, voice.included)}

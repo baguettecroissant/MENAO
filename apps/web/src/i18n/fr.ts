@@ -6606,7 +6606,7 @@ export const fr = {
       blockDetail: "Dans votre agenda",
       client: "Nouveau client",
       share: "Partager ma fiche",
-      manon: "Demander à Manon",
+      assistant: (name: string) => `Demander à ${name}`,
     },
     /** Gamification artisan (F-24) : maquettes « Mon grade Menao », mêmes textes que l'application. */
     /** Notation du client par l'artisan (F-23, ADR 0106). */
@@ -6774,8 +6774,8 @@ export const fr = {
       home: "Accueil",
       money: "Argent",
       storefront: "Ma vitrine",
-      // Rubrique de la secrétaire dédiée (ADR 0244).
-      secretary: "Secrétaire",
+      // Appels pris au téléphone (ADR 0244, renommé par la F-459, ADR 0623).
+      secretary: "Appels",
       moneyTabs: {
         argent: "Vue d'ensemble",
         devis: "Devis",
@@ -7145,7 +7145,7 @@ export const fr = {
         plan: (name: string) => `Formule ${name}`,
         planNone: "Ma formule",
         none: "Aucune formule choisie pour l'instant.",
-        minutes: "Minutes de Manon",
+        minutes: (name: string) => `Minutes de ${name}`,
         minutesOf: (used: number, total: number) => `${used} sur ${total} ce mois-ci`,
         minutesTopUp: (n: number) => `+ ${n} rechargées`,
         seats: (used: number, seats: number) => `${used} compte${used > 1 ? "s" : ""} sur ${seats}`,
@@ -7483,7 +7483,7 @@ export const fr = {
         searching: "Recherche…",
         newItem: "Ajouter",
         addOn: (day: string) => `Ajouter le ${day}`,
-        byManon: "Pris par Manon",
+        takenBy: (name: string) => `Pris par ${name}`,
         // Réponse du client au rappel (lot 6, F-333, ADR 0516).
         confirmation: {
           confirme: "Confirmé par le client",
@@ -7693,7 +7693,7 @@ export const fr = {
         urgent: "Urgent",
         label: "Motif",
         call: (phone: string) => `Appeler le ${phone}`,
-        messages: "Voir les messages de votre secrétaire",
+        messages: "Voir les appels",
         release: "Libérer le créneau",
       },
       emptyDay: "Rien de prévu",
@@ -8548,7 +8548,7 @@ export const fr = {
       totalHt: (amount: string) => `${amount} HT`,
       review: "Relire le brouillon",
       hide: "Masquer le brouillon",
-      manon: "Compléter avec Manon",
+      complete: (name: string) => `Compléter avec ${name}`,
       empty: "Devis vide",
       nothingSent: (client: string) =>
         `Rien n'est envoyé à ${client} : vous relisez, ajustez, puis envoyez.`,
@@ -8716,7 +8716,7 @@ export const fr = {
         more: "Partie, option, remise, note…",
         extras: { discount: "Remise", note: "Note", retention: "Retenue de garantie" },
         templates: "Ancien devis",
-        withManon: "Avec Manon",
+        withAssistant: (name: string) => `Avec ${name}`,
       },
       lineMenu: (designation: string) => `Actions pour « ${designation} »`,
       // Saisie rapide (F-377) : les mots de l'application.
@@ -9122,7 +9122,7 @@ export const fr = {
         },
         removedNotice: (n: number) => (n > 1 ? `${n} lignes retirées.` : "1 ligne retirée."),
       },
-      // Devis en conversation avec Manon (F-85, ADR 0234).
+      // Devis en conversation avec l'assistant choisi (F-85, ADR 0234 ; F-459).
       // Reprise d'un DPGF chiffré (F-138, ADR 0289).
       fromTender: {
         label: "Reprendre un DPGF",
@@ -9142,26 +9142,26 @@ export const fr = {
         none: "Aucun poste avec une quantité et un prix dans ce DPGF.",
       },
       conversation: {
-        start: "Dicter avec Manon",
-        hint: "elle vous pose les questions",
-        live: "Manon vous écoute : les lignes s'ajoutent pendant l'appel",
-        speaking: "Manon parle…",
-        updated: (n: number) =>
+        start: (name: string) => `Dicter avec ${name}`,
+        hint: (il: string) => `${il} vous pose les questions`,
+        live: (name: string) => `${name} vous écoute : les lignes s'ajoutent pendant l'appel`,
+        speaking: (name: string) => `${name} parle…`,
+        updated: (name: string, n: number) =>
           n <= 1
-            ? "Manon a proposé 1 ligne : vérifiez-la."
-            : `Manon a proposé ${n} lignes : vérifiez-les.`,
-        draft: (n: number) =>
+            ? `${name} a proposé 1 ligne : vérifiez-la.`
+            : `${name} a proposé ${n} lignes : vérifiez-les.`,
+        draft: (name: string, n: number) =>
           n <= 1
-            ? "Lors de votre dernier appel, Manon a préparé 1 ligne."
-            : `Lors de votre dernier appel, Manon a préparé ${n} lignes.`,
+            ? `Lors de votre dernier appel, ${name} a préparé 1 ligne.`
+            : `Lors de votre dernier appel, ${name} a préparé ${n} lignes.`,
         draftAdd: "Ajouter au devis",
         draftDiscard: "Écarter",
         errors: {
-          non_inclus: "Le devis avec Manon est inclus dans les formules Premium et Ultimate.",
+          non_inclus: "Le devis à voix haute est inclus dans les formules Premium et Ultimate.",
           minutes_epuisees:
             "Vos minutes de voix du mois sont épuisées : vous pouvez en recharger dans « Ma formule ».",
           invalid: "Ce chantier n'attend plus de devis.",
-          unavailable: "Manon n'est pas disponible pour le moment. Réessayez dans un instant.",
+          unavailable: "L'appel n'est pas possible pour le moment. Réessayez dans un instant.",
           generic: "L'appel n'a pas pu démarrer. Réessayez dans un instant.",
         } as Record<string, string>,
         // Page intégrée à l'application (ADR 0235) : aucun achat évoqué (CLAUDE.md règle 10).
@@ -9438,7 +9438,7 @@ export const fr = {
      * Comptes d'équipe (F-89, ADR 0240) : « Mon équipe » du patron (places de la formule, membres,
      * invitation), et page d'un membre dont l'accès est suspendu.
      */
-    /** Rubrique « Secrétaire » (ADR 0244) : appels à traiter, historique, essai, réglages. */
+    /** Rubrique « Appels » (ADR 0244) : appels à traiter, historique, essai, réglages. */
     // Fonction comprise dans une formule supérieure (ADR 0363).
     /** Carnet de clients et devis « Mon client » (F-285, ADR 0480, maquette lot 111). */
     // Règlements notés par l'entreprise (lot 111 C1, ADR 0481).
@@ -9971,7 +9971,7 @@ export const fr = {
         minutes: "Minutes du mois",
         minutesOf: (total: number) => `/ ${total}`,
       },
-      filtersLabel: "Appels de la secrétaire",
+      filtersLabel: "Vos appels",
       // V2 (F-280) : chiffres sur une ligne, appels groupés par jour, 20 par 20, détail à droite.
       strip: {
         calls: (n: number) => (n === 1 ? "appel pris" : "appels pris"),
@@ -10000,8 +10000,8 @@ export const fr = {
       todo: "À traiter",
       todoCount: (n: number) => (n > 0 ? `À traiter · ${n}` : "À traiter"),
       all: "Tous les appels",
-      todoEmpty:
-        "Rien à traiter. Quand vous ne pouvez pas décrocher, votre secrétaire prend l'appel : ses messages et rendez-vous arrivent ici.",
+      todoEmpty: (name: string) =>
+        `Rien à traiter. Quand vous ne pouvez pas décrocher, ${name} prend l'appel : ses messages et rendez-vous arrivent ici.`,
       allEmpty: "Aucun appel pour l'instant.",
       tags: {
         urgent: "Urgent",
@@ -10013,8 +10013,9 @@ export const fr = {
       } as Record<string, string>,
       // Appel non pris (F-423) : la raison, et combien de fois ce numéro a essayé.
       missed: {
-        pause: "Appel arrivé pendant la pause de votre secrétaire.",
-        non_inclus: "Appel arrivé alors que votre formule ne comprend plus la secrétaire.",
+        pause: "Appel arrivé pendant la pause.",
+        non_inclus:
+          "Appel arrivé alors que votre formule ne comprend plus la réponse au téléphone.",
         raccroche: "A raccroché sans laisser de message.",
         times: (n: number) => (n > 1 ? `A essayé ${n} fois.` : ""),
       },
@@ -10129,7 +10130,7 @@ export const fr = {
           souhait: "Souhaite",
           appointment: "Rendez-vous",
           message: "Message laissé",
-          // F-277 (ADR 0473) : transfert d'urgence et SMS de la secrétaire.
+          // F-277 (ADR 0473) : transfert d'urgence et SMS au client.
           transfer: "Transfert vers vous",
           callerSms: "SMS au client",
         },
@@ -10155,43 +10156,33 @@ export const fr = {
         markTodo: "Remettre à traiter",
         conversation: "Lire la conversation",
         noConversation: "La conversation écrite n'est pas disponible pour cet appel.",
-        roles: { secretaire: "Secrétaire", appelant: "Appelant" } as Record<string, string>,
+        caller: "Appelant",
       },
     },
     secretaryPage: {
-      title: "Secrétaire",
+      title: "Appels",
       lead: (name: string) =>
         `${name} répond à vos clients quand vous êtes sur un chantier : rendez-vous dans votre agenda ou message transmis tout de suite.`,
-      minutes: (n: number) => `${n} min restantes ce mois-ci`,
       // Accordé à la voix choisie (F-273) : « elle » ou « il ».
       noMinutes: (il: string) =>
         `Plus de minutes ce mois-ci : ${il} prend encore les messages, sans poser de rendez-vous.`,
       recharge: "Recharger",
-      todo: "À traiter",
-      history: "Traités",
-      settings: "Réglages",
-      todoEmpty:
-        "Rien à traiter. Quand vous ne pouvez pas décrocher, votre secrétaire prend l'appel : ses messages et rendez-vous arrivent ici.",
-      historyEmpty: "Aucun appel traité pour l'instant.",
-      // Refonte « Nette », lot 4 (ADR 0249) : chiffres clés et carte de la secrétaire.
-      figuresLabel: "Chiffres de la secrétaire",
       minutesOf: (remaining: number, total: number) => `${remaining} / ${total} min`,
       paused: "Prend les messages seulement, ce mois-ci",
       hoursMissing: "À renseigner",
       // « Brancher ma ligne » (F-275, ADR 0471) : en-tête, pause, carte « Votre ligne », parcours.
       line: {
-        headTitle: (name: string) => `${name} répond pour vous`,
-        // Tant que la ligne n'est pas branchée et vérifiée, elle ne répond pas (F-424).
-        headTitleOff: (name: string) => `${name}, votre secrétaire`,
-        statusOn: (mode: "sans_reponse" | "toujours", tone: string) =>
+        // L'état sous le titre « Appels », avec le nom choisi (F-459, ADR 0623).
+        statusOn: (name: string, mode: "sans_reponse" | "toujours") =>
           mode === "toujours"
-            ? `En service sur votre ligne · prend tous vos appels · voix ${tone}`
-            : `En service sur votre ligne · prend le relais quand vous ne décrochez pas · voix ${tone}`,
+            ? `${name} est en service sur votre ligne et prend tous vos appels.`
+            : `${name} est en service sur votre ligne et prend le relais quand vous ne décrochez pas.`,
         statusWaiting: "Ligne branchée · en attente de vérification",
-        statusOff: (il: string) =>
-          `Pas encore sur votre ligne : branchez-la pour qu'${il} prenne vos appels.`,
-        statusPaused: (il: string) =>
-          `En pause : ${il} dit une phrase courte puis raccroche. Les appels arrivent ici, à rappeler.`,
+        // Tant que la ligne n'est pas branchée et vérifiée, personne ne répond (F-424).
+        statusOff: (name: string, il: string) =>
+          `${name} n'est pas encore sur votre ligne : branchez-la pour qu'${il} prenne vos appels.`,
+        statusPaused: (name: string, il: string) =>
+          `${name} est en pause : ${il} dit une phrase courte puis raccroche. Les appels arrivent ici, à rappeler.`,
         pause: "Mettre en pause",
         // V2 (F-280) : interrupteur, bouton Réglages, bandeau de la ligne.
         switchOn: "En service",
@@ -10288,7 +10279,7 @@ export const fr = {
             ? "Sans cela, votre téléphone continuerait de ne pas sonner."
             : "Sans cela, l'ancien renvoi resterait en place.",
         cancelOtherLine: (line: string) =>
-          `À composer depuis l'ancien téléphone, le ${line} : sans cela, il resterait renvoyé vers votre secrétaire.`,
+          `À composer depuis l'ancien téléphone, le ${line} : sans cela, il resterait renvoyé vers MENAO.`,
         thenTitle: "Puis composez le nouveau",
         targetMissingTitle: "Le branchement ouvre bientôt",
         targetMissing:
@@ -10339,7 +10330,6 @@ export const fr = {
       },
       // Lot 103 (F-247, ADR 0445) : messages en cartes, la secrétaire à droite.
       board: {
-        generic: "votre secrétaire",
         edit: "Modifier",
         displayName: "Nom affiché",
         instructions: "Vos consignes",
@@ -10352,30 +10342,33 @@ export const fr = {
         minutesOf: (total: number) => `sur ${total} ce mois-ci`,
       },
       notIncluded: {
-        title: "Une secrétaire qui répond pour vous",
-        text: "Elle décroche quand vous êtes sur un chantier, prend un rendez-vous dans votre agenda ou un message, et vous le transmet tout de suite. Incluse dans les formules Premium et Ultimate.",
+        // Au nom et au genre de l'assistant choisi (F-459, ADR 0623).
+        title: (name: string) => `${name} peut aussi répondre au téléphone`,
         cta: "Voir les formules",
         askPatron: "Votre patron peut l'activer depuis sa formule.",
         // Refonte « Nette » (lot 46, ADR 0315).
         badge: "Premium et Ultimate",
-        lead: "Elle décroche quand vous êtes sur un chantier, prend un rendez-vous dans votre agenda ou un message, et vous le transmet tout de suite.",
-        points: [
+        lead: (Il: string) =>
+          `${Il} décroche quand vous êtes sur un chantier, prend un rendez-vous dans votre agenda ou un message, et vous le transmet tout de suite.`,
+        points: (Il: string): [string, string][] => [
           [
-            "Elle décroche à votre place",
+            `${Il} décroche à votre place`,
             "Au nom de votre entreprise, quand vous ne pouvez pas répondre.",
           ],
-          ["Elle prend les rendez-vous", "Sur vos créneaux libres, directement dans votre agenda."],
           [
-            "Elle vous transmet tout",
+            `${Il} prend les rendez-vous`,
+            "Sur vos créneaux libres, directement dans votre agenda.",
+          ],
+          [
+            `${Il} vous transmet tout`,
             "Le message arrive tout de suite, avec le numéro à rappeler.",
           ],
-        ] as [string, string][],
-        included: "Incluse dans les formules Premium et Ultimate.",
+        ],
+        included: "Inclus dans les formules Premium et Ultimate.",
         example: {
           label: "Exemple d'appel",
           incoming: "Appel entrant · 10:42",
           busy: "Vous êtes sur un chantier",
-          secretary: "Secrétaire",
           client: "Client",
           lines: [
             ["secretary", "Plomberie Martin, bonjour ! Que puis-je faire pour vous ?"],
@@ -10387,9 +10380,9 @@ export const fr = {
         },
       },
       moved: {
-        title: "Votre secrétaire",
-        text: "Ses messages, ses rendez-vous, l'essai et ses réglages ont maintenant leur rubrique dans le menu.",
-        cta: "Ouvrir la rubrique Secrétaire",
+        title: "Vos appels",
+        text: "Les messages, les rendez-vous, l'essai et les réglages ont leur rubrique dans le menu.",
+        cta: "Ouvrir la rubrique Appels",
       },
     },
     /** Équipe d'un chantier (ADR 0241) : le patron ou le chef choisit qui y travaille. */
@@ -10486,18 +10479,17 @@ export const fr = {
       },
     },
     // Aide et support de l'espace artisan, avec l'assistant (F-86, ADR 0236).
-    // Assistante personnelle (F-422, ADR 0590), ouverte par son portrait sur chaque page.
+    // Assistant personnel (F-422, ADR 0590), ouvert par son portrait sur chaque page. Son nom et son
+    // genre : la personne choisie, la même qu'au téléphone (F-459, ADR 0623).
     agent: {
-      name: "Manon",
-      role: "Votre assistante",
-      bell: "Demander à Manon",
+      bell: (name: string) => `Demander à ${name}`,
       close: "Fermer la discussion",
       you: "Vous",
-      conversation: "Discussion avec Manon",
+      conversation: (name: string) => `Discussion avec ${name}`,
       placeholder: "Demandez, dictez…",
-      label: "Votre demande à Manon",
+      label: (name: string) => `Votre demande à ${name}`,
       send: "Envoyer",
-      working: "Manon s'en occupe",
+      working: (name: string) => `${name} s'en occupe`,
       dictation: {
         start: "Dicter ma demande",
         stop: "Envoyer ma demande",
@@ -10601,7 +10593,7 @@ export const fr = {
         agenda: "Ouvrir l'agenda",
         disponibilites: "Ouvrir mes disponibilités",
         messages: "Ouvrir mes messages",
-        secretaire: "Ouvrir Secrétaire",
+        secretaire: "Ouvrir mes appels",
         argent: "Ouvrir Argent",
         devis: "Ouvrir mes devis",
         factures: "Ouvrir mes factures",
@@ -10628,12 +10620,12 @@ export const fr = {
         reminders: "Rappels à venir",
         noReminders:
           "Aucun rappel. Dites par exemple « rappelle-moi de rappeler le fournisseur lundi ».",
-        notes: "Ce que Manon retient",
+        notes: (name: string) => `Ce que ${name} retient`,
         noNotes:
           "Rien pour l'instant. Dites par exemple « retiens que je ne travaille pas le vendredi ».",
         remove: (what: string) => `Supprimer : ${what}`,
         clear: "Effacer la discussion",
-        clearHint: "Vos rappels et ce que Manon retient restent.",
+        clearHint: (name: string) => `Vos rappels et ce que ${name} retient restent.`,
         clearSure: "Effacer toute la discussion ?",
         clearYes: "Effacer",
         clearNo: "Garder",
@@ -10661,8 +10653,9 @@ export const fr = {
       },
       help: {
         subtitle: "Posez votre question, ou écrivez à notre équipe.",
-        title: "Demandez à Manon",
-        text: "Elle connaît votre espace, répond à vos questions et s'occupe du reste.",
+        title: (name: string) => `Demandez à ${name}`,
+        text: (Il: string) =>
+          `${Il} connaît votre espace, répond à vos questions et s'occupe du reste.`,
       },
     },
     helpCenter: {
@@ -10679,7 +10672,7 @@ export const fr = {
         "Comment envoyer mon premier devis ?",
         "Comment être payé en ligne ?",
         "Comment brancher mon agenda ?",
-        "Comment régler ma secrétaire ?",
+        "Comment régler la réponse au téléphone ?",
       ],
       quickLabel: "Questions fréquentes",
       suggestionsLabel: "Vous pourriez aussi demander",
@@ -11604,9 +11597,9 @@ export const fr = {
         days > 1
           ? `Votre essai se termine dans ${days} jours. Pendant votre essai :`
           : "Votre essai se termine demain. Pendant votre essai :",
-      calls: (n: number) => (n > 1 ? `Manon a pris ${n} appels.` : "Manon a pris 1 appel."),
+      calls: (name: string, n: number) => `${name} a pris ${n} appel${n > 1 ? "s" : ""}.`,
       quotes: (n: number) =>
-        n > 1 ? `${n} devis préparés avec elle.` : "1 devis préparé avec elle.",
+        n > 1 ? `${n} devis préparés ensemble.` : "1 devis préparé ensemble.",
       reminders: (n: number) => (n > 1 ? `${n} impayés relancés.` : "1 impayé relancé."),
       cta: (plan: string) => `Voir ma formule ${plan}`,
     },
@@ -16355,45 +16348,34 @@ export const fr = {
           saving: "Enregistrement…",
           saved: "Réglages enregistrés.",
         },
-        // Secrétaire dédiée (F-83, ADR 0232).
+        // Réponse au téléphone (F-83, ADR 0232), au nom de l'assistant choisi (F-459, ADR 0623).
         secretary: {
-          title: "Votre secrétaire",
-          intro:
-            "Elle répond à vos clients au nom de votre entreprise quand vous êtes sur un chantier : rendez-vous dans votre agenda sur vos créneaux libres, ou message transmis tout de suite.",
-          testTitle: "L'essayer",
-          testText:
-            "Appelez-la depuis cette page, comme le ferait un client. Les minutes de l'essai comptent dans votre formule.",
-          testStart: "Appeler ma secrétaire",
+          testStart: (name: string) => `Appeler ${name}`,
           testHint: "Appel d'essai",
-          live: "En ligne avec votre secrétaire",
-          speaking: "Votre secrétaire parle…",
+          live: (name: string) => `En ligne avec ${name}`,
+          speaking: (name: string) => `${name} parle…`,
           errors: {
-            non_inclus: "La secrétaire est incluse dans les formules Premium et Ultimate.",
+            non_inclus:
+              "La réponse au téléphone est incluse dans les formules Premium et Ultimate.",
             generic: "L'appel n'a pas pu être préparé. Réessayez dans un instant.",
           } as Record<string, string>,
           // Essai dans l'application (ADR 0362) : aucun achat évoqué (règle 10).
-          appNotIncluded: "La secrétaire n'est pas comprise dans votre formule.",
+          appNotIncluded: "La réponse au téléphone n'est pas comprise dans votre formule.",
           appMinutes: "Vous n'avez plus de minutes ce mois-ci.",
           outsideApp: "Cette page s'ouvre depuis l'application MENAO.",
-          settingsTitle: "Ses réglages",
+          settingsTitle: (name: string) => `Régler ${name}`,
           displayName: "Nom annoncé au téléphone",
           displayNameHint: (fallback: string) => `Laissé vide : « ${fallback} ».`,
           // F-279 : nom écrit comme il se prononce, pour la voix seulement.
           spokenName: "Nom prononcé (facultatif)",
           spokenNameHint: "Écrivez le nom comme il se prononce, ex. Marketti",
-          // Voix de la secrétaire (F-273, ADR 0469) ; phrases accordées à la voix choisie.
+          // Choix de l'assistant (F-273, ADR 0469 ; une seule personne, F-459) ; phrases accordées.
           voice: {
-            legend: "Voix",
+            legend: "Votre assistant",
             kind: { f: "Voix de femme", m: "Voix d'homme" } as Record<string, string>,
-            play: "Écouter",
-            pause: "Pause",
-            playLabel: (name: string) => `Écouter un extrait de ${name}`,
-            pauseLabel: (name: string) => `Arrêter l'extrait de ${name}`,
-            greetingTitle: "Premiers mots au téléphone",
-            greeting: (company: string, assistant: string) =>
-              `${company}, bonjour ! Ici ${assistant} de l'entreprise. Que puis-je faire pour vous ?`,
+            detail: (name: string, tone: string) => `${name}, voix ${tone}`,
+            same: "Même nom, même visage et même voix, à l'écrit comme au téléphone.",
           },
-          canBook: (il: string) => `${il} peut prendre des rendez-vous dans mon agenda`,
           visitMinutes: "Durée d'un rendez-vous",
           visitChoices: {
             30: "30 minutes",
@@ -16404,7 +16386,6 @@ export const fr = {
           instructions: "Consignes à donner aux clients",
           instructionsHint: "Par exemple : pas de dépannage le week-end, devis gratuit.",
           // Réglages du lot 4 (F-277, ADR 0473, maquette « Réglages » validée).
-          voiceTitle: "Sa voix",
           listen: (name: string) => `Écouter ${name}`,
           stopListening: (name: string) => `Arrêter ${name}`,
           greetingTitle: "Sa première phrase",
@@ -16526,8 +16507,8 @@ export const fr = {
           items: {
             dictation: "Devis dicté dans l'application",
             expenses: "Lecture des tickets de dépenses",
-            secretary: "Secrétaire dédiée, avec votre nom, vos horaires et votre agenda",
-            conversationalQuote: "Devis dicté en conversation avec Manon",
+            secretary: "Réponse au téléphone, avec votre nom, vos horaires et votre agenda",
+            conversationalQuote: "Devis dicté à voix haute, en conversation",
             accounting: "Agent comptable : rapprochement, relance des impayés, synthèse du mois",
             reminders: "Rappels automatiques de vos clients",
           },
@@ -16549,7 +16530,7 @@ export const fr = {
           minutesReset: (date: string) => `Les minutes incluses repartent à zéro le ${date}.`,
           minutesAlert: "Plus de 80 % des minutes incluses sont utilisées.",
           minutesEmpty:
-            "Minutes épuisées : votre assistante se contente de noter le nom et le numéro de vos clients jusqu'au 1er du mois.",
+            "Minutes épuisées : au téléphone, seuls le nom et le numéro de vos clients sont notés jusqu'au 1er du mois.",
           topUp: (minutes: number, euros: string) => `Recharger ${minutes} minutes · ${euros} HT`,
           topUpHint: (months: number) =>
             `Paiement unique sur le site, sans abonnement. Minutes valables ${months} mois.`,
@@ -16557,7 +16538,7 @@ export const fr = {
           topUpExpiry: (date: string) => `Prochaine échéance de minutes rechargées : ${date}.`,
           callsTitle: "Derniers appels",
           agentNames: {
-            secretaire: "Secrétaire",
+            secretaire: "Appel d'un client",
             devis: "Devis dicté",
             rappel: "Rappel",
           } as Record<string, string>,
@@ -21553,12 +21534,12 @@ export const fr = {
       seeRequest: "Voir la demande",
       calls: {
         title: (n: number) => (n === 1 ? "1 appel à traiter" : `${n} appels à traiter`),
-        text: (urgent: number) =>
+        text: (name: string, urgent: number) =>
           urgent === 0
-            ? "Pris par votre secrétaire"
+            ? `Pris par ${name}`
             : urgent === 1
-              ? "Dont 1 urgent · pris par votre secrétaire"
-              : `Dont ${urgent} urgents · pris par votre secrétaire`,
+              ? `Dont 1 urgent · pris par ${name}`
+              : `Dont ${urgent} urgents · pris par ${name}`,
         action: "Voir les appels",
       },
       dayTitle: "Votre journée",

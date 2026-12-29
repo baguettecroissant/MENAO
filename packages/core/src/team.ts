@@ -1,3 +1,5 @@
+import { isSecretaryVoiceKey, type SecretaryVoiceKey } from "./secretary-voice";
+
 /**
  * Comptes d'équipe (F-89, ADR 0240) : le patron (titulaire de la fiche artisan) invite ses
  * salariés, chefs d'équipe ou ouvriers, dans la limite des comptes de sa formule (patron compris :
@@ -40,13 +42,15 @@ export function teamIncluded(team: { seats: number }): boolean {
   return team.seats > 1;
 }
 
-/** Contexte de l'espace pro (`my_team_context`) : fiche, place, accès suspendu, entreprise. */
+/** Contexte de l'espace pro (`my_team_context`) : fiche, place, accès suspendu, entreprise, assistant. */
 export type TeamContext = {
   /** Fiche de l'entreprise ; null pour un membre suspendu. */
   artisanId: string | null;
   position: TeamPosition;
   suspended: boolean;
   company: string | null;
+  /** Assistant choisi par l'entreprise (F-459, ADR 0623) ; null : aucun choix, c'est Manon. */
+  assistant: SecretaryVoiceKey | null;
 };
 
 const obj = (raw: unknown): Record<string, unknown> =>
@@ -64,7 +68,13 @@ export function parseTeamContext(raw: unknown): TeamContext | null {
   const suspended = position !== "patron" && r.suspendu === true;
   const artisanId = suspended ? null : str(r.artisan_id);
   if (!suspended && !artisanId) return null;
-  return { artisanId, position, suspended, company: str(r.entreprise) };
+  return {
+    artisanId,
+    position,
+    suspended,
+    company: str(r.entreprise),
+    assistant: isSecretaryVoiceKey(r.assistant) ? r.assistant : null,
+  };
 }
 
 export type TeamMember = {

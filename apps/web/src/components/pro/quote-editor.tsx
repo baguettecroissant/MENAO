@@ -30,6 +30,7 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
 import { Drawer } from "@/components/drawer";
+import { useAssistant } from "@/components/pro/assistant";
 import { Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import {
@@ -254,6 +255,7 @@ export function QuoteEditor({
   /** Rappel du logo manquant, sous la marge. */
   logo?: ReactNode;
 }) {
+  const assistant = useAssistant();
   const router = useRouter();
   const counter = useRef(initialLines.length);
   const [lines, setLines] = useState<Line[]>(() =>
@@ -652,7 +654,7 @@ export function QuoteEditor({
     camille.current = new Set(added.map((line) => line.key));
     voiceUsed.current = true;
     setLines((current) => [...current.filter((l) => !previous.has(l.key)), ...added]);
-    say(t.conversation.updated(added.length));
+    say(t.conversation.updated(assistant.name, added.length));
     setRevealed(new Set(camille.current));
   }
 
@@ -1022,7 +1024,7 @@ export function QuoteEditor({
             )}
             {pendingDraft && (
               <PendingLines
-                text={t.conversation.draft(pendingDraft.length)}
+                text={t.conversation.draft(assistant.name, pendingDraft.length)}
                 add={t.conversation.draftAdd}
                 discard={t.conversation.draftDiscard}
                 onAnswer={resumeDraft}

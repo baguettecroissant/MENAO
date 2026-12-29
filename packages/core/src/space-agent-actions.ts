@@ -1137,10 +1137,12 @@ export function prepareAgentActions(
             kind: "secretaire_pause",
             args: { en_pause: input.en_pause },
             view: {
-              titre: input.en_pause ? "Mettre la secrétaire en pause" : "Relancer la secrétaire",
-              fait: input.en_pause ? "Secrétaire en pause" : "Secrétaire relancée",
+              titre: input.en_pause
+                ? "Mettre la réponse au téléphone en pause"
+                : "Reprendre les appels",
+              fait: input.en_pause ? "Réponse au téléphone en pause" : "Appels repris",
               details: [],
-              bouton: input.en_pause ? "Mettre en pause" : "Relancer",
+              bouton: input.en_pause ? "Mettre en pause" : "Reprendre",
             },
             direct: true,
           });
@@ -1151,12 +1153,12 @@ export function prepareAgentActions(
             kind: "secretaire_consigne",
             args: { texte: rule },
             view: {
-              titre: "Consigne pour la secrétaire",
-              fait: "Consigne donnée à la secrétaire",
+              titre: "Consigne pour les appels",
+              fait: "Consigne ajoutée pour les appels",
               details: [rule],
-              bouton: "Donner la consigne",
+              bouton: "Ajouter la consigne",
             },
-            // Elle la suit avec tous les appelants : l'artisan la relit d'abord.
+            // Suivie avec tous les appelants : l'artisan la relit d'abord.
             direct: false,
           });
         }

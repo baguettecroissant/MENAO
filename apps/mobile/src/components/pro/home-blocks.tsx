@@ -9,6 +9,7 @@ import { usePhotoNudge } from "@/components/pro/photo-nudge";
 import { AllDone, line, LineObject, type TodoLine } from "@/components/pro/todo-list";
 import { DayLeaf } from "@/components/real-object";
 import { fr } from "@/i18n/fr";
+import { useAssistant } from "@/lib/assistant";
 import {
   formatCents,
   formatCentsWhole,
@@ -93,6 +94,7 @@ export function TodoCard({
   clients: Dashboard["clients"];
   calls: { count: number; urgent: number } | null;
 }) {
+  const { name } = useAssistant();
   const [all, setAll] = useState(false);
   const lines: (TodoLine & { ring?: Dashboard["facts"][string] })[] = items.map((item) => {
     const l = line(item);
@@ -108,7 +110,7 @@ export function TodoCard({
       key: "appels",
       object: "combine",
       title: fr.proSecretary.alert.title(calls.count),
-      detail: fr.proSecretary.alert.text(calls.urgent),
+      detail: fr.proSecretary.alert.text(name, calls.urgent),
       action: t.todoButtons.appels,
       href: "/pro-secretaire",
     });

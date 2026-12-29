@@ -65,7 +65,7 @@ export function secretaryViewName(vue: string | string[] | null | undefined): Se
 }
 
 /**
- * Rubrique « Secrétaire » (ADR 0244), refonte « Nette » (ADR 0249), puis lot 103 (F-247,
+ * Rubrique « Appels » (ADR 0244, renommée par la F-459, ADR 0623), refonte « Nette » (ADR 0249), puis lot 103 (F-247,
  * ADR 0445) : la secrétaire avec son initiale et son état, trois chiffres en cartes, les appels
  * en cartes (urgent en rouge, rendez-vous en rose comme dans l'agenda) et, à droite, « Ce que
  * Manon sait faire » et « Entendre Manon ». Fiche d'appel (F-276, ADR 0472) : les chiffres de la
@@ -77,7 +77,6 @@ export function secretaryViewName(vue: string | string[] | null | undefined): Se
  */
 export function SecretaryView({
   view,
-  name,
   company,
   gauge,
   topUps,
@@ -96,7 +95,6 @@ export function SecretaryView({
   example = false,
 }: {
   view: SecretaryViewName;
-  name: string;
   company: string;
   gauge: VoiceGauge;
   /** Lien « Recharger » (patron, recharges incluses). */
@@ -183,19 +181,17 @@ export function SecretaryView({
               />
             </span>
             <div className="flex min-w-0 flex-col gap-1">
-              <h1 className="text-[1.75rem] leading-[1.05] sm:text-[2rem]">
-                {status === "en_service" ? tl.headTitle(voice.name) : tl.headTitleOff(voice.name)}
-              </h1>
+              <h1 className="text-[1.75rem] leading-[1.05] sm:text-[2rem]">{t.title}</h1>
               <p className="max-w-xl text-sm text-label">
                 {!line
-                  ? t.lead(name)
+                  ? t.lead(voice.name)
                   : status === "pause"
-                    ? tl.statusPaused(words.il)
+                    ? tl.statusPaused(voice.name, words.il)
                     : status === "en_service" && line.mode
-                      ? tl.statusOn(line.mode, voice.tone)
+                      ? tl.statusOn(voice.name, line.mode)
                       : status === "attente"
                         ? tl.statusWaiting
-                        : tl.statusOff(words.il)}
+                        : tl.statusOff(voice.name, words.il)}
               </p>
               {line && gauge.level === "epuise" && (
                 <p className="max-w-xl text-sm font-medium text-warning">{t.noMinutes(words.il)}</p>
@@ -257,13 +253,13 @@ export function SecretaryView({
                   <span className="text-[0.8125rem] text-label">{b.hearHint(words.le)}</span>
                 </span>
                 <ExampleLock locked={example}>
-                  <SecretaryTestCall soft={b.tryShort} />
+                  <SecretaryTestCall name={voice.name} label={b.tryShort} />
                 </ExampleLock>
               </section>
             </aside>
             <section aria-labelledby="secretaire-reglages" className="flex min-w-0 flex-col gap-1">
               <h2 id="secretaire-reglages" className="text-lg font-extrabold">
-                {ts.settingsTitle}
+                {ts.settingsTitle(voice.name)}
               </h2>
               <ExampleLock locked={example} note>
                 <SecretarySettings

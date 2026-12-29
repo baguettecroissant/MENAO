@@ -37,6 +37,7 @@ import { FoldLine, FoldRow, FoldSection } from "@/components/pro/fold";
 import { enter } from "@/components/pro/profile-hub";
 import { EnamelPlate } from "@/components/scene/enamel-plate";
 import { fr } from "@/i18n/fr";
+import { useAssistant } from "@/lib/assistant";
 import { loadCompanySummaries, type CompanySummaries } from "@/lib/company";
 import { useExamplesActive } from "@/lib/examples";
 import { formatDay } from "@/lib/format";
@@ -99,6 +100,7 @@ function CompanyContent({
   example: boolean;
   onChanged: () => Promise<void>;
 }) {
+  const assistant = useAssistant();
   const position = hub.teamPosition ?? "patron";
   const can = (permission: TeamPermission) => teamCan(position, permission);
   const patron = position === "patron";
@@ -249,7 +251,7 @@ function CompanyContent({
             {showPlan && plan?.voice ? (
               <Row
                 icon={Phone}
-                title={t.planTeam.minutes}
+                title={t.planTeam.minutes(assistant.name)}
                 {...minutesSummary(plan.voice)}
                 href="/pro-formule"
               />

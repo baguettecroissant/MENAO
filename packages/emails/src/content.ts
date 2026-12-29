@@ -2089,6 +2089,8 @@ export function notificationContent(
       };
     }
     case "secretaire_message": {
+      // Ni prénom ni « secrétaire » : l'artisan a choisi son assistant, que l'envoi ne connaît pas
+      // (F-459, ADR 0623).
       // Secrétaire dédiée (ADR 0232) : le numéro du client est dans l'espace de l'artisan, jamais
       // dans l'e-mail. F-423 (ADR 0591) : la notification ouvre la fiche de l'appel.
       const rdv = moment(text(data, "rendez_vous"));
@@ -2102,11 +2104,11 @@ export function notificationContent(
         const code = text(data, "code") ?? "##002#";
         return {
           subject: "Un client n'a pas pu vous joindre : votre ligne est encore renvoyée",
-          preview: "Votre ligne renvoie encore vos appels vers la secrétaire MENAO.",
+          preview: "Votre ligne renvoie encore vos appels vers MENAO.",
           title: "Votre ligne est encore renvoyée",
           paragraphs: [
             hello(ctx.firstName),
-            "Un client vient d'appeler. Votre ligne renvoie encore vos appels vers la secrétaire MENAO, mais votre formule ne la comprend plus : personne n'a pu lui répondre.",
+            "Un client vient d'appeler. Votre ligne renvoie encore vos appels vers MENAO, mais votre formule ne comprend plus la réponse au téléphone : personne n'a pu lui répondre.",
             `Pour reprendre vos appels, composez ${code} depuis le téléphone de cette ligne, puis appelez.`,
           ],
           quote: null,
@@ -2121,8 +2123,8 @@ export function notificationContent(
           paragraphs: [
             hello(ctx.firstName),
             text(data, "raison") === "pause"
-              ? "Quelqu'un vous a appelé pendant que votre secrétaire était en pause."
-              : "Quelqu'un vous a appelé et a raccroché avant de parler à votre secrétaire.",
+              ? "Quelqu'un vous a appelé pendant la pause de votre réponse au téléphone."
+              : "Quelqu'un vous a appelé et a raccroché sans laisser de message.",
             "Son numéro est dans votre espace.",
           ],
           quote: null,
@@ -2142,7 +2144,7 @@ export function notificationContent(
           paragraphs: [
             hello(ctx.firstName),
             moved
-              ? `Le client a rappelé et votre secrétaire a déplacé le rendez-vous${when ? ` au ${when}` : ""}. Votre agenda est à jour.`
+              ? `Le client a rappelé pour déplacer son rendez-vous${when ? ` au ${when}` : ""}. Votre agenda est à jour.`
               : `Le client a rappelé pour annuler son rendez-vous${when ? ` du ${when}` : ""}. Le créneau est de nouveau libre dans votre agenda.`,
           ],
           quote: null,
@@ -2154,15 +2156,15 @@ export function notificationContent(
         subject: isRdv
           ? rdv
             ? `Rendez-vous pris le ${rdv.day} à ${rdv.time}${who ? ` avec ${who}` : ""}`
-            : "Rendez-vous pris par votre secrétaire"
+            : "Rendez-vous pris au téléphone"
           : `${urgent ? "Urgent : " : ""}nouveau message${who ? ` ${deMot(who)}` : ""}`,
-        preview: "Votre secrétaire MENAO a répondu à un client pour vous.",
+        preview: "Un client a appelé : MENAO a répondu pour vous.",
         title: isRdv ? "Nouveau rendez-vous" : urgent ? "Message urgent" : "Nouveau message",
         paragraphs: [
           hello(ctx.firstName),
           isRdv
-            ? `Votre secrétaire a pris un rendez-vous${rdv ? ` le ${rdv.day} à ${rdv.time}` : ""}${who ? ` avec ${who}` : ""}. Il est déjà dans votre agenda.`
-            : `Votre secrétaire a pris un message${who ? ` ${deMot(who)}` : ""}${urgent ? ", signalé comme urgent" : ""}.`,
+            ? `Un client a appelé et pris un rendez-vous${rdv ? ` le ${rdv.day} à ${rdv.time}` : ""}${who ? ` (${who})` : ""}. Il est déjà dans votre agenda.`
+            : `Un client a appelé et laissé un message${who ? ` (${who})` : ""}${urgent ? ", signalé comme urgent" : ""}.`,
           "Le numéro du client est dans votre espace, avec le détail de sa demande.",
         ],
         quote: text(data, "motif"),
@@ -2248,7 +2250,11 @@ export function notificationContent(
           ...(duesLong ? [duesLong] : []),
           ...(pending ? [pending] : []),
           ...(calls
-            ? [`Aujourd'hui, Manon a pris ${calls} appel${calls > 1 ? "s" : ""} pour vous.`]
+            ? [
+                calls > 1
+                  ? `Aujourd'hui, ${calls} appels ont été pris pour vous.`
+                  : "Aujourd'hui, 1 appel a été pris pour vous.",
+              ]
             : []),
         ],
         quote: null,
@@ -2299,7 +2305,9 @@ export function notificationContent(
           ...(pending ? [pending] : []),
           ...(calls
             ? [
-                `Ces sept derniers jours, Manon a pris ${calls} appel${calls > 1 ? "s" : ""} pour vous.`,
+                calls > 1
+                  ? `Ces sept derniers jours, ${calls} appels ont été pris pour vous.`
+                  : "Ces sept derniers jours, 1 appel a été pris pour vous.",
               ]
             : []),
         ],
@@ -2315,10 +2323,10 @@ export function notificationContent(
       const empty = type === "agents_minutes_epuisees";
       return {
         subject: empty
-          ? "Vos minutes d'assistante sont épuisées"
+          ? "Vos minutes de voix sont épuisées"
           : left
-            ? `Il vous reste ${left} minute${left > 1 ? "s" : ""} d'assistante ce mois-ci`
-            : "Vos minutes d'assistante arrivent à leur fin",
+            ? `Il vous reste ${left} minute${left > 1 ? "s" : ""} de voix ce mois-ci`
+            : "Vos minutes de voix arrivent à leur fin",
         preview: "Les minutes de voix incluses dans votre formule MENAO.",
         title: empty ? "Minutes épuisées" : "Minutes bientôt épuisées",
         paragraphs: [
@@ -2327,7 +2335,7 @@ export function notificationContent(
             ? "Les minutes de voix incluses dans votre formule sont toutes utilisées pour ce mois-ci."
             : `Vous avez utilisé 80 % des minutes de voix${included ? ` (${included} minutes)` : ""} incluses dans votre formule ce mois-ci.`,
           empty
-            ? "Jusqu'au 1er du mois prochain, votre assistante se contente de noter le nom et le numéro de vos clients."
+            ? "Jusqu'au 1er du mois prochain, seuls le nom et le numéro de vos clients sont notés au téléphone."
             : "Les minutes repartent à zéro le 1er du mois prochain.",
           "Besoin de plus ? Vous pouvez recharger des minutes depuis votre espace, sur le site : elles restent valables 12 mois.",
         ],

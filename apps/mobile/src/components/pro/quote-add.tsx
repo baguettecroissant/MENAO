@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View, type ViewInstance } from "react-native";
 import type { QuoteSetting } from "@/components/pro/quote-settings";
 import { fr } from "@/i18n/fr";
+import { useAssistant } from "@/lib/assistant";
 import { haptic } from "@/lib/haptics";
 import { Tappable } from "@/ui";
 import { useReveal } from "@/ui/reveal";
@@ -45,7 +46,7 @@ export function QuoteAdd({
   extras,
   onExtra,
   onTemplates,
-  onManon,
+  onCall,
   onArrange,
 }: {
   onDictate: () => void;
@@ -58,10 +59,11 @@ export function QuoteAdd({
   onExtra: (extra: QuoteSetting) => void;
   onTemplates: () => void;
   /** Absent : pas dans la formule, ou l'appel est déjà en cours. */
-  onManon?: () => void;
+  onCall?: () => void;
   /** Plusieurs lignes : les ranger. */
   onArrange?: () => void;
 }) {
+  const { name } = useAssistant();
   const [more, setMore] = useState(false);
   const box = useRef<ViewInstance>(null);
   const reveal = useReveal();
@@ -101,12 +103,12 @@ export function QuoteAdd({
             name={fr.proQuote.elite.templates}
             onPress={onTemplates}
           />
-          {onManon ? (
+          {onCall ? (
             <Extra
               icon={Headset}
-              label={t.withManon}
-              name={fr.proQuote.conversation.open}
-              onPress={onManon}
+              label={t.withAssistant(name)}
+              name={fr.proQuote.conversation.open(name)}
+              onPress={onCall}
             />
           ) : null}
           {onArrange ? (

@@ -2,8 +2,9 @@ import { StyleSheet, Text, View } from "react-native";
 import { FicheCard } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import type { Agent } from "@/lib/agent";
+import { useAssistant } from "@/lib/assistant";
 import { theme } from "@/ui/theme";
-import { ManonFace, useOpenAgent } from "./agent-bell";
+import { AssistantFace, useOpenAgent } from "./agent-bell";
 import { Chips } from "./agent-brief";
 
 const t = fr.proAgent.help;
@@ -12,15 +13,16 @@ const { colors, font, spacing } = theme;
 /** En haut de « Aide et contact » : les questions partent dans la discussion (F-427, ADR 0595). */
 export function AgentHelp({ agent }: { agent: Agent }) {
   const open = useOpenAgent();
+  const who = useAssistant();
   return (
     <FicheCard padding={4.5} gap={3.5}>
       <View style={styles.head}>
-        <ManonFace size={46} />
+        <AssistantFace size={46} />
         <View style={styles.texts}>
           <Text role="heading" style={styles.title}>
-            {t.title}
+            {t.title(who.name)}
           </Text>
-          <Text style={styles.lead}>{t.text}</Text>
+          <Text style={styles.lead}>{t.text(who.Il)}</Text>
         </View>
       </View>
       <Chips

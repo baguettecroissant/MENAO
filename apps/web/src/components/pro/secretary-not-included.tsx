@@ -1,17 +1,65 @@
+"use client";
+
+import { assistantOf, type SecretaryVoiceKey } from "@menao/core";
 import { settingsHref } from "@/lib/artisan/settings-paths";
 import { CalendarDays, CircleCheck, Phone, Send } from "lucide-react";
+import { useState, useTransition } from "react";
+import { useAssistant } from "@/components/pro/assistant";
+import { SecretaryVoiceField } from "@/components/pro/secretary-voice-field";
 import { ButtonLink, Card, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { saveAssistant } from "@/lib/artisan/secretary-actions";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.pro.secretaryPage;
 
+const tv = fr.pro.onboarding.plans.secretary.voice;
+
+/** L'assistant se choisit dans toutes les formules (F-459, ADR 0623) : il écrit déjà ici. */
+function ChooseAssistant({
+  value,
+  onChange,
+}: {
+  value: SecretaryVoiceKey;
+  onChange: (key: SecretaryVoiceKey) => void;
+}) {
+  const saved = useAssistant();
+  const [error, setError] = useState<string | null>(null);
+  const [, start] = useTransition();
+  return (
+    <Card className="flex max-w-xl flex-col gap-3 sm:p-6">
+      <h2 className="font-sans text-base font-bold">{tv.legend}</h2>
+      <SecretaryVoiceField
+        value={value}
+        onChange={(key) => {
+          onChange(key);
+          setError(null);
+          start(async () => {
+            const result = await reachServer(saveAssistant(key));
+            if (!result.error) return;
+            setError(result.error);
+            onChange(saved.voice.key);
+          });
+        }}
+      />
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+    </Card>
+  );
+}
+
 /**
- * Rubrique « Secrétaire » hors formule (ADR 0244) : présentation, et lien vers les formules pour
+ * Rubrique « Appels » hors formule (ADR 0244) : présentation, et lien vers les formules pour
  * le patron. Refonte « Nette » (lot 46, ADR 0315) : ce qu'elle fait à gauche, un exemple d'appel
  * à droite.
  */
 export function SecretaryNotIncluded({ patron }: { patron: boolean }) {
   const n = t.notIncluded;
+  const [voice, setVoice] = useState(useAssistant().voice.key);
+  const who = assistantOf(voice);
   const icons = [Phone, CalendarDays, Send];
   return (
     <main className="flex-1">
@@ -21,11 +69,11 @@ export function SecretaryNotIncluded({ patron }: { patron: boolean }) {
           <Card className="flex flex-col items-start gap-4 sm:p-7">
             <StatusBadge tone="primary">{n.badge}</StatusBadge>
             <h2 className="font-display text-[1.625rem] leading-[1.15] font-bold tracking-tight">
-              {n.title}
+              {n.title(who.name)}
             </h2>
-            <p className="text-[0.9375rem] leading-normal text-label">{n.lead}</p>
+            <p className="text-[0.9375rem] leading-normal text-label">{n.lead(who.Il)}</p>
             <ul className="flex flex-col gap-3">
-              {n.points.map(([title, text], i) => {
+              {n.points(who.Il).map(([title, text], i) => {
                 const Icon = icons[i] ?? Phone;
                 return (
                   <li key={title} className="flex items-start gap-3">
@@ -64,15 +112,15 @@ export function SecretaryNotIncluded({ patron }: { patron: boolean }) {
               </span>
             </div>
             <div className="flex flex-col gap-2 rounded-[0.875rem] bg-background p-3">
-              {n.example.lines.map(([who, text]) => (
+              {n.example.lines.map(([from, text]) => (
                 <p
                   key={text}
                   className={`max-w-[80%] rounded-[0.875rem] border border-border px-3 py-2.5 text-[0.84375rem] leading-[1.4] ${
-                    who === "client" ? "self-end bg-primary-soft" : "self-start bg-surface"
+                    from === "client" ? "self-end bg-primary-soft" : "self-start bg-surface"
                   }`}
                 >
                   <b className="block text-xs font-semibold text-muted-foreground">
-                    {who === "client" ? n.example.client : n.example.secretary}
+                    {from === "client" ? n.example.client : who.name}
                   </b>
                   {text}
                 </p>
@@ -86,6 +134,7 @@ export function SecretaryNotIncluded({ patron }: { patron: boolean }) {
             </p>
           </Card>
         </div>
+        <ChooseAssistant value={voice} onChange={setVoice} />
       </div>
     </main>
   );

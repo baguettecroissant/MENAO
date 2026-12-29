@@ -6,6 +6,7 @@ import {
   secretarySetup,
   secretaryVoice,
   secretaryWords,
+  type SecretaryVoiceKey,
 } from "@menao/core";
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
@@ -22,11 +23,13 @@ import {
   FicheTag,
   PillTabs,
 } from "@/components/pro/fiche-kit";
+import { VoicePicker } from "@/components/pro/secretary-settings";
 import { SecretarySetupCard } from "@/components/pro/secretary-setup";
 import { ProgressBar } from "@/components/pro/tools-kit";
 import { VoiceAvatar } from "@/components/pro/voice-avatar";
 import { withTeamPermission } from "@/components/team-gate";
 import { fr } from "@/i18n/fr";
+import { saveAssistant, useAssistant } from "@/lib/assistant";
 import { useExamplesActive } from "@/lib/examples";
 import { formatDayLabel, formatTime } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
@@ -51,7 +54,7 @@ const PAGE_SIZE = 20;
 type Included = Extract<Secretary, { included: true }>;
 
 /**
- * Rubrique « Secrétaire » dans l'application (lot 68, ADR 0362), comme sur le site (ADR 0244) : ce
+ * Rubrique « Appels » dans l'application (lot 68, ADR 0362), comme sur le site (ADR 0244) : ce
  * qu'il reste à faire pour qu'elle réponde, les appels à traiter et leur historique, la semaine, ce
  * qu'elle fait. Ses réglages ont leur écran (F-455). Patron et chef d'équipe. Aucun achat : ni
  * « Recharger », ni lien vers les formules (règle 10).
@@ -61,6 +64,7 @@ function SecretaryScreen() {
   const [view, setView] = useState<CallsView>("todo");
   const [shown, setShown] = useState(PAGE_SIZE);
   const examples = useExamplesActive();
+  const who = useAssistant();
 
   if (secretary === undefined) return <FicheSkeleton />;
   if (secretary === null) {
@@ -76,10 +80,11 @@ function SecretaryScreen() {
       <FicheScreen onRefresh={reload}>
         <PageHead title={t.title} />
         <FicheCard padding={4.5} gap={2.5}>
-          <Text style={styles.cardTitle}>{t.notIncluded.title}</Text>
-          <Text style={styles.text}>{t.notIncluded.text}</Text>
+          <Text style={styles.cardTitle}>{t.notIncluded.title(who.name)}</Text>
+          <Text style={styles.text}>{t.notIncluded.text(who.Il)}</Text>
           <Text style={styles.soft}>{t.notIncluded.note}</Text>
         </FicheCard>
+        <ChooseAssistant />
       </FicheScreen>
     );
   }
@@ -128,7 +133,11 @@ function SecretaryScreen() {
       />
       {rows.length === 0 ? (
         <Text style={styles.empty}>
-          {view === "todo" ? tc.todoEmpty : view === "done" ? tc.doneEmpty : tc.allEmpty}
+          {view === "todo"
+            ? tc.todoEmpty(voice.name)
+            : view === "done"
+              ? tc.doneEmpty
+              : tc.allEmpty}
         </Text>
       ) : (
         groupByDay(visible).map((group) => (
@@ -158,6 +167,30 @@ function SecretaryScreen() {
       <Week secretary={secretary} />
       <DutyChips secretary={secretary} />
     </FicheScreen>
+  );
+}
+
+/** L'assistant se choisit dans toutes les formules (F-459, ADR 0623) : à l'écrit, il est déjà là. */
+function ChooseAssistant() {
+  const { voice } = useAssistant();
+  const [picked, setPicked] = useState<SecretaryVoiceKey | null>(null);
+  return (
+    <FicheCard padding={4.5} gap={3}>
+      <Text role="heading" style={styles.cardTitle}>
+        {t.settings.voice.legend}
+      </Text>
+      <VoicePicker
+        value={picked ?? voice.key}
+        onChange={(key) => {
+          setPicked(key);
+          void saveAssistant(key).then((ok) => {
+            if (ok) return;
+            setPicked(null);
+            toast.info(fr.errors.generic);
+          });
+        }}
+      />
+    </FicheCard>
   );
 }
 
@@ -215,9 +248,9 @@ function Head({ secretary }: { secretary: Included }) {
       </View>
       <View style={styles.callText}>
         <Text role="heading" aria-level={1} style={styles.headTitle}>
-          {voice.name}
+          {t.title}
         </Text>
-        <Text style={styles.soft}>{status}</Text>
+        <Text style={styles.soft}>{`${voice.name} · ${status}`}</Text>
         {line && secretary.gauge.level === "epuise" ? (
           <Text style={[styles.soft, styles.warning]}>
             {tc.noMinutes(secretaryWords(secretary.settings.voice).il)}
@@ -226,7 +259,7 @@ function Head({ secretary }: { secretary: Included }) {
       </View>
       <Pressable
         role="button"
-        aria-label={tc.settingsLabel}
+        aria-label={tc.settingsLabel(voice.name)}
         onPress={() => {
           haptic.select();
           router.push("/pro-secretaire-reglages");

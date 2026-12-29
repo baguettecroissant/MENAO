@@ -3,6 +3,7 @@
 import { agentInstant } from "@menao/core";
 import { X } from "lucide-react";
 import { useState } from "react";
+import { useAssistant } from "@/components/pro/assistant";
 import { Button, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { frenchSpacing } from "@/lib/site/typography";
@@ -33,6 +34,7 @@ function Row({ text, detail, onRemove }: { text: string; detail?: string; onRemo
 
 /** Rappels à venir et ce que l'assistante retient : tout se voit et se supprime (F-422). */
 export function AgentMemory({ agent, onCleared }: { agent: Agent; onCleared: () => void }) {
+  const { name } = useAssistant();
   const [sure, setSure] = useState(false);
   const { rappels = [], memoire = [], messages = [] } = agent.thread ?? {};
   const list = "rounded-[1.125rem] border border-border bg-surface";
@@ -56,7 +58,7 @@ export function AgentMemory({ agent, onCleared }: { agent: Agent; onCleared: () 
         )}
       </section>
       <section className="flex flex-col gap-2.5">
-        <h3 className="font-sans text-base font-bold">{t.notes}</h3>
+        <h3 className="font-sans text-base font-bold">{t.notes(name)}</h3>
         {memoire.length > 0 ? (
           <ul className={list}>
             {memoire.map((m) => (
@@ -97,7 +99,7 @@ export function AgentMemory({ agent, onCleared }: { agent: Agent; onCleared: () 
               {t.clear}
             </Button>
           )}
-          <p className="text-sm text-muted-foreground">{t.clearHint}</p>
+          <p className="text-sm text-muted-foreground">{t.clearHint(name)}</p>
         </section>
       )}
     </div>

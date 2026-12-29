@@ -108,12 +108,16 @@ export function todoLine(item: TodoItem, base: string): TodoLine {
   }
 }
 
-/** Appels pris par la secrétaire et pas encore traités (ADR 0362), comme dans l'application. */
-export const callsLine = (calls: { count: number; urgent: number }, base: string): TodoLine => ({
+/** Appels pris par l'assistant (`name`) et pas encore traités (ADR 0362), comme dans l'application. */
+export const callsLine = (
+  calls: { count: number; urgent: number },
+  base: string,
+  name: string,
+): TodoLine => ({
   key: "appels",
   object: "combine",
   title: fr.proLive.home.calls.title(calls.count),
-  detail: fr.proLive.home.calls.text(calls.urgent),
+  detail: fr.proLive.home.calls.text(name, calls.urgent),
   accessory: fr.proLive.home.calls.action,
   href: `${base}/secretaire`,
 });

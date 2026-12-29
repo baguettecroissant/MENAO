@@ -279,7 +279,7 @@ const TOOLS = [
   ),
   tool(
     "voir_appels",
-    "Derniers appels pris par la secrétaire téléphonique, avec leur résumé. Avec un repère d'appel : le détail et la conversation.",
+    "Derniers appels que tu as pris au téléphone pour l'entreprise, avec leur résumé. Avec un repère d'appel : le détail et la conversation.",
     { appel: str("Repère de l'appel (S-…), pour en lire un en entier") },
   ),
   tool(
@@ -750,15 +750,15 @@ const TOOLS = [
   tool("oublier", "Oublie une chose retenue.", { memoire: str("Repère (M-…)") }, ["memoire"]),
   tool(
     "regler_secretaire",
-    "Met en pause ou relance la secrétaire téléphonique, ou lui ajoute une consigne.",
+    "Règle tes réponses au téléphone : les met en pause ou les relance, ou ajoute une consigne à suivre avec les clients qui appellent.",
     {
-      en_pause: bool("true : elle ne prend plus les appels ; false : elle les reprend"),
+      en_pause: bool("true : tu ne prends plus les appels ; false : tu les reprends"),
       consigne: str("Consigne à ajouter, par exemple « Pas de dépannage le week-end »"),
     },
   ),
   tool(
     "appel_traite",
-    "Marque un appel de la secrétaire comme traité.",
+    "Marque un appel comme traité.",
     { appel: str("Repère de l'appel (S-…)") },
     ["appel"],
   ),
@@ -1007,7 +1007,7 @@ const ASKED: Record<string, RegExp> = {
   pause:
     /\b(pause|arret|stop|suspen|coupe|debord|complet|reprend|repris|relance|reactiv|remet|rouvr|nouvelles? demandes?)/,
   secretaire_pause:
-    /\b(pause|arret|stop|suspen|coupe|etein|allum|reprend|relance|reactiv|remet|branche|debranche)/,
+    /\b(pause|arret|stop|suspen|coupe|etein|allum|reprend|relance|reactiv|remet|branche|debranche|decroch|(prends?|reponds?) (plus|aux?))/,
   devis:
     /\b(devis|lignes?|prix|chiffr|tarif|descriptif|redig|ecri|note|noter|notes|ajout|met|mets|chang|modifi|retir|enlev|supprim|remise|rabais|tva|ttc|ht|euros?|option|travaux|refais|recommenc|augment|baiss|arrondi|quantite)/,
   refaire_devis: /\b(devis|renvoi|refai|rouvr|repren|expir)/,

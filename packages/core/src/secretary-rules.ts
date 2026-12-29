@@ -411,7 +411,7 @@ export function secretaryTransferBrief(input: {
 }): string {
   const city = clean(input.city);
   const who = `${clean(input.name)}${city ? `, à ${city}` : ""}`;
-  return `Bonjour, ici votre secrétaire. Urgence de ${who} : ${clean(input.reason).slice(0, 160)}. Je vous passe l'appel.`;
+  return `Bonjour, c'est MENAO. Urgence de ${who} : ${clean(input.reason).slice(0, 160)}. Je vous passe l'appel.`;
 }
 
 /**

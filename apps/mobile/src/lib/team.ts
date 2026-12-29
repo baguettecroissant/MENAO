@@ -4,6 +4,7 @@ import {
   parseTeam,
   parseTeamContext,
   type ChantierTeamMember,
+  type SecretaryVoiceKey,
   type MemberChantier,
   type Team,
   type TeamContext,
@@ -31,7 +32,23 @@ export async function myTeamContext(): Promise<TeamContext | null> {
   if (error) return null;
   const context = parseTeamContext(data);
   cached = { userId, at: Date.now(), context };
+  for (const listener of listeners) listener();
   return context;
+}
+
+/** L'assistant choisi (F-459), suivi par tous les écrans ; `undefined` tant qu'il n'est pas lu. */
+const listeners = new Set<() => void>();
+export const assistantKey = (): SecretaryVoiceKey | null | undefined =>
+  cached ? (cached.context?.assistant ?? null) : undefined;
+export function onAssistantChange(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+/** Nouveau choix : les écrans changent tout de suite, sans attendre la prochaine lecture. */
+export function setAssistantKey(assistant: SecretaryVoiceKey) {
+  if (!cached?.context) return;
+  cached = { ...cached, context: { ...cached.context, assistant } };
+  for (const listener of listeners) listener();
 }
 
 /**

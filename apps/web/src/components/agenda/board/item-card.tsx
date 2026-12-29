@@ -3,6 +3,7 @@
 import type { DayFree, Route as TravelRoute } from "@menao/core";
 import { Headset, Navigation } from "lucide-react";
 import type { DragEvent, ReactNode } from "react";
+import { useAssistant } from "@/components/pro/assistant";
 import { fr } from "@/i18n/fr";
 import type { AgendaItem } from "@/lib/artisan/agenda";
 import { formatClock, formatTime, formatWeekdayDayMonth } from "@/lib/format";
@@ -62,6 +63,7 @@ export function ItemCard({
   onDragStart?: (event: DragEvent) => void;
   onDragEnd?: () => void;
 }) {
+  const assistant = useAssistant();
   const c = colorOf(item);
   return (
     <div
@@ -108,7 +110,7 @@ export function ItemCard({
           {item.secretary && (
             <span className="flex items-center gap-1 text-[0.8125rem] leading-snug text-muted-foreground">
               <Headset aria-hidden="true" className="size-3.5 shrink-0" />
-              {tb.byManon}
+              {tb.takenBy(assistant.name)}
             </span>
           )}
         </span>

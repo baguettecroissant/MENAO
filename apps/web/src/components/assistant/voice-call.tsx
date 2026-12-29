@@ -25,7 +25,13 @@ const SECRETARY_ID = env.NEXT_PUBLIC_VAPI_SECRETARY_ASSISTANT_ID;
  * par l'artisan pour sa secrétaire (F-273, ADR 0469) ; ou raison du refus.
  */
 export type VoiceSession =
-  | { variables: Record<string, string>; assistantId?: string; voice?: SecretaryVoiceOverride }
+  | {
+      variables: Record<string, string>;
+      assistantId?: string;
+      voice?: SecretaryVoiceOverride;
+      /** Premiers mots, quand la personne choisie se présente (devis, F-459). */
+      firstMessage?: string;
+    }
   | { error: string };
 
 type CallState = "idle" | "connecting" | "live" | "ended" | "failed";
@@ -133,11 +139,12 @@ export function VoiceCall({
           setState("failed");
           return;
         }
-        // Voix choisie : pour la secrétaire seulement (ni le devis, ni Manon MENAO).
-        const voice = assistant === "secretary" ? prepared.voice : undefined;
+        // La personne choisie par l'artisan : sa voix, et ses premiers mots pour le devis (F-459).
+        const { voice, firstMessage } = prepared;
         const call = await client.start(assistantId, {
           variableValues: prepared.variables,
           ...(voice ? { voice } : {}),
+          ...(firstMessage ? { firstMessage } : {}),
         });
         if (!call) setState("failed");
         else onCallStarted?.(call.id);

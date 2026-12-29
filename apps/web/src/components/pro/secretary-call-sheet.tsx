@@ -199,7 +199,9 @@ export function SecretaryCallSheet({
                       : "self-end bg-background"
                   }`}
                 >
-                  <span className="sr-only">{s.roles[turn.role]} : </span>
+                  <span className="sr-only">
+                    {turn.role === "secretaire" ? voice.name : s.caller} :{" "}
+                  </span>
                   {turn.text}
                 </li>
               ))}

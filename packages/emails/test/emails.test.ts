@@ -1841,21 +1841,21 @@ describe("minutes de voix des agents IA (ADR 0231)", () => {
       { minutes_restantes: 60, minutes_incluses: 300 },
       ctx,
     );
-    expect(c.subject).toBe("Il vous reste 60 minutes d'assistante ce mois-ci");
+    expect(c.subject).toBe("Il vous reste 60 minutes de voix ce mois-ci");
     expect(c.paragraphs[1]).toBe(
       "Vous avez utilisé 80 % des minutes de voix (300 minutes) incluses dans votre formule ce mois-ci.",
     );
     expect(c.cta.url).toBe("https://menao.example/pro/onboarding/formule#agents");
   });
 
-  it("minutes épuisées : l'assistante note seulement les messages", () => {
+  it("minutes épuisées : les messages seulement", () => {
     const c = notificationContent("agents_minutes_epuisees", { minutes_incluses: 300 }, ctx);
-    expect(c.subject).toBe("Vos minutes d'assistante sont épuisées");
-    expect(c.paragraphs[2]).toContain("noter le nom et le numéro");
+    expect(c.subject).toBe("Vos minutes de voix sont épuisées");
+    expect(c.paragraphs[2]).toContain("seuls le nom et le numéro");
   });
 });
 
-describe("messages de la secrétaire dédiée (ADR 0232)", () => {
+describe("appels pris au téléphone (ADR 0232)", () => {
   const ctx = { siteUrl: "https://menao.example", firstName: "Paul" };
 
   it("rendez-vous : date, prénom et commune, jamais le numéro", () => {
@@ -1871,7 +1871,7 @@ describe("messages de la secrétaire dédiée (ADR 0232)", () => {
       ctx,
     );
     expect(c.title).toBe("Nouveau rendez-vous");
-    expect(c.paragraphs[1]).toContain("avec Léa, Antibes");
+    expect(c.paragraphs[1]).toContain("(Léa, Antibes)");
     expect(c.quote).toBe("Fuite sous l'évier");
     expect(c.cta.url).toBe("https://menao.example/pro/secretaire");
   });
@@ -1898,13 +1898,13 @@ describe("messages de la secrétaire dédiée (ADR 0232)", () => {
       ctx,
     );
     expect(paused.title).toBe("Appel à rappeler");
-    expect(paused.paragraphs[1]).toContain("en pause");
+    expect(paused.paragraphs[1]).toContain("pendant la pause");
     expect(paused.cta.url).toBe("https://menao.example/pro/secretaire/appels/abc");
     const hungUp = notificationContent("secretaire_message", { type: "manque" }, ctx);
     expect(hungUp.paragraphs[1]).toContain("raccroché");
   });
 
-  it("ligne encore renvoyée sans secrétaire : le code qui la débranche (F-423)", () => {
+  it("ligne encore renvoyée hors formule : le code qui la débranche (F-423)", () => {
     const c = notificationContent("secretaire_message", { type: "ligne", code: "##004#" }, ctx);
     expect(c.title).toBe("Votre ligne est encore renvoyée");
     expect(c.paragraphs[2]).toContain("##004#");
@@ -1932,6 +1932,16 @@ describe("rendez-vous changé par le client au téléphone (F-425, ADR 0593)", (
     expect(c.title).toBe("Rendez-vous annulé");
     expect(c.paragraphs[1]).toContain("de nouveau libre");
   });
+});
+
+it("ni « secrétaire » ni prénom : l'artisan a choisi son assistant (F-459)", () => {
+  const ctx = { siteUrl: "https://menao.example", firstName: "Paul" };
+  for (const type of ["rendez_vous", "message", "manque", "deplace", "annule", "ligne"]) {
+    const c = notificationContent("secretaire_message", { type }, ctx);
+    expect([c.subject, c.preview, c.title, ...c.paragraphs].join(" ")).not.toMatch(
+      /secrétaire|Manon/i,
+    );
+  }
 });
 
 describe("rappel de l'assistante personnelle (ADR 0590)", () => {
@@ -2010,7 +2020,7 @@ describe("récapitulatifs de l'artisan (ADR 0432)", () => {
     },
   ];
 
-  it("le soir : la journée du lendemain, ce qui attend, les appels pris par Manon", () => {
+  it("le soir : la journée du lendemain, ce qui attend, les appels pris", () => {
     const c = notificationContent(
       "recap_demain",
       {
@@ -2033,7 +2043,7 @@ describe("récapitulatifs de l'artisan (ADR 0432)", () => {
     expect(c.paragraphs).toContain(
       `En attente : 2 demandes sans réponse, 1 devis envoyé sans réponse, 1 paiement à encaisser (${eur(120000)}).`,
     );
-    expect(c.paragraphs).toContain("Aujourd'hui, Manon a pris 3 appels pour vous.");
+    expect(c.paragraphs).toContain("Aujourd'hui, 3 appels ont été pris pour vous.");
     expect(c.cta.url).toBe("https://menao.example/pro/agenda");
   });
 

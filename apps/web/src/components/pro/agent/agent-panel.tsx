@@ -26,7 +26,7 @@ import {
 import { createPortal } from "react-dom";
 import { Bubble, Chips } from "@/components/assistant/assistant-ui";
 import { PHONE, usePhoneWindow } from "@/components/assistant/use-phone-window";
-import { RealObject } from "@/components/objects/objects";
+import { AssistantFace, useAssistant } from "@/components/pro/assistant";
 import { DictationButton, type DictationState } from "@/components/project/dictation-button";
 import { Button, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -74,9 +74,10 @@ function Answer({ text }: { text: string }) {
 
 /** Ce que dit l'assistante : bulle claire sur le fond de la discussion. */
 function Said({ text }: { text: string }) {
+  const { name } = useAssistant();
   return (
     <p className="max-w-[92%] self-start rounded-[1.125rem] rounded-bl-md border border-border bg-surface px-4 py-2.5 text-[0.9375rem] whitespace-pre-line">
-      <span className="sr-only">{t.name} : </span>
+      <span className="sr-only">{name} : </span>
       <Answer text={text} />
     </p>
   );
@@ -95,7 +96,7 @@ function Working({ step }: { step: AgentStep | null }) {
   return (
     <p role="status" className="flex items-center gap-2.5 self-start py-1 text-[0.9375rem]">
       <span className="agent-ringing" aria-hidden="true">
-        <RealObject name="manon" className="size-7" />
+        <AssistantFace className="size-7" />
       </span>
       <span key={text} className="animate-menao-fade-up text-muted-foreground">
         {frenchSpacing(text)}
@@ -226,6 +227,7 @@ function Messages({
 
 /** Saisie : dicter tant que rien n'est écrit, envoyer ensuite. Une dictée part aussitôt. */
 function AgentComposer({ agent }: { agent: Agent }) {
+  const { name } = useAssistant();
   const { draft: text, setDraft: setText } = agent;
   const [mic, setMic] = useState<DictationState>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -267,7 +269,7 @@ function AgentComposer({ agent }: { agent: Agent }) {
           maxLength={AGENT_QUESTION_MAX_LENGTH}
           rows={1}
           placeholder={t.placeholder}
-          aria-label={t.label}
+          aria-label={t.label(name)}
           enterKeyHint="send"
           hidden={mic !== "idle"}
           className={`field-sizing-content max-h-36 min-h-12 min-w-0 flex-1 resize-none rounded-[1.5rem] border border-border bg-input px-4 py-[0.6875rem] text-base placeholder:text-subtle-foreground ${focusRing}`}
@@ -334,6 +336,7 @@ export function AgentPanel({
   onClose: () => void;
   example?: AgentExample;
 }) {
+  const who = useAssistant();
   const windowRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { closing, close } = usePhoneWindow(windowRef, onClose);
@@ -380,7 +383,7 @@ export function AgentPanel({
         ref={windowRef}
         role="dialog"
         aria-modal={phone || undefined}
-        aria-label={t.conversation}
+        aria-label={t.conversation(who.name)}
         data-closing={closing || undefined}
         className="animate-menao-assistant fixed inset-0 z-50 flex h-dvh flex-col overflow-hidden bg-background text-left text-foreground max-sm:data-closing:top-0! max-sm:data-closing:h-dvh! sm:inset-auto sm:right-5 sm:bottom-5 sm:h-[min(46rem,calc(100dvh-2.5rem))] sm:w-[26rem] sm:rounded-[1.5rem] sm:border sm:border-border sm:shadow-[0_30px_70px_-20px_rgb(17_23_40/0.4)] 3xl:w-[30rem] print:hidden"
       >
@@ -398,10 +401,10 @@ export function AgentPanel({
             </>
           ) : (
             <>
-              <RealObject name="manon" className="size-10" />
+              <AssistantFace className="size-10" />
               <div className="flex min-w-0 flex-1 flex-col">
-                <h2 className="font-sans text-base leading-tight font-bold">{t.name}</h2>
-                <p className="text-[0.8125rem] text-muted-foreground">{t.role}</p>
+                <h2 className="font-sans text-base leading-tight font-bold">{who.name}</h2>
+                <p className="text-[0.8125rem] text-muted-foreground">{who.Votre}</p>
               </div>
               <HeaderButton label={t.memory.open} onClick={() => setMemory(true)}>
                 <BookmarkCheck aria-hidden="true" className="size-5" />
