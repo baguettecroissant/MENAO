@@ -20,6 +20,7 @@ import { Bubble, Composer, Typing } from "@/components/assistant/assistant-ui";
 import { Alert, Button, Card, focusRing } from "@/components/ui";
 import { COMMERCIAL_OBJECTIONS } from "@/content/commercial/objections";
 import { PencilMarks } from "@/components/objects/objects";
+import { DictationButton } from "@/components/project/dictation-button";
 import { TradeTools } from "@/components/objects/trade-tools";
 import { fr } from "@/i18n/fr";
 import { invokeFunction } from "@/lib/project/client";
@@ -248,9 +249,10 @@ function Session({
   const canSend = !outcome && !atLimit && !review && !reviewing;
   const canReview = turns >= TRAINING_MIN_TURNS_FOR_REVIEW && !review && !reviewing && !pending;
 
-  async function send() {
-    const text = input.trim();
-    if (!text || pending || !canSend) return;
+  async function send(said = input) {
+    const text = said.trim().slice(0, TRAINING_MESSAGE_MAX_LENGTH);
+    if (!text) return;
+    if (pending || !canSend) return setInput(text);
     const history = messages;
     setMessages([...history, { role: "commercial", text }]);
     setInput("");
@@ -346,6 +348,15 @@ function Session({
               placeholder={t.placeholder}
               label={t.inputLabel}
               sendLabel={t.send}
+              mic={
+                // À l'oral, la réponse part dès qu'elle est dite, comme devant l'artisan.
+                <DictationButton
+                  look="search"
+                  labels={fr.commercialDictation}
+                  onText={(heard) => void send(`${input.trim()} ${heard}`)}
+                  onError={setError}
+                />
+              }
             />
           )}
           {!review && (

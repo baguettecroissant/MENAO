@@ -3,7 +3,8 @@
 import { PROSPECT_STATUSES } from "@menao/core";
 import { Ban, Phone, UserPlus, X } from "lucide-react";
 import { useActionState, useRef } from "react";
-import { Alert, Button, Field, Hint, inputClasses } from "@/components/ui";
+import { Alert, Button, Field, Hint } from "@/components/ui";
+import { DictationArea } from "./dictation-area";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
 import {
@@ -103,7 +104,7 @@ export function ProspectFollowForm({
         <label htmlFor="notes" className="text-sm font-medium">
           {d.notesLabel}
         </label>
-        <textarea
+        <DictationArea
           key={`notes-${notes}`}
           id="notes"
           name="notes"
@@ -111,7 +112,6 @@ export function ProspectFollowForm({
           maxLength={2000}
           aria-describedby="notes-hint"
           defaultValue={v?.notes ?? notes}
-          className={`${inputClasses} py-3`}
         />
         <Hint id="notes-hint">{d.notesHint}</Hint>
       </div>

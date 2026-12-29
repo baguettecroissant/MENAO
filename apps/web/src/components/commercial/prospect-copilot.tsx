@@ -33,6 +33,7 @@ import {
 import { useActionState, useId, useState, type ReactNode } from "react";
 import { RealObject } from "@/components/objects/objects";
 import { DictationButton } from "@/components/project/dictation-button";
+import { DictationArea } from "./dictation-area";
 import {
   Alert,
   Button,
@@ -443,12 +444,11 @@ function MessagePanel({
             <label htmlFor={`${id}-body`} className="text-sm font-medium">
               {current.channel === "appel" ? c.message.scriptLabel : c.message.bodyLabel}
             </label>
-            <textarea
+            <DictationArea
               id={`${id}-body`}
               rows={current.channel === "sms" ? 6 : 10}
               value={current.text}
               onChange={(e) => setDraft({ ...current, text: e.target.value })}
-              className={`${inputClasses} py-3 leading-relaxed`}
             />
           </div>
           <SendActions
@@ -629,14 +629,13 @@ function ReportForm({
           <label htmlFor={`${id}-summary`} className="text-sm font-medium">
             {c.report.summaryLabel}
           </label>
-          <textarea
+          <DictationArea
             id={`${id}-summary`}
             name="summary"
             rows={4}
             maxLength={COPILOT_SUMMARY_MAX_LENGTH}
             defaultValue={v?.summary ?? report.summary}
             aria-invalid={errors.summary ? true : undefined}
-            className={`${inputClasses} py-3 leading-relaxed`}
           />
           {errors.summary && <p className="text-xs text-danger">{errors.summary[0]}</p>}
         </div>
@@ -755,12 +754,11 @@ function FollowUpBlock({
       <label htmlFor={`${id}-follow-up`} className="text-sm font-medium">
         {c.report.followUpLabel}
       </label>
-      <textarea
+      <DictationArea
         id={`${id}-follow-up`}
         rows={5}
         value={followUp}
         onChange={(e) => onChange(e.target.value)}
-        className={`${inputClasses} py-3 leading-relaxed`}
       />
       <div className="flex flex-wrap gap-2">
         <SendActions channel="whatsapp" phone={phone} subject={null} text={followUp} />

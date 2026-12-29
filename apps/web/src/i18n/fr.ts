@@ -684,6 +684,20 @@ export const fr = {
    * Simulateur d'entraînement des commerciaux (F-74, ADR 0224) : un artisan joué par l'IA, puis
    * la note d'un coach. Personnages fictifs.
    */
+  // Micro des outils des conseillers (F-468) : entraînement, notes, messages.
+  commercialDictation: {
+    start: "Dicter",
+    stop: "Terminer",
+    listening: (seconds: number) => `Écoute… ${seconds} s`,
+    transcribing: "J'écris…",
+    denied: "Autorisez le micro dans les réglages de votre navigateur pour dicter.",
+    unsupported: "La dictée n'est pas disponible sur ce navigateur.",
+    failed: "La dictée n'a pas fonctionné. Réessayez ou écrivez.",
+    rate_limited: "Trop de dictées en peu de temps. Réessayez dans une heure.",
+    limit: "Dictée limitée à 2 minutes.",
+    quiet: "On ne vous entend pas…",
+    silent: "Aucun son capté : vérifiez que votre micro n'est pas coupé, puis réessayez.",
+  },
   commercialTraining: {
     // Rangé dans le guide terrain : aucune nouvelle entrée de menu.
     guideRow: {
@@ -695,7 +709,7 @@ export const fr = {
     metaTitle: "S'entraîner — MENAO",
     title: "S'entraîner",
     intro:
-      "Choisissez un artisan, écrivez-lui comme si vous étiez devant lui, puis lisez votre note sur 20 et 3 conseils.",
+      "Choisissez un artisan, parlez-lui comme si vous étiez devant lui, puis lisez votre note sur 20 et 3 conseils.",
     choose: "Choisissez votre artisan",
     // Ce que chaque artisan fait travailler, et les objections à revoir avec lui (F-464).
     focus: {

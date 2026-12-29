@@ -262,6 +262,7 @@ export function Composer({
   placeholder,
   label,
   sendLabel,
+  mic,
 }: {
   id: string;
   value: string;
@@ -272,6 +273,8 @@ export function Composer({
   placeholder: string;
   label: string;
   sendLabel: string;
+  /** Micro posé avant le bouton d'envoi (entraînement des conseillers, F-468). */
+  mic?: ReactNode;
 }) {
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -292,6 +295,7 @@ export function Composer({
         enterKeyHint="send"
         className={inputClasses}
       />
+      {mic}
       <button
         type="submit"
         disabled={pending || !value.trim()}

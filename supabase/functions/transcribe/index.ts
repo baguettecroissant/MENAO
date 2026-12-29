@@ -12,6 +12,9 @@ import { withCors } from "../_shared/cors.ts";
 
 const MAX_PER_HOUR_USER = 30;
 const MAX_PER_HOUR_IP = 60;
+// Conseillers (F-468) : ils s'entraînent à voix haute, souvent à plusieurs sur le même réseau.
+const MAX_PER_HOUR_COMMERCIAL = 150;
+const MAX_PER_HOUR_COMMERCIAL_IP = 900;
 // 2 minutes de WAV 16 kHz 16 bits ≈ 3,8 Mo, soit ≈ 5,1 Mo en base64 ; marge pour 48 kHz refusée.
 const MAX_BASE64_LENGTH = 6_000_000;
 
@@ -52,14 +55,20 @@ Deno.serve(
       return json({ status: "invalid" }, 400);
     }
 
+    const { data: commercial } = await admin
+      .from("commercials")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("status", "actif")
+      .maybeSingle();
     if (
       !(await withinHourlyLimits(
         admin,
         "transcribe",
         user.id,
         req,
-        MAX_PER_HOUR_USER,
-        MAX_PER_HOUR_IP,
+        commercial ? MAX_PER_HOUR_COMMERCIAL : MAX_PER_HOUR_USER,
+        commercial ? MAX_PER_HOUR_COMMERCIAL_IP : MAX_PER_HOUR_IP,
       ))
     ) {
       return json({ status: "rate_limited" }, 429);

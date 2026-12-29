@@ -9,7 +9,8 @@ import {
 } from "@menao/core";
 import { AlarmClock, MessageCircle, Phone, Send, X } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Alert, inputClasses } from "@/components/ui";
+import { DictationArea } from "@/components/commercial/dictation-area";
+import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { snoozeAlert } from "@/lib/commercial/alert-actions";
 
@@ -63,17 +64,17 @@ function RelanceSheet({
           <X aria-hidden="true" className="size-4" />
         </button>
       </div>
-      <label className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5">
         <span className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
           {t.relance.ready}
         </span>
-        <textarea
+        <DictationArea
+          aria-label={t.relance.ready}
           value={body}
           onChange={(e) => setBody(e.target.value)}
           rows={5}
-          className={`${inputClasses} py-3 leading-relaxed`}
         />
-      </label>
+      </div>
       <p className="text-xs text-muted-foreground">{t.relance.hint}</p>
       {alert.phone ? (
         <div className="grid grid-cols-3 gap-2">
