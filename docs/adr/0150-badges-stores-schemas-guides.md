@@ -9,7 +9,7 @@
   - aucun badge des stores ni aucune section consacrée à l'application ;
   - des guides sans schéma, où les durées, les taux et les circuits ne se lisent qu'en texte.
 - **Demande de l'utilisateur** : « montrer que c'est dispo dans les stores ».
-- **L'application n'est pas encore publiée** (TestFlight). Ses fiches sur l'App Store (id 6823851192) et sur Google Play (fr.menao.app) renvoient une erreur 404.
+- **L'application n'est pas encore publiée** (TestFlight). Ses fiches sur l'App Store (id 6823851192, remplacé le 29 décembre 2026 par la fiche de MENAO FRANCE, id 6853450223) et sur Google Play (fr.menao.app) renvoient une erreur 404.
 - **Choix de l'utilisateur** :
   - badges visibles tout de suite, avec les futurs liens ;
   - téléchargement des badges officiels ;

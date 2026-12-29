@@ -6,7 +6,7 @@ import { env } from "@/env";
  * NEXT_PUBLIC_APP_STORE_URL et NEXT_PUBLIC_PLAY_STORE_URL les remplacent au besoin.
  */
 export const APP_STORE_URL =
-  env.NEXT_PUBLIC_APP_STORE_URL ?? "https://apps.apple.com/fr/app/id6823851192";
+  env.NEXT_PUBLIC_APP_STORE_URL ?? "https://apps.apple.com/fr/app/id6853450223";
 export const PLAY_STORE_URL =
   env.NEXT_PUBLIC_PLAY_STORE_URL ?? "https://play.google.com/store/apps/details?id=fr.menao.app";
 

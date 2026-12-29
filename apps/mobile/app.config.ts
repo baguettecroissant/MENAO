@@ -2,7 +2,8 @@ import type { ExpoConfig } from "expo/config";
 
 /**
  * Application native MENAO (phase 6, ADR 0054) : une seule app pour les particuliers et les
- * artisans, l'espace dépend du rôle. Identifiant des stores à confirmer avant la publication.
+ * artisans, l'espace dépend du rôle. Identifiants des stores : `fr.menao.mobile` sur iPhone,
+ * `fr.menao.app` sur Android (ADR 0054).
  */
 /**
  * Projet Expo (expo.dev) de l'application : Expo Go n'ouvre que les projets rattachés à un compte.
@@ -30,13 +31,15 @@ const config: ExpoConfig = {
   icon: "./assets/icon.png",
   userInterfaceStyle: "light",
   ios: {
-    bundleIdentifier: "fr.menao.app",
+    // `fr.menao.app` reste lié à l'ancien compte Apple personnel, sans transfert possible.
+    bundleIdentifier: "fr.menao.mobile",
     supportsTablet: false,
     entitlements: {
-      // « Se connecter avec Apple » (ADR 0108) : fr.menao.app est l'identifiant principal du Services
-      // ID du site. Déclaré ici, EAS garde la fonction activée chez Apple au lieu de tenter de la
-      // retirer (refusé par Apple, et le bouton cesserait de fonctionner). Droit écrit directement :
-      // `usesAppleSignIn` n'agit qu'avec le module expo-apple-authentication, inutile ici.
+      // « Se connecter avec Apple » (ADR 0108) : identifiant principal du Services ID du site, à
+      // recréer sur le compte Apple de MENAO FRANCE. Déclaré ici, EAS garde la fonction activée chez
+      // Apple au lieu de tenter de la retirer (refusé par Apple, et le bouton cesserait de
+      // fonctionner). Droit écrit directement : `usesAppleSignIn` n'agit qu'avec le module
+      // expo-apple-authentication, inutile ici.
       "com.apple.developer.applesignin": ["Default"],
     },
     infoPlist: {
