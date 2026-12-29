@@ -41,7 +41,7 @@ export function ClientSteps({ label, steps }: { label: string; steps: readonly C
                 step.state === "done"
                   ? "bg-success text-white"
                   : step.state === "current"
-                    ? "bg-foreground text-white"
+                    ? "bg-ink text-white"
                     : "border border-border-strong bg-surface text-muted-foreground"
               }`}
             >

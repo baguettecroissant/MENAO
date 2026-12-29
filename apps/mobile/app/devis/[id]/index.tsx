@@ -99,7 +99,16 @@ export default function QuoteScreen() {
   const name = quote.data.numero ?? "devis";
   const footer =
     quote.status === "envoye" ? (
-      <ActionSubmit label={t.sign} onPress={() => router.push(`/devis/${id}/signature`)} />
+      <View style={styles.sign}>
+        {/* Le total à côté de la signature, comme sur le site (F-461). */}
+        <View>
+          <Text style={styles.signLabel}>{t.totalTtc}</Text>
+          <Text style={styles.signTotal}>{formatCents(quote.data.totals.totalTtcCents)}</Text>
+        </View>
+        <View style={styles.flex}>
+          <ActionSubmit label={t.sign} onPress={() => router.push(`/devis/${id}/signature`)} />
+        </View>
+      </View>
     ) : depositDue(quote) ? (
       <ActionSubmit
         label={t.payDeposit(formatCents(deposit?.amountCents ?? 0))}
@@ -263,6 +272,10 @@ const styles = StyleSheet.create({
   },
   noDepositText: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
   head: { gap: spacing(2.5) },
+  flex: { flex: 1 },
+  sign: { flexDirection: "row", alignItems: "center", gap: spacing(4) },
+  signLabel: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
+  signTotal: { fontFamily: font.display, fontSize: 21, color: colors.foreground },
   status: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing(3) },
   validity: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
   paid: { gap: spacing(2) },

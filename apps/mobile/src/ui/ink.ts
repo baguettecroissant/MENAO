@@ -2,12 +2,11 @@ import { useSession } from "@/lib/session";
 import { theme } from "@/ui/theme";
 
 /**
- * Couleur des aplats pleins (case cochée, choix retenu, ma bulle de message) : le bleu nuit de
- * l'espace artisan, comme sur le site (`bg-ink` de `.wk`, ADR 0614) ; le noir ailleurs. À utiliser
- * dans les pièces communes aux deux espaces ; un écran d'artisan prend `colors.ink`.
+ * Couleur des aplats pleins (case cochée, choix retenu, ma bulle de message) : le bleu nuit, comme
+ * sur le site (`bg-ink` de `.wk`, ADR 0614), chez l'artisan et chez le particulier (F-461).
  */
 export function useInk(): string {
-  return useSession().space === "artisan" ? theme.colors.ink : theme.colors.foreground;
+  return theme.colors.ink;
 }
 
 /** Carte des pièces communes : arrondi et ombre du site dans l'espace artisan, sans ombre ailleurs. */

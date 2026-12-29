@@ -32,18 +32,14 @@ test("Mon compte : informations, communications, mot de passe, e-mail, données,
   await page.goto(await authLinkFor(request, email));
   await expect(page).toHaveURL(/\/mon-espace$/);
 
-  // Mobile (ADR 0043) : le menu latéral s'ouvre en tiroir ; plus d'onglets en bas d'écran.
+  // Téléphone (F-461, ADR 0622) : les rubriques en bas de l'écran, « Démarrer un chantier » au milieu.
   const viewport = page.viewportSize();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Ouvrir le menu" }).click();
-  await page
-    .getByRole("dialog", { name: "Navigation de mon espace" })
-    .getByRole("link", { name: "Mes documents" })
-    .click();
+  const bar = page.getByRole("navigation", { name: "Navigation de mon espace" });
+  await bar.getByRole("link", { name: "Documents" }).click();
   await expect(page).toHaveURL(/\/mon-espace\/documents$/);
-  // « Démarrer un chantier », toujours visible dans la barre du haut (ADR 0435).
   await expect(
-    page.getByRole("link", { name: "Démarrer un chantier", exact: true }),
+    bar.getByRole("link", { name: "Démarrer un chantier", exact: true }),
   ).toHaveAttribute("href", "/mon-espace/nouvelle-demande");
   if (viewport) await page.setViewportSize(viewport);
 

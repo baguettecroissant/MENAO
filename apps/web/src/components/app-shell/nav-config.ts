@@ -1,7 +1,6 @@
 import {
   Building2,
   CalendarClock,
-  CircleHelp,
   Cpu,
   CalendarDays,
   FileText,
@@ -22,7 +21,6 @@ import {
   Send,
   ShieldCheck,
   SlidersHorizontal,
-  Smartphone,
   Store,
   Target,
   TrendingUp,
@@ -75,8 +73,6 @@ export type NavItem = {
   team?: TeamPermission;
   /** Barre du bas de l'espace artisan (F-454) : les quatre premières rubriques permises, dans cet ordre. */
   bar?: number;
-  /** Pastille « Nouveau », jusqu'à la première visite de la rubrique. */
-  isNew?: boolean;
   /** Exemples de l'espace pro (ADR 0184) : adresse à la place de `href` (page absente des exemples). */
   examplesHref?: string;
 };
@@ -95,9 +91,6 @@ export const SPACE_HOME: Record<Space, string> = {
   exemples: "/pro/decouvrir/tableau-de-bord",
   commercial: "/commercial/journee",
 };
-
-/** Espace client : écrans ouverts sur la baie de Nice (F-353), la barre du haut posée sur le ciel. */
-export const BAY_PAGES: readonly string[] = ["/mon-espace", "/mon-espace/nouvelle-demande"];
 
 /**
  * Barre d'onglets en bas de l'écran, sur téléphone, dans l'espace des conseillers seulement
@@ -266,8 +259,8 @@ const PRO_NAV: readonly NavSection[] = [
  * cloche de la barre du haut et par le menu du compte.
  */
 export const NAV: Record<Space, readonly NavSection[]> = {
-  // Espace vivant (lot 96, ADR 0435) : icônes dans des pastilles de couleur, deux rubriques
-  // nouvelles ; aide et application en bas du menu (`CLIENT_FOOTER_LINKS`).
+  // « Chez vous » (F-461, ADR 0622) : un objet réel par rubrique, la maison en tête du menu ; aide et
+  // application dans le menu du compte.
   client: [
     {
       items: [
@@ -275,6 +268,8 @@ export const NAV: Record<Space, readonly NavSection[]> = {
           href: "/mon-espace",
           label: fr.clientSpace.nav.home,
           icon: House,
+          object: "cles",
+          bar: 1,
           badge: "actions",
           exact: true,
           also: [
@@ -288,25 +283,29 @@ export const NAV: Record<Space, readonly NavSection[]> = {
           href: "/mon-espace/messages",
           label: fr.clientSpace.nav.messages,
           icon: MessageCircle,
+          object: "lettre",
+          bar: 2,
           badge: "messages",
         },
         {
           href: "/mon-espace/documents",
           label: fr.clientSpace.nav.documents,
           icon: FileText,
+          object: "chemise",
+          bar: 3,
         },
         {
           href: "/mon-espace/artisans",
           label: fr.clientSpace.nav.artisans,
           icon: Users,
+          object: "carte",
           also: ["/mon-espace/inviter-un-artisan"],
-          isNew: true,
         },
         {
           href: "/mon-espace/logement",
           label: fr.clientSpace.nav.logement,
           icon: Building2,
-          isNew: true,
+          bar: 4,
         },
       ],
     },
@@ -451,15 +450,17 @@ const APP_PUBLISHED = Boolean(
   process.env.NEXT_PUBLIC_APP_STORE_URL || process.env.NEXT_PUBLIC_PLAY_STORE_URL,
 );
 
-/**
- * Bas du menu du particulier (ADR 0435) : aide, et l'application seulement une fois publiée
- * (lot 107) : avant, la rubrique ne menait qu'à « Bientôt ».
- */
-export const CLIENT_FOOTER_LINKS: readonly NavItem[] = [
-  { href: "/mon-espace/aide", label: fr.clientSpace.nav.help, icon: CircleHelp },
-  ...(APP_PUBLISHED
-    ? [{ href: "/mon-espace/application", label: fr.clientSpace.nav.app, icon: Smartphone }]
-    : []),
+/** Particulier, téléphone : pages où la cloche et le compte sont posés à côté du titre (F-461). */
+export const CLIENT_TOP_PAGES: readonly string[] = [
+  "/mon-espace",
+  "/mon-espace/messages",
+  "/mon-espace/documents",
+  "/mon-espace/artisans",
+  "/mon-espace/aide",
+  "/mon-espace/application",
+  "/compte",
+  "/notifications",
+  "/echanges",
 ];
 
 /** Liens du menu du compte (en plus de la déconnexion). */
@@ -469,9 +470,12 @@ export const ACCOUNT_LINKS: Record<
 > = {
   client: [
     { href: "/compte", label: fr.account.title },
+    { href: "/mon-espace/artisans", label: fr.clientSpace.nav.artisans },
     { href: "/notifications", label: fr.clientApp.notifications },
     { href: "/echanges", label: fr.exchanges.title },
     { href: "/mon-espace/aide", label: fr.clientSpace.nav.help },
+    // L'application, une fois publiée (F-461 : elle était en bas du menu).
+    ...(APP_PUBLISHED ? [{ href: "/mon-espace/application", label: fr.clientSpace.nav.app }] : []),
   ],
   // Lot A (ADR 0446) : rien de ce que le menu de gauche montre déjà (profil, fiche, notifications,
   // aide). Grand rangement (F-332, ADR 0515) : les échanges avec l'équipe passent dans « Aide et
@@ -529,7 +533,7 @@ export function navFor(
 
 /** Rubriques de la barre du bas de l'espace artisan, sur téléphone (F-454, ADR 0616). */
 export function barItems(
-  space: "pro" | "exemples",
+  space: "pro" | "exemples" | "client",
   role?: string | null,
   teamPosition?: TeamPosition | null,
 ): readonly NavItem[] {

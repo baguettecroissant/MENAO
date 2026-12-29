@@ -96,7 +96,7 @@ export function QuoteScreen({ params }: ScreenProps) {
         }
         title={artisan ? t.title(artisan) : t.titleFallback}
       />
-      <div className="grid items-start gap-6 pb-10 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_22rem] 3xl:grid-cols-[minmax(0,1fr)_28rem]">
+      <div className="grid items-start gap-6 pb-10 max-lg:pb-28 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_22rem] 3xl:grid-cols-[minmax(0,1fr)_28rem]">
         <div className="flex min-w-0 flex-col gap-5">
           {quote.status === "envoye" && signature === "terminee" && (
             <Alert tone="info">{t.signatureReturned}</Alert>
@@ -191,7 +191,7 @@ export function QuoteScreen({ params }: ScreenProps) {
             </a>
           )}
         </div>
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-8">
           <section aria-labelledby="total-devis" className={sheetCard}>
             <div className="flex flex-col gap-1">
               <h2 id="total-devis" className="font-sans text-sm font-semibold text-label">
@@ -244,6 +244,27 @@ export function QuoteScreen({ params }: ScreenProps) {
           </section>
         </aside>
       </div>
+      {/* Téléphone : le total et la signature restent sous la main pendant la lecture (F-461). */}
+      {quote.status === "envoye" && (
+        <div
+          data-dock=""
+          className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t border-border bg-surface/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
+        >
+          <span className="flex min-w-0 flex-col">
+            <span className="text-xs text-muted-foreground">{t.totalTtc}</span>
+            <b className="font-display text-xl leading-tight tabular-nums">
+              {euros.format(data.totals.totalTtcCents / 100)}
+            </b>
+          </span>
+          <ButtonLink
+            href={`/mon-espace/devis/${id}/signature` as Route}
+            size="lg"
+            className="flex-1"
+          >
+            {t.sign}
+          </ButtonLink>
+        </div>
+      )}
     </SheetPage>
   );
 }

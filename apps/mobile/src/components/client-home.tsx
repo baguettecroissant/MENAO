@@ -1,4 +1,5 @@
 import {
+  alternateCovers,
   parisToday,
   seasonIdeas,
   type ClientHomeSummary,
@@ -287,6 +288,13 @@ function ActiveContent({ home }: { home: ClientHome }) {
   const { mine } = home;
   const todoByChantier = new Map(home.todos.map((todo) => [todo.row.c.chantier_id, todo]));
   const photoOf = (path: string | null) => (path ? (mine.photoByPath.get(path) ?? null) : null);
+  const wide = alternateCovers(
+    home.active.map((c) => ({
+      id: c.chantier_id,
+      trade: home.tradeCodes[c.project_id] ?? c.trade_label,
+      hasPhoto: photoOf(c.photo_path) !== null,
+    })),
+  );
   const shown = home.todos.slice(0, SHOWN_TODOS);
   const more = home.todos.length - shown.length;
 
@@ -323,6 +331,7 @@ function ActiveContent({ home }: { home: ClientHome }) {
               tradeCode={home.tradeCodes[c.project_id] ?? null}
               todo={todoByChantier.get(c.chantier_id) ?? null}
               workSlots={home.workSlots.get(c.chantier_id)}
+              wide={wide.has(c.chantier_id)}
             />
           ))}
         </>

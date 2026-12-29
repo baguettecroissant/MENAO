@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
     borderColor: colors["border-strong"],
     backgroundColor: colors.surface,
   },
-  pillOn: { borderColor: colors.foreground, backgroundColor: colors.foreground },
+  pillOn: { borderColor: colors.ink, backgroundColor: colors.ink },
   pillText: { flexShrink: 1, fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
   pillTextOn: { color: colors["primary-foreground"] },
   dot: {
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     flexShrink: 0,
   },
-  dotOn: { borderWidth: 0, backgroundColor: colors.foreground },
+  dotOn: { borderWidth: 0, backgroundColor: colors.ink },
   avatar: { flexShrink: 0, backgroundColor: colors["primary-soft"] },
   avatarLogo: {
     borderRadius: theme.radius.input,

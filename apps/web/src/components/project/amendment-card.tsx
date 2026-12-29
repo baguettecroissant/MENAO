@@ -126,25 +126,28 @@ export function AmendmentCard({
           </Link>
         )}
       </div>
-      {signing ? (
-        <SignForm target={target} askEmail={askEmail} />
-      ) : (
-        <Button type="button" size="lg" onClick={() => setSigning(true)}>
-          {t.sign}
-        </Button>
-      )}
+      {signing && <SignForm target={target} askEmail={askEmail} />}
       {refusal?.error && <Alert tone="error">{refusal.error}</Alert>}
-      <Button
-        type="button"
-        variant={refusing ? "danger" : "danger-text"}
-        disabled={pending}
-        onClick={() => {
-          if (!refusing) return setRefusing(true);
-          start(async () => setRefusal(await refuseAmendment(target)));
-        }}
-      >
-        {pending ? t.refusing : refusing ? t.refuseConfirm : t.refuse}
-      </Button>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        {!signing && (
+          <Button type="button" size="lg" onClick={() => setSigning(true)} className="sm:flex-1">
+            {t.sign}
+          </Button>
+        )}
+        <Button
+          type="button"
+          size="lg"
+          block={false}
+          variant={refusing ? "danger" : "danger-text"}
+          disabled={pending}
+          onClick={() => {
+            if (!refusing) return setRefusing(true);
+            start(async () => setRefusal(await refuseAmendment(target)));
+          }}
+        >
+          {pending ? t.refusing : refusing ? t.refuseConfirm : t.refuse}
+        </Button>
+      </div>
     </section>
   );
 }

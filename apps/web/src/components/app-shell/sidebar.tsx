@@ -4,7 +4,6 @@ import { LifeBuoy, PanelLeftClose, PanelLeftOpen, UserPlus } from "lucide-react"
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useSyncExternalStore } from "react";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { fr } from "@/i18n/fr";
@@ -12,7 +11,6 @@ import type { ShellAccount } from "@/lib/client/shell";
 import { AccountMenu } from "./account-menu";
 import {
   ACCOUNT_LINKS,
-  CLIENT_FOOTER_LINKS,
   COMMERCIAL_SIGNUP,
   SPACE_HOME,
   isActive,
@@ -36,7 +34,7 @@ export function SidebarContent({
   role = account?.role,
   onToggle,
 }: {
-  space: Exclude<Space, "pro" | "exemples">;
+  space: Exclude<Space, "client" | "pro" | "exemples">;
   badges: Badges;
   account: ShellAccount | null;
   collapsed?: boolean;
@@ -135,23 +133,6 @@ export function SidebarContent({
 
       <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-2.5">
         {onToggle && <NotificationBell variant="sidebar" collapsed={collapsed} />}
-        {space === "client" &&
-          // Aide et application en bas du menu du particulier (ADR 0435).
-          CLIENT_FOOTER_LINKS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href as Route}
-                aria-current={isActive(item, pathname) ? "page" : undefined}
-                title={collapsed ? item.label : undefined}
-                className={`flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm text-foreground hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none aria-[current=page]:font-semibold ${collapsed ? "justify-center px-0" : ""}`}
-              >
-                <Icon aria-hidden="true" className="size-5 shrink-0 text-label" />
-                <span className={collapsed ? "sr-only" : ""}>{item.label}</span>
-              </Link>
-            );
-          })}
         {space === "commercial" && (
           <Link
             href="/commercial/aide"
@@ -187,7 +168,6 @@ function NavLink({
   collapsed: boolean;
 }) {
   const Icon = item.icon;
-  const showNew = useNewFlag(item.isNew ? item.href : null, active);
   return (
     <Link
       href={item.href as Route}
@@ -204,11 +184,6 @@ function NavLink({
     >
       <Icon aria-hidden="true" className="size-5 shrink-0" />
       <span className={collapsed ? "sr-only" : "min-w-0 flex-1 truncate"}>{item.label}</span>
-      {showNew && !collapsed && count === 0 && (
-        <span className="shrink-0 rounded-full bg-[#fef3c7] px-1.5 py-0.5 text-[0.6875rem] font-bold text-[#92400e]">
-          {fr.clientSpace.nav.isNew}
-        </span>
-      )}
       {count > 0 && (
         <>
           <span className="sr-only">, {fr.appShell.toDo(count)}</span>
@@ -226,36 +201,4 @@ function NavLink({
       )}
     </Link>
   );
-}
-
-const NEW_SEEN_KEY = "menao-rubriques-vues";
-const subscribeNone = () => () => {};
-
-function seenRubriques(): string[] {
-  try {
-    return JSON.parse(localStorage.getItem(NEW_SEEN_KEY) ?? "[]") as string[];
-  } catch {
-    return [];
-  }
-}
-
-/**
- * Pastille « Nouveau » d'une rubrique (ADR 0435) : affichée jusqu'à sa première visite, mémorisée
- * dans le navigateur. Rien côté serveur, pour ne pas la montrer à qui l'a déjà vue.
- */
-function useNewFlag(href: string | null, active: boolean): boolean {
-  const seen = useSyncExternalStore(
-    subscribeNone,
-    () => (href ? seenRubriques().includes(href) : true),
-    () => true,
-  );
-  useEffect(() => {
-    if (!href || !active || seen) return;
-    try {
-      localStorage.setItem(NEW_SEEN_KEY, JSON.stringify([...seenRubriques(), href]));
-    } catch {
-      // Navigation privée : la pastille reviendra, sans gêne.
-    }
-  }, [href, active, seen]);
-  return Boolean(href) && !seen && !active;
 }

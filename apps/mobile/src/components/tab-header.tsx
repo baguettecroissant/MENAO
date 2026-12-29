@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
     height: theme.touchTarget,
     overflow: "hidden",
     borderRadius: radius.pill,
-    backgroundColor: colors.foreground,
+    backgroundColor: colors.ink,
     alignItems: "center",
     justifyContent: "center",
   },

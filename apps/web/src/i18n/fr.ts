@@ -4808,6 +4808,7 @@ export const fr = {
     todoTitle: "À faire maintenant",
     todo: {
       signer_devis: "Signer le devis",
+      signer_avenant: "Signer l'avenant",
       payer_acompte: "Payer l'acompte",
       payer_demarrage: "Payer au démarrage",
       valider_reception: "Réceptionner les travaux",
@@ -5079,6 +5080,7 @@ export const fr = {
       pay: "Payer maintenant",
     },
     reception: {
+      toDecide: "Réception du chantier",
       validate: "Valider la réception du chantier",
       addReserves: "Ajouter des réserves sur ce chantier",
       conformTitle: "Tout est conforme ?",
@@ -5438,14 +5440,22 @@ export const fr = {
       documents: "Mes documents",
       artisans: "Mes artisans",
       logement: "Mon logement",
-      isNew: "Nouveau",
       help: "Aide et support",
       app: "Application MENAO",
     },
     top: {
       start: "Démarrer un chantier",
-      startShort: "Démarrer",
     },
+    /** Menu « Chez vous » (F-461). */
+    menu: {
+      home: (name: string | null) => (name ? `Chez ${name}` : "Chez vous"),
+      noAddress: "Ajouter mon adresse",
+    },
+    /** Libellés courts de la barre du bas. */
+    bar: {
+      "/mon-espace/documents": "Documents",
+      "/mon-espace/logement": "Logement",
+    } as Partial<Record<string, string>>,
     hello: (name: string | null) => (name ? `Bonjour ${name}` : "Bonjour"),
     hero: {
       intro:
@@ -5496,6 +5506,7 @@ export const fr = {
     /** « À faire » en lignes compactes, l'argent d'abord (lot 107) : quoi faire, et pour qui. */
     todoHeadline: {
       signer_devis: (artisan: string) => `Signer le devis ${deMot(artisan)}`,
+      signer_avenant: (artisan: string) => `Signer l'avenant ${deMot(artisan)}`,
       payer_acompte: (artisan: string) => `Payer l'acompte ${deMot(artisan)}`,
       payer_demarrage: (artisan: string) => `Payer le démarrage des travaux ${deMot(artisan)}`,
       valider_reception: (artisan: string) => `Réceptionner les travaux ${deMot(artisan)}`,
@@ -5505,6 +5516,7 @@ export const fr = {
     },
     todoAction: {
       signer_devis: "Lire et signer",
+      signer_avenant: "Lire et signer",
       payer_acompte: "Payer",
       payer_demarrage: "Payer",
       valider_reception: "Voir",
@@ -5513,7 +5525,9 @@ export const fr = {
       donner_avis: "Noter",
     },
     /** Action courte sur téléphone, quand elle diffère (lot 107). */
-    todoActionShort: { signer_devis: "Lire" } as Partial<Record<string, string>>,
+    todoActionShort: { signer_devis: "Lire", signer_avenant: "Lire" } as Partial<
+      Record<string, string>
+    >,
     todoTitle: "À faire",
     finishedOn: (date: string) => `terminés le ${date}`,
     figures: {

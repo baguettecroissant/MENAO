@@ -97,6 +97,7 @@ export async function loadHomeView({ supabase, userId }: Session) {
     { data: reviews },
     { data: lifts },
     { data: proposalRows },
+    { data: amendmentRows },
   ] = await Promise.all([
     supabase.rpc("particulier_chantiers"),
     supabase.rpc("particulier_requests"),
@@ -120,6 +121,8 @@ export async function loadHomeView({ supabase, userId }: Session) {
       .is("lifted_at", null),
     // Accepter en un toucher (ADR 0222) : créneaux proposés, en attente du choix du client.
     supabase.rpc("particulier_slot_proposals"),
+    // Avenants envoyés, à signer (F-461).
+    supabase.from("quote_amendments").select("chantier_id, total_ttc_cents").eq("status", "envoye"),
   ]);
   const chantiers = chantierRows ?? [];
   // Accueil vivant (F-237) : prénom, logement, métiers, dates du devis à signer.
@@ -150,6 +153,7 @@ export async function loadHomeView({ supabase, userId }: Session) {
   // Mêmes règles que l'accueil de l'application (`clientTodos`, @menao/core).
   const reviewed = new Set((reviews ?? []).map((r) => r.chantier_id));
   const liftSignaled = new Set((lifts ?? []).map((r) => r.chantier_id));
+  const toSign = new Map((amendmentRows ?? []).map((a) => [a.chantier_id, a.total_ttc_cents]));
   const todos = clientTodos(
     chantiers.map((c) => ({
       chantier_id: c.chantier_id,
@@ -166,6 +170,7 @@ export async function loadHomeView({ supabase, userId }: Session) {
       // Paiement au démarrage (F-146) : oublié de « À faire » jusqu'au check-up (ADR 0454).
       startCents: c.start_payment_cents,
       startStatus: c.start_payment_status as PaymentStatus | null,
+      amendmentCents: toSign.get(c.chantier_id) ?? null,
       liftSignaled: liftSignaled.has(c.chantier_id),
       reviewed: reviewed.has(c.chantier_id),
     })),

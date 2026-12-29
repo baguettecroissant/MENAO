@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
   // Bordure de 2 px : la marge intérieure perd 1 px, la carte garde sa taille.
   cardOn: {
     borderWidth: 2,
-    borderColor: colors.foreground,
+    borderColor: colors.ink,
     paddingVertical: 13,
     paddingLeft: 13,
     paddingRight: spacing(2) - 1,

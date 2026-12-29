@@ -12,7 +12,7 @@ const SEARCH_FEATURED = [...FEATURED, "climaticien", "menuisier", "carreleur"];
 /**
  * Raccourcis métiers (maquettes) : sélection unique, qui pré-remplit le métier recherché.
  * - « default » : 5 visibles puis « … » pour afficher la suite.
- * - « cover » : les mêmes, à gauche et plus hautes, posées sur l'image de la baie (F-353).
+ * - « cover » : les mêmes, à gauche et plus hautes (F-353).
  * - « search » : page de saisie, sans emoji, 8 visibles puis « Tous les métiers » ; sur téléphone,
  *   une ligne qui défile de côté tant que la liste est repliée.
  */

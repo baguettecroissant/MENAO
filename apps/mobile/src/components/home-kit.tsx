@@ -414,7 +414,7 @@ const styles = StyleSheet.create({
   },
   bellBadgeText: { fontFamily: font.bold, fontSize: 10, color: colors["primary-foreground"] },
   avatar: { overflow: "hidden" },
-  avatarFilled: { backgroundColor: colors.foreground, borderColor: colors.foreground },
+  avatarFilled: { backgroundColor: colors.ink, borderColor: colors.ink },
   avatarImage: { width: theme.touchTarget, height: theme.touchTarget },
   avatarInitial: { fontFamily: font.bold, fontSize: 15, color: colors["primary-foreground"] },
   hello: { minHeight: HELLO, justifyContent: "space-between", gap: spacing(3) },

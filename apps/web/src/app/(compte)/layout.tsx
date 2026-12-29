@@ -50,6 +50,7 @@ export default async function AccountLayout({ children }: { children: ReactNode 
       space="client"
       account={shell?.account ?? null}
       badges={{ actions: shell?.actions ?? 0, messages: shell?.unreadMessages ?? 0 }}
+      home={shell?.home ?? null}
     >
       {children}
     </AppShell>

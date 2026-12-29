@@ -16,6 +16,7 @@ export const CLIENT_TODO_KINDS = [
   "payer_demarrage",
   "payer_solde",
   "signer_devis",
+  "signer_avenant",
   "valider_reception",
   "confirmer_levee",
   "donner_avis",
@@ -24,6 +25,7 @@ export type ClientTodoKind = (typeof CLIENT_TODO_KINDS)[number];
 
 export type ClientTodo<T> =
   | { kind: "signer_devis"; quoteId: string; row: T }
+  | { kind: "signer_avenant"; amountCents: number; row: T }
   | {
       kind: "payer_acompte" | "payer_demarrage" | "payer_solde";
       quoteId: string;
@@ -43,18 +45,26 @@ export type ClientTodoChantier = {
   /** Paiement au démarrage des travaux (F-146). */
   startCents?: number | null;
   startStatus?: PaymentStatus | null;
+  /** Avenant envoyé, à signer ou à refuser (F-461) : son total TTC ; rien sans avenant. */
+  amendmentCents?: number | null;
   /** Levée des réserves signalée par l'artisan, pas encore confirmée (F-26). */
   liftSignaled: boolean;
   /** Avis déjà laissé sur ce chantier (F-28). */
   reviewed: boolean;
 };
 
-/** Ce qui attend le client : une entrée au plus par chantier, dans l'ordre de CLIENT_TODO_KINDS. */
+/**
+ * Ce qui attend le client, dans l'ordre de CLIENT_TODO_KINDS : une entrée au plus par chantier, et
+ * l'avenant à signer en plus.
+ */
 export function clientTodos<T extends ClientTodoChantier>(
   chantiers: readonly T[],
 ): ClientTodo<T>[] {
   const todos: ClientTodo<T>[] = [];
   for (const row of chantiers) {
+    if (typeof row.amendmentCents === "number") {
+      todos.push({ kind: "signer_avenant", amountCents: row.amendmentCents, row });
+    }
     const action = clientChantierAction(row);
     if (action) todos.push({ ...action, row });
     else if (row.status === "travaux_termines") todos.push({ kind: "valider_reception", row });
@@ -89,4 +99,22 @@ export function clientHomeSummary(c: {
   if (c.activeChantiers > 0) return { kind: "a_jour" };
   if (c.awaitingRequests > 0) return { kind: "demandes", count: c.awaitingRequests };
   return { kind: "accueil" };
+}
+
+/**
+ * Chantiers dont la photo de métier change pour ne pas répéter celle du précédent (F-461) : un sur
+ * deux pour un même métier. Un chantier avec sa propre photo n'est pas concerné.
+ */
+export function alternateCovers(
+  rows: readonly { id: string; trade: string | null; hasPhoto: boolean }[],
+): Set<string> {
+  const seen = new Map<string, number>();
+  const alternate = new Set<string>();
+  for (const row of rows) {
+    if (!row.trade || row.hasPhoto) continue;
+    const n = seen.get(row.trade) ?? 0;
+    if (n % 2 === 1) alternate.add(row.id);
+    seen.set(row.trade, n + 1);
+  }
+  return alternate;
 }

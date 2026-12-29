@@ -84,7 +84,7 @@ function RefusalButton({ target }: { target: Target }) {
   const reasonError = state.fieldErrors?.reason?.[0];
   return (
     <>
-      <Button type="button" variant="danger-text" size="lg" onClick={() => setOpen(true)}>
+      <Button type="button" variant="danger-text" size="md" onClick={() => setOpen(true)}>
         {t.refuse}
       </Button>
       <Drawer open={open} onClose={close} title={t.refusal.title} backLabel={t.backToQuote}>

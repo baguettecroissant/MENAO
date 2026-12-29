@@ -119,8 +119,9 @@ export function ProConversationPane({
   return (
     <section
       aria-labelledby="conversation-title"
-      // Téléphone, espace artisan : tout l'écran sous l'en-tête, la saisie reste en bas (F-454).
-      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip max-lg:in-[.wk]:min-h-[calc(100dvh-3.875rem)]"
+      // Téléphone : tout l'écran, la saisie reste en bas (F-454) ; sous l'en-tête côté artisan, sans
+      // en-tête côté particulier (F-461).
+      className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip ${backHref === "/mon-espace/messages" ? "max-lg:min-h-dvh" : "max-lg:in-[.wk]:min-h-[calc(100dvh-3.875rem)]"}`}
     >
       <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-surface px-3 py-3 sm:px-5">
         <Link
@@ -142,7 +143,7 @@ export function ProConversationPane({
               {otherName}
             </h2>
             {/* Téléphone : le nom entier d'abord, le métier se lit dans la liste. */}
-            {badge && <span className="flex max-sm:hidden">{badge}</span>}
+            {badge && <span className="flex max-sm:hidden lg:max-xl:hidden">{badge}</span>}
           </div>
           <Link
             href={chantierHref as Route}
@@ -154,7 +155,7 @@ export function ProConversationPane({
         {chantierButton && (
           <Link
             href={chantierHref as Route}
-            className="hidden min-h-10 shrink-0 items-center rounded-full border border-border bg-surface px-4 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:inline-flex"
+            className="hidden min-h-10 shrink-0 items-center rounded-full border border-border bg-surface px-4 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:inline-flex lg:max-xl:hidden"
           >
             {chantierButton}
           </Link>

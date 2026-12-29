@@ -46,6 +46,7 @@ export const TODO_OBJECTS: Record<ClientTodoKind, ObjectName> = {
   payer_demarrage: "terminal",
   payer_solde: "terminal",
   signer_devis: "signature",
+  signer_avenant: "signature",
   valider_reception: "cles",
   confirmer_levee: "cles",
   donner_avis: "etoile",

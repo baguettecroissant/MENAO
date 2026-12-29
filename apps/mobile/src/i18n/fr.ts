@@ -1543,6 +1543,7 @@ const texts = {
       },
       todo: {
         signer_devis: "Signer le devis",
+        signer_avenant: "Signer l'avenant",
         payer_acompte: "Payer l'acompte",
         payer_demarrage: "Payer au démarrage",
         valider_reception: "R\u00e9ceptionner les travaux",
@@ -1583,6 +1584,7 @@ const texts = {
     // Carte jaune de la chose à faire, en tête de l'accueil.
     todo: {
       signer_devis: (artisan: string) => `Devis ${deMot(artisan)} à signer`,
+      signer_avenant: (artisan: string) => `Avenant ${deMot(artisan)} à signer`,
       payer_acompte: (artisan: string) => `Acompte à régler à ${artisan}`,
       payer_demarrage: (artisan: string) => `Démarrage à régler à ${artisan}`,
       valider_reception: () => "Travaux terminés : à réceptionner",
@@ -2794,6 +2796,7 @@ const texts = {
   },
   /** Devis reçu (F-21), signature (F-13) et acompte (F-31) : mêmes textes que le site. */
   quote: {
+    totalTtc: "Total TTC",
     // Attestation décennale dès le devis (F-270, ADR 0466). TODO(legal): intitulé à valider.
     decennaleAttestation: "Voir l'attestation d'assurance décennale",
     title: (artisan: string) => `Devis ${deMot(artisan)}`,

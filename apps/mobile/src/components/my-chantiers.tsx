@@ -1,4 +1,9 @@
-import { clientPendingActions, isChantierFinished, type ChantierStatus } from "@menao/core";
+import {
+  alternateCovers,
+  clientPendingActions,
+  isChantierFinished,
+  type ChantierStatus,
+} from "@menao/core";
 import { router } from "expo-router";
 import { FileText, HardHat } from "lucide-react-native";
 import { useState } from "react";
@@ -65,6 +70,13 @@ export function MyChantiersScreen() {
     })),
   );
   const photoOf = (path: string | null) => (path ? (data?.photoByPath.get(path) ?? null) : null);
+  const wide = alternateCovers(
+    active.map((c) => ({
+      id: c.chantier_id,
+      trade: home?.tradeCodes[c.project_id] ?? c.trade_label,
+      hasPhoto: photoOf(c.photo_path) !== null,
+    })),
+  );
   const now = new Date();
   const empty = chantiers.length === 0 && requests.length === 0;
 
@@ -126,6 +138,7 @@ export function MyChantiersScreen() {
                   tradeCode={home?.tradeCodes[c.project_id] ?? null}
                   todo={todoByChantier.get(c.chantier_id) ?? null}
                   workSlots={data?.workSlots.get(c.chantier_id)}
+                  wide={wide.has(c.chantier_id)}
                 />
               ))
             )}

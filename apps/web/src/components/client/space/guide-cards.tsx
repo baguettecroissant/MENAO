@@ -5,16 +5,31 @@ const card = "rounded-card border border-border bg-surface p-5 shadow-card sm:p-
 type Item = readonly [title: string, text: string];
 
 /** « Comment ça marche » : trois étapes, chacune avec son objet (accueil et « Démarrer un chantier »). */
-export function StepsCard({ title, items }: { title: string; items: readonly Item[] }) {
+export function StepsCard({
+  title,
+  items,
+  stacked = false,
+}: {
+  title: string;
+  items: readonly Item[];
+  /** L'une sous l'autre, dans une colonne étroite. */
+  stacked?: boolean;
+}) {
   return (
     <section aria-labelledby="comment" className={card}>
       <h2 id="comment" className="text-lg font-bold tracking-tight">
         {title}
       </h2>
-      <ol className="mt-4 grid gap-5 sm:grid-cols-3 sm:gap-6">
+      <ol className={`mt-4 grid gap-5 ${stacked ? "" : "sm:grid-cols-3 sm:gap-6"}`}>
         {items.map(([name, text], i) => (
-          <li key={name} className="flex items-start gap-4 sm:flex-col sm:gap-3">
-            <RealObject name={STEP_OBJECTS[i]!} className="size-16 sm:size-[5.5rem]" />
+          <li
+            key={name}
+            className={`flex items-start gap-4 ${stacked ? "" : "sm:flex-col sm:gap-3"}`}
+          >
+            <RealObject
+              name={STEP_OBJECTS[i]!}
+              className={stacked ? "size-16" : "size-16 sm:size-[5.5rem]"}
+            />
             <div className="flex flex-col gap-1.5">
               <h3 className="flex items-baseline gap-2 font-sans text-base font-bold">
                 <span aria-hidden="true" className="text-primary-strong tabular-nums">
