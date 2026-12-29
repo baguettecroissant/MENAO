@@ -32,6 +32,9 @@ export function AgentComposer({
   const insets = useSafeAreaInsets();
   const { draft: text, setDraft: setText, resuming } = agent;
   const [error, setError] = useState<string | null>(null);
+  // « Envoyer » reste en place tant que le doigt y est : remplacé dessous par le micro, il gardait la
+  // main et le toucher suivant, n'importe où sur l'écran, ne faisait rien (F-458).
+  const [held, setHeld] = useState(false);
   const { state, seconds, level, quiet, start, stop, discard } = useDictation({
     onText: (said) => (resuming ? setText(said) : onAsk(said)),
     onError: (kind) => setError(kind ? ERRORS[kind] : null),
@@ -87,14 +90,18 @@ export function AgentComposer({
               frame={styles.frame}
               style={styles.input}
             />
-            {writing ? (
+            {writing || held ? (
               <Pressable
                 key="envoi"
                 role="button"
                 aria-label={t.send}
                 disabled={resuming}
                 // Dès le toucher : clavier ouvert, un appui « relâché » pouvait se perdre (P2-16 bis).
-                onPressIn={send}
+                onPressIn={() => {
+                  setHeld(true);
+                  send();
+                }}
+                onPressOut={() => setHeld(false)}
                 style={({ pressed }) => [styles.round, (pressed || resuming) && styles.dim]}
               >
                 <ArrowUp size={21} strokeWidth={2.4} color={colors["primary-foreground"]} />

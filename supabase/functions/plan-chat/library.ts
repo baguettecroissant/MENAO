@@ -44,6 +44,19 @@ export type FoundSupply = {
   own: boolean;
 };
 
+/** Ouvrage prêt pour une ligne de devis. */
+export type QuoteReadyWork = Pick<
+  ChatWork,
+  "designation" | "unit" | "unitPriceCents" | "origin"
+> & {
+  description: string | null;
+  lineType: string | null;
+  /** Déboursé d'une unité ; null si un temps ou un prix d'achat manque. */
+  unitCostCents: number | null;
+  /** Ouvrage de sa bibliothèque, pour garder le lien. */
+  workId: string | null;
+};
+
 /** Tout ce que le chat sait des prix d'une entreprise ; l'évaluation en donne un faux. */
 export type LibraryData = {
   settings: Pick<LibrarySettings, "hourCostCents" | "hourPriceCents">;
@@ -55,6 +68,8 @@ export type LibraryData = {
   named: (designation: string, unit: DpgfUnit | null) => Promise<ChatWork | null>;
   /** Ouvrage par son code, quel que soit son métier. */
   byCode: (code: string) => Promise<ChatWork | null>;
+  /** Le même, prêt pour une ligne de devis : texte lu par le client et coût privé. */
+  forQuote: (code: string) => Promise<QuoteReadyWork | null>;
   supplies: (text: string) => Promise<FoundSupply[]>;
 };
 
@@ -357,6 +372,35 @@ export async function loadLibraryData(
       admin.from("trades").select("code").eq("active", true).order("sort_order"),
     ).then(({ data }) => [...(data ?? []).map((t) => t.code as string), COMMON_TRADE]));
 
+  async function byCode(code: string): Promise<ChatWork | null> {
+    if (code.startsWith("d_")) {
+      const line = history.find(
+        (h) => quoteWork(h.designation, h.unit, h.unitPriceHtCents).code === code,
+      );
+      return line ? quoteWork(line.designation, line.unit, line.unitPriceHtCents) : null;
+    }
+    const own = ownWorks.find((w) => w.code === code);
+    if (own) return (await detailed([own]))[0] ?? null;
+    for (const catalogue of await menaoCatalogues(admin, await everyTrade())) {
+      const work = menaoWork(catalogue, code);
+      if (work) return work;
+    }
+    return null;
+  }
+
+  /** Déboursé d'une unité ; null si un temps ou un prix d'achat manque. */
+  function costOf(work: ChatWork): number | null {
+    const { hoursMilli, parts } = work;
+    if (hoursMilli === null) return null;
+    if (hoursMilli > 0 && settings.hourCostCents === null) return null;
+    if (parts.some((p) => p.unitPriceCents === null)) return null;
+    return Math.round(
+      (hoursMilli * (settings.hourCostCents ?? 0) +
+        parts.reduce((sum, p) => sum + p.quantityMilli * (p.unitPriceCents ?? 0), 0)) /
+        1000,
+    );
+  }
+
   let openSupplies: Promise<WorkIndex<Catalogue["supplies"][number]>> | null = null;
 
   return {
@@ -396,20 +440,26 @@ export async function loadLibraryData(
       }
       return null;
     },
-    byCode: async (code) => {
-      if (code.startsWith("d_")) {
-        const line = history.find(
-          (h) => quoteWork(h.designation, h.unit, h.unitPriceHtCents).code === code,
-        );
-        return line ? quoteWork(line.designation, line.unit, line.unitPriceHtCents) : null;
-      }
+    byCode,
+    forQuote: async (code) => {
+      const work = await byCode(code);
+      if (!work) return null;
       const own = ownWorks.find((w) => w.code === code);
-      if (own) return (await detailed([own]))[0] ?? null;
-      for (const catalogue of await menaoCatalogues(admin, await everyTrade())) {
-        const work = menaoWork(catalogue, code);
-        if (work) return work;
-      }
-      return null;
+      const menao = work.trade
+        ? (await menaoCatalogues(admin, await everyTrade()))
+            .flatMap((c) => c.works)
+            .find((w) => w.code === code)
+        : null;
+      return {
+        designation: work.designation,
+        description: own?.description ?? menao?.description ?? null,
+        unit: work.unit,
+        lineType: own?.lineType ?? null,
+        unitPriceCents: work.unitPriceCents,
+        unitCostCents: costOf(work),
+        workId: own?.id ?? null,
+        origin: work.origin,
+      };
     },
     supplies: async (text) => {
       const found = searchWorks(supplyIndex, text, MAX_SUPPLIES).map(({ row }) => ({

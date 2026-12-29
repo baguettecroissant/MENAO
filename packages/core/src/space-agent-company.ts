@@ -10,7 +10,8 @@ import { tenderGaps, type TenderLineAmounts, tenderTotals } from "./dpgf-totals"
 import { daysUntil } from "./expiry";
 import { parisToday } from "./project";
 import { lineTotalHtCents } from "./quote";
-import { agentDay, agentEuros } from "./space-agent-actions";
+import { agentEuros } from "./agent-quote";
+import { agentDay } from "./space-agent-actions";
 import type { AgentRefs } from "./space-agent-tools";
 import {
   sortTenders,
@@ -206,6 +207,8 @@ export type AgentPrice = {
   /** Heures de pose d'une unité. */
   hours: number | null;
   origin: string;
+  /** Pour reprendre cet ouvrage dans un devis. */
+  code?: string;
 };
 export type AgentSupply = {
   designation: string;
@@ -251,6 +254,7 @@ export function agentPriceText(input: {
                   ).replace(/^(?=.)/, `${times}${unit ? ` ${unit}` : ""} : `)
                 : null,
               p.origin,
+              p.code ? `code ${p.code}` : null,
             ])}`;
           })
           .join("\n")}`

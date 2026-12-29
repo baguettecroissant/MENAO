@@ -6,9 +6,9 @@ import { addDays, agendaItemsFrom, type HoursRange } from "../../../packages/cor
 import { addressWithPlace, parisLocalToDate } from "../../../packages/core/src/appointment.ts";
 import { parseMoneyOverview } from "../../../packages/core/src/money-overview.ts";
 import { callTranscriptText, parseCallTurns } from "../../../packages/core/src/secretary-calls.ts";
+import { agentEuros, agentQuoteText } from "../../../packages/core/src/agent-quote.ts";
 import {
   agentDate,
-  agentEuros,
   agentInstant,
   type AgentBook,
   type AgentChantier,
@@ -36,7 +36,17 @@ import {
   type AgentRefs,
 } from "../../../packages/core/src/space-agent-tools.ts";
 import { parseChantierTeam, teamCan, type TeamPosition } from "../../../packages/core/src/team.ts";
+import { type LibraryData, loadLibraryData } from "../plan-chat/library.ts";
 import { priceReader, readCompany, readProfits, readTender, readTenders } from "./company.ts";
+import {
+  INVOICE_COLUMNS,
+  invoiceLine,
+  type Learned,
+  moneyDesk,
+  QUOTE_COLUMNS,
+  quoteOf,
+  refreshWorkPrices,
+} from "./money.ts";
 import type { AgentThread } from "./session.ts";
 
 type Row = Record<string, unknown>;
@@ -87,6 +97,10 @@ export type AgentAccount = {
   titleOf(kind: AgentRefKind, id: string): string | null;
   /** Où aller pour un chantier : rue et commune. */
   addressOf(chantierId: string): string | null;
+  /** Relit ce qu'un geste d'argent ou de réglage doit savoir, juste avant de le préparer. */
+  ready(call: AgentCall): Promise<void>;
+  /** Un geste vient d'être fait ou défait : ce qu'il a créé entre au carnet, son repère est rendu. */
+  learn(action: Learned, made?: Row | null): Promise<string | null>;
 };
 
 export async function loadAccount(input: {
@@ -158,7 +172,10 @@ export async function loadAccount(input: {
     can("money") ? readTenders(asUser) : [],
   ]);
   const dossiers = new Map(tenders.map((t) => [t.id, t]));
-  const priceOf = priceReader(input.admin, asUser, artisanId);
+  let shelf: Promise<LibraryData> | null = null;
+  const library = () => (shelf ??= loadLibraryData(input.admin, asUser, artisanId, []));
+  const priceOf = priceReader(library);
+  const desk = moneyDesk({ asUser, artisanId, book, refs, library });
 
   // Carnet des choses connues : chantiers d'abord, le reste s'y rattache.
   const people = new Map(rows(clients).map((c) => [String(c.client_id), c]));
@@ -173,9 +190,11 @@ export async function loadAccount(input: {
       id,
       title: s(c.title) ?? "Chantier",
       client: [s(c.client_first_name), s(c.client_last_name)].filter(Boolean).join(" ") || null,
+      clientId: c.origin === "client" ? s(c.client_id) : null,
       origin: c.origin === "client" ? "client" : "menao",
       status: String(c.status),
       phone: s(people.get(String(c.client_id))?.phone),
+      email: s(people.get(String(c.client_id))?.email),
       place: [s(c.code_postal), s(c.ville_nom)].filter(Boolean).join(" ") || null,
       address: s(c.adresse),
       visit: at
@@ -203,7 +222,7 @@ export async function loadAccount(input: {
     });
   }
   for (const c of rows(clients)) {
-    if (c.archived !== true) {
+    if (c.archived !== true && c.origin !== "menao") {
       book.clients.set(String(c.client_id), {
         id: String(c.client_id),
         name: s(c.display_name) ?? "Client",
@@ -221,7 +240,18 @@ export async function loadAccount(input: {
     chantierId: o.chantierId,
     tranche: o.kind,
     cents: o.amountCents,
+    avenantId: o.amendmentId ?? null,
   }));
+  for (const i of overview?.openInvoices ?? []) {
+    book.factures.set(i.invoiceId, {
+      id: i.invoiceId,
+      numero: i.numero,
+      kind: i.kind,
+      client: i.client,
+      totalTtcCents: i.amountCents,
+      dueCents: i.amountCents,
+    });
+  }
   for (const r of input.thread.rappels ?? [])
     book.rappels.set(String(r.id), { text: String(r.texte), at: String(r.le) });
   for (const m of input.thread.memoire ?? []) book.memoire.set(String(m.id), String(m.texte));
@@ -411,48 +441,74 @@ export async function loadAccount(input: {
       case "voir_chantier": {
         const c = chantierOf(call);
         if (!c) return unknown("chantier");
-        const [detail, days, notes, messages, quoteRows, paid, dictation, profits, team] =
-          await Promise.all([
-            asUser.rpc("artisan_chantier_detail", { p_chantier_id: c.id }),
-            asUser
-              .from("chantier_work_slots")
-              .select("starts_at, ends_at")
-              .eq("chantier_id", c.id)
-              .order("starts_at")
-              .limit(60),
-            asUser
-              .from("chantier_notes")
-              .select("body, created_at")
-              .eq("chantier_id", c.id)
-              .order("created_at", { ascending: false })
-              .limit(10),
-            talk(c.id, 8),
-            can("money")
-              ? asUser
-                  .from("quotes")
-                  .select(
-                    "id, status, numero, version, total_ht_cents, total_ttc_cents, sent_at, signed_at, valid_until, start_date, duration_days, client_message, quote_lines(position, section, designation, quantity_milli, unit, unit_label, unit_price_ht_cents, is_option)",
-                  )
-                  .eq("chantier_id", c.id)
-                  .order("version", { ascending: false })
-                  .limit(2)
-              : nothing,
-            can("money")
-              ? asUser
-                  .from("payments")
-                  .select("kind, status, amount_cents, paid_at, method")
-                  .eq("chantier_id", c.id)
-              : nothing,
-            can("money")
-              ? asUser
-                  .from("quote_dictations")
-                  .select("transcript")
-                  .eq("chantier_id", c.id)
-                  .maybeSingle()
-              : nothing,
-            can("money") ? readProfits(asUser, c.id) : [],
-            can("assignChantiers") ? asUser.rpc("chantier_team", { p_chantier_id: c.id }) : nothing,
-          ]);
+        const [
+          detail,
+          days,
+          notes,
+          messages,
+          quoteRows,
+          paid,
+          dictation,
+          profits,
+          team,
+          amendments,
+          bills,
+        ] = await Promise.all([
+          asUser.rpc("artisan_chantier_detail", { p_chantier_id: c.id }),
+          asUser
+            .from("chantier_work_slots")
+            .select("starts_at, ends_at")
+            .eq("chantier_id", c.id)
+            .order("starts_at")
+            .limit(60),
+          asUser
+            .from("chantier_notes")
+            .select("body, created_at")
+            .eq("chantier_id", c.id)
+            .order("created_at", { ascending: false })
+            .limit(10),
+          talk(c.id, 8),
+          can("money")
+            ? asUser
+                .from("quotes")
+                .select(
+                  `${QUOTE_COLUMNS}, numero, version, total_ht_cents, total_ttc_cents, sent_at, signed_at, valid_until, client_message`,
+                )
+                .eq("chantier_id", c.id)
+                .order("version", { ascending: false })
+                .limit(2)
+            : nothing,
+          can("money")
+            ? asUser
+                .from("payments")
+                .select("kind, status, amount_cents, paid_at, method")
+                .eq("chantier_id", c.id)
+            : nothing,
+          can("money")
+            ? asUser
+                .from("quote_dictations")
+                .select("transcript")
+                .eq("chantier_id", c.id)
+                .maybeSingle()
+            : nothing,
+          can("money") ? readProfits(asUser, c.id) : [],
+          can("assignChantiers") ? asUser.rpc("chantier_team", { p_chantier_id: c.id }) : nothing,
+          can("money")
+            ? asUser
+                .from("quote_amendments")
+                .select("number, status, total_ttc_cents")
+                .eq("chantier_id", c.id)
+                .order("number")
+            : nothing,
+          can("money")
+            ? asUser
+                .from("invoices")
+                .select(INVOICE_COLUMNS)
+                .eq("chantier_id", c.id)
+                .order("issued_on")
+                .limit(30)
+            : nothing,
+        ]);
         if (detail.error || !detail.data) return unknown("chantier");
         const raw = detail.data as {
           client?: { phone?: unknown };
@@ -468,20 +524,10 @@ export async function loadAccount(input: {
         }
         c.team = crew.filter((m) => m.assigned).map((m) => m.userId);
         const lines = rows(quoteRows).map((q, at) => {
-          const items = ((q.quote_lines ?? []) as Row[]).sort(
-            (a, b) => Number(a.position) - Number(b.position),
-          );
+          const quote = quoteOf(q);
           return [
-            `Devis ${s(q.numero) ?? "sans numéro"} [${refs.ref("devis", String(q.id))}], ${agentSaid(q.status)}, ${agentEuros(Number(q.total_ht_cents))} HT, ${agentEuros(Number(q.total_ttc_cents))} TTC${s(q.sent_at) ? `, envoyé ${agentInstant(String(q.sent_at))}` : ""}${s(q.signed_at) ? `, signé ${agentInstant(String(q.signed_at))}` : ""}${s(q.client_message) ? `, message du client : « ${s(q.client_message)} »` : ""}`,
-            ...(at === 0
-              ? items
-                  .slice(0, 40)
-                  .map(
-                    (l) =>
-                      `  - ${l.designation} : ${Number(l.quantity_milli) / 1000} ${s(l.unit_label) ?? l.unit} à ${agentEuros(Number(l.unit_price_ht_cents))} HT${l.is_option ? " (option)" : ""}`,
-                  )
-              : []),
-            ...(at === 0 && items.length > 40 ? [`  (${items.length - 40} autres lignes)`] : []),
+            `Devis ${s(q.numero) ?? "sans numéro"} [${refs.ref("devis", String(q.id))}], ${agentSaid(q.status)}, ${agentEuros(Number(q.total_ht_cents))} HT, ${agentEuros(Number(q.total_ttc_cents))} TTC${s(q.sent_at) ? `, envoyé ${agentInstant(String(q.sent_at))}` : ""}${s(q.signed_at) ? `, signé ${agentInstant(String(q.signed_at))}` : ""}${q.status === "envoye" && s(q.valid_until) ? `, valable jusqu'au ${String(q.valid_until)}` : ""}${s(q.client_message) ? `, message du client : « ${s(q.client_message)} »` : ""}`,
+            ...(at === 0 && quote.lines.length ? [agentQuoteText(quote)] : []),
           ].join("\n");
         });
         return {
@@ -496,6 +542,19 @@ export async function loadAccount(input: {
                       `${agentSaid(p.kind)} ${agentEuros(Number(p.amount_cents))}, ${agentSaid(p.status)}${s(p.paid_at) ? ` ${agentInstant(String(p.paid_at))}` : ""}`,
                   )
                   .join(" ; ")}`
+              : null,
+            rows(amendments).length
+              ? `Avenants : ${rows(amendments)
+                  .map(
+                    (a) =>
+                      `n° ${a.number} ${a.status === "brouillon" ? "en préparation" : agentSaid(a.status)}, ${agentEuros(Number(a.total_ttc_cents))} TTC`,
+                  )
+                  .join(" ; ")}`
+              : null,
+            rows(bills).length
+              ? `Factures :\n${rows(bills)
+                  .map((i) => invoiceLine(i, book, refs))
+                  .join("\n")}`
               : null,
             profits[0] ? `Rentabilité : ${profits[0].text}.` : null,
             crew.length
@@ -553,9 +612,7 @@ export async function loadAccount(input: {
           can("money")
             ? asUser
                 .from("invoices")
-                .select(
-                  "numero, kind, total_ttc_cents, issued_on, paid_on, payment_id, chantier_id, client_id",
-                )
+                .select(INVOICE_COLUMNS)
                 .eq("artisan_id", artisanId)
                 .order("issued_on", { ascending: false })
                 .limit(300)
@@ -634,15 +691,7 @@ export async function loadAccount(input: {
                   `- [${refs.ref("demande", d.id)}] ${d.title} | ${d.client ?? ""} | ${agentSaid(d.status)}`,
               ),
           ],
-          [
-            "Factures",
-            bills
-              .slice(0, 10)
-              .map(
-                (i) =>
-                  `- ${i.numero} (${agentSaid(i.kind)}) | ${agentEuros(Number(i.total_ttc_cents))} TTC | ${i.issued_on} | ${s(i.paid_on) ? `réglée le ${i.paid_on}` : s(i.payment_id) ? "réglée" : "règlement non noté"} | ${book.chantiers.get(String(i.chantier_id))?.title ?? ""}`,
-              ),
-          ],
+          ["Factures", bills.slice(0, 10).map((i) => invoiceLine(i, book, refs))],
           [
             `Dépenses, ${agentEuros(spent.reduce((sum, e) => sum + (n(e.total_ttc_cents) ?? 0), 0))} TTC en tout`,
             spent
@@ -741,7 +790,7 @@ export async function loadAccount(input: {
         const [invoices, expenses, profits] = await Promise.all([
           asUser
             .from("invoices")
-            .select("numero, kind, total_ttc_cents, issued_on, due_on, paid_on, chantier_id")
+            .select(INVOICE_COLUMNS)
             .eq("artisan_id", artisanId)
             .order("issued_on", { ascending: false })
             .limit(12),
@@ -777,10 +826,7 @@ export async function loadAccount(input: {
               : null,
             `Dernières factures :\n${
               rows(invoices)
-                .map(
-                  (i) =>
-                    `- ${i.numero} (${agentSaid(i.kind)}) | ${agentEuros(Number(i.total_ttc_cents))} TTC | ${i.issued_on} | ${site(i.chantier_id)?.client ?? ""} ${site(i.chantier_id)?.title ?? ""}`,
-                )
+                .map((i) => invoiceLine(i, book, refs))
                 .join("\n") || "aucune"
             }`,
             `Dernières dépenses :\n${
@@ -902,9 +948,22 @@ export async function loadAccount(input: {
     }
   }
 
+  async function learn(action: Learned, made: Row | null = null) {
+    // Prix ou prix de l'heure changé : la bibliothèque se relit.
+    if (action.kind === "ouvrage" || action.kind === "reglages_devis") {
+      if (action.kind === "reglages_devis" && "prix_heure_cents" in action.args) {
+        await refreshWorkPrices(asUser, artisanId);
+      }
+      shelf = null;
+    }
+    return desk.learn(action, made);
+  }
+
   return {
     book,
     refs,
+    ready: desk.ready,
+    learn,
     situation: agentSituationText(situation, book, refs),
     read,
     addressOf: (id) => {
@@ -920,6 +979,8 @@ export async function loadAccount(input: {
             ? (book.appels.get(id)?.caller ?? null)
             : kind === "appel_offres"
               ? (dossiers.get(id)?.name ?? null)
-              : null,
+              : kind === "facture"
+                ? (book.factures.get(id)?.numero ?? null)
+                : null,
   };
 }

@@ -1,0 +1,413 @@
+import { describe, expect, it } from "vitest";
+import {
+  agentAmendmentLines,
+  agentAmendmentTable,
+  type AgentQuoteDraft,
+  type AgentQuoteFacts,
+  type AgentQuoteWork,
+  agentInvoiceLines,
+  agentQuoteRows,
+  agentQuoteText,
+  agentQuoteTotals,
+  agentTable,
+  agentTableDetails,
+  agentUnpriced,
+  emptyAgentQuote,
+  spokenNumbers,
+  writeAgentQuote,
+} from "../src/index";
+
+const nb = (text: string) => text.replace(/[\u00a0\u202f]/g, " ");
+const WORKS = new Map<string, AgentQuoteWork>([
+  [
+    "b_wc",
+    {
+      designation: "Pose d'un WC suspendu",
+      description: "Bâti-support, cuvette et plaque",
+      unit: "u",
+      type: "autre",
+      unitPriceCents: 65_000,
+      unitCostCents: 31_000,
+      workId: "w1",
+      origin: "bibliotheque",
+    },
+  ],
+  [
+    "mac_beton",
+    {
+      designation: "Béton coulé en place",
+      description: null,
+      unit: "m3",
+      type: "autre",
+      unitPriceCents: null,
+      unitCostCents: null,
+      workId: null,
+      origin: "menao",
+    },
+  ],
+  [
+    "heure",
+    {
+      designation: "Main-d'œuvre",
+      description: null,
+      unit: "h",
+      type: "main_oeuvre",
+      unitPriceCents: 5500,
+      unitCostCents: null,
+      workId: null,
+      origin: "reglages",
+    },
+  ],
+]);
+const facts = (said = "", extra: Partial<AgentQuoteFacts> = {}): AgentQuoteFacts => ({
+  works: WORKS,
+  vat: { liable: true, proposedBp: null },
+  said: new Set(spokenNumbers(said)),
+  ...extra,
+});
+const write = (
+  input: Record<string, unknown>,
+  said = "",
+  start: AgentQuoteDraft = emptyAgentQuote(),
+  extra?: Partial<AgentQuoteFacts>,
+) => writeAgentQuote(input, start, facts(said, extra));
+const refused = (...args: Parameters<typeof write>): string => {
+  try {
+    write(...args);
+  } catch (error) {
+    return nb((error as Error).message);
+  }
+  throw new Error("accepté");
+};
+
+/** Trois lignes déjà écrites : 1 000 €, 2 × 200 €, 10 m² × 30 €, TVA 20 %. */
+const three = () =>
+  write(
+    {
+      tva: 20,
+      ajouter: [
+        { designation: "Démolition du mur", unite: "forfait", prix: 1000, partie: "Démolition" },
+        { designation: "Évacuation", quantite: 2, unite: "u", prix: 200, partie: "Démolition" },
+        { designation: "Enduit", quantite: 10, unite: "m2", prix: 30, partie: "Finitions" },
+      ],
+    },
+    "1000 euros, 2 fois 200, 10 m² à 30",
+  ).draft;
+
+describe("devis écrit par Manon (F-458)", () => {
+  it("écrit tout un descriptif sans prix : chaque ligne reste à chiffrer", () => {
+    const { draft, changes, remarks } = write(
+      {
+        ajouter: [
+          { designation: "Démolition du mur existant", unite: "forfait" },
+          { designation: "Fondation", quantite: "20 x 0,8 x 0,4", unite: "m3" },
+          { designation: "Remblai et nettoyage", unite: "forfait" },
+        ],
+      },
+      "une fondation de 20 mètres par 0,80 et 0,40",
+    );
+    expect(draft.lines.map((l) => [l.designation, l.quantityMilli, l.unitPriceHtCents])).toEqual([
+      ["Démolition du mur existant", 1000, 0],
+      ["Fondation", 6400, 0],
+      ["Remblai et nettoyage", 1000, 0],
+    ]);
+    expect(agentUnpriced(draft.lines)).toEqual([1, 2, 3]);
+    expect(draft.lines[1]?.origin).toMatchObject({
+      source: "a_chiffrer",
+      estimated: false,
+      quantityNote: "20 × 0,8 × 0,4",
+    });
+    expect(changes).toEqual(["3 lignes ajoutées"]);
+    expect(remarks).toEqual([]);
+  });
+
+  it("pose ensuite les prix dits, et calcule les totaux", () => {
+    const start = write({
+      ajouter: [
+        { designation: "Démolition", unite: "forfait" },
+        { designation: "Béton", quantite: 6.4, unite: "m3" },
+      ],
+    }).draft;
+    const { draft } = write(
+      {
+        tva: 10,
+        modifier: [
+          { ligne: 1, prix: 1200 },
+          { ligne: 2, prix: 185 },
+        ],
+      },
+      "la démolition à douze cents euros et le béton à cent quatre-vingt-cinq du mètre cube, en TVA à 10",
+      start,
+    );
+    expect(agentUnpriced(draft.lines)).toEqual([]);
+    expect(draft.lines[1]).toMatchObject({ quantityMilli: 6400, unitPriceHtCents: 18_500 });
+    expect(draft.lines[1]?.origin?.verified).toBe(true);
+    expect(agentQuoteTotals(draft)).toMatchObject({
+      totalHtCents: 238_400,
+      totalTtcCents: 262_240,
+    });
+  });
+
+  it("ne pose jamais un prix que personne n'a dit", () => {
+    const { draft, remarks } = write(
+      { ajouter: [{ designation: "Peinture", quantite: 20, unite: "m2", prix: 28 }] },
+      "peinture de 20 m²",
+    );
+    expect(draft.lines[0]).toMatchObject({ unitPriceHtCents: 0, quantityMilli: 20_000 });
+    expect(agentUnpriced(draft.lines)).toEqual([1]);
+    expect(nb(remarks.join())).toContain("le prix 28 € n'a été dit par personne");
+    // Une ligne déjà chiffrée garde son prix.
+    const kept = write({ modifier: [{ ligne: 1, prix: 1300 }] }, "", three());
+    expect(kept.draft.lines[0]?.unitPriceHtCents).toBe(100_000);
+    expect(kept.remarks).toHaveLength(1);
+  });
+
+  it("prix TTC, total de ligne et total qui ne se divise pas", () => {
+    const { draft } = write(
+      {
+        tva: 20,
+        ajouter: [
+          {
+            designation: "Chauffe-eau",
+            unite: "u",
+            quantite: 1,
+            prix: 1200,
+            prix_est: "unitaire_ttc",
+          },
+          { designation: "Portes", unite: "u", quantite: 4, prix: 800, prix_est: "total_ht" },
+          { designation: "Radiateurs", unite: "u", quantite: 3, prix: 1000, prix_est: "total_ht" },
+          { designation: "Vasque", unite: "u", quantite: 2, prix: 600, prix_est: "total_ttc" },
+        ],
+      },
+      "1200 TTC le chauffe-eau, 4 portes 800 en tout, 3 radiateurs 1000 en tout, 2 vasques 600 TTC",
+    );
+    expect(draft.lines.map((l) => [l.quantityMilli, l.unit, l.unitPriceHtCents])).toEqual([
+      [1000, "u", 100_000],
+      [4000, "u", 20_000],
+      [1000, "forfait", 100_000],
+      [2000, "u", 25_000],
+    ]);
+    expect(draft.lines[2]?.description).toBe("Quantité : 3");
+  });
+
+  it("prend le prix d'un ouvrage par son code, avec son coût privé", () => {
+    const { draft, remarks } = write(
+      {
+        ajouter: [
+          { code: "b_wc", quantite: 2 },
+          { code: "heure", quantite: 12, designation: "Dépose de l'ancienne salle de bain" },
+          { code: "mac_beton", quantite: 3 },
+        ],
+      },
+      "deux WC suspendus, douze heures de dépose, 3 m³ de béton",
+    );
+    expect(draft.lines[0]).toMatchObject({
+      designation: "Pose d'un WC suspendu",
+      description: "Bâti-support, cuvette et plaque",
+      unitPriceHtCents: 65_000,
+      unitCostCents: 31_000,
+      workId: "w1",
+      origin: { source: "bibliotheque" },
+    });
+    expect(draft.lines[1]).toMatchObject({
+      type: "main_oeuvre",
+      unit: "h",
+      unitPriceHtCents: 5500,
+      origin: { source: "reglages" },
+    });
+    expect(agentUnpriced(draft.lines)).toEqual([3]);
+    expect(remarks.join()).toContain("n'a pas de prix de vente");
+    expect(refused({ ajouter: [{ code: "zz" }] })).toContain("reprends celui de trouver_prix");
+    expect(refused({ ajouter: [{ code: "b_wc", unite: "m2" }] })).toContain("pas en m²");
+  });
+
+  it("signale une quantité supposée", () => {
+    const { draft, remarks } = write({
+      ajouter: [{ designation: "Carrelage", quantite: 12, unite: "m2" }],
+    });
+    expect(draft.lines[0]?.origin?.estimated).toBe(true);
+    expect(remarks[0]).toContain("à lui faire vérifier");
+    // Dite en centimètres, écrite en mètres : c'est bien la sienne.
+    const mur = write(
+      { ajouter: [{ designation: "Mur", quantite: "2,5 x 0,25", unite: "m2" }] },
+      "un mur de 2 m 50 sur 25 centimètres",
+    );
+    expect(mur.remarks).toEqual([]);
+  });
+
+  it("change, retire et range les lignes", () => {
+    const { draft, changes } = write(
+      {
+        modifier: [{ ligne: 3, quantite: 12, option: true }],
+        retirer: [2],
+        ajouter: [
+          { designation: "Mise en décharge", unite: "forfait", prix: 150, partie: "demolition" },
+          { designation: "Protection", unite: "forfait", prix: 90, apres_ligne: 3 },
+        ],
+      },
+      "12 m², 150 et 90 euros",
+      three(),
+    );
+    expect(draft.lines.map((l) => [l.designation, l.section])).toEqual([
+      ["Démolition du mur", "Démolition"],
+      ["Mise en décharge", "Démolition"],
+      ["Enduit", "Finitions"],
+      ["Protection", "Finitions"],
+    ]);
+    expect(draft.lines[2]).toMatchObject({ quantityMilli: 12_000, isOption: true });
+    expect(changes).toEqual(["1 ligne changée", "1 ligne retirée", "2 lignes ajoutées"]);
+    expect(refused({ retirer: [9] }, "", three())).toContain(
+      "pas de ligne 9 ; le devis en compte 3",
+    );
+    expect(refused({ retirer: [1, 2, 3] }, "", three())).toContain("n'aurait plus aucune ligne");
+  });
+
+  it("recommence tout le devis", () => {
+    const { draft, changes } = write(
+      { recommencer: true, ajouter: [{ designation: "Terrasse", unite: "m2", quantite: 30 }] },
+      "30 m²",
+      three(),
+    );
+    expect(draft.lines).toHaveLength(1);
+    expect(changes).toEqual(["lignes d'avant retirées", "1 ligne ajoutée"]);
+  });
+
+  it("s'arrête à 200 lignes, et le dit", () => {
+    const ajouter = Array.from({ length: 200 }, (_, at) => ({ designation: `Poste ${at + 1}` }));
+    expect(write({ ajouter }).draft.lines).toHaveLength(200);
+    expect(refused({ ajouter: [...ajouter, { designation: "De trop" }] })).toContain("200 lignes");
+  });
+
+  it("passe tout le devis à un autre taux", () => {
+    const { draft, changes } = write({ tva: 10 }, "", three());
+    expect(draft.lines.every((l) => l.vatRateBp === 1000)).toBe(true);
+    expect(changes).toEqual(["TVA à 10 %"]);
+    expect(refused({ tva: 19 }, "", three())).toBe("tva : 5,5, 10 ou 20");
+  });
+
+  it("remise : pourcentage, montant, total voulu, retrait", () => {
+    const start = three();
+    expect(agentQuoteTotals(start)).toMatchObject({
+      totalHtCents: 170_000,
+      totalTtcCents: 204_000,
+    });
+    const percent = write({ remise: { pourcent: 5 } }, "5 %", start);
+    expect(agentQuoteTotals(percent.draft).totalHtCents).toBe(161_500);
+    expect(nb(percent.changes.join())).toBe("remise de 5 %");
+    const amount = write({ remise: { euros_ht: 100 } }, "cent euros", start);
+    expect(agentQuoteTotals(amount.draft).totalHtCents).toBe(160_000);
+    const round = write({ remise: { total_ttc: 2000 } }, "fais-lui à deux mille tout rond", start);
+    expect(agentQuoteTotals(round.draft).totalTtcCents).toBe(200_000);
+    const none = write({ remise: { pourcent: 0 } }, "", percent.draft);
+    expect(agentQuoteTotals(none.draft).totalHtCents).toBe(170_000);
+    expect(none.changes).toEqual(["remise retirée"]);
+    expect(refused({ remise: { pourcent: 7 } }, "", start)).toContain("n'a pas été dit");
+    expect(refused({ remise: { total_ttc: 3000 } }, "3000", start)).toContain("déjà à 2 040 €");
+  });
+
+  it("augmente tous les prix, ou quelques-uns", () => {
+    const all = write({ ajuster_prix: { pourcent: 10 } }, "10 %", three());
+    expect(all.draft.lines.map((l) => l.unitPriceHtCents)).toEqual([110_000, 22_000, 3300]);
+    const one = write({ ajuster_prix: { pourcent: -10, lignes: [1] } }, "dix pour cent", three());
+    expect(one.draft.lines.map((l) => l.unitPriceHtCents)).toEqual([90_000, 20_000, 3000]);
+    expect(nb(one.changes.join())).toBe("prix baissés de 10 %");
+  });
+
+  it("note, offert, et rien à faire", () => {
+    const { draft } = write(
+      { note: "Accès par le jardin.", modifier: [{ ligne: 2, offert: true }] },
+      "",
+      three(),
+    );
+    expect(draft.note).toBe("Accès par le jardin.");
+    expect(agentUnpriced(draft.lines)).toEqual([]);
+    expect(agentTable(draft.lines).lignes[1]?.total).toBe("offert");
+    expect(refused({}, "", three())).toContain("rien à écrire");
+    expect(refused({ ajouter: [{ designation: "x", option: true }] })).toContain("pas en option");
+  });
+
+  it("franchise de TVA : aucun taux, total net", () => {
+    const vat = { vat: { liable: false, proposedBp: null } };
+    const { draft } = write(
+      { ajouter: [{ designation: "Taille de haie", unite: "forfait", prix: 300 }] },
+      "300 euros",
+      emptyAgentQuote(),
+      vat,
+    );
+    expect(draft.lines[0]?.vatRateBp).toBe(0);
+    expect(agentTable(draft.lines).totaux.at(-1)?.nom).toBe("Total net (TVA non applicable)");
+    expect(refused({ tva: 20 }, "", draft, vat)).toContain("franchise");
+  });
+
+  it("se relit ligne par ligne, avec ce qui reste à chiffrer", () => {
+    const { draft } = write({ ajouter: [{ designation: "Bâche", unite: "forfait" }] }, "", three());
+    const text = nb(agentQuoteText(draft));
+    expect(text).toContain(
+      "Démolition :\n1. Démolition du mur | 1 forfait | 1 000 € HT, total 1 000 € HT | TVA 20 %",
+    );
+    expect(text).toContain("4. Bâche | 1 forfait | À CHIFFRER");
+    expect(text).toContain("Total TTC : 2 040 €");
+    expect(text).toContain("Sans prix, l'envoi attend : lignes 4.");
+    const table = agentTable(draft.lines);
+    expect(table.a_chiffrer).toBe(1);
+    expect(agentTableDetails(table, 4).map(nb)).toEqual([
+      "4 lignes, 2 040 € TTC",
+      "1 ligne à chiffrer",
+    ]);
+  });
+
+  it("donne à la base les lignes et les coûts qu'elle attend", () => {
+    const { draft } = write({ ajouter: [{ code: "b_wc", quantite: 1 }] });
+    const { lignes, couts } = agentQuoteRows(draft.lines);
+    expect(lignes[0]).toEqual({
+      type: "autre",
+      designation: "Pose d'un WC suspendu",
+      description: "Bâti-support, cuvette et plaque",
+      quantityMilli: 1000,
+      unit: "u",
+      unitPriceHtCents: 65_000,
+      vatRateBp: 2000,
+    });
+    expect(couts[0]).toMatchObject({ position: 1, unitCostCents: 31_000, workId: "w1" });
+  });
+});
+
+describe("facture et avenant écrits par Manon (F-458)", () => {
+  it("une facture n'a que des lignes chiffrées", () => {
+    const said = facts("un dépannage à 180 euros et 2 joints à 15");
+    const { lines } = agentInvoiceLines(
+      [
+        { designation: "Dépannage", unite: "forfait", prix: 180 },
+        { designation: "Joint", quantite: 2, unite: "u", prix: 15 },
+      ],
+      said,
+    );
+    expect(lines.map((l) => l.unitPriceHtCents)).toEqual([18_000, 1500]);
+    expect(() => agentInvoiceLines([{ designation: "Dépannage" }], said)).toThrow("manque un prix");
+    expect(() => agentInvoiceLines([], said)).toThrow("de 1 à 100");
+  });
+
+  it("un avenant ajoute et retire des travaux du devis signé", () => {
+    const signed = three().lines.map((l, at) => ({ ...l, id: `l${at + 1}` }));
+    const { lines } = agentAmendmentLines(
+      {
+        en_plus: [{ designation: "Seconde couche", quantite: 10, unite: "m2", prix: 12 }],
+        en_moins: [{ ligne: 2, quantite: 1 }],
+      },
+      signed,
+      facts("10 m² à 12 euros"),
+    );
+    expect(lines.map((l) => [l.direction, l.quoteLineId, l.quantityMilli])).toEqual([
+      ["plus", null, 10_000],
+      ["moins", "l2", 1000],
+    ]);
+    const table = agentAmendmentTable(lines);
+    expect(table.totaux.map((t) => nb(t.valeur))).toEqual(["- 80 €", "- 96 €"]);
+    expect(() => agentAmendmentLines({ en_moins: [{ ligne: 7 }] }, signed, facts())).toThrow(
+      "pas de ligne 7",
+    );
+    expect(() =>
+      agentAmendmentLines({ en_moins: [{ ligne: 2, quantite: 5 }] }, signed, facts("5")),
+    ).toThrow("compte 2 au plus");
+  });
+});

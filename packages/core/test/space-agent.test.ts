@@ -123,7 +123,9 @@ const C = refs.ref("chantier", ids.martin);
 const L = refs.ref("chantier", ids.leroy);
 const prepare = (tool: string, input: Record<string, unknown>, b = book()) => {
   const parsed = parseAgentCall(tool, input, agentToolsFor("patron"));
-  return parsed.ok ? prepareAgentActions(parsed.call, { book: b, refs, now }) : parsed;
+  return parsed.ok
+    ? prepareAgentActions(parsed.call, { book: b, refs, now, said: new Set(), newId: () => "neuf" })
+    : parsed;
 };
 const one = (tool: string, input: Record<string, unknown>, b?: AgentBook) => {
   const out = prepare(tool, input, b);
@@ -206,7 +208,7 @@ describe("outils ouverts selon la place", () => {
     expect(names("patron")).toContain("voir_argent");
     expect(names("chef")).toContain("bloquer_creneau");
     expect(names("chef")).not.toContain("voir_argent");
-    expect(names("chef")).not.toContain("dicter_devis");
+    expect(names("chef")).not.toContain("ecrire_devis");
     expect(names("chef")).not.toContain("noter_depense");
     expect(names("chef")).toContain("affecter_equipe");
     expect(names("chef")).not.toContain("repondre_avis");
@@ -413,6 +415,10 @@ describe("gestes : ce qui part chez un client attend la confirmation", () => {
       untold,
     );
     expect(one("relancer", { chantier: L, objet: "devis" })).toMatchObject({
+      kind: "relance_devis",
+      args: { devis_id: ids.devis },
+    });
+    expect(one("relancer", { chantier: L, objet: "renvoyer_devis" })).toMatchObject({
       kind: "relancer_devis",
       args: { devis_id: ids.devis },
     });
@@ -507,19 +513,13 @@ describe("gestes : dans l'espace, faits aussitôt", () => {
     expect(days.view.details[0]).toBe("3 jours, du mardi 29 décembre au jeudi 31 décembre");
   });
 
-  it("notes, dictée, rappels, mémoire et secrétaire", () => {
+  it("notes, rappels, mémoire et secrétaire", () => {
     expect(one("noter", { chantier: C, texte: "Code 4512", pour: "equipe" }).kind).toBe(
       "note_chantier",
     );
     expect(one("noter", { chantier: C, texte: "20 m²", pour: "visite" }).kind).toBe("note_visite");
     expect(error("noter", { chantier: L, texte: "20 m²", pour: "visite" })).toContain(
       "aucune visite",
-    );
-    expect(one("dicter_devis", { chantier: C, texte: "Dépose de 20 m²" }).kind).toBe(
-      "dictee_devis",
-    );
-    expect(error("dicter_devis", { chantier: L, texte: "Dépose" })).toContain(
-      "n'attend pas de devis",
     );
     expect(
       one("rappel", { texte: "Commander", date: "2026-12-28", heure: "08:00", chantier: C }).args,

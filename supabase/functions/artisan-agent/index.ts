@@ -3,6 +3,7 @@
 // continue même si la page est quittée ; la réponse attend dans le fil. Quota et droits vérifiés par
 // la base (jeton de la personne). Journal : métriques seules (ai_runs).
 import { createClient } from "@supabase/supabase-js";
+import { spellMenao } from "../../../packages/core/src/menao-name.ts";
 import {
   AGENT_QUESTION_MAX_LENGTH,
   agentConfirms,
@@ -63,7 +64,7 @@ Deno.serve(
       question?: unknown;
       chantierId?: unknown;
     } | null;
-    const question = typeof body?.question === "string" ? body.question.trim() : "";
+    const question = typeof body?.question === "string" ? spellMenao(body.question.trim()) : "";
     if (question.length < 1 || question.length > AGENT_QUESTION_MAX_LENGTH) {
       return json({ status: "invalid" }, 400);
     }
@@ -133,6 +134,7 @@ Deno.serve(
           refs: account.refs,
           known: before.flatMap((m) => m.actions),
           confirmed: agentConfirms(question) ? confirmable(before, now) : new Set<string>(),
+          learn: account.learn,
           onAction: (action) => send({ type: "action", action }),
         });
         const site =
@@ -153,6 +155,10 @@ Deno.serve(
           asked: [before.findLast((m) => m.role === "artisan")?.content, question]
             .filter(Boolean)
             .join("\n"),
+          heard: before.flatMap((m) => [
+            m.content,
+            ...m.actions.flatMap((a) => [...(a.view.details ?? []), a.view.texte ?? ""]),
+          ]),
           now,
           usage,
           act: desk.act,

@@ -14,13 +14,13 @@ import {
   type HoursRange,
 } from "./agenda";
 import { freeRangesOn, placeAgendaItem } from "./agenda-day";
+import { agentEuros } from "./agent-quote";
 import { parisLocalToDate } from "./appointment";
 import { artisanAccountText } from "./artisan-assistant";
 import { daysUntil } from "./expiry";
 import type { MoneyOverview } from "./money-overview";
 import {
   agentDay,
-  agentEuros,
   agentInstant,
   agentTime,
   type AgentBook,
@@ -376,7 +376,7 @@ export function agentSituationText(
         ),
         ...s.money.openInvoices.map(
           (i) =>
-            `- ${join([`facture ${i.numero}`, i.client, i.title, agentEuros(i.amountCents), i.dueOn ? `à régler le ${agentDay(i.dueOn, today.date)}` : null])}`,
+            `- [${refs.ref("facture", i.invoiceId)}] ${join([`facture ${i.numero}`, i.client, i.title, agentEuros(i.amountCents), i.dueOn ? `à régler le ${agentDay(i.dueOn, today.date)}` : null])}`,
         ),
       ]
     : [];

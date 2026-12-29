@@ -15,6 +15,7 @@ import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useSyncExternalStore } from "react";
 import { fr } from "@/i18n/fr";
 import { useExamplesActive } from "./examples";
+import { refreshWorkPrices } from "./library-prices";
 import { emitLiveChange } from "./live-signal";
 import { useSession } from "./session";
 import { supabase } from "./supabase";
@@ -50,7 +51,7 @@ const backend: AgentBackend = {
       async () => !(await supabase.auth.refreshSession()).error,
     );
   },
-  async settle(act, id, text) {
+  async settle(act, { id, kind }, text) {
     const { data, error } = await supabase.rpc(
       act === "run"
         ? "assistant_run_action"
@@ -60,6 +61,8 @@ const backend: AgentBackend = {
       { p_action_id: id, ...(text === undefined ? {} : { p_text: text }) },
     );
     if (error) return { refused: agentRefusal(error) };
+    // Prix de l'heure changé ou remis : les ouvrages calculés avec lui suivent.
+    if (kind === "reglages_devis" && act !== "drop") await refreshWorkPrices();
     return (data ?? {}) as Pick<AgentCard, "status" | "reversible">;
   },
   async edit(id, text) {

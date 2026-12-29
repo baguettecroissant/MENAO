@@ -15,7 +15,7 @@ import {
 import { agentFlat, agentMatches } from "../../../packages/core/src/space-agent-context.ts";
 import type { AgentRefs } from "../../../packages/core/src/space-agent-tools.ts";
 import type { ZoneMode } from "../../../packages/core/src/zone-territories.ts";
-import { type LibraryData, loadLibraryData, ORIGINS } from "../plan-chat/library.ts";
+import { type LibraryData, ORIGINS } from "../plan-chat/library.ts";
 
 type Row = Record<string, unknown>;
 const LINES_PAGE = 1000;
@@ -101,10 +101,9 @@ export async function readTender(
 }
 
 /** Prix d'un ouvrage : les siens d'abord, puis ses anciens devis et la bibliothèque MENAO. */
-export function priceReader(admin: SupabaseClient, asUser: SupabaseClient, artisanId: string) {
-  let loading: Promise<LibraryData> | null = null;
+export function priceReader(load: () => Promise<LibraryData>) {
   return async (text: string, quantity: number | null): Promise<string> => {
-    const library = await (loading ??= loadLibraryData(admin, asUser, artisanId, []));
+    const library = await load();
     const [works, supplies] = await Promise.all([library.find(text, null), library.supplies(text)]);
     return agentPriceText({
       prices: works.slice(0, MAX_PRICES).map((w) => ({
@@ -113,6 +112,7 @@ export function priceReader(admin: SupabaseClient, asUser: SupabaseClient, artis
         unitPriceCents: w.unitPriceCents,
         hours: w.hoursMilli === null ? null : w.hoursMilli / 1000,
         origin: ORIGINS[w.origin],
+        code: w.code,
       })),
       supplies: supplies.map((x) => ({
         designation: agentFlat(x.designation),

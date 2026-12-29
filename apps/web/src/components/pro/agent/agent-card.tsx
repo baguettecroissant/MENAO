@@ -1,17 +1,72 @@
 "use client";
 
-import { agentTypography, type AgentCard } from "@menao/core";
-import { Check, Copy, MessageSquareText, Undo2 } from "lucide-react";
-import { useState } from "react";
+import {
+  agentCardDetails,
+  agentCardLink,
+  agentTypography,
+  type AgentCard,
+  type AgentLink,
+} from "@menao/core";
+import { ArrowRight, Check, Copy, MessageSquareText, Undo2 } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
 import { Button, buttonClasses, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatPhone } from "@/lib/format";
+import { AgentQuoteTable } from "./agent-table";
 import type { Agent } from "./use-agent";
 
 const t = fr.pro.agent.card;
 
+/** Adresse d'un écran, et ce qui suit son ouverture (la discussion se range au téléphone). */
+export type AgentOpen = {
+  hrefOf: (link: AgentLink) => string | null;
+  onNavigate: () => void;
+};
+
+/** Itinéraire et document s'ouvrent à côté : la conversation reste là. */
+export function OpenLink({
+  href,
+  label,
+  title,
+  onNavigate,
+}: {
+  href: string;
+  label: string;
+  title?: string;
+  onNavigate: () => void;
+}) {
+  const className = `inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold hover:bg-background ${focusRing}`;
+  const inside = (
+    <>
+      {label}
+      <ArrowRight aria-hidden="true" className="size-4" />
+    </>
+  );
+  return /^https:|\/pdf$/.test(href) ? (
+    <a href={href} target="_blank" rel="noreferrer" title={title} className={className}>
+      {inside}
+    </a>
+  ) : (
+    <Link href={href as Route} onClick={onNavigate} title={title} className={className}>
+      {inside}
+    </Link>
+  );
+}
+
 /** Fait, annulé ou laissé de côté : une ligne, avec de quoi revenir en arrière. */
-function SettledCard({ card, undo, busy }: { card: AgentCard; undo: () => void; busy: boolean }) {
+function SettledCard({
+  card,
+  undo,
+  busy,
+  link,
+}: {
+  card: AgentCard;
+  undo: () => void;
+  busy: boolean;
+  link: ReactNode;
+}) {
   const { view, status } = card;
   if (status !== "faite") {
     return (
@@ -26,34 +81,38 @@ function SettledCard({ card, undo, busy }: { card: AgentCard; undo: () => void; 
     );
   }
   return (
-    <div className="flex items-start gap-3 rounded-[1.125rem] border border-border bg-surface px-3.5 py-3">
-      <span className="animate-menao-pop mt-px grid size-6 shrink-0 place-items-center rounded-full bg-success-soft text-success">
-        <Check aria-hidden="true" className="size-4" strokeWidth={3} />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
-        <p className="text-[0.9375rem] font-semibold">{agentTypography(view.fait)}</p>
-        {view.details.map((line) => (
-          <p key={line} className="text-muted-foreground first-letter:uppercase">
-            {agentTypography(line)}
-          </p>
-        ))}
-        {view.texte && (
-          <p className="line-clamp-4 whitespace-pre-line text-muted-foreground">
-            {agentTypography(`« ${view.texte} »`)}
-          </p>
+    <div className="flex flex-col gap-3 rounded-[1.125rem] border border-border bg-surface px-3.5 py-3">
+      <div className="flex items-start gap-3">
+        <span className="animate-menao-pop mt-px grid size-6 shrink-0 place-items-center rounded-full bg-success-soft text-success">
+          <Check aria-hidden="true" className="size-4" strokeWidth={3} />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
+          <p className="text-[0.9375rem] font-semibold">{agentTypography(view.fait)}</p>
+          {agentCardDetails(view).map((line) => (
+            <p key={line} className="text-muted-foreground first-letter:uppercase">
+              {agentTypography(line)}
+            </p>
+          ))}
+          {view.texte && (
+            <p className="line-clamp-4 whitespace-pre-line text-muted-foreground">
+              {agentTypography(`« ${view.texte} »`)}
+            </p>
+          )}
+        </div>
+        {card.reversible && (
+          <button
+            type="button"
+            onClick={undo}
+            disabled={busy}
+            className={`-my-1 -mr-1.5 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-pill px-2.5 text-sm font-semibold text-muted-foreground hover:bg-background hover:text-foreground disabled:opacity-50 ${focusRing}`}
+          >
+            <Undo2 aria-hidden="true" className="size-4" />
+            {t.undo}
+          </button>
         )}
       </div>
-      {card.reversible && (
-        <button
-          type="button"
-          onClick={undo}
-          disabled={busy}
-          className={`-my-1 -mr-1.5 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-pill px-2.5 text-sm font-semibold text-muted-foreground hover:bg-background hover:text-foreground disabled:opacity-50 ${focusRing}`}
-        >
-          <Undo2 aria-hidden="true" className="size-4" />
-          {t.undo}
-        </button>
-      )}
+      {view.tableau && <AgentQuoteTable table={view.tableau} />}
+      {link && <div className="flex">{link}</div>}
     </div>
   );
 }
@@ -97,9 +156,25 @@ function SmsButtons({ card, text, done }: { card: AgentCard; text: string; done:
  * Geste de l'assistante (F-422, ADR 0590) : ce qui se défait est déjà fait, avec « Annuler » ; ce
  * qui part chez un client attend ici, texte modifiable, qu'on le confirme.
  */
-export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
+export function ActionCard({
+  card,
+  agent,
+  hrefOf,
+  onNavigate,
+}: { card: AgentCard; agent: Agent } & AgentOpen) {
   const { view } = card;
   const [busy, setBusy] = useState(false);
+  // Envoi d'un devis (ADR 0552) : cochée à chaque envoi, jamais d'avance.
+  const [agreed, setAgreed] = useState(false);
+  const target = agentCardLink(card);
+  const href = target && hrefOf(target);
+  const link = href && (
+    <OpenLink
+      href={href}
+      label={t.open[target.ecran] ?? fr.pro.agent.open[target.ecran] ?? ""}
+      onNavigate={onNavigate}
+    />
+  );
   const act = async (work: Promise<void>) => {
     setBusy(true);
     await work;
@@ -115,7 +190,7 @@ export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
   if (card.status !== "a_confirmer") {
     return (
       <div className="flex flex-col gap-1.5">
-        <SettledCard card={card} busy={busy} undo={() => void act(agent.undo(card))} />
+        <SettledCard card={card} busy={busy} undo={() => void act(agent.undo(card))} link={link} />
         {failed}
       </div>
     );
@@ -124,7 +199,7 @@ export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
     <div className="flex flex-col gap-3 rounded-[1.125rem] border border-primary/35 bg-surface p-3.5 shadow-card">
       <div className="flex flex-col gap-0.5">
         <p className="text-[0.9375rem] font-bold">{agentTypography(view.titre)}</p>
-        {view.details.map((line) => (
+        {agentCardDetails(view).map((line) => (
           <p key={line} className="text-sm text-muted-foreground first-letter:uppercase">
             {agentTypography(line)}
           </p>
@@ -133,6 +208,8 @@ export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
           <p className="text-sm text-muted-foreground">{formatPhone(view.telephone)}</p>
         )}
       </div>
+      {view.tableau && <AgentQuoteTable table={view.tableau} />}
+      {link && <div className="flex">{link}</div>}
       {view.texte !== undefined && (
         <textarea
           value={text}
@@ -144,6 +221,17 @@ export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
           className={`field-sizing-content max-h-60 min-h-20 w-full resize-none rounded-input border border-border bg-background px-3 py-2.5 text-base sm:text-[0.9375rem] ${focusRing}`}
         />
       )}
+      {view.accord && (
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-input text-sm leading-relaxed has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20">
+          <input
+            type="checkbox"
+            checked={agreed}
+            onChange={(event) => setAgreed(event.currentTarget.checked)}
+            className="mt-0.5 size-5 shrink-0 accent-ink"
+          />
+          <span>{agentTypography(view.accord)}</span>
+        </label>
+      )}
       {failed}
       <div className="flex flex-wrap items-center gap-2">
         {card.kind === "sms" ? (
@@ -152,8 +240,12 @@ export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
           <Button
             type="button"
             block={false}
-            disabled={busy || (view.texte !== undefined && !text.trim())}
-            onClick={() => void act(agent.run(card))}
+            disabled={
+              busy ||
+              (view.texte !== undefined && !text.trim()) ||
+              (view.accord !== undefined && !agreed)
+            }
+            onClick={() => void act(agent.run(card, agreed))}
             className="flex-1 whitespace-nowrap"
           >
             {view.bouton}

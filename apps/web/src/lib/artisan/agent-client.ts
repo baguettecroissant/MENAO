@@ -12,6 +12,7 @@ import {
 } from "@menao/core";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import type { createClient } from "@/lib/supabase/client";
+import { refreshLibraryPrices } from "./library-actions";
 import { settingsHref } from "./settings-paths";
 
 type BrowserClient = ReturnType<typeof createClient>;
@@ -46,7 +47,7 @@ export function agentBackend(supabase: BrowserClient): AgentBackend {
         async () => !(await supabase.auth.refreshSession()).error,
       );
     },
-    async settle(act, id, text) {
+    async settle(act, { id, kind }, text) {
       const { data, error } = await supabase.rpc(
         act === "run"
           ? "assistant_run_action"
@@ -56,6 +57,8 @@ export function agentBackend(supabase: BrowserClient): AgentBackend {
         { p_action_id: id, ...(text === undefined ? {} : { p_text: text }) },
       );
       if (error) return { refused: agentRefusal(error) };
+      // Prix de l'heure changé ou remis : les ouvrages calculés avec lui suivent.
+      if (kind === "reglages_devis" && act !== "drop") await refreshLibraryPrices();
       return (data ?? {}) as Pick<AgentCard, "status" | "reversible">;
     },
     async edit(id, text) {
@@ -125,6 +128,8 @@ export function agentHref({ ecran, id, adresse }: AgentLink): string | null {
       return id ? `/pro/secretaire/appels/${id}` : null;
     case "appel_offres":
       return id ? `/pro/demandes/appels-offres/${id}` : null;
+    case "facture":
+      return id ? `/factures/${id}/pdf` : null;
     case "itineraire":
       return adresse ? agentRouteUrl(adresse, "google") : null;
     default:

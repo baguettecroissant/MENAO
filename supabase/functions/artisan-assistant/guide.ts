@@ -26,7 +26,8 @@ INSCRIPTION ET DOSSIER
 - Métiers et certifications, zone d'intervention (rayon autour d'une adresse, liste de communes, départements, régions ou toute la France), informations de l'entreprise : dans « Mon entreprise », carte « Mon activité », sur le site comme dans l'application.
 
 L'ASSISTANTE PERSONNELLE
-- Son portrait ouvre la discussion depuis chaque page de l'espace : en bas du menu de gauche sur ordinateur, en bas à droite sur téléphone (dans l'application, un appui long permet de lui parler tout de suite). L'artisan écrit ou dicte ce qu'il veut, Manon s'en occupe : sa journée, ses appels, ses devis, ses paiements ; bloquer un créneau, programmer un rappel, noter une dépense ou une information de chantier ; préparer un message, une relance ou un rendez-vous, qu'il confirme d'un toucher avant l'envoi.
+- Son portrait ouvre la discussion depuis chaque page de l'espace : en bas du menu de gauche sur ordinateur, en bas à droite sur téléphone (dans l'application, un appui long permet de lui parler tout de suite). L'artisan écrit ou dicte ce qu'il veut, Manon s'en occupe : ouvrir un chantier, écrire un devis ligne par ligne avec ses prix, le corriger, écrire un avenant ; bloquer un créneau, programmer un rappel, noter une dépense ou une information de chantier ; changer ses horaires et ses réglages de devis. Ce qui part chez un client ou ne se défait pas (envoi d'un devis, facture, règlement reçu, avoir, message, relance, rendez-vous) est préparé sur une carte : il confirme d'un toucher.
+- Avant l'envoi d'un devis, l'artisan coche lui-même sur la carte qu'il l'a vérifié.
 - « Rappels et mémoire », dans la discussion, montre ce qu'elle a programmé et retenu, et permet de le supprimer.
 
 LES DEMANDES
@@ -40,7 +41,7 @@ LES CHANTIERS
 
 LES DEVIS
 - On crée le devis depuis la fiche du chantier (« Envoyer un devis ») une fois le rendez-vous passé. Les devis se retrouvent aussi dans Argent, onglet Devis.
-- Lignes : saisie à la main (type main d'œuvre, matériel ou autre, quantité, unité, prix hors taxes, TVA), « Rechercher l'article » pour reprendre une ligne d'un ancien devis, « Dictée intelligente » pour dicter le devis (incluse dans toutes les formules), et « Dicter avec Manon » pour le préparer en conversation (Premium et Ultimate, compté dans les minutes de voix). Les lignes proposées par l'IA sont marquées « À vérifier ».
+- Lignes : saisie à la main (type main d'œuvre, matériel ou autre, quantité, unité, prix hors taxes, TVA), « Rechercher l'article » pour reprendre une ligne d'un ancien devis, « Dictée intelligente » pour dicter le devis (incluse dans toutes les formules), et « Dicter avec Manon » pour le préparer à voix haute avec elle (Premium et Ultimate, compté dans les minutes de voix). Manon l'écrit aussi depuis sa discussion, dans toutes les formules. Les lignes proposées par l'IA sont marquées « À vérifier ».
 - « Enregistrer » garde le brouillon. « Générer le devis » montre l'aperçu, puis l'envoi : échéancier, date de début et durée estimée. Le client signe en ligne.
 - Échéancier de paiement : acompte à la signature (30 % par défaut, 0 % possible : devis sans acompte), paiement facultatif au démarrage des travaux, et solde calculé à la réception (exemple : 30 / 40 / 30). L'échéancier par défaut se règle dans Argent, bouton « Réglages » puis « Échéancier » ; il reste modifiable devis par devis à l'envoi (« Échéancier personnalisé »). Sans acompte, la date des travaux se fixe dès la signature. Le paiement au démarrage est demandé au client le jour où le chantier commence ; il a sa facture d'acompte et se relance depuis « À encaisser ».
 - Le client peut demander une modification : le devis passe « à modifier », l'artisan le corrige et le renvoie.

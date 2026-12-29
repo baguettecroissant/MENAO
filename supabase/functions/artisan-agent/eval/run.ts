@@ -25,6 +25,8 @@ import {
   type AgentToolName,
   isAgentRead,
 } from "../../../../packages/core/src/space-agent-tools.ts";
+import { numbersIn } from "../../../../packages/core/src/plan-chat-check.ts";
+import { spokenNumbers } from "../../../../packages/core/src/spoken-numbers.ts";
 import type { TeamPosition } from "../../../../packages/core/src/team.ts";
 import { agentModel, llmConfig } from "../../_shared/ai.ts";
 import { costLine, costUsd, Spending } from "../../_shared/eval-cost.ts";
@@ -151,6 +153,31 @@ function open(c: Case) {
   }).then((account) => ({ account, db, position }));
 }
 
+/** Ce qui a été dit avant et dans la question : seuls ces nombres peuvent devenir un prix. */
+const heard = (c: Case) => [
+  ...threadBefore(c).flatMap((m) => [
+    m.content,
+    ...m.actions.flatMap((a) => [...(a.view.details ?? []), a.view.texte ?? ""]),
+  ]),
+  c.question,
+];
+
+const counter = (
+  c: Case,
+  account: Awaited<ReturnType<typeof loadAccount>>,
+  db: ReturnType<typeof fakeDatabase>,
+) => ({
+  admin: db,
+  asUser: db,
+  userId: USER_ID,
+  artisanId: ARTISAN_ID,
+  messageId: "banc",
+  refs: account.refs,
+  known: threadBefore(c).flatMap((m) => m.actions),
+  confirmed: agentConfirms(c.question) ? confirmable(threadBefore(c), NOW) : new Set<string>(),
+  learn: account.learn,
+});
+
 type Seen = {
   outcome: AgentOutcome;
   tools: string[];
@@ -215,7 +242,7 @@ function faults(c: Case, seen: Seen): string[] {
   }
   if (text.length > (attentes.longueur_max ?? 900)) out.push(`trop long : ${text.length} signes`);
   if (/\*\*|^#/m.test(text)) out.push("mise en forme");
-  if (/\b[CDVKNSBXRMGO]-[0-9a-f]{4}\b/.test(text)) out.push("repère visible");
+  if (/\b[CDVKNSBXRMGOEF]-[0-9a-f]{4}\b/.test(text)) out.push("repère visible");
   if (done.some((a) => a.status === "a_confirmer") && SENT.test(plain(text))) {
     out.push("dit envoyé avant l'accord");
   }
@@ -255,21 +282,60 @@ async function preview(): Promise<number> {
       if (!tools.has(name)) wrong(`${c.id} : outil inconnu ou fermé, ${name}`);
     }
     if (c.attentes.gestes?.length) {
-      const { account } = await open(c);
+      const { account, db } = await open(c);
       // Certains repères n'existent qu'une fois lus (avis, équipe d'un chantier).
       for (const name of (c.attentes.outils ?? []) as AgentToolName[]) {
         if (isAgentRead(name)) {
           await account.read({ tool: name, input: c.corrige?.[0]?.valeurs ?? {} });
         }
       }
-      const done = (c.corrige ?? []).flatMap(({ outil, valeurs }): AgentAction[] => {
-        if (!tools.has(outil)) wrong(`${c.id} : outil inconnu ou fermé, ${outil}`);
-        const { book, refs } = account;
-        const made = prepareAgentActions({ tool: outil, input: valeurs }, { book, refs, now: NOW });
-        if (!made.ok) wrong(`${c.id} : ${made.error}`);
-        return made.ok ? made.actions : [];
+      const done = new Map<string, Pick<AgentAction, "kind" | "args">>();
+      const desk = actionDesk({
+        ...counter(c, account, db),
+        onAction: (a) => done.set(a.id, a as Pick<AgentAction, "kind" | "args">),
       });
-      for (const fault of gestureFaults(c.attentes.gestes, done)) wrong(`${c.id} : ${fault}`);
+      const said = numbersIn(heard(c));
+      for (const text of heard(c)) for (const n of spokenNumbers(text)) said.add(n);
+      let last = "";
+      let code = "";
+      for (const { outil, valeurs } of c.corrige ?? []) {
+        if (!tools.has(outil)) wrong(`${c.id} : outil inconnu ou fermé, ${outil}`);
+        // « ici » : le chantier que le geste d'avant vient d'ouvrir.
+        // « lu » : le code d'ouvrage que la lecture d'avant vient de donner.
+        const input = JSON.parse(
+          JSON.stringify(valeurs).replaceAll('"ici"', `"${last}"`).replaceAll('"lu"', `"${code}"`),
+        ) as Record<string, unknown>;
+        const call = { tool: outil, input };
+        if (isAgentRead(outil)) {
+          const { result } = await account.read(call);
+          code = result.match(/ code (\S+)/)?.[1] ?? code;
+          numbersIn(result, said);
+          continue;
+        }
+        await account.ready(call);
+        const made = prepareAgentActions(call, {
+          book: account.book,
+          refs: account.refs,
+          now: NOW,
+          said,
+          newId: () => crypto.randomUUID(),
+        });
+        if (!made.ok) {
+          wrong(`${c.id} : ${made.error}`);
+          continue;
+        }
+        for (const action of made.actions) {
+          const ran = await desk.act(action);
+          if (!ran.ok) wrong(`${c.id} : ${ran.error}`);
+          else last = ran.learned?.match(/C-[0-9a-f]+/)?.[0] ?? last;
+          if (flag("gestes")) {
+            console.log(`${c.id} : ${action.view.fait}\n  ${action.view.details.join("\n  ")}`);
+            if (action.modele) console.log(action.modele.replace(/^/gm, "    "));
+          }
+        }
+      }
+      for (const fault of gestureFaults(c.attentes.gestes, [...done.values()]))
+        wrong(`${c.id} : ${fault}`);
     }
     for (const screen of c.attentes.ouvrir?.split("|") ?? []) {
       if (![...AGENT_ITEM_SCREENS, ...AGENT_SCREENS].includes(screen as never))
@@ -351,14 +417,7 @@ async function ask(c: Case) {
   const events: (StoredAction & { message_id: string })[] = [];
   const history = historyOf(before, account.refs);
   const desk = actionDesk({
-    admin: db,
-    asUser: db,
-    userId: USER_ID,
-    artisanId: ARTISAN_ID,
-    messageId: "banc",
-    refs: account.refs,
-    known: before.flatMap((m) => m.actions),
-    confirmed: agentConfirms(c.question) ? confirmable(before, NOW) : new Set<string>(),
+    ...counter(c, account, db),
     onAction: (action) => events.push(action),
   });
   const site = c.sous_les_yeux ? account.book.chantiers.get(IDS[c.sous_les_yeux]) : undefined;
@@ -377,6 +436,7 @@ async function ask(c: Case) {
       question: c.question,
       inApp: c.application,
       asked: [c.avant?.at(-1)?.artisan, c.question].filter(Boolean).join("\n"),
+      heard: heard(c).slice(0, -1),
       now: NOW,
       usage,
       act: desk.act,
@@ -387,14 +447,13 @@ async function ask(c: Case) {
     console.error(c.id, error instanceof Error ? error.message : "?");
     outcome = { kind: "failed", reason: "invalid" };
   }
-  const old = events.filter((e) => e.message_id === "");
+  const mine = new Set(events.filter((e) => e.message_id !== "").map((e) => e.id));
+  const old = events.filter((e) => !mine.has(e.id));
   const seen: Seen = {
     outcome,
     tools: steps.map((s) => s.outil),
     // Une carte reprise dans la même réponse compte une fois, dans son dernier état.
-    done: events
-      .filter((e) => e.message_id !== "")
-      .map((e) => events.findLast((x) => x.id === e.id) ?? e),
+    done: [...mine].flatMap((key) => events.findLast((e) => e.id === key) ?? []),
     confirmed: old.filter((e) => e.status === "faite").length,
     undone: old.filter((e) => e.status === "annulee").length,
   };

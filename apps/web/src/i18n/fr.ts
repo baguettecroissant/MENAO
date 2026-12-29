@@ -10546,6 +10546,25 @@ export const fr = {
         copy: "Copier le message",
         copied: "Copié",
         failed: "Impossible pour le moment. Réessayez dans un instant.",
+        /** Devis, facture ou avenant, ligne par ligne (F-458). */
+        table: {
+          unit: (quantity: string, price: string) => `${quantity} × ${price} HT`,
+          option: "Option",
+          source: (from: string) => `prix : ${from}`,
+          toPrice: "À chiffrer",
+          toCheck: "Quantité à vérifier",
+          more: (count: number) => `Voir les ${count} lignes`,
+          rest: (count: number) =>
+            count === 1 ? "Et une autre ligne" : `Et ${count} autres lignes`,
+        },
+        /** Sur la carte d'un geste fait ou préparé. */
+        open: {
+          chantier: "Ouvrir le chantier",
+          preparer_devis: "Ouvrir le devis",
+          facture: "Voir la facture",
+          bibliotheque: "Ouvrir la bibliothèque",
+          disponibilites: "Voir mes horaires",
+        } as Record<string, string>,
       },
       open: {
         chantier: "Ouvrir le chantier",
@@ -10555,6 +10574,7 @@ export const fr = {
         itineraire: "Itinéraire",
         appel: "Ouvrir l'appel",
         appel_offres: "Ouvrir l'appel d'offres",
+        facture: "Voir la facture",
         accueil: "Ouvrir l'accueil",
         demandes: "Ouvrir mes demandes",
         appels_offres: "Ouvrir les appels d'offres",

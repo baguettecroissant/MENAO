@@ -5,6 +5,8 @@
  * (« C-00a4 »), traduit par le serveur.
  */
 import { EXPENSE_CATEGORIES } from "./expense-reading";
+import { spellMenao } from "./menao-name";
+import { QUOTE_LINE_TYPES, QUOTE_UNITS } from "./quote";
 import { teamCan, type TeamPermission, type TeamPosition } from "./team";
 
 type Schema = { type: "object"; properties: Record<string, unknown>; required: string[] };
@@ -29,10 +31,11 @@ export const AGENT_REF_LETTERS = {
   geste: "G",
   appel_offres: "O",
   equipier: "E",
+  facture: "F",
 } as const;
 export type AgentRefKind = keyof typeof AGENT_REF_LETTERS;
 
-const REF = /\b[CDVKNSBXRMGOE]-[0-9a-f]{4,32}\b/g;
+const REF = /\b[CDVKNSBXRMGOEF]-[0-9a-f]{4,32}\b/g;
 
 /**
  * Repères d'une question : lettre et fin de l'identifiant, donc les mêmes d'une question à
@@ -68,7 +71,7 @@ export type AgentRefs = ReturnType<typeof agentRefs>;
 export function withoutAgentRefs(text: string): string {
   return text
     .replace(
-      /[ \u00a0]?[([]\s*[CDVKNSBXRMGOE]-[0-9a-f]{4,32}(?:\s*,\s*[CDVKNSBXRMGOE]-[0-9a-f]{4,32})*\s*[)\]]/g,
+      /[ \u00a0]?[([]\s*[CDVKNSBXRMGOEF]-[0-9a-f]{4,32}(?:\s*,\s*[CDVKNSBXRMGOEF]-[0-9a-f]{4,32})*\s*[)\]]/g,
       "",
     )
     .replace(REF, "")
@@ -113,7 +116,7 @@ export const AGENT_SCREENS = [
 export type AgentScreen = (typeof AGENT_SCREENS)[number];
 
 /**
- * Écran d'une chose précise : chantier, demande, conversation, devis, appel, appel d'offres ;
+ * Écran d'une chose précise : chantier, demande, conversation, devis, appel, appel d'offres, facture ;
  * « itineraire » ouvre la carte du téléphone vers l'adresse du chantier.
  */
 export const AGENT_ITEM_SCREENS = [
@@ -124,6 +127,7 @@ export const AGENT_ITEM_SCREENS = [
   "appel",
   "appel_offres",
   "itineraire",
+  "facture",
 ] as const;
 export type AgentItemScreen = (typeof AGENT_ITEM_SCREENS)[number];
 
@@ -147,6 +151,61 @@ const client = {
   adresse: str("Numéro et rue"),
   code_postal: str("Code postal"),
   ville: str("Commune"),
+};
+
+const number = (description: string) => ({ type: "number", description });
+const choice = (description: string, values: readonly (string | number)[], type = "string") => ({
+  type,
+  enum: [...values],
+  description,
+});
+const rows = (
+  description: string,
+  properties: Record<string, unknown>,
+  required: string[] = [],
+) => ({
+  type: "array",
+  description,
+  items: { type: "object", properties, required },
+});
+const vatRate = (description: string) => choice(description, [5.5, 10, 20], "number");
+/** Une ligne de devis, de facture ou d'avenant. */
+const invoiceLine = {
+  designation: str("Nom de la prestation, en mots de métier"),
+  type: choice("Nature de la ligne", QUOTE_LINE_TYPES),
+  quantite: str(
+    "Quantité, ou le calcul des mesures dites : « 12 », « 20 x 0,8 x 0,4 ». Vide si elle n'est pas dite",
+  ),
+  unite: choice("Unité", QUOTE_UNITS),
+  prix: number(
+    "Prix en euros, SEULEMENT s'il l'a dit ou si tu l'as lu avec un outil. Sinon n'en donne pas : la ligne reste à chiffrer",
+  ),
+  prix_est: choice(
+    "Ce que ce prix désigne (unitaire_ht par défaut) : prix d'une unité ou de toute la ligne, HT ou TTC",
+    ["unitaire_ht", "unitaire_ttc", "total_ht", "total_ttc"],
+  ),
+  code: str(
+    "À la place du prix : code d'un ouvrage donné par trouver_prix, ou « heure » pour son prix de l'heure",
+  ),
+  tva: vatRate("Taux de cette ligne, seulement s'il l'a dit"),
+};
+const line = {
+  ...invoiceLine,
+  designation: str("Nom de la prestation, 80 caractères au plus, en mots de métier"),
+  description: str(
+    "Détail lu par le client : matériaux, dimensions, mise en œuvre, tel que l'artisan l'a dit",
+  ),
+};
+const quoteLine = {
+  ...line,
+  partie: str("Partie du devis où ranger la ligne (« Démolition »), quand le devis en a"),
+  option: bool("true : en option, hors du total"),
+  offert: bool("true : ligne offerte, à 0 €"),
+};
+const payment = {
+  moyen: choice("Comment il a été payé", ["virement", "cheque", "especes", "carte"]),
+  recu_le: str("Jour où il l'a reçu, AAAA-MM-JJ (aujourd'hui par défaut)"),
+  reference: str("Numéro du chèque ou libellé du virement (facultatif)"),
 };
 
 const tool = (
@@ -308,11 +367,8 @@ const TOOLS = [
   ),
   tool(
     "relancer",
-    "Prépare une relance : renvoyer l'e-mail d'un devis sans réponse (client de l'entreprise) ou relancer un paiement en attente.",
-    {
-      chantier,
-      objet: { type: "string", enum: ["devis", "paiement"], description: "Ce qui attend" },
-    },
+    "Prépare une relance : le client pour un devis sans réponse, ou pour un paiement en attente. « renvoyer_devis » : il n'a pas reçu l'e-mail de son devis (client de l'entreprise).",
+    { chantier, objet: choice("Ce qui attend", ["devis", "paiement", "renvoyer_devis"]) },
     ["chantier", "objet"],
   ),
   tool(
@@ -341,7 +397,7 @@ const TOOLS = [
   ),
   tool(
     "nouveau_chantier",
-    "Prépare un chantier pour un client de l'entreprise, avec sa fiche s'il n'est pas au carnet et sa première visite si elle est convenue. Cherche d'abord si le client existe.",
+    "Ouvre un chantier pour un client de l'entreprise, avec sa fiche s'il n'est pas au carnet et sa première visite si elle est convenue. Cherche d'abord si le client existe. Tu reçois le repère du chantier : enchaîne aussitôt avec ecrire_devis si l'artisan a dicté des travaux.",
     {
       client: str("Repère du client (K-…) s'il est déjà au carnet"),
       ...client,
@@ -412,10 +468,227 @@ const TOOLS = [
     ["chantier", "texte", "pour"],
   ),
   tool(
-    "dicter_devis",
-    "Garde la dictée du devis d'un chantier, à la suite de celle qui est déjà gardée : les lignes se préparent quand l'artisan ouvre le devis. Reprends tout ce qu'il vient de dire (travaux, quantités, prix), sans rien ajouter.",
-    { chantier, texte: str("La dictée") },
-    ["chantier", "texte"],
+    "ecrire_devis",
+    "Écrit le devis d'un chantier, ou le modifie : c'est TOI qui écris les lignes, tout de suite, dans son vrai devis. Un seul appel pour tout ce qu'il vient de dire. Une ligne par prestation, dans l'ordre du chantier. Écris les lignes même sans prix : elles restent à chiffrer et il te les donne après. MENAO pose les prix et calcule les totaux ; tu reçois le devis relu, avec le numéro de chaque ligne.",
+    {
+      chantier,
+      ajouter: rows("Lignes à ajouter", {
+        ...quoteLine,
+        apres_ligne: int("Numéro de la ligne après laquelle la mettre (à la fin par défaut)"),
+      }),
+      modifier: rows(
+        "Lignes du devis à changer ; ne donne que ce qui change",
+        { ligne: int("Son numéro dans le devis"), ...quoteLine },
+        ["ligne"],
+      ),
+      retirer: {
+        type: "array",
+        items: { type: "integer" },
+        description: "Numéros des lignes à retirer",
+      },
+      recommencer: bool("true : repartir d'un devis vide, avant les lignes de ajouter"),
+      tva: vatRate("Taux de tout le devis, s'il l'a dit"),
+      remise: {
+        type: "object",
+        description: "Remise sur tout le devis ; un seul champ, 0 pour la retirer",
+        properties: {
+          pourcent: number("En %"),
+          euros_ht: number("En euros HT"),
+          total_ttc: number(
+            "Total TTC voulu (« fais-lui à 5 000 tout rond ») : la remise se calcule",
+          ),
+          total_ht: number("Total HT voulu"),
+        },
+      },
+      ajuster_prix: {
+        type: "object",
+        description: "Monter ou baisser les prix d'un pourcentage",
+        properties: {
+          pourcent: number("+5 pour monter de 5 %, -10 pour baisser de 10 %"),
+          lignes: {
+            type: "array",
+            items: { type: "integer" },
+            description: "Seulement ces lignes ; toutes par défaut",
+          },
+        },
+        required: ["pourcent"],
+      },
+      note: str("Mot au client en bas de ce devis"),
+    },
+    ["chantier"],
+  ),
+  tool(
+    "envoyer_devis",
+    "Prépare l'envoi du devis au client : l'artisan relit la carte, coche qu'il l'a vérifié et l'envoie d'un toucher. Il faut le jour de début et la durée des travaux : demande-les ensemble s'il ne les a pas dits. L'acompte et la validité viennent de ses réglages.",
+    {
+      chantier,
+      debut: str("Début des travaux, AAAA-MM-JJ"),
+      duree_jours: int("Durée des travaux, en jours"),
+      acompte_pourcent: int("Acompte à la signature, s'il en veut un autre que d'habitude"),
+      demarrage_pourcent: int("Paiement au démarrage, s'il en veut un autre que d'habitude"),
+      valable_jusquau: str("Fin de validité, AAAA-MM-JJ, s'il en veut une autre"),
+    },
+    ["chantier"],
+  ),
+  tool(
+    "refaire_devis",
+    "Rouvre un devis envoyé qui a expiré, avec les mêmes lignes, pour le corriger et le renvoyer.",
+    { chantier },
+    ["chantier"],
+  ),
+  tool(
+    "enregistrer_prix",
+    "Garde un prix de vente dans la bibliothèque de l'artisan (« mon m² de faïence, c'est 65 € »), pour ses prochains devis.",
+    {
+      designation: str("L'ouvrage, en mots de métier"),
+      unite: choice("Unité du prix", QUOTE_UNITS),
+      prix: number("Prix de vente HT d'une unité, tel qu'il l'a dit"),
+    },
+    ["designation", "unite", "prix"],
+  ),
+  // Facturer et encaisser : préparé, l'artisan confirme.
+  tool(
+    "creer_facture",
+    "Prépare une facture directe, sans devis (dépannage, petite intervention, fourniture) pour un client de l'entreprise. Toutes ses lignes ont un prix. Pour l'acompte, le démarrage ou le solde d'un devis signé, ce n'est pas elle : c'est noter_reglement, qui fait la facture.",
+    {
+      client: str("Repère du client (K-…) s'il est au carnet"),
+      chantier: str("Ou repère du chantier (C-…) d'un client de l'entreprise"),
+      ...client,
+      titre: str("Objet de la facture (« Dépannage chauffe-eau »)"),
+      lignes: rows("Lignes de la facture", invoiceLine, ["designation"]),
+      echeance: str("À régler avant le, AAAA-MM-JJ (30 jours par défaut)"),
+      ...payment,
+      moyen: choice("Seulement si elle est déjà payée : comment", [
+        "virement",
+        "cheque",
+        "especes",
+        "carte",
+      ]),
+    },
+    ["titre", "lignes"],
+  ),
+  tool(
+    "noter_reglement",
+    "Prépare un paiement reçu hors MENAO (« Martin m'a payé l'acompte par virement ») : l'étape est réglée et sa facture se fait en même temps. Pour un chantier, l'étape attendue ; pour une facture directe, son repère.",
+    {
+      chantier: str("Repère du chantier (C-…)"),
+      etape: choice("Ce qui est payé ; sinon l'étape attendue", [
+        "acompte",
+        "demarrage",
+        "solde",
+        "retenue",
+        "acompte_avenant",
+      ]),
+      facture: str("Repère de la facture (F-…), à la place du chantier"),
+      montant: number("Montant reçu en euros, s'il l'a dit : il est vérifié"),
+      ...payment,
+    },
+    ["moyen"],
+  ),
+  tool(
+    "faire_avoir",
+    "Prépare un avoir sur une facture déjà faite (erreur, geste commercial), en entier ou en partie.",
+    {
+      facture: str("Repère de la facture (F-…) ; cherche-la d'abord"),
+      montant: number("Montant TTC de l'avoir ; toute la facture par défaut"),
+      motif: str("Pourquoi, en une phrase : le client le lit"),
+    },
+    ["facture", "motif"],
+  ),
+  tool(
+    "facturer_avancement",
+    "Prépare une facture de situation : ce qui est fait à ce jour sur un devis signé (« je suis à la moitié, facture »). MENAO déduit ce qui est déjà facturé et les acomptes.",
+    {
+      chantier,
+      pourcent: int("Avancement de tout le chantier, en %, depuis le début"),
+      detail: rows("Ou avancement partie par partie, ou ligne par ligne", {
+        partie: str("Nom de la partie du devis"),
+        ligne: int("Ou numéro de la ligne du devis signé"),
+        pourcent: int("Avancement depuis le début, en %"),
+      }),
+    },
+    ["chantier"],
+  ),
+  tool(
+    "ecrire_avenant",
+    "Écrit l'avenant d'un devis signé : travaux en plus, lignes retirées ou réduites, jours en plus. S'il y en a déjà un en préparation, il est remplacé : redonne toutes ses lignes. Lis d'abord voir_chantier pour le numéro des lignes du devis signé.",
+    {
+      chantier,
+      en_plus: rows("Travaux en plus", line, ["designation"]),
+      en_moins: rows(
+        "Lignes du devis signé à retirer",
+        {
+          ligne: int("Numéro de la ligne du devis signé"),
+          quantite: str("Quantité à retirer ; toute la ligne par défaut"),
+        },
+        ["ligne"],
+      ),
+      jours_en_plus: int("Jours de travaux en plus (négatif : en moins)"),
+      acompte_pourcent: int("Acompte à la signature de l'avenant ; sinon il s'ajoute au solde"),
+    },
+    ["chantier"],
+  ),
+  tool(
+    "envoyer_avenant",
+    "Prépare l'envoi au client de l'avenant en préparation, pour qu'il le signe.",
+    { chantier },
+    ["chantier"],
+  ),
+  tool(
+    "annuler_chantier",
+    "Prépare l'annulation d'un chantier dont le devis n'est pas signé.",
+    { chantier, motif: str("Pourquoi, en une phrase") },
+    ["chantier", "motif"],
+  ),
+  // Réglages : faits aussitôt, avec « Annuler ».
+  tool(
+    "regler_devis",
+    "Change les réglages de ses prochains devis (« mets-moi 40 % d'acompte », « mon heure est à 55 € »). Ne donne que ce qui change.",
+    {
+      acompte_pourcent: int("Acompte à la signature, en %"),
+      demarrage_pourcent: int("Paiement au démarrage des travaux, en %"),
+      tva: vatRate("Taux de TVA proposé"),
+      validite_jours: choice("Durée de validité", [15, 30, 60, 90], "integer"),
+      note: str("Note en bas de tous ses devis ; vide pour la retirer"),
+      relance_jours: int(
+        "Relance automatique d'un devis sans réponse, après combien de jours ; 0 : aucune",
+      ),
+      relance_avant_fin: bool("Relance aussi avant la fin de validité"),
+      prix_heure: number("Son prix de l'heure vendu, HT, en euros"),
+    },
+  ),
+  tool(
+    "modifier_client",
+    "Corrige la fiche d'un client du carnet : téléphone, e-mail, adresse, nom, note. Ne donne que ce qui change.",
+    {
+      client: str("Repère du client (K-…)"),
+      chantier: str("Ou repère de son chantier (C-…)"),
+      ...client,
+      note: str("Note privée sur ce client"),
+    },
+  ),
+  tool(
+    "changer_horaires",
+    "Change ses horaires de travail habituels, jour par jour ; les jours non cités ne bougent pas. Pour un jour ou une période : bloquer_creneau ou poser_absence.",
+    {
+      jours: rows(
+        "Jours à changer",
+        {
+          jour: choice("Jour", [
+            "lundi",
+            "mardi",
+            "mercredi",
+            "jeudi",
+            "vendredi",
+            "samedi",
+            "dimanche",
+          ]),
+          plages: list("Plages du jour, « 08:00-12:00 » ; vide : fermé"),
+        },
+        ["jour", "plages"],
+      ),
+    },
+    ["jours"],
   ),
   tool(
     "rappel",
@@ -509,7 +782,9 @@ const TOOLS = [
           type: "object",
           properties: {
             ecran: { type: "string", enum: [...AGENT_ITEM_SCREENS, ...AGENT_SCREENS] },
-            repere: str("Repère de la chose à ouvrir (C-…, D-…, S-… ou O-…), pour un écran précis"),
+            repere: str(
+              "Repère de la chose à ouvrir (C-…, D-…, S-…, O-… ou F-…), pour un écran précis",
+            ),
           },
           required: ["ecran"],
         },
@@ -555,7 +830,20 @@ export type AgentToolName =
   | "planifier_travaux"
   | "pause_demandes"
   | "noter"
-  | "dicter_devis"
+  | "ecrire_devis"
+  | "envoyer_devis"
+  | "refaire_devis"
+  | "enregistrer_prix"
+  | "creer_facture"
+  | "noter_reglement"
+  | "faire_avoir"
+  | "facturer_avancement"
+  | "ecrire_avenant"
+  | "envoyer_avenant"
+  | "annuler_chantier"
+  | "regler_devis"
+  | "modifier_client"
+  | "changer_horaires"
   | "rappel"
   | "retirer_rappel"
   | "retenir"
@@ -593,7 +881,20 @@ const PERMISSION: Partial<Record<AgentToolName, TeamPermission>> = {
   trouver_prix: "money",
   voir_entreprise: "dossier",
   relancer: "money",
-  dicter_devis: "money",
+  ecrire_devis: "money",
+  envoyer_devis: "money",
+  refaire_devis: "money",
+  enregistrer_prix: "money",
+  creer_facture: "money",
+  noter_reglement: "money",
+  faire_avoir: "money",
+  facturer_avancement: "money",
+  ecrire_avenant: "money",
+  envoyer_avenant: "money",
+  regler_devis: "money",
+  modifier_client: "money",
+  annuler_chantier: "chantierDecisions",
+  changer_horaires: "agenda",
   noter_depense: "money",
   affecter_equipe: "assignChantiers",
   nouveau_chantier: "money",
@@ -670,6 +971,19 @@ const ASKED: Record<string, RegExp> = {
     /\b(pause|arret|stop|suspen|coupe|debord|complet|reprend|repris|relance|reactiv|remet|rouvr|nouvelles? demandes?)/,
   secretaire_pause:
     /\b(pause|arret|stop|suspen|coupe|etein|allum|reprend|relance|reactiv|remet|branche|debranche)/,
+  devis:
+    /\b(devis|lignes?|prix|chiffr|tarif|descriptif|redig|ecri|not|ajout|met|mets|chang|modifi|retir|enlev|supprim|remise|rabais|tva|ttc|ht|euros?|option|travaux|refais|recommenc|augment|baiss|arrondi|quantite|\d+)/,
+  refaire_devis: /\b(devis|renvoi|refai|rouvr|repren|expir)/,
+  avenant: /\b(avenant|en plus|en moins|suppl|ajout|retir|enlev|chang|modifi|jours?)/,
+  nouveau_chantier:
+    /\b(chantier|client|devis|travaux|visite|rendez|rdv|nouve|cre|ajout|ouvr|factur|intervention)/,
+  reglages_devis:
+    /\b(acompte|demarrage|reglage|defaut|tva|validite|valable|note|relanc|heure|horaire|taux|toujours|d habitude|prochains?|modalites?|paiements?|chang|modifi|met|mets)/,
+  ouvrage: /\b(prix|tarif|bibliotheque|retien|garde|enregistr|note|ajout|euros?|coute|factur)/,
+  modifier_client:
+    /\b(client|numero|telephone|portable|mail|adresse|nom|prenom|fiche|coordonnees|note|corrig|chang|modifi|met|mets|c est)/,
+  horaires:
+    /\b(horaire|heures?|travail|bosse|ouvert|ferme|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|semaine|matin|midi|soir)/,
   absence:
     /\b(absen|conge|vacance|repos|off|ferme|pas la|dispo|indispo|pont|semaine|malad|arret|part|pars|bloque|formation|week)/,
 };
@@ -718,7 +1032,8 @@ export function parseAgentCall(
 // ---------------------------------------------------------------------------
 
 export const AGENT_ANSWER_MAX_LENGTH = 3000;
-export const AGENT_QUESTION_MAX_LENGTH = 2000;
+/** Un devis se dicte d'une traite : la demande peut être longue. */
+export const AGENT_QUESTION_MAX_LENGTH = 5000;
 
 export type AgentLink = {
   ecran: AgentScreen | AgentItemScreen;
@@ -743,6 +1058,7 @@ const ITEM_REF: Record<AgentItemScreen, AgentRefKind> = {
   appel: "appel",
   appel_offres: "appel_offres",
   itineraire: "chantier",
+  facture: "facture",
 };
 
 /** Réponse mise au propre : texte sans mise en forme ni repère, écrans connus, suites courtes. */
@@ -753,7 +1069,7 @@ export function agentAnswer(
   addressOf: (chantierId: string) => string | null = () => null,
 ): { ok: true; text: string; result: AgentResult } | { ok: false; error: string } {
   const input = (raw ?? {}) as { texte?: unknown; ouvrir?: unknown; suggestions?: unknown };
-  let text = withoutAgentRefs(typeof input.texte === "string" ? input.texte : "")
+  let text = spellMenao(withoutAgentRefs(typeof input.texte === "string" ? input.texte : ""))
     .replace(/^#{1,6}\s+/gm, "")
     .replace(/\*\*(.+?)\*\*/g, "$1")
     .replace(/__(.+?)__/g, "$1")
@@ -789,7 +1105,7 @@ export function agentAnswer(
     }
   }
   const suggestions = (Array.isArray(input.suggestions) ? input.suggestions : [])
-    .flatMap((s) => (typeof s === "string" ? [withoutAgentRefs(s).trim()] : []))
+    .flatMap((s) => (typeof s === "string" ? [spellMenao(withoutAgentRefs(s)).trim()] : []))
     // Un accord se donne sur la carte, ou de la main de l'artisan : jamais soufflé.
     .filter(
       (s, at, all) => s.length > 1 && s.length <= 80 && all.indexOf(s) === at && !agentConfirms(s),
