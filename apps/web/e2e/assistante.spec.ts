@@ -120,6 +120,11 @@ test("assistante : gestes faits, annulés, préparés puis confirmés d'un mot",
   await ask("Oui, vas-y");
   await expect(manon.getByText("Chantier de Paule Exemple annulé").last()).toBeVisible();
   await expect(manon.getByRole("button", { name: "Ne pas le faire" })).toHaveCount(0);
+
+  // Une fiche qui n'existe plus ramène à sa liste, sans quitter l'espace (F-465, ADR 0628).
+  await page.goto("/pro/chantiers/00000000-0000-4000-8000-00000000dead/devis");
+  await expect(page.getByText("Ce devis n'existe plus. Voici vos devis.")).toBeVisible();
+  await expect(page).toHaveURL(/\/pro\/devis$/);
 });
 
 test("assistante de l'espace d'exemples : demandes prêtes, rien ne part (F-426)", async ({

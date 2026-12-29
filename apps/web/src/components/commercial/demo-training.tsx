@@ -11,10 +11,10 @@ const t = fr.commercialDemo.training;
  * Entraînement de la démo (ADR 0344) : un échange d'exemple déjà noté remplace le simulateur, pour
  * ne faire aucun appel payant à l'IA depuis un lien partagé.
  */
-export function DemoTraining({ aside }: { aside: ReactNode }) {
+export function DemoTraining({ aside }: { aside: ReactNode; best?: unknown }) {
   return (
     <div className="flex flex-col items-start gap-5 lg:flex-row">
-      <section className="flex w-full min-w-0 flex-1 flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card">
+      <section className="flex w-full min-w-0 flex-1 flex-col overflow-hidden rounded-card bg-surface shadow-card">
         <div className="flex items-center gap-3 border-b border-border px-5 py-3.5">
           <TradeTools trade="plombier" seed="mefiant" className="size-12 rounded-xl" />
           <span className="flex min-w-0 flex-1 flex-col">
@@ -42,10 +42,10 @@ export function DemoTraining({ aside }: { aside: ReactNode }) {
           {t.locked}
         </p>
       </section>
-      <div className="flex w-full flex-col gap-4 lg:w-[21rem] lg:shrink-0">
+      <div className="flex w-full flex-col gap-4 lg:w-[21rem] 3xl:w-[30rem] lg:shrink-0">
         <section
           aria-label={t.noteTitle}
-          className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card"
+          className="flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card"
         >
           <h2 className="text-lg font-semibold">{t.noteTitle}</h2>
           <p className="flex items-baseline gap-1.5">

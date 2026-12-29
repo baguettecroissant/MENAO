@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/app-shell/app-shell";
 import { SpaceAgent } from "@/components/pro/agent/agent";
+import { GoneNotice } from "@/components/pro/app/gone";
 import { ScreenSwitch } from "@/components/pro/app/screens/screen-switch";
 import { ProSpaceProvider } from "@/components/pro/app/space-context";
 import { SpaceQuickMenu } from "@/components/pro/quick/space-quick-menu";
@@ -28,6 +29,7 @@ export default async function ProSpaceLayout({ children }: { children: ReactNode
       <QueryProvider>
         <ProSpaceProvider space={space}>
           <ScreenSwitch>{children}</ScreenSwitch>
+          <GoneNotice />
           <SpaceQuickMenu />
           <SpaceAgent />
         </ProSpaceProvider>

@@ -1,4 +1,6 @@
 import type { GuideBlock } from "../guides/types.ts";
+import { CALLS_BLOCKS } from "./calls.ts";
+import { OBJECTIONS_TABLE } from "./objections.ts";
 
 /**
  * Guide terrain des commerciaux (F-65, ADR 0205) : rubriques à lire sur téléphone, tirées du plan
@@ -13,13 +15,19 @@ export type CommercialGuideSection = {
   body: readonly GuideBlock[];
 };
 
+/** Ordre de lecture : ce qu'on ouvre devant l'artisan d'abord, puis l'offre, puis l'organisation. */
+export const COMMERCIAL_GUIDE_GROUPS = [
+  { key: "vendre", slugs: ["demo", "objections", "scripts"] },
+  { key: "savoir", slugs: ["offre", "parcours", "regles"] },
+  { key: "organiser", slugs: ["journee", "supports", "telephone"] },
+] as const;
+
 export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
   {
     // Ajout à l'écran d'accueil (ADR 0211).
     slug: "telephone",
     title: "Mettre MENAO sur mon téléphone",
-    summary:
-      "Une icône MENAO sur l'écran d'accueil, qui ouvre directement votre espace, en plein écran.",
+    summary: "Votre espace en une icône, en plein écran, sans vous reconnecter.",
     body: [
       {
         type: "p",
@@ -210,14 +218,24 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
   },
   {
     slug: "journee",
-    // Agents indépendants (ADR 0394) : des conseils et des observations, aucun horaire imposé.
+    // Des conseils et des observations, aucun horaire imposé (ADR 0394).
     title: "Organiser ma semaine",
     summary:
-      "Où et quand on rencontre le plus d'artisans, d'après le terrain. Vos jours, vos horaires et vos secteurs, c'est vous qui les choisissez.",
+      "Votre secteur, les vignettes qui évitent les doublons, et les bons moments pour rencontrer les artisans.",
     body: [
+      { type: "h2", id: "secteur", text: "Votre secteur : un filtre, pas une frontière" },
       {
         type: "p",
-        text: "Vous êtes indépendant : vos jours, vos horaires et vos secteurs, c'est vous qui les choisissez. Voici ce qui marche le mieux d'après le terrain.",
+        text: "Terrain s'ouvre sur votre secteur, pour que chacun travaille de son côté. Un artisan d'une autre commune vous appelle, ou un client vous le recommande ? Vous pouvez l'inscrire : changez simplement le filtre.",
+      },
+      {
+        type: "list",
+        items: [
+          "**Avant d'appeler ou d'entrer, regardez sa vignette** : elle dit s'il a déjà été contacté, par qui, et s'il a refusé.",
+          "**Un collègue le suit déjà** : laissez-le-lui, ou parlez-en ensemble.",
+          "**« Ne plus contacter »** : personne ne le rappelle, dans aucun secteur.",
+          "**Notez une suite après chaque visite ou appel** : toute l'équipe la voit, et le prospect revient sur votre Accueil le jour dit.",
+        ],
       },
       { type: "h2", id: "ou-et-quand", text: "Où et quand on rencontre le plus d'artisans" },
       {
@@ -260,7 +278,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
         type: "callout",
         tone: "menao",
         title: "Un repère, pas une consigne",
-        text: "Repère de l'équipe MENAO : pour environ 7 validés par semaine, comptez une trentaine d'artisans vus sur 4 jours. Certains travaillent à temps partiel : le rythme s'adapte à vous. Notez une suite après chaque visite ou appel : c'est ce qui fait revenir le prospect sur votre Accueil.",
+        text: "Pour environ 7 validés par semaine, comptez une trentaine d'artisans vus sur 4 jours. Certains travaillent à temps partiel : le rythme s'adapte à vous.",
       },
     ],
   },
@@ -321,6 +339,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
       },
       {
         type: "list",
+        check: "inscription",
         items: [
           "**Créer le compte**, dans l'application MENAO ou sur le site avec votre lien : métiers, entreprise (nom ou SIRET), zone, e-mail professionnel et téléphone portable, puis le code à 6 chiffres reçu par e-mail.",
           "**Votre code** : dans l'application, à l'étape « Créez votre compte », il touche « J'ai un code (parrain ou conseiller MENAO) », sous le téléphone portable, et saisit votre code dans ce champ. Sur le site, votre QR code ou votre lien (menao.fr/p/{votre code}/pro) l'apporte tout seul. Sans code, l'inscription ne vous est pas rattachée, et le code ne s'ajoute pas après la création du compte.",
@@ -342,7 +361,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
         type: "list",
         items: [
           "Une attestation manque ? Le dossier part quand même : elle s'ajoute plus tard, et tout est enregistré au fur et à mesure.",
-          "Pour la décennale et la RC Pro, MENAO prépare le message à son assureur : il n'a plus qu'à l'envoyer.",
+          "Pour la décennale et la RC Pro, MENAO prépare le message à son assureur : il n'a plus qu'à l'envoyer. Inscrit avec votre code, il vous met en copie : l'assureur vous répond aussi, et vous rappelez l'artisan dès que l'attestation arrive.",
           "Notez dans le suivi la pièce qui manque et la date promise.",
           "Il bloque sur une étape ? Le bouton « Besoin d'aide ? » de l'inscription prévient l'équipe, qui l'appelle ou fait l'étape avec lui en visio.",
           "MENAO lui envoie des rappels automatiques les premiers jours. Vous, vous le rappelez environ une semaine après l'inscription ([appel 3](/commercial/guide/scripts#relance-dossier)).",
@@ -361,181 +380,16 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
         type: "p",
         text: "Ce sont des trames, pas un texte à réciter : l'artisan doit parler plus que vous. Chaque appel se termine par une prochaine action notée dans le suivi. Toujours **en semaine, de 10 h à 13 h et de 14 h à 20 h**.",
       },
-      // TODO(legal): prospection téléphonique entre professionnels (micro-entrepreneurs, numéros
-      // d'appel) : trame à revoir selon la réponse de l'avocat.
-      { type: "h2", id: "appel-prospection", text: "1. L'appel de prospection" },
-      {
-        type: "p",
-        text: "**Pour commencer** : « Bonjour, {prénom} {nom} ? Je suis {votre prénom}, de MENAO, une plateforme pour les artisans qui ouvre d'abord dans le 06. Je vous prends deux minutes, c'est un bon moment ? » Si ce n'est pas le moment : « Quand puis-je vous rappeler ? »",
-      },
-      { type: "p", text: "**Trois questions** :" },
-      {
-        type: "list",
-        ordered: true,
-        items: [
-          "« Vous êtes bien {métier} à {commune} ? Vous intervenez jusqu'où, à peu près ? »",
-          "« En ce moment, votre carnet est plutôt plein, ou vous prendriez des chantiers en plus ? »",
-          "« Vos devis, vous les faites comment aujourd'hui ? »",
-        ],
-      },
-      {
-        type: "p",
-        text: "**La présentation** : « Dès l'ouverture, prévue le 1er avril, MENAO envoie aux artisans du 06 des demandes de chantier près de chez eux. Ce n'est pas un site qui revend des contacts : 3 artisans au plus par demande, un abonnement fixe, aucune commission sur vos chantiers. Et vous avez l'outil pour faire le devis à la voix, le faire signer et être payé directement sur votre compte. Les 2 premiers mois sont gratuits. »",
-      },
-      {
-        type: "p",
-        text: "**La proposition** : « Le plus simple : je vous envoie un lien par SMS et on fait l'inscription ensemble au téléphone, en dix minutes. Ou je passe vous la montrer cette semaine. Qu'est-ce qui vous arrange ? »",
-      },
-      {
-        type: "p",
-        text: "**Pour conclure** : « Parfait. Gardez sous la main votre SIRET et votre pièce d'identité : c'est ce qu'il faut pour envoyer le dossier. Vos attestations décennale, RC Pro et URSSAF, vous les ajoutez tout de suite si vous les avez, sinon plus tard. Une photo de chaque suffit. »",
-      },
-      {
-        type: "p",
-        text: "**En cas de refus** : « Je comprends. Je note de ne plus vous appeler ? » Dès qu'il refuse d'être recontacté : statut « ne plus contacter » dans le suivi, immédiatement.",
-      },
-      {
-        type: "h2",
-        id: "rappel-publicite",
-        text: "2. Le rappel d'un contact venu de la publicité",
-      },
-      {
-        type: "p",
-        text: "Dans l'heure, dans la plage d'appel : « Bonjour {prénom}, {votre prénom} de MENAO. Vous avez laissé vos coordonnées sur notre publicité pour recevoir des chantiers dans le 06 : je vous rappelle. Vous avez deux minutes ? »",
-      },
-      {
-        type: "p",
-        text: "Ensuite : confirmez son métier et sa commune ; posez la question 2 ; faites la présentation courte ; proposez tout de suite l'inscription accompagnée, avec votre lien envoyé par SMS.",
-      },
-      {
-        type: "p",
-        text: "**La règle numéro un** : un contact rappelé dans l'heure s'inscrit bien plus souvent qu'un contact rappelé le lendemain.",
-      },
-      { type: "h2", id: "relance-dossier", text: "3. La relance d'un dossier incomplet" },
-      {
-        type: "p",
-        text: "Environ une semaine après l'inscription, si le dossier n'est pas encore envoyé. MENAO lui envoie aussi des rappels automatiques les premiers jours : votre appel vient en plus.",
-      },
-      {
-        type: "p",
-        text: "« Bonjour {prénom}, {votre prénom} de MENAO, on s'est vus {lieu ou date}. Votre inscription est presque finie, il manque juste {pièce}. Vous l'avez sous la main ? Je reste en ligne pendant que vous la prenez en photo dans l'application. »",
-      },
-      {
-        type: "p",
-        text: "Si la pièce n'existe pas encore (décennale expirée, attestation URSSAF à demander, Kbis trop ancien) : notez la date promise dans le suivi et rappelez ce jour-là.",
-      },
-      { type: "h2", id: "appel-sauvetage", text: "4. L'appel de sauvetage" },
-      {
-        type: "p",
-        text: "Pendant l'essai, pour un artisan que l'équipe vous signale parce qu'il a reçu peu de demandes au bout de 3 semaines : « Bonjour {prénom}, {votre prénom} de l'équipe MENAO. Je fais le point avec les artisans qui ont reçu peu de demandes depuis le début de l'essai, et c'est votre cas. Je voudrais vérifier trois choses avec vous. »",
-      },
-      {
-        type: "list",
-        ordered: true,
-        items: [
-          "**La zone** : « Votre zone va jusqu'à {rayon ou communes}. Vous accepteriez d'aller un peu plus loin ? »",
-          "**Les métiers et les travaux** : « Vous faites aussi {travaux voisins} ? On peut les ajouter. »",
-          "**Les disponibilités et les notifications** : « Vos congés sont à jour ? Les notifications sont bien activées ? »",
-        ],
-      },
-      {
-        type: "p",
-        text: "Pour finir : « Je note tout ça, et je vous rappelle dans dix jours pour voir si ça change. »",
-      },
-      { type: "h2", id: "appel-bilan", text: "5. L'appel du bilan" },
-      {
-        type: "p",
-        text: "À la mi-mai (date exacte à confirmer, comme [les dates de l'essai](/commercial/guide/parcours#chemin)), avec chaque artisan que vous avez inscrit : « Bonjour {prénom}, {votre prénom} de MENAO. Je vous appelle pour faire le bilan de votre essai. Combien de demandes avez-vous reçues, et combien de chantiers signés ? Qu'est-ce que vous en pensez ? »",
-      },
-      { type: "p", text: "Écoutez, puis selon sa réponse :" },
-      {
-        type: "list",
-        items: [
-          "**Il est content** : « Votre formule {formule} continue le 1er juin, vous n'avez rien à faire. »",
-          "**Il reçoit plus de demandes que sa formule n'en prévoit, ou veut plus de métiers** : montrez-lui le [comparatif des formules](/pro/formules) (Premium : jusqu'à 15 demandes par mois, métiers illimités), sans insister.",
-          "**Il hésite** : demandez ce qui lui manque ; proposez un rendez-vous d'aide au devis, ou revoyez avec lui sa zone, ses métiers et ses disponibilités.",
-          "**Il veut arrêter** : « C'est votre choix : si vous arrêtez avant la fin de l'essai, il n'y a rien à payer. Qu'est-ce qui vous a manqué ? » Notez la raison.",
-        ],
-      },
-      {
-        type: "callout",
-        tone: "warning",
-        title: "Pas d'offre à l'année pendant l'essai",
-        text: "Ne proposez pas l'abonnement à l'année pendant l'essai, ni à cet appel. Si l'artisan pose la question, répondez simplement avec [l'offre](/commercial/guide/offre#formules).",
-      },
-      { type: "h2", id: "appel-non-abonne", text: "6. L'appel d'un artisan non abonné" },
-      {
-        type: "p",
-        text: "En juin, avec chaque artisan qui n'a pas continué après l'essai : « Bonjour {prénom}, {votre prénom} de MENAO. Vous n'avez pas continué après l'essai, et c'est tout à fait votre droit. Je vous appelle pour comprendre : qu'est-ce qui ne vous a pas convaincu ? »",
-      },
-      { type: "p", text: "Notez la raison dans une des cases du suivi :" },
-      {
-        type: "list",
-        items: [
-          "pas assez de demandes ;",
-          "demandes hors de ma zone ou de mon métier ;",
-          "trop cher ;",
-          "pas le temps ;",
-          "outil pas adapté ;",
-          "autre.",
-        ],
-      },
-      {
-        type: "p",
-        text: "Pour finir : « Je peux vous recontacter quand on aura avancé sur ce point ? » S'il refuse : « ne plus contacter ». L'équipe relit ces raisons chaque mois.",
-      },
+      ...CALLS_BLOCKS,
     ],
   },
   {
     slug: "objections",
     title: "Répondre aux objections",
-    summary: "Ce que disent les artisans, la réponse en une phrase et ce qu'on leur montre.",
+    summary: "La réponse à dire, la question à poser et la preuve à montrer, en un toucher.",
     body: [
       { type: "h2", id: "fiche-objections", text: "La fiche d'objections" },
-      // TODO(legal): promesses sur le nombre de demandes (« 4 demandes par mois ») et sur les 72 h :
-      // réponses à revoir selon l'avocat.
-      {
-        type: "table",
-        caption: "Les objections des artisans, la réponse et la preuve à montrer",
-        head: ["Il dit", "On répond", "Ce qu'on montre"],
-        rows: [
-          [
-            "« Encore une plateforme qui revend mes contacts »",
-            "Ici, rien n'est revendu : abonnement fixe, 3 artisans au plus par demande, et les demandes de vos propres clients n'arrivent qu'à vous.",
-            "La page [Critères de classement](/criteres-de-classement), la demande directe depuis la fiche",
-          ],
-          [
-            "« 150 € par mois, c'est cher »",
-            "Exemple : une commission de 15 % sur un chantier de 8 000 €, c'est 1 200 €. Ici, 150 € HT par mois, sans commission, et 2 mois gratuits pour juger.",
-            "Le simulateur de commission de la page [Espace Pro](/pro)",
-          ],
-          [
-            "« Je n'ai pas le temps »",
-            "On fait l'inscription ensemble en une dizaine de minutes, et un devis se dicte à voix haute.",
-            "Le film « MENAO en 60 secondes », ou un devis dans l'espace d'exemples",
-          ],
-          [
-            "« Je ne veux pas m'engager »",
-            "Vous commencez par 2 mois d'essai gratuits, et vous pouvez arrêter sans frais pendant l'essai. Ensuite, l'abonnement dure un an, avec un prix fixe.",
-            "Les [formules](/pro/formules) de la page Espace Pro",
-          ],
-          [
-            "« Et si je ne reçois rien ? »",
-            "Personne ne peut promettre un nombre de demandes. Pendant les 2 mois d'essai, vous pouvez arrêter sans rien payer. Et si vous en recevez peu, on vous appelle pour revoir votre zone, vos métiers et vos disponibilités.",
-            "Une place réservée à un nouvel artisan : la page [Critères de classement](/criteres-de-classement)",
-          ],
-          [
-            "« Je ne suis pas à l'aise avec les applis »",
-            "Tout se fait au téléphone, même le devis, à la voix. On installe l'application et on fait l'inscription ensemble.",
-            "L'application, l'inscription accompagnée",
-          ],
-          [
-            "« Mes clients, je les ai déjà »",
-            "Justement : avec votre carte de visite, ils vous envoient leur demande depuis votre fiche, à vous seul, et devis, signature, paiement et suivi passent par MENAO.",
-            "La carte de visite avec QR code",
-          ],
-        ],
-      },
+      OBJECTIONS_TABLE,
       { type: "h2", id: "conseils", text: "Quelques conseils" },
       {
         type: "list",
@@ -552,7 +406,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
     slug: "supports",
     title: "Le kit terrain",
     summary:
-      "Les supports à emporter, les textes du prospectus et de votre carte, les rendez-vous collectifs et les partenaires.",
+      "Ce que vous emportez, ce que dit le prospectus, les rendez-vous collectifs et les partenaires.",
     body: [
       { type: "h2", id: "supports", text: "Les supports" },
       {
@@ -578,107 +432,41 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
           ],
         ],
       },
-      { type: "h2", id: "prospectus-artisans", text: "Le prospectus A5 des artisans" },
+      { type: "h2", id: "prospectus-artisans", text: "Ce que dit le prospectus" },
       // TODO(legal): textes imprimés (« prévue le 1er avril », « 72 h », « 2 mois d'essai gratuits »)
       // relus par l'avocat avant impression (promesses affichées).
       {
-        type: "document",
-        caption: "Le recto du prospectus A5 des artisans, zone par zone",
-        title: "Prospectus A5 · recto",
-        zones: [
-          {
-            title: "Titre",
-            items: ["Des chantiers près de chez vous. Sans commission."],
-            shape: "header",
-          },
-          {
-            title: "Sous-titre",
-            items: [
-              "Dès l'ouverture, prévue le 1er avril, MENAO envoie aux artisans du 06 des demandes de chantier, avec l'outil pour les mener du devis au paiement.",
-            ],
-          },
-          {
-            title: "Trois blocs",
-            items: [
-              "Des demandes dans votre zone : 3 artisans au plus par demande, 24 h pour accepter, 72 h pour envoyer votre devis.",
-              "L'outil complet : devis à la voix, signature en ligne, paiement directement sur votre compte.",
-              "Un prix fixe : dès 150 € HT par mois, aucune commission, 2 mois d'essai gratuits.",
-            ],
-          },
-          {
-            title: "Appel à l'action",
-            items: [
-              "Inscrivez-vous en quelques minutes avec votre conseiller.",
-              "Votre QR code personnel et « Code : {votre code} ».",
-            ],
-          },
+        type: "table",
+        caption: "Les messages du prospectus A5 des artisans",
+        head: ["Le message", "Les mots exacts"],
+        rows: [
+          [
+            "La promesse",
+            "Des chantiers près de chez vous. Sans commission. Ouverture prévue le 1er avril dans le 06.",
+          ],
+          [
+            "Les demandes",
+            "3 artisans au plus par demande, 24 h pour accepter, 72 h pour envoyer votre devis.",
+          ],
+          [
+            "L'outil",
+            "Devis à la voix, signature en ligne, paiement directement sur votre compte.",
+          ],
+          [
+            "Le prix",
+            "Base 150 € HT par mois, Premium 350 € HT, Ultimate 950 € HT. Un abonnement d'un an, payé chaque mois, ou d'avance avec 1 mois offert. 2 mois d'essai gratuits.",
+          ],
+          [
+            "Ce qu'il ne paie jamais",
+            "Aucune commission sur ses chantiers, aucun contact facturé à l'unité. Seuls les frais de paiement Stripe restent à sa charge.",
+          ],
+          ["Votre QR code", "Il ouvre votre page : l'inscription vous est rattachée."],
         ],
       },
-      {
-        type: "document",
-        caption: "Le verso du prospectus A5 des artisans, zone par zone",
-        title: "Prospectus A5 · verso",
-        zones: [
-          {
-            title: "Comment ça marche",
-            items: [
-              "1. Inscription : SIRET, pièce d'identité, décennale, RC Pro et URSSAF, en photo depuis votre téléphone.",
-              "2. Dossier vérifié par l'équipe MENAO.",
-              "3. À l'ouverture, les demandes de chantier de votre zone vous sont envoyées.",
-              "4. Devis, signature et paiement depuis votre téléphone.",
-            ],
-          },
-          {
-            title: "Ce que vous payez",
-            items: [
-              "Base 150 € HT par mois, Premium 350 € HT, Ultimate 950 € HT.",
-              "Un abonnement d'un an, payé chaque mois, ou d'avance avec 1 mois offert.",
-              "Frais de paiement Stripe à votre charge sur les sommes encaissées.",
-            ],
-          },
-          {
-            title: "Ce que vous ne payez jamais",
-            items: ["Aucune commission sur vos chantiers, aucun contact facturé à l'unité."],
-          },
-          {
-            title: "Contact",
-            items: ["{votre prénom}, {votre téléphone} · menao.fr/pro"],
-          },
-          {
-            title: "Mentions",
-            items: [
-              "{raison sociale de MENAO}, {adresse}, {RCS}.",
-              "Ne pas jeter sur la voie publique.",
-            ],
-          },
-        ],
-      },
-      { type: "h2", id: "carte-commercial", text: "Votre carte (85 × 55 mm)" },
-      {
-        type: "document",
-        caption: "Votre carte de conseiller, telle qu'elle s'imprime depuis votre espace",
-        title: "Carte · conseiller MENAO",
-        zones: [
-          {
-            title: "À gauche",
-            items: [
-              "Logo MENAO",
-              "{votre prénom} {votre nom}",
-              "Agent commercial",
-              "{votre téléphone}",
-              "{votre e-mail}",
-            ],
-            shape: "header",
-          },
-          {
-            title: "À droite",
-            items: ["QR code de votre page", "Artisans, inscrivez-vous", "menao.fr"],
-          },
-        ],
-      },
+      { type: "h2", id: "carte-commercial", text: "Votre carte de visite" },
       {
         type: "p",
-        text: "Imprimez-la depuis [Ma carte de visite](/commercial/cartes) : 10 cartes par feuille A4, à imprimer à 100 %.",
+        text: "La même que vos cartes imprimées, avec votre QR code : montrez-la à l'écran ou imprimez une planche depuis [Ma carte de visite](/commercial/cartes). Pour l'artisan qui prépare ses papiers, laissez aussi [le mémo](/commercial/memo), une feuille A4 avec la liste des pièces et votre code.",
       },
       { type: "h2", id: "rendez-vous-collectifs", text: "Les rendez-vous collectifs" },
       {
@@ -751,7 +539,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
         items: [
           "**Ne jamais promettre un nombre de chantiers ni de demandes**, même comme un objectif. MENAO ne garantit aucun nombre de demandes.",
           "**Aucune donnée réelle en démo** : l'espace d'exemples, toujours.",
-          "**Respecter la prospection entre professionnels** : se présenter, respecter le refus, tenir à jour la liste « ne plus contacter » du suivi.",
+          "**Respecter la prospection entre professionnels** : se présenter, respecter le refus, tenir à jour la liste « ne plus contacter » du suivi. Elle vaut pour toute l'équipe.",
           "**Une inscription = un code** : c'est ce qui vous rattache l'artisan. Vérifiez que votre code est saisi, ou que l'artisan est passé par votre QR code ou votre lien.",
           "**Rien sans suite** : chaque visite et chaque appel se termine par une prochaine action notée dans le suivi.",
         ],

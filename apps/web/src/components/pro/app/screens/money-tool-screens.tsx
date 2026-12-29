@@ -13,7 +13,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
-import { notFound, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { ExpenseForm } from "@/components/pro/expense-form";
@@ -37,6 +37,7 @@ import {
 } from "@/lib/artisan/money-data";
 import { createClient } from "@/lib/supabase/client";
 import { useProSpace } from "../space-context";
+import { Gone } from "../gone";
 import type { ScreenProps } from "./registry";
 
 /**
@@ -265,7 +266,7 @@ function PieceExpenseScreen({ pieceId, refusing }: { pieceId: string; refusing: 
     staleTime: 5 * 60_000,
   });
   if (!inbox || !chantiers || documentUrl === undefined) return <PageLoading />;
-  if (!piece) notFound();
+  if (!piece) return <Gone kind="depense" />;
   if (received && originalUrl === undefined) return <PageLoading />;
   const { paid, ...prefill } = expensePrefillValues(expensePiecePrefill(piece));
   const place = expensePieceChantier(piece, chantiers);
@@ -373,7 +374,7 @@ export function EditExpenseScreen({ params }: ScreenProps) {
   });
   const chantiers = useExpenseChantiers();
   if (!view || !chantiers) return <PageLoading />;
-  if (view.kind === "absent") notFound();
+  if (view.kind === "absent") return <Gone kind="depense" />;
   const { expense } = view;
   return (
     <ExpensePage back={`/pro/depenses/${id}`} backLabel={expense.title} title={f.editTitle}>

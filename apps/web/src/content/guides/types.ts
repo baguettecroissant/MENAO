@@ -5,7 +5,13 @@
 export type GuideBlock =
   | { type: "p"; text: string }
   | { type: "h2"; id: string; text: string }
-  | { type: "list"; items: readonly string[]; ordered?: boolean }
+  | {
+      type: "list";
+      items: readonly string[];
+      ordered?: boolean;
+      /** Guide des commerciaux : liste à cocher, gardée sur l'appareil sous ce nom (F-464). */
+      check?: string;
+    }
   | { type: "callout"; tone: "menao" | "warning"; title: string; text: string }
   | {
       type: "table";

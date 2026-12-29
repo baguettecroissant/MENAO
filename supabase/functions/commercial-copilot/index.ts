@@ -42,7 +42,7 @@ import {
   VIOLATION_LABELS,
   type CopilotContext,
 } from "./copilot.ts";
-import { findPhone, objection, voiceEnd, voiceStart, weekly } from "./coach.ts";
+import { findPhone, objection, weekly } from "./coach.ts";
 import { commercialGuideText } from "./knowledge.ts";
 import { detectedBreaches, personaReply, reviewTraining } from "./training.ts";
 
@@ -246,7 +246,7 @@ Deno.serve(
     if (body && (body.action === "train" || body.action === "coach")) {
       return await training(admin, asUser, user.id, body);
     }
-    // Coach de poche (ADR 0398) : objection, numéro, voix ; plafonds dans coach_reserve.
+    // Coach de poche (ADR 0398) : objection, numéro ; plafonds dans coach_reserve.
     if (body?.action === "objection") return await objection(admin, user.id, GUIDE, body.text);
     if (body?.action === "find_phone") {
       if (typeof body.prospectId !== "string" || !UUID.test(body.prospectId)) {
@@ -254,17 +254,6 @@ Deno.serve(
       }
       return await findPhone(admin, asUser, user.id, body.prospectId);
     }
-    if (body?.action === "voice_start") {
-      const { data: profile } = await asUser
-        .from("profiles")
-        .select("first_name")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      return await voiceStart(admin, user.id, body.persona, profile?.first_name?.trim() || null);
-    }
-    if (body?.action === "voice_end")
-      return await voiceEnd(admin, user.id, body.usageId, body.seconds);
-
     const action = COPILOT_ACTIONS.find((a) => a === body?.action);
     const prospectId = typeof body?.prospectId === "string" ? body.prospectId : "";
     const channel = COPILOT_CHANNELS.find((c) => c === body?.channel);

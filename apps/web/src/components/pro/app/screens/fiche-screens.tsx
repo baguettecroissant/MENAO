@@ -3,7 +3,7 @@
 import { messageTemplates } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
-import { notFound, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ConversationMenu } from "@/components/messages/block";
 import { Conversation } from "@/components/messages/conversation";
@@ -16,6 +16,7 @@ import { conversationsQuery } from "@/lib/artisan/menu-queries";
 import { useLiveRefresh, type LiveTable } from "@/lib/query/use-live-refresh";
 import { createClient } from "@/lib/supabase/client";
 import { useProSpace } from "../space-context";
+import { Gone } from "../gone";
 import type { ScreenProps } from "./registry";
 
 /**
@@ -36,7 +37,7 @@ export function RequestScreen({ params }: ScreenProps) {
   }, [chantierId]);
 
   if (!view || view.kind === "chantier") return <PageLoading />;
-  if (view.kind === "absent") notFound();
+  if (view.kind === "absent") return <Gone kind="demande" />;
   return (
     <RequestOpportunityView
       r={view.r}
@@ -88,7 +89,7 @@ export function ConversationScreen({ params }: ScreenProps) {
         </div>
       </ProMessagesLayout>
     );
-  if (view.kind === "absent") notFound();
+  if (view.kind === "absent") return <Gone kind="conversation" />;
   const avatarPath = data.rows.find((r) => r.chantier_id === id)?.other_avatar_path;
   // Blocage (F-344) : il vaut pour toutes les conversations avec ce client.
   const blockChanged = () => {
@@ -145,7 +146,7 @@ export function ExpenseScreen({ params }: ScreenProps) {
   const queryClient = useQueryClient();
   const { data: view } = useQuery(ficheQuery(queryClient, "depense", id));
   if (!view) return <PageLoading />;
-  if (view.kind === "absent") notFound();
+  if (view.kind === "absent") return <Gone kind="depense" />;
   return (
     <ExpenseDetailView
       expense={view.expense}

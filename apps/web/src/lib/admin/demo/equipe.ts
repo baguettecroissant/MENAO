@@ -92,7 +92,6 @@ const COACH_TOOLS: readonly [string, number, number][] = [
   ["objection", 212, 600],
   ["bilan", 14, 1000],
   ["numero", 96, 3000],
-  ["voix", 143, 18_000],
 ];
 
 export const equipeDemo: AdminDemoViews = {

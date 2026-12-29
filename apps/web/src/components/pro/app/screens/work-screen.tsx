@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
-import { notFound, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { WorkEditor } from "@/components/pro/work-editor";
@@ -11,6 +11,7 @@ import { Alert, Button, Card } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { deleteWork } from "@/lib/artisan/library-actions";
 import { libraryQuery } from "@/lib/artisan/library-queries";
+import { Gone } from "../gone";
 import type { ScreenProps } from "./registry";
 
 const t = fr.pro.library.work;
@@ -35,7 +36,7 @@ export function WorkScreen({ params }: ScreenProps) {
 
   const saved = search.has("enregistre");
   if (!data || ((saved || missing) && !fresh)) return <PageLoading />;
-  if (missing) notFound();
+  if (missing) return <Gone kind="ouvrage" />;
   const { library } = data;
 
   return (

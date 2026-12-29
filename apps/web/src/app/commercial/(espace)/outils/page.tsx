@@ -32,10 +32,14 @@ const ME: readonly [Item, string, LucideIcon][] = [
 
 /** Chaque outil a son objet : celui qu'on a en main quand on s'en sert (F-356, ADR 0538). */
 const SELL: readonly [Item, string, ObjectName][] = [
-  ["objection", "/commercial/objection", "micro"],
-  ["training", "/commercial/guide/entrainement", "combine"],
-  ["guide", "/commercial/guide", "carnet"],
+  ["calls", "/commercial/guide/scripts", "combine"],
+  ["checklist", "/commercial/guide/demo#inscription-accompagnee", "planchette"],
   ["cards", "/commercial/cartes", "cartes"],
+  ["memo", "/commercial/memo", "chemise"],
+];
+const LEARN: readonly [Item, string, ObjectName][] = [
+  ["guide", "/commercial/guide", "carnet"],
+  ["training", "/commercial/guide/entrainement", "casque"],
 ];
 const TEAM: readonly [Item, string, ObjectName][] = [
   ["hot", "/commercial/contacts-chauds", "cafe"],
@@ -106,8 +110,8 @@ function Tile({
 const groupTitle = "font-display text-[1.25rem] font-bold tracking-[-0.02em]";
 
 /**
- * Rubrique « Outils » de l'espace commercial (F-229, ADR 0427 ; allégée au lot 106, ADR 0453) :
- * pour vendre, l'équipe (seulement ce qui existe : contacts chauds, annonces, défi en cours,
+ * Rubrique « Outils » de l'espace commercial (F-229, ADR 0427 ; rangée par moment, ADR 0627) :
+ * devant l'artisan, suivre et progresser, l'équipe (seulement ce qui existe : contacts chauds, annonces, défi en cours,
  * planning), et « Moi » avec l'état de « Bien démarrer » et de la facturation.
  */
 export default async function CommercialToolsPage() {
@@ -154,11 +158,22 @@ export default async function CommercialToolsPage() {
           <li className="col-span-2">
             <Tile item="show" href="/commercial/montrer" object="tablette" shape="hero" />
           </li>
-          {/* Fiches de mes artisans (F-328, ADR 0511) : leur activité, leur essai, mes primes. */}
           <li className="col-span-2">
-            <Tile item="artisans" href="/commercial/artisans" object="casque" shape="hero" />
+            <Tile item="objection" href="/commercial/objection" object="micro" shape="hero" />
           </li>
           {SELL.map(([key, href, object]) => (
+            <li key={key}>
+              <Tile item={key} href={href} object={object} />
+            </li>
+          ))}
+        </ul>
+        <h2 className={`${groupTitle} pt-3`}>{t.groups.learn}</h2>
+        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          {/* Fiches de mes artisans (F-328, ADR 0511) : leur activité, leur essai, mes primes. */}
+          <li className="col-span-2">
+            <Tile item="artisans" href="/commercial/artisans" object="attestation" shape="hero" />
+          </li>
+          {LEARN.map(([key, href, object]) => (
             <li key={key}>
               <Tile item={key} href={href} object={object} />
             </li>

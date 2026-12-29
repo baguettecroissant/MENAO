@@ -68,33 +68,24 @@ export function CommercialCoachCard({ data }: { data: CoachDashboard }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {data.tools.map((r) => (
-              <tr key={r.tool}>
-                <th scope="row" className="py-3 pr-3 font-semibold">
-                  {t.tools[r.tool] ?? r.tool}
-                </th>
-                <td className="py-3 pr-3 tabular-nums">
-                  {r.tool === "voix" ? t.minutes(Math.round(r.units)) : Math.round(r.units)}
-                </td>
-                <td className="py-3 pr-3 text-label">{t.unitCost[r.tool]}</td>
-                <td className="py-3 text-right font-semibold tabular-nums">
-                  {euros.format(r.cost_millicents / 100_000)}
-                </td>
-              </tr>
-            ))}
+            {data.tools
+              .filter((r) => r.tool !== "voix")
+              .map((r) => (
+                <tr key={r.tool}>
+                  <th scope="row" className="py-3 pr-3 font-semibold">
+                    {t.tools[r.tool] ?? r.tool}
+                  </th>
+                  <td className="py-3 pr-3 tabular-nums">{Math.round(r.units)}</td>
+                  <td className="py-3 pr-3 text-label">{t.unitCost[r.tool]}</td>
+                  <td className="py-3 text-right font-semibold tabular-nums">
+                    {euros.format(r.cost_millicents / 100_000)}
+                  </td>
+                </tr>
+              ))}
           </tbody>
         </table>
         <form action={action} className="flex flex-col gap-3" noValidate>
           <h3 className="text-[1.0625rem] font-bold">{t.settings}</h3>
-          <Field
-            label={t.voice}
-            name="voice"
-            type="number"
-            min={0}
-            max={120}
-            hint={t.perAdvisor}
-            defaultValue={state.values?.voice ?? data.settings.voice_minutes_day}
-          />
           <Field
             label={t.phone}
             name="phone"

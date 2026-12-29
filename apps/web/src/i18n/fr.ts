@@ -303,12 +303,31 @@ export const fr = {
     guide: {
       title: "Guide terrain",
       intro:
-        "Le parcours de l'artisan, l'organisation de la semaine, la démo, les appels types, les objections et les règles à respecter.",
+        "Quoi dire, quoi montrer et comment vous organiser : tout ce qui sert sur le terrain, à jour de l'offre.",
       listLabel: "Rubriques du guide",
       back: "Guide terrain",
       previous: "Rubrique précédente",
       next: "Rubrique suivante",
       open: "Ouvrir le guide terrain",
+      // Rubriques rangées par moment (F-464, ADR 0627).
+      groups: {
+        vendre: "Devant l'artisan et au téléphone",
+        savoir: "Bien connaître MENAO",
+        organiser: "M'organiser",
+      } as Record<string, string>,
+      contents: "Dans cette rubrique",
+      check: {
+        progress: (done: number, total: number) => `${done} sur ${total} faits`,
+        reset: "Repartir de zéro",
+      },
+      calls: {
+        label: "Choisir l'appel",
+        after: "L'appel est fini ? Notez la suite tout de suite : le prospect reviendra tout seul.",
+        note: "Noter dans le suivi",
+        link: "Envoyer mon lien",
+        hours:
+          "Appels en semaine, de 10 h à 13 h et de 14 h à 20 h. L'artisan doit parler plus que vous.",
+      },
     },
     cards: {
       title: "Ma carte de visite",
@@ -670,16 +689,35 @@ export const fr = {
     guideRow: {
       label: "Entraînement",
       title: "S'entraîner face à un artisan",
-      detail: "Un artisan joué par l'IA, puis la note d'un coach sur 20 avec 3 conseils.",
+      detail: "Un artisan joué par l'IA, puis votre note sur 20 et 3 conseils.",
     },
     back: "Guide terrain",
     metaTitle: "S'entraîner — MENAO",
     title: "S'entraîner",
     intro:
-      "Face à un artisan joué par l'IA, entraînez-vous à l'accroche, aux objections et à la conclusion. Un coach note ensuite l'échange sur 20, avec 3 conseils.",
+      "Choisissez un artisan, écrivez-lui comme si vous étiez devant lui, puis lisez votre note sur 20 et 3 conseils.",
     choose: "Choisissez votre artisan",
-    idle: "Choisissez un artisan pour commencer l'échange.",
-    current: "En cours",
+    // Ce que chaque artisan fait travailler, et les objections à revoir avec lui (F-464).
+    focus: {
+      mefiant: "Rassurer sans promettre",
+      presse: "Aller à l'essentiel",
+      autre_plateforme: "Comparer avec l'achat de contacts",
+      debutant: "Parler du prix",
+      patron: "Trouver un vrai besoin",
+    } as Record<string, string>,
+    best: (score: number, count: number) =>
+      `Meilleure note ${score}/20 · ${count} séance${count > 1 ? "s" : ""}`,
+    never: "Pas encore essayé",
+    help: {
+      title: "Votre fil",
+      steps: [
+        ["Accroche", "Qui vous êtes, pourquoi vous passez, « je vous prends deux minutes »."],
+        ["Questions", "Son métier, sa zone, son carnet, ses devis. Laissez-le parler."],
+        ["Réponse", "Reconnaissez l'objection, un seul argument, puis une question."],
+        ["Suite", "Une date, une heure, ou le lien d'inscription tout de suite."],
+      ] as const,
+      objections: "Il risque de vous dire",
+    },
     personas: {
       mefiant: {
         label: "Le méfiant",
@@ -944,25 +982,29 @@ export const fr = {
       },
       chips: { prime: "Prime d'abonnement en jeu", today: "aujourd'hui", tomorrow: "demain" },
       objection: "Une objection ?",
-      objectionHint: "Dites-la, la réponse arrive en 2 lignes",
+      objectionHint: "La réponse et la preuve, en un toucher",
       week: "Votre semaine",
       weekHint: "Le bilan et les conseils du lundi",
     },
     objection: {
       back: "Outils",
       title: "Une objection ?",
-      intro: "Touchez le micro et dites ce que l'artisan vous répond, ou choisissez une objection.",
-      or: "ou choisissez-en une :",
-      typeLabel: "Ou écrivez-la",
+      intro:
+        "Touchez ce qu'il vous dit : la réponse, la question à poser et la preuve à lui montrer.",
+      listLabel: "Objections courantes",
+      answerLabel: "La réponse",
+      all: "Toutes les objections",
+      otherTitle: "Il dit autre chose ?",
+      otherHint: "Dites-le au micro ou écrivez-le : l'IA prépare la réponse.",
+      typeLabel: "Ce qu'il vous dit",
       submit: "Obtenir la réponse",
       thinking: "Réponse en cours…",
       heSays: "Il vous dit",
-      say: "À dire",
+      say: "Répondez",
       ask: "Puis demandez",
-      another: "Une autre",
-      fresh: "Nouvelle objection",
-      privacy:
-        "Réponses tirées du guide terrain et des offres en vigueur. Rien n'est gardé : ni la voix, ni le texte.",
+      proof: "Montrez-lui",
+      another: "Le dire autrement",
+      privacy: "Rien n'est gardé : ni la voix, ni le texte.",
       dictation: {
         start: "Dire l'objection",
         stop: "Terminer",
@@ -1006,32 +1048,6 @@ export const fr = {
         unavailable: "Recherche impossible pour le moment. Réessayez dans quelques minutes.",
       } as Record<string, string>,
     },
-    voice: {
-      mode: "Comment s'entraîner",
-      written: "Par écrit",
-      aloud: "À voix haute",
-      aloudHint: "L'IA joue l'artisan au téléphone. Rien n'est enregistré.",
-      start: "Appeler",
-      connecting: "Connexion…",
-      live: "Entraînement · appel en cours",
-      heSaid: "Il vient de dire",
-      mute: "Muet",
-      unmute: "Micro",
-      hangUp: "Raccrocher",
-      remaining: (min: number) => `${min} min d'entraînement à voix haute aujourd'hui`,
-      reviewing: "Le coach écoute l'échange…",
-      tooShort: "Appel trop court pour une note : échangez au moins 3 répliques.",
-      again: "Rappeler",
-      change: "Un autre artisan",
-      errors: {
-        plafond_jour: "Minutes à voix haute épuisées pour aujourd'hui : entraînez-vous par écrit.",
-        plafond_mois:
-          "Entraînement à voix haute en pause jusqu'au mois prochain : entraînez-vous par écrit.",
-        unavailable:
-          "Entraînement à voix haute indisponible pour le moment : entraînez-vous par écrit.",
-        denied: "Autorisez le micro pour MENAO dans les réglages du téléphone.",
-      } as Record<string, string>,
-    },
     week: {
       back: "Accueil",
       title: "Ma semaine",
@@ -1064,24 +1080,20 @@ export const fr = {
         objection: "Réponses aux objections",
         bilan: "Bilans du lundi",
         numero: "Trouver le numéro",
-        voix: "Entraînement à voix haute",
       } as Record<string, string>,
       unitCost: {
         objection: "moins de 1 ¢",
         bilan: "1 ¢",
         numero: "3 ¢",
-        voix: "18 ¢ / min",
       } as Record<string, string>,
-      minutes: (n: number) => `${n} min`,
       settings: "Plafonds",
-      voice: "Minutes à voix haute par jour",
       phone: "Recherches de numéro par jour",
       budget: "Plafond du mois, tous outils (€)",
       perAdvisor: "par conseiller",
       budgetHint: "au-delà : outils payants en pause",
       save: "Enregistrer",
       saved: "Plafonds enregistrés.",
-      note: "Coûts estimés d'après les tarifs publics (modèle, recherche web, voix) ; journal des appels sans donnée personnelle.",
+      note: "Coûts estimés d'après les tarifs publics (modèle, recherche web) ; journal des appels sans donnée personnelle.",
     },
   },
   /** Gains, relevé du 25 et facture des conseillers (F-197, lot 86, ADR 0397). */
@@ -1791,18 +1803,25 @@ export const fr = {
     // Rubrique « Outils » (ADR 0427) : tout ce qui n'est pas la journée, rangé par usage.
     tools: {
       title: "Outils",
-      groups: { sell: "Pour vendre", team: "L'équipe", me: "Moi" },
+      groups: {
+        sell: "Avec l'artisan",
+        learn: "Suivre et progresser",
+        team: "L'équipe",
+        me: "Moi",
+      },
       items: {
         show: { title: "Montrer l'appli", hint: "La démo, le calcul, les formules" },
         artisans: { title: "Mes artisans", hint: "Leur fiche : activité, essai, vos primes" },
         objection: {
           title: "Répondre à une objection",
-          hint: "« C'est trop cher », « j'ai déjà du travail »",
+          hint: "La réponse, la question à poser et la preuve à montrer",
         },
-        training: { title: "M'entraîner", hint: "Un artisan joué par l'IA, noté sur 20" },
-        guide: { title: "Guide terrain", hint: "Les rubriques à connaître avant de partir" },
+        calls: { title: "Appels types", hint: "6 appels, étape par étape, à suivre au téléphone" },
+        checklist: { title: "Inscription accompagnée", hint: "La liste à cocher avec lui" },
+        training: { title: "M'entraîner", hint: "Par écrit, face à un artisan joué par l'IA" },
+        guide: { title: "Guide terrain", hint: "L'offre, les règles, l'organisation" },
         cards: { title: "Ma carte de visite", hint: "Votre QR code, à montrer ou imprimer" },
-        memo: { title: "Mémo pour l'artisan", hint: "La feuille à lui laisser" },
+        memo: { title: "Mémo pour l'artisan", hint: "Les pièces à préparer, sur une feuille" },
         announcements: { title: "Annonces", hint: "Les nouvelles de l'équipe MENAO" },
         challenge: { title: "Défi d'équipe", hint: "L'objectif commun du moment" },
         planning: { title: "Planning", hint: "Lancement : les dates à retenir" },
@@ -6602,6 +6621,19 @@ export const fr = {
     version: (date: string) => `Version du ${date}`,
   },
   pro: {
+    // Fiche supprimée pendant qu'elle est à l'écran, ou lien ancien (F-465).
+    gone: {
+      devis: "Ce devis n'existe plus. Voici vos devis.",
+      chantier: "Ce chantier n'existe plus. Voici vos chantiers.",
+      demande: "Cette demande n'est plus disponible. Voici vos demandes.",
+      conversation: "Cette conversation n'existe plus. Voici vos messages.",
+      depense: "Cette dépense n'existe plus. Voici vos dépenses.",
+      ouvrage: "Cet ouvrage n'existe plus. Voici votre bibliothèque.",
+      pageTitle: "Cette page n'existe plus",
+      pageText:
+        "Ce que vous cherchez a été supprimé ou déplacé. Le reste de votre espace est intact.",
+      home: "Revenir à mon espace",
+    },
     /** « Que voulez-vous faire ? » : bouton « + » du téléphone et « Nouveau » de l'accueil (F-454). */
     quick: {
       title: "Que voulez-vous faire ?",

@@ -904,8 +904,11 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await proPage.getByLabel("Votre message").fill("Bonjour Dominique, je vous la dépose demain.");
   await proPage.keyboard.press("Enter");
   await expect(proThread.getByText("Bonjour Dominique, je vous la dépose demain.")).toBeVisible();
-  await page.reload();
-  await expect(thread.getByText("Bonjour Dominique, je vous la dépose demain.")).toBeVisible();
+  // Le message s'affiche chez l'artisan avant d'être enregistré : on relit jusqu'à le recevoir.
+  await expect(async () => {
+    await page.reload();
+    await expect(thread.getByText("Bonjour Dominique, je vous la dépose demain.")).toBeVisible();
+  }).toPass({ timeout: 30_000 });
   await expect(thread.getByText(/ · Lu$/)).toBeVisible();
 
   // Signalement d'un problème (F-42) : chantier clôturé, donc ticket seul (le passage en litige

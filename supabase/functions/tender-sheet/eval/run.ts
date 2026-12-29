@@ -8,7 +8,7 @@
 //   deno run --allow-net --allow-env --allow-read --allow-write eval/run.ts --estimation
 //   deno run --allow-net --allow-env --allow-read --allow-write eval/run.ts --passes=2
 //     [--plafond=1.5] [--cas=t3-pdf,maison-r1] [--sortie=rapport.json] [--vrais=/dossier]
-//     [--modele=claude-opus-5-5]
+//     [--modele=claude-opus-5-6]
 // `--modele` : compare un autre modèle avec la même consigne (F-158, ADR 0324) ; par défaut, celui
 // de l'Edge Function. Les cas de terrain, de façades et de toiture notent aussi les ouvrages
 // mesurés : quantités écrites, quantités calculées par le cœur, quantités inventées, lots, pages.
