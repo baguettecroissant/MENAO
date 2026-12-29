@@ -317,6 +317,8 @@ const texts = {
       `${done} étape${done > 1 ? "s" : ""} faite${done > 1 ? "s" : ""} sur ${total}`,
     left: (minutes: number) => `encore ${minutes} min environ`,
     current: (minutes: number) => `Prochaine étape · ≈ ${minutes} min`,
+    minutes: (minutes: number) => `≈ ${minutes} min`,
+    continue: "Continuer",
     modify: "Modifier",
     reread: "Relire",
     company: "Votre entreprise",
@@ -372,10 +374,6 @@ const texts = {
     sent: "Dossier transmis à l'équipe MENAO : la vérification a commencé.",
     online: "Votre fiche en ligne",
     onlineHint: "Dès que tout est validé par l'équipe MENAO.",
-    barLeft: (n: number) =>
-      n === 1
-        ? "Encore 1 étape avant la mise en ligne"
-        : `Encore ${n} étapes avant la mise en ligne`,
     barDone: "Tout est fait de votre côté : l'équipe MENAO vérifie votre dossier.",
     continueWith: (name: string) => `Continuer : ${name}`,
     /** Noms des étapes dans une phrase. */
@@ -599,7 +597,7 @@ const texts = {
     standOut: {
       title: "Pour vous démarquer",
       lead: "Facultatif : rien de tout cela ne retarde votre dossier. Mais c'est ce qui fait choisir votre fiche plutôt qu'une autre.",
-      count: (done: number, total: number) => `${done} sur ${total}`,
+      optional: "Facultatif",
       score: "Votre Score MENAO",
       toWinBefore: "jusqu'à",
       toWinAfter: "à gagner ici",
@@ -1649,13 +1647,9 @@ const texts = {
     // « Mon logement » : saisi une fois, repris dans chaque demande.
     logement: {
       title: "Mon logement",
-      secondaryTitle: "Résidence secondaire",
       lead: "Ces informations sont reprises dans chaque demande. Vous n'avez plus à les répéter, et les artisans chiffrent plus juste.",
       complete: "Complet",
       progress: (done: number, total: number) => `${done} sur ${total} renseignés`,
-      secondaryLead: "Repris dans les demandes faites pour cette adresse.",
-      addSecondary: "Plusieurs logements ? Ajoutez une résidence secondaire.",
-      editSecondary: "Ma résidence secondaire",
       // Travaux réalisés et garanties en cours (F-269, ADR 0465), comme sur le site.
       works: {
         title: "Travaux réalisés",
@@ -1667,6 +1661,7 @@ const texts = {
       },
       empty: "À compléter",
       rows: {
+        usage: "Nom et usage",
         adresse: "Adresse",
         type: "Type",
         surface: "Surface",
@@ -1716,6 +1711,39 @@ const texts = {
       unavailable: "Impossible d'afficher votre logement pour le moment.",
       accountRow: "Mon logement",
       accountValue: (done: number, total: number) => `${done} sur ${total}`,
+    },
+    // « Mes logements » (F-477), comme sur le site.
+    homes: {
+      title: "Mes logements",
+      add: "Ajouter",
+      addAnother: "Ajouter un autre logement",
+      search: "Nom, client ou adresse",
+      searchLabel: "Rechercher un logement",
+      filtersLabel: "Filtrer les logements",
+      none: "Aucun logement ne correspond.",
+      noAddress: "Adresse à compléter",
+      question: "À quoi correspond ce logement ?",
+      usage: "Usage",
+      name: "Nom du logement",
+      optional: "(facultatif)",
+      clientName: "Nom du client ou du projet",
+      examples: {
+        secondaire: "Maison de vacances",
+        location: "Studio du port",
+        client: "Rénovation de la villa",
+        autre: "Local commercial",
+      } as Record<string, string>,
+      next: "Continuer",
+      delete: "Supprimer",
+      cancel: "Annuler",
+      deleteTitle: (name: string) => `Supprimer « ${name} » ?`,
+      deleteText: "Les devis et chantiers restent dans votre espace.",
+      jobs: "Devis et chantiers",
+      noJob: "Aucun chantier ici pour l'instant.",
+      start: "Démarrer un chantier ici",
+      which: "Pour quel logement ?",
+      elsewhere: "Un autre endroit",
+      close: "Fermer",
     },
   },
   // Recherche (F-05 à F-07) : textes repris de la recherche du site.

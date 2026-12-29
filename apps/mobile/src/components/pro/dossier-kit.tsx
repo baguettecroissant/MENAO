@@ -5,13 +5,11 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import {
   DeskBack,
   DeskHome,
+  DeskProgress,
   DeskSheet,
-  deskStyles,
-  INK,
   useDesk,
-  useOnFolder,
+  useOnDoor,
 } from "@/components/scene/desk";
-import { Tape } from "@/components/scene/tape-bar";
 import { haptic } from "@/lib/haptics";
 import { Tappable } from "@/ui";
 import { useInk, useSheet } from "@/ui/ink";
@@ -44,13 +42,13 @@ const TONES: Record<DossierTone, FicheTone> = {
  * petit mot ne reste jamais seul sur la dernière ligne du titre.
  */
 export function PageHead({ title, lead }: { title: string; lead?: string | null }) {
-  const onFolder = useOnFolder();
+  const onDoor = useOnDoor();
   return (
     <View style={styles.head}>
-      <Text role="heading" aria-level={1} style={[styles.headTitle, onFolder && styles.deskTitle]}>
+      <Text role="heading" aria-level={1} style={[styles.headTitle, onDoor && styles.deskTitle]}>
         {title.replace(/ (\S{1,9})$/, "\u00a0$1")}
       </Text>
-      {lead ? <Text style={[styles.headLead, onFolder && styles.deskLead]}>{lead}</Text> : null}
+      {lead ? <Text style={[styles.headLead, onDoor && styles.deskLead]}>{lead}</Text> : null}
     </View>
   );
 }
@@ -155,19 +153,10 @@ export function DossierChecks({ items }: { items: { label: string; done: boolean
 
 /** Mention de confidentialité des documents, avec le cadenas. */
 export function PrivacyNote({ text }: { text: string }) {
-  const desk = useDesk();
-  const white = desk?.on === "folder";
   return (
     <View style={styles.privacy}>
-      <Lock size={15} color={white ? "#ffffff" : desk ? INK.muted : colors["muted-foreground"]} />
-      <Text
-        style={[
-          styles.privacyText,
-          white ? deskStyles.whiteMuted : desk ? styles.sheetMuted : null,
-        ]}
-      >
-        {text}
-      </Text>
+      <Lock size={15} color={colors["muted-foreground"]} />
+      <Text style={styles.privacyText}>{text}</Text>
     </View>
   );
 }
@@ -189,9 +178,7 @@ export function SoftBanner({
 }) {
   const desk = useDesk();
   return (
-    <View
-      style={[styles.banner, title ? styles.bannerTop : null, desk ? styles.bannerPaper : null]}
-    >
+    <View style={[styles.banner, title ? styles.bannerTop : null, desk ? styles.bannerDoor : null]}>
       <IconSquare icon={icon} tone="dark" size={title ? 36 : 32} />
       <View style={styles.bannerBody}>
         {title ? <Text style={styles.bannerTitle}>{title}</Text> : null}
@@ -215,15 +202,15 @@ export function StepsBar({
   step: number;
   total: number;
   text: string;
-  /** Retour, sur la chemise du dossier : l'étape d'avant plutôt que l'écran d'avant. */
+  /** Retour, dans l'inscription : l'étape d'avant plutôt que l'écran d'avant. */
   onBack?: () => void;
-  /** Lien « Mon inscription », sur la chemise du dossier. */
+  /** Lien « Mon inscription », dans l'inscription. */
   home?: boolean;
 }) {
   const ink = useInk();
-  const onFolder = useOnFolder();
-  if (onFolder) {
-    // Comme sur le site (F-348) : le mètre se déroule jusqu'à l'étape en cours.
+  const onDoor = useOnDoor();
+  if (onDoor) {
+    // Comme sur le site (F-476) : une barre jaune jusqu'à l'étape en cours.
     return (
       <View style={styles.deskSteps}>
         <View style={styles.deskRow}>
@@ -236,13 +223,13 @@ export function StepsBar({
             aria-valuenow={step}
             style={styles.deskTape}
           >
-            <Tape share={step / total} deep />
+            <DeskProgress share={step / total} />
           </View>
           {home ? <DeskHome /> : null}
         </View>
         <View style={styles.stepsRow}>
-          <Text style={[styles.stepsText, styles.stepsLabel, deskStyles.whiteLabel]}>{label}</Text>
-          {text ? <Text style={[styles.stepsText, deskStyles.whiteLabel]}>{text}</Text> : null}
+          <Text style={[styles.stepsText, styles.stepsLabel, styles.deskLabel]}>{label}</Text>
+          {text ? <Text style={styles.stepsText}>{text}</Text> : null}
         </View>
       </View>
     );
@@ -310,8 +297,8 @@ const styles = StyleSheet.create({
     letterSpacing: -0.9,
     color: colors.foreground,
   },
-  deskTitle: { fontSize: 32, lineHeight: 34, letterSpacing: -1.1, color: "#ffffff" },
-  deskLead: { fontSize: 16, lineHeight: 24, color: "rgba(255, 255, 255, 0.94)" },
+  deskTitle: { fontSize: 32, lineHeight: 34, letterSpacing: -1.3 },
+  deskLead: { fontSize: 16, lineHeight: 24 },
   headLead: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: colors.label },
   group: {
     overflow: "hidden",
@@ -379,8 +366,8 @@ const styles = StyleSheet.create({
   bannerBody: { flex: 1, gap: spacing(1) },
   bannerTitle: { fontFamily: font.bold, fontSize: 15, lineHeight: 21, color: colors.foreground },
   bannerText: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
-  bannerPaper: { borderRadius: 6 },
-  sheetMuted: { color: INK.muted },
+  bannerDoor: { borderRadius: 20 },
+  deskLabel: { color: colors.label },
   deskSteps: { gap: spacing(2) },
   deskRow: { flexDirection: "row", alignItems: "center", gap: spacing(3) },
   deskTape: { flex: 1 },

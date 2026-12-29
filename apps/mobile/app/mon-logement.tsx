@@ -7,12 +7,12 @@ import { fr } from "@/i18n/fr";
 import { useSession } from "@/lib/session";
 
 /**
- * « Mon logement » (F-237, ADR 0435), ouvert depuis l'accueil et l'onglet « Compte » ;
- * `?logement=secondaire` : la résidence secondaire.
+ * « Mon logement » (F-237) et « Mes logements » (F-477), ouverts depuis l'accueil et l'onglet
+ * « Compte » ; `?bien=` : la fiche d'un bien.
  */
 export default function MonLogement() {
   const { signedIn } = useSession();
-  const { logement } = useLocalSearchParams<{ logement?: string }>();
+  const { bien } = useLocalSearchParams<{ bien?: string }>();
   if (!signedIn) {
     return (
       <GuestInvite
@@ -23,5 +23,5 @@ export default function MonLogement() {
       />
     );
   }
-  return <LogementScreen kind={logement === "secondaire" ? "secondaire" : "principale"} />;
+  return <LogementScreen homeId={bien ?? null} />;
 }

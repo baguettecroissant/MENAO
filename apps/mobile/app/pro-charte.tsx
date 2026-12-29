@@ -11,7 +11,7 @@ import {
 } from "@menao/core";
 import { charterAcceptanceSchema } from "@menao/validation";
 import { router } from "expo-router";
-import { ArrowDown, Hand } from "lucide-react-native";
+import { ArrowDown, Check } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 import Animated, {
@@ -25,8 +25,7 @@ import {
   CharterHero,
   CheerSection,
   EngagementSheet,
-  MarginSheet,
-  Pile,
+  PartSheet,
   PrincipleCard,
   PromisesSheet,
   Seal,
@@ -38,8 +37,7 @@ import { SignaturePad } from "@/components/pro/signature-pad";
 import { SignupHelpBar } from "@/components/pro/signup-help";
 import { HelpVideoCard } from "@/components/pro/onboarding-help";
 import { ToolField } from "@/components/pro/tools-kit";
-import { DeskSheet, INK, withDesk } from "@/components/scene/desk";
-import { DashRule, PencilCheck } from "@/components/scene/pencil";
+import { CREAM, DeskSheet, withDesk } from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import { loadDossier } from "@/lib/artisan-dossier";
 import { openNextStep } from "@/lib/dossier-guide";
@@ -71,8 +69,8 @@ const PARIS = "Europe/Paris";
  * l'espace artisan (app/pro/_layout.tsx) y renvoie tant que la version en vigueur n'est pas
  * signée. Même texte (packages/core), même contrôle (charterAcceptanceSchema) et même
  * enregistrement (accept_artisan_charter) qu'à l'inscription sur le site (ADR 0104). Lecture
- * partie par partie (ADR 0374) : neuf écrans, le bouton du bas fait avancer. Des feuilles posées
- * sur la chemise du dossier (F-444), à tout moment : la charte est un document qu'on signe.
+ * partie par partie (ADR 0374) : neuf écrans, le bouton du bas fait avancer. L'allure de
+ * l'inscription (F-475, F-476) à tout moment : la charte est un document qu'on signe.
  */
 export default withDesk(CharterScreen, { always: true });
 
@@ -104,7 +102,7 @@ const SCREEN_NAMES = [
 ];
 /** Marge sous laquelle le bas de l'écran compte comme atteint. */
 const END_MARGIN = 32;
-/** Le temps de voir les règles se cocher et la feuille partir (F-348). */
+/** Le temps de voir les règles se cocher et la partie s'effacer. */
 const TICKING_MS = 720;
 
 /**
@@ -143,7 +141,7 @@ function CharterForm({
   const [pending, setPending] = useState(false);
   // Fin de l'écran atteinte : « Lire la suite » devient le bouton qui accepte.
   const [atEnd, setAtEnd] = useState(false);
-  // Règles en train d'être cochées, juste avant la feuille suivante.
+  // Règles en train d'être cochées, juste avant la partie suivante.
   const [ticking, setTicking] = useState(false);
   const turn = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(turn.current), []);
@@ -293,36 +291,28 @@ function CharterForm({
       ) : null}
 
       {section ? (
-        <Pile key={screen} left={SCREENS - 1 - screen}>
-          <Leaving leaving={ticking}>
-            <SectionSheet
-              section={section}
-              index={screen}
-              accepted={sectionAccepted}
-              ticking={ticking}
-              tag={t.accepted}
-            />
-          </Leaving>
-        </Pile>
+        <Leaving key={screen} leaving={ticking}>
+          <SectionSheet
+            section={section}
+            index={screen}
+            accepted={sectionAccepted}
+            ticking={ticking}
+            tag={t.accepted}
+          />
+        </Leaving>
       ) : null}
 
       {screen === PROMISES ? (
         <>
-          <Pile left={SCREENS - 1 - screen}>
-            <PromisesSheet index={PARTS + 1} />
-          </Pile>
+          <PromisesSheet index={PARTS + 1} />
           <CheerSection />
         </>
       ) : null}
 
-      {screen === ENGAGEMENT ? (
-        <Pile left={SCREENS - 1 - screen}>
-          <EngagementSheet />
-        </Pile>
-      ) : null}
+      {screen === ENGAGEMENT ? <EngagementSheet /> : null}
 
       {screen === SIGNATURE ? (
-        <MarginSheet icon={Hand} title={T.signatureTitle} why={T.signatureWhy}>
+        <PartSheet title={T.signatureTitle} why={T.signatureWhy}>
           {editing ? (
             <View style={styles.fields}>
               <ToolField label={t.name} value={name} onChangeText={setName} autoComplete="name" />
@@ -335,32 +325,28 @@ function CharterForm({
               />
             </View>
           ) : (
-            <View>
-              <DashRule />
-              <View style={styles.signer}>
-                <View accessible aria-label={t.signer} style={styles.grow}>
-                  <Text style={styles.strong}>{name}</Text>
-                  <Text style={styles.small}>
-                    {`${company} · ${t.recap.siret} ${normalizeSiret(siret)}`}
-                  </Text>
-                </View>
-                <Pressable role="button" onPress={() => setEditing(true)} hitSlop={12}>
-                  <Text style={styles.link}>{t.edit}</Text>
-                </Pressable>
+            <View style={styles.signer}>
+              <View accessible aria-label={t.signer} style={styles.grow}>
+                <Text style={styles.strong}>{name}</Text>
+                <Text style={styles.small}>
+                  {`${company} · ${t.recap.siret} ${normalizeSiret(siret)}`}
+                </Text>
               </View>
-              <DashRule />
+              <Pressable role="button" onPress={() => setEditing(true)} hitSlop={12}>
+                <Text style={styles.link}>{t.edit}</Text>
+              </Pressable>
             </View>
           )}
           <Text style={styles.label}>{t.signature}</Text>
           <SignaturePad onChange={setSignature} />
           <AgreeRow checked={agree} onChange={setAgree} />
-        </MarginSheet>
+        </PartSheet>
       ) : null}
     </Screen>
   );
 }
 
-/** Règles cochées, la feuille glisse de la pile. */
+/** Règles cochées, la partie s'efface vers la gauche. */
 function Leaving({ leaving, children }: { leaving: boolean; children: ReactNode }) {
   const gone = useSharedValue(0);
   useEffect(() => {
@@ -368,12 +354,12 @@ function Leaving({ leaving, children }: { leaving: boolean; children: ReactNode 
   }, [leaving, gone]);
   const style = useAnimatedStyle(() => ({
     opacity: 1 - gone.get(),
-    transform: [{ translateX: `${gone.get() * -9}%` }, { rotate: `${gone.get() * -1.6}deg` }],
+    transform: [{ translateX: `${gone.get() * -9}%` }],
   }));
   return <Animated.View style={style}>{children}</Animated.View>;
 }
 
-/** Acceptation de la charte : une case qu'on coche au crayon. */
+/** Acceptation de la charte : une case à cocher. */
 function AgreeRow({
   checked,
   onChange,
@@ -392,12 +378,8 @@ function AgreeRow({
       }}
       style={({ pressed }) => [styles.agree, pressed && styles.pressed]}
     >
-      <View style={styles.box}>
-        {checked ? (
-          <View style={styles.tick}>
-            <PencilCheck delay={0} />
-          </View>
-        ) : null}
+      <View style={[styles.box, checked && styles.boxOn]}>
+        {checked ? <Check size={17} color="#ffffff" strokeWidth={3.4} /> : null}
       </View>
       <View style={styles.grow}>
         <Text style={styles.strong}>{T.agreeTitle}</Text>
@@ -489,12 +471,9 @@ function CharterDone({
         <Text style={styles.doneLead}>{T.doneLead}</Text>
         <View style={styles.recap}>
           {recap.map(([label, value]) => (
-            <View key={label}>
-              <DashRule />
-              <View style={styles.recapRow}>
-                <Text style={styles.small}>{label}</Text>
-                <Text style={styles.recapValue}>{value}</Text>
-              </View>
+            <View key={label} style={styles.recapRow}>
+              <Text style={styles.small}>{label}</Text>
+              <Text style={styles.recapValue}>{value}</Text>
             </View>
           ))}
         </View>
@@ -523,30 +502,34 @@ function CharterDone({
 const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   pressed: { opacity: 0.7 },
-  strong: { fontFamily: font.bold, fontSize: 16, lineHeight: 22, color: INK.strong },
-  small: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: INK.muted },
-  label: { fontFamily: font.semibold, fontSize: 14, color: INK.strong },
+  strong: { fontFamily: font.bold, fontSize: 16, lineHeight: 22, color: colors.foreground },
+  small: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
+  label: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
   link: { fontFamily: font.bold, fontSize: 14, color: colors["primary-strong"] },
-  footerNote: { fontFamily: font.regular, fontSize: 13, textAlign: "center", color: INK.muted },
+  footerNote: { fontFamily: font.regular, fontSize: 13, textAlign: "center", color: colors.label },
   fields: { gap: spacing(3) },
   signer: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing(3),
-    paddingVertical: spacing(3),
+    paddingVertical: 14,
+    paddingHorizontal: spacing(4),
+    borderRadius: 20,
+    backgroundColor: CREAM,
   },
   agree: { flexDirection: "row", alignItems: "flex-start", gap: 14, paddingVertical: spacing(2) },
   box: {
-    width: 26,
-    height: 26,
+    width: 28,
+    height: 28,
     marginTop: 1,
-    borderWidth: 1.5,
-    borderColor: "#8b826b",
-    borderRadius: 4,
-    backgroundColor: "rgba(255, 255, 255, 0.6)",
-    transform: [{ rotate: "-2.5deg" }],
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: colors["border-strong"],
+    borderRadius: 9,
+    backgroundColor: "#ffffff",
   },
-  tick: { position: "absolute", right: -9.5, bottom: 1.5 },
+  boxOn: { borderColor: colors.success, backgroundColor: colors.success },
   done: {
     alignItems: "center",
     gap: spacing(3),
@@ -555,11 +538,9 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     marginTop: spacing(2),
-    fontFamily: font.bold,
-    fontSize: 12,
-    letterSpacing: 0.72,
+    fontFamily: font.semibold,
+    fontSize: 14,
     textAlign: "center",
-    textTransform: "uppercase",
     color: colors["primary-strong"],
   },
   doneTitle: {
@@ -568,21 +549,23 @@ const styles = StyleSheet.create({
     lineHeight: 37,
     letterSpacing: -0.9,
     textAlign: "center",
-    color: INK.strong,
+    color: colors.foreground,
   },
   doneLead: {
     fontFamily: font.regular,
     fontSize: 16,
     lineHeight: 24,
     textAlign: "center",
-    color: INK.muted,
+    color: colors.label,
   },
   recap: { alignSelf: "stretch", marginTop: spacing(2) },
   recapRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     gap: 10,
-    paddingVertical: 10,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(60, 46, 16, 0.13)",
   },
   recapValue: {
     flex: 1,
@@ -590,7 +573,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     textAlign: "right",
-    color: INK.strong,
+    color: colors.foreground,
   },
   doneActions: { alignSelf: "stretch", gap: spacing(3) },
   reread: { alignSelf: "center", paddingVertical: 6 },

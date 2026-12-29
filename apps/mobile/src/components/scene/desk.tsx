@@ -1,13 +1,12 @@
-import { router, useIsFocused } from "expo-router";
+import { router, useIsFocused, usePathname } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ArrowLeft, ListChecks } from "lucide-react-native";
-import { createContext, use, useMemo, type ComponentType, type ReactNode } from "react";
+import { createContext, use, useMemo, useState, type ComponentType, type ReactNode } from "react";
 import {
   Image,
   Pressable,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
   type ImageSourcePropType,
   type StyleProp,
@@ -17,50 +16,55 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearFill } from "@/components/client-space-kit";
 import { Logo } from "@/components/logo";
 import { fr } from "@/i18n/fr";
-import { useCompanyName } from "@/lib/company-name";
 import { goBack } from "@/lib/navigation";
 import { useSession } from "@/lib/session";
 import { theme } from "@/ui/theme";
 
-const FOLDER: ImageSourcePropType = require("../../../assets/scene/desk-folder.webp");
-const PLANK: ImageSourcePropType = require("../../../assets/scene/desk-plank.webp");
-const CLIP: ImageSourcePropType = require("../../../assets/scene/desk-clip.webp");
 const WOOD: ImageSourcePropType = require("../../../assets/scene/analysis-wood.webp");
-const { font, spacing } = theme;
+/** La clé à l'accueil, la sacoche quand on remplit, la cour ouverte quand on arrive au bout. */
+const PHOTOS = {
+  key: require("../../../assets/scene/strip-key.webp"),
+  bag: require("../../../assets/scene/strip-bag.webp"),
+  yard: require("../../../assets/scene/strip-yard.webp"),
+} satisfies Record<string, ImageSourcePropType>;
+const { colors, font, spacing } = theme;
 
-/** Barre de bouleau, sous l'heure. */
-const BAR = 64;
-/** Écart entre la barre et le haut de l'onglet de la chemise. */
-const GAP = 6;
-/** Repères de la photo, en parts de sa largeur : haut de l'onglet, bord de la chemise. */
-const TAB = 0.0859;
-const LIP = 0.0557;
+/** Barre du logo, sous l'heure. */
+const BAR = 56;
+/** Ce qu'on voit de la photo entre la barre et la fiche. */
+const GAP = 14;
+/** Coins du haut de la fiche. */
+const ROUND = 34;
 
-/** Crayon bleu et encres du dossier, comme sur le site (F-348). */
+/** Crayon bleu et encres du papier, sur la table du visiteur. */
 export const PENCIL = "#2746c9";
+/** Fond de la fiche et encadrés de l'inscription. */
+export const PAGE = "#faf7ef";
+export const CREAM = "#f1ebdc";
 export const RULE = "rgba(120, 98, 52, 0.34)";
 export const INK = { strong: "#1b2233", label: "#3d3a31", muted: "#625b48" };
 export const LYING = "0 1px 1px rgba(10, 18, 62, 0.34), 0 18px 32px -14px rgba(8, 14, 50, 0.66)";
 
 type Desk = {
-  /** La chemise bleue de l'inscription, ou la table de l'écran d'analyse (demande d'un visiteur). */
-  look: "folder" | "wood";
-  /** Nom de l'entreprise, sur l'étiquette de l'onglet. */
-  name: string;
-  /** Posé directement sur la chemise (écrit en blanc), ou sur une feuille (à l'encre). */
-  on: "folder" | "sheet";
+  /** La porte bleue de l'inscription, ou la table de l'écran d'analyse (demande d'un visiteur). */
+  look: "door" | "wood";
+  /** Posé directement sur la fiche crème ou la table, ou sur une carte. */
+  on: "page" | "sheet";
 };
 const DeskContext = createContext<Desk | null>(null);
 /** `null` hors du dossier : l'écran garde l'allure du reste de l'espace artisan. */
 export const useDesk = () => use(DeskContext);
-/** Vrai pour un texte écrit à même la chemise, ou la table. */
-export const useOnFolder = () => use(DeskContext)?.on === "folder";
+/** Vrai à même la fiche de l'inscription, hors d'une carte. */
+export function useOnDoor(): boolean {
+  const desk = useDesk();
+  return desk?.look === "door" && desk.on === "page";
+}
 
 /**
- * Écran de l'inscription (F-444), comme sur le site (F-348) : une chemise bleue au nom de
- * l'entreprise, ouverte sur l'établi, ses feuilles posées dessus. Seulement tant que l'entreprise
- * n'est pas vérifiée : ouverts ensuite depuis « Mon entreprise », les mêmes écrans gardent l'allure
- * de l'espace artisan. `always` : la charte, un document à signer, quel que soit le moment.
+ * Écran de l'inscription (F-476), comme sur le site : une bande de photo, puis une fiche crème aux
+ * coins ronds, la suite de la porte bleue de la connexion. Seulement tant que l'entreprise n'est
+ * pas vérifiée : ouverts ensuite depuis « Mon entreprise », les mêmes écrans gardent l'allure de
+ * l'espace artisan. `always` : la charte, un document à signer, quel que soit le moment.
  */
 export function withDesk<P extends object>(
   Component: ComponentType<P>,
@@ -69,13 +73,8 @@ export function withDesk<P extends object>(
   function OnDesk(props: P) {
     const { role } = useSession();
     const open = always || role === "artisan_en_attente";
-    const name = useCompanyName(open);
-    const desk = useMemo<Desk | null>(
-      () => (open ? { look: "folder", name, on: "folder" } : null),
-      [open, name],
-    );
     return (
-      <DeskContext value={desk}>
+      <DeskContext value={open ? DOOR : null}>
         <Component {...props} />
       </DeskContext>
     );
@@ -83,7 +82,8 @@ export function withDesk<P extends object>(
   return OnDesk;
 }
 
-const TABLE: Desk = { look: "wood", name: "", on: "folder" };
+const DOOR: Desk = { look: "door", on: "page" };
+const TABLE: Desk = { look: "wood", on: "page" };
 
 /**
  * Suite d'une recherche pour un visiteur (F-07, F-09, F-11 ; F-444), comme sur le site : la table
@@ -104,7 +104,7 @@ export function withTable<P extends object>(Component: ComponentType<P>): Compon
 /** Vrai sur la table du visiteur. */
 export const useOnTable = () => use(DeskContext)?.look === "wood";
 
-/** Hors de la chemise : une feuille du bas de l'écran, par exemple. */
+/** Hors du dossier : une feuille du bas de l'écran, par exemple. */
 export function OffDesk({ children }: { children: ReactNode }) {
   return <DeskContext value={null}>{children}</DeskContext>;
 }
@@ -116,72 +116,38 @@ function OnSheet({ children }: { children: ReactNode }) {
   return <DeskContext value={sheet}>{children}</DeskContext>;
 }
 
-function useFolder() {
-  const window = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const width = Math.max(window.width, window.height * 0.667);
-  return { width, screen: window.width, edge: insets.top + BAR, inset: insets.top };
+function photoOf(pathname: string): keyof typeof PHOTOS {
+  if (/^\/pro-(paiements|dossier-envoye)/.test(pathname)) return "yard";
+  if (/^\/pro-(entreprise|metiers|zone|document|documents|assureur|profil-public)/.test(pathname))
+    return "bag";
+  return "key";
 }
 
-/** Marge du haut de la page : elle commence sous le bord de la chemise. */
-export function useDeskTop(): number {
-  const { width } = useFolder();
-  return Math.round(GAP + width * LIP + spacing(5));
-}
-
-/** L'établi, la chemise et la barre de bouleau ; la page défile entre les deux. */
+/** La bande de photo, le logo et l'aide ; la page défile dans la fiche. */
 export function DeskFrame({ right, children }: { right?: ReactNode; children: ReactNode }) {
-  const desk = useDesk();
-  const { width, screen, edge, inset } = useFolder();
-  const top = edge + GAP - width * TAB;
+  const focused = useIsFocused();
+  const { top: inset } = useSafeAreaInsets();
+  // La photo de l'ouverture de l'écran : elle ne change pas pendant qu'un autre arrive par-dessus.
+  const [photo] = useState(photoOf(usePathname()));
+  const top = inset + BAR;
   return (
     <View style={styles.page}>
-      <View aria-hidden style={styles.table}>
-        <View style={[styles.below, { top: top + width }]} />
-        <Image
-          source={FOLDER}
-          fadeDuration={0}
-          style={[styles.folder, { top, width, height: width * 1.5 }]}
+      {focused ? <StatusBar style="light" /> : null}
+      <View aria-hidden style={[styles.strip, { height: top + GAP + ROUND }]}>
+        <Image source={PHOTOS[photo]} fadeDuration={0} resizeMode="cover" style={styles.photo} />
+        <LinearFill
+          stops={[
+            [0, "#081836", 0.74],
+            [0.62, "#081836", 0.3],
+            [1, "#081836", 0],
+          ]}
         />
-        {desk?.name ? (
-          <View
-            style={[
-              styles.label,
-              {
-                top: top + width * 0.0977,
-                left: width * 0.1221,
-                width: width * 0.166,
-                height: width * 0.0449,
-                paddingHorizontal: width * 0.006,
-              },
-            ]}
-          >
-            <Text
-              allowFontScaling={false}
-              numberOfLines={2}
-              style={[
-                styles.labelText,
-                { fontSize: width * 0.0165, lineHeight: width * 0.0165 * 1.1 },
-              ]}
-            >
-              {desk.name}
-            </Text>
-          </View>
-        ) : null}
       </View>
-      <View style={[styles.bar, { height: edge, paddingTop: inset }]}>
-        <Image
-          source={PLANK}
-          fadeDuration={0}
-          resizeMode="cover"
-          style={[styles.plank, { width: screen, height: edge }]}
-        />
-        <View>
-          <Logo size={30} />
-        </View>
+      <View style={[styles.bar, { height: top, paddingTop: inset }]}>
+        <Logo size={30} tone="white" />
         <View style={styles.right}>{right}</View>
       </View>
-      {children}
+      <View style={styles.leaf}>{children}</View>
     </View>
   );
 }
@@ -218,17 +184,22 @@ export function TableFrame({ band, children }: { band?: ReactNode; children: Rea
   );
 }
 
-/** Retour en rond, écrit à même la chemise. */
+/** Retour en rond, à même la fiche ou la table. */
 export function DeskBack({ onPress = goBack }: { onPress?: () => void }) {
+  const onTable = useOnTable();
   return (
     <Pressable
       role="button"
       aria-label={fr.nav.back}
       onPress={onPress}
       hitSlop={6}
-      style={({ pressed }) => [styles.round, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.round,
+        onTable && styles.roundTable,
+        pressed && styles.pressed,
+      ]}
     >
-      <ArrowLeft size={20} color="#ffffff" />
+      <ArrowLeft size={20} color={onTable ? "#ffffff" : colors.foreground} />
     </Pressable>
   );
 }
@@ -242,7 +213,7 @@ export function DeskHome() {
       hitSlop={8}
       style={({ pressed }) => [styles.home, pressed && styles.pressed]}
     >
-      <ListChecks size={16} color="#ffffff" />
+      <ListChecks size={16} color={colors["primary-strong"]} />
       <Text style={styles.homeText}>{fr.proInscription.home}</Text>
     </Pressable>
   );
@@ -255,6 +226,21 @@ export function DeskNav() {
     <View style={styles.nav}>
       <DeskBack />
       {role === "artisan_en_attente" ? <DeskHome /> : null}
+    </View>
+  );
+}
+
+/** L'avancement : une barre jaune, comme sur le site. */
+export function DeskProgress({ share, tone = "sun" }: { share: number; tone?: "sun" | "success" }) {
+  return (
+    <View aria-hidden style={styles.track}>
+      <View
+        style={[
+          styles.fill,
+          { width: `${Math.round(Math.min(1, Math.max(0, share)) * 100)}%` },
+          tone === "success" && styles.fillDone,
+        ]}
+      />
     </View>
   );
 }
@@ -288,81 +274,97 @@ export function KraftFace({ round = 6 }: { round?: number }) {
   );
 }
 
-/** Une feuille posée sur la chemise ; `clip` : tenue par une pince de laiton. */
+/** Une carte blanche de l'inscription, ou une feuille posée sur la table du visiteur. */
 export function DeskSheet({
-  clip = false,
   kraft = false,
   style,
   children,
 }: {
-  clip?: boolean;
+  /** Sur la table : du carton. Dans l'inscription : un encadré crème. */
   kraft?: boolean;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
+  const onTable = useOnTable();
+  if (!onTable) {
+    return (
+      <OnSheet>
+        <View style={[deskStyles.card, kraft && deskStyles.cream, style]}>{children}</View>
+      </OnSheet>
+    );
+  }
   return (
     <OnSheet>
-      <View style={[deskStyles.sheet, kraft && styles.kraft, clip && styles.clipped, style]}>
+      <View style={[deskStyles.sheet, kraft && styles.kraft, style]}>
         {kraft ? <KraftFace /> : <PaperFace />}
         {children}
-        {clip ? (
-          <View aria-hidden pointerEvents="none" style={styles.clipPlace}>
-            <Image source={CLIP} fadeDuration={0} style={styles.clip} />
-          </View>
-        ) : null}
       </View>
     </OnSheet>
   );
 }
 
-/** Réunit sur une feuille ce qui, hors du dossier, se suit directement sur l'écran. */
+/** Allure d'une carte posée à même l'écran : inscription, table du visiteur, ou rien. */
+export function useDeskCard(): ViewStyle | null {
+  const desk = useDesk();
+  if (!desk) return null;
+  return desk.look === "wood" ? deskStyles.sheet : deskStyles.card;
+}
+
+/** Réunit sur une carte ce qui, hors du dossier, se suit directement sur l'écran. */
 export function DeskGroup({ children }: { children: ReactNode }) {
-  const onFolder = useOnFolder();
-  if (!onFolder) return children;
+  const desk = useDesk();
+  if (desk?.on !== "page") return children;
   return <DeskSheet style={styles.group}>{children}</DeskSheet>;
 }
 
 export const deskStyles = StyleSheet.create({
+  /** Inscription : carte blanche aux coins ronds. */
+  card: {
+    borderWidth: 0,
+    borderRadius: 24,
+    backgroundColor: "#ffffff",
+    boxShadow: "0 0 0 1px rgba(27, 34, 51, 0.06), 0 14px 26px -18px rgba(52, 34, 8, 0.4)",
+  },
+  /** Inscription : encadré crème, une aide à côté de ce qu'on remplit. */
+  cream: { backgroundColor: CREAM, boxShadow: "none" },
+  /** Encadré à l'intérieur d'une carte de l'inscription. */
+  inset: {
+    borderRadius: 18,
+    borderColor: "rgba(60, 46, 16, 0.13)",
+    backgroundColor: "#ffffff",
+    boxShadow: "none",
+  },
   sheet: { borderRadius: 6, borderWidth: 0, backgroundColor: "#fdf8eb", boxShadow: LYING },
-  /** Encadré à l'intérieur d'une feuille. */
-  nested: { borderRadius: 6, borderColor: RULE, backgroundColor: "#fffefb", boxShadow: "none" },
   footer: {
     borderTopWidth: 0,
-    backgroundColor: "#fdf8eb",
-    boxShadow: "0 -12px 28px rgba(10, 18, 62, 0.42)",
+    backgroundColor: "#ffffff",
+    boxShadow: "0 -14px 34px -14px rgba(52, 34, 8, 0.28)",
   },
   white: { color: "#ffffff" },
   whiteLabel: { color: "rgba(255, 255, 255, 0.94)" },
-  whiteMuted: { color: "rgba(255, 255, 255, 0.88)" },
 });
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: "#2f54af" },
+  page: { flex: 1, backgroundColor: "#0b2f63" },
+  strip: { position: "absolute", top: 0, left: 0, right: 0, overflow: "hidden" },
+  photo: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
+  leaf: {
+    flex: 1,
+    marginTop: GAP,
+    overflow: "hidden",
+    borderTopLeftRadius: ROUND,
+    borderTopRightRadius: ROUND,
+    backgroundColor: PAGE,
+  },
   wood: { flex: 1, backgroundColor: "#5e2f10" },
   woodEdge: { bottom: "auto" },
   woodPhoto: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
-  table: { ...StyleSheet.absoluteFill, overflow: "hidden", backgroundColor: "#f3cfa4" },
-  below: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: "#2f54af" },
-  folder: { position: "absolute", left: 0 },
-  label: { position: "absolute", alignItems: "center", justifyContent: "center" },
-  labelText: {
-    fontFamily: font.semibold,
-    letterSpacing: -0.1,
-    textAlign: "center",
-    color: INK.strong,
-  },
   bar: {
-    zIndex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: spacing(4),
-    backgroundColor: "#f0cd9f",
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(92, 52, 14, 0.42)",
-    boxShadow: "0 6px 14px rgba(20, 16, 40, 0.4)",
+    paddingHorizontal: spacing(5),
   },
-  plank: { position: "absolute", top: 0, left: 0 },
   right: { flexDirection: "row", alignItems: "center" },
   nav: {
     flexDirection: "row",
@@ -376,14 +378,20 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.18)",
+    backgroundColor: CREAM,
   },
+  roundTable: { backgroundColor: "rgba(255, 255, 255, 0.18)" },
   home: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44 },
-  homeText: { fontFamily: font.semibold, fontSize: 14, color: "#ffffff" },
+  homeText: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
+  track: {
+    height: 10,
+    overflow: "hidden",
+    borderRadius: 5,
+    backgroundColor: "rgba(27, 34, 51, 0.09)",
+  },
+  fill: { height: 10, borderRadius: 5, backgroundColor: "#f5bd1c" },
+  fillDone: { backgroundColor: colors.success },
   pressed: { opacity: 0.7 },
   kraft: { backgroundColor: "#dcb37a" },
-  clipped: { marginTop: 14 },
-  clipPlace: { position: "absolute", top: -24, left: 0, right: 0, alignItems: "center" },
-  clip: { width: 120, height: 60 },
   group: { padding: spacing(5), gap: spacing(4) },
 });

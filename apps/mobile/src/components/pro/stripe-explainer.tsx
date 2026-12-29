@@ -23,7 +23,7 @@ import {
   View,
 } from "react-native";
 import { BottomSheet } from "@/components/bottom-sheet";
-import { deskStyles, useDesk } from "@/components/scene/desk";
+import { useDeskCard } from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { Button, Tappable } from "@/ui";
@@ -106,9 +106,9 @@ function StripeMemo({
  */
 export function StripeExplainerCard() {
   const [open, setOpen] = useState(false);
-  const desk = useDesk();
+  const card = useDeskCard();
   return (
-    <View style={[styles.card, desk && deskStyles.sheet]}>
+    <View style={[styles.card, card]}>
       <View style={styles.cardIcon}>
         <Info size={22} color={colors["primary-strong"]} />
       </View>

@@ -370,12 +370,14 @@ const HALO = 170;
 
 /**
  * Raccourcis ronds sous la photo du particulier (lot 99) : « Mes artisans » (F-237), « Mon
- * logement » avec son avancement en pastille tant qu'il n'est pas complet, et « Aide ».
+ * logement » avec son avancement en pastille tant qu'il n'est pas complet (« Mes logements » dès le
+ * deuxième, F-477), et « Aide ».
  */
 function Shortcuts() {
   const [progress] = useFocusData(loadLogementProgress);
   const l = fr.clientSpace;
-  const incomplete = progress && progress.done < progress.total ? progress : null;
+  const several = (progress?.count ?? 0) > 1;
+  const incomplete = !several && progress && progress.done < progress.total ? progress : null;
   const items: {
     icon: typeof Users;
     label: string;
@@ -387,7 +389,7 @@ function Shortcuts() {
     { icon: Users, label: l.artisans.title, href: "/artisans", tone: TAG_TONES.primary },
     {
       icon: Building2,
-      label: l.logement.accountRow,
+      label: several ? l.homes.title : l.logement.accountRow,
       spoken: incomplete ? l.logementCardLabel(incomplete.done, incomplete.total) : undefined,
       href: "/mon-logement",
       tone: CLIENT_NAV_COLORS.logement,

@@ -25,7 +25,7 @@ import {
   TableFrame,
   deskStyles,
   useDesk,
-  useDeskTop,
+  useDeskCard,
 } from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
@@ -124,9 +124,8 @@ export function FicheScreen({
   // Onglet de l'artisan (agenda) : pas de retour, le titre est sur la ligne des boutons.
   const inTab = useInTab();
   const back = backProp && !inTab;
-  // Inscription de l'artisan : la chemise bleue ouverte sur l'établi (F-444).
+  // Inscription de l'artisan : la fiche sous la porte bleue (F-476).
   const desk = useDesk();
-  const deskTop = useDeskTop();
   const table = desk?.look === "wood";
   const tableTop = spacing(3) + (band ? 0 : insets.top);
   const sheet = useSheet();
@@ -166,7 +165,7 @@ export function FicheScreen({
                   : styles.contentBare,
           // Le lavis défile avec la page : l'écran passe alors sous la barre d'état.
           wash && !band ? { paddingTop: insets.top + spacing(1.5) } : null,
-          desk ? { gap: spacing(5), paddingTop: table ? tableTop : deskTop } : null,
+          desk ? { gap: spacing(5), paddingTop: table ? tableTop : spacing(5) } : null,
           { paddingBottom: (footer ? 0 : insets.bottom) + spacing(10) },
         ]}
         keyboardShouldPersistTaps="handled"
@@ -189,7 +188,7 @@ export function FicheScreen({
             <RefreshControl
               refreshing={refreshing}
               onRefresh={refresh}
-              tintColor={desk ? "#ffffff" : colors.primary}
+              tintColor={table ? "#ffffff" : colors.primary}
               colors={[colors.primary]}
               accessibilityLabel={fr.nav.refreshing}
             />
@@ -300,7 +299,7 @@ export function FicheScreen({
 
 /** Fiche en cours de chargement : barre du haut, titre connu de la liste, cartes grises. */
 export function FicheSkeleton({ title, preview }: { title?: string; preview?: ScreenPreview }) {
-  const desk = useDesk();
+  const card = useDeskCard();
   return (
     <FicheScreen title={title}>
       <View role="progressbar" aria-label={fr.nav.loading} aria-busy style={styles.skeleton}>
@@ -315,7 +314,7 @@ export function FicheSkeleton({ title, preview }: { title?: string; preview?: Sc
           <Skeleton width="55%" height={14} />
         )}
         {Array.from({ length: 3 }, (_, i) => (
-          <View key={i} style={[styles.card, desk && deskStyles.sheet, styles.skeletonCard]}>
+          <View key={i} style={[styles.card, card, styles.skeletonCard]}>
             <Skeleton width="45%" height={18} />
             <Skeleton height={14} />
             <Skeleton width="70%" height={14} />
@@ -393,8 +392,8 @@ export function FicheCard({
   const desk = useDesk();
   const sheet = useSheet();
   const inside = { padding: spacing(padding), gap: spacing(gap) };
-  if (desk?.on === "folder") return <DeskSheet style={inside}>{children}</DeskSheet>;
-  return <View style={[styles.card, desk ? deskStyles.nested : sheet, inside]}>{children}</View>;
+  if (desk?.on === "page") return <DeskSheet style={inside}>{children}</DeskSheet>;
+  return <View style={[styles.card, desk ? deskStyles.inset : sheet, inside]}>{children}</View>;
 }
 
 /** Titre d'une carte (Inter Tight), avec un lien ou un élément à droite. */
@@ -517,7 +516,8 @@ export function FicheLink({
   onPress: () => void;
   tone?: "muted" | "danger";
 }) {
-  const onDark = useDesk()?.on === "folder";
+  const desk = useDesk();
+  const onDark = desk?.look === "wood" && desk.on === "page";
   const color = tone === "danger" ? colors.danger : onDark ? "#ffffff" : colors["muted-foreground"];
   return (
     <Pressable

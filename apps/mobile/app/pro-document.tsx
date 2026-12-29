@@ -48,7 +48,7 @@ import {
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice } from "@/ui";
 import { theme } from "@/ui/theme";
-import { DeskGroup, useDesk, withDesk } from "@/components/scene/desk";
+import { CREAM, DeskGroup, useDesk, withDesk } from "@/components/scene/desk";
 import { withTeamPermission } from "@/components/team-gate";
 
 const t = fr.proDocument;
@@ -467,7 +467,7 @@ function DocumentForm({
       <DeskGroup>
         <View style={styles.photoBlock}>
           {photo ? (
-            <View style={[styles.stage, desk && styles.stagePaper]}>
+            <View style={[styles.stage, desk && styles.stageDoor]}>
               {photo.pdf ? (
                 <View style={styles.stagePdf}>
                   <View style={styles.page}>
@@ -487,7 +487,7 @@ function DocumentForm({
               </View>
             </View>
           ) : (
-            <View style={[styles.stage, styles.stageEmpty, desk && styles.stagePaper]}>
+            <View style={[styles.stage, styles.stageEmpty, desk && styles.stageDoor]}>
               <View style={styles.page}>
                 <FileText size={30} color={colors["muted-foreground"]} />
               </View>
@@ -661,7 +661,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     backgroundColor: PAPER,
   },
-  stagePaper: { borderRadius: 6, backgroundColor: "#f3ead7" },
+  stageDoor: { borderRadius: 18, backgroundColor: CREAM },
   stageEmpty: { height: 200, alignItems: "center", justifyContent: "center" },
   stagePdf: { height: 220, alignItems: "center", justifyContent: "center" },
   page: {

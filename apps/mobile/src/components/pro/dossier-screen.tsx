@@ -9,8 +9,7 @@ import { Bell, Lock, ShieldCheck, UserRound, type LucideIcon } from "lucide-reac
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ExamplesCard } from "@/components/examples";
-import { DeskSheet, deskStyles, INK, withDesk } from "@/components/scene/desk";
-import { Tape } from "@/components/scene/tape-bar";
+import { CREAM, DeskProgress, DeskSheet, withDesk } from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import {
   loadDossier,
@@ -19,7 +18,7 @@ import {
   submitDossier,
   type Dossier,
 } from "@/lib/artisan-dossier";
-import { dossierGuide, guideHref } from "@/lib/dossier-guide";
+import { dossierGuide } from "@/lib/dossier-guide";
 import { setExamplesActive } from "@/lib/examples";
 import { useUnread } from "@/lib/unread";
 import { useFocusData } from "@/lib/use-focus-data";
@@ -34,7 +33,7 @@ import { TestBanner } from "./test-banner";
 
 const t = fr.proInscription;
 const d = fr.proDossier;
-const { font, spacing } = theme;
+const { colors, font, spacing } = theme;
 
 /**
  * « Votre inscription » (F-444), comme sur le site (ADR 0376, F-348) : un seul parcours jusqu'à la
@@ -88,7 +87,6 @@ function Inscription({ dossier, reload }: { dossier: Dossier; reload: () => Prom
   const { steps, minutesLeft } = dossierGuide(dossier);
   const next = nextGuideStep(steps);
   const done = steps.filter((step) => step.done).length;
-  const left = steps.length - done;
   const lastSendKey: GuideStepKey | null = sent
     ? (guideSendSteps(steps).at(-1)?.key ?? null)
     : null;
@@ -110,23 +108,18 @@ function Inscription({ dossier, reload }: { dossier: Dossier; reload: () => Prom
       header={<SignupHelpBar />}
       onRefresh={reload}
       footer={
-        <>
-          <Text style={styles.note}>{next ? t.barLeft(left) : t.barDone}</Text>
-          {next && next !== "formule" ? (
-            <FicheButton
-              label={t.continueWith(t.names[next])}
-              tall
-              onPress={() => router.push(guideHref(next))}
-            />
-          ) : (
-            // Tout est fait de son côté : l'espace rempli d'exemples, en attendant (ADR 0184).
+        // Tout est fait de son côté : l'espace rempli d'exemples, en attendant (ADR 0184). Tant
+        // qu'il reste une étape, la grande carte bleue de la liste porte le bouton.
+        next ? undefined : (
+          <>
+            <Text style={styles.note}>{t.barDone}</Text>
             <FicheButton
               label={fr.proExamples.dossierCard.open}
               tall
               onPress={() => setExamplesActive(true)}
             />
-          )}
-        </>
+          </>
+        )
       }
     >
       <Head />
@@ -158,7 +151,7 @@ function Inscription({ dossier, reload }: { dossier: Dossier; reload: () => Prom
           aria-valuemax={steps.length}
           aria-valuenow={done}
         >
-          <Tape share={steps.length ? done / steps.length : 0} deep />
+          <DeskProgress share={steps.length ? done / steps.length : 0} />
         </View>
       </View>
 
@@ -193,13 +186,13 @@ function Inscription({ dossier, reload }: { dossier: Dossier; reload: () => Prom
       {editable && dossier.documents.every((doc) => doc.source === "registre") ? (
         <HelpVideoCard id="v16-aide" />
       ) : null}
-      <OnFolderNote icon={Lock} text={`${d.privacy} ${t.nextHint}`} />
-      <OnFolderNote icon={ShieldCheck} text={t.validation} strong />
+      <PageNote icon={Lock} text={`${d.privacy} ${t.nextHint}`} />
+      <PageNote icon={ShieldCheck} text={t.validation} strong />
     </Screen>
   );
 }
 
-/** Titre, notifications et compte (d'où l'on se déconnecte), écrits à même la chemise. */
+/** Titre, notifications et compte (d'où l'on se déconnecte), à même la fiche. */
 function Head() {
   const { notifications } = useUnread();
   return (
@@ -237,7 +230,7 @@ function Round({
       hitSlop={4}
       style={({ pressed }) => [styles.round, pressed && styles.pressed]}
     >
-      <Icon size={20} color="#ffffff" />
+      <Icon size={20} color={colors.foreground} />
       {count > 0 ? (
         <View style={styles.badge}>
           <Text allowFontScaling={false} style={styles.badgeText}>
@@ -249,7 +242,7 @@ function Round({
   );
 }
 
-function OnFolderNote({
+function PageNote({
   icon: Icon,
   text,
   strong = false,
@@ -260,10 +253,8 @@ function OnFolderNote({
 }) {
   return (
     <View style={styles.foot}>
-      <Icon size={16} color="#ffffff" />
-      <Text style={[styles.footText, strong ? styles.footStrong : deskStyles.whiteMuted]}>
-        {text}
-      </Text>
+      <Icon size={16} color={strong ? colors["primary-strong"] : colors["muted-foreground"]} />
+      <Text style={[styles.footText, strong && styles.footStrong]}>{text}</Text>
     </View>
   );
 }
@@ -275,8 +266,8 @@ const styles = StyleSheet.create({
     fontFamily: font.display,
     fontSize: 32,
     lineHeight: 38,
-    letterSpacing: -1.1,
-    color: "#ffffff",
+    letterSpacing: -1.3,
+    color: colors.foreground,
   },
   round: {
     width: 40,
@@ -284,7 +275,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.18)",
+    backgroundColor: CREAM,
   },
   pressed: { opacity: 0.7 },
   badge: {
@@ -297,23 +288,29 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: theme.colors.danger,
+    backgroundColor: colors.danger,
   },
   badgeText: { fontFamily: font.bold, fontSize: 11, color: "#ffffff" },
   progress: { gap: spacing(2) },
   counter: { flexDirection: "row", justifyContent: "space-between", gap: spacing(4) },
-  count: { fontFamily: font.bold, fontSize: 14, color: "#ffffff" },
-  left: { fontFamily: font.semibold, fontSize: 14, color: "rgba(255, 255, 255, 0.88)" },
+  count: { fontFamily: font.bold, fontSize: 14, color: colors.label },
+  left: { fontFamily: font.semibold, fontSize: 14, color: colors["muted-foreground"] },
   resend: { gap: spacing(3), padding: spacing(5) },
-  resendTitle: { fontFamily: font.semibold, fontSize: 16, color: INK.strong },
+  resendTitle: { fontFamily: font.semibold, fontSize: 16, color: colors.foreground },
   foot: { flexDirection: "row", alignItems: "flex-start", gap: spacing(2), paddingHorizontal: 4 },
-  footText: { flex: 1, fontFamily: font.regular, fontSize: 14, lineHeight: 20 },
-  footStrong: { fontFamily: font.medium, color: "#ffffff" },
+  footText: {
+    flex: 1,
+    fontFamily: font.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors["muted-foreground"],
+  },
+  footStrong: { fontFamily: font.medium, color: colors.foreground },
   note: {
     fontFamily: font.regular,
     fontSize: 13,
     lineHeight: 18,
     textAlign: "center",
-    color: INK.muted,
+    color: colors["muted-foreground"],
   },
 });

@@ -5,116 +5,47 @@ import {
   CHARTER_TEXT,
   ENGAGEMENT_DRAFT,
   ENGAGEMENT_TEXT,
-  type CharterIcon,
   type CharterSection,
 } from "@menao/core";
-import {
-  ArrowDown,
-  BarChart3,
-  Check,
-  Clock,
-  Compass,
-  CreditCard,
-  FileText,
-  Flag,
-  Hand,
-  Handshake,
-  Hash,
-  Heart,
-  PenLine,
-  Rocket,
-  Scale,
-  ShieldCheck,
-  Smile,
-  Star,
-  Target,
-  TrendingUp,
-  Wrench,
-  Zap,
-  type LucideIcon,
-} from "lucide-react-native";
+import { Check } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import Animated, { Easing, Keyframe } from "react-native-reanimated";
+import { Image, StyleSheet, Text, View } from "react-native";
+import Animated, { Easing, Keyframe, useReducedMotion, ZoomIn } from "react-native-reanimated";
 import { LogoMark } from "@/components/logo";
-import { DeskSheet, INK, PENCIL } from "@/components/scene/desk";
-import { DashRule, PencilCheck, PencilFrame } from "@/components/scene/pencil";
-import { Tape } from "@/components/scene/tape-bar";
+import { DeskSheet } from "@/components/scene/desk";
 import { theme } from "@/ui/theme";
 
 /**
- * La charte qualité dans le dossier de l'artisan (F-444), comme sur le site (F-348) : un document
- * qu'on lit et qu'on accepte feuille par feuille. Une marge rouge, les numéros des règles dans la
- * marge, une coche au crayon à chaque règle acceptée. Le texte vient de `packages/core`.
+ * La charte qualité dans l'inscription de l'artisan, comme sur le site (F-475) : un document qu'on
+ * lit et qu'on accepte partie par partie. Des chiffres, des titres et des filets, ni émoticône ni
+ * icône décorative ; une coche verte à chaque règle acceptée. Le texte vient de `packages/core`.
  */
 const T = CHARTER_TEXT;
+const YARD = require("../../../assets/scene/strip-yard.webp") as number;
 const { colors, font, spacing } = theme;
-const MARGIN = 50;
-const INNER = 14;
 
-const SECTION_ICONS: Record<CharterIcon, LucideIcon> = {
-  clock: Clock,
-  heart: Heart,
-  tool: Wrench,
-  shield: ShieldCheck,
-  star: Star,
-  flag: Flag,
-};
-/** Les émoticônes du texte, redessinées au crayon : dans l'ordre des listes de la charte. */
-const JOURNEY_ICONS = [Handshake, Star, Rocket];
-const PROMISE_ICONS = [
-  Target,
-  Compass,
-  PenLine,
-  CreditCard,
-  Zap,
-  Wrench,
-  Scale,
-  FileText,
-  BarChart3,
-  Hand,
-];
-const CHEER_ICONS = [TrendingUp, Smile, Handshake];
-/** « 🚀 Ta note Menao boostée » : l'émoticône est déjà dessinée à côté. */
-const withoutEmoji = (text: string) =>
-  text.replace(/\p{Extended_Pictographic}|\u{FE0F}/gu, "").trim();
-
-/** Pile de feuilles : celles du dessous dépassent, jusqu'à la dernière. */
-export function Pile({ left, children }: { left: number; children: ReactNode }) {
-  return (
-    <View>
-      {left > 1 ? <View aria-hidden style={[styles.under, styles.underLow]} /> : null}
-      {left > 0 ? <View aria-hidden style={[styles.under, styles.underHigh]} /> : null}
-      {children}
-    </View>
-  );
-}
-
-/** Feuille à marge rouge : son icône dans la marge, son titre, puis son contenu. */
-export function MarginSheet({
-  icon: Icon,
+/** Une partie de la charte : son numéro en grand, son titre, à quoi elle sert, son contenu. */
+export function PartSheet({
+  index,
   title,
   why,
   state,
   children,
 }: {
-  icon: LucideIcon;
+  index?: number;
   title: string;
   why?: string;
   state?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <DeskSheet style={styles.margin}>
-      <View aria-hidden style={styles.redLine} />
-      <View>
-        <View aria-hidden style={styles.inMargin}>
-          <Icon size={24} color={PENCIL} strokeWidth={2} />
-        </View>
+    <DeskSheet style={styles.part}>
+      <View style={styles.partHead}>
+        {state}
         <Text role="heading" aria-level={2} style={styles.title}>
+          {index === undefined ? null : <Text style={styles.accent}>{`${index}. `}</Text>}
           {title}
         </Text>
-        {state}
         {why ? <Text style={styles.why}>{why}</Text> : null}
       </View>
       {children}
@@ -122,7 +53,7 @@ export function MarginSheet({
   );
 }
 
-/** Introduction : le titre, les trois temps, les deux modes d'emploi. */
+/** Introduction : le titre, les trois temps en grands chiffres, les deux modes d'emploi. */
 export function CharterHero({ howTo }: { howTo: string }) {
   return (
     <DeskSheet style={styles.hero}>
@@ -133,37 +64,26 @@ export function CharterHero({ howTo }: { howTo: string }) {
       </Text>
       <Text style={styles.lead}>{T.lead}</Text>
       <View style={styles.journey}>
-        {T.journey.map((step, i) => {
-          const Icon = JOURNEY_ICONS[i] ?? Star;
-          return (
-            <View key={step.title} style={styles.stage}>
-              {i > 0 ? <ArrowDown size={20} color={PENCIL} strokeWidth={2.4} /> : null}
-              <View style={styles.step}>
-                <Icon size={30} color={PENCIL} strokeWidth={1.8} />
-                <View style={styles.stepNumber}>
-                  <Text allowFontScaling={false} style={styles.stepNumberText}>
-                    {i + 1}
-                  </Text>
-                </View>
-                <Text style={styles.strong}>{step.title}</Text>
-                <Text style={styles.small}>{step.text}</Text>
-              </View>
+        {T.journey.map((step, i) => (
+          <View key={step.title} style={styles.step}>
+            <Text aria-hidden allowFontScaling={false} style={styles.stepNumber}>
+              {i + 1}
+            </Text>
+            <View style={styles.grow}>
+              <Text style={styles.strong}>{step.title}</Text>
+              <Text style={styles.small}>{step.text}</Text>
             </View>
-          );
-        })}
+          </View>
+        ))}
       </View>
-      <View style={styles.hint}>
-        <Hash size={20} color={PENCIL} />
-        <Text style={styles.hintText}>
+      <View style={styles.hints}>
+        <Text style={styles.small}>
           <Text style={styles.bold}>{T.codeHintStrong}</Text>
           {T.codeHintBefore}
           <Text style={styles.bold}>{CHARTER_RULES[0]?.code}</Text>
           {T.codeHintAfter}
         </Text>
-      </View>
-      <View style={styles.hint}>
-        <Hand size={20} color={PENCIL} />
-        <Text style={[styles.hintText, styles.muted]}>{howTo}</Text>
+        <Text style={styles.small}>{howTo}</Text>
       </View>
     </DeskSheet>
   );
@@ -171,12 +91,12 @@ export function CharterHero({ howTo }: { howTo: string }) {
 
 export function PrincipleCard() {
   return (
-    <DeskSheet style={styles.principle}>
+    <View style={styles.principle}>
       <Text role="heading" style={styles.strong}>
         {T.principleTitle}
       </Text>
       <Text style={styles.small}>{T.principle}</Text>
-    </DeskSheet>
+    </View>
   );
 }
 
@@ -191,54 +111,63 @@ export function SectionSheet({
   section: CharterSection;
   index: number;
   accepted: boolean;
-  /** Les règles se cochent l'une après l'autre, juste avant la feuille suivante. */
+  /** Les règles se cochent l'une après l'autre, juste avant la partie suivante. */
   ticking: boolean;
   /** « Validé », sur une partie déjà acceptée. */
   tag: string;
 }) {
   return (
-    <MarginSheet
-      icon={SECTION_ICONS[section.icon]}
-      title={`${index + 1}. ${section.title}`}
+    <PartSheet
+      index={index + 1}
+      title={section.title}
       why={section.why}
       state={accepted && !ticking ? <Text style={styles.accepted}>{tag}</Text> : null}
     >
       {section.key ? <KeyBanner /> : null}
       {section.score ? <ScoreBlock /> : null}
       {section.ladder ? <Ladder /> : null}
-      <View style={styles.rules}>
+      <View>
         {section.rules.map((rule, i) => (
-          <View key={rule.title}>
-            <DashRule />
-            <View style={styles.rule}>
-              <View style={styles.codeBox}>
-                <Text allowFontScaling={false} style={styles.code}>
-                  {`R${index + 1}.${i + 1}`}
-                </Text>
-                {accepted ? <PencilCheck width={30} delay={ticking ? i * 55 : 0} /> : null}
-              </View>
+          <View key={rule.title} style={styles.rule}>
+            <Text allowFontScaling={false} style={styles.code}>
+              {`R${index + 1}.${i + 1}`}
+            </Text>
+            <View style={styles.grow}>
               <Text style={styles.strong}>
                 {rule.title}
                 {rule.tag ? <Text style={styles.ruleTag}>{`  ${rule.tag}`}</Text> : null}
               </Text>
               <Text style={styles.small}>{rule.text}</Text>
             </View>
+            <View style={styles.tickPlace}>
+              {accepted ? <Tick delay={ticking ? i * 55 : null} /> : null}
+            </View>
           </View>
         ))}
       </View>
-    </MarginSheet>
+    </PartSheet>
   );
 }
 
-/** « 72 h », entouré au crayon. */
+/** Coche verte d'une règle acceptée ; `delay` : elle arrive à son tour, sinon elle est déjà là. */
+function Tick({ delay }: { delay: number | null }) {
+  const reduced = useReducedMotion();
+  return (
+    <Animated.View
+      aria-hidden
+      entering={delay === null || reduced ? undefined : ZoomIn.duration(220).delay(delay)}
+      style={styles.tick}
+    >
+      <Check size={14} color="#ffffff" strokeWidth={3.4} />
+    </Animated.View>
+  );
+}
+
 function KeyBanner() {
   return (
     <View style={styles.key}>
-      <View style={styles.keyBig}>
-        <PencilFrame />
-        <Text style={styles.keyText}>{T.keyBig}</Text>
-      </View>
-      <Text style={styles.keyWhy}>{T.keyText}</Text>
+      <Text style={styles.keyBig}>{T.keyBig}</Text>
+      <Text style={styles.keyText}>{T.keyText}</Text>
     </View>
   );
 }
@@ -246,13 +175,13 @@ function KeyBanner() {
 function ScoreBlock() {
   return (
     <View style={styles.score}>
-      <Text style={styles.scoreTitle}>{T.scoreTitle}</Text>
+      <Text style={styles.strong}>{T.scoreTitle}</Text>
       {CHARTER_SCORE_WEIGHTS.map((w) => (
         <View key={w.key} style={styles.scoreRow}>
           <Text style={styles.scoreLabel}>{w.label}</Text>
           <View style={styles.scoreLine}>
-            <View style={styles.scoreTape}>
-              <Tape share={(w.weight * 2) / 100} />
+            <View aria-hidden style={styles.scoreTrack}>
+              <View style={[styles.scoreFill, { width: `${w.weight * 2}%` }]} />
             </View>
             <Text style={styles.scoreValue}>{w.weight} %</Text>
           </View>
@@ -267,7 +196,7 @@ function ScoreBlock() {
 }
 
 const LADDER = {
-  info: colors["primary-softer"],
+  info: colors["primary-soft"],
   warning: colors["warning-soft"],
   orange: "#ffe3cc",
   danger: colors["danger-soft"],
@@ -278,9 +207,8 @@ function Ladder() {
     <View style={styles.ladder}>
       {CHARTER_LADDER.map((step) => (
         <View key={step.title} style={[styles.rung, { backgroundColor: LADDER[step.tone] }]}>
-          <View aria-hidden style={styles.rungEdge} />
-          <Text style={styles.rungTitle}>{step.title}</Text>
-          <Text style={styles.rungText}>{step.text}</Text>
+          <Text style={styles.strong}>{step.title}</Text>
+          <Text style={styles.small}>{step.text}</Text>
         </View>
       ))}
     </View>
@@ -290,52 +218,43 @@ function Ladder() {
 /** Ce que MENAO promet à l'artisan. */
 export function PromisesSheet({ index }: { index: number }) {
   return (
-    <MarginSheet icon={Handshake} title={`${index}. ${T.promisesTitle}`} why={T.promisesWhy}>
-      <View style={styles.rules}>
-        {T.promises.map((promise, i) => {
-          const Icon = PROMISE_ICONS[i] ?? Check;
-          return (
-            <View key={promise.title}>
-              <DashRule />
-              <View style={styles.promise}>
-                <Icon size={21} color={PENCIL} strokeWidth={1.9} />
-                <View style={styles.grow}>
-                  <Text style={styles.strong}>{promise.title}</Text>
-                  <Text style={styles.plain}>{promise.text}</Text>
-                </View>
-              </View>
-            </View>
-          );
-        })}
+    <PartSheet index={index} title={T.promisesTitle} why={T.promisesWhy}>
+      <View>
+        {T.promises.map((promise) => (
+          <View key={promise.title} style={styles.promise}>
+            <Text style={styles.strong}>{promise.title}</Text>
+            <Text style={styles.small}>{promise.text}</Text>
+          </View>
+        ))}
       </View>
-    </MarginSheet>
+    </PartSheet>
   );
 }
 
+/** Le mot de bienvenue : la cour ouverte derrière la porte bleue. */
 export function CheerSection() {
   return (
-    <DeskSheet kraft style={styles.cheer}>
-      <Text role="heading" style={styles.cheerTitle}>
-        {withoutEmoji(T.cheerTitle)}
-      </Text>
-      {T.cheer.map((p) => (
-        <Text key={p} style={styles.cheerText}>
-          {p}
+    <View style={styles.cheer}>
+      <Image source={YARD} aria-hidden resizeMode="cover" style={styles.cheerPhoto} />
+      <View style={styles.cheerBody}>
+        <Text role="heading" style={styles.cheerTitle}>
+          {T.cheerTitle}
         </Text>
-      ))}
-      <View style={styles.trio}>
-        {T.cheerTrio.map((item, i) => {
-          const Icon = CHEER_ICONS[i] ?? Star;
-          return (
-            <View key={item.text} style={styles.trioItem}>
-              <Icon size={20} color={PENCIL} strokeWidth={2} />
-              <Text style={styles.trioText}>{item.text}</Text>
-            </View>
-          );
-        })}
+        {T.cheer.map((p) => (
+          <Text key={p} style={styles.cheerText}>
+            {p}
+          </Text>
+        ))}
+        <View>
+          {T.cheerTrio.map((item) => (
+            <Text key={item.text} style={styles.trio}>
+              {item.text}
+            </Text>
+          ))}
+        </View>
+        <Text style={[styles.cheerText, styles.cheerSign]}>{T.cheerSign}</Text>
       </View>
-      <Text style={[styles.cheerText, styles.bold]}>{T.cheerSign}</Text>
-    </DeskSheet>
+    </View>
   );
 }
 
@@ -343,25 +262,21 @@ export function CheerSection() {
 export function EngagementSheet() {
   const E = ENGAGEMENT_TEXT;
   return (
-    <MarginSheet
-      icon={ShieldCheck}
+    <PartSheet
       title={E.title}
+      why={E.why}
       state={ENGAGEMENT_DRAFT ? <Text style={styles.draft}>{E.draft}</Text> : null}
     >
-      <Text style={styles.small}>{E.why}</Text>
       <Text style={styles.strong}>{E.intro}</Text>
       <View>
         {E.items.map((item) => (
-          <View key={item}>
-            <DashRule />
-            <View style={styles.vow}>
-              <Check size={16} color={PENCIL} strokeWidth={3} />
-              <Text style={[styles.plain, styles.grow]}>{item}</Text>
-            </View>
+          <View key={item} style={styles.vow}>
+            <Check size={16} color={colors.primary} strokeWidth={3} style={styles.vowTick} />
+            <Text style={[styles.plain, styles.grow]}>{item}</Text>
           </View>
         ))}
       </View>
-    </MarginSheet>
+    </PartSheet>
   );
 }
 
@@ -379,230 +294,184 @@ export function Seal() {
   return (
     <Animated.View aria-hidden entering={SEALED.duration(420).delay(250)} style={styles.seal}>
       <View style={styles.sealRing}>
-        <LogoMark size={68} tone="white" />
+        <LogoMark size={60} tone="white" />
       </View>
     </Animated.View>
   );
 }
 
+const RULE = "rgba(60, 46, 16, 0.13)";
+const TAG = {
+  alignSelf: "flex-start",
+  overflow: "hidden",
+  marginBottom: 4,
+  paddingHorizontal: 12,
+  paddingVertical: 5,
+  borderRadius: 13,
+  fontFamily: font.bold,
+  fontSize: 12,
+} as const;
+
 const styles = StyleSheet.create({
-  under: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderRadius: 6,
-    backgroundColor: "#f3e9d3",
-    boxShadow: "0 1px 1px rgba(10, 18, 62, 0.3), 0 12px 20px -10px rgba(8, 14, 50, 0.6)",
-  },
-  underHigh: { transform: [{ translateX: 2 }, { translateY: 6 }, { rotate: "0.5deg" }] },
-  underLow: { transform: [{ translateX: -2 }, { translateY: 8 }, { rotate: "-0.4deg" }] },
-  margin: {
-    gap: spacing(3),
-    paddingTop: spacing(6),
-    paddingBottom: 22,
-    paddingRight: spacing(4),
-    paddingLeft: MARGIN + INNER,
-  },
-  redLine: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    left: MARGIN,
-    width: 1,
-    backgroundColor: "rgba(206, 84, 70, 0.55)",
-  },
-  inMargin: {
-    position: "absolute",
-    top: 1,
-    left: -(MARGIN + INNER),
-    width: MARGIN,
-    alignItems: "center",
-  },
+  part: { gap: spacing(4), padding: spacing(5) },
+  partHead: { gap: 6 },
   title: {
     fontFamily: font.display,
-    fontSize: 20,
-    lineHeight: 26,
-    letterSpacing: -0.5,
-    color: INK.strong,
-  },
-  why: {
-    marginTop: 2,
-    fontFamily: font.regular,
-    fontSize: 14,
-    lineHeight: 20,
-    color: INK.muted,
-  },
-  accepted: {
-    alignSelf: "flex-start",
-    overflow: "hidden",
-    marginTop: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-    backgroundColor: colors["success-soft"],
-    fontFamily: font.bold,
-    fontSize: 12,
-    color: colors.success,
-  },
-  draft: {
-    alignSelf: "flex-start",
-    overflow: "hidden",
-    marginTop: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-    backgroundColor: colors["warning-soft"],
-    fontFamily: font.bold,
-    fontSize: 12,
-    color: colors.warning,
-  },
-  hero: { gap: spacing(4), padding: spacing(6) },
-  eyebrow: {
-    fontFamily: font.bold,
-    fontSize: 12,
-    letterSpacing: 0.72,
-    textTransform: "uppercase",
-    color: colors["primary-strong"],
-  },
-  heroTitle: {
-    fontFamily: font.display,
-    fontSize: 30,
-    lineHeight: 37,
-    letterSpacing: -1,
-    color: INK.strong,
+    fontSize: 25,
+    lineHeight: 28,
+    letterSpacing: -0.75,
+    color: colors.foreground,
   },
   accent: { color: colors.primary },
-  lead: { fontFamily: font.regular, fontSize: 16, lineHeight: 24, color: INK.muted },
-  journey: { gap: spacing(2) },
-  stage: { alignItems: "center", gap: spacing(2) },
+  why: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: colors.label },
+  accepted: { ...TAG, backgroundColor: colors["success-soft"], color: colors.success },
+  draft: { ...TAG, backgroundColor: colors["warning-soft"], color: colors.warning },
+  hero: { gap: spacing(3), padding: spacing(5) },
+  eyebrow: { fontFamily: font.semibold, fontSize: 14, color: colors["primary-strong"] },
+  heroTitle: {
+    fontFamily: font.display,
+    fontSize: 32,
+    lineHeight: 34,
+    letterSpacing: -1.3,
+    color: colors.foreground,
+  },
+  lead: { fontFamily: font.regular, fontSize: 16, lineHeight: 24, color: colors.label },
+  journey: { gap: spacing(4), marginTop: spacing(2) },
   step: {
-    alignSelf: "stretch",
+    flexDirection: "row",
     gap: spacing(2),
-    padding: spacing(4),
-    borderRadius: 3,
-    backgroundColor: "#fffefb",
-    boxShadow: "0 0 0 1px rgba(120, 98, 52, 0.18), 0 10px 18px -10px rgba(52, 34, 8, 0.5)",
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(60, 46, 16, 0.42)",
   },
   stepNumber: {
-    position: "absolute",
-    top: 14,
-    right: 14,
+    width: 36,
+    fontFamily: font.display,
+    fontSize: 32,
+    lineHeight: 34,
+    letterSpacing: -1,
+    color: colors.primary,
+  },
+  hints: {
+    gap: spacing(2),
+    marginTop: spacing(1),
+    paddingTop: spacing(4),
+    borderTopWidth: 1,
+    borderTopColor: RULE,
+  },
+  bold: { fontFamily: font.bold, color: colors.foreground },
+  principle: {
+    gap: 4,
+    paddingVertical: spacing(4),
+    paddingHorizontal: spacing(5),
+    borderRadius: 24,
+    backgroundColor: colors["primary-soft"],
+  },
+  strong: { fontFamily: font.bold, fontSize: 16, lineHeight: 22, color: colors.foreground },
+  small: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: colors.label },
+  plain: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: colors.foreground },
+  grow: { flex: 1, minWidth: 0, gap: 3 },
+  rule: {
+    flexDirection: "row",
+    gap: spacing(2),
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderTopColor: RULE,
+  },
+  code: {
+    width: 38,
+    fontFamily: font.bold,
+    fontSize: 14,
+    lineHeight: 22,
+    color: colors["primary-strong"],
+  },
+  ruleTag: { fontFamily: font.bold, fontSize: 12, color: colors.warning },
+  tickPlace: { width: 24 },
+  tick: {
     width: 24,
     height: 24,
     borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: PENCIL,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: colors.success,
   },
-  stepNumberText: { fontFamily: font.bold, fontSize: 12, color: PENCIL },
-  hint: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
-  hintText: {
-    flex: 1,
-    fontFamily: font.regular,
-    fontSize: 14,
-    lineHeight: 20,
-    color: INK.strong,
-  },
-  muted: { color: INK.muted },
-  bold: { fontFamily: font.bold },
-  principle: { gap: 6, padding: spacing(4) },
-  strong: { fontFamily: font.bold, fontSize: 16, lineHeight: 22, color: INK.strong },
-  small: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: INK.muted },
-  plain: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: INK.strong },
-  grow: { flex: 1 },
-  rules: { marginTop: 2 },
-  rule: { gap: 4, paddingVertical: 14 },
-  codeBox: {
-    position: "absolute",
-    top: 16,
-    left: -(MARGIN + INNER),
-    width: MARGIN,
-    alignItems: "center",
-  },
-  code: { fontFamily: font.bold, fontSize: 13, color: PENCIL },
-  ruleTag: { fontFamily: font.bold, fontSize: 12, color: colors.warning },
-  key: { gap: spacing(3), paddingTop: 6, paddingBottom: 4 },
-  keyBig: { alignSelf: "flex-start", paddingTop: 8, paddingBottom: 10, paddingHorizontal: 18 },
-  keyText: {
+  key: { gap: spacing(2), padding: spacing(5), borderRadius: 24, backgroundColor: colors.primary },
+  keyBig: {
     fontFamily: font.display,
-    fontSize: 48,
-    lineHeight: 52,
-    letterSpacing: -1.8,
-    color: PENCIL,
+    fontSize: 60,
+    lineHeight: 60,
+    letterSpacing: -2.8,
+    color: "#ffffff",
   },
-  keyWhy: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: INK.label },
-  score: { gap: spacing(2.5) },
-  scoreTitle: { fontFamily: font.bold, fontSize: 14, color: INK.strong },
-  scoreRow: { gap: 4 },
-  scoreLabel: { fontFamily: font.regular, fontSize: 14, color: INK.strong },
+  keyText: { fontFamily: font.medium, fontSize: 15, lineHeight: 22, color: "#ffffff" },
+  score: { gap: spacing(3) },
+  scoreRow: { gap: 5 },
+  scoreLabel: { fontFamily: font.regular, fontSize: 14, color: colors.foreground },
   scoreLine: { flexDirection: "row", alignItems: "center", gap: 10 },
-  scoreTape: { flex: 1 },
+  scoreTrack: {
+    flex: 1,
+    height: 8,
+    overflow: "hidden",
+    borderRadius: 4,
+    backgroundColor: colors["primary-soft"],
+  },
+  scoreFill: { height: 8, borderRadius: 4, backgroundColor: colors.primary },
   scoreValue: {
     width: 42,
     textAlign: "right",
     fontFamily: font.bold,
     fontSize: 14,
-    color: INK.strong,
+    color: colors.foreground,
   },
-  ladder: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  rung: {
-    flexGrow: 1,
-    flexBasis: "46%",
-    gap: 4,
-    overflow: "hidden",
-    borderRadius: 3,
-    padding: 12,
-    paddingTop: 14,
+  ladder: { gap: spacing(2) },
+  rung: { gap: 3, padding: spacing(4), borderRadius: 20 },
+  promise: { gap: 3, paddingVertical: 14, borderTopWidth: 1, borderTopColor: RULE },
+  vow: {
+    flexDirection: "row",
+    gap: 10,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: RULE,
   },
-  rungEdge: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 3,
-    backgroundColor: "rgba(27, 34, 51, 0.72)",
-  },
-  rungTitle: { fontFamily: font.bold, fontSize: 14, lineHeight: 19, color: INK.strong },
-  rungText: { fontFamily: font.regular, fontSize: 13.5, lineHeight: 19, color: INK.label },
-  promise: { flexDirection: "row", alignItems: "flex-start", gap: 11, paddingVertical: 12 },
-  vow: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingVertical: 10 },
-  cheer: { gap: 14, padding: spacing(6) },
+  vowTick: { marginTop: 3 },
+  cheer: { overflow: "hidden", borderRadius: 28, backgroundColor: "#0b2f63" },
+  cheerPhoto: { width: "100%", height: 176 },
+  cheerBody: { gap: 14, padding: spacing(6) },
   cheerTitle: {
     fontFamily: font.display,
-    fontSize: 24,
-    lineHeight: 29,
-    letterSpacing: -0.6,
-    color: "#2c1c07",
+    fontSize: 28,
+    lineHeight: 30,
+    letterSpacing: -0.85,
+    color: "#ffffff",
   },
-  cheerText: { fontFamily: font.regular, fontSize: 16, lineHeight: 24, color: "#3a270b" },
-  trio: { gap: 10 },
-  trioItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 3,
-    backgroundColor: "#fffefb",
-    boxShadow: "0 8px 16px -8px rgba(52, 34, 8, 0.6)",
+  cheerText: {
+    fontFamily: font.regular,
+    fontSize: 16,
+    lineHeight: 24,
+    color: "rgba(255, 255, 255, 0.92)",
   },
-  trioText: { flex: 1, fontFamily: font.bold, fontSize: 16, color: "#2c1c07" },
+  cheerSign: { fontFamily: font.semibold, color: "#ffffff" },
+  trio: {
+    paddingVertical: 13,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255, 255, 255, 0.3)",
+    fontFamily: font.display,
+    fontSize: 18,
+    lineHeight: 22,
+    color: "#ffffff",
+  },
   seal: {
-    width: 132,
-    height: 132,
-    borderRadius: 66,
-    padding: 5,
-    backgroundColor: colors["primary-strong"],
-    boxShadow: "0 10px 20px -8px rgba(20, 32, 110, 0.7)",
+    width: 116,
+    height: 116,
+    borderRadius: 58,
+    padding: 4,
+    backgroundColor: colors.primary,
     transform: [{ rotate: "-6deg" }],
   },
   sealRing: {
     flex: 1,
-    borderRadius: 61,
-    borderWidth: 1.5,
+    borderRadius: 54,
+    borderWidth: 2,
     borderColor: "#ffffff",
     alignItems: "center",
     justifyContent: "center",
