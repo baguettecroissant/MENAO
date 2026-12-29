@@ -292,6 +292,28 @@ export function normalizeIban(value: string | null | undefined): string | null {
   return remainder === 1 ? iban : null;
 }
 
+/**
+ * Date de naissance pendant la saisie au clavier (F-471) : on tape « 12041985 », les barres se
+ * mettent toutes seules. « 9/4/1985 » et une date AAAA-MM-JJ (remplissage automatique) sont
+ * comprises aussi. La barre n'est jamais ajoutée en fin de saisie, pour pouvoir effacer.
+ */
+export function typedBirthDate(value: string): string {
+  const iso = /^\s*(\d{4})-(\d{2})-(\d{2})\s*$/.exec(value);
+  if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
+  const parts = value
+    .replace(/[\s.-]/g, "/")
+    .replace(/[^\d/]/g, "")
+    .replace(/\/{2,}/g, "/")
+    .split("/");
+  const digits = parts
+    .map((part, i) => (i < 2 && i < parts.length - 1 && part.length === 1 ? `0${part}` : part))
+    .join("")
+    .slice(0, 8);
+  const slash = value.length > 0 && parts.at(-1) === "" && [2, 4].includes(digits.length);
+  const text = [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join("/");
+  return slash ? `${text}/` : text;
+}
+
 /** Âge minimal d'un entrepreneur (mineur émancipé) et âge au-delà duquel la date est douteuse. */
 const MIN_AGE = 16;
 const MAX_AGE = 100;

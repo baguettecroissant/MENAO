@@ -1,4 +1,5 @@
 import type { ConnectDetails, ConnectTokenPrefill } from "@menao/core";
+import { typedBirthDate } from "@menao/core";
 import { connectDetailsSchema } from "@menao/validation";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -105,11 +106,10 @@ export function ConnectPrepare({
             label={t.birthDate}
             placeholder={t.birthDatePlaceholder}
             value={birthDate}
-            onChangeText={setBirthDate}
-            keyboardType="numbers-and-punctuation"
+            onChangeText={(value) => setBirthDate(typedBirthDate(value))}
+            keyboardType="number-pad"
             autoComplete="birthdate-full"
             textContentType="birthdate"
-            maxLength={10}
             hint={readBirthDate && birthDate === readBirthDate ? t.birthDateRead : undefined}
             error={error("birthDate")}
           />

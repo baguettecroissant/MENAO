@@ -2,12 +2,13 @@ import { MAX_UPLOAD_BYTES } from "@menao/core";
 import type { DocumentMetadata } from "@menao/validation";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import * as DocumentPicker from "expo-document-picker";
-import { File } from "expo-file-system";
+import { Directory, File, Paths } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { Alert, Platform } from "react-native";
 import { frameAvatar } from "@/components/avatar-framer";
 import { fr } from "@/i18n/fr";
+import { env } from "./env";
 import { supabase } from "./supabase";
 import {
   AVATAR_MAX_SIDE,
@@ -39,6 +40,8 @@ export type PhotoTarget =
   | { purpose: "logo" }
   // Logo comme image de la fiche (ADR 0355) : sert aussi sur les documents.
   | { purpose: "image_logo" }
+  // Image de son métier (F-471) : « plombier-3 ».
+  | { purpose: "trade_image"; tradeImage: string }
   // Pièce d'identité (ADR 0378) : verso déposé, et choix de transmission à Stripe.
   | {
       purpose: "document";
@@ -298,6 +301,26 @@ export async function discardDeposit(path: string): Promise<void> {
 export async function uploadPhoto(target: PhotoTarget, photo: PickedPhoto): Promise<UploadStatus> {
   const deposit = await depositPhoto(target.purpose, photo);
   return "path" in deposit ? processDeposit(target, deposit.path) : deposit.status;
+}
+
+/** Adresse d'une image prête de son métier (F-471), servie par le site. */
+export const tradeChoiceUrl = (choice: string) =>
+  `${env.siteUrl}/images/metiers/choix/${choice}.jpg`;
+
+/** Choisit une image prête de son métier (F-471) : copiée puis envoyée comme une photo. */
+export async function uploadTradeImage(choice: string): Promise<UploadStatus> {
+  const target = { purpose: "trade_image", tradeImage: choice } as const;
+  const url = tradeChoiceUrl(choice);
+  if (Platform.OS === "web") return uploadPhoto(target, { uri: url });
+  let copy: File | null = null;
+  try {
+    copy = await File.downloadFileAsync(url, new Directory(Paths.cache), { idempotent: true });
+    return await uploadPhoto(target, { uri: copy.uri });
+  } catch {
+    return "unavailable";
+  } finally {
+    if (copy) removeCopy(copy.uri);
+  }
 }
 
 /** « Retirer ma photo » (ADR 0360) : la photo du compte est supprimée pour de bon. Vrai si c'est fait. */

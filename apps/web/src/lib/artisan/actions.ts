@@ -396,7 +396,13 @@ export async function processUpload(_prev: FormState, formData: FormData): Promi
     "process-upload",
     {
       method: "POST",
-      body: { purpose, path, document, ...(versoPath ? { versoPath } : {}) },
+      body: {
+        purpose,
+        path,
+        document,
+        ...(versoPath ? { versoPath } : {}),
+        ...(purpose === "trade_image" ? { tradeImage: text(formData, "tradeImage") } : {}),
+      },
     },
   );
   let status: UploadStatus = data?.status ?? "unavailable";

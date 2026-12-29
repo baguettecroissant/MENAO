@@ -6,15 +6,16 @@ import { useState, type ReactNode } from "react";
 import { Card } from "@/components/ui";
 import { UploadForm } from "@/components/upload-form";
 import { fr } from "@/i18n/fr";
+import { TradeImagePicker } from "./trade-image-picker";
 
 const t = fr.pro.onboarding.profile;
 const i = t.image;
 
-type Kind = "logo" | "photo";
+type Kind = "logo" | "photo" | "metier";
 
 /**
- * « Votre image » (lot 64, ADR 0355) : une seule image, logo ou photo, au choix de l'artisan, et
- * facultative. Le logo s'affiche en entier sur la fiche et sert aussi sur les documents ; avec une
+ * « Votre image » (lot 64, ADR 0355) : une seule image, logo, photo ou image de son métier
+ * (F-471), au choix de l'artisan, et facultative. Le logo s'affiche en entier sur la fiche et sert aussi sur les documents ; avec une
  * photo, le logo des documents reste proposé à part (`logoCard`).
  */
 export function ImageCard({
@@ -22,6 +23,8 @@ export function ImageCard({
   imageUrl,
   isLogo,
   initial,
+  tradeChoices,
+  tradeImage,
   logoCard,
 }: {
   userId: string;
@@ -29,9 +32,16 @@ export function ImageCard({
   imageUrl: string | null;
   isLogo: boolean;
   initial: Kind;
+  /** Images prêtes de son métier (F-471) ; vide si son métier n'en a pas. */
+  tradeChoices: readonly string[];
+  /** Celle qu'il a choisie. */
+  tradeImage: string | null;
   logoCard: ReactNode;
 }) {
   const [kind, setKind] = useState<Kind>(initial);
+  const kinds: readonly Kind[] = tradeChoices.length
+    ? ["logo", "photo", "metier"]
+    : ["logo", "photo"];
   return (
     <>
       <Card id="image" className="scroll-mt-24">
@@ -45,8 +55,12 @@ export function ImageCard({
             </span>
           </div>
           <p className="text-sm text-muted-foreground">{i.lead}</p>
-          <div role="radiogroup" aria-label={i.choice} className="grid gap-2 sm:grid-cols-2">
-            {(["logo", "photo"] as const).map((value) => (
+          <div
+            role="radiogroup"
+            aria-label={i.choice}
+            className={`grid gap-2 ${kinds.length > 2 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}
+          >
+            {kinds.map((value) => (
               <button
                 key={value}
                 type="button"
@@ -64,7 +78,9 @@ export function ImageCard({
               </button>
             ))}
           </div>
-          {kind === "logo" ? (
+          {kind === "metier" ? (
+            <TradeImagePicker userId={userId} choices={tradeChoices} chosen={tradeImage} />
+          ) : kind === "logo" ? (
             <>
               {imageUrl && isLogo && (
                 // eslint-disable-next-line @next/next/no-img-element -- image publique, sans optimisation Vercel (spec §4.4)
@@ -96,7 +112,7 @@ export function ImageCard({
             </>
           ) : (
             <>
-              {imageUrl && !isLogo && (
+              {imageUrl && !isLogo && !tradeImage && (
                 <Image
                   src={imageUrl}
                   alt={t.avatarAlt}
@@ -111,7 +127,7 @@ export function ImageCard({
                 dropLabel={i.photoDrop}
                 accept="image/jpeg,image/png"
                 hint={fr.pro.onboarding.upload.fileHintPhoto}
-                submitLabel={imageUrl && !isLogo ? t.avatarChange : t.avatarSend}
+                submitLabel={imageUrl && !isLogo && !tradeImage ? t.avatarChange : t.avatarSend}
                 resizeTo={512}
                 square
               />
@@ -126,7 +142,7 @@ export function ImageCard({
           </p>
         </section>
       </Card>
-      {kind === "photo" && logoCard}
+      {kind !== "logo" && logoCard}
     </>
   );
 }

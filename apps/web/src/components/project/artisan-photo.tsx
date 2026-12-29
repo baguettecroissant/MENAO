@@ -1,5 +1,6 @@
-import { companyInitials, isLogoImagePath } from "@menao/core";
+import { companyInitials, isLogoImagePath, tradeImageOf } from "@menao/core";
 import { LogoMark } from "@/components/brand/logo";
+import { fr } from "@/i18n/fr";
 
 /** Photo de l'artisan en grand (cartes et fiche) ; à défaut, dégradé MENAO et initiales. */
 export function ArtisanPhoto({
@@ -13,6 +14,18 @@ export function ArtisanPhoto({
   className?: string;
   initialsClassName?: string;
 }) {
+  // Image de son métier (F-471) : dite d'illustration dès que le cadre est assez grand pour le lire.
+  if (url && tradeImageOf(url)) {
+    return (
+      <div className={`@container relative overflow-hidden bg-primary-softer ${className}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- images non optimisées par Vercel (spec §4.4) */}
+        <img src={url} alt="" className="size-full object-cover" />
+        <span className="absolute right-2 bottom-2 hidden rounded-md bg-black/60 px-2 py-1 text-[0.6875rem] font-semibold text-white @min-[8rem]:block">
+          {fr.tradeCover.mark}
+        </span>
+      </div>
+    );
+  }
   if (url) {
     // Logo (ADR 0357) : en entier sur fond blanc, avec assez de marge pour tenir dans un rond.
     const fit = isLogoImagePath(url) ? "bg-white object-contain p-[14%]" : "object-cover";

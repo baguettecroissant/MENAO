@@ -146,19 +146,22 @@ export function contractEssentials(t: ContractTerms): [string, string][] {
   ];
 }
 
-/** Case d'engagement (contrat, article 3.4) : formule, prix des deux années, durée, renouvellement. */
+/**
+ * Case d'engagement, courte (F-471). Le contrat (articles 3.4 et tarifs) exige qu'elle rappelle la
+ * formule, le prix des deux années, la durée et le renouvellement : ne rien en retirer.
+ */
 export function contractEngagement(t: ContractTerms): { lead: string; detail: string } {
   const later =
     t.secondYearCents === t.monthlyCents && t.period === "mensuel"
-      ? "puis le même prix à partir de la deuxième année"
-      : `puis ${euros(t.secondYearCents)} HT par mois à partir de la deuxième`;
+      ? "puis le même prix"
+      : `puis ${euros(t.secondYearCents)} HT par mois`;
   const first =
     t.period === "annuel"
-      ? `${euros(annualPriceCents(t.monthlyCents))} HT pour la première année payante`
+      ? `${euros(annualPriceCents(t.monthlyCents))} HT la première année payante`
       : `${euros(t.monthlyCents)} HT par mois la première année payante`;
   return {
-    lead: `Je m'engage pour ${ENGAGEMENT_MONTHS} mois sur la formule ${t.planName} :`,
-    detail: `${first}, ${later}. Mon engagement commence à mon premier paiement, après ${GO_LIVE_TRIAL_MONTHS} mois gratuits pendant lesquels je peux renoncer sans frais. Il se renouvelle pour ${ENGAGEMENT_MONTHS} mois, sauf si je demande l'arrêt au moins ${CANCEL_NOTICE_MONTHS} mois avant l'échéance.`,
+    lead: `Je m'engage pour ${ENGAGEMENT_MONTHS} mois sur la formule ${t.planName}, après ${GO_LIVE_TRIAL_MONTHS} mois gratuits.`,
+    detail: `${first}, ${later}. Renouvelé pour ${ENGAGEMENT_MONTHS} mois, sauf arrêt demandé ${CANCEL_NOTICE_MONTHS} mois avant.`,
   };
 }
 

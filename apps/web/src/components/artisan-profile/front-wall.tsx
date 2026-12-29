@@ -1,7 +1,8 @@
-import { companyInitials, isLogoImagePath } from "@menao/core";
+import { companyInitials, isLogoImagePath, tradeImageOf } from "@menao/core";
 import { tradeWall, tradeWallHex } from "@menao/ui-tokens";
 import type { CSSProperties, ReactNode } from "react";
 import { EnamelPlate } from "../objects/enamel-plate";
+import { fr } from "@/i18n/fr";
 import { SunnyWall } from "../site-decors/wall/sunny-wall";
 import oak from "./assets/cadre-chene.webp";
 import walnut from "./assets/cadre-noyer.webp";
@@ -60,6 +61,7 @@ export function HungPhotos({
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- image publique, sans optimisation payante (règle 13) */}
           <img src={avatar} alt="" decoding="async" />
+          {tradeImageOf(avatar) && <span className="front-note">{fr.tradeCover.mark}</span>}
         </span>
       ) : (
         <EnamelPlate text={companyInitials(name)} className="front-plate" />

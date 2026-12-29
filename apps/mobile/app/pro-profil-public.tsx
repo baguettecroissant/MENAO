@@ -3,9 +3,11 @@ import {
   PRESENTATION_MIN_LENGTH,
   guidePosition,
   nextGuideStep,
+  tradeImageChoices,
+  tradeImageOf,
 } from "@menao/core";
 import { router } from "expo-router";
-import { Camera, ImageIcon, ImagePlus, Sparkles, X } from "lucide-react-native";
+import { Camera, Check, ImageIcon, ImagePlus, Sparkles, X } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { PageHead, StepsBar } from "@/components/pro/dossier-kit";
@@ -29,7 +31,14 @@ import {
   type Dossier,
 } from "@/lib/artisan-dossier";
 import { dossierGuide, openNextStep } from "@/lib/dossier-guide";
-import { choosePhotoSource, pickAvatar, pickPhotos, uploadPhoto } from "@/lib/photos";
+import {
+  choosePhotoSource,
+  pickAvatar,
+  pickPhotos,
+  tradeChoiceUrl,
+  uploadPhoto,
+  uploadTradeImage,
+} from "@/lib/photos";
 import { deletePortfolioPhoto, loadPortfolio, type PortfolioPhoto } from "@/lib/portfolio";
 import { forgetProfileSummary } from "@/lib/profile-summary";
 import { publicUrl } from "@/lib/project";
@@ -133,6 +142,7 @@ function PublicProfileContent({
         key={`${dossier?.avatarPath ?? ""}:${dossier?.imageLogo ? "logo" : "photo"}`}
         avatarPath={dossier?.avatarPath ?? null}
         isLogo={dossier?.imageLogo === true}
+        tradeCodes={(dossier?.trades ?? []).map((trade) => trade.code)}
         onSaved={() => void onSaved()}
       />
       <FicheCard padding={4.5} gap={3}>
@@ -163,34 +173,44 @@ function PublicProfileContent({
 }
 
 /**
- * « Votre image » (ADR 0355), comme sur le site : une seule image, logo ou photo, au choix de
- * l'artisan, et facultative. Le logo est envoyé sans cadrage, montré en entier, et sert aussi sur
+ * « Votre image » (ADR 0355), comme sur le site : une seule image, logo, photo ou image de son
+ * métier (F-471), au choix de l'artisan, et facultative. Le logo est envoyé sans cadrage, montré en entier, et sert aussi sur
  * les documents ; la photo passe par le cadrage rond (ADR 0202).
  */
 function ImageCard({
   avatarPath,
   isLogo,
+  tradeCodes,
   onSaved,
 }: {
   avatarPath: string | null;
   isLogo: boolean;
+  tradeCodes: readonly string[];
   onSaved: () => void;
 }) {
   // Sans image : le logo d'abord, ce que la plupart des artisans veulent montrer.
-  const [kind, setKind] = useState<"logo" | "photo">(isLogo || !avatarPath ? "logo" : "photo");
+  const chosen = tradeImageOf(avatarPath);
+  const choices = tradeImageChoices(
+    chosen?.replace(/-\d+$/, "") ?? tradeCodes.find((code) => tradeImageChoices(code).length > 0),
+  );
+  const [kind, setKind] = useState<"logo" | "photo" | "metier">(
+    chosen ? "metier" : isLogo || !avatarPath ? "logo" : "photo",
+  );
+  const [picked, setPicked] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
   const logo = kind === "logo";
   // L'image actuelle n'est montrée que sous le choix qui lui correspond.
-  const current = avatarPath && isLogo === logo ? publicUrl("avatars", avatarPath) : null;
+  const current =
+    avatarPath && !chosen && isLogo === logo ? publicUrl("avatars", avatarPath) : null;
 
   async function add() {
     setMessage(null);
     const source = await choosePhotoSource(i.title);
     if (!source) return;
-    const picked = logo ? await pickPhotos(source, 1) : await pickAvatar(source);
-    if ("error" in picked) return setMessage({ tone: "error", text: picked.error });
-    const photo = picked.photos[0];
+    const taken = logo ? await pickPhotos(source, 1) : await pickAvatar(source);
+    if ("error" in taken) return setMessage({ tone: "error", text: taken.error });
+    const photo = taken.photos[0];
     if (!photo) return;
     setSending(true);
     const status = await uploadPhoto({ purpose: logo ? "image_logo" : "avatar" }, photo);
@@ -206,6 +226,25 @@ function ImageCard({
     onSaved();
   }
 
+  async function pick(choice: string) {
+    if (sending || choice === chosen) return;
+    setMessage(null);
+    setPicked(choice);
+    setSending(true);
+    const status = await uploadTradeImage(choice);
+    setSending(false);
+    setPicked(null);
+    if (status !== "ok") {
+      return setMessage({
+        tone: "error",
+        text: fr.search.upload[status] ?? fr.search.upload.unavailable,
+      });
+    }
+    forgetProfileSummary();
+    toast.success(i.tradeDone);
+    onSaved();
+  }
+
   return (
     <FicheCard padding={4.5} gap={3}>
       <View style={styles.imageHead}>
@@ -218,38 +257,84 @@ function ImageCard({
         options={[
           { value: "logo", label: i.logo },
           { value: "photo", label: i.photo },
+          ...(choices.length ? [{ value: "metier" as const, label: i.trade }] : []),
         ]}
         value={kind}
         onChange={setKind}
       />
-      <View style={styles.photoRow}>
-        {current ? (
-          <Image
-            source={{ uri: current }}
-            style={logo ? styles.logo : styles.avatar}
-            resizeMode={logo ? "contain" : "cover"}
-            alt={logo ? i.logo : t.photoTitle}
-          />
-        ) : (
-          <View style={[logo ? styles.logo : styles.avatar, styles.avatarEmpty]}>
-            {logo ? (
-              <ImageIcon size={26} color={colors["primary-strong"]} />
-            ) : (
-              <Camera size={26} color={colors["primary-strong"]} />
-            )}
+      {kind === "metier" ? (
+        <>
+          <View role="radiogroup" aria-label={i.tradePick} style={styles.grid}>
+            {choices.map((choice, index) => {
+              const selected = (picked ?? chosen) === choice;
+              return (
+                <Pressable
+                  key={choice}
+                  role="radio"
+                  aria-checked={selected}
+                  aria-label={i.tradeAlt(index + 1)}
+                  disabled={sending}
+                  onPress={() => void pick(choice)}
+                  style={({ pressed }) => [
+                    styles.trade,
+                    selected && styles.tradeOn,
+                    pressed && styles.tradePressed,
+                  ]}
+                >
+                  <Image
+                    source={{ uri: tradeChoiceUrl(choice) }}
+                    style={styles.tradeImage}
+                    alt=""
+                  />
+                  {selected ? (
+                    <View style={styles.tradeCheck}>
+                      {picked ? (
+                        <ActivityIndicator size="small" color="#ffffff" />
+                      ) : (
+                        <Check size={16} color="#ffffff" strokeWidth={3} />
+                      )}
+                    </View>
+                  ) : null}
+                </Pressable>
+              );
+            })}
           </View>
-        )}
-        <View style={styles.photoText}>
-          <Text style={styles.text}>{logo ? i.logoHint : i.photoHint}</Text>
-        </View>
-      </View>
-      <FicheButton
-        label={logo ? (current ? i.changeLogo : i.addLogo) : current ? t.changePhoto : t.addPhoto}
-        icon={logo ? ImageIcon : Camera}
-        variant="secondary"
-        onPress={() => void add()}
-        loading={sending}
-      />
+          <Text style={styles.text}>{i.tradeHint}</Text>
+        </>
+      ) : (
+        <>
+          <View style={styles.photoRow}>
+            {current ? (
+              <Image
+                source={{ uri: current }}
+                style={logo ? styles.logo : styles.avatar}
+                resizeMode={logo ? "contain" : "cover"}
+                alt={logo ? i.logo : t.photoTitle}
+              />
+            ) : (
+              <View style={[logo ? styles.logo : styles.avatar, styles.avatarEmpty]}>
+                {logo ? (
+                  <ImageIcon size={26} color={colors["primary-strong"]} />
+                ) : (
+                  <Camera size={26} color={colors["primary-strong"]} />
+                )}
+              </View>
+            )}
+            <View style={styles.photoText}>
+              <Text style={styles.text}>{logo ? i.logoHint : i.photoHint}</Text>
+            </View>
+          </View>
+          <FicheButton
+            label={
+              logo ? (current ? i.changeLogo : i.addLogo) : current ? t.changePhoto : t.addPhoto
+            }
+            icon={logo ? ImageIcon : Camera}
+            variant="secondary"
+            onPress={() => void add()}
+            loading={sending}
+          />
+        </>
+      )}
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
       <Text style={styles.none}>{i.none}</Text>
     </FicheCard>
@@ -420,6 +505,29 @@ const styles = StyleSheet.create({
   },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
   tile: { width: "31%", aspectRatio: 1 },
+  trade: {
+    width: "48%",
+    aspectRatio: 1.6,
+    borderRadius: radius.input,
+    borderWidth: 3,
+    borderColor: "transparent",
+    overflow: "hidden",
+    backgroundColor: colors["primary-softer"],
+  },
+  tradeOn: { borderColor: colors.primary },
+  tradePressed: { opacity: 0.8 },
+  tradeImage: { width: "100%", height: "100%" },
+  tradeCheck: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.primary,
+  },
   thumb: {
     width: "100%",
     height: "100%",
