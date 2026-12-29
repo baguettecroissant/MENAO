@@ -503,6 +503,19 @@ describe("ce qu'une relecture a trouvé (F-458)", () => {
 describe("devis complet à partir d'une description (F-460)", () => {
   const rates = { hourPriceCents: 5_800, hourCostCents: 3_800, supplyCoefBp: 13_000 };
 
+  it("garde le calcul d'une quantité, même quand l'artisan a donné le prix (F-470)", () => {
+    const { draft } = write(
+      {
+        ajouter: [{ designation: "Pose de faïence", quantite: "1,2 x 1,1", unite: "m2", prix: 48 }],
+      },
+      "une crédence de 1,2 mètre sur 1,1, à 48 € le mètre carré",
+      emptyAgentQuote(),
+      { rates },
+    );
+    expect(draft.lines[0]).toMatchObject({ quantityMilli: 1_320, unitPriceHtCents: 4_800 });
+    expect(nb(draft.lines[0]?.origin?.quantityNote ?? "")).toContain("1,2 × 1,1");
+  });
+
   it("fait un prix avec les heures et les achats estimés, à ses tarifs", () => {
     const { draft, remarks } = write(
       {

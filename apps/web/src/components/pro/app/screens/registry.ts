@@ -75,6 +75,7 @@ const quoteEditor = () => import("./quote-editor-screen");
 const work = () => import("./work-screen");
 const space = () => import("./space-screens");
 const moneyTools = () => import("./money-tool-screens");
+const technicalNote = () => import("./technical-note-screen");
 const quoteSteps = () => import("./quote-step-screens");
 const titled = (name: string) => `${name} — MENAO`;
 
@@ -442,6 +443,12 @@ export const SCREENS: readonly ScreenDef[] = [
     Screen: lazy(() => quoteSteps().then((m) => ({ default: m.QuoteSendScreen }))),
     load: quoteSteps,
     fiche: "devis-envoi",
+  },
+  {
+    path: "/pro/chantiers/[id]/note",
+    title: titled(fr.pro.note.title),
+    Screen: lazy(() => technicalNote().then((m) => ({ default: m.TechnicalNoteScreen }))),
+    load: technicalNote,
   },
   {
     path: "/pro/chantiers/[id]/signaler",

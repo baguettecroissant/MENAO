@@ -118,13 +118,14 @@ export type AgentScreen = (typeof AGENT_SCREENS)[number];
 
 /**
  * Écran d'une chose précise : chantier, demande, conversation, devis, appel, appel d'offres, facture ;
- * « itineraire » ouvre la carte du téléphone vers l'adresse du chantier.
+ * « note_technique » est privée, « itineraire » ouvre la carte du téléphone vers l'adresse du chantier.
  */
 export const AGENT_ITEM_SCREENS = [
   "chantier",
   "demande",
   "conversation",
   "preparer_devis",
+  "note_technique",
   "appel",
   "appel_offres",
   "itineraire",
@@ -197,7 +198,7 @@ const line = {
   ),
   designation: str("Nom de la prestation, 80 caractères au plus, en mots de métier"),
   description: str(
-    "Détail lu par le client : matériaux, dimensions, mise en œuvre, tel que l'artisan l'a dit",
+    "Détail lu par le client, une ou deux phrases précises : dimensions et épaisseurs, matériau et gamme (standard, milieu de gamme…), mise en œuvre (type de pose, fixation, nombre de couches), ce qui est compris. D'abord ce que l'artisan a dit ; le reste, l'usage du métier. Jamais une marque ou une référence qu'il n'a pas donnée",
   ),
 };
 const quoteLine = {
@@ -218,7 +219,7 @@ const quoteLine = {
     "true : ligne que l'artisan n'a pas dite, que tu ajoutes parce que ces travaux la demandent",
   ),
   hypothese: str(
-    "Comment tu as trouvé la quantité, s'il ne l'a pas dite (« hauteur 2,50 m supposée »)",
+    "D'où vient la quantité : la surface ou l'objet mesuré, et ce que tu as supposé (« murs de la douche, hauteur 2,50 m supposée »). Sur chaque ligne au métré",
   ),
 };
 const payment = {
@@ -239,6 +240,12 @@ const TOOLS = [
   tool(
     "voir_chantier",
     "Tout sur un chantier : client et coordonnées, adresse, demande d'origine, rendez-vous et notes de visite, devis et montants, paiements, jours de travaux, équipe, notes internes et derniers messages.",
+    { chantier },
+    ["chantier"],
+  ),
+  tool(
+    "voir_note_technique",
+    "Note technique du devis d'un chantier, privée : quantités à acheter par fournisseur, matériel à charger, gestes, temps par poste, séchages, points d'attention, ordre des travaux. Pour « qu'est-ce que j'achète ? », « combien de sacs ? », « combien de jours ? ».",
     { chantier },
     ["chantier"],
   ),
@@ -849,6 +856,7 @@ const TOOLS = [
 
 export type AgentToolName =
   | "voir_chantier"
+  | "voir_note_technique"
   | "voir_demande"
   | "lire_messages"
   | "chercher"
@@ -965,6 +973,7 @@ export function agentToolsFor(position: TeamPosition | null | undefined): AgentT
 /** Outils de lecture : une réponse attend toujours d'avoir lu leur résultat. */
 const READS: ReadonlySet<AgentToolName> = new Set<AgentToolName>([
   "voir_chantier",
+  "voir_note_technique",
   "voir_demande",
   "lire_messages",
   "chercher",
@@ -1113,6 +1122,7 @@ const ITEM_REF: Record<AgentItemScreen, AgentRefKind> = {
   chantier: "chantier",
   conversation: "chantier",
   preparer_devis: "chantier",
+  note_technique: "chantier",
   demande: "demande",
   appel: "appel",
   appel_offres: "appel_offres",

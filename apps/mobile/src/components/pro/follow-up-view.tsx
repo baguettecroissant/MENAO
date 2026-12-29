@@ -16,6 +16,7 @@ import {
   ClipboardList,
   Files,
   Layers,
+  NotebookPen,
   Pencil,
   Star,
   Wallet,
@@ -566,6 +567,15 @@ export function FollowUpView({
             ) : null}
           </Fold>
         ) : null}
+        {example ? null : (
+          <FoldRow
+            key="note-technique"
+            icon={NotebookPen}
+            title={fr.proNote.title}
+            detail={fr.proNote.row}
+            href={`/pro-chantier/${id}/note`}
+          />
+        )}
         {clientLine(c, example)}
         {mine ? null : (
           <Fold

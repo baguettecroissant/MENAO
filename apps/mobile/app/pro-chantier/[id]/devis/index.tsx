@@ -26,6 +26,7 @@ import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import {
   CircleAlert,
   ImageIcon,
+  NotebookPen,
   Percent,
   Plus,
   ReceiptEuro,
@@ -1008,6 +1009,14 @@ function QuoteEditor({
                   }),
                 )
               }
+            />
+          )}
+          {example ? null : (
+            <FoldRow
+              icon={NotebookPen}
+              title={fr.proNote.title}
+              detail={fr.proNote.row}
+              href={`/pro-chantier/${chantierId}/note`}
             />
           )}
           {missingLogo ? (

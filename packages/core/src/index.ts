@@ -219,6 +219,7 @@ export * from "./plan-chat-rooms";
 export * from "./plan-chat-view";
 export * from "./plan-chat-price";
 export * from "./purchase-list";
+export * from "./quote-note";
 export * from "./plan-chat-actions";
 export * from "./plan-chat-check";
 export * from "./plan-chat-ideas";

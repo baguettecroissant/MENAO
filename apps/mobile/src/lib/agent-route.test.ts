@@ -8,6 +8,7 @@ describe("écrans proposés par l'assistante", () => {
   it("ouvre l'écran de l'application, jamais le site ni la formule", () => {
     expect(agentRoute({ ecran: "chantier", id: ID })).toBe(`/pro-chantier/${ID}`);
     expect(agentRoute({ ecran: "preparer_devis", id: ID })).toBe(`/pro-chantier/${ID}/devis`);
+    expect(agentRoute({ ecran: "note_technique", id: ID })).toBe(`/pro-chantier/${ID}/note`);
     expect(agentRoute({ ecran: "appel", id: ID })).toBe(`/pro-secretaire-appel?id=${ID}`);
     expect(agentRoute({ ecran: "chantier" })).toBeNull();
     const way = { ecran: "itineraire" as const, id: ID, adresse: "3 rue du Modèle, 06800 Cagnes" };

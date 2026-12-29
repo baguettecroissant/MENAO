@@ -569,6 +569,15 @@
   }
 }
 @media print {
+  /* Un écran imprimé (note technique) : la page seule, sans menu ni barre. */
+  .wk {
+    background: #fff;
+  }
+  .wk .shadow-card {
+    --tw-shadow: none;
+    box-shadow: none;
+  }
+  .wk .cv-row,
   .wk-bar {
     display: none;
   }

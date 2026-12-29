@@ -116,6 +116,7 @@ function EditorScreen({ id, view }: { id: string; view: EditorView }) {
         onStored={onStored}
         onPreview={openPreview}
         header={{ backHref: `/pro/chantiers/${id}`, ...view.header, chantierId: id, wide: true }}
+        noteHref={`/pro/chantiers/${id}/note`}
         logo={
           logoUserId && (
             <LogoPrompt
