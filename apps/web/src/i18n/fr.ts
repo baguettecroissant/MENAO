@@ -10573,8 +10573,40 @@ export const fr = {
         next: "Où est mon prochain chantier ?",
         note: "Ajoute une note sur mon chantier du jour",
       },
+      // Photos, vidéos et documents joints à la demande (F-466).
+      files: {
+        add: "Ajouter une photo, une vidéo ou un document",
+        close: "Fermer",
+        photo: "Photo",
+        film: "Vidéo",
+        library: "Mes photos",
+        document: "Document",
+        placeholder: "Qu'en faire ?",
+        drop: "Déposez vos photos, vidéos ou PDF ici",
+        list: "Pièces jointes",
+        remove: (name: string) => `Retirer ${name}`,
+        sending: (name: string) => `${name} : envoi en cours`,
+        kinds: { photo: "Photo", video: "Vidéo", document: "Document" },
+        view: (name: string) => `Agrandir : ${name}`,
+        read: (name: string) => `Ouvrir ${name}`,
+        previous: "Image précédente",
+        next: "Image suivante",
+        errors: {
+          many: (max: number) => `${max} pièces au plus par demande.`,
+          videos: (max: number) => `${max} vidéos au plus par demande.`,
+          type: "Je lis les photos, les vidéos et les PDF.",
+          heavy: "Ce PDF est trop lourd : 10 Mo au plus.",
+          photo: "Cette photo ne s'ouvre pas ici. Essayez avec une autre.",
+          long: "Vidéo trop longue : 3 minutes au plus.",
+          video: "Cette vidéo ne se lit pas ici. Essayez depuis votre téléphone, ou en photos.",
+          send: "La pièce n'est pas partie. Vérifiez votre connexion, puis recommencez.",
+          sound: "J'ai les images de la vidéo, mais pas le son. Écrivez ce que vous y dites.",
+        },
+      },
       steps: {
         start: "Je regarde…",
+        noter_depense: () => "Je note la dépense",
+        ranger_photos: () => "Je range les photos",
         voir_chantier: (what: string | null) =>
           what ? `Je relis le dossier : ${what}` : "Je relis le dossier",
         voir_demande: (what: string | null) =>
@@ -10688,6 +10720,10 @@ export const fr = {
         forbidden: "Reconnectez-vous pour continuer.",
         invalid: "Je n'ai pas compris cette demande. Réessayez avec d'autres mots.",
         timeout: "C'était trop long pour une seule fois. Demandez-moi une chose à la fois.",
+        fichier:
+          "Je n'arrive pas à ouvrir une des pièces jointes. Retirez-la, ou reprenez la photo, puis renvoyez votre demande.",
+        fichier_lourd:
+          "C'est trop lourd pour une seule fois. Retirez une pièce ou deux, puis renvoyez votre demande.",
         error: "Je n'ai pas réussi à répondre. Ce que j'ai fait est noté ci-dessus. Réessayez ?",
       } as Record<string, string>,
       signIn: "Se reconnecter",

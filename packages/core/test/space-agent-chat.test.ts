@@ -86,6 +86,41 @@ describe("discussion avec l'assistante (F-422, F-427)", () => {
   beforeEach(() => void vi.useFakeTimers({ now: NOW }));
   afterEach(() => void vi.useRealTimers());
 
+  it("envoie les pièces, garde leurs aperçus et les rend quand rien n'est parti", async () => {
+    const { chat, server } = setup();
+    chat.subscribe(() => undefined);
+    await settle();
+    const file = { path: "u/1", kind: "photo" as const, name: "Photo", url: "blob:1" };
+    // Le fil relu ensuite : le chemin a changé, l'aperçu reste.
+    const kept = { id: "f", kind: "photo" as const, clip: null, second: null, name: "Photo" };
+    server.replies.push((on) => {
+      server.thread = {
+        messages: [
+          {
+            ...answer("a-q", { role: "artisan", content: "Voici une photo." }),
+            fichiers: [{ ...kept, path: "u/m/9.jpg", mime: "image/jpeg" }],
+          },
+          answer("a"),
+        ],
+        rappels: [],
+        memoire: [],
+      };
+      return good("a", "Joli mur.")(on);
+    });
+    await chat.ask("", undefined, [file]);
+    await settle();
+    expect(server.asked[0]).toEqual({
+      question: "Voici une photo.",
+      fichiers: [{ path: "u/1", kind: "photo", name: "Photo" }],
+    });
+    expect(chat.view().thread?.messages[0]?.fichiers?.[0]).toMatchObject({
+      path: "u/m/9.jpg",
+      url: "blob:1",
+    });
+    await chat.ask("Et celle-ci ?", undefined, [file]);
+    expect(chat.view().failure).toMatchObject({ question: "Et celle-ci ?", files: [file] });
+  });
+
   it("lit le fil à la première écoute, et se tait quand elle n'est pas en service", async () => {
     const { chat, backend, server } = setup();
     server.thread = null;
@@ -269,6 +304,7 @@ describe("discussion avec l'assistante (F-422, F-427)", () => {
     expect(chat.view().failure).toEqual({
       kind: "quota",
       question: "Qui m'a appelé ?\nEt hier ?",
+      files: [],
       messageId: null,
     });
     expect(chat.view().thread?.messages).toEqual([]);

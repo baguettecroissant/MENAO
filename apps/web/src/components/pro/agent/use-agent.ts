@@ -69,6 +69,6 @@ export function useSpaceAgent(): Agent {
   }, [agent.changes, before]);
   return {
     ...agent,
-    ask: (text, chantierId = SITE.exec(pathname)?.[1]) => agent.ask(text, chantierId),
+    ask: (text, chantierId = SITE.exec(pathname)?.[1], files) => agent.ask(text, chantierId, files),
   };
 }

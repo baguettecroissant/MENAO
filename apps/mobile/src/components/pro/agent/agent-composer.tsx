@@ -1,17 +1,25 @@
-import { AGENT_QUESTION_MAX_LENGTH } from "@menao/core";
+import {
+  AGENT_QUESTION_MAX_LENGTH,
+  agentOutgoing,
+  agentQuestionWith,
+  type AgentOutgoing,
+} from "@menao/core";
 import { router } from "expo-router";
-import { ArrowUp, Mic, X } from "lucide-react-native";
+import { ArrowUp, Mic, Plus, X } from "lucide-react-native";
 import { useEffect, useEffectEvent, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LevelBars } from "@/components/dictation-button";
 import { fr } from "@/i18n/fr";
 import type { Agent } from "@/lib/agent";
+import { attachTo, type AgentFileSource } from "@/lib/agent-files";
 import { useAssistant } from "@/lib/assistant";
 import { haptic } from "@/lib/haptics";
+import { discardDeposit } from "@/lib/photos";
 import { useDictation } from "@/lib/use-dictation";
 import { FramedInput } from "@/ui/framed-input";
 import { theme } from "@/ui/theme";
+import { FileMenu, PendingFiles } from "./agent-files";
 
 const t = fr.proAgent;
 const { colors, font, radius, spacing } = theme;
@@ -19,7 +27,7 @@ const ERRORS = { ...t.dictation, session: t.failures.forbidden ?? "" };
 
 /**
  * Demande écrite ou dictée : le micro tant que rien n'est écrit, l'envoi ensuite. Une dictée part
- * aussitôt, comme on parle à quelqu'un. `speak` : appui long sur son portrait, elle écoute déjà.
+ * aussitôt, comme on parle à quelqu'un, avec les photos et documents ajoutés par le « + » (F-466). `speak` : appui long sur son portrait, elle écoute déjà.
  */
 export function AgentComposer({
   agent,
@@ -27,18 +35,30 @@ export function AgentComposer({
   speak,
 }: {
   agent: Agent;
-  onAsk: (text: string) => void;
+  onAsk: (text: string, files: readonly AgentOutgoing[]) => void;
   speak: boolean;
 }) {
   const { name } = useAssistant();
   const insets = useSafeAreaInsets();
-  const { draft: text, setDraft: setText, resuming } = agent;
+  const { draft: text, setDraft: setText, resuming, attached, setAttached } = agent;
   const [error, setError] = useState<string | null>(null);
+  const [menu, setMenu] = useState(false);
+  const joins = agent.thread?.joindre === true;
+  const sending = attached.some((a) => a.status === "envoi");
+  const ready = attached.some((a) => a.status === "prete");
+  const trouble = error ?? attached.find((a) => a.error)?.error;
+  const go = (words: string) => {
+    onAsk(agentQuestionWith(words, attached), agentOutgoing(attached));
+    setText("");
+    setAttached(() => []);
+    setMenu(false);
+    setError(null);
+  };
   // « Envoyer » reste en place tant que le doigt y est : remplacé dessous par le micro, il gardait la
   // main et le toucher suivant, n'importe où sur l'écran, ne faisait rien (F-458).
   const [held, setHeld] = useState(false);
   const { state, seconds, level, quiet, start, stop, discard } = useDictation({
-    onText: (said) => (resuming ? setText(said) : onAsk(said)),
+    onText: (said) => (resuming || sending ? setText(said) : go(said)),
     onError: (kind) => setError(kind ? ERRORS[kind] : null),
   });
   const listenNow = () => {
@@ -57,22 +77,56 @@ export function AgentComposer({
     return () => clearTimeout(timer);
   }, [speak]);
   const send = () => {
-    if (!text.trim() || resuming) return;
+    if (blocked) return;
     haptic.tap();
-    onAsk(text);
-    setText("");
+    go(text);
+  };
+  const pick = async (source: AgentFileSource) => {
+    setMenu(false);
+    setError(await attachTo(agent, source));
   };
   const writing = text.trim().length > 0;
+  const blocked = resuming || sending || !(writing || ready);
   return (
     <View style={[styles.composer, { paddingBottom: insets.bottom + spacing(2) }]}>
-      {error ? (
+      {trouble ? (
         <Text role="alert" style={styles.error}>
-          {error}
+          {trouble}
         </Text>
       ) : null}
+      <PendingFiles
+        list={attached}
+        onRemove={(id) => {
+          setError(null);
+          for (const f of attached.find((a) => a.id === id)?.files ?? []) {
+            void discardDeposit(f.path).catch(() => undefined);
+          }
+          setAttached((list) => list.filter((a) => a.id !== id));
+        }}
+      />
+      {menu && state === "idle" ? <FileMenu onPick={(source) => void pick(source)} /> : null}
       <View style={styles.row}>
         {state === "idle" ? (
           <>
+            {joins ? (
+              <Pressable
+                role="button"
+                aria-label={menu ? t.files.close : t.files.add}
+                aria-expanded={menu}
+                onPress={() => {
+                  haptic.tap();
+                  Keyboard.dismiss();
+                  setMenu((now) => !now);
+                }}
+                style={({ pressed }) => [styles.round, styles.add, pressed && styles.dim]}
+              >
+                {menu ? (
+                  <X size={22} color={colors.foreground} />
+                ) : (
+                  <Plus size={23} color={colors.foreground} />
+                )}
+              </Pressable>
+            ) : null}
             <FramedInput
               aria-label={t.label(name)}
               value={text}
@@ -81,7 +135,8 @@ export function AgentComposer({
                 setText(next.trimStart());
                 setError(null);
               }}
-              placeholder={t.placeholder}
+              onFocus={() => setMenu(false)}
+              placeholder={attached.length > 0 ? t.files.placeholder : t.placeholder}
               placeholderTextColor={colors["subtle-foreground"]}
               maxLength={AGENT_QUESTION_MAX_LENGTH}
               multiline
@@ -92,23 +147,7 @@ export function AgentComposer({
               frame={styles.frame}
               style={styles.input}
             />
-            {writing || held ? (
-              <Pressable
-                key="envoi"
-                role="button"
-                aria-label={t.send}
-                disabled={resuming}
-                // Dès le toucher : clavier ouvert, un appui « relâché » pouvait se perdre (P2-16 bis).
-                onPressIn={() => {
-                  setHeld(true);
-                  send();
-                }}
-                onPressOut={() => setHeld(false)}
-                style={({ pressed }) => [styles.round, (pressed || resuming) && styles.dim]}
-              >
-                <ArrowUp size={21} strokeWidth={2.4} color={colors["primary-foreground"]} />
-              </Pressable>
-            ) : (
+            {!writing && !held ? (
               <Pressable
                 key="micro"
                 role="button"
@@ -118,7 +157,24 @@ export function AgentComposer({
               >
                 <Mic size={21} color={colors["primary-foreground"]} />
               </Pressable>
-            )}
+            ) : null}
+            {writing || held || attached.length > 0 ? (
+              <Pressable
+                key="envoi"
+                role="button"
+                aria-label={t.send}
+                disabled={blocked && !held}
+                // Dès le toucher : clavier ouvert, un appui « relâché » pouvait se perdre (P2-16 bis).
+                onPressIn={() => {
+                  setHeld(true);
+                  send();
+                }}
+                onPressOut={() => setHeld(false)}
+                style={({ pressed }) => [styles.round, (pressed || blocked) && styles.dim]}
+              >
+                <ArrowUp size={21} strokeWidth={2.4} color={colors["primary-foreground"]} />
+              </Pressable>
+            ) : null}
           </>
         ) : (
           <>
@@ -215,6 +271,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   cancel: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  add: { backgroundColor: colors.background },
   dim: { opacity: 0.6 },
   listening: {
     flex: 1,

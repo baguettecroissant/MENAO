@@ -5,6 +5,11 @@
 import { createClient } from "@supabase/supabase-js";
 import { spellMenao } from "../../../packages/core/src/menao-name.ts";
 import {
+  agentFilesSentence,
+  type AgentOutgoing,
+  readAgentOutgoing,
+} from "../../../packages/core/src/agent-files.ts";
+import {
   AGENT_QUESTION_MAX_LENGTH,
   agentConfirms,
 } from "../../../packages/core/src/space-agent-tools.ts";
@@ -16,6 +21,7 @@ import { fromApplication, withCors } from "../_shared/cors.ts";
 import { env } from "../_shared/env.ts";
 import { loadAccount } from "./account.ts";
 import { type AgentOutcome, type AgentUsage, askAgent } from "./agent.ts";
+import { emptyTrash, filesDesk, keepFiles, recentFiles, takeFiles } from "./files.ts";
 import {
   actionDesk,
   type AgentThread,
@@ -28,6 +34,8 @@ import {
 /** Plafonds de dépense : par personne et par heure, et tous comptes confondus. */
 const MAX_PER_HOUR_USER = 60;
 const MAX_PER_HOUR = 1500;
+/** Demandes avec photos, vidéos ou documents, par personne : elles coûtent davantage. */
+const MAX_WITH_FILES_PER_HOUR = 25;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 type Send = (event: Record<string, unknown>) => void;
@@ -71,8 +79,13 @@ Deno.serve(
     const body = (await req.json().catch(() => null)) as {
       question?: unknown;
       chantierId?: unknown;
+      fichiers?: unknown;
     } | null;
-    const question = typeof body?.question === "string" ? spellMenao(body.question.trim()) : "";
+    const sent: AgentOutgoing[] | null = readAgentOutgoing(body?.fichiers, user.id);
+    if (!sent) return json({ status: "fichier" });
+    const question =
+      (typeof body?.question === "string" ? spellMenao(body.question.trim()) : "") ||
+      (sent.length > 0 ? agentFilesSentence(sent) : "");
     if (question.length < 1 || question.length > AGENT_QUESTION_MAX_LENGTH) {
       return json({ status: "invalid" }, 400);
     }
@@ -96,6 +109,19 @@ Deno.serve(
       });
       if (data !== true) return json({ status: "busy" }, 429);
     }
+    if (sent.length > 0) {
+      const { data } = await admin.rpc("consume_rate_limit", {
+        p_key: `artisan-agent:fichiers:${user.id}`,
+        p_max: MAX_WITH_FILES_PER_HOUR,
+        p_window_seconds: 3600,
+      });
+      if (data !== true) return json({ status: "busy" }, 429);
+    }
+    // Contrôlées avant de compter la question : une pièce illisible ne coûte rien.
+    const files = await takeFiles(admin, sent);
+    if (typeof files === "string") {
+      return json({ status: files === "lourd" ? "fichier_lourd" : "fichier" });
+    }
     const asked = await asUser.rpc("assistant_ask", { p_question: question });
     if (asked.error) {
       const { code } = asked.error;
@@ -116,6 +142,16 @@ Deno.serve(
       const now = new Date();
       let outcome: AgentOutcome = { kind: "failed", reason: "invalid" };
       try {
+        const kept = files.length
+          ? keepFiles(admin, files, sent, {
+              messageId: ids.question_id,
+              userId: user.id,
+              artisanId: ids.artisan_id,
+            }).catch((error) => {
+              // La réponse compte plus que la copie gardée dans le fil.
+              console.error("artisan-agent :", error instanceof Error ? error.message : "?");
+            })
+          : null;
         const { data } = await asUser.rpc("my_assistant_thread", { p_limit: threadLimit });
         const thread = data as AgentThread;
         const { position } = place;
@@ -132,7 +168,17 @@ Deno.serve(
         const before = thread.messages.filter(
           (m) => m.id !== ids.question_id && m.id !== ids.reponse_id,
         );
-        const history = historyOf(before, account.refs);
+        const recent = await recentFiles(admin, before, files, now);
+        await kept;
+        const pieces = filesDesk({
+          admin,
+          llm,
+          artisanId: ids.artisan_id,
+          refs: account.refs,
+          fresh: files,
+          recent,
+        });
+        const history = historyOf(before, account.refs, recent);
         const desk = actionDesk({
           admin,
           asUser,
@@ -143,6 +189,7 @@ Deno.serve(
           known: before.flatMap((m) => m.actions),
           confirmed: agentConfirms(question) ? confirmable(before, now) : new Set<string>(),
           learn: account.learn,
+          files: pieces,
           onAction: (action) => send({ type: "action", action }),
         });
         const site =
@@ -160,7 +207,10 @@ Deno.serve(
             ? `L'artisan a sous les yeux le chantier [${account.refs.ref("chantier", site.id)}] ${site.title}${site.client ? ` (${site.client})` : ""}.`
             : "",
           question,
+          files,
+          desk: pieces,
           inApp: fromApplication(req),
+          joins: body?.fichiers !== undefined,
           asked: [before.findLast((m) => m.role === "artisan")?.content, question]
             .filter(Boolean)
             .join("\n"),
@@ -206,6 +256,7 @@ Deno.serve(
         content,
         result,
       });
+      await emptyTrash(admin).catch(() => undefined);
     });
   }),
 );

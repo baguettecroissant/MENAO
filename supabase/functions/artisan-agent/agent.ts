@@ -26,6 +26,7 @@ import {
 import type { Assistant } from "../../../packages/core/src/secretary-voice.ts";
 import type { TeamPosition } from "../../../packages/core/src/team.ts";
 import type { AgentAccount } from "./account.ts";
+import { fileBlocks, type FilesDesk, type OpenFile } from "./files.ts";
 import { agentGuide } from "./rules.ts";
 
 /** Allers-retours avec le modèle ; passé `HURRY_MS`, il doit conclure. */
@@ -68,8 +69,13 @@ export type AgentTurn = {
   /** Écran regardé et gestes de la dernière réponse. */
   context: string;
   question: string;
+  /** Photos, vidéos et documents joints à cette demande, puis de quoi les lire. */
+  files?: readonly OpenFile[];
+  desk?: Pick<FilesDesk, "pieces" | "ready">;
   /** Demande venue de l'application (`fromApplication`). */
   inApp?: boolean;
+  /** Son écran permet de joindre un fichier. */
+  joins?: boolean;
   /** Ce que l'artisan a écrit lui-même : sa demande et la précédente. */
   asked: string;
   /** Genres des gestes de la réponse d'avant : « 22 m² » y répond. */
@@ -140,7 +146,7 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
   const system: Anthropic.TextBlockParam[] = [
     {
       type: "text",
-      text: agentGuide(input.who, input.inApp),
+      text: agentGuide(input.who, input.inApp, input.joins),
       cache_control: { type: "ephemeral" },
     },
   ];
@@ -151,6 +157,7 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
       content: [
         { type: "text", text: `<situation>\n${inert(account.situation)}\n</situation>` },
         ...(input.context ? [{ type: "text" as const, text: inert(input.context) }] : []),
+        ...fileBlocks(input.files ?? [], account.refs),
         { type: "text", text: input.question },
       ],
     },
@@ -159,10 +166,18 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
     account.situation,
     input.context,
     input.question,
-    input.history.map((m) => m.content),
+    input.history.map((m) =>
+      typeof m.content === "string"
+        ? m.content
+        : m.content.flatMap((b) => (b.type === "text" ? [b.text] : [])),
+    ),
     spokenNumbers(input.question),
   ]);
   const { heard } = input;
+  /** Une photo ou un document est sous ses yeux : un chiffre peut en venir. */
+  const seeing = (input.desk?.pieces.size ?? 0) > 0;
+  heard.files = seeing;
+  for (const [id, piece] of input.desk?.pieces ?? []) account.book.fichiers.set(id, piece);
   let actions = 0;
   let returned = false;
 
@@ -173,7 +188,7 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
     if (doubtful.length > 0 && !returned) {
       returned = true;
       return {
-        error: `ces montants ne viennent ni de la situation ni d'un outil : ${doubtful.slice(0, 6).join(", ")}. Lis-les avec un outil, ou retire-les.`,
+        error: `ces montants ne viennent ni de la situation ni d'un outil : ${doubtful.slice(0, 6).join(", ")}. Lis-les avec un outil, ou retire-les.${seeing ? " S'ils sont écrits sur un fichier joint, relis-le et garde-les." : ""}`,
       };
     }
     return { outcome: { kind: "answer", text: parsed.text, result: parsed.result } };
@@ -206,7 +221,7 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
         ? { content: said.join("\n"), error }
         : { content: "aucun geste à ce repère", error: true };
     }
-    await account.ready(call);
+    await Promise.all([account.ready(call), input.desk?.ready(call)]);
     const prepared = prepareAgentActions(call, {
       book: account.book,
       refs: account.refs,
@@ -221,6 +236,7 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
     for (const wanted of prepared.actions) {
       const action =
         wanted.direct &&
+        !wanted.demande &&
         !agentAskedFor(
           wanted.kind,
           input.asked,
