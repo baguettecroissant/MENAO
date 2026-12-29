@@ -76,7 +76,12 @@ export type LogementProgress = {
  * Avancement de « Mon logement » en quatre rubriques : adresse (avec le code postal), type (et
  * l'étage pour un appartement), surface et année de construction, chauffage.
  */
-export function logementProgress(l: ClientLogement | null): LogementProgress {
+export function logementProgress(
+  l: Pick<
+    ClientLogement,
+    "adresse" | "code_postal" | "type" | "etage" | "surface_m2" | "annee_construction" | "chauffage"
+  > | null,
+): LogementProgress {
   const items: Record<LogementItem, boolean> = {
     adresse: Boolean(l?.adresse && l.code_postal),
     type: Boolean(l?.type && (l.type !== "appartement" || l.etage !== null)),

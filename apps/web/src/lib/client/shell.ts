@@ -79,7 +79,7 @@ export const getShellAccount = cache(
       particulier
         ? supabase
             .from("client_logements")
-            .select("adresse, ville_nom, type, etage, surface_m2, annee_construction, chauffage")
+            .select("adresse, code_postal, type, etage, surface_m2, annee_construction, chauffage")
             .eq("kind", "principale")
             .maybeSingle()
         : Promise.resolve({ data: null }),
