@@ -4,12 +4,13 @@
  * par les fonctions de la vraie assistante. Aucun appel à l'IA : la démonstration ne coûte rien,
  * répond toujours et n'enregistre rien.
  */
+import { emptyAgentHeard } from "./agent-heard";
+import { agentEuros } from "./agent-quote";
 import { addDays, minutesToTime, parisDateTime } from "./agenda";
 import { tenderGaps, tenderTotals } from "./dpgf-totals";
 import { lineTotalHtCents } from "./quote";
 import {
   agentDay,
-  agentEuros,
   agentTime,
   emptyAgentBook,
   prepareAgentActions,
@@ -179,7 +180,7 @@ export function exampleAgentReplies(now: Date = new Date()): Record<string, Exam
   function act(tool: AgentToolName, input: AgentInput): AgentAction[] {
     const made = prepareAgentActions(
       { tool, input },
-      { book, refs: { id: (_kind, ref) => ref }, now },
+      { book, refs: { id: (_kind, ref) => ref }, now, heard: emptyAgentHeard(), newId: () => tool },
     );
     if (!made.ok) throw new Error(`Geste d'exemple refusé : ${made.error}`);
     return made.actions;
@@ -501,7 +502,7 @@ export function exampleAgentBackend(
       on.onEnd({ content: answer.content, result: answer.result, failure: null });
       return null;
     },
-    async settle(act, id, text) {
+    async settle(act, { id }, text) {
       await wait(CARD_MS);
       const status = act === "run" ? "faite" : act === "undo" ? "annulee" : "ecartee";
       cards((card) =>

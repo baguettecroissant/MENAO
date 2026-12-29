@@ -77,6 +77,7 @@ export function LineOriginNote({ line, origin }: { line: QuoteLineInput; origin:
       className="flex flex-col gap-1.5 rounded-input bg-primary-softer px-3.5 py-3 text-sm text-label"
     >
       {origin.extract && <li>{td.originRequest(origin.extract)}</li>}
+      {origin.added && <li>{td.originAdded}</li>}
       {origin.estimated && (
         <li>
           {td.originQuantity(
@@ -85,11 +86,14 @@ export function LineOriginNote({ line, origin }: { line: QuoteLineInput; origin:
           )}
         </li>
       )}
-      <li>
-        {origin.source === "a_chiffrer" || line.unitPriceHtCents === 0
-          ? td.originNoPrice
-          : td.originPrice[origin.source](origin.priceRef ?? line.designation, price)}
-      </li>
+      {line.unitPriceHtCents === 0 ? (
+        <li>{td.originNoPrice}</li>
+      ) : (
+        // Prix donné par l'artisan : seule la quantité reste à vérifier.
+        origin.source !== "a_chiffrer" && (
+          <li>{td.originPrice[origin.source](origin.priceRef ?? line.designation, price)}</li>
+        )
+      )}
     </ul>
   );
 }

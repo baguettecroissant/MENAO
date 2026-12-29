@@ -1,6 +1,7 @@
 // Transcription vocale (F-05, F-19) derrière une interface commune (ADR 0012) : Voxtral, chez
 // Mistral en direct (MISTRAL_API_KEY). Seule exception à « tout par Claude » (ADR 0518) : Anthropic
 // ne propose pas de transcription audio. Plus aucun appel via OpenRouter.
+import { DICTATION_VOCABULARY, spellMenao } from "../../../packages/core/src/menao-name.ts";
 import { env } from "./env.ts";
 
 /** Adresse de l'API Mistral ; TRANSCRIBE_BASE_URL la remplace en CI (faux serveur). */
@@ -17,27 +18,41 @@ export interface TranscriptionProvider {
   transcribe(wav: Uint8Array, base64: string, language: string | null): Promise<string>;
 }
 
+/** Service ou modèle qui ne connaît pas `context_bias` : plus demandé jusqu'au prochain démarrage. */
+let vocabularyRefused = false;
+
 class MistralTranscription implements TranscriptionProvider {
   constructor(
     private readonly apiKey: string,
     readonly model: string,
   ) {}
 
+  /** Le nom MENAO et les mots du bâtiment sont soufflés au modèle, puis MENAO est relu (ADR 0620). */
   async transcribe(wav: Uint8Array, _base64: string, language: string | null): Promise<string> {
+    let res = await this.send(wav, language, !vocabularyRefused);
+    if (!vocabularyRefused && (res.status === 400 || res.status === 422)) {
+      await res.body?.cancel();
+      res = await this.send(wav, language, false);
+      vocabularyRefused = res.ok;
+    }
+    if (!res.ok) throw new Error(`Mistral ${res.status}`);
+    const body = (await res.json()) as { text?: unknown };
+    if (typeof body.text !== "string") throw new Error("Réponse sans texte");
+    return spellMenao(body.text);
+  }
+
+  private send(wav: Uint8Array, language: string | null, vocabulary: boolean): Promise<Response> {
     const form = new FormData();
     form.append("model", this.model);
     if (language) form.append("language", language);
+    if (vocabulary) for (const word of DICTATION_VOCABULARY) form.append("context_bias", word);
     form.append("file", new Blob([wav.slice()], { type: "audio/wav" }), "dictee.wav");
-    const res = await fetch(`${mistralBaseUrl()}/v1/audio/transcriptions`, {
+    return fetch(`${mistralBaseUrl()}/v1/audio/transcriptions`, {
       method: "POST",
       headers: { Authorization: `Bearer ${this.apiKey}` },
       body: form,
       signal: AbortSignal.timeout(30_000),
     });
-    if (!res.ok) throw new Error(`Mistral ${res.status}`);
-    const body = (await res.json()) as { text?: unknown };
-    if (typeof body.text !== "string") throw new Error("Réponse sans texte");
-    return body.text;
   }
 }
 

@@ -52,6 +52,8 @@ export function agentRoute(
       return id ? `/pro-secretaire-appel?id=${id}` : null;
     case "appel_offres":
       return null;
+    case "facture":
+      return id ? `/document/facture/${id}` : null;
     case "itineraire":
       return adresse ? agentRouteUrl(adresse, maps) : null;
     default:

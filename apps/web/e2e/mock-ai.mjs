@@ -592,6 +592,27 @@ function agent(body) {
       return call(say(zone ?? "Je ne la trouve pas.", { ouvrir: [{ ecran: "zone" }] }));
     }
     if (used("trouver_prix")) return call(say(String(results[0].content).split("\n")[0]));
+    // Chantier ouvert pour un devis dicté : il s'écrit dessus dans la foulée (F-458).
+    const opened = used("nouveau_chantier") && /\[?(C-[0-9a-f]+)\]?/.exec(results[0].content)?.[1];
+    if (opened) {
+      return call([
+        "ecrire_devis",
+        {
+          chantier: opened,
+          ajouter: [
+            {
+              designation: "Dépose de l'ancienne faïence",
+              quantite: "1",
+              unite: "forfait",
+              prix: 180,
+            },
+            { designation: "Pose de faïence murale", quantite: "4 x 2,50", unite: "m2", prix: 65 },
+            { designation: "Joints et finitions" },
+          ],
+        },
+      ]);
+    }
+    if (used("ecrire_devis")) return call(say("Le devis est écrit. Il manque le prix des joints."));
     return call(say("C'est fait."));
   }
   const texts = blocks.filter((b) => b.type === "text").map((b) => b.text);
@@ -603,6 +624,7 @@ function agent(body) {
   };
   const here = /sous les yeux le chantier \[(C-[0-9a-f]+)\]/.exec(texts.at(-2) ?? "")?.[1];
   const open = /CHANTIERS OUVERTS\n- \[(C-[0-9a-f]+)\]/.exec(situation)?.[1];
+  const paule = /\[(C-[0-9a-f]+)\][^\n]*Paule/.exec(situation)?.[1];
   const chantier = here ?? open;
   const before = JSON.stringify(body.messages.at(-2)?.content ?? "");
   if (/^(oui|ok|vas-y)/i.test(question)) {
@@ -610,6 +632,52 @@ function agent(body) {
       (m) => m[1],
     );
     return call(["confirmer_gestes", { gestes }]);
+  }
+  // Devis dicté (F-458) : la demande cite aussi les joints, elle passe avant la correction.
+  if (/devis pour/i.test(question)) {
+    const client = { prenom: "Paule", nom: "Exemple", telephone: "06 00 00 00 02" };
+    return call([
+      "nouveau_chantier",
+      {
+        ...client,
+        titre: "Faïence de la cuisine",
+        ville: "Antibes",
+        date: day(9),
+        heure: "09:00",
+      },
+    ]);
+  }
+  // Sans Paule, un repère inconnu : le geste est refusé, jamais fait sur le chantier d'un autre.
+  if (/annule le chantier/i.test(question)) {
+    return call(
+      ["annuler_chantier", { chantier: paule, motif: "Cliente partie ailleurs" }],
+      say("C'est prêt, il ne reste qu'à confirmer."),
+    );
+  }
+  if (/facture du dépannage/i.test(question)) {
+    return call(
+      [
+        "creer_facture",
+        {
+          chantier: paule,
+          titre: "Dépannage de la robinetterie",
+          lignes: [{ designation: "Main-d'œuvre", quantite: "2", unite: "h", prix: 55 }],
+        },
+      ],
+      say("La facture est prête, il ne reste qu'à confirmer."),
+    );
+  }
+  if (/envoie le devis/i.test(question)) {
+    return call(
+      ["envoyer_devis", { chantier: paule, debut: day(20), duree_jours: 3 }],
+      say("Relisez-le, cochez la case, puis envoyez-le."),
+    );
+  }
+  if (/les joints/i.test(question)) {
+    return call([
+      "ecrire_devis",
+      { chantier: paule, modifier: [{ ligne: 3, prix: 90, unite: "forfait" }] },
+    ]);
   }
   if (/annule/i.test(question)) {
     const geste = /\[(G-[0-9a-f]+)\][^[]*?annulable/.exec(before)?.[1] ?? "G-0000";
@@ -621,22 +689,6 @@ function agent(body) {
       say("C'est bloqué. Vous ne recevrez pas de rendez-vous à ce moment-là.", {
         ouvrir: [{ ecran: "agenda" }],
       }),
-    );
-  }
-  if (/nouveau chantier/i.test(question)) {
-    const client = { prenom: "Paule", nom: "Exemple", telephone: "06 00 00 00 02" };
-    return call(
-      [
-        "nouveau_chantier",
-        {
-          ...client,
-          titre: "Faïence de la cuisine",
-          ville: "Antibes",
-          date: day(9),
-          heure: "09:00",
-        },
-      ],
-      say("Le chantier de Paule Exemple est prêt, il ne reste qu'à confirmer."),
     );
   }
   if (/rappelle/i.test(question)) {

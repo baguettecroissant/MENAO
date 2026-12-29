@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { agentTableDetails } from "../src/agent-quote";
 import {
+  agentCardDetails,
+  agentCardLink,
   agentConfirmable,
   agentDayBreak,
   agentOpening,
@@ -99,6 +102,75 @@ describe("discussion avec l'assistante (F-422, F-427)", () => {
     await vi.advanceTimersByTimeAsync(61_000);
     chat.refresh();
     expect(backend.load).toHaveBeenCalledTimes(2);
+  });
+
+  it("envoie un devis seulement la case cochée, et jamais avec « Tout confirmer »", async () => {
+    const view = {
+      titre: "Envoyer",
+      details: [],
+      fait: "Envoyé",
+      bouton: "Envoyer",
+      accord: "J'ai vérifié",
+    };
+    const quote = card("g1", { kind: "envoyer_devis", view });
+    const message = answer("a1", { actions: [quote, card("g2")] });
+    const { chat, backend, server } = setup([message]);
+    chat.subscribe(() => undefined);
+    await settle();
+    expect(agentConfirmable(message, chat.textOf).map((c) => c.id)).toEqual(["g2"]);
+    await chat.run(quote);
+    expect(server.settled).toEqual([]);
+    vi.mocked(backend.load).mockReturnValue(new Promise(() => undefined));
+    await chat.run(quote, true);
+    expect(server.settled).toMatchObject([["run", { id: "g1", kind: "envoyer_devis" }, "verifie"]]);
+    // La case n'est pas un texte : la carte garde ce qu'elle dit.
+    expect(chat.view().thread?.messages[0]?.actions[0]).toMatchObject({ status: "faite", view });
+  });
+
+  it("remet MENAO d'aplomb dans la demande, et change une carte sur place", async () => {
+    const { chat, server } = setup();
+    chat.subscribe(() => undefined);
+    await settle();
+    server.replies.push((on) => {
+      on.onStart({ question: "q1", answer: "a1" });
+      on.onAction({ ...card("g1"), message_id: "a1" });
+      on.onAction({ ...card("g1", { status: "faite" }), message_id: "a1" });
+      server.thread = null;
+      expect(chat.view().thread?.messages.at(-1)?.actions).toMatchObject([
+        { id: "g1", status: "faite" },
+      ]);
+      on.onEnd({ content: "Fait.", result: null, failure: null });
+      return Promise.resolve(null);
+    });
+    await chat.ask("Un client extérieur à Ménahaut");
+    expect(server.asked[0]?.question).toBe("Un client extérieur à MENAO");
+  });
+
+  it("ouvre le devis dès qu'il est écrit, la facture une fois créée", () => {
+    const link = (ecran: "preparer_devis" | "facture") => ({
+      ...card("g").view,
+      lien: { ecran, id: "x" },
+    });
+    expect(agentCardLink(card("g", { view: link("preparer_devis") }))?.ecran).toBe(
+      "preparer_devis",
+    );
+    expect(agentCardLink(card("g", { view: link("facture") }))).toBeNull();
+    expect(agentCardLink(card("g", { view: link("facture"), status: "faite" }))?.id).toBe("x");
+    expect(agentCardLink(card("g", { view: link("facture"), status: "annulee" }))).toBeNull();
+    expect(agentCardLink(card("g", { status: "faite" }))).toBeNull();
+  });
+
+  it("ne répète pas à côté du tableau ce qu'il montre", () => {
+    const tableau = {
+      lignes: [{ nom: "Mitigeur", quantite: "1 u", prix: "180 €", total: "180 €" }],
+      reste: 0,
+      totaux: [{ nom: "Total TTC", valeur: "198 €", fort: true as const }],
+      a_chiffrer: 0,
+    };
+    const shown = agentTableDetails(tableau, 1);
+    const view = { ...card("g").view, details: ["Pour Paule", ...shown], numero: "D-7" };
+    expect(agentCardDetails({ ...view, tableau })).toEqual(["N° D-7", "Pour Paule"]);
+    expect(agentCardDetails(view)).toEqual(["N° D-7", "Pour Paule", ...shown]);
   });
 
   it("réessaie une lecture perdue, puis attend le retour sur l'écran", async () => {
@@ -251,7 +323,7 @@ describe("discussion avec l'assistante (F-422, F-427)", () => {
     expect(backend.edit).toHaveBeenCalledWith("g1", "Bonsoir");
     expect(chat.view().thread?.messages[0]?.actions[0]?.view.texte).toBe("Bonsoir");
     await chat.run(one);
-    expect(server.settled).toEqual([["run", "g1", "Bonsoir"]]);
+    expect(server.settled).toEqual([["run", { id: "g1", kind: "message" }, "Bonsoir"]]);
     expect(chat.view().changes).toBe(1);
 
     vi.mocked(backend.settle).mockResolvedValueOnce({ refused: "Ce créneau est pris." });
@@ -277,7 +349,7 @@ describe("discussion avec l'assistante (F-422, F-427)", () => {
     await chat.ask("Oui, vas-y");
     expect(backend.edit).toHaveBeenCalledTimes(1);
     expect(backend.edit).toHaveBeenCalledWith("g1", "Corrigé");
-    expect(server.settled).toEqual([["drop", "g2", undefined]]);
+    expect(server.settled).toEqual([["drop", { id: "g2", kind: "message" }, undefined]]);
   });
 
   it("efface la discussion sans toucher aux rappels", async () => {

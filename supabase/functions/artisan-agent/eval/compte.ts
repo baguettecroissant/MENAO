@@ -7,6 +7,12 @@ import type { TeamPosition } from "../../../../packages/core/src/team.ts";
 
 type Row = Record<string, unknown>;
 
+/**
+ * Bibliothèque MENAO du compte : un extrait public, ou la vraie, lue dans un fichier gardé hors du
+ * dépôt (`--bibliotheque=`), pour juger un devis complet.
+ */
+export const LIBRARY: { catalogues: unknown[] } = { catalogues: [EXAMPLE_CATALOGUE] };
+
 /** Mardi 12 janvier 2027, 10 h à Paris. */
 export const NOW = new Date("2027-01-12T09:00:00Z");
 export const ARTISAN_ID = "e4300000-0000-4000-8000-0000000000a1";
@@ -182,8 +188,6 @@ const TEAM = [
   { user_id: id("f02"), prenom: "Léa", nom: "Roche", role: "ouvrier" },
 ];
 
-const siteOf = (key: unknown) => SITES.find((s) => s.id === key);
-
 const DEMANDES = [
   {
     id: IDS.demandeFuite,
@@ -215,6 +219,7 @@ const DEMANDES = [
   },
 ];
 
+/** Un seul devis en cours à la fois, comme en base : celui de la douche d'Ahmed Kaci. */
 const QUOTES = [
   {
     quote_id: id("f03"),
@@ -263,19 +268,23 @@ const QUOTES = [
   },
 ] as const;
 
-const CLIENTS = SITES.map((s, i) => ({
+const clientOf = (s: Site, i: number) => ({
   client_id: id(`a${String(i + 10)}`),
   origin: s.origin ?? "menao",
   kind: s.first ? "particulier" : "pro",
   display_name: nameOf(s),
   company_name: s.first ? null : s.last,
   email: null,
+  first_name: s.first || null,
+  last_name: s.first ? s.last : null,
   phone: s.phone,
   adresse: s.street,
+  code_postal: s.zip,
   ville_nom: s.city,
+  notes: null,
   archived: false,
   chantiers: 1,
-}));
+});
 
 const CALLS = [
   {
@@ -328,7 +337,9 @@ const INVOICES = [
   ["FAC-2027-0002", "acompte", 237_600, "2027-01-04", "2027-01-05", IDS.bain, "a10"],
   ["FAC-2026-0031", "solde", 58_800, "2026-12-18", null, IDS.mitigeur, "a15"],
   ["FAC-2026-0019", "solde", 146_000, "2026-09-18", "2026-09-25", IDS.ancien, "a17"],
-].map(([numero, kind, total_ttc_cents, issued_on, paid_on, chantier_id, client]) => ({
+  ["FAC-2027-0001", "libre", 24_200, "2027-01-03", null, null, "a13"],
+].map(([numero, kind, total_ttc_cents, issued_on, paid_on, chantier_id, client], i) => ({
+  id: id(`20${i + 1}`),
   numero,
   kind,
   total_ttc_cents,
@@ -377,7 +388,33 @@ const work = (key: string, chantier_id: string, day: string, from: string, to: s
   ends_at: at(day, to),
 });
 
+const quoteLine = (
+  l: { designation: string; quantityMilli: number; unitPriceHtCents: number } & Row,
+  at: number,
+  quote: string,
+) => ({
+  id: `${quote.slice(0, -4)}7${String(at + 1).padStart(3, "0")}`,
+  position: at + 1,
+  section: l.section ?? null,
+  type: l.type ?? "autre",
+  designation: l.designation,
+  description: l.description ?? null,
+  quantity_milli: l.quantityMilli,
+  unit: l.unit ?? "u",
+  unit_label: l.unitLabel ?? null,
+  unit_price_ht_cents: l.unitPriceHtCents,
+  vat_rate_bp: l.vatRateBp ?? 1000,
+  total_ht_cents: Math.round((l.quantityMilli * l.unitPriceHtCents) / 1000),
+  is_option: l.isOption === true,
+});
+
 const TABLES: Record<string, Row[]> = {
+  clients: SITES.map(clientOf)
+    .filter((c) => c.origin === "client")
+    .map((c) => ({ ...c, id: c.client_id })),
+  chantiers: SITES.map((s) => ({ id: s.id, status: s.status, request_id: null })),
+  quote_auto_drafts: [],
+  quote_amendments: [],
   profiles: [{ user_id: USER_ID, first_name: "Julien" }],
   appointments: SITES.flatMap((s, i) =>
     s.visit
@@ -430,17 +467,22 @@ const TABLES: Record<string, Row[]> = {
     version: 1,
     total_ht_cents: q.ht,
     total_ttc_cents: q.ttc,
+    vat_breakdown: [{ rateBp: 1000, baseHtCents: q.ht, tvaCents: q.ttc - q.ht }],
     sent_at: q.sent,
     signed_at: q.signed,
-    quote_lines: q.lines.map(([designation, quantity, price], position) => ({
-      position: position + 1,
-      designation,
-      quantity_milli: quantity * 1000,
-      unit: "u",
-      unit_label: null,
-      unit_price_ht_cents: price,
-      is_option: false,
-    })),
+    valid_until: q.sent ? "2027-02-05" : null,
+    updated_at: q.sent ?? at("2027-01-08", "18:00"),
+    note: null,
+    discount_percent_bp: null,
+    discount_amount_cents: null,
+    quote_line_costs: [],
+    quote_lines: q.lines.map(([designation, quantity, price], i) =>
+      quoteLine(
+        { designation, quantityMilli: quantity * 1000, unitPriceHtCents: price },
+        i,
+        q.quote_id,
+      ),
+    ),
   })),
   payments: [
     {
@@ -524,6 +566,8 @@ const TABLES: Record<string, Row[]> = {
       job_min_cents: null,
       job_max_cents: null,
       default_deposit_percent: 30,
+      default_start_percent: 0,
+      assujetti_tva: true,
     },
   ],
   artisan_documents: [
@@ -565,6 +609,12 @@ const TABLES: Record<string, Row[]> = {
       margin_alert_bp: 2_000,
       price_max_age_months: 6,
       library_trades: null,
+      default_vat_bp: 1000,
+      validity_days: 30,
+      quote_note: null,
+      quote_reminder_days: 3,
+      quote_reminder_before_end: true,
+      quote_reminder_message: null,
     },
   ],
   artisan_works: [
@@ -598,200 +648,249 @@ const TABLES: Record<string, Row[]> = {
     cost_cents: null,
     position: 0,
   })),
-  trades: [{ code: "plombier", active: true, sort_order: 1 }],
+  trades: [
+    "plombier",
+    "electricien",
+    "macon",
+    "climaticien",
+    "peintre",
+    "plaquiste",
+    "carreleur",
+    "menuisier",
+    "couvreur",
+    "etancheur",
+    "facadier",
+    "serrurier",
+    "terrassier",
+    "paysagiste",
+  ].map((code, at) => ({ code, active: true, sort_order: at })),
 };
 
-const rpcs = (position: TeamPosition): Record<string, (args: Row) => unknown> => ({
-  my_assistant_context: () => ({
-    place: position,
-    dossier: "valide",
-    en_pause: false,
-    abonnement: { statut: "active", formule: "premium", fin_essai: null },
-    chantiers: { en_cours: 1, planifie: 1, rdv_planifie: 3, devis_envoye: 1, cloture: 1 },
-    devis_brouillons: 1,
-    devis_en_attente_client: 1,
-    demandes_en_attente: 2,
-    paiements_actives: true,
-    documents_refuses: 0,
-    documents_a_renouveler: 1,
-    franchise_tva: false,
-  }),
-  artisan_chantiers: () =>
-    SITES.map((s) => ({
-      chantier_id: s.id,
-      status: s.status,
-      title: s.title,
-      client_first_name: s.first || null,
-      client_last_name: s.last,
-      adresse: s.street,
-      ville_nom: s.city,
-      code_postal: s.zip,
-      appointment_at: s.visit ?? null,
-      start_at: s.start ?? null,
-      origin: s.origin ?? "menao",
-      client_id: s.origin === "client" ? CLIENTS[SITES.indexOf(s)]?.client_id : null,
-    })),
-  artisan_inbox: () =>
-    DEMANDES.map((d) => ({
-      request_id: d.id,
-      status: "envoyee",
-      summary: d.summary,
-      trade_label: "Plombier",
-      client_first_name: d.first,
-      ville_nom: d.city,
-      urgence: d.urgent,
-      created_at: d.created,
-      expires_at: d.expires,
-    })),
-  my_conversations: () =>
-    SITES.filter((s) => s.messages.length > 0).map((s) => {
-      const [mine, last_at, last_body] = s.messages.at(-1) ?? [true, "", ""];
-      return {
-        chantier_id: s.id,
-        title: s.title,
-        other_name: nameOf(s),
-        unread: s.id === IDS.bain ? 1 : 0,
-        last_body,
-        last_mine: mine,
-        last_at,
-        closed: false,
-      };
+/** Ce que lit l'assistante, sur l'état du moment : un chantier ouvert à l'instant s'y trouve. */
+function rpcs(
+  position: TeamPosition,
+  sites: Site[],
+  tables: Record<string, Row[]>,
+): Record<string, (args: Row) => unknown> {
+  const siteOf = (key: unknown) => sites.find((s) => s.id === key);
+  const clients = () => sites.map(clientOf);
+  return {
+    my_assistant_context: () => ({
+      place: position,
+      dossier: "valide",
+      en_pause: false,
+      abonnement: { statut: "active", formule: "premium", fin_essai: null },
+      chantiers: { en_cours: 1, planifie: 1, rdv_planifie: 3, devis_envoye: 1, cloture: 1 },
+      devis_brouillons: 1,
+      devis_en_attente_client: 1,
+      demandes_en_attente: 2,
+      paiements_actives: true,
+      documents_refuses: 0,
+      documents_a_renouveler: 1,
+      franchise_tva: false,
     }),
-  artisan_quotes: () =>
-    QUOTES.map((q) => ({
-      quote_id: q.quote_id,
-      chantier_id: q.chantier_id,
-      status: q.status,
-      numero: q.numero,
-      client_name: nameOf(siteOf(q.chantier_id) as Site),
-      title: siteOf(q.chantier_id)?.title,
-      total_ttc_cents: q.ttc,
-      sent_at: q.sent,
-      open_count: q.opened,
-      updated_at: q.sent ?? at("2027-01-08", "18:00"),
-    })),
-  my_money_overview: () => ({
-    inclus: true,
-    relances_auto: false,
-    mois: {
-      mois: "2027-01",
-      factures: 1,
-      devis_signes: 0,
-      depenses_cents: 142_700,
-      encaisse_cents: 237_600,
-      devis_signes_cents: 0,
-    },
-    mois_precedent: {
-      mois: "2026-12",
-      factures: 1,
-      devis_signes: 1,
-      depenses_cents: 14_200,
-      encaisse_cents: 25_200,
-      devis_signes_cents: 792_000,
-    },
-    a_encaisser: [
-      {
-        echec: false,
-        depuis: at("2026-12-18"),
-        tranche: "solde",
-        chantier: siteOf(IDS.mitigeur)?.title,
-        relances: 0,
-        chantier_id: IDS.mitigeur,
-        montant_cents: 58_800,
-        derniere_relance: null,
+    artisan_chantiers: () =>
+      sites.map((s, i) => ({
+        chantier_id: s.id,
+        status: s.status,
+        title: s.title,
+        client_first_name: s.first || null,
+        client_last_name: s.last,
+        adresse: s.street,
+        ville_nom: s.city,
+        code_postal: s.zip,
+        appointment_at: s.visit ?? null,
+        start_at: s.start ?? null,
+        origin: s.origin ?? "menao",
+        client_id: s.origin === "client" ? clientOf(s, i).client_id : null,
+      })),
+    artisan_inbox: () =>
+      DEMANDES.map((d) => ({
+        request_id: d.id,
+        status: "envoyee",
+        summary: d.summary,
+        trade_label: "Plombier",
+        client_first_name: d.first,
+        ville_nom: d.city,
+        urgence: d.urgent,
+        created_at: d.created,
+        expires_at: d.expires,
+      })),
+    my_conversations: () =>
+      sites
+        .filter((s) => s.messages.length > 0)
+        .map((s) => {
+          const [mine, last_at, last_body] = s.messages.at(-1) ?? [true, "", ""];
+          return {
+            chantier_id: s.id,
+            title: s.title,
+            other_name: nameOf(s),
+            unread: s.id === IDS.bain ? 1 : 0,
+            last_body,
+            last_mine: mine,
+            last_at,
+            closed: false,
+          };
+        }),
+    artisan_quotes: () =>
+      QUOTES.map((q) => ({
+        quote_id: q.quote_id,
+        chantier_id: q.chantier_id,
+        status: q.status,
+        numero: q.numero,
+        client_name: nameOf(siteOf(q.chantier_id) as Site),
+        title: siteOf(q.chantier_id)?.title,
+        total_ttc_cents: q.ttc,
+        sent_at: q.sent,
+        open_count: q.opened,
+        updated_at: q.sent ?? at("2027-01-08", "18:00"),
+      })),
+    my_money_overview: () => ({
+      inclus: true,
+      relances_auto: false,
+      mois: {
+        mois: "2027-01",
+        factures: 1,
+        devis_signes: 0,
+        depenses_cents: 142_700,
+        encaisse_cents: 237_600,
+        devis_signes_cents: 0,
       },
-    ],
-    a_rembourser: [],
-    sans_facture: [],
-    retenues: [],
-    virements_annonces: [],
-  }),
-  artisan_clients: () => CLIENTS,
-  artisan_chantier_detail: ({ p_chantier_id }) => {
-    const s = siteOf(p_chantier_id);
-    return s
-      ? {
-          client: { first_name: s.first || null, last_name: s.last, phone: s.phone },
-          adresse: s.street,
-          code_postal: s.zip,
-          ville_nom: s.city,
-          description: s.brief || null,
-          chantier: { status: s.status, start_at: s.start ?? null },
-          appointment: s.visit ? { starts_at: s.visit, status: "planifie", notes: null } : null,
-        }
-      : null;
-  },
-  artisan_request_detail: ({ p_request_id }) => {
-    const d = DEMANDES.find((x) => x.id === p_request_id);
-    return d
-      ? {
-          summary: d.summary,
-          description: d.description,
-          message: d.message,
-          budget: d.budget,
-          urgence: d.urgent,
-          ville_nom: d.city,
-          code_postal: d.zip,
-          client: { first_name: d.first },
-          created_at: d.created,
-          expires_at: d.expires,
-          hors_zone: false,
-        }
-      : null;
-  },
-  chantier_messages: ({ p_chantier_id }) => {
-    const s = siteOf(p_chantier_id);
-    return (s?.messages ?? []).map(([mine, created_at, body]) => ({
-      mine,
-      kind: "texte",
-      body,
-      created_at,
-      hidden: false,
-      author_name: mine ? null : s?.first,
-      slots: null,
-    }));
-  },
-  search_my_messages: ({ p_query }) =>
-    SITES.flatMap((s) =>
-      s.messages
-        .filter(([, , body]) => body.toLowerCase().includes(String(p_query).toLowerCase()))
-        .map(([mine, created_at, body]) => ({
-          chantier_id: s.id,
-          title: s.title,
-          other_name: nameOf(s),
-          body,
-          mine,
-          created_at,
-        })),
-    ),
-  artisan_chantier_profits: ({ p_chantier_id }) =>
-    [
-      {
-        chantier_id: IDS.bain,
-        signed_at: at("2026-12-12"),
-        signed_ht_cents: 720_000,
-        expenses_ht_cents: 86_500,
-        expense_count: 2,
-        planned_purchases_cents: 210_000,
+      mois_precedent: {
+        mois: "2026-12",
+        factures: 1,
+        devis_signes: 1,
+        depenses_cents: 14_200,
+        encaisse_cents: 25_200,
+        devis_signes_cents: 792_000,
       },
-    ].filter((p) => !p_chantier_id || p.chantier_id === p_chantier_id),
-  my_team: () => ({
-    places: 3,
-    utilisees: TEAM.length + 1,
-    membres: TEAM.map((m) => ({ ...m, depuis: at("2026-11-02") })),
-  }),
-  chantier_team: ({ p_chantier_id }) =>
-    siteOf(p_chantier_id)
-      ? TEAM.map((m, i) => ({ ...m, affecte: i === 0 && p_chantier_id === IDS.bain }))
-      : null,
-  my_plan_usage: () => ({
-    formule: "premium",
-    metiers: { nombre: 1, limite: null },
-    demandes: { recues: 6, limite: 15 },
-  }),
-  artisan_price_history: () => [],
-  menao_catalogue_for: () => [EXAMPLE_CATALOGUE],
-});
+      a_encaisser: [
+        {
+          echec: false,
+          depuis: at("2026-12-18"),
+          tranche: "solde",
+          chantier: siteOf(IDS.mitigeur)?.title,
+          relances: 0,
+          chantier_id: IDS.mitigeur,
+          montant_cents: 58_800,
+          derniere_relance: null,
+        },
+        {
+          echec: false,
+          depuis: at("2027-01-03"),
+          tranche: "libre",
+          chantier: "Remplacement d'une vanne",
+          client: "Syndic Les Palmiers",
+          numero: "FAC-2027-0001",
+          invoice_id: id("204"),
+          relances: 0,
+          montant_cents: 24_200,
+          derniere_relance: null,
+        },
+      ],
+      a_rembourser: [],
+      sans_facture: [],
+      retenues: [],
+      virements_annonces: [],
+    }),
+    artisan_clients: () => clients(),
+    artisan_chantier_detail: ({ p_chantier_id }) => {
+      const s = siteOf(p_chantier_id);
+      return s
+        ? {
+            client: { first_name: s.first || null, last_name: s.last, phone: s.phone },
+            adresse: s.street,
+            code_postal: s.zip,
+            ville_nom: s.city,
+            description: s.brief || null,
+            chantier: { status: s.status, start_at: s.start ?? null },
+            appointment: s.visit ? { starts_at: s.visit, status: "planifie", notes: null } : null,
+          }
+        : null;
+    },
+    artisan_request_detail: ({ p_request_id }) => {
+      const d = DEMANDES.find((x) => x.id === p_request_id);
+      return d
+        ? {
+            summary: d.summary,
+            description: d.description,
+            message: d.message,
+            budget: d.budget,
+            urgence: d.urgent,
+            ville_nom: d.city,
+            code_postal: d.zip,
+            client: { first_name: d.first },
+            created_at: d.created,
+            expires_at: d.expires,
+            hors_zone: false,
+          }
+        : null;
+    },
+    chantier_messages: ({ p_chantier_id }) => {
+      const s = siteOf(p_chantier_id);
+      return (s?.messages ?? []).map(([mine, created_at, body]) => ({
+        mine,
+        kind: "texte",
+        body,
+        created_at,
+        hidden: false,
+        author_name: mine ? null : s?.first,
+        slots: null,
+      }));
+    },
+    search_my_messages: ({ p_query }) =>
+      sites.flatMap((s) =>
+        s.messages
+          .filter(([, , body]) => body.toLowerCase().includes(String(p_query).toLowerCase()))
+          .map(([mine, created_at, body]) => ({
+            chantier_id: s.id,
+            title: s.title,
+            other_name: nameOf(s),
+            body,
+            mine,
+            created_at,
+          })),
+      ),
+    artisan_chantier_profits: ({ p_chantier_id }) =>
+      [
+        {
+          chantier_id: IDS.bain,
+          signed_at: at("2026-12-12"),
+          signed_ht_cents: 720_000,
+          expenses_ht_cents: 86_500,
+          expense_count: 2,
+          planned_purchases_cents: 210_000,
+        },
+      ].filter((p) => !p_chantier_id || p.chantier_id === p_chantier_id),
+    my_ai_agents: () => ({
+      formule: "premium",
+      agents: { situations: true, secretaire: true, devis_conversation: true },
+    }),
+    my_team: () => ({
+      places: 3,
+      utilisees: TEAM.length + 1,
+      membres: TEAM.map((m) => ({ ...m, depuis: at("2026-11-02") })),
+    }),
+    chantier_team: ({ p_chantier_id }) =>
+      siteOf(p_chantier_id)
+        ? TEAM.map((m, i) => ({ ...m, affecte: i === 0 && p_chantier_id === IDS.bain }))
+        : null,
+    my_plan_usage: () => ({
+      formule: "premium",
+      metiers: { nombre: 1, limite: null },
+      demandes: { recues: 6, limite: 15 },
+    }),
+    artisan_price_history: () => [],
+    menao_catalogue_for: () => LIBRARY.catalogues,
+    artisan_set_work_prices: ({ p_prices }) => {
+      for (const price of p_prices as Row[]) {
+        const work = tables.artisan_works?.find((w) => w.id === price.id);
+        if (work) work.price_cents = price.priceCents;
+      }
+      return null;
+    },
+  };
+}
 
 const value = (v: unknown) => {
   const time = typeof v === "string" && /^\d{4}-\d{2}-\d{2}T/.test(v) ? Date.parse(v) : NaN;
@@ -879,26 +978,164 @@ function query(rows: Row[], write?: (row: Row) => unknown) {
 
 /** Gestes qui se défont d'un toucher, comme en base (F-422). */
 const UNDOABLE = new Set(
-  "bloquer liberer absence retirer_absence jours_travaux pause client note_chantier note_visite dictee_devis rappel retirer_rappel retenir oublier appel_traite secretaire_pause depense equipe".split(
+  "bloquer liberer absence retirer_absence jours_travaux pause client note_chantier note_visite rappel retirer_rappel retenir oublier appel_traite secretaire_pause depense equipe nouveau_chantier devis refaire_devis avenant reglages_devis ouvrage modifier_client horaires".split(
     " ",
   ),
 );
 
 /** Base fictive : lit les lignes ci-dessus, garde les gestes en mémoire, n'envoie rien. */
 export function fakeDatabase(position: TeamPosition): SupabaseClient {
-  const reads = rpcs(position);
+  const tables = structuredClone(TABLES);
+  const sites = structuredClone(SITES);
+  const reads = rpcs(position, sites, tables);
   let gestures = 0;
-  const kinds = new Map<string, unknown>();
-  const settled = (args: Row) => ({
-    id: args.p_action_id,
-    status: "faite",
-    reversible: UNDOABLE.has(String(kinds.get(String(args.p_action_id)))),
-  });
+  const actions = new Map<string, Row>();
+  /** Première carte du devis d'un chantier : la suite de la même réponse la complète. */
+  const cards = new Map<string, string>();
+
+  /** Ce que le geste change en base, et ce qu'il crée. */
+  function change(kind: unknown, args: Row): Row | null {
+    const table = (name: string) => (tables[name] ??= []);
+    const made = `${++gestures}`.padStart(2, "0");
+    switch (kind) {
+      case "nouveau_chantier":
+      case "client": {
+        const given = (args.client ?? {}) as Row;
+        const old = sites.findIndex((s, i) => clientOf(s, i).client_id === args.client_id);
+        const from = sites[old];
+        sites.push({
+          id: id(`c1${made}`),
+          title: String(args.titre ?? ""),
+          first: String(given.first_name ?? from?.first ?? ""),
+          last: String(given.last_name ?? given.company_name ?? from?.last ?? ""),
+          status: "rdv_planifie",
+          origin: "client",
+          phone: (given.phone ?? from?.phone ?? null) as string | null,
+          street: String(args.adresse ?? given.adresse ?? from?.street ?? ""),
+          zip: String(args.code_postal ?? given.code_postal ?? from?.zip ?? ""),
+          city: String(args.ville ?? given.ville_nom ?? from?.city ?? ""),
+          brief: "",
+          messages: [],
+        });
+        const site = sites.at(-1) as Site;
+        const client = args.client_id ?? clientOf(site, sites.length - 1).client_id;
+        if (kind === "client") return { client_id: client };
+        table("chantiers").push({ id: site.id, status: site.status, request_id: null });
+        return { chantier_id: site.id, client_id: client };
+      }
+      case "devis": {
+        const quote = args.devis_id ?? id(`9${made}`);
+        const rows = args.lignes as Parameters<typeof quoteLine>[0][];
+        tables.quotes = [
+          ...table("quotes").filter((q) => q.id !== quote),
+          {
+            id: quote,
+            chantier_id: args.chantier_id,
+            status: "brouillon",
+            numero: null,
+            version: 1,
+            updated_at: `2027-01-12T09:00:${made}Z`,
+            note: args.note,
+            discount_percent_bp: args.remise_bp,
+            discount_amount_cents: args.remise_cents,
+            quote_lines: rows.map((l, i) => quoteLine(l, i, String(quote))),
+            quote_line_costs: (args.couts as Row[]).map((c) => ({
+              position: c.position,
+              unit_cost_cents: c.unitCostCents,
+              work_id: c.workId,
+              origin: c.origin,
+            })),
+          },
+        ];
+        return { devis_id: quote };
+      }
+      case "avenant": {
+        const amendment = args.avenant_id ?? id(`8${made}`);
+        const signed = table("quotes").find(
+          (q) => q.chantier_id === args.chantier_id && q.status === "signe",
+        );
+        const rows = (args.lignes as Row[]).map((l, i) => ({
+          position: i + 1,
+          direction: l.direction,
+          designation: l.designation,
+          vat_rate_bp: l.vatRateBp,
+          unit_price_ht_cents: l.unitPriceHtCents,
+          total_ht_cents: Math.round((Number(l.quantityMilli) * Number(l.unitPriceHtCents)) / 1000),
+        }));
+        tables.quote_amendments = [
+          {
+            id: amendment,
+            quote_id: signed?.id,
+            chantier_id: args.chantier_id,
+            number: 1,
+            status: "brouillon",
+            updated_at: NOW.toISOString(),
+            total_ttc_cents: rows.reduce(
+              (sum, l) => sum + (l.direction === "plus" ? 1.1 : -1.1) * l.total_ht_cents,
+              0,
+            ),
+            quote_amendment_lines: rows,
+          },
+        ];
+        return { avenant_id: amendment };
+      }
+      case "reglages_devis":
+        for (const [key, column] of Object.entries({
+          prix_heure_cents: "hour_price_cents",
+          tva_bp: "default_vat_bp",
+          validite: "validity_days",
+          note: "quote_note",
+        })) {
+          if (key in args)
+            Object.assign(table("artisan_pricing_settings")[0] ?? {}, { [column]: args[key] });
+        }
+        return null;
+      case "ouvrage":
+        table("artisan_works").push({
+          id: id(`6${made}`),
+          artisan_id: ARTISAN_ID,
+          designation: args.designation,
+          description: null,
+          unit: args.unite,
+          line_type: "autre",
+          price_cents: args.prix_cents,
+          manual_price_cents: args.prix_cents,
+          menao_works: null,
+          updated_at: NOW.toISOString(),
+        });
+        return null;
+      default:
+        return null;
+    }
+  }
+
+  function settled({ p_action_id }: Row) {
+    const key = String(p_action_id);
+    const {
+      kind,
+      args = {},
+      view = {},
+    } = (actions.get(key) ?? {}) as {
+      kind?: string;
+      args?: Row;
+      view?: Row;
+    };
+    const resultat = change(kind, args);
+    const target = `${kind} ${String(args.chantier_id)}`;
+    const first = kind === "devis" || kind === "avenant" ? cards.get(target) : undefined;
+    if (!first) cards.set(target, key);
+    return {
+      status: "faite",
+      reversible: UNDOABLE.has(String(kind)),
+      ...(resultat ? { resultat } : {}),
+      ...(first ? { id: first, fait: view.fait } : {}),
+    };
+  }
   const client = {
     from: (table: string) =>
-      query(TABLES[table] ?? [], (row) => {
-        const key = id(`0${String(++gestures).padStart(3, "0")}`);
-        kinds.set(key, row.kind);
+      query(tables[table] ?? [], (row) => {
+        const key = id(`0${String(actions.size + 1).padStart(3, "0")}`);
+        actions.set(key, row);
         return { ...row, id: key };
       }),
     rpc: (name: string, args: Row = {}) => {

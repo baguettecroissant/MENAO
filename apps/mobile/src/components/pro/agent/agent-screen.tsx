@@ -1,4 +1,5 @@
 import {
+  agentCardLink,
   agentConfirmable,
   agentDay,
   agentDayBreak,
@@ -8,13 +9,12 @@ import {
   type AgentMessage,
   type AgentStep,
 } from "@menao/core";
-import { router, type Href } from "expo-router";
-import { ArrowRight, BookmarkCheck, ChevronLeft, X } from "lucide-react-native";
+import { router } from "expo-router";
+import { BookmarkCheck, ChevronLeft, X } from "lucide-react-native";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AccessibilityInfo,
   Linking,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -36,6 +36,7 @@ import { ManonFace } from "./agent-bell";
 import { AgentBrief, Chips } from "./agent-brief";
 import { ActionCard } from "./agent-card";
 import { AgentComposer } from "./agent-composer";
+import { AgentLinkButton, MAPS } from "./agent-link";
 import { AgentMemory } from "./agent-memory";
 
 const t = fr.proAgent;
@@ -46,20 +47,7 @@ async function signInAgain() {
   await signOut().catch(() => undefined);
   router.replace("/connexion");
 }
-const { colors, font, radius, spacing } = theme;
-
-const MAPS = Platform.OS === "ios" ? "apple" : "google";
-
-/**
- * Un onglet se retrouve dessous ; un écran s'ouvre par-dessus, et Retour ramène à la discussion ;
- * un itinéraire part dans la carte du téléphone.
- */
-const openScreen = (href: string) =>
-  href.startsWith("https:")
-    ? void Linking.openURL(href).catch(() => undefined)
-    : /^\/pro(?:\/|$|\?)/.test(href)
-      ? router.dismissTo(href as Href)
-      : router.push(href as Href);
+const { colors, font, spacing } = theme;
 
 /** Ce que demande l'artisan : bulle bleu nuit, à droite. */
 function Asked({ text }: { text: string }) {
@@ -142,9 +130,14 @@ function Reply({
     ? t.failures[agent.failure?.messageId === message.id ? agent.failure.kind : "error"]
     : message.content;
   const waiting = agentConfirmable(message, agent.textOf);
+  // Un écran déjà ouvert depuis une carte ne se propose pas deux fois.
+  const onCards = message.actions.map((card) => {
+    const link = agentCardLink(card);
+    return link && agentRoute(link, MAPS);
+  });
   const links = (message.result?.ouvrir ?? []).flatMap((link) => {
     const href = agentRoute(link, MAPS);
-    return href ? [{ ...link, href }] : [];
+    return href && !onCards.includes(href) ? [{ ...link, href }] : [];
   });
   return (
     <View style={styles.reply}>
@@ -167,16 +160,7 @@ function Reply({
       {links.length > 0 ? (
         <View style={styles.links}>
           {links.map(({ ecran, href, titre }) => (
-            <Pressable
-              key={href}
-              role="link"
-              aria-label={[t.open[ecran], titre].filter(Boolean).join(", ")}
-              onPress={() => openScreen(href)}
-              style={({ pressed }) => [styles.link, pressed && styles.pressed]}
-            >
-              <Text style={styles.linkText}>{t.open[ecran]}</Text>
-              <ArrowRight size={16} color={colors.foreground} />
-            </Pressable>
+            <AgentLinkButton key={href} href={href} label={t.open[ecran] ?? ""} title={titre} />
           ))}
         </View>
       ) : null}
@@ -464,18 +448,6 @@ const styles = StyleSheet.create({
   },
   reply: { gap: spacing(2.5) },
   links: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
-  link: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing(1.5),
-    minHeight: theme.touchTarget,
-    paddingHorizontal: spacing(4),
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  linkText: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
   pressed: { opacity: 0.7 },
   day: {
     alignSelf: "center",

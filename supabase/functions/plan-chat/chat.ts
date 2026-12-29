@@ -420,6 +420,8 @@ export async function askPlanChat(input: {
         system,
         tools: CHAT_TOOLS as unknown as Anthropic.Tool[],
         thinking: { type: "adaptive" },
+        // Sonnet 5.6 est à « medium » par défaut, le 5.5 était à « high » : dit ici.
+        output_config: { effort: "medium" },
         messages: withCache(messages),
       },
       { timeout: Math.min(CALL_MS, left), maxRetries: 1 },

@@ -683,7 +683,7 @@ const VAT_FROM_PERCENT: Record<string, number> = { "5.5": 550, "10": 1000, "20":
 const UNIT_FAMILIES: Record<string, string> = { m: "ml", forfait: "u" };
 
 /** Même façon de compter : mètre et mètre linéaire se valent, unité et forfait aussi. */
-const sameUnit = (reference: string | undefined, unit: string) =>
+export const sameUnit = (reference: string | undefined, unit: string) =>
   reference === undefined ||
   (UNIT_FAMILIES[reference] ?? reference) === (UNIT_FAMILIES[unit] ?? unit);
 

@@ -4,10 +4,32 @@
  * lit. Ce qui part chez un client, ou ne se défait pas, attend sa confirmation ; le reste se fait
  * aussitôt et s'annule.
  */
-import { addDays, minutesToTime, parisDateTime, timeToMinutes } from "./agenda";
+import { addDays, parisDateTime, timeToMinutes } from "./agenda";
+import type { AgentHeard } from "./agent-heard";
+import { agentEuros, type AgentTable } from "./agent-quote";
 import { parisLocalToDate } from "./appointment";
 import { EXPENSE_CATEGORIES, type ExpenseCategory } from "./expense-reading";
-import type { AgentCall, AgentInput, AgentRefKind, AgentRefs } from "./space-agent-tools";
+import { type AgentMoneyBook, emptyAgentMoneyBook, prepareAgentMoney } from "./space-agent-money";
+import type { AgentCall, AgentLink, AgentRefKind, AgentRefs } from "./space-agent-tools";
+import {
+  agentClock,
+  agentDate,
+  agentDay,
+  agentInstant,
+  AgentRefusal,
+  agentTime,
+  duration,
+  EMAIL,
+  minutesSaid,
+  needDate,
+  needText,
+  needTime,
+  PHONE,
+  refuse,
+  text,
+} from "./space-agent-values";
+
+export { agentClock, agentDate, agentDay, agentInstant, agentTime } from "./space-agent-values";
 
 // ---------------------------------------------------------------------------
 // Ce que l'assistante connaît
@@ -21,6 +43,9 @@ export type AgentChantier = {
   origin: "menao" | "client";
   status: string;
   phone: string | null;
+  /** Client du carnet de l'entreprise, et son e-mail. */
+  clientId?: string | null;
+  email?: string | null;
   place: string | null;
   /** Numéro et rue. */
   address?: string | null;
@@ -29,7 +54,14 @@ export type AgentChantier = {
   visit: { id: string | null; startsAt: string; minutes: number } | null;
 };
 export type AgentRequest = { id: string; title: string; client: string | null; status: string };
-export type AgentQuote = { id: string; chantierId: string; status: string; updatedAt: string };
+export type AgentQuote = {
+  id: string;
+  chantierId: string;
+  status: string;
+  updatedAt: string;
+  /** Dernier jour pour le signer, AAAA-MM-JJ. */
+  validUntil?: string | null;
+};
 export type AgentBlocked = {
   id: string;
   label: string | null;
@@ -41,7 +73,7 @@ export type AgentBlocked = {
 };
 
 /** Choses citées par un repère pendant une question. */
-export type AgentBook = {
+export type AgentBook = AgentMoneyBook & {
   chantiers: Map<string, AgentChantier>;
   demandes: Map<string, AgentRequest>;
   devis: Map<string, AgentQuote>;
@@ -55,7 +87,7 @@ export type AgentBook = {
   /** Équipe de l'entreprise, hors patron. */
   equipe: Map<string, string>;
   /** Paiements en attente : chantier et tranche. */
-  impayes: { chantierId: string; tranche: string; cents: number }[];
+  impayes: { chantierId: string; tranche: string; cents: number; avenantId?: string | null }[];
 };
 
 export const emptyAgentBook = (): AgentBook => ({
@@ -71,6 +103,7 @@ export const emptyAgentBook = (): AgentBook => ({
   memoire: new Map(),
   equipe: new Map(),
   impayes: [],
+  ...emptyAgentMoneyBook(),
 });
 
 // ---------------------------------------------------------------------------
@@ -115,6 +148,22 @@ export const AGENT_ACTION_KINDS = [
   "secretaire_consigne",
   "depense",
   "equipe",
+  "devis",
+  "envoyer_devis",
+  "refaire_devis",
+  "relance_devis",
+  "facture",
+  "reglement",
+  "reglement_facture",
+  "avoir",
+  "situation",
+  "avenant",
+  "envoyer_avenant",
+  "reglages_devis",
+  "ouvrage",
+  "modifier_client",
+  "annuler_chantier",
+  "horaires",
 ] as const;
 export type AgentActionKind = (typeof AGENT_ACTION_KINDS)[number];
 
@@ -134,6 +183,14 @@ export type AgentActionView = {
   telephone?: string;
   /** Chantier concerné, à ouvrir. */
   chantier?: string;
+  /** Devis, facture ou avenant, ligne par ligne. */
+  tableau?: AgentTable;
+  /** Case à cocher par l'artisan avant de confirmer (envoi d'un devis, ADR 0552). */
+  accord?: string;
+  /** Écran à ouvrir depuis la carte ; `chantier` sinon. */
+  lien?: AgentLink;
+  /** Une fois fait : numéro du devis ou de la facture. */
+  numero?: string;
 };
 
 export type AgentAction = {
@@ -142,6 +199,10 @@ export type AgentAction = {
   view: AgentActionView;
   /** Fait aussitôt ; sinon l'artisan confirme. */
   direct: boolean;
+  /** Ce que le modèle en retient, en plus de la carte : devis relu, prix à demander. */
+  modele?: string;
+  /** Facture : repère de celle qui attend et que celle-ci remplace, ou « non ». */
+  corrige?: string;
 };
 
 /** Refus de la base, dit à l'artisan : nos phrases en français, jamais un message technique. */
@@ -154,16 +215,51 @@ export function agentRefusal(error: { code?: string; message?: string }): string
 }
 
 /** Ce que vise un geste, pour savoir qu'un nouveau remplace celui qui attendait. */
-const TARGETS = ["demande_id", "chantier_id", "rendez_vous_id", "devis_id", "avis_id", "id"];
+const TARGETS = [
+  "demande_id",
+  "chantier_id",
+  "rendez_vous_id",
+  "devis_id",
+  "avis_id",
+  "facture_id",
+  "client_id",
+  "id",
+];
 
 /** Même genre et même objet : le message corrigé remplace le premier, pas celui d'un autre client. */
 export function sameAgentTarget(
   a: { kind: string; args: Record<string, unknown>; view: Pick<AgentActionView, "titre"> },
   b: { kind: string; args: Record<string, unknown>; view: Pick<AgentActionView, "titre"> },
 ): boolean {
-  if (a.kind !== b.kind) return false;
+  // Deux factures d'un même client sont deux factures : `agentInvoiceTwin` fait trancher.
+  if (a.kind !== b.kind || a.kind === "facture") return false;
+  // Acompte et solde du même chantier : deux règlements.
+  if (a.args.tranche !== b.args.tranche) return false;
   const key = TARGETS.find((k) => a.args[k] || b.args[k]);
   return key ? a.args[key] === b.args[key] : a.view.titre === b.view.titre;
+}
+
+type Card = {
+  kind: string;
+  args: Record<string, unknown>;
+  view: Pick<AgentActionView, "titre">;
+};
+/**
+ * Facture qui attend déjà, pour le même client ou les mêmes travaux : corrigée par la nouvelle, ou
+ * bien une autre ? L'assistante doit le dire ; deux factures pour un seul travail ne se devinent pas.
+ */
+export function agentInvoiceTwin<T extends Card>(action: Card, waiting: readonly T[]): T | null {
+  if (action.kind !== "facture") return null;
+  const same = (a: unknown, b: unknown) => typeof a === "string" && a !== "" && a === b;
+  return (
+    waiting.find(
+      (w) =>
+        w.kind === "facture" &&
+        (same(w.args.client_id, action.args.client_id) ||
+          same(w.view.titre, action.view.titre) ||
+          same(w.args.titre, action.args.titre)),
+    ) ?? null
+  );
 }
 
 /** Client de l'entreprise, sans compte : MENAO ne lui écrit pas. */
@@ -172,101 +268,6 @@ const BY_TEXT = "ce client n'a pas de compte MENAO : préviens-le par SMS avec e
 const untold = (c: Pick<AgentChantier, "origin">) => (c.origin === "client" ? [UNTOLD] : []);
 
 export type AgentPrepared = { ok: true; actions: AgentAction[] } | { ok: false; error: string };
-
-// ---------------------------------------------------------------------------
-// Dates et heures dites en français
-// ---------------------------------------------------------------------------
-
-const DAY = new Intl.DateTimeFormat("fr-FR", {
-  timeZone: "UTC",
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-});
-
-/** « mardi 29 décembre » ; l'année suit quand ce n'est pas celle d'aujourd'hui. */
-export function agentDay(date: string, today?: string): string {
-  const said = DAY.format(new Date(`${date}T12:00:00Z`)).replace(/\b1 /, "1er ");
-  // L'année ne se dit que loin d'aujourd'hui : fin décembre, « lundi 4 janvier » suffit.
-  const far = today && Math.abs(Date.parse(date) - Date.parse(today)) > 300 * 86_400_000;
-  return far ? `${said} ${date.slice(0, 4)}` : said;
-}
-
-/** « 9 h », « 9 h 30 ». */
-export function agentTime(time: string): string {
-  const [h, m] = time.split(":");
-  return `${Number(h)} h${m && m !== "00" ? ` ${m}` : ""}`;
-}
-
-/** Instant ISO dit à l'heure de Paris : « mardi 29 décembre à 9 h 30 ». */
-export function agentInstant(iso: string, today?: string): string {
-  const { date, minutes } = parisDateTime(new Date(iso));
-  return `${agentDay(date, today)} à ${agentTime(minutesToTime(minutes))}`;
-}
-
-const minutesSaid = (minutes: number) =>
-  minutes < 60
-    ? `${minutes} min`
-    : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${String(minutes % 60).padStart(2, "0")}` : ""}`;
-
-// ---------------------------------------------------------------------------
-// Lecture des valeurs
-// ---------------------------------------------------------------------------
-
-class Refusal extends Error {}
-function refuse(message: string): never {
-  throw new Refusal(message);
-}
-
-const text = (input: AgentInput, key: string, max: number): string | null => {
-  const value = input[key];
-  if (typeof value !== "string" || !value.trim()) return null;
-  const clean = value.trim();
-  return clean.length > max ? refuse(`${key} : ${max} caractères au plus`) : clean;
-};
-const needText = (input: AgentInput, key: string, max: number): string =>
-  text(input, key, max) ?? refuse(`${key} : texte attendu`);
-
-/** AAAA-MM-JJ d'un jour qui existe. */
-export function agentDate(value: unknown): string | null {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value.trim())) return null;
-  const date = value.trim();
-  const parsed = new Date(`${date}T12:00:00Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date
-    ? date
-    : null;
-}
-
-/** « 9:00 », « 09:00:00 », « 9h30 » ou « 9 h » : HH:MM. */
-export function agentClock(value: unknown): string | null {
-  const m =
-    typeof value === "string"
-      ? /^(\d{1,2})\s*(?:[:hH]\s*(\d{2})?)(?::\d{2})?$/.exec(value.trim())
-      : null;
-  const h = Number(m?.[1]);
-  const min = Number(m?.[2] ?? 0);
-  return m && h < 24 && min < 60 ? minutesToTime(h * 60 + min) : null;
-}
-
-const needDate = (input: AgentInput, key: string) =>
-  agentDate(input[key]) ?? refuse(`${key} : jour attendu, AAAA-MM-JJ`);
-const needTime = (input: AgentInput, key: string) =>
-  agentClock(input[key]) ?? refuse(`${key} : heure attendue, HH:MM`);
-
-function duration(input: AgentInput, fallback: number): number {
-  const value = input.duree_min;
-  if (value === undefined || value === null) return fallback;
-  return typeof value === "number" && Number.isInteger(value) && value >= 15 && value <= 480
-    ? value
-    : refuse("duree_min : de 15 minutes à 8 heures");
-}
-
-const PHONE = /^\+?\d[\d .()-]{7,18}$/;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const CENTS = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
-
-/** Montant en euros, sans centimes inutiles : « 1 200 € », « 1 234,50 € ». */
-export const agentEuros = (cents: number) => CENTS.format(cents / 100).replace(/,00(?=\D*$)/, "");
 
 const TRANCHE: Record<string, string> = {
   acompte: "l'acompte",
@@ -303,10 +304,20 @@ const EXPENSE_SAID: Record<ExpenseCategory, string> = {
 // Préparation
 // ---------------------------------------------------------------------------
 
+export type AgentPrepareContext = {
+  book: AgentBook;
+  refs: Pick<AgentRefs, "id">;
+  now: Date;
+  /** Ce que l'artisan a dit, et ce que ses documents portent : rien d'autre ne devient un prix. */
+  heard: AgentHeard;
+  /** Identifiant neuf (UUID). */
+  newId(): string;
+};
+
 /** Prépare le ou les gestes d'un appel ; l'erreur revient au modèle, dite simplement. */
 export function prepareAgentActions(
   { tool, input }: AgentCall,
-  { book, refs, now }: { book: AgentBook; refs: Pick<AgentRefs, "id">; now: Date },
+  { book, refs, now, heard, newId }: AgentPrepareContext,
 ): AgentPrepared {
   const today = parisDateTime(now).date;
 
@@ -591,12 +602,34 @@ export function prepareAgentActions(
 
       case "relancer": {
         const c = site();
-        if (input.objet === "devis") {
+        if (input.objet === "devis" || input.objet === "renvoyer_devis") {
           const quote = [...book.devis.values()]
             .filter((q) => q.chantierId === c.id && q.status === "envoye")
             .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
           if (!quote) return refuse("aucun devis en attente de réponse sur ce chantier");
-          if (c.origin !== "client") refuse("client MENAO : relance-le avec envoyer_message");
+          if (quote.validUntil && quote.validUntil < today) {
+            refuse("ce devis a expiré : rouvre-le avec refaire_devis, puis renvoie-le");
+          }
+          if (input.objet === "devis") {
+            return single({
+              kind: "relance_devis",
+              args: { chantier_id: c.id, devis_id: quote.id },
+              view: {
+                titre: `Relancer ${who(c)} pour son devis`,
+                fait: `${who(c)} relancé pour son devis`,
+                details: [
+                  ...about(c),
+                  ...(quote.validUntil
+                    ? [`Devis valable jusqu'au ${agentDay(quote.validUntil, today)}`]
+                    : []),
+                ],
+                bouton: "Relancer le client",
+                chantier: c.id,
+              },
+              direct: false,
+            });
+          }
+          if (c.origin !== "client") refuse("client MENAO : il a son devis dans son espace");
           return single({
             kind: "relancer_devis",
             args: { devis_id: quote.id },
@@ -737,7 +770,7 @@ export function prepareAgentActions(
             ],
             bouton: at ? "Créer et fixer la visite" : "Créer le chantier",
           },
-          direct: false,
+          direct: true,
         });
       }
 
@@ -935,26 +968,6 @@ export function prepareAgentActions(
               ? `Note de visite gardée chez ${who(c)}`
               : `Note d'équipe gardée sur ${c.title}`,
             details: [body],
-            bouton: "Garder",
-            chantier: c.id,
-          },
-          direct: true,
-        });
-      }
-
-      case "dicter_devis": {
-        const c = site();
-        if (c.status !== "rdv_planifie" && c.status !== "devis_en_revision") {
-          refuse("ce chantier n'attend pas de devis");
-        }
-        const body = needText(input, "texte", 5000);
-        return single({
-          kind: "dictee_devis",
-          args: { chantier_id: c.id, texte: body },
-          view: {
-            titre: `Dictée du devis de ${who(c)}`,
-            fait: `Dictée ajoutée au devis de ${who(c)}`,
-            details: [body, "Ouvrez le devis : les lignes se préparent à partir de la dictée"],
             bouton: "Garder",
             chantier: c.id,
           },
@@ -1167,14 +1180,27 @@ export function prepareAgentActions(
       }
 
       default:
-        return refuse("ce n'est pas un geste");
+        return (
+          prepareAgentMoney(tool, {
+            input,
+            book,
+            today,
+            heard,
+            newId,
+            find,
+            site,
+            who,
+            about,
+            person,
+          }) ?? refuse("ce n'est pas un geste")
+        );
     }
   }
 
   try {
     return prepare();
   } catch (error) {
-    if (error instanceof Refusal) return { ok: false, error: error.message };
+    if (error instanceof AgentRefusal) return { ok: false, error: error.message };
     throw error;
   }
 }

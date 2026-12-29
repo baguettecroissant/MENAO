@@ -4,12 +4,14 @@
  * confirmés, annulés ou écartés, reprise après une coupure. Chaque application fournit ses lectures
  * et ses écritures (`AgentBackend`) et n'a plus qu'à dessiner `AgentView`.
  */
+import { agentTableDetails } from "./agent-quote";
 import type { TodoItem } from "./artisan-todo";
 import { readEvents, type StreamedResponse } from "./event-stream";
 import { frenchSpacing } from "./french";
+import { spellMenao } from "./menao-name";
 import { parisToday } from "./project";
 import type { AgentActionView } from "./space-agent-actions";
-import { AGENT_QUESTION_MAX_LENGTH, type AgentResult } from "./space-agent-tools";
+import { AGENT_QUESTION_MAX_LENGTH, type AgentLink, type AgentResult } from "./space-agent-tools";
 import type { TeamPosition } from "./team";
 
 // ---------------------------------------------------------------------------
@@ -124,7 +126,7 @@ export type AgentBackend = {
     body: { question: string; chantierId?: string },
     on: AgentEvents,
   ): Promise<AgentFailure | null>;
-  settle(act: AgentAct, id: string, text?: string): Promise<AgentSettled>;
+  settle(act: AgentAct, card: Pick<AgentCard, "id" | "kind">, text?: string): Promise<AgentSettled>;
   /** Rend le motif du refus, « » sans motif, ou `null` une fois enregistré. */
   edit(id: string, text: string): Promise<string | null>;
   forget(what: "reminder" | "note", id: string): Promise<void>;
@@ -174,7 +176,8 @@ export type AgentChat = {
   setText(card: AgentCard, text: string): void;
   keepText(card: AgentCard): Promise<void>;
   refusalOf(card: AgentCard): string | null;
-  run(card: AgentCard): Promise<void>;
+  /** `agreed` : la case de la carte est cochée (envoi d'un devis) ; sans elle, rien ne part. */
+  run(card: AgentCard, agreed?: boolean): Promise<void>;
   undo(card: AgentCard): Promise<void>;
   drop(card: AgentCard): Promise<void>;
   forget(what: "reminder" | "note", id: string): Promise<void>;
@@ -187,6 +190,9 @@ const LOST_MS = 3 * 60_000;
 const POLL_MS = 2500;
 const STALE_MS = 60_000;
 const RETRIES = 2;
+
+/** Ce que la base attend quand la case de la carte est cochée. */
+const AGENT_AGREED = "verifie";
 
 const DONE: Record<AgentAct, AgentCard["status"]> = {
   run: "faite",
@@ -297,7 +303,8 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
   }
 
   async function ask(text: string, chantierId?: string): Promise<void> {
-    const question = text.trim().slice(0, AGENT_QUESTION_MAX_LENGTH);
+    // Dicté au clavier du téléphone : le nom MENAO est remis d'aplomb (F-458).
+    const question = spellMenao(text.trim()).slice(0, AGENT_QUESTION_MAX_LENGTH);
     if (!question) return;
     if (state.asking) {
       next = { text: next ? `${next.text}\n${question}` : question, chantierId };
@@ -332,7 +339,10 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
           onStep: (step) => set({ step }),
           onAction: ({ message_id, ...card }) => {
             if (message_id)
-              patchMessage(message_id, (m) => ({ ...m, actions: [...m.actions, card] }));
+              patchMessage(message_id, (m) => ({
+                ...m,
+                actions: [...m.actions.filter((a) => a.id !== card.id), card],
+              }));
             else patchCard(card.id, card);
             if (card.status === "faite" || card.status === "annulee") changed();
           },
@@ -375,16 +385,21 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
   }
 
   /** Fait, annule ou écarte un geste ; un refus reste écrit sur sa carte. */
-  async function settle(card: AgentCard, act: AgentAct, text?: string): Promise<void> {
+  async function settle(
+    card: AgentCard,
+    act: AgentAct,
+    text?: string,
+    keep = text !== undefined,
+  ): Promise<void> {
     refuse(card.id, null);
     const done = await backend
-      .settle(act, card.id, text)
+      .settle(act, { id: card.id, kind: card.kind }, text)
       .catch((): AgentSettled => ({ refused: null }));
     if ("refused" in done) return refuse(card.id, done.refused ?? failed);
     patchCard(card.id, {
       status: done.status ?? DONE[act],
       reversible: done.reversible ?? false,
-      ...(text === undefined ? {} : { view: { ...card.view, texte: text } }),
+      ...(keep ? { view: { ...card.view, texte: text } } : {}),
     });
     if (act !== "drop") changed();
     void reload();
@@ -409,7 +424,10 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
     setText: (card, text) => set({ texts: { ...state.texts, [card.id]: text } }),
     keepText,
     refusalOf: (card) => state.refusals[card.id] ?? null,
-    run(card) {
+    run(card, agreed = false) {
+      if (card.view.accord !== undefined) {
+        return agreed ? settle(card, "run", AGENT_AGREED, false) : Promise.resolve();
+      }
       const text = textOf(card).trim();
       const edited = card.view.texte !== undefined && text !== card.view.texte;
       return settle(card, "run", edited ? text : undefined);
@@ -455,14 +473,30 @@ export function agentToConfirm(message: AgentMessage | undefined): number {
   return message.actions.filter((a) => a.status === "a_confirmer").length;
 }
 
-/** Gestes à confirmer ensemble : un SMS part du téléphone, un par un, et un texte vide n'est rien. */
+/**
+ * Gestes à confirmer ensemble. À part : un SMS part du téléphone, un devis s'envoie sa case cochée,
+ * et un texte vide n'est rien.
+ */
 export const agentConfirmable = (message: AgentMessage, textOf: AgentChat["textOf"]): AgentCard[] =>
   message.actions.filter(
     (card) =>
       card.status === "a_confirmer" &&
       card.kind !== "sms" &&
+      card.view.accord === undefined &&
       (card.view.texte === undefined || !!textOf(card).trim()),
   );
+
+/** Écran que la carte ouvre : le devis dès qu'il est écrit, la facture une fois créée. */
+export const agentCardLink = ({ status, view }: AgentCard): AgentLink | null =>
+  view.lien && (status === "faite" || (status === "a_confirmer" && view.lien.ecran !== "facture"))
+    ? view.lien
+    : null;
+
+/** Lignes de la carte ; ce que son tableau montre déjà ne se répète pas. */
+export function agentCardDetails({ details, tableau, numero }: AgentActionView): string[] {
+  const shown = tableau ? agentTableDetails(tableau, tableau.lignes.length + tableau.reste) : [];
+  return [...(numero ? [`N° ${numero}`] : []), ...details.filter((d) => !shown.includes(d))];
+}
 
 /** Jour à écrire au-dessus d'un message, quand il change ; `null` sinon. */
 export function agentDayBreak(list: readonly AgentMessage[], at: number): string | null {

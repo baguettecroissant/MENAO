@@ -70,7 +70,7 @@ const AI_FUNCTIONS: readonly AiFunction[] = [
     fonction: "analyze-need",
     perDay: 46,
     model: "claude-haiku-5-5",
-    fallback: "claude-sonnet-5-5",
+    fallback: "claude-sonnet-5-6",
     unsure: 0.08,
     invalid: 0.015,
     refused: 0.004,
@@ -99,7 +99,7 @@ const AI_FUNCTIONS: readonly AiFunction[] = [
   {
     fonction: "pro-assistant",
     perDay: 14,
-    model: "claude-sonnet-5-5",
+    model: "claude-sonnet-5-6",
     fallback: null,
     unsure: 0,
     invalid: 0,
@@ -114,7 +114,7 @@ const AI_FUNCTIONS: readonly AiFunction[] = [
   {
     fonction: "quote-from-voice",
     perDay: 9,
-    model: "claude-sonnet-5-5",
+    model: "claude-sonnet-5-6",
     fallback: null,
     unsure: 0.06,
     invalid: 0.02,
@@ -129,7 +129,7 @@ const AI_FUNCTIONS: readonly AiFunction[] = [
   {
     fonction: "read-document",
     perDay: 6,
-    model: "claude-sonnet-5-5",
+    model: "claude-sonnet-5-6",
     fallback: null,
     unsure: 0.1,
     invalid: 0.02,

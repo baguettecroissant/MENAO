@@ -20,13 +20,13 @@ export function llmConfig(): LlmConfig | null {
   return {
     client: new Anthropic({ apiKey, authToken: null, baseURL, timeout: 25_000, maxRetries: 1 }),
     primary: env("AI_ANALYZE_MODEL") || "claude-haiku-5-5",
-    fallback: env("AI_ANALYZE_FALLBACK_MODEL") || "claude-sonnet-5-5",
+    fallback: env("AI_ANALYZE_FALLBACK_MODEL") || "claude-sonnet-5-6",
   };
 }
 
-/** Modèle des lignes de devis dictées (F-19) : Sonnet, la qualité prime sur la rapidité. */
+/** Modèle des lignes de devis dictées (F-19) : Sonnet 5.6, la qualité prime sur la rapidité. */
 export function quoteModel(): string {
-  return env("AI_QUOTE_MODEL") || "claude-sonnet-5-5";
+  return env("AI_QUOTE_MODEL") || "claude-sonnet-5-6";
 }
 
 /**
@@ -39,23 +39,23 @@ export function planModel(): string {
 }
 
 /**
- * Modèle du chat « Demander à MENAO » (F-160, ADR 0348) : Sonnet 5.5, retenu après évaluation sur
- * de vrais plans (28 réponses justes sur 28, comme Opus à un cas près, deux fois moins cher et plus
- * rapide). `AI_PLAN_CHAT_MODEL` le change sans code (par exemple pour revenir à Opus).
+ * Modèle du chat « Demander à MENAO » (F-160, ADR 0348) : Sonnet 5.6. Le 5.5 avait été retenu après
+ * évaluation sur de vrais plans (28 réponses justes sur 28, comme Opus à un cas près, deux fois
+ * moins cher et plus rapide). `AI_PLAN_CHAT_MODEL` le change sans code (par exemple pour Opus).
  */
 export function planChatModel(): string {
-  return env("AI_PLAN_CHAT_MODEL") || "claude-sonnet-5-5";
+  return env("AI_PLAN_CHAT_MODEL") || "claude-sonnet-5-6";
 }
 
 /** Assistante personnelle de l'artisan (F-422, ADR 0590) ; `AI_AGENT_MODEL` le change sans code. */
 export function agentModel(): string {
-  return env("AI_AGENT_MODEL") || "claude-sonnet-5-5";
+  return env("AI_AGENT_MODEL") || "claude-sonnet-5-6";
 }
 
 /**
  * Raisonnement selon le modèle. Haiku 5.5 l'accepte désactivé (réponse la plus rapide) ;
- * Sonnet 5.5 l'impose (« disabled » renvoie une 400 « Reasoning is mandatory ») : raisonnement
- * adaptatif à effort bas, suffisant pour une extraction en sortie structurée.
+ * Sonnet 5.6 l'impose (« disabled » renvoie une 400) : raisonnement adaptatif à effort bas,
+ * suffisant pour une extraction en sortie structurée.
  */
 export function reasoningFor(model: string): {
   thinking: { type: "disabled" } | { type: "adaptive" };

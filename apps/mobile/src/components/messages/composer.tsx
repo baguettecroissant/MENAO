@@ -71,6 +71,9 @@ export function Composer({
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // « Envoyer » reste en place tant que le doigt y est : remplacé dessous par le micro, il gardait la
+  // main et le toucher suivant, n'importe où sur l'écran, ne faisait rien (F-458).
+  const [held, setHeld] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [attachment, setAttachment] = useState<PickedPhoto | null>(null);
   // Garde contre un double envoi (toucher puis relâcher) avant que l'état ne soit relu.
@@ -334,7 +337,7 @@ export function Composer({
               frame={[styles.frame, noteMode && styles.frameNote]}
               style={styles.input}
             />
-            {showMic ? (
+            {showMic && !held ? (
               <MicButton onPress={() => void voice.start()} disabled={uploading} />
             ) : (
               <Pressable
@@ -343,7 +346,11 @@ export function Composer({
                 aria-disabled={empty || pending || uploading}
                 disabled={empty || pending || uploading}
                 // Dès le toucher : clavier ouvert, un appui « relâché » pouvait se perdre (P2-16 bis).
-                onPressIn={noteMode ? sendNote : send}
+                onPressIn={() => {
+                  setHeld(true);
+                  void (noteMode ? sendNote() : send());
+                }}
+                onPressOut={() => setHeld(false)}
                 style={({ pressed }) => [
                   styles.send,
                   (empty || pending || uploading) && styles.sendDisabled,

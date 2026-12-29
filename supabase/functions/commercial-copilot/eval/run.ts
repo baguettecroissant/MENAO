@@ -10,7 +10,7 @@
 // l'accord du responsable. Depuis supabase/functions/commercial-copilot :
 //   deno run --allow-net --allow-env --allow-read --allow-write eval/run.ts --estimation
 //   deno run --allow-net --allow-env --allow-read --allow-write eval/run.ts
-//     [--passes=1] [--plafond=0.20] [--modele=claude-sonnet-5-5] [--sortie=rapport.json]
+//     [--passes=1] [--plafond=0.20] [--modele=claude-sonnet-5-6] [--sortie=rapport.json]
 // Variable : ANTHROPIC_API_KEY.
 import {
   briefTexts,

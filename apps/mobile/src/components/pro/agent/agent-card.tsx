@@ -1,15 +1,25 @@
-import { agentTypography, smsHref, type AgentCard } from "@menao/core";
+import {
+  agentCardDetails,
+  agentCardLink,
+  agentTypography,
+  smsHref,
+  type AgentCard,
+} from "@menao/core";
 import { Check, MessageSquareText, Undo2 } from "lucide-react-native";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { ReduceMotion, ZoomIn } from "react-native-reanimated";
 import { capitalize, FicheButton } from "@/components/pro/fiche-kit";
+import { CheckRow } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
 import type { Agent } from "@/lib/agent";
+import { agentRoute } from "@/lib/agent-route";
 import { formatPhone } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
 import { FramedInput } from "@/ui/framed-input";
 import { theme } from "@/ui/theme";
+import { AgentLinkButton, MAPS } from "./agent-link";
+import { AgentQuoteTable } from "./agent-table";
 
 const t = fr.proAgent.card;
 const { colors, font, radius, spacing } = theme;
@@ -17,7 +27,17 @@ const { colors, font, radius, spacing } = theme;
 const line = (text: string) => capitalize(agentTypography(text));
 
 /** Fait, annulé ou laissé de côté : une ligne, avec de quoi revenir en arrière. */
-function SettledCard({ card, undo, busy }: { card: AgentCard; undo: () => void; busy: boolean }) {
+function SettledCard({
+  card,
+  undo,
+  busy,
+  link,
+}: {
+  card: AgentCard;
+  undo: () => void;
+  busy: boolean;
+  link: ReactNode;
+}) {
   const { view, status } = card;
   if (status !== "faite") {
     return (
@@ -30,37 +50,41 @@ function SettledCard({ card, undo, busy }: { card: AgentCard; undo: () => void; 
   }
   return (
     <View style={[styles.card, styles.done]}>
-      <Animated.View
-        entering={ZoomIn.duration(220).reduceMotion(ReduceMotion.System)}
-        style={styles.tick}
-      >
-        <Check size={15} strokeWidth={3} color={colors.success} />
-      </Animated.View>
-      <View style={styles.doneText}>
-        <Text style={styles.doneTitle}>{agentTypography(view.fait)}</Text>
-        {view.details.map((detail) => (
-          <Text key={detail} style={styles.detail}>
-            {line(detail)}
-          </Text>
-        ))}
-        {view.texte ? (
-          <Text numberOfLines={4} style={styles.detail}>
-            {agentTypography(`« ${view.texte} »`)}
-          </Text>
+      <View style={styles.doneHead}>
+        <Animated.View
+          entering={ZoomIn.duration(220).reduceMotion(ReduceMotion.System)}
+          style={styles.tick}
+        >
+          <Check size={15} strokeWidth={3} color={colors.success} />
+        </Animated.View>
+        <View style={styles.doneText}>
+          <Text style={styles.doneTitle}>{agentTypography(view.fait)}</Text>
+          {agentCardDetails(view).map((detail) => (
+            <Text key={detail} style={styles.detail}>
+              {line(detail)}
+            </Text>
+          ))}
+          {view.texte ? (
+            <Text numberOfLines={4} style={styles.detail}>
+              {agentTypography(`« ${view.texte} »`)}
+            </Text>
+          ) : null}
+        </View>
+        {card.reversible ? (
+          <Pressable
+            role="button"
+            onPress={undo}
+            disabled={busy}
+            hitSlop={8}
+            style={({ pressed }) => [styles.undo, (pressed || busy) && styles.dim]}
+          >
+            <Undo2 size={16} color={colors["muted-foreground"]} />
+            <Text style={styles.undoText}>{t.undo}</Text>
+          </Pressable>
         ) : null}
       </View>
-      {card.reversible ? (
-        <Pressable
-          role="button"
-          onPress={undo}
-          disabled={busy}
-          hitSlop={8}
-          style={({ pressed }) => [styles.undo, (pressed || busy) && styles.dim]}
-        >
-          <Undo2 size={16} color={colors["muted-foreground"]} />
-          <Text style={styles.undoText}>{t.undo}</Text>
-        </Pressable>
-      ) : null}
+      {view.tableau ? <AgentQuoteTable table={view.tableau} /> : null}
+      {link}
     </View>
   );
 }
@@ -73,6 +97,19 @@ function SettledCard({ card, undo, busy }: { card: AgentCard; undo: () => void; 
 export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
   const { view } = card;
   const [busy, setBusy] = useState(false);
+  // Envoi d'un devis (ADR 0552) : cochée à chaque envoi, jamais d'avance, pour ce devis-là.
+  const shown = JSON.stringify([view.details, view.tableau]);
+  const [checked, setChecked] = useState<string | null>(null);
+  const agreed = checked === shown;
+  const setAgreed = (yes: boolean) => setChecked(yes ? shown : null);
+  const target = agentCardLink(card);
+  const href = target && agentRoute(target, MAPS);
+  const link = href ? (
+    <AgentLinkButton
+      href={href}
+      label={t.open[target.ecran] ?? fr.proAgent.open[target.ecran] ?? ""}
+    />
+  ) : null;
   const act = async (work: Promise<void>) => {
     setBusy(true);
     await work;
@@ -80,7 +117,7 @@ export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
   };
   const run = () => {
     haptic.tap();
-    void act(agent.run(card));
+    void act(agent.run(card, agreed));
   };
   const text = agent.textOf(card);
   const error = agent.refusalOf(card);
@@ -92,7 +129,7 @@ export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
   if (card.status !== "a_confirmer") {
     return (
       <View style={styles.settled}>
-        <SettledCard card={card} busy={busy} undo={() => void act(agent.undo(card))} />
+        <SettledCard card={card} busy={busy} undo={() => void act(agent.undo(card))} link={link} />
         {refused}
       </View>
     );
@@ -102,13 +139,15 @@ export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
     <View style={[styles.card, styles.waiting]}>
       <View style={styles.head}>
         <Text style={styles.title}>{agentTypography(view.titre)}</Text>
-        {view.details.map((detail) => (
+        {agentCardDetails(view).map((detail) => (
           <Text key={detail} style={styles.detail}>
             {line(detail)}
           </Text>
         ))}
         {view.telephone ? <Text style={styles.detail}>{formatPhone(view.telephone)}</Text> : null}
       </View>
+      {view.tableau ? <AgentQuoteTable table={view.tableau} /> : null}
+      {link}
       {view.texte !== undefined ? (
         <FramedInput
           aria-label={`${t.text} : ${view.titre}`}
@@ -121,13 +160,20 @@ export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
           style={styles.input}
         />
       ) : null}
+      {view.accord ? (
+        <CheckRow label={agentTypography(view.accord)} checked={agreed} onChange={setAgreed} />
+      ) : null}
       {refused}
       <View style={styles.buttons}>
         <FicheButton
           grow="fit"
           label={sms ? t.sms : view.bouton}
           icon={sms ? MessageSquareText : undefined}
-          disabled={busy || (view.texte !== undefined && !text.trim())}
+          disabled={
+            busy ||
+            (view.texte !== undefined && !text.trim()) ||
+            (view.accord !== undefined && !agreed)
+          }
           onPress={() => {
             if (!sms) return run();
             Linking.openURL(smsHref(view.telephone ?? "", text.trim())).then(run, () =>
@@ -151,9 +197,8 @@ export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
 const styles = StyleSheet.create({
   card: { borderRadius: 18, borderWidth: 1, backgroundColor: colors.surface },
   settled: { gap: spacing(1.5) },
+  doneHead: { flexDirection: "row", alignItems: "flex-start", gap: spacing(3) },
   done: {
-    flexDirection: "row",
-    alignItems: "flex-start",
     gap: spacing(3),
     borderColor: colors.border,
     paddingHorizontal: 14,

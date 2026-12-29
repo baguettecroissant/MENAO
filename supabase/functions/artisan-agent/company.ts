@@ -4,6 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { parseChantierProfits } from "../../../packages/core/src/chantier-profit.ts";
 import {
+  AGENT_NO_HOUR_PRICE,
   type AgentCompany,
   agentCompanyText,
   agentPriceText,
@@ -15,7 +16,7 @@ import {
 import { agentFlat, agentMatches } from "../../../packages/core/src/space-agent-context.ts";
 import type { AgentRefs } from "../../../packages/core/src/space-agent-tools.ts";
 import type { ZoneMode } from "../../../packages/core/src/zone-territories.ts";
-import { type LibraryData, loadLibraryData, ORIGINS } from "../plan-chat/library.ts";
+import { type LibraryData, ORIGINS } from "../plan-chat/library.ts";
 
 type Row = Record<string, unknown>;
 const LINES_PAGE = 1000;
@@ -100,32 +101,87 @@ export async function readTender(
   });
 }
 
+/** Recherches d'un même appel, et ouvrages rendus pour chacune. */
+const MAX_SEARCHES = 30;
+const MAX_PRICES_EACH = 3;
 /** Prix d'un ouvrage : les siens d'abord, puis ses anciens devis et la bibliothèque MENAO. */
-export function priceReader(admin: SupabaseClient, asUser: SupabaseClient, artisanId: string) {
-  let loading: Promise<LibraryData> | null = null;
-  return async (text: string, quantity: number | null): Promise<string> => {
-    const library = await (loading ??= loadLibraryData(admin, asUser, artisanId, []));
+export function priceReader(load: () => Promise<LibraryData>) {
+  const count = (value: unknown) => {
+    const quantity = n(value);
+    return quantity !== null && quantity > 0 && quantity < 1_000_000
+      ? Math.round(quantity * 1000)
+      : null;
+  };
+  async function one(
+    library: LibraryData,
+    { text, quantityMilli }: { text: string; quantityMilli: number | null },
+    max: { works: number; supplies: number },
+    noHourPrice: boolean,
+  ): Promise<string> {
     const [works, supplies] = await Promise.all([library.find(text, null), library.supplies(text)]);
     return agentPriceText({
-      prices: works.slice(0, MAX_PRICES).map((w) => ({
+      prices: works.slice(0, max.works).map((w) => ({
         designation: agentFlat(w.designation),
         unit: w.unit,
         unitPriceCents: w.unitPriceCents,
         hours: w.hoursMilli === null ? null : w.hoursMilli / 1000,
         origin: ORIGINS[w.origin],
+        code: w.code,
       })),
-      supplies: supplies.map((x) => ({
+      supplies: supplies.slice(0, max.supplies).map((x) => ({
         designation: agentFlat(x.designation),
         unit: x.unit,
         priceCents: x.priceCents,
         origin: x.own ? "prix d'achat de l'artisan" : "prix public constaté",
       })),
-      quantityMilli:
-        quantity !== null && quantity > 0 && quantity < 1_000_000
-          ? Math.round(quantity * 1000)
-          : null,
-      noHourPrice: library.settings.hourPriceCents === null,
+      quantityMilli,
+      noHourPrice,
     });
+  }
+  /** Un ouvrage, ou tous ceux d'un devis d'un coup (`recherches`). */
+  return async (
+    input: Readonly<Record<string, unknown>>,
+  ): Promise<{ result: string; step: string | null; failed?: boolean }> => {
+    const asked = [
+      { texte: input.texte, quantite: input.quantite },
+      ...(Array.isArray(input.recherches) ? input.recherches : []).map(record),
+    ].flatMap((r) => {
+      const text = s(r.texte)?.slice(0, 120);
+      return text ? [{ text, quantityMilli: count(r.quantite) }] : [];
+    });
+    const [first] = asked;
+    if (!first) {
+      return {
+        result: "Donne texte, ou recherches avec un texte chacune.",
+        step: null,
+        failed: true,
+      };
+    }
+    const library = await load();
+    const noHourPrice = library.settings.hourPriceCents === null;
+    if (asked.length === 1) {
+      return {
+        result: await one(library, first, { works: MAX_PRICES, supplies: 99 }, noHourPrice),
+        step: first.text,
+      };
+    }
+    const found = await Promise.all(
+      asked
+        .slice(0, MAX_SEARCHES)
+        .map((q) => one(library, q, { works: MAX_PRICES_EACH, supplies: 1 }, false)),
+    );
+    return {
+      result: [
+        ...found.map((text, at) => `## ${asked[at]?.text}\n${text}`),
+        asked.length > MAX_SEARCHES
+          ? `(${asked.length - MAX_SEARCHES} recherches de trop : refais-les dans un autre appel)`
+          : null,
+        noHourPrice ? AGENT_NO_HOUR_PRICE : null,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      step: `${asked.length} ouvrages`,
+    };
   };
 }
 

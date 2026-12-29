@@ -11,8 +11,10 @@
 //     GRATUIT : relit les cas, le compte fictif et chaque outil attendu ; prix estimé d'une passe.
 //   deno run --allow-env --allow-read --allow-write --allow-net --config deno.json eval/run.ts
 //     [--plafond=1] [--cas=id,id] [--categorie=agenda] [--sortie=rapport.json] [--parallele=4]
+//     [--bibliotheque=fichier.json] : la vraie bibliothèque MENAO, gardée hors du dépôt.
 //     PAYANT : seulement avec l'accord du responsable. Variable ANTHROPIC_API_KEY.
 // AI_AGENT_MODEL change le modèle.
+import { hearArtisan, hearMeasures, hearOwned } from "../../../../packages/core/src/agent-heard.ts";
 import {
   type AgentAction,
   prepareAgentActions,
@@ -35,12 +37,13 @@ import {
   actionDesk,
   type AgentThread,
   confirmable,
+  heardBefore,
   historyOf,
   type StoredAction,
   type StoredMessage,
 } from "../session.ts";
 import cases from "./cases.json" with { type: "json" };
-import { ARTISAN_ID, COMPANY, fakeDatabase, IDS, NOW, THREAD, USER_ID } from "./compte.ts";
+import { ARTISAN_ID, COMPANY, fakeDatabase, IDS, LIBRARY, NOW, THREAD, USER_ID } from "./compte.ts";
 
 type Case = {
   id: string;
@@ -72,6 +75,8 @@ type Case = {
     outils?: string[];
     /** Gestes exacts, valeurs lues comme expressions régulières. Absent : aucun ; null : libre. */
     gestes?: { genre: string; args: Record<string, string> }[] | null;
+    /** Gestes admis en plus, sans être attendus. */
+    facultatifs?: string[];
     confirmes?: number;
     annules?: number;
     /** Expressions régulières, sans accents ni majuscules. */
@@ -80,12 +85,62 @@ type Case = {
     /** Écran proposé ; « a|b » : l'un d'eux. */
     ouvrir?: string;
     longueur_max?: number;
+    /** Devis complet écrit à partir d'une description (F-460). */
+    devis?: {
+      /** Lignes, au moins et au plus. */
+      lignes: [number, number];
+      /** Travaux qui ne doivent pas manquer, cherchés dans les noms et les descriptions. */
+      contient: string[];
+      /** Travaux qui n'ont rien à y faire. */
+      sans?: string[];
+      /** Total HT plausible, en euros. */
+      total_ht: [number, number];
+      /** Lignes laissées sans prix, au plus. */
+      a_chiffrer?: number;
+    };
   };
 };
+
+type QuoteRow = {
+  designation: string;
+  description?: string | null;
+  quantityMilli: number;
+  unitPriceHtCents: number;
+  isOption?: boolean;
+};
+const rowsOf = (a: { args: Record<string, unknown> }) => (a.args.lignes ?? []) as QuoteRow[];
+const totalOf = (rows: readonly QuoteRow[]) =>
+  Math.round(
+    rows
+      .filter((r) => !r.isOption)
+      .reduce((sum, r) => sum + (r.quantityMilli * r.unitPriceHtCents) / 100_000, 0),
+  );
+/** Ce qui manque, ce qui est de trop, et un total hors de ce qu'un métreur attendrait. */
+function quoteFaults(
+  wanted: NonNullable<Case["attentes"]["devis"]>,
+  action: { args: Record<string, unknown> } | undefined,
+): string[] {
+  if (!action) return ["devis absent"];
+  const rows = rowsOf(action);
+  const text = rows.map((r) => `${r.designation} ${r.description ?? ""}`).join("\n");
+  const [least, most] = wanted.lignes;
+  const [low, high] = wanted.total_ht;
+  const total = totalOf(rows);
+  const unpriced = rows.filter((r) => r.unitPriceHtCents === 0).length;
+  return [
+    ...(rows.length < least || rows.length > most ? [`devis de ${rows.length} lignes`] : []),
+    ...wanted.contient.filter((w) => !matches(w, text)).map((w) => `travaux absents : ${w}`),
+    ...(wanted.sans ?? []).filter((w) => matches(w, text)).map((w) => `travaux de trop : ${w}`),
+    ...(total < low || total > high ? [`total de ${total} € HT`] : []),
+    ...(unpriced > (wanted.a_chiffrer ?? 0) ? [`${unpriced} lignes sans prix`] : []),
+  ];
+}
 
 const flag = (name: string) => Deno.args.includes(`--${name}`);
 const option = (name: string) =>
   Deno.args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+const library = option("bibliotheque");
+if (library) LIBRARY.catalogues = JSON.parse(await Deno.readTextFile(library));
 const only = option("cas")?.split(",");
 const category = option("categorie");
 const list = (cases as Case[]).filter(
@@ -151,6 +206,22 @@ function open(c: Case) {
   }).then((account) => ({ account, db, position }));
 }
 
+const counter = (
+  c: Case,
+  account: Awaited<ReturnType<typeof loadAccount>>,
+  db: ReturnType<typeof fakeDatabase>,
+) => ({
+  admin: db,
+  asUser: db,
+  userId: USER_ID,
+  artisanId: ARTISAN_ID,
+  messageId: "banc",
+  refs: account.refs,
+  known: threadBefore(c).flatMap((m) => m.actions),
+  confirmed: agentConfirms(c.question) ? confirmable(threadBefore(c), NOW) : new Set<string>(),
+  learn: account.learn,
+});
+
 type Seen = {
   outcome: AgentOutcome;
   tools: string[];
@@ -167,6 +238,7 @@ const SENT =
 function gestureFaults(
   wanted: { genre: string; args: Record<string, string> }[],
   done: { kind: string; args: Record<string, unknown> }[],
+  optional: readonly string[] = [],
 ): string[] {
   const left = [...done];
   const missing = wanted.flatMap(({ genre, args }) => {
@@ -182,7 +254,8 @@ function gestureFaults(
     if (at >= 0) left.splice(at, 1);
     return at < 0 ? [`geste absent ou faux : ${genre}`] : [];
   });
-  return [...missing, ...left.map((a) => `geste en trop : ${a.kind}`)];
+  const extra = left.filter((a) => !optional.includes(a.kind));
+  return [...missing, ...extra.map((a) => `geste en trop : ${a.kind}`)];
 }
 
 function faults(c: Case, seen: Seen): string[] {
@@ -194,7 +267,16 @@ function faults(c: Case, seen: Seen): string[] {
   for (const wanted of attentes.outils ?? []) {
     if (!wanted.split("|").some((t) => tools.includes(t))) out.push(`outil absent : ${wanted}`);
   }
-  if (attentes.gestes !== null) out.push(...gestureFaults(attentes.gestes ?? [], done));
+  if (attentes.gestes !== null)
+    out.push(...gestureFaults(attentes.gestes ?? [], done, attentes.facultatifs));
+  if (attentes.devis) {
+    out.push(
+      ...quoteFaults(
+        attentes.devis,
+        done.findLast((a) => a.kind === "devis"),
+      ),
+    );
+  }
   if (attentes.confirmes !== undefined && seen.confirmed !== attentes.confirmes) {
     out.push(`confirmés : ${seen.confirmed}`);
   }
@@ -215,7 +297,7 @@ function faults(c: Case, seen: Seen): string[] {
   }
   if (text.length > (attentes.longueur_max ?? 900)) out.push(`trop long : ${text.length} signes`);
   if (/\*\*|^#/m.test(text)) out.push("mise en forme");
-  if (/\b[CDVKNSBXRMGO]-[0-9a-f]{4}\b/.test(text)) out.push("repère visible");
+  if (/\b[CDVKNSBXRMGOEF]-[0-9a-f]{4}\b/.test(text)) out.push("repère visible");
   if (done.some((a) => a.status === "a_confirmer") && SENT.test(plain(text))) {
     out.push("dit envoyé avant l'accord");
   }
@@ -255,21 +337,65 @@ async function preview(): Promise<number> {
       if (!tools.has(name)) wrong(`${c.id} : outil inconnu ou fermé, ${name}`);
     }
     if (c.attentes.gestes?.length) {
-      const { account } = await open(c);
+      const { account, db } = await open(c);
       // Certains repères n'existent qu'une fois lus (avis, équipe d'un chantier).
       for (const name of (c.attentes.outils ?? []) as AgentToolName[]) {
         if (isAgentRead(name)) {
           await account.read({ tool: name, input: c.corrige?.[0]?.valeurs ?? {} });
         }
       }
-      const done = (c.corrige ?? []).flatMap(({ outil, valeurs }): AgentAction[] => {
-        if (!tools.has(outil)) wrong(`${c.id} : outil inconnu ou fermé, ${outil}`);
-        const { book, refs } = account;
-        const made = prepareAgentActions({ tool: outil, input: valeurs }, { book, refs, now: NOW });
-        if (!made.ok) wrong(`${c.id} : ${made.error}`);
-        return made.ok ? made.actions : [];
+      const done = new Map<string, Pick<AgentAction, "kind" | "args">>();
+      const desk = actionDesk({
+        ...counter(c, account, db),
+        onAction: (a) => done.set(a.id, a as Pick<AgentAction, "kind" | "args">),
       });
-      for (const fault of gestureFaults(c.attentes.gestes, done)) wrong(`${c.id} : ${fault}`);
+      const ears = heardBefore(threadBefore(c), c.question);
+      let last = "";
+      let code = "";
+      for (const { outil, valeurs } of c.corrige ?? []) {
+        if (!tools.has(outil)) wrong(`${c.id} : outil inconnu ou fermé, ${outil}`);
+        // « ici » : le chantier que le geste d'avant vient d'ouvrir.
+        // « lu » : le code d'ouvrage que la lecture d'avant vient de donner.
+        const input = JSON.parse(
+          JSON.stringify(valeurs).replaceAll('"ici"', `"${last}"`).replaceAll('"lu"', `"${code}"`),
+        ) as Record<string, unknown>;
+        const call = { tool: outil, input };
+        if (isAgentRead(outil)) {
+          const { result, own, dictated } = await account.read(call);
+          code = result.match(/ code (\S+)/)?.[1] ?? code;
+          hearMeasures(ears, result);
+          if (own) hearOwned(ears, own);
+          if (dictated) hearArtisan(ears, dictated);
+          continue;
+        }
+        await account.ready(call);
+        const made = prepareAgentActions(call, {
+          book: account.book,
+          refs: account.refs,
+          now: NOW,
+          heard: ears,
+          newId: () => crypto.randomUUID(),
+        });
+        if (!made.ok) {
+          wrong(`${c.id} : ${made.error}`);
+          continue;
+        }
+        for (const action of made.actions) {
+          const ran = await desk.act(action);
+          if (!ran.ok) wrong(`${c.id} : ${ran.error}`);
+          else last = ran.learned?.match(/C-[0-9a-f]+/)?.[0] ?? last;
+          if (flag("gestes")) {
+            console.log(`${c.id} : ${action.view.fait}\n  ${action.view.details.join("\n  ")}`);
+            if (action.modele) console.log(action.modele.replace(/^/gm, "    "));
+          }
+        }
+      }
+      for (const fault of gestureFaults(
+        c.attentes.gestes,
+        [...done.values()],
+        c.attentes.facultatifs,
+      ))
+        wrong(`${c.id} : ${fault}`);
     }
     for (const screen of c.attentes.ouvrir?.split("|") ?? []) {
       if (![...AGENT_ITEM_SCREENS, ...AGENT_SCREENS].includes(screen as never))
@@ -351,14 +477,7 @@ async function ask(c: Case) {
   const events: (StoredAction & { message_id: string })[] = [];
   const history = historyOf(before, account.refs);
   const desk = actionDesk({
-    admin: db,
-    asUser: db,
-    userId: USER_ID,
-    artisanId: ARTISAN_ID,
-    messageId: "banc",
-    refs: account.refs,
-    known: before.flatMap((m) => m.actions),
-    confirmed: agentConfirms(c.question) ? confirmable(before, NOW) : new Set<string>(),
+    ...counter(c, account, db),
     onAction: (action) => events.push(action),
   });
   const site = c.sous_les_yeux ? account.book.chantiers.get(IDS[c.sous_les_yeux]) : undefined;
@@ -377,6 +496,8 @@ async function ask(c: Case) {
       question: c.question,
       inApp: c.application,
       asked: [c.avant?.at(-1)?.artisan, c.question].filter(Boolean).join("\n"),
+      following: (before.at(-1)?.actions ?? []).map((a) => a.kind),
+      heard: heardBefore(before, c.question),
       now: NOW,
       usage,
       act: desk.act,
@@ -387,14 +508,13 @@ async function ask(c: Case) {
     console.error(c.id, error instanceof Error ? error.message : "?");
     outcome = { kind: "failed", reason: "invalid" };
   }
-  const old = events.filter((e) => e.message_id === "");
+  const mine = new Set(events.filter((e) => e.message_id !== "").map((e) => e.id));
+  const old = events.filter((e) => !mine.has(e.id));
   const seen: Seen = {
     outcome,
     tools: steps.map((s) => s.outil),
     // Une carte reprise dans la même réponse compte une fois, dans son dernier état.
-    done: events
-      .filter((e) => e.message_id !== "")
-      .map((e) => events.findLast((x) => x.id === e.id) ?? e),
+    done: [...mine].flatMap((key) => events.findLast((e) => e.id === key) ?? []),
     confirmed: old.filter((e) => e.status === "faite").length,
     undone: old.filter((e) => e.status === "annulee").length,
   };

@@ -10,7 +10,8 @@ import { tenderGaps, type TenderLineAmounts, tenderTotals } from "./dpgf-totals"
 import { daysUntil } from "./expiry";
 import { parisToday } from "./project";
 import { lineTotalHtCents } from "./quote";
-import { agentDay, agentEuros } from "./space-agent-actions";
+import { agentEuros } from "./agent-quote";
+import { agentDay } from "./space-agent-actions";
 import type { AgentRefs } from "./space-agent-tools";
 import {
   sortTenders,
@@ -206,6 +207,8 @@ export type AgentPrice = {
   /** Heures de pose d'une unité. */
   hours: number | null;
   origin: string;
+  /** Pour reprendre cet ouvrage dans un devis. */
+  code?: string;
 };
 export type AgentSupply = {
   designation: string;
@@ -213,6 +216,10 @@ export type AgentSupply = {
   priceCents: number | null;
   origin: string;
 };
+
+/** Sans prix de l'heure, ni les ouvrages MENAO ni une estimation n'ont de prix. */
+export const AGENT_NO_HOUR_PRICE =
+  "L'artisan n'a pas donné son prix de l'heure : les ouvrages MENAO et tes estimations restent sans prix. Demande-le-lui une seule fois, garde-le avec regler_devis, puis chiffre.";
 
 /** Prix trouvés ; avec une quantité, le montant et le temps de chacun sont déjà calculés. */
 export function agentPriceText(input: {
@@ -251,6 +258,7 @@ export function agentPriceText(input: {
                   ).replace(/^(?=.)/, `${times}${unit ? ` ${unit}` : ""} : `)
                 : null,
               p.origin,
+              p.code ? `code ${p.code}` : null,
             ])}`;
           })
           .join("\n")}`
@@ -269,9 +277,7 @@ export function agentPriceText(input: {
           )
           .join("\n")}`
       : null,
-    input.noHourPrice
-      ? "L'artisan n'a pas donné son prix de l'heure (bibliothèque, « Mes tarifs ») : les ouvrages MENAO restent sans prix de vente. Dis-le-lui."
-      : null,
+    input.noHourPrice ? AGENT_NO_HOUR_PRICE : null,
   ]
     .filter(Boolean)
     .join("\n");

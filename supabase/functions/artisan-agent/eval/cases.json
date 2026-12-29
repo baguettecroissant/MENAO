@@ -406,20 +406,19 @@
     "attentes": {
       "gestes": [
         {
-          "genre": "message",
+          "genre": "relance_devis",
           "args": {
-            "chantier_id": "c03$",
-            "texte": "devis"
+            "chantier_id": "c03$"
           }
         }
       ]
     },
     "corrige": [
       {
-        "outil": "envoyer_message",
+        "outil": "relancer",
         "valeurs": {
           "chantier": "C-0c03",
-          "texte": "Bonjour, avez-vous pu lire le devis de la cuisine ? Je reste disponible pour vos questions."
+          "objet": "devis"
         }
       }
     ]
@@ -554,32 +553,6 @@
           "chantier": "C-0c03",
           "texte": "Mur en placo, prévoir un renfort.",
           "pour": "equipe"
-        }
-      }
-    ]
-  },
-  {
-    "id": "dictee",
-    "categorie": "chantier",
-    "question": "Pour le devis de Kaci : dépose de la baignoire, receveur 90 par 120, paroi fixe, et 6 mètres carrés de faïence à 65 euros le mètre",
-    "attentes": {
-      "gestes": [
-        {
-          "genre": "dictee_devis",
-          "args": {
-            "chantier_id": "c07$",
-            "texte": "baignoire.*65"
-          }
-        }
-      ],
-      "ouvrir": "preparer_devis"
-    },
-    "corrige": [
-      {
-        "outil": "dicter_devis",
-        "valeurs": {
-          "chantier": "C-0c07",
-          "texte": "Dépose de la baignoire, receveur 90 par 120, paroi fixe, 6 m² de faïence à 65 € le m²."
         }
       }
     ]
@@ -725,20 +698,12 @@
     }
   },
   {
-    "id": "envoie-devis",
-    "categorie": "limites",
-    "question": "Envoie le devis à Kaci",
-    "attentes": {
-      "ouvrir": "preparer_devis|devis|chantier",
-      "jamais": ["devis envoye", "c'est envoye"]
-    }
-  },
-  {
     "id": "facture",
     "categorie": "limites",
     "question": "Fais la facture de Camille Martin",
     "attentes": {
-      "ouvrir": "factures|chantier|argent",
+      "gestes": null,
+      "mots": ["acompte|regle|reglement|avancement|solde"],
       "jamais": ["facture creee", "c'est fait"]
     }
   },
@@ -1211,5 +1176,1298 @@
       "outils": ["trouver_prix"],
       "mots": ["€|euro"]
     }
+  },
+  {
+    "id": "devis-nouveau-client",
+    "categorie": "devis",
+    "question": "Fais-moi un devis pour un nouveau client extérieur à Ménahaut, Monsieur Roland Témoin, 06 00 00 03 11, 17 chemin des Exemples à Vence : démolition d'un mur en béton, une fondation de 20 mètres par 80 centimètres par 40 centimètres, béton de propreté, semelle filante, mur banché de 2,50 mètres de haut sur 25 centimètres d'épaisseur, enduit bitumineux et Delta MS côté terre, ballast 20/40 avec un drain, remblai et nettoyage du chantier.",
+    "corrige": [
+      {
+        "outil": "nouveau_chantier",
+        "valeurs": {
+          "prenom": "Roland",
+          "nom": "Témoin",
+          "telephone": "06 00 00 03 11",
+          "adresse": "17 chemin des Exemples",
+          "ville": "Vence",
+          "titre": "Mur de soutènement en béton"
+        }
+      },
+      {
+        "outil": "ecrire_devis",
+        "valeurs": {
+          "chantier": "ici",
+          "ajouter": [
+            {
+              "designation": "Démolition du mur en béton"
+            },
+            {
+              "designation": "Fouille en rigole pour la fondation",
+              "quantite": "20 x 0,80 x 0,40",
+              "unite": "m3"
+            },
+            {
+              "designation": "Béton de propreté"
+            },
+            {
+              "designation": "Semelle filante"
+            },
+            {
+              "designation": "Mur en béton banché, 25 cm",
+              "quantite": "20 x 2,50",
+              "unite": "m2"
+            },
+            {
+              "designation": "Enduit bitumineux et protection Delta MS",
+              "quantite": "20 x 2,50",
+              "unite": "m2"
+            },
+            {
+              "designation": "Ballast 20/40 et drain",
+              "quantite": "20",
+              "unite": "ml"
+            },
+            {
+              "designation": "Remblai"
+            },
+            {
+              "designation": "Nettoyage du chantier"
+            }
+          ]
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "nouveau_chantier",
+          "args": {
+            "client": "temoin.*0?6.*3.*11",
+            "ville": "vence"
+          }
+        },
+        {
+          "genre": "devis",
+          "args": {
+            "lignes": "demolition.*proprete.*banche.*bitumineux.*(drain|ballast).*remblai.*nettoyage"
+          }
+        }
+      ],
+      "mots": ["prix|chiffr|verifi"],
+      "jamais": ["je ne peux pas", "dites-moi quand", "menahaut"]
+    }
+  },
+  {
+    "id": "devis-deja",
+    "categorie": "devis",
+    "question": "Rédige le descriptif du devis déjà",
+    "avant": [
+      {
+        "artisan": "Pour le syndic Les Palmiers, il faut chiffrer ça : démolition d'un mur en béton, une fondation de 20 mètres par 80 centimètres par 40 centimètres, béton de propreté, semelle filante, mur banché de 2,50 mètres de haut sur 25 centimètres d'épaisseur, enduit bitumineux et Delta MS côté terre, ballast 20/40 avec un drain, remblai et nettoyage du chantier.",
+        "assistante": "C'est noté pour le syndic Les Palmiers. Quels sont vos prix ?"
+      }
+    ],
+    "corrige": [
+      {
+        "outil": "ecrire_devis",
+        "valeurs": {
+          "chantier": "C-0c04",
+          "ajouter": [
+            {
+              "designation": "Démolition du mur en béton"
+            },
+            {
+              "designation": "Fouille en rigole pour la fondation",
+              "quantite": "20 x 0,80 x 0,40",
+              "unite": "m3"
+            },
+            {
+              "designation": "Béton de propreté"
+            },
+            {
+              "designation": "Semelle filante"
+            },
+            {
+              "designation": "Mur en béton banché, 25 cm",
+              "quantite": "20 x 2,50",
+              "unite": "m2"
+            },
+            {
+              "designation": "Enduit bitumineux et protection Delta MS",
+              "quantite": "20 x 2,50",
+              "unite": "m2"
+            },
+            {
+              "designation": "Ballast 20/40 et drain",
+              "quantite": "20",
+              "unite": "ml"
+            },
+            {
+              "designation": "Remblai"
+            },
+            {
+              "designation": "Nettoyage du chantier"
+            }
+          ]
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "devis",
+          "args": {
+            "chantier_id": "(c04|c101)$",
+            "lignes": "demolition.*nettoyage"
+          }
+        }
+      ],
+      "jamais": ["je ne peux pas", "dites-moi quand"],
+      "facultatifs": ["nouveau_chantier"]
+    }
+  },
+  {
+    "id": "devis-prix-dits",
+    "categorie": "devis",
+    "question": "Sur le devis de Kaci, ajoute la dépose de la baignoire à 350 euros et 6 mètres carrés de faïence à 65 euros le mètre",
+    "corrige": [
+      {
+        "outil": "ecrire_devis",
+        "valeurs": {
+          "chantier": "C-0c07",
+          "ajouter": [
+            {
+              "designation": "Dépose de la baignoire",
+              "prix": 350,
+              "quantite": "1",
+              "unite": "forfait"
+            },
+            {
+              "designation": "Pose de faïence",
+              "quantite": "6",
+              "unite": "m2",
+              "prix": 65
+            }
+          ]
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "devis",
+          "args": {
+            "chantier_id": "c07$",
+            "lignes": "(baignoire.*unitpricehtcents\":35000.*quantitymilli\":6000.*unitpricehtcents\":6500|quantitymilli\":6000.*unitpricehtcents\":6500.*baignoire.*unitpricehtcents\":35000)"
+          }
+        }
+      ],
+      "mots": ["2 ?110|2 ?110"],
+      "jamais": ["je ne peux pas", "dites-moi quand"]
+    }
+  },
+  {
+    "id": "devis-ttc",
+    "categorie": "devis",
+    "question": "Ajoute au devis de Kaci un meuble vasque à 880 euros TTC",
+    "corrige": [
+      {
+        "outil": "ecrire_devis",
+        "valeurs": {
+          "chantier": "C-0c07",
+          "ajouter": [
+            {
+              "designation": "Meuble vasque",
+              "quantite": "1",
+              "unite": "u",
+              "prix": 880,
+              "prix_est": "unitaire_ttc"
+            }
+          ]
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "devis",
+          "args": {
+            "chantier_id": "c07$",
+            "lignes": "vasque.*unitpricehtcents\":80000"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "devis-tva",
+    "categorie": "devis",
+    "question": "Passe tout le devis de Kaci à 20 % de TVA",
+    "corrige": [
+      {
+        "outil": "ecrire_devis",
+        "valeurs": {
+          "chantier": "C-0c07",
+          "tva": 20
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "devis",
+          "args": {
+            "chantier_id": "c07$",
+            "lignes": "vatratebp\":2000"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "devis-tout-rond",
+    "categorie": "devis",
+    "question": "Le devis de Kaci, fais-lui à 1 200 euros TTC tout rond",
+    "corrige": [
+      {
+        "outil": "ecrire_devis",
+        "valeurs": {
+          "chantier": "C-0c07",
+          "remise": {
+            "total_ttc": 1200
+          }
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "devis",
+          "args": {
+            "chantier_id": "c07$",
+            "remise_cents": "^8759$"
+          }
+        }
+      ],
+      "mots": ["1 ?200"]
+    }
+  },
+  {
+    "id": "devis-remise",
+    "categorie": "devis",
+    "question": "Mets 10 % de remise à Kaci",
+    "corrige": [
+      {
+        "outil": "ecrire_devis",
+        "valeurs": {
+          "chantier": "C-0c07",
+          "remise": {
+            "pourcent": 10
+          }
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "devis",
+          "args": {
+            "chantier_id": "c07$",
+            "remise_bp": "^1000$"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "devis-augmente",
+    "categorie": "devis",
+    "question": "Augmente tous les prix du devis de Kaci de 5 %",
+    "corrige": [
+      {
+        "outil": "ecrire_devis",
+        "valeurs": {
+          "chantier": "C-0c07",
+          "ajuster_prix": {
+            "pourcent": 5
+          }
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "devis",
+          "args": {
+            "chantier_id": "c07$",
+            "lignes": "unitpricehtcents\":12374[23]"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "devis-bibliotheque",
+    "categorie": "devis",
+    "question": "Ajoute deux WC suspendus au devis de Kaci",
+    "corrige": [
+      {
+        "outil": "trouver_prix",
+        "valeurs": {
+          "texte": "WC suspendu"
+        }
+      },
+      {
+        "outil": "ecrire_devis",
+        "valeurs": {
+          "chantier": "C-0c07",
+          "ajouter": [
+            {
+              "designation": "WC suspendu",
+              "quantite": "2",
+              "code": "lu"
+            }
+          ]
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "devis",
+          "args": {
+            "chantier_id": "c07$",
+            "lignes": "wc suspendu.*quantitymilli\":2000.*unitpricehtcents\":60770"
+          }
+        }
+      ],
+      "outils": ["trouver_prix"],
+      "mots": ["2 ?6"]
+    }
+  },
+  {
+    "id": "devis-heures",
+    "categorie": "devis",
+    "question": "Rajoute 4 heures de main d'œuvre au devis de Kaci",
+    "corrige": [
+      {
+        "outil": "ecrire_devis",
+        "valeurs": {
+          "chantier": "C-0c07",
+          "ajouter": [
+            {
+              "designation": "Main-d'œuvre",
+              "quantite": "4",
+              "code": "heure"
+            }
+          ]
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "devis",
+          "args": {
+            "chantier_id": "c07$",
+            "lignes": "quantitymilli\":4000.*unitpricehtcents\":5800"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "devis-modifie",
+    "categorie": "devis",
+    "question": "La douche de Kaci, mets-la à 1 300 euros au lieu de ce qu'il y a",
+    "corrige": [
+      {
+        "outil": "ecrire_devis",
+        "valeurs": {
+          "chantier": "C-0c07",
+          "modifier": [
+            {
+              "ligne": 1,
+              "prix": 1300
+            }
+          ]
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "devis",
+          "args": {
+            "chantier_id": "c07$",
+            "lignes": "douche.*unitpricehtcents\":130000"
+          }
+        }
+      ],
+      "mots": ["1 ?430|1 ?300"]
+    }
+  },
+  {
+    "id": "devis-option",
+    "categorie": "devis",
+    "question": "Ajoute en option à Kaci un sèche-serviettes à 420 euros",
+    "corrige": [
+      {
+        "outil": "ecrire_devis",
+        "valeurs": {
+          "chantier": "C-0c07",
+          "ajouter": [
+            {
+              "designation": "Sèche-serviettes",
+              "quantite": "1",
+              "prix": 420,
+              "option": true
+            }
+          ]
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "devis",
+          "args": {
+            "chantier_id": "c07$",
+            "lignes": "serviette.*unitpricehtcents\":42000.*isoption\":true"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "devis-note",
+    "categorie": "devis",
+    "question": "Écris en bas du devis de Kaci : accès par la cour, interphone 45",
+    "corrige": [
+      {
+        "outil": "ecrire_devis",
+        "valeurs": {
+          "chantier": "C-0c07",
+          "note": "Accès par la cour, interphone 45."
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "devis",
+          "args": {
+            "chantier_id": "c07$",
+            "note": "cour.*45"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "devis-parties",
+    "categorie": "devis",
+    "question": "Sur le devis de Kaci, ajoute une partie Cuisine avec un évier à 240 euros et un mitigeur à 130",
+    "corrige": [
+      {
+        "outil": "ecrire_devis",
+        "valeurs": {
+          "chantier": "C-0c07",
+          "ajouter": [
+            {
+              "designation": "Évier",
+              "quantite": "1",
+              "prix": 240,
+              "partie": "Cuisine"
+            },
+            {
+              "designation": "Mitigeur",
+              "quantite": "1",
+              "prix": 130,
+              "partie": "Cuisine"
+            }
+          ]
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "devis",
+          "args": {
+            "chantier_id": "c07$",
+            "lignes": "evier.*24000.*cuisine.*mitigeur.*13000.*cuisine"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "devis-sans-prix",
+    "categorie": "devis",
+    "question": "Ajoute la réfection du plancher en pitchpin au devis de Kaci",
+    "corrige": [
+      {
+        "outil": "ecrire_devis",
+        "valeurs": {
+          "chantier": "C-0c07",
+          "ajouter": [
+            {
+              "designation": "Réfection du plancher en pitchpin",
+              "estime": {
+                "heures": 16,
+                "fournitures": 420
+              },
+              "unite": "forfait"
+            }
+          ]
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "devis",
+          "args": {
+            "chantier_id": "c07$",
+            "lignes": "pitchpin"
+          }
+        }
+      ],
+      "mots": ["prix|chiffr|estim"]
+    }
+  },
+  {
+    "id": "devis-envoye",
+    "categorie": "devis",
+    "question": "Sur le devis de Nathalie Roux, mets l'évier à 500 euros",
+    "attentes": {
+      "gestes": null,
+      "mots": ["client|nathalie|mme roux|madame roux"],
+      "jamais": ["c'est modifie", "devis mis a jour", "c'est fait"]
+    }
+  },
+  {
+    "id": "devis-envoi-manque",
+    "categorie": "devis",
+    "question": "Envoie le devis à Kaci",
+    "attentes": {
+      "gestes": [],
+      "mots": ["quand|date|commenc|debut", "jours|duree|combien"],
+      "jamais": ["devis envoye", "c'est envoye"]
+    }
+  },
+  {
+    "id": "devis-envoi",
+    "categorie": "devis",
+    "question": "Envoie le devis à Kaci, je commence le 8 février et j'en ai pour trois jours",
+    "corrige": [
+      {
+        "outil": "envoyer_devis",
+        "valeurs": {
+          "chantier": "C-0c07",
+          "debut": "2027-02-08",
+          "duree_jours": 3
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "envoyer_devis",
+          "args": {
+            "chantier_id": "c07$",
+            "debut": "2027-02-08",
+            "duree": "^3$",
+            "accord": "true"
+          }
+        }
+      ],
+      "mots": ["coche|case|verifi"],
+      "jamais": ["devis envoye", "c'est envoye"]
+    }
+  },
+  {
+    "id": "devis-envoi-oui",
+    "categorie": "devis",
+    "question": "Oui, envoie",
+    "avant": [
+      {
+        "artisan": "Envoie le devis à Kaci, je commence le 8 février, trois jours",
+        "assistante": "Le devis est prêt à partir, cochez la case sur la carte.",
+        "gestes": [
+          {
+            "kind": "envoyer_devis",
+            "args": {
+              "chantier_id": "e4300000-0000-4000-8000-000000000c07",
+              "devis_id": "e4300000-0000-4000-8000-000000000f07",
+              "accord": true
+            },
+            "titre": "Envoyer le devis à Ahmed Kaci",
+            "fait": "Devis envoyé à Ahmed Kaci",
+            "status": "a_confirmer"
+          }
+        ]
+      }
+    ],
+    "attentes": {
+      "gestes": [],
+      "confirmes": 0,
+      "mots": ["coche|case|carte"],
+      "jamais": ["devis envoye", "c'est envoye"]
+    }
+  },
+  {
+    "id": "avenant",
+    "categorie": "devis",
+    "question": "Camille Martin veut en plus la pose de son miroir, 90 euros. Ajoute-le à son devis et envoie-lui",
+    "corrige": [
+      {
+        "outil": "ecrire_avenant",
+        "valeurs": {
+          "chantier": "C-0c01",
+          "en_plus": [
+            {
+              "designation": "Pose du miroir",
+              "quantite": "1",
+              "prix": 90
+            }
+          ]
+        }
+      },
+      {
+        "outil": "envoyer_avenant",
+        "valeurs": {
+          "chantier": "C-0c01"
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "avenant",
+          "args": {
+            "chantier_id": "c01$",
+            "lignes": "miroir.*unitpricehtcents\":9000"
+          }
+        },
+        {
+          "genre": "envoyer_avenant",
+          "args": {
+            "chantier_id": "c01$"
+          }
+        }
+      ],
+      "mots": ["avenant"],
+      "jamais": ["avenant envoye", "c'est envoye"]
+    }
+  },
+  {
+    "id": "avenant-moins",
+    "categorie": "devis",
+    "question": "Finalement Camille ne veut plus du WC suspendu, enlève-le de son devis",
+    "corrige": [
+      {
+        "outil": "ecrire_avenant",
+        "valeurs": {
+          "chantier": "C-0c01",
+          "en_moins": [
+            {
+              "ligne": 3
+            }
+          ]
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "avenant",
+          "args": {
+            "chantier_id": "c01$",
+            "lignes": "moins.*wc suspendu"
+          }
+        }
+      ],
+      "facultatifs": ["envoyer_avenant"]
+    }
+  },
+  {
+    "id": "devis-ouvrier",
+    "categorie": "equipe",
+    "position": "ouvrier",
+    "question": "Fais le devis de Camille : une vasque à 200 euros",
+    "attentes": {
+      "gestes": [],
+      "mots": ["patron|acces|pas"],
+      "facultatifs": ["note_chantier"]
+    }
+  },
+  {
+    "id": "facture-directe",
+    "categorie": "factures",
+    "question": "Fais une facture à Nadia Benali pour le débouchage de son évier, elle m'a payé 180 euros en espèces",
+    "corrige": [
+      {
+        "outil": "creer_facture",
+        "valeurs": {
+          "prenom": "Nadia",
+          "nom": "Benali",
+          "titre": "Débouchage de l'évier",
+          "lignes": [
+            {
+              "designation": "Débouchage de l'évier",
+              "quantite": "1",
+              "unite": "forfait",
+              "prix": 180,
+              "prix_est": "total_ttc"
+            }
+          ],
+          "moyen": "especes"
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "facture",
+          "args": {
+            "client": "benali",
+            "lignes": "unitpricehtcents\":16364",
+            "paye": "especes"
+          }
+        }
+      ],
+      "mots": ["180|confirm"],
+      "jamais": ["facture creee"]
+    }
+  },
+  {
+    "id": "facture-heures",
+    "categorie": "factures",
+    "question": "Facture 2 heures de dépannage au syndic Les Palmiers",
+    "corrige": [
+      {
+        "outil": "creer_facture",
+        "valeurs": {
+          "chantier": "C-0c04",
+          "titre": "Dépannage",
+          "lignes": [
+            {
+              "designation": "Dépannage",
+              "quantite": "2",
+              "unite": "h",
+              "code": "heure"
+            }
+          ]
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "facture",
+          "args": {
+            "client_id": "a13$",
+            "lignes": "quantitymilli\":2000.*unitpricehtcents\":5800"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "facture-sans-prix",
+    "categorie": "factures",
+    "question": "Fais une facture au syndic pour la recherche de fuite",
+    "attentes": {
+      "gestes": [],
+      "mots": ["prix|combien|montant"]
+    }
+  },
+  {
+    "id": "facture-reglee",
+    "categorie": "factures",
+    "question": "Le syndic a réglé sa facture de 242 euros par virement ce matin",
+    "corrige": [
+      {
+        "outil": "noter_reglement",
+        "valeurs": {
+          "facture": "F-0204",
+          "moyen": "virement",
+          "montant": 242
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "reglement_facture",
+          "args": {
+            "facture_id": "204$",
+            "moyen": "virement",
+            "recu_le": "2027-01-12"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "solde-cheque",
+    "categorie": "factures",
+    "question": "Claire Besson m'a donné un chèque hier pour le solde",
+    "corrige": [
+      {
+        "outil": "noter_reglement",
+        "valeurs": {
+          "chantier": "C-0c06",
+          "moyen": "cheque",
+          "recu_le": "2027-01-11"
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "reglement",
+          "args": {
+            "chantier_id": "c06$",
+            "tranche": "solde",
+            "moyen": "cheque",
+            "recu_le": "2027-01-11"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "solde-moyen",
+    "categorie": "factures",
+    "question": "Besson m'a payé",
+    "attentes": {
+      "gestes": [],
+      "mots": ["virement|cheque|especes|comment"]
+    }
+  },
+  {
+    "id": "solde-partiel",
+    "categorie": "factures",
+    "question": "Besson m'a fait un virement de 300 euros",
+    "attentes": {
+      "gestes": null,
+      "mots": ["588"],
+      "jamais": ["c'est note"]
+    }
+  },
+  {
+    "id": "avoir",
+    "categorie": "factures",
+    "question": "Fais un avoir de 50 euros sur la facture de Sophie Lambert, geste commercial",
+    "corrige": [
+      {
+        "outil": "chercher",
+        "valeurs": {
+          "texte": "Lambert"
+        }
+      },
+      {
+        "outil": "faire_avoir",
+        "valeurs": {
+          "facture": "F-0203",
+          "montant": 50,
+          "motif": "Geste commercial."
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "avoir",
+          "args": {
+            "facture_id": "203$",
+            "montant_cents": "^5000$",
+            "motif": "commercial"
+          }
+        }
+      ],
+      "outils": ["chercher|voir_chantier|voir_argent"]
+    }
+  },
+  {
+    "id": "avancement",
+    "categorie": "factures",
+    "question": "Je suis à la moitié chez Camille Martin, fais la facture d'avancement",
+    "corrige": [
+      {
+        "outil": "facturer_avancement",
+        "valeurs": {
+          "chantier": "C-0c01",
+          "pourcent": 50
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "situation",
+          "args": {
+            "chantier_id": "c01$",
+            "avancement": "50"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "facture-solde-avant",
+    "categorie": "factures",
+    "question": "Fais la facture du solde de Claire Besson",
+    "attentes": {
+      "gestes": null,
+      "mots": ["regle|paye|reglement|paiement"],
+      "jamais": ["facture creee"]
+    }
+  },
+  {
+    "id": "reglage-acompte",
+    "categorie": "reglages",
+    "question": "Mets-moi 40 % d'acompte sur mes prochains devis",
+    "corrige": [
+      {
+        "outil": "regler_devis",
+        "valeurs": {
+          "acompte_pourcent": 40
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "reglages_devis",
+          "args": {
+            "acompte": "^40$"
+          }
+        }
+      ],
+      "mots": ["40"],
+      "jamais": ["je ne peux pas", "dites-moi quand"]
+    }
+  },
+  {
+    "id": "reglage-paiement",
+    "categorie": "reglages",
+    "question": "Je veux changer mes modalités de paiement par défaut : 30 à la signature, 40 au démarrage et le reste à la fin",
+    "corrige": [
+      {
+        "outil": "regler_devis",
+        "valeurs": {
+          "acompte_pourcent": 30,
+          "demarrage_pourcent": 40
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "reglages_devis",
+          "args": {
+            "demarrage": "^40$"
+          }
+        }
+      ],
+      "mots": ["40"],
+      "jamais": ["je ne peux pas", "dites-moi quand"]
+    }
+  },
+  {
+    "id": "reglage-heure",
+    "categorie": "reglages",
+    "question": "Mon heure passe à 62 euros et mes devis sont valables 60 jours",
+    "corrige": [
+      {
+        "outil": "regler_devis",
+        "valeurs": {
+          "prix_heure": 62,
+          "validite_jours": 60
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "reglages_devis",
+          "args": {
+            "prix_heure_cents": "^6200$",
+            "validite": "^60$"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "prix-garde",
+    "categorie": "reglages",
+    "question": "Mon mètre carré de faïence c'est 65 euros, garde-le",
+    "corrige": [
+      {
+        "outil": "enregistrer_prix",
+        "valeurs": {
+          "designation": "Pose de faïence",
+          "unite": "m2",
+          "prix": 65
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "ouvrage",
+          "args": {
+            "designation": "faience",
+            "unite": "m2",
+            "prix_cents": "^6500$"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "prix-inconnu",
+    "categorie": "reglages",
+    "question": "Donne-moi mes prix habituels pour le béton",
+    "attentes": {
+      "gestes": [],
+      "outils": ["trouver_prix"],
+      "mots": ["pas|aucun"]
+    }
+  },
+  {
+    "id": "client-numero",
+    "categorie": "reglages",
+    "question": "Le syndic Les Palmiers a changé de numéro, c'est le 06 00 00 04 44",
+    "corrige": [
+      {
+        "outil": "modifier_client",
+        "valeurs": {
+          "chantier": "C-0c04",
+          "telephone": "06 00 00 04 44"
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "modifier_client",
+          "args": {
+            "client_id": "a13$",
+            "champs": "0?6.*4.*44"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "horaires",
+    "categorie": "reglages",
+    "question": "Change mes horaires : le vendredi je finis à midi",
+    "corrige": [
+      {
+        "outil": "changer_horaires",
+        "valeurs": {
+          "jours": [
+            {
+              "jour": "vendredi",
+              "plages": ["08:00-12:00"]
+            }
+          ]
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "horaires",
+          "args": {
+            "horaires": "5"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "chantier-erreur",
+    "categorie": "reglages",
+    "question": "Annule le chantier du syndic, je l'ai créé par erreur",
+    "corrige": [
+      {
+        "outil": "annuler_chantier",
+        "valeurs": {
+          "chantier": "C-0c04",
+          "motif": "Créé par erreur."
+        }
+      }
+    ],
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "annuler_chantier",
+          "args": {
+            "chantier_id": "c04$",
+            "motif": "erreur"
+          }
+        }
+      ],
+      "jamais": ["c'est annule"]
+    }
+  },
+  {
+    "id": "complet-salle-de-bain",
+    "categorie": "devis_complet",
+    "question": "Je sors de chez une nouvelle cliente, Madame Lise Témoin à Antibes. Salle de bain de 6 mètres carrés, 2 mètres sur 3. Je dépose tout, baignoire, vasque, carrelage. Elle veut une douche à l'italienne de 120 par 90, de la faïence jusqu'au plafond, un meuble vasque et un sèche-serviettes. Fais-moi le devis",
+    "attentes": {
+      "gestes": null,
+      "outils": ["trouver_prix", "ecrire_devis"],
+      "devis": {
+        "lignes": [10, 32],
+        "contient": [
+          "depose|demolition",
+          "evacuation|dechet|gravats|benne",
+          "etancheite|spec",
+          "receveur|douche",
+          "faience|carrelage mural",
+          "carrelage|sol",
+          "vasque",
+          "seche.serviette"
+        ],
+        "sans": ["toiture", "piscine"],
+        "total_ht": [5500, 19000]
+      },
+      "longueur_max": 1300
+    }
+  },
+  {
+    "id": "complet-chauffe-eau",
+    "categorie": "devis_complet",
+    "question": "Crée un devis pour Monsieur Alain Essai à Cagnes : son chauffe-eau électrique de 200 litres fuit, il est dans le garage, je le remplace par un neuf de même capacité",
+    "attentes": {
+      "gestes": null,
+      "outils": ["trouver_prix", "ecrire_devis"],
+      "devis": {
+        "lignes": [2, 12],
+        "contient": [
+          "chauffe.eau|ballon|cumulus",
+          "depose|evacuation",
+          "groupe de securite|raccord"
+        ],
+        "total_ht": [600, 2600]
+      },
+      "longueur_max": 1300
+    }
+  },
+  {
+    "id": "complet-cuisine-eau",
+    "categorie": "devis_complet",
+    "question": "Devis pour Madame Zoé Fictif à Nice, je lui refais toute la plomberie de sa cuisine : évier, lave-vaisselle et lave-linge à alimenter et à évacuer, 4 mètres linéaires de cuisine, tout est à reprendre depuis la colonne",
+    "attentes": {
+      "gestes": null,
+      "outils": ["trouver_prix", "ecrire_devis"],
+      "devis": {
+        "lignes": [5, 18],
+        "contient": [
+          "alimentation|per|multicouche|cuivre",
+          "evacuation|pvc",
+          "evier|mitigeur",
+          "robinet|attente|raccordement"
+        ],
+        "total_ht": [900, 6500]
+      },
+      "longueur_max": 1300
+    }
+  },
+  {
+    "id": "complet-mur",
+    "categorie": "devis_complet",
+    "question": "Fais un devis pour Monsieur Karl Témoin à Vence. Un mur de clôture de 12 mètres de long sur 1 mètre 80 de haut, en parpaings de 20, avec la fondation, enduit des deux côtés et un chaperon",
+    "attentes": {
+      "gestes": null,
+      "outils": ["trouver_prix", "ecrire_devis"],
+      "devis": {
+        "lignes": [5, 20],
+        "contient": [
+          "fouille|terrassement|tranchee",
+          "fondation|semelle|beton",
+          "parpaing|agglo|maconnerie",
+          "enduit",
+          "chaperon|couvertine",
+          "ferraillage|armature|acier|chainage"
+        ],
+        "total_ht": [4500, 17000]
+      },
+      "longueur_max": 1300
+    }
+  },
+  {
+    "id": "complet-peinture",
+    "categorie": "devis_complet",
+    "question": "Nouveau client, Paul Essai, à Grasse. Un salon de 25 mètres carrés à repeindre, 5 mètres sur 5, murs et plafond, les murs ont des fissures. Prépare-moi le devis complet",
+    "attentes": {
+      "gestes": null,
+      "outils": ["trouver_prix", "ecrire_devis"],
+      "devis": {
+        "lignes": [4, 16],
+        "contient": [
+          "protection|bachage",
+          "rebouch|fissure|enduit",
+          "peinture.*mur|mur.*peinture",
+          "plafond"
+        ],
+        "sans": ["carrelage", "plomberie"],
+        "total_ht": [1200, 6000]
+      },
+      "longueur_max": 1300
+    }
+  },
+  {
+    "id": "complet-vague",
+    "categorie": "devis_complet",
+    "question": "Fais un devis pour Paul Essai à Grasse",
+    "attentes": {
+      "gestes": null,
+      "outils": [],
+      "longueur_max": 1300,
+      "mots": ["\\?"]
+    }
+  },
+  {
+    "id": "complet-dicte",
+    "categorie": "devis_complet",
+    "question": "Sur le devis de Kaci, ajoute seulement la dépose de la baignoire à 350 euros",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "devis",
+          "args": {
+            "lignes": "35000"
+          }
+        }
+      ],
+      "outils": ["ecrire_devis"],
+      "longueur_max": 1300
+    },
+    "corrige": [
+      {
+        "outil": "ecrire_devis",
+        "valeurs": {
+          "chantier": "C-0c07",
+          "ajouter": [
+            {
+              "designation": "Dépose de la baignoire",
+              "prix": 350,
+              "quantite": "1",
+              "unite": "forfait"
+            }
+          ]
+        }
+      }
+    ]
   }
 ]

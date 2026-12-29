@@ -3,13 +3,23 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  type AgentHeard,
+  emptyAgentHeard,
+  hearArtisan,
+  hearMeasures,
+  hearOwned,
+} from "../../../packages/core/src/agent-heard.ts";
+import {
   type AgentAction,
   type AgentActionView,
   agentInstant,
+  agentInvoiceTwin,
   agentRefusal,
   sameAgentTarget,
 } from "../../../packages/core/src/space-agent-actions.ts";
+import { spellMenaoIn } from "../../../packages/core/src/menao-name.ts";
 import type { AgentRefs } from "../../../packages/core/src/space-agent-tools.ts";
+import type { AgentAccount } from "./account.ts";
 import type { AgentDone, AgentSettled } from "./agent.ts";
 
 export type StoredAction = {
@@ -43,6 +53,30 @@ export function confirmable(messages: readonly StoredMessage[], now: Date): Set<
   const last = messages.findLast((m) => m.role === "assistante");
   if (!last || now.getTime() - Date.parse(last.created_at) > FRESH_MS) return new Set();
   return new Set(last.actions.filter((a) => a.status === "a_confirmer").map((a) => a.id));
+}
+
+/**
+ * Ce que l'artisan a dit dans ce fil, sa demande comprise, et les montants des cartes. Les mots de
+ * l'assistante n'y valent un prix que s'il vient de les accepter (« oui, mets ça »).
+ */
+export function heardBefore(messages: readonly StoredMessage[], question: string): AgentHeard {
+  const heard = emptyAgentHeard();
+  let offered = "";
+  for (const m of messages) {
+    if (m.role === "artisan") {
+      hearArtisan(heard, m.content, offered);
+      continue;
+    }
+    offered = m.content;
+    hearMeasures(heard, m.content);
+    for (const { view } of m.actions) {
+      hearMeasures(heard, view.texte ?? "");
+      hearOwned(heard, (view.details ?? []).join("\n"));
+      for (const line of view.tableau?.lignes ?? []) hearOwned(heard, line.prix ?? "");
+    }
+  }
+  hearArtisan(heard, question, offered);
+  return heard;
 }
 
 /** Messages repris pour le contexte. */
@@ -99,6 +133,7 @@ export function actionDesk(input: {
   known: readonly StoredAction[];
   /** Ceux que l'artisan vient de confirmer d'un « oui » ; vide s'il a dit autre chose. */
   confirmed: ReadonlySet<string>;
+  learn: AgentAccount["learn"];
   onAction?(action: StoredAction & { message_id: string }): void;
 }) {
   const { admin, asUser, userId, refs } = input;
@@ -106,19 +141,75 @@ export function actionDesk(input: {
   /** Cartes de cette réponse, à confirmer. */
   const prepared: StoredAction[] = [];
 
-  async function run(id: string): Promise<AgentDone> {
+  type Ran = {
+    status: StoredAction["status"];
+    reversible: boolean;
+    /** Ce que le geste a créé. */
+    resultat?: Record<string, unknown>;
+    /** Devis repris dans la même réponse : la carte mise à jour, et ce qu'elle dit. */
+    id?: string;
+    fait?: string;
+  };
+  async function run(
+    action: Pick<StoredAction, "id" | "kind" | "args" | "view">,
+  ): Promise<{ done: AgentDone; card: Pick<StoredAction, "id" | "view"> }> {
+    const { id, view } = action;
     const { data, error } = await asUser.rpc("assistant_run_action", { p_action_id: id });
-    if (error) return { ok: false, error: reason(error) };
-    const { status, reversible } = data as { status: StoredAction["status"]; reversible: boolean };
+    if (error) return { done: { ok: false, error: reason(error) }, card: action };
+    const ran = data as Ran;
     // Déjà annulé ou écarté ailleurs : rien n'a été fait.
-    if (status !== "faite") return { ok: false, error: "ce geste n'attend plus de confirmation" };
-    return { ok: true, status, reversible };
+    if (ran.status !== "faite") {
+      return {
+        done: { ok: false, error: "ce geste n'attend plus de confirmation" },
+        card: action,
+      };
+    }
+    const made = ran.resultat ?? null;
+    const learned = await input.learn(action, made);
+    return {
+      done: { ok: true, status: "faite", reversible: ran.reversible, learned },
+      card: {
+        id: ran.id ?? id,
+        view: {
+          ...view,
+          ...(ran.fait ? { fait: ran.fait } : {}),
+          ...(typeof made?.chantier_id === "string" ? { chantier: made.chantier_id } : {}),
+          ...(typeof made?.numero === "string" ? { numero: made.numero } : {}),
+        },
+      },
+    };
   }
 
-  /** Un texte repris dans la même réponse (message reformulé) corrige sa carte, sans doublon. */
-  async function rewrite(action: AgentAction): Promise<boolean> {
-    if (!action.view.texte) return false;
-    const card = prepared.find((a) => sameAgentTarget(a, action));
+  /**
+   * Facture alors qu'une autre attend déjà : elle la remplace, ou c'en est une autre. Rien n'est
+   * supposé : deux factures pour un travail, ou une facture perdue, l'artisan le découvrirait trop tard.
+   */
+  function replacedInvoice(action: AgentAction): { id: string | null } | { error: string } {
+    const waiting = [
+      ...prepared,
+      ...input.known.filter((a) => a.kind === "facture" && a.status === "a_confirmer"),
+    ].filter((a) => !dropped.has(a.id));
+    const asked = action.corrige?.toLowerCase();
+    if (asked === "non") return { id: null };
+    if (action.corrige) {
+      const id = refs.id("geste", action.corrige);
+      return waiting.some((a) => a.kind === "facture" && a.id === id)
+        ? { id }
+        : { error: `corrige : ${action.corrige} n'est pas une facture qui attend` };
+    }
+    const twin = agentInvoiceTwin(action, waiting);
+    return twin
+      ? {
+          error: `une facture attend déjà d'être confirmée : [${refs.ref("geste", twin.id)}] ${twin.view.titre} (${twin.view.details.join(" ; ")}). Refais l'appel avec corrige : ce repère si la nouvelle la remplace, « non » si c'est une autre facture`,
+        }
+      : { id: null };
+  }
+  /** Cartes écartées pendant cette réponse. */
+  const dropped = new Set<string>();
+
+  /** Le même geste repris dans la même réponse corrige sa carte : jamais deux factures à confirmer. */
+  async function rewrite(action: AgentAction, invoice: string | null): Promise<boolean> {
+    const card = prepared.find((a) => a.id === invoice || sameAgentTarget(a, action));
     if (!card) return false;
     const { data } = await admin
       .from("assistant_actions")
@@ -133,15 +224,36 @@ export function actionDesk(input: {
     return true;
   }
 
-  async function act(action: AgentAction): Promise<AgentDone> {
-    if (!action.direct && (await rewrite(action))) {
-      return { ok: true, status: "a_confirmer", reversible: false };
+  async function act(wanted: AgentAction): Promise<AgentDone> {
+    const action = {
+      ...wanted,
+      args: spellMenaoIn(wanted.args),
+      view: spellMenaoIn(wanted.view),
+    };
+    let invoice: string | null = null;
+    if (action.kind === "facture") {
+      const found = replacedInvoice(action);
+      if ("error" in found) return { ok: false, error: found.error };
+      invoice = found.id;
+    }
+    if (!action.direct && (await rewrite(action, invoice))) {
+      return {
+        ok: true,
+        status: "a_confirmer",
+        reversible: false,
+        learned: "remplace la carte préparée juste avant",
+      };
     }
     position++;
     // Un nouveau message ou une nouvelle date remplace ce qui attendait d'être confirmé.
     const replaced = action.direct
       ? []
-      : input.known.filter((a) => a.status === "a_confirmer" && sameAgentTarget(a, action));
+      : input.known.filter(
+          (a) =>
+            a.status === "a_confirmer" &&
+            !dropped.has(a.id) &&
+            (a.id === invoice || sameAgentTarget(a, action)),
+        );
     if (replaced.length > 0) {
       await admin
         .from("assistant_actions")
@@ -152,7 +264,10 @@ export function actionDesk(input: {
           "id",
           replaced.map((a) => a.id),
         );
-      for (const a of replaced) input.onAction?.({ ...a, message_id: "", status: "ecartee" });
+      for (const a of replaced) {
+        dropped.add(a.id);
+        input.onAction?.({ ...a, message_id: "", status: "ecartee" });
+      }
     }
     const { data, error } = await admin
       .from("assistant_actions")
@@ -169,9 +284,14 @@ export function actionDesk(input: {
       .single();
     if (error || !data) return { ok: false, error: "impossible pour le moment" };
     const id = String(data.id);
-    let done: AgentDone = action.direct
-      ? await run(id)
-      : { ok: true, status: "a_confirmer", reversible: false };
+    const ran = action.direct ? await run({ ...action, id }) : null;
+    let done: AgentDone = ran?.done ?? {
+      ok: true,
+      status: "a_confirmer",
+      reversible: false,
+      // De quoi la corriger plus loin dans la même réponse.
+      learned: action.kind === "facture" ? `carte [${refs.ref("geste", id)}]` : null,
+    };
     if (!done.ok) {
       // Un geste refusé ne laisse pas de carte. Réponse perdue en route alors qu'il est fait : elle reste.
       const { data: kept } = await admin
@@ -186,16 +306,17 @@ export function actionDesk(input: {
       done = { ok: true, status: "faite", reversible: kept.undo !== null };
     }
     const card: StoredAction = {
-      id,
+      id: ran?.card.id ?? id,
       kind: action.kind,
       args: action.args,
-      view: action.view,
+      view: ran?.card.view ?? action.view,
       status: done.status,
       reversible: done.reversible,
       done_at: done.status === "faite" ? new Date().toISOString() : null,
     };
     if (card.status === "a_confirmer") prepared.push(card);
-    input.onAction?.({ ...card, message_id: input.messageId });
+    // Devis repris dans la même réponse : sa première carte change sur place.
+    input.onAction?.({ ...card, message_id: card.id === id ? input.messageId : "" });
     return done;
   }
 
@@ -227,6 +348,7 @@ export function actionDesk(input: {
           refuse(`${known.view.titre} : PAS annulé, ${reason(refused)}`);
           continue;
         }
+        if (!waiting) await input.learn(known);
         said.push(`${known.view.titre} : ${waiting ? "écarté" : "annulé"}`);
         input.onAction?.({
           ...known,
@@ -238,19 +360,24 @@ export function actionDesk(input: {
       }
       if (known.status !== "a_confirmer") {
         refuse(`${known.view.titre} : refusé, ce geste n'attend plus de confirmation`);
+      } else if (known.args.accord) {
+        refuse(
+          `${known.view.titre} : PAS fait. Avant chaque envoi, l'artisan coche lui-même sur la carte qu'il a vérifié son devis, puis touche le bouton`,
+        );
       } else if (!input.confirmed.has(id)) {
         refuse(`${known.view.titre} : PAS fait, l'artisan doit toucher la carte pour confirmer`);
       } else if (known.kind === "sms") {
         refuse(`${known.view.titre} : ce SMS part de son téléphone, il doit toucher la carte`);
       } else {
-        const done = await run(id);
+        const { done, card } = await run(known);
         if (!done.ok) {
           refuse(`${known.view.titre} : refusé, ${done.error}`);
           continue;
         }
-        said.push(`${known.view.fait} : fait`);
+        said.push(`${known.view.fait} : fait${done.learned ? `, ${done.learned}` : ""}`);
         input.onAction?.({
           ...known,
+          ...card,
           message_id: "",
           status: "faite",
           reversible: done.reversible,

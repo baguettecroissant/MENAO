@@ -3,6 +3,7 @@
 // continue même si la page est quittée ; la réponse attend dans le fil. Quota et droits vérifiés par
 // la base (jeton de la personne). Journal : métriques seules (ai_runs).
 import { createClient } from "@supabase/supabase-js";
+import { spellMenao } from "../../../packages/core/src/menao-name.ts";
 import {
   AGENT_QUESTION_MAX_LENGTH,
   agentConfirms,
@@ -14,7 +15,14 @@ import { fromApplication, withCors } from "../_shared/cors.ts";
 import { env } from "../_shared/env.ts";
 import { loadAccount } from "./account.ts";
 import { type AgentOutcome, type AgentUsage, askAgent } from "./agent.ts";
-import { actionDesk, type AgentThread, confirmable, historyOf, threadLimit } from "./session.ts";
+import {
+  actionDesk,
+  type AgentThread,
+  confirmable,
+  heardBefore,
+  historyOf,
+  threadLimit,
+} from "./session.ts";
 
 /** Plafonds de dépense : par personne et par heure, et tous comptes confondus. */
 const MAX_PER_HOUR_USER = 60;
@@ -63,7 +71,7 @@ Deno.serve(
       question?: unknown;
       chantierId?: unknown;
     } | null;
-    const question = typeof body?.question === "string" ? body.question.trim() : "";
+    const question = typeof body?.question === "string" ? spellMenao(body.question.trim()) : "";
     if (question.length < 1 || question.length > AGENT_QUESTION_MAX_LENGTH) {
       return json({ status: "invalid" }, 400);
     }
@@ -133,6 +141,7 @@ Deno.serve(
           refs: account.refs,
           known: before.flatMap((m) => m.actions),
           confirmed: agentConfirms(question) ? confirmable(before, now) : new Set<string>(),
+          learn: account.learn,
           onAction: (action) => send({ type: "action", action }),
         });
         const site =
@@ -153,6 +162,10 @@ Deno.serve(
           asked: [before.findLast((m) => m.role === "artisan")?.content, question]
             .filter(Boolean)
             .join("\n"),
+          following: (before.findLast((m) => m.role === "assistante")?.actions ?? []).map(
+            (a) => a.kind,
+          ),
+          heard: heardBefore(before, question),
           now,
           usage,
           act: desk.act,

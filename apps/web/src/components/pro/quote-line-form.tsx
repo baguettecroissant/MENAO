@@ -18,6 +18,7 @@ import {
   formatQuantity,
   guessLineType,
   isQuantityFormula,
+  lineOriginSays,
   lineTotalHtCents,
   lineTtcCents,
   parseEuros,
@@ -577,7 +578,9 @@ export function QuoteLineForm({
         </button>
       </div>
       {header}
-      {origin && initial && <LineOriginNote line={initial} origin={origin} />}
+      {origin && initial && lineOriginSays(initial, origin) && (
+        <LineOriginNote line={initial} origin={origin} />
+      )}
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor={`${id}-designation`} className={label}>

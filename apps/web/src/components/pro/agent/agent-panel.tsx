@@ -2,6 +2,7 @@
 
 import {
   AGENT_QUESTION_MAX_LENGTH,
+  agentCardLink,
   agentConfirmable,
   agentDay,
   agentDayBreak,
@@ -12,9 +13,7 @@ import {
   type AgentMessage,
   type AgentStep,
 } from "@menao/core";
-import { ArrowLeft, ArrowRight, ArrowUp, BookmarkCheck, X } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
+import { ArrowLeft, ArrowUp, BookmarkCheck, X } from "lucide-react";
 import {
   Fragment,
   useEffect,
@@ -35,7 +34,7 @@ import { agentHref } from "@/lib/artisan/agent-client";
 import { appTheme } from "@/lib/fonts";
 import { frenchSpacing } from "@/lib/site/typography";
 import { AgentBrief } from "./agent-brief";
-import { ActionCard } from "./agent-card";
+import { ActionCard, OpenLink } from "./agent-card";
 import { AgentMemory } from "./agent-memory";
 import type { BriefProps } from "./brief-view";
 import type { Agent } from "./use-agent";
@@ -124,15 +123,26 @@ function Reply({
     ? t.failures[agent.failure?.messageId === message.id ? agent.failure.kind : "error"]
     : message.content;
   const waiting = agentConfirmable(message, agent.textOf);
+  // Un écran déjà ouvert depuis une carte ne se propose pas deux fois.
+  const onCards = message.actions.map((card) => {
+    const link = agentCardLink(card);
+    return link && hrefOf(link);
+  });
   const links = (message.result?.ouvrir ?? []).flatMap((link) => {
     const href = hrefOf(link);
-    return href ? [{ ...link, href }] : [];
+    return href && !onCards.includes(href) ? [{ ...link, href }] : [];
   });
   return (
     <div className="flex flex-col gap-2.5">
       {message.actions.map((card) => (
         // Une carte changée de texte ou d'état ailleurs repart de zéro.
-        <ActionCard key={`${card.id}-${card.status}`} card={card} agent={agent} />
+        <ActionCard
+          key={`${card.id}-${card.status}`}
+          card={card}
+          agent={agent}
+          hrefOf={hrefOf}
+          onNavigate={onNavigate}
+        />
       ))}
       {waiting.length > 1 && (
         <Button
@@ -152,19 +162,13 @@ function Reply({
       {links.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {links.map(({ ecran, href, titre }) => (
-            <Link
+            <OpenLink
               key={href}
-              href={href as Route}
-              // La carte s'ouvre à côté : la conversation reste là.
-              {...(href.startsWith("https:")
-                ? { target: "_blank", rel: "noreferrer" }
-                : { onClick: onNavigate })}
+              href={href}
+              label={t.open[ecran] ?? ""}
               title={titre}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold hover:bg-background ${focusRing}`}
-            >
-              {t.open[ecran]}
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
+              onNavigate={onNavigate}
+            />
           ))}
         </div>
       )}

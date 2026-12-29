@@ -61,6 +61,12 @@ export async function saveLibrarySettings(
   return { success: t.settings.saved };
 }
 
+/** Prix de l'heure changé ou remis depuis une carte de Manon (F-458) : les ouvrages suivent. */
+export async function refreshLibraryPrices(): Promise<void> {
+  const { supabase } = await requireTeamPermission("money");
+  await refreshWorkPrices(supabase);
+}
+
 export type LibraryResult = { ok: true } | { ok: false; error: string };
 
 const ratesSchema = z.object({

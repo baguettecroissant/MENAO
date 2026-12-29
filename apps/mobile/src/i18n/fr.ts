@@ -1,4 +1,12 @@
-import { REFERRAL_TEXTS, REVIEW_COMMENT_LIMITS, aLieu, deLieu, deMot, queMot } from "@menao/core";
+import {
+  REFERRAL_TEXTS,
+  REVIEW_COMMENT_LIMITS,
+  aLieu,
+  deLieu,
+  deMot,
+  queMot,
+  type DraftSource,
+} from "@menao/core";
 import { withFrenchSpacing } from "./spacing";
 
 /** Courrier d'inscription ou de connexion classé en indésirable (retour terrain du 24/11/2026). */
@@ -3588,8 +3596,9 @@ const texts = {
       devis: "Vos anciens devis",
       menao: "Bibliothèque MENAO",
       reglages: "Vos réglages",
+      estime: "Prix estimé",
       a_chiffrer: "À chiffrer",
-    } as Record<string, string>,
+    } satisfies Record<DraftSource, string>,
     estimatedShort: "estimée",
     blocked: (n: number) =>
       n > 1
@@ -3616,7 +3625,10 @@ const texts = {
         `Prix : l'ouvrage MENAO « ${ref} », ${price}, chiffré avec votre prix de l'heure et votre coefficient.`,
       reglages: (_ref: string, price: string) =>
         `Prix : ${price}, ligne ajoutée à chaque brouillon dans vos réglages de devis.`,
+      estime: (ref: string, price: string) =>
+        `Prix estimé : ${ref}, soit ${price}, avec votre prix de l'heure et votre coefficient.`,
     },
+    originAdded: "Ligne proposée : vous ne l'avez pas demandée. Gardez-la, ou retirez-la.",
     originNoPrice: "Prix : MENAO ne le connaît pas. Indiquez le vôtre, ou retirez la ligne.",
     pricePer: (price: string, unit: string) => `${price} ${unit}`,
     perUnit: {
@@ -8325,6 +8337,24 @@ const texts = {
       text: "Texte à relire",
       sms: "Ouvrir le SMS",
       failed: "Impossible pour le moment. Réessayez dans un instant.",
+      /** Devis, facture ou avenant, ligne par ligne (F-458). */
+      table: {
+        unit: (quantity: string, price: string) => `${quantity} × ${price} HT`,
+        option: "Option",
+        source: (from: string) => `prix : ${from}`,
+        toPrice: "À chiffrer",
+        toCheck: "Quantité à vérifier",
+        more: (count: number) => `Voir les ${count} lignes`,
+        rest: (count: number) => (count === 1 ? "Et une autre ligne" : `Et ${count} autres lignes`),
+      },
+      /** Sur la carte d'un geste fait ou préparé. */
+      open: {
+        chantier: "Ouvrir le chantier",
+        preparer_devis: "Ouvrir le devis",
+        facture: "Voir la facture",
+        bibliotheque: "Ouvrir la bibliothèque",
+        disponibilites: "Voir mes horaires",
+      } as Record<string, string>,
     },
     open: {
       chantier: "Ouvrir le chantier",
@@ -8334,6 +8364,7 @@ const texts = {
       itineraire: "Itinéraire",
       appel: "Ouvrir l'appel",
       appel_offres: "Ouvrir l'appel d'offres",
+      facture: "Voir la facture",
       accueil: "Ouvrir l'accueil",
       demandes: "Ouvrir mes demandes",
       chantiers: "Ouvrir mes chantiers",

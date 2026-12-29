@@ -197,7 +197,7 @@ function vapiModel(): string {
 
 const secretaryModel = args.get("modele") ?? vapiModel();
 const clientModel = args.get("modele-client") ?? "claude-haiku-5-5";
-const judgeModel = args.get("modele-juge") ?? "claude-sonnet-5-5";
+const judgeModel = args.get("modele-juge") ?? "claude-sonnet-5-6";
 const FIRST_MESSAGE = block("Premier message");
 const SYSTEM_PROMPT = block("Consigne");
 
