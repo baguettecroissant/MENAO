@@ -7575,6 +7575,37 @@ export const fr = {
           ranges: (ranges: readonly string[]) => `Libre ${ranges.join(", ")}`,
         },
         nextFree: "Prochain jour libre :",
+        // Indisponibilités posées depuis le mois (F-469).
+        daysOff: {
+          start: "Bloquer des jours",
+          startDay: "Bloquer ce jour",
+          stop: "Fermer",
+          pickHint: "Touchez les jours à bloquer.",
+          addMore: "Touchez d'autres jours pour les ajouter.",
+          picked: (n: number) => `${n} jour${n > 1 ? "s" : ""} choisi${n > 1 ? "s" : ""}`,
+          partLabel: "Durée",
+          parts: { journee: "Journée", matin: "Matin", apres_midi: "Après-midi" },
+          label: "Motif (facultatif)",
+          suggestions: ["Congés", "Formation", "Personnel"],
+          other: "Autre",
+          otherLabel: "Votre motif",
+          block: "Me rendre indisponible",
+          free: "Me rendre disponible",
+          planned: (n: number) =>
+            n === 1
+              ? "1 rendez-vous déjà prévu : il ne bouge pas."
+              : `${n} rendez-vous déjà prévus : ils ne bougent pas.`,
+          blocked: {
+            journee: (n: number) => (n === 1 ? "Jour bloqué." : `${n} jours bloqués.`),
+            matin: (n: number) => (n === 1 ? "Matin bloqué." : `${n} matins bloqués.`),
+            apres_midi: (n: number) =>
+              n === 1 ? "Après-midi bloqué." : `${n} après-midi bloqués.`,
+          },
+          freed: (n: number) =>
+            n === 1 ? "Vous êtes de nouveau disponible." : `${n} jours de nouveau disponibles.`,
+          undone: "C'est annulé.",
+          pick: (label: string) => `Choisir : ${label}`,
+        },
         // Saisie rapide et modification.
         editor: {
           titleNew: "Ajouter à l'agenda",

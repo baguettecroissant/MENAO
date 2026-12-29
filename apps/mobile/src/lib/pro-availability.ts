@@ -1,12 +1,14 @@
 import {
   AGENDA_MAX_DAYS_AHEAD,
   absenceError,
+  applyDaysOff,
   addDays,
   availabilityStatus,
   hoursErrors,
   isValidDate,
   parisToday,
   type AvailabilityStatus,
+  type DaysOffChange,
   type HoursRange,
   type Weekday,
 } from "@menao/core";
@@ -176,6 +178,44 @@ export async function deleteAbsence(id: string): Promise<Outcome> {
   const { error } = await supabase.rpc("delete_artisan_absence", { p_id: id });
   if (error) return { error: rpcError(error) };
   return { success: t.absences.removed };
+}
+
+/**
+ * Jours rendus indisponibles ou disponibles depuis la vue Mois (F-469, ADR 0632), et leur
+ * annulation : mêmes règles que sur le site. Tout ou rien ; `undo` : le changement inverse.
+ */
+export async function saveDaysOff(
+  change: DaysOffChange,
+): Promise<{ error: string | null; undo: DaysOffChange }> {
+  const added = (id: string | null, error: { code?: string; message: string } | null) =>
+    error || !id ? { error: error ? rpcError(error) : fr.errors.generic } : { id };
+  return applyDaysOff(change, {
+    addAbsence: async (a) => {
+      const { data, error } = await supabase.rpc("add_artisan_absence", {
+        p_starts_on: a.startsOn,
+        p_ends_on: a.endsOn,
+        ...(a.label ? { p_label: a.label } : {}),
+      });
+      return added(data, error);
+    },
+    deleteAbsence: async (id) => {
+      const { error } = await supabase.rpc("delete_artisan_absence", { p_id: id });
+      return { error: error ? rpcError(error) : null };
+    },
+    addSlot: async (s) => {
+      const { data, error } = await supabase.rpc("save_artisan_blocked_slot", {
+        p_date: s.date,
+        p_start: s.start,
+        p_end: s.end,
+        ...(s.label ? { p_label: s.label } : {}),
+      });
+      return added(data, error);
+    },
+    deleteSlot: async (id) => {
+      const { error } = await supabase.rpc("delete_artisan_blocked_slot", { p_id: id });
+      return { error: error ? rpcError(error) : null };
+    },
+  });
 }
 
 /** F-44 : crée le lien d'abonnement .ics, ou le remplace (l'ancien cesse de fonctionner). */

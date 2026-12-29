@@ -2,9 +2,13 @@
 
 import {
   AGENDA_VIEWS,
+  absenceOn,
   addressWithPlace,
+  blockDays,
   dayRoutes,
   firstFreeStart,
+  freeUpDays,
+  isEmptyChange,
   minutesToTime,
   movedItem,
   nextAgendaItem,
@@ -14,11 +18,20 @@ import {
   type AgendaMove,
   type AgendaView,
   type AvailabilityStatus,
+  type DayPart,
+  type DaysOffChange,
   type HoursRange,
   type Route as TravelRoute,
   type WorksSource,
 } from "@menao/core";
-import { ChevronLeft, ChevronRight, Plus, Search, SlidersHorizontal } from "lucide-react";
+import {
+  CalendarOff,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Search,
+  SlidersHorizontal,
+} from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -37,8 +50,9 @@ import type {
   AgendaPoint,
   AgendaTeam,
 } from "@/lib/artisan/agenda";
-import { moveAgendaItem } from "@/lib/artisan/agenda-board-actions";
+import { moveAgendaItem, saveDaysOff } from "@/lib/artisan/agenda-board-actions";
 import { formatDayLong, formatMonthName, formatWeekdayDayMonth } from "@/lib/format";
+import { DaysOffBar } from "./days-off-bar";
 import type { NextUp } from "./item-card";
 import { ItemEditor, type CheckedDays, type EditorOpen } from "./item-editor";
 import { ItemPanel } from "./item-panel";
@@ -178,6 +192,10 @@ export function AgendaBoard({
   useEffect(() => {
     if (slotsFor) slotsRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [slotsFor]);
+  // Jours choisis dans la vue Mois pour les bloquer ou les libérer (F-469) ; null : on consulte.
+  const [pickedDays, setPicked] = useState<string[] | null>(null);
+  const [savingDays, setSavingDays] = useState(false);
+  const picked = view === "mois" && editable ? pickedDays : null;
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   // Déplacements affichés tout de suite, sans attendre l'enregistrement (ADR 0405) ; oubliés dès
@@ -274,6 +292,58 @@ export function AgendaBoard({
   // « Bloquer un créneau » du bouton « + » (F-454).
   useArrival("ajouter", () => openNew(newDay, undefined, "creneau"));
 
+  /** Enregistre des jours bloqués ou libérés, avec « Annuler ». */
+  async function changeDays(change: DaysOffChange, text: string) {
+    if (savingDays || isEmptyChange(change)) return;
+    setError(null);
+    setSavingDays(true);
+    const result = await saveDaysOff(change).catch(() => ({
+      error: fr.errors.generic,
+      undo: null,
+    }));
+    setSavingDays(false);
+    onChanged?.();
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    setPicked(null);
+    const { undo } = result;
+    setToast({
+      text,
+      undo: undo
+        ? async () => {
+            const back = await saveDaysOff(undo).catch(() => ({ error: fr.errors.generic }));
+            onChanged?.();
+            if (back.error) setError(back.error);
+            else setToast({ text: tb.daysOff.undone });
+          }
+        : undefined,
+    });
+  }
+  const freeDaysOff = (chosenDays: readonly string[]) => {
+    const absent = chosenDays.filter((d) => absenceOn(absences, d));
+    void changeDays(freeUpDays({ days: absent, absences, today }), tb.daysOff.freed(absent.length));
+  };
+  const blockDaysOff = (part: DayPart, label: string) => {
+    const free = (picked ?? []).filter((d) => !absenceOn(absences, d));
+    void changeDays(
+      blockDays({ days: free, part, label, absences, hours }),
+      tb.daysOff.blocked[part](free.length),
+    );
+  };
+  const daysOffBar = picked && (
+    <DaysOffBar
+      days={picked}
+      absences={absences}
+      items={items}
+      busy={savingDays}
+      onBlock={blockDaysOff}
+      onFree={() => freeDaysOff(picked)}
+      onClose={() => setPicked(null)}
+    />
+  );
+
   // Clavier : T (aujourd'hui), N (ajouter), ← → (période).
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -283,7 +353,8 @@ export function AgendaBoard({
       if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))
         return;
       const key = event.key.toLowerCase();
-      if (key === "t") go(view, today);
+      if (key === "escape" && picked) setPicked(null);
+      else if (key === "t") go(view, today);
       else if (key === "n") openNew(newDay);
       else if (event.key === "ArrowLeft") go(view, shiftAgendaDate(view, date, -1));
       else if (event.key === "ArrowRight") go(view, shiftAgendaDate(view, date, 1));
@@ -402,6 +473,17 @@ export function AgendaBoard({
                   />
                 )}
               </Link>
+            )}
+            {view === "mois" && editable && (
+              <button
+                type="button"
+                aria-pressed={picked !== null}
+                onClick={() => setPicked(picked ? null : [])}
+                className={`${iconButton.replace("size-11", "h-11")} gap-2 px-4 text-[0.9375rem] font-semibold aria-pressed:border-primary aria-pressed:bg-primary-softer aria-pressed:text-primary-strong max-xl:hidden`}
+              >
+                <CalendarOff aria-hidden="true" className="size-5" />
+                {tb.daysOff.start}
+              </button>
             )}
             {editable && (
               <button
@@ -560,13 +642,20 @@ export function AgendaBoard({
                 onMoveDay={onMoveDay}
               />
             ) : (
-              <MonthGrid
-                date={date}
-                today={today}
-                items={visible}
-                absences={absences}
-                hrefFor={(d) => hrefFor("semaine", d)}
-              />
+              <>
+                <MonthGrid
+                  date={date}
+                  today={today}
+                  items={visible}
+                  absences={absences}
+                  hrefFor={(d) => hrefFor("semaine", d)}
+                  picked={picked}
+                  onPick={editable ? setPicked : null}
+                />
+                {wide && daysOffBar && (
+                  <div className="sticky bottom-4 z-10 mt-4">{daysOffBar}</div>
+                )}
+              </>
             )}
           </div>
         )}
@@ -589,6 +678,10 @@ export function AgendaBoard({
                 items={visible}
                 hours={hours}
                 absences={absences}
+                picked={picked}
+                onPick={editable ? setPicked : null}
+                onFree={freeDaysOff}
+                bar={daysOffBar}
               />
             )}
           </div>

@@ -1,8 +1,12 @@
 import {
+  absenceOn,
   addDays,
+  blockDays,
   dayHours,
   dayRoutes,
   firstFreeStart,
+  freeUpDays,
+  isEmptyChange,
   minutesToTime,
   mondayOf,
   monthWeeks,
@@ -12,7 +16,10 @@ import {
   searchAgenda,
   shiftMonth,
   teamCan,
+  togglePickedDay,
   worksToDate,
+  type DayPart,
+  type DaysOffChange,
   type Route,
 } from "@menao/core";
 import { router, useFocusEffect } from "expo-router";
@@ -45,6 +52,7 @@ import {
   type AgendaChantierInfo,
   type AgendaEntry,
 } from "@/lib/pro-agenda";
+import { saveDaysOff } from "@/lib/pro-availability";
 import { loadArtisanChantiers } from "@/lib/pro-chantiers";
 import { useTeamPosition } from "@/lib/team";
 import { useFocusData } from "@/lib/use-focus-data";
@@ -52,6 +60,7 @@ import { Notice, Skeleton, Tappable, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 import { useInTab } from "@/ui/top-edge";
 import { OfflineBanner } from "./agenda-kit";
+import { DaysOffBar } from "./days-off-bar";
 import { ItemCard, capitalize, type NextUp } from "./item-card";
 import { ItemSheet } from "./item-sheet";
 import { whereOf } from "./look";
@@ -102,6 +111,9 @@ export function AgendaApp({
   const [query, setQuery] = useState<string | null>(null);
   // Visite annulée avec « Proposer d'autres créneaux » : conversation du chantier (lot 6).
   const [slotsFor, setSlotsFor] = useState<string | null>(null);
+  // Jours choisis dans le mois pour les bloquer ou les libérer (F-469) ; null : on consulte.
+  const [pickedDays, setPicked] = useState<string[] | null>(null);
+  const [savingDays, setSavingDays] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
   const inTab = useInTab();
   const position = useTeamPosition();
@@ -155,6 +167,7 @@ export function AgendaApp({
   const toTop = () => scroll.current?.scrollTo({ y: 0, animated: false });
   function show(next: AppView, day: string) {
     setView(next);
+    setPicked(null);
     setDate(day);
     setWeeks(FEED_START);
     toTop();
@@ -234,6 +247,42 @@ export function AgendaApp({
     void reloadChantiers();
     void reloadChoices();
   }
+
+  const picked = view === "mois" && canEdit ? pickedDays : null;
+  /** Enregistre des jours bloqués ou libérés, avec « Annuler ». */
+  async function changeDays(change: DaysOffChange, text: string) {
+    if (savingDays || isEmptyChange(change)) return;
+    setSavingDays(true);
+    const failed = { error: fr.errors.generic, undo: null };
+    const { error, undo } = await saveDaysOff(change).catch(() => failed);
+    setSavingDays(false);
+    changed();
+    if (error || !undo) {
+      toast.error(error ?? fr.errors.generic);
+      return;
+    }
+    setPicked(null);
+    toast.undo(text, tb.daysOff.undo, () => {
+      void saveDaysOff(undo)
+        .catch(() => failed)
+        .then((back) => {
+          changed();
+          if (back.error) toast.error(back.error);
+          else toast.success(tb.daysOff.undone);
+        });
+    });
+  }
+  const freeDaysOff = (chosen: readonly string[]) => {
+    const absent = chosen.filter((d) => absenceOn(absences, d));
+    void changeDays(freeUpDays({ days: absent, absences, today }), tb.daysOff.freed(absent.length));
+  };
+  const blockDaysOff = (part: DayPart, label: string) => {
+    const free = (picked ?? []).filter((d) => !absenceOn(absences, d));
+    void changeDays(
+      blockDays({ days: free, part, label, absences, hours }),
+      tb.daysOff.blocked[part](free.length),
+    );
+  };
 
   const row = {
     today,
@@ -375,7 +424,12 @@ export function AgendaApp({
             <>
               {view === "mois" ? (
                 <View style={styles.monthRow}>
-                  <Text role="heading" style={styles.monthTitle}>
+                  <Text
+                    role="heading"
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    style={styles.monthTitle}
+                  >
                     {capitalize(formatMonthName(date.slice(0, 7)))} {date.slice(0, 4)}
                   </Text>
                   {date.slice(0, 7) !== today.slice(0, 7) ? (
@@ -420,8 +474,28 @@ export function AgendaApp({
                     loaded={covers(date)}
                     onSelect={(d) => {
                       haptic.select();
-                      setDate(d);
+                      if (picked) setPicked(togglePickedDay(picked, d));
+                      else setDate(d);
                     }}
+                    picked={picked}
+                    onBlock={(d) => {
+                      haptic.select();
+                      setPicked([d]);
+                    }}
+                    onFree={(d) => freeDaysOff([d])}
+                    bar={
+                      picked ? (
+                        <DaysOffBar
+                          days={picked}
+                          absences={absences}
+                          items={items}
+                          busy={savingDays}
+                          onBlock={blockDaysOff}
+                          onFree={() => freeDaysOff(picked)}
+                          onClose={() => setPicked(null)}
+                        />
+                      ) : null
+                    }
                     {...row}
                   />
                 )
