@@ -1,6 +1,12 @@
 "use server";
 
-import { VISIT_CANCEL_REASONS, isValidDate, type AgendaMove } from "@menao/core";
+import {
+  VISIT_CANCEL_REASONS,
+  applyDaysOff,
+  isValidDate,
+  type AgendaMove,
+  type DaysOffChange,
+} from "@menao/core";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
@@ -295,4 +301,64 @@ export async function cancelAgendaVisit(
     p_reason: reason,
   });
   return error ? rpcError(error) : done();
+}
+
+const day = z.string().refine(isValidDate);
+const time = z.string().regex(TIME);
+const motif = z.string().max(80).nullish();
+const absence = z.object({ startsOn: day, endsOn: day, label: motif });
+const slot = z.object({
+  date: day,
+  start: time,
+  end: time,
+  label: motif.transform((l) => l ?? null),
+});
+const daysOffSchema = z.object({
+  removeAbsences: z.array(absence.extend({ id: uuid })).max(40),
+  addAbsences: z.array(absence).max(200),
+  removeSlots: z.array(slot.extend({ id: uuid })).max(200),
+  addSlots: z.array(slot).max(200),
+});
+
+/**
+ * Jours rendus indisponibles ou disponibles depuis la vue Mois (F-469, ADR 0632), et leur
+ * annulation. Tout ou rien ; `undo` : le changement inverse.
+ */
+export async function saveDaysOff(
+  input: DaysOffChange,
+): Promise<{ error: string | null; undo: DaysOffChange | null }> {
+  const parsed = daysOffSchema.safeParse(input);
+  if (!parsed.success) return { error: fr.errors.generic, undo: null };
+  const { supabase } = await requireArtisan();
+  const added = (id: string | null, error: { code?: string; message: string } | null) =>
+    error || !id ? { error: (error && rpcError(error).error) || fr.errors.generic } : { id };
+  const { error, undo } = await applyDaysOff(parsed.data, {
+    addAbsence: async (a) => {
+      const { data, error: e } = await supabase.rpc("add_artisan_absence", {
+        p_starts_on: a.startsOn,
+        p_ends_on: a.endsOn,
+        ...(a.label ? { p_label: a.label } : {}),
+      });
+      return added(data, e);
+    },
+    deleteAbsence: async (id) => {
+      const { error: e } = await supabase.rpc("delete_artisan_absence", { p_id: id });
+      return e ? rpcError(e) : ok;
+    },
+    addSlot: async (s) => {
+      const { data, error: e } = await supabase.rpc("save_artisan_blocked_slot", {
+        p_date: s.date,
+        p_start: s.start,
+        p_end: s.end,
+        ...(s.label ? { p_label: s.label } : {}),
+      });
+      return added(data, e);
+    },
+    deleteSlot: async (id) => {
+      const { error: e } = await supabase.rpc("delete_artisan_blocked_slot", { p_id: id });
+      return e ? rpcError(e) : ok;
+    },
+  });
+  done();
+  return { error, undo: error ? null : undo };
 }

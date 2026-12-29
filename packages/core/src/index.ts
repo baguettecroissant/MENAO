@@ -167,6 +167,7 @@ export * from "./secretary-rules";
 export * from "./secretary-setup";
 export * from "./secretary-client";
 export * from "./agenda-day";
+export * from "./agenda-days-off";
 export * from "./agenda-entry";
 export * from "./agenda-month";
 export * from "./agenda-planning";
