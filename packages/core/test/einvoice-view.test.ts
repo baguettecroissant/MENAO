@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  einvoiceAttention,
   einvoiceBlockState,
   einvoiceInviteBanner,
   einvoiceSyncOnOpen,
@@ -137,5 +138,29 @@ describe("ereportingBlockState (lot 121)", () => {
       reportedTransactionsThisMonth: 9,
       reportsInCorrection: 0,
     });
+  });
+});
+
+describe("einvoiceAttention (F-455)", () => {
+  const view = (patch: Record<string, unknown>) => {
+    const parsed = parseEInvoiceConnection({ ...base, ...patch });
+    if (!parsed) throw new Error("réponse illisible");
+    return parsed;
+  };
+  it("rien à dire tant que l'entreprise n'est pas reliée", () => {
+    expect(einvoiceAttention(view({}), "2026-12-29")).toBeNull();
+    expect(einvoiceAttention(view({ status: "en_cours" }), "2026-12-29")).toBeNull();
+  });
+  it("e-mail de transfert à confirmer", () => {
+    expect(einvoiceAttention(view({ status: "transfert" }), "2026-12-29")).toBe("transfert");
+  });
+  it("question sans réponse, puis déclaration en correction", () => {
+    expect(einvoiceAttention(view({ status: "reliee" }), "2026-12-29")).toBe("question");
+    const menao = { status: "reliee", ereporting_by: "menao", ereporting_since: "2026-12-18" };
+    expect(einvoiceAttention(view(menao), "2027-10-01")).toBeNull();
+    const correction = view({ ...menao, reports_in_correction: 1 });
+    expect(einvoiceAttention(correction, "2027-10-01")).toBe("correction");
+    // Avant l'obligation, rien n'est encore déclaré.
+    expect(einvoiceAttention(correction, "2026-12-29")).toBeNull();
   });
 });

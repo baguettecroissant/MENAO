@@ -7193,6 +7193,12 @@ export const fr = {
           refusee: "Non validée",
           a_reconnecter: "À reconnecter",
         },
+        // Ce qui attend une réponse à l'intérieur, dit dans le résumé de la ligne.
+        attention: {
+          transfert: "e-mail de SUPER PDP à confirmer",
+          question: "dites qui déclare vos ventes",
+          correction: "une déclaration en correction",
+        },
         soon: "Bientôt, vos factures fournisseurs arriveront seules dans Dépenses, par la plateforme agréée SUPER PDP.",
         points: [
           {
@@ -8217,7 +8223,7 @@ export const fr = {
         `Chantier clôturé le ${date} : solde ${deMot(amount)} reçu, facture de solde émise.`,
       reviewTitle: (client: string) => `Avis ${deMot(client)}`,
       reviewPending: (client: string) =>
-        `${client} a été invité à donner son avis sur votre intervention. Il sera publié sur votre fiche MENAO.`,
+        `${client} a reçu une invitation à donner son avis sur votre intervention. Il sera publié sur votre fiche MENAO.`,
       reviewHidden: (reason: string) => `Avis masqué par l'équipe MENAO : ${reason}`,
       replyLabel: "Votre réponse publique",
       replyHint: "Une seule réponse possible, visible sur votre fiche MENAO sous l'avis.",
@@ -13640,6 +13646,7 @@ export const fr = {
         money: "Argent",
         moneyOf: (paid: string, total: string) => `${paid} encaissés sur ${total}`,
         startDue: "démarrage à encaisser",
+        onsiteWait: (date: string) => `pas de paiement avant le ${date} inclus`,
         documents: "Devis, factures, avenants",
         invoices: (n: number) => (n === 1 ? "1 facture" : `${n} factures`),
         amendments: (n: number) => (n === 1 ? "1 avenant" : `${n} avenants`),

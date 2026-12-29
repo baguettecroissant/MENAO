@@ -78,7 +78,7 @@ import { QuoteSourcesSheet } from "@/components/pro/quote-sources-sheet";
 import { SheetCard } from "@/components/pro/sheet-kit";
 import { withTeamPermission } from "@/components/team-gate";
 import { fr } from "@/i18n/fr";
-import { formatCents, formatVatRate } from "@/lib/format";
+import { formatCents, formatDayAndTime, formatVatRate } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
 import type { LineCost } from "@/lib/library";
 import { useQuoteShelf } from "@/lib/menao-catalogue";
@@ -164,7 +164,7 @@ const readAt = new WeakMap<QuoteDraft, number>();
 
 /** Création ou modification du devis (F-19), une fois le brouillon chargé. */
 function QuoteEditorScreen() {
-  const { id, dicter } = useLocalSearchParams<{ id: string; dicter?: string }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const load = useCallback(async () => {
     const startedAt = Date.now();
     const draft = await loadQuoteDraft(id);
@@ -181,7 +181,7 @@ function QuoteEditorScreen() {
       </FicheScreen>
     );
   }
-  return <FreshQuoteEditor chantierId={id} draft={draft} dictate={dicter === "1"} />;
+  return <FreshQuoteEditor chantierId={id} draft={draft} />;
 }
 
 /** Ce que l'éditeur montre, `busy` : quelque chose y est en train d'être saisi ou envoyé. */
@@ -192,15 +192,7 @@ type EditorState = { busy: boolean; content: string; storedAt: number };
  * repart de ces lignes-là dès qu'il est libre, au lieu de les réécrire avec les siennes. Rien de
  * saisi n'est effacé.
  */
-function FreshQuoteEditor({
-  chantierId,
-  draft,
-  dictate,
-}: {
-  chantierId: string;
-  draft: QuoteDraft;
-  dictate: boolean;
-}) {
+function FreshQuoteEditor({ chantierId, draft }: { chantierId: string; draft: QuoteDraft }) {
   const [shown, setShown] = useState({ draft, version: 0 });
   const [editor, setEditor] = useState<EditorState>(() => ({
     busy: false,
@@ -222,7 +214,6 @@ function FreshQuoteEditor({
       key={shown.version}
       chantierId={chantierId}
       draft={draft}
-      dictate={dictate && shown.version === 0}
       onStateChange={setEditor}
     />
   );
@@ -251,13 +242,10 @@ type Sheet =
 function QuoteEditor({
   chantierId,
   draft,
-  dictate,
   onStateChange,
 }: {
   chantierId: string;
   draft: QuoteDraft;
-  /** « Dicter un devis » du bouton central (lot 101) : la dictée s'ouvre d'emblée. */
-  dictate: boolean;
   onStateChange: (state: EditorState) => void;
 }) {
   const navigation = useNavigation();
@@ -269,7 +257,7 @@ function QuoteEditor({
   const [sheet, setSheet] = useState<Sheet | null>(null);
   /** « Ranger » : l'ordre des lignes se change sur un écran à part. */
   const [arranging, setArranging] = useState(false);
-  const [dictating, setDictating] = useState(dictate);
+  const [dictating, setDictating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   // Devis avec Manon (ADR 0235) : lignes de l'appel en cours, remplacées à chaque proposition ;
@@ -353,6 +341,9 @@ function QuoteEditor({
     : forgottenLines(plain, past).filter((f) => !dismissed.has(f.line.designation));
   const blocking = blockingDraftLines(lines);
   const reviewing = lines.filter(toReview);
+  // Lignes de MENAO encore là : « Tout effacer » reste possible, même une fois validées.
+  const canClear = !example && autoBanner && lines.some((l) => l.origin);
+  const visit = draft.appointmentAt ? formatDayAndTime(draft.appointmentAt) : null;
   const rates = allowedVatRates(draft.assujettiTva);
   // Taux d'une nouvelle ligne : la TVA du devis (ou 0 % en franchise).
   const defaultVat = rates.includes(quoteVat) ? quoteVat : (rates.at(-1) ?? 0);
@@ -771,7 +762,12 @@ function QuoteEditor({
         </View>
       }
     >
-      <QuoteHead title={draft.chantierTitle ?? t.title} who={draft.clientLine} />
+      <QuoteHead
+        title={draft.chantierTitle ?? t.title}
+        who={[draft.clientLine, visit ? t.visit(visit.day, visit.time) : null]
+          .filter(Boolean)
+          .join(" · ")}
+      />
       <QuoteSteps current="lines" />
       {pendingAuto && !example ? (
         <Pending
@@ -824,10 +820,12 @@ function QuoteEditor({
                 onPress={validateAll}
               />
             </View>
-            {autoBanner && lines.some((l) => l.origin) ? (
+            {canClear ? (
               <FicheLink icon={Trash2} label={td.clear} onPress={clearAutoDraft} />
             ) : null}
           </View>
+        ) : canClear ? (
+          <FicheLink icon={Trash2} label={td.clear} onPress={clearAutoDraft} />
         ) : null}
         {lines.length === 0 ? <Text style={styles.empty}>{t.emptyLines}</Text> : null}
         {lines.map((line, index) => {

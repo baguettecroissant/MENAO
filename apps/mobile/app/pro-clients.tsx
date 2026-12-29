@@ -87,6 +87,7 @@ function ClientsScreen() {
     <>
       <ClientList
         title={bar}
+        forQuote={!ajouter}
         carnet={carnet}
         onRefresh={reload}
         onPick={(c) =>
@@ -120,8 +121,11 @@ function ClientList({
   onPick,
   onNew,
   title,
+  forQuote,
 }: {
   title: string;
+  /** « Pour qui ? » : la liste sert à commencer un devis, pas à ranger son carnet. */
+  forQuote: boolean;
   carnet: Carnet;
   onRefresh: () => Promise<unknown>;
   onPick: (c: CarnetClient) => void;
@@ -135,9 +139,11 @@ function ClientList({
   const typed = shown.length === 0 ? query : "";
   return (
     <FicheScreen title={title} onRefresh={onRefresh}>
-      <Text role="heading" style={styles.title}>
-        {t.forWho}
-      </Text>
+      {forQuote ? (
+        <Text role="heading" style={styles.title}>
+          {t.forWho}
+        </Text>
+      ) : null}
       <ListSearch value={query} onChangeText={setQuery} placeholder={t.search} />
       <FoldGroup>
         <FoldRow

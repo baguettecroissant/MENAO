@@ -2384,7 +2384,6 @@ const texts = {
     stepsLabel: "Avancement du chantier",
     yourArtisan: "Votre artisan",
     yourClient: "Votre client",
-    depositReceived: "Acompte reçu",
     verified: "Artisan vérifié par MENAO",
     call: "Appeler",
     startPlanned: (date: string) => `Démarrage prévu le ${date}`,
@@ -2417,8 +2416,6 @@ const texts = {
         `Le suivi de chantier débutera dès ${queMot(artisan)} commencera les travaux.`,
       clientEmpty: (artisan: string) =>
         `Les photos et messages du chantier laissés par ${artisan} seront affichés ici.`,
-      artisanIntro: (client: string) =>
-        `Ajoutez des photos et des messages pour ${queMot(client)} puisse suivre son chantier.`,
       artisanLocked:
         "Vous pourrez ajouter des photos et des messages sur ce chantier une fois celui-ci en cours.",
       photosTitle: "Photos du chantier",
@@ -3557,7 +3554,6 @@ const texts = {
     cancelReason: "Message pour le client (facultatif)",
     cancelConfirm: "Annuler le chantier",
     cancelled: (date: string) => `Chantier annulé le ${date}.`,
-    writeClient: "Écrire au client",
     // Bandeau de la vue d'un rendez-vous planifié (maquette « Vue d'un rendez-vous »).
     bandTitle: "Informations du rendez-vous",
     place: "Lieu du rendez-vous",
@@ -3671,6 +3667,7 @@ const texts = {
     statusSaved: "Enregistré",
     save: "Enregistrer",
     generate: "Voir le devis",
+    visit: (day: string, time: string) => `visite du ${day} à ${time}`,
     lines: "Lignes du devis",
     lineCount: (n: number) => (n <= 1 ? `${n} ligne` : `${n} lignes`),
     emptyLines: "Votre devis est vide. Dictez vos lignes, MENAO les écrit.",
@@ -4108,6 +4105,8 @@ const texts = {
       money: "Argent",
       moneyOf: (paid: string, total: string) => `${paid} encaissés sur ${total}`,
       startDue: "démarrage à encaisser",
+      onsiteWait: (date: string) => `pas de paiement avant le ${date} inclus`,
+      quoteLink: "lien du devis à envoyer",
       documents: "Devis, factures, avenants",
       amendmentsOnly: "Avenants",
       invoices: (n: number) => (n === 1 ? "1 facture" : `${n} factures`),
@@ -4154,7 +4153,7 @@ const texts = {
     messageSent: "Publié dans le suivi du chantier.",
     finish: "Déclarer le chantier terminé",
     finishDone: (client: string) =>
-      `Chantier déclaré terminé : ${client} est invité à réceptionner.`,
+      `Chantier déclaré terminé : ${client} reçoit l'invitation à réceptionner.`,
     finishTitle: "Ce chantier est-il terminé ?",
     finishIntro: (client: string) =>
       `En déclarant ce chantier comme terminé, ${client} recevra une notification l'invitant à réceptionner les travaux.`,
@@ -4187,7 +4186,7 @@ const texts = {
     closed: (date: string, amount: string) =>
       `Chantier clôturé le ${date} : solde ${deMot(amount)} reçu, facture de solde émise.`,
     reviewPending: (client: string) =>
-      `${client} a été invité à donner son avis sur votre intervention. Il sera publié sur votre fiche MENAO.`,
+      `${client} a reçu une invitation à donner son avis sur votre intervention. Il sera publié sur votre fiche MENAO.`,
     reviewTitle: (client: string) => `Avis ${deMot(client)}`,
     reviewHidden: (reason: string) => `Avis masqué par l'équipe MENAO : ${reason}`,
     replyLabel: "Votre réponse publique",
@@ -6052,7 +6051,6 @@ const texts = {
   // Lot 112 F1 (F-295, ADR 0488) : avenant au devis signé, comme sur le site.
   proAmendment: {
     open: "Avenant",
-    cardTitle: "Avenants",
     title: "Avenant",
     newTitle: "Nouvel avenant",
     number: (n: number) => `Avenant n° ${n}`,
@@ -7213,7 +7211,8 @@ const texts = {
       hidden: "Pour apparaître dans les recherches, il reste :",
       missing: {
         validation: "la validation de votre dossier par l'équipe MENAO",
-        abonnement: "un abonnement actif (« Ma formule »)",
+        // Règles d'Apple (ADR 0124) : ni « abonnement », ni lien, ni prix dans l'appli.
+        abonnement: "la fin de votre inscription (marche à suivre reçue par e-mail)",
         paiements: "un compte de paiement actif (« Paiement en ligne »)",
       },
       masked: "Les particuliers ne la trouvent pas pour l'instant.",
@@ -7299,6 +7298,12 @@ const texts = {
         ailleurs: "Reçoit ailleurs",
         refusee: "Non validée",
         a_reconnecter: "À reconnecter",
+      },
+      // Ce qui attend une réponse à l'intérieur, dit dans le résumé de la ligne.
+      attention: {
+        transfert: "e-mail de SUPER PDP à confirmer",
+        question: "dites qui déclare vos ventes",
+        correction: "une déclaration en correction",
       },
       soon: "Bientôt, vos factures fournisseurs arriveront seules dans Dépenses, par la plateforme agréée SUPER PDP.",
       points: [

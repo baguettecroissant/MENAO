@@ -1,4 +1,5 @@
 import {
+  einvoiceAttention,
   einvoiceBlockState,
   ereportingBlockState,
   parisToday,
@@ -60,7 +61,9 @@ export function CompanyEInvoice({
   }, [retour, reload]);
 
   const state = einvoiceBlockState(einvoice);
-  const alertTone = ALERT_TONE[state];
+  const attention = einvoiceAttention(einvoice, parisToday());
+  // « Garder l'autre » choisi : plus rien n'attend.
+  const alertTone = state === "ailleurs" && einvoice.keepElsewhere ? undefined : ALERT_TONE[state];
   // Retour par le lien de l'appli avec un autre SIREN que celui de la fiche : rien n'est relié.
   const shownError =
     error ?? (retour === "facture_electronique_siren" ? t.errors.other_siren : null);
@@ -228,7 +231,9 @@ export function CompanyEInvoice({
     <Fold
       icon={Plug}
       title={t.title}
-      {...(alertTone ? { alert: t.badges[state], alertTone } : { detail: t.badges[state] })}
+      {...(alertTone
+        ? { alert: t.badges[state], alertTone }
+        : { detail: t.badges[state], alert: attention && t.attention[attention] })}
       open={retour?.startsWith("facture_electronique") ?? false}
     >
       {body}

@@ -32,23 +32,28 @@ import { fr } from "@/i18n/fr";
 const l = fr.proSheet.lines;
 
 /** Le client : ses coordonnées, ou le lien du devis pour un client du carnet. */
-export const clientLine = (c: ArtisanChantierDetail, example: boolean) => (
-  <Fold
-    key="client"
-    icon={UserRound}
-    visual={clientPhoto(c)}
-    title={clientNameOf(c)}
-    detail={placeOf(c) || null}
-    // Client du carnet, devis envoyé : le lien à lui transmettre est là, ligne ouverte.
-    open={c.origin === "client" && c.chantier.status === "devis_envoye"}
-  >
-    {c.origin === "client" ? (
-      <ClientChantierCard c={c} example={example} />
-    ) : (
-      <RequestContact detail={c} person={false} />
-    )}
-  </Fold>
-);
+export const clientLine = (c: ArtisanChantierDetail, example: boolean) => {
+  // Client du carnet, devis envoyé : le lien à lui transmettre est là, ligne ouverte.
+  const sent = c.origin === "client" && c.chantier.status === "devis_envoye";
+  return (
+    <Fold
+      key="client"
+      icon={UserRound}
+      visual={clientPhoto(c)}
+      title={clientNameOf(c)}
+      detail={placeOf(c) || null}
+      // Sans e-mail, personne d'autre que l'artisan ne lui envoie le lien.
+      alert={sent && !example && c.liens && !c.client.email ? l.quoteLink : null}
+      open={sent}
+    >
+      {c.origin === "client" ? (
+        <ClientChantierCard c={c} example={example} />
+      ) : (
+        <RequestContact detail={c} person={false} />
+      )}
+    </Fold>
+  );
+};
 
 /** « Équipe sur ce chantier » pour le patron ou le chef ; rien sans membre. */
 export const teamLine = (

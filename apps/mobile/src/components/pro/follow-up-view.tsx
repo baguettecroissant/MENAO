@@ -74,6 +74,7 @@ import {
   formatCents,
   formatDateNumeric,
   formatDayAndTime,
+  formatDayMonth,
   formatDayNear,
   formatEuros,
   formatTime,
@@ -484,7 +485,13 @@ export function FollowUpView({
             icon={Wallet}
             title={st.lines.money}
             detail={st.lines.moneyOf(formatEuros(paidCents), formatEuros(totalCents))}
-            alert={startDue ? st.lines.startDue : null}
+            alert={
+              onsiteWait && onsiteUntil
+                ? st.lines.onsiteWait(formatDayMonth(onsiteUntil))
+                : startDue
+                  ? st.lines.startDue
+                  : null
+            }
             open={startDue || onsiteWait}
           >
             <ChantierMoney
@@ -546,16 +553,16 @@ export function FollowUpView({
           >
             {rights.money ? (
               <ExampleLock locked={example}>
-                <DocumentLines documents={f.documents} />
+                {/* Un avenant a sa ligne dessous, avec son PDF : il ne se lit pas deux fois. */}
+                <DocumentLines
+                  documents={f.documents.filter(
+                    (d) => d.kind !== "avenant" || !amendments.some((a) => a.id === d.id),
+                  )}
+                />
               </ExampleLock>
             ) : null}
             {hasAmendments ? (
-              <AmendmentLines
-                chantierId={id}
-                status={status}
-                // Le patron lit déjà les avenants signés parmi les documents.
-                list={rights.money ? amendments.filter((a) => a.status !== "signe") : amendments}
-              />
+              <AmendmentLines chantierId={id} status={status} list={amendments} />
             ) : null}
           </Fold>
         ) : null}

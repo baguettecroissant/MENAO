@@ -22,7 +22,14 @@ const p = fr.proCompanyPage.papers;
 function MyDocumentsScreen() {
   const [data, reload] = useFocusData(loadMyDocuments);
   if (data === undefined) return <FicheSkeleton />;
-  if (data?.papers) {
+  if (data === null) {
+    return (
+      <FicheScreen title={t.title} onRefresh={reload}>
+        <Notice tone="error">{t.error}</Notice>
+      </FicheScreen>
+    );
+  }
+  if (data.papers) {
     return (
       <FicheScreen title={p.pageTitle} onRefresh={reload}>
         <CompanyPapersList papers={data.papers} />
@@ -31,13 +38,9 @@ function MyDocumentsScreen() {
     );
   }
   return (
-    <FicheScreen right={<SignupHelpButton />}>
+    <FicheScreen right={<SignupHelpButton />} onRefresh={reload}>
       <PageHead title={t.title} lead={t.signupLead} />
-      {data === null ? (
-        <Notice tone="error">{t.error}</Notice>
-      ) : (
-        <DocumentList rows={data.rows} validated={false} />
-      )}
+      <DocumentList rows={data.rows} validated={false} />
       <PrivacyNote text={d.privacy} />
     </FicheScreen>
   );

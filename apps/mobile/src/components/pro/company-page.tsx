@@ -122,6 +122,9 @@ function CompanyContent({
         </View>
       </Animated.View>
 
+      {/* Résumés illisibles : le dire, plutôt que des lignes qui manquent sans raison. */}
+      {patron && !example && !lines?.einvoice ? <Notice tone="error">{t.loadError}</Notice> : null}
+
       {can("dossier") && renewal ? (
         <Animated.View entering={enter(1)}>
           <RenewalAlert renewal={renewal} href={link(documentHref(renewal.type))} />
@@ -147,18 +150,20 @@ function CompanyContent({
             ) : null}
             {patron && lines ? <CompanyIban iban={lines.iban} onSaved={onChanged} /> : null}
             {/* « TVA et mentions des factures » (lot 118, ADR 0502) : le responsable l'enregistre. */}
-            {patron && lines?.vat ? (
+            {patron && (lines?.vat || !example) ? (
               <Row
                 icon={Percent}
                 title={t.money.vat}
-                {...(lines.vat.pending
-                  ? { alert: t.money.vatToConfirm }
-                  : {
-                      detail: t.money.vatValue(
-                        fr.proVat.regimes[lines.vat.regime].label,
-                        lines.vat.regime === "franchise" ? null : lines.vat.debits,
-                      ),
-                    })}
+                {...(!lines?.vat
+                  ? null
+                  : lines.vat.pending
+                    ? { alert: t.money.vatToConfirm }
+                    : {
+                        detail: t.money.vatValue(
+                          fr.proVat.regimes[lines.vat.regime].label,
+                          lines.vat.regime === "franchise" ? null : lines.vat.debits,
+                        ),
+                      })}
                 href={link("/pro-tva")}
               />
             ) : null}
@@ -377,9 +382,8 @@ function Papers({ hub, link }: { hub: ProfileHub; link: (href: Href) => Href | n
 /** Pièce qui attend un geste. */
 function documentSummary(doc: CompanyDocumentLine): LineSummary {
   const p = t.papers;
-  if (doc.state === "ok" && doc.replacement === "refuse") {
-    return { alert: p.replacement.refuse, alertTone: "danger" };
-  }
+  // Un renouvellement refusé passe avant l'échéance : c'est lui qu'il faut redéposer.
+  if (doc.replacement === "refuse") return { alert: p.replacement.refuse, alertTone: "danger" };
   switch (doc.state) {
     case "renew":
       return { alert: p.expiresIn(doc.daysLeft ?? -1) };

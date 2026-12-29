@@ -3,7 +3,7 @@ import { router, type Href } from "expo-router";
 import { Award, Camera, ChevronRight, FileWarning } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { DeadlineRing, STAGE_TONES, Thumb } from "@/components/pro/live-kit";
+import { DeadlineRing, STAGE_TONES, Thumb, deadlineText } from "@/components/pro/live-kit";
 import { FoldGroup, FoldRow } from "@/components/pro/fold";
 import { usePhotoNudge } from "@/components/pro/photo-nudge";
 import { AllDone, line, LineObject, type TodoLine } from "@/components/pro/todo-list";
@@ -130,7 +130,15 @@ export function TodoCard({
         }
       />
       {(all ? lines : lines.slice(0, TODO_SHOWN)).map((l, index) => {
-        const label = [l.title, l.subject, l.detail].filter(Boolean).join(", ");
+        const label = [
+          l.title,
+          l.subject,
+          l.detail,
+          // L'anneau du délai est dans le bouton : son libellé se lit avec celui de la ligne.
+          l.ring && deadlineText(l.ring.createdAt, l.ring.expiresAt),
+        ]
+          .filter(Boolean)
+          .join(", ");
         const ring = l.ring ? (
           <DeadlineRing
             createdAt={l.ring.createdAt}

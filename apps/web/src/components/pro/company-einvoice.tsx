@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  einvoiceAttention,
   einvoiceBlockState,
   ereportingBlockState,
   parisToday,
@@ -71,6 +72,9 @@ export function CompanyEInvoice({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const state = einvoiceBlockState(einvoice);
+  const attention = einvoiceAttention(einvoice, parisToday());
+  // « Garder l'autre » choisi : plus rien n'attend.
+  const tone = state === "ailleurs" && einvoice.keepElsewhere ? "" : DETAIL_TONE[state];
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: COMPANY_KEY });
@@ -280,7 +284,14 @@ export function CompanyEInvoice({
       open={notice !== null}
       icon={Plug}
       title={t.title}
-      detail={<span className={DETAIL_TONE[state]}>{t.badges[state]}</span>}
+      detail={
+        <>
+          <span className={tone}>{t.badges[state]}</span>
+          {attention && (
+            <span className="font-medium text-warning"> · {t.attention[attention]}</span>
+          )}
+        </>
+      }
     >
       {notice && (
         <Alert tone={notice === "retour" ? "success" : notice === "annule" ? "info" : "error"}>

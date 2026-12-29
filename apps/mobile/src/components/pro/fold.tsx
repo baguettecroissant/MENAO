@@ -172,6 +172,15 @@ export function Fold({
 }) {
   const [open, setOpen] = useState(openAtFirst);
   const [mounted, setMounted] = useState(openAtFirst);
+  // Ce qui doit s'ouvrir peut n'être connu qu'après : une lecture en cours, un devis envoyé depuis.
+  const [asked, setAsked] = useState(openAtFirst);
+  if (openAtFirst !== asked) {
+    setAsked(openAtFirst);
+    if (openAtFirst) {
+      setMounted(true);
+      setOpen(true);
+    }
+  }
   const box = useRef<ViewInstance>(null);
   const reveal = useReveal();
   // Ouverte tout en bas de l'écran : son contenu remonte dans la partie visible.

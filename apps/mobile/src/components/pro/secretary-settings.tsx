@@ -27,8 +27,9 @@ import {
   Play,
   Plus,
 } from "lucide-react-native";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ExampleLock } from "@/components/examples";
 import { FicheButton } from "@/components/pro/fiche-kit";
 import { Fold, FoldGroup } from "@/components/pro/fold";
 import { DateField, ToolField, ToolSwitch } from "@/components/pro/tools-kit";
@@ -64,6 +65,7 @@ export function SecretarySettingsLines({
   change,
   commit,
   onNoticeSaved,
+  locked,
 }: {
   secretary: Extract<Secretary, { included: true }>;
   values: SecretarySettings;
@@ -72,6 +74,8 @@ export function SecretarySettingsLines({
   commit: () => void;
   /** Consigne du jour enregistrée : le résumé de sa ligne se relit. */
   onNoticeSaved: () => Promise<void>;
+  /** Mode exemples : tout se lit, rien ne change. */
+  locked: boolean;
 }) {
   const [today] = useState(parisToday);
   const [spoken, setSpoken] = useState(Boolean(values.spokenName));
@@ -95,15 +99,22 @@ export function SecretarySettingsLines({
 
   return (
     <FoldGroup>
-      <Fold
+      <SettingLine
+        locked={locked}
         visual={<VoiceAvatar voice={voice} size={40} />}
         title={t.voiceTitle}
         detail={`${voice.name}, ${voice.tone}`}
       >
         <VoicePicker value={values.voice} onChange={(key) => change({ voice: key })} />
-      </Fold>
+      </SettingLine>
 
-      <Fold icon={MessageCircle} title={t.greetingTitle} detail={`« ${greeting} »`} brief>
+      <SettingLine
+        locked={locked}
+        icon={MessageCircle}
+        title={t.greetingTitle}
+        detail={`« ${greeting} »`}
+        brief
+      >
         <View style={styles.block}>
           <ToolField
             label={t.greetingLabel}
@@ -139,9 +150,10 @@ export function SecretarySettingsLines({
         ) : (
           <TextButton label={tq.spokenAsk} onPress={() => setSpoken(true)} />
         )}
-      </Fold>
+      </SettingLine>
 
-      <Fold
+      <SettingLine
+        locked={locked}
         icon={CalendarDays}
         title={tq.bookTitle}
         detail={
@@ -187,12 +199,14 @@ export function SecretarySettingsLines({
             </View>
           </>
         ) : null}
-      </Fold>
+      </SettingLine>
 
-      <Fold
+      <SettingLine
+        locked={locked}
         icon={PhoneCall}
         title={tq.callTitle(words.il)}
         detail={allowed.length > 0 ? capitalize(allowed.join(", ")) : tq.canNone}
+        alert={values.transferUrgent && phoneWrong ? t.urgentPhoneInvalid : null}
       >
         <Toggle
           name="urgence"
@@ -242,9 +256,10 @@ export function SecretarySettingsLines({
           value={values.announceClosed}
           onChange={(announceClosed) => change({ announceClosed })}
         />
-      </Fold>
+      </SettingLine>
 
-      <Fold
+      <SettingLine
+        locked={locked}
         icon={NotebookPen}
         title={t.knowTitle(words.il)}
         detail={
@@ -305,10 +320,21 @@ export function SecretarySettingsLines({
           maxLength={SECRETARY_INSTRUCTIONS_MAX}
           placeholder={t.instructionsHint}
         />
-      </Fold>
+      </SettingLine>
     </FoldGroup>
   );
 }
+
+/** Une ligne de réglages : dans les exemples, elle s'ouvre et se lit, sans rien changer. */
+const SettingLine = ({
+  locked,
+  children,
+  ...line
+}: ComponentProps<typeof Fold> & { locked: boolean }) => (
+  <Fold {...line}>
+    <ExampleLock locked={locked}>{children}</ExampleLock>
+  </Fold>
+);
 
 /** Portable des urgences : vide (la ligne branchée) ou un vrai numéro. */
 const validPhone = (phone: string) => phone.trim() === "" || phoneToE164(phone) !== null;
@@ -338,6 +364,9 @@ export function useSecretaryAutosave(
   const written = useRef<SecretarySettings | null>(null);
   const phone = useRef(loaded.urgentPhone);
   const running = useRef(false);
+  const phoneRefused = useRef(false);
+  /** Écran quitté : le résultat se dit dans le message du bas, visible partout. */
+  const left = useRef(false);
 
   async function run() {
     if (running.current) return;
@@ -357,14 +386,18 @@ export function useSecretaryAutosave(
     running.current = false;
     setSaving(false);
     setError(failure);
-    if (failure) haptic.error();
+    if (failure) {
+      if (left.current) toast.error(`${tq.notSaved}. ${failure}`);
+      else haptic.error();
+    } else if (phoneRefused.current) toast.error(t.urgentPhoneInvalid);
     else toast.success(tq.saved);
   }
 
   function push(next: SecretarySettings) {
     written.current = null;
-    // Un numéro mal écrit se signale sous son champ, sans retenir les autres réglages.
-    if (validPhone(next.urgentPhone)) phone.current = next.urgentPhone;
+    // Un numéro mal écrit se signale, sans retenir les autres réglages.
+    phoneRefused.current = !validPhone(next.urgentPhone);
+    if (!phoneRefused.current) phone.current = next.urgentPhone;
     waiting.current = { ...next, urgentPhone: phone.current };
     void run();
   }
@@ -384,7 +417,13 @@ export function useSecretaryAutosave(
       if (written.current) push(written.current);
     };
   });
-  useEffect(() => () => leave.current(), []);
+  useEffect(() => {
+    left.current = false;
+    return () => {
+      left.current = true;
+      leave.current();
+    };
+  }, []);
 
   return {
     values,
@@ -455,12 +494,31 @@ function NoticeField({
   const written = text.trim() !== "" || saved.text !== "";
   const dirty = text.trim() !== saved.text || (text.trim() !== "" && end !== saved.end);
 
+  // Écran quitté sans toucher « Enregistrer » : la consigne écrite part quand même.
+  const left = useRef(false);
+  const leave = useRef(() => {});
+  useEffect(() => {
+    leave.current = () => {
+      if (dirty && !busy) void save(text.trim(), end);
+    };
+  });
+  useEffect(() => {
+    left.current = false;
+    return () => {
+      left.current = true;
+      leave.current();
+    };
+  }, []);
+
   async function save(nextText: string, nextEnd: string) {
     setBusy(true);
     setError(null);
     const failure = await saveSecretaryNotice(nextText, nextText ? nextEnd : "");
     setBusy(false);
-    if (failure) return setError(failure);
+    if (failure) {
+      if (left.current) toast.error(`${tq.notSaved}. ${failure}`);
+      return setError(failure);
+    }
     setText(nextText);
     setEnd(nextText ? nextEnd : "");
     setSaved({ text: nextText, end: nextText ? nextEnd : "", over: false });

@@ -18,7 +18,7 @@ const { colors, font, radius, spacing } = theme;
 export function PlanningConfirm() {
   const [score, reload] = useFocusData(loadMenaoScore);
   const [pending, setPending] = useState(false);
-  if (!score) return null;
+  if (score === undefined) return null;
 
   async function confirm() {
     setPending(true);
@@ -49,11 +49,14 @@ export function PlanningConfirm() {
           </>
         )}
       </Tappable>
-      <Text style={styles.when}>
-        {score.planning_updated_at
-          ? t.planningUpdated(formatDay(score.planning_updated_at))
-          : t.planningNever}
-      </Text>
+      {/* Date illisible : le bouton reste, sans dire une date fausse. */}
+      {score ? (
+        <Text style={styles.when}>
+          {score.planning_updated_at
+            ? t.planningUpdated(formatDay(score.planning_updated_at))
+            : t.planningNever}
+        </Text>
+      ) : null}
     </View>
   );
 }

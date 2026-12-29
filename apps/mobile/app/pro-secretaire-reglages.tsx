@@ -8,7 +8,7 @@ import { router } from "expo-router";
 import { Check, Phone, Play } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { ExampleLock } from "@/components/examples";
+import { ExampleNote } from "@/components/examples";
 import { FicheButton, FicheCard, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { SecretarySettingsLines, useSecretaryAutosave } from "@/components/pro/secretary-settings";
 import { SecretaryTestCall } from "@/components/pro/secretary-test-call";
@@ -75,16 +75,15 @@ function Settings({ secretary, reload }: { secretary: Included; reload: () => Pr
     >
       <LineCard line={secretary.line} Il={words.Il} />
       <TestCard secretary={secretary} name={secretaryVoice(auto.values.voice).name} la={words.le} />
-      <Text style={styles.lead}>{t.settings.quick.lead}</Text>
-      <ExampleLock locked={examples} note>
-        <SecretarySettingsLines
-          secretary={secretary}
-          values={auto.values}
-          change={auto.change}
-          commit={auto.commit}
-          onNoticeSaved={reload}
-        />
-      </ExampleLock>
+      {examples ? <ExampleNote /> : <Text style={styles.lead}>{t.settings.quick.lead}</Text>}
+      <SecretarySettingsLines
+        secretary={secretary}
+        values={auto.values}
+        change={auto.change}
+        commit={auto.commit}
+        onNoticeSaved={reload}
+        locked={examples}
+      />
     </FicheScreen>
   );
 }

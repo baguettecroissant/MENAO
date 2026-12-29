@@ -28,6 +28,10 @@ import { theme } from "@/ui/theme";
 
 const t = fr.proLive;
 const { colors, font } = theme;
+
+/** L'anneau dit en mots : « Encore 21 heures pour répondre ». */
+export const deadlineText = (createdAt: string, expiresAt: string) =>
+  t.hoursLeftLabel(responseWindow(createdAt, expiresAt, new Date()).hours);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /** Une couleur par étape, la même dans la liste, la fiche, l'accueil et l'agenda. */

@@ -43,7 +43,7 @@ function Body({ icon: Icon, visual, title, detail, brief = false, trailing }: Li
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-semibold text-pretty">{title}</span>
         {detail && (
-          <span className={`text-sm text-muted-foreground ${brief ? "truncate" : "line-clamp-2"}`}>
+          <span className={`text-sm text-muted-foreground ${brief ? "truncate" : "line-clamp-3"}`}>
             {detail}
           </span>
         )}

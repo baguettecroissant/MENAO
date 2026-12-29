@@ -54,9 +54,7 @@ export function CompanyPapersList({ papers }: { papers: CompanyPapers }) {
             .filter((doc) => doc.type === line.type)
             .sort((a, b) => Number(b.status === "valide") - Number(a.status === "valide"));
           const current = docs[0];
-          // Remplacement d'une pièce encore valable : ce qu'il devient se lit sans ouvrir la ligne.
-          const replacing = line.state === "ok" ? line.replacement : null;
-          const mark = MARK[replacing === "refuse" ? "refused" : line.state];
+          const mark = MARK[line.replacement === "refuse" ? "refused" : line.state];
           const shared = {
             visual: (
               <View style={[styles.mark, { backgroundColor: mark.bg }]}>
@@ -64,7 +62,7 @@ export function CompanyPapersList({ papers }: { papers: CompanyPapers }) {
               </View>
             ),
             title: p.names[line.type] ?? line.type,
-            ...paperSummary(line, current, replacing),
+            ...paperSummary(line, current),
           };
           if (!canReplace(line)) {
             return (
@@ -155,10 +153,16 @@ function Summary({ papers: { lines, renewal } }: { papers: CompanyPapers }) {
 function paperSummary(
   line: CompanyDocumentLine,
   current: Paper | undefined,
-  replacing: CompanyDocumentLine["replacement"],
 ): { detail?: string; alert?: string; alertTone?: "warning" | "danger" } {
-  if (replacing === "refuse") return { alert: p.replacement.refuse, alertTone: "danger" };
-  if (replacing) return { detail: p.replacement.en_attente };
+  // Remplacement déposé : ce qu'il devient se lit sans ouvrir la ligne, même si la pièce expire.
+  if (line.replacement === "refuse") {
+    return {
+      detail: line.state === "ok" ? undefined : p.expiresIn(line.daysLeft ?? -1),
+      alert: line.state === "ok" ? p.replacement.refuse : p.replacement.refuse.toLowerCase(),
+      alertTone: "danger",
+    };
+  }
+  if (line.state === "ok" && line.replacement) return { detail: p.replacement.en_attente };
   switch (line.state) {
     case "renew":
       return { alert: p.expiresIn(line.daysLeft ?? -1) };

@@ -34,9 +34,11 @@ const asView = (value: string | undefined): MoneyView => {
  */
 function MoneyTab() {
   const { vue } = useLocalSearchParams<{ vue?: string }>();
-  const [view, setView] = useState<MoneyView>(asView(vue));
+  const [chosen, setView] = useState<MoneyView>(asView(vue));
   const [overview, reloadOverview] = useFocusData(loadMoneyOverview, undefined, "tab:suivi");
   const examples = useExamplesActive();
+  // Le carnet n'a pas d'exemples : son onglet disparaît, la vue d'ensemble prend sa place.
+  const view = examples && chosen === "clients" ? "ensemble" : chosen;
   // « Confirmez votre TVA » (lot 118, ADR 0502) : responsable seulement, jusqu'à la réponse.
   const position = useTeamPosition();
   const [vatPending, reloadVat] = useFocusData(loadVatPending, undefined, "tab:tva");
@@ -77,7 +79,7 @@ function MoneyTab() {
     );
   }
   if (view === "factures") return <ArtisanInvoicesScreen switcher={switcher} />;
-  if (view === "clients" && !examples) return <ClientsMoneyScreen switcher={switcher} />;
+  if (view === "clients") return <ClientsMoneyScreen switcher={switcher} />;
   if (view === "depenses") return <ArtisanExpensesScreen switcher={switcher} />;
   if (view === "bibliotheque") return <LibraryScreen switcher={switcher} />;
   return <ArtisanQuotesScreen switcher={switcher} onLibrary={() => setView("bibliotheque")} />;

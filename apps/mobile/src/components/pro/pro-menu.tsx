@@ -321,9 +321,10 @@ function Sign({ menu, onPress }: { menu: ProMenu | null; onPress: () => void }) 
   );
 }
 
+/** Où faire ce qu'il manque ; la formule ne se règle pas dans l'appli (ADR 0124). */
 const MISSING_HREF = {
   validation: "/pro-mon-entreprise",
-  abonnement: "/pro-formule",
+  abonnement: null,
   paiements: "/pro-paiements",
 } as const;
 
@@ -336,11 +337,16 @@ function Note({
   onGo: (href: Href) => void;
 }) {
   const { missing, publicHidden, availability } = visibility;
-  const link = (key: string, text: string, href: Href) => (
-    <Pressable key={key} role="link" hitSlop={4} onPress={() => onGo(href)}>
-      <Text style={styles.noteLink}>{text}</Text>
-    </Pressable>
-  );
+  const link = (key: string, text: string, href: Href | null) =>
+    href ? (
+      <Pressable key={key} role="link" hitSlop={4} onPress={() => onGo(href)}>
+        <Text style={styles.noteLink}>{text}</Text>
+      </Pressable>
+    ) : (
+      <Text key={key} style={styles.noteText}>
+        {text}
+      </Text>
+    );
   let text: string;
   let links: ReactNode;
   if (missing.length > 0) {
