@@ -3353,12 +3353,14 @@ export type Database = {
           created_at: string;
           etage: number | null;
           id: string;
-          kind: string;
+          kind: string | null;
+          nom: string | null;
           pieces: number | null;
           statut: string | null;
           surface_m2: number | null;
           type: string | null;
           updated_at: string;
+          usage: string;
           user_id: string;
           ville_nom: string | null;
         };
@@ -3372,12 +3374,14 @@ export type Database = {
           created_at?: string;
           etage?: number | null;
           id?: string;
-          kind?: string;
+          kind?: string | null;
+          nom?: string | null;
           pieces?: number | null;
           statut?: string | null;
           surface_m2?: number | null;
           type?: string | null;
           updated_at?: string;
+          usage: string;
           user_id: string;
           ville_nom?: string | null;
         };
@@ -3390,12 +3394,14 @@ export type Database = {
           created_at?: string;
           etage?: number | null;
           id?: string;
-          kind?: string;
+          kind?: string | null;
+          nom?: string | null;
           pieces?: number | null;
           statut?: string | null;
           surface_m2?: number | null;
           type?: string | null;
           updated_at?: string;
+          usage?: string;
           user_id?: string;
           ville_nom?: string | null;
         };
@@ -7642,6 +7648,7 @@ export type Database = {
           lieu_type: Database["public"]["Enums"]["project_lieu_type"] | null;
           location: unknown;
           logement: Json | null;
+          logement_id: string | null;
           lot_dates: NonNullable<Json>;
           lot_trades: string[];
           parent_project_id: string | null;
@@ -7688,6 +7695,7 @@ export type Database = {
           lieu_type?: Database["public"]["Enums"]["project_lieu_type"] | null;
           location?: unknown;
           logement?: Json | null;
+          logement_id?: string | null;
           lot_dates?: NonNullable<Json>;
           lot_trades?: string[];
           parent_project_id?: string | null;
@@ -7733,6 +7741,7 @@ export type Database = {
           lieu_type?: Database["public"]["Enums"]["project_lieu_type"] | null;
           location?: unknown;
           logement?: Json | null;
+          logement_id?: string | null;
           lot_dates?: NonNullable<Json>;
           lot_trades?: string[];
           parent_project_id?: string | null;
@@ -7761,6 +7770,13 @@ export type Database = {
           work_type_codes?: string[];
         };
         Relationships: [
+          {
+            foreignKeyName: "projects_logement_id_fkey";
+            columns: ["logement_id"];
+            isOneToOne: false;
+            referencedRelation: "client_logements";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "projects_parent_project_id_fkey";
             columns: ["parent_project_id"];
@@ -14149,6 +14165,13 @@ export type Database = {
       };
       particulier_choose_slot: { Args: { p_proposal_id: string; p_slot: string }; Returns: string };
       particulier_confirm_reserves_lifted: { Args: { p_chantier_id: string }; Returns: undefined };
+      particulier_logement_projects: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          logement_id: string;
+          project_id: string;
+        }[];
+      };
       particulier_pay_view: { Args: { p_chantier_id: string }; Returns: Json };
       particulier_quote_opened: { Args: { p_quote_id: string }; Returns: undefined };
       particulier_refuse_amendment: { Args: { p_id: string }; Returns: undefined };

@@ -190,7 +190,7 @@ select pg_temp.u('5e300000', j.n), pg_temp.u('5e200000', j.n), pg_temp.u('5e1000
   case when j.n = 5 then now() + interval '14 days' else j.created + interval '72 hours' end,
   j.responded, j.created, coalesce(j.responded, j.created)
 from demo_job j;
-update public.projects p set logement = app.logement_snapshot(p.user_id, p.code_postal)
+update public.projects p set logement = app.logement_snapshot(p.id)
 where p.user_id = pg_temp.u('5e000000', 1);
 
 -- ---------------------------------------------------------------- 4. chantiers, visites, agenda

@@ -4892,6 +4892,9 @@ export const fr = {
     newRequest: {
       intro:
         "Décrivez vos travaux, avec vos mots ou à la voix : nous vous proposons des artisans vérifiés près de chez vous.",
+      // Plusieurs logements (F-477).
+      which: "Pour quel logement ?",
+      elsewhere: "Un autre endroit",
       // Refonte « Nette » (lot 48, ADR 0317).
       howTitle: "Comment ça marche",
       howSteps: [
@@ -5495,6 +5498,7 @@ export const fr = {
       documents: "Mes documents",
       artisans: "Mes artisans",
       logement: "Mon logement",
+      logements: "Mes logements",
       help: "Aide et support",
       app: "Application MENAO",
     },
@@ -5647,12 +5651,6 @@ export const fr = {
       complete: "Complet",
       progress: (done: number, total: number) => `${done} sur ${total} renseignés`,
       updated: (date: string) => `mis à jour le ${date}`,
-      principale: "Résidence principale",
-      secondaire: "Résidence secondaire",
-      secondaryHint: "Plusieurs logements ? Ajoutez une résidence secondaire.",
-      secondaryAdd: "Ajouter une résidence secondaire",
-      secondaryEdit: "Voir ma résidence secondaire",
-      backToMain: "Revenir à ma résidence principale",
       edit: "Modifier",
       save: "Enregistrer",
       cancel: "Annuler",
@@ -5715,6 +5713,37 @@ export const fr = {
         noWarranty: "Garanties légales terminées",
         open: "Voir le dossier",
       },
+    },
+    // « Mes logements » (F-477) ; usages et filtres : `client-homes` de @menao/core.
+    homes: {
+      title: "Mes logements",
+      add: "Ajouter",
+      addAnother: "Ajouter un autre logement",
+      search: "Nom, client ou adresse",
+      searchLabel: "Rechercher un logement",
+      filtersLabel: "Filtrer les logements",
+      none: "Aucun logement ne correspond.",
+      noAddress: "Adresse à compléter",
+      back: "Retour",
+      question: "À quoi correspond ce logement ?",
+      usage: "Usage",
+      name: "Nom du logement",
+      optional: "(facultatif)",
+      clientName: "Nom du client ou du projet",
+      clientNameMissing: "Indiquez le nom du client ou du projet.",
+      examples: {
+        secondaire: "Maison de vacances",
+        location: "Studio du port",
+        client: "Rénovation de la villa",
+        autre: "Local commercial",
+      } as Record<string, string>,
+      next: "Continuer",
+      delete: "Supprimer",
+      deleteConfirm: (name: string) =>
+        `Supprimer « ${name} » ? Les devis et chantiers restent dans votre espace.`,
+      jobs: "Devis et chantiers",
+      noJob: "Aucun chantier ici pour l'instant.",
+      start: "Démarrer un chantier ici",
     },
     documents: {
       filtersLabel: "Type de document",

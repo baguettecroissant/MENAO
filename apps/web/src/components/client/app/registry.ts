@@ -19,6 +19,7 @@ const chantier = () => import("./screens/chantier-screen");
 const quote = () => import("./screens/quote-screen");
 const steps = () => import("./screens/step-screens");
 const space = () => import("./screens/space-screens");
+const logement = () => import("./screens/logement-screen");
 const titled = (name: string) => `${name} — MENAO`;
 
 export const CLIENT_SCREENS: readonly ClientScreenDef[] = [
@@ -55,8 +56,8 @@ export const CLIENT_SCREENS: readonly ClientScreenDef[] = [
   {
     path: "/mon-espace/logement",
     title: titled(fr.clientSpace.logement.title),
-    Screen: lazy(() => space().then((m) => ({ default: m.LogementScreen }))),
-    load: space,
+    Screen: lazy(() => logement().then((m) => ({ default: m.LogementScreen }))),
+    load: logement,
     view: "logement",
   },
   {

@@ -15,11 +15,11 @@ export const metadata: Metadata = {
  * (`NewRequestScreen`, ADR 0417) : la page vérifie le compte et envoie les métiers au cache.
  */
 export default async function NewRequestPage() {
-  await clientPageSession("/mon-espace/nouvelle-demande");
+  const session = await clientPageSession("/mon-espace/nouvelle-demande");
   return (
     <Seed
       queryKey={clientKey("nouvelle-demande")}
-      seed={loadNewRequestView()}
+      seed={loadNewRequestView(session)}
       family={CLIENT_KEY}
     />
   );

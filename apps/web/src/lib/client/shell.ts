@@ -30,6 +30,8 @@ export type ShellHome = {
   numbered: boolean;
   done: number;
   total: number;
+  /** Nombre de logements (« Mes logements » dès le deuxième, F-477). */
+  count: number;
 };
 
 /**
@@ -55,7 +57,7 @@ export const getShellAccount = cache(
       { data: chantiers },
       { data: reviews },
       { data: lifts },
-      { data: logement },
+      { data: homes },
       { data: amendments },
     ] = await Promise.all([
       supabase
@@ -79,10 +81,10 @@ export const getShellAccount = cache(
       particulier
         ? supabase
             .from("client_logements")
-            .select("adresse, code_postal, type, etage, surface_m2, annee_construction, chauffage")
-            .eq("kind", "principale")
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
+            .select(
+              "usage, adresse, code_postal, type, etage, surface_m2, annee_construction, chauffage",
+            )
+        : Promise.resolve({ data: [] }),
       particulier
         ? supabase
             .from("quote_amendments")
@@ -90,6 +92,7 @@ export const getShellAccount = cache(
             .eq("status", "envoye")
         : Promise.resolve({ data: [] }),
     ]);
+    const logement = homes?.find((h) => h.usage === "principale") ?? null;
     const progress = logementProgress(logement);
     const reviewed = new Set((reviews ?? []).map((r) => r.chantier_id));
     const liftSignaled = new Set((lifts ?? []).map((r) => r.chantier_id));
@@ -111,6 +114,7 @@ export const getShellAccount = cache(
             ),
             done: progress.done,
             total: progress.total,
+            count: homes?.length ?? 0,
           }
         : null,
       unreadMessages: unread ?? 0,

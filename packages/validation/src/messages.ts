@@ -138,6 +138,7 @@ export const messages = {
   floorInvalid: "Étage invalide (0 pour le rez-de-chaussée, 60 au plus).",
   surfaceInvalid: "Surface invalide (en m², de 5 à 5 000).",
   roomsInvalid: "Nombre de pièces invalide (de 1 à 50).",
+  homeNameRequired: "Indiquez le nom du client ou du projet.",
   yearInvalid: "Année invalide (4 chiffres).",
   birthDateInvalid: "Date de naissance invalide (16 ans au moins).",
   ibanInvalid: "IBAN invalide : vérifiez chaque caractère (27 pour un compte français).",

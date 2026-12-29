@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { InviteArtisanForm } from "@/app/mon-espace/inviter-un-artisan/invite-form";
 import type { ScreenProps } from "@/components/app/screens";
@@ -19,7 +19,7 @@ import { MiniSheet } from "@/components/objects/sheet";
 import { PageLoading } from "@/components/page-loading";
 import { NeedForm } from "@/components/project/need-form";
 import { NeedFormFromQuery } from "@/components/project/need-form-from-query";
-import { StatusBadge } from "@/components/ui";
+import { SelectField, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { clientKey, clientQuery } from "@/lib/client/queries";
 import { formatDay, formatDayMonth } from "@/lib/format";
@@ -260,6 +260,9 @@ export function DocumentsScreen() {
   );
 }
 
+/** « Un autre endroit » dans « Pour quel logement ? ». */
+const ELSEWHERE = "ailleurs";
+
 /**
  * « Démarrer un chantier » dans l'espace client (maquettes « Démarrer un projet ») : même saisie que la page
  * publique (texte, dictée, photos, analyse), sans quitter l'espace ; les étapes et les garanties à
@@ -269,8 +272,17 @@ export function NewRequestScreen() {
   const t = fr.myChantiers;
   const n = t.newRequest;
   const { data } = useQuery(clientQuery("nouvelle-demande"));
+  const asked = useSearchParams();
+  const [picked, setPicked] = useState<string | null>(null);
   if (!data) return <PageLoading />;
-  const { trades } = data;
+  const { trades, homes } = data;
+  // Plusieurs logements (F-477) : celui du lien (`?bien=`), sinon le premier ; « Redemander un
+  // devis » garde l'adresse du chantier précédent.
+  const choosing = homes.length > 0 && !asked.has("depuis");
+  const wanted = picked ?? asked.get("bien");
+  const home =
+    homes.find((h) => h.id === wanted)?.id ?? (wanted === ELSEWHERE ? null : homes[0]?.id);
+  const homeId = choosing ? (home ?? null) : undefined;
   return (
     <main className="mx-auto w-full max-w-app px-4 pt-5 pb-8 sm:px-6 sm:pt-8 lg:px-10 3xl:pt-12">
       <h1 className="text-[1.9375rem] leading-[1.05] sm:text-[2.5rem] 3xl:text-[3rem]">
@@ -280,8 +292,25 @@ export function NewRequestScreen() {
       <div className="@container mt-5 sm:mt-7">
         <div className="grid items-start gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(19rem,min(34%,23.25rem))]">
           <div className="min-w-0">
+            {choosing && (
+              <div className="mb-4 max-w-xl">
+                <SelectField
+                  label={n.which}
+                  name="logement"
+                  value={homeId ?? ELSEWHERE}
+                  onChange={(e) => setPicked(e.target.value)}
+                >
+                  {homes.map((h) => (
+                    <option key={h.id} value={h.id}>
+                      {[h.name, h.place].filter(Boolean).join(" · ")}
+                    </option>
+                  ))}
+                  <option value={ELSEWHERE}>{n.elsewhere}</option>
+                </SelectField>
+              </div>
+            )}
             <Suspense fallback={<NeedForm trades={trades} variant="cover" />}>
-              <NeedFormFromQuery trades={trades} variant="cover" />
+              <NeedFormFromQuery trades={trades} variant="cover" homeId={homeId} />
             </Suspense>
           </div>
           <div className="flex flex-col gap-4 lg:gap-6">

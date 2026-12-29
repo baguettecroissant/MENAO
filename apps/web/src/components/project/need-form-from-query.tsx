@@ -19,10 +19,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export function NeedFormFromQuery({
   trades,
   variant,
+  homeId,
 }: {
   trades: { code: string; label: string }[];
   /** Page /recherche (F-271) : « search » ; espace client, sur l'image de la baie : « cover ». */
   variant?: "page" | "cover" | "search";
+  /** « Mes logements » (F-477) : bien de la demande, null pour un autre endroit. */
+  homeId?: string | null;
 }) {
   const params = useSearchParams();
   // Demande préparée par la bulle de l'assistant (ADR 0220), reprise une seule fois.
@@ -55,6 +58,7 @@ export function NeedFormFromQuery({
       partnerCode={partnerCode}
       initialPhotos={photos}
       variant={variant}
+      homeId={homeId}
     />
   );
 }

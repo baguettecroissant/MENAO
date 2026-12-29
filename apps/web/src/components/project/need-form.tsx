@@ -77,6 +77,7 @@ export function NeedForm({
   fromPage = null,
   partnerCode = null,
   variant = "page",
+  homeId,
   chips,
 }: {
   trades: { code: string; label: string }[];
@@ -100,6 +101,8 @@ export function NeedForm({
    * compris, les exemples et Clara sont dans les blocs voisins (`SearchBridge`).
    */
   variant?: "page" | "hero" | "cover" | "search";
+  /** « Mes logements » (F-477) : bien de la demande, null pour un autre endroit. */
+  homeId?: string | null;
   chips?: (selected: string | null, toggle: (code: string) => void) => ReactNode;
 }) {
   const cover = variant === "cover";
@@ -324,6 +327,7 @@ export function NeedForm({
           ? { preferredArtisanId: fromPage.artisanId, fromPublicPage: true }
           : {}),
       ...(partnerCode ? { partnerCode } : {}),
+      ...(homeId === undefined ? {} : { logementId: homeId }),
       ...(urgencyChoice === "auto" ? {} : { urgency: urgencyChoice }),
     });
     if (result.status !== "ok" || !("projectId" in result)) {

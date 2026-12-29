@@ -30,6 +30,7 @@ export const LOGEMENT_STATUTS = [
 ] as const;
 export type LogementStatut = (typeof LOGEMENT_STATUTS)[number];
 
+/** Places connues de l'application installée avant « Mes logements » (F-477). */
 export const LOGEMENT_KINDS = ["principale", "secondaire"] as const;
 export type LogementKind = (typeof LOGEMENT_KINDS)[number];
 
