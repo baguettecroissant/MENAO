@@ -71,7 +71,7 @@ export function TourScreen() {
   return (
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">
             {fr.commercialField.terrain.title}
           </h1>

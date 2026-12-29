@@ -169,7 +169,7 @@ export default async function CommercialProspectsPage({
   return (
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center justify-between gap-3">
             <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">
               {fr.commercialField.terrain.title}
