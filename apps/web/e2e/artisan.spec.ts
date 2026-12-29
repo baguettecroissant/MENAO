@@ -20,6 +20,8 @@ test("métier choisi sur la page des campagnes : l'étape de la zone n'est pas s
   await page.getByRole("button", { name: "Électricien" }).click();
   await page.getByRole("button", { name: /^Continuer/ }).click();
   await expect(page).toHaveURL(/\/pro\/inscription\?reprendre=1$/);
+  await expect(page.getByRole("heading", { name: "Quelle taille de chantiers ?" })).toBeVisible();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
 
   // L'entreprise est complète après la dernière réponse : c'est l'artisan qui passe à la suite.
   await page.getByRole("searchbox", { name: "Nom de l'entreprise ou SIRET" }).fill("menuiserie");
@@ -32,9 +34,9 @@ test("métier choisi sur la page des campagnes : l'étape de la zone n'est pas s
     .getByRole("group", { name: "Votre entreprise facture-t-elle la TVA ?" })
     .getByRole("radio", { name: "Non" })
     .check();
-  await expect(page.getByText("Étape 2 sur 5")).toBeVisible();
+  await expect(page.getByText("Étape 3 sur 6")).toBeVisible();
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
-  await expect(page.getByText("Étape 3 sur 5")).toBeVisible();
+  await expect(page.getByText("Étape 4 sur 6")).toBeVisible();
 });
 
 // Adresse mal tapée à l'inscription (F-345, ADR 0529) : l'artisan revient, corrige, et ne retape rien
@@ -53,6 +55,7 @@ test("inscription artisan : adresse mal tapée, corrigée sans rien retaper", as
   await page.getByRole("button", { name: "Commencer" }).click();
   await page.getByRole("checkbox", { name: "Menuisier" }).check();
   await page.getByRole("button", { name: "Continuer · 1 métier" }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByRole("searchbox", { name: "Nom de l'entreprise ou SIRET" }).fill("menuiserie");
   await page.getByRole("button", { name: /MENUISERIE EXEMPLE/ }).click();
   await page.getByRole("radio", { name: "Oui, c'est moi" }).check();
@@ -90,7 +93,7 @@ test("inscription artisan : adresse mal tapée, corrigée sans rien retaper", as
   await fixAddress.click();
   const back = page.getByRole("button", { name: "Retour", exact: true });
   await back.click();
-  await expect(page.getByText("Étape 3 sur 5")).toBeVisible();
+  await expect(page.getByText("Étape 4 sur 6")).toBeVisible();
   const checked = page.waitForResponse(
     (r) => r.request().method() === "POST" && r.url().endsWith("/pro/inscription"),
   );
@@ -99,7 +102,7 @@ test("inscription artisan : adresse mal tapée, corrigée sans rien retaper", as
   await checked;
   await expect(page.getByText("Cette entreprise a déjà un compte MENAO")).toHaveCount(0);
   await next.click();
-  await expect(page.getByText("Étape 3 sur 5")).toBeVisible();
+  await expect(page.getByText("Étape 4 sur 6")).toBeVisible();
   await next.click();
 
   // Tout est encore là : seule l'adresse se corrige.
@@ -141,6 +144,7 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await expect(page.getByText(/^Jusqu'à 2 métiers avec la formule Base/)).toBeVisible();
   await page.getByRole("checkbox", { name: "Plombier" }).uncheck();
   await page.getByRole("button", { name: "Continuer · 1 métier" }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
 
   await page.getByRole("searchbox", { name: "Nom de l'entreprise ou SIRET" }).fill("menuiserie");
   await page.getByRole("button", { name: /MENUISERIE EXEMPLE/ }).click();

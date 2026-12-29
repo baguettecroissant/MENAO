@@ -160,6 +160,11 @@ const texts = {
       none: (query: string) => `Aucun métier ne correspond à « ${query} ».`,
       continue: (count: number) => `Continuer · ${count} métier${count > 1 ? "s" : ""}`,
     },
+    // Taille de chantiers (F-473), juste après les métiers.
+    size: {
+      title: "Quelle taille de chantiers ?",
+      lead: "Nous ne vous proposons que les demandes dans cette fourchette. Vous pourrez la changer quand vous voulez.",
+    },
     company: {
       title: "Trouvons votre entreprise",
       lead: "Tapez son nom ou son SIRET : nous remplissons le reste grâce à l'Annuaire des entreprises de l'État.",

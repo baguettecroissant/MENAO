@@ -47,6 +47,7 @@ test("inscription préparée : le conseiller prépare, l'artisan ouvre son lien 
   await expect(artisan.getByText("menuiserie.preparee@example.test")).toBeVisible();
   await artisan.getByRole("button", { name: "C'est bien moi, finir mon inscription" }).click();
   await expect(artisan).toHaveURL(/\/pro\/inscription\?reprendre=1&p=remi-06$/);
+  await artisan.getByRole("button", { name: "Continuer", exact: true }).click();
   await expect(artisan.getByText("MENUISERIE EXEMPLE")).toBeVisible();
   await other.close();
 

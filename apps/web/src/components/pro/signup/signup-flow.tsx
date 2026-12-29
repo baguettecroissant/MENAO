@@ -20,6 +20,7 @@ import { AccountStep, type AccountEntry, type OAuthIdentity } from "./account-st
 import { CodeStep } from "./code-step";
 import { CompanyStep } from "./company-step";
 import { SignupScene, isSunny, type SceneName } from "./signup-scene";
+import { SizeStep } from "./size-step";
 import { TradesStep, type SignupTrade } from "./trades-step";
 import { ZoneStep } from "./zone-step";
 import "./signup.css";
@@ -32,6 +33,7 @@ type Screen = "intro" | ArtisanSignupStep | "code";
 const SCENE_OF: Record<Screen, SceneName> = {
   intro: "bag",
   metiers: "tools",
+  taille: "tools",
   entreprise: "plate",
   zone: "map",
   compte: "key",
@@ -86,9 +88,7 @@ export function ArtisanSignupFlow({
   const [opened, setOpened] = useState<Screen | null>(null);
   if (opened === null && opening !== null) setOpened(opening);
   const screen: Screen = chosen ?? opened ?? opening ?? "intro";
-  const steps: Screen[] = oauth
-    ? ["metiers", "entreprise", "zone", "compte"]
-    : ["metiers", "entreprise", "zone", "compte", "code"];
+  const steps: Screen[] = oauth ? [...ARTISAN_SIGNUP_STEPS] : [...ARTISAN_SIGNUP_STEPS, "code"];
   const index = steps.indexOf(screen);
   const previous: Screen | null = index > 0 ? (steps[index - 1] ?? null) : oauth ? null : "intro";
 
@@ -191,6 +191,13 @@ export function ArtisanSignupFlow({
                     onChange={(tradeCodes) => update({ tradeCodes })}
                     onNext={goNext}
                     maxTrades={maxTrades}
+                  />
+                )}
+                {screen === "taille" && (
+                  <SizeStep
+                    range={draft.jobRange}
+                    onChange={(jobRange) => update({ jobRange })}
+                    onNext={goNext}
                   />
                 )}
                 {screen === "entreprise" && (

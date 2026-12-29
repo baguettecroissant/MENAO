@@ -60,6 +60,7 @@ export const EMPTY_ACCOUNT_ENTRY: AccountEntry = {
 export function signupProfile(draft: ArtisanSignupDraft) {
   return artisanSignupProfileSchema.safeParse({
     tradeCodes: draft.tradeCodes,
+    jobRange: draft.jobRange,
     siret: draft.company?.siret,
     isDirigeant: draft.isDirigeant,
     assujettiTva: draft.assujettiTva,

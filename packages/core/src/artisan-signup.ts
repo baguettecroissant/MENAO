@@ -1,9 +1,10 @@
 /**
- * Inscription artisan en un seul parcours (ADR 0110) : métiers, entreprise, zone, puis compte.
- * Les trois premières étapes sont gardées dans le navigateur (brouillon), et envoyées en une fois
+ * Inscription artisan en un seul parcours (ADR 0110) : métiers, taille de chantiers (F-473),
+ * entreprise, zone, puis compte. Les quatre premières étapes sont gardées dans le navigateur (brouillon), et envoyées en une fois
  * à la création du compte.
  */
 
+import { isValidJobRange } from "./job-size";
 import { currentTradeCode } from "./trade-title";
 import { isTerritoryCode } from "./zone-territories";
 
@@ -15,7 +16,7 @@ export const ARTISAN_WELCOME_PATH = "/pro/bienvenue";
 /** Clé du brouillon dans le stockage local du navigateur. */
 export const ARTISAN_SIGNUP_DRAFT_KEY = "menao.inscription-pro.v1";
 
-export const ARTISAN_SIGNUP_STEPS = ["metiers", "entreprise", "zone", "compte"] as const;
+export const ARTISAN_SIGNUP_STEPS = ["metiers", "taille", "entreprise", "zone", "compte"] as const;
 export type ArtisanSignupStep = (typeof ARTISAN_SIGNUP_STEPS)[number];
 
 /** Zone choisie à l'inscription : les listes de communes se règlent ensuite (ADR 0213). */
@@ -44,10 +45,15 @@ export type ArtisanSignupCompany = {
   managers: ArtisanSignupManager[];
 };
 
+/** Fourchette de l'artisan, sur les paliers de `JOB_SIZE_STEPS_CENTS` ; `maxCents` null : sans limite. */
+export type SignupJobRange = { minCents: number; maxCents: number | null };
+
 export type ArtisanSignupBase = { label: string; citycode: string; lon: number; lat: number };
 
 export type ArtisanSignupDraft = {
   tradeCodes: string[];
+  /** Taille de chantiers (F-334), choisie après les métiers (F-473) ; null : pas encore vue. */
+  jobRange: SignupJobRange | null;
   company: ArtisanSignupCompany | null;
   isDirigeant: boolean | null;
   assujettiTva: boolean | null;
@@ -61,6 +67,7 @@ export type ArtisanSignupDraft = {
 export function emptySignupDraft(): ArtisanSignupDraft {
   return {
     tradeCodes: [],
+    jobRange: null,
     company: null,
     isDirigeant: null,
     assujettiTva: null,
@@ -75,6 +82,8 @@ export function signupStepDone(step: ArtisanSignupStep, draft: ArtisanSignupDraf
   switch (step) {
     case "metiers":
       return draft.tradeCodes.length > 0;
+    case "taille":
+      return draft.jobRange !== null;
     case "entreprise":
       return draft.company !== null && draft.isDirigeant !== null && draft.assujettiTva !== null;
     case "zone":
@@ -185,6 +194,12 @@ function parseBase(v: unknown): ArtisanSignupBase | null {
   return label && citycode && lon !== null && lat !== null ? { label, citycode, lon, lat } : null;
 }
 
+/** Fourchette relue : à choisir si elle manque (ancien brouillon) ou sort des paliers. */
+function parseJobRange(v: unknown): SignupJobRange | null {
+  if (!isObj(v) || !isValidJobRange(v.minCents, v.maxCents)) return null;
+  return { minCents: v.minCents as number, maxCents: v.maxCents as number | null };
+}
+
 export function parseSignupDraft(value: unknown): ArtisanSignupDraft {
   const draft = emptySignupDraft();
   if (!isObj(value)) return draft;
@@ -201,6 +216,7 @@ export function parseSignupDraft(value: unknown): ArtisanSignupDraft {
           ),
         ]
       : [],
+    jobRange: parseJobRange(value.jobRange),
     company: parseCompany(value.company),
     isDirigeant: bool(value.isDirigeant),
     assujettiTva: bool(value.assujettiTva),

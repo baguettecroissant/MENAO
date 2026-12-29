@@ -15357,6 +15357,7 @@ export const fr = {
       // Refonte « Nette » (ADR 0254) : avancement à droite des étapes.
       asideSteps: {
         metiers: "Vos métiers",
+        taille: "Vos chantiers",
         entreprise: "Votre entreprise",
         zone: "Votre zone",
         compte: "Votre compte",
@@ -15398,6 +15399,11 @@ export const fr = {
         // Limite de la formule de Base (ADR 0290).
         limit: (max: number) =>
           `Jusqu'à ${max} métiers avec la formule Base. D'autres avec Premium, une fois inscrit.`,
+      },
+      // Taille de chantiers (F-473), juste après les métiers.
+      size: {
+        title: "Quelle taille de chantiers ?",
+        lead: "Nous ne vous proposons que les demandes dans cette fourchette. Vous pourrez la changer quand vous voulez.",
       },
       company: {
         title: "Trouvons votre entreprise",

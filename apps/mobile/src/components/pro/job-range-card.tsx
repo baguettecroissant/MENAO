@@ -35,16 +35,23 @@ export function JobRangeCard({
   range,
   onChange,
   error,
+  bare = false,
 }: {
   /** Fourchette en cours (état de l'écran, nouvel objet seulement quand elle change). */
   range: JobRange;
   onChange: (range: JobRange) => void;
   error?: string | null;
+  /**
+   * Inscription (F-473) : sans titre ni explication, l'écran les porte déjà ; sans part des
+   * demandes écartées, qui demande un compte.
+   */
+  bare?: boolean;
 }) {
   const { minIndex, maxIndex } = snapRange(range);
   const [preview, setPreview] = useState<JobRangePreview | null>(null);
 
   useEffect(() => {
+    if (bare) return;
     let current = true;
     const timer = setTimeout(() => {
       void loadJobRangePreview(range).then((result) => {
@@ -55,20 +62,24 @@ export function JobRangeCard({
       current = false;
       clearTimeout(timer);
     };
-  }, [range]);
+  }, [range, bare]);
 
   const effect = jobRangeEffect(range);
   const tenths = isOpenRange(range) ? null : excludedTenths(preview);
 
   return (
     <FicheCard padding={4} gap={2.5}>
-      <View style={styles.head}>
-        <IconSquare icon={Ruler} tone="primary" size={34} />
-        <Text role="heading" style={styles.title}>
-          {t.title}
-        </Text>
-      </View>
-      <Text style={styles.hint}>{t.hint}</Text>
+      {bare ? null : (
+        <>
+          <View style={styles.head}>
+            <IconSquare icon={Ruler} tone="primary" size={34} />
+            <Text role="heading" style={styles.title}>
+              {t.title}
+            </Text>
+          </View>
+          <Text style={styles.hint}>{t.hint}</Text>
+        </>
+      )}
       <View
         style={styles.values}
         accessible

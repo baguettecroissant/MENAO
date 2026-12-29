@@ -42,6 +42,17 @@ describe("artisanSignupProfileSchema", () => {
     expect(r.tradeCodes).toEqual(["plombier", "climaticien"]);
   });
 
+  it("taille de chantiers : sur les paliers, envoyée à la base ; absente, rien n'est envoyé", () => {
+    const jobRange = { minCents: 100_000, maxCents: null };
+    const r = artisanSignupProfileSchema.parse({ ...profile, jobRange });
+    expect(artisanSignupMetadata(r).job_range).toEqual({ min_cents: 100_000, max_cents: null });
+    expect(artisanSignupMetadata(artisanSignupProfileSchema.parse(profile))).not.toHaveProperty(
+      "job_range",
+    );
+    const wrong = { ...profile, jobRange: { minCents: 5, maxCents: null } };
+    expect(artisanSignupProfileSchema.safeParse(wrong).success).toBe(false);
+  });
+
   it("au moins un métier", () => {
     const r = artisanSignupProfileSchema.safeParse({ ...profile, tradeCodes: [] });
     expect(r.error?.issues[0]?.message).toBe(messages.tradeRequired);

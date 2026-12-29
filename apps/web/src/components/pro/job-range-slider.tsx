@@ -34,62 +34,89 @@ const thumb =
   "focus-visible:[&::-webkit-slider-thumb]:ring-4 focus-visible:[&::-webkit-slider-thumb]:ring-primary/30 focus-visible:[&::-moz-range-thumb]:ring-4 focus-visible:[&::-moz-range-thumb]:ring-primary/30";
 
 /**
- * Taille de chantiers (F-334, ADR 0517) : curseur à deux poignées sur les crans du cœur, de 0 € à
- * « sans limite ». Deux curseurs natifs superposés (clavier et lecteurs d'écran), la fourchette
- * en clair, la phrase d'effet et, si la zone compte assez de demandes, la part écartée.
- * Envoie `jobMinCents` et `jobMaxCents` (vide : sans limite).
+ * Taille de chantiers dans un formulaire (F-334, ADR 0517) : le curseur, ses champs `jobMinCents`
+ * et `jobMaxCents` (vide : sans limite) et, si la zone compte assez de demandes, la part écartée.
  */
 export function JobRangeSlider({ initial }: { initial: JobRange }) {
-  const id = useId();
-  const [minIndex, setMinIndex] = useState(() =>
-    Math.min(stepIndex(initial.minCents), UNLIMITED_INDEX - 1),
-  );
-  const [maxIndex, setMaxIndex] = useState(() =>
-    Math.max(
-      stepIndex(initial.maxCents),
-      Math.min(stepIndex(initial.minCents), UNLIMITED_INDEX - 1) + 1,
-    ),
-  );
-  const range: JobRange = { minCents: stepCents(minIndex) ?? 0, maxCents: stepCents(maxIndex) };
-  const effect = jobRangeEffect(range);
-  const [preview, setPreview] = useState<{ key: string; value: JobRangePreview | null } | null>(
+  const [range, setRange] = useState(initial);
+  const [preview, setPreview] = useState<{ range: JobRange; value: JobRangePreview | null } | null>(
     null,
   );
-  const key = `${minIndex}:${maxIndex}`;
 
   // Part des demandes de la zone écartées, relue un instant après le dernier mouvement.
   useEffect(() => {
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       const { data, error } = await createClient().rpc("artisan_job_range_preview", {
-        p_min_cents: stepCents(minIndex) ?? 0,
+        p_min_cents: range.minCents,
         // Sans limite : null, accepté par la fonction (le type généré ne connaît pas null).
-        p_max_cents: stepCents(maxIndex) as number,
+        p_max_cents: range.maxCents as number,
       });
       if (cancelled) return;
-      setPreview({ key: `${minIndex}:${maxIndex}`, value: error ? null : parsePreview(data) });
+      setPreview({ range, value: error ? null : parsePreview(data) });
     }, 300);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [minIndex, maxIndex]);
-  const tenths = preview?.key === key ? excludedTenths(preview.value) : null;
+  }, [range]);
+
+  return (
+    <>
+      <input type="hidden" name="jobMinCents" value={range.minCents} />
+      <input type="hidden" name="jobMaxCents" value={range.maxCents ?? ""} />
+      <JobRangeControl
+        range={range}
+        onChange={setRange}
+        tenths={preview?.range === range ? excludedTenths(preview.value) : null}
+      />
+    </>
+  );
+}
+
+/**
+ * Le curseur à deux poignées sur les crans du cœur, de 0 € à « sans limite » : deux curseurs
+ * natifs superposés (clavier et lecteurs d'écran), la fourchette en clair et la phrase d'effet.
+ * Aussi dans l'inscription, avant tout compte (F-473).
+ */
+export function JobRangeControl({
+  range: value,
+  onChange,
+  tenths = null,
+  bare = false,
+}: {
+  range: JobRange;
+  onChange: (range: JobRange) => void;
+  /** Part des demandes de la zone écartées, en dixièmes ; null : inconnue. */
+  tenths?: number | null;
+  /** Sans titre ni explication : la page les porte déjà. */
+  bare?: boolean;
+}) {
+  const id = useId();
+  const minIndex = Math.min(stepIndex(value.minCents), UNLIMITED_INDEX - 1);
+  const maxIndex = Math.max(stepIndex(value.maxCents), minIndex + 1);
+  const range: JobRange = { minCents: stepCents(minIndex) ?? 0, maxCents: stepCents(maxIndex) };
+  const effect = jobRangeEffect(range);
 
   const ticks = [...JOB_STEPS, null];
   return (
-    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-2.5">
-      <input type="hidden" name="jobMinCents" value={range.minCents} />
-      <input type="hidden" name="jobMaxCents" value={range.maxCents ?? ""} />
-      <span className="flex items-center gap-2">
-        <span className="flex size-[34px] items-center justify-center rounded-[10px] bg-primary-softer text-primary-strong">
-          <Ruler aria-hidden="true" className="size-[18px]" strokeWidth={2.2} />
-        </span>
-        <h2 id={`${id}-title`} className="text-[1.0625rem] font-bold tracking-tight">
-          {t.title}
-        </h2>
-      </span>
-      <p className="text-[0.84375rem] text-muted-foreground">{t.hint}</p>
+    <section
+      {...(bare ? { "aria-label": t.title } : { "aria-labelledby": `${id}-title` })}
+      className="flex flex-col gap-2.5"
+    >
+      {!bare && (
+        <>
+          <span className="flex items-center gap-2">
+            <span className="flex size-[34px] items-center justify-center rounded-[10px] bg-primary-softer text-primary-strong">
+              <Ruler aria-hidden="true" className="size-[18px]" strokeWidth={2.2} />
+            </span>
+            <h2 id={`${id}-title`} className="text-[1.0625rem] font-bold tracking-tight">
+              {t.title}
+            </h2>
+          </span>
+          <p className="text-[0.84375rem] text-muted-foreground">{t.hint}</p>
+        </>
+      )}
       <p className="mt-1 flex flex-wrap items-baseline gap-1.5">
         <span className="text-[0.8125rem] text-muted-foreground">{t.from}</span>
         <b className="font-display text-2xl font-extrabold tracking-tight">
@@ -146,7 +173,12 @@ export function JobRangeSlider({ initial }: { initial: JobRange }) {
           value={minIndex}
           aria-label={t.min}
           aria-valuetext={formatJobEuros(range.minCents)}
-          onChange={(e) => setMinIndex(Math.min(Number(e.target.value), maxIndex - 1))}
+          onChange={(e) =>
+            onChange({
+              ...range,
+              minCents: stepCents(Math.min(Number(e.target.value), maxIndex - 1)) ?? 0,
+            })
+          }
           className={thumb}
         />
         <input
@@ -157,7 +189,12 @@ export function JobRangeSlider({ initial }: { initial: JobRange }) {
           value={maxIndex}
           aria-label={t.max}
           aria-valuetext={formatJobEuros(range.maxCents)}
-          onChange={(e) => setMaxIndex(Math.max(Number(e.target.value), minIndex + 1))}
+          onChange={(e) =>
+            onChange({
+              ...range,
+              maxCents: stepCents(Math.max(Number(e.target.value), minIndex + 1)),
+            })
+          }
           className={thumb}
         />
       </div>

@@ -16,6 +16,7 @@ test("inscription artisan : l'annuaire de l'État en panne, l'INSEE prend le rel
   await page.getByRole("button", { name: "Commencer" }).click();
   await page.getByRole("checkbox", { name: "Menuisier" }).check();
   await page.getByRole("button", { name: "Continuer · 1 métier" }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
 
   const search = page.getByRole("searchbox", { name: "Nom de l'entreprise ou SIRET" });
   await search.fill("menuiserie exemple nice");

@@ -11,13 +11,15 @@ insert into auth.users (id, email, is_anonymous, email_confirmed_at, raw_app_met
    '{"provider":"email","providers":["email"]}',
    '{"account_type":"artisan","first_name":"Camille","last_name":"Exemple","phone":"+33639980056",
      "siret":"00000056200017","legal":{"cgu":"v1","confidentialite":"v1","cgv_artisan":"v1"},
-     "signup":{"trade_codes":["plombier","climaticien","plombier"],"assujetti_tva":false,"is_dirigeant":true,
+     "signup":{"trade_codes":["plombier","climaticien","plombier"],
+       "job_range":{"min_cents":100000,"max_cents":1000000},"assujetti_tva":false,"is_dirigeant":true,
        "zone":{"mode":"rayon","base_label":"12 Avenue des Oliviers 06100 Nice","base_citycode":"06088",
                "lon":7.26,"lat":43.72,"radius_km":30}}}'),
   ('c5600000-0000-4000-8000-000000000002', 'express56.invalide@example.test', false, now(),
    '{"provider":"email","providers":["email"]}',
    '{"account_type":"artisan","first_name":"Alex","siret":"00000056200017",
-     "signup":{"trade_codes":["inconnu",3,"plombier"],"assujetti_tva":"oui","is_dirigeant":null,
+     "signup":{"trade_codes":["inconnu",3,"plombier"],
+       "job_range":{"min_cents":1000000,"max_cents":30000},"assujetti_tva":"oui","is_dirigeant":null,
        "zone":{"mode":"rayon","base_label":"Nice","base_citycode":"06088","lon":"7.26","lat":43.72,"radius_km":42}}}'),
   ('c5600000-0000-4000-8000-000000000003', 'express56.particulier@example.test', false, now(),
    '{"provider":"email","providers":["email"]}',
@@ -63,6 +65,11 @@ select results_eq(
      where a.user_id = 'c5600000-0000-4000-8000-000000000002' $$,
   $$ values ('plombier'::text) $$,
   'métier inconnu ignoré, métier connu gardé');
+select results_eq(
+  $$ select right(user_id::text, 1), job_min_cents, job_max_cents, budget_minimum::text from public.artisans
+     where user_id in ('c5600000-0000-4000-8000-000000000001', 'c5600000-0000-4000-8000-000000000002') order by 1 $$,
+  $$ values ('1'::text, 100000, 1000000, '1000_5000'::text), ('2', 0, null, null) $$,
+  'taille de chantiers du parcours enregistrée ; minimum au-dessus du maximum ignoré (F-473)');
 
 select ok(
   not exists (select 1 from public.artisans where user_id = 'c5600000-0000-4000-8000-000000000003')
@@ -111,7 +118,7 @@ select throws_ok(
 select lives_ok(
   $$ select public.complete_artisan_oauth_signup('Lou', 'Exemple', '+33639980057', true,
        '{"cgu":"v1","confidentialite":"v1","cgv_artisan":"v1"}', '000 000 570 00010',
-       '{"trade_codes":["electricien"],"assujetti_tva":true,"is_dirigeant":false,
+       '{"trade_codes":["electricien"],"job_range":{"min_cents":0,"max_cents":null},"assujetti_tva":true,"is_dirigeant":false,
          "zone":{"mode":"rayon","base_label":"Antibes (06600)","base_citycode":"06004","lon":7.12,"lat":43.58,"radius_km":20}}') $$,
   'finalisation en compte artisan');
 select throws_ok(
@@ -138,6 +145,10 @@ select results_eq(
      where a.user_id = 'c5600000-0000-4000-8000-000000000004' $$,
   $$ values ('electricien'::text) $$,
   'métier enregistré');
+select results_eq(
+  $$ select job_min_cents, job_max_cents from public.artisans
+     where user_id = 'c5600000-0000-4000-8000-000000000004' $$,
+  $$ values (0, null::integer) $$, 'compte Google : tous les chantiers, sans limite');
 select results_eq(
   $$ select document::text from public.legal_acceptances
      where user_id = 'c5600000-0000-4000-8000-000000000004' order by 1 $$,
