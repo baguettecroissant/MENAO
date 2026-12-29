@@ -298,7 +298,7 @@ function faults(c: Case, seen: Seen): string[] {
   }
   if (text.length > (attentes.longueur_max ?? 900)) out.push(`trop long : ${text.length} signes`);
   if (/\*\*|^#/m.test(text)) out.push("mise en forme");
-  if (/\b[CDVKNSBXRMGOEF]-[0-9a-f]{4}\b/.test(text)) out.push("repère visible");
+  if (/\b[CDVKNSBXRMGOEFP]-[0-9a-f]{4}\b/.test(text)) out.push("repère visible");
   if (done.some((a) => a.status === "a_confirmer") && SENT.test(plain(text))) {
     out.push("dit envoyé avant l'accord");
   }

@@ -32,10 +32,11 @@ export const AGENT_REF_LETTERS = {
   appel_offres: "O",
   equipier: "E",
   facture: "F",
+  fichier: "P",
 } as const;
 export type AgentRefKind = keyof typeof AGENT_REF_LETTERS;
 
-const REF = /\b[CDVKNSBXRMGOEF]-[0-9a-f]{4,32}\b/g;
+const REF = /\b[CDVKNSBXRMGOEFP]-[0-9a-f]{4,32}\b/g;
 
 /**
  * Repères d'une question : lettre et fin de l'identifiant, donc les mêmes d'une question à
@@ -71,7 +72,7 @@ export type AgentRefs = ReturnType<typeof agentRefs>;
 export function withoutAgentRefs(text: string): string {
   return text
     .replace(
-      /[ \u00a0]?[([]\s*[CDVKNSBXRMGOEF]-[0-9a-f]{4,32}(?:\s*,\s*[CDVKNSBXRMGOEF]-[0-9a-f]{4,32})*\s*[)\]]/g,
+      /[ \u00a0]?[([]\s*[CDVKNSBXRMGOEFP]-[0-9a-f]{4,32}(?:\s*,\s*[CDVKNSBXRMGOEFP]-[0-9a-f]{4,32})*\s*[)\]]/g,
       "",
     )
     .replace(REF, "")
@@ -191,6 +192,9 @@ const invoiceLine = {
 };
 const line = {
   ...invoiceLine,
+  prix_lu: bool(
+    "true : ce prix est écrit sur un fichier qu'il a joint (son ancien devis, son tarif) ; il sera montré comme à vérifier",
+  ),
   designation: str("Nom de la prestation, 80 caractères au plus, en mots de métier"),
   description: str(
     "Détail lu par le client : matériaux, dimensions, mise en œuvre, tel que l'artisan l'a dit",
@@ -761,10 +765,16 @@ const TOOLS = [
   ]),
   tool(
     "noter_depense",
-    "Note une dépense de l'entreprise (« j'ai pris 45 € de gasoil », « 230 € chez le grossiste pour le chantier Martin »). Le montant est celui qu'il a payé, TVA comprise.",
+    "Note une dépense de l'entreprise (« j'ai pris 45 € de gasoil », « 230 € chez le grossiste pour le chantier Martin »). Le montant est celui qu'il a payé, TVA comprise. Il a joint la photo ou le PDF du ticket ou de la facture : donne son repère dans fichier, sans montant ni TVA ; MENAO les lit dessus et garde la pièce avec la dépense. Un appel par ticket.",
     {
-      montant: { type: "number", description: "Montant TTC en euros, tel qu'il l'a dit" },
-      objet: str("Ce qui a été acheté, en quelques mots (« Gasoil », « Tubes et raccords »)"),
+      fichier: str("Repère du ticket ou de la facture joint (P-…)"),
+      montant: {
+        type: "number",
+        description: "Montant TTC en euros, tel qu'il l'a dit ; absent avec un fichier",
+      },
+      objet: str(
+        "Ce qui a été acheté, en quelques mots (« Gasoil », « Tubes et raccords ») ; facultatif avec un fichier",
+      ),
       fournisseur: str("Où, s'il l'a dit"),
       categorie: { type: "string", enum: [...EXPENSE_CATEGORIES], description: "La plus proche" },
       chantier: str("Repère du chantier (C-…), seulement s'il l'a dit"),
@@ -776,7 +786,13 @@ const TOOLS = [
         description: "Taux de TVA, seulement s'il l'a dit ; ne le devine jamais",
       },
     },
-    ["montant", "objet"],
+    [],
+  ),
+  tool(
+    "ranger_photos",
+    "Range dans un chantier des photos qu'il a jointes : au suivi une fois les travaux planifiés, avec la visite avant. Un client qui a un compte MENAO les voit : le geste attend alors sa confirmation.",
+    { chantier, photos: list("Repères des photos ou des images de vidéo (P-…)") },
+    ["chantier", "photos"],
   ),
   tool(
     "affecter_equipe",
@@ -884,6 +900,7 @@ export type AgentToolName =
   | "oublier"
   | "regler_secretaire"
   | "noter_depense"
+  | "ranger_photos"
   | "affecter_equipe"
   | "appel_traite"
   | "confirmer_gestes"

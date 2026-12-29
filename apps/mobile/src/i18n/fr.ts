@@ -8316,8 +8316,29 @@ const texts = {
       next: "Où est mon prochain chantier ?",
       note: "Ajoute une note sur mon chantier du jour",
     },
+    // Photos et documents joints à la demande (F-466) ; les vidéos, depuis le site.
+    files: {
+      add: "Ajouter une photo ou un document",
+      close: "Fermer",
+      photo: "Photo",
+      library: "Mes photos",
+      document: "Document",
+      placeholder: "Qu'en faire ?",
+      remove: (name: string) => `Retirer ${name}`,
+      sending: (name: string) => `${name} : envoi en cours`,
+      view: (name: string) => `Agrandir : ${name}`,
+      read: (name: string) => `Ouvrir ${name}`,
+      errors: {
+        many: (max: number) => `${max} pièces au plus par demande.`,
+        heavy: "Ce fichier est trop lourd : 10 Mo au plus.",
+        photo: "Cette photo ne s'ouvre pas. Essayez avec une autre.",
+        send: "La pièce n'est pas partie. Vérifiez votre connexion, puis recommencez.",
+      },
+    },
     steps: {
       start: "Je regarde…",
+      noter_depense: () => "Je note la dépense",
+      ranger_photos: () => "Je range les photos",
       voir_chantier: (what: string | null) =>
         what ? `Je relis le dossier : ${what}` : "Je relis le dossier",
       voir_demande: (what: string | null) =>
@@ -8426,6 +8447,10 @@ const texts = {
       forbidden: "Reconnectez-vous pour continuer.",
       invalid: "Je n'ai pas compris cette demande. Réessayez avec d'autres mots.",
       timeout: "C'était trop long pour une seule fois. Demandez-moi une chose à la fois.",
+      fichier:
+        "Je n'arrive pas à ouvrir une des pièces jointes. Retirez-la, ou reprenez la photo, puis renvoyez votre demande.",
+      fichier_lourd:
+        "C'est trop lourd pour une seule fois. Retirez une pièce ou deux, puis renvoyez votre demande.",
       error: "Je n'ai pas réussi à répondre. Ce que j'ai fait est noté ci-dessus. Réessayez ?",
     } as Record<string, string>,
     signIn: "Se reconnecter",

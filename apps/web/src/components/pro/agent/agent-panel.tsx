@@ -6,14 +6,19 @@ import {
   agentConfirmable,
   agentDay,
   agentDayBreak,
+  agentFilesSentence,
+  agentOutgoing,
+  agentQuestionWith,
+  agentWaitingFiles,
   agentOpening,
   agentTextParts,
   parisToday,
+  type AgentFile,
   type AgentLink,
   type AgentMessage,
   type AgentStep,
 } from "@menao/core";
-import { ArrowLeft, ArrowUp, BookmarkCheck, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, BookmarkCheck, Plus, X } from "lucide-react";
 import {
   Fragment,
   useEffect,
@@ -31,10 +36,13 @@ import { DictationButton, type DictationState } from "@/components/project/dicta
 import { Button, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { agentHref } from "@/lib/artisan/agent-client";
+import { attachFiles } from "@/lib/artisan/agent-files";
 import { appTheme } from "@/lib/fonts";
 import { frenchSpacing } from "@/lib/site/typography";
+import { discardRaw } from "@/lib/upload/client";
 import { AgentBrief } from "./agent-brief";
 import { ActionCard, OpenLink } from "./agent-card";
+import { ANY_FILE, FileMenu, PendingFiles, SentFiles } from "./agent-files";
 import { AgentMemory } from "./agent-memory";
 import type { BriefProps } from "./brief-view";
 import type { Agent } from "./use-agent";
@@ -42,7 +50,13 @@ import type { Agent } from "./use-agent";
 const t = fr.pro.agent;
 
 /** Mois épuisé, session fermée : redemander ne change rien. */
-const NO_RETRY: ReadonlySet<string> = new Set(["quota", "forbidden"]);
+const NO_RETRY: ReadonlySet<string> = new Set([
+  "quota",
+  "forbidden",
+  // La demande est revenue dans la saisie, avec ses pièces.
+  "fichier",
+  "fichier_lourd",
+]);
 /** La connexion, puis retour à la page où la discussion était ouverte. */
 const signInHref = () =>
   `/connexion?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
@@ -208,9 +222,7 @@ function Messages({
           </p>
         )}
         {m.role === "artisan" ? (
-          <Bubble role="user" speaker={t.you}>
-            {m.content}
-          </Bubble>
+          <Asked text={m.content} files={m.fichiers} />
         ) : (
           <Reply
             message={m}
@@ -225,50 +237,123 @@ function Messages({
   });
 }
 
-/** Saisie : dicter tant que rien n'est écrit, envoyer ensuite. Une dictée part aussitôt. */
-function AgentComposer({ agent }: { agent: Agent }) {
+/**
+ * Saisie : dicter tant que rien n'est écrit, envoyer ensuite. Une dictée part aussitôt, avec les
+ * photos, vidéos et documents déjà ajoutés par le « + » (F-466).
+ */
+function AgentComposer({
+  agent,
+  error,
+  setError,
+  onFiles,
+}: {
+  agent: Agent;
+  error: string | null;
+  setError: (message: string | null) => void;
+  onFiles: (files: File[]) => void;
+}) {
   const { name } = useAssistant();
-  const { draft: text, setDraft: setText } = agent;
+  const { draft: text, setDraft: setText, attached, setAttached } = agent;
   const [mic, setMic] = useState<DictationState>("idle");
-  const [error, setError] = useState<string | null>(null);
+  const [menu, setMenu] = useState(false);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const pickRef = useRef<HTMLInputElement>(null);
   // Sur ordinateur, on écrit tout de suite ; sur téléphone, le clavier cacherait le point du jour.
   useEffect(() => {
     if (window.matchMedia("(pointer: fine)").matches) fieldRef.current?.focus();
   }, []);
-  const send = () => {
-    if (!text.trim() || agent.resuming) return;
-    void agent.ask(text);
+  const joins = agent.thread?.joindre === true;
+  const sending = attached.some((a) => a.status === "envoi");
+  const ready = attached.some((a) => a.status === "prete");
+  const written = !!text.trim() || attached.length > 0;
+  const blocked = agent.resuming || sending || !(text.trim() || ready);
+  const trouble = error ?? attached.find((a) => a.error)?.error;
+  const send = (words: string) => {
+    void agent.ask(agentQuestionWith(words, attached), undefined, agentOutgoing(attached));
     setText("");
+    setAttached(() => []);
+    setMenu(false);
+    setError(null);
+  };
+  const pick = (files: File[]) => {
+    setMenu(false);
+    if (files.length > 0) onFiles(files);
   };
   const onKeyDown = (event: ReactKeyboardEvent) => {
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
-    send();
+    if (!blocked) send(text);
   };
   return (
     <div className="flex flex-col gap-2 border-t border-border bg-surface px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] in-data-typing:pb-3 sm:px-4">
-      {error && (
+      {trouble && (
         <p role="alert" className="px-1 text-sm font-medium text-danger">
-          {error}
+          {trouble}
         </p>
       )}
+      <PendingFiles
+        list={attached}
+        onRemove={(id) => {
+          setError(null);
+          for (const f of attached.find((a) => a.id === id)?.files ?? []) void discardRaw(f.path);
+          setAttached((list) => list.filter((a) => a.id !== id));
+        }}
+      />
+      {menu && <FileMenu onPick={pick} />}
       <form
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
-          send();
+          if (!blocked) send(text);
         }}
         className="flex items-end justify-end gap-2"
       >
+        {joins && mic === "idle" && (
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                if (window.matchMedia("(pointer: fine)").matches) pickRef.current?.click();
+                else setMenu((now) => !now);
+              }}
+              aria-label={menu ? t.files.close : t.files.add}
+              title={t.files.add}
+              aria-expanded={menu}
+              className={`inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-background text-foreground transition hover:bg-primary-soft active:scale-95 ${focusRing}`}
+            >
+              <Plus
+                aria-hidden="true"
+                className={`size-5.5 transition-transform ${menu ? "rotate-45" : ""}`}
+              />
+            </button>
+            <input
+              ref={pickRef}
+              type="file"
+              accept={ANY_FILE}
+              multiple
+              hidden
+              onChange={(event) => {
+                pick([...(event.target.files ?? [])]);
+                event.target.value = "";
+              }}
+            />
+          </>
+        )}
         <textarea
           ref={fieldRef}
           id="agent-question"
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onKeyDown}
+          onFocus={() => setMenu(false)}
+          onPaste={(event) => {
+            const files = [...event.clipboardData.files];
+            if (!joins || files.length === 0) return;
+            event.preventDefault();
+            pick(files);
+          }}
           maxLength={AGENT_QUESTION_MAX_LENGTH}
           rows={1}
-          placeholder={t.placeholder}
+          placeholder={attached.length > 0 ? t.files.placeholder : t.placeholder}
           aria-label={t.label(name)}
           enterKeyHint="send"
           hidden={mic !== "idle"}
@@ -281,15 +366,15 @@ function AgentComposer({ agent }: { agent: Agent }) {
             onError={setError}
             onStateChange={setMic}
             onText={(said) => {
-              if (agent.resuming) setText(said);
-              else void agent.ask(said);
+              if (agent.resuming || sending) setText(said);
+              else send(said);
             }}
           />
         </span>
-        {text.trim() && mic === "idle" && (
+        {written && mic === "idle" && (
           <button
             type="submit"
-            disabled={agent.resuming}
+            disabled={blocked}
             aria-label={t.send}
             className={`inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-white transition hover:bg-primary-strong active:scale-95 disabled:opacity-50 ${focusRing}`}
           >
@@ -298,6 +383,21 @@ function AgentComposer({ agent }: { agent: Agent }) {
         )}
       </form>
     </div>
+  );
+}
+
+/** Ce que l'artisan demande : ses pièces, puis ses mots. */
+function Asked({ text, files }: { text: string; files: readonly AgentFile[] | undefined }) {
+  return (
+    <>
+      {!!files?.length && <SentFiles files={files} />}
+      {/* Rien d'écrit : les vignettes parlent d'elles-mêmes. */}
+      {!(files?.length && text === agentFilesSentence(files)) && (
+        <Bubble role="user" speaker={t.you}>
+          {text}
+        </Bubble>
+      )}
+    </>
   );
 }
 
@@ -372,6 +472,11 @@ export function AgentPanel({
     if (phone) onClose();
   };
   const { failure } = agent;
+  const [trouble, setTrouble] = useState<string | null>(null);
+  const [over, setOver] = useState(false);
+  const joins = !example && !memory && agent.thread?.joindre === true;
+  const addFiles = (files: File[]) =>
+    setTrouble(attachFiles(files, agent.attached, agent.setAttached));
   const brief: BriefProps = {
     onAsk: after.length > 0 ? null : (question) => void agent.ask(question),
     onNavigate,
@@ -385,8 +490,27 @@ export function AgentPanel({
         aria-modal={phone || undefined}
         aria-label={t.conversation(who.name)}
         data-closing={closing || undefined}
+        onDragOver={(event) => {
+          if (!joins || !event.dataTransfer.types.includes("Files")) return;
+          event.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false);
+        }}
+        onDrop={(event) => {
+          setOver(false);
+          if (!joins || event.dataTransfer.files.length === 0) return;
+          event.preventDefault();
+          addFiles([...event.dataTransfer.files]);
+        }}
         className="animate-menao-assistant fixed inset-0 z-50 flex h-dvh flex-col overflow-hidden bg-background text-left text-foreground max-sm:data-closing:top-0! max-sm:data-closing:h-dvh! sm:inset-auto sm:right-5 sm:bottom-5 sm:h-[min(46rem,calc(100dvh-2.5rem))] sm:w-[26rem] sm:rounded-[1.5rem] sm:border sm:border-border sm:shadow-[0_30px_70px_-20px_rgb(17_23_40/0.4)] 3xl:w-[30rem] print:hidden"
       >
+        {over && (
+          <p className="pointer-events-none absolute inset-2 z-10 grid place-items-center rounded-[1.25rem] border-2 border-dashed border-primary bg-surface/95 px-8 text-center font-semibold text-primary-strong">
+            {t.files.drop}
+          </p>
+        )}
         <header className="flex items-center gap-2.5 border-b border-border bg-surface pt-[max(0.625rem,env(safe-area-inset-top))] pr-2 pb-2.5 pl-4">
           {memory ? (
             <>
@@ -437,15 +561,11 @@ export function AgentPanel({
                 <Messages list={after} lastId={last?.id} {...list} />
                 {agent.working && <Working step={agent.step} />}
                 {agent.waiting && (
-                  <Bubble role="user" speaker={t.you}>
-                    {agent.waiting}
-                  </Bubble>
+                  <Asked text={agent.waiting} files={agentWaitingFiles(agent.waitingFiles)} />
                 )}
                 {failure && failure.messageId === null && (
                   <>
-                    <Bubble role="user" speaker={t.you}>
-                      {failure.question}
-                    </Bubble>
+                    <Asked text={failure.question} files={agentWaitingFiles(failure.files)} />
                     <Said text={t.failures[failure.kind] ?? ""} />
                   </>
                 )}
@@ -467,7 +587,7 @@ export function AgentPanel({
                     variant="secondary"
                     size="sm"
                     block={false}
-                    onClick={() => void agent.ask(failure.question)}
+                    onClick={() => void agent.ask(failure.question, undefined, failure.files)}
                     className="self-start"
                   >
                     {t.retry}
@@ -480,7 +600,12 @@ export function AgentPanel({
                 {frenchSpacing(example.note)}
               </p>
             ) : (
-              <AgentComposer agent={agent} />
+              <AgentComposer
+                agent={agent}
+                error={trouble}
+                setError={setTrouble}
+                onFiles={addFiles}
+              />
             )}
           </>
         )}

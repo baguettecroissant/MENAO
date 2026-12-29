@@ -8,7 +8,8 @@ import { addDays, parisDateTime, timeToMinutes } from "./agenda";
 import type { AgentHeard } from "./agent-heard";
 import { agentEuros, type AgentTable } from "./agent-quote";
 import { parisLocalToDate } from "./appointment";
-import { EXPENSE_CATEGORIES, type ExpenseCategory } from "./expense-reading";
+import { AGENT_FILE_ROWS_MAX, type AgentFileKind } from "./agent-files";
+import { EXPENSE_CATEGORIES, type ExpenseCategory, type ExpenseReading } from "./expense-reading";
 import { type AgentMoneyBook, emptyAgentMoneyBook, prepareAgentMoney } from "./space-agent-money";
 import type { AgentCall, AgentLink, AgentRefKind, AgentRefs } from "./space-agent-tools";
 import {
@@ -72,6 +73,16 @@ export type AgentBlocked = {
   caller: string | null;
 };
 
+export type AgentPiece = {
+  id: string;
+  kind: AgentFileKind;
+  name: string;
+  /** Joint à la demande en cours : le donner, c'est demander de s'en servir. */
+  fresh: boolean;
+  /** Ticket ou facture, une fois lu ; `null` : illisible. */
+  reading?: ExpenseReading | null;
+};
+
 /** Choses citées par un repère pendant une question. */
 export type AgentBook = AgentMoneyBook & {
   chantiers: Map<string, AgentChantier>;
@@ -87,6 +98,8 @@ export type AgentBook = AgentMoneyBook & {
   /** Équipe de l'entreprise, hors patron. */
   equipe: Map<string, string>;
   /** Paiements en attente : chantier et tranche. */
+  /** Photos, images de vidéo et documents joints à la discussion (F-466). */
+  fichiers: Map<string, AgentPiece>;
   impayes: { chantierId: string; tranche: string; cents: number; avenantId?: string | null }[];
 };
 
@@ -102,6 +115,7 @@ export const emptyAgentBook = (): AgentBook => ({
   rappels: new Map(),
   memoire: new Map(),
   equipe: new Map(),
+  fichiers: new Map(),
   impayes: [],
   ...emptyAgentMoneyBook(),
 });
@@ -147,6 +161,7 @@ export const AGENT_ACTION_KINDS = [
   "secretaire_pause",
   "secretaire_consigne",
   "depense",
+  "photos_chantier",
   "equipe",
   "devis",
   "envoyer_devis",
@@ -201,6 +216,10 @@ export type AgentAction = {
   direct: boolean;
   /** Ce que le modèle en retient, en plus de la carte : devis relu, prix à demander. */
   modele?: string;
+  /** Pièces à copier avec le geste : le ticket d'une dépense, les photos d'un chantier (F-466). */
+  fichiers?: { ids: string[]; dossier: "depense" | "suivi" | "visite" };
+  /** L'artisan vient de joindre la pièce : elle vaut demande. */
+  demande?: true;
   /** Facture : repère de celle qui attend et que celle-ci remplace, ou « non ». */
   corrige?: string;
 };
@@ -213,6 +232,14 @@ export function agentRefusal(error: { code?: string; message?: string }): string
     !/violates|permission denied|null value|invalid input/i.test(message);
   return ours && message ? message : null;
 }
+
+/** Étapes où le suivi du chantier est ouvert, comme `app.chantier_journal_open`. */
+const JOURNAL: ReadonlySet<string> = new Set([
+  "planifie",
+  "en_cours",
+  "travaux_termines",
+  "reserves_a_lever",
+]);
 
 /** Ce que vise un geste, pour savoir qu'un nouveau remplace celui qui attendait. */
 const TARGETS = [
@@ -232,7 +259,8 @@ export function sameAgentTarget(
   b: { kind: string; args: Record<string, unknown>; view: Pick<AgentActionView, "titre"> },
 ): boolean {
   // Deux factures d'un même client sont deux factures : `agentInvoiceTwin` fait trancher.
-  if (a.kind !== b.kind || a.kind === "facture") return false;
+  // Deux lots de photos aussi, et deux tickets.
+  if (a.kind !== b.kind || ["facture", "photos_chantier", "depense"].includes(a.kind)) return false;
   // Acompte et solde du même chantier : deux règlements.
   if (a.args.tranche !== b.args.tranche) return false;
   const key = TARGETS.find((k) => a.args[k] || b.args[k]);
@@ -976,24 +1004,63 @@ export function prepareAgentActions(
       }
 
       case "noter_depense": {
-        const amount = Number(input.montant);
-        const cents = Math.round(amount * 100);
-        if (!Number.isFinite(amount) || cents < 1 || cents > 100_000_000) {
+        const piece = input.fichier ? find("fichier", "fichier", book.fichiers).it : null;
+        if (piece?.kind === "video") refuse("fichier : une photo ou un document attendu");
+        const read = piece?.reading ?? null;
+        const lu = read?.fields ?? {};
+        const said = input.montant === undefined ? null : Number(input.montant);
+        const amount = said === null ? null : Math.round(said * 100);
+        if (amount !== null && !(Number.isFinite(amount) && amount >= 1 && amount <= 100_000_000)) {
           refuse("montant : en euros, plus grand que zéro");
         }
-        const title = needText(input, "objet", 140);
-        const supplier = text(input, "fournisseur", 120);
-        const category = EXPENSE_CATEGORIES.find((k) => k === input.categorie) ?? null;
-        const c = typeof input.chantier === "string" && input.chantier ? site() : null;
-        const day = input.date ? needDate(input, "date") : today;
-        if (day > today) refuse("date : aujourd'hui ou avant");
-        const due = input.a_payer_le ? needDate(input, "a_payer_le") : null;
-        if (due && due < day) refuse("a_payer_le : après l'achat");
+        const net =
+          lu.totalHtCents !== undefined && lu.totalTvaCents !== undefined
+            ? { ht: lu.totalHtCents, tva: lu.totalTvaCents }
+            : null;
+        const legible =
+          read !== null &&
+          net !== null &&
+          !read.warnings.includes("illisible") &&
+          !read.warnings.includes("autre_document");
+        if (piece && !legible && amount === null) {
+          refuse(
+            read?.warnings.includes("autre_document")
+              ? "ce fichier n'est ni un ticket ni une facture : ne note pas de dépense"
+              : "montants illisibles sur ce fichier : demande-lui le montant payé, ou une photo plus nette",
+          );
+        }
+        if (!piece && amount === null) refuse("montant : en euros, plus grand que zéro");
         // Le taux ne se devine pas : sans lui, tout reste hors TVA, à compléter avec le ticket.
         const rate = typeof input.tva === "number" ? Math.round(input.tva * 100) : null;
         if (rate !== null && ![0, 210, 550, 1000, 2000].includes(rate))
           refuse("tva : taux inconnu");
-        const net = Math.round((cents * 10_000) / (10_000 + (rate ?? 0)));
+        const paper = legible ? net : null;
+        const cents = paper ? paper.ht + paper.tva : (amount as number);
+        const ht = paper ? paper.ht : Math.round((cents * 10_000) / (10_000 + (rate ?? 0)));
+        if (cents < 1) refuse("montant : en euros, plus grand que zéro");
+        const title =
+          text(input, "objet", 140) ??
+          (legible ? lu.title : undefined) ??
+          needText(input, "objet", 140);
+        const supplier =
+          text(input, "fournisseur", 120) ?? (legible ? lu.supplierName : null) ?? null;
+        const category =
+          EXPENSE_CATEGORIES.find((k) => k === input.categorie) ??
+          (legible ? lu.category : null) ??
+          null;
+        const c = typeof input.chantier === "string" && input.chantier ? site() : null;
+        const written = legible && lu.issuedOn && lu.issuedOn <= today ? lu.issuedOn : null;
+        const day = written ?? (input.date ? needDate(input, "date") : today);
+        if (day > today) refuse("date : aujourd'hui ou avant");
+        const due = input.a_payer_le
+          ? needDate(input, "a_payer_le")
+          : legible && !lu.paid
+            ? (lu.dueOn ?? null)
+            : null;
+        if (due && due < day) refuse("a_payer_le : après l'achat");
+        const lines = legible ? read.lines : [];
+        const unsure = legible && read.warnings.includes("totaux_incoherents");
+        const missingVat = !paper && rate === null;
         return single({
           kind: "depense",
           args: {
@@ -1001,15 +1068,28 @@ export function prepareAgentActions(
             depense: {
               title,
               ...(supplier ? { supplier_name: supplier } : {}),
+              ...(legible && lu.reference ? { reference: lu.reference } : {}),
               ...(category ? { category } : {}),
-              kind: "ticket",
+              kind: (legible ? lu.kind : undefined) ?? "ticket",
               issued_on: day,
-              ...(due ? { due_on: due } : { paid_on: day }),
+              ...(due ? { due_on: due } : { paid_on: (legible ? lu.paidOn : undefined) ?? day }),
               ...(c ? { chantier_id: c.id } : {}),
-              total_ht_cents: net,
-              total_tva_cents: cents - net,
-              ...(rate === null ? { notes: "TVA à compléter avec le ticket." } : {}),
+              total_ht_cents: ht,
+              total_tva_cents: cents - ht,
+              ...(missingVat ? { notes: "TVA à compléter avec le ticket." } : {}),
             },
+            ...(lines.length
+              ? {
+                  lignes: lines.map((l) => ({
+                    designation: l.designation,
+                    reference: l.reference,
+                    quantity_milli: l.quantityMilli,
+                    unit: l.unit,
+                    unit_price_ht_cents: l.unitPriceHtCents,
+                    total_ht_cents: l.totalHtCents,
+                  })),
+                }
+              : {}),
           },
           view: {
             titre: "Noter une dépense",
@@ -1024,14 +1104,60 @@ export function prepareAgentActions(
                 .filter(Boolean)
                 .join(" · "),
               ...(c ? [`Chantier : ${c.title}`] : []),
-              ...(rate === null
+              ...(missingVat
                 ? ["TVA à compléter avec le ticket"]
-                : [`Dont TVA ${agentEuros(cents - net)}`]),
+                : [`Dont TVA ${agentEuros(cents - ht)}`]),
+              ...(piece
+                ? [
+                    `${piece.kind === "document" ? "Document gardé" : "Photo gardée"} avec la dépense`,
+                  ]
+                : []),
+              ...(unsure ? ["Le total ne tombe pas juste sur la pièce : à vérifier"] : []),
             ],
             bouton: "Noter",
             ...(c ? { chantier: c.id } : {}),
           },
           direct: true,
+          ...(piece ? { fichiers: { ids: [piece.id], dossier: "depense" as const } } : {}),
+          ...(piece?.fresh ? { demande: true as const } : {}),
+        });
+      }
+
+      case "ranger_photos": {
+        const c = site();
+        const wanted = Array.isArray(input.photos) ? input.photos : [];
+        const pieces = [...new Set(wanted)].map((ref) => {
+          const id = typeof ref === "string" ? refs.id("fichier", ref) : null;
+          return (
+            (id ? book.fichiers.get(id) : undefined) ??
+            refuse(`photos : ${String(ref)} n'est pas une photo jointe`)
+          );
+        });
+        if (pieces.length === 0 || pieces.length > AGENT_FILE_ROWS_MAX) {
+          refuse("photos : au moins une photo jointe");
+        }
+        if (pieces.some((p) => p.kind === "document")) {
+          refuse("photos : un document ne se range pas avec les photos");
+        }
+        const n = pieces.length;
+        const photos = n > 1 ? `${n} photos` : "1 photo";
+        const follow = JOURNAL.has(c.status);
+        return single({
+          kind: "photos_chantier",
+          args: { chantier_id: c.id },
+          view: {
+            titre: `Ranger ${photos} dans ${c.title}`,
+            fait: `${photos} ${n > 1 ? "rangées" : "rangée"} dans ${c.title}`,
+            details: [
+              follow ? "Dans le suivi du chantier" : "Avec la visite",
+              ...(c.origin === "menao" ? [`${who(c)} les verra aussi`] : []),
+            ],
+            bouton: "Ranger",
+            chantier: c.id,
+          },
+          // Hors MENAO, personne d'autre que son équipe ne les voit.
+          direct: c.origin === "client",
+          fichiers: { ids: pieces.map((p) => p.id), dossier: follow ? "suivi" : "visite" },
         });
       }
 

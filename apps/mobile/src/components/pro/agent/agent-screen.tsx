@@ -3,10 +3,14 @@ import {
   agentConfirmable,
   agentDay,
   agentDayBreak,
+  agentFilesSentence,
   agentOpening,
   agentTextParts,
+  agentWaitingFiles,
   parisToday,
+  type AgentFile,
   type AgentMessage,
+  type AgentOutgoing,
   type AgentStep,
 } from "@menao/core";
 import { router } from "expo-router";
@@ -37,12 +41,19 @@ import { AssistantFace } from "./agent-bell";
 import { AgentBrief, Chips } from "./agent-brief";
 import { ActionCard } from "./agent-card";
 import { AgentComposer } from "./agent-composer";
+import { SentFiles } from "./agent-files";
 import { AgentLinkButton, MAPS } from "./agent-link";
 import { AgentMemory } from "./agent-memory";
 
 const t = fr.proAgent;
 /** Mois épuisé, session fermée : redemander ne change rien. */
-const NO_RETRY: ReadonlySet<string> = new Set(["quota", "forbidden"]);
+const NO_RETRY: ReadonlySet<string> = new Set([
+  "quota",
+  "forbidden",
+  // La demande est revenue dans la saisie, avec ses pièces.
+  "fichier",
+  "fichier_lourd",
+]);
 /** Session fermée depuis un autre appareil : on repart de la connexion. */
 async function signInAgain() {
   await signOut().catch(() => undefined);
@@ -51,11 +62,16 @@ async function signInAgain() {
 const { colors, font, spacing } = theme;
 
 /** Ce que demande l'artisan : bulle bleu nuit, à droite. */
-function Asked({ text }: { text: string }) {
+function Asked({ text, files = [] }: { text: string; files?: readonly AgentFile[] | undefined }) {
   return (
-    <View accessible aria-label={`${t.you} : ${text}`} style={[styles.bubble, styles.mine]}>
-      <Text style={styles.mineText}>{text}</Text>
-    </View>
+    <>
+      {files.length > 0 ? <SentFiles files={files} /> : null}
+      {files.length > 0 && text === agentFilesSentence(files) ? null : (
+        <View accessible aria-label={`${t.you} : ${text}`} style={[styles.bubble, styles.mine]}>
+          <Text style={styles.mineText}>{text}</Text>
+        </View>
+      )}
+    </>
   );
 }
 
@@ -195,7 +211,7 @@ function Messages({
           </Text>
         ) : null}
         {m.role === "artisan" ? (
-          <Asked text={m.content} />
+          <Asked text={m.content} files={m.fichiers} />
         ) : (
           <Reply message={m} agent={agent} last={m.id === lastId} onAsk={onAsk} />
         )}
@@ -313,9 +329,9 @@ function Discussion({
   const before = opened.brief ? messages.filter((m) => opened.known.has(m.id)) : [];
   const after = opened.brief ? messages.filter((m) => !opened.known.has(m.id)) : messages;
 
-  const ask = (text: string) => {
+  const ask = (text: string, files?: readonly AgentOutgoing[]) => {
     follow.current = true;
-    void agent.ask(text, chantierId);
+    void agent.ask(text, chantierId, files);
   };
 
   // VoiceOver : la réponse est lue dès qu'elle est là.
@@ -350,10 +366,12 @@ function Discussion({
         ) : null}
         <Messages list={after} lastId={last?.id} agent={agent} onAsk={ask} />
         {agent.working ? <Working step={agent.step} /> : null}
-        {agent.waiting ? <Asked text={agent.waiting} /> : null}
+        {agent.waiting ? (
+          <Asked text={agent.waiting} files={agentWaitingFiles(agent.waitingFiles)} />
+        ) : null}
         {failure && failure.messageId === null ? (
           <>
-            <Asked text={failure.question} />
+            <Asked text={failure.question} files={agentWaitingFiles(failure.files)} />
             <Said text={t.failures[failure.kind] ?? ""} />
           </>
         ) : null}
@@ -367,7 +385,7 @@ function Discussion({
             <FicheButton
               label={t.retry}
               variant="secondary"
-              onPress={() => ask(failure.question)}
+              onPress={() => ask(failure.question, failure.files)}
             />
           </View>
         ) : null}

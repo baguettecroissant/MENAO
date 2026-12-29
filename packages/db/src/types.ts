@@ -2423,6 +2423,67 @@ export type Database = {
           },
         ];
       };
+      assistant_files: {
+        Row: {
+          artisan_id: string;
+          clip: number | null;
+          created_at: string;
+          id: string;
+          kind: string;
+          message_id: string;
+          mime: string;
+          name: string;
+          path: string;
+          position: number;
+          second: number | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          clip?: number | null;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          message_id: string;
+          mime: string;
+          name: string;
+          path: string;
+          position: number;
+          second?: number | null;
+          user_id: string;
+        };
+        Update: {
+          artisan_id?: string;
+          clip?: number | null;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          message_id?: string;
+          mime?: string;
+          name?: string;
+          path?: string;
+          position?: number;
+          second?: number | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assistant_files_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "assistant_files_message_id_fkey";
+            columns: ["message_id"];
+            isOneToOne: false;
+            referencedRelation: "assistant_messages";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       assistant_messages: {
         Row: {
           artisan_id: string;
@@ -2546,6 +2607,28 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      assistant_trash: {
+        Row: {
+          bucket: string;
+          created_at: string;
+          id: number;
+          path: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bucket: string;
+          created_at?: string;
+          id?: never;
+          path: string;
+        };
+        Update: {
+          bucket?: string;
+          created_at?: string;
+          id?: never;
+          path?: string;
+        };
+        Relationships: [];
       };
       assistant_usage: {
         Row: {

@@ -19,8 +19,10 @@ import {
 } from "../../../packages/core/src/space-agent-actions.ts";
 import { spellMenaoIn } from "../../../packages/core/src/menao-name.ts";
 import type { AgentRefs } from "../../../packages/core/src/space-agent-tools.ts";
+import type { AgentFile } from "../../../packages/core/src/agent-files.ts";
 import type { AgentAccount } from "./account.ts";
 import type { AgentDone, AgentSettled } from "./agent.ts";
+import { fileBlocks, type FilesDesk, type OpenFile, type Piece } from "./files.ts";
 
 export type StoredAction = {
   id: string;
@@ -38,6 +40,8 @@ export type StoredMessage = {
   content: string;
   created_at: string;
   actions: StoredAction[];
+  /** Photos, vidéos et documents joints. */
+  fichiers?: AgentFile[];
 };
 export type AgentThread = {
   messages: StoredMessage[];
@@ -97,16 +101,20 @@ function actionText(a: StoredAction, refs: Pick<AgentRefs, "ref">): string {
   return `- [${refs.ref("geste", a.id)}] ${a.view.titre} : ${STATUS[a.status](a)}${said.length ? ` (${said.join(" ; ")})` : ""}`;
 }
 
-/** Derniers échanges, datés (« demain » d'hier n'est plus demain), avec l'état de chaque geste. */
+/**
+ * Derniers échanges, datés (« demain » d'hier n'est plus demain), avec l'état de chaque geste.
+ * `open` : pièces encore montrées ; les plus anciennes sont seulement dites.
+ */
 export function historyOf(
   messages: readonly StoredMessage[],
   refs: Pick<AgentRefs, "ref">,
+  open: ReadonlyMap<string, OpenFile[]> = new Map(),
 ): Anthropic.MessageParam[] {
   const rows = messages.filter((m) => m.status !== "en_cours").slice(-HISTORY);
   while (rows[0] && rows[0].role !== "artisan") rows.shift();
   return rows.map((m) =>
     m.role === "artisan"
-      ? { role: "user", content: `(${agentInstant(m.created_at)}) ${m.content}` }
+      ? { role: "user", content: askedBefore(m, open.get(m.id), refs) }
       : {
           role: "assistant",
           content: [
@@ -117,6 +125,18 @@ export function historyOf(
           ].join("\n"),
         },
   );
+}
+
+function askedBefore(
+  m: StoredMessage,
+  open: readonly OpenFile[] | undefined,
+  refs: Pick<AgentRefs, "ref">,
+): Anthropic.MessageParam["content"] {
+  const said = `(${agentInstant(m.created_at)}) ${m.content}`;
+  if (open?.length) return [...fileBlocks(open, refs), { type: "text", text: said }];
+  return m.fichiers?.length
+    ? `${said}\n(pièces jointes que tu ne vois plus : s'il en reparle, demande-lui de les remettre)`
+    : said;
 }
 
 const reason = (error: { code?: string; message?: string }) =>
@@ -134,6 +154,8 @@ export function actionDesk(input: {
   /** Ceux que l'artisan vient de confirmer d'un « oui » ; vide s'il a dit autre chose. */
   confirmed: ReadonlySet<string>;
   learn: AgentAccount["learn"];
+  /** Pièces jointes, copiées avec le geste qui les range. */
+  files?: Pick<FilesDesk, "copy" | "drop">;
   onAction?(action: StoredAction & { message_id: string }): void;
 }) {
   const { admin, asUser, userId, refs } = input;
@@ -225,9 +247,25 @@ export function actionDesk(input: {
   }
 
   async function act(wanted: AgentAction): Promise<AgentDone> {
+    let copies: Piece[] = [];
+    if (wanted.fichiers) {
+      try {
+        copies = (await input.files?.copy(wanted)) ?? [];
+      } catch {
+        copies = [];
+      }
+      if (copies.length === 0)
+        return { ok: false, error: "la pièce jointe n'a pas pu être rangée" };
+    }
+    const done = await record(wanted, copies);
+    if (!done.ok) await input.files?.drop(copies);
+    return done;
+  }
+
+  async function record(wanted: AgentAction, copies: readonly Piece[]): Promise<AgentDone> {
     const action = {
       ...wanted,
-      args: spellMenaoIn(wanted.args),
+      args: { ...spellMenaoIn(wanted.args), ...(copies.length ? { pieces: copies } : {}) },
       view: spellMenaoIn(wanted.view),
     };
     let invoice: string | null = null;

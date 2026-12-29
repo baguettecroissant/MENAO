@@ -32,6 +32,7 @@ import {
   type AgentBook,
   type AgentChantier,
   type AgentSituation,
+  type ExpenseReading,
 } from "../src";
 
 // Dimanche 27 décembre 2026, 8 h 05 à Paris.
@@ -231,6 +232,7 @@ describe("outils ouverts selon la place", () => {
       "retirer_rappel",
       "retenir",
       "oublier",
+      "ranger_photos",
       "confirmer_gestes",
       "annuler_geste",
       "repondre",
@@ -656,6 +658,135 @@ describe("gestes : dans l'espace, faits aussitôt", () => {
 
   it("genres connus de la base", () => {
     expect(new Set(AGENT_ACTION_KINDS).size).toBe(AGENT_ACTION_KINDS.length);
+  });
+});
+
+describe("pièces jointes à la discussion (F-466)", () => {
+  const photo = "00000000-0000-4000-8000-0000000000f1";
+  const plan = "00000000-0000-4000-8000-0000000000f2";
+  const reading: ExpenseReading = {
+    fields: {
+      kind: "ticket",
+      supplierName: "Grossiste du port",
+      title: "Tubes cuivre",
+      issuedOn: "2026-12-24",
+      totalHtCents: 10_000,
+      totalTvaCents: 2_000,
+      category: "materiaux",
+      paid: true,
+      paidOn: "2026-12-24",
+    },
+    lines: [
+      {
+        designation: "Tube cuivre",
+        reference: null,
+        quantityMilli: 2_000,
+        unit: "u",
+        unitPriceHtCents: 5_000,
+        totalHtCents: 10_000,
+      },
+    ],
+    warnings: [],
+  };
+  const prepare = (
+    tool: "noter_depense" | "ranger_photos",
+    input: Record<string, unknown>,
+    over: { reading?: ExpenseReading | null; site?: Partial<AgentChantier> } = {},
+  ) => {
+    const refs = agentRefs();
+    const book = emptyAgentBook();
+    book.chantiers.set(ids.martin, chantier(over.site));
+    book.fichiers.set(photo, {
+      id: photo,
+      kind: "photo",
+      name: "Photo",
+      fresh: true,
+      reading: over.reading === undefined ? reading : over.reading,
+    });
+    book.fichiers.set(plan, { id: plan, kind: "document", name: "plan.pdf", fresh: false });
+    const known: Record<string, string> = {
+      C: refs.ref("chantier", ids.martin),
+      P1: refs.ref("fichier", photo),
+      P2: refs.ref("fichier", plan),
+    };
+    const swap = (v: unknown): unknown =>
+      Array.isArray(v) ? v.map(swap) : typeof v === "string" ? (known[v] ?? v) : v;
+    return prepareAgentActions(
+      { tool, input: Object.fromEntries(Object.entries(input).map(([k, v]) => [k, swap(v)])) },
+      { book, refs, now, heard: emptyAgentHeard(), newId: () => photo },
+    );
+  };
+
+  it("lit le ticket : montant, TVA, date, fournisseur et lignes viennent de la pièce", () => {
+    const made = prepare("noter_depense", { fichier: "P1", chantier: "C" });
+    if (!made.ok) throw new Error(made.error);
+    expect(made.actions[0]).toMatchObject({
+      direct: true,
+      demande: true,
+      fichiers: { ids: [photo], dossier: "depense" },
+      args: {
+        depense: {
+          title: "Tubes cuivre",
+          supplier_name: "Grossiste du port",
+          issued_on: "2026-12-24",
+          paid_on: "2026-12-24",
+          total_ht_cents: 10_000,
+          total_tva_cents: 2_000,
+        },
+        lignes: [{ designation: "Tube cuivre", unit_price_ht_cents: 5_000 }],
+      },
+    });
+    expect(made.actions[0]?.view.details).toContain("Photo gardée avec la dépense");
+  });
+
+  it("n'invente rien sur une pièce illisible ou qui n'est pas un achat", () => {
+    expect(prepare("noter_depense", { fichier: "P1" }, { reading: null })).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("illisibles") as string,
+    });
+    expect(
+      prepare(
+        "noter_depense",
+        { fichier: "P1" },
+        { reading: { ...reading, warnings: ["autre_document"] } },
+      ),
+    ).toMatchObject({ ok: false, error: expect.stringContaining("ni un ticket") as string });
+    // Le montant dit par l'artisan suffit : la photo est gardée quand même.
+    const said = prepare(
+      "noter_depense",
+      { fichier: "P1", montant: 42, objet: "Vis" },
+      { reading: null },
+    );
+    if (!said.ok) throw new Error(said.error);
+    expect(said.actions[0]?.args.depense).toMatchObject({ total_ht_cents: 4_200, title: "Vis" });
+    expect(said.actions[0]?.fichiers?.ids).toEqual([photo]);
+    expect(prepare("noter_depense", {}).ok).toBe(false);
+  });
+
+  it("range les photos ; un client MENAO les voit, l'artisan confirme", () => {
+    const seen = prepare(
+      "ranger_photos",
+      { chantier: "C", photos: ["P1", "P1"] },
+      { site: { origin: "menao", status: "en_cours" } },
+    );
+    if (!seen.ok) throw new Error(seen.error);
+    expect(seen.actions[0]).toMatchObject({
+      kind: "photos_chantier",
+      direct: false,
+      fichiers: { ids: [photo], dossier: "suivi" },
+      view: { fait: "1 photo rangée dans Salle de bain" },
+    });
+    expect(seen.actions[0]?.view.details).toContain("Camille Martin les verra aussi");
+    const own = prepare(
+      "ranger_photos",
+      { chantier: "C", photos: ["P1"] },
+      { site: { origin: "client", status: "rdv_planifie" } },
+    );
+    if (!own.ok) throw new Error(own.error);
+    expect(own.actions[0]).toMatchObject({ direct: true, fichiers: { dossier: "visite" } });
+    expect(prepare("ranger_photos", { chantier: "C", photos: ["P2"] }).ok).toBe(false);
+    expect(prepare("ranger_photos", { chantier: "C", photos: ["P-ffff"] }).ok).toBe(false);
+    expect(prepare("ranger_photos", { chantier: "C", photos: [] }).ok).toBe(false);
   });
 });
 

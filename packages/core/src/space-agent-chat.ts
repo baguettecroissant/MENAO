@@ -4,6 +4,14 @@
  * confirmés, annulés ou écartés, reprise après une coupure. Chaque application fournit ses lectures
  * et ses écritures (`AgentBackend`) et n'a plus qu'à dessiner `AgentView`.
  */
+import {
+  agentAttachmentsFrom,
+  agentFilesSentence,
+  agentWaitingFiles,
+  type AgentAttachment,
+  type AgentFile,
+  type AgentOutgoing,
+} from "./agent-files";
 import { agentTableDetails } from "./agent-quote";
 import type { TodoItem } from "./artisan-todo";
 import { readEvents, type StreamedResponse } from "./event-stream";
@@ -35,6 +43,8 @@ export type AgentMessage = {
   result: AgentResult | null;
   created_at: string;
   actions: AgentCard[];
+  /** Photos, vidéos et documents joints (F-466) ; absent sur une base pas encore à jour. */
+  fichiers?: AgentFile[];
 };
 export type AgentReminder = {
   id: string;
@@ -44,6 +54,8 @@ export type AgentReminder = {
   chantier: string | null;
 };
 export type AgentThread = {
+  /** Cette base accepte des photos, des vidéos et des documents (F-466). */
+  joindre?: boolean;
   messages: AgentMessage[];
   rappels: AgentReminder[];
   memoire: { id: string; texte: string }[];
@@ -53,7 +65,16 @@ export type AgentThread = {
 // Réponse au fil de l'eau
 // ---------------------------------------------------------------------------
 
-const FAILURES = ["quota", "busy", "occupee", "unavailable", "forbidden", "invalid"] as const;
+const FAILURES = [
+  "quota",
+  "busy",
+  "occupee",
+  "unavailable",
+  "forbidden",
+  "invalid",
+  "fichier",
+  "fichier_lourd",
+] as const;
 export type AgentFailure = (typeof FAILURES)[number] | "timeout" | "error";
 
 /** Refus rendu par la fonction avant de commencer. */
@@ -123,7 +144,11 @@ export type AgentBackend = {
   load(): Promise<AgentThread | null>;
   /** `null` : la réponse est arrivée. */
   ask(
-    body: { question: string; chantierId?: string },
+    body: {
+      question: string;
+      chantierId?: string;
+      fichiers?: Omit<AgentOutgoing, "url">[];
+    },
     on: AgentEvents,
   ): Promise<AgentFailure | null>;
   settle(act: AgentAct, card: Pick<AgentCard, "id" | "kind">, text?: string): Promise<AgentSettled>;
@@ -144,11 +169,17 @@ type ChatState = {
   failure: {
     kind: AgentFailure;
     question: string;
+    /** Pièces de la demande, à renvoyer avec elle quand elle n'est pas partie. */
+    files: readonly AgentOutgoing[];
     /** Réponse interrompue ; `null` : la demande n'est pas partie. */
     messageId: string | null;
   } | null;
   /** Saisie en cours : gardée panneau fermé. */
   draft: string;
+  /** Pièces ajoutées à la saisie : gardées elles aussi panneau fermé. */
+  attached: readonly AgentAttachment[];
+  /** Pièces de la demande qui attend. */
+  waitingFiles: readonly AgentOutgoing[];
   /** Textes corrigés sur les cartes, pas encore enregistrés. */
   texts: Readonly<Record<string, string>>;
   /** Motif du dernier refus de chaque geste. */
@@ -170,7 +201,8 @@ export type AgentChat = {
   subscribe(listener: () => void): () => void;
   /** Retour sur l'écran : relit le fil s'il a pu changer ailleurs. */
   refresh(): void;
-  ask(text: string, chantierId?: string): Promise<void>;
+  ask(text: string, chantierId?: string, files?: readonly AgentOutgoing[]): Promise<void>;
+  setAttached(change: (now: readonly AgentAttachment[]) => readonly AgentAttachment[]): void;
   setDraft(text: string | ((now: string) => string)): void;
   textOf(card: AgentCard): string;
   setText(card: AgentCard, text: string): void;
@@ -203,7 +235,12 @@ const DONE: Record<AgentAct, AgentCard["status"]> = {
 const isRunning = (m: AgentMessage | undefined) =>
   m?.status === "en_cours" && Date.now() - Date.parse(m.created_at) < LOST_MS;
 
-const newMessage = (id: string, role: AgentMessage["role"], content: string): AgentMessage => ({
+const newMessage = (
+  id: string,
+  role: AgentMessage["role"],
+  content: string,
+  files: readonly AgentOutgoing[] = [],
+): AgentMessage => ({
   id,
   role,
   status: role === "artisan" ? "terminee" : "en_cours",
@@ -211,7 +248,30 @@ const newMessage = (id: string, role: AgentMessage["role"], content: string): Ag
   result: null,
   created_at: new Date().toISOString(),
   actions: [],
+  fichiers: agentWaitingFiles(files, id),
 });
+
+/** Le fil relu garde les aperçus de l'appareil : une photo envoyée ne clignote pas. */
+function withPreviews(thread: AgentThread | null, before: readonly AgentMessage[]) {
+  const seen = new Map(before.map((m) => [m.id, m.fichiers ?? []]));
+  return (
+    thread && {
+      ...thread,
+      messages: thread.messages.map((m) => {
+        const old = seen.get(m.id);
+        return m.fichiers?.length && old?.length === m.fichiers.length
+          ? {
+              ...m,
+              fichiers: m.fichiers.map((f, at) => {
+                const url = old[at]?.url;
+                return url ? { ...f, url } : f;
+              }),
+            }
+          : m;
+      }),
+    }
+  );
+}
 
 const viewOf = (state: ChatState): AgentView => {
   const running = isRunning(state.thread?.messages.at(-1));
@@ -229,6 +289,8 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
     step: null,
     failure: null,
     draft: "",
+    attached: [],
+    waitingFiles: [],
     texts: {},
     refusals: {},
     changes: 0,
@@ -237,7 +299,11 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
   const listeners = new Set<() => void>();
   // Demande faite pendant qu'elle travaille (« oui, vas-y » dès la carte affichée) : elle suit, avec
   // le chantier regardé à ce moment-là.
-  let next: { text: string; chantierId: string | undefined } | null = null;
+  let next: {
+    text: string;
+    chantierId: string | undefined;
+    files: readonly AgentOutgoing[];
+  } | null = null;
   // Numéro de la dernière lecture partie : une plus ancienne, ou une demande entre-temps, l'annule.
   let reading = 0;
   let readAt = 0;
@@ -273,7 +339,7 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
       const thread = await backend.load();
       if (mine !== reading) return;
       readAt = Date.now();
-      set({ thread });
+      set({ thread: withPreviews(thread, state.thread?.messages ?? []) });
     } catch {
       if (mine !== reading) return;
       if (attempt < RETRIES) {
@@ -302,13 +368,23 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
     patchCard(card.id, { view: { ...card.view, texte: text } });
   }
 
-  async function ask(text: string, chantierId?: string): Promise<void> {
+  async function ask(
+    text: string,
+    chantierId?: string,
+    files: readonly AgentOutgoing[] = [],
+  ): Promise<void> {
     // Dicté au clavier du téléphone : le nom MENAO est remis d'aplomb (F-458).
-    const question = spellMenao(text.trim()).slice(0, AGENT_QUESTION_MAX_LENGTH);
+    const question =
+      spellMenao(text.trim()).slice(0, AGENT_QUESTION_MAX_LENGTH) ||
+      (files.length > 0 ? agentFilesSentence(files) : "");
     if (!question) return;
     if (state.asking) {
-      next = { text: next ? `${next.text}\n${question}` : question, chantierId };
-      return set({ waiting: next.text });
+      next = {
+        text: next ? `${next.text}\n${question}` : question,
+        chantierId,
+        files: [...(next?.files ?? []), ...files],
+      };
+      return set({ waiting: next.text, waitingFiles: next.files });
     }
     reading++;
     set({ asking: true, step: null, failure: null });
@@ -323,12 +399,24 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
     let ids = local;
     patch((all) => [
       ...all,
-      newMessage(ids.question, "artisan", question),
+      newMessage(ids.question, "artisan", question, files),
       newMessage(ids.answer, "assistante", ""),
     ]);
     const refused = await backend
       .ask(
-        { question, ...(chantierId && { chantierId }) },
+        {
+          question,
+          ...(chantierId && { chantierId }),
+          // Même vide : l'assistante sait alors que cet écran permet de joindre un fichier.
+          ...((files.length > 0 || state.thread?.joindre) && {
+            fichiers: files.map(({ path, kind, name, clip, second }) => ({
+              path,
+              kind,
+              name,
+              ...(clip === undefined ? {} : { clip, second: second ?? 0 }),
+            })),
+          }),
+        },
         {
           onStart: (real) => {
             const before = ids;
@@ -353,7 +441,8 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
               content,
               result,
             }));
-            if (kind) set({ failure: { kind, question, messageId: ids.answer } });
+            // Partie avec ses pièces : elles sont dans le fil, « Réessayer » n'en renvoie pas.
+            if (kind) set({ failure: { kind, question, files: [], messageId: ids.answer } });
           },
         },
       )
@@ -362,7 +451,14 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
     if (unsent) {
       // Jamais partie : la demande reste écrite, avec le motif.
       patch((all) => all.filter((m) => m.id !== local.question && m.id !== local.answer));
-      set({ failure: { kind: refused, question, messageId: null } });
+      set({
+        failure: { kind: refused, question, files, messageId: null },
+        // Pièce refusée : la demande revient dans la saisie, où elle se retire.
+        ...((refused === "fichier" || refused === "fichier_lourd") && {
+          draft: state.draft || question,
+          attached: [...agentAttachmentsFrom(files), ...state.attached],
+        }),
+      });
     }
     const following = next;
     next = null;
@@ -371,16 +467,28 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
       asking: false,
       step: null,
       waiting: null,
+      waitingFiles: [],
       // Rien ne passe : « Réessayer » reprend tout.
       ...(following &&
         unsent &&
-        failure && { failure: { ...failure, question: `${question}\n${following.text}` } }),
+        failure && {
+          failure: {
+            ...failure,
+            question: `${question}\n${following.text}`,
+            files: [...files, ...following.files],
+          },
+        }),
       // Fil coupé, sa réponse arrive encore : la suite revient dans la saisie.
       ...(following &&
         refused !== null &&
-        !unsent && { draft: [draft.trim(), following.text].filter(Boolean).join("\n") }),
+        !unsent && {
+          draft: [draft.trim(), following.text].filter(Boolean).join("\n"),
+          attached: [...state.attached, ...agentAttachmentsFrom(following.files)],
+        }),
     });
-    if (following && refused === null) return ask(following.text, following.chantierId);
+    if (following && refused === null) {
+      return ask(following.text, following.chantierId, following.files);
+    }
     void reload();
   }
 
@@ -420,6 +528,7 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
     },
     ask,
     setDraft: (text) => set({ draft: typeof text === "string" ? text : text(state.draft) }),
+    setAttached: (change) => set({ attached: change(state.attached) }),
     textOf,
     setText: (card, text) => set({ texts: { ...state.texts, [card.id]: text } }),
     keepText,

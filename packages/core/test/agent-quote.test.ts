@@ -420,6 +420,21 @@ describe("ce qu'une relecture a trouvé (F-458)", () => {
     expect(agentTable(draft.lines).lignes[0]?.source).toBe("votre dernier devis");
   });
 
+  it("un prix lu sur un fichier joint entre, à vérifier ; sans fichier, il est refusé (F-466)", () => {
+    const line = { designation: "Dépose de la baignoire", unite: "forfait", prix: 240 };
+    const read = { ajouter: [{ ...line, prix_lu: true }] };
+    const joined = { heard: { ...hears("reprends mon ancien devis"), files: true } };
+    expect(write(read, "", emptyAgentQuote(), joined).draft.lines[0]).toMatchObject({
+      unitPriceHtCents: 24_000,
+      origin: { source: "devis", verified: false },
+    });
+    // Fichier joint, mais prix sorti d'ailleurs.
+    const invented = write({ ajouter: [line] }, "", emptyAgentQuote(), joined);
+    expect(invented.draft.lines[0]?.unitPriceHtCents).toBe(0);
+    // Aucun fichier sous les yeux : le mot ne suffit pas.
+    expect(write(read, "reprends mon ancien devis").draft.lines[0]?.unitPriceHtCents).toBe(0);
+  });
+
   it("un prix dit sur une quantité supposée laisse la quantité à vérifier", () => {
     const start = write({
       ajouter: [{ designation: "Carrelage", quantite: 12, unite: "m2" }],

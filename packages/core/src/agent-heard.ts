@@ -15,6 +15,8 @@ export type AgentHeard = {
   owned: Set<number>;
   /** Tout ce qui a été dit ou lu : assez pour une quantité. */
   measures: Set<number>;
+  /** Il a joint un fichier : un prix lu dessus entre, à vérifier (F-466). */
+  files?: boolean;
 };
 export const emptyAgentHeard = (): AgentHeard => ({
   prices: new Set(),

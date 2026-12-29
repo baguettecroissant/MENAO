@@ -275,7 +275,10 @@ function readLine(
   const given = typeof raw.prix === "number" && raw.prix > 0 ? raw.prix : null;
   const dictated = given !== null && wasHeard(given, heard.prices);
   // Prix d'un de ses devis ou d'une de ses factures : repris, et montré comme à vérifier.
-  const owned = given !== null && !dictated && wasHeard(given, heard.owned);
+  const owned =
+    given !== null &&
+    !dictated &&
+    (wasHeard(given, heard.owned) || (heard.files === true && raw.prix_lu === true));
   const price = dictated || owned ? given : null;
   // Ni prix dit, ni ouvrage trouvé : le temps et les achats que l'assistante estime.
   const guess =
