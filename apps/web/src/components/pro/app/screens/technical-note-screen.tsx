@@ -73,7 +73,11 @@ export function TechnicalNoteScreen({ params }: Pick<ScreenProps, "params">) {
             {view?.status === "sans_devis" ? (
               <>
                 <p className="text-muted-foreground">{t.noQuote}</p>
-                <ButtonLink href={`/pro/chantiers/${id}`} variant="secondary" block={false}>
+                <ButtonLink
+                  href={`/pro/chantiers/${id}` as Route}
+                  variant="secondary"
+                  block={false}
+                >
                   {t.back}
                 </ButtonLink>
               </>

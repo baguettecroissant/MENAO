@@ -8467,18 +8467,18 @@ export type Database = {
       quote_technical_note_costs: {
         Row: {
           artisan_id: string;
-          money: Json;
+          money: NonNullable<Json>;
           quote_id: string;
         };
         ComputedFields: never;
         Insert: {
           artisan_id: string;
-          money: Json;
+          money: NonNullable<Json>;
           quote_id: string;
         };
         Update: {
           artisan_id?: string;
-          money?: Json;
+          money?: NonNullable<Json>;
           quote_id?: string;
         };
         Relationships: [
