@@ -46,7 +46,7 @@
 - **Expo Go** n'ouvre que les projets rattachés à un compte Expo.
   - Il faut un compte gratuit, connecté dans Expo Go sur le téléphone et sur le Mac (`expo login`).
   - L'identifiant du projet Expo est lu dans `apps/mobile/.env` (`EAS_PROJECT_ID`), hors du dépôt public, comme le nom du compte.
-- L'identifiant des stores `fr.menao.app` est provisoire, à confirmer avant la publication.
+- Identifiants des stores, décidés le 22 décembre 2026 : `fr.menao.mobile` sur l'App Store, `fr.menao.app` sur Google Play. Sur iPhone, `fr.menao.app` reste lié à l'ancien compte Apple personnel : des versions y ont été envoyées, et une application jamais publiée ne peut pas être transférée.
 
 ## Conséquences
 - Les lots suivants remplacent les écrans « Bientôt dans l'application » :
