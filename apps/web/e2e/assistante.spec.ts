@@ -20,9 +20,12 @@ test("assistante : gestes faits, annulés, préparés puis confirmés d'un mot",
   // Un essai rejoué retrouve la discussion d'avant, sans l'accueil.
   await expect(manon.getByText(/Bonjour Lina|Vous : /).first()).toBeVisible();
   const ask = async (text: string) => {
+    // La même phrase peut déjà être dans la discussion : on attend la nouvelle.
+    const said = manon.getByText(`Vous : ${text}`);
+    const before = await said.count();
     await manon.getByLabel("Votre demande à Manon").fill(text);
     await page.keyboard.press("Enter");
-    await expect(manon.getByText(`Vous : ${text}`)).toBeVisible();
+    await expect(said).toHaveCount(before + 1);
   };
 
   // Ce qui reste dans l'espace se fait aussitôt, et se défait d'un toucher.
