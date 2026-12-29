@@ -13,16 +13,17 @@ import {
   type TrainingPersona,
   type TrainingReview,
 } from "@menao/core";
-import { ArrowLeft, ClipboardCheck, RotateCcw } from "lucide-react";
+import { ArrowLeft, ChevronDown, ClipboardCheck, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bubble, Composer, Typing } from "@/components/assistant/assistant-ui";
-import { Alert, Button, Card, StatusBadge, focusRing } from "@/components/ui";
+import { Alert, Button, Card, focusRing } from "@/components/ui";
+import { COMMERCIAL_OBJECTIONS } from "@/content/commercial/objections";
 import { PencilMarks } from "@/components/objects/objects";
 import { TradeTools } from "@/components/objects/trade-tools";
 import { fr } from "@/i18n/fr";
 import { invokeFunction } from "@/lib/project/client";
-import { VoiceTraining, voiceTrainingAvailable } from "./coach/voice-training";
+import { frenchSpacing } from "@/lib/site/typography";
 import { createClient } from "@/lib/supabase/client";
 
 const t = fr.commercialTraining;
@@ -47,118 +48,163 @@ export async function invokeTraining(body: Record<string, unknown>) {
   };
 }
 
+/** Meilleure note et nombre de séances du commercial, par artisan joué. */
+export type TrainingBest = Partial<Record<string, { score: number; count: number }>>;
+
 /**
- * Simulateur d'entraînement (F-74, ADR 0224) : le commercial choisit un artisan fictif, lui parle
- * par écrit (12 messages au plus), puis le coach note l'échange sur 20 avec 3 conseils. L'échange
- * reste dans la page ; seule la note est gardée.
+ * Simulateur d'entraînement (F-74, ADR 0224 ; refait par F-464, ADR 0627) : le commercial choisit
+ * un artisan fictif, lui parle par écrit (12 messages au plus) avec son fil et les objections
+ * probables sous les yeux, puis le coach note l'échange sur 20 avec 3 conseils. L'échange reste
+ * dans la page ; seule la note est gardée.
  */
 export function TrainingSimulator({
   aside = null,
   candidateId,
-  voice = true,
+  best,
 }: {
+  /** Sous le choix des artisans : les dernières séances. */
   aside?: ReactNode;
-  /** Test de vente en entretien (ADR 0380) : la note va sur la fiche du candidat. */
+  /** Test de vente en entretien (ADR 0380) : la note va sur la fiche du candidat, sans aide. */
   candidateId?: string;
-  /** Entraînement à voix haute proposé (ADR 0398) ; jamais pour un candidat. */
-  voice?: boolean;
+  best?: TrainingBest;
 }) {
   const [persona, setPersona] = useState<TrainingPersona | null>(null);
   const [session, setSession] = useState(0);
-  const [aloud, setAloud] = useState(false);
-  const withVoice = voice && !candidateId && voiceTrainingAvailable;
 
-  // Refonte « Nette » (lot 51, maquette ComEntrainementNette) : l'échange à gauche, les artisans
-  // à choisir à droite (changer d'artisan recommence l'échange).
+  if (persona) {
+    return (
+      <div
+        className={
+          candidateId
+            ? ""
+            : "grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem] 3xl:grid-cols-[minmax(0,1fr)_32rem] 3xl:gap-8"
+        }
+      >
+        <Session
+          key={`${persona}-${session}`}
+          persona={persona}
+          candidateId={candidateId}
+          onRestart={() => setSession((n) => n + 1)}
+          onChange={() => setPersona(null)}
+        />
+        {!candidateId && <Help persona={persona} />}
+      </div>
+    );
+  }
+
   return (
-    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="order-2 min-w-0 lg:order-1">
-        {persona && withVoice && aloud ? (
-          <VoiceTraining
-            key={`voix-${persona}-${session}`}
-            persona={persona}
-            onRestart={() => setSession((s) => s + 1)}
-            onChange={() => setPersona(null)}
-          />
-        ) : persona ? (
-          <Session
-            key={`${persona}-${session}`}
-            persona={persona}
-            candidateId={candidateId}
-            onRestart={() => setSession((s) => s + 1)}
-            onChange={() => setPersona(null)}
-          />
-        ) : (
-          <p className="rounded-card border border-dashed border-border-strong bg-surface px-6 py-12 text-center text-sm text-muted-foreground">
-            {t.idle}
-          </p>
-        )}
-      </div>
-      <div className="order-1 flex flex-col gap-4 lg:order-2">
-        <section
-          aria-labelledby="training-choose"
-          className="flex flex-col gap-1 rounded-card border border-border bg-surface p-5 shadow-card"
+    <div className="flex flex-col gap-6">
+      <section aria-labelledby="training-choose" className="flex flex-col gap-3 lg:gap-4">
+        <h2
+          id="training-choose"
+          className="font-display text-[1.25rem] font-bold tracking-[-0.02em]"
         >
-          <h2 id="training-choose" className="pb-2 text-[1.0625rem] font-bold tracking-tight">
-            {t.choose}
-          </h2>
-          {withVoice && (
-            <div
-              role="radiogroup"
-              aria-label={fr.commercialCoach.voice.mode}
-              className="mb-2 grid grid-cols-2 gap-1 rounded-full bg-background p-1"
-            >
-              {[
-                [false, fr.commercialCoach.voice.written],
-                [true, fr.commercialCoach.voice.aloud],
-              ].map(([value, label]) => (
+          {t.choose}
+        </h2>
+        <ul
+          className={`grid grid-cols-1 gap-3 lg:gap-4 ${
+            candidateId ? "sm:grid-cols-2" : "md:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-5"
+          }`}
+        >
+          {TRAINING_PERSONAS.map((p) => {
+            const mine = best?.[p];
+            return (
+              <li key={p}>
                 <button
-                  key={String(value)}
                   type="button"
-                  role="radio"
-                  aria-checked={aloud === value}
-                  onClick={() => {
-                    setAloud(value as boolean);
-                    setSession((s) => s + 1);
-                  }}
-                  className={`rounded-full px-3 py-1.5 text-sm font-semibold ${aloud === value ? "bg-surface shadow-card" : "text-muted-foreground"} ${focusRing}`}
+                  onClick={() => setPersona(p)}
+                  className={`flex h-full w-full items-stretch overflow-hidden rounded-card bg-surface text-left shadow-card transition-shadow hover:shadow-[0_8px_24px_rgb(17_23_40/0.08)] 3xl:flex-col ${focusRing}`}
                 >
-                  {label as string}
-                </button>
-              ))}
-            </div>
-          )}
-          <ul className="flex flex-col">
-            {TRAINING_PERSONAS.map((p) => {
-              const label = t.personas[p]?.label ?? p;
-              return (
-                <li key={p} className="border-t border-border">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPersona(p);
-                      setSession((s) => s + 1);
-                    }}
-                    aria-pressed={persona === p}
-                    className={`flex w-full items-center gap-3 rounded-sm py-3 text-left ${focusRing}`}
-                  >
-                    <TradeTools trade={PERSONA_TRADES[p]} seed={p} className="size-12 rounded-xl" />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="text-sm font-semibold">{label}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {t.personas[p]?.description}
-                      </span>
+                  <TradeTools
+                    trade={PERSONA_TRADES[p]}
+                    seed={p}
+                    className="w-24 sm:w-32 3xl:h-44 3xl:w-full"
+                  />
+                  <span className="flex min-w-0 flex-1 flex-col gap-1 p-4 sm:p-5">
+                    <span className="font-display text-[1.125rem] leading-tight font-bold tracking-tight sm:text-[1.25rem]">
+                      {t.personas[p]?.label ?? p}
                     </span>
-                    {persona === p && <StatusBadge tone="primary">{t.current}</StatusBadge>}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-        {aside}
-      </div>
+                    <span className="text-sm leading-snug text-label">
+                      {t.personas[p]?.description}
+                    </span>
+                    <span className="pt-1 text-sm font-semibold text-primary-strong">
+                      {t.focus[p]}
+                    </span>
+                    {best && (
+                      <span className="mt-auto pt-1 text-[0.8125rem] text-muted-foreground">
+                        {mine ? t.best(mine.score, mine.count) : t.never}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      {aside}
     </div>
+  );
+}
+
+/** Objections que chaque artisan joué a le plus de chances de sortir. */
+const PERSONA_OBJECTIONS: Record<TrainingPersona, readonly string[]> = {
+  mefiant: ["arnaques", "rien", "engagement"],
+  presse: ["temps", "travail", "reflechir"],
+  autre_plateforme: ["arnaques", "cher", "clients"],
+  debutant: ["cher", "engagement", "rien"],
+  patron: ["travail", "logiciel", "temps"],
+};
+
+/** Le fil de l'échange et les réponses à portée de main, comme pendant une vraie visite. */
+function Help({ persona }: { persona: TrainingPersona }) {
+  const objections = PERSONA_OBJECTIONS[persona]
+    .map((key) => COMMERCIAL_OBJECTIONS.find((o) => o.key === key))
+    .filter((o) => o !== undefined);
+  return (
+    <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
+      <section className="rounded-card bg-surface p-5 shadow-card">
+        <h2 className="pb-3 text-[1.0625rem] font-bold tracking-tight">{t.help.title}</h2>
+        <ol className="flex flex-col gap-3">
+          {t.help.steps.map(([title, text], i) => (
+            <li key={title} className="flex gap-3">
+              <span
+                aria-hidden="true"
+                className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[0.8125rem] font-bold text-primary-strong"
+              >
+                {i + 1}
+              </span>
+              <span className="flex flex-col text-sm leading-snug">
+                <b className="text-[0.9375rem]">{title}</b>
+                <span className="text-label">{frenchSpacing(text)}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section className="overflow-hidden rounded-card bg-surface shadow-card">
+        <h2 className="px-5 pt-5 pb-2 text-[1.0625rem] font-bold tracking-tight">
+          {t.help.objections}
+        </h2>
+        {objections.map((o) => (
+          <details key={o.key} className="group border-t border-border first-of-type:border-t-0">
+            <summary
+              className={`flex min-h-12 cursor-pointer list-none items-center gap-3 px-5 py-2.5 text-[0.9375rem] font-semibold [&::-webkit-details-marker]:hidden ${focusRing}`}
+            >
+              <span className="flex-1">« {frenchSpacing(o.said)} »</span>
+              <ChevronDown
+                aria-hidden="true"
+                className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+              />
+            </summary>
+            <div className="flex flex-col gap-2 px-5 pb-4 text-sm leading-relaxed">
+              <p>{frenchSpacing(o.say)}</p>
+              <p className="font-semibold text-primary-strong">{frenchSpacing(o.ask)}</p>
+            </div>
+          </details>
+        ))}
+      </section>
+    </aside>
   );
 }
 
@@ -244,19 +290,26 @@ function Session({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 rounded-card border border-border bg-surface shadow-card">
+    <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex flex-col gap-3 overflow-hidden rounded-card bg-surface shadow-card">
         <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-          <div className="flex flex-col">
-            <span className="font-medium">{t.personas[persona]?.label}</span>
-            <span className="text-xs text-muted-foreground">
-              {t.turns(turns, TRAINING_MAX_TURNS)}
-            </span>
+          <div className="flex min-w-0 items-center gap-3">
+            <TradeTools
+              trade={PERSONA_TRADES[persona]}
+              seed={persona}
+              className="size-12 rounded-xl"
+            />
+            <div className="flex min-w-0 flex-col">
+              <span className="font-bold">{t.personas[persona]?.label}</span>
+              <span className="text-[0.8125rem] leading-snug text-muted-foreground">
+                {t.turns(turns, TRAINING_MAX_TURNS)}
+              </span>
+            </div>
           </div>
           <button
             type="button"
             onClick={onChange}
-            className={`inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground ${focusRing}`}
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm text-sm text-muted-foreground hover:text-foreground ${focusRing}`}
           >
             <ArrowLeft aria-hidden="true" className="size-4" />
             {t.change}
@@ -265,7 +318,7 @@ function Session({
         <div
           ref={listRef}
           aria-live="polite"
-          className="flex max-h-[55vh] min-h-48 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-1"
+          className="flex max-h-[55vh] min-h-48 flex-col lg:min-h-[22rem] gap-3 overflow-y-auto overscroll-contain px-4 pb-1"
         >
           {messages.map((m, i) => (
             <div key={i} className="animate-menao-fade-up flex flex-col">

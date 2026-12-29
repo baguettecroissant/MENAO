@@ -247,7 +247,12 @@ export const journeeLoaders = {
   planning: loadPlanning,
   annonces: loadAnnouncements,
   // Réponse express à une objection (ADR 0398) : seul l'accès compte.
-  objection: async (space: CommercialSpace) => ({ active: space.active }),
+  // Le prénom et le code remplissent les textes du guide (F-464).
+  objection: async (space: CommercialSpace) => ({
+    active: space.active,
+    firstName: space.account.firstName,
+    code: space.commercial?.code ?? null,
+  }),
   notifications: loadNotifications,
 } satisfies Record<string, CommercialLoader>;
 

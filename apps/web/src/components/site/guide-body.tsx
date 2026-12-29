@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { CircleAlert, Sparkles } from "lucide-react";
 import type { GuideBlock } from "@/content/guides";
 import { frenchSpacing } from "@/lib/site/typography";
@@ -36,9 +36,12 @@ const LOOKS = {
 export function GuideBody({
   blocks,
   look = "app",
+  checkList,
 }: {
   blocks: readonly GuideBlock[];
   look?: keyof typeof LOOKS;
+  /** Rend les listes à cocher du guide des commerciaux (F-464) ; sinon, une liste ordinaire. */
+  checkList?: (name: string, items: readonly string[]) => ReactNode;
 }) {
   const style = LOOKS[look];
   return (
@@ -58,6 +61,8 @@ export function GuideBody({
               </p>
             );
           case "list": {
+            if (block.check && checkList)
+              return <Fragment key={i}>{checkList(block.check, block.items)}</Fragment>;
             const Tag = block.ordered ? "ol" : "ul";
             return (
               <Tag

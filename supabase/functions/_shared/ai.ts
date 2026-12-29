@@ -30,12 +30,12 @@ export function quoteModel(): string {
 }
 
 /**
- * Modèle de la lecture des plans (F-158, ADR 0324) : Opus 5.5, retenu après évaluation (aucune
- * quantité inventée, lots mieux rangés, plus d'ouvrages relevés sur de vrais plans, pour environ
- * 2 centimes de plus par lecture). `AI_PLAN_MODEL` le change sans code.
+ * Modèle de la lecture des plans (F-158, ADR 0324) : Opus 5.6, au même prix que le 5.5, qui avait
+ * été retenu après évaluation (aucune quantité inventée, lots mieux rangés, plus d'ouvrages relevés
+ * sur de vrais plans). `AI_PLAN_MODEL` le change sans code.
  */
 export function planModel(): string {
-  return env("AI_PLAN_MODEL") || "claude-opus-5-5";
+  return env("AI_PLAN_MODEL") || "claude-opus-5-6";
 }
 
 /**

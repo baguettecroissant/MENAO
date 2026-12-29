@@ -4,7 +4,7 @@ import { settingsHref } from "@/lib/artisan/settings-paths";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, FileCheck2, User, Wrench } from "lucide-react";
 import type { Route } from "next";
-import { notFound, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ReportProblem } from "@/components/dispute/report-problem";
 import { PageLoading } from "@/components/page-loading";
@@ -18,6 +18,7 @@ import { ficheKey, ficheQuery } from "@/lib/artisan/fiche-queries";
 import type { FicheViews } from "@/lib/artisan/fiche-views";
 import { MONEY_KEY } from "@/lib/artisan/money-data";
 import { formatPhone } from "@/lib/format";
+import { Gone } from "../gone";
 import type { ScreenProps } from "./registry";
 
 const t = fr.pro.quote;
@@ -60,7 +61,7 @@ export function QuotePreviewScreen({ params }: ScreenProps) {
   const id = params.id ?? "";
   const view = useQuoteStep("devis-apercu", id);
   if (!view) return <PageLoading />;
-  if (view.kind === "absent") notFound();
+  if (view.kind === "absent") return <Gone kind="devis" />;
   const editorHref = `/pro/chantiers/${id}/devis`;
   const next = (
     <>
@@ -158,7 +159,7 @@ export function QuoteSendScreen({ params }: ScreenProps) {
     [id, queryClient],
   );
   if (!view) return <PageLoading />;
-  if (view.kind === "absent") notFound();
+  if (view.kind === "absent") return <Gone kind="devis" />;
   const { client, chantier } = view;
   return (
     <main className="flex flex-1 flex-col">
@@ -227,7 +228,7 @@ export function ReportScreen({ params }: ScreenProps) {
     if (ticketId) router.replace(`/signalements/${ticketId}` as Route);
   }, [router, ticketId]);
   if (!view || view.kind === "open") return <PageLoading />;
-  if (view.kind === "absent") notFound();
+  if (view.kind === "absent") return <Gone kind="chantier" />;
   return (
     <ReportProblem
       chantierId={id}

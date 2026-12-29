@@ -2,7 +2,7 @@
 
 import { canAmend, teamMemberName } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { notFound, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { amendmentsSummary, ChantierAmendments } from "@/components/pro/chantier-amendments";
@@ -15,6 +15,7 @@ import { createClient } from "@/lib/supabase/client";
 import { quoteEditorQuery } from "@/lib/artisan/quote-editor-queries";
 import { useLiveRefresh, type LiveTable } from "@/lib/query/use-live-refresh";
 import { useProSpace } from "../space-context";
+import { Gone } from "../gone";
 import type { ScreenProps } from "./registry";
 
 /** Étape du chantier, visite ou message : la fiche se relit. */
@@ -55,7 +56,7 @@ export function ChantierScreen({ params }: ScreenProps) {
   }, [awaitingQuote, id, queryClient]);
 
   if (!view) return <PageLoading />;
-  if (view.kind === "absent") notFound();
+  if (view.kind === "absent") return <Gone kind="chantier" />;
   // Avenants (lot 112 F1, ADR 0488), rangés avec les devis et factures.
   const status = view.c.chantier.status;
   const amendments =

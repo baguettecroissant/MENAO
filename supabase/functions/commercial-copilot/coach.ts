@@ -3,8 +3,6 @@
 // - « find_phone » : numéro publié par l'entreprise, cherché sur le web (site, fiche Google,
 //   Pages Jaunes, page Facebook…) puis vérifié dans la page quand elle se laisse lire (numéro et nom
 //   présents) ; source renvoyée au conseiller qui confirme (ADR 0510) ;
-// - « voice_start » / « voice_end » : entraînement à voix haute (Vapi), minutes réservées puis
-//   ramenées à la durée réelle ; la note vient ensuite du coach existant (« coach ») ;
 // - « weekly » : conseils du lundi tirés des comptes rendus, demandés par la base (secret partagé).
 // Chaque appel payant passe par coach_reserve (plafonds du jour et du mois). Journal : métriques.
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -21,22 +19,18 @@ import {
   parseWeeklyTips,
   type ObjectionAnswer,
 } from "../../../packages/core/src/commercial-coach.ts";
-import {
-  TRAINING_PERSONAS,
-  copilotViolations,
-} from "../../../packages/core/src/commercial-copilot.ts";
+import { copilotViolations } from "../../../packages/core/src/commercial-copilot.ts";
 import { scrubPersonalData } from "../../../packages/core/src/project.ts";
 import { llmConfig, logAiRuns, type AiRun, type LlmConfig } from "../_shared/ai.ts";
 import { json } from "../_shared/artisan.ts";
 import { env } from "../_shared/env.ts";
 import { generate } from "./copilot.ts";
-import { PERSONAS, personaPrompt } from "./training.ts";
 
 /** Une réservation refusée : la raison, telle que l'écran l'explique. */
 async function reserve(
   admin: SupabaseClient,
   userId: string,
-  tool: "objection" | "bilan" | "numero" | "voix",
+  tool: "objection" | "bilan" | "numero",
   units: number,
 ): Promise<{ ok: true; usageId: string; units: number } | { ok: false; response: Response }> {
   const { data, error } = await admin.rpc("coach_reserve", {
@@ -270,46 +264,6 @@ Réponds en terminant par un objet JSON seul : {"phone": "numéro tel qu'écrit"
   await logAiRuns(admin, [run]);
   if (run.outcome === "erreur") return json({ status: "unavailable" }, 503);
   return found ? json({ status: "ok", ...found }) : json({ status: "not_found" });
-}
-
-/** Entraînement à voix haute : minutes réservées, assistante et variables de l'appel. */
-export async function voiceStart(
-  admin: SupabaseClient,
-  userId: string,
-  persona: unknown,
-  firstName: string | null,
-): Promise<Response> {
-  const chosen = TRAINING_PERSONAS.find((p) => p === persona);
-  if (!chosen) return json({ status: "invalid" }, 400);
-  const assistantId = env("VAPI_TRAINING_ASSISTANT_ID");
-  if (!assistantId) return json({ status: "unavailable" }, 503);
-  const reserved = await reserve(admin, userId, "voix", 10);
-  if (!reserved.ok) return reserved.response;
-  return json({
-    status: "ok",
-    assistantId,
-    usageId: reserved.usageId,
-    maxSeconds: Math.round(reserved.units * 60),
-    variables: {
-      persona_prompt: `${personaPrompt(chosen)}\n\nC'est un appel téléphonique : réponds à l'oral, en une ou deux phrases courtes, sans liste ni mise en forme.`,
-      premier_mot: PERSONAS[chosen].opener,
-      conseiller: firstName ?? "",
-    },
-  });
-}
-
-export async function voiceEnd(
-  admin: SupabaseClient,
-  userId: string,
-  usageId: unknown,
-  seconds: unknown,
-): Promise<Response> {
-  if (typeof usageId !== "string" || !/^[0-9a-f-]{36}$/.test(usageId)) {
-    return json({ status: "invalid" }, 400);
-  }
-  const s = typeof seconds === "number" && Number.isFinite(seconds) ? Math.round(seconds) : 0;
-  await admin.rpc("coach_release_voice", { p_user: userId, p_usage: usageId, p_seconds: s });
-  return json({ status: "ok" });
 }
 
 const tipsSchema = {

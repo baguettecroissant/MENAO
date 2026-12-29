@@ -353,7 +353,7 @@ export function ObjectionScreen() {
   if (!view) return <PageLoading />;
   return (
     <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:gap-7 sm:px-6 sm:py-10 lg:px-10">
         <Link
           href={"/commercial/outils" as Route}
           className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-muted-foreground hover:text-foreground"

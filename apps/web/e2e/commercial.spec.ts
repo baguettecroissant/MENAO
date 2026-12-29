@@ -59,7 +59,7 @@ test("espace commercial : code, QR code, inscrits, guide terrain et cartes", asy
   // Rubrique « Outils » (ADR 0427) : le guide y est rangé avec le reste.
   await page.getByRole("link", { name: /^Guide terrain/ }).click();
   await expect(page.getByRole("heading", { name: "Guide terrain", level: 1 })).toBeVisible();
-  const sections = page.getByRole("list", { name: "Rubriques du guide" }).getByRole("link");
+  const sections = page.getByRole("navigation", { name: "Rubriques du guide" }).getByRole("link");
   await expect(sections.first()).toBeVisible();
   const first = (await sections.first().textContent())?.trim() ?? "";
   await sections.first().click();

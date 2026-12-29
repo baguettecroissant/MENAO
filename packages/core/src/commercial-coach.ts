@@ -128,15 +128,6 @@ export function arrangeActions(
 // Objection express
 // ---------------------------------------------------------------------------------------------
 
-/** Objections courantes proposées en un toucher. */
-export const OBJECTION_PRESETS = [
-  "C'est trop cher",
-  "Je n'ai pas le temps",
-  "J'ai déjà assez de travail",
-  "Les plateformes, c'est des arnaques",
-  "Je dois réfléchir",
-  "J'ai déjà un logiciel de devis",
-] as const;
 export const OBJECTION_MIN_LENGTH = 3;
 export const OBJECTION_MAX_LENGTH = 300;
 const SAY_MAX = 320;

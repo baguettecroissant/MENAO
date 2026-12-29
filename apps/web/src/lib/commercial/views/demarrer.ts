@@ -74,7 +74,7 @@ async function loadFormationView(space: CommercialSpace, key: string | undefined
   } as const;
 }
 
-/** Simulateur d'entraînement (F-74, ADR 0224) : les cinq dernières séances (notes seulement). */
+/** Simulateur d'entraînement (F-74, ADR 0224) : les séances (notes seulement). */
 async function loadTrainingView(space: CommercialSpace) {
   if (!space.commercial) return { kind: "missing" } as const;
   if (!space.active) return { kind: "suspended" } as const;
@@ -82,7 +82,7 @@ async function loadTrainingView(space: CommercialSpace) {
     .from("commercial_trainings")
     .select("id, persona, score, created_at")
     .order("created_at", { ascending: false })
-    .limit(5);
+    .limit(100);
   return { kind: "ok", demo: space.demo, sessions: sessions ?? [] } as const;
 }
 
