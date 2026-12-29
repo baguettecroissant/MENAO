@@ -1,7 +1,6 @@
 import {
   Building2,
   CalendarClock,
-  CircleHelp,
   Cpu,
   CalendarDays,
   FileText,
@@ -22,7 +21,6 @@ import {
   Send,
   ShieldCheck,
   SlidersHorizontal,
-  Smartphone,
   Store,
   Target,
   TrendingUp,
@@ -75,8 +73,6 @@ export type NavItem = {
   team?: TeamPermission;
   /** Barre du bas de l'espace artisan (F-454) : les quatre premières rubriques permises, dans cet ordre. */
   bar?: number;
-  /** Pastille « Nouveau », jusqu'à la première visite de la rubrique. */
-  isNew?: boolean;
   /** Exemples de l'espace pro (ADR 0184) : adresse à la place de `href` (page absente des exemples). */
   examplesHref?: string;
 };
@@ -263,8 +259,8 @@ const PRO_NAV: readonly NavSection[] = [
  * cloche de la barre du haut et par le menu du compte.
  */
 export const NAV: Record<Space, readonly NavSection[]> = {
-  // Espace vivant (lot 96, ADR 0435) : icônes dans des pastilles de couleur, deux rubriques
-  // nouvelles ; aide et application en bas du menu (`CLIENT_FOOTER_LINKS`).
+  // « Chez vous » (F-461, ADR 0622) : un objet réel par rubrique, la maison en tête du menu ; aide et
+  // application dans le menu du compte.
   client: [
     {
       items: [
@@ -453,17 +449,6 @@ export const NAV: Record<Space, readonly NavSection[]> = {
 const APP_PUBLISHED = Boolean(
   process.env.NEXT_PUBLIC_APP_STORE_URL || process.env.NEXT_PUBLIC_PLAY_STORE_URL,
 );
-
-/**
- * Bas du menu du particulier (ADR 0435) : aide, et l'application seulement une fois publiée
- * (lot 107) : avant, la rubrique ne menait qu'à « Bientôt ».
- */
-export const CLIENT_FOOTER_LINKS: readonly NavItem[] = [
-  { href: "/mon-espace/aide", label: fr.clientSpace.nav.help, icon: CircleHelp },
-  ...(APP_PUBLISHED
-    ? [{ href: "/mon-espace/application", label: fr.clientSpace.nav.app, icon: Smartphone }]
-    : []),
-];
 
 /** Particulier, téléphone : pages où la cloche et le compte sont posés à côté du titre (F-461). */
 export const CLIENT_TOP_PAGES: readonly string[] = [

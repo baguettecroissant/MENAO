@@ -175,7 +175,7 @@ export function AppFrame({
           />
         ) : (
           <SidebarContent
-            space={space as Exclude<Space, "pro" | "exemples">}
+            space={space as Exclude<Space, "client" | "pro" | "exemples">}
             badges={liveBadges}
             account={account}
             collapsed={collapsed}
@@ -419,7 +419,7 @@ export function AppFrame({
               />
             ) : (
               <SidebarContent
-                space={space as Exclude<Space, "pro" | "exemples">}
+                space={space as Exclude<Space, "client" | "pro" | "exemples">}
                 badges={liveBadges}
                 account={null}
                 role={account?.role}

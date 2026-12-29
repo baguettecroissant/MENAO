@@ -167,6 +167,7 @@ export function ChantierScreen({ params }: ScreenProps) {
             .map((p) => ({ status: p.status, amountCents: p.amount_cents })),
         )
       : null;
+  const balance = euros.format((view.money?.balanceCents ?? progress?.remainingCents ?? 0) / 100);
   // Même jauge en quatre étapes que la carte du chantier et que l'appli (ADR 0439).
   const step = clientChantierGauge(status);
   const action = clientChantierAction({
@@ -246,6 +247,9 @@ export function ChantierScreen({ params }: ScreenProps) {
                 }
               />
             )}
+            {status === "travaux_termines" && signed !== "signee" && (
+              <ReceptionActions chantierId={id} artisanName={c.artisan_name} balance={balance} />
+            )}
             {search.get("avenant") === "signe" && (
               <Alert tone="info">{fr.clientAmendment.signedReturn}</Alert>
             )}
@@ -297,6 +301,9 @@ export function ChantierScreen({ params }: ScreenProps) {
                   </span>
                 )}
               </Alert>
+            )}
+            {status === "reserves_a_lever" && (
+              <ConfirmLiftActions chantierId={id} balance={balance} />
             )}
             {status === "receptionne" && paiement === "termine" && (
               <Alert tone="info">{t.reception.balanceProcessing}</Alert>
@@ -441,19 +448,6 @@ export function ChantierScreen({ params }: ScreenProps) {
           </>
         }
       />
-      {status === "reserves_a_lever" && (
-        <ConfirmLiftActions
-          chantierId={id}
-          balance={euros.format((view.money?.balanceCents ?? progress?.remainingCents ?? 0) / 100)}
-        />
-      )}
-      {status === "travaux_termines" && (
-        <ReceptionActions
-          chantierId={id}
-          artisanName={c.artisan_name}
-          balance={euros.format((view.money?.balanceCents ?? progress?.remainingCents ?? 0) / 100)}
-        />
-      )}
     </SheetPage>
   );
 }

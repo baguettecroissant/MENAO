@@ -91,10 +91,9 @@ const COLUMN = "mx-auto w-full max-w-app px-4 sm:px-6 lg:px-10";
 
 /**
  * Accueil du particulier (F-12, lot 96 « espace vivant », ADR 0435), affiché par le navigateur
- * (ADR 0417). En couverture, la baie de Nice à l'heure qu'il est (F-353, ADR 0535). Nouveau
- * particulier : « Bonjour » et saisie directe, étapes, idées du mois, Mon logement et garanties.
- * Avec des chantiers : un repère par chantier dans la baie, la chose à faire en tête, deux
- * chiffres, puis les chantiers filtrés (en cours, demandes, terminés).
+ * (ADR 0417), sur le fond uni de « Chez vous » (F-461, ADR 0622). Nouveau particulier : « Bonjour »
+ * et saisie directe, étapes, idées du mois, Mon logement et garanties. Avec des chantiers : la chose
+ * à faire en tête, deux chiffres, puis les chantiers filtrés (en cours, demandes, terminés).
  */
 export function HomeScreen() {
   const { data } = useQuery(clientQuery("accueil"));

@@ -5080,6 +5080,7 @@ export const fr = {
       pay: "Payer maintenant",
     },
     reception: {
+      toDecide: "Réception du chantier",
       validate: "Valider la réception du chantier",
       addReserves: "Ajouter des réserves sur ce chantier",
       conformTitle: "Tout est conforme ?",
@@ -5439,7 +5440,6 @@ export const fr = {
       documents: "Mes documents",
       artisans: "Mes artisans",
       logement: "Mon logement",
-      isNew: "Nouveau",
       help: "Aide et support",
       app: "Application MENAO",
     },

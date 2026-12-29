@@ -32,64 +32,26 @@ import sloopDawn from "./assets/sloop-dawn.webp";
 import sloopDay from "./assets/sloop-day.webp";
 import sloopEvening from "./assets/sloop-evening.webp";
 import sloopNight from "./assets/sloop-night.webp";
-import tallDawnFar from "./assets/tall-dawn-far.avif";
-import tallDawnTown from "./assets/tall-dawn-town.avif";
-import tallDayFar from "./assets/tall-day-far.avif";
-import tallDayTown from "./assets/tall-day-town.avif";
-import tallEveningFar from "./assets/tall-evening-far.avif";
-import tallEveningTown from "./assets/tall-evening-town.avif";
-import tallNightFar from "./assets/tall-night-far.avif";
-import tallNightTown from "./assets/tall-night-town.avif";
-import wideDawnFar from "./assets/wide-dawn-far.avif";
-import wideDawnTown from "./assets/wide-dawn-town.avif";
-import wideDayFar from "./assets/wide-day-far.avif";
-import wideDayTown from "./assets/wide-day-town.avif";
-import wideEveningFar from "./assets/wide-evening-far.avif";
-import wideEveningTown from "./assets/wide-evening-town.avif";
-import wideNightFar from "./assets/wide-night-far.avif";
-import wideNightTown from "./assets/wide-night-town.avif";
 
 type Plane = { wide: string; tall: string };
 
-/** La baie vue des toits (particulier) ou de la colline (équipe). */
-export type BayView = "roofs" | "city";
-
-export const BAY_VIEWS: Record<BayView, Record<SkyMoment, { far: Plane; town: Plane }>> = {
-  roofs: {
-    dawn: {
-      far: { wide: wideDawnFar.src, tall: tallDawnFar.src },
-      town: { wide: wideDawnTown.src, tall: tallDawnTown.src },
-    },
-    day: {
-      far: { wide: wideDayFar.src, tall: tallDayFar.src },
-      town: { wide: wideDayTown.src, tall: tallDayTown.src },
-    },
-    evening: {
-      far: { wide: wideEveningFar.src, tall: tallEveningFar.src },
-      town: { wide: wideEveningTown.src, tall: tallEveningTown.src },
-    },
-    night: {
-      far: { wide: wideNightFar.src, tall: tallNightFar.src },
-      town: { wide: wideNightTown.src, tall: tallNightTown.src },
-    },
+/** La ville et sa baie vues de la colline du Château (équipe). */
+export const BAY_PLANES: Record<SkyMoment, { far: Plane; town: Plane }> = {
+  dawn: {
+    far: { wide: cityWideDawnFar.src, tall: cityTallDawnFar.src },
+    town: { wide: cityWideDawnTown.src, tall: cityTallDawnTown.src },
   },
-  city: {
-    dawn: {
-      far: { wide: cityWideDawnFar.src, tall: cityTallDawnFar.src },
-      town: { wide: cityWideDawnTown.src, tall: cityTallDawnTown.src },
-    },
-    day: {
-      far: { wide: cityWideDayFar.src, tall: cityTallDayFar.src },
-      town: { wide: cityWideDayTown.src, tall: cityTallDayTown.src },
-    },
-    evening: {
-      far: { wide: cityWideEveningFar.src, tall: cityTallEveningFar.src },
-      town: { wide: cityWideEveningTown.src, tall: cityTallEveningTown.src },
-    },
-    night: {
-      far: { wide: cityWideNightFar.src, tall: cityTallNightFar.src },
-      town: { wide: cityWideNightTown.src, tall: cityTallNightTown.src },
-    },
+  day: {
+    far: { wide: cityWideDayFar.src, tall: cityTallDayFar.src },
+    town: { wide: cityWideDayTown.src, tall: cityTallDayTown.src },
+  },
+  evening: {
+    far: { wide: cityWideEveningFar.src, tall: cityTallEveningFar.src },
+    town: { wide: cityWideEveningTown.src, tall: cityTallEveningTown.src },
+  },
+  night: {
+    far: { wide: cityWideNightFar.src, tall: cityTallNightFar.src },
+    town: { wide: cityWideNightTown.src, tall: cityTallNightTown.src },
   },
 };
 

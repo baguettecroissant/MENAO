@@ -1,9 +1,10 @@
 "use client";
 
 import type { Route } from "next";
-import { useActionState, useCallback, useState } from "react";
+import { useActionState, useCallback, useState, type ReactNode } from "react";
 import { Drawer } from "@/components/drawer";
-import { StickyActions } from "@/components/pro/detail";
+import { RealObject } from "@/components/objects/objects";
+import { sheetCard } from "@/components/pro/sheet";
 import { Alert, Button, ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
@@ -11,6 +12,19 @@ import { confirmReservesLifted } from "@/lib/project/reception-actions";
 import { useActionSuccess } from "@/lib/use-action-success";
 
 const t = fr.chantier.reception;
+
+/** Ce que le client doit décider, en tête de la page comme « Votre devis est prêt » (F-461). */
+function Decision({ children }: { children: ReactNode }) {
+  return (
+    <section
+      aria-label={t.toDecide}
+      className={`${sheetCard} items-center border-primary/40 sm:flex-row sm:gap-5`}
+    >
+      <RealObject name="cles" className="size-16 sm:size-20" />
+      <div className="flex w-full flex-col gap-1">{children}</div>
+    </section>
+  );
+}
 
 /**
  * Fin de chantier côté client (maquettes « Chantier achevé ») : « Valider la réception du chantier »
@@ -31,14 +45,14 @@ export function ReceptionActions({
   const base = `/mon-espace/chantiers/${chantierId}/reception`;
   return (
     <>
-      <StickyActions>
+      <Decision>
         <Button type="button" size="lg" onClick={() => setOpen("conforme")}>
           {t.validate}
         </Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => setOpen("reserves")}>
           <span className="text-primary-strong">{t.addReserves}</span>
         </Button>
-      </StickyActions>
+      </Decision>
       <Drawer open={open === "conforme"} onClose={close} title={t.conformTitle} backLabel={t.close}>
         <div className="flex flex-col gap-4">
           <p className="text-sm text-muted-foreground">{t.conformText(artisanName)}</p>
@@ -86,11 +100,11 @@ export function ConfirmLiftActions({
   useActionSuccess(state, close);
   return (
     <>
-      <StickyActions>
+      <Decision>
         <Button type="button" size="lg" onClick={() => setOpen(true)}>
           {t.confirmLift}
         </Button>
-      </StickyActions>
+      </Decision>
       <Drawer open={open} onClose={close} title={t.perfectTitle} backLabel={t.close}>
         <form action={formAction} className="flex flex-col gap-4" noValidate>
           <p className="text-sm text-muted-foreground">{t.perfectText(balance)}</p>
