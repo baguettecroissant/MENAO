@@ -21,6 +21,7 @@ import { fromApplication, withCors } from "../_shared/cors.ts";
 import { env } from "../_shared/env.ts";
 import { loadAccount } from "./account.ts";
 import { type AgentOutcome, type AgentUsage, askAgent } from "./agent.ts";
+import { noteDesk } from "./note.ts";
 import { emptyTrash, filesDesk, keepFiles, recentFiles, takeFiles } from "./files.ts";
 import {
   actionDesk,
@@ -140,6 +141,9 @@ Deno.serve(
       const usage: AgentUsage = { inputTokens: 0, outputTokens: 0 };
       const started = Date.now();
       const now = new Date();
+      const askNote = noteDesk(token ?? "");
+      /** Chantiers dont le devis vient d'être écrit. */
+      const quoted = new Set<string>();
       let outcome: AgentOutcome = { kind: "failed", reason: "invalid" };
       try {
         const kept = files.length
@@ -164,6 +168,7 @@ Deno.serve(
           company: place.company,
           thread,
           now,
+          askNote,
         });
         const before = thread.messages.filter(
           (m) => m.id !== ids.question_id && m.id !== ids.reponse_id,
@@ -190,7 +195,12 @@ Deno.serve(
           confirmed: agentConfirms(question) ? confirmable(before, now) : new Set<string>(),
           learn: account.learn,
           files: pieces,
-          onAction: (action) => send({ type: "action", action }),
+          onAction: (action) => {
+            const written = action.kind === "devis" && action.status === "faite";
+            const { chantier } = action.view;
+            if (written && chantier) quoted.add(chantier);
+            send({ type: "action", action });
+          },
         });
         const site =
           typeof body?.chantierId === "string" && UUID.test(body.chantierId)
@@ -256,6 +266,8 @@ Deno.serve(
         content,
         result,
       });
+      // Devis écrit : sa note technique se prépare pendant que l'artisan le relit.
+      await Promise.all([...quoted].map(askNote));
       await emptyTrash(admin).catch(() => undefined);
     });
   }),

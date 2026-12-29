@@ -18,6 +18,7 @@ import {
   CircleCheck,
   ClipboardList,
   Files,
+  NotebookPen,
   StickyNote,
   TriangleAlert,
   UserRound,
@@ -713,6 +714,14 @@ export function ArtisanFollowUpView({
                   </>
                 )}
               </Fold>
+            )}
+            {!example && (
+              <FoldRow
+                href={`/pro/chantiers/${id}/note`}
+                icon={NotebookPen}
+                title={fr.pro.note.title}
+                detail={fr.pro.note.row}
+              />
             )}
             {(rights.money || amendments) && (
               <Fold

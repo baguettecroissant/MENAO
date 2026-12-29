@@ -431,7 +431,19 @@ export async function sendQuote(
   if (error) {
     return { error: error.code === "22023" ? error.message : fr.errors.generic, values };
   }
-  await supabase.functions.invoke("generate-pdf", { body: { quoteId } });
+  const { data: sent } = await supabase
+    .from("quotes")
+    .select("chantier_id")
+    .eq("id", quoteId)
+    .maybeSingle();
+  await Promise.all([
+    supabase.functions.invoke("generate-pdf", { body: { quoteId } }),
+    // La note technique (F-470) se prépare en arrière-plan : la réponse n'attend pas.
+    sent &&
+      supabase.functions.invoke("quote-note", {
+        body: { chantierId: sent.chantier_id, action: "lire" },
+      }),
+  ]);
   revalidatePath("/pro", "layout");
   redirect(`/pro/devis?onglet=envoyes&envoye=${quoteId}` as Route);
 }

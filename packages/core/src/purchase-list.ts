@@ -76,6 +76,8 @@ const isService = ({ designation, unit }: Pick<PurchasePart, "designation" | "un
 /** « u » et « ens. » comptent la même chose, « m » et « ml » aussi ; un forfait n'est pas un m². */
 const COUNTED: Readonly<Record<string, string>> = { forfait: "u", ml: "m" };
 const counted = (unit: string | null) => COUNTED[unit ?? ""] ?? unit;
+/** Deux unités qui comptent la même chose. */
+export const countsAlike = (a: string | null, b: string | null) => counted(a) === counted(b);
 
 const unique = (values: readonly string[]) => [...new Set(values)];
 
@@ -90,7 +92,7 @@ export function purchaseList(lines: readonly PurchaseLine[]): PurchaseList {
   for (const { designation, unit, quantityMilli, work, near = false } of lines) {
     if (quantityMilli === 0) continue;
     // Un ouvrage au m² ne dit rien d'une ligne au forfait.
-    if (!work || counted(work.unit) !== counted(unit)) {
+    if (!work || !countsAlike(work.unit, unit)) {
       if (quantityMilli > 0) missing.push(designation);
       continue;
     }

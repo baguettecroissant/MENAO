@@ -120,7 +120,8 @@ export type AiRun = {
     | "read-catalog"
     | "plan-chat"
     | "quote-draft"
-    | "artisan-agent";
+    | "artisan-agent"
+    | "quote-note";
   model: string;
   outcome: "ok" | "invalide" | "peu_sur" | "refus" | "erreur";
   latency_ms: number;

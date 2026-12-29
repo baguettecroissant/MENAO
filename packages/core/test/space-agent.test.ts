@@ -222,6 +222,7 @@ describe("outils ouverts selon la place", () => {
     expect(names("chef")).not.toContain("repondre_avis");
     expect(names("ouvrier")).toEqual([
       "voir_chantier",
+      "voir_note_technique",
       "lire_messages",
       "chercher",
       "voir_agenda",

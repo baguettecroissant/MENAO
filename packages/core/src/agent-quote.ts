@@ -368,6 +368,8 @@ function readLine(
   } else if (!before) line.origin = UNPRICED;
   // Une quantité supposée se voit toujours, même sur une ligne dont le prix était bon.
   if (quantity.estimated && !line.origin && line.unitPriceHtCents > 0) line.origin = UNPRICED;
+  // Le calcul d'un métré se garde, même quand tout a été dit : la note technique le montre (F-470).
+  if (quantity.formula && !line.origin && line.unitPriceHtCents > 0) line.origin = UNPRICED;
   // Ligne qu'il n'a pas dite : elle le reste, jusqu'à ce qu'il la relise.
   const added = raw.deduite === true ? !before && !dictated : before?.origin?.added === true;
   if (added && raw.offert !== true) line.origin ??= UNPRICED;

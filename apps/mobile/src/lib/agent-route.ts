@@ -44,6 +44,8 @@ export function agentRoute(
       return id ? `/pro-chantier/${id}` : null;
     case "preparer_devis":
       return id ? `/pro-chantier/${id}/devis` : null;
+    case "note_technique":
+      return id ? `/pro-chantier/${id}/note` : null;
     case "demande":
       return id ? `/opportunite/${id}` : null;
     case "conversation":
