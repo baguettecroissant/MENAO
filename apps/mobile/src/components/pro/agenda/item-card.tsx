@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
 import { confirmationBadge } from "@/lib/agenda-view";
+import { useAssistant } from "@/lib/assistant";
 import { formatClock, formatDayAndTime, formatTime, keepTogether } from "@/lib/format";
 import type { AgendaEntry } from "@/lib/pro-agenda";
 import { theme } from "@/ui/theme";
@@ -59,6 +60,7 @@ export function ItemCard({
   next?: NextUp | null;
   onOpen: () => void;
 }) {
+  const { name } = useAssistant();
   const c = colorOf(item);
   const badge = confirmationBadge(item.visit, item.start, new Date());
   const detail = detailOf(item);
@@ -90,9 +92,9 @@ export function ItemCard({
             </Text>
           ) : null}
           {item.secretary ? (
-            <View style={styles.manon}>
+            <View style={styles.taken}>
               <Headset size={14} color={colors["muted-foreground"]} />
-              <Text style={styles.detail}>{tb.byManon}</Text>
+              <Text style={styles.detail}>{tb.takenBy(name)}</Text>
             </View>
           ) : null}
           {badge ? (
@@ -147,7 +149,7 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: colors["muted-foreground"],
   },
-  manon: { flexDirection: "row", alignItems: "center", gap: 5 },
+  taken: { flexDirection: "row", alignItems: "center", gap: 5 },
   badge: { flexDirection: "row", marginTop: 4 },
   next: {
     flexDirection: "row",

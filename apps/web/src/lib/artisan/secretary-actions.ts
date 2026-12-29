@@ -5,12 +5,14 @@ import {
   SECRETARY_SPOKEN_NAME_MAX,
   SECRETARY_VOICE_KEYS,
   isForwardMode,
+  isSecretaryVoiceKey,
   parseSecretaryLine,
   parseSecretaryVoiceOverride,
   phoneToE164,
   secretaryGreetingToSave,
   secretaryVoice,
   type SecretaryLine,
+  type SecretaryVoiceKey,
 } from "@menao/core";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -20,7 +22,7 @@ import { text, type FormState } from "@/lib/auth/form";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.pro.onboarding.plans.secretary;
-// Rubrique Secrétaire (ADR 0244) et Ma formule (minutes).
+// Rubrique Appels (ADR 0244) et Ma formule (minutes).
 const PATHS = ["/pro/secretaire", "/pro/onboarding/formule", "/pro/entreprise/formule"];
 
 /** Appel d'essai de la secrétaire (ADR 0232) : jeton et contexte préparés par voice-session. */
@@ -100,6 +102,19 @@ export async function saveSecretary(
     ...(v.transferNight === undefined ? {} : { p_transfer_night: v.transferNight }),
   });
   if (error) return { error: error.code === "22023" ? error.message : fr.errors.generic };
+  for (const path of PATHS) revalidatePath(path);
+  return {};
+}
+
+/**
+ * L'assistant choisi (F-459, ADR 0623), dans toutes les formules : seul ce choix est enregistré, les
+ * réglages du téléphone ne bougent pas.
+ */
+export async function saveAssistant(voice: SecretaryVoiceKey): Promise<{ error?: string }> {
+  if (!isSecretaryVoiceKey(voice)) return { error: fr.errors.generic };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("save_assistant_voice", { p_voice: voice });
+  if (error) return { error: fr.errors.generic };
   for (const path of PATHS) revalidatePath(path);
   return {};
 }

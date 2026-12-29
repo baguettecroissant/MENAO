@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LevelBars } from "@/components/dictation-button";
 import { fr } from "@/i18n/fr";
 import type { Agent } from "@/lib/agent";
+import { useAssistant } from "@/lib/assistant";
 import { haptic } from "@/lib/haptics";
 import { useDictation } from "@/lib/use-dictation";
 import { FramedInput } from "@/ui/framed-input";
@@ -29,6 +30,7 @@ export function AgentComposer({
   onAsk: (text: string) => void;
   speak: boolean;
 }) {
+  const { name } = useAssistant();
   const insets = useSafeAreaInsets();
   const { draft: text, setDraft: setText, resuming } = agent;
   const [error, setError] = useState<string | null>(null);
@@ -72,7 +74,7 @@ export function AgentComposer({
         {state === "idle" ? (
           <>
             <FramedInput
-              aria-label={t.label}
+              aria-label={t.label(name)}
               value={text}
               onChangeText={(next) => {
                 // Une espace seule (clavier d'iOS) cacherait l'invite.

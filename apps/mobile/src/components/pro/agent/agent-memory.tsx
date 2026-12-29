@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { capitalize, FicheButton } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import type { Agent } from "@/lib/agent";
+import { useAssistant } from "@/lib/assistant";
 import { theme } from "@/ui/theme";
 
 const t = fr.proAgent.memory;
@@ -57,6 +58,7 @@ function List({
 /** Rappels à venir et ce que l'assistante retient : tout se voit et se supprime (F-422). */
 export function AgentMemory({ agent, onCleared }: { agent: Agent; onCleared: () => void }) {
   const insets = useSafeAreaInsets();
+  const { name } = useAssistant();
   const [sure, setSure] = useState(false);
   const { rappels = [], memoire = [], messages = [] } = agent.thread ?? {};
   return (
@@ -74,7 +76,7 @@ export function AgentMemory({ agent, onCleared }: { agent: Agent; onCleared: () 
         onRemove={(id) => void agent.forget("reminder", id)}
       />
       <List
-        title={t.notes}
+        title={t.notes(name)}
         empty={t.noNotes}
         items={memoire.map((m) => ({ id: m.id, text: m.texte }))}
         onRemove={(id) => void agent.forget("note", id)}
@@ -104,7 +106,7 @@ export function AgentMemory({ agent, onCleared }: { agent: Agent; onCleared: () 
               <Text style={styles.clearText}>{t.clear}</Text>
             </Pressable>
           )}
-          <Text style={styles.muted}>{t.clearHint}</Text>
+          <Text style={styles.muted}>{t.clearHint(name)}</Text>
         </View>
       ) : null}
     </ScrollView>

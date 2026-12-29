@@ -1,6 +1,6 @@
 "use client";
 
-import { parseSecretaryVoiceOverride } from "@menao/core";
+import { assistantOf, assistantOfVoice, parseSecretaryVoiceOverride } from "@menao/core";
 import { useEffect, useState } from "react";
 import { VoiceCall, type VoiceSession } from "@/components/assistant/voice-call";
 import { env } from "@/env";
@@ -58,6 +58,8 @@ async function prepare(token: string): Promise<VoiceSession> {
  */
 export function AppSecretaryCall() {
   const [token, setToken] = useState<string | null | undefined>(undefined);
+  // La personne choisie arrive avec la session (F-459).
+  const [{ name }, setWho] = useState(() => assistantOf(null));
 
   useEffect(() => {
     const value = window.__MENAO_APP__?.token;
@@ -73,8 +75,17 @@ export function AppSecretaryCall() {
     <VoiceCall
       assistant="secretary"
       autoStart
-      session={() => prepare(token)}
-      labels={{ start: t.testStart, hint: t.testHint, live: t.live, speaking: t.speaking }}
+      session={async () => {
+        const session = await prepare(token);
+        if ("voice" in session) setWho(assistantOfVoice(session.voice));
+        return session;
+      }}
+      labels={{
+        start: t.testStart(name),
+        hint: t.testHint,
+        live: t.live(name),
+        speaking: t.speaking(name),
+      }}
       hintOnMobile={false}
       onCallEnded={() => post({ type: "fin" })}
     />

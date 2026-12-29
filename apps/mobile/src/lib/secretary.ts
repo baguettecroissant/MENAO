@@ -25,7 +25,7 @@ import { FunctionsHttpError } from "@supabase/supabase-js";
 import { fr } from "@/i18n/fr";
 import { examplesActive } from "./examples";
 import { supabase } from "./supabase";
-import { myArtisanKey } from "./team";
+import { myArtisanKey, setAssistantKey } from "./team";
 
 /**
  * Secrétaire dédiée dans l'application (F-171, ADR 0362), comme la rubrique du site (ADR 0244) :
@@ -318,6 +318,7 @@ export async function saveSecretarySettings(
     p_spoken_name: settings.spokenName.trim(),
     ...(settings.transferNight === undefined ? {} : { p_transfer_night: settings.transferNight }),
   });
+  if (!error) setAssistantKey(settings.voice);
   // 22023 : refus expliqué par la base.
   return error ? (error.code === "22023" ? error.message : fr.errors.generic) : null;
 }

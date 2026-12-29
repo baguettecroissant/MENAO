@@ -8,7 +8,7 @@ import { SecretaryView, secretaryViewName } from "@/components/pro/secretary-vie
 import { secretaryQuery } from "@/lib/artisan/menu-queries";
 
 /**
- * Rubrique « Secrétaire » (ADR 0244), affichée par le navigateur (navigation sans serveur,
+ * Rubrique « Appels » (ADR 0244), affichée par le navigateur (navigation sans serveur,
  * ADR 0414) : appels à traiter, historique et réglages changent sur place (?vue=…).
  */
 export function SecretaryScreen() {
@@ -20,7 +20,6 @@ export function SecretaryScreen() {
   return (
     <SecretaryView
       view={secretaryViewName(vue)}
-      name={data.name}
       company={data.company}
       gauge={data.gauge}
       topUps={data.topUps}

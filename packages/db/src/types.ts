@@ -14255,6 +14255,7 @@ export type Database = {
         };
         Returns: string;
       };
+      save_assistant_voice: { Args: { p_voice: string }; Returns: undefined };
       save_client_reminder_settings: {
         Args: { p_acompte: boolean; p_avis: boolean; p_demarrage: boolean; p_rdv: boolean };
         Returns: undefined;

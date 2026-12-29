@@ -11,10 +11,11 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
-import { RealObject } from "@/components/real-object";
+import { VoiceAvatar } from "@/components/pro/voice-avatar";
 import { fr } from "@/i18n/fr";
 import { useAgent, useAgentAvailable, type Agent } from "@/lib/agent";
 import { chantierOnScreen } from "@/lib/agent-route";
+import { useAssistant } from "@/lib/assistant";
 import { haptic } from "@/lib/haptics";
 import { Tappable, toast } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -25,7 +26,8 @@ const { colors, font, radius } = theme;
 export const AGENT_PATH = "/pro-assistante";
 
 /** Son portrait ; une onde bleue en part tant que l'assistante travaille. */
-export function ManonFace({ size, working = false }: { size: number; working?: boolean }) {
+export function AssistantFace({ size, working = false }: { size: number; working?: boolean }) {
+  const { voice } = useAssistant();
   const reduced = useReducedMotion();
   const wave = useSharedValue(0);
   const moving = working && !reduced;
@@ -44,7 +46,7 @@ export function ManonFace({ size, working = false }: { size: number; working?: b
   return (
     <View style={{ width: size, height: size }}>
       {working ? <Animated.View style={[styles.wave, spreading]} /> : null}
-      <RealObject name="manon" width={size} height={size} />
+      <VoiceAvatar voice={voice} size={size} />
     </View>
   );
 }
@@ -69,6 +71,7 @@ type Place = "photo" | "bar";
 const FACE_SIZE = { photo: 34, bar: 36 } as const;
 
 function BellButton({ place }: { place: Place }) {
+  const { name } = useAssistant();
   const { working, thread } = useAgent();
   const open = useOpenAgent();
   const confirms = working ? 0 : agentToConfirm(thread?.messages.at(-1));
@@ -76,7 +79,7 @@ function BellButton({ place }: { place: Place }) {
     <Tappable
       role="button"
       aria-label={[
-        working ? `${t.bell} (${t.working})` : t.bell,
+        working ? `${t.bell(name)} (${t.working(name)})` : t.bell(name),
         confirms && t.toast.waiting(confirms),
       ]
         .filter(Boolean)
@@ -88,7 +91,7 @@ function BellButton({ place }: { place: Place }) {
       scaleTo={0.92}
       style={[styles.button, styles[place]]}
     >
-      <ManonFace size={FACE_SIZE[place]} working={working} />
+      <AssistantFace size={FACE_SIZE[place]} working={working} />
       {confirms > 0 ? (
         <View style={[styles.count, place === "bar" ? styles.countBar : styles.countRound]}>
           <Text allowFontScaling={false} style={styles.countText}>

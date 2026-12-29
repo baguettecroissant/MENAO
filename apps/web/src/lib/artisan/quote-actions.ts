@@ -3,6 +3,7 @@
 import {
   parisToday,
   parseLineOrigin,
+  parseSecretaryVoiceOverride,
   QUOTE_LIMITS,
   quoteStartDateError,
   quoteValidityError,
@@ -315,9 +316,12 @@ export async function prepareQuoteCall(chantierId: string): Promise<VoiceSession
     data.variables &&
     typeof data.variables === "object"
   ) {
+    const voice = parseSecretaryVoiceOverride(data.voice);
     return {
       variables: data.variables as Record<string, string>,
       assistantId: data.assistantId,
+      ...(voice ? { voice } : {}),
+      ...(typeof data.firstMessage === "string" ? { firstMessage: data.firstMessage } : {}),
     };
   }
   let status: string | undefined;

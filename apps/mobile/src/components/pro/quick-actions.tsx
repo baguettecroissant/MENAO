@@ -13,9 +13,10 @@ import {
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { ExampleLock } from "@/components/examples";
-import { ManonFace, useOpenAgent } from "@/components/pro/agent/agent-bell";
+import { AssistantFace, useOpenAgent } from "@/components/pro/agent/agent-bell";
 import { fr } from "@/i18n/fr";
 import { useAgentAvailable } from "@/lib/agent";
+import { useAssistant } from "@/lib/assistant";
 import { useExamplesActive } from "@/lib/examples";
 import { useTeamPosition } from "@/lib/team";
 import { Tappable } from "@/ui";
@@ -87,8 +88,9 @@ const ACTIONS: Action[] = [
 export function QuickActions({ open, onClose }: { open: boolean; onClose: () => void }) {
   const example = useExamplesActive();
   const position = useTeamPosition();
-  const manon = useAgentAvailable();
-  const callManon = useOpenAgent();
+  const { name } = useAssistant();
+  const reachable = useAgentAvailable();
+  const ask = useOpenAgent();
   const actions = ACTIONS.filter(({ team }) => !team || !position || teamCan(position, team));
   return (
     <BottomSheet visible={open} onClose={onClose} title={t.title} closeLabel={t.close} large>
@@ -126,17 +128,17 @@ export function QuickActions({ open, onClose }: { open: boolean; onClose: () => 
             </ExampleLock>
           ))}
         </View>
-        {manon ? (
+        {reachable ? (
           <Tappable
             role="button"
             onPress={() => {
               onClose();
-              callManon(false);
+              ask(false);
             }}
-            style={styles.manon}
+            style={styles.ask}
           >
-            <ManonFace size={34} />
-            <Text style={styles.manonText}>{t.manon}</Text>
+            <AssistantFace size={34} />
+            <Text style={styles.askText}>{t.assistant(name)}</Text>
           </Tappable>
         ) : null}
       </ScrollView>
@@ -166,7 +168,7 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: colors["muted-foreground"],
   },
-  manon: {
+  ask: {
     minHeight: 54,
     flexDirection: "row",
     alignItems: "center",
@@ -177,5 +179,5 @@ const styles = StyleSheet.create({
     borderColor: colors["border-strong"],
     backgroundColor: colors.surface,
   },
-  manonText: { fontFamily: font.semibold, fontSize: 16, color: colors.foreground },
+  askText: { fontFamily: font.semibold, fontSize: 16, color: colors.foreground },
 });

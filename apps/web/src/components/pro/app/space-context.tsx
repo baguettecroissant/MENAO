@@ -6,7 +6,7 @@ import type { ProSpaceInfo } from "@/lib/artisan/space";
 /** Ce que les écrans du navigateur savent du compte, sans redemander au serveur (ADR 0413). */
 export type ProSpace = ProSpaceInfo;
 
-const ProSpaceContext = createContext<ProSpace | null>(null);
+export const ProSpaceContext = createContext<ProSpace | null>(null);
 
 export function ProSpaceProvider({ space, children }: { space: ProSpace; children: ReactNode }) {
   // Même objet tant que le compte ne change pas : les écrans ne se relancent pas à chaque page.

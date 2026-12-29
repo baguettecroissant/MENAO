@@ -1,6 +1,11 @@
 "use client";
 
-import { parseVoiceToolCalls } from "@menao/core";
+import {
+  assistantOf,
+  assistantOfVoice,
+  parseSecretaryVoiceOverride,
+  parseVoiceToolCalls,
+} from "@menao/core";
 import { useEffect, useState } from "react";
 import { VoiceCall, type VoiceSession } from "@/components/assistant/voice-call";
 import { env } from "@/env";
@@ -40,6 +45,8 @@ async function prepare(bridge: Bridge): Promise<VoiceSession> {
       status?: string;
       assistantId?: unknown;
       variables?: unknown;
+      voice?: unknown;
+      firstMessage?: unknown;
     } | null;
     if (
       response.ok &&
@@ -48,9 +55,12 @@ async function prepare(bridge: Bridge): Promise<VoiceSession> {
       data.variables &&
       typeof data.variables === "object"
     ) {
+      const voice = parseSecretaryVoiceOverride(data.voice);
       return {
         variables: data.variables as Record<string, string>,
         assistantId: data.assistantId,
+        ...(voice ? { voice } : {}),
+        ...(typeof data.firstMessage === "string" ? { firstMessage: data.firstMessage } : {}),
       };
     }
     return { error: ERRORS[data?.status ?? ""] ?? ERRORS.generic ?? fr.errors.generic };
@@ -67,6 +77,8 @@ async function prepare(bridge: Bridge): Promise<VoiceSession> {
  */
 export function AppQuoteCall() {
   const [bridge, setBridge] = useState<Bridge | null | undefined>(undefined);
+  // La personne choisie arrive avec la session (F-459).
+  const [who, setWho] = useState(() => assistantOf(null));
 
   useEffect(() => {
     const b = window.__MENAO_APP__;
@@ -89,8 +101,17 @@ export function AppQuoteCall() {
     <VoiceCall
       assistant="quote"
       autoStart
-      session={() => prepare(bridge)}
-      labels={{ start: t.start, hint: t.hint, live: t.live, speaking: t.speaking }}
+      session={async () => {
+        const session = await prepare(bridge);
+        if ("voice" in session) setWho(assistantOfVoice(session.voice));
+        return session;
+      }}
+      labels={{
+        start: t.start(who.name),
+        hint: t.hint(who.il),
+        live: t.live(who.name),
+        speaking: t.speaking(who.name),
+      }}
       hintOnMobile={false}
       onMessage={(message) => {
         if ((message as { type?: unknown } | null)?.type !== "tool-calls") return;

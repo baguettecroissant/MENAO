@@ -3,7 +3,7 @@
 // secrétaire, prépare le contexte de l'appel (nom annoncé, métiers, zone, horaires, consignes) et
 // signe un jeton de 30 minutes qui dit pour quel artisan les outils agissent. Minutes épuisées :
 // mode « message » (prise de message seulement).
-// Usage « devis » (F-85, ADR 0234) : appel avec Manon depuis l'éditeur de devis d'un chantier
+// Usage « devis » (F-85, ADR 0234) : appel avec l'assistant choisi (F-459) depuis l'éditeur de devis d'un chantier
 // de l'artisan. Droit devis_conversation et minutes restantes exigés ; contexte du chantier,
 // prix habituels, jeton lié au chantier et assistante Vapi « Devis artisan ».
 // Voix choisie par l'artisan (F-273, ADR 0469) : surcharge `voice` de l'appel et variables
@@ -11,6 +11,12 @@
 // Préparation partagée avec les vrais appels (F-274, ADR 0470) : _shared/secretary.ts.
 // Aucune donnée personnelle dans les journaux.
 import { parseAiAgents } from "../../../packages/core/src/ai-agents.ts";
+import {
+  assistantOf,
+  quoteCallGreeting,
+  secretaryCallVariables,
+  secretaryVoiceOverride,
+} from "../../../packages/core/src/secretary-voice.ts";
 import {
   quoteVatText,
   signVoiceQuoteSession,
@@ -58,11 +64,22 @@ async function quoteSession(admin: Admin, artisanId: string, chantierId: string)
     chantierId,
     Date.now() + SESSION_MINUTES * 60_000,
   );
+  // La personne choisie par l'artisan, la même qu'au téléphone et à l'écrit (F-459, ADR 0623).
+  const { data: chosen } = await admin
+    .from("secretary_settings")
+    .select("voice")
+    .eq("artisan_id", artisanId)
+    .maybeSingle();
+  const who = assistantOf(chosen?.voice);
   return json({
     status: "ok",
     assistantId,
+    voice: secretaryVoiceOverride(who.voice.key),
+    firstMessage: quoteCallGreeting(who),
     variables: {
       jeton: session,
+      prenom: who.name,
+      ...secretaryCallVariables(who.voice.key),
       chantier: c.chantier ?? "",
       besoin: c.besoin || "non précisée",
       metier: c.metier || "non précisé",

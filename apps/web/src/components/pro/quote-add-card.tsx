@@ -17,6 +17,7 @@ import {
   StickyNote,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { useAssistant } from "@/components/pro/assistant";
 import { buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { NewSectionForm } from "./quote-editor-elite";
@@ -90,6 +91,7 @@ export function QuoteAddCard({
    */
   tucked: boolean;
 }) {
+  const assistant = useAssistant();
   const [more, setMore] = useState(false);
   const [naming, setNaming] = useState(false);
   const icons: Record<QuoteExtra, LucideIcon> = {
@@ -203,7 +205,7 @@ export function QuoteAddCard({
             <Extra icon={FileSpreadsheet} label={t.fromTender.label} onClick={onTender} />
           )}
           {conversation?.((start) => (
-            <Extra icon={Headset} label={ta.withManon} onClick={start} />
+            <Extra icon={Headset} label={ta.withAssistant(assistant.name)} onClick={start} />
           ))}
           {onArrange && (
             <span className="contents @2xl:hidden">

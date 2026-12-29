@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { EmptyState } from "@/components/empty-state";
+import { useAssistant } from "@/components/pro/assistant";
 import { ExampleLock } from "@/components/pro/examples";
 import { SecretaryCallToggle } from "@/components/pro/secretary-call-forms";
 import {
@@ -97,6 +98,7 @@ export function SecretaryInbox({
   example: boolean;
 }) {
   const { base } = context;
+  const { name } = useAssistant();
   const router = useRouter();
   const rows =
     view === "tous" ? all : view === "traites" ? all.filter((call) => call.done_at) : todo;
@@ -153,7 +155,7 @@ export function SecretaryInbox({
         {rows.length === 0 ? (
           <div className="px-4 py-6">
             <EmptyState illustration="messages">
-              {view === "tous" ? c.allEmpty : view === "traites" ? c.doneEmpty : c.todoEmpty}
+              {view === "tous" ? c.allEmpty : view === "traites" ? c.doneEmpty : c.todoEmpty(name)}
             </EmptyState>
           </div>
         ) : (

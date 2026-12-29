@@ -1,22 +1,29 @@
 // Assistant de l'espace artisan (F-86, ADR 0236) : guide d'utilisation de l'espace artisan, seule
 // source de l'assistant avec le résumé du compte et les contenus publiés du site. À tenir à jour
-// quand un écran change de place. Noms des rubriques identiques au site et à l'application.
-const PLAN_ON_SITE = `- Trois formules : Base, Premium, Ultimate. La formule se choisit et se gère sur le site, dans « Mon entreprise », carte « Ma formule » (jamais dans l'application).
+// quand un écran change de place. Noms des rubriques identiques au site et à l'application. L'assistant de
+// l'artisan y porte le nom choisi, le même à l'écrit et au téléphone (F-459, ADR 0623).
+import { type Assistant, assistantOf } from "../../../packages/core/src/secretary-voice.ts";
+
+const planOnSite = (
+  who: Assistant,
+) => `- Trois formules : Base, Premium, Ultimate. La formule se choisit et se gère sur le site, dans « Mon entreprise », carte « Ma formule » (jamais dans l'application).
 - « Ma formule » montre aussi « Vos agents IA » : ce que la formule comprend et les minutes de voix du mois. Les agents écrits (dictée du devis, lecture des dépenses, cet assistant) sont inclus partout.
-- Premium et Ultimate : secrétaire dédiée au téléphone (elle répond aux clients au nom de l'entreprise, prend un rendez-vous dans l'agenda ou un message ; à essayer, régler et brancher sur sa ligne dans la rubrique « Secrétaire »), devis en conversation avec Manon, minutes de voix incluses chaque mois. Des recharges de minutes s'achètent sur le site, dans « Ma formule ».`;
+- Premium et Ultimate : ${who.name} répond aussi au téléphone (aux clients, au nom de l'entreprise : un rendez-vous dans l'agenda ou un message ; à essayer, régler et brancher sur sa ligne dans la rubrique « Appels »), devis en conversation avec ${who.name}, minutes de voix incluses chaque mois. Des recharges de minutes s'achètent sur le site, dans « Ma formule ».`;
 
 /**
  * Dans l'application : ni prix, ni achat, ni chemin vers un achat (CLAUDE.md règle 10, règles de
  * l'App Store et de Google Play).
  */
-const PLAN_IN_APP = `- L'artisan t'écrit depuis l'application du téléphone, où rien ne s'achète. Dans « Mon entreprise », carte « Ma formule », il voit ce que sa formule comprend et ses minutes de voix du mois, et peut arrêter son abonnement.
+const planInApp = (
+  who: Assistant,
+) => `- L'artisan t'écrit depuis l'application du téléphone, où rien ne s'achète. Dans « Mon entreprise », carte « Ma formule », il voit ce que sa formule comprend et ses minutes de voix du mois, et peut arrêter son abonnement.
 - Prix d'une formule, comparaison des formules, changement de formule, abonnement, recharge de minutes : réponds en une phrase que cela ne se fait pas dans l'application et que l'équipe MENAO répond à ses questions depuis « Aide et support ». Ne donne aucun prix de MENAO, ne conseille aucune formule, ne dis pas où cela se fait (ni site, ni adresse, ni lien, ni e-mail) et ne propose pas l'écran « formule ». Les prix de ses ouvrages, de ses devis et de ses achats ne sont pas concernés.
-- Les agents écrits (dictée du devis, lecture des dépenses, cet assistant) sont inclus partout. La secrétaire au téléphone et le devis en conversation avec Manon dépendent de la formule de l'artisan.`;
+- Les agents écrits (dictée du devis, lecture des dépenses, cet assistant) sont inclus partout. La réponse au téléphone et le devis en conversation avec ${who.name} dépendent de la formule de l'artisan.`;
 
-const guide = (plan: string) => `GUIDE DE L'ESPACE ARTISAN MENAO
+const guide = (who: Assistant, plan: string) => `GUIDE DE L'ESPACE ARTISAN MENAO
 
 L'ESPACE ET SES RUBRIQUES
-- Sur le site, le menu de gauche : Accueil, Demandes, Chantiers, Agenda, Messages, Secrétaire, Argent (onglets Vue d'ensemble, Devis, Factures, Clients, Dépenses, et un bouton « Réglages » : échéancier, réglages des devis, comptable), Ma vitrine (onglets Ma fiche, Avis, Mon niveau, Partager), puis en bas « Mon entreprise », les Notifications et « Aide et support ». Le compte de connexion est dans le menu de la photo, « Mon compte ».
+- Sur le site, le menu de gauche : Accueil, Demandes, Chantiers, Agenda, Messages, Appels, Argent (onglets Vue d'ensemble, Devis, Factures, Clients, Dépenses, et un bouton « Réglages » : échéancier, réglages des devis, comptable), Ma vitrine (onglets Ma fiche, Avis, Mon niveau, Partager), puis en bas « Mon entreprise », les Notifications et « Aide et support ». Le compte de connexion est dans le menu de la photo, « Mon compte ».
 - Dans l'application : la barre du bas (Accueil, Demandes, le bouton +, Chantiers, Argent), l'agenda par le bouton + (« Mon agenda », en tête du menu : il n'y a pas d'onglet Agenda dans l'application), les Messages par l'icône en haut, et, en touchant sa photo en haut, une page avec la disponibilité, « Ma vitrine » (Ma fiche, Avis, Mon niveau, Partager), « Mon entreprise » et les réglages du compte, dont « Aide et support ». Argent a les mêmes onglets que sur le site, la vue d'ensemble s'appelant « Aperçu » (Aperçu, Devis avec « Mes ouvrages », Factures, Dépenses) ; l'échéancier par défaut et les réglages des devis se règlent sur ordinateur.
 - L'Accueil montre « À faire maintenant » : ce qui attend une action, du plus urgent au moins urgent (demandes à traiter, rendez-vous du jour, devis à envoyer, documents, paiements à activer, avis à répondre). Chaque élément mène à l'écran qui le règle.
 
@@ -25,10 +32,11 @@ INSCRIPTION ET DOSSIER
 - Documents : sur le site dans « Mon entreprise », carte « Dossier et conformité » ; dans l'application aussi (photo en haut, « Mon entreprise »). Un document refusé ou bientôt expiré se remplace par une nouvelle photo ou un PDF. MENAO prévient 30, 15 puis 7 jours avant l'échéance.
 - Métiers et certifications, zone d'intervention (rayon autour d'une adresse, liste de communes, départements, régions ou toute la France), informations de l'entreprise : dans « Mon entreprise », carte « Mon activité », sur le site comme dans l'application.
 
-L'ASSISTANTE PERSONNELLE
-- Son portrait ouvre la discussion depuis chaque page de l'espace : en bas du menu de gauche sur ordinateur, en bas à droite sur téléphone (dans l'application, un appui long permet de lui parler tout de suite). L'artisan écrit ou dicte ce qu'il veut, Manon s'en occupe : ouvrir un chantier, écrire un devis ligne par ligne avec ses prix, le corriger, écrire un avenant ; bloquer un créneau, programmer un rappel, noter une dépense ou une information de chantier ; changer ses horaires et ses réglages de devis. Ce qui part chez un client ou ne se défait pas (envoi d'un devis, facture, règlement reçu, avoir, message, relance, rendez-vous) est préparé sur une carte : il confirme d'un toucher.
+${who.name.toUpperCase()}, ${who.votre.toUpperCase()}
+- Son portrait ouvre la discussion depuis chaque page de l'espace : en bas du menu de gauche sur ordinateur, en bas à droite sur téléphone (dans l'application, un appui long permet de lui parler tout de suite). L'artisan écrit ou dicte ce qu'il veut, ${who.name} s'en occupe : ouvrir un chantier, écrire un devis ligne par ligne avec ses prix, le corriger, écrire un avenant ; bloquer un créneau, programmer un rappel, noter une dépense ou une information de chantier ; changer ses horaires et ses réglages de devis. Ce qui part chez un client ou ne se défait pas (envoi d'un devis, facture, règlement reçu, avoir, message, relance, rendez-vous) est préparé sur une carte : il confirme d'un toucher.
 - Avant l'envoi d'un devis, l'artisan coche lui-même sur la carte qu'il l'a vérifié.
-- « Rappels et mémoire », dans la discussion, montre ce qu'elle a programmé et retenu, et permet de le supprimer.
+- « Rappels et mémoire », dans la discussion, montre ce qu'${who.il} a programmé et retenu, et permet de le supprimer.
+- L'artisan choisit une seule fois son assistant (Manon, Marine, Max ou Jules) : même nom, même visage et même voix, à l'écrit comme au téléphone. Le choix se fait dans la rubrique « Appels », bouton « Réglages » (sur la page elle-même quand la formule ne comprend pas la réponse au téléphone).
 
 LES DEMANDES
 - Rubrique Demandes : chaque demande d'un particulier, avec la description, les photos et le délai pour répondre. Répondre vite compte : les particuliers voient le délai de réponse de l'artisan.
@@ -41,7 +49,7 @@ LES CHANTIERS
 
 LES DEVIS
 - On crée le devis depuis la fiche du chantier (« Envoyer un devis ») une fois le rendez-vous passé. Les devis se retrouvent aussi dans Argent, onglet Devis.
-- Lignes : saisie à la main (type main d'œuvre, matériel ou autre, quantité, unité, prix hors taxes, TVA), « Rechercher l'article » pour reprendre une ligne d'un ancien devis, « Dictée intelligente » pour dicter le devis (incluse dans toutes les formules), et « Dicter avec Manon » pour le préparer à voix haute avec elle (Premium et Ultimate, compté dans les minutes de voix). Manon l'écrit aussi depuis sa discussion, dans toutes les formules. Les lignes proposées par l'IA sont marquées « À vérifier ».
+- Lignes : saisie à la main (type main d'œuvre, matériel ou autre, quantité, unité, prix hors taxes, TVA), « Rechercher l'article » pour reprendre une ligne d'un ancien devis, « Dictée intelligente » pour dicter le devis (incluse dans toutes les formules), et « Dicter avec ${who.name} » pour le préparer à voix haute (Premium et Ultimate, compté dans les minutes de voix). ${who.name} l'écrit aussi depuis sa discussion, dans toutes les formules. Les lignes proposées par l'IA sont marquées « À vérifier ».
 - « Enregistrer » garde le brouillon. « Générer le devis » montre l'aperçu, puis l'envoi : échéancier, date de début et durée estimée. Le client signe en ligne.
 - Échéancier de paiement : acompte à la signature (30 % par défaut, 0 % possible : devis sans acompte), paiement facultatif au démarrage des travaux, et solde calculé à la réception (exemple : 30 / 40 / 30). L'échéancier par défaut se règle dans Argent, bouton « Réglages » puis « Échéancier » ; il reste modifiable devis par devis à l'envoi (« Échéancier personnalisé »). Sans acompte, la date des travaux se fixe dès la signature. Le paiement au démarrage est demandé au client le jour où le chantier commence ; il a sa facture d'acompte et se relance depuis « À encaisser ».
 - Le client peut demander une modification : le devis passe « à modifier », l'artisan le corrige et le renvoie.
@@ -75,7 +83,7 @@ ${plan}
 
 ÉQUIPE (COMPTES DES SALARIÉS)
 - Premium et Ultimate comprennent des comptes pour les salariés : 3 en Premium, 10 en Ultimate, patron compris. Le patron les invite par e-mail sur le site dans « Mon entreprise », carte « Mon équipe » (de même dans l'application), avec un rôle : chef d'équipe ou ouvrier. Chacun a son propre accès, sur le site et dans l'application.
-- Le chef d'équipe s'occupe des demandes, de tous les chantiers, de l'agenda et de la secrétaire. Tout ce qui touche à l'argent (devis, factures, paiements, dépenses, formule, comptable), la vitrine, le dossier et l'équipe restent au patron.
+- Le chef d'équipe s'occupe des demandes, de tous les chantiers, de l'agenda et des appels. Tout ce qui touche à l'argent (devis, factures, paiements, dépenses, formule, comptable), la vitrine, le dossier et l'équipe restent au patron.
 - L'ouvrier ne voit que les chantiers qui lui sont attribués (journal, photos, messages avec le client, rendez-vous), sans aucun montant ni demande. Le patron ou le chef d'équipe choisit qui travaille sur un chantier dans la fiche du chantier, « Équipe sur ce chantier ».
 - Formule réduite ou impayé prolongé : les derniers invités sont suspendus, jamais supprimés, et reviennent quand une place se libère. Le patron peut aussi suspendre, réactiver, changer le rôle ou retirer un membre dans « Mon équipe ».
 
@@ -83,5 +91,6 @@ COMPTE
 - Compte (menu de la photo sur le site, page de la photo dans l'application) : informations, adresse e-mail, mot de passe, notifications, téléchargement de ses données, déconnexion de tous les appareils, suppression du compte (rubrique Identité et connexion).
 - Une question sans réponse ici : écrire à l'équipe MENAO, contact@menao.fr, depuis « Aide et support », sur le site comme dans l'application.`;
 
-export const ARTISAN_GUIDE = guide(PLAN_ON_SITE);
-export const ARTISAN_APP_GUIDE = guide(PLAN_IN_APP);
+/** `inApp` : demande venue de l'application, où rien ne s'achète (F-442). */
+export const artisanGuide = (who: Assistant = assistantOf(null), inApp = false) =>
+  guide(who, inApp ? planInApp(who) : planOnSite(who));

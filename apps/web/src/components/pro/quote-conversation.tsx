@@ -10,6 +10,7 @@ import {
 import type { QuoteLineInput } from "@menao/validation";
 import { useRef, type ReactNode } from "react";
 import { VoiceCall } from "@/components/assistant/voice-call";
+import { useAssistant } from "@/components/pro/assistant";
 import { fr } from "@/i18n/fr";
 import { prepareQuoteCall, voiceQuoteDraftForCall } from "@/lib/artisan/quote-actions";
 
@@ -37,6 +38,7 @@ export function QuoteConversation({
   /** Carte de lancement de l'éditeur (refonte « Nette », ADR 0247). */
   trigger?: (start: () => void) => ReactNode;
 }) {
+  const { name, il } = useAssistant();
   const callId = useRef<string | null>(null);
   const options = {
     assujettiTva,
@@ -64,7 +66,12 @@ export function QuoteConversation({
     <VoiceCall
       assistant="quote"
       session={() => prepareQuoteCall(chantierId)}
-      labels={{ start: t.start, hint: t.hint, live: t.live, speaking: t.speaking }}
+      labels={{
+        start: t.start(name),
+        hint: t.hint(il),
+        live: t.live(name),
+        speaking: t.speaking(name),
+      }}
       hintOnMobile={false}
       trigger={trigger}
       onMessage={onMessage}

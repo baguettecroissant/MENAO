@@ -78,6 +78,7 @@ import { QuoteSourcesSheet } from "@/components/pro/quote-sources-sheet";
 import { SheetCard } from "@/components/pro/sheet-kit";
 import { withTeamPermission } from "@/components/team-gate";
 import { fr } from "@/i18n/fr";
+import { useAssistant } from "@/lib/assistant";
 import { formatCents, formatDayAndTime, formatVatRate } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
 import type { LineCost } from "@/lib/library";
@@ -248,6 +249,7 @@ function QuoteEditor({
   draft: QuoteDraft;
   onStateChange: (state: EditorState) => void;
 }) {
+  const assistant = useAssistant();
   const navigation = useNavigation();
   const [lines, setLines] = useState<Line[]>(() =>
     draft.lines.map((line, i) => ({ ...line, ...(draft.costs?.[i] ?? {}), key: newKey() })),
@@ -569,7 +571,7 @@ function QuoteEditor({
     camille.current = new Set(added.map((line) => line.key));
     voiceUsed.current = true;
     setLines((current) => [...current.filter((l) => !previous.has(l.key)), ...added]);
-    toast.success(t.conversation.updated(added.length));
+    toast.success(t.conversation.updated(assistant.name, added.length));
   }
 
   /** Brouillon d'un appel précédent : ajouté au devis, ou écarté. */
@@ -779,7 +781,7 @@ function QuoteEditor({
       ) : null}
       {pendingDraft && !example ? (
         <Pending
-          text={t.conversation.draft(pendingDraft.length)}
+          text={t.conversation.draft(assistant.name, pendingDraft.length)}
           add={t.conversation.draftAdd}
           discard={t.conversation.draftDiscard}
           onAnswer={resumeDraft}
@@ -894,7 +896,7 @@ function QuoteEditor({
           }
           onExtra={(setting) => setSheet({ kind: "setting", setting })}
           onTemplates={() => setSheet({ kind: "sources" })}
-          onManon={conversation && !calling ? () => setCalling(true) : undefined}
+          onCall={conversation && !calling ? () => setCalling(true) : undefined}
           onArrange={
             lines.length > 1
               ? () => {

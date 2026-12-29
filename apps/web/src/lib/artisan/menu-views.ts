@@ -18,7 +18,6 @@ import type { GradeScreen } from "@/components/pro/grade/grade-screen";
 import type { ReviewsScreen } from "@/components/pro/reviews-screen";
 import type { SecretaryView } from "@/components/pro/secretary-view";
 import type { PublicReview } from "@/components/review/review-list";
-import { fr } from "@/i18n/fr";
 import { agendaBoardData, agendaContext, artisanHours } from "@/lib/artisan/agenda";
 import { artisanActivity, requireProSpace, requireTeamPermission } from "@/lib/artisan/space";
 import { callPeople, secretaryExtras, withVisitChanges } from "@/lib/artisan/secretary-people";
@@ -57,12 +56,11 @@ export async function loadAgendaFrame(): Promise<AgendaFrame> {
 
 type SecretaryProps = ComponentProps<typeof SecretaryView>;
 
-/** Rubrique « Secrétaire » (ADR 0244) ; `excluded` : hors formule, présentation seulement. */
+/** Rubrique « Appels » (ADR 0244) ; `excluded` : hors formule, présentation seulement. */
 export type SecretaryScreenView =
   | { kind: "excluded"; patron: boolean }
   | ({ kind: "included" } & Pick<
       SecretaryProps,
-      | "name"
       | "company"
       | "gauge"
       | "topUps"
@@ -131,8 +129,6 @@ export async function loadSecretaryView(): Promise<SecretaryScreenView> {
   ]);
   return {
     kind: "included",
-    name:
-      settings?.display_name?.trim() || space.company || fr.pro.onboarding.plans.secretary.title,
     company: space.company ?? "",
     gauge: voiceGauge(agents),
     topUps: patron && agents.agents.topUps,

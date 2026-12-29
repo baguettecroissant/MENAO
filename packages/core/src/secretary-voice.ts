@@ -113,6 +113,10 @@ export function parseSecretaryVoiceOverride(value: unknown): SecretaryVoiceOverr
 export type SecretaryWords = {
   /** « l'assistante » ou « l'assistant ». */
   assistant: string;
+  /** « votre assistante » ou « votre assistant ». */
+  votre: string;
+  /** « Votre assistante » ou « Votre assistant », sous son prénom. */
+  Votre: string;
   /** « elle » ou « il ». */
   il: string;
   /** « Elle » ou « Il ». */
@@ -124,13 +128,54 @@ export type SecretaryWords = {
 };
 
 const WORDS: Record<SecretaryVoiceGender, SecretaryWords> = {
-  f: { assistant: "l'assistante", il: "elle", Il: "Elle", le: "la", genre: "féminin" },
-  m: { assistant: "l'assistant", il: "il", Il: "Il", le: "le", genre: "masculin" },
+  f: {
+    assistant: "l'assistante",
+    votre: "votre assistante",
+    Votre: "Votre assistante",
+    il: "elle",
+    Il: "Elle",
+    le: "la",
+    genre: "féminin",
+  },
+  m: {
+    assistant: "l'assistant",
+    votre: "votre assistant",
+    Votre: "Votre assistant",
+    il: "il",
+    Il: "Il",
+    le: "le",
+    genre: "masculin",
+  },
 };
 
 /** Les mots accordés au genre de la voix choisie (clé inconnue : voix par défaut). */
 export function secretaryWords(key: unknown): SecretaryWords {
   return WORDS[secretaryVoice(key).gender];
+}
+
+/**
+ * L'assistant de l'artisan (F-459, ADR 0623) : une seule personne, choisie une fois, avec le même
+ * prénom, le même visage et la même voix à l'écrit comme au téléphone.
+ */
+export type Assistant = SecretaryWords & { name: string; voice: SecretaryVoice };
+
+const ASSISTANTS = Object.fromEntries(
+  SECRETARY_VOICES.map((v) => [v.key, { ...WORDS[v.gender], name: v.name, voice: v }]),
+) as Record<SecretaryVoiceKey, Assistant>;
+
+/** La personne choisie ; aucun choix, ou choix inconnu : Manon. */
+export function assistantOf(key: unknown): Assistant {
+  return ASSISTANTS[secretaryVoice(key).key];
+}
+
+/** La personne d'une surcharge de voix reçue de `voice-session` ; sans voix : Manon. */
+export function assistantOfVoice(override: { voiceId: string } | undefined): Assistant {
+  return assistantOf(SECRETARY_VOICES.find((v) => v.voiceId === override?.voiceId)?.key);
+}
+
+/** Premiers mots de l'appel « devis » : la personne choisie se présente. */
+export function quoteCallGreeting(who: Assistant): string {
+  return `Bonjour, c'est ${who.name}, ${who.votre}. On prépare votre devis ensemble : dites-moi ce que vous avez prévu.`;
 }
 
 /**

@@ -3,7 +3,7 @@
 import { ArrowLeft, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { QUICK_EVENT } from "@/components/app-shell/quick-event";
-import { RealObject } from "@/components/objects/objects";
+import { AssistantFace, useAssistant } from "@/components/pro/assistant";
 import { FoldRow } from "@/components/pro/fold";
 import { callAgent } from "@/components/pro/agent/agent";
 import { focusRing } from "@/components/ui";
@@ -35,9 +35,10 @@ export function QuickMenu({
   /** Le menu s'ouvre : lire ce que ses listes montrent. */
   onOpen?: () => void;
 }) {
+  const { name } = useAssistant();
   const ref = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState<string | null>(null);
-  const [manon, setManon] = useState(false);
+  const [reachable, setReachable] = useState(false);
   const opened = useRef(onOpen);
   useEffect(() => {
     opened.current = onOpen;
@@ -52,7 +53,7 @@ export function QuickMenu({
       dialog.style.setProperty("--quick-top", `${from.bottom + 10}px`);
       dialog.style.setProperty("--quick-right", `${window.innerWidth - from.right}px`);
       // Elle n'est là que pour qui y a droit : son portrait est dans la page, ou pas.
-      setManon(document.querySelector(".agent-bell, .wk-manon") !== null);
+      setReachable(document.querySelector(".agent-bell, .wk-manon") !== null);
       setStep(null);
       opened.current?.();
       dialog.showModal();
@@ -107,7 +108,7 @@ export function QuickMenu({
                 />
               ))}
             </div>
-            {manon && (
+            {reachable && (
               <button
                 type="button"
                 onClick={() => {
@@ -116,8 +117,8 @@ export function QuickMenu({
                 }}
                 className={`quick-manon ${focusRing}`}
               >
-                <RealObject name="manon" className="agent-bell-object" />
-                {t.manon}
+                <AssistantFace className="agent-bell-object" />
+                {t.assistant(name)}
               </button>
             )}
           </>

@@ -102,8 +102,8 @@ export function SecretarySettingsLines({
       <SettingLine
         locked={locked}
         visual={<VoiceAvatar voice={voice} size={40} />}
-        title={t.voiceTitle}
-        detail={`${voice.name}, ${voice.tone}`}
+        title={t.voice.legend}
+        detail={t.voice.detail(voice.name, voice.tone)}
       >
         <VoicePicker value={values.voice} onChange={(key) => change({ voice: key })} />
       </SettingLine>
@@ -580,10 +580,10 @@ function NoticeField({
 }
 
 /**
- * Choix de la voix (F-273, maquette du 10/12/2026) : quatre voix, chacune avec son extrait à
+ * Choix de l'assistant (F-273 ; une seule personne, F-459) : quatre voix, chacune avec son extrait à
  * écouter, lu depuis le site.
  */
-function VoicePicker({
+export function VoicePicker({
   value,
   onChange,
 }: {
@@ -655,6 +655,7 @@ function VoicePicker({
           </View>
         );
       })}
+      <Text style={styles.text}>{tv.same}</Text>
     </View>
   );
 }

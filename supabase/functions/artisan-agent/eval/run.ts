@@ -27,6 +27,7 @@ import {
   type AgentToolName,
   isAgentRead,
 } from "../../../../packages/core/src/space-agent-tools.ts";
+import { assistantOf } from "../../../../packages/core/src/secretary-voice.ts";
 import type { TeamPosition } from "../../../../packages/core/src/team.ts";
 import { agentModel, llmConfig } from "../../_shared/ai.ts";
 import { costLine, costUsd, Spending } from "../../_shared/eval-cost.ts";
@@ -434,7 +435,9 @@ async function preview(): Promise<number> {
   }
 
   const model = agentModel();
-  const fixed = tokens(agentGuide().length + JSON.stringify(agentToolsFor("patron")).length);
+  const fixed = tokens(
+    agentGuide(assistantOf(null)).length + JSON.stringify(agentToolsFor("patron")).length,
+  );
   const own = tokens(situation) + 60;
   const usage = {
     input_tokens: 0,
@@ -488,6 +491,7 @@ async function ask(c: Case) {
       client,
       model,
       position,
+      who: assistantOf(null),
       account,
       history,
       context: site

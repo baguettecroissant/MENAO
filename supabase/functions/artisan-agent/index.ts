@@ -8,6 +8,7 @@ import {
   AGENT_QUESTION_MAX_LENGTH,
   agentConfirms,
 } from "../../../packages/core/src/space-agent-tools.ts";
+import { assistantOf } from "../../../packages/core/src/secretary-voice.ts";
 import { parseTeamContext } from "../../../packages/core/src/team.ts";
 import { agentModel, llmConfig, logAiRuns } from "../_shared/ai.ts";
 import { adminClient, json } from "../_shared/artisan.ts";
@@ -152,6 +153,7 @@ Deno.serve(
           client: llm.client,
           model,
           position,
+          who: assistantOf(place.assistant),
           account,
           history,
           context: site

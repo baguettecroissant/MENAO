@@ -371,10 +371,10 @@ describe("SMS de la secrétaire (F-277)", () => {
     expect(
       secretaryTransferBrief({ name: "Mme Martin", city: "Cagnes", reason: "fuite sous l'évier" }),
     ).toBe(
-      "Bonjour, ici votre secrétaire. Urgence de Mme Martin, à Cagnes : fuite sous l'évier. Je vous passe l'appel.",
+      "Bonjour, c'est MENAO. Urgence de Mme Martin, à Cagnes : fuite sous l'évier. Je vous passe l'appel.",
     );
     expect(secretaryTransferBrief({ name: "Paul", city: null, reason: "plus de chauffage" })).toBe(
-      "Bonjour, ici votre secrétaire. Urgence de Paul : plus de chauffage. Je vous passe l'appel.",
+      "Bonjour, c'est MENAO. Urgence de Paul : plus de chauffage. Je vous passe l'appel.",
     );
   });
 });

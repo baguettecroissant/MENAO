@@ -28,11 +28,12 @@ import { capitalize, FicheButton } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import type { Agent } from "@/lib/agent";
 import { agentRoute } from "@/lib/agent-route";
+import { useAssistant } from "@/lib/assistant";
 import { signOut } from "@/lib/auth";
 import { goBack } from "@/lib/navigation";
 import { KeyboardShift } from "@/ui/keyboard";
 import { theme } from "@/ui/theme";
-import { ManonFace } from "./agent-bell";
+import { AssistantFace } from "./agent-bell";
 import { AgentBrief, Chips } from "./agent-brief";
 import { ActionCard } from "./agent-card";
 import { AgentComposer } from "./agent-composer";
@@ -97,7 +98,7 @@ function Working({ step }: { step: AgentStep | null }) {
   const text = stepText(step);
   return (
     <View role="status" style={styles.working}>
-      <ManonFace size={30} working />
+      <AssistantFace size={30} working />
       <Animated.View
         key={text}
         entering={FadeInDown.duration(200).reduceMotion(ReduceMotion.System)}
@@ -240,6 +241,7 @@ export function AgentScreen({
   speak: boolean;
   example: boolean;
 }) {
+  const who = useAssistant();
   const [memory, setMemory] = useState(false);
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
@@ -256,13 +258,13 @@ export function AgentScreen({
         ) : (
           <>
             <View style={styles.bell}>
-              <ManonFace size={42} />
+              <AssistantFace size={42} />
             </View>
             <View style={styles.fill}>
               <Text role="heading" style={styles.name}>
-                {t.name}
+                {who.name}
               </Text>
-              <Text style={styles.role}>{t.role}</Text>
+              <Text style={styles.role}>{who.Votre}</Text>
             </View>
             <HeaderButton label={t.memory.open} onPress={() => setMemory(true)}>
               <BookmarkCheck size={21} color={colors["muted-foreground"]} />
@@ -296,6 +298,7 @@ function Discussion({
   speak: boolean;
   example: boolean;
 }) {
+  const { name } = useAssistant();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollViewInstance>(null);
   // Le bas de la discussion reste sous les yeux, sauf si l'on est remonté lire plus haut.
@@ -326,7 +329,7 @@ function Discussion({
     <>
       <ScrollView
         ref={scrollRef}
-        aria-label={t.conversation}
+        aria-label={t.conversation(name)}
         contentContainerStyle={styles.thread}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"

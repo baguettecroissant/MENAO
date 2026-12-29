@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { lazy, Suspense, useEffect, useEffectEvent, useState } from "react";
 import { createPortal } from "react-dom";
 import { AGENT_MENU_ID, AGENT_TOP_ID } from "@/components/app-shell/agent-slots";
-import { RealObject } from "@/components/objects/objects";
+import { AssistantFace, useAssistant } from "@/components/pro/assistant";
 import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { frenchSpacing } from "@/lib/site/typography";
@@ -42,6 +42,7 @@ export function SpaceAgent() {
  * c'est fait.
  */
 export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentExample }) {
+  const who = useAssistant();
   const [open, setOpen] = useState(false);
   // Dernière réponse vue ; `undefined` tant que rien n'a été demandé depuis cette page.
   const [seen, setSeen] = useState<string | null | undefined>(undefined);
@@ -107,7 +108,7 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
   const bell = {
     type: "button",
     onClick: show,
-    "aria-label": agent.working ? `${t.bell} (${t.working})` : t.bell,
+    "aria-label": agent.working ? `${t.bell(who.name)} (${t.working(who.name)})` : t.bell(who.name),
     "aria-expanded": open,
     "aria-keyshortcuts": "Meta+K Control+K",
     "data-working": agent.working || undefined,
@@ -124,14 +125,14 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
         createPortal(
           <button
             {...bell}
-            title={t.bell}
+            title={t.bell(who.name)}
             className={`wk-manon animate-menao-fade-up ${focusRing}`}
           >
-            <RealObject name="manon" className="agent-bell-object wk-manon-face" />
+            <AssistantFace className="agent-bell-object wk-manon-face" />
             <span aria-hidden="true" className="flex min-w-0 flex-col in-data-collapsed:hidden">
-              <span className="font-bold">{t.name}</span>
+              <span className="font-bold">{who.name}</span>
               <span className="truncate text-sm text-muted-foreground">
-                {agent.working ? t.working : t.role}
+                {agent.working ? t.working(who.name) : who.Votre}
               </span>
             </span>
             {waiting}
@@ -141,7 +142,7 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
       {top &&
         createPortal(
           <button {...bell} className={`agent-bell ${focusRing}`}>
-            <RealObject name="manon" className="agent-bell-object" />
+            <AssistantFace className="agent-bell-object" />
             {waiting}
           </button>,
           top,
@@ -149,7 +150,7 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
       {news && (
         <div role="status" className="agent-news animate-menao-rise">
           <button type="button" onClick={show} className={`agent-news-text ${focusRing}`}>
-            <span className="font-bold">{confirms > 0 ? t.toast.waiting(confirms) : t.name}</span>
+            <span className="font-bold">{confirms > 0 ? t.toast.waiting(confirms) : who.name}</span>
             <span className="line-clamp-3 text-muted-foreground">
               {frenchSpacing(news.status === "echec" ? (t.failures.error ?? "") : news.content)}
             </span>

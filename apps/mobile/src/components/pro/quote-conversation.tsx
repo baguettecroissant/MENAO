@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { fr } from "@/i18n/fr";
+import { useAssistant } from "@/lib/assistant";
 import { env } from "@/lib/env";
 import { voiceQuoteDraftForCall, voiceSessionToken } from "@/lib/pro-quotes";
 import { theme } from "@/ui/theme";
@@ -42,6 +43,7 @@ export function QuoteConversation({
   onLines: (lines: (VoiceLine | QuoteLineInput)[]) => void;
   onClose: () => void;
 }) {
+  const { name } = useAssistant();
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const callId = useRef<string | null>(null);
 
@@ -119,7 +121,7 @@ export function QuoteConversation({
       )}
       <Pressable
         role="button"
-        aria-label={t.close}
+        aria-label={t.close(name)}
         onPress={onClose}
         hitSlop={8}
         style={styles.close}

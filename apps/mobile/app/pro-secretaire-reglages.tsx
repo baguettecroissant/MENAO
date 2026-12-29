@@ -14,6 +14,7 @@ import { SecretarySettingsLines, useSecretaryAutosave } from "@/components/pro/s
 import { SecretaryTestCall } from "@/components/pro/secretary-test-call";
 import { withTeamPermission } from "@/components/team-gate";
 import { fr } from "@/i18n/fr";
+import { useAssistant } from "@/lib/assistant";
 import { useExamplesActive } from "@/lib/examples";
 import { formatDayMonth, formatPhone } from "@/lib/format";
 import { loadSecretary, saveSecretarySettings, type Secretary } from "@/lib/secretary";
@@ -23,7 +24,6 @@ import { theme } from "@/ui/theme";
 
 const t = fr.proSecretary;
 const tl = t.line;
-const title = fr.proSecretaryCalls.settingsLabel;
 const { colors, font, spacing } = theme;
 
 type Included = Extract<Secretary, { included: true }>;
@@ -35,6 +35,7 @@ type Included = Extract<Secretary, { included: true }>;
  */
 function SecretarySettingsScreen() {
   const [secretary, reload] = useFocusData(loadSecretary);
+  const title = fr.proSecretaryCalls.settingsLabel(useAssistant().name);
   if (secretary === undefined) return <FicheSkeleton title={title} />;
   if (secretary === null || !secretary.included) {
     return (
@@ -54,9 +55,10 @@ function Settings({ secretary, reload }: { secretary: Included; reload: () => Pr
     saveSecretarySettings(values, secretary.company),
   );
   const words = secretaryWords(auto.values.voice);
+  const { name } = secretaryVoice(auto.values.voice);
   return (
     <FicheScreen
-      title={title}
+      title={fr.proSecretaryCalls.settingsLabel(name)}
       keyboard
       onRefresh={reload}
       footer={
@@ -74,7 +76,7 @@ function Settings({ secretary, reload }: { secretary: Included; reload: () => Pr
       }
     >
       <LineCard line={secretary.line} Il={words.Il} />
-      <TestCard secretary={secretary} name={secretaryVoice(auto.values.voice).name} la={words.le} />
+      <TestCard secretary={secretary} name={name} la={words.le} />
       {examples ? <ExampleNote /> : <Text style={styles.lead}>{t.settings.quick.lead}</Text>}
       <SecretarySettingsLines
         secretary={secretary}

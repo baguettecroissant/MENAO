@@ -290,6 +290,8 @@ describe("gestes directs demandés par l'artisan lui-même", () => {
     expect(agentAskedFor("pause", "Mets-moi en pause jusqu'à lundi")).toBe(true);
     expect(agentAskedFor("pause", "Qu'est-ce que Camille a écrit ?")).toBe(false);
     expect(agentAskedFor("secretaire_pause", "Coupe la secrétaire ce soir")).toBe(true);
+    expect(agentAskedFor("secretaire_pause", "Ne décroche plus jusqu'à lundi")).toBe(true);
+    expect(agentAskedFor("secretaire_pause", "Ne prends plus les appels")).toBe(true);
     expect(agentAskedFor("absence", "Je suis en congés du 8 au 12 février")).toBe(true);
     expect(agentAskedFor("absence", "Résume les appels")).toBe(false);
     expect(agentAskedFor("bloquer", "Résume les appels")).toBe(true);
@@ -780,7 +782,7 @@ describe("agenda et moments libres", () => {
       "- 2026-12-27 dimanche 27 décembre (aujourd'hui) : rien, hors des horaires de travail",
       "- 2026-12-28 lundi 28 décembre : libre 8 h à 12 h et 14 h à 18 h",
       `- 2026-12-29 mardi 29 décembre : 10 h à 11 h visite [${C}] Salle de bain (Camille Martin), 06600 Antibes (confirmée par le client) ; libre 8 h à 10 h et 11 h à 12 h et 14 h à 18 h`,
-      `- 2026-12-30 mercredi 30 décembre : 14 h à 15 h bloqué [${refs.ref("creneau", ids.secretaire)}] Visite, rendez-vous pris par la secrétaire avec Mme Roux ; libre 8 h à 12 h et 15 h à 18 h`,
+      `- 2026-12-30 mercredi 30 décembre : 14 h à 15 h bloqué [${refs.ref("creneau", ids.secretaire)}] Visite, rendez-vous que tu as pris au téléphone avec Mme Roux ; libre 8 h à 12 h et 15 h à 18 h`,
       `- 2026-12-31 jeudi 31 décembre : absent [${refs.ref("absence", ids.conges)}] Congés`,
     ]);
   });

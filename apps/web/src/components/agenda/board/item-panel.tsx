@@ -24,6 +24,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
+import { useAssistant } from "@/components/pro/assistant";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { AgendaChantierInfo, AgendaItem } from "@/lib/artisan/agenda";
@@ -87,6 +88,7 @@ export function ItemPanel({
   /** Pages d'exemple : ni appel ni conversation (F-323). */
   example?: boolean;
 }) {
+  const assistant = useAssistant();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   // Ville et code postal sans répétition quand la voie les contient (F-265, P2-14).
@@ -215,7 +217,7 @@ export function ItemPanel({
         {item.secretary && (
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <Headset aria-hidden="true" className="size-4" />
-            {t.board.byManon}
+            {t.board.takenBy(assistant.name)}
           </p>
         )}
         {item.seriesId && item.repeatUntil && (

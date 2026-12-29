@@ -376,7 +376,7 @@ export function exampleAgentReplies(now: Date = new Date()): Record<string, Exam
     ),
     [BLOCK]: reply(
       [["voir_agenda"]],
-      "C'est bloqué : ni vos clients ni votre secrétaire ne pourront prendre ce moment.",
+      "C'est bloqué : aucun client ne pourra prendre ce moment, ni en ligne ni au téléphone.",
       {
         actions: act("bloquer_creneau", { date: friday, debut: "13:30", fin: "17:30" }),
         next: [HABIT],

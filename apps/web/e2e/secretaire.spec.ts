@@ -153,5 +153,20 @@ test.describe("secrétaire au téléphone", () => {
       "Ne donnez aucun prix au téléphone.",
     );
     await expect(page.getByRole("radio", { name: "1 h 30" })).toBeChecked();
+
+    // Une seule personne (F-459, ADR 0623) : la page change de nom avec elle, puis Manon revient.
+    for (const [name, next] of [
+      ["Jules", "Manon"],
+      ["Manon", "Jules"],
+    ] as const) {
+      await page.goto("/pro/secretaire?vue=reglages");
+      await row("Votre assistant").click();
+      await page.getByRole("radio", { name: new RegExp(`^${name},`) }).check({ force: true });
+      await expect(page.getByText("Enregistré", { exact: true })).toBeVisible();
+      await page.goto("/pro/secretaire");
+      await expect(page.getByRole("heading", { name: "Appels", level: 1 })).toBeVisible();
+      await expect(page.getByText(new RegExp(`^${name} `)).first()).toBeVisible();
+      await expect(page.getByText(new RegExp(`^${next} `))).toHaveCount(0);
+    }
   });
 });

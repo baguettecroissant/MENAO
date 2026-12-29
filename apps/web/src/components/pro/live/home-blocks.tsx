@@ -7,6 +7,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 import { DayLeaf } from "@/components/objects/objects";
+import { useAssistant } from "@/components/pro/assistant";
 import { FoldGroup, FoldRow } from "@/components/pro/fold";
 import {
   AllDone,
@@ -79,6 +80,7 @@ export function TodoCard({
   clients: Record<string, string>;
   now: Date;
 }) {
+  const { name } = useAssistant();
   const [all, setAll] = useState(false);
   const lines: { l: TodoLine; item?: TodoItem }[] = items.map((item) => ({
     l: todoLine(item, base),
@@ -86,7 +88,7 @@ export function TodoCard({
   }));
   if (calls.count > 0) {
     lines.splice(calls.urgent > 0 ? 0 : Math.min(1, lines.length), 0, {
-      l: callsLine(calls, base),
+      l: callsLine(calls, base, name),
     });
   }
   if (lines.length === 0) return <AllDone />;

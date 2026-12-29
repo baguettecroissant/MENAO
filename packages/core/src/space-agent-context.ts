@@ -105,7 +105,7 @@ function itemText(item: AgendaItem, book: AgentBook, refs: Pick<AgentRefs, "ref"
     case "creneau": {
       const id = item.seriesId ?? item.id;
       const caller = book.creneaux.get(id)?.caller;
-      return `bloqué [${refs.ref("creneau", id)}]${item.title ? ` ${item.title}` : ""}${caller ? `, rendez-vous pris par la secrétaire avec ${caller}` : ""}${item.seriesId ? ", chaque semaine" : ""}${place}`;
+      return `bloqué [${refs.ref("creneau", id)}]${item.title ? ` ${item.title}` : ""}${caller ? `, rendez-vous que tu as pris au téléphone avec ${caller}` : ""}${item.seriesId ? ", chaque semaine" : ""}${place}`;
     }
   }
 }

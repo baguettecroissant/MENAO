@@ -8,6 +8,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import { useAssistant } from "@/components/pro/assistant";
 import { Alert, Button, ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { ficheKey } from "@/lib/artisan/fiche-queries";
@@ -83,6 +84,7 @@ export function QuoteDraftCard({
   base?: string;
   example?: boolean;
 }) {
+  const assistant = useAssistant();
   const queryClient = useQueryClient();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -287,7 +289,7 @@ export function QuoteDraftCard({
           </ButtonLink>
           <div className="flex gap-2">
             <ButtonLink href={editorHref} variant="secondary" block>
-              {t.manon}
+              {t.complete(assistant.name)}
             </ButtonLink>
             <Button
               type="button"

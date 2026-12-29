@@ -17,6 +17,7 @@ import {
   subscriptionGrantsAccess,
   teamCan,
   type ChantierStatus,
+  type SecretaryVoiceKey,
   type SubscriptionStatus,
   type TeamContext,
   type TeamPermission,
@@ -41,7 +42,12 @@ export const teamContext = cache(async (): Promise<TeamContext | null> => {
 });
 
 /** Compte vu par les écrans du navigateur : l'accueil, plus l'entreprise et la date du jour. */
-export type ProSpaceInfo = DashboardSpace & { company: string | null; today: string };
+export type ProSpaceInfo = DashboardSpace & {
+  company: string | null;
+  today: string;
+  /** L'assistant choisi (F-459) ; null : aucun choix, Manon. */
+  assistant: SecretaryVoiceKey | null;
+};
 
 /** Réponse de `pro_space_context` (ADR 0405). */
 type ProSpaceContext = {
@@ -141,6 +147,7 @@ export const requireProSpace = cache(async () => {
     /** Place dans l'entreprise : patron, chef d'équipe ou ouvrier (ADR 0240). */
     teamPosition: team.position,
     company: team.company,
+    assistant: team.assistant,
     status: artisan.status,
     suspensionReason: artisan.suspension_reason,
     radiationReason: artisan.radiation_reason,
@@ -192,6 +199,7 @@ export const proSpaceInfo = cache(async (): Promise<ProSpaceInfo> => {
     firstName: space.firstName,
     company: space.company,
     today: space.today,
+    assistant: space.assistant,
     // Carte « Une photo rassure… » : elle mène à la fiche publique, réservée au patron (F-267).
     missingPhoto: teamCan(space.teamPosition, "storefront") && !space.avatarUrl,
     visible: space.visibility.visible,

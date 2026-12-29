@@ -23,6 +23,7 @@ import {
   isAgentRead,
   parseAgentCall,
 } from "../../../packages/core/src/space-agent-tools.ts";
+import type { Assistant } from "../../../packages/core/src/secretary-voice.ts";
 import type { TeamPosition } from "../../../packages/core/src/team.ts";
 import type { AgentAccount } from "./account.ts";
 import { agentGuide } from "./rules.ts";
@@ -60,6 +61,8 @@ export type AgentTurn = {
   client: Pick<Anthropic, "messages">;
   model: string;
   position: TeamPosition;
+  /** La personne choisie par l'artisan (F-459, ADR 0623). */
+  who: Assistant;
   account: AgentAccount;
   history: Anthropic.MessageParam[];
   /** Écran regardé et gestes de la dernière réponse. */
@@ -135,7 +138,11 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
   const started = Date.now();
   const tools = agentToolsFor(position);
   const system: Anthropic.TextBlockParam[] = [
-    { type: "text", text: agentGuide(input.inApp), cache_control: { type: "ephemeral" } },
+    {
+      type: "text",
+      text: agentGuide(input.who, input.inApp),
+      cache_control: { type: "ephemeral" },
+    },
   ];
   const messages: Anthropic.MessageParam[] = [
     ...input.history,

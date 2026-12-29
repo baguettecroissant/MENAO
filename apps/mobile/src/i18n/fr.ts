@@ -3702,7 +3702,7 @@ const texts = {
       addOption: "Ajouter une option",
       extras: { discount: "Remise", note: "Note", retention: "Retenue de garantie" },
       templates: "Ancien devis",
-      withManon: "Avec Manon",
+      withAssistant: (name: string) => `Avec ${name}`,
     },
     /** Rappel tant qu'il n'y a pas de logo sur les documents (ADR 0300). */
     logo: { title: "Votre logo", missing: "Pas encore ajouté" },
@@ -3896,19 +3896,19 @@ const texts = {
       },
       removedNotice: (n: number) => (n > 1 ? `${n} lignes retirées.` : "1 ligne retirée."),
     },
-    // Devis avec Manon (ADR 0235) : conversation dans une page intégrée, comme sur le site.
+    // Devis avec l'assistant choisi (ADR 0235, F-459) : conversation dans une page intégrée, comme sur le site.
     conversation: {
-      open: "Dicter avec Manon",
-      close: "Fermer l'appel avec Manon",
+      open: (name: string) => `Dicter avec ${name}`,
+      close: (name: string) => `Fermer l'appel avec ${name}`,
       loading: "Préparation de l'appel…",
-      updated: (n: number) =>
+      updated: (name: string, n: number) =>
         n <= 1
-          ? "Manon a proposé 1 ligne : vérifiez-la."
-          : `Manon a proposé ${n} lignes : vérifiez-les.`,
-      draft: (n: number) =>
+          ? `${name} a proposé 1 ligne : vérifiez-la.`
+          : `${name} a proposé ${n} lignes : vérifiez-les.`,
+      draft: (name: string, n: number) =>
         n <= 1
-          ? "Lors de votre dernier appel, Manon a préparé 1 ligne."
-          : `Lors de votre dernier appel, Manon a préparé ${n} lignes.`,
+          ? `Lors de votre dernier appel, ${name} a préparé 1 ligne.`
+          : `Lors de votre dernier appel, ${name} a préparé ${n} lignes.`,
       draftAdd: "Ajouter au devis",
       draftDiscard: "Écarter",
     },
@@ -5376,7 +5376,7 @@ const texts = {
       },
       absent: "Absent",
       absentUntil: (day: string) => `Absent jusqu'au ${day}`,
-      byManon: "Pris par Manon",
+      takenBy: (name: string) => `Pris par ${name}`,
       workDayLong: (index: number, count: number) => `jour\u00a0${index}\u00a0sur\u00a0${count}`,
       newItem: "Ajouter",
       addOn: (day: string) => `Ajouter le ${day}`,
@@ -5798,7 +5798,7 @@ const texts = {
     agendaDetail: "Dans votre agenda",
     client: "Nouveau client",
     share: "Partager ma fiche",
-    manon: "Demander à Manon",
+    assistant: (name: string) => `Demander à ${name}`,
     close: "Fermer",
     // Suite du devis (F-291) : un client du carnet ou un nouveau, puis les chantiers en attente.
     chooseQuoteTitle: "Pour quel chantier ?",
@@ -7182,7 +7182,7 @@ const texts = {
       trades: "Métiers et certifications",
       zone: "Zone d'intervention",
       charter: "Charte qualité",
-      secretary: "Secrétaire",
+      secretary: "Appels",
       identity: "Mon compte",
       help: "Aide et support",
       helpHint: "Poser une question, écrire à l'équipe, mes échanges",
@@ -7231,7 +7231,7 @@ const texts = {
   proMenu: {
     label: "Navigation de l'espace artisan",
     close: "Fermer le menu",
-    secretary: "Secrétaire",
+    secretary: "Appels",
     help: "Aide et support",
     example: "Exemples",
     toDo: (n: number) => (n === 1 ? "1 élément à traiter" : `${n} éléments à traiter`),
@@ -7538,7 +7538,7 @@ const texts = {
       title: "Formule et équipe",
       none: "Aucune formule choisie pour l'instant.",
       pastDue: "Paiement en échec",
-      minutes: "Minutes de Manon",
+      minutes: (name: string) => `Minutes de ${name}`,
       minutesOf: (used: number, total: number) => `${used} sur ${total} ce mois-ci`,
       minutesTopUp: (n: number) => `+ ${n} rechargées`,
       team: "Mon équipe",
@@ -7675,8 +7675,8 @@ const texts = {
     plusLabel: "en plus de Base",
     highlights: {
       secretary: {
-        title: "Manon décroche pour vous",
-        text: "Elle répond, note la demande et fixe le rendez-vous.",
+        title: (name: string) => `${name} décroche pour vous`,
+        text: (Il: string) => `${Il} répond, note la demande et fixe le rendez-vous.`,
       },
       requests: {
         title: (limit: number | null) =>
@@ -7748,11 +7748,11 @@ const texts = {
     },
     noMinutes: (il: string) =>
       `Plus de minutes ce mois-ci : ${il} prend encore les messages, sans poser de rendez-vous.`,
-    todoEmpty:
-      "Rien à traiter. Quand vous ne pouvez pas décrocher, votre secrétaire prend l'appel : ses messages et rendez-vous arrivent ici.",
+    todoEmpty: (name: string) =>
+      `Rien à traiter. Quand vous ne pouvez pas décrocher, ${name} prend l'appel : ses messages et rendez-vous arrivent ici.`,
     more: "Voir plus d'appels",
     swipeHint: "Glissez un appel vers la gauche pour le marquer traité",
-    settingsLabel: "Réglages de la secrétaire",
+    settingsLabel: (name: string) => `Régler ${name}`,
     switchOn: (name: string) => `${name} est en service`,
     switchOff: (name: string) => `${name} est en pause`,
     dutiesEdit: "Modifier",
@@ -7773,8 +7773,8 @@ const texts = {
     } as Record<string, string>,
     // Appel non pris (F-423) : la raison, et combien de fois ce numéro a essayé.
     missed: {
-      pause: "Appel arrivé pendant la pause de votre secrétaire.",
-      non_inclus: "Appel arrivé alors que votre formule ne comprend plus la secrétaire.",
+      pause: "Appel arrivé pendant la pause.",
+      non_inclus: "Appel arrivé alors que votre formule ne comprend plus la réponse au téléphone.",
       raccroche: "A raccroché sans laisser de message.",
       times: (n: number) => (n > 1 ? `A essayé ${n} fois.` : ""),
     },
@@ -7843,8 +7843,8 @@ const texts = {
     },
   },
   proSecretary: {
-    title: "Secrétaire",
-    figuresLabel: "Chiffres de la secrétaire",
+    title: "Appels",
+    figuresLabel: "Chiffres des appels",
     figures: {
       toHandle: (urgent: number) =>
         urgent === 0
@@ -7855,10 +7855,10 @@ const texts = {
       appointments: "rendez-vous ce mois",
       minutes: "min restantes",
     },
-    tabsLabel: "Vues de la secrétaire",
+    tabsLabel: "Vos appels",
     tabs: { todo: "À traiter", done: "Traités", settings: "Réglages" },
-    todoEmpty:
-      "Rien à traiter. Quand vous ne pouvez pas décrocher, votre secrétaire prend l'appel : ses messages et rendez-vous arrivent ici.",
+    todoEmpty: (name: string) =>
+      `Rien à traiter. Quand vous ne pouvez pas décrocher, ${name} prend l'appel : ses messages et rendez-vous arrivent ici.`,
     doneEmpty: "Aucun appel traité pour l'instant.",
     urgent: "Urgent",
     toCallBack: "À rappeler",
@@ -7887,7 +7887,9 @@ const texts = {
       spokenNameHint: "Écrivez le nom comme il se prononce, ex. Marketti",
       // Voix de la secrétaire (F-273, ADR 0469) ; phrases accordées à la voix choisie.
       voice: {
-        legend: "Voix",
+        legend: "Votre assistant",
+        detail: (name: string, tone: string) => `${name}, voix ${tone}`,
+        same: "Même nom, même visage et même voix, à l'écrit comme au téléphone.",
         kind: { f: "Voix de femme", m: "Voix d'homme" } as Record<string, string>,
         play: "Écouter",
         pause: "Pause",
@@ -7901,7 +7903,6 @@ const texts = {
       visitChoices: { 30: "30 min", 60: "1 h", 90: "1 h 30", 120: "2 h" } as Record<number, string>,
       instructionsHint: "Par exemple : pas de dépannage le week-end, devis gratuit.",
       // Réglages du lot 4 (F-277, ADR 0473, maquette « Réglages » validée), comme sur le site.
-      voiceTitle: "Sa voix",
       listen: (name: string) => `Écouter ${name}`,
       stopListening: (name: string) => `Arrêter ${name}`,
       greetingTitle: "Sa première phrase",
@@ -8009,18 +8010,19 @@ const texts = {
     },
     alert: {
       title: (n: number) => (n === 1 ? "1 appel à traiter" : `${n} appels à traiter`),
-      text: (urgent: number) =>
+      text: (name: string, urgent: number) =>
         urgent === 0
-          ? "Pris par votre secrétaire"
+          ? `Pris par ${name}`
           : urgent === 1
-            ? "Dont 1 urgent · pris par votre secrétaire"
-            : `Dont ${urgent} urgents · pris par votre secrétaire`,
+            ? `Dont 1 urgent · pris par ${name}`
+            : `Dont ${urgent} urgents · pris par ${name}`,
     },
     // Sans la secrétaire dans la formule : une explication, aucun achat (règle 10).
     notIncluded: {
-      title: "Une secrétaire qui répond quand vous êtes sur un chantier",
-      text: "Elle prend les appels, note les messages et cale les rendez-vous dans votre agenda.",
-      note: "La secrétaire n'est pas comprise dans votre formule.",
+      title: (name: string) => `${name} peut aussi répondre au téléphone`,
+      text: (Il: string) =>
+        `${Il} prend les appels, note les messages et cale les rendez-vous dans votre agenda.`,
+      note: "La réponse au téléphone n'est pas comprise dans votre formule.",
     },
     // « Brancher ma ligne » (F-275, ADR 0471), comme sur le site.
     line: {
@@ -8111,7 +8113,7 @@ const texts = {
           ? "Sans cela, votre téléphone continuerait de ne pas sonner."
           : "Sans cela, l'ancien renvoi resterait en place.",
       cancelOtherLine: (line: string) =>
-        `À composer depuis l'ancien téléphone, le ${line} : sans cela, il resterait renvoyé vers votre secrétaire.`,
+        `À composer depuis l'ancien téléphone, le ${line} : sans cela, il resterait renvoyé vers MENAO.`,
       thenTitle: "Puis composez le nouveau",
       codeLabel: "Code préparé pour vous",
       codeOperators: "Fonctionne chez Orange, SFR, Bouygues et Free",
@@ -8262,18 +8264,17 @@ const texts = {
   },
   /** L'assistante personnelle (F-427, ADR 0595) : mêmes textes que le site. */
   proAgent: {
-    name: "Manon",
-    role: "Votre assistante",
-    bell: "Demander à Manon",
+    // Son nom et son genre : la personne choisie (F-459, ADR 0623).
+    bell: (name: string) => `Demander à ${name}`,
     /** Appui long sur son portrait. */
     bellHint: "Gardez le doigt dessus pour lui parler tout de suite.",
     close: "Fermer la discussion",
     you: "Vous",
-    conversation: "Discussion avec Manon",
+    conversation: (name: string) => `Discussion avec ${name}`,
     placeholder: "Demandez, dictez…",
-    label: "Votre demande à Manon",
+    label: (name: string) => `Votre demande à ${name}`,
     send: "Envoyer",
-    working: "Manon s'en occupe",
+    working: (name: string) => `${name} s'en occupe`,
     dictation: {
       start: "Dicter ma demande",
       stop: "Envoyer ma demande",
@@ -8374,7 +8375,7 @@ const texts = {
       agenda: "Ouvrir l'agenda",
       disponibilites: "Ouvrir mes disponibilités",
       messages: "Ouvrir mes messages",
-      secretaire: "Ouvrir Secrétaire",
+      secretaire: "Ouvrir mes appels",
       argent: "Ouvrir Argent",
       devis: "Ouvrir mes devis",
       factures: "Ouvrir mes factures",
@@ -8400,12 +8401,12 @@ const texts = {
       reminders: "Rappels à venir",
       noReminders:
         "Aucun rappel. Dites par exemple « rappelle-moi de rappeler le fournisseur lundi ».",
-      notes: "Ce que Manon retient",
+      notes: (name: string) => `Ce que ${name} retient`,
       noNotes:
         "Rien pour l'instant. Dites par exemple « retiens que je ne travaille pas le vendredi ».",
       remove: (what: string) => `Supprimer : ${what}`,
       clear: "Effacer la discussion",
-      clearHint: "Vos rappels et ce que Manon retient restent.",
+      clearHint: (name: string) => `Vos rappels et ce que ${name} retient restent.`,
       clearSure: "Effacer toute la discussion ?",
       clearYes: "Effacer",
       clearNo: "Garder",
@@ -8432,8 +8433,9 @@ const texts = {
       open: "Voir",
     },
     help: {
-      title: "Demandez à Manon",
-      text: "Elle connaît votre espace, répond à vos questions et s'occupe du reste.",
+      title: (name: string) => `Demandez à ${name}`,
+      text: (Il: string) =>
+        `${Il} connaît votre espace, répond à vos questions et s'occupe du reste.`,
       tip: "Son portrait est en haut de chaque écran. Gardez le doigt dessus pour parler tout de suite.",
     },
   },
@@ -8452,7 +8454,7 @@ const texts = {
         "Comment envoyer mon premier devis ?",
         "Comment être payé en ligne ?",
         "Comment brancher mon agenda ?",
-        "Comment régler ma secrétaire ?",
+        "Comment régler la réponse au téléphone ?",
       ],
       placeholder: "Votre question…",
       label: "Votre question à l'assistant",

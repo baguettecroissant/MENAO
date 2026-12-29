@@ -8,6 +8,7 @@ import {
 } from "@menao/core";
 import { Sparkles } from "lucide-react";
 import Link from "next/link";
+import { useAssistant } from "@/components/pro/assistant";
 import { fr } from "@/i18n/fr";
 
 const t = fr.pro.planLimits;
@@ -58,11 +59,12 @@ export function PlanLimitBanner({ usage }: { usage: PlanUsage }) {
  * formule a fait pour l'entreprise, avec ses propres chiffres. Site seulement, pour le patron.
  */
 export function TrialSummaryBanner({ summary, now }: { summary: TrialSummary | null; now: Date }) {
+  const { name } = useAssistant();
   const days = trialSummaryDaysLeft(summary, now);
   if (!summary || days === null) return null;
   const s = fr.pro.trialSummary;
   const facts = [
-    summary.calls > 0 ? s.calls(summary.calls) : null,
+    summary.calls > 0 ? s.calls(name, summary.calls) : null,
     summary.quotes > 0 ? s.quotes(summary.quotes) : null,
     summary.reminders > 0 ? s.reminders(summary.reminders) : null,
   ].filter((fact): fact is string => fact !== null);

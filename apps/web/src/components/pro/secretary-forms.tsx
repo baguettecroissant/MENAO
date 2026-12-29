@@ -9,48 +9,28 @@ import { prepareSecretaryCall, setSecretaryPaused } from "@/lib/artisan/secretar
 
 const t = fr.pro.onboarding.plans.secretary;
 
-/**
- * Appel d'essai de la secrétaire. `compact` : bouton plein « L'essayer » de la carte de la
- * secrétaire (refonte « Nette », ADR 0249), au lieu du bouton avec sa précision.
- */
-export function SecretaryTestCall({
-  compact = false,
-  soft,
-}: {
-  compact?: boolean;
-  /** Bouton blanc avec ce texte (lot 103 : carte « Entendre Manon »). */
-  soft?: string;
-}) {
+/** Appel d'essai, comme le ferait un client : bouton blanc de la carte « Entendre … » (lot 103). */
+export function SecretaryTestCall({ name, label }: { name: string; label: string }) {
   return (
     <VoiceCall
       assistant="secretary"
       session={prepareSecretaryCall}
-      labels={{ start: t.testStart, hint: t.testHint, live: t.live, speaking: t.speaking }}
-      trigger={
-        soft
-          ? (start) => (
-              <button
-                type="button"
-                onClick={start}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-              >
-                <Play aria-hidden="true" className="size-4" />
-                {soft}
-              </button>
-            )
-          : compact
-            ? (start) => (
-                <button
-                  type="button"
-                  onClick={start}
-                  className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-pill bg-ink px-4 text-sm font-semibold text-surface hover:opacity-90 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-                >
-                  <Play aria-hidden="true" className="size-4" />
-                  {t.testTitle}
-                </button>
-              )
-            : undefined
-      }
+      labels={{
+        start: t.testStart(name),
+        hint: t.testHint,
+        live: t.live(name),
+        speaking: t.speaking(name),
+      }}
+      trigger={(start) => (
+        <button
+          type="button"
+          onClick={start}
+          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+        >
+          <Play aria-hidden="true" className="size-4" />
+          {label}
+        </button>
+      )}
     />
   );
 }
