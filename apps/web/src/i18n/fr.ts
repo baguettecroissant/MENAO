@@ -7552,8 +7552,9 @@ export const fr = {
         // Trajets, « En route », vue Équipe (F-203, ADR 0403).
         travel: {
           detail: (minutes: number, fromHome: boolean, depart: string) =>
-            `≈ ${minutes} min de route depuis ${fromHome ? "votre point de départ" : "le rendez-vous d'avant"} · partez à ${depart}`,
-          leave: (time: string, minutes: number) => `Partez à ${time} · ${minutes} min de route`,
+            `≈ ${minutes}\u00a0min de route depuis ${fromHome ? "votre point de départ" : "le rendez-vous d'avant"} · partez à ${depart}`,
+          leave: (time: string, minutes: number) =>
+            `Partez à ${time} · ${minutes}\u00a0min de\u00a0route`,
           estimate: "Temps estimé à vol d'oiseau, pour vous donner l'ordre de grandeur.",
         },
         team: {

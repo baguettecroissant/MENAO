@@ -5391,7 +5391,8 @@ const texts = {
       },
       // Trajets et « En route » (F-203, ADR 0403).
       travel: {
-        leave: (time: string, minutes: number) => `Partez à ${time} · ${minutes} min de route`,
+        leave: (time: string, minutes: number) =>
+          `Partez à ${time} · ${minutes}\u00a0min de\u00a0route`,
         detail: (minutes: number, fromHome: boolean, depart: string) =>
           `≈ ${minutes} min depuis ${fromHome ? "votre point de départ" : "le rendez-vous d'avant"} · partez à ${depart}`,
       },
