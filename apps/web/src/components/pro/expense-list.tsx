@@ -91,7 +91,9 @@ export function ExpenseList({
 
   const row = (expense: ExpenseRow) => {
     const status = expenseStatus(expense, today);
-    const chantier = expense.chantier_title ?? <span className="text-warning">{t.toClassify}</span>;
+    const chantier = expense.chantier_title ?? (
+      <span className="whitespace-nowrap text-warning">{t.toClassify}</span>
+    );
     return (
       <ListRow
         key={expense.id}

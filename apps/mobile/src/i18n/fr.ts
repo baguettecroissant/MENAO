@@ -5086,7 +5086,7 @@ const texts = {
       abonnements: "Logiciel et abonnements",
       autre: "Autre",
     },
-    toClassify: "À classer",
+    toClassify: "À\u00a0classer",
     open: (title: string) => `Ouvrir la dépense ${title}`,
     photo: "Photo du ticket",
     manual: "Saisir",
