@@ -1307,6 +1307,95 @@ export type Database = {
           },
         ];
       };
+      artisan_note_photos: {
+        Row: {
+          created_at: string;
+          id: string;
+          note_id: string;
+          path: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          note_id: string;
+          path: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          note_id?: string;
+          path?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "artisan_note_photos_note_id_fkey";
+            columns: ["note_id"];
+            isOneToOne: false;
+            referencedRelation: "artisan_notes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      artisan_notes: {
+        Row: {
+          artisan_id: string;
+          body: string;
+          chantier_id: string | null;
+          client_id: string | null;
+          created_at: string;
+          id: string;
+          pinned: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          body?: string;
+          chantier_id?: string | null;
+          client_id?: string | null;
+          created_at?: string;
+          id?: string;
+          pinned?: boolean;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          artisan_id?: string;
+          body?: string;
+          chantier_id?: string | null;
+          client_id?: string | null;
+          created_at?: string;
+          id?: string;
+          pinned?: boolean;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "artisan_notes_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "artisan_notes_chantier_id_fkey";
+            columns: ["chantier_id"];
+            isOneToOne: false;
+            referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "artisan_notes_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       artisan_photos: {
         Row: {
           artisan_id: string;
@@ -13842,6 +13931,8 @@ export type Database = {
       create_project_transfer: { Args: { p_project_id: string }; Returns: string };
       delete_artisan_absence: { Args: { p_id: string }; Returns: undefined };
       delete_artisan_blocked_slot: { Args: { p_id: string }; Returns: undefined };
+      delete_my_note: { Args: { p_id: string }; Returns: undefined };
+      delete_my_note_photo: { Args: { p_photo_id: string }; Returns: undefined };
       disable_artisan_calendar_feed: { Args: Record<PropertyKey, never>; Returns: undefined };
       einvoice_cash_items: {
         Args: { p_artisan_id: string };
@@ -14057,6 +14148,7 @@ export type Database = {
       my_menao_score: { Args: Record<PropertyKey, never>; Returns: Json };
       my_message_templates: { Args: Record<PropertyKey, never>; Returns: Json };
       my_money_overview: { Args: { p_now?: string }; Returns: Json };
+      my_notes: { Args: { p_chantier_id?: string; p_client_id?: string }; Returns: Json };
       my_notifications: {
         Args: { p_before?: string; p_before_id?: string; p_limit?: number };
         Returns: {
@@ -14325,6 +14417,7 @@ export type Database = {
         }[];
       };
       phone_verification_start: { Args: { p_phone: string; p_user: string }; Returns: string };
+      pin_my_note: { Args: { p_epinglee: boolean; p_id: string }; Returns: undefined };
       prepared_signup_forget: { Args: { p_key: string }; Returns: undefined };
       prepared_signup_open: { Args: { p_key: string }; Returns: Json };
       pro_space_context: {
@@ -14458,6 +14551,10 @@ export type Database = {
           p_storage_path: string;
           p_user_id: string;
         };
+        Returns: string;
+      };
+      record_note_photo: {
+        Args: { p_note_id: string; p_storage_path: string; p_user_id: string };
         Returns: string;
       };
       record_payment: {
@@ -14632,6 +14729,10 @@ export type Database = {
         Returns: undefined;
       };
       save_message_templates: { Args: { p_templates: Json }; Returns: undefined };
+      save_my_note: {
+        Args: { p_chantier_id?: string; p_client_id?: string; p_id?: string; p_texte: string };
+        Returns: string;
+      };
       save_project_criteria: {
         Args: {
           p_adresse: string;

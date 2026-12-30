@@ -6,15 +6,16 @@ import {
   Headset,
   House,
   Inbox,
+  type LucideIcon,
   Map as MapIcon,
   MessageCircle,
+  StickyNote,
   Store,
   TrendingUp,
   UserPlus,
   Users,
   Wallet,
   Wrench,
-  type LucideIcon,
 } from "lucide-react";
 import { teamCan, type TeamPermission, type TeamPosition } from "@menao/core";
 import type { ObjectName } from "@/components/objects/objects";
@@ -166,6 +167,13 @@ const PRO_NAV: readonly NavSection[] = [
         icon: CalendarDays,
         object: "ephemeride",
         bar: 2,
+      },
+      // Carnet privé de chacun (F-481, ADR 0642).
+      {
+        href: "/pro/notes",
+        label: fr.pro.space.notes,
+        icon: StickyNote,
+        object: "carnet",
       },
       {
         href: "/pro/messages",
@@ -333,6 +341,7 @@ const PRO_TOP_PAGES: readonly string[] = [
   "demandes/appels-offres",
   "chantiers",
   "agenda",
+  "notes",
   "messages",
   "secretaire",
   "argent",

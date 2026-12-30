@@ -116,6 +116,7 @@ const SCREEN_HREF: Record<AgentScreen, string> = {
   agenda: "/pro/agenda",
   disponibilites: "/pro/agenda/disponibilites",
   messages: "/pro/messages",
+  notes: "/pro/notes",
   secretaire: "/pro/secretaire",
   argent: "/pro/argent",
   devis: "/pro/devis",

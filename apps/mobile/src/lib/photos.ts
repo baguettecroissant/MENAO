@@ -57,6 +57,8 @@ export type PhotoTarget =
   // Vocal d'une conversation (F-331), déposé par uploadVoice (messages.ts).
   | { purpose: "message_voice"; chantierId: string; durationSeconds: number }
   | { purpose: "ticket_photo"; ticketId: string }
+  // Photo d'une note du carnet privé (F-481).
+  | { purpose: "note_photo"; noteId: string }
   | { purpose: "expense_document"; expenseId: string };
 
 /**

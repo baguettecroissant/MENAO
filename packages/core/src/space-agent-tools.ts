@@ -102,6 +102,7 @@ export const AGENT_SCREENS = [
   "agenda",
   "disponibilites",
   "messages",
+  "notes",
   "secretaire",
   "argent",
   "devis",
@@ -248,7 +249,7 @@ const TOOLS = [
   // Lire.
   tool(
     "voir_chantier",
-    "Tout sur un chantier : client et coordonnées, adresse, demande d'origine, rendez-vous et notes de visite, devis et montants, paiements, jours de travaux, équipe, notes internes et derniers messages.",
+    "Tout sur un chantier : client et coordonnées, adresse, demande d'origine, rendez-vous et notes de visite, devis et montants, paiements, jours de travaux, équipe, notes d'équipe, ses propres notes et derniers messages.",
     { chantier },
     ["chantier"],
   ),
@@ -272,7 +273,7 @@ const TOOLS = [
   ),
   tool(
     "chercher",
-    "Cherche un nom, un mot, une ville ou un numéro dans les chantiers (terminés compris), les clients, les devis, les factures et les messages. À utiliser dès que l'artisan cite quelqu'un ou quelque chose qui n'est pas dans la situation donnée.",
+    "Cherche un nom, un mot, une ville ou un numéro dans les chantiers (terminés compris), les clients, les devis, les factures, les messages et son carnet de notes. À utiliser dès que l'artisan cite quelqu'un ou quelque chose qui n'est pas dans la situation donnée.",
     { texte: str("Un nom ou un ou deux mots, sans phrase") },
     ["texte"],
   ),
@@ -326,6 +327,11 @@ const TOOLS = [
         ["texte"],
       ),
     },
+  ),
+  tool(
+    "voir_notes",
+    "Son carnet privé « Mes notes » : ses dernières notes ou, avec des mots, celles qui les portent (texte, chantier ou client). Les notes d'un chantier viennent déjà avec voir_chantier.",
+    { texte: str("Un ou deux mots à retrouver (facultatif)") },
   ),
   tool(
     "voir_entreprise",
@@ -626,17 +632,14 @@ const TOOLS = [
   ),
   tool(
     "noter",
-    "Garde une note sur un chantier : pour l'équipe (jamais vue du client), ou dans le compte rendu de la visite.",
+    "Garde une note, jamais vue du client. « carnet » (par défaut) : son carnet privé « Mes notes », rangée si besoin avec un chantier ou un client. « equipe » : lue par toute l'équipe du chantier. « visite » : dans le compte rendu de la visite.",
     {
-      chantier,
       texte: str("La note, telle que l'artisan la dicterait"),
-      pour: {
-        type: "string",
-        enum: ["equipe", "visite"],
-        description: "Note d'équipe ou de visite",
-      },
+      pour: choice("Où la garder", ["carnet", "equipe", "visite"]),
+      chantier: str("Repère du chantier (C-…) ; obligatoire pour l'équipe et la visite"),
+      client: str("Repère du client (K-…), pour une note de carnet sans chantier"),
     },
-    ["chantier", "texte", "pour"],
+    ["texte"],
   ),
   tool(
     "ecrire_devis",
@@ -1008,6 +1011,7 @@ const TOOLS = [
 export type AgentToolName =
   | "voir_chantier"
   | "voir_note_technique"
+  | "voir_notes"
   | "voir_demande"
   | "lire_messages"
   | "chercher"
@@ -1150,6 +1154,7 @@ export function agentToolsFor(position: TeamPosition | null | undefined): AgentT
 const READS: ReadonlySet<AgentToolName> = new Set<AgentToolName>([
   "voir_chantier",
   "voir_note_technique",
+  "voir_notes",
   "voir_demande",
   "lire_messages",
   "chercher",

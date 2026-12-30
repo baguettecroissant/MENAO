@@ -13,6 +13,7 @@ const SCREENS: Record<AgentScreen, string | null> = {
   agenda: "/pro-agenda",
   disponibilites: "/pro-disponibilites",
   messages: "/pro-messages",
+  notes: "/pro-notes",
   secretaire: "/pro-secretaire",
   argent: "/pro/argent",
   devis: "/pro/argent?vue=devis",

@@ -12,7 +12,6 @@ import {
   Files,
   Home,
   Sparkles,
-  StickyNote,
   TriangleAlert,
   UserRound,
   Users,
@@ -39,6 +38,7 @@ import { PhotoStrip } from "./detail";
 import { ExampleLock } from "./examples";
 import { ExpertiseButton } from "./expertise-button";
 import { Fold, FoldGroup, FoldRow } from "./fold";
+import { ChantierNotesFold } from "./notes/chantier-notes-fold";
 import { OnsitePaymentNotice, OnsiteSignButton, OnsiteSignatureReturned } from "./onsite-signature";
 import { QuoteDraftCard, QuoteDraftCheckList } from "./quote-draft-card";
 import {
@@ -154,7 +154,6 @@ export function ChantierAppointmentView({
   const clientFirstName = c.client.first_name ?? fr.pro.followUp.yourClientFallback;
   const stage = artisanStage(status);
   const homeLine = requestHomeLine(c);
-  const notes = c.appointment?.notes?.trim();
   // Brouillon préparé par MENAO (F-235) : sa carte remplace la prochaine étape tant qu'il attend
   // d'être relu. Devis déjà commencé : « Reprendre le devis » passe devant, rien n'est à préparer.
   const draftShown =
@@ -425,18 +424,21 @@ export function ChantierAppointmentView({
                 {team.form}
               </Fold>
             )}
-            {c.appointment && (
-              <Fold
-                icon={StickyNote}
-                title={st.lines.notes}
-                detail={notes || st.lines.noNotes}
-                brief
-              >
-                <ExampleLock locked={example}>
+            <ChantierNotesFold
+              link={{
+                kind: "chantier",
+                id: c.chantier.id,
+                title: c.chantier.title,
+                detail: [c.client.first_name, c.client.last_name].filter(Boolean).join(" ") || null,
+              }}
+              visitNotes={c.appointment?.notes?.trim() || null}
+              visitForm={
+                c.appointment && (
                   <NotesForm chantierId={c.chantier.id} notes={c.appointment.notes} />
-                </ExampleLock>
-              </Fold>
-            )}
+                )
+              }
+              example={example}
+            />
             {rights.decisions && active && !mine && (
               <ExampleLock locked={example}>
                 <ExpertiseButton requestId={c.id} trades={trades} variant="row" />

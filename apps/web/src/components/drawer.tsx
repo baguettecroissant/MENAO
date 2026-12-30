@@ -14,6 +14,7 @@ export function Drawer({
   backLabel,
   children,
   side = false,
+  holdOpen = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -26,6 +27,8 @@ export function Drawer({
    * large, pour un formulaire à lignes (facture libre, F-377).
    */
   side?: boolean | "wide";
+  /** Échap demande la fermeture sans fermer : le tiroir enregistre d'abord (F-481). */
+  holdOpen?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -42,6 +45,12 @@ export function Drawer({
       ref={ref}
       aria-labelledby={titleId}
       onClose={onClose}
+      onCancel={(event) => {
+        // Une visionneuse posée au-dessus a sa propre fermeture.
+        if (!holdOpen || event.target !== event.currentTarget) return;
+        event.preventDefault();
+        onClose();
+      }}
       // `scroll-pb` : un champ visé au clavier ne se cache pas sous le bas collé (`DrawerFooter`).
       onClick={(event) => {
         // Clic sur le fond assombri (en dehors du contenu).

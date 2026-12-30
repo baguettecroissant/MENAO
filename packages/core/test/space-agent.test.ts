@@ -235,6 +235,7 @@ describe("outils ouverts selon la place", () => {
       "lire_messages",
       "chercher",
       "voir_agenda",
+      "voir_notes",
       "relire_conversations",
       "etapes",
       "envoyer_message",
@@ -258,7 +259,7 @@ describe("outils ouverts selon la place", () => {
     expect(parseAgentCall("voir_argent", {}, agentToolsFor("chef")).ok).toBe(false);
     expect(parseAgentCall("noter", { chantier: C }, agentToolsFor("patron"))).toEqual({
       ok: false,
-      error: "il manque : texte, pour",
+      error: "il manque : texte",
     });
     expect(isAgentRead("chercher")).toBe(true);
     expect(isAgentRead("rappel")).toBe(false);
@@ -542,6 +543,17 @@ describe("gestes : dans l'espace, faits aussitôt", () => {
       "note_chantier",
     );
     expect(one("noter", { chantier: C, texte: "20 m²", pour: "visite" }).kind).toBe("note_visite");
+    // Par défaut, son carnet privé (F-481), rangé ou non avec un chantier.
+    expect(one("noter", { texte: "Rappeler le grossiste" })).toMatchObject({
+      kind: "note_carnet",
+      direct: true,
+      args: { texte: "Rappeler le grossiste" },
+      view: { details: ["Rappeler le grossiste"], lien: { ecran: "notes" } },
+    });
+    expect(one("noter", { chantier: C, texte: "Code 4512", pour: "carnet" }).args).toEqual({
+      texte: "Code 4512",
+      chantier_id: ids.martin,
+    });
     expect(error("noter", { chantier: L, texte: "20 m²", pour: "visite" })).toContain(
       "aucune visite",
     );
@@ -552,6 +564,7 @@ describe("gestes : dans l'espace, faits aussitôt", () => {
       le: "2026-12-28T07:00:00.000Z",
       chantier_id: ids.martin,
     });
+    expect(error("noter", { texte: "Code 4512", pour: "equipe" })).toContain("repère inconnu");
     expect(error("rappel", { texte: "Commander", date: "2026-12-27", heure: "07:00" })).toContain(
       "déjà passé",
     );

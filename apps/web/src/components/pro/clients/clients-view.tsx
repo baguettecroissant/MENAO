@@ -16,6 +16,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { Drawer } from "@/components/drawer";
+import { ClientNotes } from "@/components/pro/notes/linked-notes";
 import { ListPanel } from "@/components/list-kit";
 import { Alert, Button, ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -314,6 +315,7 @@ function ClientFiche({
           {c.notes}
         </p>
       )}
+      {mine && <ClientNotes id={c.client_id} name={c.display_name} />}
       {error && <Alert tone="error">{error}</Alert>}
 
       <div className="flex flex-col gap-2">

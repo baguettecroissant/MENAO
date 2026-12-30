@@ -18,6 +18,7 @@ const EXAMPLE_PAGES = new Set([
   "devis",
   "messages",
   "agenda",
+  "notes",
   "factures",
   "depenses",
   "bibliotheque",

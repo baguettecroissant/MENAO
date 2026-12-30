@@ -74,13 +74,13 @@ const PHOTOS: Record<ExamplePhoto, string> = {
   plomberie: "plombier-400.webp",
   chauffage: "chauffagiste-400.webp",
 };
-const photoUrl = (path: string) => {
+export const examplePhotoUrl = (path: string) => {
   const key = examplePhotoKey(path);
   return key ? `${env.siteUrl}/images/metiers/${PHOTOS[key]}` : null;
 };
 const photoUrls = (paths: readonly (string | null)[]) =>
   paths.flatMap((p) => {
-    const url = p ? photoUrl(p) : null;
+    const url = p ? examplePhotoUrl(p) : null;
     return url ? [url] : [];
   });
 
@@ -134,7 +134,7 @@ export function exampleArtisanFollowUp(now = new Date()): ArtisanFollowUp {
     timeline: journalTimeline(entries),
     photoUrlByPath: Object.fromEntries(
       journal.photos.flatMap((p) => {
-        const url = photoUrl(p);
+        const url = examplePhotoUrl(p);
         return url ? [[p, url] as const] : [];
       }),
     ),

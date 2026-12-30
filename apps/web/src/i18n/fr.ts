@@ -6681,6 +6681,72 @@ export const fr = {
       home: "Revenir à mon espace",
     },
     /** « Que voulez-vous faire ? » : bouton « + » du téléphone et « Nouveau » de l'accueil (F-454). */
+    /** « Mes notes » (F-481, ADR 0642) : le carnet privé de l'artisan. */
+    notes: {
+      title: "Mes notes",
+      private: "Vous seul les voyez.",
+      one: "Note",
+      newTitle: "Nouvelle note",
+      write: "Écrire une note",
+      fieldLabel: "Votre note",
+      placeholder: "Une cote, un code d'entrée, une idée…",
+      photo: "Photo",
+      link: "Ranger avec…",
+      linkChange: "Changer",
+      unlink: "Ne plus ranger avec",
+      linkTitle: "Ranger avec",
+      linkSearch: "Un client, un chantier, une ville…",
+      linkNoMatch: "Rien ne correspond.",
+      linkEmpty: "Aucun chantier ni client pour le moment.",
+      chantiers: "Chantiers",
+      clients: "Clients",
+      loading: "Chargement…",
+      save: "Garder",
+      saving: "J'enregistre…",
+      search: "Chercher dans mes notes",
+      empty: "Aucune note pour le moment.",
+      noMatch: "Aucune note ne correspond.",
+      open: (text: string) => `Ouvrir la note : ${text}`,
+      openChantier: "Ouvrir le chantier",
+      photosOnly: "Photos",
+      photos: (n: number) => `${n} photo${n > 1 ? "s" : ""}`,
+      seePhoto: (n: number) => `Photo ${n}`,
+      removePhoto: (n: number) => `Retirer la photo ${n}`,
+      previous: "Photo précédente",
+      next: "Photo suivante",
+      pin: "Garder en tête",
+      unpin: "Ne plus garder en tête",
+      delete: "Supprimer la note",
+      deleteAsk: "Supprimer cette note ?",
+      deleteConfirm: "Supprimer",
+      keep: "La garder",
+      /** Fiche d'un chantier : la visite, puis le carnet. */
+      visit: "Notes de la visite",
+      count: (n: number) => `${n} note${n > 1 ? "s" : ""}`,
+      photoErrors: {
+        tooLarge: (name: string) => `${name} dépasse 10 Mo.`,
+        limit: (max: number) => `${max} photos au plus par note.`,
+        failed: (n: number) =>
+          n > 1
+            ? `${n} photos ne sont pas passées. Réessayez.`
+            : "La photo n'est pas passée. Réessayez.",
+      },
+      dictation: {
+        start: "Dicter la note",
+        stop: "Arrêter la dictée",
+        listening: (seconds: number) => `Écoute… ${seconds} s`,
+        transcribing: "Transcription en cours…",
+        denied:
+          "Le micro n'est pas autorisé. Autorisez-le dans les réglages de votre navigateur pour dicter.",
+        unsupported: "La dictée n'est pas disponible sur ce navigateur : écrivez votre note.",
+        failed: "La transcription a échoué. Réessayez ou écrivez votre note.",
+        rate_limited: "Trop de dictées en peu de temps. Réessayez dans une heure.",
+        limit: "Dictée limitée à 2 minutes.",
+        quiet: "On ne vous entend pas…",
+        silent:
+          "Aucun son capté : vérifiez que votre micro n'est pas coupé et qu'il est bien choisi dans votre navigateur, puis réessayez.",
+      },
+    },
     quick: {
       title: "Que voulez-vous faire ?",
       open: "Nouveau",
@@ -6697,6 +6763,8 @@ export const fr = {
       photoDetail: "Votre client la voit tout de suite",
       photoFor: "Pour quel chantier ?",
       photoEmpty: "Aucun chantier en cours pour le moment.",
+      note: "Écrire une note",
+      noteDetail: "Au clavier, à la voix ou en photo",
       block: "Bloquer un créneau",
       blockDetail: "Dans votre agenda",
       client: "Nouveau client",
@@ -6855,6 +6923,7 @@ export const fr = {
       requests: "Demandes",
       chantiers: "Chantiers",
       agenda: "Agenda",
+      notes: "Mes notes",
       reviews: "Avis",
       publicProfile: "Ma fiche",
       myProfile: "Mon profil",
@@ -10693,6 +10762,8 @@ export const fr = {
         ranger_photos: () => "Je range les photos",
         voir_chantier: (what: string | null) =>
           what ? `Je relis le dossier : ${what}` : "Je relis le dossier",
+        voir_notes: (what: string | null) =>
+          what ? `Je cherche « ${what} » dans vos notes` : "Je relis vos notes",
         voir_note_technique: (what: string | null) =>
           what ? `Je relis la note technique : ${what}` : "Je relis la note technique",
         voir_demande: (what: string | null) =>
@@ -10777,6 +10848,7 @@ export const fr = {
         agenda: "Ouvrir l'agenda",
         disponibilites: "Ouvrir mes disponibilités",
         messages: "Ouvrir mes messages",
+        notes: "Ouvrir mes notes",
         secretaire: "Ouvrir mes appels",
         argent: "Ouvrir Argent",
         devis: "Ouvrir mes devis",

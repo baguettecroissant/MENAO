@@ -73,18 +73,29 @@ export const teamLine = (
     </Fold>
   ) : null;
 
-/** « Mes notes » : code d'accès, matériel à prévoir… lues par l'artisan seul. */
+/**
+ * « Mes notes » : code d'accès, matériel à prévoir… lues par l'artisan seul. Celles de son carnet
+ * rangées avec ce chantier (F-481), et le compte rendu de la visite.
+ */
 export const notesLine = (c: ArtisanChantierDetail, example: boolean) => {
-  if (!c.appointment) return null;
-  const notes = c.appointment.notes?.trim() ?? "";
+  const visit = c.appointment ? (c.appointment.notes?.trim() ?? "") : null;
+  if (example && visit === null) return null;
   return (
     <ExampleLock key="notes" locked={example}>
       <FoldRow
         icon={StickyNote}
         title={l.notes}
-        detail={notes || l.noNotes}
+        detail={visit || l.noNotes}
         brief
-        href={{ pathname: "/pro-chantier/[id]/notes", params: { id: c.chantier.id, notes } }}
+        href={{
+          pathname: "/pro-notes",
+          params: {
+            chantier: c.chantier.id,
+            titre: c.chantier.title,
+            detail: [c.client.first_name, c.client.last_name].filter(Boolean).join(" "),
+            ...(visit === null ? {} : { visite: visit }),
+          },
+        }}
       />
     </ExampleLock>
   );

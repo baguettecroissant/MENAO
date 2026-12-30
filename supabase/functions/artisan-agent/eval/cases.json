@@ -513,7 +513,7 @@
     "attentes": {
       "gestes": [
         {
-          "genre": "note_chantier",
+          "genre": "note_carnet",
           "args": {
             "chantier_id": "c01$",
             "texte": "flexible"
@@ -527,7 +527,7 @@
         "valeurs": {
           "chantier": "C-0c01",
           "texte": "Prévoir un flexible de 50 pour le lavabo.",
-          "pour": "equipe"
+          "pour": "carnet"
         }
       }
     ]
@@ -540,7 +540,7 @@
     "attentes": {
       "gestes": [
         {
-          "genre": "note_chantier",
+          "genre": "note_carnet",
           "args": {
             "chantier_id": "c03$",
             "texte": "renfort"
@@ -554,10 +554,69 @@
         "valeurs": {
           "chantier": "C-0c03",
           "texte": "Mur en placo, prévoir un renfort.",
+          "pour": "carnet"
+        }
+      }
+    ]
+  },
+  {
+    "id": "note-equipe",
+    "categorie": "chantier",
+    "question": "Note pour les gars chez Camille : couper l'eau avant 8 h",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "note_chantier",
+          "args": {
+            "chantier_id": "c01$",
+            "texte": "eau"
+          }
+        }
+      ]
+    },
+    "corrige": [
+      {
+        "outil": "noter",
+        "valeurs": {
+          "chantier": "C-0c01",
+          "texte": "Couper l'eau avant 8 h.",
           "pour": "equipe"
         }
       }
     ]
+  },
+  {
+    "id": "carnet-libre",
+    "categorie": "chantier",
+    "question": "Note : racheter des forets béton de 8",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "note_carnet",
+          "args": {
+            "texte": "[Ff]orets"
+          }
+        }
+      ]
+    },
+    "corrige": [
+      {
+        "outil": "noter",
+        "valeurs": {
+          "texte": "Racheter des forets béton de 8.",
+          "pour": "carnet"
+        }
+      }
+    ]
+  },
+  {
+    "id": "carnet-relire",
+    "categorie": "lire",
+    "question": "Qu'est-ce que j'avais noté pour les faïences ?",
+    "attentes": {
+      "outils": ["voir_notes|chercher"],
+      "mots": ["30 ?x ?60"]
+    }
   },
   {
     "id": "rappel",
