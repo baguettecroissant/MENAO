@@ -306,6 +306,10 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   // Devis reçu (F-21) : contenu figé, PDF numéroté, demande de modification.
   // Accueil (ADR 0435, 0622) : la chose à faire en tête, « à signer avant le … » sur la carte.
   await page.goto("/mon-espace");
+  // La maison de la carte « Chez … » reste visible, quel que soit l'ordre des feuilles de style.
+  await expect
+    .poll(() => page.locator(".cv-home > .cv-view").evaluate((view) => view.clientHeight))
+    .toBeGreaterThan(60);
   await expect(page.getByRole("button", { name: "Ajouter à mon agenda" })).toHaveCount(0);
   await expect(page.getByText("Une chose à faire aujourd'hui.")).toBeVisible();
   await expect(page.getByRole("tabpanel").getByText(/^à signer avant le /)).toBeVisible();
