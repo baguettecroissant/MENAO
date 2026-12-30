@@ -5,6 +5,7 @@ import {
   paceWeek,
   type PaceWeek,
 } from "@menao/core";
+import { useEmployee } from "@/components/commercial/employee";
 import { StreetCard } from "@/components/commercial/street/street";
 import { launchDayMonth } from "@/components/launch/format";
 import { RealObject } from "@/components/objects/objects";
@@ -39,6 +40,7 @@ export function PacePanel({ pace, now }: { pace: CommercialPace; now: string }) 
 
 /** La rue des ateliers (F-356) : un rideau levé par artisan validé dans la semaine. */
 function WeekCard({ pace, now }: { pace: CommercialPace; now: string }) {
+  const employee = useEmployee();
   const week = paceWeek(pace.me.weeks, pace.today);
   const goal = week.objectif;
   const headline =
@@ -71,7 +73,10 @@ function WeekCard({ pace, now }: { pace: CommercialPace; now: string }) {
             {goal !== null && (
               <span className="text-[0.875rem] leading-relaxed text-white/85">
                 <b className="font-semibold text-white">{t.hintLabel}</b>{" "}
-                {t.hint(pace.settings.rythme_semaine, pace.settings.repere_visites_jour)}
+                {(employee ? t.hintEmployee : t.hint)(
+                  pace.settings.rythme_semaine,
+                  pace.settings.repere_visites_jour,
+                )}
               </span>
             )}
           </span>

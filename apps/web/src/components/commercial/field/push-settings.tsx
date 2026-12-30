@@ -4,6 +4,7 @@ import { COMMERCIAL_PUSH_TYPES, type CommercialPushType } from "@menao/core";
 import { BellOff, LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import { useEmployee } from "@/components/commercial/employee";
 import { PencilTick, RealObject } from "@/components/objects/objects";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -24,6 +25,7 @@ const t = fr.commercialField.moments.push;
  */
 export function PushSettings({ prefs }: { prefs: Record<CommercialPushType, boolean> }) {
   const router = useRouter();
+  const employee = useEmployee();
   const [support, setSupport] = useState<PushSupport | null>(null);
   const [active, setActive] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -111,7 +113,8 @@ export function PushSettings({ prefs }: { prefs: Record<CommercialPushType, bool
         <h2 className="px-4 pt-3.5 pb-1.5 text-[1.0625rem] font-semibold">{t.choose}</h2>
         <ul>
           {COMMERCIAL_PUSH_TYPES.map((type) => {
-            const [label, hint] = t.types[type] ?? [type, ""];
+            const [label, hint] = (employee ? t.typesEmployee[type] : null) ??
+              t.types[type] ?? [type, ""];
             const on = values[type];
             return (
               <li key={type} className="flex items-center gap-3 border-t border-border px-4 py-3">

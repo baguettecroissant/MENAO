@@ -25,6 +25,8 @@ const SHORTCUTS: readonly [keyof typeof items, string, ObjectName][] = [
  */
 export default async function CommercialHelpPage() {
   const space = await getCommercialSpace("/commercial/aide");
+  // Salarié (ADR 0645) : rien à facturer.
+  const shortcuts = space.employee ? SHORTCUTS.filter(([key]) => key !== "billing") : SHORTCUTS;
   return (
     <main className="bg-background">
       <div className="mx-auto grid w-full max-w-3xl grid-cols-1 items-start gap-6 px-4 py-6 sm:px-6 sm:py-10 xl:max-w-app xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] xl:gap-x-10 xl:px-10">
@@ -41,7 +43,7 @@ export default async function CommercialHelpPage() {
             {t.shortcutsTitle}
           </h2>
           <ul className="overflow-hidden rounded-card bg-surface shadow-card">
-            {SHORTCUTS.map(([key, href, object]) => (
+            {shortcuts.map(([key, href, object]) => (
               <li key={key} className="border-t border-border first:border-t-0">
                 <Link
                   href={href as Route}
@@ -71,7 +73,9 @@ export default async function CommercialHelpPage() {
               <h2 id="aide-formulaire" className="font-display text-xl font-bold tracking-tight">
                 {t.formTitle}
               </h2>
-              <p className="text-sm text-label">{frenchSpacing(t.formHint)}</p>
+              <p className="text-sm text-label">
+                {frenchSpacing(space.employee ? t.formHintEmployee : t.formHint)}
+              </p>
             </div>
           </div>
           <ContactForm defaultEmail={space.email} />

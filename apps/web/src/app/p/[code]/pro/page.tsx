@@ -19,7 +19,10 @@ const load = (code: string) => loadCommercialCard(code).catch(() => null);
 export async function generateMetadata({ params }: PageProps<"/p/[code]/pro">): Promise<Metadata> {
   const card = await load((await params).code);
   return {
-    ...(card && { title: t.metaTitle(card.nom), description: t.metaDescription(card.nom) }),
+    ...(card && {
+      title: t.metaTitle(card.nom),
+      description: (card.employee ? t.metaDescriptionEmployee : t.metaDescription)(card.nom),
+    }),
     // Coordonnées d'une personne : jamais dans les moteurs de recherche.
     robots: { index: false, follow: false },
   };

@@ -58,8 +58,16 @@ export function urssafStatus(
   return { state: "valide", expiresOn };
 }
 
+/**
+ * Statut d'un conseiller (F-484, ADR 0645) : agent commercial indépendant, ou salarié de MENAO. Un
+ * salarié n'a ni pièces d'indépendant à fournir, ni primes, relevés et factures dans son espace.
+ */
+export const COMMERCIAL_EMPLOIS = ["independant", "salarie"] as const;
+export type CommercialEmploi = (typeof COMMERCIAL_EMPLOIS)[number];
+
 /** Données brutes de l'arrivée d'un conseiller (lues par `commercial_onboarding_state`). */
 export type CommercialOnboardingRaw = {
+  emploi: CommercialEmploi;
   contractSignedOn: string | null;
   rsacNumber: string | null;
   urssafDepositedOn: string | null;
@@ -107,7 +115,10 @@ export const COMMERCIAL_STEP_GROUPS: readonly CommercialStepGroup[] = [
   "prospect",
 ];
 
-/** Les 14 étapes, dans l'ordre de la page. L'Urssaf compte faite tant qu'elle n'a pas expiré. */
+/**
+ * Les étapes, dans l'ordre de la page : 14 pour un indépendant, 9 pour un salarié (sans son statut
+ * d'agent). L'Urssaf compte faite tant qu'elle n'a pas expiré.
+ */
 export function commercialOnboardingSteps(
   raw: CommercialOnboardingRaw,
   today: string,
@@ -119,7 +130,7 @@ export function commercialOnboardingSteps(
     done: boolean,
     score: number | null = null,
   ): CommercialStep => ({ key, group, done, score });
-  return [
+  const steps = [
     step("contrat", "statut", raw.contractSignedOn !== null),
     step("rsac", "statut", Boolean(raw.rsacNumber)),
     step("urssaf", "statut", urssaf === "valide" || urssaf === "bientot"),
@@ -145,16 +156,18 @@ export function commercialOnboardingSteps(
     ),
     step("premier_prospect", "prospect", raw.firstBrief),
   ];
+  return raw.emploi === "salarie" ? steps.filter((s) => s.group !== "statut") : steps;
 }
 
 /**
  * Badge « Prêt pour le terrain » : contrat signé, RSAC renseigné, 5 quiz réussis et simulateur à
- * 14/20 au moins. Les autres étapes (Urssaf, RIB, téléphone, premier prospect) n'en dépendent pas.
+ * 14/20 au moins ; pour un salarié, la formation seule. Les autres étapes (Urssaf, RIB, téléphone, premier prospect) n'en dépendent pas.
  */
 export function commercialReady(raw: CommercialOnboardingRaw): boolean {
+  const statut =
+    raw.emploi === "salarie" || (raw.contractSignedOn !== null && Boolean(raw.rsacNumber));
   return (
-    raw.contractSignedOn !== null &&
-    Boolean(raw.rsacNumber) &&
+    statut &&
     FORMATION_MODULES.every((m) => formationModulePassed(raw.modules[m])) &&
     (raw.bestTraining ?? 0) >= SIMULATOR_PASS_SCORE
   );

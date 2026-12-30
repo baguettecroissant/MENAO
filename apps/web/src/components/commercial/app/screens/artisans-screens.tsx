@@ -33,6 +33,7 @@ import { EnamelPlate } from "@/components/objects/enamel-plate";
 import { PencilBox, RealObject } from "@/components/objects/objects";
 import { PageLoading } from "@/components/page-loading";
 import { Alert } from "@/components/ui";
+import { useEmployee } from "@/components/commercial/employee";
 import { fr } from "@/i18n/fr";
 import { commercialQuery } from "@/lib/commercial/queries";
 import {
@@ -309,6 +310,7 @@ function shopLift(a: ArtisanFiche): number {
 }
 
 function ArtisanFicheView({ a, now }: { a: ArtisanFiche; now: string }) {
+  const employee = useEmployee();
   const f = t.fiche;
   const name = sireneDisplayName(a.nom) ?? a.nom;
   const sub = a.subscription;
@@ -544,42 +546,44 @@ function ArtisanFicheView({ a, now }: { a: ArtisanFiche; now: string }) {
               </section>
             )}
 
-            <section aria-labelledby="fiche-primes" className="flex flex-col gap-2">
-              <h2 id="fiche-primes" className={eyebrow}>
-                {f.bonusesTitle}
-              </h2>
-              {a.bonuses.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{f.bonusesEmpty}</p>
-              ) : (
-                <ul className={card}>
-                  {a.bonuses.map((b, i) => (
-                    <li
-                      key={`${b.kind}-${i}`}
-                      className={`flex items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""}`}
-                    >
-                      <span className="flex flex-1 flex-col gap-0.5">
-                        <b className="text-sm">{f.bonusKinds[b.kind] ?? b.kind}</b>
-                        <span className="text-[0.8125rem] text-muted-foreground">
-                          {b.status === "payee" && b.paid_at
-                            ? f.bonusStatus.payee(formatDayMonth(b.paid_at))
-                            : b.status === "validee"
-                              ? f.bonusStatus.validee
-                              : b.validate_after
-                                ? f.bonusStatus.en_attente(formatDayMonth(b.validate_after))
-                                : ""}
+            {!employee && (
+              <section aria-labelledby="fiche-primes" className="flex flex-col gap-2">
+                <h2 id="fiche-primes" className={eyebrow}>
+                  {f.bonusesTitle}
+                </h2>
+                {a.bonuses.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{f.bonusesEmpty}</p>
+                ) : (
+                  <ul className={card}>
+                    {a.bonuses.map((b, i) => (
+                      <li
+                        key={`${b.kind}-${i}`}
+                        className={`flex items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""}`}
+                      >
+                        <span className="flex flex-1 flex-col gap-0.5">
+                          <b className="text-sm">{f.bonusKinds[b.kind] ?? b.kind}</b>
+                          <span className="text-[0.8125rem] text-muted-foreground">
+                            {b.status === "payee" && b.paid_at
+                              ? f.bonusStatus.payee(formatDayMonth(b.paid_at))
+                              : b.status === "validee"
+                                ? f.bonusStatus.validee
+                                : b.validate_after
+                                  ? f.bonusStatus.en_attente(formatDayMonth(b.validate_after))
+                                  : ""}
+                          </span>
                         </span>
-                      </span>
-                      <b className={b.status === "payee" ? "" : "text-muted-foreground"}>
-                        {(b.amount_cents / 100).toLocaleString("fr-FR", {
-                          maximumFractionDigits: 0,
-                        })}{" "}
-                        €
-                      </b>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+                        <b className={b.status === "payee" ? "" : "text-muted-foreground"}>
+                          {(b.amount_cents / 100).toLocaleString("fr-FR", {
+                            maximumFractionDigits: 0,
+                          })}{" "}
+                          €
+                        </b>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
 
             <section aria-labelledby="fiche-historique" className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between gap-3">

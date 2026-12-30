@@ -1,6 +1,13 @@
 "use client";
 
-import { COMMERCIAL_TERRITORIES, formatZoneCodes, parseZoneCodes, sectorOfZone } from "@menao/core";
+import {
+  COMMERCIAL_EMPLOIS,
+  COMMERCIAL_TERRITORIES,
+  formatZoneCodes,
+  parseZoneCodes,
+  sectorOfZone,
+  type CommercialEmploi,
+} from "@menao/core";
 import { useActionState, useRef, useState } from "react";
 import { Alert, Button, Field, FieldError, Hint, SelectField, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -9,6 +16,7 @@ import {
   inviteCommercial,
   markCommercialBonusesPaid,
   saveCommercialBonusSettings,
+  setCommercialEmploi,
   setCommercialPhone,
   setCommercialStatus,
   setCommercialZone,
@@ -327,6 +335,43 @@ export function CommercialPhoneForm({
         className="self-start"
       >
         {d.phoneSave}
+      </Button>
+    </form>
+  );
+}
+
+/** Agent indépendant ou salarié (F-484, ADR 0645) : ce que montre son espace, et ses primes. */
+export function CommercialEmploiForm({
+  commercialId,
+  emploi,
+}: {
+  commercialId: string;
+  emploi: CommercialEmploi;
+}) {
+  const [state, action, pending] = useActionState(setCommercialEmploi, initialFormState);
+  const d = tr.detail;
+  const value = state.values?.emploi ?? emploi;
+  return (
+    <form action={action} noValidate className="flex flex-col gap-3">
+      <input type="hidden" name="commercial" value={commercialId} />
+      {state.success && <Alert tone="success">{state.success}</Alert>}
+      {state.error && <Alert tone="error">{state.error}</Alert>}
+      <SelectField key={value} name="emploi" label={d.emploiLabel} defaultValue={value}>
+        {COMMERCIAL_EMPLOIS.map((e) => (
+          <option key={e} value={e}>
+            {d.emplois[e]}
+          </option>
+        ))}
+      </SelectField>
+      <Hint>{d.emploiHint}</Hint>
+      <Button
+        type="submit"
+        variant="secondary"
+        block={false}
+        disabled={pending}
+        className="self-start"
+      >
+        {d.emploiSave}
       </Button>
     </form>
   );

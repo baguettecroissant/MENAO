@@ -8,6 +8,8 @@ const commercialCardSchema = z.object({
   last_name: z.string().nullable(),
   phone: z.string().nullable(),
   email: z.string().nullable(),
+  // Salarié ou indépendant (ADR 0645) ; absent avant la migration.
+  emploi: z.string().optional(),
 });
 
 export type CommercialCard = {
@@ -17,16 +19,19 @@ export type CommercialCard = {
   lastName: string;
   phone: string | null;
   email: string | null;
+  /** Salarié de MENAO, et non agent commercial. */
+  employee: boolean;
 };
 
 export function parseCommercialCard(data: unknown): CommercialCard | null {
   const parsed = commercialCardSchema.safeParse(data);
   if (!parsed.success) return null;
-  const { first_name, last_name, ...card } = parsed.data;
+  const { first_name, last_name, emploi, ...card } = parsed.data;
   // Profil sans prénom ni nom : le nom de la fiche, en entier.
   const split = first_name && last_name;
   return {
     ...card,
+    employee: emploi === "salarie",
     firstName: split ? first_name : card.nom,
     lastName: split ? last_name : "",
   };

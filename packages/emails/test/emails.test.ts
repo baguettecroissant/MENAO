@@ -1570,6 +1570,20 @@ describe("dossier et documents de l'artisan (F-50, F-51)", () => {
     expect(
       notificationContent("conseiller_prime", { kind: "abonnement", entreprise: "X" }, pro).subject,
     ).toBe("X devient abonné");
+    // Conseiller salarié (ADR 0645) : la nouvelle, jamais de prime ni de gains.
+    for (const [type, kind] of [
+      ["conseiller_prime", "validation"],
+      ["conseiller_prime", "abonnement"],
+      ["conseiller_contact", null],
+      ["conseiller_semaine", null],
+    ] as const) {
+      const mail = notificationContent(
+        type,
+        { kind, entreprise: "X", source: "pub", valides: 2, salarie: true },
+        pro,
+      );
+      expect(JSON.stringify(mail)).not.toMatch(/prime|gains|resultats/i);
+    }
     const relance = notificationContent(
       "conseiller_relance",
       { entreprise: "THERMO", jours: 3, etapes: ["decennale"] },
