@@ -16,7 +16,16 @@ import {
   X,
 } from "lucide-react-native";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Alert, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Alert,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  type TextInputInstance,
+  View,
+} from "react-native";
+import { SHEET_CLOSED_MS } from "@/components/bottom-sheet";
 import { DictationButton } from "@/components/dictation-button";
 import { PhotoViewer } from "@/components/photo-viewer";
 import { FicheButton, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
@@ -99,6 +108,14 @@ function NoteEditor({
   const [viewed, setViewed] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const field = useRef<TextInputInstance>(null);
+  // Ouverte depuis le menu « + », la feuille qui se referme prend le curseur : il est donné après elle
+  // (avec `autoFocus`, le champ se croit déjà actif et ne le reprend plus).
+  useEffect(() => {
+    if (opened) return;
+    const timer = setTimeout(() => field.current?.focus(), SHEET_CLOSED_MS + 120);
+    return () => clearTimeout(timer);
+  }, [opened]);
   /** Gardée ou supprimée : rien à enregistrer en partant. */
   const done = useRef(false);
 
@@ -204,7 +221,7 @@ function NoteEditor({
           maxLength={ARTISAN_NOTE_MAX_LENGTH}
           multiline
           scrollEnabled={false}
-          autoFocus={!note}
+          inputRef={field}
           frame={null}
           style={styles.input}
         />

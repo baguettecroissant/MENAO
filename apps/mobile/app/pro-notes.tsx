@@ -6,6 +6,7 @@ import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { ListSearch } from "@/components/list-kit";
 import { FicheButton, FicheScreen, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { FoldGroup, FoldRow } from "@/components/pro/fold";
+import { RealObject } from "@/components/real-object";
 import { fr } from "@/i18n/fr";
 import { useExamplesActive } from "@/lib/examples";
 import { formatDayNear } from "@/lib/format";
@@ -69,7 +70,8 @@ export default function NotesScreen() {
 
   return (
     <FicheScreen
-      title={t.title}
+      // Le grand titre dit déjà « Mes notes » : la barre ne le répète que sur une fiche.
+      title={only ? t.title : undefined}
       onRefresh={reload}
       footer={
         example ? undefined : <FicheButton label={t.write} icon={Pencil} tall onPress={write} />
@@ -100,7 +102,10 @@ export default function NotesScreen() {
       ) : null}
       {notebook === null ? <Notice tone="error">{fr.errors.generic}</Notice> : null}
       {notebook && shown.length === 0 ? (
-        <Text style={styles.empty}>{all.length === 0 ? t.empty : t.noMatch}</Text>
+        <View style={styles.blank}>
+          {all.length === 0 ? <RealObject name="carnet" width={120} height={120} /> : null}
+          <Text style={styles.empty}>{all.length === 0 ? t.empty : t.noMatch}</Text>
+        </View>
       ) : null}
       {shown.map((note) => (
         <NoteCard
@@ -207,11 +212,11 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   muted: { fontFamily: font.regular, fontSize: 15, color: colors["muted-foreground"] },
+  blank: { alignItems: "center", gap: spacing(3), paddingVertical: spacing(8) },
   empty: {
     fontFamily: font.regular,
     fontSize: 16,
     textAlign: "center",
-    paddingVertical: spacing(6),
     color: colors["muted-foreground"],
   },
   card: {

@@ -59,6 +59,9 @@ export type NoteDraft = {
 /** `id` : la note existe, même si une partie de ses photos n'est pas passée. */
 export type NoteSaved = { id: string | null; failed: File[]; error: string | null };
 
+/** Photos envoyées ensemble : assez pour aller vite, sans saturer un réseau de chantier. */
+const UPLOADS_AT_ONCE = 3;
+
 const said = (error: { code?: string; message: string }) =>
   error.code === "22023" || error.code === "42501" ? error.message : fr.errors.generic;
 
@@ -78,12 +81,18 @@ export async function saveNote(supabase: Client, draft: NoteDraft): Promise<Note
     draft.removed.map((photo) => supabase.rpc("delete_my_note_photo", { p_photo_id: photo })),
   );
   const failed: File[] = [];
-  let reason: UploadStatus | null = null;
-  for (const file of draft.added) {
-    const status = await uploadNotePhoto(supabase, userId, id, file);
-    if (status === "ok") continue;
-    failed.push(file);
-    reason = status;
+  let reason = null as UploadStatus | null;
+  for (let at = 0; at < draft.added.length; at += UPLOADS_AT_ONCE) {
+    const group = draft.added.slice(at, at + UPLOADS_AT_ONCE);
+    const statuses = await Promise.all(
+      group.map((file) => uploadNotePhoto(supabase, userId, id, file)),
+    );
+    statuses.forEach((status, i) => {
+      const file = group[i];
+      if (status === "ok" || !file) return;
+      failed.push(file);
+      reason = status;
+    });
   }
   // Une note qui ne tenait que dans ses photos : aucune n'est passée, elle ne reste pas vide.
   if (!draft.id && !draft.text.trim() && failed.length === draft.added.length) {
