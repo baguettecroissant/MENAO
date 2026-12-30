@@ -52,7 +52,8 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
             <Tile
               key={item.key}
               item={item}
-              wide={item.key === "secretaire"}
+              // Quatre rubriques : deux par ligne. Trois : la première prend toute la largeur.
+              wide={item.key === items[0]?.key && items.length % 2 === 1}
               count={item.badge ? (menu?.badges[item.badge] ?? 0) : 0}
               onPress={() => go(item.href)}
             />

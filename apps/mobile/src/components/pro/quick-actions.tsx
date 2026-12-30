@@ -8,6 +8,7 @@ import {
   Mic,
   ReceiptEuro,
   Share2,
+  StickyNote,
   UserPlus,
   type LucideIcon,
 } from "lucide-react-native";
@@ -63,6 +64,7 @@ const ACTIONS: Action[] = [
     detail: t.photoDetail,
     href: { pathname: "/pro-choisir", params: { action: "photo" } },
   },
+  { key: "note", icon: StickyNote, title: t.note, detail: t.noteDetail, href: "/pro-note" },
   {
     key: "agenda",
     icon: CalendarX2,

@@ -7,14 +7,8 @@ import { theme } from "@/ui/theme";
 
 const t = fr.search.dictation;
 const { colors, font, radius, spacing } = theme;
-const ERRORS = {
-  denied: t.denied,
-  limit: t.limit,
-  silent: t.silent,
-  session: fr.search.errors.session,
-  rate_limited: t.rate_limited,
-  failed: t.failed,
-} as const;
+/** Mots de la dictée : ceux du projet par défaut ; une note a les siens (F-481). */
+export type DictationTexts = Record<"start" | "denied" | "failed", string>;
 
 /**
  * Dictée du projet (F-05), comme sur le site (bouton micro dans la zone de saisie des maquettes) :
@@ -26,15 +20,26 @@ export function DictationButton({
   onText,
   onError,
   autoStart = false,
+  texts,
 }: {
   onText: (text: string) => void;
   onError: (message: string | null) => void;
   /** « Dicter » touché sur l'accueil (ADR 0359) : l'écoute démarre dès l'arrivée, une seule fois. */
   autoStart?: boolean;
+  texts?: DictationTexts;
 }) {
+  const words = { ...t, ...texts };
+  const errors = {
+    denied: words.denied,
+    limit: t.limit,
+    silent: t.silent,
+    session: fr.search.errors.session,
+    rate_limited: t.rate_limited,
+    failed: words.failed,
+  };
   const { state, seconds, level, quiet, start, stop } = useDictation({
     onText,
-    onError: (error) => onError(error ? ERRORS[error] : null),
+    onError: (error) => onError(error ? errors[error] : null),
   });
 
   const started = useRef(false);
@@ -51,7 +56,7 @@ export function DictationButton({
       ? t.transcribing
       : listening
         ? `${t.listening(seconds)} — ${t.stop}`
-        : t.start;
+        : words.start;
 
   return (
     <View style={styles.row}>

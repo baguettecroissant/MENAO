@@ -36,6 +36,8 @@ export const MORE_ITEMS: readonly Item[] = [
     badge: "secretary",
     team: ["secretary"],
   },
+  // Carnet privé de chacun (F-481, ADR 0642).
+  { key: "notes", label: t.notes, object: "carnet", href: "/pro-notes" },
   {
     key: "vitrine",
     label: fr.proMe.storefront.title,

@@ -19,6 +19,7 @@ import { theme } from "@/ui/theme";
 const OBJECTS = {
   attestation: require("../../assets/objects/attestation.webp"),
   cafe: require("../../assets/objects/cafe.webp"),
+  carnet: require("../../assets/objects/carnet.webp"),
   carte: require("../../assets/objects/carte.webp"),
   casque: require("../../assets/objects/casque.webp"),
   chemise: require("../../assets/objects/chemise.webp"),

@@ -9,6 +9,7 @@ import {
   Pencil,
   Phone,
   Plus,
+  StickyNote,
 } from "lucide-react-native";
 import { useMemo, useState, type ReactNode } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
@@ -305,6 +306,16 @@ function ClientFicheSheet({
               />
             ) : null}
             <View style={styles.links}>
+              <FicheLink
+                icon={StickyNote}
+                label={fr.proNotes.title}
+                onPress={() =>
+                  go({
+                    pathname: "/pro-notes",
+                    params: { client: c.client_id, titre: c.display_name },
+                  })
+                }
+              />
               <FicheLink icon={Pencil} label={t.edit} onPress={() => onEdit(c.client_id)} />
               <FicheLink
                 icon={c.archived ? ArchiveRestore : Archive}

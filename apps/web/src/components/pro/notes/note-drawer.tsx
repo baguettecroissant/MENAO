@@ -62,6 +62,7 @@ export function NoteDrawer({
         title={note ? t.one : t.newTitle}
         backLabel={fr.appShell.close}
         side
+        holdOpen
       >
         <NoteEditor
           ref={editor}
