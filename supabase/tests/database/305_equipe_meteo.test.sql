@@ -129,6 +129,7 @@ select pg_temp.connecter('e3050000-0000-4000-8000-000000000004');
 set local role authenticated;
 select is(jsonb_array_length(public.my_weather('e3054000-0000-4000-8000-000000000001')), 9, 'la météo de son chantier');
 select is(jsonb_array_length(public.my_weather('e3054000-0000-4000-8000-000000000002')), 0, 'pas celle d''un autre');
+select is(jsonb_array_length(public.my_weather_threats()), 0, 'rien ne menace plus');
 select throws_ok($$ select * from public.weather_days $$, '42501', null, 'tables fermées');
 select throws_ok($$ select public.weather_store('07690', '[]') $$, '42501', null, 'relevé réservé au serveur');
 reset role;

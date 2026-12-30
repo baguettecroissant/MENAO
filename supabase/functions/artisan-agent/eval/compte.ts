@@ -1021,6 +1021,67 @@ function rpcs(
       formule: "premium",
       agents: { situations: true, secretaire: true, devis_conversation: true },
     }),
+    // L'équipe et la météo (F-487).
+    my_team_days: ({ p_from, p_days }) =>
+      Array.from({ length: Number(p_days ?? 1) }, (_, i) => {
+        const jour = new Date(Date.parse(`${String(p_from)}T12:00:00Z`) + i * 86_400_000)
+          .toISOString()
+          .slice(0, 10);
+        return {
+          jour,
+          personnes: TEAM.filter((m) => position !== "ouvrier" || m === TEAM[0]).map((m, k) => ({
+            ...m,
+            moi: position === "ouvrier",
+            travaux:
+              k === 0 && jour <= "2027-01-14"
+                ? [
+                    {
+                      chantier_id: IDS.bain,
+                      genre: "travaux",
+                      debut: `${jour}T07:00:00Z`,
+                      fin: `${jour}T16:00:00Z`,
+                      titre: "Salle de bain",
+                      ville: "Nice",
+                    },
+                  ]
+                : [],
+            consignes:
+              k === 0 && jour === "2027-01-12"
+                ? [
+                    {
+                      id: id("fc1"),
+                      texte: "Prends le perforateur",
+                      pour_le: jour,
+                      fait_le: null,
+                      mot: null,
+                      chantier_id: null,
+                      chantier: null,
+                      de: "Paul",
+                    },
+                  ]
+                : [],
+          })),
+        };
+      }),
+    my_weather: () =>
+      Array.from({ length: 9 }, (_, i) => {
+        const jour = new Date(Date.parse("2027-01-12T12:00:00Z") + i * 86_400_000)
+          .toISOString()
+          .slice(0, 10);
+        const wet = i === 2 || i === 3;
+        return {
+          jour,
+          pluie_mm: wet ? 9 : 0,
+          pluie_pct: wet ? 85 : 5,
+          pluie_de: wet ? 9 : null,
+          pluie_a: wet ? 15 : null,
+          rafales: 25,
+          t_min: 5,
+          t_max: 12,
+          risques: wet ? ["pluie"] : [],
+        };
+      }),
+    my_weather_threats: () => [],
     my_team: () => ({
       places: 3,
       utilisees: TEAM.length + 1,
@@ -1133,7 +1194,7 @@ function query(rows: Row[], write?: (row: Row) => unknown) {
 
 /** Gestes qui se défont d'un toucher, comme en base (F-422). */
 const UNDOABLE = new Set(
-  "bloquer liberer absence retirer_absence jours_travaux pause client note_chantier note_visite note_carnet rappel retirer_rappel retenir oublier appel_traite secretaire_pause depense equipe nouveau_chantier devis refaire_devis avenant reglages_devis ouvrage modifier_client horaires decaler_travaux journal_client depense_payee corriger_depense appel_chantier prix_appel_offres".split(
+  "bloquer liberer absence retirer_absence jours_travaux pause client note_chantier note_visite note_carnet rappel retirer_rappel retenir oublier appel_traite secretaire_pause depense equipe consigne consigne_faite nouveau_chantier devis refaire_devis avenant reglages_devis ouvrage modifier_client horaires decaler_travaux journal_client depense_payee corriger_depense appel_chantier prix_appel_offres".split(
     " ",
   ),
 );

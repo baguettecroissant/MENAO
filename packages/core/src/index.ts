@@ -286,6 +286,8 @@ export * from "./assistant-watch";
 export * from "./business-review";
 export * from "./cash-forecast";
 export * from "./planning-fill";
+export * from "./team-day";
+export * from "./weather";
 export * from "./supplier-prices";
 export * from "./paid-prices";
 export * from "./space-agent-business";

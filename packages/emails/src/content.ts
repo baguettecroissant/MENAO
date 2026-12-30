@@ -2196,6 +2196,10 @@ export function notificationContent(
       const moment = text(data, "moment");
       // Ce qu'elle va envoyer seule, ou ce qui n'est pas parti (F-483) : son journal s'ouvre.
       const journal = moment === "seule" || moment === "depart";
+      // Consigne reçue, mot laissé par l'équipe (F-487) : la journée ou le chantier s'ouvre.
+      const team = moment === "consigne" || moment === "equipe";
+      const from = text(data, "de");
+      const site = text(data, "chantier_id");
       const title =
         moment === "matin"
           ? "Votre journée"
@@ -2205,16 +2209,26 @@ export function notificationContent(
               ? "Je m'en occupe"
               : moment === "depart"
                 ? "Message non envoyé"
-                : "C'est terminé";
+                : moment === "consigne"
+                  ? `${(count(data, "nombre") ?? 1) > 1 ? "Consignes" : "Consigne"}${from ? ` ${deMot(from)}` : ""}`
+                  : moment === "equipe"
+                    ? "Un mot de votre équipe"
+                    : "C'est terminé";
       return {
         subject: title,
-        preview: text(data, "texte") ?? "Votre assistante vous a écrit.",
+        preview:
+          text(data, "texte") ??
+          (team ? "Du nouveau dans votre équipe." : "Votre assistante vous a écrit."),
         title,
         paragraphs: [hello(ctx.firstName)],
         quote: text(data, "texte"),
         cta: journal
           ? { label: "Voir ou arrêter", url: link("/pro/tableau-de-bord?assistante=journal") }
-          : { label: "Ouvrir la discussion", url: link("/pro/tableau-de-bord?assistante=1") },
+          : team
+            ? site && moment === "equipe"
+              ? { label: "Ouvrir le chantier", url: link(`/pro/chantiers/${site}`) }
+              : { label: "Voir ma journée", url: link("/pro/tableau-de-bord") }
+            : { label: "Ouvrir la discussion", url: link("/pro/tableau-de-bord?assistante=1") },
       };
     }
     case "synthese_mois": {

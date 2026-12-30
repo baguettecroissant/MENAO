@@ -222,6 +222,15 @@ language sql stable security definer set search_path = '' as $$
       and o.risks is not null and (p_chantier is null or c.id = p_chantier)) x
 $$;
 
+-- L'encadrement les voit tous ; un ouvrier, ceux de ses chantiers.
+create function public.my_weather_threats() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(t), '[]'::jsonb)
+  from jsonb_array_elements(app.weather_threats(app.my_artisan_id(), (now() at time zone 'Europe/Paris')::date,
+    (now() at time zone 'Europe/Paris')::date + 8)) t
+  where app.can_see_chantier((t ->> 'chantier_id')::uuid, app.my_artisan_id())
+$$;
+
 -- ---------------------------------------------------------------------------
 -- 2. Les consignes de l'équipe
 -- ---------------------------------------------------------------------------
@@ -838,8 +847,8 @@ revoke all on function app.weather_station(extensions.geography), app.chantier_s
   app.assistant_weather_said(uuid, text, timestamptz), app.assistant_weather_sweep(timestamptz), app.kick_weather_sync(),
   public.weather_wanted(), public.weather_store(text, jsonb), public.weather_done() from public, anon, authenticated;
 grant execute on function public.weather_wanted(), public.weather_store(text, jsonb), public.weather_done() to service_role;
-revoke all on function public.my_weather(uuid) from public, anon;
-grant execute on function public.my_weather(uuid) to authenticated;
+revoke all on function public.my_weather(uuid), public.my_weather_threats() from public, anon;
+grant execute on function public.my_weather(uuid), public.my_weather_threats() to authenticated;
 revoke all on function app.team_notify_at(timestamptz), app.member_first_name(uuid), app.member_day(uuid, uuid, date),
   app.member_instructions(uuid, uuid, date, boolean), app.team_day_said(date, date), app.send_team_instructions(timestamptz),
   app.assistant_worker_morning(uuid, uuid, timestamptz), app.assistant_team_said(uuid, uuid, text, timestamptz),

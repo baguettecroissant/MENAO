@@ -73,6 +73,12 @@ import {
   agentRefs,
   type AgentRefs,
 } from "../../../packages/core/src/space-agent-tools.ts";
+import { agentTeamText, memberName, parseTeamDays } from "../../../packages/core/src/team-day.ts";
+import {
+  agentWeatherText,
+  parseWeatherDays,
+  parseWeatherThreats,
+} from "../../../packages/core/src/weather.ts";
 import { parseChantierTeam, teamCan, type TeamPosition } from "../../../packages/core/src/team.ts";
 import { type LibraryData, loadLibraryData } from "../plan-chat/library.ts";
 import { priceReader, readCompany, readProfits, readTender, readTenders } from "./company.ts";
@@ -1082,6 +1088,44 @@ export async function loadAccount(input: {
               now,
             }),
             (id) => refs.ref("chantier", id),
+          ),
+          step: null,
+        };
+      }
+
+      case "voir_equipe": {
+        const asked = s(call.input.du);
+        const { data } = await asUser.rpc("my_team_days", {
+          p_from: asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : from,
+          p_days: Math.min(7, Math.max(1, Math.round(n(call.input.jours) ?? 2))),
+        });
+        const days = parseTeamDays(data);
+        if (!days) return { result: "équipe illisible pour le moment", step: null, failed: true };
+        for (const m of days.flatMap((d) => d.members)) {
+          if (!m.me) book.equipe.set(m.userId, memberName(m));
+          for (const i of m.instructions) {
+            book.consignes.set(i.id, {
+              text: i.text,
+              name: memberName(m),
+              done: i.doneAt !== null,
+            });
+          }
+        }
+        return { result: agentTeamText(days, from, (kind, id) => refs.ref(kind, id)), step: null };
+      }
+
+      case "voir_meteo": {
+        const c = call.input.chantier ? chantierOf(call) : null;
+        if (call.input.chantier && !c) return unknown("chantier");
+        const [days, threats] = await Promise.all([
+          asUser.rpc("my_weather", c ? { p_chantier_id: c.id } : {}),
+          asUser.rpc("my_weather_threats"),
+        ]);
+        return {
+          result: agentWeatherText(
+            parseWeatherDays(days.data),
+            parseWeatherThreats(threats.data).filter((t) => !c || t.chantierId === c.id),
+            from,
           ),
           step: null,
         };
