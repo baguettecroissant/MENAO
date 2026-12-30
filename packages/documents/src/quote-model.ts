@@ -227,7 +227,10 @@ export function issuerParts(issuer: Issuer): IssuerParts {
     lines.filter((line): line is string => Boolean(line)).map(winAnsi);
   return {
     tradeName:
-      issuer.tradeName && issuer.tradeName !== issuer.name ? winAnsi(issuer.tradeName) : null,
+      // « HADDAD PLOMBERIE » puis « Haddad Plomberie » : le même nom ne s'écrit pas deux fois.
+      issuer.tradeName && issuer.tradeName.toLowerCase() !== issuer.name.toLowerCase()
+        ? winAnsi(issuer.tradeName)
+        : null,
     address: clean(issuer.addressLines),
     legal: clean([
       issuer.legalForm,

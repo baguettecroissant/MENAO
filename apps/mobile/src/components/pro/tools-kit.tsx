@@ -85,6 +85,7 @@ export function ToolField({
   error,
   style,
   trailing,
+  tall = false,
   onFocus,
   onBlur,
   ...input
@@ -100,6 +101,8 @@ export function ToolField({
   style?: StyleProp<ViewStyle>;
   /** Bouton dans le champ, à droite (œil du mot de passe, F-244). */
   trailing?: ReactNode;
+  /** Un long texte : le champ s'ouvre déjà grand. */
+  tall?: boolean;
   inputRef?: Ref<TextInputInstance>;
 }) {
   const [focused, setFocused] = useState(false);
@@ -120,6 +123,7 @@ export function ToolField({
       style={[
         styles.input,
         input.multiline && styles.multiline,
+        tall && styles.tall,
         trailing ? styles.withTrailing : null,
       ]}
       {...input}
@@ -617,6 +621,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing(3),
     textAlignVertical: "top",
   },
+  tall: { minHeight: 240 },
   focused: { borderColor: colors.primary },
   invalid: { borderColor: colors.danger },
   pair: { flexDirection: "row", alignItems: "flex-start", gap: spacing(2.5) },

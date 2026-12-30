@@ -36,8 +36,13 @@ const { spacing } = theme;
 /** Un courrier (F-489) : la feuille telle qu'elle s'imprimera, ou ce qui s'écrit. */
 function LetterScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
+  // Gardé, un nouveau courrier prend la place de sa saisie : l'écran repart de zéro.
+  return <LetterView key={id ?? "nouveau"} id={id} />;
+}
+
+function LetterView({ id }: { id?: string }) {
   const [box, reload] = useFocusData(loadLetters, undefined, LETTERS_KEY);
-  const [editing, setEditing] = useState(!id);
+  const [editing, setEditing] = useState(false);
   if (!id) return <LetterForm letter={null} onDone={(saved) => router.replace(open(saved))} />;
   if (box === undefined) return <FicheSkeleton title={t.one} />;
   const letter = box?.letters.find((l) => l.id === id);
@@ -104,7 +109,7 @@ function OpenLetter({
             icon={Pencil}
             variant="secondary"
             tall
-            grow="fit"
+            grow
             onPress={onEdit}
           />
           <FicheButton
@@ -170,7 +175,7 @@ function LetterForm({
       footer={
         <View style={{ flexDirection: "row", gap: spacing(2.5) }}>
           {onCancel ? (
-            <FicheButton label={t.cancel} variant="secondary" tall grow="fit" onPress={onCancel} />
+            <FicheButton label={t.cancel} variant="secondary" tall grow onPress={onCancel} />
           ) : null}
           <FicheButton
             label={t.save}
@@ -206,20 +211,21 @@ function LetterForm({
       <DateField label={t.dated} date={dated} minDate="2020-01-01" onDate={setDated} />
       <ToolField
         label={t.body}
-        labelRight={
-          <DictationButton
-            texts={t.dictation}
-            onError={setError}
-            onText={(words) => setBody((current) => appendDictation(current, words))}
-          />
-        }
         value={body}
         onChangeText={setBody}
         placeholder={t.bodyHint}
         maxLength={LETTER_MAX}
         multiline
+        tall
         scrollEnabled={false}
       />
+      <View style={{ flexDirection: "row" }}>
+        <DictationButton
+          texts={t.dictation}
+          onError={setError}
+          onText={(words) => setBody((current) => appendDictation(current, words))}
+        />
+      </View>
       {error ? <Notice tone="error">{error}</Notice> : null}
     </FicheScreen>
   );

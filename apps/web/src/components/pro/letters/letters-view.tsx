@@ -60,7 +60,14 @@ export function LettersView({ box }: { box: LetterBox }) {
             <p className="text-muted-foreground">{t.intro}</p>
           </div>
           <div className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:[&>button]:flex-1">
-            <Button type="button" variant="secondary" block={false} onClick={() => callAgent()}>
+            {/* Téléphone : elle est déjà au milieu de la barre du bas. */}
+            <Button
+              type="button"
+              variant="secondary"
+              block={false}
+              className="max-sm:hidden"
+              onClick={() => callAgent()}
+            >
               {t.askManon}
             </Button>
             <Button type="button" block={false} onClick={() => setEditing("nouveau")}>
@@ -74,7 +81,7 @@ export function LettersView({ box }: { box: LetterBox }) {
             {t.empty}
           </p>
         ) : (
-          <div className="grid items-start gap-8 lg:grid-cols-[minmax(17rem,23rem)_minmax(0,1fr)] 3xl:grid-cols-[28rem_minmax(0,1fr)] 3xl:gap-12">
+          <div className="grid items-start gap-8 lg:grid-cols-[minmax(17rem,23rem)_minmax(0,1fr)] 3xl:grid-cols-[36rem_minmax(0,1fr)] 3xl:gap-14">
             <div className={`flex-col gap-3 ${chosen ? "hidden lg:flex" : "flex"}`}>
               {letters.length >= SEARCH_FROM && (
                 <label className="flex h-12 items-center gap-2.5 rounded-pill border border-border bg-surface px-5 focus-within:ring-4 focus-within:ring-primary/20">
@@ -176,7 +183,7 @@ function OpenLetter({
   return (
     <section
       aria-label={t.paper(letter.recipient)}
-      className="mx-auto flex max-w-[52rem] flex-col gap-5"
+      className="mx-auto flex max-w-[52rem] flex-col gap-5 3xl:mx-0 3xl:max-w-[56rem]"
     >
       <button
         type="button"
