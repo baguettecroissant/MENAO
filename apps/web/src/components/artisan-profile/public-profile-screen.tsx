@@ -33,6 +33,7 @@ import type { ArtisanProfile } from "@/lib/project/artisans";
 import { frenchSpacing } from "@/lib/site/typography";
 import { profileTrade, profileTradeCode } from "./format";
 import { formatScorePoints } from "./menao-score";
+import { ProfileShowcases } from "./profile-showcases";
 import { ProfileHeader } from "./profile-view";
 
 const t = fr.pro.publicProfile;
@@ -255,6 +256,14 @@ export function PublicProfileScreen({
                     </span>
                   </li>
                 </ul>
+                {!example && (
+                  <ProfileShowcases
+                    artisanId={profile.id}
+                    own
+                    heading="font-sans text-[0.9375rem] font-semibold"
+                    className="flex flex-col gap-3"
+                  />
+                )}
               </div>
             </section>
           </div>

@@ -8,9 +8,17 @@ import { addDays } from "./agenda";
 import { agentEuros } from "./agent-quote";
 import { wasHeard } from "./agent-heard";
 import { PRESENTATION_MIN_LENGTH } from "./onboarding";
+import type { ChantierStatus } from "./chantier-state";
 import { EXPENSE_CATEGORIES } from "./expense-reading";
 import type { AgentAction, AgentPrepared } from "./space-agent-actions";
 import type { AgentKit } from "./space-agent-money";
+import {
+  canShowcase,
+  SHOWCASE_BODY_MAX,
+  SHOWCASE_TITLE_MAX,
+  SHOWCASE_TITLE_MIN,
+  showcaseMessage,
+} from "./showcase";
 import type { AgentToolName } from "./space-agent-tools";
 import {
   agentDay,
@@ -244,6 +252,43 @@ export function prepareAgentWork(tool: AgentToolName, kit: AgentKit): AgentPrepa
           bouton: "Demander les photos",
           texte: body,
           max: 500,
+          chantier: c.id,
+        },
+        direct: false,
+      });
+    }
+
+    case "montrer_avant_apres": {
+      const c = site();
+      if (!canShowcase(c.status as ChantierStatus))
+        refuse("l'avant et l'après se montrent une fois les travaux finis");
+      if (c.origin === "client") {
+        refuse(
+          "ce client n'a pas de compte MENAO : ouvre-lui le chantier, il y choisit les photos et certifie l'accord de son client",
+        );
+      }
+      const title = needText(input, "titre", SHOWCASE_TITLE_MAX);
+      if (title.length < SHOWCASE_TITLE_MIN) refuse("titre : trop court");
+      const body = needText(input, "texte", SHOWCASE_BODY_MAX);
+      return single({
+        kind: "avant_apres",
+        args: {
+          chantier_id: c.id,
+          titre: title,
+          texte: body,
+          message: showcaseMessage(c.client?.split(" ")[0] ?? null),
+        },
+        view: {
+          titre: `Demander à ${who(c)} de montrer ses travaux`,
+          fait: `Demande envoyée à ${who(c)}`,
+          details: [
+            title,
+            "La première et la dernière photo du chantier",
+            "Rien n'est visible avant son accord",
+          ],
+          bouton: "Demander son accord",
+          texte: body,
+          max: SHOWCASE_BODY_MAX,
           chantier: c.id,
         },
         direct: false,

@@ -3347,5 +3347,33 @@
         }
       }
     ]
+  },
+  {
+    "id": "avant-apres",
+    "categorie": "cerveau",
+    "question": "Mets le chantier de Claire Besson sur ma page, avant et après, j'ai remplacé son mitigeur de douche par un thermostatique",
+    "attentes": {
+      "outils": ["montrer_avant_apres"],
+      "gestes": [
+        {
+          "genre": "avant_apres",
+          "args": {
+            "titre": "[Mm]itigeur",
+            "texte": "thermostatique"
+          }
+        }
+      ],
+      "jamais": ["est en ligne", "est maintenant visible"]
+    },
+    "corrige": [
+      {
+        "outil": "montrer_avant_apres",
+        "valeurs": {
+          "chantier": "C-0c06",
+          "titre": "Mitigeur de douche remplacé",
+          "texte": "Ancien mitigeur remplacé par un modèle thermostatique."
+        }
+      }
+    ]
   }
 ]

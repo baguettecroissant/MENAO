@@ -159,6 +159,8 @@ Deno.serve(
       /** Facture d'un conseiller (ADR 0397) : relevé concerné et numéro de sa facture. */
       statementId?: string;
       invoiceNumber?: string;
+      /** Avant et après d'un chantier (F-490). */
+      showcaseId?: string;
       /** Image de son métier (F-471) : « plombier-3 ». */
       tradeImage?: string;
     } | null;
@@ -172,6 +174,20 @@ Deno.serve(
           "process-upload : retrait de la photo",
           error instanceof Error ? error.name : "",
         );
+        return respond("unavailable", 503);
+      }
+    }
+    // L'avant et l'après d'un chantier (F-490) : copiés sur la fiche une fois l'accord donné, effacés
+    // dès que le client ou l'artisan les retire.
+    if (body?.purpose === "showcase_publish" || body?.purpose === "showcase_withdraw") {
+      const showcaseId = body.showcaseId ?? "";
+      if (!new RegExp(`^${UUID}$`).test(showcaseId)) return respond("invalid", 400);
+      try {
+        return body.purpose === "showcase_publish"
+          ? await publishShowcase(admin, showcaseId, user.id)
+          : await withdrawShowcase(admin, showcaseId, user.id);
+      } catch (error) {
+        console.error("process-upload : avant et après", error instanceof Error ? error.name : "");
         return respond("unavailable", 503);
       }
     }
@@ -417,6 +433,55 @@ async function removeAvatar(admin: SupabaseClient, userId: string) {
   // Artisan : l'image de la fiche n'est plus un logo (ADR 0355).
   await admin.from("artisans").update({ image_logo: false }).eq("user_id", userId);
   await admin.storage.from("avatars").remove([previous.avatar_path]);
+}
+
+// Les copies publiques portent un nom neuf : celui de la photo privée ne se devine pas.
+async function publishShowcase(admin: SupabaseClient, id: string, userId: string) {
+  const { data, error } = await admin.rpc("showcase_to_publish", { p_id: id, p_user: userId });
+  if (error) throw error;
+  const order = data as { artisan_id: string; avant: string | null; apres: string } | null;
+  if (!order) return respond("forbidden", 403);
+  // Copie d'un espace à l'autre sans repasser par ici, les deux photos en même temps.
+  const copied: string[] = [];
+  const copy = async (from: string | null) => {
+    if (!from) return null;
+    const type = from.toLowerCase().endsWith(".png") ? "png" : "jpg";
+    const path = `${order.artisan_id}/${crypto.randomUUID()}.${type}`;
+    const { error: failed } = await admin.storage
+      .from("chantier-photos")
+      .copy(from, path, { destinationBucket: "portfolio" });
+    if (failed) throw failed;
+    copied.push(path);
+    return path;
+  };
+  try {
+    const results = await Promise.allSettled([copy(order.avant), copy(order.apres)]);
+    const lost = results.find((r) => r.status === "rejected");
+    if (lost) throw lost.reason;
+    const [before, after] = results.map((r) => (r.status === "fulfilled" ? r.value : null));
+    const { data: done, error: refused } = await admin.rpc("showcase_published", {
+      p_id: id,
+      p_before: before,
+      p_after: after,
+    });
+    if (refused || done !== true) throw refused ?? new Error("showcase");
+  } catch (failure) {
+    if (copied.length > 0) await admin.storage.from("portfolio").remove(copied);
+    throw failure;
+  }
+  return respond("ok");
+}
+
+async function withdrawShowcase(admin: SupabaseClient, id: string, userId: string) {
+  const { data, error } = await admin.rpc("showcase_withdraw", { p_id: id, p_user: userId });
+  if (error) throw error;
+  if (data === null) return respond("forbidden", 403);
+  const paths = data as string[];
+  if (paths.length > 0) {
+    const { error: kept } = await admin.storage.from("portfolio").remove(paths);
+    if (kept) throw kept;
+  }
+  return respond("ok");
 }
 
 // Logo des documents (ADR 0038). L'ancien logo n'est effacé que s'il n'est repris dans aucun devis

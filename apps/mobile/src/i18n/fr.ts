@@ -2423,6 +2423,81 @@ const texts = {
       submit: "Annuler le chantier",
     },
   },
+  // L'avant et l'après d'un chantier, avec l'accord du client (F-490, ADR 0651).
+  showcase: {
+    before: "Avant",
+    after: "Après",
+    beforeAlt: (title: string) => `Avant les travaux : ${title}`,
+    afterAlt: (title: string) => `Après les travaux : ${title}`,
+    slider: (title: string) => `Comparer l'avant et l'après : ${title}`,
+    sliderValue: (cut: number) => `${cut} % de la photo d'avant`,
+    fold: "Avant et après",
+    yourClient: "votre client",
+    states: {
+      aucune: () => "À montrer sur votre fiche",
+      demandee: (who: string) => `Vous attendez la réponse de ${who}`,
+      accordee: () => "Accord donné, à mettre sur votre fiche",
+      publiee: () => "Visible sur votre fiche",
+      refusee: () => "Votre client préfère ne pas les montrer",
+      retiree: () => "Retirées de votre fiche",
+    } satisfies Record<string, (who: string) => string>,
+    explains: {
+      demandee: (who: string) =>
+        `Dès que ${who} dit oui, les photos paraissent sur votre fiche. Rien n'est visible avant.`,
+      accordee: () => "Il ne reste qu'à les mettre sur votre fiche.",
+      publiee: () => "Tout le monde les voit, avec la ville et sans le nom de votre client.",
+      refusee: () => "Sa réponse est enregistrée, vous n'avez rien à faire.",
+      retiree: () => "Ces photos ne sont plus visibles.",
+    } satisfies Record<string, (who: string) => string>,
+    intro: (who: string) =>
+      `Choisissez vos deux photos. MENAO demande son accord à ${who}, puis les met sur votre fiche.`,
+    introDeclared: "Choisissez vos deux photos et montrez votre travail sur votre fiche.",
+    choose: "Choisir les photos",
+    formTitle: "Montrer ce chantier",
+    noBefore: "Sans avant",
+    photo: (n: number, day: string) => `Photo ${n}, ${day}`,
+    titleLabel: "Titre",
+    bodyLabel: "Ce que vous avez fait",
+    bodyHint: "Exemple : baignoire remplacée par une douche de plain-pied, en quatre jours.",
+    messageLabel: (client: string | null) =>
+      client ? `Votre message à ${client}` : "Votre message à votre client",
+    declare: "Mon client est d'accord pour que ces photos soient visibles sur ma fiche.",
+    ask: "Demander son accord",
+    publish: "Mettre sur ma fiche",
+    asked: "Demande envoyée",
+    published: "C'est sur votre fiche",
+    cancelAsk: "Annuler la demande",
+    withdraw: "Retirer de ma fiche",
+    dictation: {
+      start: "Dicter ce que vous avez fait",
+      denied: "Le micro n'est pas autorisé. Autorisez-le dans les réglages du téléphone.",
+      failed: "La transcription a échoué. Réessayez ou écrivez-le.",
+    },
+    errors: {
+      photo: "Choisissez une photo d'après, différente de celle d'avant.",
+      titre: "Donnez un titre à ce chantier.",
+      texte: "Le texte est trop long.",
+      accord: "Il vous faut l'accord de votre client.",
+      message: "Écrivez un mot à votre client.",
+    },
+    client: {
+      title: (artisan: string) => `${artisan} aimerait montrer vos travaux`,
+      intro:
+        "Les photos paraîtraient sur sa fiche MENAO, telles que vous les voyez ici. Seule votre ville est écrite, jamais votre nom ni votre adresse.",
+      yes: "Je suis d'accord",
+      no: "Non merci",
+      visibleTitle: (artisan: string) => `Vos travaux sur la fiche ${deMot(artisan)}`,
+      visible:
+        "Votre nom et votre adresse n'y sont pas. Vous pouvez les retirer quand vous voulez.",
+      thanks: "Merci, c'est noté",
+      withdraw: "Retirer ces photos",
+      hiddenTitle: "C'est noté",
+      hidden: (artisan: string) => `Ces photos ne sont pas sur la fiche ${deMot(artisan)}.`,
+    },
+    publicTitle: "Avant et après",
+    publicRule: "Photos montrées avec l'accord du client.",
+    showAll: (n: number) => `Voir les ${n} chantiers`,
+  },
   // Manon répond au client sur ses travaux (F-488, ADR 0649).
   chantierQuestion: {
     title: "Une question sur vos travaux ?",
@@ -8993,6 +9068,7 @@ const texts = {
       voir_courriers: (what: string | null) =>
         what ? `Je relis le courrier à ${what}` : "Je regarde vos courriers",
       ecrire_courrier: () => "J'écris le courrier",
+      montrer_avant_apres: () => "Je prépare l'avant et l'après",
       voir_appels: () => "Je relis les appels",
       voir_avis: () => "Je relis vos avis",
       voir_appels_offres: (what: string | null) =>

@@ -263,6 +263,7 @@ export * from "./sirene-name";
 export * from "./commercial-artisan";
 export * from "./device-label";
 export * from "./letters";
+export * from "./showcase";
 export * from "./signup-help";
 export * from "./signup-demo";
 export * from "./read-failure";

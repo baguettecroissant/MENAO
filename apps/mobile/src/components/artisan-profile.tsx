@@ -5,6 +5,7 @@ import {
   respondsFast,
   reviewStars,
   tradeTitle,
+  type PublicShowcase,
 } from "@menao/core";
 import {
   BadgeCheck,
@@ -25,6 +26,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { BeforeAfter } from "@/components/before-after";
 import { MenaoScore } from "@/components/menao-score";
 import { PhotoViewer } from "@/components/photo-viewer";
 import { NamedDoor } from "@/components/scene/door-arts";
@@ -37,6 +39,7 @@ import { ScoreBreakdown } from "@/components/score-breakdown";
 import { fr } from "@/i18n/fr";
 import { formatLongDate } from "@/lib/dates";
 import type { ArtisanPage, PublicReview } from "@/lib/requests";
+import { usePublicShowcases } from "@/lib/showcase";
 import { LinkText } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -44,6 +47,8 @@ const t = fr.profile;
 const { colors, font, radius, spacing } = theme;
 /** Au-delà, une raison sociale prend une taille plus petite. */
 const LONG_NAME = 20;
+/** Chantiers « avant et après » montrés d'office. */
+const VISIBLE_SHOWCASES = 3;
 /** Avis affichés avant « Afficher les N avis ». */
 const VISIBLE_REVIEWS = 3;
 
@@ -69,6 +74,7 @@ export function ArtisanProfileScreen({
   footer?: ReactNode;
 }) {
   const { profile, photoUrls, reviews } = page;
+  const showcases = usePublicShowcases(profile.id);
   const trade = profile.trades.find((one) => one.code === tradeCode) ?? profile.trades[0];
   return (
     <WallScreen
@@ -94,6 +100,12 @@ export function ArtisanProfileScreen({
               {t.company} : {profile.company_name}
             </Text>
           ) : null}
+        </Section>
+      ) : null}
+
+      {showcases.length > 0 ? (
+        <Section title={fr.showcase.publicTitle}>
+          <ProfileShowcases items={showcases} />
         </Section>
       ) : null}
 
@@ -266,6 +278,28 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
         {title}
       </Text>
       {children}
+    </View>
+  );
+}
+
+/** « Avant et après » (F-490, ADR 0651) : des chantiers finis, montrés avec l'accord du client. */
+function ProfileShowcases({ items }: { items: PublicShowcase[] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? items : items.slice(0, VISIBLE_SHOWCASES);
+  return (
+    <View style={styles.showcases}>
+      {shown.map((item) => (
+        <View key={item.id} style={styles.showcase}>
+          <BeforeAfter before={item.before} after={item.after} title={item.title} />
+          <Text style={styles.strong}>{item.title}</Text>
+          {item.city ? <Text style={styles.small}>{item.city}</Text> : null}
+          {item.body ? <Text style={styles.text}>{item.body}</Text> : null}
+        </View>
+      ))}
+      {items.length > shown.length ? (
+        <LinkText label={fr.showcase.showAll(items.length)} onPress={() => setAll(true)} />
+      ) : null}
+      <Text style={styles.small}>{fr.showcase.publicRule}</Text>
     </View>
   );
 }
@@ -460,6 +494,8 @@ function Door({ name, children }: { name: string; children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+  showcases: { gap: spacing(6) },
+  showcase: { gap: spacing(1.5) },
   pressed: { opacity: 0.85 },
   // Le mur.
   front: { gap: spacing(4) },

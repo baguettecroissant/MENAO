@@ -25,6 +25,13 @@ Deno.serve(async (req) => {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  // Photos de ses chantiers montrées par son artisan (F-490) : relevées avant l'effacement, qui coupe
+  // le lien avec lui.
+  const { data: shown } = await adminClient()
+    .from("chantier_showcases")
+    .select("id, public_before, public_after, chantiers!inner(particulier_id)")
+    .eq("chantiers.particulier_id", userId)
+    .eq("status", "publiee");
   const { data, error } = await asAdmin.rpc("admin_erase_account", { p_user_id: userId });
   if (error) {
     if (error.code === "42501") return json({ status: "forbidden" }, 403);
@@ -38,6 +45,17 @@ Deno.serve(async (req) => {
   const byBucket = new Map<string, string[]>();
   for (const file of erased.files ?? []) {
     byBucket.set(file.bucket, [...(byBucket.get(file.bucket) ?? []), file.name]);
+  }
+  if (shown && shown.length > 0) {
+    const paths = shown.flatMap((s) => [s.public_before, s.public_after]).filter(Boolean);
+    byBucket.set("portfolio", [...(byBucket.get("portfolio") ?? []), ...(paths as string[])]);
+    await adminClient()
+      .from("chantier_showcases")
+      .update({ status: "retiree", published_at: null, public_before: null, public_after: null })
+      .in(
+        "id",
+        shown.map((s) => s.id),
+      );
   }
   const storage = adminClient().storage;
   let leftovers = 0;

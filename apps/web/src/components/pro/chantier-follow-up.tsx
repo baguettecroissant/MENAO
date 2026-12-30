@@ -5,6 +5,7 @@ import {
   DEFAULT_CHANTIER_START_TIME,
   artisanStage,
   canDeclareFinished,
+  canShowcase,
   isJournalOpen,
   paymentProgress,
   type ChantierRights,
@@ -88,6 +89,7 @@ import {
 } from "./request-blocks";
 import { ClientChantierCard } from "./clients/client-chantier-card";
 import { ReviewSection, type ChantierReview } from "./review-section";
+import { ShowcaseFold } from "./showcase-fold";
 import { SheetChip, SheetColumns, SheetPage, sheetCard } from "./sheet";
 
 const t = fr.chantier;
@@ -765,6 +767,14 @@ export function ArtisanFollowUpView({
               <Fold icon={Users} title={fr.pro.chantierTeam.title} detail={team.names} brief>
                 {team.form}
               </Fold>
+            )}
+            {!example && rights.money && canShowcase(status) && (
+              <ShowcaseFold
+                chantierId={id}
+                chantierTitle={c.chantier.title}
+                client={c.client.first_name}
+                declares={mine}
+              />
             )}
             {!example && <ChantierQuestionsFold chantierId={id} />}
             <ChantierNotesFold

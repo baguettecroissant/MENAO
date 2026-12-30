@@ -3,6 +3,7 @@ import {
   LIFT_MESSAGE_MAX_LENGTH,
   canAmend,
   canDeclareFinished,
+  canShowcase,
   isJournalOpen,
   settleableKinds,
   type ChantierRights,
@@ -70,6 +71,7 @@ import {
 import { ReviewCard } from "@/components/pro/review-card";
 import { ReceptionButton, SettlementButton } from "@/components/pro/settlement-sheet";
 import { SheetCard } from "@/components/pro/sheet-kit";
+import { showcaseLine } from "@/components/pro/showcase-line";
 import { StartDateForm } from "@/components/pro/start-date-form";
 import { useChantierQuestions } from "@/lib/chantier-questions";
 import { fr } from "@/i18n/fr";
@@ -82,6 +84,7 @@ import {
   formatEuros,
   formatTime,
 } from "@/lib/format";
+import { useShowcaseBox } from "@/lib/showcase";
 import {
   declareChantierFinished,
   signalReservesLifted,
@@ -149,6 +152,10 @@ export function FollowUpView({
   const amendments = useChantierAmendments(id, rights.decisions && !example);
   const [team, setTeam] = useChantierTeam(id, rights.assign && !example);
   const questions = useChantierQuestions(id, !example);
+  const [showcase, reloadShowcase] = useShowcaseBox(
+    id,
+    !example && rights.money && canShowcase(status),
+  );
   const upload = usePhotoUpload({ chantierId: id, onAdded: changed, toasts: true });
   useOpenPhotoOnce(openPhoto && open && !example, upload.add);
   const photo = {
@@ -603,6 +610,11 @@ export function FollowUpView({
           />
         ) : null}
         {teamLine(id, team, setTeam)}
+        {showcaseLine(
+          { id, title: c.chantier.title, client: c.client.first_name, declares: mine },
+          showcase,
+          reloadShowcase,
+        )}
         {questionsLine(questions)}
         {notesLine(c, example)}
         {/* Chef d'équipe ou ouvrier : ticket envoyé au patron, sans aucun montant (F-302). */}
