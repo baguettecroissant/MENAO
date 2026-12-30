@@ -12,6 +12,8 @@ insert into auth.users (id, email, is_anonymous, email_confirmed_at, raw_app_met
 insert into public.artisans (id, user_id, status, raison_sociale, zone_mode, assujetti_tva) values
   ('e3061000-0000-4000-8000-000000000001', 'e3060000-0000-4000-8000-000000000001', 'valide', 'CLIENT 306', 'communes', true),
   ('e3061000-0000-4000-8000-000000000002', 'e3060000-0000-4000-8000-000000000002', 'valide', 'AUTRE 306', 'communes', true);
+insert into public.subscriptions (artisan_id, plan_code, stripe_customer_id, stripe_subscription_id, status) values
+  ('e3061000-0000-4000-8000-000000000001', 'premium', 'cus_e306a', 'sub_e306a', 'active');
 insert into public.artisan_members (artisan_id, user_id, role, invited_by) values
   ('e3061000-0000-4000-8000-000000000001', 'e3060000-0000-4000-8000-000000000003', 'ouvrier', 'e3060000-0000-4000-8000-000000000001');
 insert into public.projects (id, user_id, trade_code, description) values
@@ -50,6 +52,11 @@ select pg_temp.connecter('e3060000-0000-4000-8000-000000000004', 'particulier');
 set local role authenticated;
 select is(public.chantier_assistant('e3064000-0000-4000-8000-000000000001') ->> 'entreprise', 'CLIENT 306', 'au nom de l''entreprise');
 select is(public.chantier_question_start('e3064000-0000-4000-8000-000000000001'), 'ok', 'il peut demander');
+reset role;
+update public.subscriptions set status = 'canceled' where artisan_id = 'e3061000-0000-4000-8000-000000000001';
+select is(public.chantier_question_start('e3064000-0000-4000-8000-000000000001'), 'ferme', 'abonnement fini : elle s''arrête');
+update public.subscriptions set status = 'active' where artisan_id = 'e3061000-0000-4000-8000-000000000001';
+set local role authenticated;
 select throws_ok($$ select public.chantier_question_save('e3064000-0000-4000-8000-000000000001', 'e3060000-0000-4000-8000-000000000004', 'Quand ?', 'Demain') $$,
   '42501', null, 'personne n''écrit une réponse à sa place');
 select throws_ok($$ insert into public.chantier_questions (chantier_id, artisan_id, user_id, question)

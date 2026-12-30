@@ -109,6 +109,11 @@ select is(app.outdoor_risks('Ravalement', 'peintre'), array['pluie', 'vent', 'ge
 select is(app.outdoor_risks('Dalle de terrasse', 'macon'), array['pluie', 'gel'], 'du béton');
 select is(app.outdoor_risks('Peinture du salon', 'peintre'), null, 'à l''intérieur : rien');
 select is(app.outdoor_risks('Salle de bain complète', 'plombier'), null, 'ni la salle de bain');
+select is(app.outdoor_risks('Sol en béton ciré', 'macon'), null, 'le béton ciré est dedans');
+select is(app.outdoor_risks('Façades de cuisine', 'menuisier'), null, 'des façades de meubles aussi');
+select is(app.outdoor_risks('Enduit de lissage et peinture', 'peintre'), null, 'un enduit avant peinture');
+select is(app.outdoor_risks('Enduit monocouche', 'macon'), array['pluie', 'vent', 'gel'], 'un enduit de façade');
+select is(app.outdoor_risks('Création d''une douche, dalle béton', 'plombier'), null, 'une dalle sous la douche');
 select is(app.outdoor_risks('Restauration d''une porte', 'menuisier'), null, 'un mot qui ressemble ne compte pas');
 select is(app.outdoor_risks('Pose de volets roulants', 'menuisier'), array['pluie', 'vent'], 'des volets');
 select is(app.chantier_station('e3054000-0000-4000-8000-000000000001'), '07690', 'Nice : sa station');
@@ -122,6 +127,15 @@ select is(app.weather_said(app.weather_threats('e3051000-0000-4000-8000-00000000
 select cmp_ok(app.assistant_weather_sweep(now()), '>=', 1, 'elle prépare');
 select is(app.assistant_weather_sweep(now()), 0, 'une seule fois');
 select is((select geste from public.assistant_preparations where source = 'meteo:e3054000-0000-4000-8000-000000000001:' || (select auj + 1 from j)), 'meteo', 'un avis météo');
+select matches(app.assistant_weather_said('e3051000-0000-4000-8000-000000000001', 'matin', (((select auj + 1 from j) + time '07:00') at time zone 'Europe/Paris')), '^Météo, aujourd''hui :', 'le jour est dit');
+update public.assistant_preparations set statut = 'prete', view = '{"titre":"Hier"}' where source like 'meteo:e3054%';
+select is(app.assistant_weather_sweep(now()), 0, 'relevé suivant : pas un second avis');
+select is((select statut from public.assistant_preparations where source like 'meteo:e3054%'), 'a_preparer', 'mais il est refait');
+update public.assistant_preparations set statut = 'ecartee' where source like 'meteo:e3054%';
+select is(app.assistant_weather_sweep(now()), 0, 'écarté : elle n''insiste pas');
+update public.assistant_preparations set statut = 'perimee' where source like 'meteo:e3054%';
+select is(app.assistant_weather_sweep(now()), 1, 'le mauvais temps revient : elle prévient de nouveau');
+delete from public.assistant_preparations where source like 'meteo:e3054%' and statut = 'perimee';
 select is(jsonb_array_length(app.assistant_watch_context((select p from public.assistant_preparations p where p.source like 'meteo:e3054000-0000-4000-8000-000000000001:%')) #> '{faits,jours}'), 8, 'les jours autour, pour décaler');
 update public.weather_days set risques = '{}' where station = '07690';
 select is(app.assistant_watch_good((select p from public.assistant_preparations p where p.source like 'meteo:e3054000-0000-4000-8000-000000000001:%'), now()), false, 'le beau temps revient : l''avis tombe');
@@ -135,7 +149,15 @@ select throws_ok($$ select public.weather_store('07690', '[]') $$, '42501', null
 reset role;
 
 -- 6. Les points du matin partent toujours.
-select lives_ok($$ select app.send_assistant_briefs((((now() at time zone 'Europe/Paris')::date + 1) + time '07:30') at time zone 'Europe/Paris') $$, 'matin');
+insert into public.team_instructions (artisan_id, user_id, author_id, body, due_on, notify_at) values
+  ('e3051000-0000-4000-8000-000000000001', 'e3050000-0000-4000-8000-000000000003', 'e3050000-0000-4000-8000-000000000001', 'Passer voir le toit', (select auj from j), now() + interval '9 hours'),
+  ('e3051000-0000-4000-8000-000000000001', 'e3050000-0000-4000-8000-000000000005', 'e3050000-0000-4000-8000-000000000001', 'Ranger le camion', (select auj from j), now() + interval '9 hours');
+-- Le premier jour qui n'est pas un dimanche.
+create temp table m as select auj + case when extract(isodow from auj + 1) = 7 then 2 else 1 end as jour from j;
+select cmp_ok(app.send_assistant_briefs((select (jour + time '07:00') at time zone 'Europe/Paris' from m)), '>=', 3, 'matin');
+select isnt((select notify_at from public.team_instructions where body = 'Passer voir le toit'), null, 'la consigne du chef sonnera');
+select is((select notify_at from public.team_instructions where body = 'Ranger le camion'), null, 'celle de l''ouvrier est dans son point');
+delete from public.team_instructions where body in ('Passer voir le toit', 'Ranger le camion');
 select lives_ok($$ select app.send_assistant_briefs((((now() at time zone 'Europe/Paris')::date + 1) + time '18:30') at time zone 'Europe/Paris') $$, 'soir');
 
 -- 7. Membre retiré : ses consignes partent.

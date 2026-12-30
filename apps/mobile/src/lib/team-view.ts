@@ -4,7 +4,6 @@ import {
   parisDateTime,
   parisToday,
   type TeamDay,
-  type TeamInstruction,
   type WeatherDay,
 } from "@menao/core";
 
@@ -52,15 +51,3 @@ export const instructionPeople = (days: readonly TeamDay[]): InstructionPerson[]
         ),
       ].map(([id, title]) => ({ id, title })),
     }));
-
-/** Même ordre qu'à l'ouverture du mot à laisser : la ligne ne file pas sous le clavier. */
-export function inOrder<T extends Pick<TeamInstruction, "id">>(
-  items: readonly T[],
-  ids: readonly string[],
-): T[] {
-  const rank = (item: T) => {
-    const at = ids.indexOf(item.id);
-    return at < 0 ? ids.length : at;
-  };
-  return [...items].sort((a, b) => rank(a) - rank(b));
-}

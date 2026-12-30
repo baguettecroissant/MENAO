@@ -101,6 +101,8 @@ export type AgentBook = AgentMoneyBook &
     memoire: Map<string, AgentNote>;
     /** Équipe de l'entreprise, hors patron. */
     equipe: Map<string, string>;
+    /** Chefs d'équipe : ils voient tous les chantiers. */
+    chefs: Set<string>;
     consignes: Map<string, { text: string; name: string; done: boolean }>;
     /** Paiements en attente : chantier et tranche. */
     /** Photos, images de vidéo et documents joints à la discussion (F-466). */
@@ -120,6 +122,7 @@ export const emptyAgentBook = (): AgentBook => ({
   rappels: new Map(),
   memoire: new Map(),
   equipe: new Map(),
+  chefs: new Set(),
   consignes: new Map(),
   fichiers: new Map(),
   impayes: [],
@@ -1251,7 +1254,7 @@ export function prepareAgentActions(
       case "donner_consigne": {
         const { id, it: name } = find("equipier", "personne", book.equipe);
         const c = typeof input.chantier === "string" && input.chantier ? site() : null;
-        if (c?.team && !c.team.includes(id)) {
+        if (c?.team && !c.team.includes(id) && !book.chefs.has(id)) {
           refuse(`${name} n'est pas sur ce chantier : propose d'abord affecter_equipe`);
         }
         const body = needText(input, "texte", INSTRUCTION_MAX);

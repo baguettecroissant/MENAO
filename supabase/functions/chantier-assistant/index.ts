@@ -33,6 +33,16 @@ const quantity = (line: Row) => {
     : `${(milli / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 3 })} ${UNITS[unit] ?? unit}`;
 };
 
+/** Lignes du devis ; celles « en option » ne sont pas dans son prix (lot 111). */
+const quoteLines = (lines: unknown, option: boolean) =>
+  (Array.isArray(lines) ? lines : []).flatMap((l) => {
+    const line = row(l);
+    const title = s(line.designation);
+    return title && (line.is_option === true) === option
+      ? [{ title, detail: s(line.description), quantity: quantity(line) }]
+      : [];
+  });
+
 Deno.serve(
   withCors(async (req) => {
     if (req.method !== "POST") return new Response(null, { status: 405 });
@@ -95,6 +105,14 @@ Deno.serve(
         mine.from("receptions").select("reserves").eq("chantier_id", id).maybeSingle(),
         mine.rpc("chantier_assistant", { p_chantier_id: id }),
       ]);
+    // Une lecture ratée ne devient jamais un fait (« aucun jour posé ») : mieux vaut réessayer.
+    const failed = [chantier, updates, quotes, days, amendments, money, reception, assistant].find(
+      (r) => r.error,
+    );
+    if (failed) {
+      console.error("chantier-assistant : lecture", failed.error?.code ?? "?");
+      return json({ status: "unavailable" }, 503);
+    }
     const c = row((chantier.data as unknown[] | null)?.[0]);
     const status = CHANTIER_STATUSES.find((x) => x === c.status);
     const who = parseClientAssistant(assistant.data);
@@ -126,13 +144,8 @@ Deno.serve(
             validUntil: s(quote.valid_until),
             durationDays: n(terms.duration_days),
             totalTtcCents: n(quote.total_ttc_cents) ?? 0,
-            lines: (Array.isArray(document.lines) ? document.lines : []).flatMap((l) => {
-              const line = row(l);
-              const title = s(line.designation);
-              return title
-                ? [{ title, detail: s(line.description), quantity: quantity(line) }]
-                : [];
-            }),
+            lines: quoteLines(document.lines, false),
+            options: quoteLines(document.lines, true),
             note: s(document.note),
           }
         : null,

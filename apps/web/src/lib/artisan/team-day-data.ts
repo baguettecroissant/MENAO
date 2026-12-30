@@ -15,24 +15,35 @@ export const siteInstructionsKey = (chantierId: string) =>
   [...PRO_KEY, "equipe", "consignes", chantierId] as const;
 export const weatherKey = [...PRO_KEY, "meteo"] as const;
 
+/** Fonction pas encore dans la base : rien à montrer. Toute autre panne garde ce qui est à l'écran. */
+const read = ({
+  data,
+  error,
+}: {
+  data: unknown;
+  error: { code?: string; message: string } | null;
+}) => {
+  if (error && error.code !== "PGRST202") throw new Error(error.message);
+  return error ? null : data;
+};
+
 /** Aujourd'hui et demain ; `null` : base pas encore à jour. */
 export async function fetchTeamDays(supabase: AgendaClient): Promise<TeamDay[] | null> {
-  const { data } = await supabase.rpc("my_team_days", { p_days: 2 });
-  return parseTeamDays(data);
+  return parseTeamDays(read(await supabase.rpc("my_team_days", { p_days: 2 })));
 }
 
 export async function fetchSiteInstructions(
   supabase: AgendaClient,
   chantierId: string,
 ): Promise<SiteInstruction[]> {
-  const { data } = await supabase.rpc("chantier_instructions", { p_chantier_id: chantierId });
-  return parseSiteInstructions(data);
+  return parseSiteInstructions(
+    read(await supabase.rpc("chantier_instructions", { p_chantier_id: chantierId })),
+  );
 }
 
 /** Neuf jours de prévisions autour de l'entreprise. */
 export async function fetchWeather(supabase: AgendaClient): Promise<WeatherDay[]> {
-  const { data } = await supabase.rpc("my_weather");
-  return parseWeatherDays(data);
+  return parseWeatherDays(read(await supabase.rpc("my_weather")));
 }
 
 /** Nos refus sont en français ; tout autre message technique reste tu. */

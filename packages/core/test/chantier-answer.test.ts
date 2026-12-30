@@ -30,6 +30,7 @@ const base: ClientChantierInput = {
       { title: "Dépose de la baignoire", detail: null, quantity: "1 forfait" },
       { title: "Faïence murale", detail: "Pose collée", quantity: "12 m²" },
     ],
+    options: [{ title: "Sèche-serviettes", detail: null, quantity: "1 unité" }],
     note: null,
   },
   amendments: [{ number: 1, status: "envoye", totalTtcCents: 33000 }],
@@ -44,7 +45,10 @@ describe("faits montrés à l'assistante", () => {
     expect(facts).toContain("Travaux commencés : vendredi 25 décembre.");
     expect(facts).toContain("jeudi 31 décembre, mardi 5 janvier.");
     expect(facts).toContain("Dernier jour prévu : mardi 5 janvier.");
+    expect(facts).toContain("Aucuns travaux posés à l'agenda : mercredi 30 décembre, vendredi 1");
     expect(facts).toContain("- Faïence murale (12 m²) : Pose collée");
+    expect(facts).toContain("PAS compris dans le devis ni dans son prix :\n- Sèche-serviettes");
+    expect(facts.indexOf("Sèche-serviettes")).toBeGreaterThan(facts.indexOf("PAS compris"));
     expect(facts).toContain("Avenant 1");
     expect(facts).toContain("Receveur posé. Joints demain.");
     expect(facts).toContain("Photos dans le suivi : 2, la dernière mardi 29 décembre.");
@@ -62,6 +66,27 @@ describe("réponse vérifiée", () => {
   it("laisse passer ce qui est dans les faits", () => {
     expect(say("Le devis est de 5 702,40 € TTC et comprend 12 m² de faïence.")).toContain("12 m²");
     expect(say("L'équipe revient jeudi 31 décembre, puis mardi 5 janvier.")).toBeTruthy();
+  });
+  it("refuse un jour sans sa date, et un nombre qui change d'unité", () => {
+    expect(say("L'équipe revient lundi matin.")).toBeNull();
+    expect(say("L'équipe revient demain.")).toBeNull();
+    expect(say("L’équipe passe aujourd’hui.")).toBeNull();
+    expect(say("Ce sera la semaine prochaine.")).toBeNull();
+    expect(say("Il reste 5 jours de travaux.")).toBeNull();
+    expect(say("Il reste deux semaines de travaux.")).toBeNull();
+    expect(say("Le devis comprend 10 m² de faïence.")).toBeNull();
+    expect(say("Encore une semaine de travaux.")).toBeNull();
+  });
+  it("accepte les nombres en lettres, l'année et ce qui se vérifie", () => {
+    expect(say("Il reste deux jours de travaux, jusqu'au mardi 5 janvier 2027.")).toBeTruthy();
+    expect(say("La durée annoncée est de dix jours.")).toBeTruthy();
+    expect(say("Rien n'est à payer aujourd'hui.")).toBeTruthy();
+    expect(say("L'équipe n'est pas prévue aujourd'hui.")).toBeTruthy();
+    expect(say("L'équipe arrive en général vers 8 h.")).toBeTruthy();
+    const here = clientChantierFacts({ ...base, workDays: ["2026-12-30T07:00:00Z"] }, NOW);
+    expect(
+      checkedChantierAnswer({ sait: true, reponse: "L'équipe est attendue aujourd'hui." }, here),
+    ).toBeTruthy();
   });
   it("refuse un chiffre, un lien ou une promesse qui n'y est pas", () => {
     expect(say("Ce sera fini le 12 janvier.")).toBeNull();
@@ -99,5 +124,8 @@ describe("page du client", () => {
     expect(chantierSuggestions("devis_envoye")).toContain("compris");
     expect(chantierSuggestions("en_cours")[0]).toBe("fin");
     expect(chantierSuggestions("receptionne")).toContain("reste");
+    expect(chantierSuggestions("rdv_planifie")).toEqual(["suite"]);
+    expect(chantierSuggestions("cloture")).toEqual(["compris"]);
+    expect(chantierSuggestions("annule")).toEqual([]);
   });
 });

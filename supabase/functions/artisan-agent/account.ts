@@ -633,6 +633,7 @@ export async function loadAccount(input: {
         c.phone = s(raw.client?.phone) ?? c.phone;
         const crew = parseChantierTeam(team.data);
         for (const m of crew) {
+          if (m.role === "chef") book.chefs.add(m.userId);
           book.equipe.set(
             m.userId,
             [m.firstName, m.lastName].filter(Boolean).join(" ") || "Membre sans nom",
@@ -1103,6 +1104,7 @@ export async function loadAccount(input: {
         if (!days) return { result: "équipe illisible pour le moment", step: null, failed: true };
         for (const m of days.flatMap((d) => d.members)) {
           if (!m.me) book.equipe.set(m.userId, memberName(m));
+          if (m.role === "chef") book.chefs.add(m.userId);
           for (const i of m.instructions) {
             book.consignes.set(i.id, {
               text: i.text,

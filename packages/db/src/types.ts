@@ -13853,18 +13853,10 @@ export type Database = {
       chantier_money_summary: { Args: { p_chantier_id: string }; Returns: Json };
       chantier_question_forward: { Args: { p_id: string }; Returns: undefined };
       chantier_question_save: {
-        Args: {
-          p_chantier_id: string;
-          p_question: string;
-          p_reponse: string;
-          p_user: string;
-        };
+        Args: { p_chantier_id: string; p_question: string; p_reponse: string; p_user: string };
         Returns: string;
       };
-      chantier_question_start: {
-        Args: { p_chantier_id: string };
-        Returns: string;
-      };
+      chantier_question_start: { Args: { p_chantier_id: string }; Returns: string };
       chantier_team: { Args: { p_chantier_id: string }; Returns: Json };
       chantier_update_authors: { Args: { p_chantier_id: string }; Returns: Json };
       choose_conversation_slot: {

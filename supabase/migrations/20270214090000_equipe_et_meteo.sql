@@ -146,13 +146,14 @@ $$;
 create function app.outdoor_risks(p_title text, p_trade text) returns text[]
 language sql immutable set search_path = '' as $$
   select case
-    when p_title ~* '(int[ée]rieur|salle de bain|salle d.eau|cuisine|chambre|salon|cloison|plafond)'
-      and p_title !~* '(ext[ée]rieur|terrasse|fa[çc]ade|toit|jardin|piscine)' then null
+    when p_title ~* 'fa[çc]ades? (de |des |du )?(la )?(cuisine|placard|meuble|tiroir)|b[ée]ton cir[ée]' and p_title !~* '(ext[ée]rieur|terrasse|piscine)' then null
+    when p_title ~* '(int[ée]rieur|salle|\mbains?\M|\msdb\M|\mwc\M|toilettes|douche|baignoire|cuisine|chambre|salon|s[ée]jour|couloir|escalier|combles|cloison|placo|plafond|parquet|lissage|papier peint|chauffe.eau|radiateur)'
+      and p_title !~* '(ext[ée]rieur|terrasse|fa[çc]ade|toit|jardin|piscine|portail|cl[ôo]ture|solaire|photovolta)' then null
     when p_title ~* '(toit|couverture|tuile|goutti[èe]re|zingu|charpente|chemin[ée]e ext|panneaux? solaire|photovolta)'
       or p_trade in ('couvreur', 'charpentier', 'etancheur') then array['pluie', 'vent']
-    when p_title ~* '(fa[çc]ade|ravalement|enduit|cr[ée]pi|isolation (thermique )?(par l.)?ext)' or p_trade = 'facadier'
+    when p_title ~* '(fa[çc]ade|ravalement|enduit (de |[àa] la )?(chaux|monocouche|gratt|taloch|ext)|cr[ée]pi|isolation (thermique )?(par l.)?ext)' or p_trade = 'facadier'
       then array['pluie', 'vent', 'gel']
-    when p_title ~* '(terrasse|dalle|b[ée]ton|muret|mur de cl[ôo]ture|cl[ôo]ture|all[ée]e|piscine|terrassement|tranch[ée]e|fondation|ext[ée]rieur)' or p_trade = 'terrassier'
+    when p_title ~* '(terrasse|\mdalle|b[ée]ton|muret|cl[ôo]ture|\mall[ée]e|piscine|terrassement|tranch[ée]e|fondation|ext[ée]rieur)' or p_trade = 'terrassier'
       then array['pluie', 'gel']
     when p_title ~* '\m(jardin|haie|[ée]lagage|arbre|pelouse|gazon|portail|pergola|store|abri|volet)' or p_trade = 'paysagiste'
       then array['pluie', 'vent']
@@ -628,8 +629,9 @@ begin
       from jsonb_array_elements(v_brief -> 'cartes') with ordinality x (c, n);
       perform app.assistant_notify(r.user_id, jsonb_build_object('moment', v_moment,
         'texte', left(v_brief ->> 'court', 180)));
-      -- Dites dans le point du matin : elles ne sonnent pas une seconde fois.
-      if v_moment = 'matin' then
+      -- Un ouvrier les lit dans son point du matin : elles ne sonnent pas une seconde fois. Un chef,
+      -- lui, a le point de l'entreprise : sa consigne sonne à part.
+      if r.ouvrier and v_moment = 'matin' then
         update public.team_instructions i set notify_at = null
         where i.user_id = r.user_id and i.due_on <= v_local::date and i.notify_at is not null;
       end if;
@@ -660,7 +662,7 @@ create function app.assistant_weather_said(p_artisan uuid, p_moment text, p_now 
 language sql stable security definer set search_path = '' as $$
   with jour as (select case when p_moment = 'matin' then x.d when extract(isodow from x.d) = 6 then x.d + 2 else x.d + 1 end as d,
     x.d as auj from (select (p_now at time zone 'Europe/Paris')::date as d) x)
-  select 'Météo :' || string_agg(E'\n- ' || (t ->> 'titre') || ' : ' || app.weather_said(t), '' order by n)
+  select 'Météo, ' || lower(app.team_day_said(min(jour.d), min(jour.auj))) || ' :' || string_agg(E'\n- ' || (t ->> 'titre') || ' : ' || app.weather_said(t), '' order by n)
   from jour, jsonb_array_elements(app.weather_threats(p_artisan, jour.d, jour.d)) with ordinality q (t, n)
 $$;
 
@@ -724,12 +726,14 @@ begin
 end;
 $do$;
 
--- Un avis par chantier et par jour menacé, dans les quatre jours qui viennent. Appelée après chaque relevé.
+-- Un avis par chantier, sur le premier jour menacé des quatre qui viennent. Après chaque relevé, l'avis
+-- encore ouvert est refait avec les nouvelles prévisions ; écarté, il ne revient pas pour ce mauvais temps.
 create function app.assistant_weather_sweep(p_now timestamptz default now()) returns integer
 language plpgsql security definer set search_path = '' as $$
 declare
   v_today date := (p_now at time zone 'Europe/Paris')::date;
   v_count integer := 0;
+  v_open uuid;
   r record;
 begin
   for r in
@@ -738,8 +742,14 @@ begin
     where a.status = 'valide' and app.assistant_prepares(a.id)
     group by a.id, (t.j ->> 'chantier_id')::uuid
   loop
-    if not exists (select 1 from public.assistant_preparations p where p.artisan_id = r.id
-      and p.source = 'meteo:' || r.chantier || ':' || r.jour) then
+    select p.id into v_open from public.assistant_preparations p where p.artisan_id = r.id and p.geste = 'meteo'
+      and p.chantier_id = r.chantier and p.statut in ('a_preparer', 'en_cours', 'prete') limit 1;
+    if found then
+      update public.assistant_preparations p set statut = 'a_preparer', attempts = 0, preparer_a = p_now,
+        source = 'meteo:' || r.chantier || ':' || r.jour
+      where p.id = v_open and p.statut = 'prete';
+    elsif not exists (select 1 from public.assistant_preparations p where p.artisan_id = r.id and p.geste = 'meteo'
+      and p.chantier_id = r.chantier and p.statut <> 'perimee' and p.created_at > p_now - interval '4 days') then
       perform app.assistant_prepare(r.id, 'meteo', 'meteo:' || r.chantier || ':' || r.jour, p_now, null, r.chantier);
       v_count := v_count + 1;
     end if;

@@ -1,4 +1,10 @@
-import { frenchSpacing, INSTRUCTION_NOTE_MAX, parisToday, type TeamInstruction } from "@menao/core";
+import {
+  frenchSpacing,
+  inOrder,
+  INSTRUCTION_NOTE_MAX,
+  parisToday,
+  type TeamInstruction,
+} from "@menao/core";
 import { Check, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -8,7 +14,6 @@ import { fr } from "@/i18n/fr";
 import { formatDayMonthAbbr } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
 import { checkInstruction, removeInstruction } from "@/lib/team-day";
-import { inOrder } from "@/lib/team-view";
 import { theme } from "@/ui/theme";
 
 const t = fr.proLive.team;

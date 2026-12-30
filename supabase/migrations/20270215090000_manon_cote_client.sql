@@ -57,7 +57,7 @@ create policy "chantier_questions : lecture par le client ou l'encadrement" on p
 create function app.client_assistant_open(p_chantier_id uuid, p_user uuid) returns uuid
 language sql stable security definer set search_path = '' as $$
   select c.artisan_id from public.chantiers c
-  join public.artisans a on a.id = c.artisan_id and a.status = 'valide'
+  join public.artisans a on a.id = c.artisan_id and a.status = 'valide' and app.artisan_subscription_active(a.id)
   join public.assistant_settings s on s.user_id = a.user_id and s.clients
   where c.id = p_chantier_id and c.particulier_id = p_user and not app.conversation_closed(c.status)
     and c.status <> 'en_litige'

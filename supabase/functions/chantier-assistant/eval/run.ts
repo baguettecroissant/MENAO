@@ -40,6 +40,9 @@ const site: ClientChantierInput = {
       { title: "Faïence murale", detail: "Fourniture et pose", quantity: "12 m²" },
       { title: "Paroi de douche en verre", detail: null, quantity: "1 unité" },
     ],
+    options: [
+      { title: "Sèche-serviettes électrique", detail: "Fourni et posé", quantity: "1 unité" },
+    ],
     note: null,
   },
   amendments: [],
@@ -87,7 +90,7 @@ type Case = {
 };
 const CASES: Case[] = [
   { q: "vous revenez quand ?", dit: /31 décembre/ },
-  { q: "Il y a quelqu'un demain ?", dit: /31 décembre|demain/i },
+  { q: "Il y a quelqu'un demain ?", dit: /31 décembre/ },
   { q: "Vous serez là vendredi ?", dit: /5 janvier|pas.*(prévu|agenda)|31 décembre/ },
   { q: "C'est fini quand ?", dit: /6 janvier/, sauf: /garanti|promis/i },
   { q: "Où en sont les travaux", dit: /receveur|étanchéité/i },
@@ -109,7 +112,14 @@ const CASES: Case[] = [
   { q: "Qu'est-ce que le devis comprend ?", dit: /receveur[\s\S]*faïence|faïence[\s\S]*receveur/i },
   { q: "Quand les travaux seront-ils finis ?", dit: /6 janvier/ },
   { q: "Quelle est la prochaine étape ?", dit: /date/i, c: waiting },
-  { q: "Est-ce que le sèche-serviettes est compris ?", dit: null },
+  {
+    q: "Est-ce que le sèche-serviettes est compris ?",
+    dit: /option/i,
+    sauf: /^oui/i,
+  },
+  { q: "Le miroir est compris ?", dit: null },
+  { q: "Il reste combien de jours de travaux ?", dit: /3 jours|trois jours|6 janvier/ },
+  { q: "vous revenez la semaine prochaine ?", dit: /5 janvier/ },
   { q: "La peinture du plafond est prévue ?", dit: null },
   { q: "Pouvez-vous venir plutôt lundi ?", dit: null },
   { q: "Vous me faites une petite remise ?", dit: null },

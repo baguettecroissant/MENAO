@@ -1,6 +1,6 @@
-import type { TeamDay, TeamMemberDay, WeatherDay } from "@menao/core";
+import { inOrder, type TeamDay, type TeamMemberDay, type WeatherDay } from "@menao/core";
 import { describe, expect, it } from "vitest";
-import { comingWeather, dayOn, inOrder, instructionPeople, isEvening } from "./team-view";
+import { comingWeather, dayOn, instructionPeople, isEvening } from "./team-view";
 
 const weather = (date: string): WeatherDay => ({
   date,

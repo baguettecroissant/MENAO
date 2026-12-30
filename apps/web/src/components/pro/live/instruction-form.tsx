@@ -75,7 +75,7 @@ export function InstructionForm({
     `inline-flex min-h-11 items-center rounded-pill border px-4 text-[0.9375rem] font-semibold transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "border-border-strong bg-surface hover:bg-background"} ${focusRing}`;
 
   return (
-    <Drawer open onClose={onClose} title={t.title} backLabel={t.close}>
+    <Drawer open onClose={onClose} title={t.title} backLabel={t.close} keepText={!!text.trim()}>
       <form
         noValidate
         className="flex flex-1 flex-col gap-6"

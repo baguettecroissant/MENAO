@@ -1,6 +1,12 @@
 "use client";
 
-import { frenchSpacing, INSTRUCTION_NOTE_MAX, parisToday, type TeamInstruction } from "@menao/core";
+import {
+  frenchSpacing,
+  inOrder,
+  INSTRUCTION_NOTE_MAX,
+  parisToday,
+  type TeamInstruction,
+} from "@menao/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -37,10 +43,12 @@ export function InstructionList({
   const [supabase] = useState(createClient);
   const queryClient = useQueryClient();
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
-  const [noting, setNoting] = useState<string | null>(null);
+  /** Mot à laisser sur cette consigne ; l'ordre des lignes, gardé le temps de l'écrire. */
+  const [noting, setNoting] = useState<{ id: string; order: string[] } | null>(null);
   const [note, setNote] = useState("");
   const [failed, setFailed] = useState(false);
   const today = parisToday();
+  const shown = noting ? inOrder(items, noting.order) : items;
   const refresh = () => queryClient.invalidateQueries({ queryKey: [...PRO_KEY, "equipe"] });
 
   const act = async (work: () => Promise<boolean>) => {
@@ -53,7 +61,7 @@ export function InstructionList({
   const tick = async (item: TeamInstruction, done: boolean) => {
     setTicked((x) => ({ ...x, [item.id]: done }));
     if (done && big) {
-      setNoting(item.id);
+      setNoting({ id: item.id, order: shown.map((i) => i.id) });
       setNote("");
     }
     await act(() => checkInstruction(supabase, item.id, done));
@@ -63,7 +71,7 @@ export function InstructionList({
   return (
     <>
       <ul className="flex flex-col">
-        {items.map((item) => {
+        {shown.map((item) => {
           const done = ticked[item.id] ?? item.doneAt !== null;
           const late = !done && item.dueOn < today;
           const name = who?.(item);
@@ -125,14 +133,14 @@ export function InstructionList({
                   </button>
                 )}
               </div>
-              {noting === item.id && done && !item.note && (
+              {noting?.id === item.id && done && !item.note && (
                 <form
                   className="mb-3 ml-11.5 flex gap-2"
                   onSubmit={(event) => {
                     event.preventDefault();
                     if (!note.trim()) return setNoting(null);
                     void act(() => checkInstruction(supabase, item.id, true, note.trim())).then(
-                      (ok) => ok && setNoting(null),
+                      (ok) => ok && setNoting((now) => (now?.id === item.id ? null : now)),
                     );
                   }}
                 >

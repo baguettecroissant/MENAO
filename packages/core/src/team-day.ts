@@ -175,3 +175,15 @@ export function agentTeamText(
     )
     .join("\n");
 }
+
+/** Même ordre qu'à l'ouverture du mot à laisser : la ligne ne file pas sous le clavier. */
+export function inOrder<T extends Pick<TeamInstruction, "id">>(
+  items: readonly T[],
+  ids: readonly string[],
+): T[] {
+  const rank = (item: T) => {
+    const at = ids.indexOf(item.id);
+    return at < 0 ? ids.length : at;
+  };
+  return [...items].sort((a, b) => rank(a) - rank(b));
+}

@@ -3,7 +3,7 @@
  * voit déjà dans son espace, et aucun chiffre ne sort s'il n'est pas dans ces faits : un doute se
  * transmet à l'artisan, dans la conversation.
  */
-import { parisDateTime } from "./agenda";
+import { addDays, parisDateTime } from "./agenda";
 import { agentEuros } from "./agent-quote";
 import { chantierPayments, parseChantierMoneySummary } from "./chantier-payments";
 import type { ChantierStatus } from "./chantier-state";
@@ -34,6 +34,8 @@ const STATUS_SAID: Record<ChantierStatus, string> = {
 
 /** Ce qui vient ensuite, comme l'espace du client le montre. */
 const NEXT_SAID: Partial<Record<ChantierStatus, string>> = {
+  demande_envoyee: "l'artisan répond à la demande et propose une visite",
+  rdv_planifie: "la visite a lieu, puis l'artisan prépare son devis",
   devis_envoye: "le client lit le devis dans son espace et le signe en ligne s'il lui convient",
   devis_en_revision: "l'artisan corrige le devis, le client reçoit la nouvelle version",
   devis_signe: "le paiement prévu à la signature s'il y en a un, puis la date des travaux",
@@ -69,6 +71,8 @@ export type ClientChantierInput = {
     durationDays: number | null;
     totalTtcCents: number;
     lines: readonly { title: string; detail: string | null; quantity: string | null }[];
+    /** Proposées en plus, hors du prix : jamais « comprises ». */
+    options: readonly { title: string; detail: string | null; quantity: string | null }[];
     note: string | null;
   } | null;
   amendments: readonly { number: number; status: string; totalTtcCents: number }[];
@@ -95,6 +99,9 @@ const cut = (text: string, max: number) => {
   return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
 };
 
+const lineSaid = (l: { title: string; detail: string | null; quantity: string | null }) =>
+  `- ${cut(l.title, 160)}${l.quantity ? ` (${l.quantity})` : ""}${l.detail ? ` : ${cut(l.detail, 240)}` : ""}`;
+
 /** Les faits, en texte simple : la seule chose que l'assistante connaisse du chantier. */
 export function clientChantierFacts(c: ClientChantierInput, now: Date): string {
   const { date: today, minutes: clock } = parisDateTime(now);
@@ -118,11 +125,19 @@ export function clientChantierFacts(c: ClientChantierInput, now: Date): string {
   if (days.length) {
     const first = c.workDays.map((w) => at(w)).sort((a, b) => a.minutes - b.minutes)[0];
     lines.push(
-      `Jours de travaux à venir dans l'agenda : ${days.slice(0, 15).map(day).join(", ")}.`,
+      `Jours de travaux à venir dans l'agenda (${days.length} jour${days.length > 1 ? "s" : ""}) : ${days.slice(0, 15).map(day).join(", ")}.`,
       `Dernier jour prévu : ${day(days.at(-1) ?? today)}. Arrivée en général vers ${minutesSaid(first?.minutes ?? 480)}.`,
     );
   } else if (["devis_signe", "acompte_paye", "planifie", "en_cours"].includes(c.status)) {
     lines.push("Aucun jour de travaux à venir n'est encore posé dans l'agenda.");
+  }
+  if (days.includes(today)) lines.push("L'équipe est attendue aujourd'hui.");
+  if (days.length) {
+    // « Vous passez vendredi ? » : dire non demande de savoir que rien n'y est posé.
+    const free = Array.from({ length: 8 }, (_, i) => addDays(today, i)).filter(
+      (d) => !days.includes(d),
+    );
+    if (free.length) lines.push(`Aucuns travaux posés à l'agenda : ${free.map(day).join(", ")}.`);
   }
   if (c.quote) {
     const q = c.quote;
@@ -135,12 +150,13 @@ export function clientChantierFacts(c: ClientChantierInput, now: Date): string {
           : ""
       }.`,
       "Ce que le devis comprend :",
-      ...q.lines
-        .slice(0, 80)
-        .map(
-          (l) =>
-            `- ${cut(l.title, 160)}${l.quantity ? ` (${l.quantity})` : ""}${l.detail ? ` : ${cut(l.detail, 240)}` : ""}`,
-        ),
+      ...q.lines.slice(0, 80).map(lineSaid),
+      ...(q.options.length
+        ? [
+            "En option, PAS compris dans le devis ni dans son prix :",
+            ...q.options.slice(0, 20).map(lineSaid),
+          ]
+        : []),
     );
     if (q.note) lines.push(`Note du devis : ${cut(q.note, 600)}`);
   }
@@ -192,23 +208,58 @@ const FOLD = /[\u0300-\u036f]/g;
 const plain = (s: string) => s.normalize("NFD").replace(FOLD, "").toLowerCase();
 const MONTHS =
   "janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre";
+const WEEKDAYS = "lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche";
+/** Unités reconnues, sans accent, et la même écriture pour chacune. */
+const UNITS: readonly (readonly [RegExp, string])[] = [
+  [/^(€|euros?)$/, "€"],
+  [/^(h|heures?)$/, "h"],
+  [/^(min|minutes?)$/, "min"],
+  [/^(m²|m2|metres? carres?)$/, "m²"],
+  [/^(m³|m3|metres? cubes?)$/, "m³"],
+  [/^(m|ml|metres?)$/, "m"],
+  [/^jours?$/, "jour"],
+  [/^semaines?$/, "semaine"],
+  [/^mois$/, "mois"],
+];
+const UNIT = `${MONTHS}|€|euros?|heures?|h|minutes?|min|m²|m2|m³|m3|metres? carres?|metres? cubes?|metres?|ml|m|cm|mm|kg|litres?|l|%|jours?|semaines?|mois`;
 const FIGURE = new RegExp(
-  `(?:(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) (?:le )?)?(\\d+(?:[.,]\\d+)?)(?:er)?\\s*(${MONTHS}|€|euros?|h(?![a-z])|heures?|%)?`,
+  `(?:(${WEEKDAYS}) (?:le )?)?(\\d+(?:[.,]\\d+)?)(?:er)?(?: ?(${UNIT})(?![a-z0-9]))?`,
   "g",
 );
+const WORDS =
+  "deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize".split(
+    " ",
+  );
+const NUMBER_WORD = new RegExp(`\\b(${WORDS.join("|")}|vingt|trente)\\b`, "g");
+const TENS: Record<string, string> = { vingt: "20", trente: "30" };
+
+/** Même écriture pour tous : sans accent, « deux » en 2, « 5 702,40 » d'un seul tenant. */
+const figured = (text: string) =>
+  plain(text)
+    .replace(/[\u00a0\u202f]/g, " ")
+    .replace(/(\d) (?=\d{3}(?:\D|$))/g, "$1")
+    .replace(NUMBER_WORD, (word) => TENS[word] ?? String(WORDS.indexOf(word) + 2))
+    .replace(/\bune? (?=(?:jour|semaine|mois|heure)\b)/g, "1 ")
+    // « 5 janvier 2027 » : l'année n'est pas un chiffre du chantier.
+    .replace(new RegExp(`\\b(${MONTHS}) 20\\d\\d\\b`, "g"), "$1");
 
 /** Chiffres d'un texte avec leur sens : « 12 m² » ne vaut pas « 12 janvier », ni « 12 € ». */
 function figuresOf(text: string): { value: string; unit: string; weekday: string }[] {
-  const clean = plain(text)
-    .replace(/[\u00a0\u202f]/g, " ")
-    // « 5 702,40 » s'écrit avec ou sans espace.
-    .replace(/(\d) (?=\d{3}(?:\D|$))/g, "$1");
-  return [...clean.matchAll(FIGURE)].map(([, weekday = "", value = "", unit = ""]) => ({
+  return [...figured(text).matchAll(FIGURE)].map(([, weekday = "", value = "", unit = ""]) => ({
     value: String(Number(value.replace(",", "."))),
-    unit: unit.startsWith("eur") ? "€" : unit.startsWith("h") ? "h" : unit,
+    unit: UNITS.find(([is]) => is.test(unit))?.[1] ?? unit,
     weekday,
   }));
 }
+
+/**
+ * Jour dit sans sa date : « lundi », « demain », « la semaine prochaine ». Rien ne permet de le
+ * vérifier, et il devient faux le lendemain : le jour se dit en entier, « mardi 5 janvier ».
+ */
+const VAGUE_DAY = new RegExp(
+  `\\b(?:(?:${WEEKDAYS})s?(?! (?:le )?\\d)|demain|hier|ce soir|cette semaine|ce week|(?:semaine|mois) prochaine?|fin de semaine|debut de semaine)\\b`,
+);
+const TODAY = /\baujourd'hui\b/;
 
 const PROMISES =
   /\b(je vous (garantis|promets|assure)|remise|geste commercial|rembours|gratuit|indemni|dedommag)/;
@@ -231,6 +282,17 @@ export function checkedChantierAnswer(raw: unknown, facts: string): string | nul
         (!f.weekday || !k.weekday || k.weekday === f.weekday),
     );
   if (!figuresOf(text).every(said)) return null;
+  const flat = figured(text).replace(/’/g, "'");
+  if (VAGUE_DAY.test(flat)) return null;
+  // « Rien à payer », « personne n'est prévu aujourd'hui » : oui ; « l'équipe passe aujourd'hui »,
+  // seulement si c'est à l'agenda.
+  if (
+    TODAY.test(flat) &&
+    !/pay|regl|\b(pas|aucune?|rien|personne)\b/.test(flat) &&
+    !facts.includes("attendue aujourd'hui")
+  ) {
+    return null;
+  }
   const promise = PROMISES.exec(plain(text))?.[1];
   return promise && !plain(facts).includes(promise) ? null : text;
 }
@@ -283,9 +345,26 @@ export function parseClientAssistant(value: unknown): ClientAssistant | null {
 /** Questions proposées selon où en est le chantier : jamais une dont la réponse manque. */
 export type ChantierSuggestion = "debut" | "fin" | "compris" | "reste" | "suite" | "nouvelles";
 export function chantierSuggestions(status: ChantierStatus): ChantierSuggestion[] {
-  if (status === "devis_envoye" || status === "devis_en_revision") return ["compris", "suite"];
-  if (["devis_signe", "acompte_paye", "planifie"].includes(status))
-    return ["debut", "compris", "reste"];
-  if (status === "en_cours") return ["fin", "nouvelles", "reste"];
-  return ["reste", "suite"];
+  switch (status) {
+    case "demande_envoyee":
+    case "rdv_planifie":
+      return ["suite"];
+    case "devis_envoye":
+    case "devis_en_revision":
+      return ["compris", "suite"];
+    case "devis_signe":
+    case "acompte_paye":
+    case "planifie":
+      return ["debut", "compris", "reste"];
+    case "en_cours":
+      return ["fin", "nouvelles", "reste"];
+    case "travaux_termines":
+    case "reserves_a_lever":
+    case "receptionne":
+      return ["suite", "reste"];
+    case "cloture":
+      return ["compris"];
+    default:
+      return [];
+  }
 }
