@@ -14652,10 +14652,7 @@ export type Database = {
       my_supplier_lines: { Args: Record<PropertyKey, never>; Returns: Json };
       my_team: { Args: Record<PropertyKey, never>; Returns: Json };
       my_team_context: { Args: Record<PropertyKey, never>; Returns: Json };
-      my_team_days: {
-        Args: { p_days?: number; p_from?: string };
-        Returns: Json;
-      };
+      my_team_days: { Args: { p_days?: number; p_from?: string }; Returns: Json };
       my_trial_summary: { Args: Record<PropertyKey, never>; Returns: Json };
       my_unread_messages: { Args: Record<PropertyKey, never>; Returns: number };
       my_unread_notifications: { Args: Record<PropertyKey, never>; Returns: number };
@@ -15207,12 +15204,7 @@ export type Database = {
         Returns: undefined;
       };
       save_team_instruction: {
-        Args: {
-          p_body: string;
-          p_chantier_id?: string;
-          p_due_on: string;
-          p_user_id: string;
-        };
+        Args: { p_body: string; p_chantier_id?: string; p_due_on: string; p_user_id: string };
         Returns: string;
       };
       save_vat_settings: {
@@ -15682,10 +15674,7 @@ export type Database = {
         }[];
       };
       weather_done: { Args: Record<PropertyKey, never>; Returns: number };
-      weather_store: {
-        Args: { p_days: Json; p_station: string };
-        Returns: undefined;
-      };
+      weather_store: { Args: { p_days: Json; p_station: string }; Returns: undefined };
       weather_wanted: { Args: Record<PropertyKey, never>; Returns: Json };
     };
     Enums: {

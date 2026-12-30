@@ -276,7 +276,11 @@ export function weatherView(
         attention: true,
       })),
       ...(dry
-        ? [{ texte: `${capital(agentDay(dry.date, today))} : ${weatherSaid(dry).replace(/^./, (l) => l.toLowerCase())}` }]
+        ? [
+            {
+              texte: `${capital(agentDay(dry.date, today))} : ${weatherSaid(dry).replace(/^./, (l) => l.toLowerCase())}`,
+            },
+          ]
         : []),
     ],
     gestes: [
