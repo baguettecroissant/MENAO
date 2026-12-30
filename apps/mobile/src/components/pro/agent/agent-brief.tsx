@@ -5,12 +5,15 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
 import { line, LineObject } from "@/components/pro/todo-list";
 import { fr } from "@/i18n/fr";
+import { openBoard } from "@/lib/board-route";
 import { useExamplesActive } from "@/lib/examples";
 import { haptic } from "@/lib/haptics";
 import { loadDashboard } from "@/lib/pro-dashboard";
+import { useBoard } from "@/lib/preparations";
 import { useTeamPosition } from "@/lib/team";
 import { useFocusData } from "@/lib/use-focus-data";
 import { theme } from "@/ui/theme";
+import { ReadyBand } from "./ready-band";
 
 const t = fr.proAgent;
 const { colors, font, spacing } = theme;
@@ -56,6 +59,7 @@ export function AgentBrief({ onAsk }: { onAsk: ((text: string) => void) | null }
   const [data] = useFocusData(loadDashboard, undefined, "tab:accueil");
   const position = useTeamPosition() ?? "patron";
   const examples = useExamplesActive();
+  const ready = useBoard()?.pretes.length ?? 0;
   if (data === undefined) return null;
   // Accueil illisible, ou ouvrier : elle dit bonjour quand même.
   const todo = data && position !== "ouvrier" ? todoForPosition(data.todo, position) : null;
@@ -74,6 +78,9 @@ export function AgentBrief({ onAsk }: { onAsk: ((text: string) => void) | null }
           {todo ? (todo.length > 0 ? t.brief.waiting(todo.length) : t.brief.clear) : t.brief.ask}
         </Text>
       </View>
+      {ready > 0 ? (
+        <ReadyBand rounded count={ready} onPress={() => openBoard("pile", { replace: true })} />
+      ) : null}
       {todo && todo.length > 0 ? (
         <View style={styles.list}>
           {todo.slice(0, SHOWN).map((item, at) => {

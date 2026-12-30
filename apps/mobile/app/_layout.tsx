@@ -79,6 +79,7 @@ function Root({ ready }: { ready: boolean }) {
                 <Stack.Screen name="pro-paiement-recu" options={PAYMENT_MOMENT_OPTIONS} />
                 {/* Discussion avec l'assistante (F-427) : elle monte du bas, comme sur le site. */}
                 <Stack.Screen name="pro-assistante" options={AGENT_OPTIONS} />
+                <Stack.Screen name="pro-prepare" options={AGENT_OPTIONS} />
               </Stack>
             </BelowExamplesBanner>
           </View>

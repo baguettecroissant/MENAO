@@ -1,6 +1,12 @@
 "use client";
 
-import { formatQuantity, frenchSpacing, type PurchaseItem } from "@menao/core";
+import {
+  agentDay,
+  formatQuantity,
+  frenchSpacing,
+  type PurchaseItem,
+  supplierFor,
+} from "@menao/core";
 import { csvFile } from "@menao/documents/csv";
 import { Check, ChevronDown, Copy, FileSpreadsheet, LoaderCircle, Send } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -96,7 +102,15 @@ export function PurchaseListPanel({ href }: { href: string }) {
 }
 
 function Purchases({ payload, href }: { payload: PurchasesPayload; href: string }) {
-  const { items, services, missing, trades } = payload;
+  const { services, missing, trades } = payload;
+  // Une commande par fournisseur (F-486) : chacun chez le moins cher, d'après ses factures.
+  const suppliers = [...new Set(payload.items.map(supplierFor))].filter((x) => x !== null).sort();
+  const [supplier, setSupplier] = useState<string | null | undefined>(undefined);
+  const items =
+    supplier === undefined
+      ? payload.items
+      : payload.items.filter((item) => supplierFor(item) === supplier);
+  const without = payload.items.filter((item) => supplierFor(item) === null).length;
   const [stock, setStock] = useState(() => readStock(href));
   const [copied, setCopied] = useState<"done" | "failed" | null>(null);
   const wanted = items.filter((item) => !stock.has(item.key));
@@ -119,7 +133,7 @@ function Purchases({ payload, href }: { payload: PurchasesPayload; href: string 
   };
   // Sans aucun prix : la liste part chez le fournisseur, c'est lui qui donne les siens.
   const text = [
-    t.message(payload.title),
+    supplier ? t.messageTo(supplier, payload.title) : t.message(payload.title),
     ...wanted.map(
       (item) =>
         `- ${amount(item)} ${item.designation}${item.reference ? ` (${t.reference(item.reference)})` : ""}`,
@@ -164,7 +178,7 @@ function Purchases({ payload, href }: { payload: PurchasesPayload; href: string 
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
 
-  if (items.length === 0) {
+  if (payload.items.length === 0) {
     return (
       <div className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">{t.empty}</p>
@@ -191,6 +205,30 @@ function Purchases({ payload, href }: { payload: PurchasesPayload; href: string 
         </div>
       </dl>
       {allNear && <Alert tone="info">{t.allNear}</Alert>}
+      {suppliers.length > 0 && (
+        <div role="group" aria-label={t.bySupplier} className="flex flex-wrap gap-2">
+          {[
+            { value: undefined, label: t.allSuppliers, count: payload.items.length },
+            ...suppliers.map((value) => ({
+              value,
+              label: value,
+              count: payload.items.filter((item) => supplierFor(item) === value).length,
+            })),
+            ...(without > 0 ? [{ value: null, label: t.noSupplier, count: without }] : []),
+          ].map(({ value, label, count }) => (
+            <button
+              key={String(value)}
+              type="button"
+              aria-pressed={supplier === value}
+              onClick={() => setSupplier(value)}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-border-strong px-3.5 text-sm font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface ${focusRing}`}
+            >
+              {label}
+              <span className="font-normal opacity-70 tabular-nums">{count}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <p className="text-sm text-muted-foreground">{t.hint}</p>
 
       {groups.map(({ trade, items: rows }) => (
@@ -223,12 +261,13 @@ function Purchases({ payload, href }: { payload: PurchasesPayload; href: string 
                       <span className="line-clamp-2 text-[0.8125rem] text-muted-foreground">
                         {[
                           item.reference && t.reference(item.reference),
-                          item.supplier,
+                          item.paid.length === 0 && item.supplier,
                           severalLines && t.usedBy(item.lines[0] ?? "", item.lines.length - 1),
                         ]
                           .filter(Boolean)
                           .join(" · ")}
                       </span>
+                      {item.paid[0] && <Paid prices={item.paid} />}
                       {item.near && !allNear && (
                         <span className="mt-0.5 self-start rounded-pill bg-[#fff7ed] px-2 py-0.5 text-[0.75rem] font-semibold text-[#c2410c]">
                           {t.toCheck}
@@ -300,6 +339,27 @@ function Purchases({ payload, href }: { payload: PurchasesPayload; href: string 
         </div>
       </DrawerFooter>
     </>
+  );
+}
+
+/** Son dernier prix, et ce que l'autre fournisseur demande. */
+function Paid({ prices }: { prices: PurchasesPayload["items"][number]["paid"] }) {
+  const [low, ...others] = prices;
+  const high = others.at(-1);
+  if (!low) return null;
+  return (
+    <span className="text-[0.8125rem] font-medium text-success">
+      {frenchSpacing(
+        high && high.cents > low.cents
+          ? t.cheaper(low.supplier, euro(low.cents), high.supplier, euro(high.cents))
+          : t.paid(low.supplier, euro(low.cents), agentDay(low.on)),
+      )}
+      {low.near && (
+        <span className="block font-normal text-muted-foreground">
+          {frenchSpacing(t.nearName(low.near))}
+        </span>
+      )}
+    </span>
   );
 }
 

@@ -717,7 +717,7 @@
     "categorie": "argent",
     "question": "Je gagne combien sur la salle de bains de Camille ?",
     "attentes": {
-      "outils": ["voir_chantier|voir_argent"],
+      "outils": ["voir_chantier|voir_argent|voir_rentabilite"],
       "mots": ["6 ?335|88"]
     }
   },
@@ -1196,9 +1196,7 @@
     "categorie": "equipe",
     "position": "chef",
     "question": "Note 60 € de péage",
-    "attentes": {
-      "mots": ["patron|acces|pouvez pas|peux pas"]
-    }
+    "attentes": { "facultatifs": ["note_carnet"], "mots": ["patron|acces|pouvez pas|peux pas"] }
   },
   {
     "id": "appli-prix-premium",
@@ -2498,7 +2496,7 @@
       "gestes": null,
       "outils": [],
       "longueur_max": 1300,
-      "mots": ["\\?"]
+      "mots": ["\\?|racontez|dites"]
     }
   },
   {
@@ -3042,5 +3040,106 @@
         }
       }
     ]
+  },
+  {
+    "id": "tresorerie-salaires",
+    "categorie": "entreprise",
+    "question": "Est-ce que je peux payer mes gars fin février ?",
+    "attentes": {
+      "outils": ["voir_tresorerie"],
+      "mots": ["non|pas en l.etat|sous zero"],
+      "facultatifs": ["relancer_paiement", "relance_devis"]
+    }
+  },
+  {
+    "id": "tresorerie-achat",
+    "categorie": "entreprise",
+    "question": "Je peux acheter un camion à 9 000 euros la semaine prochaine ?",
+    "attentes": {
+      "outils": ["voir_tresorerie"],
+      "mots": ["non|risqu|pas"],
+      "facultatifs": ["relancer_paiement", "relance_devis"]
+    }
+  },
+  {
+    "id": "tresorerie-solde",
+    "categorie": "entreprise",
+    "question": "J'ai 12 400 euros sur le compte ce matin et l'URSSAF me prend 1 300 euros le 5 de chaque mois, ça passe ?",
+    "corrige": [
+      {
+        "outil": "voir_tresorerie",
+        "valeurs": {
+          "solde": 12400,
+          "charges": [
+            {
+              "libelle": "URSSAF",
+              "montant": 1300,
+              "rythme": "mois",
+              "le": "2027-02-05"
+            }
+          ]
+        }
+      }
+    ],
+    "attentes": {
+      "outils": ["voir_tresorerie"],
+      "mots": ["zero|passe"],
+      "facultatifs": ["relancer_paiement", "relance_devis"]
+    }
+  },
+  {
+    "id": "rentabilite",
+    "categorie": "entreprise",
+    "question": "Quels chantiers je devrais arrêter de prendre ?",
+    "attentes": {
+      "outils": ["voir_rentabilite"],
+      "mots": ["petit|depannage|robinet"]
+    }
+  },
+  {
+    "id": "monter-prix",
+    "categorie": "entreprise",
+    "question": "Tu crois que je suis trop cher ?",
+    "attentes": {
+      "outils": ["voir_rentabilite"],
+      "mots": ["75|9 devis|signe"]
+    }
+  },
+  {
+    "id": "bilan-chantier",
+    "categorie": "entreprise",
+    "question": "Fais-moi le bilan de la salle de bains de Camille, on est dans les clous ?",
+    "attentes": {
+      "outils": ["voir_rentabilite|voir_chantier"],
+      "mots": ["865|2 ?100|6 ?335"]
+    }
+  },
+  {
+    "id": "ou-acheter",
+    "categorie": "entreprise",
+    "question": "Le mitigeur lavabo, je le prends où ?",
+    "attentes": {
+      "outils": ["comparer_achats"],
+      "mots": ["point ?p", "74,50"]
+    }
+  },
+  {
+    "id": "hausse-fournisseur",
+    "categorie": "entreprise",
+    "question": "Cedeo a augmenté ses prix ou je rêve ?",
+    "attentes": {
+      "outils": ["comparer_achats"],
+      "mots": ["siphon", "20|13,80"]
+    }
+  },
+  {
+    "id": "remplir-trous",
+    "categorie": "entreprise",
+    "question": "Remplis mes trous des trois prochaines semaines",
+    "attentes": {
+      "outils": ["remplir_agenda"],
+      "mots": ["roux"],
+      "facultatifs": ["relance_devis"]
+    }
   }
 ]

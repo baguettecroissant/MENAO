@@ -276,6 +276,10 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
       return { content: "noté" };
     }
     if (isAgentRead(call.tool)) {
+      // Son solde et ses charges ne changent que s'il vient d'en parler, jamais sur le mot d'un client.
+      if (call.tool === "voir_tresorerie" && !agentAskedFor("tresorerie", input.asked)) {
+        call.input = {};
+      }
       const out = await account.read(call);
       input.onStep?.({ outil: call.tool, sujet: out.step });
       numbersIn(out.result, known);

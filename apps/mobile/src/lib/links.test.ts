@@ -23,6 +23,11 @@ describe("liens des notifications vers les écrans de l'application", () => {
   it("ouvre les écrans de l'espace artisan, sans renvoi vers le site", () => {
     expect(appRouteForSitePath("/pro/tableau-de-bord")).toBe("/pro");
     expect(appRouteForSitePath("/pro/tableau-de-bord?assistante=1")).toBe("/pro-assistante");
+    expect(appRouteForSitePath("/pro/tableau-de-bord?assistante=journal")).toBe(
+      "/pro-prepare?vue=journal",
+    );
+    // Jamais une question ni un accord repris d'un lien.
+    expect(appRouteForSitePath("/pro/tableau-de-bord?assistante=journal&accord=1")).toBe("/pro");
     expect(appRouteForSitePath("/pro/demandes")).toBe("/pro-demandes");
     expect(appRouteForSitePath(`/pro/demandes/${ID}`)).toBe(`/opportunite/${ID}`);
     expect(appRouteForSitePath("/pro/chantiers")).toBe("/pro/chantiers");

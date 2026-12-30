@@ -11,8 +11,9 @@ import {
   type PlanChange,
   type PlanDay,
   type Preparation,
+  type ReviewFigure,
 } from "@menao/core";
-import { Check, TriangleAlert, X } from "lucide-react";
+import { ArrowRight, Check, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { PHONE, usePhoneWindow } from "@/components/assistant/use-phone-window";
@@ -95,12 +96,31 @@ export function Box({ title, children }: { title?: string; children: ReactNode }
   );
 }
 
-export function Reasons({ list }: { list: readonly AdviceReason[] }) {
+/** Deux ou trois chiffres, le plus parlant d'abord. */
+export function Figures({ list }: { list: readonly ReviewFigure[] }) {
+  return (
+    <dl className="mn-chiffres">
+      {list.map(({ nom, valeur, detail, ton }) => (
+        <div key={nom} className={ton}>
+          <dt>{frenchSpacing(nom)}</dt>
+          <dd>
+            <b>{frenchSpacing(valeur)}</b>
+            {detail && <small>{frenchSpacing(detail)}</small>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Raisons d'un avis, cochées ; `next` : des choses à faire, donc une flèche et non une coche. */
+export function Reasons({ list, next }: { list: readonly AdviceReason[]; next?: boolean }) {
+  const Icon = next ? ArrowRight : Check;
   return (
     <ul className="mn-pts">
       {list.map(({ texte, attention }) => (
-        <li key={texte} className={attention ? "w" : undefined}>
-          {attention ? <TriangleAlert aria-hidden="true" /> : <Check aria-hidden="true" />}
+        <li key={texte} className={attention ? "w" : next ? "n" : undefined}>
+          {attention ? <TriangleAlert aria-hidden="true" /> : <Icon aria-hidden="true" />}
           <span>{frenchSpacing(texte)}</span>
         </li>
       ))}

@@ -3,6 +3,7 @@ import { router, type Href } from "expo-router";
 import { Award, Camera, ChevronRight, FileWarning } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ReadyBand, ReadyMark } from "@/components/pro/agent/ready-band";
 import { DeadlineRing, STAGE_TONES, Thumb, deadlineText } from "@/components/pro/live-kit";
 import { FoldGroup, FoldRow } from "@/components/pro/fold";
 import { usePhotoNudge } from "@/components/pro/photo-nudge";
@@ -10,6 +11,7 @@ import { AllDone, line, LineObject, type TodoLine } from "@/components/pro/todo-
 import { DayLeaf } from "@/components/real-object";
 import { fr } from "@/i18n/fr";
 import { useAssistant } from "@/lib/assistant";
+import { openBoard } from "@/lib/board-route";
 import {
   formatCents,
   formatCentsWhole,
@@ -20,6 +22,7 @@ import {
   isParisToday,
 } from "@/lib/format";
 import type { GradeView } from "@/lib/grade";
+import { useBoard } from "@/lib/preparations";
 import type { Dashboard, DayItem, DayWork } from "@/lib/pro-dashboard";
 import { Tappable, useCountUp } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -96,8 +99,21 @@ export function TodoCard({
 }) {
   const { name } = useAssistant();
   const [all, setAll] = useState(false);
-  const lines: (TodoLine & { ring?: Dashboard["facts"][string] })[] = items.map((item) => {
-    const l = line(item);
+  // Ce que l'assistante a déjà préparé (F-483) : la bande au-dessus de la liste.
+  const ready = useBoard()?.pretes ?? [];
+  const preparedFor = (item: TodoItem) => {
+    const p = ready.find((r) =>
+      item.kind === "demande"
+        ? r.demande === item.id
+        : "chantierId" in item && !!r.chantier && r.chantier === item.chantierId,
+    );
+    return p && fr.proAgent.board.rowReady[p.geste];
+  };
+  const lines: (TodoLine & {
+    ring?: Dashboard["facts"][string];
+    prepared?: string | undefined;
+  })[] = items.map((item) => {
+    const l = { ...line(item), prepared: preparedFor(item) };
     if (item.kind === "demande") {
       const fact = facts[item.id];
       return fact ? { ...l, detail: fact.detail, ring: fact } : l;
@@ -115,7 +131,9 @@ export function TodoCard({
       href: "/pro-secretaire",
     });
   }
-  if (lines.length === 0) return <AllDone />;
+  const band =
+    ready.length > 0 ? <ReadyBand count={ready.length} onPress={() => openBoard("pile")} /> : null;
+  if (lines.length === 0) return band ? <View style={styles.card}>{band}</View> : <AllDone />;
   return (
     <View style={styles.card}>
       <CardHead
@@ -124,13 +142,14 @@ export function TodoCard({
         right={
           lines.length > TODO_SHOWN ? (
             <QuietLink
-              label={all ? t.seeLess : t.seeAll}
+              label={all ? t.seeLess : band ? t.seeWhole : t.seeAll}
               expanded={all}
               onPress={() => setAll(!all)}
             />
           ) : null
         }
       />
+      {band}
       {(all ? lines : lines.slice(0, TODO_SHOWN)).map((l, index) => {
         const label = [
           l.title,
@@ -138,6 +157,7 @@ export function TodoCard({
           l.detail,
           // L'anneau du délai est dans le bouton : son libellé se lit avec celui de la ligne.
           l.ring && deadlineText(l.ring.createdAt, l.ring.expiresAt),
+          l.prepared,
         ]
           .filter(Boolean)
           .join(", ");
@@ -169,6 +189,7 @@ export function TodoCard({
                     {l.subject ?? l.title}
                   </Text>
                   {l.detail ? <Text style={styles.detail}>{l.detail}</Text> : null}
+                  {l.prepared ? <ReadyMark label={l.prepared} /> : null}
                 </View>
                 {ring}
               </View>
@@ -201,6 +222,7 @@ export function TodoCard({
                   {l.detail}
                 </Text>
               ) : null}
+              {l.prepared ? <ReadyMark label={l.prepared} /> : null}
             </View>
             {ring}
             <Chevron />

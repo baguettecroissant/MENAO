@@ -41,6 +41,7 @@ export function MoneyEnsembleView({
   now,
   base = "/pro",
   notice,
+  cash,
 }: {
   model: Model;
   /** Suivi des paiements (ADR 0237) ; null tant qu'il se charge. */
@@ -51,6 +52,8 @@ export function MoneyEnsembleView({
   base?: string;
   /** En tête de la vue : un bandeau discret, jamais bloquant (« Confirmez votre TVA »). */
   notice?: ReactNode;
+  /** « Trésorerie » (F-486) : patron, Premium et Ultimate. */
+  cash?: ReactNode;
 }) {
   const { ensemble, chart, follow } = model;
   const retentions = overview?.retentions ?? [];
@@ -86,6 +89,7 @@ export function MoneyEnsembleView({
               yearHref={(y) => (y === null ? `${base}/argent` : `${base}/argent?annee=${y}`)}
               className="@max-4xl:order-first"
             />
+            {cash}
           </div>
           <div className="flex min-w-0 flex-col gap-5 @4xl:gap-6">
             <Figures model={model} base={base} />

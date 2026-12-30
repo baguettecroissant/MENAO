@@ -15,6 +15,7 @@ import {
   suggestSlots,
   weekdayOf,
 } from "./agenda";
+import type { ReviewFigure } from "./business-review";
 import { BUDGET_RANGES_CENTS, jobRangesOverlap } from "./job-size";
 import { normalizeDesignation } from "./quote-draft";
 import type { PastQuote } from "./quote-suggestions";
@@ -77,8 +78,19 @@ export const PREPARATION_KINDS = [
   "nouvelles",
   "retard",
   "devis",
+  "tresorerie",
+  "marge",
+  "bilan",
+  "conseil",
+  "trous",
 ] as const;
 export type PreparationKind = (typeof PREPARATION_KINDS)[number];
+
+/** Ce qu'elle surveille pour l'entreprise (F-486) : ça se lit, rien ne part. */
+export const WATCH_KINDS = ["tresorerie", "marge", "bilan", "conseil", "trous"] as const;
+export type WatchKind = (typeof WATCH_KINDS)[number];
+export const isWatch = (geste: PreparationKind): geste is WatchKind =>
+  (WATCH_KINDS as readonly string[]).includes(geste);
 
 export type AdviceReason = { texte: string; attention?: boolean };
 export type AdviceSlot = { debut: string; detail: string };
@@ -108,6 +120,10 @@ export type PreparationView = {
   points?: string[];
   /** Prénom du client. */
   client?: string;
+  /** Surveillance : ses chiffres, ce qu'elle peut faire ensuite, et l'écran où le voir. */
+  chiffres?: ReviewFigure[];
+  gestes?: { texte: string; demande: string }[];
+  ecran?: "argent" | "agenda" | "chantier";
 };
 
 export type Preparation = {
@@ -209,7 +225,7 @@ export function preparationSaid(
       return gone ? `Nouvelles envoyées à ${who}` : `Nouvelles pour ${who}`;
     case "devis":
       return `${ofName("Devis", who)} relu`;
-    case "retard":
+    default:
       return p.view.titre;
   }
 }

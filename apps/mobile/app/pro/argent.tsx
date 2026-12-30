@@ -11,6 +11,7 @@ import { MoneyEnsembleScreen } from "@/components/pro/money-ensemble-screen";
 import { ArtisanQuotesScreen } from "@/components/pro/quotes-screen";
 import { EInvoiceBanner } from "@/components/pro/einvoice-banner";
 import { VatBanner } from "@/components/pro/vat-banner";
+import { loadCash } from "@/lib/cash";
 import { loadEInvoiceConnection } from "@/lib/einvoice";
 import { useExamplesActive } from "@/lib/examples";
 import { loadVatPending } from "@/lib/my-company";
@@ -45,6 +46,8 @@ function MoneyTab() {
   // « Recevez vos factures fournisseurs dans MENAO » (lot 120, décision 8) : responsable seulement
   // (la base renvoie null pour l'équipe).
   const [einvoice, reloadEInvoice] = useFocusData(loadEInvoiceConnection, undefined, "argent:fe");
+  // Trésorerie (F-486, ADR 0647) : responsable seulement (la base renvoie null pour l'équipe).
+  const [cash, reloadCash] = useFocusData(loadCash, undefined, "argent:tresorerie");
   // Nouveau lien vers l'onglet : la vue demandée remplace la vue en cours.
   const [lastVue, setLastVue] = useState(vue);
   if (vue !== lastVue) {
@@ -73,8 +76,11 @@ function MoneyTab() {
           ) : null
         }
         overview={overview}
+        cash={patron ? cash : null}
         onRefreshOverview={reloadOverview}
-        onRefresh={() => Promise.all([reloadOverview(), reloadVat(), reloadEInvoice()])}
+        onRefresh={() =>
+          Promise.all([reloadOverview(), reloadVat(), reloadEInvoice(), reloadCash()])
+        }
       />
     );
   }

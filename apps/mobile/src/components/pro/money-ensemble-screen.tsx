@@ -1,4 +1,4 @@
-import type { MoneyOverview } from "@menao/core";
+import type { CashFacts, MoneyOverview } from "@menao/core";
 import { router } from "expo-router";
 import { BellRing, HardHat, Lock, Target, TrendingUp } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { ExampleLock } from "@/components/examples";
 import { MoneyRefunds } from "@/components/pro/amendment-money";
+import { CashCard } from "@/components/pro/cash-card";
 import { ChantierProfitLines } from "@/components/pro/chantier-profit-card";
 import { Fold, FoldGroup, FoldLine } from "@/components/pro/fold";
 import { MoneyChart } from "@/components/pro/money-chart";
@@ -42,6 +43,7 @@ const { colors, font, spacing } = theme;
 export function MoneyEnsembleScreen({
   switcher,
   overview,
+  cash,
   onOpen,
   notice,
   onRefreshOverview,
@@ -50,6 +52,8 @@ export function MoneyEnsembleScreen({
   switcher: ReactNode;
   /** Suivi des paiements (ADR 0237) ; null ou absent tant qu'il n'est pas lu. */
   overview: MoneyOverview | null | undefined;
+  /** Trésorerie (F-486) : responsable de l'entreprise, Premium et Ultimate. */
+  cash: CashFacts | null | undefined;
   onOpen: (view: "devis") => void;
   /** Sous le titre : un bandeau discret, jamais bloquant (« Confirmez votre TVA », lot 118). */
   notice?: ReactNode;
@@ -129,6 +133,7 @@ export function MoneyEnsembleScreen({
         />
         {waiting ? null : listOfRetentions(true)}
         <MoneyWithoutInvoice items={followed?.withoutInvoice ?? []} />
+        {cash?.included ? <CashCard facts={cash} /> : null}
         <Figures data={data} onQuotes={() => onOpen("devis")} />
         <FoldGroup>
           {data.marginKnown ? <MonthMargin data={data} /> : null}

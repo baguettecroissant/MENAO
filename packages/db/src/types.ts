@@ -803,6 +803,75 @@ export type Database = {
           },
         ];
       };
+      artisan_cash: {
+        Row: {
+          artisan_id: string;
+          balance_cents: number;
+          balance_on: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          balance_cents: number;
+          balance_on?: string;
+          updated_at?: string;
+        };
+        Update: {
+          artisan_id?: string;
+          balance_cents?: number;
+          balance_on?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "artisan_cash_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: true;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      artisan_cash_costs: {
+        Row: {
+          amount_cents: number;
+          artisan_id: string;
+          due_on: string;
+          id: string;
+          label: string;
+          position: number;
+          rhythm: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          artisan_id: string;
+          due_on: string;
+          id?: string;
+          label: string;
+          position: number;
+          rhythm: string;
+        };
+        Update: {
+          amount_cents?: number;
+          artisan_id?: string;
+          due_on?: string;
+          id?: string;
+          label?: string;
+          position?: number;
+          rhythm?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "artisan_cash_costs_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       artisan_charter_acceptances: {
         Row: {
           accepted_at: string;
@@ -14304,6 +14373,7 @@ export type Database = {
       my_assistant_board: { Args: Record<PropertyKey, never>; Returns: Json };
       my_assistant_context: { Args: Record<PropertyKey, never>; Returns: Json };
       my_assistant_thread: { Args: { p_before?: string; p_limit?: number }; Returns: Json };
+      my_cash_facts: { Args: Record<PropertyKey, never>; Returns: Json };
       my_chantier_messages: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -14359,6 +14429,7 @@ export type Database = {
         }[];
       };
       my_einvoice_connection: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_fill_facts: { Args: Record<PropertyKey, never>; Returns: Json };
       my_help: { Args: Record<PropertyKey, never>; Returns: Json };
       my_invoice_ereporting: { Args: Record<PropertyKey, never>; Returns: Json };
       my_launch_plan: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -14410,6 +14481,7 @@ export type Database = {
           responses: number;
         }[];
       };
+      my_review_facts: { Args: { p_chantier_id?: string }; Returns: Json };
       my_secretary_callers: {
         Args: { p_phones: string[] };
         Returns: {
@@ -14447,6 +14519,7 @@ export type Database = {
           nom: string;
         }[];
       };
+      my_supplier_lines: { Args: Record<PropertyKey, never>; Returns: Json };
       my_team: { Args: Record<PropertyKey, never>; Returns: Json };
       my_team_context: { Args: Record<PropertyKey, never>; Returns: Json };
       my_trial_summary: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -14948,6 +15021,7 @@ export type Database = {
         Returns: undefined;
       };
       save_message_templates: { Args: { p_templates: Json }; Returns: undefined };
+      save_my_cash: { Args: { p_balance_cents: number; p_costs?: Json }; Returns: undefined };
       save_my_note: {
         Args: { p_chantier_id?: string; p_client_id?: string; p_id?: string; p_texte: string };
         Returns: string;
