@@ -35,7 +35,7 @@ export function SignContractForm({
       action={action}
       onSubmit={keepInput(action)}
       data-signup-demo="sign"
-      className="ob-sheet ob-pad flex flex-col gap-4"
+      className="ob-sheet ob-pad flex flex-col gap-4 rounded-card bg-surface p-5 shadow-card"
     >
       {children}
       <div className="flex flex-col gap-3 rounded-2xl border-[1.5px] border-primary/30 bg-primary-soft p-4">
