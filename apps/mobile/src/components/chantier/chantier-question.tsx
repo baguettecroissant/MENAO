@@ -22,6 +22,8 @@ import { haptic } from "@/lib/haptics";
 import { theme } from "@/ui/theme";
 
 const t = fr.chantierQuestion;
+/** Une même question, écrite avec ou sans espace insécable. */
+const plain = (text: string) => text.replace(/\s/g, " ");
 const { colors, font, radius, spacing } = theme;
 
 /**
@@ -81,10 +83,10 @@ export function ChantierQuestion({
     ...questions.filter((q) => q.at < opened).slice(-1),
     ...questions.filter((q) => q.at >= opened),
   ];
-  const already = new Set(questions.map((q) => q.question));
+  const already = new Set(shown.map((q) => plain(q.question)));
   const ideas = chantierSuggestions(status)
     .map((key) => t.suggestions[key])
-    .filter((idea) => !already.has(idea) && idea !== asked);
+    .filter((idea) => !already.has(plain(idea)) && idea !== asked);
   const ready = asked === null && text.trim().length >= CHANTIER_QUESTION_MIN;
 
   return (
