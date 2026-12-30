@@ -710,6 +710,21 @@ function rpcs(
       documents_a_renouveler: 1,
       franchise_tva: false,
     }),
+    // Son carnet « Mes notes » (F-481) : une note libre.
+    my_notes: ({ p_chantier_id }) =>
+      p_chantier_id
+        ? []
+        : [
+            {
+              id: id("701"),
+              texte: "Faïences : 30 x 60, blanc mat, joint gris clair.",
+              epinglee: false,
+              le: "2027-01-08T10:00:00Z",
+              chantier: null,
+              client: null,
+              photos: [],
+            },
+          ],
     artisan_chantiers: () =>
       sites.map((s, i) => ({
         chantier_id: s.id,
@@ -1010,7 +1025,7 @@ function query(rows: Row[], write?: (row: Row) => unknown) {
 
 /** Gestes qui se défont d'un toucher, comme en base (F-422). */
 const UNDOABLE = new Set(
-  "bloquer liberer absence retirer_absence jours_travaux pause client note_chantier note_visite rappel retirer_rappel retenir oublier appel_traite secretaire_pause depense equipe nouveau_chantier devis refaire_devis avenant reglages_devis ouvrage modifier_client horaires decaler_travaux journal_client depense_payee corriger_depense appel_chantier prix_appel_offres".split(
+  "bloquer liberer absence retirer_absence jours_travaux pause client note_chantier note_visite note_carnet rappel retirer_rappel retenir oublier appel_traite secretaire_pause depense equipe nouveau_chantier devis refaire_devis avenant reglages_devis ouvrage modifier_client horaires decaler_travaux journal_client depense_payee corriger_depense appel_chantier prix_appel_offres".split(
     " ",
   ),
 );
