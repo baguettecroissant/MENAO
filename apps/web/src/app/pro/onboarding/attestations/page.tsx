@@ -59,7 +59,7 @@ export default async function AttestationsPage() {
   const around = guideAround(guide, "attestations");
 
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
+    <div className="ob-cards flex max-w-3xl flex-col gap-4">
       <p className="leading-relaxed text-label">{a.lead}</p>
       {/* Compte d'essai (lot 82, ADR 0392) : attestations d'exemple, ou les retirer. */}
       {artisan.compte_essai && (artisan.status === "brouillon" || artisan.status === "refuse") && (

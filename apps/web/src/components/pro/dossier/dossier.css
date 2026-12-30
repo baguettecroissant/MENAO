@@ -9,7 +9,6 @@
  */
 
 .app-nette.ob-page {
-  --grow: 1;
   --strip: 7.75rem;
   --soft: 0 0 0 1px rgb(27 34 51 / 0.06), 0 1.125rem 2.25rem -1.5rem rgb(52 34 8 / 0.45);
   --cream: #f1ebdc;
@@ -68,9 +67,6 @@
 
 /* ---------- La barre du haut ---------- */
 
-.ob-page .ob-bar {
-  zoom: var(--grow);
-}
 .ob-page .ob-bar:has([data-visio]) {
   position: sticky;
   top: var(--demo-bar, 0rem);
@@ -80,7 +76,6 @@
 /* ---------- La fiche ---------- */
 
 .ob-page .ob-leaf {
-  zoom: var(--grow);
   flex: 1;
   margin-top: calc(var(--strip) - 4rem);
   border-radius: 2.25rem 2.25rem 0 0;
@@ -203,15 +198,17 @@
   }
   .ob-page .ob-bar,
   .ob-page .ob-leaf {
-    width: calc(var(--sheet) / var(--grow));
+    width: var(--sheet);
   }
   .ob-page .ob-leaf {
     margin-top: 0;
     border-radius: 0;
     background: none;
   }
+  /* La fiche est remplie d'un bord à l'autre, du 13 au 27 pouces. */
   .ob-page .ob-bar > div,
   .ob-page .ob-leaf > main {
+    max-width: 96rem;
     padding-inline: 3.5rem;
   }
   .ob-page:has(.ob-hub) :is(.ob-bar > div, .ob-leaf > main) {
@@ -219,31 +216,46 @@
   }
   .ob-page [data-guide-bar] {
     right: auto;
-    width: calc(var(--sheet) / var(--grow));
+    width: var(--sheet);
     border-radius: 0 0 3rem;
   }
   .ob-page [data-guide-bar] > div {
+    max-width: 96rem;
     padding-inline: 3.5rem;
+  }
+  /* Pièces à déposer : deux ou trois de front selon la place, le reste sur toute la largeur. */
+  .ob-page .ob-cards {
+    display: grid;
+    max-width: none;
+    grid-template-columns: repeat(auto-fit, minmax(25rem, 1fr));
+    align-items: start;
+  }
+  .ob-page .ob-cards > :not(.rounded-card.shadow-card) {
+    grid-column: 1 / -1;
   }
   /* L'aperçu de la fiche, posé sur la photo de l'accueil. */
   .ob-page .ob-fiche {
     position: fixed;
     right: 0;
-    bottom: calc(8vh / var(--grow));
-    left: calc(var(--sheet) / var(--grow));
-    width: min(26rem, 100% - var(--sheet) / var(--grow) - 4rem);
+    bottom: 8vh;
+    left: var(--sheet);
+    width: min(26rem, 100% - var(--sheet) - 4rem);
     margin-inline: auto;
     rotate: -1.2deg;
     box-shadow: 0 1.875rem 3.75rem -1.25rem rgb(0 0 0 / 0.6);
   }
 }
+/*
+ * Écrans de 24 et 27 pouces : tout grandit par la taille de base du texte. Pas de `zoom` : Safari n'y
+ * compte pas les largeurs comme Chrome, et la fiche n'y prenait que les deux tiers de sa place.
+ */
 @media (min-width: 120rem) {
-  .app-nette.ob-page {
-    --grow: 1.2;
+  html:has(.ob-page) {
+    font-size: 120%;
   }
 }
 @media (min-width: 144rem) {
-  .app-nette.ob-page {
-    --grow: 1.38;
+  html:has(.ob-page) {
+    font-size: 138%;
   }
 }

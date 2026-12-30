@@ -2,6 +2,7 @@ import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import {
   contractDates,
+  contractEngagement,
   contractEngagementText,
   contractEssentials,
   contractParty,
@@ -63,18 +64,23 @@ describe("contrat d'abonnement de l'artisan (F-337, ADR 0520)", () => {
     expect(contractDates({ ...premium, openingDay: null })).toBeNull();
   });
 
-  it("l'essentiel et la case d'engagement donnent les prix des deux années", () => {
+  it("l'essentiel donne les prix des deux années, la case d'engagement les garde en preuve", () => {
     const essentials = Object.fromEntries(
       contractEssentials(premium).map(([k, v]) => [k, plain(v)]),
     );
     expect(essentials["1re année payante"]).toBe("350 € HT par mois");
     expect(essentials["Dès la 2e année"]).toBe("500 € HT par mois");
     expect(essentials["Premier paiement"]).toBe("1er juin 2027 au plus tôt");
-    expect(plain(contractEngagementText(premium))).toBe(
-      "Je m'engage pour 12 mois sur la formule Premium, après 2 mois gratuits. 350 € HT par mois la première année payante, puis 500 € HT par mois. Renouvelé pour 12 mois, sauf arrêt demandé 3 mois avant.",
+    // La phrase cochée est courte ; la preuve gardée reprend tout l'encadré.
+    expect(contractEngagement(premium)).toBe(
+      "Je m'engage pour 12 mois sur la formule Premium, après 2 mois gratuits.",
     );
-    const base = { ...premium, planName: "Base", monthlyCents: 15000, secondYearCents: 15000 };
-    expect(contractEngagementText(base)).toContain("puis le même prix.");
+    const proof = plain(contractEngagementText(premium));
+    for (const part of ["Premium", "350 € HT par mois", "500 € HT par mois", "Renouvellement"]) {
+      expect(proof).toContain(part);
+    }
+    expect(proof.endsWith(contractEngagement(premium))).toBe(true);
+    expect(proof.length).toBeLessThan(1000);
     const yearly = contractEssentials({ ...premium, period: "annuel", method: "carte" });
     expect(plain(yearly[1]?.[1] ?? "")).toBe("3 850 € HT pour l'année, 1 mois offert");
     expect(yearly.at(-1)).toEqual(["Règlement", "En une fois, par carte bancaire"]);

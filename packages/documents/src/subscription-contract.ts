@@ -147,28 +147,18 @@ export function contractEssentials(t: ContractTerms): [string, string][] {
 }
 
 /**
- * Case d'engagement, courte (F-471). Le contrat (articles 3.4 et tarifs) exige qu'elle rappelle la
- * formule, le prix des deux années, la durée et le renouvellement : ne rien en retirer.
+ * Phrase de la case d'engagement (contrat, article 3.4). Le contrat exige que la case récapitule aussi
+ * les prix des deux années, la durée et le renouvellement : elle est posée dans le même encadré que
+ * l'essentiel (`contractEssentials`), à ne jamais séparer.
  */
-export function contractEngagement(t: ContractTerms): { lead: string; detail: string } {
-  const later =
-    t.secondYearCents === t.monthlyCents && t.period === "mensuel"
-      ? "puis le même prix"
-      : `puis ${euros(t.secondYearCents)} HT par mois`;
-  const first =
-    t.period === "annuel"
-      ? `${euros(annualPriceCents(t.monthlyCents))} HT la première année payante`
-      : `${euros(t.monthlyCents)} HT par mois la première année payante`;
-  return {
-    lead: `Je m'engage pour ${ENGAGEMENT_MONTHS} mois sur la formule ${t.planName}, après ${GO_LIVE_TRIAL_MONTHS} mois gratuits.`,
-    detail: `${first}, ${later}. Renouvelé pour ${ENGAGEMENT_MONTHS} mois, sauf arrêt demandé ${CANCEL_NOTICE_MONTHS} mois avant.`,
-  };
-}
+export const contractEngagement = (t: ContractTerms) =>
+  `Je m'engage pour ${ENGAGEMENT_MONTHS} mois sur la formule ${t.planName}, après ${GO_LIVE_TRIAL_MONTHS} mois gratuits.`;
 
-export const contractEngagementText = (t: ContractTerms) => {
-  const { lead, detail } = contractEngagement(t);
-  return `${lead} ${detail}`;
-};
+/** Preuve gardée avec la signature : tout ce que montrait l'encadré, puis la phrase cochée. */
+export const contractEngagementText = (t: ContractTerms) =>
+  `${contractEssentials(t)
+    .map(([label, value]) => `${label} : ${value}`)
+    .join(" ; ")}. ${contractEngagement(t)}`;
 
 /** Entreprise signataire, telle que déclarée à l'inscription. */
 export type ContractCompany = {

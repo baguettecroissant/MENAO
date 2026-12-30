@@ -140,7 +140,7 @@ export async function ContractStep({
       <FreeMonthsBanner opening={calendar?.opening ?? null} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_27rem]">
         <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-[calc(6rem+var(--demo-bar,0rem))] lg:order-2">
-          <Card>
+          <SignContractForm engagement={contractEngagement(terms)} annexes={filled.annexes.length}>
             <section aria-labelledby="essentiel" className="flex flex-col gap-1">
               <h3 id="essentiel" className="text-lg font-bold tracking-tight">
                 {t.essentials}
@@ -164,11 +164,7 @@ export async function ContractStep({
                 {t.read}
               </a>
             </section>
-          </Card>
-          <SignContractForm
-            engagement={contractEngagement(terms)}
-            annexes={filled.annexes.length}
-          />
+          </SignContractForm>
           <div className="flex flex-col">{changePlan}</div>
         </div>
         <section
