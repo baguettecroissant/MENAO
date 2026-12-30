@@ -33,6 +33,7 @@ import { JournalCard } from "@/components/chantier/journal-card";
 import { NextIntervention } from "@/components/chantier/next-intervention";
 import { ChantierGauge } from "@/components/objects/tape-gauge";
 import { ChantierHead } from "@/components/client/space/chantier-head";
+import { ChantierQuestion } from "@/components/client/space/chantier-question";
 import { TradePill } from "@/components/client/space/parts";
 import { tradeCover } from "@/components/client/space/trade-cover";
 import { ConfirmLiftActions, ReceptionActions } from "@/components/chantier/reception-actions";
@@ -320,6 +321,7 @@ export function ChantierScreen({ params }: ScreenProps) {
             {status === "receptionne" && paiement !== "termine" && c.received_at && (
               <Alert tone="success">{t.reception.received(formatDay(c.received_at))}</Alert>
             )}
+            <ChantierQuestion chantierId={id} status={status} artisan={c.artisan_name} />
             <ChantierTabs base={`/mon-espace/chantiers/${id}`} active={tab} />
             {tab === "suivi" ? (
               <>

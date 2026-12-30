@@ -1,0 +1,30 @@
+{
+  "nodeModulesDir": "none",
+  "imports": {
+    "../../../packages/core/src/agenda": "../../../packages/core/src/agenda.ts",
+    "../../../packages/core/src/agent-heard": "../../../packages/core/src/agent-heard.ts",
+    "../../../packages/core/src/agent-quote": "../../../packages/core/src/agent-quote.ts",
+    "../../../packages/core/src/appointment": "../../../packages/core/src/appointment.ts",
+    "../../../packages/core/src/chantier-answer": "../../../packages/core/src/chantier-answer.ts",
+    "../../../packages/core/src/chantier-payments": "../../../packages/core/src/chantier-payments.ts",
+    "../../../packages/core/src/chantier-state": "../../../packages/core/src/chantier-state.ts",
+    "../../../packages/core/src/expense-reading": "../../../packages/core/src/expense-reading.ts",
+    "../../../packages/core/src/invoice": "../../../packages/core/src/invoice.ts",
+    "../../../packages/core/src/menao-name": "../../../packages/core/src/menao-name.ts",
+    "../../../packages/core/src/plan-chat-check": "../../../packages/core/src/plan-chat-check.ts",
+    "../../../packages/core/src/public-holidays": "../../../packages/core/src/public-holidays.ts",
+    "../../../packages/core/src/quote": "../../../packages/core/src/quote.ts",
+    "../../../packages/core/src/quote-draft": "../../../packages/core/src/quote-draft.ts",
+    "../../../packages/core/src/retention": "../../../packages/core/src/retention.ts",
+    "../../../packages/core/src/schedule-status": "../../../packages/core/src/schedule-status.ts",
+    "../../../packages/core/src/secretary-voice": "../../../packages/core/src/secretary-voice.ts",
+    "../../../packages/core/src/situation": "../../../packages/core/src/situation.ts",
+    "../../../packages/core/src/space-agent-memory": "../../../packages/core/src/space-agent-memory.ts",
+    "../../../packages/core/src/space-agent-tools": "../../../packages/core/src/space-agent-tools.ts",
+    "../../../packages/core/src/space-agent-values": "../../../packages/core/src/space-agent-values.ts",
+    "../../../packages/core/src/spoken-numbers": "../../../packages/core/src/spoken-numbers.ts",
+    "../../../packages/core/src/team": "../../../packages/core/src/team.ts",
+    "@anthropic-ai/sdk": "npm:@anthropic-ai/sdk@0.128.0",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.117.3"
+  }
+}

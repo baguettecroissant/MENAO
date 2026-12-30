@@ -5,6 +5,7 @@ import {
   agentInstant,
   agentNoteGroups,
   agentTypography,
+  frenchSpacing,
   teamCan,
   type AgentMemoryTopic,
   type AgentNote,
@@ -252,6 +253,18 @@ export function AgentSettings({ agent, onCleared }: { agent: Agent; onCleared: (
         </Text>
       ) : null}
       <TrustSettings agent={agent} />
+      {reglages?.clients !== undefined && !examples ? (
+        <Section title={t.clients}>
+          <View style={styles.list}>
+            <SwitchRow
+              title={t.answer}
+              text={frenchSpacing(t.answerText(il))}
+              value={reglages.clients}
+              onChange={(clients) => void set({ clients })}
+            />
+          </View>
+        </Section>
+      ) : null}
       {reglages ? (
         <Section title={t.moments(il)}>
           <View style={styles.list}>

@@ -123,7 +123,8 @@ export type AiRun = {
     | "artisan-agent"
     | "quote-note"
     | "agent-memory"
-    | "artisan-prepare";
+    | "artisan-prepare"
+    | "chantier-assistant";
   model: string;
   outcome: "ok" | "invalide" | "peu_sur" | "refus" | "erreur";
   latency_ms: number;

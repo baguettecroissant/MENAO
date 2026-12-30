@@ -38,6 +38,7 @@ import { PhotoStrip } from "./detail";
 import { ExampleLock } from "./examples";
 import { ExpertiseButton } from "./expertise-button";
 import { Fold, FoldGroup, FoldRow } from "./fold";
+import { ChantierQuestionsFold } from "./chantier-questions-fold";
 import { ChantierNotesFold } from "./notes/chantier-notes-fold";
 import { OnsitePaymentNotice, OnsiteSignButton, OnsiteSignatureReturned } from "./onsite-signature";
 import { QuoteDraftCard, QuoteDraftCheckList } from "./quote-draft-card";
@@ -424,6 +425,7 @@ export function ChantierAppointmentView({
                 {team.form}
               </Fold>
             )}
+            {!example && <ChantierQuestionsFold chantierId={c.chantier.id} />}
             <ChantierNotesFold
               link={{
                 kind: "chantier",

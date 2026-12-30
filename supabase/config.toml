@@ -706,3 +706,7 @@ verify_jwt = false
 # Prévisions météo des chantiers (F-487) : appelée par la base avec le secret des notifications.
 [functions.weather-sync]
 verify_jwt = false
+
+# L'assistante répond au client sur ses travaux (F-488) : jeton du client vérifié par la fonction.
+[functions.chantier-assistant]
+verify_jwt = false

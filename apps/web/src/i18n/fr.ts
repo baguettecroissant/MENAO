@@ -5020,6 +5020,39 @@ export const fr = {
       done: "Le chantier est annulé.",
     },
   },
+  // Manon répond au client sur ses travaux (F-488, ADR 0649).
+  chantierQuestion: {
+    title: "Une question sur vos travaux ?",
+    intro: (name: string, assistant: string, company: string) =>
+      `${name}, ${assistant} de ${company}, vous répond tout de suite`,
+    automatic: "Réponse automatique, d'après votre devis et le suivi du chantier",
+    suggestions: {
+      debut: "Quand commencent les travaux ?",
+      fin: "Quand les travaux seront-ils finis ?",
+      compris: "Qu'est-ce que le devis comprend ?",
+      reste: "Combien me reste-t-il à payer ?",
+      suite: "Quelle est la prochaine étape ?",
+      nouvelles: "Où en sont les travaux ?",
+    },
+    label: "Votre question",
+    placeholder: "Votre question",
+    send: "Envoyer ma question",
+    working: "Un instant…",
+    unknown: (artisan: string) => `Je préfère laisser ${artisan} vous répondre.`,
+    forward: (artisan: string) => `Envoyer la question à ${artisan}`,
+    forwarded: (artisan: string) => `Question envoyée à ${artisan}`,
+    conversation: "Voir la conversation",
+    limit: (artisan: string) =>
+      `Vous avez posé beaucoup de questions aujourd'hui. Écrivez directement à ${artisan}.`,
+    failed: "La réponse n'est pas arrivée. Réessayez.",
+    // Fiche du chantier, côté artisan.
+    fold: "Questions de votre client",
+    count: (n: number) => (n > 1 ? `${n} questions` : "1 question"),
+    waiting: (n: number) => (n > 1 ? `${n} pour vous` : "1 pour vous"),
+    foldNote: (name: string) => `${name} a répondu à votre place, avec ce que le client voit déjà.`,
+    foldUnknown: "Sans réponse",
+    foldForwarded: "Transmise dans votre conversation",
+  },
   chantier: {
     back: "Retour",
     // Photos prises par l'artisan pendant la visite (F-270, ADR 0466).
@@ -11172,6 +11205,10 @@ export const fr = {
         back: "Revenir à la discussion",
         voice: "Voix et appels",
         voiceDetail: "Changer de personne, première phrase, rendez-vous, urgences",
+        clients: "Avec vos clients",
+        answer: "Répondre sur leurs travaux",
+        answerText: (il: string) =>
+          `Depuis leur espace, avec ce qu'ils voient déjà : dates, devis, paiements, nouvelles. Si ${il} ne sait pas, la question vous revient.`,
         moments: (il: string) => `Quand ${il} vous écrit`,
         morning: "Point du matin",
         morningText: (hour: number) => `Votre journée et ce qui presse, vers ${hour}\u00a0h`,

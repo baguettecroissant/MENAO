@@ -250,6 +250,7 @@ export * from "./discovery";
 export * from "./chantier-filters";
 export * from "./chantier-groups";
 export * from "./schedule-status";
+export * from "./chantier-answer";
 export * from "./chantier-payments";
 export * from "./installments";
 export * from "./link-payment";
