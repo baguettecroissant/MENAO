@@ -147,7 +147,20 @@ select pg_temp.ecrire('e3020000-0000-4000-8000-000000000001', 'À 14 h');
 select is((select count(*)::int from public.assistant_preparations where source like 'message:e3024%' and statut <> 'perimee'), 0,
   'l''artisan a répondu : rien à préparer');
 
--- 5. Faire seule : seulement si l'artisan l'a dit.
+-- 5. Faire seule : fermé tant que l'équipe ne l'ouvre pas, puis seulement si l'artisan l'a dit.
+update public.platform_settings set value = 'false' where key = 'manon_fait_seule';
+select pg_temp.connecter('e3020000-0000-4000-8000-000000000001');
+set local role authenticated;
+select is(public.my_assistant_thread() #>> '{reglages,seule_ouverte}', 'false', 'fermé : le choix est caché');
+select throws_ok($$ select public.set_assistant_trust('reponse', true) $$, '22023', 'Ce réglage arrive bientôt', 'fermé : refusé aussi par la base');
+reset role;
+insert into public.assistant_settings (user_id, artisan_id, confiance) values
+  ('e3020000-0000-4000-8000-000000000001', 'e3021000-0000-4000-8000-000000000001', '{"reponse": true}')
+on conflict (user_id) do update set confiance = excluded.confiance;
+select ok(not app.assistant_trusts('e3020000-0000-4000-8000-000000000001', 'reponse'), 'fermé : elle demande, même si c''était confié');
+select ok(app.assistant_trusts('e3020000-0000-4000-8000-000000000001', 'rappel'), 'le rappel de la veille continue');
+update public.assistant_settings set confiance = '{}' where user_id = 'e3020000-0000-4000-8000-000000000001';
+update public.platform_settings set value = 'true' where key = 'manon_fait_seule';
 select pg_temp.connecter('e3020000-0000-4000-8000-000000000001');
 set local role authenticated;
 select lives_ok($$ select public.set_assistant_trust('reponse', true) $$, 'réponses confiées');

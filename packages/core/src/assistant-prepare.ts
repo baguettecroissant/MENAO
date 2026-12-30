@@ -40,17 +40,24 @@ export type TrustGesture = (typeof TRUST_GESTURES)[number];
 export const TRUST_DELAYS = [2, 10, 30] as const;
 export type TrustDelay = (typeof TRUST_DELAYS)[number];
 
-export type AgentTrust = { seule: Record<TrustGesture, boolean>; delai: TrustDelay };
+export type AgentTrust = {
+  /** « Faire seule » ouvert par l'équipe MENAO ; sinon elle demande toujours, et le choix est caché. */
+  ouverte: boolean;
+  seule: Record<TrustGesture, boolean>;
+  delai: TrustDelay;
+};
 
 /**
  * Réglages rendus par la base. Tout est sur « Me demander », sauf le rappel de la veille, que MENAO
  * envoie déjà. `null` : base pas encore à jour, les réglages ne se montrent pas.
  */
 export function parseAgentTrust(raw: unknown): AgentTrust | null {
-  const r = raw as { confiance?: unknown; delai?: unknown } | null | undefined;
+  const r = raw as
+    { confiance?: unknown; delai?: unknown; seule_ouverte?: unknown } | null | undefined;
   if (!r || typeof r !== "object" || !r.confiance || typeof r.confiance !== "object") return null;
   const given = r.confiance as Record<string, unknown>;
   return {
+    ouverte: r.seule_ouverte === true,
     seule: Object.fromEntries(
       TRUST_GESTURES.map((g) => [g, given[g] === true || (g === "rappel" && given[g] !== false)]),
     ) as Record<TrustGesture, boolean>,

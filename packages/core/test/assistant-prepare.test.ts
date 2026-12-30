@@ -59,6 +59,9 @@ describe("confiance", () => {
   });
   it("se tait sur une base pas encore à jour", () => {
     expect(parseAgentTrust({ matin: true })).toBeNull();
+    // Fermé tant que la base ne dit pas le contraire.
+    expect(parseAgentTrust({ confiance: {} })?.ouverte).toBe(false);
+    expect(parseAgentTrust({ confiance: {}, seule_ouverte: true })?.ouverte).toBe(true);
     expect(parsePreparations(null)).toBeNull();
   });
 });

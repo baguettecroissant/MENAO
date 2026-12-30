@@ -78,36 +78,41 @@ export function TrustSettings({
   };
   return (
     <section className="flex flex-col gap-2.5">
-      <h3 className="font-sans text-base font-bold">{t.title(name, m)}</h3>
+      <h3 className="font-sans text-base font-bold">{now.ouverte ? t.title(name, m) : t.before}</h3>
       {error && (
         <p role="alert" className="text-sm font-medium text-danger">
           {error}
         </p>
       )}
-      <ul className="mn-conf">
-        {TRUST_GESTURES.map((g) => {
-          const [title, detail] = t.gestures[g] ?? [g, ""];
-          return (
-            <li key={g}>
-              <span>
-                <strong>{title}</strong>
-                <p>{frenchSpacing(detail)}</p>
-              </span>
-              <Choice
-                label={title}
-                options={[
-                  { key: "demander", text: t.ask, on: !now.seule[g] },
-                  { key: "seule", text: t.alone(m), on: now.seule[g], strong: true },
-                ]}
-                onPick={(key) => {
-                  const alone = key === "seule";
-                  void change({ ...now, seule: { ...now.seule, [g]: alone } }, setTrust(g, alone));
-                }}
-              />
-            </li>
-          );
-        })}
-      </ul>
+      {now.ouverte && (
+        <ul className="mn-conf">
+          {TRUST_GESTURES.map((g) => {
+            const [title, detail] = t.gestures[g] ?? [g, ""];
+            return (
+              <li key={g}>
+                <span>
+                  <strong>{title}</strong>
+                  <p>{frenchSpacing(detail)}</p>
+                </span>
+                <Choice
+                  label={title}
+                  options={[
+                    { key: "demander", text: t.ask, on: !now.seule[g] },
+                    { key: "seule", text: t.alone(m), on: now.seule[g], strong: true },
+                  ]}
+                  onPick={(key) => {
+                    const alone = key === "seule";
+                    void change(
+                      { ...now, seule: { ...now.seule, [g]: alone } },
+                      setTrust(g, alone),
+                    );
+                  }}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <ul className="mn-conf">
         <li>
           <span>

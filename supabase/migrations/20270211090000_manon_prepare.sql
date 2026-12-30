@@ -22,9 +22,13 @@ language sql immutable set search_path = '' as $$
   select array['rappel', 'retard', 'reponse', 'nouvelles', 'relance', 'creneaux']
 $$;
 
+-- « Faire seule » reste fermé à tous tant que l'équipe ne l'ouvre pas : il faut d'abord savoir comment
+-- le client est prévenu (TODO legal, ADR 0644). Le rappel de la veille, déjà automatique, continue.
+insert into public.platform_settings (key, value) values ('manon_fait_seule', 'false') on conflict (key) do nothing;
+
 create function app.assistant_trusts(p_user uuid, p_geste text) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select coalesce((select (s.confiance ->> p_geste)::boolean from public.assistant_settings s
+  select (p_geste = 'rappel' or app.setting_enabled('manon_fait_seule')) and coalesce((select (s.confiance ->> p_geste)::boolean from public.assistant_settings s
     where s.user_id = p_user), p_geste = 'rappel')
 $$;
 
@@ -35,7 +39,7 @@ language sql stable security definer set search_path = '' as $$
       'apprendre', coalesce(s.apprendre, true), 'matin', coalesce(s.matin, true),
       'soir', coalesce(s.soir, true), 'heure', coalesce(s.heure, 7))
     || case when exists (select 1 from public.artisans a where a.user_id = p_user) then
-      jsonb_build_object('delai', coalesce(s.delai, 10), 'confiance', (
+      jsonb_build_object('delai', coalesce(s.delai, 10), 'seule_ouverte', app.setting_enabled('manon_fait_seule'), 'confiance', (
         select jsonb_object_agg(g, app.assistant_trusts(p_user, g)) from unnest(app.assistant_gestures()) g))
       else '{}'::jsonb end
   from (select 1) x left join public.assistant_settings s on s.user_id = p_user
@@ -978,7 +982,7 @@ language sql stable security definer set search_path = '' as $$
     group by c.geste
   )
   select jsonb_build_object('geste', s.geste, 'nombre', s.nombre) from suite s
-  where s.nombre >= 10 and not app.assistant_trusts(p_user, s.geste)
+  where s.nombre >= 10 and app.setting_enabled('manon_fait_seule') and not app.assistant_trusts(p_user, s.geste)
   order by s.dernier desc limit 1
 $$;
 
@@ -1174,6 +1178,9 @@ declare
 begin
   if p_seule is null or not coalesce(p_geste = any (app.assistant_gestures()), false) then
     raise exception 'Réglage inconnu' using errcode = '22023';
+  end if;
+  if p_seule and p_geste <> 'rappel' and not app.setting_enabled('manon_fait_seule') then
+    raise exception 'Ce réglage arrive bientôt' using errcode = '22023';
   end if;
   insert into public.assistant_settings (user_id, artisan_id, confiance)
   values ((select auth.uid()), v_artisan, jsonb_build_object(p_geste, p_seule))

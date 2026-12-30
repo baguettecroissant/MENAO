@@ -10816,6 +10816,8 @@ export const fr = {
         },
         trust: {
           title: (name: string, m: boolean) => `Ce que ${name} fait ${m ? "seul" : "seule"}`,
+          // Titre tant que « Faire seule » n'est pas ouvert.
+          before: "Avant chaque envoi",
           ask: "Me demander",
           alone: (m: boolean) => (m ? "Faire seul" : "Faire seule"),
           gestures: {

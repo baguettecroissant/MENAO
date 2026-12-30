@@ -37,5 +37,8 @@ empêchait aussi de lui confier un geste répétitif.
 - Coût : environ un centime de dollar par préparation, sans quota (300 par jour et par entreprise au
   plus, garde contre l'emballement).
 - L'application native reçoit les notifications mais n'a pas encore le journal : c'est l'étape suivante.
+- **« Faire seule » est fermé au lancement** (`platform_settings.manon_fait_seule`, faux par défaut) : le
+  choix est caché, la base le refuse, et rien de nouveau ne part sans accord. Le rappel de la veille,
+  déjà automatique, continue. À ouvrir quand l'avocate aura répondu et que l'application aura le journal.
 - TODO(legal) : comment dire au client qu'un message a été envoyé par l'assistante sans relecture. À
   trancher par l'avocate avant d'ouvrir l'autonomie aux artisans.
