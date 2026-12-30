@@ -93,7 +93,7 @@ function ArtisanSheet({
   const { artisan, charter, prepared, menaoScore, lead } = view;
   // Selon les droits (ADR 0640) : les documents et la décision à qui traite les dossiers, le compte
   // à qui peut le bloquer ou le retirer des recherches ; le reste de la fiche se lit.
-  const { acts } = useTeamAccess();
+  const { acts, sees } = useTeamAccess();
   const readOnly = !acts("dossiers");
 
   const docs = view.documents;
@@ -148,10 +148,17 @@ function ArtisanSheet({
   // Quatre onglets (ADR 0285) : la vérification tant que le dossier est en attente ou qu'un
   // document (renouvellement) ou une certification attend l'équipe, sinon l'activité.
   const awaitingReview = checklist.pendingDocuments > 0 || checklist.pendingCertifications > 0;
-  const tabs = ARTISAN_TABS.filter((key) => key !== "compte" || acts("comptes", "retrait"));
+  // L'activité (demandes, abonnement, parrainage) va avec une rubrique qui la suit : un profil limité
+  // aux dossiers n'a que la vérification et l'entreprise (ADR 0286).
+  const seesActivity = sees("clients", "croissance", "commerciaux", "argent");
+  const tabs = ARTISAN_TABS.filter((key) =>
+    key === "compte" ? acts("comptes", "retrait") : key !== "activite" || seesActivity,
+  );
   const tab: ArtisanTab =
     tabs.find((key) => key === onglet) ??
-    (!readOnly && (pending || rgeStatus || awaitingReview) ? "verification" : "activite");
+    (!seesActivity || (!readOnly && (pending || rgeStatus || awaitingReview))
+      ? "verification"
+      : "activite");
   const base = `/admin/artisans/${artisan.id}`;
   const sub = view.subscription;
   const summary = [
