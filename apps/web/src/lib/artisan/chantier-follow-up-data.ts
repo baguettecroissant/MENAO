@@ -186,7 +186,11 @@ export async function loadFollowUp(
   return {
     quote,
     money: summary ? chantierPayments(summary) : null,
-    profit: profitRow ? { ...chantierProfit(profitRow), expenses: chantierExpenses ?? [] } : null,
+    // Marge : Premium et Ultimate (ADR 0643), la base ne répond rien en Base. Les dépenses du
+    // chantier signé restent dans toutes les formules.
+    profit: profitRow ? chantierProfit(profitRow) : null,
+    expenses:
+      money && quote?.status === "signe" && status !== "annule" ? (chantierExpenses ?? []) : null,
     // Échéancier du devis signé et état de chaque tranche (scheduleStatus, @menao/core).
     schedule:
       quote?.status === "signe"

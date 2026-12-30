@@ -2,6 +2,7 @@
 -- et moins-value ; un avenant seulement envoyé ne compte pas), dépenses HT rattachées (une dépense
 -- « à classer » ne compte pas), achats prévus au devis (hors main d'œuvre), et droits : le patron
 -- seul ; chef d'équipe, ouvrier, particulier, équipe MENAO et autre entreprise n'obtiennent rien.
+-- Formule (ADR 0643) : Premium et Ultimate ; en Base ou sans formule, aucune ligne.
 -- Données fictives (e239…).
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -129,6 +130,29 @@ select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
 select throws_ok('select * from public.artisan_chantier_profits()', '42501', null, 'visiteur : fonction fermée');
 reset role;
+
+-- ---------- Formule : marge en Premium et Ultimate, dépenses dans toutes (ADR 0643) ----------
+update public.subscriptions set plan_code = 'base' where artisan_id = 'e2394000-0000-4000-8000-000000000001';
+select pg_temp.connecter('e2392000-0000-4000-8000-000000000001', 'artisan');
+set local role authenticated;
+select is((select count(*)::int from public.artisan_chantier_profits()), 0, 'formule Base : aucune marge');
+select is((select count(*)::int from public.artisan_chantier_profits(current_setting('test.chantier')::uuid)), 0,
+  'formule Base : rien, même en nommant le chantier');
+select is((select count(*)::int from public.expenses where chantier_id = current_setting('test.chantier')::uuid), 2,
+  'formule Base : les dépenses du chantier restent lisibles');
+reset role;
+update public.subscriptions set plan_code = 'entreprise' where artisan_id = 'e2394000-0000-4000-8000-000000000001';
+select pg_temp.connecter('e2392000-0000-4000-8000-000000000001', 'artisan');
+set local role authenticated;
+select is((select count(*)::int from public.artisan_chantier_profits()), 1, 'formule Ultimate : la marge revient');
+reset role;
+update public.subscriptions set status = 'canceled' where artisan_id = 'e2394000-0000-4000-8000-000000000001';
+select pg_temp.connecter('e2392000-0000-4000-8000-000000000001', 'artisan');
+set local role authenticated;
+select is((select count(*)::int from public.artisan_chantier_profits()), 0, 'formule terminée : aucune marge');
+reset role;
+update public.subscriptions set plan_code = 'premium', status = 'active'
+where artisan_id = 'e2394000-0000-4000-8000-000000000001';
 
 -- ---------- Chantier annulé : hors de la liste ----------
 select public.transition_chantier(current_setting('test.chantier')::uuid, 'annulation');

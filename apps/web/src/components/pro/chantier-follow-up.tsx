@@ -135,10 +135,12 @@ export type FollowUpData = {
   /** Argent du chantier lu en base (chantier_money_summary, F-297) : avenants et situations. */
   money?: ChantierPayments | null;
   /**
-   * Rentabilité du chantier et dépenses rattachées (F-301, ADR 0494) : onglet « Argent ». Null ou
-   * absent : sans droit « argent », ou exemples.
+   * Rentabilité du chantier (F-301, ADR 0494) : onglet « Argent ». Null ou absent : formule Base
+   * (ADR 0643), sans droit « argent », ou exemples.
    */
-  profit?: (ChantierProfit & { expenses: ChantierExpenseItem[] }) | null;
+  profit?: ChantierProfit | null;
+  /** Dépenses rattachées au chantier signé, dans toutes les formules ; null : rien à montrer. */
+  expenses?: ChantierExpenseItem[] | null;
   /** Dernière photo du fil : vignette de la fiche. */
   coverUrl?: string | null;
   /** Jour de travaux en cours, « jour 3 sur 8 » (F-454). */
@@ -288,6 +290,7 @@ export function ArtisanFollowUpView({
   const money = data.money ?? null;
   // Rentabilité (F-301) : avec le droit « argent ».
   const profit = rights.money && !example ? (data.profit ?? null) : null;
+  const expenses = rights.money && !example ? (data.expenses ?? null) : null;
   const balanceCents = money
     ? money.balanceCents
     : Math.max(
@@ -701,15 +704,15 @@ export function ArtisanFollowUpView({
                   money={money}
                   settle={status === "receptionne" && settleKind === "solde" ? null : settle}
                 />
-                {profit && (
+                {profit && <ChantierProfitCard profit={profit} />}
+                {expenses && (
                   <>
-                    <ChantierProfitCard profit={profit} />
                     <PurchaseListRow
                       href={`/pro/chantiers/${id}/fournitures`}
                       hint={fr.pro.purchases.fromQuote}
                       className="rounded-2xl border border-border px-4 py-3.5"
                     />
-                    <ChantierExpensesCard chantierId={id} expenses={profit.expenses} />
+                    <ChantierExpensesCard chantierId={id} expenses={expenses} />
                   </>
                 )}
               </Fold>

@@ -33,16 +33,33 @@ const shareText = (profit: ChantierProfit, text: (percent: number) => string) =>
 /**
  * « Rentabilité du chantier » sur la fiche du chantier de l'artisan (lot 115 B, F-301, ADR 0494,
  * maquette P115Chantier) : devis signé HT, dépenses HT, marge réelle, achats prévus au devis face
- * aux achats réels, et « Ajouter une dépense » pré-remplie sur ce chantier. Rien sans devis signé
- * ni sans droit « argent » (la base ne renvoie alors aucune ligne).
+ * aux achats réels, et « Ajouter une dépense » pré-remplie sur ce chantier. Formule Base (ADR 0643) :
+ * la base ne renvoie aucune ligne, seul « Ajouter une dépense » reste si le devis est signé.
  */
-export function ChantierProfitCard({ chantierId }: { chantierId: string }) {
+export function ChantierProfitCard({
+  chantierId,
+  signed,
+}: {
+  chantierId: string;
+  /** Devis du chantier signé : des dépenses peuvent s'y rattacher. */
+  signed: boolean;
+}) {
   const [profit] = useFocusData(
     useCallback(() => loadChantierProfit(chantierId), [chantierId]),
     undefined,
     `rentabilite:${chantierId}`,
   );
-  if (!profit) return null;
+  const addExpense = (
+    <LinkText
+      label={t.addExpense}
+      onPress={() =>
+        router.push({ pathname: "/pro-depense/nouvelle", params: { chantier: chantierId } })
+      }
+    />
+  );
+  if (!profit) {
+    return profit === null && signed ? <View style={styles.inLine}>{addExpense}</View> : null;
+  }
   const { planned } = profit;
   const share = shareText(profit, t.marginShare);
   return (
@@ -119,12 +136,7 @@ export function ChantierProfitCard({ chantierId }: { chantierId: string }) {
           ) : null}
         </View>
       ) : null}
-      <LinkText
-        label={t.addExpense}
-        onPress={() =>
-          router.push({ pathname: "/pro-depense/nouvelle", params: { chantier: chantierId } })
-        }
-      />
+      {addExpense}
     </View>
   );
 }
