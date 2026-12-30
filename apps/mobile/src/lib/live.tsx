@@ -27,7 +27,7 @@ const LIVE_TABLES = [
  * pastilles. Rien sans compte connecté.
  */
 export function LiveProvider({ children }: { children: ReactNode }) {
-  const { session, signedIn } = useSession();
+  const { session, signedIn, space } = useSession();
   const userId = signedIn ? (session?.user.id ?? null) : null;
 
   // Données chargées d'avance périmées dès qu'un changement arrive (F-263).
@@ -48,6 +48,22 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       void supabase.removeChannel(channel);
     };
   }, [userId]);
+
+  // Consigne donnée ou cochée (F-487), sur un canal à part comme sur le site : une base qui n'a pas
+  // encore la table ne coupe pas le reste du direct.
+  const artisanUserId = space === "artisan" ? userId : null;
+  useEffect(() => {
+    if (!artisanUserId) return;
+    const channel = supabase
+      .channel(`live-equipe:${artisanUserId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "team_instructions" },
+        emitLiveChange,
+      )
+      .subscribe();
+    return () => void supabase.removeChannel(channel);
+  }, [artisanUserId]);
 
   return children;
 }

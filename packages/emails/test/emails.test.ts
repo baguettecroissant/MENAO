@@ -1991,6 +1991,24 @@ it("message de l'assistante : ses mots, et la discussion au toucher (F-472)", ()
   expect(about("matin").cta.url).toBe("https://menao.example/pro/tableau-de-bord?assistante=1");
 });
 
+it("équipe : la consigne ouvre la journée, le mot laissé ouvre le chantier (F-487)", () => {
+  const ctx = { siteUrl: "https://menao.example", firstName: "Lou" };
+  const told = notificationContent(
+    "assistante_message",
+    { moment: "consigne", de: "Karim", nombre: 1, texte: "Demain : Bâcher" },
+    ctx,
+  );
+  expect(told.subject).toBe("Consigne de Karim");
+  expect(told.cta.url).toBe("https://menao.example/pro/tableau-de-bord");
+  const word = notificationContent(
+    "assistante_message",
+    { moment: "equipe", chantier_id: "abc", texte: "Lou : « Il manque une bâche »" },
+    ctx,
+  );
+  expect(word.subject).toBe("Un mot de votre équipe");
+  expect(word.cta.url).toBe("https://menao.example/pro/chantiers/abc");
+});
+
 describe("synthèse du mois de l'agent comptable (ADR 0237)", () => {
   const ctx = { siteUrl: "https://menao.example", firstName: "Paul" };
   const eur = (cents: number) =>

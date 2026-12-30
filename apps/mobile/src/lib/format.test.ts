@@ -52,7 +52,7 @@ describe("mise en forme", () => {
     const now = new Date("2026-10-13T12:00:00Z");
     expect(formatAgo("2026-10-13T11:59:40Z", now)).toBe("à l'instant");
     expect(formatAgo("2026-10-13T11:55:00Z", now)).toBe("il y a 5 min");
-    expect(formatAgo("2026-10-13T09:00:00Z", now)).toBe("il y a 3 h");
+    expect(formatAgo("2026-10-13T09:00:00Z", now)).toBe("il y a 3\u00a0h");
     expect(formatAgo("2026-10-12T09:00:00Z", now)).toBe("hier");
     expect(formatAgo("2026-10-09T09:00:00Z", now)).toBe("il y a 4 jours");
   });

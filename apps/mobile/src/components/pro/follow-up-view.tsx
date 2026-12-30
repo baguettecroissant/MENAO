@@ -38,6 +38,7 @@ import {
 import {
   clientLine,
   notesLine,
+  questionsLine,
   reportLine,
   teamLine,
   ticketLine,
@@ -70,6 +71,7 @@ import { ReviewCard } from "@/components/pro/review-card";
 import { ReceptionButton, SettlementButton } from "@/components/pro/settlement-sheet";
 import { SheetCard } from "@/components/pro/sheet-kit";
 import { StartDateForm } from "@/components/pro/start-date-form";
+import { useChantierQuestions } from "@/lib/chantier-questions";
 import { fr } from "@/i18n/fr";
 import {
   formatCents,
@@ -146,6 +148,7 @@ export function FollowUpView({
   const onsiteUntil = useOnsitePaymentUntil(id);
   const amendments = useChantierAmendments(id, rights.decisions && !example);
   const [team, setTeam] = useChantierTeam(id, rights.assign && !example);
+  const questions = useChantierQuestions(id, !example);
   const upload = usePhotoUpload({ chantierId: id, onAdded: changed, toasts: true });
   useOpenPhotoOnce(openPhoto && open && !example, upload.add);
   const photo = {
@@ -600,6 +603,7 @@ export function FollowUpView({
           />
         ) : null}
         {teamLine(id, team, setTeam)}
+        {questionsLine(questions)}
         {notesLine(c, example)}
         {/* Chef d'équipe ou ouvrier : ticket envoyé au patron, sans aucun montant (F-302). */}
         {!rights.money && !example && status !== "cloture" ? ticketLine(id) : null}

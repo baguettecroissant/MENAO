@@ -30,6 +30,7 @@ import {
   refuse,
   text,
 } from "./space-agent-values";
+import { INSTRUCTION_MAX, INSTRUCTION_NOTE_MAX } from "./team-day";
 import { type AgentWorkBook, emptyAgentWorkBook, prepareAgentWork } from "./space-agent-work";
 
 export { agentClock, agentDate, agentDay, agentInstant, agentTime } from "./space-agent-values";
@@ -100,6 +101,9 @@ export type AgentBook = AgentMoneyBook &
     memoire: Map<string, AgentNote>;
     /** Équipe de l'entreprise, hors patron. */
     equipe: Map<string, string>;
+    /** Chefs d'équipe : ils voient tous les chantiers. */
+    chefs: Set<string>;
+    consignes: Map<string, { text: string; name: string; done: boolean }>;
     /** Paiements en attente : chantier et tranche. */
     /** Photos, images de vidéo et documents joints à la discussion (F-466). */
     fichiers: Map<string, AgentPiece>;
@@ -118,6 +122,8 @@ export const emptyAgentBook = (): AgentBook => ({
   rappels: new Map(),
   memoire: new Map(),
   equipe: new Map(),
+  chefs: new Set(),
+  consignes: new Map(),
   fichiers: new Map(),
   impayes: [],
   ...emptyAgentMoneyBook(),
@@ -168,6 +174,8 @@ export const AGENT_ACTION_KINDS = [
   "depense",
   "photos_chantier",
   "equipe",
+  "consigne",
+  "consigne_faite",
   "devis",
   "envoyer_devis",
   "refaire_devis",
@@ -279,7 +287,9 @@ export function sameAgentTarget(
 ): boolean {
   // Deux factures d'un même client sont deux factures : `agentInvoiceTwin` fait trancher.
   // Deux lots de photos aussi, et deux tickets.
-  if (a.kind !== b.kind || ["facture", "photos_chantier", "depense"].includes(a.kind)) return false;
+  if (a.kind !== b.kind || ["facture", "photos_chantier", "depense", "consigne"].includes(a.kind)) {
+    return false;
+  }
   // Acompte et solde du même chantier : deux règlements.
   if (a.args.tranche !== b.args.tranche) return false;
   const key = TARGETS.find((k) => a.args[k] || b.args[k]);
@@ -1238,6 +1248,50 @@ export function prepareAgentActions(
             chantier: c.id,
           },
           direct: false,
+        });
+      }
+
+      case "donner_consigne": {
+        const { id, it: name } = find("equipier", "personne", book.equipe);
+        const c = typeof input.chantier === "string" && input.chantier ? site() : null;
+        if (c?.team && !c.team.includes(id) && !book.chefs.has(id)) {
+          refuse(`${name} n'est pas sur ce chantier : propose d'abord affecter_equipe`);
+        }
+        const body = needText(input, "texte", INSTRUCTION_MAX);
+        const day = input.date ? needDate(input, "date") : today;
+        if (day < today) refuse("date : un jour à venir");
+        return single({
+          kind: "consigne",
+          args: { user_id: id, texte: body, pour_le: day, ...(c ? { chantier_id: c.id } : {}) },
+          view: {
+            titre: `Consigne pour ${name}`,
+            fait: `Consigne donnée à ${name}`,
+            details: [
+              body,
+              day === today ? "Pour aujourd'hui" : `Pour ${agentDay(day, today)}`,
+              ...(c ? [c.title] : []),
+            ],
+            bouton: "Donner la consigne",
+            ...(c ? { chantier: c.id } : {}),
+          },
+          direct: true,
+        });
+      }
+
+      case "consigne_faite": {
+        const { id, it } = find("consigne", "consigne", book.consignes);
+        if (it.done) refuse("déjà cochée");
+        const note = text(input, "mot", INSTRUCTION_NOTE_MAX);
+        return single({
+          kind: "consigne_faite",
+          args: { id, ...(note ? { mot: note } : {}) },
+          view: {
+            titre: "Cocher la consigne",
+            fait: "Consigne faite",
+            details: [it.text, ...(note ? [`« ${note} »`] : [])],
+            bouton: "C'est fait",
+          },
+          direct: true,
         });
       }
 

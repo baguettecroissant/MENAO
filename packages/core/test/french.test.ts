@@ -81,6 +81,13 @@ describe("espaces insécables", () => {
     expect(shown("12 345 678 €")).toBe("12_345_678_€");
   });
 
+  it("une heure ne se coupe pas", () => {
+    expect(shown("Point P à 7 h 30, puis de 8 h à 12 h.")).toBe(
+      "Point P à 7_h_30, puis de 8_h à 12_h.",
+    );
+    expect(shown("2 heures de route, 3 hommes")).toBe("2 heures de route, 3 hommes");
+  });
+
   it("un numéro de téléphone et une phrase simple restent tels quels", () => {
     expect(shown("06 12 34 56 78")).toBe("06 12 34 56 78");
     expect(shown("Votre client est prévenu.")).toBe("Votre client est prévenu.");

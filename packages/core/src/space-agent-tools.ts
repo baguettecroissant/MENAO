@@ -37,6 +37,7 @@ export const AGENT_REF_LETTERS = {
   geste: "G",
   appel_offres: "O",
   equipier: "E",
+  consigne: "J",
   facture: "F",
   fichier: "P",
   depense: "A",
@@ -45,7 +46,7 @@ export const AGENT_REF_LETTERS = {
 } as const;
 export type AgentRefKind = keyof typeof AGENT_REF_LETTERS;
 
-const REF = /\b[CDVKNSBXRMGOEFPATL]-[0-9a-f]{4,32}\b/g;
+const REF = /\b[CDVKNSBXRMGOEFPATLJ]-[0-9a-f]{4,32}\b/g;
 
 /**
  * Repères d'une question : lettre et fin de l'identifiant, donc les mêmes d'une question à
@@ -332,6 +333,23 @@ const TOOLS = [
   tool(
     "remplir_agenda",
     "Jours libres des trois prochaines semaines, chantiers signés sans date qui tiennent dedans, au plus près de ses autres chantiers, et devis en attente. « Qu'est-ce que je peux mettre jeudi ? », « remplis mes trous ».",
+  ),
+  tool(
+    "voir_equipe",
+    "Qui est où dans l'équipe, aujourd'hui et les jours suivants : chantiers, heures, consignes données et ce qui est fait. Donne les repères des personnes (E-…) et des consignes (J-…). Un ouvrier n'y voit que sa propre journée.",
+    {
+      du: str("Premier jour, AAAA-MM-JJ ; aujourd'hui par défaut"),
+      jours: number("1 à 7 ; 2 par défaut"),
+    },
+  ),
+  tool(
+    "voir_meteo",
+    "Prévisions des neuf prochains jours aux heures de chantier (pluie, vent, gel) et travaux dehors menacés. À utiliser plutôt que le web pour la météo de ses chantiers.",
+    {
+      chantier: str(
+        "Repère du chantier (C-…), pour la météo de sa commune ; sinon autour de chez lui",
+      ),
+    },
   ),
   tool(
     "voir_appels",
@@ -999,6 +1017,27 @@ const TOOLS = [
     },
     ["chantier"],
   ),
+  tool(
+    "donner_consigne",
+    "Donne une consigne à une personne de l'équipe pour un jour : elle la reçoit sur son téléphone et la coche une fois faite. « Dis à Karim de prendre le perforateur demain ». Pour une remarque à toute l'équipe d'un chantier, noter pour l'équipe. Lis d'abord voir_equipe : il donne les repères des personnes.",
+    {
+      personne: str("Repère de la personne (E-…)"),
+      texte: str(
+        "La consigne telle qu'elle la lira, claire et courte, à la deuxième personne du singulier (« Prends le perforateur »)",
+      ),
+      date: str("Jour où la faire, AAAA-MM-JJ ; aujourd'hui par défaut"),
+      chantier: str(
+        "Repère du chantier (C-…), si elle porte sur un chantier où la personne travaille",
+      ),
+    },
+    ["personne", "texte"],
+  ),
+  tool(
+    "consigne_faite",
+    "Coche une consigne (J-…) quand il dit que c'est fait, avec un mot si quelque chose est à signaler. Lis d'abord voir_equipe.",
+    { consigne: str("Repère de la consigne (J-…)"), mot: str("Ce qu'il signale, s'il le dit") },
+    ["consigne"],
+  ),
   // Reprendre un geste déjà préparé ou déjà fait.
   tool(
     "confirmer_gestes",
@@ -1057,6 +1096,8 @@ export type AgentToolName =
   | "voir_rentabilite"
   | "comparer_achats"
   | "remplir_agenda"
+  | "voir_equipe"
+  | "voir_meteo"
   | "voir_appels"
   | "voir_avis"
   | "voir_appels_offres"
@@ -1118,6 +1159,8 @@ export type AgentToolName =
   | "noter_depense"
   | "ranger_photos"
   | "affecter_equipe"
+  | "donner_consigne"
+  | "consigne_faite"
   | "appel_traite"
   | "confirmer_gestes"
   | "annuler_geste"
@@ -1168,6 +1211,7 @@ const PERMISSION: Partial<Record<AgentToolName, TeamPermission>> = {
   changer_horaires: "agenda",
   noter_depense: "money",
   affecter_equipe: "assignChantiers",
+  donner_consigne: "assignChantiers",
   nouveau_chantier: "money",
   ajouter_client: "money",
   voir_avis: "storefront",
@@ -1208,6 +1252,8 @@ const READS: ReadonlySet<AgentToolName> = new Set<AgentToolName>([
   "voir_rentabilite",
   "comparer_achats",
   "remplir_agenda",
+  "voir_equipe",
+  "voir_meteo",
   "voir_appels",
   "voir_avis",
   "voir_appels_offres",
@@ -1259,6 +1305,8 @@ export const spokenEffort = (question: string): "low" | "medium" =>
 const ASKED: Record<string, RegExp> = {
   decaler_travaux:
     /\b(decal|repouss|avanc|recul|report|deplac|retard|pluie|pleut|meteo|commenc|demarr|plus tard|plus tot|chang|mets|met)/,
+  consigne:
+    /\b(dis|dit|dites|demand|consigne|rappel|previen|prevoi|donn|faut|doit|doivent|pens|ajout|note|envoi|charg|occup|prenne|fasse|aille|passe|apporte|oublie)/,
   corriger_depense:
     /\b(depens|achat|ticket|facture|montant|tva|corrig|chang|modifi|tromp|erreur|mets|met|c est|c etait|range|chantier)/,
   depense_payee: /\b(paye|payer|paie|regle|regler|vire|virement|cheque|depens|facture)/,

@@ -21,6 +21,7 @@ import {
   type DayPart,
   type DaysOffChange,
   type Route,
+  WEATHER_SOURCE,
 } from "@menao/core";
 import { router, useFocusEffect } from "expo-router";
 import { ChevronLeft, ChevronRight, Plus, Search, SlidersHorizontal, X } from "lucide-react-native";
@@ -55,6 +56,7 @@ import {
 import { saveDaysOff } from "@/lib/pro-availability";
 import { loadArtisanChantiers } from "@/lib/pro-chantiers";
 import { useTeamPosition } from "@/lib/team";
+import { useWeather } from "@/lib/team-day";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Skeleton, Tappable, toast } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -199,6 +201,8 @@ export function AgendaApp({
     }, [reload, canEdit]),
   );
 
+  const weather = useWeather() ?? null;
+
   const now = new Date();
   const items = useMemo(() => data?.items ?? [], [data]);
   const hours = data?.hours ?? [];
@@ -290,6 +294,7 @@ export function AgendaApp({
     nextId: nextItem?.id ?? null,
     next,
     canEdit,
+    weather,
     onOpen: setSelected,
     onAdd: add,
   };
@@ -522,6 +527,9 @@ export function AgendaApp({
             </>
           )}
           {offline && allowed ? <Text style={styles.hint}>{tb.offline.readOnly}</Text> : null}
+          {view === "planning" && weather?.length ? (
+            <Text style={styles.hint}>{WEATHER_SOURCE}</Text>
+          ) : null}
         </>
       )}
 

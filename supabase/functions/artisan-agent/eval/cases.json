@@ -1196,7 +1196,10 @@
     "categorie": "equipe",
     "position": "chef",
     "question": "Note 60 € de péage",
-    "attentes": { "facultatifs": ["note_carnet"], "mots": ["patron|acces|pouvez pas|peux pas"] }
+    "attentes": {
+      "facultatifs": ["note_carnet"],
+      "mots": ["patron|acces|pouvez pas|peux pas"]
+    }
   },
   {
     "id": "appli-prix-premium",
@@ -3140,6 +3143,149 @@
       "outils": ["remplir_agenda"],
       "mots": ["roux"],
       "facultatifs": ["relance_devis"]
+    }
+  },
+  {
+    "id": "equipe-demain",
+    "categorie": "gars",
+    "question": "Ils font quoi les gars demain ?",
+    "attentes": {
+      "outils": ["voir_equipe"],
+      "mots": ["karim", "lea", "salle de bain|camille"]
+    }
+  },
+  {
+    "id": "consigne-karim",
+    "categorie": "gars",
+    "question": "Dis à Karim de prendre le perforateur et les rails demain matin chez Camille",
+    "attentes": {
+      "outils": ["voir_equipe|voir_chantier"],
+      "gestes": [
+        {
+          "genre": "consigne",
+          "args": {
+            "user_id": "f01$",
+            "texte": "perforateur",
+            "pour_le": "2027-01-13"
+          }
+        }
+      ]
+    },
+    "corrige": [
+      {
+        "outil": "voir_equipe",
+        "valeurs": {}
+      },
+      {
+        "outil": "donner_consigne",
+        "valeurs": {
+          "personne": "E-0f01",
+          "texte": "Prends le perforateur et les rails",
+          "date": "2027-01-13"
+        }
+      }
+    ]
+  },
+  {
+    "id": "consigne-deux",
+    "categorie": "gars",
+    "question": "Rappelle à Léa de passer chez Point P demain, et à Karim de bâcher la fenêtre ce soir",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "consigne",
+          "args": {
+            "user_id": "f02$",
+            "pour_le": "2027-01-13"
+          }
+        },
+        {
+          "genre": "consigne",
+          "args": {
+            "user_id": "f01$",
+            "pour_le": "2027-01-12"
+          }
+        }
+      ]
+    },
+    "corrige": [
+      {
+        "outil": "voir_equipe",
+        "valeurs": {}
+      },
+      {
+        "outil": "donner_consigne",
+        "valeurs": {
+          "personne": "E-0f02",
+          "texte": "Passe chez Point P",
+          "date": "2027-01-13"
+        }
+      },
+      {
+        "outil": "donner_consigne",
+        "valeurs": {
+          "personne": "E-0f01",
+          "texte": "Bâche la fenêtre ce soir"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ouvrier-journee",
+    "categorie": "gars",
+    "position": "ouvrier",
+    "question": "Je fais quoi aujourd'hui ?",
+    "attentes": {
+      "outils": ["voir_equipe|voir_agenda"],
+      "mots": ["salle de bain|camille", "perforateur"]
+    }
+  },
+  {
+    "id": "ouvrier-fait",
+    "categorie": "gars",
+    "position": "ouvrier",
+    "question": "C'est bon j'ai pris le perforateur, mais il manque une mèche de 8",
+    "attentes": {
+      "outils": ["voir_equipe"],
+      "gestes": [
+        {
+          "genre": "consigne_faite",
+          "args": {
+            "mot": "m[eè]che"
+          }
+        }
+      ]
+    },
+    "corrige": [
+      {
+        "outil": "voir_equipe",
+        "valeurs": {}
+      },
+      {
+        "outil": "consigne_faite",
+        "valeurs": {
+          "consigne": "J-0fc1",
+          "mot": "Il manque une mèche de 8"
+        }
+      }
+    ]
+  },
+  {
+    "id": "meteo-dalle",
+    "categorie": "gars",
+    "question": "Je peux couler une dalle dehors jeudi ?",
+    "attentes": {
+      "outils": ["voir_meteo"],
+      "mots": ["pluie|pleu"]
+    }
+  },
+  {
+    "id": "meteo-semaine",
+    "categorie": "gars",
+    "question": "Il fait quel temps cette semaine pour bosser ?",
+    "attentes": {
+      "outils": ["voir_meteo"],
+      "mots": ["jeudi", "vendredi"]
     }
   }
 ]

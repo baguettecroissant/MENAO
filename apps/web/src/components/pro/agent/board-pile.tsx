@@ -1,6 +1,12 @@
 "use client";
 
-import { departureSaid, isWatch, preparationSaid, type Preparation } from "@menao/core";
+import {
+  departureSaid,
+  isWatch,
+  preparationSaid,
+  type Preparation,
+  WEATHER_SOURCE,
+} from "@menao/core";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -135,10 +141,10 @@ function Card({
               {!!view.chiffres?.length && <Figures list={view.chiffres} />}
               {!!view.raisons?.length && (
                 <Box>
-                  <Reasons list={view.raisons} next />
+                  <Reasons list={view.raisons} next={p.geste !== "bilan"} />
                 </Box>
               )}
-              <p className="mn-gris">{t.watchNote}</p>
+              <p className="mn-gris">{p.geste === "meteo" ? WEATHER_SOURCE : t.watchNote}</p>
             </>
           )}
           {p.geste === "devis" && (

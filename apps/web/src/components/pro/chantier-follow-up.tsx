@@ -72,6 +72,7 @@ import {
 } from "./chantier-sheet";
 import { ExampleLock } from "./examples";
 import { Fold, FoldGroup, FoldRow } from "./fold";
+import { ChantierQuestionsFold } from "./chantier-questions-fold";
 import { ChantierNotesFold } from "./notes/chantier-notes-fold";
 import { OnsitePaymentNotice } from "./onsite-signature";
 import { PurchaseListRow } from "./purchase-list-drawer";
@@ -765,6 +766,7 @@ export function ArtisanFollowUpView({
                 {team.form}
               </Fold>
             )}
+            {!example && <ChantierQuestionsFold chantierId={id} />}
             <ChantierNotesFold
               link={{
                 kind: "chantier",

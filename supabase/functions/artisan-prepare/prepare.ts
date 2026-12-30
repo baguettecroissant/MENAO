@@ -41,6 +41,13 @@ import { parseReviewFacts } from "../../../packages/core/src/business-review.ts"
 import { cashForecast, parseCashFacts } from "../../../packages/core/src/cash-forecast.ts";
 import { parseFillCandidates, planningFill } from "../../../packages/core/src/planning-fill.ts";
 import {
+  dryFreeDay,
+  parseWeatherDays,
+  parseWeatherThreats,
+  WEATHER_RISKS,
+  weatherView,
+} from "../../../packages/core/src/weather.ts";
+import {
   compareSuppliers,
   parseSupplierLines,
 } from "../../../packages/core/src/supplier-prices.ts";
@@ -509,6 +516,25 @@ function watch(c: Context, now: Date): Prepared | null {
       }),
       today,
     );
+  } else if (c.geste === "meteo") {
+    const { items, hours, absences } = readAgenda((facts.agenda ?? {}) as Row, now);
+    const threats = parseWeatherThreats(facts.menaces);
+    const last = threats.at(-1)?.day.date;
+    view = weatherView(
+      threats,
+      last
+        ? dryFreeDay({
+            after: last,
+            risks: WEATHER_RISKS.filter((r) => (facts.gene as unknown[] | null)?.includes(r)),
+            days: parseWeatherDays(facts.jours),
+            items,
+            hours,
+            absences,
+            now,
+          })
+        : null,
+      today,
+    );
   } else {
     const reviews = parseReviewFacts(facts);
     const site = reviews?.chantiers[0];
@@ -535,6 +561,7 @@ export function prepare(admin: SupabaseClient, c: Context, now: Date): Promise<P
     case "bilan":
     case "conseil":
     case "trous":
+    case "meteo":
       return Promise.resolve(watch(c, now));
     default:
       return Promise.resolve(null);

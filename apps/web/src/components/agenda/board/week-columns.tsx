@@ -11,6 +11,7 @@ import {
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Thumb } from "@/components/pro/live/live-kit";
+import { DayWeather } from "@/components/pro/live/weather-line";
 import { fr } from "@/i18n/fr";
 import type { AgendaAbsence, AgendaItem } from "@/lib/artisan/agenda";
 import { formatWeekdayDayMonth } from "@/lib/format";
@@ -148,6 +149,7 @@ export function WeekColumns({
               >
                 {Number(date.slice(8, 10))}
               </span>
+              <DayWeather date={date} />
             </h3>
             <div
               className="flex min-w-0 flex-col gap-1.5 px-1.5 pb-1.5"

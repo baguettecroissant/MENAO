@@ -249,6 +249,18 @@ export function AgentSettings({
         </p>
       )}
       <TrustSettings settings={reglages} onChanged={agent.refresh} />
+      {reglages?.clients !== undefined && (
+        <Section title={t.clients}>
+          <div className={`${list} px-4 py-3.5`}>
+            <Toggle
+              title={t.answer}
+              text={frenchSpacing(t.answerText(il))}
+              checked={reglages.clients}
+              onChange={(clients) => void set({ clients })}
+            />
+          </div>
+        </Section>
+      )}
       {reglages && (
         <Section title={t.moments(il)}>
           <div className={`${list} divide-y divide-border *:px-4 *:py-3.5`}>

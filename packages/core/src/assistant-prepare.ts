@@ -83,11 +83,12 @@ export const PREPARATION_KINDS = [
   "bilan",
   "conseil",
   "trous",
+  "meteo",
 ] as const;
 export type PreparationKind = (typeof PREPARATION_KINDS)[number];
 
 /** Ce qu'elle surveille pour l'entreprise (F-486) : ça se lit, rien ne part. */
-export const WATCH_KINDS = ["tresorerie", "marge", "bilan", "conseil", "trous"] as const;
+export const WATCH_KINDS = ["tresorerie", "marge", "bilan", "conseil", "trous", "meteo"] as const;
 export type WatchKind = (typeof WATCH_KINDS)[number];
 export const isWatch = (geste: PreparationKind): geste is WatchKind =>
   (WATCH_KINDS as readonly string[]).includes(geste);

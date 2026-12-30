@@ -15,6 +15,7 @@ export function Drawer({
   children,
   side = false,
   holdOpen = false,
+  keepText = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -29,6 +30,8 @@ export function Drawer({
   side?: boolean | "wide";
   /** Échap demande la fermeture sans fermer : le tiroir enregistre d'abord (F-481). */
   holdOpen?: boolean;
+  /** Un texte est commencé : un clic à côté ne le perd pas. La croix et Échap ferment toujours. */
+  keepText?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -54,7 +57,7 @@ export function Drawer({
       // `scroll-pb` : un champ visé au clavier ne se cache pas sous le bas collé (`DrawerFooter`).
       onClick={(event) => {
         // Clic sur le fond assombri (en dehors du contenu).
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && !keepText) onClose();
       }}
       className={`m-0 mt-auto max-h-[90dvh] w-full max-w-none scroll-pb-28 overflow-y-auto rounded-t-[1.625rem] bg-surface p-0 text-foreground shadow-raised backdrop:bg-[#0b1230]/50 ${
         side

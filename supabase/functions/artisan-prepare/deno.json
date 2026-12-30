@@ -39,6 +39,8 @@
     "../../../packages/core/src/spoken-numbers": "../../../packages/core/src/spoken-numbers.ts",
     "../../../packages/core/src/supplier-prices": "../../../packages/core/src/supplier-prices.ts",
     "../../../packages/core/src/team": "../../../packages/core/src/team.ts",
+    "../../../packages/core/src/team-day": "../../../packages/core/src/team-day.ts",
+    "../../../packages/core/src/weather": "../../../packages/core/src/weather.ts",
     "../../../packages/core/src/zone-territories": "../../../packages/core/src/zone-territories.ts",
     "@anthropic-ai/sdk": "npm:@anthropic-ai/sdk@0.128.0",
     "@supabase/supabase-js": "npm:@supabase/supabase-js@2.117.3"

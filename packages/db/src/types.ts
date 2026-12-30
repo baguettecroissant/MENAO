@@ -2956,6 +2956,7 @@ export type Database = {
         Row: {
           apprendre: boolean;
           artisan_id: string;
+          clients: boolean;
           confiance: NonNullable<Json>;
           delai: number;
           heure: number;
@@ -2969,6 +2970,7 @@ export type Database = {
         Insert: {
           apprendre?: boolean;
           artisan_id: string;
+          clients?: boolean;
           confiance?: NonNullable<Json>;
           delai?: number;
           heure?: number;
@@ -2981,6 +2983,7 @@ export type Database = {
         Update: {
           apprendre?: boolean;
           artisan_id?: string;
+          clients?: boolean;
           confiance?: NonNullable<Json>;
           delai?: number;
           heure?: number;
@@ -3321,6 +3324,55 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "chantier_notes_chantier_id_fkey";
+            columns: ["chantier_id"];
+            isOneToOne: false;
+            referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      chantier_questions: {
+        Row: {
+          artisan_id: string;
+          chantier_id: string;
+          created_at: string;
+          id: string;
+          question: string;
+          reponse: string | null;
+          transmise_le: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          chantier_id: string;
+          created_at?: string;
+          id?: string;
+          question: string;
+          reponse?: string | null;
+          transmise_le?: string | null;
+          user_id: string;
+        };
+        Update: {
+          artisan_id?: string;
+          chantier_id?: string;
+          created_at?: string;
+          id?: string;
+          question?: string;
+          reponse?: string | null;
+          transmise_le?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "chantier_questions_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "chantier_questions_chantier_id_fkey";
             columns: ["chantier_id"];
             isOneToOne: false;
             referencedRelation: "chantiers";
@@ -10727,6 +10779,64 @@ export type Database = {
           },
         ];
       };
+      team_instructions: {
+        Row: {
+          artisan_id: string;
+          author_id: string | null;
+          body: string;
+          chantier_id: string | null;
+          created_at: string;
+          done_at: string | null;
+          done_note: string | null;
+          due_on: string;
+          id: string;
+          notify_at: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          author_id?: string | null;
+          body: string;
+          chantier_id?: string | null;
+          created_at?: string;
+          done_at?: string | null;
+          done_note?: string | null;
+          due_on: string;
+          id?: string;
+          notify_at?: string | null;
+          user_id: string;
+        };
+        Update: {
+          artisan_id?: string;
+          author_id?: string | null;
+          body?: string;
+          chantier_id?: string | null;
+          created_at?: string;
+          done_at?: string | null;
+          done_note?: string | null;
+          due_on?: string;
+          id?: string;
+          notify_at?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "team_instructions_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "team_instructions_chantier_id_fkey";
+            columns: ["chantier_id"];
+            isOneToOne: false;
+            referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       team_rights: {
         Row: {
           key: string;
@@ -11884,6 +11994,76 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      weather_days: {
+        Row: {
+          jour: string;
+          pluie_a: number | null;
+          pluie_de: number | null;
+          pluie_mm: number;
+          pluie_pct: number;
+          rafales: number;
+          risques: string[];
+          station: string;
+          t_max: number;
+          t_min: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          jour: string;
+          pluie_a?: number | null;
+          pluie_de?: number | null;
+          pluie_mm: number;
+          pluie_pct: number;
+          rafales: number;
+          risques?: string[];
+          station: string;
+          t_max: number;
+          t_min: number;
+          updated_at?: string;
+        };
+        Update: {
+          jour?: string;
+          pluie_a?: number | null;
+          pluie_de?: number | null;
+          pluie_mm?: number;
+          pluie_pct?: number;
+          rafales?: number;
+          risques?: string[];
+          station?: string;
+          t_max?: number;
+          t_min?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "weather_days_station_fkey";
+            columns: ["station"];
+            isOneToOne: false;
+            referencedRelation: "weather_stations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      weather_stations: {
+        Row: {
+          id: string;
+          location: unknown;
+          nom: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id: string;
+          location: unknown;
+          nom: string;
+        };
+        Update: {
+          id?: string;
+          location?: unknown;
+          nom?: string;
+        };
+        Relationships: [];
       };
       web_push_subscriptions: {
         Row: {
@@ -13643,6 +13823,7 @@ export type Database = {
           ville_nom: string;
         }[];
       };
+      chantier_assistant: { Args: { p_chantier_id: string }; Returns: Json };
       chantier_decennale_attestation: {
         Args: { p_chantier_id: string };
         Returns: {
@@ -13650,6 +13831,7 @@ export type Database = {
           storage_path: string;
         }[];
       };
+      chantier_instructions: { Args: { p_chantier_id: string }; Returns: Json };
       chantier_messages: {
         Args: { p_before?: string; p_chantier_id: string; p_limit?: number };
         Returns: {
@@ -13669,6 +13851,12 @@ export type Database = {
         }[];
       };
       chantier_money_summary: { Args: { p_chantier_id: string }; Returns: Json };
+      chantier_question_forward: { Args: { p_id: string }; Returns: undefined };
+      chantier_question_save: {
+        Args: { p_chantier_id: string; p_question: string; p_reponse: string; p_user: string };
+        Returns: string;
+      };
+      chantier_question_start: { Args: { p_chantier_id: string }; Returns: string };
       chantier_team: { Args: { p_chantier_id: string }; Returns: Json };
       chantier_update_authors: { Args: { p_chantier_id: string }; Returns: Json };
       choose_conversation_slot: {
@@ -14217,6 +14405,7 @@ export type Database = {
       delete_artisan_blocked_slot: { Args: { p_id: string }; Returns: undefined };
       delete_my_note: { Args: { p_id: string }; Returns: undefined };
       delete_my_note_photo: { Args: { p_photo_id: string }; Returns: undefined };
+      delete_team_instruction: { Args: { p_id: string }; Returns: undefined };
       disable_artisan_calendar_feed: { Args: Record<PropertyKey, never>; Returns: undefined };
       einvoice_cash_items: {
         Args: { p_artisan_id: string };
@@ -14522,10 +14711,13 @@ export type Database = {
       my_supplier_lines: { Args: Record<PropertyKey, never>; Returns: Json };
       my_team: { Args: Record<PropertyKey, never>; Returns: Json };
       my_team_context: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_team_days: { Args: { p_days?: number; p_from?: string }; Returns: Json };
       my_trial_summary: { Args: Record<PropertyKey, never>; Returns: Json };
       my_unread_messages: { Args: Record<PropertyKey, never>; Returns: number };
       my_unread_notifications: { Args: Record<PropertyKey, never>; Returns: number };
       my_voice_topups: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_weather: { Args: { p_chantier_id?: string }; Returns: Json };
+      my_weather_threats: { Args: Record<PropertyKey, never>; Returns: Json };
       my_welcome_gift: { Args: Record<PropertyKey, never>; Returns: Json };
       my_zone_demand: { Args: Record<PropertyKey, never>; Returns: Json };
       notify_expense_email: {
@@ -15070,6 +15262,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      save_team_instruction: {
+        Args: { p_body: string; p_chantier_id?: string; p_due_on: string; p_user_id: string };
+        Returns: string;
+      };
       save_vat_settings: {
         Args: {
           p_capital_cents?: number;
@@ -15181,6 +15377,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      set_assistant_clients: { Args: { p_ouvert: boolean }; Returns: undefined };
       set_assistant_delay: { Args: { p_minutes: number }; Returns: undefined };
       set_assistant_settings: {
         Args: { p_apprendre: boolean; p_heure: number; p_matin: boolean; p_soir: boolean };
@@ -15199,6 +15396,10 @@ export type Database = {
       set_expense_email_piece_reading: {
         Args: { p_piece_id: string; p_reading: Json };
         Returns: boolean;
+      };
+      set_instruction_done: {
+        Args: { p_done: boolean; p_id: string; p_note?: string };
+        Returns: undefined;
       };
       set_lot_start: {
         Args: {
@@ -15532,6 +15733,9 @@ export type Database = {
           ville_nom: string;
         }[];
       };
+      weather_done: { Args: Record<PropertyKey, never>; Returns: number };
+      weather_store: { Args: { p_days: Json; p_station: string }; Returns: undefined };
+      weather_wanted: { Args: Record<PropertyKey, never>; Returns: Json };
     };
     Enums: {
       accountant_export_kind: "automatique" | "manuel";

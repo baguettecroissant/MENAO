@@ -95,6 +95,8 @@ export type AgentPreferences = {
   confiance?: unknown;
   delai?: unknown;
   seule_ouverte?: unknown;
+  /** Répondre aux clients sur leurs travaux (F-488) ; absent : base pas encore à jour. */
+  clients?: boolean;
 };
 export function parseAgentPreferences(raw: unknown): AgentPreferences | null {
   if (!raw || typeof raw !== "object") return null;
@@ -103,6 +105,7 @@ export function parseAgentPreferences(raw: unknown): AgentPreferences | null {
     ...(r.confiance
       ? { confiance: r.confiance, delai: r.delai, seule_ouverte: r.seule_ouverte }
       : {}),
+    ...(typeof r.clients === "boolean" ? { clients: r.clients } : {}),
     apprendre: r.apprendre !== false,
     matin: r.matin !== false,
     soir: r.soir !== false,

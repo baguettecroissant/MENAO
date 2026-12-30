@@ -1,5 +1,6 @@
 import {
   ARTISAN_CANCELLABLE_STATUSES,
+  type ChantierQuestion,
   type ChantierRights,
   type ChantierStatus,
   type ChantierTeamMember,
@@ -9,6 +10,7 @@ import { router } from "expo-router";
 import {
   CircleHelp,
   CircleX,
+  MessageCircleQuestionMark,
   ReceiptEuro,
   StickyNote,
   TriangleAlert,
@@ -20,6 +22,7 @@ import { clientNameOf, placeOf } from "@/components/pro/chantier-sheet";
 import { ChantierTeamForm, teamSummary } from "@/components/pro/chantier-team-card";
 import { ClientChantierCard } from "@/components/pro/client-chantier-card";
 import { FicheLink } from "@/components/pro/fiche-kit";
+import { ClientQuestions } from "@/components/pro/client-questions";
 import { Fold, FoldRow } from "@/components/pro/fold";
 import { RequestContact, clientPhoto } from "@/components/pro/request-sheet";
 import { fr } from "@/i18n/fr";
@@ -30,6 +33,7 @@ import { fr } from "@/i18n/fr";
  */
 
 const l = fr.proSheet.lines;
+const q = fr.chantierQuestion;
 
 /** Le client : ses coordonnées, ou le lien du devis pour un client du carnet. */
 export const clientLine = (c: ArtisanChantierDetail, example: boolean) => {
@@ -72,6 +76,25 @@ export const teamLine = (
       <ChantierTeamForm chantierId={chantierId} members={members} onChange={onChange} />
     </Fold>
   ) : null;
+
+/** Ce que le client a demandé, et ce que l'assistante lui a répondu (F-488) ; rien sans question. */
+export const questionsLine = (questions: readonly ChantierQuestion[]) => {
+  if (questions.length === 0) return null;
+  const waiting = questions.filter((x) => x.answer === null).length;
+  return (
+    <Fold
+      key="questions"
+      icon={MessageCircleQuestionMark}
+      title={q.fold}
+      detail={[q.count(questions.length), waiting > 0 && q.waiting(waiting)]
+        .filter(Boolean)
+        .join(" · ")}
+      brief
+    >
+      <ClientQuestions questions={questions} />
+    </Fold>
+  );
+};
 
 /**
  * « Mes notes » : code d'accès, matériel à prévoir… lues par l'artisan seul. Celles de son carnet

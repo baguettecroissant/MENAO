@@ -1,13 +1,19 @@
 import { teamMemberName, type ChantierTeamMember } from "@menao/core";
-import { Square, SquareCheck } from "lucide-react-native";
-import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Plus, Square, SquareCheck } from "lucide-react-native";
+import { useCallback, useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { FicheButton } from "@/components/pro/fiche-kit";
+import { InstructionList } from "@/components/pro/instruction-list";
+import { InstructionSheet } from "@/components/pro/instruction-sheet";
 import { fr } from "@/i18n/fr";
 import { loadChantierTeam, saveChantierTeam } from "@/lib/team";
+import { loadSiteInstructions, siteInstructionsKey } from "@/lib/team-day";
+import { useFocusData } from "@/lib/use-focus-data";
 import { Body, Notice } from "@/ui";
 import { theme } from "@/ui/theme";
 
 const t = fr.proChantierTeam;
+const ti = fr.proLive.team;
 const { colors, font, spacing } = theme;
 
 /** Équipe du chantier pour le patron ou le chef (ADR 0241) ; null sans membre, sans droit. */
@@ -90,11 +96,76 @@ export function ChantierTeamForm({
         );
       })}
       {failed ? <Notice tone="error">{t.error}</Notice> : null}
+      <SiteInstructions chantierId={chantierId} members={members} />
     </>
   );
 }
 
+/** Consignes de ce chantier (F-487), comme sur le site : à qui, quoi, et ce qui est fait. */
+function SiteInstructions({
+  chantierId,
+  members,
+}: {
+  chantierId: string;
+  members: ChantierTeamMember[];
+}) {
+  const [giving, setGiving] = useState(false);
+  const [data, reload] = useFocusData(
+    useCallback(() => loadSiteInstructions(chantierId), [chantierId]),
+    undefined,
+    siteInstructionsKey(chantierId),
+  );
+  const items = data ?? [];
+  const people = members
+    .filter((m) => m.assigned)
+    .map((m) => ({
+      userId: m.userId,
+      name: m.firstName ?? teamMemberName({ ...m, email: null }),
+      sites: [],
+    }));
+  if (people.length === 0 && items.length === 0) return null;
+  return (
+    <View style={styles.instructions}>
+      <Text role="heading" style={styles.heading}>
+        {ti.site}
+      </Text>
+      {items.length === 0 ? <Body muted>{ti.siteEmpty}</Body> : null}
+      <InstructionList
+        items={items}
+        who={(i) => items.find((x) => x.id === i.id)?.firstName ?? null}
+        onRemove
+        onChanged={reload}
+      />
+      {people.length > 0 ? (
+        <View style={styles.give}>
+          <FicheButton
+            label={ti.give}
+            icon={Plus}
+            variant="secondary"
+            onPress={() => setGiving(true)}
+          />
+        </View>
+      ) : null}
+      <InstructionSheet
+        visible={giving}
+        people={people}
+        siteId={chantierId}
+        onClose={() => setGiving(false)}
+        onSaved={reload}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  instructions: {
+    gap: spacing(2),
+    paddingTop: spacing(4),
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  heading: { fontFamily: font.bold, fontSize: 16, lineHeight: 21, color: colors.foreground },
+  give: { alignItems: "flex-start" },
   row: { flexDirection: "row", alignItems: "center", gap: spacing(3), minHeight: 44 },
   name: { flexShrink: 1, fontFamily: font.medium, fontSize: 15, color: colors.foreground },
   role: { fontFamily: font.regular, fontSize: 14, color: colors["muted-foreground"] },

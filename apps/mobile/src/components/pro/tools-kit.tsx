@@ -253,6 +253,7 @@ export function DateField({
   label,
   date,
   minDate,
+  maxDate,
   onDate,
   labelHidden,
   error,
@@ -264,6 +265,7 @@ export function DateField({
   /** AAAA-MM-JJ, ou vide. */
   date: string;
   minDate: string;
+  maxDate?: string;
   onDate: (date: string) => void;
   error?: string;
   style?: StyleProp<ViewStyle>;
@@ -297,6 +299,7 @@ export function DateField({
             mode="date"
             display="compact"
             minimumDate={fromIsoDate(minDate)}
+            maximumDate={maxDate ? fromIsoDate(maxDate) : undefined}
             locale="fr-FR"
             accentColor={colors.primary}
             onChange={(event, picked) => {
@@ -322,6 +325,7 @@ export function DateField({
               mode="date"
               display="default"
               minimumDate={fromIsoDate(minDate)}
+              maximumDate={maxDate ? fromIsoDate(maxDate) : undefined}
               onChange={(event, picked) => {
                 setOpen(false);
                 if (event.type === "set" && picked) onDate(toIsoDate(picked));

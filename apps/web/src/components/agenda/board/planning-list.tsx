@@ -4,6 +4,7 @@ import { addDays, planningWeeks, type HoursRange, type PlanningDay } from "@mena
 import { ChevronUp, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { Thumb } from "@/components/pro/live/live-kit";
+import { DayWeather } from "@/components/pro/live/weather-line";
 import { fr } from "@/i18n/fr";
 import type { AgendaAbsence, AgendaItem } from "@/lib/artisan/agenda";
 import { formatDayMonth, formatWeekdayDayMonth } from "@/lib/format";
@@ -73,6 +74,7 @@ export function DayRow({
         >
           {Number(day.date.slice(8, 10))}
         </span>
+        <DayWeather date={day.date} />
       </span>
       <div className="flex min-w-0 flex-col gap-2">
         {day.absence && (

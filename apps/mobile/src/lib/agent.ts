@@ -94,14 +94,21 @@ const backend: AgentBackend = {
     const { error } = await supabase.rpc("assistant_forget_all");
     return error && (agentRefusal(error) ?? "");
   },
-  async setPreferences({ apprendre, matin, soir, heure }) {
-    const { error } = await supabase.rpc("set_assistant_settings", {
-      p_apprendre: apprendre,
-      p_matin: matin,
-      p_soir: soir,
-      p_heure: heure,
-    });
-    return error && (agentRefusal(error) ?? "");
+  async setPreferences({ apprendre, matin, soir, heure, clients }) {
+    const saved = await Promise.all([
+      supabase.rpc("set_assistant_settings", {
+        p_apprendre: apprendre,
+        p_matin: matin,
+        p_soir: soir,
+        p_heure: heure,
+      }),
+      // Répondre aux clients (F-488) : seulement si la base connaît ce réglage.
+      ...(clients === undefined
+        ? []
+        : [supabase.rpc("set_assistant_clients", { p_ouvert: clients })]),
+    ]);
+    const error = saved.find((r) => r.error)?.error;
+    return error ? (agentRefusal(error) ?? "") : null;
   },
   async clear() {
     return !(await supabase.rpc("assistant_clear")).error;
