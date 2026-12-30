@@ -145,7 +145,11 @@ function chatOf(userId: string | null, artisan: boolean, examples: boolean): Age
 }
 
 /** La discussion (`createAgentChat`) et ce qu'elle montre à cet instant. */
-export type Agent = Omit<AgentChat, "initial" | "view" | "subscribe"> & AgentView;
+export type Agent = Omit<AgentChat, "initial" | "view" | "subscribe"> &
+  AgentView & {
+    /** La même discussion, suivie hors de l'affichage (conversation parlée, F-485). */
+    source: Pick<AgentChat, "view" | "subscribe">;
+  };
 
 function useChat(): AgentChat {
   const { session, role } = useSession();
@@ -156,7 +160,8 @@ function useChat(): AgentChat {
 
 export function useAgent(): Agent {
   const chat = useChat();
-  return { ...chat, ...useSyncExternalStore(chat.subscribe, chat.view, chat.view) };
+  const view = useSyncExternalStore(chat.subscribe, chat.view, chat.view);
+  return { ...chat, ...view, source: chat };
 }
 
 /** En service sur cette base et pour ce compte. */

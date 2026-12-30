@@ -12,6 +12,7 @@
 //   deno run --allow-env --allow-read --allow-write --allow-net --config deno.json eval/run.ts
 //     [--plafond=1] [--cas=id,id] [--categorie=agenda] [--sortie=rapport.json] [--parallele=4]
 //     [--bibliotheque=fichier.json] : la vraie bibliothèque MENAO, gardée hors du dépôt.
+//     [--voix] : chaque demande posée à l'oral (F-485), réflexion courte et réponse à écouter.
 //     PAYANT : seulement avec l'accord du responsable. Variable ANTHROPIC_API_KEY.
 // AI_AGENT_MODEL change le modèle.
 import { hearArtisan, hearMeasures, hearOwned } from "../../../../packages/core/src/agent-heard.ts";
@@ -33,7 +34,7 @@ import { agentModel, llmConfig } from "../../_shared/ai.ts";
 import { costLine, costUsd, Spending } from "../../_shared/eval-cost.ts";
 import { loadAccount } from "../account.ts";
 import { type AgentOutcome, type AgentStep, type AgentUsage, askAgent } from "../agent.ts";
-import { agentGuide } from "../rules.ts";
+import { agentGuide, SPOKEN } from "../rules.ts";
 import type { AgentMissionStep } from "../../../../packages/core/src/space-agent-memory.ts";
 import {
   actionDesk,
@@ -504,9 +505,15 @@ async function ask(c: Case) {
         who: assistantOf(null),
         account,
         history,
-        context: site
-          ? `L'artisan a sous les yeux le chantier [${account.refs.ref("chantier", site.id)}] ${site.title} (${site.client}).`
-          : "",
+        context: [
+          site
+            ? `L'artisan a sous les yeux le chantier [${account.refs.ref("chantier", site.id)}] ${site.title} (${site.client}).`
+            : "",
+          flag("voix") ? SPOKEN : "",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        spoken: flag("voix"),
         question: c.question,
         inApp: c.application,
         asked: [c.avant?.at(-1)?.artisan, c.question].filter(Boolean).join("\n"),

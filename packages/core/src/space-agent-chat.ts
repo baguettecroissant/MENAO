@@ -165,6 +165,8 @@ export type AgentBackend = {
       question: string;
       chantierId?: string;
       fichiers?: Omit<AgentOutgoing, "url">[];
+      /** Il lui parle et l'écoute (F-485) : sa réponse sera dite à voix haute. */
+      voix?: true;
     },
     on: AgentEvents,
   ): Promise<AgentFailure | null>;
@@ -222,7 +224,12 @@ export type AgentChat = {
   subscribe(listener: () => void): () => void;
   /** Retour sur l'écran : relit le fil s'il a pu changer ailleurs. */
   refresh(): void;
-  ask(text: string, chantierId?: string, files?: readonly AgentOutgoing[]): Promise<void>;
+  ask(
+    text: string,
+    chantierId?: string,
+    files?: readonly AgentOutgoing[],
+    spoken?: boolean,
+  ): Promise<void>;
   setAttached(change: (now: readonly AgentAttachment[]) => readonly AgentAttachment[]): void;
   setDraft(text: string | ((now: string) => string)): void;
   textOf(card: AgentCard): string;
@@ -328,6 +335,7 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
     text: string;
     chantierId: string | undefined;
     files: readonly AgentOutgoing[];
+    spoken: boolean;
   } | null = null;
   // Numéro de la dernière lecture partie : une plus ancienne, ou une demande entre-temps, l'annule.
   let reading = 0;
@@ -406,6 +414,7 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
     text: string,
     chantierId?: string,
     files: readonly AgentOutgoing[] = [],
+    spoken = false,
   ): Promise<void> {
     // Dicté au clavier du téléphone : le nom MENAO est remis d'aplomb (F-458).
     const question =
@@ -417,6 +426,7 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
         text: next ? `${next.text}\n${question}` : question,
         chantierId,
         files: [...(next?.files ?? []), ...files],
+        spoken,
       };
       return set({ waiting: next.text, waitingFiles: next.files });
     }
@@ -441,6 +451,7 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
         {
           question,
           ...(chantierId && { chantierId }),
+          ...(spoken && { voix: true }),
           // Même vide : l'assistante sait alors que cet écran permet de joindre un fichier.
           ...((files.length > 0 || state.thread?.joindre) && {
             fichiers: files.map(({ path, kind, name, clip, second }) => ({
@@ -522,7 +533,7 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
         }),
     });
     if (following && refused === null) {
-      return ask(following.text, following.chantierId, following.files);
+      return ask(following.text, following.chantierId, following.files, following.spoken);
     }
     void reload();
   }

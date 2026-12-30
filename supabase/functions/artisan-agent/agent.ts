@@ -29,6 +29,7 @@ import {
   type AgentToolName,
   isAgentRead,
   parseAgentCall,
+  spokenEffort,
 } from "../../../packages/core/src/space-agent-tools.ts";
 import type { Assistant } from "../../../packages/core/src/secretary-voice.ts";
 import type { TeamPosition } from "../../../packages/core/src/team.ts";
@@ -118,6 +119,8 @@ export type AgentTurn = {
   canRelay?: boolean;
   /** Recherche sur le web ouverte. */
   web?: boolean;
+  /** Il l'écoute (F-485) : elle réfléchit moins longtemps, un silence se remarque. */
+  spoken?: boolean;
   onMission?(steps: AgentMissionStep[]): Promise<void> | void;
   onStep?(step: AgentStep): void;
 };
@@ -363,7 +366,7 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
           system,
           tools: [...tools, ...(web ? [WEB_SEARCH] : [])] as unknown as Anthropic.Tool[],
           thinking: { type: "adaptive" },
-          output_config: { effort: "medium" },
+          output_config: { effort: input.spoken ? spokenEffort(input.question) : "medium" },
           messages: withCache(messages),
         },
         { timeout, maxRetries: 0 },

@@ -1,16 +1,18 @@
 "use client";
 
-import { agentToConfirm, parseAgentTrust, type AgentMessage } from "@menao/core";
+import { agentToConfirm, parseAgentTrust, teamCan, type AgentMessage } from "@menao/core";
 import { X } from "lucide-react";
 import type { Route } from "next";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { lazy, Suspense, useEffect, useEffectEvent, useState } from "react";
+import { lazy, Suspense, use, useEffect, useEffectEvent, useState } from "react";
 import { createPortal } from "react-dom";
 import { AGENT_MENU_ID, AGENT_BAR_ID } from "@/components/app-shell/agent-slots";
+import { ProSpaceContext } from "@/components/pro/app/space-context";
 import { AssistantFace, useAssistant } from "@/components/pro/assistant";
 import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { frenchSpacing } from "@/lib/site/typography";
+import { wakeVoice } from "@/lib/artisan/device-voice";
 import type { AgentExample } from "./agent-panel";
 import { BoardJournal } from "./board-journal";
 import { BoardPile } from "./board-pile";
@@ -35,11 +37,22 @@ export const callAgent = (question?: string) =>
 export const callAgentSettings = () =>
   window.dispatchEvent(new CustomEvent(CALL, { detail: { view: "reglages" } }));
 
+/** Lui parler tout de suite, dans un toucher (F-485) : la voix de l'iPhone l'exige. */
+export const callAgentTalk = () => {
+  wakeVoice();
+  window.dispatchEvent(new CustomEvent(CALL, { detail: { view: "parler" } }));
+};
+
+/** Raconter une visite (F-485). */
+export const callAgentVisit = () =>
+  window.dispatchEvent(new CustomEvent(CALL, { detail: { view: "visite" } }));
+
 /** Ouvre ce qui est prêt (F-483), sur une préparation si elle est donnée. */
 export const callAgentReady = (first?: string) =>
   window.dispatchEvent(new CustomEvent(CALL, { detail: { view: "pile", first } }));
 
-type OpenView = "discussion" | "reglages" | "pile" | "journal";
+type OpenView = "discussion" | "parler" | "visite" | "reglages" | "pile" | "journal";
+const TALKS: ReadonlySet<OpenView | null> = new Set(["discussion", "parler", "visite", "reglages"]);
 type Call = { question?: string; view?: OpenView; first?: string };
 
 /**
@@ -82,7 +95,10 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
   const who = useAssistant();
   const [open, setOpen] = useState<OpenView | null>(null);
   const [first, setFirst] = useState<string>();
+  const [told, setTold] = useState("");
   const board = useBoard();
+  // Une visite racontée devient un devis : pour qui en écrit.
+  const visits = !example && teamCan(use(ProSpaceContext)?.teamPosition ?? null, "money");
   // Dernière réponse vue ; `undefined` tant que rien n'a été demandé depuis cette page.
   const [seen, setSeen] = useState<string | null | undefined>(undefined);
   const available = !!agent.thread;
@@ -242,9 +258,18 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
           onPile={() => setOpen("pile")}
           onSettings={() => setOpen("reglages")}
           onTalk={show}
+          onSpeak={
+            example
+              ? undefined
+              : () => {
+                  wakeVoice();
+                  setOpen("parler");
+                }
+          }
+          onVisit={visits ? () => setOpen("visite") : undefined}
         />
       )}
-      {available && (open === "discussion" || open === "reglages") && (
+      {available && TALKS.has(open) && (
         <Suspense>
           <AgentPanel
             key={open}
@@ -252,6 +277,8 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
             onClose={hide}
             example={example}
             settings={open === "reglages"}
+            start={open === "parler" || open === "visite" ? open : null}
+            visit={visits ? { told, keep: setTold } : undefined}
             onJournal={board ? () => setOpen("journal") : undefined}
           />
         </Suspense>

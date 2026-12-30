@@ -268,7 +268,16 @@ describe("outils ouverts selon la place", () => {
 
 describe("« oui, envoie »", () => {
   it("un oui court et sans réserve, écrit par l'artisan", () => {
-    for (const yes of ["Oui", "ok envoie", "Oui, envoie-le !", "C'est bon", "Vas-y"]) {
+    for (const yes of [
+      "Oui",
+      "ok envoie",
+      "Oui, envoie-le !",
+      "C'est bon",
+      "Vas-y",
+      "Oui, inscris-le",
+      "Oui, préviens-la",
+      "Ok, note-le",
+    ]) {
       expect(agentConfirms(yes), yes).toBe(true);
     }
     for (const no of [
@@ -291,6 +300,9 @@ describe("« oui, envoie »", () => {
       "Parfait, on continue",
       "Envoie un message à Camille pour lui dire que je suis en retard de vingt minutes",
       "Bloque demain",
+      // Un ordre seul est une demande, pas l'accord d'un autre geste.
+      "Préviens-la",
+      "Oui, préviens Camille",
       "",
     ]) {
       expect(agentConfirms(no), no).toBe(false);

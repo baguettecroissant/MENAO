@@ -51,15 +51,15 @@ export function AssistantFace({ size, working = false }: { size: number; working
   );
 }
 
-/** Ouvre la discussion, le chantier affiché en tête ; `dicter` : elle écoute aussitôt. */
+/** Ouvre la discussion, le chantier affiché en tête ; `parler` : elle écoute aussitôt (F-485). */
 export function useOpenAgent() {
   const pathname = usePathname();
-  return (dicter: boolean) => {
+  return (parler: boolean) => {
     haptic.tap();
     const chantier = chantierOnScreen(pathname);
     router.push({
       pathname: AGENT_PATH,
-      params: { ...(chantier && { chantier }), ...(dicter && { dicter: "1" }) },
+      params: { ...(chantier && { chantier }), ...(parler && { parler: "1" }) },
     });
   };
 }

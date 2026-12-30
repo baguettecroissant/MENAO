@@ -30,7 +30,8 @@ export async function transcribeCapture(
     if (error) return { error: "session" };
     payload = await transcribe(body);
   }
-  if (payload?.status === "ok" && payload.text) return { text: payload.text };
+  // Du bruit, sans un mot : rien n'a été dit.
+  if (payload?.status === "ok") return payload.text ? { text: payload.text } : { error: "silent" };
   if (payload?.status === "forbidden") return { error: "session" };
   return { error: payload?.status === "rate_limited" ? "rate_limited" : "failed" };
 }

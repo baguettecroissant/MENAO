@@ -6,6 +6,7 @@ import {
   CalendarX2,
   Camera,
   FileText,
+  Mic,
   ReceiptEuro,
   Share2,
   StickyNote,
@@ -13,6 +14,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { useState } from "react";
+import { callAgentVisit } from "@/components/pro/agent/agent";
+import { useAgentAvailable } from "@/components/pro/agent/use-agent";
 import { NewQuoteDrawer } from "@/components/pro/clients/new-quote-drawer";
 import { FoldRow } from "@/components/pro/fold";
 import { Thumb } from "@/components/pro/live/live-kit";
@@ -55,6 +58,7 @@ function ChantierRow({ chantier: c, href }: { chantier: Chantier; href: string }
 export function SpaceQuickMenu() {
   const { artisanId, teamPosition } = useProSpace();
   const [supabase] = useState(createClient);
+  const agent = useAgentAvailable();
   const [asked, setAsked] = useState(false);
   const [quote, setQuote] = useState(false);
   const { data } = useQuery({ ...agendaActivityQuery(supabase, artisanId), enabled: asked });
@@ -91,6 +95,14 @@ export function SpaceQuickMenu() {
         ),
       },
     },
+    money &&
+      agent && {
+        key: "visite",
+        icon: Mic,
+        title: fr.pro.agent.visit.action,
+        detail: fr.pro.agent.visit.actionDetail,
+        onClick: callAgentVisit,
+      },
     money && {
       key: "depense",
       icon: ReceiptEuro,
@@ -153,6 +165,7 @@ export function SpaceQuickMenu() {
       <QuickMenu
         actions={actions.filter((a): a is QuickAction => a !== false)}
         onOpen={() => setAsked(true)}
+        talks={agent}
       />
       {quote && <NewQuoteDrawer start="clients" onClose={() => setQuote(false)} />}
     </>

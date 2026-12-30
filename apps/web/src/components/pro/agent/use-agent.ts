@@ -13,7 +13,11 @@ import { createClient } from "@/lib/supabase/client";
 const SITE = /^\/pro\/(?:chantiers|messages)\/([0-9a-f]{8}-[0-9a-f-]{27})/;
 
 /** La discussion (`createAgentChat`) et ce qu'elle montre à cet instant. */
-export type Agent = Omit<AgentChat, "initial" | "view" | "subscribe"> & AgentView;
+export type Agent = Omit<AgentChat, "initial" | "view" | "subscribe"> &
+  AgentView & {
+    /** La discussion elle-même, pour qui la suit hors de l'écran (conversation parlée, F-485). */
+    source: Pick<AgentChat, "view" | "subscribe">;
+  };
 
 /** Suit une discussion ; l'onglet retrouvé, elle se relit si elle a pu changer ailleurs. */
 export function useChat(chat: AgentChat): Agent {
@@ -25,7 +29,7 @@ export function useChat(chat: AgentChat): Agent {
     document.addEventListener("visibilitychange", back);
     return () => document.removeEventListener("visibilitychange", back);
   }, [chat]);
-  return { ...chat, ...view };
+  return { ...chat, ...view, source: chat };
 }
 
 /**
@@ -69,6 +73,7 @@ export function useSpaceAgent(): Agent {
   }, [agent.changes, before]);
   return {
     ...agent,
-    ask: (text, chantierId = SITE.exec(pathname)?.[1], files) => agent.ask(text, chantierId, files),
+    ask: (text, chantierId = SITE.exec(pathname)?.[1], files, spoken) =>
+      agent.ask(text, chantierId, files, spoken),
   };
 }
