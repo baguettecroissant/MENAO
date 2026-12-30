@@ -5,7 +5,7 @@ import type { MonitoredDocumentType, MonthAgainstPrevious, TodoItem } from "@men
 import { Award, Camera, Check, ChevronRight, FileWarning } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { DayLeaf } from "@/components/objects/objects";
 import { callAgentReady } from "@/components/pro/agent/agent";
 import { useBoard } from "@/components/pro/agent/use-board";
@@ -322,6 +322,7 @@ export function TodayCard({
   now,
   base,
   agendaHref,
+  weather = null,
 }: {
   work: DashboardWork | null;
   items: DashboardDayItem[];
@@ -331,6 +332,8 @@ export function TodayCard({
   now: Date;
   base: string;
   agendaHref: string | null;
+  /** Le temps du jour (F-487) ; rien dans les exemples. */
+  weather?: ReactNode;
 }) {
   const isWork = (i: DashboardDayItem) =>
     i.chantierId === work?.chantierId && (i.kind === "chantier" || i.kind === "demarrage");
@@ -353,6 +356,7 @@ export function TodayCard({
           </Link>
         )}
       </div>
+      {weather && <div className="px-4 pb-3.5 sm:px-5">{weather}</div>}
       {work && <DayWork work={work} start={items.find(isWork)?.start} base={base} />}
       {items.length === 0 && !work && (
         <div className="flex items-center gap-4 px-4 pb-4.5 sm:px-5">

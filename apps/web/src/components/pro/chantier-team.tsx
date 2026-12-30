@@ -1,13 +1,20 @@
 "use client";
 
 import { teamMemberName, type ChantierTeamMember } from "@menao/core";
-import { useActionState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Plus } from "lucide-react";
+import { useActionState, useState } from "react";
+import { InstructionForm } from "@/components/pro/live/instruction-form";
+import { InstructionList } from "@/components/pro/live/instruction-list";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
 import { saveChantierTeam } from "@/lib/artisan/team-actions";
+import { fetchSiteInstructions, siteInstructionsKey } from "@/lib/artisan/team-day-data";
+import { createClient } from "@/lib/supabase/client";
 
 const t = fr.pro.chantierTeam;
+const ti = fr.proLive.team;
 
 /**
  * « Équipe sur ce chantier » (ADR 0241) : le patron ou le chef d'équipe coche les membres qui y
@@ -55,6 +62,66 @@ export function ChantierTeamForm({
           {t.save}
         </Button>
       </form>
+      <SiteInstructions chantierId={chantierId} members={members} />
     </>
+  );
+}
+
+/** Consignes de ce chantier (F-487) : à qui, quoi, et ce qui est fait. */
+function SiteInstructions({
+  chantierId,
+  members,
+}: {
+  chantierId: string;
+  members: ChantierTeamMember[];
+}) {
+  const [supabase] = useState(createClient);
+  const [giving, setGiving] = useState(false);
+  const { data = [] } = useQuery({
+    queryKey: siteInstructionsKey(chantierId),
+    queryFn: () => fetchSiteInstructions(supabase, chantierId),
+  });
+  const people = members
+    .filter((m) => m.assigned)
+    .map((m) => ({
+      userId: m.userId,
+      name: m.firstName ?? teamMemberName({ ...m, email: null }),
+      sites: [],
+    }));
+  if (people.length === 0 && data.length === 0) return null;
+  return (
+    <section
+      aria-labelledby="consignes-chantier"
+      className="flex flex-col gap-2 border-t border-border pt-4"
+    >
+      <h3 id="consignes-chantier" className="font-sans! text-base! font-bold">
+        {ti.site}
+      </h3>
+      {data.length === 0 && <p className="text-sm text-muted-foreground">{ti.siteEmpty}</p>}
+      <InstructionList
+        items={data}
+        who={(i) => data.find((x) => x.id === i.id)?.firstName ?? null}
+        onRemove
+      />
+      {people.length > 0 && (
+        <Button
+          type="button"
+          variant="outline"
+          block={false}
+          className="self-start"
+          onClick={() => setGiving(true)}
+        >
+          <Plus aria-hidden="true" className="size-4" />
+          {ti.give}
+        </Button>
+      )}
+      {giving && (
+        <InstructionForm
+          people={people}
+          site={{ id: chantierId }}
+          onClose={() => setGiving(false)}
+        />
+      )}
+    </section>
   );
 }

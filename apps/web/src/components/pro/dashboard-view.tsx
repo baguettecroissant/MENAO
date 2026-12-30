@@ -75,6 +75,8 @@ export function DashboardView({
   banner = null,
   activity,
   live,
+  team = null,
+  weather = null,
 }: {
   firstName: string | null;
   /** Alertes du dossier (documents à renouveler, suspension), comme dans « Mon dossier ». */
@@ -93,6 +95,9 @@ export function DashboardView({
   agendaHref?: string | null;
   /** Carte affichée sous le titre (exemples de l'espace, ADR 0184). */
   banner?: ReactNode;
+  /** Équipe du jour et météo (F-487) ; rien dans les exemples. */
+  team?: ReactNode;
+  weather?: ReactNode;
   activity: Pick<DashboardActivity, "upcomingCents" | "toCollectCents">;
   live: {
     now: Date;
@@ -157,7 +162,9 @@ export function DashboardView({
                 now={live.now}
                 base={base}
                 agendaHref={agendaHref}
+                weather={weather}
               />
+              {team}
               <div className="@max-4xl:order-2">
                 <WatchGroup
                   renewals={live.renewals}
@@ -254,10 +261,13 @@ export function WorkerDashboardView({
   company,
   appointments,
   chantiers,
+  day = null,
 }: {
   now: Date;
   firstName: string | null;
   company: string | null;
+  /** Sa journée et ses consignes (F-487) ; à défaut, ses prochains rendez-vous. */
+  day?: ReactNode;
   appointments: DashboardAppointment[];
   chantiers: ComponentProps<typeof ChantierRows>["rows"];
 }) {
@@ -266,7 +276,10 @@ export function WorkerDashboardView({
       <Hello now={now} title={t.greeting(firstName)} lead={t.worker.subtitle(company)} />
       <div className={`${COLUMN} flex flex-col gap-7 pb-8 sm:pb-10`}>
         {/* Refonte « Nette » (lot 46, ADR 0315) : chantiers à gauche, rendez-vous à droite. */}
-        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_23.75rem]">
+        <div
+          className={`grid items-start gap-6 ${day ? "lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]" : "xl:grid-cols-[minmax(0,1fr)_23.75rem]"}`}
+        >
+          {day && <div className="flex min-w-0 flex-col gap-4 lg:gap-6">{day}</div>}
           <Section title={t.worker.chantiers}>
             {chantiers.length === 0 ? (
               <p className="rounded-card border border-border bg-surface px-6 py-10 text-center text-sm text-muted-foreground shadow-card">
@@ -278,7 +291,9 @@ export function WorkerDashboardView({
               </div>
             )}
           </Section>
-          <UpcomingSection appointments={appointments} base="/pro" agendaHref="/pro/agenda" />
+          {!day && (
+            <UpcomingSection appointments={appointments} base="/pro" agendaHref="/pro/agenda" />
+          )}
         </div>
       </div>
     </main>

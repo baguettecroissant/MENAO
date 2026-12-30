@@ -11,6 +11,9 @@ import { ExamplesCard, SpaceExamplesNotice } from "@/components/pro/examples";
 import { PlanLimitBanner, TrialSummaryBanner } from "@/components/pro/plan-limit-banner";
 import { RequestsTabs } from "@/components/pro/requests-tabs";
 import { RequestsView } from "@/components/pro/requests-view";
+import { TeamCard, useTeamDays } from "@/components/pro/live/team-card";
+import { comingWeather, useWeather, WeatherLine } from "@/components/pro/live/weather-line";
+import { WorkerDay } from "@/components/pro/live/worker-day";
 import { RequestPreview } from "@/components/pro/live/request-preview";
 import { fr } from "@/i18n/fr";
 import { PRO_KEY, agendaActivityQuery } from "@/lib/artisan/agenda-queries";
@@ -38,6 +41,10 @@ const LIVE: readonly LiveTable[] = [
   { table: "chantier_events" },
   { table: "appointments" },
 ];
+/** Consigne donnée ou cochée (F-487). */
+const LIVE_TEAM: readonly LiveTable[] = [{ table: "team_instructions", byArtisan: true }];
+
+const TEAM_KEY = [...PRO_KEY, "equipe"] as const;
 
 /** Tableau de bord artisan (F-16) ; ouvrier (ADR 0241) : ses rendez-vous et ses chantiers. */
 export function DashboardScreen() {
@@ -52,11 +59,15 @@ function OwnerDashboard() {
   const queryClient = useQueryClient();
   const { data } = useQuery(dashboardQuery(queryClient, supabase, space));
   useLiveRefresh("accueil", space.artisanId, LIVE, PRO_KEY);
+  useLiveRefresh("equipe", space.artisanId, LIVE_TEAM, TEAM_KEY);
+  const weather = comingWeather(useWeather(data?.examples === false), now);
   if (!data) return <PageLoading cover={<HelloLoading />} />;
   const patron = space.teamPosition === "patron";
   return (
     <DashboardView
       {...dashboardModel(data, space, now)}
+      team={data.examples ? null : <TeamCard />}
+      weather={weather && <WeatherLine {...weather} />}
       banner={
         data.examples ? (
           <ExamplesCard />
@@ -77,13 +88,16 @@ function WorkerDashboard() {
   const [now] = useState(() => new Date());
   const { data: activity } = useQuery(agendaActivityQuery(supabase, space.artisanId));
   useLiveRefresh("accueil", space.artisanId, LIVE, PRO_KEY);
-  if (!activity) return <PageLoading cover={<HelloLoading />} />;
+  useLiveRefresh("equipe", space.artisanId, LIVE_TEAM, TEAM_KEY);
+  const days = useTeamDays();
+  if (!activity || days === undefined) return <PageLoading cover={<HelloLoading />} />;
   const { chantiers } = activity;
   return (
     <WorkerDashboardView
       now={now}
       firstName={space.firstName}
       company={space.company}
+      day={days && <WorkerDay days={days} />}
       appointments={upcomingAgenda(
         chantiers.map((c) => ({
           ...c,
