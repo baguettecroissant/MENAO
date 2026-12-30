@@ -1,6 +1,6 @@
 "use client";
 
-import { addDays, INSTRUCTION_MAX, parisToday } from "@menao/core";
+import { addDays, INSTRUCTION_MAX, parisDateTime, parisToday } from "@menao/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Drawer, DrawerFooter } from "@/components/drawer";
@@ -38,7 +38,10 @@ export function InstructionForm({
   const today = parisToday();
   const [to, setTo] = useState(person ?? (people.length === 1 ? people[0]?.userId : undefined));
   const [text, setText] = useState("");
-  const [day, setDay] = useState(today);
+  // Le soir, une consigne est pour demain.
+  const [day, setDay] = useState(
+    parisDateTime(new Date()).minutes >= 17 * 60 ? addDays(today, 1) : today,
+  );
   const [chantier, setChantier] = useState(site?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
