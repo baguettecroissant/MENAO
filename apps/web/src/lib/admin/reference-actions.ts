@@ -4,7 +4,7 @@ import { parseReferenceKind, referenceCode } from "@menao/core";
 import { revalidatePath } from "next/cache";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
-import { requireAdmin } from "./guard";
+import { requireAct } from "./guard";
 
 const t = fr.admin.references;
 const PATH = "/admin/referentiels";
@@ -23,7 +23,7 @@ export async function addReference(_prev: FormState, formData: FormData): Promis
   if (kind === "travail" && !values.trade) {
     return { fieldErrors: { trade: [t.errors.trade] }, values };
   }
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("reglages");
   const { error } = await supabase.rpc("admin_add_reference", {
     p_kind: kind,
     p_code: code,
@@ -47,7 +47,7 @@ export async function renameReference(_prev: FormState, formData: FormData): Pro
   if (!referenceCode(label) || label.length > 100) {
     return { fieldErrors: { label: [t.errors.label] }, values };
   }
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("reglages");
   const { error } = await supabase.rpc("admin_rename_reference", {
     p_kind: kind,
     p_code: code,
@@ -62,7 +62,7 @@ export async function setReferenceActive(formData: FormData): Promise<void> {
   const kind = parseReferenceKind(text(formData, "kind"));
   const code = text(formData, "code");
   if (!kind || !code) return;
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("reglages");
   await supabase.rpc("admin_set_reference_active", {
     p_kind: kind,
     p_code: code,
@@ -75,7 +75,7 @@ export async function moveReference(formData: FormData): Promise<void> {
   const kind = parseReferenceKind(text(formData, "kind"));
   const code = text(formData, "code");
   if (!kind || !code) return;
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("reglages");
   await supabase.rpc("admin_move_reference", {
     p_kind: kind,
     p_code: code,

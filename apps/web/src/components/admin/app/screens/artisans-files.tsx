@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { ArtisanFilesHeader } from "@/components/admin/artisan-files";
-import { Pagination, listHref } from "@/components/admin/list-controls";
+import { Pagination, SearchForm, listHref } from "@/components/admin/list-controls";
 import { PageLoading } from "@/components/page-loading";
 import { SheetChip } from "@/components/pro/sheet";
 import { Card } from "@/components/ui";
@@ -25,6 +25,14 @@ const dateFormat = new Intl.DateTimeFormat("fr-FR", {
   dateStyle: "medium",
   timeZone: "Europe/Paris",
 });
+const STATUS_TONES = {
+  brouillon: "neutral",
+  en_verification: "warning",
+  valide: "success",
+  refuse: "danger",
+  suspendu: "danger",
+  radie: "neutral",
+} as const satisfies Record<ArtisanFileStatus, string>;
 const DAY_MS = 86_400_000;
 
 const countsOf = (byStatus: Partial<Record<ArtisanFileStatus, number>>) =>
@@ -58,7 +66,15 @@ export function ArtisanFilesScreen() {
       className={`flex flex-col gap-6 transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}
       aria-busy={isPlaceholderData || undefined}
     >
-      <ArtisanFilesHeader current={status} byStatus={counts} stalled={view.stalled} />
+      <ArtisanFilesHeader current={status} byStatus={counts} stalled={view.stalled}>
+        <SearchForm
+          action="/admin/artisans"
+          label={fr.admin.followUp.search}
+          placeholder={t.searchPlaceholder}
+          query={view.query}
+          keep={{ statut: status === "tous" ? null : status }}
+        />
+      </ArtisanFilesHeader>
       <p className="-mt-2 text-sm text-muted-foreground" role="status">
         {fr.admin.followUp.results(view.total)}
       </p>
@@ -66,7 +82,7 @@ export function ArtisanFilesScreen() {
         <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-5 shadow-card">
           <p className="text-muted-foreground">{t.empty}</p>
           {/* Onglet vide : les catégories où des dossiers attendent. */}
-          {elsewhere.length > 0 && (
+          {status !== "tous" && !view.query && elsewhere.length > 0 && (
             <p className="text-sm">
               {t.elsewhere}{" "}
               {elsewhere.map((s, i) => (
@@ -98,7 +114,7 @@ export function ArtisanFilesScreen() {
                   {t.columns.submitted}
                 </th>
                 <th scope="col" className="px-5 py-3 font-semibold">
-                  {t.columns.alerts}
+                  {status === "tous" ? t.columns.status : t.columns.alerts}
                 </th>
               </tr>
             </thead>
@@ -145,11 +161,18 @@ export function ArtisanFilesScreen() {
                     {a.submittedAt ? dateFormat.format(new Date(a.submittedAt)) : "—"}
                   </td>
                   <td className="px-5 py-3.5">
-                    {a.apeWarning && (
-                      <SheetChip tone="warning" dot>
-                        {t.apeWarning}
-                      </SheetChip>
-                    )}
+                    <div className="flex flex-wrap gap-1">
+                      {status === "tous" && (
+                        <SheetChip tone={STATUS_TONES[a.status]}>
+                          {fr.admin.statuses[a.status]}
+                        </SheetChip>
+                      )}
+                      {a.apeWarning && (
+                        <SheetChip tone="warning" dot>
+                          {t.apeWarning}
+                        </SheetChip>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -160,7 +183,13 @@ export function ArtisanFilesScreen() {
       <Pagination
         page={view.page}
         total={view.total}
-        hrefFor={(p) => listHref("/admin/artisans", { statut: status, page: p })}
+        hrefFor={(p) =>
+          listHref("/admin/artisans", {
+            statut: status === "tous" ? null : status,
+            q: view.query,
+            page: p,
+          })
+        }
       />
     </div>
   );

@@ -71,8 +71,8 @@ select throws_ok('select public.admin_lead_targets()', '42501', null, 'artisan :
 select throws_ok($$ select public.admin_set_lead_target('e3440000-0000-4000-8000-000000000001', 50) $$,
   '42501', null, 'artisan : réglage de son objectif refusé');
 select is((select count(*)::int from public.artisan_lead_targets), 0, 'artisan : aucun objectif lisible');
-select pg_temp.connecter('e3430000-0000-4000-8000-000000000001', 'support');
-select throws_ok('select public.admin_lead_targets()', '42501', null, 'support : suivi refusé');
+select pg_temp.connecter('e3430000-0000-4000-8000-000000000001', 'comptabilite', 'aal2');
+select throws_ok('select public.admin_lead_targets()', '42501', null, 'comptabilité : suivi refusé');
 select pg_temp.connecter('e3430000-0000-4000-8000-000000000002', 'admin', 'aal1');
 select throws_ok('select public.admin_lead_targets()', '42501', null,
   'admin sans double authentification : refusé');
@@ -120,7 +120,7 @@ select lives_ok($$ select public.admin_set_lead_target('e3440000-0000-4000-8000-
   'objectif propre retiré');
 select is((select count(*)::int from public.artisan_lead_targets), 0, 'A reprend l''objectif par défaut');
 
-select pg_temp.connecter('e3430000-0000-4000-8000-000000000001', 'support');
+select pg_temp.connecter('e3430000-0000-4000-8000-000000000001', 'support', 'aal2');
 select lives_ok($$ select 1 $$, 'support connecté');
 reset role;
 select is((select count(*)::int from public.audit_logs where action = 'objectif_demandes'), 3,

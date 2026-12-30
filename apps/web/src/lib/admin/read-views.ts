@@ -1,10 +1,9 @@
 import "server-only";
-import { roleFromAppMetadata } from "@menao/core";
+import { isTeam, roleFromAppMetadata, teamAllows, type TeamAccess } from "@menao/core";
 import { createClient } from "@/lib/supabase/server";
-import { TEAM_ROLES, type TeamRole } from "./guard";
+import { teamAccess } from "./guard";
 import { adminRefKey, type AdminRef, type LoadedAdminViews } from "./view-refs";
 import { loadAdminView } from "./views";
-import { canOpen } from "./views/access";
 import { adminViewSpec, isAdminViewKind, parseSearch, pickSearch } from "./views/specs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -13,10 +12,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_VIEWS = 16;
 
 /**
- * Écrans demandés, reconnus, ouverts au rôle et sans doublon (le corps de la requête vient du
+ * Écrans demandés, reconnus, ouverts par ses droits et sans doublon (le corps de la requête vient du
  * navigateur). Les paramètres d'adresse doivent être ceux de la vue, sous leur forme unique.
  */
-function wantedRefs(refs: unknown, role: TeamRole): AdminRef[] {
+function wantedRefs(refs: unknown, access: TeamAccess): AdminRef[] {
   if (!Array.isArray(refs)) return [];
   const wanted = new Map<string, AdminRef>();
   for (const r of refs as unknown[]) {
@@ -24,7 +23,7 @@ function wantedRefs(refs: unknown, role: TeamRole): AdminRef[] {
     const { kind, id, search } = r as { kind?: unknown; id?: unknown; search?: unknown };
     if (typeof kind !== "string" || !isAdminViewKind(kind)) continue;
     const spec = adminViewSpec(kind);
-    if (!canOpen(spec.access, role)) continue;
+    if (!teamAllows(access, spec.access)) continue;
     const validId =
       spec.param === "id" ? typeof id === "string" && UUID.test(id) : id === undefined;
     if (!validId) continue;
@@ -42,17 +41,17 @@ function wantedRefs(refs: unknown, role: TeamRole): AdminRef[] {
 /**
  * Lecture de vues de l'administration (navigation sans serveur, ADR 0419), en un seul aller-retour.
  * Même accès que les pages : membre de l'équipe avec la double authentification (`null` sinon),
- * chaque vue réservée à ses rôles ; la base applique ses propres règles.
+ * chaque vue selon ses droits ; la base applique ses propres règles.
  */
 export async function readAdminViews(refs: unknown): Promise<LoadedAdminViews | null> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data) return null;
   const role = roleFromAppMetadata(data.claims.app_metadata);
-  if (!(TEAM_ROLES as readonly string[]).includes(role)) return null;
+  if (!isTeam(role)) return null;
   if ((data.claims as { aal?: string }).aal !== "aal2") return null;
-  const space = { supabase, userId: data.claims.sub, role: role as TeamRole };
-  const wanted = wantedRefs(refs, space.role);
+  const space = { supabase, userId: data.claims.sub, ...(await teamAccess(role)) };
+  const wanted = wantedRefs(refs, space);
   const loaded = await Promise.all(
     wanted.map(
       async (ref) =>

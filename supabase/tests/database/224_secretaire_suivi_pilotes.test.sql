@@ -90,7 +90,7 @@ select throws_ok($$ select public.admin_secretary_pilots() $$, '42501', null,
 reset role;
 
 -- ---------- Support ----------
-select pg_temp.connecter('c2240000-0000-4000-8000-000000000007', 'support');
+select pg_temp.connecter('c2240000-0000-4000-8000-000000000007', 'support', 'aal2');
 set local role authenticated;
 select lives_ok($$ select set_config('test.pilotes', public.admin_secretary_pilots()::text, true) $$,
   'support : autorisé');

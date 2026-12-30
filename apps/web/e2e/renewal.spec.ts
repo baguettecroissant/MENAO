@@ -58,12 +58,15 @@ test("renouvellement d'une assurance qui expire, validé par un admin", async ({
   await page.getByRole("button", { name: "Vérifier" }).click();
   await expect(page).toHaveURL(/\/admin$/);
 
-  // Vue d'ensemble (ADR 0045) : le renouvellement déposé est à traiter.
+  // Artisans › Documents (F-479, ADR 0640) : renouvellements, puis les échéances.
   await page
-    .getByRole("article", { name: /renouvelés? à vérifier$/ })
-    .getByRole("link", { name: /Vérifier les renouvellements/ })
+    .getByRole("navigation", { name: "Rubriques de l'administration" })
+    .getByRole("link", { name: "Artisans" })
     .click();
-  // Rubrique « Conformité » (ADR 0283) : renouvellements, puis l'onglet des échéances.
+  await page
+    .getByRole("navigation", { name: "Onglets : Artisans" })
+    .getByRole("link", { name: "Documents" })
+    .click();
   await expect(page).toHaveURL(/\/admin\/conformite$/);
   const renewals = page.getByRole("region", { name: "Renouvellements à vérifier" });
   await expect(renewals.getByRole("row", { name: /VALIDE EXEMPLE.*décennale/ })).toBeVisible();

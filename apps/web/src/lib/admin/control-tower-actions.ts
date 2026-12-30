@@ -14,7 +14,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
-import { requireAdmin } from "./guard";
+import { requireAct } from "./guard";
 
 /**
  * Tour de contrôle des demandes (F-221, ADR 0420) : campagnes d'une case, dépenses d'un jour et
@@ -113,7 +113,7 @@ export async function saveAdCampaign(_prev: FormState, formData: FormData): Prom
   else if (externalId && values.canal !== "meta") fieldErrors.regie = [t.errors.externalChannel];
   if (!parsed.success || Object.keys(fieldErrors).length > 0) return { fieldErrors, values };
 
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("croissance");
   const args = {
     p_nom: parsed.data.nom,
     p_canal: parsed.data.canal,
@@ -170,7 +170,7 @@ export async function saveAdSpend(_prev: FormState, formData: FormData): Promise
   if (Object.keys(fieldErrors).length > 0) return { fieldErrors, values };
   if (amounts.length === 0) return { error: t.errors.noAmount, values };
 
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("croissance");
   for (const { campaign, cents } of amounts) {
     const args: SpendArgs = { p_campaign_id: campaign, p_jour: day, p_depense: cents };
     const { error } = await supabase.rpc("admin_save_ad_spend", args);
@@ -200,7 +200,7 @@ export async function saveTowerSettings(_prev: FormState, formData: FormData): P
   if (radius === null || radius > 100) fieldErrors.rayon = [t.errors.radius];
   if (Object.keys(fieldErrors).length > 0) return { fieldErrors, values };
 
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("reglages");
   const settings: [string, boolean | number][] = [
     ["classement_rayon_local_km", radius as number],
     ["priorite_moins_servi", formData.get("priorite") === "on"],
@@ -224,7 +224,7 @@ export async function saveTowerSettings(_prev: FormState, formData: FormData): P
  * refus (accès, trop de demandes, fonction injoignable) est signalé ici.
  */
 export async function syncAds(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("croissance");
   const { data, error } = await supabase.functions.invoke<{ status: string }>("ads-sync", {
     method: "POST",
     body: { regie: "meta" },

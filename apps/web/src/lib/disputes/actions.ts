@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { adminDemoActive } from "@/lib/admin/demo";
-import { requireStaff } from "@/lib/admin/guard";
+import { requireAct } from "@/lib/admin/guard";
 import { text, type FormState } from "@/lib/auth/form";
 import { createClient } from "@/lib/supabase/server";
 
@@ -83,7 +83,7 @@ export async function closeDispute(
   };
   const parsed = disputeDecisionSchema.safeParse(values);
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireAct("litiges");
   const { error } = await supabase.rpc("admin_close_dispute", {
     p_ticket_id: ticketId,
     p_outcome: parsed.data.outcome,

@@ -6,14 +6,13 @@ import {
   isAdmin,
   isCommercialDemoAccount,
   isRole,
-  isStaff,
   isTeam,
   roleFromAppMetadata,
   sessionRoleOutdated,
 } from "../src/roles";
 
 describe("rôles", () => {
-  it("liste les six rôles de la spécification (§3), les commerciaux (ADR 0205) et la vérification (ADR 0286)", () => {
+  it("liste les rôles de la spécification (§3), les commerciaux (ADR 0205) et ceux de l'équipe (ADR 0286, 0640)", () => {
     expect(ROLES).toEqual([
       "particulier",
       "artisan",
@@ -22,6 +21,9 @@ describe("rôles", () => {
       "support",
       "commercial",
       "verification",
+      "responsable_commercial",
+      "marketing",
+      "comptabilite",
       "visiteur",
     ]);
   });
@@ -33,15 +35,10 @@ describe("rôles", () => {
     expect(isRole(42)).toBe(false);
   });
 
-  it("isStaff couvre admin et support uniquement", () => {
-    expect(isStaff("admin")).toBe(true);
-    expect(isStaff("support")).toBe(true);
-    expect(isStaff("artisan")).toBe(false);
-    expect(isStaff("particulier")).toBe(false);
-    expect(isStaff("verification")).toBe(false);
-  });
-
-  it("isTeam couvre les trois accès du back-office (ADR 0286)", () => {
+  it("isTeam couvre tous les accès du back-office (ADR 0286, 0640)", () => {
+    expect(isTeam("responsable_commercial")).toBe(true);
+    expect(isTeam("marketing")).toBe(true);
+    expect(isTeam("comptabilite")).toBe(true);
     expect(isTeam("admin")).toBe(true);
     expect(isTeam("support")).toBe(true);
     expect(isTeam("verification")).toBe(true);
@@ -86,8 +83,9 @@ describe("homePathForRole", () => {
     expect(homePathForRole("artisan")).toBe("/pro/tableau-de-bord");
     expect(homePathForRole("particulier")).toBe("/mon-espace");
     expect(homePathForRole("admin")).toBe("/admin");
-    expect(homePathForRole("support")).toBe("/admin/tickets");
-    expect(homePathForRole("verification")).toBe("/admin/artisans");
+    expect(homePathForRole("support")).toBe("/admin");
+    expect(homePathForRole("verification")).toBe("/admin");
+    expect(homePathForRole("comptabilite")).toBe("/admin");
     expect(homePathForRole("commercial")).toBe("/commercial/demarrer?arrivee=1");
     expect(homePathForRole("visiteur")).toBe("/connexion");
   });

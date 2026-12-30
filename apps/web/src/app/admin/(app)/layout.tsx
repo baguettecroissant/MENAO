@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { AdminScreenSwitch } from "@/components/admin/app/screen-switch";
-import { AdminDemoBanner, AdminDemoProvider, AdminDemoToggle } from "@/components/admin/demo-mode";
+import { AdminDemoBanner, AdminDemoProvider } from "@/components/admin/demo-mode";
+import { SectionHead } from "@/components/admin/section-head";
+import { TeamAccessProvider } from "@/components/admin/team-access";
 import { AppShell } from "@/components/app-shell/app-shell";
 import { QueryProvider } from "@/components/query-provider";
 import { fr } from "@/i18n/fr";
-import { ADMIN_DEMO_BADGES, adminDemoActive } from "@/lib/admin/demo";
+import { adminDemoActive } from "@/lib/admin/demo";
+import { demoTasks } from "@/lib/admin/demo/tasks";
 import { requireTeam } from "@/lib/admin/guard";
 import { getAdminShell } from "@/lib/admin/shell";
 
@@ -15,20 +18,21 @@ export const metadata: Metadata = {
 };
 
 /**
- * Pages de travail du back-office (ADR 0035) : menu latéral avec les dossiers et tickets à traiter.
- * Ouvertes à l'équipe ; chaque page réservée aux admins le vérifie elle-même (ADR 0049). Les écrans
- * qui en ont un s'affichent dans le navigateur, sans redemander la page au serveur (ADR 0419).
+ * Pages de travail de l'administration (ADR 0035, 0640) : huit rubriques selon les droits de chacun,
+ * la tête de rubrique et ses onglets, puis l'écran. Les écrans s'affichent dans le navigateur, sans
+ * redemander la page au serveur (ADR 0419) ; chaque page vérifie elle-même ce qu'elle demande.
  */
 export default async function AdminLayout({ children }: { children: ReactNode }) {
-  const { supabase, userId, role } = await requireTeam();
-  const { account, badges } = await getAdminShell(supabase, userId, role);
-  // Mode démonstration (ADR 0423), réservé aux admins : bandeau et interrupteur.
-  const demo = role === "admin" && (await adminDemoActive());
+  const { supabase, userId, role, rights } = await requireTeam();
+  const access = { role, rights };
+  const demo = await adminDemoActive();
+  const { account, badges } = await getAdminShell(supabase, userId, access);
   return (
     <AppShell
       space="admin"
       account={account}
-      badges={demo ? ADMIN_DEMO_BADGES : badges}
+      badges={demo ? { tasks: demoTasks(access).length } : badges}
+      demo={demo}
       topBanner={
         demo ? (
           <Suspense>
@@ -38,13 +42,17 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       }
     >
       {/* Toute la largeur de l'écran (ADR 0421) : l'équipe travaille sur de grands écrans. */}
-      <main className="flex w-full flex-col gap-6 px-4 py-6 sm:px-6 xl:px-8 2xl:px-10">
+      <main className="ad-main">
         <QueryProvider>
           <AdminDemoProvider demo={demo}>
-            <AdminScreenSwitch role={role}>{children}</AdminScreenSwitch>
+            <TeamAccessProvider access={access} firstName={account?.firstName}>
+              <Suspense>
+                <SectionHead access={access} />
+              </Suspense>
+              <AdminScreenSwitch access={access}>{children}</AdminScreenSwitch>
+            </TeamAccessProvider>
           </AdminDemoProvider>
         </QueryProvider>
-        {role === "admin" && <AdminDemoToggle active={demo} />}
       </main>
     </AppShell>
   );

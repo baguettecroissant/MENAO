@@ -44,7 +44,7 @@ export function HomeMenu({
   onToggle: () => void;
 }) {
   const pathname = usePathname();
-  const items = navFor("client", account?.role).flatMap((section) => section.items);
+  const items = navFor("client").flatMap((section) => section.items);
   return (
     <div className="wk-menu" data-collapsed={collapsed || undefined}>
       <div className="wk-head">
@@ -186,7 +186,9 @@ export function HomeBar({ badges }: { badges: Badges }) {
               className="wk-tab"
             >
               <span className="relative">
-                <Icon aria-hidden="true" className="size-6" strokeWidth={on ? 2.3 : 1.9} />
+                {Icon && (
+                  <Icon aria-hidden="true" className="size-6" strokeWidth={on ? 2.3 : 1.9} />
+                )}
                 {count > 0 && (
                   <span aria-hidden="true" className="wk-tab-count">
                     {t.badge(count)}

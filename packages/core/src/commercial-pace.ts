@@ -262,3 +262,16 @@ export function paceRecentRate(
   if (last.length === 0) return null;
   return oneDecimal(last.reduce((s, w) => s + w.valides, 0) / last.length);
 }
+
+/**
+ * Le mois d'un conseiller : artisans validés sur l'objectif, et s'il a besoin d'un coup de main
+ * (moins de la moitié de ce que le mois écoulé demande). La première semaine ne juge personne.
+ */
+export function monthProgress(validated: number, target: number, today: string) {
+  const [year, month, day] = today.split("-").map(Number) as [number, number, number];
+  const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return {
+    ratio: target > 0 ? Math.min(1, validated / target) : 0,
+    needsHelp: day > 7 && validated < (target * day) / days / 2,
+  };
+}

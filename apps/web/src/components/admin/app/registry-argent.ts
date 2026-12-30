@@ -3,6 +3,7 @@ import { fr } from "@/i18n/fr";
 import type { AdminScreenDef } from "./types";
 
 const money = () => import("./screens/argent-money");
+const payouts = () => import("./screens/argent-a-verser");
 const contributors = () => import("./screens/argent-contributors");
 const steering = () => import("./screens/argent-steering");
 const menaoInvoices = () => import("./screens/argent-factures-menao");
@@ -55,6 +56,14 @@ export const argentScreens: readonly AdminScreenDef[] = [
     Screen: lazy(() => menaoInvoices().then((m) => ({ default: m.MenaoInvoicesScreen }))),
     load: menaoInvoices,
     view: "abonnements-factures",
+    onSight: true,
+  },
+  {
+    path: "/admin/a-verser",
+    title: titled(fr.admin.payouts.title),
+    Screen: lazy(() => payouts().then((m) => ({ default: m.PayoutsScreen }))),
+    load: payouts,
+    view: "a-verser",
     onSight: true,
   },
   {

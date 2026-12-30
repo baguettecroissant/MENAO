@@ -29,6 +29,7 @@ import { RequestReportDecision } from "@/app/admin/(app)/tickets/request-report-
 import { ModerateMessage } from "@/app/admin/(app)/tickets/moderate-message";
 import { ModerateReview } from "@/app/admin/(app)/tickets/moderate-review";
 import { TicketNoteForm } from "@/app/admin/(app)/tickets/[id]/note-form";
+import { useTeamAccess } from "@/components/admin/team-access";
 import { fr } from "@/i18n/fr";
 import { setTicketStatus } from "@/lib/admin/actions";
 import { markTicketJunk, takeTicket } from "@/lib/admin/ticket-actions";
@@ -51,10 +52,11 @@ const TONES = { ouvert: "warning", en_cours: "primary", resolu: "neutral" } as c
 
 /**
  * Boîte de réception de l'équipe (F-56, ADR 0049) : messages, dossiers, signalements et litiges,
- * les plus urgents d'abord, avec leur responsable. Ouverte au rôle support.
+ * les plus urgents d'abord, avec leur responsable.
  */
 export function TicketsScreen() {
   const { data, isPlaceholderData } = useAdminView("tickets");
+  const { acts } = useTeamAccess();
   const [now] = useState(() => new Date());
   if (data === undefined) return <PageLoading inMain />;
   const { filter, query, page, total, counts, rows, reception } = data;
@@ -193,8 +195,7 @@ export function TicketsScreen() {
           settings={reception.settings}
           state={reception.state}
           canEdit={false}
-          // Horaires modifiables dans les Réglages (ADR 0284), par un admin.
-          editHref={data.canEditReception ? "/admin/reglages#accueil" : undefined}
+          editHref={acts("reglages") ? "/admin/reglages#accueil" : undefined}
         />
       )}
     </div>
@@ -219,8 +220,7 @@ const THREADED: readonly string[] = [
 /**
  * Fiche d'un ticket (F-56, ADR 0049) : déclarant et objet lié, message d'origine, fil d'échange,
  * modération ou décision, prise en charge et notes internes ; accès à la conversation du chantier
- * pour un litige ou un message signalé (ADR 0277). Ouverte au rôle support ; les liens vers les
- * fiches réservées aux admins ne s'affichent que pour eux.
+ * pour un litige ou un message signalé (ADR 0277). Ouverte à qui suit les clients.
  */
 export function TicketScreen({ params }: ScreenProps) {
   const list = useListBeside("tickets", PATH);
@@ -250,10 +250,12 @@ export function TicketScreen({ params }: ScreenProps) {
 /** Fiche d'un ticket ; sur un grand écran, la boîte de réception reste à sa gauche (ADR 0422). */
 function TicketSheet({ params }: ScreenProps) {
   const { data } = useAdminView("tickets-fiche", params.id);
+  const { acts, sees } = useTeamAccess();
   const [now] = useState(() => new Date());
   if (data === undefined) return <PageLoading inMain />;
   if (data === null) notFound();
-  const { ticket, notes, thread, project, review, reported, admin } = data;
+  const { ticket, review } = data;
+  const agent = acts("clients");
   const open = ticket.status !== "resolu";
   const late = open && new Date(ticket.due_at) < now;
   const type = t.types[ticket.type as keyof typeof t.types] ?? ticket.type;
@@ -293,157 +295,13 @@ function TicketSheet({ params }: ScreenProps) {
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex flex-col gap-6">
-          <DetailSection title={t.originalMessage}>
-            <p className="text-sm whitespace-pre-line">{ticket.message ?? t.noMessage}</p>
-            {project && (
-              <div className="flex flex-col gap-1 border-t border-border pt-3 text-sm">
-                <p className="font-medium">
-                  {t.project} : {[project.trade, project.ville_nom].filter(Boolean).join(", ")}
-                </p>
-                <p className="whitespace-pre-line text-muted-foreground">{project.description}</p>
-              </div>
-            )}
-          </DetailSection>
-
-          {data.requestReport && (
-            <DetailSection title={t.requestReport.title}>
-              <RequestReportFacts report={data.requestReport} />
-              {open && data.requestReport.statut === "en_verification" && (
-                <RequestReportDecision reportId={data.requestReport.id} />
-              )}
-            </DetailSection>
-          )}
-
-          {ticket.type === "demande_sans_reponse" && ticket.project_id && open && (
-            <DetailSection title={t.selection.title}>
-              <p className="text-sm text-muted-foreground">{t.selection.intro}</p>
-              <ProjectSelection projectId={ticket.project_id} artisans={data.selection} />
-            </DetailSection>
-          )}
-
-          {ticket.type === "particulier_a_verifier" && ticket.project_id && (
-            <DetailSection title={t.heldRequests.title}>
-              <p className="text-sm text-muted-foreground">{t.heldRequests.intro}</p>
-              {open && <HeldRequestsDecision projectId={ticket.project_id} />}
-            </DetailSection>
-          )}
-
-          {review && (
-            <DetailSection title={t.review.title}>
-              <p className="text-sm font-medium">
-                {t.review.meta(review.author_name, review.score)}
-              </p>
-              <p className="text-sm whitespace-pre-line">{review.comment}</p>
-              {review.status === "masque" && review.moderation_reason && (
-                <p className="text-sm text-danger">{t.review.hidden(review.moderation_reason)}</p>
-              )}
-              <ModerateReview reviewId={review.id} status={review.status} />
-            </DetailSection>
-          )}
-
-          {reported && (
-            <DetailSection title={t.reportedMessage.title}>
-              <p className="text-sm whitespace-pre-line">
-                {reported.body ?? t.reportedMessage.attachment}
-              </p>
-              {reported.hidden && reported.moderation_reason && (
-                <p className="text-sm text-danger">
-                  {t.reportedMessage.hidden(reported.moderation_reason)}
-                </p>
-              )}
-              <ModerateMessage messageId={reported.id} hidden={reported.hidden} />
-            </DetailSection>
-          )}
-
-          {/* Conversation du chantier (ADR 0277) : page à part, ouverte volontairement et
-              journalisée par la base ; pas de préchargement, qui l'ouvrirait sans clic. */}
-          {(ticket.type === "litige" || ticket.type === "message") && (
-            <DetailSection title={t.conversation.title}>
-              <p className="text-sm text-muted-foreground">{t.conversation.intro}</p>
-              <Link
-                href={`/admin/tickets/${ticket.id}/conversation` as Route}
-                prefetch={false}
-                className={`${button} inline-flex items-center gap-2 self-start`}
-              >
-                <MessagesSquare aria-hidden="true" className="size-4" />
-                {t.conversation.open}
-              </Link>
-            </DetailSection>
-          )}
-
-          {THREADED.includes(ticket.type) && (
-            <DetailSection title={t.dispute.thread}>
-              {dispute && (
-                <p className="text-sm">
-                  {t.dispute.chantier(dispute.title, fr.pro.chantiers.status[dispute.status])}
-                  {ticket.category && (
-                    <span className="block text-muted-foreground">
-                      {t.dispute.category(fr.dispute.categories[ticket.category])}
-                    </span>
-                  )}
-                </p>
-              )}
-              <TicketThread
-                mine="staff"
-                entries={thread}
-                labels={{ staff: t.dispute.support, reporter: t.dispute.reporter }}
-                emptyText={t.noMessage}
-              />
-              {open && (
-                <TicketReplyForm
-                  ticketId={ticket.id}
-                  label={t.dispute.replyLabel}
-                  submit={t.dispute.replySubmit}
-                  templates={{
-                    label: t.templates.label,
-                    choose: t.templates.choose,
-                    // « Bonjour, » devient « Bonjour Nolwenn, » (F-267).
-                    items: [...(t.templates.byType[ticket.type] ?? []), ...t.templates.common].map(
-                      (item) => ({
-                        ...item,
-                        body: greetByFirstName(item.body, data.declarantFirstName),
-                      }),
-                    ),
-                  }}
-                  hint={
-                    ticket.hasAccount
-                      ? t.dispute.replyToAccount
-                      : ticket.contact_email
-                        ? t.dispute.replyByEmail(ticket.contact_email)
-                        : undefined
-                  }
-                />
-              )}
-              {open && dispute && <DisputeDecision ticketId={ticket.id} />}
-            </DetailSection>
-          )}
-
-          <DetailSection title={t.notes} note={t.notesHint}>
-            {notes.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t.noNotes}</p>
-            ) : (
-              <ol className="flex flex-col">
-                {notes.map((n) => (
-                  <li
-                    key={n.id}
-                    className="flex flex-col gap-0.5 border-t border-border py-2 text-sm first:border-t-0 first:pt-0"
-                  >
-                    <p className="whitespace-pre-line">{n.body}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {t.noteBy(n.author ?? t.someone, formatDayTimeInline(n.created_at))}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            )}
-            <TicketNoteForm ticketId={ticket.id} />
-          </DetailSection>
+          <TicketBody data={data} />
         </div>
 
         <div className="flex flex-col gap-6">
           <DetailSection title={t.handling}>
             <p className="text-sm">{data.handler ? t.handledBy(data.handler) : t.notHandled}</p>
-            {open && (
+            {open && agent && (
               <form action={takeTicket}>
                 <input type="hidden" name="ticketId" value={ticket.id} />
                 <input type="hidden" name="take" value={ticket.mine ? "false" : "true"} />
@@ -454,7 +312,7 @@ function TicketSheet({ params }: ScreenProps) {
             )}
           </DetailSection>
 
-          {!dispute && (
+          {!dispute && agent && (
             <DetailSection title={t.statusTitle}>
               <div className="flex flex-wrap gap-2">
                 {(open
@@ -479,7 +337,7 @@ function TicketSheet({ params }: ScreenProps) {
           )}
 
           {/* Démarchage reçu par la page Contact (F-267) : classé sans réponse, rétablissable. */}
-          {ticket.type === "contact" && (open || ticket.junk) && (
+          {ticket.type === "contact" && agent && (open || ticket.junk) && (
             <DetailSection title={t.junk.title}>
               <p className="text-sm text-muted-foreground">
                 {ticket.junk ? t.junk.junkText : t.junk.text}
@@ -527,14 +385,14 @@ function TicketSheet({ params }: ScreenProps) {
                   : []),
               ]}
             />
-            {admin && ticket.user_id && (
+            {ticket.user_id && (
               <Link href={`/admin/personnes/${ticket.user_id}` as Route} className={link}>
                 {t.openPerson} →
               </Link>
             )}
           </DetailSection>
 
-          {admin && (ticket.project_id || ticket.chantier_id || review) && (
+          {(ticket.project_id || ticket.chantier_id || review) && (
             <DetailSection title={t.linked}>
               <ul className="flex flex-col gap-2">
                 {ticket.project_id && (
@@ -552,7 +410,7 @@ function TicketSheet({ params }: ScreenProps) {
                     </Link>
                   </li>
                 )}
-                {review && (
+                {review && sees("artisans") && (
                   <li>
                     <Link href={`/admin/artisans/${review.artisan_id}` as Route} className={link}>
                       {fr.admin.activity.title} : {t.review.title.toLowerCase()} →
@@ -565,6 +423,170 @@ function TicketSheet({ params }: ScreenProps) {
         </div>
       </div>
     </div>
+  );
+}
+
+export type TicketView = NonNullable<AdminViews["tickets-fiche"]>;
+
+/**
+ * Corps d'un ticket : message d'origine, objet lié, décision, échanges et notes. Partagé par la page
+ * du ticket et la fiche de « À traiter » (ADR 0640).
+ */
+export function TicketBody({ data }: { data: TicketView }) {
+  const { ticket, notes, thread, project, review, reported } = data;
+  const { acts } = useTeamAccess();
+  // Répondre et modérer : qui agit sur les clients ; trancher un litige : son propre droit.
+  const agent = acts("clients");
+  const open = ticket.status !== "resolu" && agent;
+  const dispute = ticket.type === "litige" ? data.chantier : null;
+  return (
+    <>
+      <DetailSection title={t.originalMessage}>
+        <p className="text-sm whitespace-pre-line">{ticket.message ?? t.noMessage}</p>
+        {project && (
+          <div className="flex flex-col gap-1 border-t border-border pt-3 text-sm">
+            <p className="font-medium">
+              {t.project} : {[project.trade, project.ville_nom].filter(Boolean).join(", ")}
+            </p>
+            <p className="whitespace-pre-line text-muted-foreground">{project.description}</p>
+          </div>
+        )}
+      </DetailSection>
+
+      {data.requestReport && (
+        <DetailSection title={t.requestReport.title}>
+          <RequestReportFacts report={data.requestReport} />
+          {open && data.requestReport.statut === "en_verification" && (
+            <RequestReportDecision reportId={data.requestReport.id} />
+          )}
+        </DetailSection>
+      )}
+
+      {ticket.type === "demande_sans_reponse" && ticket.project_id && open && (
+        <DetailSection title={t.selection.title}>
+          <p className="text-sm text-muted-foreground">{t.selection.intro}</p>
+          <ProjectSelection projectId={ticket.project_id} artisans={data.selection} />
+        </DetailSection>
+      )}
+
+      {ticket.type === "particulier_a_verifier" && ticket.project_id && (
+        <DetailSection title={t.heldRequests.title}>
+          <p className="text-sm text-muted-foreground">{t.heldRequests.intro}</p>
+          {open && <HeldRequestsDecision projectId={ticket.project_id} />}
+        </DetailSection>
+      )}
+
+      {review && (
+        <DetailSection title={t.review.title}>
+          <p className="text-sm font-medium">{t.review.meta(review.author_name, review.score)}</p>
+          <p className="text-sm whitespace-pre-line">{review.comment}</p>
+          {review.status === "masque" && review.moderation_reason && (
+            <p className="text-sm text-danger">{t.review.hidden(review.moderation_reason)}</p>
+          )}
+          {agent && <ModerateReview reviewId={review.id} status={review.status} />}
+        </DetailSection>
+      )}
+
+      {reported && (
+        <DetailSection title={t.reportedMessage.title}>
+          <p className="text-sm whitespace-pre-line">
+            {reported.body ?? t.reportedMessage.attachment}
+          </p>
+          {reported.hidden && reported.moderation_reason && (
+            <p className="text-sm text-danger">
+              {t.reportedMessage.hidden(reported.moderation_reason)}
+            </p>
+          )}
+          {agent && <ModerateMessage messageId={reported.id} hidden={reported.hidden} />}
+        </DetailSection>
+      )}
+
+      {/* Conversation du chantier (ADR 0277) : page à part, ouverte volontairement et
+          journalisée par la base ; pas de préchargement, qui l'ouvrirait sans clic. */}
+      {(ticket.type === "litige" || ticket.type === "message") && (
+        <DetailSection title={t.conversation.title}>
+          <p className="text-sm text-muted-foreground">{t.conversation.intro}</p>
+          <Link
+            href={`/admin/tickets/${ticket.id}/conversation` as Route}
+            prefetch={false}
+            className={`${button} inline-flex items-center gap-2 self-start`}
+          >
+            <MessagesSquare aria-hidden="true" className="size-4" />
+            {t.conversation.open}
+          </Link>
+        </DetailSection>
+      )}
+
+      {THREADED.includes(ticket.type) && (
+        <DetailSection title={t.dispute.thread}>
+          {dispute && (
+            <p className="text-sm">
+              {t.dispute.chantier(dispute.title, fr.pro.chantiers.status[dispute.status])}
+              {ticket.category && (
+                <span className="block text-muted-foreground">
+                  {t.dispute.category(fr.dispute.categories[ticket.category])}
+                </span>
+              )}
+            </p>
+          )}
+          <TicketThread
+            mine="staff"
+            entries={thread}
+            labels={{ staff: t.dispute.support, reporter: t.dispute.reporter }}
+            emptyText={t.noMessage}
+          />
+          {open && (
+            <TicketReplyForm
+              ticketId={ticket.id}
+              label={t.dispute.replyLabel}
+              submit={t.dispute.replySubmit}
+              templates={{
+                label: t.templates.label,
+                choose: t.templates.choose,
+                // « Bonjour, » devient « Bonjour Nolwenn, » (F-267).
+                items: [...(t.templates.byType[ticket.type] ?? []), ...t.templates.common].map(
+                  (item) => ({
+                    ...item,
+                    body: greetByFirstName(item.body, data.declarantFirstName),
+                  }),
+                ),
+              }}
+              hint={
+                ticket.hasAccount
+                  ? t.dispute.replyToAccount
+                  : ticket.contact_email
+                    ? t.dispute.replyByEmail(ticket.contact_email)
+                    : undefined
+              }
+            />
+          )}
+          {ticket.status !== "resolu" && dispute && acts("litiges") && (
+            <DisputeDecision ticketId={ticket.id} />
+          )}
+        </DetailSection>
+      )}
+
+      <DetailSection title={t.notes} note={t.notesHint}>
+        {notes.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t.noNotes}</p>
+        ) : (
+          <ol className="flex flex-col">
+            {notes.map((n) => (
+              <li
+                key={n.id}
+                className="flex flex-col gap-0.5 border-t border-border py-2 text-sm first:border-t-0 first:pt-0"
+              >
+                <p className="whitespace-pre-line">{n.body}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t.noteBy(n.author ?? t.someone, formatDayTimeInline(n.created_at))}
+                </p>
+              </li>
+            ))}
+          </ol>
+        )}
+        {agent && <TicketNoteForm ticketId={ticket.id} />}
+      </DetailSection>
+    </>
   );
 }
 

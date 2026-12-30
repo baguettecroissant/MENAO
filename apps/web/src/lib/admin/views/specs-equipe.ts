@@ -6,13 +6,13 @@ import type { AdminViewSpec } from "./access";
  */
 export const equipeSpecs = {
   // `candidat` remplit l'invitation (ADR 0380) ; `mois` choisit les relevés (ADR 0397).
-  commerciaux: { access: "admin", search: ["candidat", "mois"] },
-  "commerciaux-carte": { access: "admin" },
-  "commerciaux-pilotage": { access: "admin", search: ["periode"] },
+  commerciaux: { access: ["commerciaux"], search: ["candidat", "mois"] },
+  "commerciaux-carte": { access: ["commerciaux"] },
+  "commerciaux-pilotage": { access: ["commerciaux"], search: ["periode"] },
   // `fait` et `n` (message après une action) : lus par l'écran.
-  "commerciaux-fiche": { access: "admin", param: "id" },
-  candidats: { access: "admin", search: ["etape"] },
-  "candidats-reunions": { access: "admin" },
-  "candidats-fiche": { access: "admin", param: "id" },
-  "candidats-fiche-test": { access: "admin", param: "id" },
+  "commerciaux-fiche": { access: ["commerciaux"], param: "id" },
+  candidats: { access: ["commerciaux"], search: ["etape"] },
+  "candidats-reunions": { access: ["commerciaux"] },
+  "candidats-fiche": { access: ["commerciaux"], param: "id" },
+  "candidats-fiche-test": { access: ["commerciaux"], param: "id" },
 } as const satisfies Record<string, AdminViewSpec>;

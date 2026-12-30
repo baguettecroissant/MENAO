@@ -10,28 +10,12 @@ const t = fr.admin.tabs;
  * pilule en tête de page (comme Lancement), les filtres soulignés en dessous.
  */
 export const ADMIN_TAB_SETS = {
-  overview: {
-    label: fr.admin.nav.overview,
-    tabs: [
-      { key: "summary", href: "/admin", label: t.overview.summary },
-      { key: "activity", href: "/admin/activite", label: t.overview.activity },
-    ],
-  },
   compliance: {
     label: t.compliance.title,
     tabs: [
       { key: "renewals", href: "/admin/conformite", label: t.compliance.renewals },
       { key: "expiring", href: "/admin/conformite/echeances", label: t.compliance.expiring },
       { key: "spotChecks", href: "/admin/conformite/controles", label: t.compliance.spotChecks },
-    ],
-  },
-  contributors: {
-    label: t.contributors.title,
-    tabs: [
-      { key: "commercials", href: "/admin/commerciaux", label: t.contributors.commercials },
-      { key: "candidates", href: "/admin/candidats", label: t.contributors.candidates },
-      { key: "partners", href: "/admin/partenaires", label: t.contributors.partners },
-      { key: "referrals", href: "/admin/parrainages", label: t.contributors.referrals },
     ],
   },
   subscriptions: {
@@ -44,13 +28,6 @@ export const ADMIN_TAB_SETS = {
         href: "/admin/abonnements/factures",
         label: t.subscriptions.menaoInvoices,
       },
-    ],
-  },
-  settings: {
-    label: fr.admin.settingsPage.title,
-    tabs: [
-      { key: "settings", href: "/admin/reglages", label: fr.admin.settingsPage.tabs.settings },
-      { key: "team", href: "/admin/reglages/equipe", label: fr.admin.settingsPage.tabs.team },
     ],
   },
   technical: {
@@ -129,43 +106,34 @@ export function AdminTabs<S extends AdminTabSet>({
 }
 
 /**
- * En-tête d'une page de rubrique à onglets : titre de la rubrique (le nom du menu), phrase de la
- * rubrique, élément à droite facultatif, chiffres facultatifs, onglets, puis la phrase propre à
- * l'onglet.
+ * En-tête d'une page d'onglet (F-479) : ses chiffres, ses pages (`set`) et une phrase. Le titre de la
+ * rubrique et ses onglets sont au-dessus, dans la tête commune (`SectionHead`).
  */
 export function AdminSectionHeader<S extends AdminTabSet>({
   set,
   current,
   counts,
-  title,
-  intro,
   aside,
   figures,
   lead,
 }: {
-  set: S;
-  current: (typeof ADMIN_TAB_SETS)[S]["tabs"][number]["key"];
+  set?: S;
+  current?: (typeof ADMIN_TAB_SETS)[S]["tabs"][number]["key"];
   counts?: Partial<Record<string, number>>;
-  title?: string;
-  intro?: string;
   aside?: ReactNode;
   figures?: ReactNode;
   lead?: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-            {title ?? ADMIN_TAB_SETS[set].label}
-          </h1>
-          {intro && <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{intro}</p>}
-        </div>
-        {aside}
-      </div>
       {figures}
-      <AdminTabs set={set} current={current} counts={counts} />
-      {lead && <div className="max-w-3xl text-[0.9375rem] text-label">{lead}</div>}
+      {set && current && <AdminTabs set={set} current={current} counts={counts} />}
+      {(lead || aside) && (
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          {lead && <div className="max-w-3xl text-[0.9375rem] text-label">{lead}</div>}
+          {aside}
+        </div>
+      )}
     </div>
   );
 }

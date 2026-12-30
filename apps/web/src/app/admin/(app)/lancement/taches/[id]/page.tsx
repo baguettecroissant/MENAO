@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { fr } from "@/i18n/fr";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 const t = fr.admin.launch;
@@ -23,7 +23,7 @@ export default async function AdminLaunchTaskPage({
   const { id } = await params;
   const isNew = id === NEW;
   if (!isNew && !UUID.test(id)) notFound();
-  const space = await requireAdmin();
+  const space = await requireView("croissance");
   const query = await searchParams;
   return isNew ? (
     <AdminSeed space={space} kind="lancement-taches-nouvelle" searchParams={query} />

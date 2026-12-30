@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
-import { requireAdmin } from "./guard";
+import { requireAct } from "./guard";
 
 const t = fr.admin.leads;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -35,7 +35,7 @@ export async function saveDefaultLeadTarget(
       values: { objectif: raw },
     };
   }
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("artisans", "croissance");
   const args: NullableArgs<SetArgs> = { p_artisan_id: null, p_objectif: parsed.data };
   const { error } = await supabase.rpc("admin_set_lead_target", args as SetArgs);
   if (error) return { error: dbError(error), values: { objectif: raw } };
@@ -60,7 +60,7 @@ export async function saveArtisanLeadTarget(
       values: { objectif: raw },
     };
   }
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("artisans", "croissance");
   const args: NullableArgs<SetArgs> = {
     p_artisan_id: artisanId,
     p_objectif: parsed?.success ? parsed.data : null,

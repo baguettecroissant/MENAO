@@ -122,9 +122,9 @@ select lives_ok($$ delete from public.artisan_photos $$, 'artisan : peut supprim
 reset role;
 
 -- ---------- Support : pas d'accès aux documents (spec F-43 : propriétaire + admin) ----------
-select pg_temp.connecter('d3d3d3d3-0000-4000-8000-000000000003', 'support');
+select pg_temp.connecter('d3d3d3d3-0000-4000-8000-000000000003', 'marketing', 'aal2');
 set local role authenticated;
-select is_empty($$ select 1 from public.artisan_documents $$, 'support : aucun accès aux documents');
+select is_empty($$ select 1 from public.artisan_documents $$, 'marketing : aucun accès aux documents');
 select is_empty(
   $$ select 1 from storage.objects where bucket_id = 'artisan-documents' $$,
   'support : aucun accès aux fichiers des documents');

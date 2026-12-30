@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { fr } from "@/i18n/fr";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 export const metadata: Metadata = { title: `${fr.commercialTeam.pilot.title} — ${fr.admin.title}` };
@@ -13,6 +13,6 @@ export const metadata: Metadata = { title: `${fr.commercialTeam.pilot.title} —
 export default async function AdminCommercialPilotPage({
   searchParams,
 }: PageProps<"/admin/commerciaux/pilotage">) {
-  const space = await requireAdmin();
+  const space = await requireView("commerciaux");
   return <AdminSeed space={space} kind="commerciaux-pilotage" searchParams={await searchParams} />;
 }

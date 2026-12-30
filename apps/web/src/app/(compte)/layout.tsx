@@ -1,3 +1,4 @@
+import { isTeam } from "@menao/core";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/app-shell/app-shell";
 import { requireTeam } from "@/lib/admin/guard";
@@ -14,9 +15,9 @@ export default async function AccountLayout({ children }: { children: ReactNode 
   const role = shell?.account.role;
   // Équipe MENAO (ADR 0050) : ses notifications dans la coque du back-office, après la double
   // authentification.
-  if (role === "admin" || role === "support" || role === "verification") {
+  if (role && isTeam(role)) {
     const staff = await requireTeam();
-    const admin = await getAdminShell(staff.supabase, staff.userId, staff.role);
+    const admin = await getAdminShell(staff.supabase, staff.userId, staff);
     return (
       <AppShell space="admin" account={admin.account} badges={admin.badges}>
         {children}

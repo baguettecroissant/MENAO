@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireAct } from "@/lib/admin/guard";
 import { adminUserExport } from "@/lib/admin/export";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -7,7 +7,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID.test(id)) return new Response(null, { status: 404 });
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("comptes");
   const data = await adminUserExport(supabase, id);
   if (!data) return new Response(null, { status: 404 });
   const { error } = await supabase.rpc("admin_log_account_action", {

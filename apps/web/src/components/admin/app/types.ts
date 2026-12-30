@@ -1,5 +1,5 @@
 import type { BaseScreen } from "@/components/app/screens";
-import type { AdminAccess } from "@/lib/admin/views/access";
+import type { TeamNeed } from "@menao/core";
 import type { AdminViewKind } from "@/lib/admin/views/specs";
 
 /**
@@ -9,7 +9,7 @@ import type { AdminViewKind } from "@/lib/admin/views/specs";
  */
 export type AdminScreenDef = BaseScreen & {
   view?: AdminViewKind;
-  access?: AdminAccess;
+  access?: TeamNeed;
   /** Lu d'avance seulement quand son lien est à l'écran (sinon à l'ouverture de l'espace). */
   onSight?: true;
   /** Jamais lu d'avance (lecture lourde) : lu à l'ouverture, toujours sans page du serveur. */

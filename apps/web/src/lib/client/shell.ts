@@ -6,6 +6,7 @@ import {
   type ChantierStatus,
   type PaymentStatus,
   type Role,
+  type TeamAccess,
   type TeamPosition,
 } from "@menao/core";
 import { cache } from "react";
@@ -19,6 +20,8 @@ export type ShellAccount = {
   role: Role;
   /** Espace pro : patron, chef d'équipe ou ouvrier (ADR 0241). */
   teamPosition?: TeamPosition;
+  /** Administration : rôle et droits du membre de l'équipe MENAO (ADR 0640). */
+  access?: TeamAccess;
 };
 
 /** Logement du particulier, en tête de son menu (F-461). */

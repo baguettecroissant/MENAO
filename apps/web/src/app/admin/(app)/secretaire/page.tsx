@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { fr } from "@/i18n/fr";
-import { requireStaff } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 export const metadata: Metadata = { title: `${fr.admin.secretary.title} — ${fr.admin.title}` };
@@ -12,6 +12,6 @@ export const metadata: Metadata = { title: `${fr.admin.secretary.title} — ${fr
  * cache.
  */
 export default async function AdminSecretaryPage() {
-  const space = await requireStaff();
+  const space = await requireView("artisans");
   return <AdminSeed space={space} kind="secretaire" />;
 }

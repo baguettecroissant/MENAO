@@ -1007,8 +1007,12 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await admin.getByRole("button", { name: "Vérifier" }).click();
   await expect(admin).toHaveURL(/\/admin$/);
 
-  await admin.getByRole("link", { name: "Demandes", exact: true }).click();
-  await expect(admin.getByRole("heading", { name: "Demandes", level: 1 })).toBeVisible();
+  await admin
+    .getByRole("navigation", { name: "Rubriques de l'administration" })
+    .getByRole("link", { name: "Clients" })
+    .click();
+  await expect(admin).toHaveURL(/\/admin\/demandes$/);
+  await expect(admin.getByRole("heading", { name: "Clients", level: 1 })).toBeVisible();
   await admin.getByRole("searchbox", { name: "Rechercher une demande" }).fill(email);
   await admin.getByRole("main").getByRole("button", { name: "Rechercher" }).click();
   await expect(admin.getByText("1 résultat", { exact: true })).toBeVisible();
@@ -1052,11 +1056,15 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
     admin.getByRole("link", { name: /^Ouvrir le chantier : Réparer une fuite/ }).first(),
   ).toBeVisible();
 
-  // Recherche globale (ADR 0047) : la barre du haut retrouve le client par son e-mail, sa fiche
-  // mène à sa demande.
-  const globalSearch = admin.getByRole("searchbox", { name: "Rechercher dans le back-office" });
-  await globalSearch.fill(email);
-  await globalSearch.press("Enter");
+  // Recherche globale (ADR 0047) : la barre de l'accueil retrouve le client par son e-mail, sa
+  // fiche mène à sa demande.
+  const search = async (text: string) => {
+    await admin.goto("/admin");
+    const box = admin.getByRole("searchbox", { name: "Une personne, un chantier, une facture" });
+    await box.fill(text);
+    await box.press("Enter");
+  };
+  await search(email);
   await expect(admin).toHaveURL(/\/admin\/recherche\?q=/);
   await admin
     .getByRole("region", { name: "Personnes" })
@@ -1098,7 +1106,8 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await expect(actions.getByText("Connexion débloquée.")).toBeVisible();
 
   // Boîte de réception (ADR 0049) : le message du client, pris en charge, note interne et réponse.
-  await admin.getByRole("link", { name: /^Boîte de réception/ }).click();
+  await admin.goto("/admin/a-traiter");
+  await admin.getByRole("link", { name: "Tous les messages, même réglés" }).click();
   await expect(admin).toHaveURL(/\/admin\/tickets$/);
   const ticketList = admin.getByRole("main");
   await ticketList.getByRole("searchbox", { name: "Rechercher un ticket" }).fill(email);
@@ -1136,8 +1145,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await expect(admin.getByText(/^Lecture seule\./)).toBeVisible();
 
   // Suspension manuelle d'un artisan (ADR 0047) : motif obligatoire, puis levée de la suspension.
-  await globalSearch.fill("VALIDE EXEMPLE");
-  await globalSearch.press("Enter");
+  await search("VALIDE EXEMPLE");
   await admin
     .getByRole("region", { name: "Artisans" })
     .getByRole("link", { name: "VALIDE EXEMPLE" })

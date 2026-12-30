@@ -5,6 +5,7 @@
 // Jamais le compte de quelqu'un d'autre. Aucune donnée personnelle dans les journaux.
 import { isCommercialDemoAccount } from "../../../packages/core/src/roles.ts";
 import { adminClient, json } from "../_shared/artisan.ts";
+import { teamCanAct } from "../_shared/team.ts";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
@@ -12,17 +13,6 @@ const MAX_PASSWORD = 72;
 const MAX_CHANGES_PER_HOUR = 20;
 /** Nom affiché dans l'administration : la conseillère fictive de la démo. */
 const PROFILE = { first_name: "Sarah", last_name: "K." };
-
-/** Niveau d'authentification du jeton (aal1 / aal2), lu sans vérification : le jeton l'a été. */
-function tokenAal(token: string): string | null {
-  try {
-    const part = (token.split(".")[1] ?? "").replace(/-/g, "+").replace(/_/g, "/");
-    const payload = JSON.parse(atob(part.padEnd(Math.ceil(part.length / 4) * 4, "=")));
-    return typeof payload?.aal === "string" ? payload.aal : null;
-  } catch {
-    return null;
-  }
-}
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response(null, { status: 405 });
@@ -32,7 +22,7 @@ Deno.serve(async (req) => {
   const admin = adminClient();
   const { data: userData } = await admin.auth.getUser(token);
   const caller = userData?.user;
-  if (!caller || caller.app_metadata?.role !== "admin" || tokenAal(token) !== "aal2") {
+  if (!caller || !(await teamCanAct(admin, caller, token, "commerciaux"))) {
     return json({ status: "forbidden" }, 403);
   }
 

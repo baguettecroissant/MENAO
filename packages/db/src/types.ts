@@ -10381,6 +10381,53 @@ export type Database = {
           },
         ];
       };
+      team_rights: {
+        Row: {
+          key: string;
+          level: number;
+          role: Database["public"]["Enums"]["app_role"];
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          key: string;
+          level: number;
+          role: Database["public"]["Enums"]["app_role"];
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          key?: string;
+          level?: number;
+          role?: Database["public"]["Enums"]["app_role"];
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      team_task_claims: {
+        Row: {
+          created_at: string;
+          kind: string;
+          ref_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          kind: string;
+          ref_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          kind?: string;
+          ref_id?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       tender_chat_messages: {
         Row: {
           artisan_id: string;
@@ -12358,6 +12405,10 @@ export type Database = {
       };
       admin_set_staff_role: {
         Args: { p_role: Database["public"]["Enums"]["app_role"]; p_user_id: string };
+        Returns: undefined;
+      };
+      admin_set_team_right: {
+        Args: { p_key: string; p_level: number; p_role: Database["public"]["Enums"]["app_role"] };
         Returns: undefined;
       };
       admin_staff_members: {
@@ -14878,6 +14929,12 @@ export type Database = {
         Returns: undefined;
       };
       team_member_chantiers: { Args: { p_user_id: string }; Returns: Json };
+      team_take_task: {
+        Args: { p_id: string; p_kind: string; p_take?: boolean };
+        Returns: undefined;
+      };
+      team_task_count: { Args: Record<PropertyKey, never>; Returns: number };
+      team_tasks: { Args: Record<PropertyKey, never>; Returns: Json };
       tender_document: { Args: { p_tender_id: string }; Returns: Json };
       transition_chantier: {
         Args: {
@@ -15092,7 +15149,10 @@ export type Database = {
         | "admin"
         | "support"
         | "commercial"
-        | "verification";
+        | "verification"
+        | "responsable_commercial"
+        | "marketing"
+        | "comptabilite";
       appointment_status: "planifie" | "annule" | "effectue";
       artisan_invitation_status: "envoyee" | "inscrit";
       artisan_report_kind: "client_injoignable" | "client_absent" | "fausse_demande";
@@ -15498,6 +15558,9 @@ export const Constants = {
         "support",
         "commercial",
         "verification",
+        "responsable_commercial",
+        "marketing",
+        "comptabilite",
       ],
       appointment_status: ["planifie", "annule", "effectue"],
       artisan_invitation_status: ["envoyee", "inscrit"],

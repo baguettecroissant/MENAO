@@ -1,21 +1,22 @@
 "use server";
 
+import { TEAM_JOBS, TEAM_RIGHT_KEYS, type TeamJob } from "@menao/core";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
-import { requireAdmin } from "./guard";
+import { requireDirection } from "./guard";
 
 const t = fr.admin.people.invite;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-// Trois accès (ADR 0286).
-const ROLES = ["admin", "support", "verification"];
+const isTeamJob = (role: unknown): role is TeamJob => TEAM_JOBS.some((job) => job === role);
 const INVALID = t.errors.invalid ?? fr.errors.generic;
 
 /**
- * Invitation d'un admin, d'un membre du support ou de la vérification (F-67, ADR 0210, 0286) : l'Edge Function staff-invite
+ * Invitation d'un membre de l'équipe avec son rôle (F-67, ADR 0210, 0640) : l'Edge Function staff-invite
  * crée le compte avec le rôle choisi (clé serveur), enregistre l'invitation au nom de l'admin
  * (session aal2, vérifiée par la base) et Supabase envoie l'e-mail pour choisir le mot de passe.
  */
@@ -27,10 +28,10 @@ export async function inviteStaff(_prev: FormState, formData: FormData): Promise
   if (!values.firstName || values.firstName.length > 100) fieldErrors.firstName = [INVALID];
   if (!values.lastName || values.lastName.length > 100) fieldErrors.lastName = [INVALID];
   if (!EMAIL.test(values.email ?? "")) fieldErrors.email = [INVALID];
-  if (!ROLES.includes(values.role ?? "")) fieldErrors.role = [INVALID];
+  if (!isTeamJob(values.role)) fieldErrors.role = [INVALID];
   if (Object.keys(fieldErrors).length) return { fieldErrors, values };
 
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireDirection();
   const { data, error } = await supabase.functions.invoke<{ status: string }>("staff-invite", {
     method: "POST",
     body: {
@@ -65,10 +66,10 @@ const TEAM_PATH = "/admin/reglages/equipe";
 export async function setStaffRole(formData: FormData): Promise<void> {
   const id = text(formData, "userId") ?? "";
   const role = text(formData, "role");
-  if (!UUID.test(id) || (role !== "admin" && role !== "support" && role !== "verification")) {
+  if (!UUID.test(id) || !isTeamJob(role)) {
     redirect(`${TEAM_PATH}?erreur=1` as Route);
   }
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireDirection();
   const { error } = await supabase.rpc("admin_set_staff_role", { p_user_id: id, p_role: role });
   revalidatePath(TEAM_PATH);
   redirect(`${TEAM_PATH}?${error ? "erreur=1" : "fait=acces"}` as Route);
@@ -78,9 +79,33 @@ export async function setStaffRole(formData: FormData): Promise<void> {
 export async function removeStaff(formData: FormData): Promise<void> {
   const id = text(formData, "userId") ?? "";
   if (!UUID.test(id)) redirect(`${TEAM_PATH}?erreur=1` as Route);
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireDirection();
   const { error } = await supabase.rpc("admin_remove_staff", { p_user_id: id });
   revalidatePath(TEAM_PATH);
   revalidatePath("/admin/personnes");
   redirect(`${TEAM_PATH}?${error ? "erreur=1" : "fait=retrait"}` as Route);
+}
+
+const rightSchema = z.object({
+  role: z.enum(["support", "responsable_commercial", "marketing", "comptabilite", "verification"]),
+  key: z.enum(TEAM_RIGHT_KEYS),
+  level: z.union([z.literal(0), z.literal(1), z.literal(2)]),
+});
+
+/** Droit d'un rôle (F-479, ADR 0640) : la direction seule, vérifiée et journalisée par la base. */
+export async function setTeamRight(
+  role: string,
+  key: string,
+  level: number,
+): Promise<{ error?: string }> {
+  const parsed = rightSchema.safeParse({ role, key, level });
+  if (!parsed.success) return { error: fr.errors.generic };
+  const { supabase } = await requireDirection();
+  const { error } = await supabase.rpc("admin_set_team_right", {
+    p_role: parsed.data.role,
+    p_key: parsed.data.key,
+    p_level: parsed.data.level,
+  });
+  revalidatePath(TEAM_PATH);
+  return error ? { error: fr.admin.team.failed } : {};
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { fr } from "@/i18n/fr";
-import { requireVerifier } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 export const metadata: Metadata = {
@@ -19,6 +19,6 @@ export default async function SpotChecksPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const space = await requireVerifier();
+  const space = await requireView("artisans");
   return <AdminSeed space={space} kind="conformite-controles" searchParams={await searchParams} />;
 }

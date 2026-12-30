@@ -35,7 +35,7 @@ select throws_ok($$ select public.set_project_urgency('e3320000-0000-4000-8000-0
 select pg_temp.connecter('e3310000-0000-4000-8000-000000000003', 'artisan');
 select throws_ok($$ select public.set_project_urgency('e3320000-0000-4000-8000-000000000001', true) $$,
   '42501', 'Projet introuvable ou non modifiable', 'artisan : refusé');
-select pg_temp.connecter('e3310000-0000-4000-8000-000000000005', 'support');
+select pg_temp.connecter('e3310000-0000-4000-8000-000000000005', 'support', 'aal2');
 select throws_ok($$ select public.set_project_urgency('e3320000-0000-4000-8000-000000000001', true) $$,
   '42501', 'Projet introuvable ou non modifiable', 'support : refusé');
 select pg_temp.connecter('e3310000-0000-4000-8000-000000000004', 'admin', 'aal2');

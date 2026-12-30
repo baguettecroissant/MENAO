@@ -1,5 +1,5 @@
-// Edge Function staff-invite (F-67, ADR 0210, 0286) : un admin (session aal2) invite un autre
-// admin, un membre du support ou de la vérification. La clé serveur crée le compte et pose le rôle
+// Edge Function staff-invite (F-67, ADR 0210, 0640) : la direction (session aal2) invite un
+// membre de l'équipe avec son rôle. La clé serveur crée le compte et pose le rôle
 // (jamais obtenu par l'inscription) ; l'invitation est enregistrée au nom de l'admin
 // (admin_record_staff_invite : contrôle des rôles, journal d'audit). Supabase envoie l'e-mail
 // d'invitation (modèle supabase/templates/invite.html, version « équipe ») pour choisir le mot de
@@ -9,22 +9,12 @@
 import { createClient } from "@supabase/supabase-js";
 import { adminClient, json } from "../_shared/artisan.ts";
 import { env } from "../_shared/env.ts";
+import { teamCanAct } from "../_shared/team.ts";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-// Trois accès (ADR 0286) : admin, support, vérification des dossiers d'artisans.
-const ROLES = ["admin", "support", "verification"] as const;
+// Les cinq rôles de l'équipe (ADR 0640), comme `TEAM_JOBS` de packages/core.
+const ROLES = ["admin", "support", "responsable_commercial", "marketing", "comptabilite"] as const;
 const MAX_INVITES_PER_HOUR = 10;
-
-/** Niveau d'authentification du jeton (aal1 / aal2), lu sans vérification : le jeton l'a été. */
-function tokenAal(token: string): string | null {
-  try {
-    const part = (token.split(".")[1] ?? "").replace(/-/g, "+").replace(/_/g, "/");
-    const payload = JSON.parse(atob(part.padEnd(Math.ceil(part.length / 4) * 4, "=")));
-    return typeof payload?.aal === "string" ? payload.aal : null;
-  } catch {
-    return null;
-  }
-}
 
 const clean = (value: unknown, max: number) =>
   typeof value === "string" && value.trim().length > 0 && value.trim().length <= max
@@ -40,7 +30,7 @@ Deno.serve(async (req) => {
   const admin = adminClient();
   const { data: userData } = await admin.auth.getUser(token);
   const caller = userData?.user;
-  if (!caller || caller.app_metadata?.role !== "admin" || tokenAal(token) !== "aal2") {
+  if (!caller || !(await teamCanAct(admin, caller, token))) {
     return json({ status: "forbidden" }, 403);
   }
 

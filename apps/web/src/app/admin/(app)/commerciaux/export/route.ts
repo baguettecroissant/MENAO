@@ -1,12 +1,12 @@
 import { commercialBonusesCsv } from "@menao/core";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 
 /**
  * Export des primes des commerciaux à payer (F-65, lot 3, ADR 0207) : CSV pour tableur français,
  * une ligne par prime vérifiée et pas encore payée. Réservé aux admins.
  */
 export async function GET() {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireView("commerciaux", "argent");
   const { data } = await supabase.rpc("admin_commercial_bonuses_to_pay");
   const csv = commercialBonusesCsv(
     (data ?? []).map((r) => ({

@@ -67,12 +67,6 @@ export function SecretaryScreen() {
   const { pilots, totals } = data;
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-          {t.title}
-        </h1>
-        <p className="text-sm text-muted-foreground">{t.intro}</p>
-      </div>
       {pilots === null ? (
         <Alert tone="error">{t.unavailable}</Alert>
       ) : (

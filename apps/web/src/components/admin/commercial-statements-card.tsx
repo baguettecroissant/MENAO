@@ -48,7 +48,7 @@ function MarkPaid({ invoice }: { invoice: string }) {
         placeholder={t.reference}
         defaultValue={state.values?.reference ?? ""}
         maxLength={100}
-        className="h-9 w-40 rounded-input border border-border bg-surface px-2.5 text-sm"
+        className="h-9 w-48 rounded-input border border-border bg-surface px-2.5 text-sm"
       />
       <Button type="submit" variant="secondary" size="sm" block={false} disabled={pending}>
         {t.markPaid}

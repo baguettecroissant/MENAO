@@ -12,6 +12,7 @@ import {
   normalizeInterviewGrid,
   parisToday,
   pilotPeriod,
+  sectorOfZone,
   recruitmentFilter,
   type RecruitmentFilter,
   type RecruitmentStage,
@@ -71,6 +72,24 @@ function suggestedCode(firstName: string): string {
   return base ? `${base}-06` : "";
 }
 
+/** Relevés du mois : l'IBAN reste au serveur, seule sa présence est affichée. */
+export const statementRows = (
+  rows: NonNullable<Awaited<ReturnType<typeof getAdminStatements>>>,
+): AdminStatementRow[] =>
+  rows.map((r) => ({
+    id: r.id,
+    commercial: r.commercial,
+    period_end: r.period_end,
+    total_cents: r.total_cents,
+    invoice_id: r.invoice_id,
+    invoice_mode: r.invoice_mode,
+    invoice_number: r.invoice_number,
+    total_ttc_cents: r.total_ttc_cents,
+    paid_at: r.paid_at,
+    payout_reference: r.payout_reference,
+    has_iban: Boolean(r.iban),
+  }));
+
 /**
  * Commerciaux de terrain (F-65, ADR 0205-0207) : liste, invitation (remplie depuis un candidat,
  * ADR 0380), arrivée (ADR 0394), alertes (ADR 0396), relevés du mois (ADR 0397), coach (ADR
@@ -78,6 +97,7 @@ function suggestedCode(firstName: string): string {
  */
 const commerciaux = async ({ supabase }: AdminSpace, { search }: AdminInput) => {
   const month = monthParam(search.mois);
+  const period = pilotPeriod("mois", parisToday());
   const candidateId =
     search.candidat && z.uuid().safeParse(search.candidat).success ? search.candidat : null;
   const { data: candidateRow } = candidateId
@@ -99,6 +119,7 @@ const commerciaux = async ({ supabase }: AdminSpace, { search }: AdminInput) => 
     { data: hot },
     { data: recentAnnouncements },
     { data: challengeData },
+    { data: funnel },
   ] = await Promise.all([
     supabase.rpc("admin_commercials_dashboard"),
     supabase.rpc("admin_prospects_summary"),
@@ -123,10 +144,15 @@ const commerciaux = async ({ supabase }: AdminSpace, { search }: AdminInput) => 
       .order("published_at", { ascending: false })
       .limit(5),
     supabase.rpc("commercial_current_challenge"),
+    supabase.rpc("admin_commercial_funnel", { p_from: period.from, p_to: period.to }),
   ]);
   const challenge = parseChallenge(challengeData);
   const onboarding = onboardingRowsSchema.safeParse(onboardingData);
   const summary = prospectsSummarySchema.safeParse(summaryData);
+  const thisMonth = funnelSchema.safeParse(funnel);
+  const validatedThisMonth = new Map(
+    thisMonth.success ? thisMonth.data.rows.map((r) => [r.commercial_id, r.valides]) : [],
+  );
   const demoLink = demo?.[0] ?? null;
   return {
     month,
@@ -172,21 +198,7 @@ const commerciaux = async ({ supabase }: AdminSpace, { search }: AdminInput) => 
           ended: challenge.ended,
         }
       : null) satisfies AdminChallenge,
-    // Relevés du mois : l'IBAN reste au serveur, seule sa présence est affichée.
-    statements:
-      statements?.map((r): AdminStatementRow => ({
-        id: r.id,
-        commercial: r.commercial,
-        period_end: r.period_end,
-        total_cents: r.total_cents,
-        invoice_id: r.invoice_id,
-        invoice_mode: r.invoice_mode,
-        invoice_number: r.invoice_number,
-        total_ttc_cents: r.total_ttc_cents,
-        paid_at: r.paid_at,
-        payout_reference: r.payout_reference,
-        has_iban: Boolean(r.iban),
-      })) ?? null,
+    statements: statements && statementRows(statements),
     alertSettings: alertSettings ?? null,
     coach:
       coach && typeof coach === "object" && "settings" in coach
@@ -207,6 +219,8 @@ const commerciaux = async ({ supabase }: AdminSpace, { search }: AdminInput) => 
       subscribed: m.subscribed,
       followed: m.followed,
       to_pay_cents: m.to_pay_cents,
+      sector: sectorOfZone(m.zone_codes_postaux)?.name ?? null,
+      month_validated: validatedThisMonth.get(m.id) ?? 0,
     })),
     settings: settings ?? null,
     summary: summary.success ? summary.data : null,

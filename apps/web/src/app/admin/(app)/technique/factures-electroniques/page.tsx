@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { fr } from "@/i18n/fr";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 const t = fr.admin.einvoices;
@@ -15,6 +15,6 @@ export const metadata: Metadata = { title: `${t.title} — ${fr.admin.title}` };
 export default async function AdminEInvoicesPage({
   searchParams,
 }: PageProps<"/admin/technique/factures-electroniques">) {
-  const space = await requireAdmin();
+  const space = await requireView("reglages");
   return <AdminSeed space={space} kind="technique-factures" searchParams={await searchParams} />;
 }

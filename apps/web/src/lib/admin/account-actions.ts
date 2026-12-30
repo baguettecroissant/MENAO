@@ -6,7 +6,7 @@ import { z } from "zod";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
-import { requireAdmin } from "./guard";
+import { requireAct } from "./guard";
 
 const t = fr.admin.accountActions;
 
@@ -28,7 +28,7 @@ const ruleError = (error: { code?: string; message: string }) =>
 export async function sendPasswordReset(_prev: FormState, formData: FormData): Promise<FormState> {
   const id = z.uuid().safeParse(text(formData, "userId"));
   if (!id.success) return { error: fr.errors.generic };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("comptes");
   const { data: emails } = await supabase.rpc("admin_user_emails", { p_user_ids: [id.data] });
   const email = emails?.[0]?.email;
   if (!email) return { error: t.noEmail };
@@ -53,7 +53,7 @@ export async function suspendAccount(_prev: FormState, formData: FormData): Prom
   if (!id.success) return { error: fr.errors.generic };
   const values = { reason: text(formData, "reason") ?? "" };
   if (!values.reason.trim()) return { fieldErrors: { reason: [t.reasonRequired] }, values };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("comptes");
   const { error } = await supabase.rpc("admin_suspend_account", {
     p_user_id: id.data,
     p_reason: values.reason,
@@ -66,7 +66,7 @@ export async function suspendAccount(_prev: FormState, formData: FormData): Prom
 export async function reactivateAccount(_prev: FormState, formData: FormData): Promise<FormState> {
   const id = z.uuid().safeParse(text(formData, "userId"));
   if (!id.success) return { error: fr.errors.generic };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("comptes");
   const { error } = await supabase.rpc("admin_reactivate_account", { p_user_id: id.data });
   if (error) return { error: ruleError(error) };
   refresh(id.data);
@@ -85,7 +85,7 @@ export async function eraseAccount(_prev: FormState, formData: FormData): Promis
   if (text(formData, "confirm") !== "on") {
     return { fieldErrors: { confirm: [e.confirmRequired] } };
   }
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("comptes");
   const { data, error } = await supabase.functions.invoke<{ status: string; message?: string }>(
     "account-erase",
     { method: "POST", body: { userId: id.data } },

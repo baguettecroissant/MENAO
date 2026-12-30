@@ -41,8 +41,8 @@ export function LaunchTabs({ current }: { current: LaunchTab }) {
 }
 
 /**
- * En-tête commun des pages Lancement : titre « Lancement », phrase de la page, élément à droite
- * facultatif (« Mon planning », état du direct), puis les onglets.
+ * En-tête commun des pages Lancement : onglets, phrase de la page, élément à droite
+ * facultatif (« Mon planning », état du direct). Le titre est dans la tête de la rubrique (F-479).
  */
 export function LaunchHeader({
   current,
@@ -55,16 +55,11 @@ export function LaunchHeader({
 }) {
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-            {fr.admin.launch.title}
-          </h1>
-          <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{intro}</p>
-        </div>
+      <LaunchTabs current={current} />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="max-w-3xl text-[0.9375rem] text-label">{intro}</p>
         {aside}
       </div>
-      <LaunchTabs current={current} />
     </div>
   );
 }

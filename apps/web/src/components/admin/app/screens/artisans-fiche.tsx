@@ -11,8 +11,8 @@ import type { Route } from "next";
 import Link from "next/link";
 import { notFound, useSearchParams } from "next/navigation";
 import { PillTabs } from "@/components/admin/admin-tabs";
-import { ReadOnlyBanner } from "@/components/admin/read-only";
 import type { ScreenProps } from "@/components/app/screens";
+import { useTeamAccess } from "@/components/admin/team-access";
 import { PageLoading } from "@/components/page-loading";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -90,11 +90,11 @@ function ArtisanSheet({
   onglet: string | null;
   rgeStatus: RgeStatus | null;
 }) {
-  const { role, artisan, charter, prepared, menaoScore, lead } = view;
-  // Accès (ADR 0286) : l'admin voit tout ; le support consulte sans agir (ni documents, ni
-  // décision, ni argent) ; la vérification traite le dossier (onglets Vérification et Entreprise).
-  const isAdmin = role === "admin";
-  const readOnly = role === "support";
+  const { artisan, charter, prepared, menaoScore, lead } = view;
+  // Selon les droits (ADR 0640) : les documents et la décision à qui traite les dossiers, le compte
+  // à qui peut le bloquer ou le retirer des recherches ; le reste de la fiche se lit.
+  const { acts, sees } = useTeamAccess();
+  const readOnly = !acts("dossiers");
 
   const docs = view.documents;
   const urlByPath = new Map<string | null, string | null>(Object.entries(view.urlByPath));
@@ -148,43 +148,39 @@ function ArtisanSheet({
   // Quatre onglets (ADR 0285) : la vérification tant que le dossier est en attente ou qu'un
   // document (renouvellement) ou une certification attend l'équipe, sinon l'activité.
   const awaitingReview = checklist.pendingDocuments > 0 || checklist.pendingCertifications > 0;
-  // Onglets selon l'accès (ADR 0286) : la vérification n'a ni Activité ni Compte, le support pas
-  // le Compte (actions sur la connexion).
+  // L'activité (demandes, abonnement, parrainage) va avec une rubrique qui la suit : un profil limité
+  // aux dossiers n'a que la vérification et l'entreprise (ADR 0286).
+  const seesActivity = sees("clients", "croissance", "commerciaux", "argent");
   const tabs = ARTISAN_TABS.filter((key) =>
-    role === "verification"
-      ? key === "verification" || key === "entreprise"
-      : role === "support"
-        ? key !== "compte"
-        : true,
+    key === "compte" ? acts("comptes", "retrait") : key !== "activite" || seesActivity,
   );
   const tab: ArtisanTab =
     tabs.find((key) => key === onglet) ??
-    (role === "verification" || (!readOnly && (pending || rgeStatus || awaitingReview))
+    (!seesActivity || (!readOnly && (pending || rgeStatus || awaitingReview))
       ? "verification"
       : "activite");
   const base = `/admin/artisans/${artisan.id}`;
   const sub = view.subscription;
-  // Repères de l'en-tête : objectif et abonnement pour l'admin, score aussi pour le support.
   const summary = [
-    role !== "verification" && {
+    {
       label: t.summary.score,
       value: menaoScore ? `${menaoScore.score} / 100` : "—",
     },
-    isAdmin && {
+    {
       label: t.summary.leads,
       value:
         lead && lead.progress.target !== null
           ? t.summary.leadsValue(lead.progress.received, lead.progress.target)
           : "—",
     },
-    isAdmin && {
+    {
       label: t.summary.subscription,
       value: sub
         ? `${sub.planName ?? sub.planCode} · ${t.subscriptionStatus[sub.status as keyof typeof t.subscriptionStatus] ?? sub.status}`
         : t.noSubscription,
     },
     { label: t.summary.signedUp, value: formatDay(artisan.createdAt) },
-  ].filter((item) => item !== false);
+  ];
 
   const documentsSection = (
     <Section id="documents" title={t.documents}>
@@ -305,13 +301,12 @@ function ArtisanSheet({
           </ul>
         </section>
       )}
-      {readOnly && <ReadOnlyBanner />}
 
       {tab === "verification" && (
         // Le dossier à gauche, la décision collée à droite tant qu'il est en attente (ADR 0252).
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="flex min-w-0 flex-col gap-6">
-            {/* Le support ne lit pas les documents : ni liste des points, ni documents, ni décision. */}
+            {/* Sans le droit de décider, les documents ne se lisent pas. */}
             {!readOnly && (
               <Section id="a-verifier" title={t.checklist.title} tone="highlight">
                 {checklistItems.length === 0 ? (
@@ -503,28 +498,25 @@ function ArtisanSheet({
               )}
             </Section>
 
-            {/* Historique des décisions : journal réservé aux admins et à la vérification. */}
-            {!readOnly && (
-              <Section id="historique" title={t.history}>
-                {view.reviews.length === 0 ? (
-                  <p className="text-muted-foreground">{t.noHistory}</p>
-                ) : (
-                  <ul className="flex flex-col gap-2">
-                    {view.reviews.map((r) => (
-                      <li key={r.id}>
-                        <span className="font-medium">{t.decisions[r.decision]}</span> ·{" "}
-                        {dateTime.format(new Date(r.created_at))}
-                        {reviewerName(r.admin_id) &&
-                          ` · ${t.decidedBy(reviewerName(r.admin_id) ?? "")}`}
-                        {r.message && (
-                          <span className="block text-sm text-muted-foreground">{r.message}</span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Section>
-            )}
+            <Section id="historique" title={t.history}>
+              {view.reviews.length === 0 ? (
+                <p className="text-muted-foreground">{t.noHistory}</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {view.reviews.map((r) => (
+                    <li key={r.id}>
+                      <span className="font-medium">{t.decisions[r.decision]}</span> ·{" "}
+                      {dateTime.format(new Date(r.created_at))}
+                      {reviewerName(r.admin_id) &&
+                        ` · ${t.decidedBy(reviewerName(r.admin_id) ?? "")}`}
+                      {r.message && (
+                        <span className="block text-sm text-muted-foreground">{r.message}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Section>
           </div>
           {pending && !readOnly && (
             <aside className="flex flex-col gap-6 lg:sticky lg:top-56">{decisionSection}</aside>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { fr } from "@/i18n/fr";
-import { requireStaff } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -16,6 +16,6 @@ export const metadata: Metadata = { title: `${fr.admin.people.title} — ${fr.ad
 export default async function AdminPersonPage({ params }: PageProps<"/admin/personnes/[id]">) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const space = await requireStaff();
+  const space = await requireView("clients");
   return <AdminSeed space={space} kind="personnes-fiche" id={id} />;
 }

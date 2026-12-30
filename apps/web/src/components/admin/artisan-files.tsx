@@ -1,30 +1,37 @@
 import type { Route } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { MoneyFigures } from "@/components/pro/money-figures";
 import { fr } from "@/i18n/fr";
-import { ARTISAN_FILE_STATUSES, type ArtisanFileStatus } from "@/lib/admin/artisan-file-statuses";
+import {
+  ARTISAN_FILE_STATUSES,
+  type ArtisanFileFilter,
+  type ArtisanFileStatus,
+} from "@/lib/admin/artisan-file-statuses";
 
 const t = fr.admin.list;
 
 /**
- * En-tête des Dossiers artisans (ADR 0283) : titre, phrase, chiffres, puis les onglets soulignés
- * « Inscriptions en cours » (ancienne page « Inscriptions bloquées », ADR 0219) et un par statut.
+ * En-tête des artisans (ADR 0283, 0640) : chiffres, recherche, puis un filtre par statut.
  */
 export function ArtisanFilesHeader({
   current,
   byStatus,
   stalled,
+  children,
 }: {
-  current: ArtisanFileStatus | "inscriptions";
+  current: ArtisanFileFilter | "inscriptions";
   byStatus: Map<ArtisanFileStatus, number>;
   stalled: number;
+  /** Recherche, entre les chiffres et les filtres. */
+  children?: ReactNode;
 }) {
   const tabs = [
     {
-      key: "inscriptions",
-      href: "/admin/artisans/inscriptions",
-      label: fr.admin.stalled.title,
-      count: stalled,
+      key: "tous",
+      href: "/admin/artisans",
+      label: t.all,
+      count: ARTISAN_FILE_STATUSES.reduce((sum, s) => sum + (byStatus.get(s) ?? 0), 0),
     },
     ...ARTISAN_FILE_STATUSES.map((s) => ({
       key: s,
@@ -35,10 +42,6 @@ export function ArtisanFilesHeader({
   ];
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1.5">
-        <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
-        <p className="text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
-      </div>
       <MoneyFigures
         label={t.figuresLabel}
         dense
@@ -69,27 +72,31 @@ export function ArtisanFilesHeader({
           },
         ]}
       />
-      <nav
-        aria-label={t.filters}
-        className="-mx-1 flex gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]"
-      >
-        {tabs.map((tab) => (
-          <Link
-            key={tab.key}
-            href={tab.href as Route}
-            aria-current={tab.key === current ? "page" : undefined}
-            aria-label={t.tab(tab.label, tab.count)}
-            className="-mb-px flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 border-transparent px-2 text-[0.9375rem] font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
-          >
-            {tab.label}
-            {tab.count > 0 && (
-              <span aria-hidden="true" className="tabular-nums">
-                · {tab.count}
-              </span>
-            )}
-          </Link>
-        ))}
-      </nav>
+      {children}
+      {/* Les inscriptions en cours ont leur onglet : pas de filtre à cet endroit. */}
+      {current !== "inscriptions" && (
+        <nav
+          aria-label={t.filters}
+          className="-mx-1 flex gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]"
+        >
+          {tabs.map((tab) => (
+            <Link
+              key={tab.key}
+              href={tab.href as Route}
+              aria-current={tab.key === current ? "page" : undefined}
+              aria-label={t.tab(tab.label, tab.count)}
+              className="-mb-px flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 border-transparent px-2 text-[0.9375rem] font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
+            >
+              {tab.label}
+              {tab.count > 0 && (
+                <span aria-hidden="true" className="tabular-nums">
+                  · {tab.count}
+                </span>
+              )}
+            </Link>
+          ))}
+        </nav>
+      )}
     </div>
   );
 }

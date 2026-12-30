@@ -1,11 +1,14 @@
 import { partnerTotals } from "@menao/core";
+import { monthParam } from "../commercial-statements";
 import { parsePage } from "../follow-up";
+import { recentMonths } from "../lead-targets";
 import { REFERRAL_FILTERS, parseReferralFilter } from "../referrals";
 import type { AdminViews } from "../views";
 import type { AdminInput } from "../views/types";
 import { pageOf, shiftDays } from "./argent-common";
 import { demoDossiers, type DemoDossier } from "./artisans-dossiers";
-import { demoAt, demoId, demoNumber, seeded } from "./world";
+import { demoStatementRows } from "./equipe";
+import { demoAt, demoId, demoNumber, demoToday, seeded } from "./world";
 
 /**
  * Apporteurs de démonstration (ADR 0423) : parrainages entre artisans fictifs, partenaires et
@@ -340,6 +343,27 @@ export function demoPartnersView({ search }: AdminInput): PartnersView {
     toReview: partners.reduce((sum, p) => sum + p.toReview, 0),
     settings: SETTINGS,
     partners: pageOf(partners, page).map((p) => p.row),
+  };
+}
+
+/** « À verser » : relevés des conseillers et commissions des partenaires, sans rien inventer de plus. */
+export function demoPayoutsView({ search }: AdminInput): AdminViews["a-verser"] {
+  const today = demoToday();
+  const month = monthParam(search.mois);
+  const { partners, toReview } = demoPartnersView({ search: {} });
+  return {
+    month,
+    months: recentMonths(today).map((first) => first.slice(0, 7)),
+    statements: demoStatementRows(month, today),
+    toReview,
+    partners: partners
+      .filter((p) => p.pending_cents > 0 || p.validated_cents > 0)
+      .map(({ id, nom, pending_cents, validated_cents }) => ({
+        id,
+        nom,
+        pending_cents,
+        validated_cents,
+      })),
   };
 }
 

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
-import { requireStaff } from "./guard";
+import { requireAct } from "./guard";
 
 const t = fr.admin.tickets;
 
@@ -17,7 +17,7 @@ function refresh(ticketId: string) {
 export async function takeTicket(formData: FormData): Promise<void> {
   const id = z.uuid().safeParse(text(formData, "ticketId"));
   if (!id.success) return;
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireAct("clients");
   await supabase.rpc("staff_take_ticket", {
     p_ticket_id: id.data,
     p_take: text(formData, "take") !== "false",
@@ -32,7 +32,7 @@ export async function takeTicket(formData: FormData): Promise<void> {
 export async function markTicketJunk(formData: FormData): Promise<void> {
   const id = z.uuid().safeParse(text(formData, "ticketId"));
   if (!id.success) return;
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireAct("clients");
   await supabase.rpc("staff_mark_ticket_junk", {
     p_ticket_id: id.data,
     p_junk: text(formData, "junk") !== "false",
@@ -48,7 +48,7 @@ export async function addTicketNote(_prev: FormState, formData: FormData): Promi
   const body = values.body.trim();
   if (!body) return { fieldErrors: { body: [t.noteRequired] }, values };
   if (body.length > 2000) return { fieldErrors: { body: [fr.errors.generic] }, values };
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireAct("clients");
   const { error } = await supabase.from("ticket_notes").insert({ ticket_id: id.data, body });
   if (error) return { error: fr.errors.generic, values };
   refresh(id.data);
@@ -68,7 +68,7 @@ export async function reviewHeldRequests(_prev: FormState, formData: FormData): 
   if (!release && !reason) {
     return { fieldErrors: { reason: [fr.admin.referrals.errors.reason] }, values: { reason } };
   }
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireAct("clients");
   const { data, error } = await supabase.rpc("staff_review_held_requests", {
     p_project_id: projectId.data,
     p_release: release,
@@ -93,7 +93,7 @@ export async function decideRequestReport(
   if (!reportId.success) return { error: fr.errors.generic };
   const confirm = text(formData, "decision") === "confirm";
   const note = (text(formData, "note") ?? "").trim().slice(0, 500);
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireAct("clients");
   const { error } = await supabase.rpc("staff_decide_request_report", {
     p_report_id: reportId.data,
     p_confirm: confirm,
@@ -117,7 +117,7 @@ export async function sendProjectSelection(
   const t = fr.admin.tickets.selection;
   if (!projectId.success) return { error: fr.errors.generic };
   if (!artisanIds.success) return { error: t.pick };
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireAct("clients");
   const { error } = await supabase.rpc("staff_send_selection", {
     p_project_id: projectId.data,
     p_artisan_ids: artisanIds.data,

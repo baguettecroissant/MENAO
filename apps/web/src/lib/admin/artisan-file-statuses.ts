@@ -15,3 +15,8 @@ export const ARTISAN_FILE_STATUSES = [
   "suspendu",
   "radie",
 ] as const satisfies readonly ArtisanFileStatus[];
+
+/** Filtre de la liste : un statut, ou tous les dossiers envoyés (les brouillons ont leur onglet). */
+export type ArtisanFileFilter = ArtisanFileStatus | "tous";
+export const artisanFileFilter = (value: unknown): ArtisanFileFilter =>
+  ARTISAN_FILE_STATUSES.find((s) => s === value) ?? "tous";

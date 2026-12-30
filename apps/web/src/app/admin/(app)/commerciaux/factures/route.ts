@@ -1,5 +1,5 @@
 import { commercialInvoicesCsv } from "@menao/core";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { csvResponse, getAdminStatements, monthParam } from "@/lib/admin/commercial-statements";
 
 const parisDay = (iso: string) =>
@@ -7,7 +7,7 @@ const parisDay = (iso: string) =>
 
 /** Factures des conseillers d'un mois pour le comptable (ADR 0397). Réservé aux admins. */
 export async function GET(request: Request) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireView("commerciaux", "argent");
   const month = monthParam(new URL(request.url).searchParams.get("mois"));
   const rows = (await getAdminStatements(supabase, month)) ?? [];
   const csv = commercialInvoicesCsv(

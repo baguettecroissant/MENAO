@@ -1,5 +1,4 @@
 import "server-only";
-import { parisToday, spotCheckPeriod } from "@menao/core";
 import { z } from "zod";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -69,20 +68,6 @@ export type NewArtisans = z.infer<typeof newArtisansSchema>;
 
 export type ActivityItem = { occurredAt: string; kind: string; details: Record<string, unknown> };
 
-/** Éléments nommés du bloc « À traiter maintenant », en plus des compteurs. */
-export type Todo = {
-  dossiers: { id: string; name: string }[];
-  /** Contrôles aléatoires du mois encore à faire (ADR 0121). */
-  spotChecks: number;
-  expiringRequests: {
-    id: string;
-    projectId: string;
-    artisanId: string;
-    artisan: string;
-    expiresAt: string;
-  }[];
-};
-
 export async function getOverview(supabase: Client): Promise<Overview | null> {
   const { data, error } = await supabase.rpc("admin_overview");
   if (error) return null;
@@ -134,41 +119,3 @@ export async function getActivityPage(
 /** 50 événements par page ; 5 000 au plus en remontant (borne de la base). */
 export const ACTIVITY_PAGE_SIZE = 50;
 export const ACTIVITY_MAX_PAGES = 100;
-
-export async function getTodo(supabase: Client): Promise<Todo> {
-  const [dossiers, expiring, spotChecks] = await Promise.all([
-    supabase
-      .from("artisans")
-      .select("id, raison_sociale, nom_commercial, siret")
-      .eq("status", "en_verification")
-      .order("submitted_at", { ascending: true, nullsFirst: false })
-      .limit(3),
-    supabase
-      .from("requests")
-      .select("id, project_id, expires_at, artisan_id, artisans(raison_sociale, nom_commercial)")
-      .eq("status", "envoyee")
-      .gt("expires_at", new Date().toISOString())
-      .lte("expires_at", new Date(Date.now() + 12 * 3_600_000).toISOString())
-      .order("expires_at")
-      .limit(5),
-    supabase
-      .from("artisan_spot_checks")
-      .select("id", { count: "exact", head: true })
-      .eq("period", spotCheckPeriod(parisToday()))
-      .is("result", null),
-  ]);
-  return {
-    dossiers: (dossiers.data ?? []).map((a) => ({
-      id: a.id,
-      name: a.nom_commercial ?? a.raison_sociale ?? a.siret ?? a.id,
-    })),
-    spotChecks: spotChecks.count ?? 0,
-    expiringRequests: (expiring.data ?? []).map((r) => ({
-      id: r.id,
-      projectId: r.project_id,
-      artisanId: r.artisan_id,
-      artisan: r.artisans?.nom_commercial ?? r.artisans?.raison_sociale ?? "",
-      expiresAt: r.expires_at,
-    })),
-  };
-}

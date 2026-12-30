@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
-import { requireAdmin } from "./guard";
+import { requireAct } from "./guard";
 
 const t = fr.admin.settingsPage.testCodes;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -29,7 +29,7 @@ export async function createTestCode(_prev: FormState, formData: FormData): Prom
   };
   const parsed = schema.safeParse(values);
   if (!parsed.success) return { error: t.errors.invalid, values };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("reglages");
   const { error } = await supabase.rpc("admin_create_test_code", {
     p_code: parsed.data.code,
     p_days: parsed.data.days,
@@ -45,7 +45,7 @@ export async function createTestCode(_prev: FormState, formData: FormData): Prom
 export async function disableTestCode(formData: FormData): Promise<void> {
   const id = formData.get("id");
   if (typeof id !== "string" || !UUID.test(id)) return;
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("reglages");
   await supabase.rpc("admin_disable_test_code", { p_id: id });
   refresh();
 }
@@ -53,7 +53,7 @@ export async function disableTestCode(formData: FormData): Promise<void> {
 export async function deleteTestAccount(formData: FormData): Promise<void> {
   const id = formData.get("id");
   if (typeof id !== "string" || !UUID.test(id)) return;
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("reglages");
   await supabase.rpc("admin_delete_test_account", { p_artisan_id: id });
   refresh();
 }

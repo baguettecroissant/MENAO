@@ -79,8 +79,9 @@ export function demoStamp(day: string, hour = 10, minute = 0): string {
   return iso < limit ? iso : limit;
 }
 
-/** Membres de l'équipe fictive (celle du groupe « suivi ») qui vérifient les dossiers : les admins. */
-const demoReviewers = () => demoStaff().filter((member) => member.role === "admin");
+/** Membres de l'équipe fictive (celle du groupe « suivi ») qui vérifient les dossiers. */
+const demoReviewers = () =>
+  demoStaff().filter((member) => member.role === "admin" || member.role === "support");
 
 /** Membre de l'équipe qui a traité le dossier n° `n` (toujours le même pour un dossier). */
 export function demoReviewer(n: number): string {

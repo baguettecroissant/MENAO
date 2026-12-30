@@ -9,6 +9,7 @@ import { isValidSiret } from "../../../packages/core/src/siret.ts";
 import { adminClient } from "../_shared/artisan.ts";
 import { env } from "../_shared/env.ts";
 import { refreshRge } from "../_shared/rge.ts";
+import { teamCanAct } from "../_shared/team.ts";
 
 const MAX_CHECKS_PER_HOUR = 10;
 const BATCH_SIZE = 100;
@@ -36,17 +37,6 @@ function sameSecret(received: string, expected: string): boolean {
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
   return diff === 0;
-}
-
-/** Niveau d'authentification du jeton (déjà vérifié par Supabase Auth). */
-function tokenAal(token: string): string | null {
-  try {
-    const part = (token.split(".")[1] ?? "").replace(/-/g, "+").replace(/_/g, "/");
-    const payload = JSON.parse(atob(part.padEnd(Math.ceil(part.length / 4) * 4, "=")));
-    return typeof payload?.aal === "string" ? payload.aal : null;
-  } catch {
-    return null;
-  }
 }
 
 async function batch(admin: ReturnType<typeof adminClient>): Promise<Response> {
@@ -93,11 +83,10 @@ Deno.serve(async (req) => {
   if (ARTISAN_ROLES.has(role)) {
     query = query.eq("user_id", user.id);
   } else if (
-    // Admin ou rôle Vérification (ADR 0286), en double authentification.
-    (role === "admin" || role === "verification") &&
-    tokenAal(token) === "aal2" &&
     typeof body.artisanId === "string" &&
-    UUID.test(body.artisanId)
+    UUID.test(body.artisanId) &&
+    // Équipe : qui décide des dossiers (ADR 0640), en double authentification.
+    (await teamCanAct(admin, user, token, "dossiers"))
   ) {
     query = query.eq("id", body.artisanId);
   } else {

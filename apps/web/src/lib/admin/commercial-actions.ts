@@ -9,7 +9,7 @@ import { redirect } from "next/navigation";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
 import { formatPhone } from "@/lib/format";
-import { requireAdmin } from "./guard";
+import { requireAct } from "./guard";
 
 const t = fr.admin.commercials;
 const PATH = "/admin/commerciaux";
@@ -38,7 +38,7 @@ export async function inviteCommercial(_prev: FormState, formData: FormData): Pr
   if (!code) fieldErrors.code = [t.fields.codeHint];
   if (Object.keys(fieldErrors).length) return { fieldErrors, values };
 
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { data, error } = await supabase.functions.invoke<{ status: string }>("commercial-invite", {
     method: "POST",
     body: {
@@ -80,7 +80,7 @@ export async function setCommercialStatus(
   const id = text(formData, "id") ?? "";
   const status = text(formData, "status") === "suspendu" ? "suspendu" : "actif";
   if (!UUID.test(id)) return { error: t.statusError };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { error } = await supabase.rpc("admin_set_commercial_status", {
     p_id: id,
     p_status: status,
@@ -171,7 +171,7 @@ export async function saveCommercialBonusSettings(
   ) {
     return { fieldErrors: { objective: [tr.errors.objective] }, values };
   }
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("reglages");
   // Valeur absente (undefined) = nulle en base : jamais de null explicite (paramètres facultatifs).
   const { error } = await supabase.rpc("admin_save_commercial_bonus_settings", {
     p_prime_validation_centimes: validation.cents,
@@ -200,7 +200,7 @@ export async function setCommercialZone(_prev: FormState, formData: FormData): P
       values: { zone: raw },
     };
   }
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { error } = await supabase.rpc("admin_set_commercial_zone", { p_id: id, p_codes: codes });
   if (error) return { error: dbError(error), values: { zone: raw } };
   revalidateCommercial(id);
@@ -219,7 +219,7 @@ export async function setCommercialPhone(_prev: FormState, formData: FormData): 
   if (!UUID.test(id)) return { error: tr.errors.generic, values };
   const phone = raw ? normalizePhone(raw) : null;
   if (raw && !phone) return { fieldErrors: { phone: [tr.detail.phoneInvalid] }, values };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { error } = await supabase.rpc("admin_set_commercial_phone", {
     p_id: id,
     p_phone: phone ?? undefined,
@@ -243,7 +243,7 @@ export async function transferCommercialProspects(
   const release = text(formData, "release") === "1";
   if (!UUID.test(from)) return { error: tr.errors.generic };
   if (!release && !UUID.test(to)) return { fieldErrors: { to: [tr.detail.choose] } };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { data, error } = await supabase.rpc("admin_transfer_prospects", {
     p_from: from,
     p_to: release ? undefined : to,
@@ -270,7 +270,7 @@ export async function markCommercialBonusesPaid(
     return { fieldErrors: { reference: [fr.admin.partners.errors.reference] }, values };
   }
   if (ids.length === 0) return { error: tr.detail.paid(0), values };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("argent");
   const { data, error } = await supabase.rpc("admin_mark_commercial_bonuses_paid", {
     p_ids: ids,
     p_reference: reference,
@@ -293,7 +293,7 @@ export async function cancelCommercialBonus(
   const values = { reason };
   if (!reason) return { fieldErrors: { reason: [fr.admin.partners.errors.reason] }, values };
   if (!UUID.test(id)) return { error: tr.errors.generic, values };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { error } = await supabase.rpc("admin_cancel_commercial_bonus", {
     p_id: id,
     p_reason: reason,
@@ -310,7 +310,7 @@ const td = fr.commercialDemo.admin;
 
 /** « Changer le lien » : nouvelle clé, démo activée ; l'ancien lien ne marche plus. */
 export async function rotateCommercialDemo(_prev: FormState): Promise<FormState> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { error } = await supabase.rpc("admin_rotate_commercial_demo");
   if (error) return { error: td.error };
   revalidatePath(PATH);
@@ -321,7 +321,7 @@ export async function rotateCommercialDemo(_prev: FormState): Promise<FormState>
 export async function setCommercialDemo(_prev: FormState, formData: FormData): Promise<FormState> {
   const enabled = text(formData, "enabled");
   if (enabled !== "true" && enabled !== "false") return { error: td.error };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { error } = await supabase.rpc("admin_set_commercial_demo", {
     p_enabled: enabled === "true",
   });
@@ -348,7 +348,7 @@ export async function saveCommercialDemoAccount(
   if (password.length < 8) fieldErrors.password = [ta.errors.invalid ?? INVALID];
   if (Object.keys(fieldErrors).length) return { fieldErrors, values };
 
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { data, error } = await supabase.functions.invoke<{ status: string; created?: boolean }>(
     "commercial-demo-account",
     { method: "POST", body: { email, password } },
@@ -381,7 +381,7 @@ export async function confirmCommercialContract(
   if (!UUID.test(id) || (!remove && !/^\d{4}-\d{2}-\d{2}$/.test(date))) {
     return { error: fr.commercialField.admin.card.error };
   }
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { error } = await supabase.rpc("admin_set_commercial_contract", {
     p_commercial: id,
     p_signe_le: (remove ? null : date) as string,
@@ -402,7 +402,7 @@ export async function saveCommercialAlertSettings(
     finEssai: text(formData, "finEssai") ?? "",
     lien: text(formData, "lien") ?? "",
   };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { error } = await supabase.rpc("admin_save_commercial_alert_settings", {
     p_bloque_jours: n("bloque"),
     p_fin_essai_jours: n("finEssai"),
@@ -425,13 +425,14 @@ export async function markCommercialInvoicePaid(
   if (!reference) {
     return { fieldErrors: { reference: [fr.admin.partners.errors.reference] }, values };
   }
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("argent");
   const { error } = await supabase.rpc("admin_mark_commercial_invoice_paid", {
     p_invoice: invoice,
     p_reference: reference,
   });
   if (error) return { error: dbError(error), values };
   revalidatePath("/admin/commerciaux");
+  revalidatePath("/admin/a-verser");
   return { success: fr.commercialGains.admin.marked };
 }
 
@@ -451,7 +452,7 @@ export async function saveCommercialCoachSettings(
     budget: text(formData, "budget") ?? "",
   };
   if (![phone, budget].every(Number.isFinite)) return { error: fr.errors.generic, values };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { error } = await supabase.rpc("admin_save_commercial_coach_settings", {
     // Entraînement à voix haute retiré (ADR 0627) : aucune minute, même pour une ancienne page.
     p_voice_minutes_day: 0,
@@ -474,7 +475,7 @@ export async function publishCommercialAnnouncement(
     linkUrl: text(formData, "linkUrl") ?? "",
     linkLabel: text(formData, "linkLabel") ?? "",
   };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { error } = await supabase.rpc("admin_publish_announcement", {
     p_title: values.title,
     p_body: values.body,
@@ -489,7 +490,7 @@ export async function publishCommercialAnnouncement(
 
 export async function deleteCommercialAnnouncement(id: string): Promise<void> {
   if (!UUID.test(id)) return;
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   await supabase.rpc("admin_delete_announcement", { p_id: id });
   revalidatePath("/admin/commerciaux");
 }
@@ -511,7 +512,7 @@ export async function createCommercialChallenge(
   if (!Number.isFinite(target) || !date.test(values.startsOn) || !date.test(values.endsOn)) {
     return { error: fr.errors.generic, values };
   }
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { error } = await supabase.rpc("admin_create_challenge", {
     p_title: values.title,
     p_target: target,
@@ -526,7 +527,7 @@ export async function createCommercialChallenge(
 
 export async function endCommercialChallenge(id: string): Promise<void> {
   if (!UUID.test(id)) return;
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   await supabase.rpc("admin_end_challenge", { p_id: id });
   revalidatePath("/admin/commerciaux");
 }
@@ -539,7 +540,7 @@ export async function addCommercialZoneCode(
   const commercial = text(formData, "commercial") ?? "";
   const code = text(formData, "code") ?? "";
   if (!UUID.test(commercial) || !/^\d{2,5}$/.test(code)) return { error: fr.errors.generic };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { error } = await supabase.rpc("admin_add_commercial_zone", {
     p_commercial: commercial,
     p_code: code,

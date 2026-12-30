@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
-import { requireAdmin } from "./guard";
+import { requireAct } from "./guard";
 
 const t = fr.admin.partners;
 const PATH = "/admin/partenaires";
@@ -50,7 +50,7 @@ export async function savePartner(_prev: FormState, formData: FormData): Promise
   const code = id ? values.code : normalizePartnerCode(values.code);
   if (!id && !code) return { fieldErrors: { code: [t.fields.codeHint] }, values };
 
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { data, error } = await supabase.rpc("admin_save_partner", {
     p_code: code ?? "",
     p_nom: values.nom ?? "",
@@ -98,7 +98,7 @@ export async function savePartnerSettings(
   if (plafond !== undefined && (!Number.isInteger(plafond) || plafond < 1 || plafond > 10000)) {
     return { fieldErrors: { plafond: [t.errors.cap] }, values };
   }
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("reglages");
   const { error } = await supabase.rpc("admin_save_partner_settings", {
     p_delai_validation_jours: delai,
     p_montant_demande_centimes: demande.cents,
@@ -120,7 +120,7 @@ export async function markPartnerCommissionsPaid(
   const reference = text(formData, "reference")?.trim() ?? "";
   if (!reference) return { fieldErrors: { reference: [t.errors.reference] } };
   const partnerId = text(formData, "partner");
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("argent");
   const { data, error } = await supabase.rpc("admin_mark_commissions_paid", {
     p_ids: ids.filter((id) => UUID.test(id)),
     p_reference: reference,
@@ -140,7 +140,7 @@ export async function cancelPartnerCommission(
   if (!reason) return { fieldErrors: { reason: [t.errors.reason] } };
   if (!UUID.test(id)) return { error: fr.errors.generic };
   const partnerId = text(formData, "partner");
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { error } = await supabase.rpc("admin_cancel_partner_commission", {
     p_id: id,
     p_reason: reason,
@@ -159,7 +159,7 @@ export async function clearCommissionReview(
   const id = text(formData, "commission") ?? "";
   const partnerId = text(formData, "partner");
   if (!UUID.test(id)) return { error: fr.errors.generic };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { error } = await supabase.rpc("admin_clear_commission_review", { p_id: id });
   if (error) return { error: error.code === "22023" ? error.message : fr.errors.generic };
   revalidatePath(PATH);
@@ -174,7 +174,7 @@ export async function renewPartnerDashboard(
 ): Promise<FormState> {
   const id = text(formData, "partner") ?? "";
   if (!UUID.test(id)) return { error: fr.errors.generic };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { error } = await supabase.rpc("admin_renew_partner_dashboard", { p_id: id });
   if (error) return { error: error.code === "22023" ? error.message : fr.errors.generic };
   revalidatePath(`${PATH}/${id}`);
@@ -188,7 +188,7 @@ export async function savePartnerPage(_prev: FormState, formData: FormData): Pro
   const message = text(formData, "message")?.trim() ?? "";
   const values = { message, publique: formData.get("publique") === "on" ? "on" : "" };
   if (message.length > 400) return { fieldErrors: { message: [t.page.message] }, values };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { error } = await supabase.rpc("admin_save_partner_page", {
     p_id: id,
     p_publique: values.publique === "on",

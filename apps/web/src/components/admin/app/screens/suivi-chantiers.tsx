@@ -15,7 +15,6 @@ import {
   SearchForm,
   listHref,
 } from "@/components/admin/list-controls";
-import { ReadOnlyBanner } from "@/components/admin/read-only";
 import { PageLoading } from "@/components/page-loading";
 import { MoneyFigures } from "@/components/pro/money-figures";
 import { Card, StatusBadge } from "@/components/ui";
@@ -66,12 +65,6 @@ export function ChantiersScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-          {c.title}
-        </h1>
-        <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{c.intro}</p>
-      </div>
       {/* Refonte « Nette » (ADR 0259) : les nombres des étapes en chiffres clés. */}
       <MoneyFigures
         label={c.filtersLabel}
@@ -205,7 +198,7 @@ export function ChantierScreen({ params }: ScreenProps) {
   if (data === undefined) return <PageLoading inMain />;
   if (data === null) notFound();
   // Le support consulte sans agir ni voir l'argent (ADR 0286).
-  const { chantier: ch, client, quotes, payments, invoices, receptions, tickets, readOnly } = data;
+  const { chantier: ch, client, quotes, payments, invoices, receptions, tickets, showMoney } = data;
   const artisan = ch.artisan ?? "—";
   // Litige encore ouvert (F-267) : signalé en tête, même sur un chantier clôturé.
   const openDispute = tickets.find(
@@ -244,7 +237,6 @@ export function ChantierScreen({ params }: ScreenProps) {
             .join(" · ")}
         </p>
       </div>
-      {readOnly && <ReadOnlyBanner />}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex flex-col gap-6">
@@ -292,7 +284,7 @@ export function ChantierScreen({ params }: ScreenProps) {
                     >
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <span className="font-medium">{label}</span>
-                        {!readOnly && q.total_ttc_cents !== null && (
+                        {showMoney && q.total_ttc_cents !== null && (
                           <span className="tabular-nums">
                             {euros.format(q.total_ttc_cents / 100)}
                           </span>
@@ -307,7 +299,7 @@ export function ChantierScreen({ params }: ScreenProps) {
                           .filter(Boolean)
                           .join(" · ")}
                       </p>
-                      {!readOnly && q.status !== "brouillon" && (
+                      {showMoney && q.status !== "brouillon" && (
                         <a
                           href={`/devis/${q.id}/pdf`}
                           target="_blank"
@@ -325,7 +317,7 @@ export function ChantierScreen({ params }: ScreenProps) {
             )}
           </DetailSection>
 
-          {!readOnly && (
+          {showMoney && (
             <DetailSection title={c.payments} note={payments.length ? c.paymentsNote : undefined}>
               {payments.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{c.noPayments}</p>
@@ -370,7 +362,7 @@ export function ChantierScreen({ params }: ScreenProps) {
                     >
                       {c.invoice((c.paymentKinds[inv.kind] ?? inv.kind).toLowerCase(), inv.numero)}
                     </a>
-                    {!readOnly && (
+                    {showMoney && (
                       <span className="tabular-nums text-muted-foreground">
                         {euros.format(inv.total_ttc_cents / 100)}
                       </span>

@@ -90,7 +90,7 @@ select throws_ok('select public.admin_control_tower()', '42501', null, 'artisan 
 select throws_ok(
   $$ select public.admin_save_ad_campaign('Plombier Nice', 'google', 'plombier', 1, 2000, 'active', 'tour-plombier-nice') $$,
   '42501', null, 'artisan : création de campagne refusée');
-select pg_temp.connecter('f2230000-0000-4000-8000-000000000001', 'support');
+select pg_temp.connecter('f2230000-0000-4000-8000-000000000001', 'support', 'aal2');
 select throws_ok('select public.admin_control_tower()', '42501', null, 'support : tour de contrôle refusée');
 select is((select count(*)::int from public.ad_campaigns), 0, 'support : aucune campagne lisible');
 select pg_temp.connecter('f2230000-0000-4000-8000-000000000002', 'admin', 'aal1');

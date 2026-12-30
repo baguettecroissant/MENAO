@@ -1,4 +1,12 @@
-import { activityKinds, addDays, parisToday, parseActivityCategory } from "@menao/core";
+import {
+  activityKinds,
+  addDays,
+  parisToday,
+  parseActivityCategory,
+  teamAllows,
+  type TeamAccess,
+  type TeamRightKey,
+} from "@menao/core";
 import { fr } from "@/i18n/fr";
 import { AI_PERIODS, parseAiPeriod } from "../ai";
 import { AUDIT_FILTERS, parseAuditFilter } from "../audit";
@@ -6,6 +14,7 @@ import { parsePage } from "../follow-up";
 import { WEBHOOK_FILTERS, parseWebhookFilter } from "../money";
 import { ACTIVITY_MAX_PAGES, ACTIVITY_PAGE_SIZE, type ActivityItem } from "../overview";
 import { PAGE_SIZE } from "../page-size";
+import { demoHome } from "./home";
 import { demoMatches, demoStaffName } from "./pilotage-monde";
 import { DEMO_PROJECT_COUNT, demoSuivi } from "./suivi-monde";
 import type { AdminDemoViews } from "./types";
@@ -734,6 +743,19 @@ const inAuditFilter = (row: AuditRow, filter: (typeof AUDIT_FILTERS)[number]) =>
 // ---------------------------------------------------------------------------------------------
 
 /** Vues de démonstration du suivi technique, de l'activité et du journal d'audit. */
+/** Fil de l'accueil : ce que les droits du membre lui laissent voir, comme `admin_activity`. */
+export function demoFeed(access: TeamAccess): ActivityItem[] {
+  const need = (kind: string): TeamRightKey[] => {
+    if (kind === "dossier_envoye" || kind === "dossier_decision") return ["artisans"];
+    if (kind === "abonnement") return ["artisans", "argent"];
+    if (kind === "recherche" || kind === "demande_envoyee") return ["clients", "croissance"];
+    return ["clients"];
+  };
+  return demoActivity()
+    .filter((item) => teamAllows(access, need(item.kind)))
+    .slice(0, 10);
+}
+
 export const suiviTechniqueDemo: AdminDemoViews = {
   technique: ({ search }) => {
     const period = parseAiPeriod(search.periode);
@@ -766,7 +788,7 @@ export const suiviTechniqueDemo: AdminDemoViews = {
     };
   },
 
-  activite: ({ search }) => {
+  activite: ({ search }, access) => {
     const category = parseActivityCategory(search.categorie);
     const page = Math.min(parsePage(search.page), ACTIVITY_MAX_PAGES);
     const kinds = activityKinds(category);
@@ -777,6 +799,10 @@ export const suiviTechniqueDemo: AdminDemoViews = {
       maxPages: ACTIVITY_MAX_PAGES,
       items: all.slice((page - 1) * ACTIVITY_PAGE_SIZE, page * ACTIVITY_PAGE_SIZE),
       hasNext: all.length > page * ACTIVITY_PAGE_SIZE,
+      figures:
+        access.role === "admin"
+          ? { overview: demoHome().overview, newArtisans: demoHome().newArtisans }
+          : null,
     };
   },
 

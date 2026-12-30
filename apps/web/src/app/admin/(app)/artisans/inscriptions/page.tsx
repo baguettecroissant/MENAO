@@ -1,4 +1,4 @@
-import { requireTeam } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 /**
@@ -10,6 +10,6 @@ import { AdminSeed } from "@/lib/admin/views/seed";
  * vue au cache.
  */
 export default async function AdminStalledSignupsPage() {
-  const space = await requireTeam();
+  const space = await requireView("artisans");
   return <AdminSeed space={space} kind="artisans-inscriptions" />;
 }

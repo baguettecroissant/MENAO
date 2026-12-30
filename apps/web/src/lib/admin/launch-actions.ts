@@ -17,7 +17,7 @@ import {
   launchImportResultSchema,
   type LaunchImportResult,
 } from "@/lib/launch/plan-file";
-import { requireAdmin } from "./guard";
+import { requireAct } from "./guard";
 
 const t = fr.admin.launch;
 const PATH = "/admin/lancement";
@@ -92,7 +92,7 @@ export async function saveLaunchMember(_prev: FormState, formData: FormData): Pr
     };
   }
   const m = parsed.data;
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("croissance");
   // Champ vide : paramètre absent, donc nul en base (la fonction remplace tout ; ordre absent :
   // l'actuel est gardé). Jamais de null explicite (paramètres facultatifs).
   const { data, error } = await supabase.rpc("admin_save_launch_member", {
@@ -113,7 +113,7 @@ export async function saveLaunchMember(_prev: FormState, formData: FormData): Pr
 export async function deleteLaunchMember(_prev: FormState, formData: FormData): Promise<FormState> {
   const id = optionalUuid(formData, "id");
   if (!id) return { error: t.errors.generic };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("croissance");
   const { error } = await supabase.rpc("admin_delete_launch_member", { p_id: id });
   if (error) return { error: dbError(error) };
   revalidateLaunch();
@@ -137,7 +137,7 @@ export async function saveLaunchTask(_prev: FormState, formData: FormData): Prom
     };
   }
   const task = parsed.data;
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("croissance");
   // Champ vide : paramètre absent, donc nul en base (la fonction remplace tout).
   const { data, error } = await supabase.rpc("admin_save_launch_task", {
     p_titre: task.titre,
@@ -163,7 +163,7 @@ export async function deleteLaunchTask(_prev: FormState, formData: FormData): Pr
   const id = optionalUuid(formData, "id");
   const member = optionalUuid(formData, "member");
   if (!id) return { error: t.errors.generic };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("croissance");
   const { error } = await supabase.rpc("admin_delete_launch_task", { p_id: id });
   if (error) return { error: dbError(error) };
   revalidateLaunch();
@@ -181,7 +181,7 @@ export async function copyLaunchTasks(_prev: FormState, formData: FormData): Pro
   if (!from) return { fieldErrors: { from: [t.copy.choose] }, values };
   if (!to) return { fieldErrors: { to: [t.copy.choose] }, values };
   if (from === to) return { fieldErrors: { to: [t.copy.same] }, values };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("croissance");
   const { data, error } = await supabase.rpc("admin_copy_launch_tasks", {
     p_from: from,
     p_to: to,
@@ -201,7 +201,7 @@ export type LaunchImportResponse = { result: LaunchImportResult } | { error: str
 export async function importLaunchPlan(data: unknown): Promise<LaunchImportResponse> {
   const checked = checkLaunchPlanFile(data);
   if ("error" in checked) return { error: checked.error };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("croissance");
   const { data: counts, error } = await supabase.rpc("admin_import_launch_plan", {
     p_plan: checked.plan,
   });
@@ -240,7 +240,7 @@ export async function saveAcquisitionCode(
     };
   }
   const c = parsed.data;
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("croissance");
   const { data, error } = await supabase.rpc("admin_save_acquisition_code", {
     p_code: c.code ?? "",
     p_libelle: c.libelle,
@@ -269,7 +269,7 @@ export async function saveLaunchSettings(_prev: FormState, formData: FormData): 
     };
   }
   const r = parsed.data;
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("croissance");
   // Champ vide : paramètre absent, donc nul en base (seuils : valeur par défaut).
   const { error } = await supabase.rpc("admin_save_launch_settings", {
     p_debut_recrutement: r.debut_recrutement ?? undefined,

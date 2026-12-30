@@ -104,7 +104,7 @@ select throws_ok(
 reset role;
 
 -- ---------- Équipe MENAO ----------
-select pg_temp.connecter('c5300000-0000-4000-8000-0000000000d1', 'support');
+select pg_temp.connecter('c5300000-0000-4000-8000-0000000000d1', 'support', 'aal2');
 set local role authenticated;
 select is((select count(*)::int from public.client_ratings), 1, 'support : voit les notes');
 select is((select value from public.platform_settings where key = 'client_ratings_visible'), 'false'::jsonb,

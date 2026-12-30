@@ -1,5 +1,4 @@
 import "server-only";
-import { paceTeamAlerts } from "@menao/core";
 import { z } from "zod";
 import { paceSettingsSchema, paceWeekSchema } from "@/lib/commercial/pace";
 import type { createClient } from "@/lib/supabase/server";
@@ -33,15 +32,4 @@ export async function getAdminPace(supabase: Client): Promise<AdminPace | null> 
   if (error) return null;
   const parsed = adminPaceSchema.safeParse(data);
   return parsed.success ? parsed.data : null;
-}
-
-/** Conseillers en « point à prévoir » pour la file « À traiter » (0 si l'alerte est coupée). */
-export async function getPaceAlerts(supabase: Client): Promise<number> {
-  const pace = await getAdminPace(supabase);
-  if (!pace) return 0;
-  return paceTeamAlerts(
-    pace.conseillers.map((c) => c.weeks),
-    pace.today,
-    pace.settings.alerte_retard,
-  );
 }

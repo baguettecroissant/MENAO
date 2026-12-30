@@ -65,7 +65,6 @@ export function MenaoInvoicesScreen() {
       <AdminSectionHeader
         set="subscriptions"
         current="menaoInvoices"
-        title={t.title}
         aside={
           <a
             href={`${PATH}/export?mois=${month}`}

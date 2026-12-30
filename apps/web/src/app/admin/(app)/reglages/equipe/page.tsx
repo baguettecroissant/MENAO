@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { fr } from "@/i18n/fr";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireDirection } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 const t = fr.admin.settingsPage;
@@ -13,6 +13,6 @@ export const metadata: Metadata = { title: `${t.tabs.team} — ${fr.admin.title}
  * Affiché par le navigateur (ADR 0419) : la page vérifie l'accès et envoie la vue au cache.
  */
 export default async function AdminTeamPage({ searchParams }: PageProps<"/admin/reglages/equipe">) {
-  const space = await requireAdmin();
+  const space = await requireDirection();
   return <AdminSeed space={space} kind="reglages-equipe" searchParams={await searchParams} />;
 }

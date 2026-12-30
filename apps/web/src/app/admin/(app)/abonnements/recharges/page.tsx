@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { fr } from "@/i18n/fr";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 export const metadata: Metadata = {
@@ -14,6 +14,6 @@ export const metadata: Metadata = {
  * vérifie l'accès et envoie la vue au cache.
  */
 export default async function AdminTopUpsPage() {
-  const space = await requireAdmin();
+  const space = await requireView("argent");
   return <AdminSeed space={space} kind="abonnements-recharges" />;
 }

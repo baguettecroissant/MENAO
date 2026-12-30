@@ -101,9 +101,6 @@ export function CandidatesScreen() {
   return (
     <div className="flex flex-col gap-6">
       <AdminSectionHeader
-        set="contributors"
-        current="candidates"
-        intro={fr.admin.tabs.contributors.intro}
         lead={
           <p>
             {t.intro}{" "}

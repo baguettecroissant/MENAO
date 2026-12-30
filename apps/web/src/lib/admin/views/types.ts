@@ -1,11 +1,10 @@
-import type { TeamRole } from "../guard";
+import type { TeamAccess } from "@menao/core";
 import type { createClient } from "@/lib/supabase/server";
 
 /** Membre de l'équipe connecté, tel que le lisent les pages (garde `requireTeam`). */
-export type AdminSpace = {
+export type AdminSpace = TeamAccess & {
   supabase: Awaited<ReturnType<typeof createClient>>;
   userId: string;
-  role: TeamRole;
 };
 
 /** Paramètres d'adresse retenus par une vue (filtre, recherche, page), un seul par nom. */

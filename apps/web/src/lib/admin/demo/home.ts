@@ -1,6 +1,5 @@
-import type { ActivityItem, NewArtisans, Overview, Todo } from "../overview";
-import { demoDossiers } from "./artisans-dossiers";
-import { demoArtisans, demoId } from "./world";
+import type { NewArtisans, Overview } from "../overview";
+import { demoArtisans } from "./world";
 
 /**
  * Vue d'ensemble de démonstration (ADR 0423) : une plateforme en activité, entièrement fictive.
@@ -13,12 +12,9 @@ const inHours = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString(
 
 export function demoHome(): {
   overview: Overview;
-  activity: ActivityItem[];
-  todo: Todo;
   newArtisans: NewArtisans | null;
 } {
   const artisans = demoArtisans();
-  const pending = demoDossiers().filter((d) => d.status === "en_verification");
   const newArtisans: NewArtisans | null = zero
     ? null
     : {
@@ -87,101 +83,5 @@ export function demoHome(): {
     documents: { renouvellements: zero ? 0 : 8, assurances_7j: zero ? 0 : 3 },
     notifications: { echecs: zero ? 0 : 2 },
   };
-  const todo: Todo = {
-    spotChecks: zero ? 0 : 2,
-    // Les dossiers en vérification et les demandes qui expirent des listes de démonstration.
-    dossiers: pending.slice(0, 3).map((d) => ({ id: d.a.id, name: d.a.name })),
-    expiringRequests: [3.4, 9.1, 11.2].map((hours, k) => {
-      const artisan = artisans[(k + 1) * 9] ?? artisans[0];
-      return {
-        id: demoId("b2", 49 + k),
-        projectId: demoId("b1", 49 + k),
-        artisanId: artisan?.id ?? demoId("a1", 1),
-        artisan: artisan?.name ?? "",
-        expiresAt: inHours(hours),
-      };
-    }),
-  };
-  const activity: ActivityItem[] = [
-    {
-      occurredAt: ago(1),
-      kind: "demande_envoyee",
-      details: {
-        artisan: "Plomberie Noé",
-        artisan_id: "a",
-        metier: "Plombier",
-        ville: "Nice",
-      },
-    },
-    {
-      occurredAt: ago(2),
-      kind: "recherche",
-      details: { metier: "Plombier", ville: "Nice" },
-    },
-    {
-      occurredAt: ago(9),
-      kind: "chantier",
-      details: {
-        evenement: "devis_signe",
-        artisan: "Inès Carrelage",
-        titre: "Salle de bain",
-        ville: "Antibes",
-      },
-    },
-    {
-      occurredAt: ago(25),
-      kind: "demande_acceptee",
-      details: { artisan: "Hugo Électricité", ville: "Cannes" },
-    },
-    {
-      occurredAt: ago(48),
-      kind: "dossier_envoye",
-      details: { entreprise: "SARL Toitures Exemple", artisan_id: "b" },
-    },
-    {
-      occurredAt: ago(70),
-      kind: "chantier",
-      details: {
-        evenement: "acompte_paye",
-        artisan: "Plomberie Noé",
-        titre: "Fuite cuisine",
-        ville: "Nice",
-      },
-    },
-    { occurredAt: ago(130), kind: "ticket", details: { type: "contact" } },
-    {
-      occurredAt: ago(200),
-      kind: "avis",
-      details: { artisan: "Inès Carrelage", artisan_id: "c", note: 94 },
-    },
-    {
-      occurredAt: ago(300),
-      kind: "chantier",
-      details: {
-        evenement: "litige_ouvert",
-        artisan: "Hugo Électricité",
-        titre: "Tableau électrique",
-        ville: "Grasse",
-      },
-    },
-    {
-      occurredAt: ago(500),
-      kind: "abonnement",
-      details: { entreprise: "Électricité Exemple", artisan_id: "d", formule: "Essentiel" },
-    },
-    {
-      occurredAt: ago(800),
-      kind: "demande_expiree",
-      details: { artisan: "Toitures Exemple", artisan_id: "e", ville: "Vence" },
-    },
-  ];
-  // Les artisans cités dans le fil sont ceux du monde fictif : leurs liens ouvrent une vraie fiche
-  // de démonstration.
-  activity.forEach((item, k) => {
-    const artisan = artisans[(k * 7 + 3) % artisans.length];
-    if (!artisan) return;
-    if ("artisan_id" in item.details) item.details.artisan_id = artisan.id;
-    if ("artisan" in item.details) item.details.artisan = artisan.name;
-  });
-  return { overview, activity, todo, newArtisans };
+  return { overview, newArtisans };
 }

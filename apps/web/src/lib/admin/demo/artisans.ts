@@ -6,7 +6,11 @@ import {
   spotCheckTarget,
 } from "@menao/core";
 import { fr } from "@/i18n/fr";
-import { ARTISAN_FILE_STATUSES, type ArtisanFileStatus } from "../artisan-file-statuses";
+import {
+  ARTISAN_FILE_STATUSES,
+  artisanFileFilter,
+  type ArtisanFileStatus,
+} from "../artisan-file-statuses";
 import { parsePage } from "../follow-up";
 import { PAGE_SIZE } from "../page-size";
 import { demoCalls } from "./artisans-appels";
@@ -126,24 +130,30 @@ export const artisansDemo: AdminDemoViews = {
   // Dossiers d'un statut, 50 par page, les plus anciens envois d'abord.
   artisans: ({ search }) => {
     const dossiers = demoDossiers();
-    const status = ARTISAN_FILE_STATUSES.find((s) => s === search.statut) ?? "en_verification";
+    const status = artisanFileFilter(search.statut);
+    const query = search.q?.trim() || null;
+    const needle = query?.toLowerCase() ?? "";
     const page = parsePage(search.page);
+    const order = status === "en_verification" ? 1 : -1;
     const files = dossiers
-      .filter((d) => d.status === status)
+      .filter((d) => (status === "tous" ? d.status !== "brouillon" : d.status === status))
+      .filter((d) => [d.a.name, d.a.city, d.a.siret].some((x) => x.toLowerCase().includes(needle)))
       .sort(
         (x, y) =>
-          (x.submittedAt ?? "9").localeCompare(y.submittedAt ?? "9") ||
+          order * (x.submittedAt ?? "9").localeCompare(y.submittedAt ?? "9") ||
           x.a.id.localeCompare(y.a.id),
       );
     return {
       status,
+      query,
       page,
       total: files.length,
       ...fileCounts(dossiers),
       rows: files.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((d) => ({
         id: d.a.id,
         name: d.a.name,
-        detail: [d.a.tradeCodes.map(demoTradeLabel).join(", "), d.a.siret].join(" · "),
+        status: d.status,
+        detail: [d.a.tradeCodes.map(demoTradeLabel).join(", "), d.a.city, d.a.siret].join(" · "),
         docs: demoDocStates(d),
         submittedAt: d.submittedAt,
         apeWarning: !d.apeEligible,

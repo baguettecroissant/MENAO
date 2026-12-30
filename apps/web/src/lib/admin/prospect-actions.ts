@@ -2,7 +2,7 @@
 
 import type { ProspectImportRow } from "@menao/core";
 import { fr } from "@/i18n/fr";
-import { requireAdmin } from "./guard";
+import { requireAct } from "./guard";
 
 const t = fr.admin.prospects;
 /** Taille maximale d'un lot, comme admin_import_prospects. */
@@ -25,7 +25,7 @@ export async function importProspectsBatch(rows: ProspectImportRow[]): Promise<I
   }
   if (rows.length === 0) return { count: 0 };
 
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { data, error } = await supabase.rpc("admin_import_prospects", { p_rows: rows });
   if (error || typeof data !== "number") return { error: t.errors.save };
   return { count: data };

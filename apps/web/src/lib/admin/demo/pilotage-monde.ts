@@ -1,4 +1,4 @@
-import type { TeamRole } from "../guard";
+import type { MenaoRole } from "@menao/core";
 import { demoId } from "./world";
 
 /**
@@ -16,7 +16,7 @@ export type DemoStaff = {
   /** « Antoine V. » */
   fullName: string;
   email: string;
-  role: TeamRole;
+  role: MenaoRole;
   doubleAuth: boolean;
   /** Dernière connexion, en minutes avant maintenant ; null : invitation jamais ouverte. */
   lastSeenMinutes: number | null;
@@ -28,7 +28,7 @@ const staff = (
   n: number,
   prenom: string,
   initial: string,
-  role: TeamRole,
+  role: MenaoRole,
   doubleAuth: boolean,
   lastSeenMinutes: number | null,
   invitedDays: number,
@@ -46,18 +46,17 @@ const staff = (
 });
 
 /**
- * Les six membres fictifs : deux admins (le premier tient la démonstration : « Vous »), deux
- * personnes au support (dont une sans double authentification) et deux à la vérification (dont une
- * invitation pas encore ouverte).
+ * Les six membres fictifs : deux à la direction (le premier tient la démonstration : « Vous »), puis un
+ * par métier (ADR 0640), dont un sans double authentification et une invitation pas encore ouverte.
  */
 export function demoStaff(): DemoStaff[] {
   return [
     staff(1, "Antoine", "V", "admin", true, 4, 120),
     staff(2, "Margaux", "S", "admin", true, 95, 118),
     staff(3, "Jeanne", "H", "support", true, 38, 74),
-    staff(4, "Florian", "C", "support", false, 60 * 26, 41),
-    staff(5, "Lucie", "F", "verification", true, 60 * 3, 33),
-    staff(6, "Samuel", "K", "verification", false, null, 2),
+    staff(4, "Florian", "C", "responsable_commercial", false, 60 * 26, 41),
+    staff(5, "Lucie", "F", "marketing", true, 60 * 3, 33),
+    staff(6, "Samuel", "K", "comptabilite", false, null, 2),
   ];
 }
 

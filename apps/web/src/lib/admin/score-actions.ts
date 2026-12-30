@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
-import { requireAdmin } from "./guard";
+import { requireAct } from "./guard";
 
 const t = fr.admin.detail.menaoScore;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -26,7 +26,7 @@ export async function saveGoogleReviews(_prev: FormState, formData: FormData): P
   const clear = formData.get("intent") === "clear";
   const parsed = googleReviewsSchema.safeParse(clear ? { url: "", rating: "", count: "" } : values);
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("reglages");
   const { error } = await supabase.rpc("admin_set_google_reviews", {
     p_artisan_id: artisanId,
     p_url: parsed.data.url ?? "",

@@ -1,5 +1,6 @@
 "use client";
 
+import type { TeamAccess } from "@menao/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { ScreenSwitch } from "@/components/app/screen-switch";
@@ -49,13 +50,19 @@ function readAhead(queryClient: QueryClient, refs: AdminRef[]) {
 
 /**
  * Navigation sans serveur dans l'administration (ADR 0419), comme dans les espaces pro, client et
- * commercial : seuls les écrans ouverts au rôle sont affichés par le navigateur ; les rubriques du
+ * commercial : seuls les écrans ouverts par les droits sont affichés par le navigateur ; les rubriques du
  * menu sont lues à l'ouverture, les fiches et les pages moins fréquentes quand leur lien est à
  * l'écran. Les liens de filtre, de recherche et de pagination changent l'adresse sur place.
  */
-export function AdminScreenSwitch({ role, children }: { role: string; children: ReactNode }) {
+export function AdminScreenSwitch({
+  access,
+  children,
+}: {
+  access: TeamAccess;
+  children: ReactNode;
+}) {
   const queryClient = useQueryClient();
-  const screens = useMemo(() => adminScreensFor(role), [role]);
+  const screens = useMemo(() => adminScreensFor(access), [access]);
 
   const screenAt = useCallback(
     (pathname: string): FoundScreen<AdminScreenDef> | null => {

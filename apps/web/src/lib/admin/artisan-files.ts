@@ -1,10 +1,14 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
-import { ARTISAN_FILE_STATUSES, type ArtisanFileStatus } from "./artisan-file-statuses";
+import {
+  ARTISAN_FILE_STATUSES,
+  artisanFileFilter,
+  type ArtisanFileStatus,
+} from "./artisan-file-statuses";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
-export { ARTISAN_FILE_STATUSES, type ArtisanFileStatus };
+export { ARTISAN_FILE_STATUSES, artisanFileFilter, type ArtisanFileStatus };
 
 /** Nombre de dossiers par statut et d'inscriptions en cours, pour les onglets et les chiffres. */
 export async function getArtisanFileCounts(supabase: Client) {

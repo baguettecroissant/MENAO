@@ -1,5 +1,13 @@
 import "server-only";
-import { activityKinds, parseActivityCategory, partnerLinks } from "@menao/core";
+import {
+  MENAO_ROLES,
+  activityKinds,
+  parseActivityCategory,
+  partnerLinks,
+  teamRightsFrom,
+  type MenaoRole,
+  type TeamRights,
+} from "@menao/core";
 import type { StaffMember } from "@/components/admin/staff-team";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
@@ -22,7 +30,7 @@ import {
 import { getLaunchCoverage, getLaunchFigures, listAcquisitionCodes } from "../launch-figures";
 import { parseLeadMonth, recentMonths } from "../lead-targets";
 import { WEBHOOK_FILTERS, listWebhookEvents, parseWebhookFilter, webhookCounts } from "../money";
-import { ACTIVITY_MAX_PAGES, getActivityPage } from "../overview";
+import { ACTIVITY_MAX_PAGES, getActivityPage, getNewArtisans, getOverview } from "../overview";
 import { getAdminPace } from "../pace";
 import { getReferences } from "../references";
 import { getSettingsPage } from "../settings";
@@ -200,10 +208,22 @@ async function loadSettings({ supabase }: AdminSpace) {
   };
 }
 
-/** Réglages, onglet « Équipe MENAO » (F-133, ADR 0284) : membres de l'équipe. */
+/** Réglages, onglet « Équipe MENAO » (F-133, ADR 0284) : membres et droits de chaque rôle (ADR 0640). */
 async function loadStaff({ supabase, userId }: AdminSpace) {
-  const { data, error } = await supabase.rpc("admin_staff_members");
-  return { members: (data ?? []) as StaffMember[], error: Boolean(error), me: userId };
+  const [{ data, error }, { data: rows }] = await Promise.all([
+    supabase.rpc("admin_staff_members"),
+    supabase.from("team_rights").select("role, key, level"),
+  ]);
+  const rights = Object.fromEntries(
+    MENAO_ROLES.map((role) => [
+      role,
+      teamRightsFrom(
+        role,
+        (rows ?? []).filter((row) => row.role === role),
+      ),
+    ]),
+  ) as Record<MenaoRole, TeamRights>;
+  return { members: (data ?? []) as StaffMember[], rights, error: Boolean(error), me: userId };
 }
 
 /** Listes de métiers, travaux et pièces (F-57, ADR 0052), et le réglage des notes clients. */
@@ -266,14 +286,20 @@ async function loadAi({ supabase }: AdminSpace, search: Readonly<Record<string, 
 }
 
 /** Toute l'activité (ADR 0146) : catégorie (`?categorie=`) et page, 100 pages au plus. */
-async function loadActivity({ supabase }: AdminSpace, search: Readonly<Record<string, string>>) {
+async function loadActivity(
+  { supabase, role }: AdminSpace,
+  search: Readonly<Record<string, string>>,
+) {
   const category = parseActivityCategory(search.categorie);
   const page = Math.min(parsePage(search.page), ACTIVITY_MAX_PAGES);
-  const { items, hasNext } = await getActivityPage(supabase, {
-    page,
-    kinds: activityKinds(category),
-  });
-  return { category, page, maxPages: ACTIVITY_MAX_PAGES, items, hasNext };
+  const direction = role === "admin";
+  const [{ items, hasNext }, overview, newArtisans] = await Promise.all([
+    getActivityPage(supabase, { page, kinds: activityKinds(category) }),
+    direction ? getOverview(supabase) : null,
+    direction ? getNewArtisans(supabase) : null,
+  ]);
+  const figures = direction ? { overview, newArtisans } : null;
+  return { category, page, maxPages: ACTIVITY_MAX_PAGES, items, hasNext, figures };
 }
 
 // Journal d'audit (spec §13, ADR 0052) : fiche reliée et précision lisible de chaque entrée.

@@ -7,7 +7,7 @@ import {
   type HoursRange,
 } from "@menao/core";
 import type { Database } from "@menao/db";
-import type { TeamRole } from "../guard";
+import type { MenaoRole } from "@menao/core";
 import type { ReceptionSettings, ReceptionState } from "../reception";
 import { demoStaff as demoTeam } from "./pilotage-monde";
 import {
@@ -56,7 +56,7 @@ export type DemoStaff = {
   /** « Antoine V. » */
   name: string;
   email: string;
-  role: TeamRole;
+  role: MenaoRole;
   /** Dernière connexion, en minutes avant maintenant ; null : invitation jamais ouverte. */
   lastSeenMinutes: number | null;
   /** Invitation envoyée, en jours avant maintenant. */

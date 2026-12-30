@@ -4,7 +4,7 @@ import { cache } from "react";
 import type { ShellAccount } from "@/lib/client/shell";
 import { createClient } from "@/lib/supabase/server";
 import { demoClient } from "./demo-space/client";
-import { isStaff, roleFromAppMetadata } from "@menao/core";
+import { isTeam, roleFromAppMetadata } from "@menao/core";
 import { COMMERCIAL_DEMO_COOKIE, COMMERCIAL_DEMO_STAFF } from "./demo-cookie";
 
 /**
@@ -27,12 +27,12 @@ export const commercialDemoActive = cache(async (): Promise<boolean> => {
   return data === true;
 });
 
-/** Un compte de l'équipe (admin ou support) est-il connecté ? */
+/** Un compte de l'équipe est-il connecté ? */
 export async function staffSignedIn(): Promise<boolean> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data || data.claims.is_anonymous) return false;
-  return isStaff(roleFromAppMetadata(data.claims.app_metadata));
+  return isTeam(roleFromAppMetadata(data.claims.app_metadata));
 }
 
 /** Compte affiché dans la démo : une conseillère fictive. */

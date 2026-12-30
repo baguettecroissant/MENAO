@@ -1,4 +1,5 @@
 import "server-only";
+import type { TeamAccess } from "@menao/core";
 import { argentLoaders } from "./argent";
 import { adminDemoActive } from "../demo";
 import { artisansLoaders } from "./artisans";
@@ -33,8 +34,9 @@ export async function loadAdminView<K extends AdminViewKind>(
   input: AdminInput,
 ): Promise<AdminViews[K]> {
   // Mode démonstration (ADR 0423) : exemples fictifs pour les écrans qui en ont, sans lire la base.
-  const demo = ADMIN_DEMO_VIEWS[kind] as ((input: AdminInput) => AdminViews[K]) | undefined;
-  if (demo && space.role === "admin" && (await adminDemoActive())) return demo(input);
+  const demo = ADMIN_DEMO_VIEWS[kind] as
+    ((input: AdminInput, access: TeamAccess) => AdminViews[K]) | undefined;
+  if (demo && (await adminDemoActive())) return demo(input, space);
   const load = ADMIN_LOADERS[kind] as (
     space: AdminSpace,
     input: AdminInput,

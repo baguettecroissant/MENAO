@@ -27,29 +27,20 @@ test("admin : double authentification obligatoire puis validation d'un dossier",
   await page.getByLabel("Code à 6 chiffres").fill(totp(secret));
   await page.getByRole("button", { name: "Vérifier" }).click();
 
-  // Vue d'ensemble (F-58, ADR 0045) : à traiter, activité de la plateforme, chiffres clés.
+  // Accueil (F-479, ADR 0640) : ce qui presse, ce qui vient de se passer et le cap.
   await expect(page).toHaveURL(/\/admin$/);
-  await expect(page.getByRole("heading", { name: "Vue d'ensemble", level: 1 })).toBeVisible();
-  const dossiers = page
-    .getByRole("region", { name: "À traiter maintenant" })
-    .getByRole("article", { name: /dossiers? à vérifier$/ });
-  await expect(dossiers).toBeVisible();
-  const activity = page.getByRole("region", { name: "Activité en direct" });
-  await expect(activity.getByRole("listitem").first()).toBeVisible();
-  await expect(page.getByRole("region", { name: "Demandes" })).toBeVisible();
-  await capture(page, "admin-vue-ensemble");
+  await expect(page.getByRole("heading", { name: /^Bonjour/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "À traiter", level: 2 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Où il manque des demandes" })).toBeVisible();
+  const live = page.locator("section", {
+    has: page.getByRole("heading", { name: "En direct", level: 2 }),
+  });
+  await expect(live.getByRole("listitem").first()).toBeVisible();
+  await capture(page, "admin-accueil");
 
-  // Toute l'activité, page par page et par catégorie (ADR 0146) : la vue d'ensemble n'en montre
-  // que les 10 derniers événements.
-  await activity.getByRole("link", { name: "Voir toute l'activité" }).click();
+  // Toute l'activité, page par page et par catégorie (ADR 0146).
+  await live.getByRole("link", { name: "Tout voir" }).click();
   await expect(page).toHaveURL(/\/admin\/activite$/);
-  // Onglet « Toute l'activité » de la Vue d'ensemble (ADR 0283).
-  await expect(page.getByRole("heading", { name: "Vue d'ensemble", level: 1 })).toBeVisible();
-  await expect(
-    page
-      .getByRole("navigation", { name: "Vue d'ensemble" })
-      .getByRole("link", { name: "Toute l'activité" }),
-  ).toHaveAttribute("aria-current", "page");
   await page
     .getByRole("navigation", { name: "Filtrer l'activité" })
     .getByRole("link", { name: "Artisans", exact: true })
@@ -67,24 +58,24 @@ test("admin : double authentification obligatoire puis validation d'un dossier",
 
   // Argent (ADR 0051), en lecture seule : abonnements des artisans (essais du seed), paiements des
   // chantiers et notifications Stripe et DocuSeal.
-  const menu = page.getByRole("navigation", { name: "Navigation du back-office" });
-  await menu.getByRole("link", { name: "Abonnements" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Abonnements des artisans", level: 1 }),
-  ).toBeVisible();
+  const menu = page.getByRole("navigation", { name: "Rubriques de l'administration" });
+  await menu.getByRole("link", { name: "Argent" }).click();
+  await expect(page).toHaveURL(/\/admin\/abonnements$/);
+  await expect(page.getByRole("heading", { name: "Argent", level: 1 })).toBeVisible();
+  const money = page.getByRole("navigation", { name: "Onglets : Argent" });
   await expect(page.getByText("Revenu mensuel récurrent", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "PLOMBERIE DISPO EXEMPLE" })).toBeVisible();
   await capture(page, "admin-abonnements");
-  await menu.getByRole("link", { name: "Paiements des chantiers" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Paiements des chantiers", level: 1 }),
-  ).toBeVisible();
+  await money.getByRole("link", { name: "Paiements des chantiers" }).click();
   await expect(page.getByText("Versé aux artisans (30 jours)")).toBeVisible();
   await capture(page, "admin-paiements");
+  await money.getByRole("link", { name: "À verser" }).click();
+  await expect(page).toHaveURL(/\/admin\/a-verser$/);
+  await expect(page.getByText("Rien à verser aux partenaires.")).toBeVisible();
   // Ancienne adresse redirigée vers le Suivi technique (ADR 0283).
   await page.goto("/admin/paiements/notifications");
   await expect(page).toHaveURL(/\/admin\/technique\/notifications$/);
-  await expect(page.getByRole("heading", { name: "Suivi technique", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Réglages", level: 1 })).toBeVisible();
   await expect(
     page
       .getByRole("navigation", { name: "Suivi technique" })
@@ -94,8 +85,8 @@ test("admin : double authentification obligatoire puis validation d'un dossier",
 
   // Contrôle (ADR 0052) : une pièce ajoutée puis désactivée, inscrite au journal ; suivi de l'IA.
   const room = `Véranda ${Date.now().toString(36)}`;
-  await menu.getByRole("link", { name: "Métiers et travaux" }).click();
-  await expect(page.getByRole("heading", { name: "Métiers et travaux", level: 1 })).toBeVisible();
+  const settings = page.getByRole("navigation", { name: "Onglets : Réglages" });
+  await settings.getByRole("link", { name: "Métiers et travaux" }).click();
   const rooms = page.getByRole("region", { name: "Pièces" });
   await rooms.getByLabel("Nouvelle pièce").fill(room);
   await rooms.getByRole("button", { name: "Ajouter" }).click();
@@ -104,22 +95,29 @@ test("admin : double authentification obligatoire puis validation d'un dossier",
   await added.getByRole("button", { name: "Désactiver" }).click();
   await expect(added.getByText("Désactivée")).toBeVisible();
   await capture(page, "admin-referentiels");
-  await menu.getByRole("link", { name: "Journal d'audit" }).click();
-  await expect(page.getByRole("heading", { name: "Journal d'audit", level: 1 })).toBeVisible();
+  await settings.getByRole("link", { name: "Journal" }).click();
   await expect(
     page.getByRole("row").filter({ hasText: "Entrée désactivée" }).filter({ hasText: room }),
   ).toBeVisible();
   await capture(page, "admin-journal");
-  await menu.getByRole("link", { name: "Suivi technique" }).click();
+  await settings.getByRole("link", { name: "Technique" }).click();
   await expect(page).toHaveURL(/\/admin\/technique$/);
-  await expect(page.getByRole("heading", { name: "Suivi technique", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Réglages", level: 1 })).toBeVisible();
   await capture(page, "admin-ia");
-  await page.goto("/admin");
 
-  // À traiter → dossier
-  await dossiers
-    .getByRole("link", { name: "Ouvrir le dossier de PEINTURE DOSSIER EXEMPLE" })
+  // À traiter → la fiche du dossier à droite → le dossier.
+  await menu.getByRole("link", { name: /^À traiter/ }).click();
+  await expect(page).toHaveURL(/\/admin\/a-traiter$/);
+  await page
+    .getByRole("navigation", { name: "Onglets : À traiter" })
+    .getByRole("link", { name: /^Dossiers/ })
     .click();
+  await page
+    .getByRole("region", { name: "Liste" })
+    .getByRole("link", { name: /PEINTURE DOSSIER EXEMPLE/ })
+    .click();
+  await capture(page, "admin-a-traiter");
+  await page.getByRole("link", { name: "Ouvrir le dossier" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("PEINTURE DOSSIER EXEMPLE");
   const validate = page.getByRole("button", { name: "Valider le dossier" });
   await expect(validate).toBeDisabled();
@@ -159,7 +157,7 @@ test("admin : double authentification obligatoire puis validation d'un dossier",
   // Ancienne adresse redirigée vers l'onglet de la rubrique « Conformité » (ADR 0283).
   await page.goto("/admin/controles");
   await expect(page).toHaveURL(/\/admin\/conformite\/controles$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Conformité" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Artisans" })).toBeVisible();
   await page.getByRole("button", { name: "Lancer le tirage du mois" }).click();
   await expect(
     page.getByText(/dossiers? tirés? au sort\.|objectif du mois est déjà atteint/),
@@ -173,25 +171,21 @@ test("admin : double authentification obligatoire puis validation d'un dossier",
   await drawn.getByRole("button", { name: "Conforme", exact: true }).click();
   await expect(page.getByRole("listitem", { name: drawnName ?? "" })).toContainText("Contrôlé le");
 
-  // Inviter un membre de l'équipe (F-67, ADR 0210) : le lien de « Comptes » ouvre Réglages ›
-  // Équipe MENAO (ADR 0284), avec la liste des membres. L'envoi passe par l'Edge Function
-  // staff-invite, non servie ici.
-  await page.goto("/admin/personnes");
-  await page.getByRole("link", { name: "Inviter un membre de l'équipe" }).click();
-  await expect(page).toHaveURL(/\/admin\/reglages\/equipe#inviter$/);
+  // Équipe et rôles (F-67, F-479) : les membres, les droits de chaque rôle, l'invitation. L'envoi
+  // passe par l'Edge Function staff-invite, non servie ici.
+  await menu.getByRole("link", { name: "Réglages" }).click();
+  await expect(page).toHaveURL(/\/admin\/reglages\/equipe$/);
   await expect(page.getByRole("heading", { level: 1, name: "Réglages" })).toBeVisible();
   await expect(
     page.getByRole("table", { name: "Membres de l'équipe" }).getByText("Vous"),
   ).toBeVisible();
-  await expect(page.getByLabel("Accès")).toHaveValue("admin");
+  await expect(page.getByRole("heading", { name: "Ce que chaque rôle peut faire" })).toBeVisible();
+  await expect(page.getByLabel("Rôle", { exact: true })).toHaveValue("support");
   await expect(page.getByRole("button", { name: "Envoyer l'invitation" })).toBeVisible();
 
   // Objectif de demandes (ADR 0282) : suivi du mois ; l'objectif par défaut se règle dans les
   // Réglages (ADR 0284), la page des objectifs en garde le résumé et le lien.
   await page.goto("/admin/objectifs");
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Objectifs de demandes" }),
-  ).toBeVisible();
   await expect(page.getByText("Objectif par défaut : 4 demandes par mois")).toBeVisible();
   await page.getByRole("link", { name: /Modifier dans Réglages/ }).click();
   await expect(page).toHaveURL(/\/admin\/reglages#demandes$/);
@@ -215,11 +209,11 @@ test("admin : double authentification obligatoire puis validation d'un dossier",
   // Tour de contrôle des demandes (F-221, ADR 0420) : une campagne créée pour une case, avec le
   // lien à mettre dans l'annonce, puis sa dépense de la veille.
   await page.goto("/admin/tour-de-controle");
-  await expect(page.getByRole("heading", { level: 1, name: "Tour de contrôle" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Croissance" })).toBeVisible();
   await expect(page.getByText("Priorité au moins servi : active")).toBeVisible();
   await page
-    .getByRole("navigation", { name: "Vues de la tour de contrôle" })
-    .getByRole("link", { name: /^Campagnes/ })
+    .getByRole("navigation", { name: "Onglets : Croissance" })
+    .getByRole("link", { name: "Campagnes" })
     .click();
   await expect(page).toHaveURL(/vue=campagnes/);
   const towerCode = `e2e-tour-${Date.now().toString(36)}`;
@@ -237,8 +231,12 @@ test("admin : double authentification obligatoire puis validation d'un dossier",
 
   // Mode démonstration (ADR 0423) : exemples fictifs sur la tour de contrôle, rien n'est
   // enregistré ; l'interrupteur ramène les vraies données.
-  await page.getByRole("switch", { name: "Démonstration" }).click();
-  await expect(page.getByText("Mode démonstration.")).toBeVisible();
+  await page.getByRole("switch", { name: "Données d'exemple" }).click();
+  await expect(page.getByText("Données d'exemple.", { exact: true })).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Onglets : Croissance" })
+    .getByRole("link", { name: "Couverture" })
+    .click();
   await page
     .getByRole("navigation", { name: "Vues de la tour de contrôle" })
     .getByRole("link", { name: /^Artisans/ })
@@ -266,9 +264,9 @@ test("admin : double authentification obligatoire puis validation d'un dossier",
   await page.getByLabel("Code à 6 chiffres").fill(totp(secret));
   await page.getByRole("button", { name: "Vérifier" }).click();
   await expect(page).toHaveURL(/\/admin$/);
-  await expect(page.getByText("Mode démonstration.")).toBeVisible();
-  await page.getByRole("button", { name: "Quitter la démonstration" }).click();
-  await expect(page.getByText("Mode démonstration.")).toHaveCount(0);
+  await expect(page.getByText("Données d'exemple.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Revenir aux vraies données" }).click();
+  await expect(page.getByText("Données d'exemple.", { exact: true })).toHaveCount(0);
 
   // Côté artisan : dossier validé. Déconnexion depuis le menu du compte (ADR 0035).
   await page.getByRole("button", { name: "Mon compte" }).click();
@@ -313,19 +311,15 @@ test("le support : sa boîte de réception, et les fiches en lecture seule (ADR 
   const secret = (await page.getByTestId("totp-secret").textContent())?.trim() ?? "";
   await page.getByLabel("Code à 6 chiffres").fill(totp(secret));
   await page.getByRole("button", { name: "Vérifier" }).click();
-  await expect(page).toHaveURL(/\/admin\/tickets$/);
-  await expect(page.getByRole("heading", { name: "Boîte de réception", level: 1 })).toBeVisible();
-  // Sept rubriques : boîte de réception, artisans à appeler, dossiers artisans, secrétaire, demandes,
-  // chantiers, comptes.
-  const nav = page.getByRole("navigation", { name: "Navigation du back-office" });
-  await expect(nav.getByRole("link")).toHaveCount(7);
-  await expect(nav.getByRole("link", { name: /Comptes/ })).toBeVisible();
-  await expect(nav.getByRole("link", { name: /Secrétaire/ })).toBeVisible();
-  await expect(nav.getByRole("link", { name: /Conformité/ })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/admin$/);
+  // Quatre rubriques (F-479, ADR 0640) : accueil, à traiter, artisans, clients.
+  const nav = page.getByRole("navigation", { name: "Rubriques de l'administration" });
+  await expect(nav.getByRole("link")).toHaveCount(4);
+  await expect(nav.getByRole("link", { name: "Clients" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Argent" })).toHaveCount(0);
 
   // « À appeler » : la demande, le numéro laissé, la note, puis « C'est réglé ».
-  await nav.getByRole("link", { name: /À appeler/ }).click();
-  await expect(page.getByRole("heading", { name: "À appeler", level: 1 })).toBeVisible();
+  await page.goto("/admin/appels");
   const sheet = page.getByRole("complementary", { name: "Fiche de l'artisan" });
   await expect(sheet.getByText(/Dominique Artisan/)).toBeVisible();
   await expect(sheet.getByRole("link", { name: "Appeler le 06 39 98 12 34" })).toHaveAttribute(
@@ -346,17 +340,13 @@ test("le support : sa boîte de réception, et les fiches en lecture seule (ADR 
   await expect(artisan.getByRole("button", { name: "Besoin d'aide ?" })).toBeVisible();
   await visit.close();
 
-  // Les comptes en consultation : pas d'invitation de l'équipe.
+  // Les autres rubriques ne lui sont pas ouvertes : retour à l'accueil.
+  await page.goto("/admin/paiements");
+  await expect(page).toHaveURL(/\/admin$/);
+  await page.goto("/admin/reglages/equipe");
+  await expect(page).toHaveURL(/\/admin$/);
   await page.goto("/admin/personnes");
   await expect(page).toHaveURL(/\/admin\/personnes$/);
-  await expect(page.getByRole("link", { name: "Inviter un membre de l'équipe" })).toHaveCount(0);
-  // Le reste reste aux admins (spec §4) : retour à la boîte de réception.
-  await page.goto("/admin");
-  await expect(page).toHaveURL(/\/admin\/tickets$/);
-  await page.goto("/admin/paiements");
-  await expect(page).toHaveURL(/\/admin\/tickets$/);
-  await page.goto("/admin/conformite");
-  await expect(page).toHaveURL(/\/admin\/tickets$/);
 });
 
 test("la vérification : dossiers artisans et conformité, rien d'autre (ADR 0286)", async ({
@@ -368,10 +358,10 @@ test("la vérification : dossiers artisans et conformité, rien d'autre (ADR 028
   const secret = (await page.getByTestId("totp-secret").textContent())?.trim() ?? "";
   await page.getByLabel("Code à 6 chiffres").fill(totp(secret));
   await page.getByRole("button", { name: "Vérifier" }).click();
-  await expect(page).toHaveURL(/\/admin\/artisans$/);
-  const nav = page.getByRole("navigation", { name: "Navigation du back-office" });
-  await expect(nav.getByRole("link")).toHaveCount(2);
-  await expect(nav.getByRole("link", { name: /Conformité/ })).toBeVisible();
+  await expect(page).toHaveURL(/\/admin$/);
+  const nav = page.getByRole("navigation", { name: "Rubriques de l'administration" });
+  await expect(nav.getByRole("link")).toHaveCount(3);
+  await expect(nav.getByRole("link", { name: "Artisans" })).toBeVisible();
   // La recherche du haut ne rend que des artisans (« Dossier » est aussi le nom d'une personne).
   await page.goto("/admin/recherche?q=Dossier");
   await expect(page.getByRole("region", { name: "Artisans" })).toBeVisible();
@@ -387,9 +377,9 @@ test("la vérification : dossiers artisans et conformité, rien d'autre (ADR 028
   await page.goto("/admin/conformite");
   await expect(page).toHaveURL(/\/admin\/conformite$/);
   await page.goto("/admin/demandes");
-  await expect(page).toHaveURL(/\/admin\/artisans$/);
+  await expect(page).toHaveURL(/\/admin$/);
   await page.goto("/admin/tickets");
-  await expect(page).toHaveURL(/\/admin\/artisans$/);
+  await expect(page).toHaveURL(/\/admin$/);
 });
 
 test("un artisan n'accède pas au back-office", async ({ page }) => {

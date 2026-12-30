@@ -1,5 +1,5 @@
 import { transfersCsv } from "@menao/core";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireAct } from "@/lib/admin/guard";
 import { csvResponse, getAdminStatements, monthParam } from "@/lib/admin/commercial-statements";
 
 /**
@@ -8,7 +8,7 @@ import { csvResponse, getAdminStatements, monthParam } from "@/lib/admin/commerc
  * automatiquement. Réservé aux admins.
  */
 export async function GET(request: Request) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("banque");
   const month = monthParam(new URL(request.url).searchParams.get("mois"));
   const rows = (await getAdminStatements(supabase, month)) ?? [];
   const csv = transfersCsv(

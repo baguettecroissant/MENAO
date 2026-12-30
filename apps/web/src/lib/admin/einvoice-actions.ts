@@ -1,6 +1,6 @@
 "use server";
 
-import { requireAdmin } from "./guard";
+import { requireAct, requireView } from "./guard";
 
 /**
  * « Renvoyer » une facture électronique corrigée (lot 122, F-317, ADR 0506) : nouvelle série de
@@ -8,7 +8,7 @@ import { requireAdmin } from "./guard";
  */
 export async function retryEInvoiceEmission(invoiceId: string): Promise<{ ok: boolean }> {
   if (!/^[0-9a-f-]{36}$/.test(invoiceId)) return { ok: false };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("argent", "reglages");
   const { error } = await supabase.rpc("admin_einvoice_retry", { p_invoice_id: invoiceId });
   return { ok: !error };
 }
@@ -19,7 +19,7 @@ const REFUSAL_REASONS = ["prix", "deja_payee", "pas_pour_nous", "doublon", "autr
 /** « Renvoyer » une facture de MENAO corrigée (lot F, ADR 0507). Admin seulement. */
 export async function retryMenaoInvoice(id: string): Promise<{ ok: boolean }> {
   if (!UUID.test(id)) return { ok: false };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("argent");
   const { error } = await supabase.rpc("admin_menao_invoice_retry", { p_id: id });
   return { ok: !error };
 }
@@ -31,7 +31,7 @@ export async function refuseMenaoInvoice(
   note: string,
 ): Promise<{ ok: boolean }> {
   if (!UUID.test(id) || !REFUSAL_REASONS.includes(reason)) return { ok: false };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("argent");
   const { error } = await supabase.rpc("admin_menao_invoice_refuse", {
     p_id: id,
     p_reason: reason,
@@ -43,7 +43,7 @@ export async function refuseMenaoInvoice(
 /** Lien signé (5 minutes) vers le PDF d'une facture reçue par Menao France. */
 export async function menaoInvoicePdfUrl(id: string): Promise<{ url: string | null }> {
   if (!UUID.test(id)) return { url: null };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireView("argent");
   const { data: row } = await supabase
     .from("menao_invoices_in")
     .select("pdf_path")

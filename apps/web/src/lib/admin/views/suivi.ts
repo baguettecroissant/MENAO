@@ -2,10 +2,10 @@ import "server-only";
 import {
   REQUEST_REPORT_REASONS,
   REQUEST_REPORT_STATUSES,
-  buildTower,
   chantiersByStage,
   parseChantierStage,
   parseProjectFilter,
+  teamAllows,
 } from "@menao/core";
 import { z } from "zod";
 import {
@@ -17,9 +17,8 @@ import {
   parsePage,
   projectCounts,
 } from "../follow-up";
-import { getLeadTargets } from "../lead-targets";
-import { getActivity, getNewArtisans, getOverview, getTodo } from "../overview";
-import { getPaceAlerts } from "../pace";
+import { homeDirection } from "../home";
+import { getActivity, getOverview } from "../overview";
 import {
   PEOPLE_FILTERS,
   getPersonDetail,
@@ -38,7 +37,7 @@ import {
   ticketCounts,
 } from "../tickets";
 import { getControlTower } from "../control-tower";
-import { towerSummary } from "../control-tower-text";
+import { getTeamTasks } from "../tasks";
 import type { AdminLoader, AdminSearch, AdminSpace } from "./types";
 
 /**
@@ -51,28 +50,57 @@ import type { AdminLoader, AdminSearch, AdminSpace } from "./types";
 /** Recherche saisie (`?q=`), comme les pages : espaces retirés, vide = aucune. */
 const queryOf = (search: AdminSearch) => search.q?.trim() || null;
 
-/** Accueil (F-58, ADR 0045) : vue d'ensemble ; le pôle (`?pole=`) est lu par l'écran. */
-async function loadHome({ supabase }: AdminSpace) {
-  const [overview, activity, todo, newArtisans, leads, paceAlerts, tower] = await Promise.all([
-    getOverview(supabase),
+/** Accueil (F-479, ADR 0640) : ce qui presse et ce qui vient de se passer ; le cap, à la direction. */
+async function loadHome({ supabase, role }: AdminSpace) {
+  const direction = role === "admin";
+  const [tasks, activity, overview, tower, members] = await Promise.all([
+    getTeamTasks(supabase),
     getActivity(supabase),
-    getTodo(supabase),
-    getNewArtisans(supabase),
-    // Artisans en manque de demandes (ADR 0282).
-    getLeadTargets(supabase),
-    // Conseillers deux semaines sous la moitié de leur objectif (ADR 0381).
-    getPaceAlerts(supabase),
-    // Tour de contrôle des demandes : résumé du mois (ADR 0422).
-    getControlTower(supabase),
+    direction ? getOverview(supabase) : null,
+    direction ? getControlTower(supabase) : null,
+    direction ? supabase.rpc("admin_staff_members") : null,
   ]);
   return {
-    overview,
+    tasks,
     activity,
-    todo,
-    newArtisans,
-    leadAlerts: leads?.artisans.filter((a) => a.alerts.length > 0).length ?? 0,
-    paceAlerts,
-    tower: tower ? towerSummary(buildTower(tower)) : null,
+    direction: direction
+      ? homeDirection(
+          overview,
+          tower,
+          (members?.data ?? []).flatMap((m) => m.prenom?.trim() || []),
+        )
+      : null,
+  };
+}
+
+/** « À traiter » (F-479, ADR 0640) : la file de ce membre ; onglet et fiche sont dans l'adresse. */
+async function loadTasks({ supabase }: AdminSpace) {
+  return { tasks: await getTeamTasks(supabase) };
+}
+
+/** Demande sans réponse, dans « À traiter » : le besoin, son client et les artisans à proposer. */
+async function loadTaskRequest({ supabase }: AdminSpace, id: string | undefined) {
+  if (!id) return null;
+  const [detail, { data: selection }] = await Promise.all([
+    getProjectDetail(supabase, id),
+    supabase.rpc("staff_project_selection", { p_project_id: id }),
+  ]);
+  if (!detail) return null;
+  return {
+    description: detail.project.description,
+    city: detail.project.ville_nom,
+    waiting: detail.requests.filter((r) => r.status === "envoyee").length,
+    client: {
+      name: detail.client.name,
+      phone:
+        detail.client.phone ?? detail.requests.find((r) => r.contact_phone)?.contact_phone ?? null,
+    },
+    selection: (selection ?? []).map((a) => ({
+      artisan_id: a.artisan_id,
+      display_name: a.display_name,
+      distance_km: a.distance_km,
+      available_now: a.available_now,
+    })),
   };
 }
 
@@ -93,7 +121,7 @@ async function loadSearch({ supabase }: AdminSpace, search: AdminSearch) {
 }
 
 /** Boîte de réception (F-56, ADR 0049) : file, recherche, page ; horaires d'accueil. */
-async function loadTickets({ supabase, role }: AdminSpace, search: AdminSearch) {
+async function loadTickets({ supabase }: AdminSpace, search: AdminSearch) {
   const filter = parseTicketFilter(search.file);
   const query = queryOf(search);
   const page = parsePage(search.page);
@@ -122,8 +150,6 @@ async function loadTickets({ supabase, role }: AdminSpace, search: AdminSearch) 
       handler: row.handler,
     })),
     reception,
-    // Horaires modifiables dans les Réglages (ADR 0284), par un admin.
-    canEditReception: role === "admin",
   };
 }
 
@@ -151,13 +177,12 @@ function parseStaffRequestReport(data: unknown) {
   return parsed.success ? parsed.data : null;
 }
 
-/** Fiche d'un ticket (F-56, ADR 0049). Les liens vers les fiches réservées aux admins : pour eux. */
-async function loadTicket({ supabase, role, userId }: AdminSpace, id: string | undefined) {
+/** Fiche d'un ticket (F-56, ADR 0049). */
+async function loadTicket({ supabase, userId }: AdminSpace, id: string | undefined) {
   if (!id) return null;
   const detail = await getTicketDetail(supabase, id);
   if (!detail) return null;
   const { ticket } = detail;
-  const admin = role === "admin";
   const project = ticket.projects;
   const review = ticket.reviews;
   const reported = ticket.messages;
@@ -172,7 +197,6 @@ async function loadTicket({ supabase, role, userId }: AdminSpace, id: string | u
       : null,
   ]);
   return {
-    admin,
     ticket: {
       id: ticket.id,
       type: ticket.type,
@@ -186,10 +210,10 @@ async function loadTicket({ supabase, role, userId }: AdminSpace, id: string | u
       resolved_at: ticket.resolved_at,
       created_at: ticket.created_at,
       project_id: ticket.project_id,
-      chantier_id: admin ? ticket.chantier_id : null,
-      /** Compte du déclarant (réponse dans son espace) ; sa fiche, pour un admin. */
+      chantier_id: ticket.chantier_id,
+      /** Compte du déclarant : réponse dans son espace. */
       hasAccount: ticket.user_id !== null,
-      user_id: admin ? ticket.user_id : null,
+      user_id: ticket.user_id,
       mine: ticket.handled_by === userId,
       /** Message de la page Contact classé indésirable (démarchage, F-267). */
       junk: ticket.junk_at !== null,
@@ -273,14 +297,12 @@ async function loadRequests({ supabase }: AdminSpace, search: AdminSearch) {
 }
 
 /** Fiche d'une demande (F-53, ADR 0046) : besoin, critères, photos, artisans, client. */
-async function loadRequest({ supabase, role }: AdminSpace, id: string | undefined) {
+async function loadRequest({ supabase }: AdminSpace, id: string | undefined) {
   if (!id) return null;
   const detail = await getProjectDetail(supabase, id);
   if (!detail) return null;
   const { project: p, client, requests } = detail;
   return {
-    // Support : consultation sans action (ADR 0286).
-    readOnly: role === "support",
     project: {
       user_id: p.user_id,
       description: p.description,
@@ -324,12 +346,13 @@ async function loadRequest({ supabase, role }: AdminSpace, id: string | undefine
   };
 }
 
-/** Suivi des chantiers (F-53, ADR 0046). Le support consulte sans voir l'argent (ADR 0286). */
-async function loadChantiers({ supabase, role }: AdminSpace, search: AdminSearch) {
+/** Suivi des chantiers (F-53, ADR 0046). Les montants : à qui voit l'argent (ADR 0640). */
+async function loadChantiers(space: AdminSpace, search: AdminSearch) {
   const stage = parseChantierStage(search.etape);
   const query = queryOf(search);
   const page = parsePage(search.page);
-  const showMoney = role === "admin";
+  const { supabase } = space;
+  const showMoney = teamAllows(space, ["argent"]);
   const [{ rows, total }, byStatus] = await Promise.all([
     listChantiers(supabase, { stage, query, page }),
     chantierCounts(supabase, query),
@@ -357,17 +380,17 @@ async function loadChantiers({ supabase, role }: AdminSpace, search: AdminSearch
 }
 
 /**
- * Fiche d'un chantier (F-53, ADR 0046) : historique, devis, paiements, documents. Le support
- * consulte sans montants : ni prix des devis, ni paiements, ni factures (ADR 0286).
+ * Fiche d'un chantier (F-53, ADR 0046) : historique, devis, paiements, documents. Les
+ * montants, les paiements et les factures : à qui voit l'argent (ADR 0640).
  */
-async function loadChantier({ supabase, role }: AdminSpace, id: string | undefined) {
+async function loadChantier(space: AdminSpace, id: string | undefined) {
   if (!id) return null;
-  const detail = await getChantierDetail(supabase, id);
+  const detail = await getChantierDetail(space.supabase, id);
   if (!detail) return null;
-  const readOnly = role === "support";
+  const showMoney = teamAllows(space, ["argent"]);
   const ch = detail.chantier;
   return {
-    readOnly,
+    showMoney,
     chantier: {
       title: ch.title,
       status: ch.status,
@@ -395,18 +418,17 @@ async function loadChantier({ supabase, role }: AdminSpace, id: string | undefin
       status: q.status,
       sent_at: q.sent_at,
       signed_at: q.signed_at,
-      total_ttc_cents: readOnly ? null : q.total_ttc_cents,
+      total_ttc_cents: showMoney ? q.total_ttc_cents : null,
     })),
-    payments: readOnly ? [] : detail.payments,
-    // Factures et PDF des devis : des montants, donc pas pour le support.
-    invoices: readOnly ? [] : detail.invoices,
+    payments: showMoney ? detail.payments : [],
+    invoices: showMoney ? detail.invoices : [],
     receptions: detail.receptions,
     tickets: detail.tickets,
   };
 }
 
-/** Personnes (F-52, ADR 0047) : rôle, recherche, page ; invitation de l'équipe pour un admin. */
-async function loadPeople({ supabase, role }: AdminSpace, search: AdminSearch) {
+/** Personnes (F-52, ADR 0047) : rôle, recherche, page. */
+async function loadPeople({ supabase }: AdminSpace, search: AdminSearch) {
   const filter = parsePeopleFilter(search.role);
   const query = queryOf(search);
   const page = parsePage(search.page);
@@ -421,8 +443,6 @@ async function loadPeople({ supabase, role }: AdminSpace, search: AdminSearch) {
     page,
     total,
     counts,
-    // L'équipe se gère dans Réglages › Équipe MENAO (ADR 0284), par un admin.
-    canInvite: role === "admin",
     rows: rows.map((row) => ({
       user_id: row.user_id,
       name: row.name,
@@ -438,7 +458,7 @@ async function loadPeople({ supabase, role }: AdminSpace, search: AdminSearch) {
  * Fiche d'une personne (F-52, ADR 0047) : compte, demandes, chantiers, avis, tickets ; notes
  * laissées par les artisans sur un client (F-23).
  */
-async function loadPerson({ supabase, role }: AdminSpace, id: string | undefined) {
+async function loadPerson({ supabase }: AdminSpace, id: string | undefined) {
   if (!id) return null;
   const person = await getPersonDetail(supabase, id);
   if (!person) return null;
@@ -451,8 +471,6 @@ async function loadPerson({ supabase, role }: AdminSpace, id: string | undefined
     .order("created_at", { ascending: false });
   const { profile, account } = person;
   return {
-    // Support : consultation sans action sur le compte (ADR 0286).
-    readOnly: role === "support",
     name: person.name,
     artisanId: person.artisanId,
     profile: {
@@ -512,6 +530,8 @@ async function loadSecretary({ supabase }: AdminSpace) {
 /** Vues du groupe « suivi » de l'administration (navigation sans serveur, ADR 0419). */
 export const suiviLoaders = {
   accueil: (space) => loadHome(space),
+  "a-traiter": (space) => loadTasks(space),
+  "a-traiter-demande": (space, { id }) => loadTaskRequest(space, id),
   recherche: (space, { search }) => loadSearch(space, search),
   tickets: (space, { search }) => loadTickets(space, search),
   "tickets-fiche": (space, { id }) => loadTicket(space, id),

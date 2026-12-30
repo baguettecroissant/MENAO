@@ -18,9 +18,6 @@ export function TowerScreen() {
   if (data === null) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-          {t.title}
-        </h1>
         <Alert tone="error">{t.unavailable}</Alert>
       </div>
     );

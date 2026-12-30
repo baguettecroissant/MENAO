@@ -92,9 +92,9 @@ select is_empty($$ select 1 from public.artisan_documents where type = 'identite
 reset role;
 
 -- ---------- Support : pas d'accès aux pièces du dossier ----------
-select pg_temp.connecter('17401740-0000-4000-8000-000000000004', 'support', 'aal2');
+select pg_temp.connecter('17401740-0000-4000-8000-000000000004', 'responsable_commercial', 'aal2');
 set local role authenticated;
-select is_empty($$ select 1 from public.artisan_documents where type = 'identite' $$, 'support : aucune pièce d''identité');
+select is_empty($$ select 1 from public.artisan_documents where type = 'identite' $$, 'responsable commercial : aucune pièce d''identité');
 reset role;
 
 -- ---------- Vérification et administrateur ----------

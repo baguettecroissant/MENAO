@@ -39,9 +39,6 @@ export function LeadTargetsScreen() {
   if (data === null) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-          {t.title}
-        </h1>
         <Alert tone="error">{t.unavailable}</Alert>
       </div>
     );
@@ -63,13 +60,6 @@ export function LeadTargetsScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-          {t.title}
-        </h1>
-        <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
-      </div>
-
       <FilterChips
         label={t.monthsLabel}
         items={data.months.map((m, i) => ({
@@ -217,13 +207,6 @@ export function MarketScreen() {
       className={`flex flex-col gap-6 ${isPlaceholderData ? "opacity-60 transition-opacity" : ""}`}
       aria-busy={isPlaceholderData || undefined}
     >
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-          {t.title}
-        </h1>
-        <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
-      </div>
-
       <FilterChips
         label={t.periodLabel}
         items={MARKET_PERIODS.map((period) => ({
