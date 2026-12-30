@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, Lock, PenLine } from "lucide-react";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, type ReactNode } from "react";
 import { Alert, Button, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { signContract, startCheckout, type CheckoutState } from "@/lib/artisan/actions";
@@ -18,9 +18,12 @@ const c = fr.pro.onboarding.plans.checkout;
 export function SignContractForm({
   engagement,
   annexes,
+  children,
 }: {
-  engagement: { lead: string; detail: string };
+  engagement: string;
   annexes: number;
+  /** L'essentiel du contrat, dans le même encadré que la case (article 3.4). */
+  children: ReactNode;
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(
     signContract,
@@ -32,14 +35,13 @@ export function SignContractForm({
       action={action}
       onSubmit={keepInput(action)}
       data-signup-demo="sign"
-      className="ob-sheet ob-pad flex flex-col gap-4"
+      className="ob-sheet ob-pad flex flex-col gap-4 rounded-card bg-surface p-5 shadow-card"
     >
+      {children}
       <div className="flex flex-col gap-3 rounded-2xl border-[1.5px] border-primary/30 bg-primary-soft p-4">
         <label className="flex cursor-pointer gap-3 text-sm text-label">
           <input type="checkbox" name="engagement" value="oui" required className={box} />
-          <span>
-            <b className="text-foreground">{engagement.lead}</b> {engagement.detail}
-          </span>
+          <b className="text-foreground">{engagement}</b>
         </label>
         <label className="flex cursor-pointer gap-3 text-sm text-label">
           <input type="checkbox" name="contrat" value="oui" required className={box} />

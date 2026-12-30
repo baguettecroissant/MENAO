@@ -346,7 +346,7 @@ export function UploadForm({
               {fr.pro.onboarding.documents.dropOr}
             </span>
           </p>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(12.75rem,1fr))] gap-2.5">
             <CameraButton
               id={`${formId}-camera`}
               inputRef={cameraInput}

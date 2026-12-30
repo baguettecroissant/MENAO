@@ -99,7 +99,7 @@ export function SignaturePad({ onChange }: { onChange: (path: string) => void })
           {t.clear}
         </button>
       </div>
-      <div className="oc-pad relative h-[150px] touch-none rounded-[1.25rem] border-2 border-dashed border-primary/45 bg-primary-softer text-[#2341b8]">
+      <div className="oc-pad relative h-[9.375rem] touch-none rounded-[1.25rem] border-2 border-dashed border-primary/45 bg-primary-softer text-[#2341b8]">
         <canvas ref={canvas} aria-label={t.padLabel} className="block size-full rounded-input" />
         <span
           ref={hint}

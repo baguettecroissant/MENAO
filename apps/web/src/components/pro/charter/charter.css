@@ -41,14 +41,9 @@
   }
 }
 
-/* La page de l'inscription est agrandie sur grand écran (`--grow`) : pas le cadre où l'on signe, sinon
-   Safari décale le trait du doigt. */
+/* La signature garde les proportions du cadre où elle est imprimée. */
 .ob-page .oc-pad {
-  zoom: calc(1 / var(--grow));
-  height: calc(9.375rem * var(--grow));
-}
-.ob-page .oc-pad > span {
-  font-size: calc(0.875rem * var(--grow));
+  max-width: 43rem;
 }
 
 /* Sur ordinateur, pendant l'inscription : le sommaire des neuf parties reste à côté. */
@@ -58,7 +53,7 @@
   }
   .ob-page .oc {
     display: grid;
-    grid-template-columns: 13.5rem minmax(0, 47rem);
+    grid-template-columns: 13.5rem minmax(0, 1fr);
     gap: 1.25rem 2.75rem;
     align-items: start;
   }
