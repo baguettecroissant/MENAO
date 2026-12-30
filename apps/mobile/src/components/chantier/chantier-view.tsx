@@ -11,6 +11,7 @@ import { router } from "expo-router";
 import { CalendarDays, CircleCheck, CircleX, ShieldAlert } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import { actionOf, addressOf, rehire, tagOf } from "./chantier-card";
+import { ChantierQuestion } from "./chantier-question";
 import { ClientAmendments } from "./client-amendments";
 import { ArtisanCard, ClientMoneyCard, ClientNextStep, DescriptionCard } from "./client-fiche";
 import { ClientRetentionCard } from "./client-retention";
@@ -206,6 +207,9 @@ export function ChantierView({
           ) : null}
         </View>
       ) : null}
+
+      {/* L'assistante de l'artisan répond sur les travaux (F-488), s'il l'a allumée. */}
+      <ChantierQuestion chantierId={c.chantier_id} status={status} artisan={c.artisan_name} />
 
       <ArtisanCard
         name={c.artisan_name}

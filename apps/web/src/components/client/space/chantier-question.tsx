@@ -27,9 +27,6 @@ import {
 import { createClient } from "@/lib/supabase/client";
 
 const t = fr.chantierQuestion;
-/** Derniers échanges montrés : la carte reste courte. */
-const SHOWN = 3;
-
 /**
  * « Une question sur vos travaux ? » (F-488, ADR 0649) : l'assistante de l'artisan répond avec ce
  * que le client voit déjà ; sinon la question part à l'artisan, d'un toucher. Absente tant que
@@ -51,6 +48,7 @@ export function ChantierQuestion({
     queryKey,
     queryFn: () => fetchChantierAssistant(supabase, chantierId),
   });
+  const [opened] = useState(() => new Date().toISOString());
   const [text, setText] = useState("");
   const [asked, setAsked] = useState<string | null>(null);
   const [sending, setSending] = useState<string | null>(null);
@@ -83,6 +81,9 @@ export function ChantierQuestion({
     if (!sent) return setError(t.failed);
     update((before) => before.map((q) => (q.id === id ? { ...q, forwarded: true } : q)));
   };
+  // La carte reste courte : cette visite, et le dernier échange d'avant.
+  const past = questions.filter((q) => q.at < opened).slice(-1);
+  const shown = [...past, ...questions.filter((q) => q.at >= opened)];
   const already = new Set(questions.map((q) => q.question));
   const ideas = chantierSuggestions(status)
     .map((key) => t.suggestions[key])
@@ -103,7 +104,7 @@ export function ChantierQuestion({
         </div>
       </div>
       <ul aria-live="polite" className="flex flex-col gap-4 empty:hidden">
-        {questions.slice(-SHOWN).map((q) => (
+        {shown.map((q) => (
           <li key={q.id} className="flex flex-col gap-2">
             <Asked text={q.question} />
             <div className="flex max-w-[92%] flex-col items-start gap-2.5 self-start rounded-2xl rounded-bl-md bg-background px-4 py-3">

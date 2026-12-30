@@ -34,6 +34,7 @@ import {
   clientLine,
   expertiseLine,
   notesLine,
+  questionsLine,
   reportLine,
   teamLine,
   ticketLine,
@@ -63,6 +64,7 @@ import { SentQuoteBlock } from "@/components/pro/sent-quote-block";
 import { SettlementButton } from "@/components/pro/settlement-sheet";
 import { SheetCard } from "@/components/pro/sheet-kit";
 import { DayLeaf } from "@/components/real-object";
+import { useChantierQuestions } from "@/lib/chantier-questions";
 import { fr } from "@/i18n/fr";
 import { formatDay, formatDayRelative, formatTime } from "@/lib/format";
 import { cancelVisit, type ArtisanChantier } from "@/lib/pro-chantiers";
@@ -131,6 +133,7 @@ export function ChantierVisitView({
   const reminders = useQuoteReminders();
   const amendments = useChantierAmendments(id, rights.decisions && !example);
   const [team, setTeam] = useChantierTeam(id, rights.assign && !example);
+  const questions = useChantierQuestions(id, !example);
   const upload = usePhotoUpload({
     chantierId: id,
     onAdded: () => void onChanged(),
@@ -450,6 +453,7 @@ export function ChantierVisitView({
           </Fold>
         ) : null}
         {teamLine(id, team, setTeam)}
+        {questionsLine(questions)}
         {notesLine(c, example)}
         {!rights.money && !example && active ? ticketLine(id) : null}
         {rights.decisions && active && !mine ? expertiseLine(c, example) : null}

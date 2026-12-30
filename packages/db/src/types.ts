@@ -15385,10 +15385,7 @@ export type Database = {
         };
         Returns: undefined;
       };
-      set_assistant_clients: {
-        Args: { p_ouvert: boolean };
-        Returns: undefined;
-      };
+      set_assistant_clients: { Args: { p_ouvert: boolean }; Returns: undefined };
       set_assistant_delay: { Args: { p_minutes: number }; Returns: undefined };
       set_assistant_settings: {
         Args: { p_apprendre: boolean; p_heure: number; p_matin: boolean; p_soir: boolean };

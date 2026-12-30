@@ -2427,7 +2427,7 @@ const texts = {
   chantierQuestion: {
     title: "Une question sur vos travaux ?",
     intro: (name: string, assistant: string, company: string) =>
-      `${name}, ${assistant} de ${company}, vous répond tout de suite`,
+      `${name}, ${assistant} ${deMot(company)}, vous répond tout de suite`,
     automatic: "Réponse automatique, d'après votre devis et le suivi du chantier",
     suggestions: {
       debut: "Quand commencent les travaux ?",
