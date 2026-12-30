@@ -119,7 +119,7 @@ select results_eq(
 
 -- ---------- Support ----------
 reset role;
-select pg_temp.connecter('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'support');
+select pg_temp.connecter('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'support', '{}', 'aal2');
 set local role authenticated;
 
 select is(

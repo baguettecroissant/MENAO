@@ -430,7 +430,6 @@ export function demoFiche(id: string | undefined): Fiche | null {
     : null;
 
   return {
-    role: "admin",
     artisan: {
       id: a.id,
       // Le compte de l'artisan porte le même identifiant fictif que son dossier.

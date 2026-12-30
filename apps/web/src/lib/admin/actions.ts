@@ -8,7 +8,7 @@ import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
 import { invokeRgeCheck } from "@/lib/rge";
-import { requireAdmin, requireStaff, requireVerifier } from "./guard";
+import { requireAct } from "./guard";
 
 const t = fr.admin.detail;
 
@@ -42,7 +42,7 @@ export async function reviewDocument(_prev: FormState, formData: FormData): Prom
     refusal = { p_code: code, p_reason: [label, detail].filter(Boolean).join(" ") };
   }
 
-  const { supabase } = await requireVerifier();
+  const { supabase } = await requireAct("dossiers");
   const { error } = await supabase.rpc("admin_review_document", {
     p_document_id: id.data,
     p_status: status.data,
@@ -56,7 +56,7 @@ export async function reviewDocument(_prev: FormState, formData: FormData): Prom
 export async function verifyCertification(formData: FormData): Promise<void> {
   const id = z.uuid().safeParse(text(formData, "certificationId"));
   if (!id.success) return;
-  const { supabase } = await requireVerifier();
+  const { supabase } = await requireAct("dossiers");
   await supabase.rpc("admin_verify_certification", {
     p_certification_id: id.data,
     p_verified: text(formData, "verified") === "true",
@@ -68,7 +68,7 @@ export async function verifyCertification(formData: FormData): Promise<void> {
 export async function adminRefreshRge(formData: FormData): Promise<void> {
   const id = z.uuid().safeParse(text(formData, "artisanId"));
   if (!id.success) return;
-  const { supabase } = await requireVerifier();
+  const { supabase } = await requireAct("dossiers");
   const status = await invokeRgeCheck(supabase, { artisanId: id.data });
   refresh(id.data);
   redirect(`/admin/artisans/${id.data}?onglet=verification&rge=${status}` as Route);
@@ -76,7 +76,7 @@ export async function adminRefreshRge(formData: FormData): Promise<void> {
 
 /** Tirage du mois des contrôles aléatoires (ADR 0121), lancé par un admin. */
 export async function drawSpotChecks(): Promise<void> {
-  const { supabase } = await requireVerifier();
+  const { supabase } = await requireAct("dossiers");
   const { data, error } = await supabase.rpc("admin_draw_spot_checks");
   revalidatePath("/admin", "layout");
   redirect(`/admin/conformite/controles?tirage=${error ? "erreur" : (data ?? 0)}` as Route);
@@ -88,7 +88,7 @@ export async function completeSpotCheck(_prev: FormState, formData: FormData): P
   const id = z.uuid().safeParse(text(formData, "spotCheckId"));
   const result = z.enum(["conforme", "non_conforme"]).safeParse(text(formData, "result"));
   if (!id.success || !result.success) return { error: s.error };
-  const { supabase } = await requireVerifier();
+  const { supabase } = await requireAct("dossiers");
   const { error } = await supabase.rpc("admin_complete_spot_check", {
     p_id: id.data,
     p_result: result.data,
@@ -110,7 +110,7 @@ export async function decideArtisan(_prev: FormState, formData: FormData): Promi
   if (decision.data !== "valide" && !message)
     return { fieldErrors: { message: [fr.admin.detail.messageHint] } };
 
-  const { supabase } = await requireVerifier();
+  const { supabase } = await requireAct("dossiers");
   const { error } = await supabase.rpc("admin_decide_artisan", {
     p_artisan_id: id.data,
     p_decision: decision.data,
@@ -136,7 +136,7 @@ export async function moderateReview(_prev: FormState, formData: FormData): Prom
   if (reason && !reason.success) {
     return { fieldErrors: z.flattenError(reason.error).fieldErrors, values };
   }
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireAct("clients");
   const { error } = await supabase.rpc("admin_moderate_review", {
     p_review_id: id.data,
     p_status: status.data,
@@ -157,7 +157,7 @@ export async function moderateMessage(_prev: FormState, formData: FormData): Pro
   if (reason && !reason.success) {
     return { fieldErrors: z.flattenError(reason.error).fieldErrors, values };
   }
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireAct("clients");
   const { error } = await supabase.rpc("admin_moderate_message", {
     p_message_id: id.data,
     p_hide: hide,
@@ -173,7 +173,7 @@ export async function setTicketStatus(formData: FormData): Promise<void> {
   const id = z.uuid().safeParse(text(formData, "ticketId"));
   const status = z.enum(["ouvert", "en_cours", "resolu"]).safeParse(text(formData, "status"));
   if (!id.success || !status.success) return;
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireAct("clients");
   await supabase.rpc("staff_set_ticket_status", { p_ticket_id: id.data, p_status: status.data });
   revalidatePath("/admin/tickets", "layout");
 }
@@ -189,7 +189,7 @@ export async function suspendArtisan(_prev: FormState, formData: FormData): Prom
   if (!values.reason.trim()) {
     return { fieldErrors: { reason: [fr.admin.suspension.reasonRequired] }, values };
   }
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("retrait");
   const { error } = await supabase.rpc("admin_suspend_artisan", {
     p_artisan_id: id.data,
     p_reason: values.reason,
@@ -210,7 +210,7 @@ export async function radiateArtisan(_prev: FormState, formData: FormData): Prom
   if (formData.get("confirm") !== "on") {
     return { fieldErrors: { confirm: [fr.admin.radiation.confirmRequired] }, values };
   }
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("retrait");
   const { error } = await supabase.rpc("admin_radiate_artisan", {
     p_artisan_id: id.data,
     p_reason: values.reason,
@@ -224,7 +224,7 @@ export async function radiateArtisan(_prev: FormState, formData: FormData): Prom
 export async function reactivateArtisan(_prev: FormState, formData: FormData): Promise<FormState> {
   const id = z.uuid().safeParse(text(formData, "artisanId"));
   if (!id.success) return { error: fr.errors.generic };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("retrait");
   const { error } = await supabase.rpc("admin_reactivate_artisan", { p_artisan_id: id.data });
   if (error) return { error: error.code === "22023" ? error.message : fr.errors.generic };
   refresh(id.data);

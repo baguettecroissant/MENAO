@@ -59,12 +59,6 @@ export function PaymentsScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-          {t.title}
-        </h1>
-        <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
-      </div>
       <WebhookAlert failures={data.webhookFailures} />
       {summary && (
         <SummaryTiles label={t.title}>
@@ -255,12 +249,7 @@ export function SubscriptionsScreen() {
   return (
     <div className="flex flex-col gap-6">
       {/* Onglets de la rubrique (ADR 0283) : abonnements, recharges de minutes. */}
-      <AdminSectionHeader
-        set="subscriptions"
-        current="subscriptions"
-        title={t.title}
-        intro={t.intro}
-      />
+      <AdminSectionHeader set="subscriptions" current="subscriptions" />
       <WebhookAlert failures={data.webhookFailures} />
       {summary && (
         <>
@@ -469,12 +458,7 @@ export function TopUpsScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <AdminSectionHeader
-        set="subscriptions"
-        current="topUps"
-        title={fr.admin.subscriptions.title}
-        intro={fr.admin.subscriptions.intro}
-      />
+      <AdminSectionHeader set="subscriptions" current="topUps" />
       {/* Recharges de minutes vendues ce mois-ci (ADR 0233). */}
       <Card className="flex flex-col gap-3">
         <h2 className="text-lg font-medium">{tu.title}</h2>

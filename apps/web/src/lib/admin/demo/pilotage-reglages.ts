@@ -1,4 +1,4 @@
-import { RECRUITMENT_PUBLISHED_RATES, parisToday } from "@menao/core";
+import { DEFAULT_TEAM_RIGHTS, RECRUITMENT_PUBLISHED_RATES, parisToday } from "@menao/core";
 import { formatDay } from "@/lib/format";
 import type { SettingsChange, SettingsSection } from "../settings-sections";
 import { demoLaunchPeriod } from "./pilotage-lancement";
@@ -273,6 +273,7 @@ export const reglagesDemo: AdminDemoViews = {
           member.lastSeenMinutes === null ? null : demoAt(-member.lastSeenMinutes),
         invite_le: demoAt(-member.invitedDays * DAY - 30),
       })),
+      rights: DEFAULT_TEAM_RIGHTS,
       error: false,
       // « Vous » : le premier admin, qui tient la démonstration.
       me: staff[0]?.id ?? demoId("94", 1),

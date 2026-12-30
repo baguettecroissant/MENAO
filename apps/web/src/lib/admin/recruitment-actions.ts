@@ -13,7 +13,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireAct } from "@/lib/admin/guard";
 
 const t = fr.admin.candidates;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -32,7 +32,7 @@ export async function saveInterviewGrid(_prev: FormState, formData: FormData): P
     Object.fromEntries(INTERVIEW_CRITERIA.map((k) => [k, text(formData, k)])),
   );
   const notes = (text(formData, "notes") ?? "").trim().slice(0, 4000) || null;
-  const { supabase, userId } = await requireAdmin();
+  const { supabase, userId } = await requireAct("commerciaux");
   const now = new Date().toISOString();
   const { error } = await supabase
     .from("commercial_candidates")
@@ -54,7 +54,7 @@ export async function setCandidateStage(_prev: FormState, formData: FormData): P
   const id = text(formData, "candidate") ?? "";
   const stage = RECRUITMENT_STAGES.find((s) => s === text(formData, "stage"));
   if (!UUID.test(id) || !stage || stage === "non_retenu") return { error: t.errors.generic };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { error } = await supabase
     .from("commercial_candidates")
     .update({ stage, last_contact_at: new Date().toISOString() })
@@ -69,7 +69,7 @@ export async function setCandidateStage(_prev: FormState, formData: FormData): P
 export async function declineCandidate(_prev: FormState, formData: FormData): Promise<FormState> {
   const id = text(formData, "candidate") ?? "";
   if (!UUID.test(id)) return { error: t.errors.generic };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { error } = await supabase.rpc("admin_decline_candidate", { p_id: id });
   if (error) return failure(error);
   revalidatePath(detail(id));
@@ -81,7 +81,7 @@ export async function declineCandidate(_prev: FormState, formData: FormData): Pr
 export async function sendCandidateDemo(_prev: FormState, formData: FormData): Promise<FormState> {
   const id = text(formData, "candidate") ?? "";
   if (!UUID.test(id)) return { error: t.errors.generic };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { error } = await supabase.rpc("admin_send_candidate_demo", { p_id: id });
   if (error) return failure(error);
   revalidatePath(detail(id));
@@ -93,7 +93,7 @@ export async function markAttendance(formData: FormData): Promise<void> {
   const id = text(formData, "candidate") ?? "";
   const attendance = text(formData, "attendance");
   if (!UUID.test(id) || (attendance !== "present" && attendance !== "absent")) return;
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   await supabase
     .from("commercial_candidates")
     .update({
@@ -126,7 +126,7 @@ export async function createMeeting(_prev: FormState, formData: FormData): Promi
   const duration = RECRUITMENT_MEETING_DURATIONS.find((d) => String(d) === values.duration) ?? 30;
   const capacity = Math.min(Math.max(Number.parseInt(values.capacity, 10) || 10, 1), 50);
   if (Object.keys(fieldErrors).length || !start) return { fieldErrors, values };
-  const { supabase, userId } = await requireAdmin();
+  const { supabase, userId } = await requireAct("commerciaux");
   const { error } = await supabase.from("recruitment_meetings").insert({
     starts_at: start.toISOString(),
     duration_minutes: duration,
@@ -144,7 +144,7 @@ export async function createMeeting(_prev: FormState, formData: FormData): Promi
 export async function cancelMeeting(_prev: FormState, formData: FormData): Promise<FormState> {
   const id = text(formData, "meeting") ?? "";
   if (!UUID.test(id)) return { error: t.errors.generic };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { data, error } = await supabase.rpc("admin_cancel_recruitment_meeting", { p_id: id });
   if (error) return failure(error);
   revalidatePath(MEETINGS);

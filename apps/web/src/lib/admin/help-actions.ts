@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
-import { requireAdmin, requireStaff } from "./guard";
+import { requireAct } from "./guard";
 
 /** « À appeler » (F-338, ADR 0521) : les règles sont en base (team_help_action). */
 const targetSchema = z.union([
@@ -35,7 +35,7 @@ export async function actOnCall(
   const kind = actionSchema.safeParse(action);
   const who = targetSchema.safeParse(target);
   if (!kind.success || !who.success) return { error: fr.errors.generic };
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireAct("artisans");
   const { error } = await supabase.rpc("team_help_action", {
     p_action: kind.data,
     ...("request" in who.data ? { p_request: who.data.request } : {}),
@@ -60,7 +60,7 @@ export async function addCallNote(
   if (!who.success) return { error: fr.errors.generic };
   if (!note) return { error: fr.admin.calls.sheet.noteRequired };
   if (note.length > 1000) return { error: fr.errors.generic };
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireAct("artisans");
   const { error } =
     "artisan" in who.data
       ? await supabase.from("help_notes").insert({ artisan_id: who.data.artisan, body: note })
@@ -85,7 +85,7 @@ export async function saveHelpSettings(_prev: FormState, formData: FormData): Pr
     fieldErrors.stalled_days = [t.stalledInvalid];
   }
   if (Object.keys(fieldErrors).length) return { fieldErrors, values };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("reglages");
   const { error } = await supabase.rpc("admin_save_help_settings", {
     p_meet_url: values.meet_url,
     p_stalled_days: days,

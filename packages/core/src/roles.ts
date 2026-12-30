@@ -13,6 +13,10 @@ export const ROLES = [
   "commercial",
   // Vérification des dossiers d'artisans et conformité (ADR 0286) : posé par un admin.
   "verification",
+  // Équipe MENAO par métier (ADR 0640) : posés par la direction.
+  "responsable_commercial",
+  "marketing",
+  "comptabilite",
   "visiteur",
 ] as const;
 
@@ -23,13 +27,22 @@ export function isRole(value: unknown): value is Role {
   return typeof value === "string" && (ROLES as readonly string[]).includes(value);
 }
 
-export function isStaff(role: Role): boolean {
-  return role === "admin" || role === "support";
-}
+/**
+ * Accès au back-office (ADR 0640) : direction (`admin`), relation clients (`support`), responsable
+ * commercial, marketing et comptabilité. `verification` (ADR 0286) n'est plus proposé.
+ */
+export const MENAO_ROLES = [
+  "admin",
+  "support",
+  "responsable_commercial",
+  "marketing",
+  "comptabilite",
+  "verification",
+] as const satisfies readonly Role[];
+export type MenaoRole = (typeof MENAO_ROLES)[number];
 
-/** Les trois accès du back-office : admin, support et vérification (ADR 0286). */
-export function isTeam(role: Role): boolean {
-  return isStaff(role) || role === "verification";
+export function isTeam(role: Role): role is MenaoRole {
+  return (MENAO_ROLES as readonly Role[]).includes(role);
 }
 
 export function isAdmin(role: Role): boolean {
@@ -63,13 +76,13 @@ export function homePathForRole(role: Role): string {
     case "artisan_en_attente":
       return "/pro/onboarding";
     case "admin":
-      return "/admin";
     case "support":
-      // Équipe restreinte (spec §4) : tickets, modération et litiges (ADR 0049).
-      return "/admin/tickets";
+    case "responsable_commercial":
+    case "marketing":
+    case "comptabilite":
     case "verification":
-      // Dossiers artisans et conformité (ADR 0286).
-      return "/admin/artisans";
+      // Un seul accueil, rempli selon les droits de chacun (ADR 0640).
+      return "/admin";
     case "commercial":
       // « Bien démarrer » renvoie vers « Aujourd'hui » une fois le badge obtenu (ADR 0394).
       return "/commercial/demarrer?arrivee=1";

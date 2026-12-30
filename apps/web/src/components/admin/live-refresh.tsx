@@ -21,27 +21,12 @@ const clock = new Intl.DateTimeFormat("fr-FR", {
   timeZone: "Europe/Paris",
 });
 
-/**
- * Vue d'ensemble en direct (F-58, ADR 0045) : chaque changement sur les tables suivies relance le
- * rendu de la page ; sans temps réel, la page s'actualise chaque minute tant qu'elle est visible.
- * Aussi pour les chiffres du lancement (F-66, lot 2, ADR 0209), sur leur propre canal, une
- * partie des tables seulement et un regroupement plus long, leur calcul étant lourd (`channel`,
- * `tables`, `debounceMs`). Rien n'est relancé pendant une déconnexion (F-326).
- */
-export function LiveRefresh({
-  renderedAt,
+/** Relit la page à chaque changement des tables suivies, ou chaque minute ; dit si le direct est branché. */
+export function usePageLive({
   channel: channelName = "admin:vue-ensemble",
   tables = TABLES,
   debounceMs = DEBOUNCE_MS,
-  onImage = false,
-}: {
-  renderedAt: string;
-  channel?: string;
-  tables?: readonly LiveTable[];
-  debounceMs?: number;
-  /** Posé sur la couverture de la Vue d'ensemble : en blanc. */
-  onImage?: boolean;
-}) {
+}: { channel?: string; tables?: readonly LiveTable[]; debounceMs?: number } = {}): boolean {
   const router = useRouter();
   const [live, setLive] = useState(false);
   // Tables comparées par leur liste : un nouveau tableau à chaque actualisation ne réabonne pas.
@@ -71,7 +56,31 @@ export function LiveRefresh({
       void supabase.removeChannel(channel);
     };
   }, [router, channelName, tableKey, debounceMs]);
+  return live;
+}
 
+/**
+ * Vue d'ensemble en direct (F-58, ADR 0045) : chaque changement sur les tables suivies relance le
+ * rendu de la page ; sans temps réel, la page s'actualise chaque minute tant qu'elle est visible.
+ * Aussi pour les chiffres du lancement (F-66, lot 2, ADR 0209), sur leur propre canal, une
+ * partie des tables seulement et un regroupement plus long, leur calcul étant lourd (`channel`,
+ * `tables`, `debounceMs`). Rien n'est relancé pendant une déconnexion (F-326).
+ */
+export function LiveRefresh({
+  renderedAt,
+  channel,
+  tables,
+  debounceMs,
+  onImage = false,
+}: {
+  renderedAt: string;
+  channel?: string;
+  tables?: readonly LiveTable[];
+  debounceMs?: number;
+  /** Posé sur la couverture de la Vue d'ensemble : en blanc. */
+  onImage?: boolean;
+}) {
+  const live = usePageLive({ channel, tables, debounceMs });
   return (
     <p
       role="status"

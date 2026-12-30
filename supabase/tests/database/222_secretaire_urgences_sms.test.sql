@@ -240,7 +240,7 @@ select set_config('request.jwt.claims', jsonb_build_object('sub', 'c2220000-0000
   'role', 'authenticated', 'aal', 'aal1', 'app_metadata', jsonb_build_object('role', 'particulier'))::text, true);
 select is((select count(*)::int from public.secretary_spam_calls), 0, 'particulier : rien');
 select set_config('request.jwt.claims', jsonb_build_object('sub', 'c2220000-0000-4000-8000-000000000007',
-  'role', 'authenticated', 'aal', 'aal1', 'app_metadata', jsonb_build_object('role', 'support'))::text, true);
+  'role', 'authenticated', 'aal', 'aal2', 'app_metadata', jsonb_build_object('role', 'support'))::text, true);
 select is((select count(*)::int from public.secretary_transfers where call_id like 'appel-c222-%'), 2,
   'support : lit les transferts');
 select is((select count(*)::int from public.secretary_sms where call_id like 'appel-c222-%'), 2,

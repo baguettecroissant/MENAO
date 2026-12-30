@@ -106,7 +106,7 @@ select throws_ok($$ select public.staff_mark_ticket_junk('c2085000-0000-4000-800
 
 -- ---------- Support : indésirable, prise en charge et réponse au litige ----------
 select set_config('request.jwt.claims', jsonb_build_object('sub', 'c2080000-0000-4000-8000-000000000007',
-  'role', 'authenticated', 'aal', 'aal1', 'app_metadata', jsonb_build_object('role', 'support'))::text, true);
+  'role', 'authenticated', 'aal', 'aal2', 'app_metadata', jsonb_build_object('role', 'support'))::text, true);
 select lives_ok($$ select public.staff_mark_ticket_junk('c2085000-0000-4000-8000-000000000002') $$,
   'support : classe un démarchage en indésirable');
 select throws_ok($$ select public.staff_mark_ticket_junk('c2085000-0000-4000-8000-000000000001') $$, '22023', null,

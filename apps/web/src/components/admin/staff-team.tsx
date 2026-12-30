@@ -1,8 +1,8 @@
+import { TEAM_JOBS, type MenaoRole } from "@menao/core";
 import { MoreHorizontal } from "lucide-react";
 import { SheetChip } from "@/components/pro/sheet";
 import { Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import type { TeamRole } from "@/lib/admin/guard";
 import { removeStaff, setStaffRole } from "@/lib/admin/staff-actions";
 import { formatDay, formatTimeAgo } from "@/lib/format";
 
@@ -13,13 +13,11 @@ export type StaffMember = {
   prenom: string | null;
   nom: string | null;
   email: string | null;
-  role: TeamRole;
+  role: MenaoRole;
   double_auth: boolean;
   derniere_connexion: string | null;
   invite_le: string | null;
 };
-
-const ROLE_TONES = { admin: "neutral", support: "primary", verification: "success" } as const;
 
 const fullName = (m: StaffMember) =>
   [m.prenom, m.nom].filter(Boolean).join(" ") || m.email || m.user_id.slice(0, 8);
@@ -64,10 +62,7 @@ export function StaffTeam({ members, me }: { members: StaffMember[]; me: string 
               <tr key={m.user_id} className="align-middle">
                 <td className="px-5 py-3.5">
                   <div className="flex items-center gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-bold text-white"
-                    >
+                    <span aria-hidden="true" data-size="m" className="ad-face">
                       {initials(m)}
                     </span>
                     <div className="flex min-w-0 flex-col">
@@ -77,8 +72,8 @@ export function StaffTeam({ members, me }: { members: StaffMember[]; me: string 
                   </div>
                 </td>
                 <td className="px-3 py-3.5">
-                  <SheetChip tone={ROLE_TONES[m.role]}>
-                    {fr.admin.people.invite.roles[m.role]}
+                  <SheetChip tone={m.role === "admin" ? "neutral" : "primary"}>
+                    {fr.admin.team.jobs[m.role] ?? m.role}
                   </SheetChip>
                 </td>
                 <td className="px-3 py-3.5">
@@ -110,8 +105,7 @@ export function StaffTeam({ members, me }: { members: StaffMember[]; me: string 
 }
 
 function MemberMenu({ member, name }: { member: StaffMember; name: string }) {
-  // Les deux autres accès (ADR 0286).
-  const others = (["admin", "verification", "support"] as const).filter((r) => r !== member.role);
+  const others = TEAM_JOBS.filter((role) => role !== member.role);
   return (
     <details className="inline-flex flex-col items-end text-left">
       <summary
@@ -132,7 +126,7 @@ function MemberMenu({ member, name }: { member: StaffMember; name: string }) {
               type="submit"
               className="w-full rounded-input px-3 py-2.5 text-left text-sm font-medium hover:bg-background"
             >
-              {t.makeRole[role]}
+              {t.makeRole(fr.admin.team.jobs[role] ?? role)}
             </button>
           </form>
         ))}

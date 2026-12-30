@@ -184,7 +184,7 @@ select ok((select ville_location is not null from public.projects where id = 'c4
   'point de la commune conservé');
 
 -- ---------- Équipe ----------
-select pg_temp.connecter('c1000000-0000-4000-8000-000000000003', 'support');
+select pg_temp.connecter('c1000000-0000-4000-8000-000000000003', 'support', 'aal2');
 set local role authenticated;
 select is((select count(*)::int from public.tickets), 1, 'tickets visibles par l''équipe');
 select lives_ok($$ select public.staff_set_ticket_status((select id from public.tickets limit 1), 'resolu') $$,

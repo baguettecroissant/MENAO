@@ -21,7 +21,7 @@ insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data, raw_us
 
 create function pg_temp.connecter(uid uuid, app_role text) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object(
-    'sub', uid, 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', app_role)
+    'sub', uid, 'role', 'authenticated', 'aal', case when app_role in ('support', 'verification') then 'aal2' else 'aal1' end, 'app_metadata', jsonb_build_object('role', app_role)
   )::text, true);
 $$;
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { fr } from "@/i18n/fr";
-import { requireStaff } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 export const metadata: Metadata = { title: `${fr.admin.calls.title} — ${fr.admin.title}` };
@@ -11,6 +11,6 @@ export const metadata: Metadata = { title: `${fr.admin.calls.title} — ${fr.adm
  * la page vérifie l'accès et envoie la vue au cache.
  */
 export default async function AdminCallsPage() {
-  const space = await requireStaff();
+  const space = await requireView("artisans");
   return <AdminSeed space={space} kind="appels" />;
 }

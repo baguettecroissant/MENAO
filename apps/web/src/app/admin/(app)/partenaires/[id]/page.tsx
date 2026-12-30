@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { fr } from "@/i18n/fr";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -20,7 +20,7 @@ export default async function AdminPartnerPage({
 }: PageProps<"/admin/partenaires/[id]">) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const space = await requireAdmin();
+  const space = await requireView("commerciaux");
   return (
     <AdminSeed space={space} kind="partenaires-fiche" id={id} searchParams={await searchParams} />
   );

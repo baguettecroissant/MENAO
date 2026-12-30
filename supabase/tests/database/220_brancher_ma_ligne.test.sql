@@ -165,7 +165,7 @@ reset role;
 -- Équipe MENAO : lit les vérifications.
 set local role authenticated;
 select set_config('request.jwt.claims', jsonb_build_object('sub', 'c2200000-0000-4000-8000-000000000007',
-  'role', 'authenticated', 'aal', 'aal1', 'app_metadata', jsonb_build_object('role', 'support'))::text, true);
+  'role', 'authenticated', 'aal', 'aal2', 'app_metadata', jsonb_build_object('role', 'support'))::text, true);
 select is((select count(*)::int from public.secretary_line_checks
   where artisan_id = 'c2201000-0000-4000-8000-000000000001'), 4, 'support : lit les vérifications');
 

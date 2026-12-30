@@ -1,5 +1,5 @@
--- Accès de l'équipe par rôle (F-135, ADR 0286) : le support consulte les listes et fiches sans rien
--- modifier ; le rôle « Vérification » lit les artisans et décide des dossiers, sans voir les
+-- Accès de l'équipe par rôle (F-135, ADR 0286) : le support suit les demandes, les
+-- chantiers et les comptes ; le rôle « Vérification » lit les artisans et décide des dossiers, sans voir les
 -- demandes, les chantiers, les particuliers ni le journal ; double authentification exigée.
 -- Données fictives (adresses acces136.*).
 begin;
@@ -38,7 +38,7 @@ $$;
 select has_function('app', 'is_verifier', 'aide app.is_verifier');
 select ok('verification' = any (enum_range(null::public.app_role)::text[]), 'rôle « verification »');
 
--- ---------- Alerte « dossier à vérifier » : admins et rôle Vérification, pas le support ----------
+-- ---------- Alerte « dossier à vérifier » : ceux qui décident des dossiers ----------
 update public.artisans set status = 'en_verification', submitted_at = now()
 where id = 'e1361000-0000-4000-8000-000000000002';
 select is(
@@ -46,10 +46,10 @@ select is(
    where type = 'equipe_dossier_a_verifier' and data ->> 'artisan_id' = 'e1361000-0000-4000-8000-000000000002'
      and user_id in ('e1360000-0000-4000-8000-000000000001', 'e1360000-0000-4000-8000-000000000003')),
   2, 'dossier à vérifier : admin et vérification prévenus');
-select is_empty(
+select isnt_empty(
   $$ select 1 from public.notifications
      where type = 'equipe_dossier_a_verifier' and user_id = 'e1360000-0000-4000-8000-000000000002' $$,
-  'dossier à vérifier : pas le support');
+  'dossier à vérifier : la relation clients aussi (ADR 0640)');
 
 set local role authenticated;
 
@@ -115,15 +115,17 @@ select lives_ok($$ select public.admin_artisan_activity('e1361000-0000-4000-8000
   'support : activité d''un artisan');
 select lives_ok($$ select public.admin_artisan_menao_score('e1361000-0000-4000-8000-000000000001') $$,
   'support : score MENAO');
+-- Le responsable commercial voit les artisans sans décider de leur dossier (ADR 0640).
+select pg_temp.connecter('e1360000-0000-4000-8000-000000000002', 'responsable_commercial');
 select is_empty($$ select 1 from public.artisan_documents where artisan_id = 'e1361000-0000-4000-8000-000000000001' $$,
-  'support : pas les documents des artisans');
+  'responsable commercial : pas les documents des artisans');
 select throws_ok(
   $$ select public.admin_decide_artisan('e1361000-0000-4000-8000-000000000002', 'valide', null) $$,
-  '42501', null, 'support : pas de décision');
+  '42501', null, 'responsable commercial : pas de décision');
 select throws_ok(
   $$ select public.admin_verify_certification(gen_random_uuid(), true) $$,
-  '42501', null, 'support : pas de vérification de certification');
-select throws_ok('select public.admin_draw_spot_checks()', '42501', null, 'support : pas de tirage des contrôles');
+  '42501', null, 'responsable commercial : pas de vérification de certification');
+select throws_ok('select public.admin_draw_spot_checks()', '42501', null, 'responsable commercial : pas de tirage des contrôles');
 
 -- ---------- Admin : trois accès dans l'équipe ----------
 select pg_temp.connecter('e1360000-0000-4000-8000-000000000001', 'admin');

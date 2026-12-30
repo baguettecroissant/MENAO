@@ -1,4 +1,4 @@
-import { requireTeam } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 /**
@@ -8,6 +8,6 @@ import { AdminSeed } from "@/lib/admin/views/seed";
  */
 export default async function AdminArtisanPage({ params }: PageProps<"/admin/artisans/[id]">) {
   const { id } = await params;
-  const space = await requireTeam();
+  const space = await requireView("artisans");
   return <AdminSeed space={space} kind="artisans-fiche" id={id} />;
 }

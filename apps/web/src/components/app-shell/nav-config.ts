@@ -1,28 +1,14 @@
 import {
   Building2,
-  CalendarClock,
-  Cpu,
   CalendarDays,
   FileText,
-  Handshake,
   HardHat,
   Headset,
   House,
   Inbox,
-  LayoutDashboard,
-  ListTree,
   Map as MapIcon,
   MessageCircle,
-  Phone,
-  Radar,
-  Repeat,
-  Rocket,
-  ScrollText,
-  Send,
-  ShieldCheck,
-  SlidersHorizontal,
   Store,
-  Target,
   TrendingUp,
   UserPlus,
   Users,
@@ -38,25 +24,14 @@ import { fr } from "@/i18n/fr";
 // de terrain (ADR 0205).
 export type Space = "client" | "pro" | "admin" | "exemples" | "commercial";
 export type BadgeKey =
-  | "actions"
-  | "messages"
-  | "requests"
-  | "quotes"
-  | "reviews"
-  | "appels"
-  | "dossiers"
-  | "conformite"
-  | "tickets"
-  | "candidates"
-  | "secretary"
-  | "company";
+  "actions" | "messages" | "requests" | "quotes" | "reviews" | "tasks" | "secretary" | "company";
 export type Badges = Partial<Record<BadgeKey, number>>;
 
 export type NavItem = {
   href: string;
   label: string;
-  icon: LucideIcon;
-  /** Espace artisan : l'objet photographié à la place de l'icône (« Établi », ADR 0614). */
+  icon?: LucideIcon;
+  /** Espace artisan et administration : l'objet photographié à la place de l'icône (« Établi », ADR 0614). */
   object?: ObjectName;
   /** Compteur d'éléments à traiter affiché à côté du libellé. */
   badge?: BadgeKey;
@@ -64,11 +39,6 @@ export type NavItem = {
   exact?: boolean;
   /** Autres débuts d'adresse rattachés à la rubrique (fiches d'un chantier, d'un devis…). */
   also?: readonly string[];
-  /**
-   * Back-office : accès, en plus des admins, qui voient la rubrique (ADR 0049, 0286). Le support
-   * consulte les fiches en lecture seule ; la vérification traite les dossiers et la conformité.
-   */
-  roles?: readonly ("support" | "verification")[];
   /** Espace pro : rubrique réservée aux places qui ont ce droit (ADR 0241). */
   team?: TeamPermission;
   /** Barre du bas de l'espace artisan (F-456) : les quatre premières rubriques permises, dans cet ordre. */
@@ -324,122 +294,8 @@ export const NAV: Record<Space, readonly NavSection[]> = {
       also: item.also?.map((href) => href.replace(/^\/pro\//, "/pro/decouvrir/")),
     })),
   })),
-  // Back-office rangé en six sections (ADR 0283, après l'ADR 0133) : un nom par chose, le nom du
-  // menu est le titre de la page ; les rubriques à plusieurs pages ont des onglets
-  // (components/admin/admin-tabs.tsx). Rubriques des accès support et vérification : `roles`
-  // (ADR 0286).
-  admin: [
-    {
-      items: [
-        {
-          href: "/admin",
-          label: fr.admin.nav.overview,
-          icon: LayoutDashboard,
-          exact: true,
-          // Onglet « Toute l'activité » (ADR 0146).
-          also: ["/admin/activite"],
-        },
-        {
-          href: "/admin/tickets",
-          label: fr.admin.nav.tickets,
-          icon: Inbox,
-          badge: "tickets",
-          roles: ["support"],
-        },
-      ],
-    },
-    {
-      label: fr.appShell.sections.artisans,
-      items: [
-        // Demandes d'aide et inscriptions bloquées (F-338, ADR 0521).
-        {
-          href: "/admin/appels",
-          label: fr.admin.nav.calls,
-          icon: Phone,
-          badge: "appels",
-          roles: ["support"],
-        },
-        // Onglets par statut, dont « Inscriptions en cours » (ADR 0219).
-        {
-          href: "/admin/artisans",
-          label: fr.admin.nav.artisans,
-          icon: ShieldCheck,
-          badge: "dossiers",
-          roles: ["support", "verification"],
-        },
-        // Renouvellements, échéances et contrôles aléatoires du mois (ADR 0121).
-        {
-          href: "/admin/conformite",
-          label: fr.admin.nav.compliance,
-          icon: CalendarClock,
-          badge: "conformite",
-          roles: ["verification"],
-        },
-        // Objectif de demandes par artisan (ADR 0282).
-        { href: "/admin/objectifs", label: fr.admin.nav.leads, icon: Target },
-        // Pilotes de la secrétaire : lignes et compteurs (F-278, ADR 0474).
-        {
-          href: "/admin/secretaire",
-          label: fr.admin.nav.secretary,
-          icon: Headset,
-          roles: ["support"],
-        },
-      ],
-    },
-    {
-      label: fr.appShell.sections.clients,
-      items: [
-        { href: "/admin/demandes", label: fr.admin.nav.requests, icon: Send, roles: ["support"] },
-        {
-          href: "/admin/chantiers",
-          label: fr.admin.nav.chantiers,
-          icon: HardHat,
-          roles: ["support"],
-        },
-        { href: "/admin/personnes", label: fr.admin.nav.people, icon: Users, roles: ["support"] },
-      ],
-    },
-    {
-      label: fr.appShell.sections.growth,
-      items: [
-        // Tour de contrôle des demandes : cases, retards et campagnes (F-221, ADR 0420).
-        { href: "/admin/tour-de-controle", label: fr.admin.nav.tower, icon: Radar },
-        // Équipe de lancement et planning de chacun (F-66, ADR 0208).
-        { href: "/admin/lancement", label: fr.admin.nav.launch, icon: Rocket },
-        // Carte des artisans et de la demande, entonnoir des recherches (ADR 0181).
-        { href: "/admin/marche", label: fr.admin.nav.market, icon: MapIcon },
-        // Commerciaux (ADR 0205), Partenaires (ADR 0136) et Parrainages (ADR 0143), en onglets.
-        {
-          href: "/admin/commerciaux",
-          label: fr.admin.nav.contributors,
-          icon: Handshake,
-          // Candidatures de commerciaux à traiter (ADR 0389).
-          badge: "candidates",
-          also: ["/admin/candidats", "/admin/partenaires", "/admin/parrainages"],
-        },
-      ],
-    },
-    {
-      // Lecture seule (ADR 0051) : MENAO n'encaisse que l'abonnement des artisans.
-      label: fr.appShell.sections.money,
-      items: [
-        { href: "/admin/paiements", label: fr.admin.nav.payments, icon: Wallet },
-        { href: "/admin/abonnements", label: fr.admin.nav.subscriptions, icon: Repeat },
-      ],
-    },
-    {
-      // Listes de référence, journal d'audit et suivi technique (ADR 0052).
-      label: fr.appShell.sections.system,
-      items: [
-        // Réglages de la plateforme et équipe MENAO, en onglets (ADR 0284).
-        { href: "/admin/reglages", label: fr.admin.nav.settings, icon: SlidersHorizontal },
-        { href: "/admin/referentiels", label: fr.admin.nav.references, icon: ListTree },
-        { href: "/admin/journal", label: fr.admin.nav.journal, icon: ScrollText },
-        // IA et notifications Stripe et DocuSeal, en onglets.
-        { href: "/admin/technique", label: fr.admin.nav.technical, icon: Cpu },
-      ],
-    },
-  ],
+  // Administration : ses rubriques dépendent des droits de chacun (components/admin/sections.ts).
+  admin: [],
   // Commerciaux de terrain (ADR 0205) : « Bien démarrer » et la tournée (ADR 0394), leur code et
   // leurs inscrits, leur journée, leur planning
   // de lancement (ADR 0208) et leurs prospects (ADR 0206), leurs résultats et leurs primes
@@ -570,23 +426,10 @@ export function isActive(item: NavItem, pathname: string): boolean {
   return item.also?.some((href) => startsWith(pathname, href)) ?? false;
 }
 
-/**
- * Rubriques d'un espace pour un rôle : le support et la vérification ne voient que les leurs
- * (ADR 0049, 0286) ; dans l'espace pro, chaque place de l'équipe voit celles de ses droits
- * (ADR 0241).
- */
-export function navFor(
-  space: Space,
-  role?: string | null,
-  teamPosition?: TeamPosition | null,
-): readonly NavSection[] {
-  const keep =
-    space === "admin" && (role === "support" || role === "verification")
-      ? (item: NavItem) => item.roles?.includes(role) === true
-      : space === "pro" && teamPosition
-        ? (item: NavItem) => !item.team || teamCan(teamPosition, item.team)
-        : null;
-  if (!keep) return NAV[space];
+/** Rubriques d'un espace ; dans l'espace pro, chaque place voit celles de ses droits (ADR 0241). */
+export function navFor(space: Space, teamPosition?: TeamPosition | null): readonly NavSection[] {
+  if (space !== "pro" || !teamPosition) return NAV[space];
+  const keep = (item: NavItem) => !item.team || teamCan(teamPosition, item.team);
   return NAV[space]
     .map((section) => ({ ...section, items: section.items.filter(keep) }))
     .filter((section) => section.items.length > 0);
@@ -595,20 +438,11 @@ export function navFor(
 /** Rubriques de la barre du bas, sur téléphone (F-456, ADR 0619). */
 export function barItems(
   space: "pro" | "exemples" | "client",
-  role?: string | null,
   teamPosition?: TeamPosition | null,
 ): readonly NavItem[] {
-  return navFor(space, role, teamPosition)
+  return navFor(space, teamPosition)
     .flatMap((section) => section.items)
     .filter((item) => item.bar)
     .sort((a, b) => a.bar! - b.bar!)
     .slice(0, 4);
-}
-
-/** Rubrique de la page affichée, pour la barre du haut. */
-export function activeItem(space: Space, pathname: string): NavItem | null {
-  for (const section of NAV[space]) {
-    for (const item of section.items) if (isActive(item, pathname)) return item;
-  }
-  return null;
 }

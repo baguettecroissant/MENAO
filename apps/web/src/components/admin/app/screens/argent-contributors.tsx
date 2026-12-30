@@ -69,9 +69,6 @@ export function ReferralsScreen() {
     <div className="flex flex-col gap-6">
       {/* Apporteurs (ADR 0283) : commerciaux, partenaires et parrainages en onglets. */}
       <AdminSectionHeader
-        set="contributors"
-        current="referrals"
-        intro={fr.admin.tabs.contributors.intro}
         lead={
           <>
             <p>{t.intro}</p>
@@ -248,12 +245,7 @@ export function PartnersScreen() {
   return (
     <div className="flex flex-col gap-6">
       {/* Apporteurs (ADR 0283) : commerciaux, partenaires et parrainages en onglets. */}
-      <AdminSectionHeader
-        set="contributors"
-        current="partners"
-        intro={fr.admin.tabs.contributors.intro}
-        lead={t.intro}
-      />
+      <AdminSectionHeader lead={t.intro} />
       {amountsNotSet && <Alert tone="info">{t.settings.notSet}</Alert>}
       {toReview > 0 && <Alert tone="info">{t.quality.listToReview(toReview)}</Alert>}
 

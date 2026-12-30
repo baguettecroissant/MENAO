@@ -42,7 +42,7 @@ select is_empty($$ select 1 from public.ticket_notes $$, 'particulier : ne lit a
 reset role;
 
 -- ---------- Support : boîte de réception, prise en charge, notes ----------
-select pg_temp.connecter('c0300000-0000-4000-8000-000000000002', 'support');
+select pg_temp.connecter('c0300000-0000-4000-8000-000000000002', 'support', 'aal2');
 set local role authenticated;
 select results_eq(
   $$ select f, (select string_agg(right(t.ticket_id::text, 1), ',' order by t.ticket_id)

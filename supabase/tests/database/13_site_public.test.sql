@@ -71,7 +71,7 @@ select throws_ok($$ insert into public.communes (code_insee, slug, nom, departem
 
 -- ---------- Équipe ----------
 reset role;
-select pg_temp.connecter('e9000000-0000-4000-8000-000000000004', 'support');
+select pg_temp.connecter('e9000000-0000-4000-8000-000000000004', 'support', 'aal2');
 set local role authenticated;
 select results_eq(
   $$ select contact_email, subject, user_id is null from public.tickets where type = 'contact' order by created_at limit 1 $$,

@@ -89,7 +89,7 @@ select lives_ok($$ insert into public.secretary_numbers (e164, kind) values ('+3
 select lives_ok($$ update public.secretary_numbers set vapi_phone_number_id = 'vapi-c219-2b' where e164 = '+33970021902' $$,
   'admin : modifie un numéro');
 select set_config('request.jwt.claims', jsonb_build_object('sub', 'c2190000-0000-4000-8000-000000000007',
-  'role', 'authenticated', 'aal', 'aal1', 'app_metadata', jsonb_build_object('role', 'support'))::text, true);
+  'role', 'authenticated', 'aal', 'aal2', 'app_metadata', jsonb_build_object('role', 'support'))::text, true);
 select is((select count(*)::int from public.secretary_numbers), 5, 'support : tous les numéros');
 select throws_ok($$ select public.voice_secretary_resolve('+33970021901', '+33493021901') $$, '42501', null,
   'résolution réservée au serveur');

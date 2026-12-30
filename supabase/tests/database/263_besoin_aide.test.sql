@@ -79,10 +79,10 @@ select throws_ok($$ select public.request_help('telephone', 'formule', '+3361234
   'particulier : refusé');
 select throws_ok($$ select public.team_call_list() $$, '42501', null, 'particulier : pas la liste');
 reset role;
-select pg_temp.connecter('26302630-0000-4000-8000-000000000006', 'verification');
+select pg_temp.connecter('26302630-0000-4000-8000-000000000006', 'marketing');
 set local role authenticated;
-select throws_ok($$ select public.team_call_list() $$, '42501', null, 'vérification : pas la liste');
-select is((select count(*)::int from public.help_settings), 0, 'vérification : pas les réglages');
+select throws_ok($$ select public.team_call_list() $$, '42501', null, 'marketing : pas la liste');
+select is((select count(*)::int from public.help_settings), 0, 'marketing : pas les réglages');
 reset role;
 
 -- ---------- Demande d'un appel ----------
@@ -119,7 +119,7 @@ select lives_ok($$ select public.request_help('telephone', 'formule', '+33612345
 reset role;
 select is((select count(*)::int from public.help_requests where artisan_id = (select a1 from fiches)), 1, 'toujours une ligne');
 select is((select count(*)::int from public.notifications where type = 'equipe_aide_demandee'), 2 * (
-  select count(*)::int from public.profiles where role in ('admin', 'support')) / 2, 'pas de seconde alerte');
+  select count(*)::int from public.profiles where role = any (app.team_roles()) and app.role_level(role, 'artisans') > 1) / 2, 'pas de seconde alerte');
 
 -- ---------- Réglage de la visio ----------
 select pg_temp.connecter('26302630-0000-4000-8000-000000000004', 'support');

@@ -1,16 +1,19 @@
 import "server-only";
-import { buildTower, parisToday } from "@menao/core";
+import { parisToday } from "@menao/core";
 import { env } from "@/env";
-import { towerSummary } from "../control-tower-text";
 import { argentDemo } from "../demo/argent";
 import { artisansDemo } from "../demo/artisans";
 import { equipeDemo } from "../demo/equipe";
 import { demoHome } from "../demo/home";
 import { pilotageDemo } from "../demo/pilotage";
+import { demoStaff } from "../demo/pilotage-monde";
+import { demoFeed } from "../demo/pilotage-suivi";
 import { suiviDemo } from "../demo/suivi";
+import { demoTasks } from "../demo/tasks";
 import { demoJobSize, demoTowerInput } from "../demo/tower";
 import type { AdminDemoViews } from "../demo/types";
 import { demoToday } from "../demo/world";
+import { homeDirection } from "../home";
 import { recentMonths } from "../lead-targets";
 
 /**
@@ -23,12 +26,20 @@ export const ADMIN_DEMO_VIEWS: AdminDemoViews = {
   ...argentDemo,
   ...equipeDemo,
   ...pilotageDemo,
-  accueil: () => ({
-    ...demoHome(),
-    leadAlerts: 3,
-    paceAlerts: 1,
-    tower: towerSummary(buildTower(demoTowerInput(parisToday()))),
+  // Ce que chacun verrait vraiment, avec ses droits.
+  accueil: (_, access) => ({
+    tasks: demoTasks(access),
+    activity: demoFeed(access),
+    direction:
+      access.role === "admin"
+        ? homeDirection(
+            demoHome().overview,
+            demoTowerInput(parisToday()),
+            demoStaff().map((member) => member.prenom),
+          )
+        : null,
   }),
+  "a-traiter": (_, access) => ({ tasks: demoTasks(access) }),
   "tour-de-controle": () => {
     const today = demoToday(parisToday());
     return {

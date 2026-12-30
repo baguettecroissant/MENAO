@@ -1,4 +1,5 @@
 import { GUIDE_ORDER, isGuideStepKey, type GuideStepKey } from "./onboarding-guide";
+import { isRole, isTeam } from "./roles";
 import type { BillingPeriod, SubscriptionPaymentMethod } from "./plans";
 
 /**
@@ -67,5 +68,5 @@ export function chooseSignupDemoPlan(
 
 /** Qui peut ouvrir la démonstration : les commerciaux et l'équipe, jamais un artisan. */
 export function signupDemoAllowed(role: string | null | undefined): boolean {
-  return role === "commercial" || role === "admin" || role === "support";
+  return role === "commercial" || (isRole(role) && isTeam(role));
 }

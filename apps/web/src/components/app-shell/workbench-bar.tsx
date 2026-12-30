@@ -32,7 +32,7 @@ export function WorkbenchBar({
   // Rubrique touchée, allumée tout de suite, sans attendre la page.
   const [tapped, setTapped] = useState<{ href: string; from: string } | null>(null);
   const here = tapped?.from === pathname ? tapped.href : pathname;
-  const items = barItems(space, account?.role, account?.teamPosition);
+  const items = barItems(space, account?.teamPosition);
   // Un chantier commence par une demande : sans rubrique à elle, elle se compte sur Chantiers.
   const withRequests = items.some((item) => item.badge === "requests");
   return (
@@ -65,7 +65,9 @@ export function WorkbenchBar({
               className="wk-tab"
             >
               <span className="relative">
-                <Icon aria-hidden="true" className="size-6" strokeWidth={on ? 2.3 : 1.9} />
+                {Icon && (
+                  <Icon aria-hidden="true" className="size-6" strokeWidth={on ? 2.3 : 1.9} />
+                )}
                 {count > 0 && (
                   <span aria-hidden="true" className="wk-tab-count">
                     {t.badge(count)}

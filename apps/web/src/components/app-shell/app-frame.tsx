@@ -1,11 +1,7 @@
 "use client";
 
-import { Menu, MessageCircle, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Logo, LogoMark } from "@/components/brand/logo";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { fr } from "@/i18n/fr";
 import type { ShellAccount, ShellHome } from "@/lib/client/shell";
@@ -16,14 +12,12 @@ import { AccountMenu } from "./account-menu";
 import {
   accountLinksFor,
   MENU_COOKIE,
-  SPACE_HOME,
   SPACE_MESSAGES,
-  activeItem,
   isTopPage,
   type Badges,
   type Space,
 } from "./nav-config";
-import { SidebarContent } from "./sidebar";
+import { AdminBar, AdminMenu, AdminTop } from "./admin-menu";
 import { FieldBar, FieldMenu } from "./field-menu";
 import { HomeBar, HomeMenu } from "./home-menu";
 import { WorkbenchBar } from "./workbench-bar";
@@ -33,14 +27,10 @@ import { WorkbenchTop } from "./workbench-top";
 const t = fr.appShell;
 
 /**
- * Coque des espaces client, pro et admin (ADR 0035). Ordinateur : menu latéral fixe, repliable
- * en barre d'icônes (choix mémorisé), et barre du haut (rubrique, recherche, cloche), sauf dans les
- * espaces pro, exemples et commercial (ADR 0262) où repli et cloche sont dans le menu. Mobile :
- * barre du haut (messages, cloche, compte) et le même menu latéral, en tiroir ; pas d'onglets en
- * bas d'écran, réservés aux applications iOS et Android (ADR 0043), sauf dans l'espace des
- * conseillers, outil de terrain utilisé au pouce (ADR 0394) : là, les onglets du bas remplacent la
- * barre du haut, et la cloche flotte en haut à droite (ADR 0428) ; et chez l'artisan (ADR 0619) et
- * le particulier (ADR 0622), où messages, cloche et compte sont à côté du titre. Le contenu n'est pas enveloppé dans <main> : chaque page porte le sien.
+ * Coque des espaces connectés (ADR 0035). Ordinateur : le menu de l'espace, repliable en barre
+ * d'objets (choix mémorisé). Téléphone : ses rubriques en bas de l'écran ; recherche, cloche et
+ * compte à côté du titre de la page. Le contenu n'est pas enveloppé dans <main> : chaque page porte
+ * le sien.
  */
 export function AppFrame({
   space,
@@ -51,6 +41,7 @@ export function AppFrame({
   home = null,
   initialCollapsed,
   topBanner = null,
+  demo = false,
   children,
 }: {
   space: Space;
@@ -64,6 +55,8 @@ export function AppFrame({
   initialCollapsed: boolean;
   /** Bandeau fin au-dessus de la barre du haut (données d'exemple, ADR 0184). */
   topBanner?: ReactNode;
+  /** Administration : données d'exemple affichées (ADR 0423, 0640). */
+  demo?: boolean;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -89,35 +82,21 @@ export function AppFrame({
     [badgesInput, settled],
   );
   const [collapsed, setCollapsed] = useState(initialCollapsed);
-  // Le tiroir mobile reste ouvert pour la page où il a été ouvert : il se referme en naviguant.
-  const [drawerFor, setDrawerFor] = useState<string | null>(null);
-  const drawerOpen = drawerFor === pathname;
-  const drawer = useRef<HTMLDialogElement>(null);
-  const current = activeItem(space, pathname);
-  const CurrentIcon = current?.icon;
-  const messagesHref = SPACE_MESSAGES[space];
-  // Espace pro, exemples et commercial (ADR 0262) : pas de barre du haut sur ordinateur, elle ne
-  // faisait que répéter le titre de la page ; repli du menu et cloche passent dans le menu latéral.
-  // Client et back-office la gardent pour leur recherche.
   const workbench = space === "pro" || space === "exemples" ? space : null;
   const chezVous = space === "client";
   const field = space === "commercial";
+  const admin = space === "admin";
   // La recherche du conseiller a sa propre barre.
   const inSearch = pathname.startsWith("/commercial/recherche");
-  const ownMenu = workbench !== null || chezVous || field;
   // Pastille des messages à jour sans recharger la page (F-40).
-  const unreadMessages = useLiveUnreadMessages(badges.messages, Boolean(messagesHref && account));
+  const unreadMessages = useLiveUnreadMessages(
+    badges.messages,
+    Boolean(SPACE_MESSAGES[space] && account),
+  );
   const liveBadges = useMemo(
     () => ({ ...badges, messages: unreadMessages }),
     [badges, unreadMessages],
   );
-
-  useEffect(() => {
-    const dialog = drawer.current;
-    if (!dialog) return;
-    if (drawerOpen && !dialog.open) dialog.showModal();
-    if (!drawerOpen && dialog.open) dialog.close();
-  }, [drawerOpen]);
 
   function toggle() {
     const next = !collapsed;
@@ -126,7 +105,7 @@ export function AppFrame({
   }
 
   return (
-    <div className={`flex min-h-dvh bg-background ${appTheme} ${ownMenu ? "wk" : ""}`}>
+    <div className={`flex min-h-dvh bg-background ${appTheme} wk`}>
       <a
         href="#contenu"
         className="sr-only z-50 rounded-pill bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -136,11 +115,7 @@ export function AppFrame({
 
       <aside
         data-collapsed={collapsed || undefined}
-        className={`sticky top-0 hidden h-dvh shrink-0 lg:block ${
-          ownMenu
-            ? "wk-side"
-            : `border-r border-border bg-surface transition-[width] duration-200 ${collapsed ? "w-[4.75rem]" : "w-[17rem]"}`
-        }`}
+        className="wk-side sticky top-0 hidden h-dvh shrink-0 lg:block"
       >
         {workbench ? (
           // Espace artisan : son propre menu, « Établi » (ADR 0614).
@@ -166,13 +141,20 @@ export function AppFrame({
           // Conseillers : la même famille (F-462).
           <FieldMenu account={account} collapsed={collapsed} onToggle={toggle} />
         ) : (
-          <SidebarContent badges={liveBadges} account={account} collapsed={collapsed} />
+          // Administration (F-479, ADR 0640).
+          <AdminMenu
+            account={account}
+            tasks={badges.tasks ?? 0}
+            demo={demo}
+            collapsed={collapsed}
+            onToggle={toggle}
+          />
         )}
       </aside>
 
       <div className="relative flex min-w-0 flex-1 flex-col">
         {topBanner}
-        {(field ? !inSearch : ownMenu && isTopPage(space, pathname)) && (
+        {(admin || (field ? !inSearch : isTopPage(space, pathname))) && (
           <div className="cv-row" data-back={isTopPage(space, pathname) ? undefined : ""}>
             {workbench ? (
               <WorkbenchTop
@@ -182,6 +164,8 @@ export function AppFrame({
                 account={account}
                 visibility={visibility}
               />
+            ) : admin ? (
+              <AdminTop account={account} />
             ) : (
               <div className="cv-top" data-search={field || undefined}>
                 {field && <SearchLink plain />}
@@ -191,156 +175,16 @@ export function AppFrame({
             )}
           </div>
         )}
-        <header
-          className={`sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-surface/90 px-3 backdrop-blur sm:gap-3 sm:px-5 ${ownMenu ? "hidden" : ""}`}
-        >
-          <button
-            type="button"
-            onClick={() => setDrawerFor(pathname)}
-            aria-label={t.openMenu}
-            aria-expanded={drawerOpen}
-            className="inline-flex size-11 items-center justify-center rounded-full text-foreground hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none lg:hidden"
-          >
-            <Menu aria-hidden="true" className="size-5" />
-          </button>
-          <Link
-            href={SPACE_HOME[space] as Route}
-            aria-label={`MENAO, ${t.spaces[space]}`}
-            className="shrink-0 rounded-md lg:hidden"
-          >
-            {/* Téléphones étroits : symbole seul, pour laisser la place aux icônes (ADR 0043). */}
-            <LogoMark className="size-7 min-[420px]:hidden" />
-            <span className="hidden min-[420px]:inline-flex">
-              <Logo />
-            </span>
-          </Link>
-
-          {/* Repli du menu et rubrique : dans le menu latéral pour ces espaces (ADR 0262). */}
-          {!ownMenu && (
-            <>
-              <button
-                type="button"
-                onClick={toggle}
-                aria-label={collapsed ? t.expand : t.collapse}
-                aria-pressed={collapsed}
-                className="hidden size-10 items-center justify-center rounded-xl text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none lg:inline-flex"
-              >
-                {collapsed ? (
-                  <PanelLeftOpen aria-hidden="true" className="size-5" />
-                ) : (
-                  <PanelLeftClose aria-hidden="true" className="size-5" />
-                )}
-              </button>
-              <span aria-hidden="true" className="hidden h-6 w-px bg-border lg:block" />
-              <p className="hidden min-w-0 items-center gap-2 text-sm font-medium lg:flex">
-                {CurrentIcon && <CurrentIcon aria-hidden="true" className="size-4 text-primary" />}
-                <span className="truncate">{current?.label ?? t.spaces[space]}</span>
-              </p>
-            </>
-          )}
-
-          {space === "admin" && (
-            // Recherche globale du back-office (ADR 0047) : personnes, artisans, devis, factures.
-            <form
-              action="/admin/recherche"
-              role="search"
-              className="relative mx-auto hidden w-full max-w-md md:block"
-            >
-              <label htmlFor="admin-recherche-globale" className="sr-only">
-                {fr.admin.search.label}
-              </label>
-              <input
-                id="admin-recherche-globale"
-                type="search"
-                name="q"
-                placeholder={fr.admin.search.placeholder}
-                className="min-h-11 w-full rounded-pill border border-border bg-background pr-11 pl-4 text-sm text-foreground placeholder:text-subtle-foreground hover:border-primary/40 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-              />
-              <button
-                type="submit"
-                aria-label={fr.admin.search.short}
-                className="absolute top-1/2 right-1.5 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-foreground hover:bg-surface"
-              >
-                <Search aria-hidden="true" className="size-4" />
-              </button>
-            </form>
-          )}
-
-          <div className="ml-auto flex shrink-0 items-center gap-1">
-            {space === "admin" && (
-              <Link
-                href="/admin/recherche"
-                aria-label={fr.admin.search.label}
-                className="inline-flex size-11 items-center justify-center rounded-full text-foreground hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none md:hidden"
-              >
-                <Search aria-hidden="true" className="size-5" />
-              </Link>
-            )}
-            {messagesHref && (
-              <Link
-                href={messagesHref as Route}
-                aria-label={t.messages(unreadMessages)}
-                className="relative inline-flex size-11 items-center justify-center rounded-full text-foreground hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none lg:hidden"
-              >
-                <MessageCircle aria-hidden="true" className="size-5" />
-                {unreadMessages > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-1.5 right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[0.625rem] font-medium text-primary-foreground"
-                  >
-                    {unreadMessages > 9 ? "9+" : unreadMessages}
-                  </span>
-                )}
-              </Link>
-            )}
-            {/* Back-office aussi : alertes de l'équipe (ADR 0050). */}
-            <NotificationBell />
-            {account && (
-              <div className="lg:hidden">
-                <AccountMenu
-                  account={account}
-                  links={accountLinksFor(space, account.teamPosition)}
-                />
-              </div>
-            )}
-          </div>
-        </header>
-        <div
-          id="contenu"
-          tabIndex={-1}
-          className={`flex flex-1 flex-col outline-none ${ownMenu ? "wk-content" : ""}`}
-        >
+        <div id="contenu" tabIndex={-1} className="wk-content flex flex-1 flex-col outline-none">
           {children}
         </div>
       </div>
 
       {field && <FieldBar />}
+      {admin && <AdminBar account={account} tasks={badges.tasks ?? 0} demo={demo} />}
 
       {chezVous && <HomeBar badges={liveBadges} />}
       {workbench && <WorkbenchBar space={workbench} account={account} badges={liveBadges} />}
-
-      <dialog
-        ref={drawer}
-        aria-label={t.nav[space]}
-        onClose={() => setDrawerFor(null)}
-        onClick={(event) => {
-          // Clic sur le fond assombri, en dehors du tiroir.
-          if (event.target === event.currentTarget) setDrawerFor(null);
-        }}
-        className={`m-0 h-dvh max-h-none w-[85vw] max-w-xs p-0 text-foreground shadow-raised backdrop:bg-[#0b1230]/50 lg:hidden bg-surface`}
-      >
-        <div className="relative h-full">
-          <button
-            type="button"
-            onClick={() => setDrawerFor(null)}
-            aria-label={t.closeMenu}
-            className="absolute top-3 right-3 z-10 inline-flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
-          >
-            <X aria-hidden="true" className="size-5" />
-          </button>
-          {drawerOpen && <SidebarContent badges={liveBadges} account={null} role={account?.role} />}
-        </div>
-      </dialog>
     </div>
   );
 }

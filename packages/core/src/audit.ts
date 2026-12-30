@@ -63,6 +63,7 @@ export const AUDIT_ACTIONS = [
   "equipe.invitation",
   "equipe.acces",
   "equipe.retrait",
+  "equipe.droit",
   "equipe_artisan.invitation",
   "equipe_artisan.role",
   "equipe_artisan.suspension",

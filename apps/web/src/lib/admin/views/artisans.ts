@@ -7,6 +7,7 @@ import {
   artisanPageUrl,
   spotCheckPeriod,
   spotCheckTarget,
+  teamAllows,
 } from "@menao/core";
 import type { Database } from "@menao/db";
 import { callListSchema, menaoScorePartsSchema } from "@menao/validation";
@@ -14,7 +15,11 @@ import { z } from "zod";
 import { artisanName } from "@/components/admin/compliance";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
-import { ARTISAN_FILE_STATUSES, getArtisanFileCounts } from "@/lib/admin/artisan-files";
+import {
+  ARTISAN_FILE_STATUSES,
+  artisanFileFilter,
+  getArtisanFileCounts,
+} from "@/lib/admin/artisan-files";
 import { getComplianceCounts } from "@/lib/admin/compliance";
 import { PAGE_SIZE, parsePage } from "@/lib/admin/follow-up";
 import { getLeadTargets } from "@/lib/admin/lead-targets";
@@ -42,18 +47,31 @@ async function fileCounts(supabase: AdminSpace["supabase"]) {
 
 /** Dossiers artisans d'un statut (ADR 0283), 50 par page, les plus anciens envois d'abord. */
 async function loadFiles({ supabase }: AdminSpace, { search }: AdminInput) {
-  const status = ARTISAN_FILE_STATUSES.find((s) => s === search.statut) ?? "en_verification";
+  const status = artisanFileFilter(search.statut);
   const page = parsePage(search.page);
+  // Lettres, chiffres, espaces, apostrophes et tirets : rien d'autre n'entre dans le filtre.
+  const query = search.q?.replace(/[^\p{L}\p{N}\s'’-]/gu, " ").trim() || null;
 
-  // 50 dossiers par page (ADR 0146), les plus anciens envois d'abord.
-  const { data: artisans, count } = await supabase
+  // 50 dossiers par page (ADR 0146). À vérifier : les plus anciens envois d'abord.
+  let list = supabase
     .from("artisans")
     .select(
-      "id, raison_sociale, nom_commercial, siret, submitted_at, ape_eligible, artisan_trades(trade_code)",
+      "id, status, raison_sociale, nom_commercial, siret, adresse_commune, submitted_at, ape_eligible, artisan_trades(trade_code)",
       { count: "exact" },
-    )
-    .eq("status", status)
-    .order("submitted_at", { ascending: true, nullsFirst: false })
+    );
+  list =
+    status === "tous" ? list.in("status", [...ARTISAN_FILE_STATUSES]) : list.eq("status", status);
+  if (query) {
+    const like = `"%${query}%"`;
+    list = list.or(
+      [
+        ...["nom_commercial", "raison_sociale", "adresse_commune"].map((c) => `${c}.ilike.${like}`),
+        `siret.ilike."%${query.replace(/\s/g, "")}%"`,
+      ].join(","),
+    );
+  }
+  const { data: artisans, count } = await list
+    .order("submitted_at", { ascending: status === "en_verification", nullsFirst: false })
     .order("id")
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   const ids = (artisans ?? []).map((a) => a.id);
@@ -80,15 +98,18 @@ async function loadFiles({ supabase }: AdminSpace, { search }: AdminInput) {
 
   return {
     status,
+    query,
     page,
     total: count ?? 0,
     ...counts,
     rows: (artisans ?? []).map((a) => ({
       id: a.id,
       name: a.nom_commercial ?? a.raison_sociale ?? a.siret ?? a.id,
+      status: a.status,
       detail:
         [
           a.artisan_trades.map((tr) => tradeLabel.get(tr.trade_code) ?? tr.trade_code).join(", "),
+          a.adresse_commune,
           a.siret,
         ]
           .filter(Boolean)
@@ -120,12 +141,11 @@ const preparedSchema = z.object({
 });
 
 /**
- * Fiche d'un artisan (ADR 0285, 0286) : tout ce que montrent ses quatre onglets selon le rôle.
- * Le compte de connexion n'était lu que pour l'onglet Compte : il l'est pour l'admin (seul à avoir
- * cet onglet), l'onglet ne changeant plus que l'affichage. Null : artisan introuvable.
+ * Fiche d'un artisan (ADR 0285, 0640) : tout ce que montrent ses quatre onglets. La base ne rend que
+ * ce que les droits ouvrent (documents, abonnement…). Null : artisan introuvable.
  */
-async function loadArtisan({ supabase, role }: AdminSpace, { id = "" }: AdminInput) {
-  const isAdmin = role === "admin";
+async function loadArtisan(space: AdminSpace, { id = "" }: AdminInput) {
+  const { supabase } = space;
   const { data: artisan } = await supabase.from("artisans").select("*").eq("id", id).maybeSingle();
   if (!artisan) return null;
 
@@ -223,37 +243,28 @@ async function loadArtisan({ supabase, role }: AdminSpace, { id = "" }: AdminInp
     account,
   ] = await Promise.all([
     documentLogoUrl(supabase, artisan.logo_path),
-    // Onglet Activité : admin et support ; parrainage, mois offert et objectif : admin seulement.
-    role !== "verification" ? getArtisanActivity(supabase, artisan.id) : null,
-    isAdmin ? getArtisanReferral(supabase, artisan.id) : null,
+    getArtisanActivity(supabase, artisan.id),
+    getArtisanReferral(supabase, artisan.id),
     // Score MENAO (ADR 0155).
-    role !== "verification"
-      ? supabase.rpc("admin_artisan_menao_score", { p_artisan_id: artisan.id })
-      : { data: null },
+    supabase.rpc("admin_artisan_menao_score", { p_artisan_id: artisan.id }),
     // Mois offert de démarrage (ADR 0160).
-    isAdmin
-      ? supabase
-          .from("artisan_free_months")
-          .select("created_at, applied_at")
-          .eq("artisan_id", artisan.id)
-          .eq("reason", "demarrage")
-          .maybeSingle()
-      : { data: null },
+    supabase
+      .from("artisan_free_months")
+      .select("created_at, applied_at")
+      .eq("artisan_id", artisan.id)
+      .eq("reason", "demarrage")
+      .maybeSingle(),
     // Objectif de demandes (ADR 0282).
-    isAdmin ? getLeadTargets(supabase, { artisanId: artisan.id }) : null,
-    isAdmin
-      ? supabase
-          .from("artisan_lead_targets")
-          .select("objectif")
-          .eq("artisan_id", artisan.id)
-          .maybeSingle()
-      : { data: null },
+    getLeadTargets(supabase, { artisanId: artisan.id }),
+    supabase
+      .from("artisan_lead_targets")
+      .select("objectif")
+      .eq("artisan_id", artisan.id)
+      .maybeSingle(),
     // Inscription préparée par un conseiller (ADR 0395).
-    isAdmin
-      ? supabase.rpc("admin_artisan_prepared_signup", { p_artisan: artisan.id })
-      : { data: null },
-    // Compte de connexion (connexion bloquée ou non), pour l'onglet Compte de l'admin.
-    isAdmin
+    supabase.rpc("admin_artisan_prepared_signup", { p_artisan: artisan.id }),
+    // Compte de connexion (bloqué ou non), pour qui peut le bloquer.
+    teamAllows(space, ["comptes"], 2)
       ? supabase
           .rpc("admin_user_account", { p_user_id: artisan.user_id })
           .then(({ data, error }) => {
@@ -291,7 +302,6 @@ async function loadArtisan({ supabase, role }: AdminSpace, { id = "" }: AdminInp
   const lead = leads?.artisans[0] ?? null;
 
   return {
-    role,
     artisan: {
       id: artisan.id,
       userId: artisan.user_id,

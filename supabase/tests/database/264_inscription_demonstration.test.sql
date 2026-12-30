@@ -50,8 +50,10 @@ select is_empty($$ select 1 from public.subscription_contract_templates $$,
 select pg_temp.connecter('26402640-0000-4000-8000-000000000004', 'support', 'aal2');
 select isnt_empty($$ select 1 from public.subscription_contract_templates where version = 'essai-264' $$,
   'le support lit le texte du contrat');
+select pg_temp.connecter('26402640-0000-4000-8000-000000000004', 'marketing', 'aal2');
 select is_empty($$ select 1 from public.subscription_contracts $$,
-  'mais aucun contrat d''artisan non plus');
+  'le marketing ne lit aucun contrat d''artisan');
+select pg_temp.connecter('26402640-0000-4000-8000-000000000004', 'support', 'aal2');
 select ok(jsonb_array_length(public.grade_scale() -> 'levels') > 0,
   'le support lit le barème du grade');
 select pg_temp.connecter('26402640-0000-4000-8000-000000000005', 'admin', 'aal2');

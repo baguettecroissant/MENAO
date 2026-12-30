@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { fr } from "@/i18n/fr";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 const t = fr.admin.launch.pace;
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export default async function AdminLaunchPaceSettingsPage({
   searchParams,
 }: PageProps<"/admin/lancement/rythme/reglages">) {
-  const space = await requireAdmin();
+  const space = await requireView("croissance");
   return (
     <AdminSeed space={space} kind="lancement-rythme-reglages" searchParams={await searchParams} />
   );

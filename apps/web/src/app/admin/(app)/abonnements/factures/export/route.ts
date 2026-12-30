@@ -1,6 +1,6 @@
 import { exportMonth, menaoExportCsv, type MenaoExportRow } from "@menao/core";
 import { fr } from "@/i18n/fr";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 
 const t = fr.admin.menaoInvoices;
 
@@ -15,7 +15,7 @@ export async function GET(request: Request) {
     new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date()).slice(0, 7);
   const [y, m] = month.split("-").map(Number) as [number, number];
   const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireView("argent");
   const [{ data: sent }, { data: received }] = await Promise.all([
     supabase
       .from("menao_invoices_out")

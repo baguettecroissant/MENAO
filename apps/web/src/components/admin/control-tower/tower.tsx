@@ -94,7 +94,7 @@ function Kpi({
   return (
     <div className="flex flex-col gap-2 bg-surface px-5 py-4 sm:px-6 sm:py-5">
       <dt className="text-sm font-semibold text-label">{label}</dt>
-      <dd className="font-display text-[1.75rem] leading-none font-bold tracking-tight tabular-nums sm:text-[2rem]">
+      <dd className="font-display text-[1.5rem] leading-none font-bold tracking-tight whitespace-nowrap tabular-nums 2xl:text-[2rem]">
         {value}
       </dd>
       {share !== undefined && (
@@ -175,26 +175,11 @@ export function ControlTower({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-              {t.title}
-            </h1>
-            <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
-          </div>
-          <Link
-            href={links.href({ vue: "reglages", campagne: null, nouvelle: null }) as Route}
-            scroll={false}
-            prefetch={false}
-            className={`rounded-chip ${focusRing}`}
-          >
-            <StatusBadge tone={tower.priority ? "success" : "neutral"}>
-              {tower.priority ? t.priorityOn : t.priorityOff}
-            </StatusBadge>
-          </Link>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* « Campagnes » est un onglet de Croissance (ADR 0640) : pas de second menu dessus. */}
+        {tab === "campagnes" ? (
+          <span />
+        ) : (
           <PillTabs
             label={t.tabs.label}
             current={tab}
@@ -212,12 +197,6 @@ export function ControlTower({
                 count: totals.late,
               },
               {
-                key: "campagnes",
-                href: links.href({ vue: "campagnes", campagne: null, nouvelle: null }),
-                label: t.tabs.campaigns,
-                count: tower.campaigns.length,
-              },
-              {
                 key: "taille",
                 href: links.href({ vue: "taille", campagne: null, nouvelle: null }),
                 label: t.tabs.size,
@@ -230,16 +209,16 @@ export function ControlTower({
               },
             ]}
           />
-          <FilterChips
-            label={t.monthsLabel}
-            items={view.months.map((month, i) => ({
-              key: month,
-              href: links.href({ mois: i === 0 ? null : month.slice(0, 7) }) as Route,
-              label: i === 0 ? t.current : months.monthShort(month),
-              active: month === tower.month,
-            }))}
-          />
-        </div>
+        )}
+        <FilterChips
+          label={t.monthsLabel}
+          items={view.months.map((month, i) => ({
+            key: month,
+            href: links.href({ mois: i === 0 ? null : month.slice(0, 7) }) as Route,
+            label: i === 0 ? t.current : months.monthShort(month),
+            active: month === tower.month,
+          }))}
+        />
       </div>
 
       {done && <Alert tone="success">{done}</Alert>}
@@ -298,6 +277,26 @@ export function ControlTower({
       {tab === "cases" && (
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_23rem]">
           <div className="flex min-w-0 flex-col gap-6">
+            <Card className="flex flex-col gap-4">
+              <CardTitle
+                title={t.grid.title}
+                description={t.grid.lead}
+                action={
+                  <Link
+                    href={links.href({ vue: "reglages", campagne: null, nouvelle: null }) as Route}
+                    scroll={false}
+                    prefetch={false}
+                    className={`rounded-chip ${focusRing}`}
+                  >
+                    <StatusBadge tone={tower.priority ? "success" : "neutral"}>
+                      {tower.priority ? t.priorityOn : t.priorityOff}
+                    </StatusBadge>
+                  </Link>
+                }
+              />
+              <TowerGrid tower={tower} selected={selected?.key ?? null} links={links} />
+            </Card>
+
             {!tower.closed && (
               <Card className="flex flex-col gap-4">
                 <CardTitle title={t.actions.title} />
@@ -357,11 +356,6 @@ export function ControlTower({
                 )}
               </Card>
             )}
-
-            <Card className="flex flex-col gap-4">
-              <CardTitle title={t.grid.title} description={t.grid.lead} />
-              <TowerGrid tower={tower} selected={selected?.key ?? null} links={links} />
-            </Card>
 
             <Card className="flex flex-col gap-4">
               <CardTitle title={t.curve.title} description={t.curve.lead} />

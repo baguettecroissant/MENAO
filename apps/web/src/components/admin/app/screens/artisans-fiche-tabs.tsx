@@ -21,6 +21,7 @@ import {
 } from "@/components/admin/lead-targets";
 import { MenaoScore } from "@/components/artisan-profile/menao-score";
 import { Alert } from "@/components/ui";
+import { useTeamAccess } from "@/components/admin/team-access";
 import { fr } from "@/i18n/fr";
 import { formatDay, formatPhone } from "@/lib/format";
 import { AccountActions } from "@/app/admin/(app)/personnes/[id]/account-actions";
@@ -40,7 +41,7 @@ import {
 
 const t = fr.admin.detail;
 
-/** Onglet Entreprise : identité, contact, métiers, zone, profil et visibilité (admin). */
+/** Onglet Entreprise : identité, contact, métiers, zone, profil et visibilité. */
 export function CompanyTab({
   view,
   label,
@@ -49,7 +50,6 @@ export function CompanyTab({
   label: (ref: { code: string; label: string }[], code: string) => string;
 }) {
   const { artisan, contact: p } = view;
-  const isAdmin = view.role === "admin";
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-6 lg:grid-cols-2">
@@ -157,97 +157,89 @@ export function CompanyTab({
           </div>
         </Section>
 
-        {/* Visibilité : dépend de l'abonnement, lu par les admins seulement (ADR 0286). */}
-        {isAdmin && (
-          <Section title={t.visibility}>
-            {(() => {
-              const v = artisanVisibility({
-                status: artisan.status,
-                subscriptionActive: subscriptionGrantsAccess(
-                  (view.subscription?.status as SubscriptionStatus | undefined) ?? null,
-                  view.subscription?.pastDueSince ?? null,
-                ),
-                connectChargesEnabled: artisan.connectChargesEnabled,
-              });
-              return (
-                <>
-                  <p className={v.visible ? "font-medium text-success" : "font-medium"}>
-                    {v.visible ? t.visible : t.hiddenBecause(v.missing.join(", "))}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {t.connect(artisan.connectChargesEnabled, artisan.connectPayoutsEnabled)}
-                  </p>
-                  {/* Fiche publique et choix de l'artisan pour Google (ADR 0144). */}
-                  <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-                    <Info
-                      label={t.publicPage.link}
-                      value={artisan.publicPageUrl ?? t.publicPage.none}
-                    />
-                    <Info
-                      label={t.publicPage.googleLabel}
-                      value={t.publicPage.google(artisan.indexable)}
-                    />
-                  </dl>
-                </>
-              );
-            })()}
-          </Section>
-        )}
+        <Section title={t.visibility}>
+          {(() => {
+            const v = artisanVisibility({
+              status: artisan.status,
+              subscriptionActive: subscriptionGrantsAccess(
+                (view.subscription?.status as SubscriptionStatus | undefined) ?? null,
+                view.subscription?.pastDueSince ?? null,
+              ),
+              connectChargesEnabled: artisan.connectChargesEnabled,
+            });
+            return (
+              <>
+                <p className={v.visible ? "font-medium text-success" : "font-medium"}>
+                  {v.visible ? t.visible : t.hiddenBecause(v.missing.join(", "))}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {t.connect(artisan.connectChargesEnabled, artisan.connectPayoutsEnabled)}
+                </p>
+                {/* Fiche publique et choix de l'artisan pour Google (ADR 0144). */}
+                <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+                  <Info
+                    label={t.publicPage.link}
+                    value={artisan.publicPageUrl ?? t.publicPage.none}
+                  />
+                  <Info
+                    label={t.publicPage.googleLabel}
+                    value={t.publicPage.google(artisan.indexable)}
+                  />
+                </dl>
+              </>
+            );
+          })()}
+        </Section>
       </div>
     </div>
   );
 }
 
-/** Onglet Activité : objectif (admin), demandes et chantiers, abonnement, score, parrainage. */
+/** Onglet Activité : objectif, demandes et chantiers, abonnement, score, parrainage. */
 export function ActivityTab({ view, name }: { view: ArtisanView; name: string }) {
   const { artisan, lead, activity, referral, menaoScore, starterMonth } = view;
   const subscription = view.subscription;
-  const isAdmin = view.role === "admin";
-  const readOnly = view.role === "support";
+  const { sees, acts } = useTeamAccess();
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">
       <div className="flex min-w-0 flex-col gap-6">
-        {isAdmin && (
-          <Section id="objectif" title={fr.admin.leads.detail.title}>
-            {lead && (
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
-                  <div className="flex flex-col gap-2">
-                    <p className="text-sm text-muted-foreground">
-                      {fr.admin.leads.detail.thisMonth}
-                    </p>
-                    <LeadBar progress={lead.progress} direct={lead.direct} />
-                    <div className="flex flex-wrap gap-1.5">
-                      <LeadStatusBadge status={lead.progress.status} />
-                      <LeadAlertBadges alerts={lead.alerts} />
-                    </div>
+        <Section id="objectif" title={fr.admin.leads.detail.title}>
+          {lead && (
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
+                <div className="flex flex-col gap-2">
+                  <p className="text-sm text-muted-foreground">{fr.admin.leads.detail.thisMonth}</p>
+                  <LeadBar progress={lead.progress} direct={lead.direct} />
+                  <div className="flex flex-wrap gap-1.5">
+                    <LeadStatusBadge status={lead.progress.status} />
+                    <LeadAlertBadges alerts={lead.alerts} />
                   </div>
-                  <LeadHistory history={lead.history} />
                 </div>
-                <p className="text-sm text-label">
-                  {lead.cause === "peu_choisi"
-                    ? fr.admin.leads.causes.peu_choisi(lead.searches)
-                    : lead.cause
-                      ? fr.admin.leads.causes[lead.cause]
-                      : fr.admin.leads.searches(lead.searches)}
-                </p>
+                <LeadHistory history={lead.history} />
               </div>
-            )}
-            {view.leadDefaultTarget !== null && (
-              <ArtisanLeadTargetForm
-                artisanId={artisan.id}
-                target={view.ownLeadTarget}
-                defaultTarget={view.leadDefaultTarget}
-              />
-            )}
-            <Link
-              href={"/admin/objectifs" as Route}
-              className="self-start text-sm font-medium text-primary underline-offset-2 hover:underline"
-            >
-              {fr.admin.leads.detail.seeAll} →
-            </Link>
-          </Section>
-        )}
+              <p className="text-sm text-label">
+                {lead.cause === "peu_choisi"
+                  ? fr.admin.leads.causes.peu_choisi(lead.searches)
+                  : lead.cause
+                    ? fr.admin.leads.causes[lead.cause]
+                    : fr.admin.leads.searches(lead.searches)}
+              </p>
+            </div>
+          )}
+          {view.leadDefaultTarget !== null && acts("artisans", "croissance") && (
+            <ArtisanLeadTargetForm
+              artisanId={artisan.id}
+              target={view.ownLeadTarget}
+              defaultTarget={view.leadDefaultTarget}
+            />
+          )}
+          <Link
+            href={"/admin/objectifs" as Route}
+            className="self-start text-sm font-medium text-primary underline-offset-2 hover:underline"
+          >
+            {fr.admin.leads.detail.seeAll} →
+          </Link>
+        </Section>
 
         <Section id="activite" title={fr.admin.activity.title}>
           {activity &&
@@ -286,53 +278,53 @@ export function ActivityTab({ view, name }: { view: ArtisanView; name: string })
                 </dl>
               );
             })()}
-          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-            <Link
-              href={`/admin/personnes/${artisan.userId}` as Route}
-              className="font-medium text-primary underline-offset-2 hover:underline"
-            >
-              {fr.admin.activity.account} →
-            </Link>
-            <Link
-              href={`/admin/chantiers?q=${encodeURIComponent(name)}` as Route}
-              className="font-medium text-primary underline-offset-2 hover:underline"
-            >
-              {fr.admin.activity.seeChantiers} →
-            </Link>
-          </div>
+          {sees("clients") && (
+            <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              <Link
+                href={`/admin/personnes/${artisan.userId}` as Route}
+                className="font-medium text-primary underline-offset-2 hover:underline"
+              >
+                {fr.admin.activity.account} →
+              </Link>
+              <Link
+                href={`/admin/chantiers?q=${encodeURIComponent(name)}` as Route}
+                className="font-medium text-primary underline-offset-2 hover:underline"
+              >
+                {fr.admin.activity.seeChantiers} →
+              </Link>
+            </div>
+          )}
         </Section>
       </div>
       <div className="flex min-w-0 flex-col gap-6">
-        {isAdmin && (
-          <Section id="abonnement" title={t.subscription}>
-            {subscription ? (
-              <p>
-                {[
-                  subscription.planName ?? subscription.planCode ?? "—",
-                  t.subscriptionStatus[subscription.status] ?? subscription.status,
-                  subscription.status === "trialing" && subscription.trialEnd
-                    ? t.trialUntil(day.format(new Date(subscription.trialEnd)))
-                    : null,
-                  subscription.cancelAtPeriodEnd && subscription.currentPeriodEnd
-                    ? t.cancelAt(day.format(new Date(subscription.currentPeriodEnd)))
-                    : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            ) : (
-              <p className="text-muted-foreground">{t.noSubscription}</p>
-            )}
-            {starterMonth && (
-              <p className="text-sm">
-                {t.starterMonth(
-                  starterMonth.applied_at ? day.format(new Date(starterMonth.applied_at)) : null,
-                  day.format(new Date(starterMonth.created_at)),
-                )}
-              </p>
-            )}
-          </Section>
-        )}
+        <Section id="abonnement" title={t.subscription}>
+          {subscription ? (
+            <p>
+              {[
+                subscription.planName ?? subscription.planCode ?? "—",
+                t.subscriptionStatus[subscription.status] ?? subscription.status,
+                subscription.status === "trialing" && subscription.trialEnd
+                  ? t.trialUntil(day.format(new Date(subscription.trialEnd)))
+                  : null,
+                subscription.cancelAtPeriodEnd && subscription.currentPeriodEnd
+                  ? t.cancelAt(day.format(new Date(subscription.currentPeriodEnd)))
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          ) : (
+            <p className="text-muted-foreground">{t.noSubscription}</p>
+          )}
+          {starterMonth && (
+            <p className="text-sm">
+              {t.starterMonth(
+                starterMonth.applied_at ? day.format(new Date(starterMonth.applied_at)) : null,
+                day.format(new Date(starterMonth.created_at)),
+              )}
+            </p>
+          )}
+        </Section>
 
         <Section id="score" title={t.menaoScore.title}>
           {menaoScore && <MenaoScore score={menaoScore} />}
@@ -348,7 +340,7 @@ export function ActivityTab({ view, name }: { view: ArtisanView; name: string })
                   )
                 : t.menaoScore.none}
             </p>
-            {!readOnly && (
+            {acts("reglages") && (
               <GoogleReviewsForm
                 artisanId={artisan.id}
                 current={
@@ -365,126 +357,133 @@ export function ActivityTab({ view, name }: { view: ArtisanView; name: string })
           </div>
         </Section>
 
-        {isAdmin && (
-          <Section id="parrainage" title={t.referral.title}>
-            {referral && (
-              <>
-                <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-                  <Info label={t.referral.code} value={referral.code ?? t.referral.noCode} />
-                  {referral.link && <Info label={t.referral.link} value={referral.link} />}
-                  <Info
-                    label={t.referral.months}
-                    value={t.referral.monthsValue(
-                      referral.mois_poses,
-                      referral.mois_en_attente,
-                      referral.mois_annee,
-                    )}
-                  />
-                  {referral.cadeau && (
-                    <div className="flex flex-wrap gap-x-2">
-                      <dt className="text-muted-foreground">{t.referral.gift} :</dt>
-                      <dd className="font-medium">
-                        {t.referral.giftValue(
-                          fr.admin.referrals.gift[referral.cadeau.status],
-                          referral.cadeau.item &&
-                            fr.pro.hub.welcomeGift.summary(
-                              fr.pro.hub.welcomeGift.items[referral.cadeau.item],
-                              referral.cadeau.size,
-                            ),
-                        )}
-                        {referral.cadeau.ticket_id && (
-                          <>
-                            {" · "}
-                            <Link
-                              href={`/admin/tickets/${referral.cadeau.ticket_id}` as Route}
-                              className="font-medium text-primary underline-offset-2 hover:underline"
-                            >
-                              {t.referral.giftTicket}
-                            </Link>
-                          </>
-                        )}
-                      </dd>
-                    </div>
+        <Section id="parrainage" title={t.referral.title}>
+          {referral && (
+            <>
+              <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+                <Info label={t.referral.code} value={referral.code ?? t.referral.noCode} />
+                {referral.link && <Info label={t.referral.link} value={referral.link} />}
+                <Info
+                  label={t.referral.months}
+                  value={t.referral.monthsValue(
+                    referral.mois_poses,
+                    referral.mois_en_attente,
+                    referral.mois_annee,
                   )}
-                </dl>
-                <div className="flex flex-col gap-1 text-sm">
-                  <h3 className="font-medium">{t.referral.referrer}</h3>
-                  {referral.parrain ? (
-                    <ReferralPerson person={referral.parrain} />
-                  ) : (
-                    <p className="text-muted-foreground">{t.referral.noReferrer}</p>
-                  )}
-                </div>
-                <div className="flex flex-col gap-1 text-sm">
-                  <h3 className="font-medium">{t.referral.referred(referral.filleuls.length)}</h3>
-                  {referral.filleuls.length > 0 ? (
-                    <ul className="flex flex-col gap-1">
-                      {referral.filleuls.map((f) => (
-                        <li key={f.id}>
-                          <ReferralPerson person={f} />
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-muted-foreground">{t.referral.noReferred}</p>
-                  )}
-                </div>
-              </>
-            )}
+                />
+                {referral.cadeau && (
+                  <div className="flex flex-wrap gap-x-2">
+                    <dt className="text-muted-foreground">{t.referral.gift} :</dt>
+                    <dd className="font-medium">
+                      {t.referral.giftValue(
+                        fr.admin.referrals.gift[referral.cadeau.status],
+                        referral.cadeau.item &&
+                          fr.pro.hub.welcomeGift.summary(
+                            fr.pro.hub.welcomeGift.items[referral.cadeau.item],
+                            referral.cadeau.size,
+                          ),
+                      )}
+                      {referral.cadeau.ticket_id && (
+                        <>
+                          {" · "}
+                          <Link
+                            href={`/admin/tickets/${referral.cadeau.ticket_id}` as Route}
+                            className="font-medium text-primary underline-offset-2 hover:underline"
+                          >
+                            {t.referral.giftTicket}
+                          </Link>
+                        </>
+                      )}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+              <div className="flex flex-col gap-1 text-sm">
+                <h3 className="font-medium">{t.referral.referrer}</h3>
+                {referral.parrain ? (
+                  <ReferralPerson person={referral.parrain} />
+                ) : (
+                  <p className="text-muted-foreground">{t.referral.noReferrer}</p>
+                )}
+              </div>
+              <div className="flex flex-col gap-1 text-sm">
+                <h3 className="font-medium">{t.referral.referred(referral.filleuls.length)}</h3>
+                {referral.filleuls.length > 0 ? (
+                  <ul className="flex flex-col gap-1">
+                    {referral.filleuls.map((f) => (
+                      <li key={f.id}>
+                        <ReferralPerson person={f} />
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-muted-foreground">{t.referral.noReferred}</p>
+                )}
+              </div>
+            </>
+          )}
+          {sees("commerciaux") && (
             <Link
               href={"/admin/parrainages" as Route}
               className="text-sm font-medium text-primary underline-offset-2 hover:underline"
             >
               {t.referral.seeAll} →
             </Link>
-          </Section>
-        )}
+          )}
+        </Section>
       </div>
     </div>
   );
 }
 
-/** Onglet Compte (admin) : retrait des recherches, connexion, radiation (ADR 0285). */
+/** Onglet Compte, chaque action selon son droit : retrait des recherches, connexion, radiation (ADR 0285). */
 export function AccountTab({ view }: { view: ArtisanView }) {
   const { artisan, account } = view;
+  const { acts } = useTeamAccess();
   return (
     <div className="flex flex-col gap-6">
       {/* Deux actions aux noms clairs, côte à côte (ADR 0285). */}
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        <Section title={fr.admin.suspension.title}>
-          <AccessEffect effect={fr.admin.suspension.effect} keeps={fr.admin.suspension.keeps} />
-          <SuspensionForm
-            artisanId={artisan.id}
-            status={artisan.status}
-            suspensionReason={artisan.suspensionReason}
-          />
-        </Section>
-        <Section title={t.accountTitle}>
-          <AccessEffect
-            effect={fr.admin.accountActions.effect}
-            keeps={fr.admin.accountActions.keeps}
-          />
-          {account ? (
-            <AccountActions userId={artisan.userId} isArtisan suspended={account.banned} />
-          ) : (
-            <Alert tone="error">{fr.errors.generic}</Alert>
-          )}
-          <Link
-            href={`/admin/personnes/${artisan.userId}` as Route}
-            className="self-start text-sm font-semibold text-primary-strong underline-offset-2 hover:underline"
-          >
-            {t.openAccount} →
-          </Link>
-        </Section>
+        {acts("retrait") && (
+          <Section title={fr.admin.suspension.title}>
+            <AccessEffect effect={fr.admin.suspension.effect} keeps={fr.admin.suspension.keeps} />
+            <SuspensionForm
+              artisanId={artisan.id}
+              status={artisan.status}
+              suspensionReason={artisan.suspensionReason}
+            />
+          </Section>
+        )}
+        {acts("comptes") && (
+          <Section title={t.accountTitle}>
+            <AccessEffect
+              effect={fr.admin.accountActions.effect}
+              keeps={fr.admin.accountActions.keeps}
+            />
+            {account ? (
+              <AccountActions userId={artisan.userId} isArtisan suspended={account.banned} />
+            ) : (
+              <Alert tone="error">{fr.errors.generic}</Alert>
+            )}
+            <Link
+              href={`/admin/personnes/${artisan.userId}` as Route}
+              className="self-start text-sm font-semibold text-primary-strong underline-offset-2 hover:underline"
+            >
+              {t.openAccount} →
+            </Link>
+          </Section>
+        )}
       </div>
 
-      <Section title={fr.admin.radiation.title}>
-        <RadiationForm
-          artisanId={artisan.id}
-          radiatedAt={artisan.radiatedAt}
-          reason={artisan.radiationReason}
-        />
-      </Section>
+      {acts("retrait") && (
+        <Section title={fr.admin.radiation.title}>
+          <RadiationForm
+            artisanId={artisan.id}
+            radiatedAt={artisan.radiatedAt}
+            reason={artisan.radiationReason}
+          />
+        </Section>
+      )}
     </div>
   );
 }

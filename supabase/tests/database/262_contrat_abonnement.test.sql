@@ -63,8 +63,8 @@ select throws_ok(
 select pg_temp.connecter('26202620-0000-4000-8000-000000000003', 'particulier');
 select is_empty($$ select 1 from public.subscription_contracts $$, 'un particulier ne lit aucun contrat');
 select is_empty($$ select 1 from public.subscription_contract_templates $$, 'ni le texte du contrat');
-select pg_temp.connecter('26202620-0000-4000-8000-000000000004', 'support', 'aal2');
-select is_empty($$ select 1 from public.subscription_contracts $$, 'le support ne lit pas les contrats');
+select pg_temp.connecter('26202620-0000-4000-8000-000000000004', 'marketing', 'aal2');
+select is_empty($$ select 1 from public.subscription_contracts $$, 'le marketing ne lit pas les contrats');
 select pg_temp.connecter('26202620-0000-4000-8000-000000000005', 'admin', 'aal2');
 select ok((select count(*) from public.subscription_contracts) >= 2, 'l''administration lit tous les contrats');
 reset role;

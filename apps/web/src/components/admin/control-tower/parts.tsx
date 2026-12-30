@@ -10,19 +10,10 @@ import {
   type TowerCell,
   type TowerCellStatus,
 } from "@menao/core";
-import {
-  Check,
-  Copy,
-  ExternalLink,
-  Megaphone,
-  Pencil,
-  Plus,
-  TriangleAlert,
-  Users,
-} from "lucide-react";
+import { Check, Copy, ExternalLink, Pencil, Plus } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState, type CSSProperties } from "react";
 import { ButtonLink, StatusBadge, Tag, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDayMonth } from "@/lib/format";
@@ -42,12 +33,13 @@ export type TowerLinks = {
   siteUrl: string;
 };
 
-const CELL_TONE: Record<TowerCellStatus, string> = {
-  critique: "bg-danger-soft text-danger",
-  en_retard: "bg-warning-soft text-warning",
-  a_l_heure: "bg-primary-soft text-primary-strong",
-  atteint: "bg-success-soft text-success",
-  vide: "bg-background text-subtle-foreground",
+/** Couleur d'une case, la même que sur l'accueil : bleu plein, bleu clair, orange, pointillé. */
+const CELL_LEVEL: Record<TowerCellStatus, string> = {
+  atteint: "all",
+  a_l_heure: "half",
+  en_retard: "few",
+  critique: "late",
+  vide: "none",
 };
 const BADGE_TONE: Record<
   TowerCellStatus,
@@ -95,64 +87,42 @@ export function TowerGrid({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <div className="overflow-x-auto [scrollbar-width:thin]">
-        <table className="w-full min-w-[38rem] table-fixed border-separate border-spacing-1 text-sm">
-          <thead>
-            <tr>
-              <th
-                scope="col"
-                className="sticky left-0 z-10 w-28 bg-surface px-1 pb-1 text-left align-bottom text-xs font-semibold text-muted-foreground"
-              >
-                {t.grid.tradeHeader}
-              </th>
-              {tower.sectors.map((sector) => (
-                <th
+      <div
+        className="ad-cover ad-cover-flat"
+        style={{ "--cols": tower.sectors.length } as CSSProperties}
+      >
+        <span />
+        {tower.sectors.map((sector) => (
+          <span key={sector.number} title={sectorName(sector.number)}>
+            {fr.admin.sectorsShort[sector.number] ?? sectorName(sector.number)}
+          </span>
+        ))}
+        {tower.trades.map((trade) => (
+          <Fragment key={trade.code}>
+            <b>{trade.label}</b>
+            {tower.sectors.map((sector) => {
+              const cell = tower.cells.find(
+                (c) => c.trade === trade.code && c.sector === sector.number,
+              );
+              return cell ? (
+                <GridCell
                   key={sector.number}
-                  scope="col"
-                  className="px-1 pb-1 text-left align-bottom text-xs leading-tight font-semibold text-muted-foreground"
-                >
-                  {sectorName(sector.number)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {tower.trades.map((trade) => (
-              <tr key={trade.code}>
-                <th
-                  scope="row"
-                  className="sticky left-0 z-10 bg-surface px-1 text-left text-[0.8125rem] font-semibold"
-                >
-                  {trade.label}
-                </th>
-                {tower.sectors.map((sector) => {
-                  const cell = tower.cells.find(
-                    (c) => c.trade === trade.code && c.sector === sector.number,
-                  );
-                  return (
-                    <td key={sector.number} className="p-0">
-                      {cell && (
-                        <GridCell
-                          cell={cell}
-                          trade={trade.label}
-                          selected={cell.key === selected}
-                          href={links.href({ case: cell.key, vue: null, campagne: null })}
-                        />
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  cell={cell}
+                  trade={trade.label}
+                  selected={cell.key === selected}
+                  href={links.href({ case: cell.key, vue: null, campagne: null })}
+                />
+              ) : (
+                <span key={sector.number} />
+              );
+            })}
+          </Fragment>
+        ))}
       </div>
-      <ul aria-label={t.grid.legend} className="flex flex-wrap gap-x-4 gap-y-1.5">
-        {(["critique", "en_retard", "a_l_heure", "atteint", "vide"] as const).map((status) => (
-          <li key={status} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span aria-hidden="true" className={`size-3 rounded-[4px] ${CELL_TONE[status]}`}>
-              <span className="block size-full rounded-[4px] bg-current opacity-60" />
-            </span>
+      <ul aria-label={t.grid.legend} className="ad-legend ad-legend-flat">
+        {(["atteint", "a_l_heure", "en_retard", "critique", "vide"] as const).map((status) => (
+          <li key={status}>
+            <i aria-hidden="true" data-level={CELL_LEVEL[status]} />
             {t.statuses[status]}
           </li>
         ))}
@@ -161,6 +131,7 @@ export function TowerGrid({
   );
 }
 
+/** Une case : demandes reçues sur attendues ; artisans, campagnes et budget sont dans sa fiche. */
 function GridCell({
   cell,
   trade,
@@ -176,13 +147,12 @@ function GridCell({
   const empty = cell.artisans.length === 0 && cell.campaigns.length === 0 && cell.requests === 0;
   if (empty) {
     return (
-      <span className="flex min-h-[4.25rem] items-center justify-center rounded-input bg-background/60 text-subtle-foreground">
+      <span className="ad-cell" data-level="empty">
         <span aria-hidden="true">·</span>
         <span className="sr-only">{t.grid.emptyLabel(trade, sector)}</span>
       </span>
     );
   }
-  const active = cell.campaigns.filter((c) => c.status === "active").length;
   // Artisans suivis installés dans la case (ceux de passage comptent seulement dans les chiffres).
   const based = cell.artisans.filter((a) => a.tracked && !isPassingThrough(a, cell.sector)).length;
   return (
@@ -199,47 +169,12 @@ function GridCell({
         expected: t.count(cell.expected),
         artisans: based,
       })}
-      className={`flex min-h-[4.25rem] flex-col justify-between gap-1 rounded-input px-2.5 py-2 transition-shadow ${CELL_TONE[cell.status]} ${focusRing} ${
-        selected
-          ? "shadow-[0_0_0_2px_var(--color-foreground)]"
-          : "hover:shadow-[0_0_0_2px_var(--color-border-strong)]"
-      }`}
+      data-level={CELL_LEVEL[cell.status]}
+      className="ad-cell"
     >
-      <span className="flex items-baseline justify-between gap-1.5">
-        {/* Même format dans toutes les cases (F-267) : reçues / attendues, « — » sans objectif. */}
-        <span className="text-[0.9375rem] leading-none font-bold whitespace-nowrap tabular-nums">
-          {t.grid.ratio(
-            t.count(cell.received),
-            cell.tracked > 0 ? t.count(cell.expected) : t.grid.noTarget,
-          )}
-        </span>
-        <span className="flex items-center gap-0.5 text-[0.6875rem] leading-none font-semibold tabular-nums opacity-80">
-          <Users aria-hidden="true" className="size-3" />
-          {based}
-        </span>
-      </span>
-      <span
-        aria-hidden="true"
-        className="relative h-1.5 w-full overflow-hidden rounded-full bg-surface/70"
-      >
-        <span
-          className="absolute inset-y-0 left-0 rounded-full bg-current"
-          style={{ width: pct(cell.received, Math.max(cell.due, cell.received)) }}
-        />
-      </span>
-      <span className="flex min-h-3.5 items-center gap-1 text-[0.6875rem] leading-none font-semibold">
-        {active > 0 ? (
-          <>
-            <Megaphone aria-hidden="true" className="size-3 shrink-0" />
-            <span className="tabular-nums">{t.perDayShort(t.euros(cell.dailyBudget))}</span>
-          </>
-        ) : cell.late > 0 ? (
-          <>
-            <TriangleAlert aria-hidden="true" className="size-3 shrink-0" />
-            {t.grid.noCampaign}
-          </>
-        ) : null}
-      </span>
+      {cell.tracked > 0
+        ? `${Math.round(cell.received)}/${Math.round(cell.expected)}`
+        : Math.round(cell.received)}
     </Link>
   );
 }

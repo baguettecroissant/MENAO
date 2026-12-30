@@ -1,6 +1,6 @@
 import type { Route } from "next";
 import { redirect } from "next/navigation";
-import { requireTeam } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 /**
@@ -12,6 +12,6 @@ export default async function AdminArtisansPage({ searchParams }: PageProps<"/ad
   const params = await searchParams;
   // Les brouillons sont dans l'onglet « Inscriptions en cours » (ADR 0283).
   if (params.statut === "brouillon") redirect("/admin/artisans/inscriptions" as Route);
-  const space = await requireTeam();
+  const space = await requireView("artisans");
   return <AdminSeed space={space} kind="artisans" searchParams={params} />;
 }

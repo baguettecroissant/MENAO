@@ -5,7 +5,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
 import { REQUESTS_OPENING_TAG } from "@/lib/launch";
-import { requireAdmin } from "./guard";
+import { requireAct } from "./guard";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -22,7 +22,7 @@ export async function saveRequestsOpening(
   const sms = text(formData, "sms") === "on";
   const values = { day, sms: sms ? "on" : "" };
   if (!DAY.test(day)) return { fieldErrors: { day: [t.invalid] }, values };
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("reglages");
   const { error } = await supabase.rpc("admin_save_request_settings", {
     p_opens_at: parisMidnight(day).toISOString(),
     p_sms: sms,

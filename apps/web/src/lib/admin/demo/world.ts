@@ -180,6 +180,9 @@ export function demoArtisans(today: string = demoToday()): DemoArtisan[] {
     d.setUTCDate(dayOfMonth);
     return d.toISOString().slice(0, 10);
   };
+  // Ce qu'un artisan à l'heure a reçu à cette date : l'exemple reste parlant du 1er au 31.
+  const days = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0)).getUTCDate();
+  const onTime = Math.max(1, Math.floor((4 * (Number(today.slice(8, 10)) - 1)) / days));
   const artisans: DemoArtisan[] = [];
   let n = 0;
   for (const [index, [trade]] of DEMO_TRADES.entries()) {
@@ -195,18 +198,17 @@ export function demoArtisans(today: string = demoToday()): DemoArtisan[] {
       const home = SECTOR_HOMES[sector.number] ?? { insee: "06088", lat: 43.7, lng: 7.26 };
       for (let i = 0; i < count; i += 1) {
         n += 1;
-        // Demandes reçues : au 16 du mois, un artisan à l'heure en a reçu au moins 2.
         const mood = random();
         const received =
           mood < slow
             ? mood < slow * 0.4
               ? 0
-              : 1
+              : Math.floor(onTime / 2)
             : mood < slow + (1 - slow) * 0.55
-              ? 2
+              ? onTime
               : mood < slow + (1 - slow) * 0.85
-                ? 3
-                : 5;
+                ? onTime
+                : onTime + 1;
         const second =
           random() < 0.15 ? DEMO_TRADES[(index + 1) % DEMO_TRADES.length]?.[0] : undefined;
         const recent = random() < 0.2;

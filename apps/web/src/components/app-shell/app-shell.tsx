@@ -17,6 +17,7 @@ export async function AppShell({
   company = null,
   home = null,
   topBanner = null,
+  demo = false,
   children,
 }: {
   space: Space;
@@ -30,6 +31,8 @@ export async function AppShell({
   home?: ShellHome | null;
   /** Bandeau fin en haut de l'écran (données d'exemple, ADR 0184). */
   topBanner?: ReactNode;
+  /** Administration : données d'exemple affichées. */
+  demo?: boolean;
   children: ReactNode;
 }) {
   const collapsed = (await cookies()).get(MENU_COOKIE)?.value === "reduit";
@@ -43,6 +46,7 @@ export async function AppShell({
       home={home}
       initialCollapsed={collapsed}
       topBanner={topBanner}
+      demo={demo}
     >
       {children}
     </AppFrame>

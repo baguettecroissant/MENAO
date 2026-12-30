@@ -15,10 +15,10 @@ import {
   SearchForm,
   listHref,
 } from "@/components/admin/list-controls";
-import { ReadOnlyBanner } from "@/components/admin/read-only";
 import { PageLoading } from "@/components/page-loading";
 import { MoneyFigures } from "@/components/pro/money-figures";
-import { ButtonLink, Card, StatusBadge } from "@/components/ui";
+import { useTeamAccess } from "@/components/admin/team-access";
+import { Card, StatusBadge } from "@/components/ui";
 import { AccountActions } from "@/app/admin/(app)/personnes/[id]/account-actions";
 import { EraseAccount } from "@/app/admin/(app)/personnes/[id]/erase-account";
 import { fr } from "@/i18n/fr";
@@ -52,25 +52,6 @@ export function PeopleScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-            {t.title}
-          </h1>
-          <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
-        </div>
-        {/* L'équipe se gère dans Réglages › Équipe MENAO (ADR 0284), par un admin. */}
-        {data.canInvite && (
-          <ButtonLink
-            href={"/admin/reglages/equipe#inviter" as Route}
-            variant="outline"
-            size="sm"
-            className="shrink-0 self-start"
-          >
-            {t.invite.link}
-          </ButtonLink>
-        )}
-      </div>
       {/* Refonte « Nette » (ADR 0259) : les nombres par rôle en chiffres clés. */}
       <MoneyFigures
         label={t.filtersLabel}
@@ -172,11 +153,11 @@ const link = "text-sm font-medium text-primary underline-offset-2 hover:underlin
 export function PersonScreen({ params }: ScreenProps) {
   const id = params.id ?? "";
   const { data } = useAdminView("personnes-fiche", id);
+  const { acts } = useTeamAccess();
   const [now] = useState(() => new Date());
   if (data === undefined) return <PageLoading inMain />;
   if (data === null) notFound();
-  // Support : consultation sans action sur le compte (ADR 0286).
-  const { profile, account, projects, chantiers, tickets, reviews, clientRatings, readOnly } = data;
+  const { profile, account, projects, chantiers, tickets, reviews, clientRatings } = data;
   const banned = Boolean(account.banned_until && new Date(account.banned_until) > now);
   const staff = isTeam(profile.role);
   // Demande de suppression en cours (ADR 0039, 0048) : traitement guidé, puis effacement depuis
@@ -205,7 +186,6 @@ export function PersonScreen({ params }: ScreenProps) {
           banned && <StatusBadge tone="danger">{t.suspended}</StatusBadge>
         )}
       </div>
-      {readOnly && <ReadOnlyBanner />}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex flex-col gap-6">
@@ -231,7 +211,7 @@ export function PersonScreen({ params }: ScreenProps) {
               >
                 {d.open} →
               </Link>
-              {!readOnly &&
+              {acts("comptes") &&
                 (profile.role === "particulier" ? (
                   <EraseAccount userId={id} chantiers={chantiers.length} />
                 ) : (
@@ -339,7 +319,7 @@ export function PersonScreen({ params }: ScreenProps) {
               ]}
             />
           </DetailSection>
-          {!readOnly && (
+          {acts("comptes") && (
             <DetailSection title={fr.admin.accountActions.title}>
               {staff ? (
                 <p className="text-sm text-muted-foreground">{fr.admin.accountActions.staff}</p>

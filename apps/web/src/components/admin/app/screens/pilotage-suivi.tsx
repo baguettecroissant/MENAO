@@ -1,6 +1,7 @@
 "use client";
 
 import { ACTIVITY_CATEGORIES, aiRates } from "@menao/core";
+import { ChevronLeft } from "lucide-react";
 import type { Route } from "next";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -14,8 +15,7 @@ import {
   listHref,
 } from "@/components/admin/list-controls";
 import { SummaryTile, SummaryTiles } from "@/components/admin/money";
-import { ActivityFeed } from "@/components/admin/overview";
-import { OverviewHead } from "@/components/admin/overview-head";
+import { ActivityFeed, KeyFigures } from "@/components/admin/overview";
 import { PageLoading } from "@/components/page-loading";
 import { Alert, Button, Card, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -782,19 +782,8 @@ const ACTIVITY_PATH = "/admin/activite";
  */
 export function ActivityScreen() {
   const { data, isPlaceholderData } = useAdminView("activite");
-  if (data === undefined) {
-    return (
-      <PageLoading
-        inMain
-        cover={
-          <div className="pb-6">
-            <OverviewHead now={new Date()} current="activity" intro={act.intro} />
-          </div>
-        }
-      />
-    );
-  }
-  const { category, page, maxPages, items, hasNext } = data;
+  if (data === undefined) return <PageLoading inMain />;
+  const { category, page, maxPages, items, hasNext, figures } = data;
   const t = act;
   const href = (next: { categorie?: string; page?: number }) => {
     const c = next.categorie ?? category;
@@ -803,8 +792,14 @@ export function ActivityScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Onglet « Toute l'activité » de la Vue d'ensemble (ADR 0283). */}
-      <OverviewHead now={new Date()} current="activity" intro={t.intro} />
+      <div>
+        <Link href="/admin" className="ad-link">
+          <ChevronLeft aria-hidden="true" className="size-4.5" />
+          {fr.admin.sections.home}
+        </Link>
+        <h1 className="ad-title">{t.title}</h1>
+        <p className="mt-1 text-muted-foreground">{t.intro}</p>
+      </div>
       <FilterChips
         label={t.filtersLabel}
         items={ACTIVITY_CATEGORIES.map((key) => ({
@@ -826,6 +821,13 @@ export function ActivityScreen() {
         />
         {page === maxPages && <p className="text-xs text-muted-foreground">{t.limit}</p>}
       </Card>
+      {/* Tous les chiffres de MENAO, pour la direction : l'accueil n'en garde que quatre. */}
+      {figures?.overview && (
+        <section aria-label={t.figures} className="flex flex-col gap-4">
+          <h2 className="text-[1.3125rem]">{t.figures}</h2>
+          <KeyFigures overview={figures.overview} newArtisans={figures.newArtisans} />
+        </section>
+      )}
     </div>
   );
 }
@@ -855,12 +857,6 @@ export function JournalScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-          {t.title}
-        </h1>
-        <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
-      </div>
       <SearchForm
         action={JOURNAL_PATH}
         label={t.searchLabel}

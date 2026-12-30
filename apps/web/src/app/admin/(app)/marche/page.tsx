@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { fr } from "@/i18n/fr";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 export const metadata: Metadata = { title: `${fr.admin.market.title} — ${fr.admin.title}` };
@@ -11,6 +11,6 @@ export const metadata: Metadata = { title: `${fr.admin.market.title} — ${fr.ad
  * Affiché par le navigateur (ADR 0419) : la page vérifie l'accès et envoie la vue au cache.
  */
 export default async function AdminMarketPage({ searchParams }: PageProps<"/admin/marche">) {
-  const space = await requireAdmin();
+  const space = await requireView("croissance");
   return <AdminSeed space={space} kind="marche" searchParams={await searchParams} />;
 }

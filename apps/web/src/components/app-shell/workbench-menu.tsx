@@ -69,9 +69,7 @@ export function WorkbenchMenu({
   onToggle: () => void;
 }) {
   const pathname = usePathname();
-  const items = navFor(space, account?.role, account?.teamPosition).flatMap(
-    (section) => section.items,
-  );
+  const items = navFor(space, account?.teamPosition).flatMap((section) => section.items);
   return (
     <div className="wk-menu" data-collapsed={collapsed || undefined}>
       <div className="wk-head">
@@ -140,7 +138,8 @@ export function WorkbenchMenu({
   );
 }
 
-type SignState = { ok: boolean; label: string };
+/** `ok` absent : une précision sous le nom, sans voyant. */
+type SignState = { ok?: boolean; label: string };
 
 /** Ce que la plaque dit de la fiche publique ; rien pour un membre de l'équipe (ADR 0241). */
 function stateOf(visibility: Visibility | null): SignState | null {
@@ -176,8 +175,8 @@ export function CompanySign({
   );
 }
 
-/** Plaque émaillée au nom de l'entreprise ; menu replié, ses initiales. */
-function Sign({
+/** Plaque émaillée au nom de l'entreprise (ou de l'équipe MENAO) ; menu replié, ses initiales. */
+export function Sign({
   name,
   state,
   href,
@@ -188,7 +187,9 @@ function Sign({
   href: string | null;
   collapsed: boolean;
 }) {
-  const dot = state && <i aria-hidden="true" className="wk-dot" data-ok={state.ok || undefined} />;
+  const dot = state?.ok !== undefined && (
+    <i aria-hidden="true" className="wk-dot" data-ok={state.ok || undefined} />
+  );
   const said = [name, state?.label].filter(Boolean).join(", ");
   const content = collapsed ? (
     <>

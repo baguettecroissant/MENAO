@@ -48,10 +48,10 @@ select is(
    where type = 'equipe_dossier_a_verifier' and user_id = 'c1300000-0000-4000-8000-000000000001'
      and data ->> 'artisan_id' = 'c1400000-0000-4000-8000-000000000001'),
   'ALERTE EXEMPLE', 'dossier à vérifier : admin prévenu');
-select is_empty(
+select isnt_empty(
   $$ select 1 from public.notifications
      where type = 'equipe_dossier_a_verifier' and user_id = 'c1300000-0000-4000-8000-000000000002' $$,
-  'dossier à vérifier : pas le support');
+  'dossier à vérifier : la relation clients, qui décide des dossiers (ADR 0640)');
 -- Une autre modification du dossier en vérification ne relance pas l'alerte.
 update public.artisans set presentation = 'Peintre.' where id = 'c1400000-0000-4000-8000-000000000001';
 select is(

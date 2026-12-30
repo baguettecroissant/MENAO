@@ -1,5 +1,5 @@
 import { commissionsCsv } from "@menao/core";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { commissionsForExport } from "@/lib/admin/partners";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   const status = STATUSES.find((s) => s === statusParam) ?? null;
   const partnerParam = url.searchParams.get("partenaire");
   const partnerId = partnerParam && UUID.test(partnerParam) ? partnerParam : null;
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireView("commerciaux", "argent");
   const rows = await commissionsForExport(supabase, { status, partnerId });
   const csv = commissionsCsv(
     rows.map((r) => ({

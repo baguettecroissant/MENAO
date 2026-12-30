@@ -1,9 +1,9 @@
 "use client";
 
+import type { MenaoRole } from "@menao/core";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
-import { AdminSectionHeader } from "@/components/admin/admin-tabs";
 import { CommercialBonusSettingsForm } from "@/components/admin/commercial-forms";
 import { DefaultLeadTargetForm } from "@/components/admin/lead-target-forms";
 import { SummaryTile, SummaryTiles } from "@/components/admin/money";
@@ -21,6 +21,7 @@ import {
 } from "@/components/admin/settings";
 import { StaffInviteForm } from "@/components/admin/staff-invite-form";
 import { StaffTeam } from "@/components/admin/staff-team";
+import { TeamRightsTable } from "@/components/admin/team-rights";
 import { TestCodes } from "@/components/admin/test-codes";
 import { LaunchSettingsForm } from "@/components/launch/figures-forms";
 import { PageLoading } from "@/components/page-loading";
@@ -50,7 +51,6 @@ export function SettingsScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <AdminSectionHeader set="settings" current="settings" intro={t.intro} />
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <div className="lg:w-56 lg:shrink-0 lg:self-stretch">
           <SettingsNav />
@@ -159,18 +159,13 @@ export function StaffScreen() {
   const erreur = query.get("erreur");
   const { members } = data;
   const admins = members.filter((m) => m.role === "admin").length;
-  const verifiers = members.filter((m) => m.role === "verification").length;
+  const firstNames: Partial<Record<MenaoRole, string[]>> = {};
+  for (const m of members) (firstNames[m.role] ??= []).push(m.prenom || m.email || "");
   const withMfa = members.filter((m) => m.double_auth).length;
   const pending = members.filter((m) => !m.derniere_connexion).length;
 
   return (
     <div className="flex flex-col gap-6">
-      <AdminSectionHeader
-        set="settings"
-        current="team"
-        intro={t.intro}
-        counts={{ team: members.length }}
-      />
       {fait === "acces" && <Alert tone="success">{tt.roleChanged}</Alert>}
       {fait === "retrait" && <Alert tone="success">{tt.removed}</Alert>}
       {(erreur || data.error) && <Alert tone="error">{fr.errors.generic}</Alert>}
@@ -178,7 +173,7 @@ export function StaffScreen() {
         <SummaryTile
           label={tt.members}
           value={String(members.length)}
-          hint={tt.membersHint(admins, members.length - admins - verifiers, verifiers)}
+          hint={tt.membersHint(admins)}
         />
         <SummaryTile
           label={tt.mfa}
@@ -188,20 +183,10 @@ export function StaffScreen() {
         />
         <SummaryTile label={tt.pending} value={String(pending)} hint={tt.pendingHint(pending)} />
       </SummaryTiles>
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid grid-cols-1 items-start gap-6 min-[1700px]:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex min-w-0 flex-col gap-5">
           <StaffTeam members={members} me={data.me} />
-          <Card className="flex flex-col gap-3">
-            <CardTitle title={tt.rolesTitle} />
-            <dl className="flex flex-col gap-2.5 text-sm">
-              {(["admin", "support", "verification"] as const).map((role) => (
-                <div key={role} className="flex gap-3">
-                  <dt className="w-24 shrink-0 font-semibold">{invite.roles[role]}</dt>
-                  <dd className="text-label">{tt.roles[role]}</dd>
-                </div>
-              ))}
-            </dl>
-          </Card>
+          <TeamRightsTable rights={data.rights} members={firstNames} />
         </div>
         <Card id="inviter" className="flex scroll-mt-24 flex-col gap-4">
           <CardTitle title={invite.title} description={invite.lead} />
@@ -348,12 +333,6 @@ export function ReferencesScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-          {r.title}
-        </h1>
-        <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{r.intro}</p>
-      </div>
       {/* Paramètre de la plateforme rangé dans les Réglages (ADR 0284) : résumé et lien. */}
       <SettingsLink
         section="plateforme"

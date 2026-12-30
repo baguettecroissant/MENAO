@@ -2,7 +2,9 @@ import { lazy } from "react";
 import { fr } from "@/i18n/fr";
 import type { AdminScreenDef } from "./types";
 
-const home = () => import("./screens/suivi-accueil");
+const home = () => import("./screens/accueil");
+const tasks = () => import("./screens/a-traiter");
+const search = () => import("./screens/recherche");
 const tickets = () => import("./screens/suivi-tickets");
 const requests = () => import("./screens/suivi-demandes");
 const chantiers = () => import("./screens/suivi-chantiers");
@@ -20,10 +22,17 @@ export const suiviScreens: readonly AdminScreenDef[] = [
   // Rubriques du menu : lues à l'ouverture.
   {
     path: "/admin",
-    title: titled(fr.admin.overview.title),
+    title: titled(fr.admin.sections.home),
     Screen: lazy(() => home().then((m) => ({ default: m.AdminHomeScreen }))),
     load: home,
     view: "accueil",
+  },
+  {
+    path: "/admin/a-traiter",
+    title: titled(fr.admin.sections.tasks),
+    Screen: lazy(() => tasks().then((m) => ({ default: m.TasksScreen }))),
+    load: tasks,
+    view: "a-traiter",
   },
   {
     path: "/admin/tickets",
@@ -65,8 +74,8 @@ export const suiviScreens: readonly AdminScreenDef[] = [
   {
     path: "/admin/recherche",
     title: titled(fr.admin.search.title),
-    Screen: lazy(() => home().then((m) => ({ default: m.AdminSearchScreen }))),
-    load: home,
+    Screen: lazy(() => search().then((m) => ({ default: m.AdminSearchScreen }))),
+    load: search,
     view: "recherche",
     onSight: true,
   },

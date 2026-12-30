@@ -15,7 +15,6 @@ import {
   SearchForm,
   listHref,
 } from "@/components/admin/list-controls";
-import { ReadOnlyBanner } from "@/components/admin/read-only";
 import { PageLoading } from "@/components/page-loading";
 import { MoneyFigures } from "@/components/pro/money-figures";
 import { Card, StatusBadge } from "@/components/ui";
@@ -57,12 +56,6 @@ export function RequestsScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-          {r.title}
-        </h1>
-        <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{r.intro}</p>
-      </div>
       {/* Refonte « Nette » (ADR 0259) : les nombres des filtres en chiffres clés. */}
       <MoneyFigures
         label={r.filtersLabel}
@@ -227,8 +220,6 @@ export function RequestScreen({ params }: ScreenProps) {
           ].join(" · ")}
         </p>
       </div>
-      {/* Support : consultation sans action (ADR 0286). */}
-      {data.readOnly && <ReadOnlyBanner />}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex flex-col gap-6">

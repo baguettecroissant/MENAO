@@ -74,10 +74,10 @@ select results_eq(
   $$ select count(*)::int from public.subscription_term_acceptances $$, array[0],
   'un particulier ne voit aucune acceptation');
 
-select pg_temp.connecter('17801780-0000-4000-8000-000000000004', 'support');
+select pg_temp.connecter('17801780-0000-4000-8000-000000000004', 'marketing', 'aal2');
 select results_eq(
   $$ select count(*)::int from public.subscription_term_acceptances $$, array[0],
-  'le support ne voit pas les acceptations');
+  'le marketing ne voit pas les acceptations');
 
 select pg_temp.connecter('17801780-0000-4000-8000-000000000005', 'admin', 'aal2');
 select results_eq(

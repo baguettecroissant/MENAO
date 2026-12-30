@@ -149,12 +149,15 @@ set local role anon;
 select throws_ok($$ select * from public.menao_invoices_out $$, '42501', null, 'anonyme : refusé');
 reset role;
 
-select pg_temp.connecter('e2532000-0000-4000-8000-000000000002', 'support');
+select pg_temp.connecter('e2532000-0000-4000-8000-000000000002', 'comptabilite', 'aal2');
 set local role authenticated;
-select is((select count(*)::int from public.menao_invoices_out), 2, 'le support lit les factures envoyées');
+select is((select count(*)::int from public.menao_invoices_out), 2, 'la comptabilité lit les factures envoyées');
 select is((select count(*)::int from public.menao_invoices_in), 1, 'et les factures reçues');
+reset role;
+select pg_temp.connecter('e2532000-0000-4000-8000-000000000002', 'marketing', 'aal2');
+set local role authenticated;
 select throws_ok($$ select public.admin_menao_invoice_refuse((select id from public.menao_invoices_in limit 1),
-  'prix', null) $$, '42501', 'acces_refuse', 'refus réservé à l''admin');
+  'prix', null) $$, '42501', 'acces_refuse', 'refus réservé à qui tient l''argent');
 select throws_ok($$ update public.menao_invoices_out set state = 'encaissee' $$, '42501', null, 'aucune écriture directe');
 reset role;
 

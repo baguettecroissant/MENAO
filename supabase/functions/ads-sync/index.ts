@@ -19,6 +19,7 @@ import {
 } from "../../../packages/core/src/ad-sync.ts";
 import { adminClient, json } from "../_shared/artisan.ts";
 import { env } from "../_shared/env.ts";
+import { teamCanAct } from "../_shared/team.ts";
 
 const GRAPH = "https://graph.facebook.com";
 const DEFAULT_VERSION = "v26.0";
@@ -33,17 +34,6 @@ function sameSecret(received: string, expected: string): boolean {
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
   return diff === 0;
-}
-
-/** Niveau d'authentification du jeton (aal1 / aal2), lu sans vérification : le jeton l'a été. */
-function tokenAal(token: string): string | null {
-  try {
-    const part = (token.split(".")[1] ?? "").replace(/-/g, "+").replace(/_/g, "/");
-    const payload = JSON.parse(atob(part.padEnd(Math.ceil(part.length / 4) * 4, "=")));
-    return typeof payload?.aal === "string" ? payload.aal : null;
-  } catch {
-    return null;
-  }
 }
 
 /** Preuve du secret d'application (HMAC-SHA256 du jeton), demandée par certaines applications. */
@@ -108,7 +98,7 @@ Deno.serve(async (req) => {
     if (!token) return json({ status: "forbidden" }, 401);
     const { data: userData } = await admin.auth.getUser(token);
     const caller = userData?.user;
-    if (!caller || caller.app_metadata?.role !== "admin" || tokenAal(token) !== "aal2") {
+    if (!caller || !(await teamCanAct(admin, caller, token, "croissance"))) {
       return json({ status: "forbidden" }, 403);
     }
     const { data: allowed } = await admin.rpc("consume_rate_limit", {

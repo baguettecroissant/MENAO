@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TicketConversationView } from "@/components/admin/ticket-conversation-view";
 import { fr } from "@/i18n/fr";
-import { requireStaff } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { getTicketConversation } from "@/lib/admin/tickets";
 
 const c = fr.admin.tickets.conversation;
@@ -20,7 +20,7 @@ export default async function TicketConversationPage({
 }: PageProps<"/admin/tickets/[id]/conversation">) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireView("clients");
   const messages = await getTicketConversation(supabase, id);
   if (!messages) notFound();
 

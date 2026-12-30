@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { fr } from "@/i18n/fr";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 const t = fr.admin.launch;
@@ -20,7 +20,7 @@ export default async function AdminLaunchMemberPage({
 }: PageProps<"/admin/lancement/[id]">) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const space = await requireAdmin();
+  const space = await requireView("croissance");
   return (
     <AdminSeed space={space} kind="lancement-fiche" id={id} searchParams={await searchParams} />
   );

@@ -1,62 +1,12 @@
 "use client";
 
-import { ADMIN_POLES, type AdminPole } from "@menao/core";
 import type { Route } from "next";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { SearchForm } from "@/components/admin/list-controls";
-import { OverviewHead } from "@/components/admin/overview-head";
-import { OverviewScreen } from "@/components/admin/overview-screen";
 import { PageLoading } from "@/components/page-loading";
-import { Alert, Card } from "@/components/ui";
+import { Card } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { useAdminView } from "../use-admin-view";
-
-/**
- * Accueil et recherche globale du back-office, affichés par le navigateur (navigation sans
- * serveur, ADR 0419) : depuis le cache dès le clic, puis avec les données fraîches.
- */
-
-/**
- * Accueil du back-office (F-58, ADR 0045) : vue d'ensemble de toute la plateforme ; `?pole=`
- * filtre la file « À traiter » (ADR 0133), sans relire les données. L'heure affichée est celle de
- * la lecture ; l'actualisation en direct relit la page, qui renvoie la vue au cache.
- */
-export function AdminHomeScreen() {
-  const { data, dataUpdatedAt } = useAdminView("accueil");
-  const raw = useSearchParams().get("pole");
-  if (data === undefined) {
-    // La ville et le titre sont là tout de suite ; la file et les chiffres arrivent avec les données.
-    return (
-      <PageLoading
-        inMain
-        cover={
-          <OverviewHead
-            now={new Date()}
-            current="summary"
-            intro={fr.admin.overview.intro}
-            aside={<span className="block h-5" />}
-          />
-        }
-      />
-    );
-  }
-  const pole = (ADMIN_POLES as readonly string[]).includes(String(raw)) ? (raw as AdminPole) : null;
-  if (!data.overview) return <Alert tone="error">{fr.errors.generic}</Alert>;
-  return (
-    <OverviewScreen
-      overview={data.overview}
-      activity={data.activity}
-      todo={data.todo}
-      newArtisans={data.newArtisans}
-      leadAlerts={data.leadAlerts}
-      paceAlerts={data.paceAlerts}
-      tower={data.tower}
-      now={new Date(dataUpdatedAt)}
-      pole={pole}
-    />
-  );
-}
 
 const s = fr.admin.search;
 const SEARCH_PATH = "/admin/recherche";
@@ -115,9 +65,7 @@ export function AdminSearchScreen() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-          {s.title}
-        </h1>
+        <h1 className="ad-title">{s.title}</h1>
         <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{s.intro}</p>
       </div>
       <SearchForm action={SEARCH_PATH} label={s.refine} placeholder={s.placeholder} query={query} />

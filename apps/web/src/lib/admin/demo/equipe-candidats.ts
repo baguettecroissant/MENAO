@@ -385,6 +385,10 @@ export function demoCandidate(id: string | undefined): DemoCandidate | null {
   return n === null ? null : (demoCandidates().find((c) => c.n === n) ?? null);
 }
 
+/** Candidatures qui attendent l'équipe, pour « À traiter » (mêmes étapes que `team_tasks`). */
+export const demoCandidateTasks = () =>
+  demoCandidates().filter((c) => ["nouveau", "a_appeler", "entretien"].includes(c.stage));
+
 /** Vues de démonstration des candidats conseillers (liste, fiche, test de vente, réunions). */
 export const candidatsDemo: AdminDemoViews = {
   candidats: ({ search }) => {

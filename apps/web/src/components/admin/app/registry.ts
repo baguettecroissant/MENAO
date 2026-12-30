@@ -1,4 +1,4 @@
-import { canOpen, type AdminAccess } from "@/lib/admin/views/access";
+import { teamAllows, type TeamAccess, type TeamNeed } from "@menao/core";
 import { adminViewSpec } from "@/lib/admin/views/specs";
 import { argentScreens } from "./registry-argent";
 import { artisansScreens } from "./registry-artisans";
@@ -20,9 +20,9 @@ export const ADMIN_SCREENS: readonly AdminScreenDef[] = [
   ...pilotageScreens,
 ];
 
-const accessOf = (screen: AdminScreenDef): AdminAccess =>
-  screen.view ? adminViewSpec(screen.view).access : (screen.access ?? "admin");
+const accessOf = (screen: AdminScreenDef): TeamNeed =>
+  screen.view ? adminViewSpec(screen.view).access : (screen.access ?? "direction");
 
-/** Écrans ouverts à un rôle ; les autres adresses gardent la page du serveur (et sa garde). */
-export const adminScreensFor = (role: string) =>
-  ADMIN_SCREENS.filter((screen) => canOpen(accessOf(screen), role));
+/** Écrans ouverts par des droits ; les autres adresses gardent la page du serveur (et sa garde). */
+export const adminScreensFor = (access: TeamAccess) =>
+  ADMIN_SCREENS.filter((screen) => teamAllows(access, accessOf(screen)));

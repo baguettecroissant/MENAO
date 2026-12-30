@@ -1,5 +1,6 @@
 "use client";
 
+import { TEAM_JOBS } from "@menao/core";
 import { useActionState } from "react";
 import { Alert, Button, Field, SelectField } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -57,13 +58,13 @@ export function StaffInviteForm() {
         label={f.role}
         name="role"
         hint={f.roleHint}
-        defaultValue={v?.role || "admin"}
+        defaultValue={v?.role || "support"}
         errors={errors.role}
         required
       >
-        {Object.entries(t.roles).map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
+        {TEAM_JOBS.map((role) => (
+          <option key={role} value={role}>
+            {fr.admin.team.jobs[role]}
           </option>
         ))}
       </SelectField>

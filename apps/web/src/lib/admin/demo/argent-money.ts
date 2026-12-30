@@ -1,3 +1,4 @@
+import { ALL_TEAM_RIGHTS } from "@menao/core";
 import { parsePage } from "../follow-up";
 import {
   PAYMENT_FILTERS,
@@ -25,9 +26,11 @@ import { demoArtisans, demoAt, seeded, type DemoArtisan } from "./world";
 
 const DAY_MINUTES = 24 * 60;
 
+const DIRECTION = { role: "admin", rights: ALL_TEAM_RIGHTS } as const;
+
 /** Notifications de service en échec : le compte de l'écran « Notifications » de démonstration. */
 const webhookFailures = () =>
-  suiviTechniqueDemo["technique-notifications"]?.({ search: {} }).counts.echecs ?? 0;
+  suiviTechniqueDemo["technique-notifications"]?.({ search: {} }, DIRECTION).counts.echecs ?? 0;
 
 // ---------------------------------------------------------------------------
 // Paiements des chantiers

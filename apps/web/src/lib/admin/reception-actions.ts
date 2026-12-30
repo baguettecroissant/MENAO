@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { checkbox, text, type FormState } from "@/lib/auth/form";
-import { requireAdmin } from "./guard";
+import { requireAct } from "./guard";
 import { getReception } from "./reception";
 
 const t = fr.admin.tickets.reception;
@@ -24,7 +24,7 @@ type Saved = {
 
 /** La base enregistre tout le réglage en une fois : ce qui ne change pas est repris tel quel. */
 async function save(change: (current: Saved) => Saved): Promise<FormState> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("reglages");
   const reception = await getReception(supabase);
   if (!reception) return { error: fr.errors.generic };
   const next = change(reception.settings);

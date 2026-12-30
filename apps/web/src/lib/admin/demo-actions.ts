@@ -1,6 +1,6 @@
 "use server";
 
-import { roleFromAppMetadata } from "@menao/core";
+import { isTeam, roleFromAppMetadata } from "@menao/core";
 import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
@@ -9,17 +9,17 @@ import { createClient } from "@/lib/supabase/server";
 import { ADMIN_DEMO_COOKIE } from "./demo";
 
 /**
- * Active ou coupe le mode démonstration (ADR 0423), pour ce navigateur seulement. Réservé aux
- * admins en double authentification. N'écrit rien en base : un simple cookie de 12 heures.
+ * Active ou coupe le mode démonstration (ADR 0423), pour ce navigateur seulement. Ouvert à
+ * toute l'équipe en double authentification. N'écrit rien en base : un simple cookie de 12 heures.
  */
 export async function setAdminDemo(formData: FormData): Promise<void> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  const admin =
+  const member =
     data !== null &&
-    roleFromAppMetadata(data.claims.app_metadata) === "admin" &&
+    isTeam(roleFromAppMetadata(data.claims.app_metadata)) &&
     (data.claims as { aal?: string }).aal === "aal2";
-  if (!admin) redirect("/admin");
+  if (!member) redirect("/admin");
 
   const jar = await cookies();
   if (formData.get("demo") === "on") {

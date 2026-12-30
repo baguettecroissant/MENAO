@@ -25,15 +25,15 @@ test("partenaires : création, liens sans traceur, demande attribuée, réglages
 
   await admin
     .getByRole("navigation", { name: "Navigation du back-office" })
-    .getByRole("link", { name: "Apporteurs" })
+    .getByRole("link", { name: "Commerciaux" })
     .click();
-  // Rubrique « Apporteurs » (ADR 0283) : onglet « Partenaires ».
+  // Rubrique « Commerciaux » (F-479, ADR 0640) : onglet « Partenaires ».
   await admin
-    .getByRole("navigation", { name: "Apporteurs" })
+    .getByRole("navigation", { name: "Onglets : Commerciaux" })
     .getByRole("link", { name: "Partenaires" })
     .click();
   await expect(admin).toHaveURL(/\/admin\/partenaires$/);
-  await expect(admin.getByRole("heading", { name: "Apporteurs", level: 1 })).toBeVisible();
+  await expect(admin.getByRole("heading", { name: "Commerciaux", level: 1 })).toBeVisible();
 
   // Réglages du programme : montants par défaut décidés par les fondateurs (règle 15), rangés
   // dans les Réglages du back-office (ADR 0284) ; l'onglet Partenaires en garde le résumé.

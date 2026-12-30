@@ -273,13 +273,7 @@ export function CallsScreen() {
   if (data === undefined) return <PageLoading inMain />;
   const { list } = data;
   const header = (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-          {t.title}
-        </h1>
-        <p className="text-sm text-muted-foreground">{t.lead}</p>
-      </div>
+    <div className="flex justify-end">
       <Alerts />
     </div>
   );

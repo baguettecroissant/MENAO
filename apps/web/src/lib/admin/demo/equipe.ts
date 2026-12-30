@@ -6,6 +6,7 @@ import {
   daysBetween,
   formatZoneCodes,
   pilotPeriod,
+  sectorOfZone,
 } from "@menao/core";
 import { env } from "@/env";
 import { monthParam } from "../commercial-statements";
@@ -30,6 +31,22 @@ import { demoAt, demoDay, demoId, demoToday } from "./world";
  * fiche, carte, pilotage) et candidats conseillers. L'équipe fictive, ses inscriptions, ses primes
  * et ses relevés sont dans `equipe-monde.ts`, les candidats dans `equipe-candidats.ts`.
  */
+
+/** Relevés d'un mois, partagés avec « À verser » : l'IBAN n'est jamais connu, seule sa présence. */
+export const demoStatementRows = (month: string, today: string) =>
+  demoStatements(month, today).map((r) => ({
+    id: r.id,
+    commercial: r.commercial,
+    period_end: r.period_end,
+    total_cents: r.total_cents,
+    invoice_id: r.invoice_id,
+    invoice_mode: r.invoice_mode,
+    invoice_number: r.invoice_number,
+    total_ttc_cents: r.total_ttc_cents,
+    paid_at: r.paid_at,
+    payout_reference: r.payout_reference,
+    has_iban: r.has_iban,
+  }));
 
 /** Code proposé à un candidat retenu, comme la vraie lecture : prénom sans accents, puis « -06 ». */
 function suggestedCode(firstName: string): string {
@@ -252,19 +269,7 @@ export const equipeDemo: AdminDemoViews = {
         ended: false,
       },
       // Relevés du mois : seule la présence de l'IBAN est connue, jamais l'IBAN.
-      statements: demoStatements(month, today).map((r) => ({
-        id: r.id,
-        commercial: r.commercial,
-        period_end: r.period_end,
-        total_cents: r.total_cents,
-        invoice_id: r.invoice_id,
-        invoice_mode: r.invoice_mode,
-        invoice_number: r.invoice_number,
-        total_ttc_cents: r.total_ttc_cents,
-        paid_at: r.paid_at,
-        payout_reference: r.payout_reference,
-        has_iban: r.has_iban,
-      })),
+      statements: demoStatementRows(month, today),
       alertSettings: { bloque_jours: 3, fin_essai_jours: 7, lien_jours: 2 },
       coach: {
         settings: { voice_minutes_day: 10, phone_searches_day: 10, monthly_budget_cents: 15_000 },
@@ -297,6 +302,10 @@ export const equipeDemo: AdminDemoViews = {
           to_pay_cents: bonuses
             .filter((b) => b.advisor === a.n && b.status === "validee")
             .reduce((sum, b) => sum + (b.amount_cents ?? 0), 0),
+          sector: sectorOfZone(a.zone)?.name ?? null,
+          month_validated: mine.filter(
+            (s) => s.status === "valide" && s.validatedOn?.slice(0, 7) === today.slice(0, 7),
+          ).length,
         };
       }),
       // Barème annoncé (110 € à la validation, puis 30, 100 ou 200 € selon la formule).

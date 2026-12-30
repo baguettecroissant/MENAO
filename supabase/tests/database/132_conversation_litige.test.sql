@@ -75,7 +75,7 @@ select is((select count(*)::int from public.audit_logs where action = 'conversat
 
 -- ---------- Support : litige ----------
 set local role authenticated;
-select pg_temp.connecter('e3230000-0000-4000-8000-000000000001', 'support');
+select pg_temp.connecter('e3230000-0000-4000-8000-000000000001', 'support', 'aal2');
 select results_eq(
   format('select author_side, author_name, body, reported from public.admin_ticket_conversation(%L)',
     current_setting('test.ticket_litige')),
@@ -103,7 +103,7 @@ select results_eq(
 
 -- ---------- Message signalé, puis masqué : contenu et motif visibles par l'équipe ----------
 set local role authenticated;
-select pg_temp.connecter('e3230000-0000-4000-8000-000000000001', 'support');
+select pg_temp.connecter('e3230000-0000-4000-8000-000000000001', 'support', 'aal2');
 select public.admin_moderate_message(current_setting('test.message_artisan')::uuid, true,
   'Propos contraires aux conditions d''utilisation');
 select results_eq(

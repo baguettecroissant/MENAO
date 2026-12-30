@@ -1,5 +1,6 @@
 "use client";
 
+import { COMMERCIAL_MONTHLY_TARGET, monthProgress, parisToday } from "@menao/core";
 import type { Route } from "next";
 import { ClipboardList, Eye } from "lucide-react";
 import Link from "next/link";
@@ -18,8 +19,10 @@ import {
   ChallengeAdminCard,
   HotContactsAdminCard,
 } from "@/components/admin/commercial-team-cards";
+import { Face } from "@/components/admin/face";
 import { ProspectImport } from "@/components/admin/prospect-import";
 import { SettingsLink, settingEuros } from "@/components/admin/settings";
+import { useTeamAccess } from "@/components/admin/team-access";
 import { PageLoading } from "@/components/page-loading";
 import { Alert, Card, CardTitle, StatusBadge, TextLink, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -40,6 +43,7 @@ const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR
 
 export function CommercialsScreen() {
   const { data: v, isPlaceholderData } = useAdminView("commerciaux");
+  const { sees } = useTeamAccess();
   if (v === undefined) return <PageLoading inMain />;
   const { settings, summary } = v;
   const c = t.columns;
@@ -49,9 +53,6 @@ export function CommercialsScreen() {
     <div className="flex flex-col gap-6" aria-busy={isPlaceholderData || undefined}>
       {/* Apporteurs (ADR 0283) : commerciaux, partenaires et parrainages en onglets. */}
       <AdminSectionHeader
-        set="contributors"
-        current="commercials"
-        intro={fr.admin.tabs.contributors.intro}
         lead={t.intro}
         aside={
           // Routes qui posent le cookie de la démo : navigation complète, dans un nouvel onglet.
@@ -78,17 +79,17 @@ export function CommercialsScreen() {
         }
       />
       {v.amountsNotSet && <Alert tone="info">{tr.settings.notSet}</Alert>}
+      <AdvisorCards rows={v.commercials} />
       {v.onboarding && <CommercialOnboardingCard rows={v.onboarding} />}
       {v.hot && <HotContactsAdminCard data={v.hot} />}
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
         <AnnouncementAdminCard recent={v.announcements} />
         <ChallengeAdminCard current={v.challenge} />
       </div>
-      {v.statements && <CommercialStatementsCard month={v.month} rows={v.statements} />}
-      {v.alertSettings && <CommercialAlertSettingsCard settings={v.alertSettings} />}
-      {v.coach && <CommercialCoachCard data={v.coach} />}
-      <CommercialDemoAccountCard />
-      {v.demo && <CommercialDemoCard url={v.demo.url} enabled={v.demo.enabled} />}
+      {/* Relevés : dans Argent, « À verser » ; ici pour qui n'a pas cette rubrique. */}
+      {v.statements && !sees("argent") && (
+        <CommercialStatementsCard month={v.month} rows={v.statements} />
+      )}
 
       <Card className="flex flex-col gap-4 overflow-x-auto">
         <CardTitle
@@ -230,6 +231,68 @@ export function CommercialsScreen() {
         )}
         <ProspectImport />
       </Card>
+
+      {v.alertSettings && <CommercialAlertSettingsCard settings={v.alertSettings} />}
+      {v.coach && <CommercialCoachCard data={v.coach} />}
+      <CommercialDemoAccountCard />
+      {v.demo && <CommercialDemoCard url={v.demo.url} enabled={v.demo.enabled} />}
+    </div>
+  );
+}
+
+type AdvisorRow = NonNullable<
+  ReturnType<typeof useAdminView<"commerciaux">>["data"]
+>["commercials"][number];
+
+/** Chaque conseiller en une carte : son mois sur l'objectif, sa fiche, un point s'il peine. */
+function AdvisorCards({ rows }: { rows: AdvisorRow[] }) {
+  const today = parisToday();
+  const active = rows.filter((m) => m.status === "actif");
+  if (active.length === 0) return null;
+  return (
+    <div className="ad-cards">
+      {active.map((m) => {
+        const { ratio, needsHelp } = monthProgress(
+          m.month_validated,
+          COMMERCIAL_MONTHLY_TARGET,
+          today,
+        );
+        return (
+          <section key={m.id} className="ad-card ad-advisor">
+            <header>
+              <Face name={m.nom} size="m" />
+              <div>
+                <h2>{m.nom}</h2>
+                <p>{m.sector ?? t.noSector}</p>
+              </div>
+            </header>
+            <p className="ad-number">
+              {count(m.month_validated)}{" "}
+              <small>{t.ofTarget(COMMERCIAL_MONTHLY_TARGET, m.month_validated)}</small>
+            </p>
+            <span className="ad-gauge">
+              <i data-low={needsHelp ? "" : undefined} style={{ width: `${ratio * 100}%` }} />
+            </span>
+            <div className="flex flex-wrap gap-2 pt-2">
+              <Link
+                href={`/admin/commerciaux/${m.id}` as Route}
+                aria-label={tr.open(m.nom)}
+                className={buttonClasses({ variant: "secondary", size: "sm", block: false })}
+              >
+                {t.card}
+              </Link>
+              {needsHelp && (
+                <a
+                  href={`mailto:${m.email}?subject=${encodeURIComponent(t.meetingSubject)}`}
+                  className={buttonClasses({ size: "sm", block: false })}
+                >
+                  {t.meeting}
+                </a>
+              )}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }

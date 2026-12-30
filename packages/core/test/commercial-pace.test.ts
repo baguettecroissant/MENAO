@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  monthProgress,
   PACE_DEFAULTS,
   paceAverage,
   paceNeededPerWeek,
@@ -202,5 +203,14 @@ describe("rythme récent de l'équipe", () => {
     ];
     expect(paceRecentRate(weeks, "2027-02-18")).toBe(40.3);
     expect(paceRecentRate([{ semaine: "2027-02-15", valides: 4 }], "2027-02-18")).toBeNull();
+  });
+});
+
+describe("monthProgress", () => {
+  it("compare au temps écoulé, jamais la première semaine", () => {
+    expect(monthProgress(0, 30, "2027-01-07")).toEqual({ ratio: 0, needsHelp: false });
+    expect(monthProgress(6, 30, "2027-01-15")).toEqual({ ratio: 0.2, needsHelp: true });
+    expect(monthProgress(8, 30, "2027-01-15").needsHelp).toBe(false);
+    expect(monthProgress(40, 30, "2027-01-31")).toEqual({ ratio: 1, needsHelp: false });
   });
 });

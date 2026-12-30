@@ -34,10 +34,14 @@ test("lancement : vue d'équipe, import du plan, tableau d'un membre, chiffres e
 
   await page
     .getByRole("navigation", { name: "Navigation du back-office" })
+    .getByRole("link", { name: "Croissance" })
+    .click();
+  await page
+    .getByRole("navigation", { name: "Onglets : Croissance" })
     .getByRole("link", { name: "Lancement" })
     .click();
   await expect(page).toHaveURL(/\/admin\/lancement$/);
-  await expect(page.getByRole("heading", { name: "Lancement", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Croissance", level: 1 })).toBeVisible();
 
   // Membres du seed ; l'objectif interne ne figure que dans le back-office.
   for (const name of ["Rémi Commercial", "Léa Commerciale", "Les associés"]) {

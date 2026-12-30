@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { fr } from "@/i18n/fr";
-import { requireStaff } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 export const metadata: Metadata = {
@@ -12,6 +12,6 @@ export const metadata: Metadata = {
  * par le navigateur (ADR 0419) : la page vérifie l'accès et envoie la vue au cache.
  */
 export default async function AdminChantiersPage({ searchParams }: PageProps<"/admin/chantiers">) {
-  const space = await requireStaff();
+  const space = await requireView("clients");
   return <AdminSeed space={space} kind="chantiers" searchParams={await searchParams} />;
 }

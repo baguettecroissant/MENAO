@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
-import { requireAdmin } from "./guard";
+import { requireAct } from "./guard";
 
 const t = fr.admin.launch.pace;
 const PATH = "/admin/lancement/rythme";
@@ -55,7 +55,7 @@ export async function savePaceSettings(_prev: FormState, formData: FormData): Pr
     };
   }
   const r = parsed.data;
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   // Champ vide : paramètre absent, donc nul en base.
   const { error } = await supabase.rpc("admin_save_pace_settings", {
     p_objectif_valides: r.objectif_valides ?? undefined,
@@ -89,7 +89,7 @@ export async function saveCommercialPace(_prev: FormState, formData: FormData): 
     };
   }
   const r = parsed.data;
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAct("commerciaux");
   const { error } = await supabase.rpc("admin_set_commercial_pace", {
     p_commercial: r.commercial_id,
     p_rythme_semaine: r.rythme_semaine ?? undefined,

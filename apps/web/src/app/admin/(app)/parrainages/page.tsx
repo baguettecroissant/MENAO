@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { fr } from "@/i18n/fr";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 export const metadata: Metadata = { title: `${fr.admin.referrals.title} — ${fr.admin.title}` };
@@ -14,6 +14,6 @@ export const metadata: Metadata = { title: `${fr.admin.referrals.title} — ${fr
 export default async function AdminReferralsPage({
   searchParams,
 }: PageProps<"/admin/parrainages">) {
-  const space = await requireAdmin();
+  const space = await requireView("commerciaux");
   return <AdminSeed space={space} kind="parrainages" searchParams={await searchParams} />;
 }

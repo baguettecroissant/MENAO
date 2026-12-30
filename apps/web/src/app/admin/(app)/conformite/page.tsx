@@ -1,4 +1,4 @@
-import { requireVerifier } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 /**
@@ -8,6 +8,6 @@ import { AdminSeed } from "@/lib/admin/views/seed";
  * cache.
  */
 export default async function ComplianceRenewalsPage() {
-  const space = await requireVerifier();
+  const space = await requireView("artisans");
   return <AdminSeed space={space} kind="conformite" />;
 }

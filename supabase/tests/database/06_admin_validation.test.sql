@@ -42,11 +42,11 @@ select throws_ok(
 select is_empty('select 1 from public.audit_logs', 'admin sans double authentification : journal d''audit invisible');
 reset role;
 
-select pg_temp.connecter('e5e5e5e5-0000-4000-8000-000000000005', 'support', 'aal2');
+select pg_temp.connecter('e5e5e5e5-0000-4000-8000-000000000005', 'responsable_commercial', 'aal2');
 set local role authenticated;
 select throws_ok(
   $$ select public.admin_review_document(gen_random_uuid(), 'valide') $$, '42501', null,
-  'support : pas de décision sur les documents');
+  'responsable commercial : pas de décision sur les documents');
 reset role;
 
 select pg_temp.connecter('e1e1e1e1-0000-4000-8000-000000000001', 'artisan_en_attente');

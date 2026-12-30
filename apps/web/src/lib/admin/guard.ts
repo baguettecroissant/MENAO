@@ -1,35 +1,57 @@
 import "server-only";
-import { homePathForRole, roleFromAppMetadata } from "@menao/core";
+import {
+  ALL_TEAM_RIGHTS,
+  homePathForRole,
+  isTeam,
+  roleFromAppMetadata,
+  teamAllows,
+  teamRightsFrom,
+  type MenaoRole,
+  type TeamAccess,
+  type TeamNeed,
+  type TeamRightKey,
+  type TeamRights,
+} from "@menao/core";
 import type { Route } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { adminDemoActive } from "./demo";
 
-/** Les trois accès du back-office (ADR 0286). */
-export type TeamRole = "admin" | "support" | "verification";
-export const TEAM_ROLES: readonly TeamRole[] = ["admin", "support", "verification"];
+/**
+ * Droits en vigueur d'un membre de l'équipe (ADR 0640), lus une fois par requête. Sans double
+ * authentification, la base ne répond rien : aucun droit. La direction a tout, sans lecture.
+ */
+const readRights = cache(async (role: MenaoRole): Promise<TeamRights> => {
+  if (role === "admin") return ALL_TEAM_RIGHTS;
+  const supabase = await createClient();
+  const { data } = await supabase.from("team_rights").select("key, level").eq("role", role);
+  return teamRightsFrom(role, data ?? []);
+});
 
-const isTeamRole = (role: string): role is TeamRole =>
-  (TEAM_ROLES as readonly string[]).includes(role);
+export async function teamAccess(role: MenaoRole): Promise<TeamAccess> {
+  return { role, rights: await readRights(role) };
+}
 
 /**
- * Accès au back-office selon le rôle (ADR 0049, 0286) : chaque page dit quels accès l'ouvrent ; les
- * autres retrouvent leur rubrique d'accueil. Double authentification exigée pour tous : sans
- * session aal2, renvoi vers l'activation ou la vérification du TOTP.
- * La base applique ses propres règles (app.is_admin, app.is_staff, app.is_verifier) : ces gardes ne
- * sont qu'un confort d'interface.
+ * Accès au back-office selon les droits du rôle (ADR 0049, 0286, 0640) : chaque page et chaque
+ * action dit ce qu'elle demande ; sans ce droit, retour à l'accueil. Double authentification exigée
+ * pour tous : sans session aal2, renvoi vers l'activation ou la vérification du TOTP.
+ * La base applique ses propres règles (`app.can_view`, `app.can_act`) : ces gardes ne sont qu'un
+ * confort d'interface.
  */
 export async function requireTeam({
-  roles = TEAM_ROLES,
+  need = true,
+  level = 1,
   requireMfa = true,
-}: { roles?: readonly TeamRole[]; requireMfa?: boolean } = {}) {
+}: { need?: TeamNeed; level?: 1 | 2; requireMfa?: boolean } = {}) {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data) redirect("/connexion?next=/admin");
 
   const role = roleFromAppMetadata(data.claims.app_metadata);
-  if (!isTeamRole(role)) redirect(homePathForRole(role) as Route);
+  if (!isTeam(role)) redirect(homePathForRole(role) as Route);
 
   const aal = (data.claims as { aal?: string }).aal;
   if (requireMfa && aal !== "aal2") {
@@ -37,47 +59,42 @@ export async function requireTeam({
     const verified = factors?.totp.some((f) => f.status === "verified");
     redirect(verified ? "/admin/mfa/verifier" : "/admin/mfa/activer");
   }
-  if (!roles.includes(role)) redirect(homePathForRole(role) as Route);
-  // Mode démonstration (ADR 0423) : aucun enregistrement n'est accepté. Une action serveur renvoie
-  // sur l'écran d'où elle vient, avec un message. Seulement une fois la double authentification
-  // passée : le cookie de démonstration dure 12 heures et ne doit pas refuser le code d'une
-  // nouvelle connexion (sinon l'admin reste bloqué devant l'écran de vérification).
+  const access = await teamAccess(role);
   const request = await headers();
-  if (
-    role === "admin" &&
-    aal === "aal2" &&
-    request.has("next-action") &&
-    (await adminDemoActive())
-  ) {
-    redirect(demoBlockedPath(request.get("referer")) as Route);
+  if (!teamAllows(access, need, level)) {
+    // Une action refusée ramène sur son écran avec un message ; une page fermée, à l'accueil.
+    const action = request.has("next-action");
+    redirect((action ? backTo(request.get("referer"), "acces", "lecture") : "/admin") as Route);
   }
-  return { supabase, userId: data.claims.sub, aal, role };
+  // Données d'exemple (ADR 0423, 0640) : aucun enregistrement n'est accepté. Une action serveur renvoie
+  // sur l'écran d'où elle vient, avec un message. Seulement une fois la double authentification
+  // passée : le cookie dure 12 heures et ne doit pas refuser le code d'une nouvelle connexion
+  // (sinon on reste bloqué devant l'écran de vérification).
+  if (aal === "aal2" && request.has("next-action") && (await adminDemoActive())) {
+    redirect(backTo(request.get("referer"), "demo", "lecture") as Route);
+  }
+  return { supabase, userId: data.claims.sub, aal, role, rights: access.rights };
 }
 
-/** Écran d'où vient une action refusée en démonstration, avec `?demo=lecture`. */
-function demoBlockedPath(referer: string | null): string {
+/** Écran d'où vient une action refusée, avec la raison (`?demo=lecture`, `?acces=lecture`). */
+function backTo(referer: string | null, key: "demo" | "acces", value: string): string {
+  const home = `/admin?${key}=${value}`;
   try {
     const url = new URL(referer ?? "", "https://menao.fr");
-    if (!url.pathname.startsWith("/admin")) return "/admin?demo=lecture";
+    if (!url.pathname.startsWith("/admin")) return home;
     url.searchParams.delete("fait");
-    url.searchParams.set("demo", "lecture");
+    url.searchParams.set(key, value);
     return `${url.pathname}?${url.searchParams.toString()}`;
   } catch {
-    return "/admin?demo=lecture";
+    return home;
   }
 }
 
-/** Admin et support : boîte de réception, et consultation des demandes, chantiers et comptes. */
-export function requireStaff({ requireMfa = true } = {}) {
-  return requireTeam({ roles: ["admin", "support"], requireMfa });
-}
+/** Lecture : voir au moins une de ces rubriques. */
+export const requireView = (...need: TeamRightKey[]) => requireTeam({ need });
 
-/** Admin et vérification : dossiers artisans et conformité (ADR 0286). */
-export function requireVerifier({ requireMfa = true } = {}) {
-  return requireTeam({ roles: ["admin", "verification"], requireMfa });
-}
+/** Écriture : agir dans au moins une de ces rubriques, ou avoir ce geste. */
+export const requireAct = (...need: TeamRightKey[]) => requireTeam({ need, level: 2 });
 
-/** Pages réservées aux admins : les autres accès retrouvent leur rubrique. */
-export function requireAdmin({ requireMfa = true } = {}) {
-  return requireTeam({ roles: ["admin"], requireMfa });
-}
+/** Direction seule : l'équipe et ses droits. */
+export const requireDirection = () => requireTeam({ need: "direction" });

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { fr } from "@/i18n/fr";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireTeam } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 export const metadata: Metadata = { title: `${fr.admin.overview.title} — ${fr.admin.title}` };
@@ -11,6 +11,6 @@ export const metadata: Metadata = { title: `${fr.admin.overview.title} — ${fr.
  * vérifie l'accès et envoie la vue au cache.
  */
 export default async function AdminOverviewPage() {
-  const space = await requireAdmin();
+  const space = await requireTeam();
   return <AdminSeed space={space} kind="accueil" />;
 }

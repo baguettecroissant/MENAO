@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { fr } from "@/i18n/fr";
-import { requireStaff } from "@/lib/admin/guard";
+import { requireView } from "@/lib/admin/guard";
 import { AdminSeed } from "@/lib/admin/views/seed";
 
 export const metadata: Metadata = { title: `${fr.admin.people.title} — ${fr.admin.title}` };
@@ -11,6 +11,6 @@ export const metadata: Metadata = { title: `${fr.admin.people.title} — ${fr.ad
  * navigateur (ADR 0419) : la page vérifie l'accès et envoie la vue au cache.
  */
 export default async function AdminPeoplePage({ searchParams }: PageProps<"/admin/personnes">) {
-  const space = await requireStaff();
+  const space = await requireView("clients");
   return <AdminSeed space={space} kind="personnes" searchParams={await searchParams} />;
 }

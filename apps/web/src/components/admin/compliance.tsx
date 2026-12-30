@@ -35,7 +35,6 @@ export function ComplianceHeader({
     <AdminSectionHeader
       set="compliance"
       current={current}
-      intro={t.intro}
       counts={{
         renewals: counts.renewals,
         expiring: counts.expiring,

@@ -1,8 +1,10 @@
 import {
   chantiersByStage,
+  isTeam,
   parseChantierStage,
   parseProjectFilter,
   statusesOfStage,
+  teamAllows,
 } from "@menao/core";
 import { fr } from "@/i18n/fr";
 import { parsePage } from "../follow-up";
@@ -20,14 +22,13 @@ import {
   type DemoTicket,
 } from "./suivi-monde";
 import type { AdminDemoViews } from "./types";
-import { demoAt, demoDay, demoNumber } from "./world";
+import { demoArtisans, demoAt, demoDay, demoNumber } from "./world";
 
 /**
  * Vues de démonstration du groupe « suivi » de l'administration (ADR 0423) : recherche, boîte de
  * réception, demandes, chantiers et personnes, à la forme exacte des lectures de `views/suivi.ts`.
  * Le monde fictif vient de `suivi-monde.ts` ; ici, on le filtre, on le pagine et on le date comme
- * le font les fonctions de la base. La démonstration est réservée aux admins : montants visibles,
- * aucune lecture seule.
+ * le font les fonctions de la base. Les montants suivent les droits du membre (ADR 0640).
  */
 
 /** Instant, `ago` minutes avant maintenant. */
@@ -180,7 +181,6 @@ function ticketsView(search: AdminSearch): AdminViews["tickets"] {
       handler: t.handler?.name ?? fr.admin.tickets.nobody,
     })),
     reception: demoReception(),
-    canEditReception: true,
   };
 }
 
@@ -189,7 +189,6 @@ function ticketView(id: string | undefined): AdminViews["tickets-fiche"] {
   const t = n === null ? undefined : demoSuivi().tickets.find((ticket) => ticket.n === n);
   if (!t) return null;
   return {
-    admin: true,
     ticket: {
       id: t.id,
       type: t.type,
@@ -246,9 +245,9 @@ function ticketView(id: string | undefined): AdminViews["tickets-fiche"] {
       created_at: at(note.ago),
     })),
     // Aucune photo jointe : rien à télécharger pendant la démonstration.
-    // Lot 117 : aucun signalement ni nouvelle sélection dans les exemples.
+    // Lot 117 : aucun signalement dans les exemples.
     requestReport: null,
-    selection: [],
+    selection: t.project ? selectionFor(t.project) : [],
     thread: t.thread.map((entry) => ({
       id: entry.id,
       fromStaff: entry.fromStaff,
@@ -333,13 +332,41 @@ function requestsView(search: AdminSearch): AdminViews["demandes"] {
   };
 }
 
+/** Trois artisans du métier à proposer, comme `staff_project_selection`. */
+function selectionFor(p: DemoProject) {
+  const asked = new Set(p.requests.map((r) => r.artisan.id));
+  return demoArtisans()
+    .filter((a) => a.visible && !a.paused && a.tradeCodes.includes(p.tradeCode) && !asked.has(a.id))
+    .sort((a, b) => Number(b.city === p.city) - Number(a.city === p.city) || a.n - b.n)
+    .slice(0, 3)
+    .map((a, k) => ({
+      artisan_id: a.id,
+      display_name: a.name,
+      distance_km: a.city === p.city ? 2 + k : 8 + 3 * k,
+      available_now: k < 2,
+    }));
+}
+
+/** Fiche d'une demande sans réponse dans « À traiter ». */
+function taskRequestView(id: string | undefined): AdminViews["a-traiter-demande"] {
+  const n = demoNumber("b1", id);
+  const p = n === null ? undefined : demoSuivi().projects.find((project) => project.n === n);
+  if (!p) return null;
+  return {
+    description: p.job.description,
+    city: p.city,
+    waiting: pendingOf(p).pending,
+    client: { name: p.client?.name ?? null, phone: p.client?.phone ?? null },
+    selection: selectionFor(p),
+  };
+}
+
 function requestView(id: string | undefined): AdminViews["demandes-fiche"] {
   const n = demoNumber("b1", id);
   const world = demoSuivi();
   const p = n === null ? undefined : world.projects.find((project) => project.n === n);
   if (!p) return null;
   return {
-    readOnly: false,
     project: {
       user_id: p.userId,
       description: p.job.description,
@@ -392,7 +419,7 @@ function requestView(id: string | undefined): AdminViews["demandes-fiche"] {
 // Chantiers
 // ---------------------------------------------------------------------------
 
-function chantiersView(search: AdminSearch): AdminViews["chantiers"] {
+function chantiersView(search: AdminSearch, showMoney: boolean): AdminViews["chantiers"] {
   const stage = parseChantierStage(search.etape);
   const query = queryOf(search);
   const page = parsePage(search.page);
@@ -414,7 +441,7 @@ function chantiersView(search: AdminSearch): AdminViews["chantiers"] {
     query,
     page,
     total,
-    showMoney: true,
+    showMoney,
     byStage: chantiersByStage(byStatus),
     rows: rows.map((c) => ({
       chantier_id: c.id,
@@ -424,20 +451,20 @@ function chantiersView(search: AdminSearch): AdminViews["chantiers"] {
       artisan: c.artisan.name,
       client: c.client.name,
       status: c.status,
-      devis_ttc_cents: c.quoteCents,
-      paye_cents: c.paidCents,
+      devis_ttc_cents: showMoney ? c.quoteCents : null,
+      paye_cents: showMoney ? c.paidCents : null,
       derniere_activite: at(c.lastAgo),
     })),
   };
 }
 
-function chantierView(id: string | undefined): AdminViews["chantiers-fiche"] {
+function chantierView(id: string | undefined, showMoney: boolean): AdminViews["chantiers-fiche"] {
   const n = demoNumber("e1", id);
   const world = demoSuivi();
   const c = n === null ? undefined : world.chantiers.find((chantier) => chantier.n === n);
   if (!c) return null;
   return {
-    readOnly: false,
+    showMoney,
     chantier: {
       title: c.title,
       status: c.status,
@@ -465,9 +492,9 @@ function chantierView(id: string | undefined): AdminViews["chantiers-fiche"] {
       status: q.status,
       sent_at: q.sentAgo === null ? null : at(q.sentAgo),
       signed_at: q.signedAgo === null ? null : at(q.signedAgo),
-      total_ttc_cents: q.totalCents,
+      total_ttc_cents: showMoney ? q.totalCents : null,
     })),
-    payments: c.payments.map((p) => ({
+    payments: (showMoney ? c.payments : []).map((p) => ({
       id: p.id,
       kind: p.kind,
       amount_cents: p.amountCents,
@@ -475,7 +502,7 @@ function chantierView(id: string | undefined): AdminViews["chantiers-fiche"] {
       paid_at: p.paidAgo === null ? null : at(p.paidAgo),
       created_at: at(p.createdAgo),
     })),
-    invoices: c.invoices.map((invoice) => ({
+    invoices: (showMoney ? c.invoices : []).map((invoice) => ({
       id: invoice.id,
       kind: invoice.kind,
       numero: invoice.numero,
@@ -508,7 +535,7 @@ function inPeopleFilter(filter: PeopleFilter, person: DemoPerson): boolean {
     case "artisans":
       return person.role === "artisan" || person.role === "artisan_en_attente";
     case "equipe":
-      return person.role === "admin" || person.role === "support";
+      return isTeam(person.role);
     case "tous":
       return true;
   }
@@ -534,7 +561,6 @@ function peopleView(search: AdminSearch): AdminViews["personnes"] {
     counts: Object.fromEntries(
       PEOPLE_FILTERS.map((name) => [name, count(found, (p) => inPeopleFilter(name, p))]),
     ),
-    canInvite: true,
     rows: rows.map((p) => ({
       user_id: p.id,
       name: p.name,
@@ -569,7 +595,6 @@ function personView(id: string | undefined): AdminViews["personnes-fiche"] {
   if (!person) return null;
   const { projects, chantiers, tickets, reviews, ratings } = activityOf(world, person);
   return {
-    readOnly: false,
     name: person.name,
     artisanId: person.artisanId,
     profile: {
@@ -623,12 +648,13 @@ export const suiviDemo: AdminDemoViews = {
     const query = queryOf(search);
     return { query, results: query ? searchResults(query) : [] };
   },
+  "a-traiter-demande": ({ id }) => taskRequestView(id),
   tickets: ({ search }) => ticketsView(search),
   "tickets-fiche": ({ id }) => ticketView(id),
   demandes: ({ search }) => requestsView(search),
   "demandes-fiche": ({ id }) => requestView(id),
-  chantiers: ({ search }) => chantiersView(search),
-  "chantiers-fiche": ({ id }) => chantierView(id),
+  chantiers: ({ search }, access) => chantiersView(search, teamAllows(access, ["argent"])),
+  "chantiers-fiche": ({ id }, access) => chantierView(id, teamAllows(access, ["argent"])),
   personnes: ({ search }) => peopleView(search),
   "personnes-fiche": ({ id }) => personView(id),
 };

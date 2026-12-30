@@ -1,5 +1,6 @@
 import "server-only";
-import { exportMonth, partnerTotals } from "@menao/core";
+import { exportMonth, parisToday, partnerTotals } from "@menao/core";
+import { getAdminStatements, monthParam } from "../commercial-statements";
 import { parsePage } from "../follow-up";
 import {
   LEAD_FILTERS,
@@ -37,6 +38,7 @@ import {
   listReferrals,
   parseReferralFilter,
 } from "../referrals";
+import { statementRows } from "./equipe";
 import type { AdminLoader, AdminSearch } from "./types";
 
 /** Mois en cours, heure de Paris (AAAA-MM). */
@@ -257,6 +259,30 @@ export const argentLoaders = {
       summary,
       chips: REFERRAL_FILTERS.map((key) => ({ key, count: counts?.[key] })),
       rows,
+    };
+  },
+
+  /** Ce que MENAO doit (ADR 0640) : relevés des conseillers du mois et commissions des partenaires. */
+  "a-verser": async ({ supabase }, { search }) => {
+    const month = monthParam(search.mois);
+    const [statements, { rows }, toReview] = await Promise.all([
+      getAdminStatements(supabase, month),
+      listPartners(supabase, 1),
+      commissionsToReview(supabase),
+    ]);
+    return {
+      month,
+      months: recentMonths(parisToday()).map((first) => first.slice(0, 7)),
+      statements: statementRows(statements ?? []),
+      toReview,
+      partners: rows
+        .filter((p) => p.pending_cents > 0 || p.validated_cents > 0)
+        .map((p) => ({
+          id: p.id,
+          nom: p.nom,
+          pending_cents: p.pending_cents,
+          validated_cents: p.validated_cents,
+        })),
     };
   },
 

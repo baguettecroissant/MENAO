@@ -1,4 +1,4 @@
-import { isStaff, roleFromAppMetadata } from "@menao/core";
+import { isTeam, roleFromAppMetadata } from "@menao/core";
 import { type NextRequest, NextResponse } from "next/server";
 import { signupDemoClearedCookie } from "@/lib/artisan/signup-demo";
 import { commercialDemoActive } from "@/lib/commercial/demo";
@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
-  const staff = isStaff(roleFromAppMetadata(auth?.claims.app_metadata));
+  const staff = isTeam(roleFromAppMetadata(auth?.claims.app_metadata));
   // L'équipe qui montre aussi l'espace commercial en démonstration y revient.
   const back =
     staff && !(await commercialDemoActive())

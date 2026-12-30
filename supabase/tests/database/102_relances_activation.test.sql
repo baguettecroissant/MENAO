@@ -106,7 +106,7 @@ select throws_ok($$ select * from public.admin_stalled_signups() $$, '42501', nu
 reset role;
 select set_config('request.jwt.claims', jsonb_build_object(
   'sub', 'c1020000-0000-4000-8000-000000000010', 'role', 'authenticated',
-  'app_metadata', jsonb_build_object('role', 'support'))::text, true);
+  'aal', 'aal2', 'app_metadata', jsonb_build_object('role', 'support'))::text, true);
 set local role authenticated;
 select results_eq(
   $$ select etat, relances from public.admin_stalled_signups()

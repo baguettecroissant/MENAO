@@ -285,7 +285,7 @@ export function KeyFigures({
   const stages = chantiersByStage(o.chantiers);
   const count = (n: number) => n.toLocaleString("fr-FR");
   return (
-    <div className="flex flex-col gap-4">
+    <div className="grid items-start gap-5 md:grid-cols-2 2xl:grid-cols-3 4xl:grid-cols-4">
       <FiguresCard
         title={f.requests.title}
         rows={[
