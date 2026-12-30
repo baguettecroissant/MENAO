@@ -12,7 +12,9 @@
     0 16px 28px -16px rgb(30 34 90 / 0.65);
   color: #fff;
 }
-.cv-view {
+/* Plus précis que « .hf » (home-facade.css) : sinon, chargée après, elle remet la façade en position
+   relative, sa hauteur tombe à zéro et la carte reste bleue. */
+.cv-home > .cv-view {
   position: absolute;
   inset: 0;
   transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
