@@ -196,7 +196,7 @@ export function QuoteReviewCard({
         <AssistantFace className="size-12" />
         <span className="min-w-0 flex-1">
           <h2 id="relecture-du-devis">{r.title}</h2>
-          <span role="status" className="mn-gris block">
+          <span aria-live="polite" className="mn-gris block">
             {reading ? r.reading : points.length === 0 ? r.clean : r.left(open)}
           </span>
         </span>

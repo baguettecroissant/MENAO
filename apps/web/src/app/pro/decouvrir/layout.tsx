@@ -3,6 +3,7 @@ import { AppShell } from "@/components/app-shell/app-shell";
 import { ExampleAgent } from "@/components/pro/agent/example-agent";
 import { ExamplesBanner } from "@/components/pro/examples";
 import { ExampleQuickMenu } from "@/components/pro/quick/example-quick-menu";
+import { QueryProvider } from "@/components/query-provider";
 import { requireExampleViewer } from "@/lib/artisan/examples";
 
 /**
@@ -13,17 +14,20 @@ import { requireExampleViewer } from "@/lib/artisan/examples";
  */
 export default async function ExamplesLayout({ children }: { children: ReactNode }) {
   const { account, firstName, company, validated, presenter } = await requireExampleViewer();
+  // Mêmes composants que le vrai espace : ils attendent le cache, même s'ils ne lisent rien ici.
   return (
-    <AppShell
-      space="exemples"
-      account={account}
-      company={company}
-      badges={{ requests: 2, quotes: 1, messages: 1, reviews: 1, secretary: 3 }}
-      topBanner={<ExamplesBanner validated={validated} presenter={presenter} />}
-    >
-      {children}
-      <ExampleQuickMenu />
-      <ExampleAgent firstName={firstName} />
-    </AppShell>
+    <QueryProvider>
+      <AppShell
+        space="exemples"
+        account={account}
+        company={company}
+        badges={{ requests: 2, quotes: 1, messages: 1, reviews: 1, secretary: 3 }}
+        topBanner={<ExamplesBanner validated={validated} presenter={presenter} />}
+      >
+        {children}
+        <ExampleQuickMenu />
+        <ExampleAgent firstName={firstName} />
+      </AppShell>
+    </QueryProvider>
   );
 }
