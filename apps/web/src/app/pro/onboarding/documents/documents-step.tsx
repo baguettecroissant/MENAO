@@ -129,7 +129,7 @@ export async function DocumentsStep({ only, settings }: { only?: string; setting
 
   // Refonte « Nette » (ADR 0254) : une pièce à gauche, ce que l'équipe vérifie à droite.
   const cards = (
-    <div className="flex flex-col gap-6">
+    <div className={`flex flex-col gap-6 ${focused ? "" : "ob-cards max-w-3xl"}`}>
       {focused && !guided && onboarding && types[0] && counted.includes(types[0]) && (
         <span className="self-start rounded-pill bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary-strong">
           {t.position(counted.indexOf(types[0]) + 1, counted.length)}
@@ -377,7 +377,7 @@ export async function DocumentsStep({ only, settings }: { only?: string; setting
       {guided && <GuideBarSpace />}
     </div>
   );
-  if (!focused) return <div className="max-w-3xl">{cards}</div>;
+  if (!focused) return cards;
   const focusedType = types[0];
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
