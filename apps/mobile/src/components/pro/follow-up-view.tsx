@@ -541,8 +541,8 @@ export function FollowUpView({
                 </View>
               </ExampleLock>
             ) : null}
-            {/* Rentabilité du chantier (lot 115 B, F-301, ADR 0494) : patron seul. */}
-            {example ? null : <ChantierProfitCard chantierId={id} />}
+            {/* Rentabilité du chantier (lot 115 B, F-301, ADR 0494) : patron seul, dès Premium. */}
+            {example ? null : <ChantierProfitCard chantierId={id} signed={f.quote !== null} />}
           </Fold>
         ) : null}
         {rights.money || hasAmendments ? (
