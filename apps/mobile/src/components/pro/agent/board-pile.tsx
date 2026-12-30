@@ -4,6 +4,7 @@ import {
   isWatch,
   preparationSaid,
   type Preparation,
+  WEATHER_SOURCE,
 } from "@menao/core";
 import { router, type Href } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
@@ -235,10 +236,10 @@ function Card({
               {view.chiffres?.length ? <Figures list={view.chiffres} /> : null}
               {view.raisons?.length ? (
                 <Box>
-                  <Reasons list={view.raisons} next />
+                  <Reasons list={view.raisons} next={p.geste !== "bilan"} />
                 </Box>
               ) : null}
-              <Muted>{t.watchNote}</Muted>
+              <Muted>{p.geste === "meteo" ? WEATHER_SOURCE : t.watchNote}</Muted>
             </>
           ) : null}
           {p.geste === "devis" ? (

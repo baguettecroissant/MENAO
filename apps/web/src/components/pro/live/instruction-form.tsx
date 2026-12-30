@@ -23,12 +23,15 @@ export type InstructionPerson = {
 export function InstructionForm({
   people,
   person,
+  dueOn,
   site,
   onClose,
 }: {
   people: readonly InstructionPerson[];
   /** Personne choisie d'avance. */
   person?: string;
+  /** Jour regardé dans la carte d'équipe. */
+  dueOn?: string;
   /** Page d'un chantier : la consigne porte sur lui. */
   site?: { id: string };
   onClose: () => void;
@@ -40,7 +43,7 @@ export function InstructionForm({
   const [text, setText] = useState("");
   // Le soir, une consigne est pour demain.
   const [day, setDay] = useState(
-    parisDateTime(new Date()).minutes >= 17 * 60 ? addDays(today, 1) : today,
+    dueOn ?? (parisDateTime(new Date()).minutes >= 17 * 60 ? addDays(today, 1) : today),
   );
   const [chantier, setChantier] = useState(site?.id ?? "");
   const [error, setError] = useState<string | null>(null);

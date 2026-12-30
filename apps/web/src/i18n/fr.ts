@@ -22570,6 +22570,7 @@ export const fr = {
       today: "Aujourd'hui",
       tomorrow: "Demain",
       free: "Rien de prévu",
+      you: "Vous",
       more: (n: number) => ` et ${n} autre${n > 1 ? "s" : ""}`,
       todo: (n: number) => `${n} à faire`,
       allDone: "Tout est fait",

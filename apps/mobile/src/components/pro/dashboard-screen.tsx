@@ -1,4 +1,4 @@
-import { dashboardActivity, teamCan, todoForPosition } from "@menao/core";
+import { dashboardActivity, parisToday, teamCan, todoForPosition } from "@menao/core";
 import { router } from "expo-router";
 import { HardHat } from "lucide-react-native";
 import { useState } from "react";
@@ -9,6 +9,9 @@ import { ExamplesCard } from "@/components/examples";
 import { NewBadgeModal } from "@/components/grade/new-badge-modal";
 import { FoldGroup, FoldRow } from "@/components/pro/fold";
 import { MonthCard, TodayCard, TodoCard, WatchGroup } from "@/components/pro/home-blocks";
+import { TeamCard } from "@/components/pro/team-card";
+import { WeatherLine } from "@/components/pro/weather-line";
+import { WorkerDay } from "@/components/pro/worker-day";
 import { PushPrompt } from "@/components/push-prompt";
 import { DashboardSkeleton } from "@/components/skeletons";
 import { TabHeader } from "@/components/tab-header";
@@ -20,9 +23,12 @@ import { loadDashboard } from "@/lib/pro-dashboard";
 import { useProfileSummary } from "@/lib/profile-summary";
 import { loadSecretaryTodo } from "@/lib/secretary";
 import { useTeamPosition } from "@/lib/team";
+import { useTeamDays, useWeather } from "@/lib/team-day";
+import { comingWeather, dayOn } from "@/lib/team-view";
 import { useUnread } from "@/lib/unread";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, useReveal } from "@/ui";
+import { KeyboardShift } from "@/ui/keyboard";
 import { theme } from "@/ui/theme";
 import { useScreenEdges } from "@/ui/top-edge";
 
@@ -65,98 +71,115 @@ export function DashboardScreen() {
   // Encours de l'année : soldes à réclamer (ADR 0185).
   const activity = data ? dashboardActivity(data.activityInput, now.getFullYear(), now) : null;
   const [calls] = useFocusData(loadSecretaryTodo);
+  // Équipe du jour, consignes et météo (F-487) : rien dans les exemples ni tant qu'ils se proposent.
+  const [days, reloadDays] = useTeamDays();
+  const forecast = useWeather();
+  const sample = examples || (patron && data?.examplesShown === true);
+  const weather = sample ? null : comingWeather(forecast, now);
 
   return (
     <SafeAreaView style={styles.safe} edges={edges}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            tintColor={colors.primary}
-            colors={[colors.primary]}
-            onRefresh={async () => {
-              setRefreshing(true);
-              refresh();
-              await Promise.all([reload(), reloadGrade()]);
-              setRefreshing(false);
-            }}
-          />
-        }
-      >
-        <TabHeader eyebrow={formatToday(now)} title={t.greeting(data?.firstName ?? null)} />
+      {/* Un mot à laisser sur une consigne : le champ reste au-dessus du clavier. */}
+      <KeyboardShift active={false}>
+        <ScrollView
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.content}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+              onRefresh={async () => {
+                setRefreshing(true);
+                refresh();
+                await Promise.all([reload(), reloadGrade(), reloadDays()]);
+                setRefreshing(false);
+              }}
+            />
+          }
+        >
+          <TabHeader eyebrow={formatToday(now)} title={t.greeting(data?.firstName ?? null)} />
 
-        {data === undefined ? (
-          <DashboardSkeleton />
-        ) : data === null ? (
-          <Notice tone="error">{t.error}</Notice>
-        ) : position === "ouvrier" ? (
-          <Animated.View entering={reveal} style={styles.blocks}>
-            {examples ? null : <PushPrompt />}
-            <TodayCard
-              work={data.work}
-              items={data.day}
-              currentId={data.currentDayItemId}
-              later={data.later}
-              now={now}
-            />
-            <FoldGroup>
-              <FoldRow
-                icon={HardHat}
-                title={t.worker.chantiers}
-                detail={t.worker.open}
-                href="/pro/chantiers"
+          {data === undefined || (position === "ouvrier" && days === undefined && !examples) ? (
+            <DashboardSkeleton />
+          ) : data === null ? (
+            <Notice tone="error">{t.error}</Notice>
+          ) : position === "ouvrier" ? (
+            <Animated.View entering={reveal} style={styles.blocks}>
+              {examples ? null : <PushPrompt />}
+              {/* Journées pas lues, ou gardées d'un autre jour : ses rendez-vous. */}
+              {days && dayOn(days, parisToday(now)) ? (
+                <WorkerDay days={days} weather={forecast} now={now} onChanged={reloadDays} />
+              ) : (
+                <TodayCard
+                  work={data.work}
+                  items={data.day}
+                  currentId={data.currentDayItemId}
+                  later={data.later}
+                  now={now}
+                />
+              )}
+              <FoldGroup>
+                <FoldRow
+                  icon={HardHat}
+                  title={t.worker.chantiers}
+                  detail={t.worker.open}
+                  href="/pro/chantiers"
+                />
+              </FoldGroup>
+            </Animated.View>
+          ) : (
+            <Animated.View entering={reveal} style={styles.blocks}>
+              {/* Compte suspendu sans document en cause : l'alerte générique reste. */}
+              {data.suspended && !data.renewals.some((r) => r.daysLeft < 0) ? (
+                <Notice tone="error">{t.suspended}</Notice>
+              ) : null}
+              {data.radiated ? (
+                <Notice tone="error">{t.radiated(data.radiated.reason)}</Notice>
+              ) : null}
+              {/* Inscription non finalisée : aucune action possible dans l'application (règle 10). */}
+              {patron && data.visibility && data.visibility.missing.includes("abonnement") ? (
+                <Notice tone="info">{t.hiddenSignup}</Notice>
+              ) : null}
+              {/* Rien reçu pour l'instant : l'espace rempli d'exemples (ADR 0184). */}
+              {data.examplesShown && !examples ? (
+                <ExamplesCard
+                  title={fr.proExamples.dashboardCard.title}
+                  text={fr.proExamples.dashboardCard.text}
+                  action={fr.proExamples.dashboardCard.open}
+                  onHide={() => void reload()}
+                />
+              ) : null}
+              <TodoCard
+                items={todoForPosition(data.todo, position)}
+                facts={data.facts}
+                clients={data.clients}
+                calls={teamCan(position, "secretary") ? (calls ?? null) : null}
               />
-            </FoldGroup>
-          </Animated.View>
-        ) : (
-          <Animated.View entering={reveal} style={styles.blocks}>
-            {/* Compte suspendu sans document en cause : l'alerte générique reste. */}
-            {data.suspended && !data.renewals.some((r) => r.daysLeft < 0) ? (
-              <Notice tone="error">{t.suspended}</Notice>
-            ) : null}
-            {data.radiated ? (
-              <Notice tone="error">{t.radiated(data.radiated.reason)}</Notice>
-            ) : null}
-            {/* Inscription non finalisée : aucune action possible dans l'application (règle 10). */}
-            {patron && data.visibility && data.visibility.missing.includes("abonnement") ? (
-              <Notice tone="info">{t.hiddenSignup}</Notice>
-            ) : null}
-            {/* Rien reçu pour l'instant : l'espace rempli d'exemples (ADR 0184). */}
-            {data.examplesShown && !examples ? (
-              <ExamplesCard
-                title={fr.proExamples.dashboardCard.title}
-                text={fr.proExamples.dashboardCard.text}
-                action={fr.proExamples.dashboardCard.open}
-                onHide={() => void reload()}
+              <TodayCard
+                work={data.work}
+                items={data.day}
+                currentId={data.currentDayItemId}
+                later={data.later}
+                now={now}
+                weather={weather ? <WeatherLine {...weather} /> : null}
               />
-            ) : null}
-            <TodoCard
-              items={todoForPosition(data.todo, position)}
-              facts={data.facts}
-              clients={data.clients}
-              calls={teamCan(position, "secretary") ? (calls ?? null) : null}
-            />
-            <TodayCard
-              work={data.work}
-              items={data.day}
-              currentId={data.currentDayItemId}
-              later={data.later}
-              now={now}
-            />
-            {activity && teamCan(position, "money") ? (
-              <MonthCard data={data} toCollectCents={activity.toCollectCents} />
-            ) : null}
-            <WatchGroup
-              renewals={patron ? data.renewals : []}
-              grade={patron ? (grade ?? null) : null}
-              review={patron ? data.latestReview : null}
-              missingPhoto={Boolean(profile && !profile.avatarUrl)}
-            />
-            {examples ? null : <PushPrompt compact />}
-          </Animated.View>
-        )}
-      </ScrollView>
+              {days && !sample ? <TeamCard days={days} onChanged={reloadDays} /> : null}
+              {activity && teamCan(position, "money") ? (
+                <MonthCard data={data} toCollectCents={activity.toCollectCents} />
+              ) : null}
+              <WatchGroup
+                renewals={patron ? data.renewals : []}
+                grade={patron ? (grade ?? null) : null}
+                review={patron ? data.latestReview : null}
+                missingPhoto={Boolean(profile && !profile.avatarUrl)}
+              />
+              {examples ? null : <PushPrompt compact />}
+            </Animated.View>
+          )}
+        </ScrollView>
+      </KeyboardShift>
       <NewBadgeModal
         badge={newBadge}
         onClose={() => closeBadge()}

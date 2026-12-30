@@ -291,7 +291,7 @@ function TodayWork({ work }: { work: DayWork }) {
   );
 }
 
-function TimeRow({
+export function TimeRow({
   when,
   time,
   title,
@@ -359,6 +359,7 @@ export function TodayCard({
   currentId,
   later,
   now,
+  weather = null,
 }: {
   work: DayWork | null;
   items: DayItem[];
@@ -366,6 +367,8 @@ export function TodayCard({
   /** Jours suivants. */
   later: Dashboard["later"];
   now: Date;
+  /** Le temps du jour (F-487) ; rien dans les exemples. */
+  weather?: ReactNode;
 }) {
   const rest = work
     ? items.filter(
@@ -379,6 +382,7 @@ export function TodayCard({
         title={t.dayTitle}
         right={<QuietLink label={t.agenda} onPress={() => router.navigate("/pro/agenda")} />}
       />
+      {weather ? <View style={styles.weather}>{weather}</View> : null}
       {work ? <TodayWork work={work} /> : null}
       {items.length === 0 && !work ? (
         <View style={styles.emptyDay}>
@@ -670,6 +674,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors["primary-soft"],
   },
+  weather: { paddingHorizontal: spacing(4), paddingBottom: 14 },
   time: { width: 62 },
   when: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
   hour: { fontFamily: font.semibold, fontSize: 16, color: colors.foreground },

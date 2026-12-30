@@ -4,12 +4,14 @@ import {
   type HoursRange,
   type PlanningDay,
   type PlanningWeek,
+  type WeatherDay,
 } from "@menao/core";
 import { AGENDA_COLORS } from "@menao/ui-tokens";
 import { ChevronUp, Plus } from "lucide-react-native";
 import { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Thumb } from "@/components/pro/live-kit";
+import { DayWeather, weatherText } from "@/components/pro/weather-line";
 import { fr } from "@/i18n/fr";
 import { formatDayMonth } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
@@ -31,6 +33,8 @@ export type DayRowProps = {
   nextId: string | null;
   next: NextUp | null;
   canEdit: boolean;
+  /** Prévisions (F-487) ; rien dans les exemples ni au-delà de quelques jours. */
+  weather: readonly WeatherDay[] | null;
   onOpen: (item: AgendaEntry) => void;
   onAdd: (date: string) => void;
 };
@@ -56,6 +60,7 @@ export function DayRow({
   nextId,
   next,
   canEdit,
+  weather,
   onOpen,
   onAdd,
   first = false,
@@ -63,9 +68,14 @@ export function DayRow({
   const isToday = day.date === today;
   const weekday = t.weekdaysShort[(new Date(`${day.date}T12:00:00Z`).getUTCDay() + 6) % 7];
   const free = day.free ? freeText(day.free) : null;
+  const sky = weather?.find((d) => d.date === day.date);
   return (
     <View style={[styles.day, first ? null : styles.dayLine]}>
-      <View accessible aria-label={dayName(day.date)} style={styles.date}>
+      <View
+        accessible
+        aria-label={[dayName(day.date), sky && weatherText(sky)].filter(Boolean).join(", ")}
+        style={styles.date}
+      >
         <Text style={[styles.weekday, isToday && styles.weekdayToday]}>{weekday}</Text>
         <View style={[styles.numberBox, isToday && styles.numberToday]}>
           <Text
@@ -79,6 +89,7 @@ export function DayRow({
             {Number(day.date.slice(8, 10))}
           </Text>
         </View>
+        {sky ? <DayWeather day={sky} /> : null}
       </View>
       <View style={styles.entries}>
         {day.absence ? (

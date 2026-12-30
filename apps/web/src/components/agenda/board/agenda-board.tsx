@@ -59,6 +59,7 @@ import { ItemPanel } from "./item-panel";
 import { placeOf, titleOf, townOf, type AgendaChantierLook } from "./look";
 import { MonthGrid, MonthPicker } from "./month-view";
 import { NavLink, useAgendaNavigate } from "./nav";
+import { WeatherSource } from "@/components/pro/live/weather-line";
 import { PlanningList, periodText } from "./planning-list";
 import { SearchDrawer } from "./search-drawer";
 import { WeekColumns } from "./week-columns";
@@ -686,6 +687,7 @@ export function AgendaBoard({
             )}
           </div>
         )}
+        {view === "semaine" && <WeatherSource />}
       </div>
 
       {searching && (

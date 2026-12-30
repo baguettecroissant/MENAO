@@ -55,8 +55,9 @@ export function TeamCard() {
   const [open, setOpen] = useState<string | null>(null);
   const [giving, setGiving] = useState<string | true | null>(null);
   const day = days?.[tab];
-  const members = day?.members.filter((m) => !m.me) ?? [];
-  if (!days || !day || members.length === 0) return null;
+  // Un chef d'équipe y retrouve aussi les consignes qu'il a reçues.
+  const members = day?.members.filter((m) => !m.me || m.instructions.length > 0) ?? [];
+  if (!days || !day || !members.some((m) => !m.me)) return null;
   return (
     <section
       aria-labelledby="equipe-jour"
@@ -100,7 +101,7 @@ export function TeamCard() {
                   {initialsOf(m)}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="leading-snug font-semibold">{memberName(m)}</span>
+                  <span className="leading-snug font-semibold">{m.me ? t.you : memberName(m)}</span>
                   <span className="line-clamp-2 text-sm text-muted-foreground">
                     {first
                       ? `${workTime(first.start)}, ${first.title}${others.length ? t.more(others.length) : ""}`
@@ -131,15 +132,17 @@ export function TeamCard() {
                       {w.town && <span className="text-muted-foreground">, {w.town}</span>}
                     </Link>
                   ))}
-                  <InstructionList items={m.instructions} onRemove day={day.date} />
-                  <button
-                    type="button"
-                    onClick={() => setGiving(m.userId)}
-                    className={`inline-flex min-h-10 items-center gap-1.5 self-start rounded-pill border border-border-strong px-4 text-[0.9375rem] font-semibold hover:bg-background ${focusRing}`}
-                  >
-                    <Plus aria-hidden="true" className="size-4" />
-                    {t.giveTo(m.firstName ?? memberName(m))}
-                  </button>
+                  <InstructionList items={m.instructions} onRemove={!m.me} day={day.date} />
+                  {!m.me && (
+                    <button
+                      type="button"
+                      onClick={() => setGiving(m.userId)}
+                      className={`inline-flex min-h-10 items-center gap-1.5 self-start rounded-pill border border-border-strong px-4 text-[0.9375rem] font-semibold hover:bg-background ${focusRing}`}
+                    >
+                      <Plus aria-hidden="true" className="size-4" />
+                      {t.giveTo(m.firstName ?? memberName(m))}
+                    </button>
+                  )}
                 </div>
               )}
             </li>
@@ -162,6 +165,7 @@ export function TeamCard() {
         <InstructionForm
           people={instructionPeople(days)}
           person={giving === true ? undefined : giving}
+          dueOn={tab === 1 ? day.date : undefined}
           onClose={() => setGiving(null)}
         />
       )}

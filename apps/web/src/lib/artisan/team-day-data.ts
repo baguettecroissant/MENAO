@@ -2,11 +2,9 @@ import {
   parseSiteInstructions,
   parseTeamDays,
   parseWeatherDays,
-  parseWeatherThreats,
   type SiteInstruction,
   type TeamDay,
   type WeatherDay,
-  type WeatherThreat,
 } from "@menao/core";
 import type { AgendaClient } from "./agenda-data";
 import { PRO_KEY } from "./agenda-queries";
@@ -31,13 +29,10 @@ export async function fetchSiteInstructions(
   return parseSiteInstructions(data);
 }
 
-export type Weather = { days: WeatherDay[]; threats: WeatherThreat[] };
-export async function fetchWeather(supabase: AgendaClient): Promise<Weather> {
-  const [days, threats] = await Promise.all([
-    supabase.rpc("my_weather"),
-    supabase.rpc("my_weather_threats"),
-  ]);
-  return { days: parseWeatherDays(days.data), threats: parseWeatherThreats(threats.data) };
+/** Neuf jours de prévisions autour de l'entreprise. */
+export async function fetchWeather(supabase: AgendaClient): Promise<WeatherDay[]> {
+  const { data } = await supabase.rpc("my_weather");
+  return parseWeatherDays(data);
 }
 
 /** Nos refus sont en français ; tout autre message technique reste tu. */

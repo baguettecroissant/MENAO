@@ -13,7 +13,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CloudDrizzle, CloudRain, CloudSun, Snowflake, Wind } from "lucide-react";
 import { useState } from "react";
 import { fr } from "@/i18n/fr";
-import { fetchWeather, weatherKey, type Weather } from "@/lib/artisan/team-day-data";
+import { fetchWeather, weatherKey } from "@/lib/artisan/team-day-data";
 import { createClient } from "@/lib/supabase/client";
 
 const ICONS = {
@@ -25,7 +25,7 @@ const ICONS = {
 } as const;
 
 /** Prévisions autour de l'artisan, gardées une heure (F-487, ADR 0648). */
-export function useWeather(enabled = true): Weather | undefined {
+export function useWeather(enabled = true): WeatherDay[] | undefined {
   const [supabase] = useState(createClient);
   return useQuery({
     queryKey: weatherKey,
@@ -53,11 +53,11 @@ export function WeatherIcon({
 }
 
 /** Aujourd'hui tant que la journée n'est pas finie, demain ensuite : le soir, c'est demain qui compte. */
-export function comingWeather(weather: Weather | undefined, now: Date) {
+export function comingWeather(weather: readonly WeatherDay[] | undefined, now: Date) {
   const today = parisToday(now);
-  const day = parisDateTime(now).minutes < 17 * 60 && weather?.days.find((d) => d.date === today);
+  const day = parisDateTime(now).minutes < 17 * 60 && weather?.find((d) => d.date === today);
   if (day) return { day, tomorrow: false };
-  const next = weather?.days.find((d) => d.date === addDays(today, 1));
+  const next = weather?.find((d) => d.date === addDays(today, 1));
   return next ? { day: next, tomorrow: true } : null;
 }
 
@@ -87,7 +87,7 @@ export function WeatherLine({
 
 /** Sous la date, dans l'agenda : l'icône et le maximum ; tout se lit au survol et à voix haute. */
 export function DayWeather({ date }: { date: string }) {
-  const day = useWeather()?.days.find((d) => d.date === date);
+  const day = useWeather()?.find((d) => d.date === date);
   if (!day) return null;
   const said = weatherSaid(day);
   return (
@@ -100,4 +100,11 @@ export function DayWeather({ date }: { date: string }) {
       <span className="sr-only">{said}</span>
     </span>
   );
+}
+
+/** La source, sous l'agenda : la licence des prévisions la demande. */
+export function WeatherSource() {
+  return useWeather()?.length ? (
+    <p className="text-sm text-muted-foreground">{WEATHER_SOURCE}</p>
+  ) : null;
 }

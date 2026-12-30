@@ -64,16 +64,20 @@ export function firstOfMonth(text: string): string {
 
 // Espace insécable (U+00A0), écrite par son code pour rester visible dans le source.
 const NBSP = String.fromCharCode(0xa0);
-const SPACED = /[?!:;»«€%]|\d \d/;
+const SPACED = /[?!:;»«€%]|\d (?:\d|h\b)/;
 
 /**
  * Typographie française : espace insécable avant « ? ! : ; € % », à l'intérieur des guillemets et
- * entre les milliers, pour qu'aucune ligne ne commence par une ponctuation.
+ * entre les milliers, et dans « 7 h 30 », pour qu'aucune ligne ne commence par une ponctuation.
  */
 export function frenchSpacing(text: string): string {
   if (!SPACED.test(text)) return text;
   return text
     .replace(/ ([?!:;»€%])/g, `${NBSP}$1`)
     .replace(/« /g, `«${NBSP}`)
-    .replace(/(\d) (?=\d{3}(?!\d))/g, `$1${NBSP}`);
+    .replace(/(\d) (?=\d{3}(?!\d))/g, `$1${NBSP}`)
+    .replace(
+      /(\d) h(?: (?=\d\d(?!\d))|\b)/g,
+      (m, d: string) => `${d}${NBSP}h${m.endsWith(" ") ? NBSP : ""}`,
+    );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { INSTRUCTION_NOTE_MAX, parisToday, type TeamInstruction } from "@menao/core";
+import { frenchSpacing, INSTRUCTION_NOTE_MAX, parisToday, type TeamInstruction } from "@menao/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -98,7 +98,7 @@ export function InstructionList({
                       className={`leading-snug text-pretty whitespace-pre-line ${big ? "text-[1.0625rem] font-semibold" : "text-[0.9375rem]"} ${done ? "text-muted-foreground line-through decoration-1" : ""}`}
                     >
                       {name && <b className="font-semibold">{name} : </b>}
-                      {item.text}
+                      {frenchSpacing(item.text)}
                     </span>
                     {about.length > 0 && (
                       <span
