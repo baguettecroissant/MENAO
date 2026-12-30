@@ -9,6 +9,7 @@ import {
   agendaActivityQuery,
   agendaItemsQuery,
 } from "@/lib/artisan/agenda-queries";
+import { fetchLetters, LETTERS_STALE_MS, lettersKey } from "@/lib/artisan/letters-data";
 import { fetchNotes, NOTES_STALE_MS, notesKey } from "@/lib/artisan/notes-data";
 import { carnetKey, fetchCarnet } from "@/lib/artisan/clients-data";
 import type { FicheKind } from "@/lib/artisan/fiche-queries";
@@ -69,6 +70,7 @@ const notes = () => import("./notes-screen");
 const messages = () => import("./messages-screen");
 const secretary = () => import("./secretary-screen");
 const storefront = () => import("./storefront-screens");
+const letters = () => import("./letters-screen");
 const money = () => import("./money-screens");
 const company = () => import("./company-screen");
 const chantier = () => import("./chantier-screen");
@@ -148,6 +150,19 @@ export const SCREENS: readonly ScreenDef[] = [
         queryKey: notesKey(space.artisanId),
         queryFn: () => fetchNotes(supabase),
         staleTime: NOTES_STALE_MS,
+      }),
+  },
+  {
+    path: "/pro/courriers",
+    title: titled(fr.pro.letters.title),
+    permission: "money",
+    Screen: lazy(() => letters().then((m) => ({ default: m.LettersScreen }))),
+    load: letters,
+    preload: ({ queryClient, supabase, space }) =>
+      void queryClient.prefetchQuery({
+        queryKey: lettersKey(space.artisanId),
+        queryFn: () => fetchLetters(supabase),
+        staleTime: LETTERS_STALE_MS,
       }),
   },
   {

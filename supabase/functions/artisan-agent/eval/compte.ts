@@ -414,6 +414,20 @@ const quoteLine = (
 });
 
 const TABLES: Record<string, Row[]> = {
+  // Un courrier déjà écrit (F-489).
+  artisan_letters: [
+    {
+      id: id("801"),
+      recipient: "Syndic du Parc",
+      address: ["3 rue du Modèle", "06800 Cagnes-sur-Mer"],
+      subject: "Coupure d'eau pendant les travaux",
+      body: "Madame, Monsieur,\n\nJe dois couper l'eau de l'immeuble le jeudi 14 janvier de 9 h à 12 h.\n\nJe vous prie d'agréer, Madame, Monsieur, mes salutations distinguées.",
+      dated: "2027-01-10",
+      chantier_id: null,
+      client_id: null,
+      updated_at: "2027-01-10T09:00:00Z",
+    },
+  ],
   clients: SITES.map(clientOf)
     .filter((c) => c.origin === "client")
     .map((c) => ({ ...c, id: c.client_id })),
@@ -1194,7 +1208,7 @@ function query(rows: Row[], write?: (row: Row) => unknown) {
 
 /** Gestes qui se défont d'un toucher, comme en base (F-422). */
 const UNDOABLE = new Set(
-  "bloquer liberer absence retirer_absence jours_travaux pause client note_chantier note_visite note_carnet rappel retirer_rappel retenir oublier appel_traite secretaire_pause depense equipe consigne consigne_faite nouveau_chantier devis refaire_devis avenant reglages_devis ouvrage modifier_client horaires decaler_travaux journal_client depense_payee corriger_depense appel_chantier prix_appel_offres".split(
+  "bloquer liberer absence retirer_absence jours_travaux pause client note_chantier note_visite note_carnet rappel retirer_rappel retenir oublier appel_traite secretaire_pause depense equipe consigne consigne_faite courrier nouveau_chantier devis refaire_devis avenant reglages_devis ouvrage modifier_client horaires decaler_travaux journal_client depense_payee corriger_depense appel_chantier prix_appel_offres".split(
     " ",
   ),
 );

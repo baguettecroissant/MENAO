@@ -6743,8 +6743,48 @@ export const fr = {
     },
     /** « Que voulez-vous faire ? » : bouton « + » du téléphone et « Nouveau » de l'accueil (F-454). */
     /** « Mes notes » (F-481, ADR 0642) : le carnet privé de l'artisan. */
+    /** « Mes courriers » (F-489). */
+    letters: {
+      title: "Mes courriers",
+      intro: "À l'en-tête de votre entreprise, prêts à imprimer ou à envoyer.",
+      write: "Écrire un courrier",
+      askManon: "Demander à Manon",
+      newTitle: "Nouveau courrier",
+      editTitle: "Modifier le courrier",
+      recipient: "À qui ?",
+      recipientHint: "Une assurance, un fournisseur, un syndic…",
+      address: "Son adresse",
+      addressHint: "12 avenue de la Gare\n06000 Nice",
+      subject: "Objet",
+      dated: "Date",
+      body: "Votre courrier",
+      bodyHint:
+        "Madame, Monsieur,\n\nÉcrivez votre texte. L'en-tête, le lieu et votre signature s'ajoutent seuls.",
+      save: "Garder",
+      saving: "J'enregistre…",
+      search: "Chercher un courrier",
+      empty:
+        "Aucun courrier pour le moment. Dites à Manon à qui vous voulez écrire et pourquoi, elle s'en occupe.",
+      noMatch: "Aucun courrier ne correspond.",
+      back: "Mes courriers",
+      paper: (name: string) => `Courrier à ${name}`,
+      subjectLine: (subject: string) => `Objet : ${subject}`,
+      pdf: "Ouvrir le PDF",
+      edit: "Modifier",
+      openChantier: "Voir le chantier",
+      noAddress: "Il manque l'adresse du destinataire. Ajoutez-la avant d'imprimer.",
+      delete: "Supprimer",
+      deleteAsk: "Supprimer ce courrier ?",
+      deleteConfirm: "Supprimer",
+      keep: "Le garder",
+      dictation: {
+        start: "Dicter le courrier",
+        failed: "La transcription a échoué. Réessayez ou écrivez votre courrier.",
+      },
+    },
     notes: {
       title: "Mes notes",
+      letters: "Mes courriers",
       private: "Vous seul les voyez.",
       one: "Note",
       newTitle: "Nouvelle note",
@@ -11104,6 +11144,9 @@ export const fr = {
         voir_meteo: () => "Je regarde la météo",
         donner_consigne: () => "J'écris la consigne",
         consigne_faite: () => "Je coche la consigne",
+        voir_courriers: (what: string | null) =>
+          what ? `Je relis le courrier à ${what}` : "Je regarde vos courriers",
+        ecrire_courrier: () => "J'écris le courrier",
         voir_appels: () => "Je relis les appels",
         voir_avis: () => "Je relis vos avis",
         voir_appels_offres: (what: string | null) =>

@@ -671,9 +671,12 @@ export const agentConfirmable = (message: AgentMessage, textOf: AgentChat["textO
 
 /** Écran que la carte ouvre : le devis dès qu'il est écrit, la facture une fois créée. */
 export const agentCardLink = ({ status, view }: AgentCard): AgentLink | null =>
-  view.lien && (status === "faite" || (status === "a_confirmer" && view.lien.ecran !== "facture"))
-    ? view.lien
-    : null;
+  view.courrier && status === "faite"
+    ? { ecran: "courrier", id: view.courrier }
+    : view.lien &&
+        (status === "faite" || (status === "a_confirmer" && view.lien.ecran !== "facture"))
+      ? view.lien
+      : null;
 
 /** Lignes de la carte ; ce que son tableau montre déjà ne se répète pas. */
 export function agentCardDetails({ details, tableau, numero }: AgentActionView): string[] {

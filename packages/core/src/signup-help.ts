@@ -224,20 +224,3 @@ export function helpLaterChoices(calendar: HelpCalendar, now: Date): HelpLater[]
   if (calendar.nextOpening) choices.push({ key: "demain", at: calendar.nextOpening });
   return choices;
 }
-
-const CITY_LINKS = /^(à|au|aux|d|de|des|du|en|et|l|la|le|les|lès|sous|sur)$/;
-
-/**
- * Commune du registre des entreprises, écrite en capitales (« CAGNES-SUR-MER ») : en casse
- * ordinaire, « Cagnes-sur-Mer ». Un nom déjà en minuscules est rendu tel quel.
- */
-export function cityName(name: string): string {
-  if (name !== name.toUpperCase()) return name;
-  return name
-    .toLowerCase()
-    .split(/([\s'’-]+)/)
-    .map((part, i) =>
-      i > 0 && CITY_LINKS.test(part) ? part : part.charAt(0).toUpperCase() + part.slice(1),
-    )
-    .join("");
-}

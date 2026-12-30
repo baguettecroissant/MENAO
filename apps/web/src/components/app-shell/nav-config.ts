@@ -174,6 +174,7 @@ const PRO_NAV: readonly NavSection[] = [
         label: fr.pro.space.notes,
         icon: StickyNote,
         object: "carnet",
+        also: ["/pro/courriers"],
       },
       {
         href: "/pro/messages",

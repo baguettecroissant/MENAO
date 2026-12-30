@@ -1,6 +1,6 @@
+import { cityName } from "../src/french";
 import { describe, expect, it } from "vitest";
 import {
-  cityName,
   clockLabel,
   helpDay,
   helpDelay,

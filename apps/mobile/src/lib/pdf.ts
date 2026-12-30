@@ -4,9 +4,13 @@ import { fetch } from "expo/fetch";
 import { env } from "./env";
 import { supabase } from "./supabase";
 
-/** Document à produire par generate-pdf : devis, facture, PV de réception ou avenant (F-295). */
+/** Document à produire par generate-pdf : devis, facture, PV de réception, avenant (F-295) ou courrier (F-489). */
 export type PdfTarget =
-  { quoteId: string } | { invoiceId: string } | { receptionId: string } | { amendmentId: string };
+  | { quoteId: string }
+  | { invoiceId: string }
+  | { receptionId: string }
+  | { amendmentId: string }
+  | { letterId: string };
 
 /** Nom du fichier donné par le serveur (`DEV-2026-0001.pdf`), sinon celui proposé. */
 function fileName(disposition: string | null, fallback: string): string {

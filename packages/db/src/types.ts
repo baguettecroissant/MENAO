@@ -1298,6 +1298,74 @@ export type Database = {
           },
         ];
       };
+      artisan_letters: {
+        Row: {
+          address: string[];
+          artisan_id: string;
+          author_id: string | null;
+          body: string;
+          chantier_id: string | null;
+          client_id: string | null;
+          created_at: string;
+          dated: string;
+          id: string;
+          recipient: string;
+          subject: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string[];
+          artisan_id: string;
+          author_id?: string | null;
+          body: string;
+          chantier_id?: string | null;
+          client_id?: string | null;
+          created_at?: string;
+          dated?: string;
+          id?: string;
+          recipient: string;
+          subject: string;
+          updated_at?: string;
+        };
+        Update: {
+          address?: string[];
+          artisan_id?: string;
+          author_id?: string | null;
+          body?: string;
+          chantier_id?: string | null;
+          client_id?: string | null;
+          created_at?: string;
+          dated?: string;
+          id?: string;
+          recipient?: string;
+          subject?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "artisan_letters_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "artisan_letters_chantier_id_fkey";
+            columns: ["chantier_id"];
+            isOneToOne: false;
+            referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "artisan_letters_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       artisan_members: {
         Row: {
           artisan_id: string;
@@ -14403,6 +14471,7 @@ export type Database = {
       create_project_transfer: { Args: { p_project_id: string }; Returns: string };
       delete_artisan_absence: { Args: { p_id: string }; Returns: undefined };
       delete_artisan_blocked_slot: { Args: { p_id: string }; Returns: undefined };
+      delete_letter: { Args: { p_id: string }; Returns: undefined };
       delete_my_note: { Args: { p_id: string }; Returns: undefined };
       delete_my_note_photo: { Args: { p_photo_id: string }; Returns: undefined };
       delete_team_instruction: { Args: { p_id: string }; Returns: undefined };
@@ -14487,6 +14556,7 @@ export type Database = {
         Returns: undefined;
       };
       leave_quote_point: { Args: { p_key: string; p_quote_id: string }; Returns: undefined };
+      letter_document: { Args: { p_letter_id: string }; Returns: Json };
       mark_conversation_read: { Args: { p_chantier_id: string }; Returns: number };
       mark_free_month_applied: {
         Args: { p_grant_id: string; p_stripe_subscription_id: string };
@@ -14622,6 +14692,7 @@ export type Database = {
       my_help: { Args: Record<PropertyKey, never>; Returns: Json };
       my_invoice_ereporting: { Args: Record<PropertyKey, never>; Returns: Json };
       my_launch_plan: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_letters: { Args: Record<PropertyKey, never>; Returns: Json };
       my_menao_score: { Args: Record<PropertyKey, never>; Returns: Json };
       my_message_templates: { Args: Record<PropertyKey, never>; Returns: Json };
       my_money_overview: { Args: { p_now?: string }; Returns: Json };
@@ -15212,6 +15283,7 @@ export type Database = {
         Args: { p_acompte: boolean; p_avis: boolean; p_demarrage: boolean; p_rdv: boolean };
         Returns: undefined;
       };
+      save_letter: { Args: { p_letter: Json }; Returns: string };
       save_message_templates: { Args: { p_templates: Json }; Returns: undefined };
       save_my_cash: { Args: { p_balance_cents: number; p_costs?: Json }; Returns: undefined };
       save_my_note: {

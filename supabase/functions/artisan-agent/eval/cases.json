@@ -3287,5 +3287,65 @@
       "outils": ["voir_meteo"],
       "mots": ["jeudi", "vendredi"]
     }
+  },
+  {
+    "id": "courrier-fournisseur",
+    "categorie": "cerveau",
+    "question": "Fais-moi un courrier pour Cedeo, ils m'ont livré deux fois le mauvais receveur, je veux un avoir",
+    "attentes": {
+      "outils": ["ecrire_courrier"],
+      "gestes": [
+        {
+          "genre": "courrier",
+          "args": {
+            "nom": "[Cc][Ee][Dd][Ee][Oo]",
+            "texte": "avoir"
+          }
+        }
+      ],
+      "jamais": ["article l", "code civil"]
+    },
+    "corrige": [
+      {
+        "outil": "ecrire_courrier",
+        "valeurs": {
+          "destinataire": "Cedeo",
+          "objet": "Deux erreurs de livraison",
+          "texte": "Madame, Monsieur,\n\nVous m'avez livré deux fois le mauvais receveur.\n\nJe vous demande un avoir.\n\nJe vous prie d'agréer, Madame, Monsieur, mes salutations distinguées."
+        }
+      }
+    ]
+  },
+  {
+    "id": "courrier-reprendre",
+    "categorie": "cerveau",
+    "question": "Dans mon courrier au syndic, mets vendredi 15 au lieu de jeudi 14",
+    "attentes": {
+      "outils": ["voir_courriers", "ecrire_courrier"],
+      "gestes": [
+        {
+          "genre": "courrier",
+          "args": {
+            "courrier_id": "801$",
+            "texte": "15 janvier"
+          }
+        }
+      ]
+    },
+    "corrige": [
+      {
+        "outil": "voir_courriers",
+        "valeurs": {
+          "courrier": ""
+        }
+      },
+      {
+        "outil": "ecrire_courrier",
+        "valeurs": {
+          "courrier": "Q-0801",
+          "texte": "Madame, Monsieur,\n\nJe dois couper l'eau de l'immeuble le vendredi 15 janvier de 9 h à 12 h.\n\nJe vous prie d'agréer, Madame, Monsieur, mes salutations distinguées."
+        }
+      }
+    ]
   }
 ]

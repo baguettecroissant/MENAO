@@ -9,6 +9,7 @@ export * from "./expenses-csv.ts";
 export * from "./invoice-data.ts";
 export * from "./invoice-model.ts";
 export * from "./invoices-csv.ts";
+export * from "./letter.ts";
 export * from "./quote-data.ts";
 export * from "./quote-model.ts";
 export * from "./quote-sample.ts";

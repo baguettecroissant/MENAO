@@ -222,6 +222,7 @@ export function actionDesk(input: {
           ...(ran.fait ? { fait: ran.fait } : {}),
           ...(typeof made?.chantier_id === "string" ? { chantier: made.chantier_id } : {}),
           ...(typeof made?.numero === "string" ? { numero: made.numero } : {}),
+          ...(typeof made?.courrier_id === "string" ? { courrier: made.courrier_id } : {}),
         },
       },
     };

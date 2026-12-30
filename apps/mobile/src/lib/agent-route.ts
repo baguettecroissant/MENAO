@@ -14,6 +14,7 @@ const SCREENS: Record<AgentScreen, string | null> = {
   disponibilites: "/pro-disponibilites",
   messages: "/pro-messages",
   notes: "/pro-notes",
+  courriers: "/pro-courriers",
   secretaire: "/pro-secretaire",
   argent: "/pro/argent",
   devis: "/pro/argent?vue=devis",
@@ -57,6 +58,8 @@ export function agentRoute(
       return null;
     case "facture":
       return id ? `/document/facture/${id}` : null;
+    case "courrier":
+      return id ? `/pro-courrier?id=${id}` : null;
     case "itineraire":
       return adresse ? agentRouteUrl(adresse, maps) : null;
     default:

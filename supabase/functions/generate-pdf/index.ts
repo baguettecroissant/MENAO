@@ -35,6 +35,8 @@ import {
   receptionPdfFilename,
   type ReceptionDocument,
 } from "../../../packages/documents/src/reception-data.ts";
+import { letterPdfFilename, type LetterDocument } from "../../../packages/documents/src/letter.ts";
+import { renderLetterPdf } from "../../../packages/documents/src/letter-pdf.ts";
 import { renderReceptionPdf } from "../../../packages/documents/src/reception-pdf.ts";
 import { tenderPdfData, type TenderDocument } from "../../../packages/documents/src/tender-data.ts";
 import { renderTenderPdf } from "../../../packages/documents/src/tender-pdf.ts";
@@ -146,6 +148,19 @@ async function receptionPdf(supabase: SupabaseClient, receptionId: string): Prom
   );
 }
 
+/** Courrier à en-tête (F-489) : au patron de l'entreprise seul, décidé par la fonction SQL. */
+async function letterPdf(supabase: SupabaseClient, letterId: string): Promise<Response> {
+  const { data, error } = await supabase.rpc("letter_document", { p_letter_id: letterId });
+  if (error) {
+    console.error("generate-pdf : letter_document en échec", error.code);
+    return json({ status: "error" }, 500);
+  }
+  if (!data) return json({ status: "not_found" }, 404);
+  const doc = data as LetterDocument;
+  const logo = await documentLogo(adminClient(), doc.issuer.logo_path);
+  return pdfResponse(new Uint8Array(await renderLetterPdf(doc, { logo })), letterPdfFilename(doc));
+}
+
 /** Avenant : le PDF signé s'il existe, sinon produit depuis ses données (figées à l'envoi). */
 async function amendmentPdf(
   supabase: SupabaseClient,
@@ -221,6 +236,7 @@ Deno.serve(async (req) => {
     quoteId?: unknown;
     invoiceId?: unknown;
     receptionId?: unknown;
+    letterId?: unknown;
     tenderId?: unknown;
     amendmentId?: unknown;
     token?: unknown;
@@ -229,12 +245,13 @@ Deno.serve(async (req) => {
   const quoteId = typeof body?.quoteId === "string" ? body.quoteId : "";
   const invoiceId = typeof body?.invoiceId === "string" ? body.invoiceId : "";
   const receptionId = typeof body?.receptionId === "string" ? body.receptionId : "";
+  const letterId = typeof body?.letterId === "string" ? body.letterId : "";
   const tenderId = typeof body?.tenderId === "string" ? body.tenderId : "";
   const amendmentId = typeof body?.amendmentId === "string" ? body.amendmentId : "";
   const token = typeof body?.token === "string" ? body.token : "";
   if (
     !TOKEN.test(token) &&
-    ![quoteId, invoiceId, receptionId, tenderId, amendmentId].some((id) => UUID.test(id))
+    ![quoteId, invoiceId, receptionId, letterId, tenderId, amendmentId].some((id) => UUID.test(id))
   ) {
     return json({ status: "invalid" }, 400);
   }
@@ -253,6 +270,7 @@ Deno.serve(async (req) => {
     return body?.logo === true ? linkLogo(supabase, token) : quotePdf(supabase, { token });
   }
   if (UUID.test(tenderId)) return tenderPdf(supabase, tenderId);
+  if (UUID.test(letterId)) return letterPdf(supabase, letterId);
   if (UUID.test(receptionId)) return receptionPdf(supabase, receptionId);
   return UUID.test(invoiceId)
     ? invoicePdf(supabase, invoiceId)

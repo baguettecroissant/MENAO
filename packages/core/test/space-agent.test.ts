@@ -697,6 +697,48 @@ describe("gestes : dans l'espace, faits aussitôt", () => {
     expect(wrong.ok ? "" : wrong.error).toContain("repère d'équipe inconnu");
   });
 
+  it("courrier à en-tête : écrit aussitôt, repris sans tout redire (F-489)", () => {
+    const body = "Madame, Monsieur,\n\nJe demande un avoir.";
+    const made = one("ecrire_courrier", { destinataire: "Grossiste", objet: "Avoir", texte: body });
+    expect(made.direct).toBe(true);
+    expect(made.args).toEqual({
+      nom: "Grossiste",
+      adresse: [],
+      au_client: false,
+      objet: "Avoir",
+      texte: body,
+    });
+    expect(made.view.details).toEqual(["Avoir", "Adresse à compléter"]);
+    // Au client du chantier : son nom est repris, son adresse par la base.
+    const own = one("ecrire_courrier", { chantier: C, au_client: true, objet: "Fin", texte: "A" });
+    expect(own.args).toMatchObject({ chantier_id: ids.martin, au_client: true });
+    expect(own.view.details).toEqual(["Fin"]);
+
+    const id = "00000000-0000-4000-8000-0000000000c9";
+    const b = book();
+    b.courriers.set(id, {
+      recipient: "Grossiste",
+      address: ["1 rue du Port", "06000 Nice"],
+      subject: "Avoir",
+      body,
+      dated: "2026-12-20",
+      chantierId: ids.martin,
+      clientId: null,
+    });
+    const again = one("ecrire_courrier", { courrier: refs.ref("courrier", id), texte: "B" }, b);
+    expect(again.args).toMatchObject({
+      courrier_id: id,
+      le: "2026-12-20",
+      nom: "Grossiste",
+      adresse: ["1 rue du Port", "06000 Nice"],
+      objet: "Avoir",
+      texte: "B",
+      chantier_id: ids.martin,
+    });
+    expect(again.view.fait).toBe("Courrier à Grossiste repris");
+    expect(error("ecrire_courrier", { objet: "Avoir", texte: body })).toContain("destinataire");
+  });
+
   it("genres connus de la base", () => {
     expect(new Set(AGENT_ACTION_KINDS).size).toBe(AGENT_ACTION_KINDS.length);
   });

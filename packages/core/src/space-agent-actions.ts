@@ -30,6 +30,7 @@ import {
   refuse,
   text,
 } from "./space-agent-values";
+import { LETTER_MAX } from "./letters";
 import { INSTRUCTION_MAX, INSTRUCTION_NOTE_MAX } from "./team-day";
 import { type AgentWorkBook, emptyAgentWorkBook, prepareAgentWork } from "./space-agent-work";
 
@@ -86,6 +87,18 @@ export type AgentPiece = {
   reading?: ExpenseReading | null;
 };
 
+/** Courrier à en-tête déjà écrit (F-489). */
+export type AgentLetter = {
+  recipient: string;
+  address: string[];
+  subject: string;
+  body: string;
+  /** AAAA-MM-JJ. */
+  dated: string;
+  chantierId: string | null;
+  clientId: string | null;
+};
+
 /** Choses citées par un repère pendant une question. */
 export type AgentBook = AgentMoneyBook &
   AgentWorkBook & {
@@ -104,6 +117,7 @@ export type AgentBook = AgentMoneyBook &
     /** Chefs d'équipe : ils voient tous les chantiers. */
     chefs: Set<string>;
     consignes: Map<string, { text: string; name: string; done: boolean }>;
+    courriers: Map<string, AgentLetter>;
     /** Paiements en attente : chantier et tranche. */
     /** Photos, images de vidéo et documents joints à la discussion (F-466). */
     fichiers: Map<string, AgentPiece>;
@@ -124,6 +138,7 @@ export const emptyAgentBook = (): AgentBook => ({
   equipe: new Map(),
   chefs: new Set(),
   consignes: new Map(),
+  courriers: new Map(),
   fichiers: new Map(),
   impayes: [],
   ...emptyAgentMoneyBook(),
@@ -176,6 +191,7 @@ export const AGENT_ACTION_KINDS = [
   "equipe",
   "consigne",
   "consigne_faite",
+  "courrier",
   "devis",
   "envoyer_devis",
   "refaire_devis",
@@ -232,6 +248,8 @@ export type AgentActionView = {
   lien?: AgentLink;
   /** Une fois fait : numéro du devis ou de la facture. */
   numero?: string;
+  /** Une fois fait : courrier à ouvrir. */
+  courrier?: string;
 };
 
 export type AgentAction = {
@@ -277,6 +295,7 @@ const TARGETS = [
   "facture_id",
   "client_id",
   "appel_id",
+  "courrier_id",
   "id",
 ];
 
@@ -287,7 +306,10 @@ export function sameAgentTarget(
 ): boolean {
   // Deux factures d'un même client sont deux factures : `agentInvoiceTwin` fait trancher.
   // Deux lots de photos aussi, et deux tickets.
-  if (a.kind !== b.kind || ["facture", "photos_chantier", "depense", "consigne"].includes(a.kind)) {
+  if (
+    a.kind !== b.kind ||
+    ["facture", "photos_chantier", "depense", "consigne", "courrier"].includes(a.kind)
+  ) {
     return false;
   }
   // Acompte et solde du même chantier : deux règlements.
@@ -1248,6 +1270,46 @@ export function prepareAgentActions(
             chantier: c.id,
           },
           direct: false,
+        });
+      }
+
+      case "ecrire_courrier": {
+        const old = input.courrier ? find("courrier", "courrier", book.courriers) : null;
+        const c = input.chantier ? site() : null;
+        const folk = !c && input.client ? find("client", "client", book.clients) : null;
+        const own = input.au_client === true;
+        const name =
+          text(input, "destinataire", 120) ??
+          (own ? (c?.client ?? folk?.it.name) : null) ??
+          old?.it.recipient ??
+          refuse("destinataire : à qui est ce courrier ?");
+        const given = Array.isArray(input.adresse)
+          ? input.adresse.map((l) => String(l).trim()).filter(Boolean)
+          : [];
+        const address = given.length ? given.slice(0, 6) : (old?.it.address ?? []);
+        const subject = text(input, "objet", 200) ?? old?.it.subject ?? refuse("objet attendu");
+        const body = text(input, "texte", LETTER_MAX) ?? old?.it.body ?? refuse("texte attendu");
+        const chantierId = c?.id ?? old?.it.chantierId;
+        const clientId = folk?.id ?? old?.it.clientId;
+        return single({
+          kind: "courrier",
+          args: {
+            ...(old ? { courrier_id: old.id, le: old.it.dated } : {}),
+            nom: name,
+            adresse: address,
+            au_client: own,
+            objet: subject,
+            texte: body,
+            ...(chantierId ? { chantier_id: chantierId } : {}),
+            ...(clientId ? { client_id: clientId } : {}),
+          },
+          view: {
+            titre: `Courrier à ${name}`,
+            fait: old ? `Courrier à ${name} repris` : `Courrier à ${name} écrit`,
+            details: [subject, ...(address.length || own ? [] : ["Adresse à compléter"])],
+            bouton: "Garder ce courrier",
+          },
+          direct: true,
         });
       }
 

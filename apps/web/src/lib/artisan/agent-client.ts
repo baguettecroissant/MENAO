@@ -134,6 +134,7 @@ const SCREEN_HREF: Record<AgentScreen, string> = {
   disponibilites: "/pro/agenda/disponibilites",
   messages: "/pro/messages",
   notes: "/pro/notes",
+  courriers: "/pro/courriers",
   secretaire: "/pro/secretaire",
   argent: "/pro/argent",
   devis: "/pro/devis",
@@ -175,6 +176,8 @@ export function agentHref({ ecran, id, adresse }: AgentLink): string | null {
       return id ? `/pro/demandes/appels-offres/${id}` : null;
     case "facture":
       return id ? `/factures/${id}/pdf` : null;
+    case "courrier":
+      return id ? `/pro/courriers?courrier=${id}` : null;
     case "itineraire":
       return adresse ? agentRouteUrl(adresse, "google") : null;
     default:

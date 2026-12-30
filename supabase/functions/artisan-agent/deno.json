@@ -27,6 +27,7 @@
     "../../../packages/core/src/job-size": "../../../packages/core/src/job-size.ts",
     "../../../packages/core/src/job-size-catalog": "../../../packages/core/src/job-size-catalog.ts",
     "../../../packages/core/src/legal": "../../../packages/core/src/legal.ts",
+    "../../../packages/core/src/letters": "../../../packages/core/src/letters.ts",
     "../../../packages/core/src/library": "../../../packages/core/src/library.ts",
     "../../../packages/core/src/library-invoices": "../../../packages/core/src/library-invoices.ts",
     "../../../packages/core/src/lot-trades": "../../../packages/core/src/lot-trades.ts",
