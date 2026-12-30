@@ -1,10 +1,10 @@
 "use client";
 
 import { partnerBanners, partnerFunnelRates, partnerLinks, partnerSnippets } from "@menao/core";
-import { ArrowLeft } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, useSearchParams } from "next/navigation";
+import { FicheHead, FicheTabs, Tag } from "@/components/admin/fiche";
 import type { ScreenProps } from "@/components/app/screens";
 import { AdminSectionHeader } from "@/components/admin/admin-tabs";
 import { FilterChips, Pagination, listHref } from "@/components/admin/list-controls";
@@ -365,6 +365,7 @@ export function PartnersScreen() {
 // Fiche d'un partenaire
 // ---------------------------------------------------------------------------
 
+const PARTNER_TABS = ["resultats", "liens", "kit", "fiche"] as const;
 const COMMISSION_TONES = {
   en_attente: "primary",
   validee: "warning",
@@ -405,6 +406,7 @@ export function PartnerScreen({ params }: ScreenProps) {
   const k = t.commissions;
   const q = t.quality;
   const { data, isPlaceholderData } = useAdminView("partenaires-fiche", params.id);
+  const query = useSearchParams();
   if (data === undefined) return <PageLoading inMain />;
   if (data === null) notFound();
   const { partner, commissions, commissionCount, totals, payableIds, funnel, page } = data;
@@ -412,266 +414,310 @@ export function PartnerScreen({ params }: ScreenProps) {
   const kit = partnerSnippets(env.NEXT_PUBLIC_SITE_URL, partner.code);
   const rates = funnel ? partnerFunnelRates(funnel) : null;
 
+  const asked = query.get("onglet");
+  const tab = PARTNER_TABS.find((key) => key === asked) ?? "resultats";
+  const base = `/admin/partenaires/${partner.id}`;
+  const x = fr.admin.fiche.partner;
+
   return (
     // Un partenaire à l'autre : formulaires remis à zéro, comme avec la page du serveur.
-    <div key={partner.id} className="flex flex-col gap-6">
-      <TextLink
-        href={"/admin/partenaires" as Route}
-        className="inline-flex items-center gap-1 self-start text-sm"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        {t.back}
-      </TextLink>
-      {/* Refonte « Nette » (lot 51) : en-tête comme la fiche d'un chantier du back-office. */}
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-            {partner.nom}
-          </h1>
-          {partner.status === "suspendu" && (
-            <StatusBadge tone="neutral">{t.status.suspendu}</StatusBadge>
+    <div key={partner.id} className="fi">
+      <FicheHead
+        back={{ href: "/admin/partenaires", label: t.back }}
+        object="megaphone"
+        title={partner.nom}
+        tags={
+          <Tag tone={partner.status === "suspendu" ? null : "ok"}>{t.status[partner.status]}</Tag>
+        }
+        meta={[partner.code, `SIRET ${partner.siret}`]}
+      />
+      <FicheTabs
+        label={x.label}
+        current={tab}
+        tabs={[
+          {
+            key: "resultats",
+            href: `${base}?onglet=resultats`,
+            label: x.tabs.resultats,
+            object: "coupe",
+            note: x.requests(data.projects),
+            count: payableIds.length,
+          },
+          {
+            key: "liens",
+            href: `${base}?onglet=liens`,
+            label: x.tabs.liens,
+            object: "tablette",
+            note: partner.page_publique ? x.online : x.offline,
+          },
+          {
+            key: "kit",
+            href: `${base}?onglet=kit`,
+            label: x.tabs.kit,
+            object: "colis",
+            note: x.kit,
+          },
+          {
+            key: "fiche",
+            href: `${base}?onglet=fiche`,
+            label: x.tabs.fiche,
+            object: "carnet",
+            note: x.fiche,
+          },
+        ]}
+      />
+
+      {tab === "resultats" && (
+        <>
+          <SummaryTiles label={t.editTitle}>
+            <SummaryTile label={t.columns.projects} value={data.projects.toLocaleString("fr-FR")} />
+            <SummaryTile label={t.columns.artisans} value={data.artisans.toLocaleString("fr-FR")} />
+            <SummaryTile
+              label={t.columns.pending}
+              value={euros.format(totals.en_attente.cents / 100)}
+              hint={k.status.en_attente}
+            />
+            <SummaryTile
+              label={t.columns.validated}
+              value={euros.format(totals.validee.cents / 100)}
+              tone={totals.validee.count > 0 ? "warning" : "default"}
+            />
+          </SummaryTiles>
+
+          {funnel && (
+            <Card className="flex flex-col gap-4">
+              <CardTitle title={q.title} description={q.lead} />
+              {funnel.a_verifier > 0 && <Alert tone="info">{q.toReview(funnel.a_verifier)}</Alert>}
+              {funnel.demandes === 0 ? (
+                <p className="text-sm text-muted-foreground">{q.empty}</p>
+              ) : (
+                <dl className="grid gap-3 text-sm sm:grid-cols-5">
+                  {(
+                    [
+                      ["demandes", funnel.demandes, null],
+                      ["envoyees", funnel.envoyees, rates?.envoyees],
+                      ["acceptees", funnel.acceptees, rates?.acceptees],
+                      ["contact", funnel.contact, rates?.contact],
+                      ["signees", funnel.signees, rates?.signees],
+                    ] as const
+                  ).map(([key, value, rate]) => (
+                    <div
+                      key={key}
+                      className="flex flex-col gap-1 rounded-input border border-border p-3"
+                    >
+                      <dt className="text-xs text-muted-foreground">{q.steps[key]}</dt>
+                      <dd className="text-xl font-medium tabular-nums">
+                        {value.toLocaleString("fr-FR")}
+                        {rate != null && (
+                          <span className="ml-2 text-sm font-normal text-muted-foreground">
+                            {q.rate(rate)}
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </Card>
           )}
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {partner.code} · SIRET {partner.siret}
-        </p>
-      </div>
 
-      <SummaryTiles label={t.editTitle}>
-        <SummaryTile label={t.columns.projects} value={data.projects.toLocaleString("fr-FR")} />
-        <SummaryTile label={t.columns.artisans} value={data.artisans.toLocaleString("fr-FR")} />
-        <SummaryTile
-          label={t.columns.pending}
-          value={euros.format(totals.en_attente.cents / 100)}
-          hint={k.status.en_attente}
-        />
-        <SummaryTile
-          label={t.columns.validated}
-          value={euros.format(totals.validee.cents / 100)}
-          tone={totals.validee.count > 0 ? "warning" : "default"}
-        />
-      </SummaryTiles>
+          <Card
+            id="commissions"
+            className={`flex scroll-mt-24 flex-col gap-4 overflow-x-auto ${busyClass(isPlaceholderData)}`}
+            aria-busy={isPlaceholderData || undefined}
+          >
+            <CardTitle
+              title={k.title}
+              action={
+                <TextLink
+                  href={`/admin/partenaires/export?partenaire=${partner.id}` as Route}
+                  className="text-sm"
+                  prefetch={false}
+                >
+                  {k.export}
+                </TextLink>
+              }
+            />
+            {payableIds.length > 0 && (
+              <div className="flex flex-col gap-2 rounded-card border border-warning/30 bg-warning-soft p-4">
+                <p className="text-sm font-medium">{k.payTitle}</p>
+                <p className="text-sm">
+                  {k.payLead(payableIds.length, euros.format(totals.validee.cents / 100))}
+                </p>
+                <PayCommissionsForm partnerId={partner.id} commissionIds={payableIds} />
+              </div>
+            )}
+            {commissionCount === 0 ? (
+              <p className="text-sm text-muted-foreground">{k.empty}</p>
+            ) : (
+              <table className="admin-table w-full min-w-[40rem] text-left text-sm">
+                <thead className="text-xs text-muted-foreground">
+                  <tr className="border-b border-border">
+                    <th scope="col" className="py-2 pr-3 font-medium">
+                      {k.columns.date}
+                    </th>
+                    <th scope="col" className="px-3 py-2 font-medium">
+                      {k.columns.kind}
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                      {k.columns.amount}
+                    </th>
+                    <th scope="col" className="px-3 py-2 font-medium">
+                      {k.columns.status}
+                    </th>
+                    <th scope="col" className="py-2 pl-3 font-medium">
+                      {k.columns.detail}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {commissions.map((c) => (
+                    <tr key={c.id} className="align-top">
+                      <td className="py-3 pr-3 whitespace-nowrap">{formatDay(c.created_at)}</td>
+                      <td className="px-3 py-3">{k.kind[c.kind]}</td>
+                      <td className="px-3 py-3 text-right tabular-nums">
+                        {euros.format(c.amount_cents / 100)}
+                      </td>
+                      <td className="px-3 py-3">
+                        <span className="flex flex-wrap gap-1.5">
+                          <StatusBadge tone={COMMISSION_TONES[c.status]}>
+                            {k.status[c.status]}
+                          </StatusBadge>
+                          {c.status === "en_attente" && c.review_reason && (
+                            <StatusBadge tone="danger">{t.review.badge}</StatusBadge>
+                          )}
+                        </span>
+                      </td>
+                      <td className="flex flex-col gap-2 py-3 pl-3 text-muted-foreground">
+                        {detail(c)}
+                        {c.status === "en_attente" && c.review_reason && (
+                          <ClearReviewForm partnerId={partner.id} commissionId={c.id} />
+                        )}
+                        {(c.status === "en_attente" || c.status === "validee") && (
+                          <CancelCommissionForm partnerId={partner.id} commissionId={c.id} />
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <Pagination
+              page={page}
+              total={commissionCount}
+              hrefFor={(p) =>
+                `/admin/partenaires/${partner.id}?onglet=resultats${p > 1 ? `&page=${p}` : ""}#commissions` as Route
+              }
+            />
+          </Card>
+        </>
+      )}
 
-      {funnel && (
-        <Card className="flex flex-col gap-4">
-          <CardTitle title={q.title} description={q.lead} />
-          {funnel.a_verifier > 0 && <Alert tone="info">{q.toReview(funnel.a_verifier)}</Alert>}
-          {funnel.demandes === 0 ? (
-            <p className="text-sm text-muted-foreground">{q.empty}</p>
-          ) : (
-            <dl className="grid gap-3 text-sm sm:grid-cols-5">
+      {tab === "liens" && (
+        <>
+          <Card className="flex flex-col gap-3">
+            <CardTitle title={t.links.title} description={t.links.note} />
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
               {(
                 [
-                  ["demandes", funnel.demandes, null],
-                  ["envoyees", funnel.envoyees, rates?.envoyees],
-                  ["acceptees", funnel.acceptees, rates?.acceptees],
-                  ["contact", funnel.contact, rates?.contact],
-                  ["signees", funnel.signees, rates?.signees],
+                  [t.links.clients, links.clients],
+                  [t.links.pros, links.pros],
                 ] as const
-              ).map(([key, value, rate]) => (
-                <div
-                  key={key}
-                  className="flex flex-col gap-1 rounded-input border border-border p-3"
-                >
-                  <dt className="text-xs text-muted-foreground">{q.steps[key]}</dt>
-                  <dd className="text-xl font-medium tabular-nums">
-                    {value.toLocaleString("fr-FR")}
-                    {rate != null && (
-                      <span className="ml-2 text-sm font-normal text-muted-foreground">
-                        {q.rate(rate)}
-                      </span>
-                    )}
+              ).map(([label, url]) => (
+                <div key={url} className="flex flex-col gap-1">
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd>
+                    <code className="block rounded-md bg-background px-3 py-2 text-[0.8125rem] break-all select-all">
+                      {url}
+                    </code>
                   </dd>
                 </div>
               ))}
             </dl>
-          )}
-        </Card>
+          </Card>
+          <div className="fi-half">
+            <Card className="flex flex-col gap-4">
+              <CardTitle title={t.page.title} description={t.page.lead} />
+              {partner.page_publique ? (
+                <CopySnippet
+                  id="lien-page"
+                  label={t.page.link}
+                  value={links.page}
+                  copyLabel={t.kit.copy}
+                  copiedLabel={t.kit.copied}
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground">{t.page.offline}</p>
+              )}
+              <PartnerPageForm
+                partnerId={partner.id}
+                code={partner.code}
+                publique={partner.page_publique}
+                message={partner.page_message}
+              />
+            </Card>
+            <Card className="flex flex-col gap-4">
+              <CardTitle title={t.space.title} description={t.space.lead} />
+              {partner.dashboard_token ? (
+                <CopySnippet
+                  id="lien-espace"
+                  label={t.space.link}
+                  value={`${env.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "")}/espace-partenaire/${partner.dashboard_token}`}
+                  copyLabel={t.kit.copy}
+                  copiedLabel={t.kit.copied}
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground">{t.space.none}</p>
+              )}
+              <RenewDashboardForm
+                partnerId={partner.id}
+                exists={Boolean(partner.dashboard_token)}
+              />
+            </Card>
+          </div>
+        </>
       )}
 
-      <Card className="flex flex-col gap-3">
-        <CardTitle title={t.links.title} description={t.links.note} />
-        <dl className="grid gap-3 text-sm sm:grid-cols-2">
-          {(
-            [
-              [t.links.clients, links.clients],
-              [t.links.pros, links.pros],
-            ] as const
-          ).map(([label, url]) => (
-            <div key={url} className="flex flex-col gap-1">
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd>
-                <code className="block rounded-md bg-background px-3 py-2 text-[0.8125rem] break-all select-all">
-                  {url}
-                </code>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </Card>
+      {tab === "kit" && (
+        <>
+          <Card className="flex flex-col gap-4">
+            <CardTitle title={t.kit.title} description={t.kit.lead} />
+            {(
+              [
+                ["kit-lien", t.kit.link, kit.link],
+                ["kit-bouton", t.kit.button, kit.button],
+                ["kit-widget", t.kit.widget, kit.widget],
+                ["kit-iframe", t.kit.iframe, kit.iframe],
+              ] as const
+            ).map(([id, label, value]) => (
+              <CopySnippet
+                key={id}
+                id={id}
+                label={label}
+                value={value}
+                copyLabel={t.kit.copy}
+                copiedLabel={t.kit.copied}
+              />
+            ))}
+            <p className="text-xs text-muted-foreground">{t.kit.disclosure}</p>
+          </Card>
+          <Card className="flex flex-col gap-4">
+            <CardTitle title={fr.partnerBanners.title} description={fr.partnerBanners.lead} />
+            <BannerKit
+              banners={partnerBanners(env.NEXT_PUBLIC_SITE_URL, partner.code)}
+              copyLabel={t.kit.copy}
+              copiedLabel={t.kit.copied}
+            />
+          </Card>
+        </>
+      )}
 
-      <Card className="flex flex-col gap-4">
-        <CardTitle title={t.page.title} description={t.page.lead} />
-        {partner.page_publique ? (
-          <CopySnippet
-            id="lien-page"
-            label={t.page.link}
-            value={links.page}
-            copyLabel={t.kit.copy}
-            copiedLabel={t.kit.copied}
-          />
-        ) : (
-          <p className="text-sm text-muted-foreground">{t.page.offline}</p>
-        )}
-        <PartnerPageForm
-          partnerId={partner.id}
-          code={partner.code}
-          publique={partner.page_publique}
-          message={partner.page_message}
-        />
-      </Card>
-
-      <Card className="flex flex-col gap-4">
-        <CardTitle title={t.space.title} description={t.space.lead} />
-        {partner.dashboard_token ? (
-          <CopySnippet
-            id="lien-espace"
-            label={t.space.link}
-            value={`${env.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "")}/espace-partenaire/${partner.dashboard_token}`}
-            copyLabel={t.kit.copy}
-            copiedLabel={t.kit.copied}
-          />
-        ) : (
-          <p className="text-sm text-muted-foreground">{t.space.none}</p>
-        )}
-        <RenewDashboardForm partnerId={partner.id} exists={Boolean(partner.dashboard_token)} />
-      </Card>
-
-      <Card className="flex flex-col gap-4">
-        <CardTitle title={t.kit.title} description={t.kit.lead} />
-        {(
-          [
-            ["kit-lien", t.kit.link, kit.link],
-            ["kit-bouton", t.kit.button, kit.button],
-            ["kit-widget", t.kit.widget, kit.widget],
-            ["kit-iframe", t.kit.iframe, kit.iframe],
-          ] as const
-        ).map(([id, label, value]) => (
-          <CopySnippet
-            key={id}
-            id={id}
-            label={label}
-            value={value}
-            copyLabel={t.kit.copy}
-            copiedLabel={t.kit.copied}
-          />
-        ))}
-        <p className="text-xs text-muted-foreground">{t.kit.disclosure}</p>
-      </Card>
-
-      <Card className="flex flex-col gap-4">
-        <CardTitle title={fr.partnerBanners.title} description={fr.partnerBanners.lead} />
-        <BannerKit
-          banners={partnerBanners(env.NEXT_PUBLIC_SITE_URL, partner.code)}
-          copyLabel={t.kit.copy}
-          copiedLabel={t.kit.copied}
-        />
-      </Card>
-
-      <Card
-        id="commissions"
-        className={`flex scroll-mt-24 flex-col gap-4 overflow-x-auto ${busyClass(isPlaceholderData)}`}
-        aria-busy={isPlaceholderData || undefined}
-      >
-        <CardTitle
-          title={k.title}
-          action={
-            <TextLink
-              href={`/admin/partenaires/export?partenaire=${partner.id}` as Route}
-              className="text-sm"
-              prefetch={false}
-            >
-              {k.export}
-            </TextLink>
-          }
-        />
-        {payableIds.length > 0 && (
-          <div className="flex flex-col gap-2 rounded-card border border-warning/30 bg-warning-soft p-4">
-            <p className="text-sm font-medium">{k.payTitle}</p>
-            <p className="text-sm">
-              {k.payLead(payableIds.length, euros.format(totals.validee.cents / 100))}
-            </p>
-            <PayCommissionsForm partnerId={partner.id} commissionIds={payableIds} />
-          </div>
-        )}
-        {commissionCount === 0 ? (
-          <p className="text-sm text-muted-foreground">{k.empty}</p>
-        ) : (
-          <table className="admin-table w-full min-w-[40rem] text-left text-sm">
-            <thead className="text-xs text-muted-foreground">
-              <tr className="border-b border-border">
-                <th scope="col" className="py-2 pr-3 font-medium">
-                  {k.columns.date}
-                </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  {k.columns.kind}
-                </th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">
-                  {k.columns.amount}
-                </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  {k.columns.status}
-                </th>
-                <th scope="col" className="py-2 pl-3 font-medium">
-                  {k.columns.detail}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {commissions.map((c) => (
-                <tr key={c.id} className="align-top">
-                  <td className="py-3 pr-3 whitespace-nowrap">{formatDay(c.created_at)}</td>
-                  <td className="px-3 py-3">{k.kind[c.kind]}</td>
-                  <td className="px-3 py-3 text-right tabular-nums">
-                    {euros.format(c.amount_cents / 100)}
-                  </td>
-                  <td className="px-3 py-3">
-                    <span className="flex flex-wrap gap-1.5">
-                      <StatusBadge tone={COMMISSION_TONES[c.status]}>
-                        {k.status[c.status]}
-                      </StatusBadge>
-                      {c.status === "en_attente" && c.review_reason && (
-                        <StatusBadge tone="danger">{t.review.badge}</StatusBadge>
-                      )}
-                    </span>
-                  </td>
-                  <td className="flex flex-col gap-2 py-3 pl-3 text-muted-foreground">
-                    {detail(c)}
-                    {c.status === "en_attente" && c.review_reason && (
-                      <ClearReviewForm partnerId={partner.id} commissionId={c.id} />
-                    )}
-                    {(c.status === "en_attente" || c.status === "validee") && (
-                      <CancelCommissionForm partnerId={partner.id} commissionId={c.id} />
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        <Pagination
-          page={page}
-          total={commissionCount}
-          hrefFor={(p) =>
-            `/admin/partenaires/${partner.id}${p > 1 ? `?page=${p}` : ""}#commissions` as Route
-          }
-        />
-      </Card>
-
-      <Card className="flex flex-col gap-4">
-        <CardTitle title={t.editTitle} />
-        <PartnerForm partner={partner} />
-      </Card>
+      {tab === "fiche" && (
+        <Card className="flex flex-col gap-4">
+          <CardTitle title={t.editTitle} />
+          <PartnerForm partner={partner} />
+        </Card>
+      )}
     </div>
   );
 }

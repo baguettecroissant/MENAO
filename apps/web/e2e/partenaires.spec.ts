@@ -60,6 +60,13 @@ test("partenaires : création, liens sans traceur, demande attribuée, réglages
   await admin.getByRole("button", { name: "Créer le partenaire" }).click();
   await expect(admin).toHaveURL(new RegExp(`/admin/partenaires/${UUID}$`));
   await expect(admin.getByRole("heading", { name: "Agence Exemple E2E", level: 1 })).toBeVisible();
+  // Fiche en onglets (ADR 0643) : les liens sont dans « Ses liens ».
+  const links = () =>
+    admin
+      .getByRole("navigation", { name: "Onglets du partenaire" })
+      .getByRole("link", { name: "Ses liens" })
+      .click();
+  await links();
   await expect(admin.locator("code", { hasText: /\/p\/agence-e2e$/ })).toBeVisible();
   await expect(admin.locator("code", { hasText: /\/p\/agence-e2e\/pro$/ })).toBeVisible();
 
@@ -97,6 +104,7 @@ test("partenaires : création, liens sans traceur, demande attribuée, réglages
 
   // Espace partenaire (ADR 0139) : lien privé créé par l'admin, lu sans compte, renouvelable.
   await row.getByRole("link", { name: "Agence Exemple E2E" }).click();
+  await links();
   await admin.getByRole("button", { name: "Créer le lien" }).click();
   await expect(admin.getByText("Nouveau lien créé.")).toBeVisible();
   const spaceLink = await admin.getByLabel("Lien de l'espace partenaire").inputValue();

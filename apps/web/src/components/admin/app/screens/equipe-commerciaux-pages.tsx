@@ -1,6 +1,13 @@
 "use client";
 
-import { coverageLevel, funnelRates, parisToday, type ZoneCoverage } from "@menao/core";
+import {
+  coverageLevel,
+  funnelRates,
+  parisToday,
+  parseZoneCodes,
+  sectorOfZone,
+  type ZoneCoverage,
+} from "@menao/core";
 import { AlertTriangle, ArrowLeft, Hourglass, TrendingUp } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -14,9 +21,18 @@ import {
   CommercialZoneForm,
   PayCommercialBonusesForm,
 } from "@/components/admin/commercial-forms";
+import {
+  FicheColumns,
+  FicheHead,
+  FicheTabs,
+  Fold,
+  Section,
+  Tag,
+  type FicheTab,
+} from "@/components/admin/fiche";
 import type { ScreenProps } from "@/components/app/screens";
 import { PageLoading } from "@/components/page-loading";
-import { Alert, Card, CardTitle, StatusBadge, TextLink } from "@/components/ui";
+import { Alert, Card, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { AdminViews } from "@/lib/admin/views";
 import { formatDay, formatPhone } from "@/lib/format";
@@ -59,6 +75,9 @@ const ARTISAN_TONES: Record<string, "success" | "primary" | "neutral" | "danger"
   radie: "danger",
 };
 
+const a = fr.admin.fiche.advisor;
+const ADVISOR_TABS = ["artisans", "primes", "dossier", "reglages"] as const;
+
 type Bonus = NonNullable<AdminViews["commerciaux-fiche"]>["commercial"]["bonuses"][number];
 
 function bonusDetail(b: Bonus): string {
@@ -93,210 +112,264 @@ export function CommercialScreen({ params }: ScreenProps) {
             ? d.cancelled
             : null;
   const { commercial: m, others, docs } = data;
-  const payable = m.bonuses.some((b) => b.status === "validee");
+  const toPay = m.bonuses.filter((b) => b.status === "validee").length;
+  const payable = toPay > 0;
+  const waiting = m.bonuses.filter((b) => b.status === "en_attente").length;
+  const sector = sectorOfZone(parseZoneCodes(m.zone).codes);
+  // Retour d'une action : l'onglet où elle s'est faite.
+  const asked = query.get("onglet");
+  const tab =
+    ADVISOR_TABS.find((key) => key === asked) ??
+    (done === "transfert" || done === "liberation"
+      ? "reglages"
+      : done === "paiement" || done === "annulation"
+        ? "primes"
+        : "artisans");
+  const base = `/admin/commerciaux/${m.id}`;
+  const tabs: FicheTab[] = [
+    {
+      key: "artisans",
+      object: "casque",
+      note: a.signups(m.artisans.length),
+    },
+    {
+      key: "primes",
+      object: "recu",
+      note: toPay > 0 ? a.toPay(toPay) : waiting > 0 ? a.waiting(waiting) : a.noBonus,
+      count: toPay,
+    },
+    {
+      key: "dossier",
+      object: "signature",
+      note: data.contractSignedOn ? a.signed : data.contractDeposited ? a.toConfirm : a.missing,
+      count: !data.contractSignedOn && data.contractDeposited ? 1 : undefined,
+    },
+    {
+      key: "reglages",
+      object: "carte_routiere",
+      note: sector ? a.zone(sector.number) : m.zone ? a.ownZone : a.noZone,
+    },
+  ].map((item) => ({
+    ...item,
+    href: `${base}?onglet=${item.key}`,
+    label: a.tabs[item.key as (typeof ADVISOR_TABS)[number]],
+  })) as FicheTab[];
 
   return (
-    <div className="flex flex-col gap-6">
-      <TextLink
-        href={"/admin/commerciaux" as Route}
-        className="inline-flex items-center gap-1 self-start text-sm"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        {d.back}
-      </TextLink>
-      {/* Refonte « Nette » (lot 51) : en-tête comme la fiche d'un chantier du back-office. */}
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-            {m.nom}
-          </h1>
-          <StatusBadge tone={m.status === "actif" ? "success" : "neutral"}>
-            {t.status[m.status]}
-          </StatusBadge>
-        </div>
-        <p className="text-sm break-all text-muted-foreground">
-          <span className="font-mono">{m.code}</span>
-          {m.email && ` · ${m.email}`}
-        </p>
-      </div>
+    <div className="fi">
+      <FicheHead
+        back={{ href: "/admin/commerciaux", label: d.back }}
+        object="carte"
+        title={m.nom}
+        tags={<Tag tone={m.status === "actif" ? "ok" : null}>{t.status[m.status]}</Tag>}
+        meta={[m.code, m.email, m.phone && formatPhone(m.phone), a.followed(m.followed)]}
+        actions={
+          <>
+            {m.phone && (
+              <a href={`tel:${m.phone}`} className="ad-btn">
+                {fr.admin.fiche.call}
+              </a>
+            )}
+            {m.status === "actif" && (
+              <a href={`/p/${m.code}/pro`} target="_blank" rel="noreferrer" className="ad-btn">
+                {d.pageOpen}
+              </a>
+            )}
+          </>
+        }
+      />
+      <FicheTabs label={a.label} current={tab} tabs={tabs} />
 
       {doneMessage && <Alert tone="success">{doneMessage}</Alert>}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card className="flex flex-col gap-4">
-          <CardTitle title={d.zone} />
-          <CommercialZoneForm commercialId={m.id} zone={m.zone} />
-        </Card>
-        <Card className="flex flex-col gap-4">
-          <CardTitle title={d.page} />
-          <CommercialPhoneForm commercialId={m.id} phone={m.phone ? formatPhone(m.phone) : ""} />
-          {m.status === "actif" && (
-            <a
-              href={`/p/${m.code}/pro`}
-              target="_blank"
-              rel="noreferrer"
-              className="self-start text-sm font-semibold text-primary-strong hover:underline"
-            >
-              {d.pageOpen}
-            </a>
-          )}
-        </Card>
-        <Card className="flex flex-col gap-4">
-          <CardTitle title={d.transfer} description={d.transferLead(m.followed)} />
-          {m.followed > 0 && <CommercialTransferForm commercialId={m.id} others={others} />}
-        </Card>
-      </div>
-
-      <Card className="flex flex-col gap-4">
-        <CardTitle title={fr.commercialField.admin.card.title} />
-        <ul className="flex flex-col divide-y divide-border text-sm">
-          {docs.map(({ key, url, on }) => (
-            <li key={key} className="flex items-center justify-between gap-3 py-2.5">
-              <span className="font-medium">{fr.commercialField.admin.card[key]}</span>
-              {url ? (
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-semibold text-primary-strong hover:underline"
+      {tab === "artisans" && (
+        <Section title={d.artisans}>
+          {m.artisans.length === 0 ? (
+            <p className="text-muted-foreground">{d.artisansEmpty}</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-border">
+              {m.artisans.map((signup, i) => (
+                <li
+                  key={`${signup.signed_up_at}-${i}`}
+                  className="flex flex-col gap-1.5 py-3 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  {fr.commercialField.admin.card.view}
-                  {on ? ` · ${formatDay(on)}` : ""}
-                </a>
-              ) : (
-                <span className="text-muted-foreground">{fr.commercialField.admin.card.none}</span>
-              )}
-            </li>
-          ))}
-        </ul>
-        {data.contractSignedOn ? (
-          <Alert tone="success">
-            {fr.commercialField.admin.card.confirmed(formatDay(data.contractSignedOn))}
-          </Alert>
-        ) : data.contractDeposited ? (
-          <Alert tone="info">{fr.commercialField.admin.card.toConfirm}</Alert>
-        ) : null}
-        {(data.contractDeposited || data.contractSignedOn) && (
-          <CommercialContractForm
-            commercialId={m.id}
-            signedOn={data.contractSignedOn}
-            today={parisToday()}
-          />
-        )}
-      </Card>
-
-      <Card className="flex flex-col gap-4">
-        <CardTitle title={d.artisans} />
-        {m.artisans.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{d.artisansEmpty}</p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-border text-sm">
-            {m.artisans.map((a, i) => (
-              <li
-                key={`${a.signed_up_at}-${i}`}
-                className="flex flex-col gap-1.5 py-3 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <span className="flex flex-col">
-                  <span className="font-medium">{a.nom ?? fr.commercialSpace.signups.unnamed}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {fr.commercialSpace.signups.since(formatDay(a.signed_up_at))}
+                  <span className="flex flex-col">
+                    <span className="font-medium">
+                      {signup.nom ?? fr.commercialSpace.signups.unnamed}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      {fr.commercialSpace.signups.since(formatDay(signup.signed_up_at))}
+                    </span>
                   </span>
-                </span>
-                <span className="flex flex-wrap gap-1.5">
-                  <StatusBadge tone={ARTISAN_TONES[a.status] ?? "neutral"}>
-                    {fr.admin.status[a.status as keyof typeof fr.admin.status] ?? a.status}
-                  </StatusBadge>
-                  {a.subscribed && <StatusBadge tone="success">{k.kind.abonne_payant}</StatusBadge>}
-                </span>
+                  <span className="flex flex-wrap gap-1.5">
+                    <StatusBadge tone={ARTISAN_TONES[signup.status] ?? "neutral"}>
+                      {fr.admin.status[signup.status as keyof typeof fr.admin.status] ??
+                        signup.status}
+                    </StatusBadge>
+                    {signup.subscribed && (
+                      <StatusBadge tone="success">{k.kind.abonne_payant}</StatusBadge>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      )}
+
+      {tab === "primes" && (
+        <Section id="primes" title={d.bonuses}>
+          {m.bonuses.length === 0 ? (
+            <p className="text-muted-foreground">{d.bonusesEmpty}</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="admin-table w-full min-w-[46rem] text-left">
+                <thead className="text-sm text-muted-foreground">
+                  <tr className="border-b border-border">
+                    {payable && (
+                      <th scope="col" className="w-8 py-2 pr-3 font-medium">
+                        <span className="sr-only">{d.markPaid}</span>
+                      </th>
+                    )}
+                    <th scope="col" className="py-2 pr-3 font-medium">
+                      {k.columns.date}
+                    </th>
+                    <th scope="col" className="px-3 py-2 font-medium">
+                      {fr.admin.subscriptions.columns.artisan}
+                    </th>
+                    <th scope="col" className="px-3 py-2 font-medium">
+                      {k.columns.kind}
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                      {k.columns.amount}
+                    </th>
+                    <th scope="col" className="px-3 py-2 font-medium">
+                      {k.columns.status}
+                    </th>
+                    <th scope="col" className="py-2 pl-3 font-medium">
+                      {k.columns.detail}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {m.bonuses.map((b) => {
+                    const artisan = b.artisan ?? "—";
+                    return (
+                      <tr key={b.id} className="align-top">
+                        {payable && (
+                          <td className="py-3 pr-3">
+                            {b.status === "validee" && (
+                              // Case reliée au formulaire de virement, sous le tableau.
+                              <input
+                                type="checkbox"
+                                form={PAY_FORM}
+                                name="bonus"
+                                value={b.id}
+                                defaultChecked
+                                aria-label={d.select(`${kindLabel[b.kind]}, ${artisan}`)}
+                                className="size-[1.125rem] rounded accent-primary"
+                              />
+                            )}
+                          </td>
+                        )}
+                        <td className="py-3 pr-3 whitespace-nowrap">{formatDay(b.created_at)}</td>
+                        <td className="px-3 py-3">{artisan}</td>
+                        <td className="px-3 py-3">{kindLabel[b.kind]}</td>
+                        <td className="px-3 py-3 text-right tabular-nums">
+                          {b.amount_cents == null ? "—" : euros.format(b.amount_cents / 100)}
+                        </td>
+                        <td className="px-3 py-3">
+                          <StatusBadge tone={BONUS_TONES[b.status]}>
+                            {statusLabel[b.status]}
+                          </StatusBadge>
+                        </td>
+                        <td className="flex flex-col gap-2 py-3 pl-3 text-muted-foreground">
+                          {bonusDetail(b)}
+                          {(b.status === "en_attente" || b.status === "validee") && (
+                            <Fold label={a.cancelBonus} danger quiet>
+                              <CancelCommercialBonusForm commercialId={m.id} bonusId={b.id} />
+                            </Fold>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {payable && (
+            <div className="rounded-card border border-warning/30 bg-warning-soft p-4">
+              <PayCommercialBonusesForm formId={PAY_FORM} commercialId={m.id} />
+            </div>
+          )}
+        </Section>
+      )}
+
+      {tab === "dossier" && (
+        <Section title={fr.commercialField.admin.card.title} object="signature">
+          <ul className="flex flex-col divide-y divide-border">
+            {docs.map(({ key, url, on }) => (
+              <li key={key} className="flex items-center justify-between gap-3 py-2.5">
+                <span className="font-medium">{fr.commercialField.admin.card[key]}</span>
+                {url ? (
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-primary-strong hover:underline"
+                  >
+                    {fr.commercialField.admin.card.view}
+                    {on ? ` · ${formatDay(on)}` : ""}
+                  </a>
+                ) : (
+                  <span className="text-muted-foreground">
+                    {fr.commercialField.admin.card.none}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
-        )}
-      </Card>
+          {data.contractSignedOn ? (
+            <Alert tone="success">
+              {fr.commercialField.admin.card.confirmed(formatDay(data.contractSignedOn))}
+            </Alert>
+          ) : data.contractDeposited ? (
+            <Alert tone="info">{fr.commercialField.admin.card.toConfirm}</Alert>
+          ) : null}
+          {(data.contractDeposited || data.contractSignedOn) && (
+            <CommercialContractForm
+              commercialId={m.id}
+              signedOn={data.contractSignedOn}
+              today={parisToday()}
+            />
+          )}
+        </Section>
+      )}
 
-      <Card id="primes" className="flex scroll-mt-24 flex-col gap-4 overflow-x-auto">
-        <CardTitle title={d.bonuses} />
-        {m.bonuses.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{d.bonusesEmpty}</p>
-        ) : (
-          <table className="admin-table w-full min-w-[46rem] text-left text-sm">
-            <thead className="text-xs text-muted-foreground">
-              <tr className="border-b border-border">
-                {payable && (
-                  <th scope="col" className="w-8 py-2 pr-3 font-medium">
-                    <span className="sr-only">{d.markPaid}</span>
-                  </th>
-                )}
-                <th scope="col" className="py-2 pr-3 font-medium">
-                  {k.columns.date}
-                </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  {fr.admin.subscriptions.columns.artisan}
-                </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  {k.columns.kind}
-                </th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">
-                  {k.columns.amount}
-                </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  {k.columns.status}
-                </th>
-                <th scope="col" className="py-2 pl-3 font-medium">
-                  {k.columns.detail}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {m.bonuses.map((b) => {
-                const artisan = b.artisan ?? "—";
-                return (
-                  <tr key={b.id} className="align-top">
-                    {payable && (
-                      <td className="py-3 pr-3">
-                        {b.status === "validee" && (
-                          // Case reliée au formulaire de virement, sous le tableau.
-                          <input
-                            type="checkbox"
-                            form={PAY_FORM}
-                            name="bonus"
-                            value={b.id}
-                            defaultChecked
-                            aria-label={d.select(`${kindLabel[b.kind]}, ${artisan}`)}
-                            className="size-[1.125rem] rounded accent-primary"
-                          />
-                        )}
-                      </td>
-                    )}
-                    <td className="py-3 pr-3 whitespace-nowrap">{formatDay(b.created_at)}</td>
-                    <td className="px-3 py-3">{artisan}</td>
-                    <td className="px-3 py-3">{kindLabel[b.kind]}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">
-                      {b.amount_cents == null ? "—" : euros.format(b.amount_cents / 100)}
-                    </td>
-                    <td className="px-3 py-3">
-                      <StatusBadge tone={BONUS_TONES[b.status]}>
-                        {statusLabel[b.status]}
-                      </StatusBadge>
-                    </td>
-                    <td className="flex flex-col gap-2 py-3 pl-3 text-muted-foreground">
-                      {bonusDetail(b)}
-                      {(b.status === "en_attente" || b.status === "validee") && (
-                        <CancelCommercialBonusForm commercialId={m.id} bonusId={b.id} />
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-        {payable && (
-          <div className="rounded-card border border-warning/30 bg-warning-soft p-4">
-            <PayCommercialBonusesForm formId={PAY_FORM} commercialId={m.id} />
-          </div>
-        )}
-      </Card>
+      {tab === "reglages" && (
+        <FicheColumns
+          main={
+            <Section title={d.zone} object="carte_routiere">
+              <CommercialZoneForm commercialId={m.id} zone={m.zone} />
+            </Section>
+          }
+          aside={
+            <>
+              <Section title={d.page} object="telephone">
+                <CommercialPhoneForm
+                  commercialId={m.id}
+                  phone={m.phone ? formatPhone(m.phone) : ""}
+                />
+              </Section>
+              <Section title={d.transfer} object="carnet">
+                <p className="text-label">{d.transferLead(m.followed)}</p>
+                {m.followed > 0 && <CommercialTransferForm commercialId={m.id} others={others} />}
+              </Section>
+            </>
+          }
+        />
+      )}
     </div>
   );
 }
