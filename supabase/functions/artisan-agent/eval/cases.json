@@ -3151,7 +3151,7 @@
     "question": "Ils font quoi les gars demain ?",
     "attentes": {
       "outils": ["voir_equipe"],
-      "mots": ["karim", "lea|léa", "salle de bain|camille"]
+      "mots": ["karim", "lea", "salle de bain|camille"]
     }
   },
   {
@@ -3170,7 +3170,21 @@
           }
         }
       ]
-    }
+    },
+    "corrige": [
+      {
+        "outil": "voir_equipe",
+        "valeurs": {}
+      },
+      {
+        "outil": "donner_consigne",
+        "valeurs": {
+          "personne": "E-0f01",
+          "texte": "Prends le perforateur et les rails",
+          "date": "2027-01-13"
+        }
+      }
+    ]
   },
   {
     "id": "consigne-deux",
@@ -3193,7 +3207,28 @@
           }
         }
       ]
-    }
+    },
+    "corrige": [
+      {
+        "outil": "voir_equipe",
+        "valeurs": {}
+      },
+      {
+        "outil": "donner_consigne",
+        "valeurs": {
+          "personne": "E-0f02",
+          "texte": "Passe chez Point P",
+          "date": "2027-01-13"
+        }
+      },
+      {
+        "outil": "donner_consigne",
+        "valeurs": {
+          "personne": "E-0f01",
+          "texte": "Bâche la fenêtre ce soir"
+        }
+      }
+    ]
   },
   {
     "id": "ouvrier-journee",
@@ -3220,7 +3255,20 @@
           }
         }
       ]
-    }
+    },
+    "corrige": [
+      {
+        "outil": "voir_equipe",
+        "valeurs": {}
+      },
+      {
+        "outil": "consigne_faite",
+        "valeurs": {
+          "consigne": "J-0fc1",
+          "mot": "Il manque une mèche de 8"
+        }
+      }
+    ]
   },
   {
     "id": "meteo-dalle",
