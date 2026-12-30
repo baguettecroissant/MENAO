@@ -144,6 +144,7 @@ export const equipeDemo: AdminDemoViews = {
         return {
           id: a.id,
           nom: a.nom,
+          employee: false,
           state: {
             ...demoOnboardingDates(a),
             rsac: o.rsac,
@@ -365,6 +366,7 @@ export const equipeDemo: AdminDemoViews = {
           })),
         zone: formatZoneCodes(a.zone),
         phone: null,
+        emploi: "independant" as const,
       },
       others: demoActiveAdvisors()
         .filter((o) => o.n !== a.n)

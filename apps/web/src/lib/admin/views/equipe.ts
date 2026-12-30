@@ -16,6 +16,7 @@ import {
   recruitmentFilter,
   type RecruitmentFilter,
   type RecruitmentStage,
+  type CommercialEmploi,
 } from "@menao/core";
 import { z } from "zod";
 import type { CoachDashboard } from "@/components/admin/commercial-coach-card";
@@ -174,6 +175,7 @@ const commerciaux = async ({ supabase }: AdminSpace, { search }: AdminInput) => 
           return {
             id: row.id,
             nom: row.nom,
+            employee: s.emploi === "salarie",
             state: {
               contrat_depose_le: s.contrat_depose_le,
               contrat_signe_le: s.contrat_signe_le,
@@ -277,7 +279,7 @@ const commerciauxFiche = async ({ supabase }: AdminSpace, { id }: AdminInput) =>
       )
       .eq("commercial_id", id)
       .maybeSingle(),
-    supabase.from("commercials").select("user_id").eq("id", id).maybeSingle(),
+    supabase.from("commercials").select("user_id, emploi").eq("id", id).maybeSingle(),
   ]);
   // Commercial introuvable : la fonction renvoie null.
   const parsed = detailSchema.safeParse(data);
@@ -296,7 +298,12 @@ const commerciauxFiche = async ({ supabase }: AdminSpace, { id }: AdminInput) =>
     ? await supabase.from("profiles").select("phone").eq("user_id", owner.user_id).maybeSingle()
     : { data: null };
   return {
-    commercial: { ...m, zone: formatZoneCodes(zone), phone: profile?.phone ?? null },
+    commercial: {
+      ...m,
+      zone: formatZoneCodes(zone),
+      phone: profile?.phone ?? null,
+      emploi: (owner?.emploi === "salarie" ? "salarie" : "independant") as CommercialEmploi,
+    },
     others: (list ?? [])
       .filter((o) => o.status === "actif" && o.id !== m.id)
       .map((o) => ({ id: o.id, nom: o.nom })),

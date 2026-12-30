@@ -32,6 +32,7 @@ export const AUDIT_ACTIONS = [
   "commercial.contrat",
   "commercial.cree",
   "commercial.defi",
+  "commercial.emploi",
   "commercial.facture_payee",
   "commercial.prime_annulee",
   "commercial.prospects_liberes",

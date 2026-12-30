@@ -6,6 +6,7 @@ import { AnchorRedirect } from "@/components/anchor-redirect";
 import { EmptyState } from "@/components/empty-state";
 import { NotificationFeed } from "@/components/notifications/feed";
 import { fr } from "@/i18n/fr";
+import { getShellAccount } from "@/lib/client/shell";
 import { loadNotifications } from "@/lib/notifications/center";
 import { createClient } from "@/lib/supabase/server";
 
@@ -25,6 +26,7 @@ export default async function NotificationsPage() {
   const { items, next } = await loadNotifications(supabase);
   // Conseiller (ADR 0452) : ni chantier ni demande.
   const commercial = roleFromAppMetadata(auth.claims.app_metadata) === "commercial";
+  const shell = commercial ? await getShellAccount() : null;
   // Refonte « Nette » (ADR 0258) : notifications rangées par jour et par pages (ADR 0441).
   return (
     <main>
@@ -37,7 +39,11 @@ export default async function NotificationsPage() {
               {t.title}
             </h1>
             <p className="text-[0.9375rem] text-label sm:text-base">
-              {commercial ? t.subtitleCommercial : t.subtitle}
+              {commercial
+                ? shell?.account.employee
+                  ? t.subtitleEmployee
+                  : t.subtitleCommercial
+                : t.subtitle}
             </p>
           </div>
           <Link

@@ -12,6 +12,7 @@ import {
 } from "../src/commercial-onboarding";
 
 const EMPTY: CommercialOnboardingRaw = {
+  emploi: "independant",
   contractSignedOn: null,
   rsacNumber: null,
   urssafDepositedOn: null,
@@ -100,6 +101,21 @@ describe("badge « Prêt pour le terrain »", () => {
     expect(commercialReady({ ...READY, bestTraining: 13 })).toBe(false);
     expect(commercialReady({ ...READY, modules: { ...READY.modules, regles: 3 } })).toBe(false);
     expect(commercialReady({ ...READY, contractSignedOn: null })).toBe(false);
+  });
+});
+
+describe("conseiller salarié", () => {
+  const employee: CommercialOnboardingRaw = { ...EMPTY, emploi: "salarie" };
+  it("aucune pièce d'indépendant : 9 étapes, le téléphone d'abord", () => {
+    const steps = commercialOnboardingSteps(employee, "2027-01-04");
+    expect(steps.some((s) => s.group === "statut")).toBe(false);
+    expect(commercialOnboardingProgress(steps)).toEqual({ done: 0, total: 9, next: "ecran" });
+  });
+  it("badge obtenu avec la formation seule, jamais sans elle", () => {
+    const trained = { ...employee, modules: READY.modules, bestTraining: 14 };
+    expect(commercialReady(trained)).toBe(true);
+    expect(commercialReady({ ...trained, bestTraining: 13 })).toBe(false);
+    expect(commercialReady({ ...trained, emploi: "independant" })).toBe(false);
   });
 });
 

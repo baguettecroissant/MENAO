@@ -20,6 +20,8 @@ export type ShellAccount = {
   role: Role;
   /** Espace pro : patron, chef d'équipe ou ouvrier (ADR 0241). */
   teamPosition?: TeamPosition;
+  /** Espace commercial : conseiller salarié, sans primes ni factures (ADR 0645). */
+  employee?: boolean;
   /** Administration : rôle et droits du membre de l'équipe MENAO (ADR 0640). */
   access?: TeamAccess;
 };
@@ -62,6 +64,7 @@ export const getShellAccount = cache(
       { data: lifts },
       { data: homes },
       { data: amendments },
+      { data: advisor },
     ] = await Promise.all([
       supabase
         .from("profiles")
@@ -94,6 +97,9 @@ export const getShellAccount = cache(
             .select("chantier_id, total_ttc_cents")
             .eq("status", "envoye")
         : Promise.resolve({ data: [] }),
+      role === "commercial"
+        ? supabase.from("commercials").select("emploi").eq("user_id", auth.claims.sub).maybeSingle()
+        : Promise.resolve({ data: null }),
     ]);
     const logement = homes?.find((h) => h.usage === "principale") ?? null;
     const progress = logementProgress(logement);
@@ -106,6 +112,7 @@ export const getShellAccount = cache(
         lastName: profile?.last_name ?? null,
         avatarUrl: avatarUrl(supabase, profile?.avatar_path),
         role,
+        employee: advisor?.emploi === "salarie",
       },
       home: particulier
         ? {

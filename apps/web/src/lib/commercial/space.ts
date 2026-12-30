@@ -36,7 +36,7 @@ export const getCommercialSpace = cache(async (next = "/commercial") => {
     mustRead(() =>
       supabase
         .from("commercials")
-        .select("code, nom, status, zone_codes_postaux")
+        .select("code, nom, status, zone_codes_postaux, emploi")
         .eq("user_id", userId)
         .maybeSingle(),
     ),
@@ -51,6 +51,7 @@ export const getCommercialSpace = cache(async (next = "/commercial") => {
     lastName: profile?.last_name ?? null,
     avatarUrl: avatarUrl(supabase, profile?.avatar_path),
     role,
+    employee: commercial?.emploi === "salarie",
   };
   return {
     supabase,
@@ -60,6 +61,8 @@ export const getCommercialSpace = cache(async (next = "/commercial") => {
     /** Code utilisable seulement si le commercial est actif. */
     commercial: commercial ?? null,
     active: commercial?.status === "actif",
+    /** Salarié de MENAO (ADR 0645) : ni primes, ni relevés, ni factures, ni pièces d'indépendant. */
+    employee: commercial?.emploi === "salarie",
     /** Débuts de code postal de sa zone (ADR 0207) ; vide : pas de zone. */
     zone: commercial?.zone_codes_postaux ?? [],
     demo: false,

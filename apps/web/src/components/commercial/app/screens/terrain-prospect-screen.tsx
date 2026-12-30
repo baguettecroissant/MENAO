@@ -29,6 +29,7 @@ import { ShopFront } from "@/components/commercial/street/street";
 import { RealObject } from "@/components/objects/objects";
 import { PageLoading } from "@/components/page-loading";
 import { Alert, ButtonLink, Card, CardTitle, StatusBadge } from "@/components/ui";
+import { useEmployee } from "@/components/commercial/employee";
 import { fr } from "@/i18n/fr";
 import { commercialQuery } from "@/lib/commercial/queries";
 import { formatDay, formatDayTime, parisInputValues } from "@/lib/format";
@@ -98,6 +99,7 @@ export function ProspectBlocked({
  * l'historique de mes comptes rendus.
  */
 export function ProspectScreen({ params }: ScreenProps) {
+  const employee = useEmployee();
   const id = params.id ?? "";
   const { data: view } = useQuery(commercialQuery("prospect", id));
   if (!view) return <PageLoading />;
@@ -210,7 +212,9 @@ export function ProspectScreen({ params }: ScreenProps) {
                       {fr.commercialArtisans.yours.title}
                     </b>
                     <span className="text-[0.8125rem] text-foreground">
-                      {fr.commercialArtisans.yours.text}
+                      {employee
+                        ? fr.commercialArtisans.yours.textEmployee
+                        : fr.commercialArtisans.yours.text}
                     </span>
                   </span>
                   <span className="shrink-0 rounded-full bg-surface px-3.5 py-2 text-sm font-semibold text-foreground shadow-card">

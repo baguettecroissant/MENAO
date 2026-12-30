@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { ScreenProps } from "@/components/app/screens";
 import { ClaimButton, ReleaseButton } from "@/components/commercial/team/team-buttons";
+import { useEmployee } from "@/components/commercial/employee";
 import { EmptyState } from "@/components/empty-state";
 import { RealObject, type ObjectName } from "@/components/objects/objects";
 import { PageLoading } from "@/components/page-loading";
@@ -46,6 +47,7 @@ type Row = {
 };
 
 function ContactRow({ row }: { row: Row }) {
+  const employee = useEmployee();
   const source = (row.source in OBJECT_OF ? row.source : "inscription") as keyof typeof OBJECT_OF;
   const missing = (row.steps ?? []).map((s) => stepLabels[s] ?? s).join(", ");
   return (
@@ -67,7 +69,7 @@ function ContactRow({ row }: { row: Row }) {
             <span className="rounded-full bg-background px-2 py-0.5 text-xs font-bold text-label">
               {t.source[source]}
             </span>
-            {source === "pub" && (
+            {source === "pub" && !employee && (
               <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-bold text-success">
                 {t.pubBonus}
               </span>
@@ -169,6 +171,7 @@ export function HotContactSuspended() {
  * Une absence lue avant l'ouverture (contact pris juste avant) est relue avant d'être montrée.
  */
 export function HotContactScreen({ params }: ScreenProps) {
+  const employee = useEmployee();
   const id = params.id ?? "";
   const [openedAt] = useState(() => Date.now());
   const { data: view, dataUpdatedAt, refetch } = useQuery(commercialQuery("contact", id));
@@ -273,7 +276,7 @@ export function HotContactScreen({ params }: ScreenProps) {
         {view.source !== "rappel" && (
           <p className="flex items-start gap-2.5 rounded-card bg-background px-4 py-3 text-[0.8125rem] leading-snug text-label">
             <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            {view.source === "pub" ? t.countedPub : t.counted}
+            {employee ? t.countedEmployee : view.source === "pub" ? t.countedPub : t.counted}
           </p>
         )}
         <ReleaseButton id={view.id} />

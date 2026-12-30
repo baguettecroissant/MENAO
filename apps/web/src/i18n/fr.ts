@@ -342,6 +342,7 @@ export const fr = {
       // Textes de la carte remise à l'imprimeur, mot pour mot.
       card: {
         role: "Agent commercial",
+        roleEmployee: "Conseiller MENAO",
         invite: ["Artisans,", "inscrivez-vous"],
         site: "menao.fr",
       },
@@ -839,6 +840,7 @@ export const fr = {
         "S'il finit son inscription, il est compté comme votre inscrit : prime de validation, puis prime d'abonnement.",
       countedPub:
         "Venu de nos publicités : prime publicité à la validation, puis la prime d'abonnement de sa formule.",
+      countedEmployee: "S'il finit son inscription, il est compté comme votre inscrit.",
       release: "Je ne peux pas m'en occuper : le rendre à l'équipe",
       released: "Contact rendu à l'équipe.",
       notFound: "Ce contact n'est plus disponible.",
@@ -862,6 +864,7 @@ export const fr = {
       contributions: "Qui a contribué",
       contributionsHint: "par ordre alphabétique · validés pendant le défi",
       you: "(vous)",
+      freeEmployee: "Participer est libre, et personne n'est jugé sur sa part.",
       free: "Participer est libre. Le défi ne change ni vos primes ni votre contrat, et personne n'est jugé sur sa part.",
       none: "Pas de défi en cours.",
       see: "Voir le défi",
@@ -1382,6 +1385,9 @@ export const fr = {
       hintLabel: "Repère :",
       hint: (goal: number, visits: number) =>
         `${goal} validés par semaine, c'est en général ${visits} visites par jour, 4 jours par semaine. Vous organisez vos journées comme vous voulez.`,
+      // Salarié (ADR 0645) : ses horaires relèvent de son contrat.
+      hintEmployee: (goal: number, visits: number) =>
+        `${goal} validés par semaine, c'est en général ${visits} visites par jour, 4 jours par semaine.`,
       hintShort: (visits: number) =>
         `Repère : environ ${visits} visites par jour, 4 jours par semaine. Vos horaires, c'est vous qui les choisissez.`,
       weeksTitle: "Semaine par semaine",
@@ -1502,6 +1508,7 @@ export const fr = {
     yours: {
       title: "Inscrit avec vous",
       text: "Son activité, son essai, vos primes.",
+      textEmployee: "Son activité, son essai.",
       action: "Voir sa fiche",
     },
     intro: (n: number, follow: number) =>
@@ -1705,6 +1712,8 @@ export const fr = {
     tabs: {
       label: "Navigation principale",
       gains: "Gains",
+      // Conseiller salarié (ADR 0645) : ses résultats, sans primes.
+      results: "Résultats",
       // Cinq rubriques (ADR 0427).
       home: "Accueil",
       field: "Terrain",
@@ -1846,6 +1855,11 @@ export const fr = {
         account: { title: "Mon compte", hint: "Adresse e-mail et mot de passe" },
         help: { title: "Aide et support", hint: "Une question, un problème" },
       },
+      // Conseiller salarié (ADR 0645) : ni primes, ni statut d'agent.
+      hintsEmployee: {
+        artisans: "Leur fiche : activité, essai, abonnement",
+        start: "Téléphone, formation et badge",
+      },
       // Aide sans quitter l'espace commercial (ADR 0510).
       help: {
         title: "Aide et support",
@@ -1854,6 +1868,7 @@ export const fr = {
         formTitle: "Écrire à l'équipe MENAO",
         formHint:
           "Une question sur une prime, un artisan bloqué, un souci dans l'appli : dites-le-nous.",
+        formHintEmployee: "Un artisan bloqué, un souci dans l'appli : dites-le-nous.",
       },
       // État affiché à droite d'une ligne de « Moi » (lot 106, ADR 0453).
       status: {
@@ -1871,6 +1886,9 @@ export const fr = {
         "Tout ce qu'il faut pour commencer sur le terrain. Comptez environ 2 heures en tout, à votre rythme : vous pouvez vous arrêter et reprendre quand vous voulez.",
       introReady:
         "Vous êtes prêt pour le terrain. Gardez vos pièces à jour : l'attestation Urssaf se renouvelle tous les 6 mois.",
+      // Conseiller salarié (ADR 0645) : aucune pièce d'indépendant.
+      introReadyEmployee:
+        "Vous êtes prêt pour le terrain. La formation reste ici, à revoir quand vous voulez.",
       progress: (done: number, total: number) => `${done} étapes faites sur ${total}`,
       next: "Prochaine étape",
       groups: {
@@ -1982,6 +2000,8 @@ export const fr = {
         title: "Prêt pour le terrain",
         text: (pass: number) =>
           `Le badge s'obtient avec le contrat confirmé, le RSAC, les 5 quiz réussis et une note ${deMot(pass)}/20 au simulateur. C'est un repère : votre code et vos primes marchent dès votre arrivée.`,
+        textEmployee: (pass: number) =>
+          `Le badge s'obtient avec les 5 quiz réussis et une note ${deMot(pass)}/20 au simulateur. C'est un repère : votre code marche dès votre arrivée.`,
         earned: "Badge obtenu",
       },
       contact: { title: "Une question ?", text: "Écrivez à l'équipe MENAO", action: "Écrire" },
@@ -2364,6 +2384,9 @@ export const fr = {
           conseiller_fin_essai: ["Un essai se termine bientôt", "Pour l'appeler à temps"],
           conseiller_lien: ["Un lien préparé n'est pas ouvert", "Pour le renvoyer"],
         } as Record<string, [string, string]>,
+        typesEmployee: {
+          conseiller_prime: ["Un artisan est validé ou devient abonné", "Dès que c'est fait"],
+        } as Record<string, [string, string]>,
         iphone:
           "Sur iPhone, les notifications marchent seulement depuis l'icône ajoutée à l'écran d'accueil (iOS 16.4 et plus). Sans elles, tout arrive par e-mail et dans la cloche.",
         nav: "Notifications",
@@ -2400,6 +2423,7 @@ export const fr = {
         expiree: "expirée",
       },
       missing: "manquant",
+      notConcerned: "Salarié : rien à fournir",
       formation: (quizzes: number, best: number | null) =>
         `${quizzes} / 5${best !== null ? ` · ${best}/20` : ""}`,
       ready: "Prêt",
@@ -2672,6 +2696,9 @@ export const fr = {
     metaTitle: (nom: string) => `${nom} · MENAO`,
     metaDescription: (nom: string) => `Les coordonnées de ${nom}, agent commercial MENAO.`,
     role: "Agent commercial",
+    // Conseiller salarié (ADR 0645).
+    metaDescriptionEmployee: (nom: string) => `Les coordonnées de ${nom}, conseiller MENAO.`,
+    roleEmployee: "Conseiller MENAO",
     save: "Enregistrer le contact",
     call: "Appeler",
     message: "Message",
@@ -5858,6 +5885,7 @@ export const fr = {
     title: "Notifications",
     subtitle: "Les dernières nouvelles de vos demandes et de vos chantiers.",
     subtitleCommercial: "Vos artisans, vos primes et les nouvelles de l'équipe MENAO.",
+    subtitleEmployee: "Vos artisans et les nouvelles de l'équipe MENAO.",
     commercialPhoneTitle: "Sur votre téléphone",
     commercialPhoneIntro:
       "Artisan validé, dossier bloqué, fin d'essai : choisissez ce qui arrive sur votre téléphone.",
@@ -19794,6 +19822,15 @@ export const fr = {
         phoneSave: "Enregistrer le téléphone",
         phoneSaved: "Téléphone enregistré.",
         phoneInvalid: "Numéro invalide, par exemple 06 12 34 56 78.",
+        // Indépendant ou salarié (F-484, ADR 0645).
+        emploi: "Son statut",
+        emploiLabel: "Statut",
+        emplois: { independant: "Agent commercial indépendant", salarie: "Salarié de MENAO" },
+        emploiHint:
+          "Salarié : aucune prime calculée ici, et ni contrat d'agent, ni RSAC, ni Urssaf, ni RIB, ni facture demandés dans son espace. Sa page affiche « Conseiller MENAO ».",
+        emploiSave: "Enregistrer le statut",
+        emploiSaved: "Statut enregistré.",
+        employee: "Salarié",
         transfer: "Ses prospects",
         transferLead: (n: number) =>
           `${n.toLocaleString("fr-FR")} prospect${n > 1 ? "s" : ""} suivi${n > 1 ? "s" : ""}. À transférer à un autre commercial, ou à libérer, s'il quitte MENAO.`,
@@ -21234,6 +21271,7 @@ export const fr = {
         "commercial.contrat": "Contrat du conseiller enregistré",
         "commercial.cree": "Conseiller ajouté",
         "commercial.defi": "Défi des conseillers enregistré",
+        "commercial.emploi": "Conseiller passé en salarié ou en indépendant",
         "commercial.facture_payee": "Relevé du conseiller payé",
         "commercial.prime_annulee": "Prime du conseiller annulée",
         "commercial.prospects_liberes": "Prospects du conseiller libérés",

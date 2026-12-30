@@ -16,6 +16,7 @@ import { AssignZoneForm } from "@/components/admin/assign-zone-form";
 import { CommercialContractForm } from "@/components/admin/commercial-contract-form";
 import {
   CancelCommercialBonusForm,
+  CommercialEmploiForm,
   CommercialPhoneForm,
   CommercialTransferForm,
   CommercialZoneForm,
@@ -118,15 +119,20 @@ export function CommercialScreen({ params }: ScreenProps) {
   const sector = sectorOfZone(parseZoneCodes(m.zone).codes);
   // Retour d'une action : l'onglet où elle s'est faite.
   const asked = query.get("onglet");
+  // Salarié (ADR 0645) : pas de contrat d'agent à suivre ; ses primes, s'il en a déjà touché.
+  const employee = m.emploi === "salarie";
+  const shownTabs = ADVISOR_TABS.filter(
+    (key) => !employee || (key === "primes" ? m.bonuses.length > 0 : key !== "dossier"),
+  );
   const tab =
-    ADVISOR_TABS.find((key) => key === asked) ??
+    shownTabs.find((key) => key === asked) ??
     (done === "transfert" || done === "liberation"
       ? "reglages"
       : done === "paiement" || done === "annulation"
         ? "primes"
         : "artisans");
   const base = `/admin/commerciaux/${m.id}`;
-  const tabs: FicheTab[] = [
+  const tabs = [
     {
       key: "artisans",
       object: "casque",
@@ -149,11 +155,13 @@ export function CommercialScreen({ params }: ScreenProps) {
       object: "carte_routiere",
       note: sector ? a.zone(sector.number) : m.zone ? a.ownZone : a.noZone,
     },
-  ].map((item) => ({
-    ...item,
-    href: `${base}?onglet=${item.key}`,
-    label: a.tabs[item.key as (typeof ADVISOR_TABS)[number]],
-  })) as FicheTab[];
+  ]
+    .filter((item) => shownTabs.some((key) => key === item.key))
+    .map((item) => ({
+      ...item,
+      href: `${base}?onglet=${item.key}`,
+      label: a.tabs[item.key as (typeof ADVISOR_TABS)[number]],
+    })) as FicheTab[];
 
   return (
     <div className="fi">
@@ -161,7 +169,12 @@ export function CommercialScreen({ params }: ScreenProps) {
         back={{ href: "/admin/commerciaux", label: d.back }}
         object="carte"
         title={m.nom}
-        tags={<Tag tone={m.status === "actif" ? "ok" : null}>{t.status[m.status]}</Tag>}
+        tags={
+          <>
+            <Tag tone={m.status === "actif" ? "ok" : null}>{t.status[m.status]}</Tag>
+            {employee && <Tag tone={null}>{d.employee}</Tag>}
+          </>
+        }
         meta={[m.code, m.email, m.phone && formatPhone(m.phone), a.followed(m.followed)]}
         actions={
           <>
@@ -356,6 +369,9 @@ export function CommercialScreen({ params }: ScreenProps) {
           }
           aside={
             <>
+              <Section title={d.emploi} object="planchette">
+                <CommercialEmploiForm commercialId={m.id} emploi={m.emploi} />
+              </Section>
               <Section title={d.page} object="telephone">
                 <CommercialPhoneForm
                   commercialId={m.id}

@@ -246,7 +246,7 @@ function stepContent(
 
 /**
  * « Bien démarrer » des conseillers (F-194, lot 83, ADR 0394) : page d'arrivée tant que le badge
- * « Prêt pour le terrain » n'est pas obtenu, puis le rappel des pièces à tenir à jour. Les 13
+ * « Prêt pour le terrain » n'est pas obtenu, puis le rappel des pièces à tenir à jour. Les
  * étapes viennent de @menao/core (commercialOnboardingSteps) ; rien n'y est imposé ni bloqué.
  */
 export function StartScreen() {
@@ -278,6 +278,7 @@ export function StartScreen() {
 }
 
 function StartContent({ data }: { data: StartView }) {
+  const employee = data.view.raw.emploi === "salarie";
   const { view, links, formation, firstName } = data;
   return (
     <>
@@ -294,7 +295,7 @@ function StartContent({ data }: { data: StartView }) {
             {view.ready ? t.titleReady : t.title(firstName)}
           </h1>
           <p className="text-[0.9375rem] text-label sm:text-base">
-            {frenchSpacing(view.ready ? t.introReady : t.intro)}
+            {frenchSpacing(view.ready ? (employee ? t.introReadyEmployee : t.introReady) : t.intro)}
           </p>
         </div>
         <div className="flex w-full flex-col gap-2 xl:w-96">
@@ -319,14 +320,18 @@ function StartContent({ data }: { data: StartView }) {
       </div>
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] 3xl:grid-cols-[minmax(0,1fr)_26rem]">
-        <div className="grid min-w-0 grid-cols-1 items-start gap-5 3xl:grid-cols-2">
+        <div
+          className={`grid min-w-0 grid-cols-1 items-start gap-5 3xl:grid-cols-2 ${employee ? "3xl:grid-rows-[auto_1fr]" : ""}`}
+        >
           {COMMERCIAL_STEP_GROUPS.map((group) => {
             const steps = view.steps.filter((x) => x.group === group);
+            // Salarié : pas de pièces d'indépendant (ADR 0645).
+            if (steps.length === 0) return null;
             return (
               <section
                 key={group}
                 aria-labelledby={`groupe-${group}`}
-                className="overflow-hidden rounded-card bg-surface shadow-card"
+                className={`overflow-hidden rounded-card bg-surface shadow-card ${employee && group === "formation" ? "3xl:row-span-2" : ""}`}
               >
                 <div className="flex items-center gap-4 px-4 py-3.5 sm:px-5">
                   <RealObject name={GROUP_OBJECTS[group]} className="size-12" />
@@ -390,7 +395,9 @@ function StartContent({ data }: { data: StartView }) {
               <h2 className="text-lg font-semibold">
                 {view.ready ? t.badge.earned : t.badge.title}
               </h2>
-              <p className="text-sm text-label">{t.badge.text(SIMULATOR_PASS_SCORE)}</p>
+              <p className="text-sm text-label">
+                {(employee ? t.badge.textEmployee : t.badge.text)(SIMULATOR_PASS_SCORE)}
+              </p>
             </div>
           </section>
           <Link

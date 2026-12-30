@@ -313,6 +313,29 @@ export const NAV: Record<Space, readonly NavSection[]> = {
   commercial: [{ items: COMMERCIAL_TABS }],
 };
 
+/** Résultats d'un conseiller salarié (F-484, ADR 0645) : sa semaine et l'objectif commun. */
+export const EMPLOYEE_RESULTS = "/commercial/semaine";
+
+type CommercialTab = NavItem & { icon: LucideIcon };
+
+/** Rubriques d'un salarié : « Résultats » à la place de « Gains », sans argent. */
+const EMPLOYEE_TABS: readonly CommercialTab[] = COMMERCIAL_TABS.map((tab) =>
+  tab.href === "/commercial/journee"
+    ? { ...tab, also: [] }
+    : tab.href === "/commercial/resultats"
+      ? {
+          ...tab,
+          href: EMPLOYEE_RESULTS,
+          label: fr.commercialField.tabs.results,
+          object: "coupe",
+          also: ["/commercial/resultats", "/commercial/defi"],
+        }
+      : tab,
+);
+
+export const commercialTabs = (employee: boolean | undefined): readonly CommercialTab[] =>
+  employee ? EMPLOYEE_TABS : COMMERCIAL_TABS;
+
 /** L'application est publiée dès qu'un lien de magasin est configuré (même règle que l'accueil). */
 const APP_PUBLISHED = Boolean(
   process.env.NEXT_PUBLIC_APP_STORE_URL || process.env.NEXT_PUBLIC_PLAY_STORE_URL,
