@@ -1,11 +1,12 @@
 "use client";
 
 import { greetByFirstName } from "@menao/core";
-import { ArrowLeft, Clock, MessagesSquare } from "lucide-react";
+import { Clock, MessagesSquare } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useState } from "react";
+import { FicheHead, Tag } from "@/components/admin/fiche";
 import type { ScreenProps } from "@/components/app/screens";
 import {
   DetailSection,
@@ -262,45 +263,42 @@ function TicketSheet({ params }: ScreenProps) {
   const dispute = ticket.type === "litige" ? data.chantier : null;
 
   return (
-    <div className="flex flex-col gap-6">
-      <Link
-        href="/admin/tickets"
-        className="inline-flex items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        {t.back}
-      </Link>
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-            {ticket.subject ?? type}
-          </h1>
-          <StatusBadge tone={TONES[ticket.status as keyof typeof TONES] ?? "neutral"}>
-            {t.status[ticket.status as keyof typeof t.status] ?? ticket.status}
-          </StatusBadge>
-          {ticket.junk && <StatusBadge tone="neutral">{t.junk.badge}</StatusBadge>}
-        </div>
-        <p className={`text-sm ${late ? "text-danger" : "text-muted-foreground"}`}>
-          {[
-            type,
-            t.createdOn(formatDayTimeInline(ticket.created_at)),
-            !open && ticket.resolved_at
-              ? t.resolvedOn(formatDay(ticket.resolved_at))
-              : late
-                ? t.lateSince(formatDay(ticket.due_at))
-                : t.dueOn(formatDay(ticket.due_at)),
-          ].join(" · ")}
-        </p>
-      </div>
+    <div className="fi">
+      <FicheHead
+        back={{ href: "/admin/tickets", label: t.back }}
+        object={ticket.type === "litige" ? "balance" : "sonnette"}
+        title={ticket.subject ?? type}
+        tags={
+          <>
+            <StatusBadge tone={TONES[ticket.status as keyof typeof TONES] ?? "neutral"}>
+              {t.status[ticket.status as keyof typeof t.status] ?? ticket.status}
+            </StatusBadge>
+            {ticket.junk && <Tag>{t.junk.badge}</Tag>}
+          </>
+        }
+        meta={[
+          type,
+          t.createdOn(formatDayTimeInline(ticket.created_at)),
+          !open && ticket.resolved_at ? (
+            t.resolvedOn(formatDay(ticket.resolved_at))
+          ) : late ? (
+            <span className="font-semibold text-danger">
+              {t.lateSince(formatDay(ticket.due_at))}
+            </span>
+          ) : (
+            t.dueOn(formatDay(ticket.due_at))
+          ),
+        ]}
+      />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex flex-col gap-6">
+      <div className="fi-cols">
+        <div>
           <TicketBody data={data} />
         </div>
 
-        <div className="flex flex-col gap-6">
+        <div>
           <DetailSection title={t.handling}>
-            <p className="text-sm">{data.handler ? t.handledBy(data.handler) : t.notHandled}</p>
+            <p>{data.handler ? t.handledBy(data.handler) : t.notHandled}</p>
             {open && agent && (
               <form action={takeTicket}>
                 <input type="hidden" name="ticketId" value={ticket.id} />
@@ -339,9 +337,7 @@ function TicketSheet({ params }: ScreenProps) {
           {/* Démarchage reçu par la page Contact (F-267) : classé sans réponse, rétablissable. */}
           {ticket.type === "contact" && agent && (open || ticket.junk) && (
             <DetailSection title={t.junk.title}>
-              <p className="text-sm text-muted-foreground">
-                {ticket.junk ? t.junk.junkText : t.junk.text}
-              </p>
+              <p className="text-muted-foreground">{ticket.junk ? t.junk.junkText : t.junk.text}</p>
               <form action={markTicketJunk}>
                 <input type="hidden" name="ticketId" value={ticket.id} />
                 <input type="hidden" name="junk" value={ticket.junk ? "false" : "true"} />
@@ -442,9 +438,9 @@ export function TicketBody({ data }: { data: TicketView }) {
   return (
     <>
       <DetailSection title={t.originalMessage}>
-        <p className="text-sm whitespace-pre-line">{ticket.message ?? t.noMessage}</p>
+        <p className="whitespace-pre-line">{ticket.message ?? t.noMessage}</p>
         {project && (
-          <div className="flex flex-col gap-1 border-t border-border pt-3 text-sm">
+          <div className="flex flex-col gap-1 border-t border-border pt-3">
             <p className="font-medium">
               {t.project} : {[project.trade, project.ville_nom].filter(Boolean).join(", ")}
             </p>
@@ -464,24 +460,24 @@ export function TicketBody({ data }: { data: TicketView }) {
 
       {ticket.type === "demande_sans_reponse" && ticket.project_id && open && (
         <DetailSection title={t.selection.title}>
-          <p className="text-sm text-muted-foreground">{t.selection.intro}</p>
+          <p className="text-muted-foreground">{t.selection.intro}</p>
           <ProjectSelection projectId={ticket.project_id} artisans={data.selection} />
         </DetailSection>
       )}
 
       {ticket.type === "particulier_a_verifier" && ticket.project_id && (
         <DetailSection title={t.heldRequests.title}>
-          <p className="text-sm text-muted-foreground">{t.heldRequests.intro}</p>
+          <p className="text-muted-foreground">{t.heldRequests.intro}</p>
           {open && <HeldRequestsDecision projectId={ticket.project_id} />}
         </DetailSection>
       )}
 
       {review && (
         <DetailSection title={t.review.title}>
-          <p className="text-sm font-medium">{t.review.meta(review.author_name, review.score)}</p>
-          <p className="text-sm whitespace-pre-line">{review.comment}</p>
+          <p className="font-medium">{t.review.meta(review.author_name, review.score)}</p>
+          <p className="whitespace-pre-line">{review.comment}</p>
           {review.status === "masque" && review.moderation_reason && (
-            <p className="text-sm text-danger">{t.review.hidden(review.moderation_reason)}</p>
+            <p className="text-danger">{t.review.hidden(review.moderation_reason)}</p>
           )}
           {agent && <ModerateReview reviewId={review.id} status={review.status} />}
         </DetailSection>
@@ -489,13 +485,9 @@ export function TicketBody({ data }: { data: TicketView }) {
 
       {reported && (
         <DetailSection title={t.reportedMessage.title}>
-          <p className="text-sm whitespace-pre-line">
-            {reported.body ?? t.reportedMessage.attachment}
-          </p>
+          <p className="whitespace-pre-line">{reported.body ?? t.reportedMessage.attachment}</p>
           {reported.hidden && reported.moderation_reason && (
-            <p className="text-sm text-danger">
-              {t.reportedMessage.hidden(reported.moderation_reason)}
-            </p>
+            <p className="text-danger">{t.reportedMessage.hidden(reported.moderation_reason)}</p>
           )}
           {agent && <ModerateMessage messageId={reported.id} hidden={reported.hidden} />}
         </DetailSection>
@@ -505,7 +497,7 @@ export function TicketBody({ data }: { data: TicketView }) {
           journalisée par la base ; pas de préchargement, qui l'ouvrirait sans clic. */}
       {(ticket.type === "litige" || ticket.type === "message") && (
         <DetailSection title={t.conversation.title}>
-          <p className="text-sm text-muted-foreground">{t.conversation.intro}</p>
+          <p className="text-muted-foreground">{t.conversation.intro}</p>
           <Link
             href={`/admin/tickets/${ticket.id}/conversation` as Route}
             prefetch={false}
@@ -520,7 +512,7 @@ export function TicketBody({ data }: { data: TicketView }) {
       {THREADED.includes(ticket.type) && (
         <DetailSection title={t.dispute.thread}>
           {dispute && (
-            <p className="text-sm">
+            <p>
               {t.dispute.chantier(dispute.title, fr.pro.chantiers.status[dispute.status])}
               {ticket.category && (
                 <span className="block text-muted-foreground">
@@ -568,16 +560,16 @@ export function TicketBody({ data }: { data: TicketView }) {
 
       <DetailSection title={t.notes} note={t.notesHint}>
         {notes.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t.noNotes}</p>
+          <p className="text-muted-foreground">{t.noNotes}</p>
         ) : (
           <ol className="flex flex-col">
             {notes.map((n) => (
               <li
                 key={n.id}
-                className="flex flex-col gap-0.5 border-t border-border py-2 text-sm first:border-t-0 first:pt-0"
+                className="flex flex-col gap-0.5 border-t border-border py-2 first:border-t-0 first:pt-0"
               >
                 <p className="whitespace-pre-line">{n.body}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   {t.noteBy(n.author ?? t.someone, formatDayTimeInline(n.created_at))}
                 </p>
               </li>
@@ -596,7 +588,7 @@ type StaffRequestReport = NonNullable<NonNullable<AdminViews["tickets-fiche"]>["
 function RequestReportFacts({ report }: { report: StaffRequestReport }) {
   const r = t.requestReport;
   return (
-    <dl className="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[auto_1fr]">
+    <dl className="grid gap-x-4 gap-y-1.5 sm:grid-cols-[auto_1fr]">
       <dt className="text-muted-foreground">{r.reason}</dt>
       <dd className="font-medium">
         {r.reasons[report.motif] ?? report.motif} · {r.status[report.statut] ?? report.statut}
@@ -634,7 +626,7 @@ function RequestReportFacts({ report }: { report: StaffRequestReport }) {
         </>
       )}
       {report.statut === "en_verification" && (
-        <dd className="text-xs text-muted-foreground sm:col-span-2">{r.rule}</dd>
+        <dd className="text-sm text-muted-foreground sm:col-span-2">{r.rule}</dd>
       )}
     </dl>
   );

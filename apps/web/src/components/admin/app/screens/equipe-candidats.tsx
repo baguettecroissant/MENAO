@@ -32,6 +32,7 @@ import {
   SendDemoButton,
 } from "@/components/admin/candidate-forms";
 import { FilterChips, listHref } from "@/components/admin/list-controls";
+import { FicheHead } from "@/components/admin/fiche";
 import type { ScreenProps } from "@/components/app/screens";
 import { useAdminDemo } from "@/components/admin/demo-mode";
 import { TrainingSimulator } from "@/components/commercial/training-simulator";
@@ -279,32 +280,34 @@ export function CandidateScreen({ params }: ScreenProps) {
   const closed = stage === "non_retenu";
 
   return (
-    <div className="flex flex-col gap-6">
-      <TextLink
-        href={"/admin/candidats" as Route}
-        className="inline-flex items-center gap-1 self-start text-sm"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        {d.back}
-      </TextLink>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1.5">
-          <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-            {c.first_name} {c.last_name}
-          </h1>
-          <p className="text-muted-foreground">
-            {d.subtitle(
-              c.sector,
-              o.legalStatus[c.legal_status as keyof typeof o.legalStatus].toLowerCase(),
-              o.experience[c.experience as keyof typeof o.experience].toLowerCase(),
-            )}
-          </p>
-        </div>
-        <StatusBadge tone={TONES[stage]}>{t.stages[stage]}</StatusBadge>
-      </div>
+    <div className="fi">
+      <FicheHead
+        back={{ href: "/admin/candidats", label: d.back }}
+        object="chemise"
+        title={`${c.first_name} ${c.last_name}`}
+        tags={<StatusBadge tone={TONES[stage]}>{t.stages[stage]}</StatusBadge>}
+        meta={[
+          d.subtitle(
+            c.sector,
+            o.legalStatus[c.legal_status as keyof typeof o.legalStatus].toLowerCase(),
+            o.experience[c.experience as keyof typeof o.experience].toLowerCase(),
+          ),
+          d.receivedOn(formatDayTimeInline(c.created_at)),
+        ]}
+        actions={
+          <>
+            <a href={`tel:${c.phone}`} className="ad-btn">
+              {fr.admin.fiche.call}
+            </a>
+            <a href={`mailto:${c.email}`} className="ad-btn">
+              {fr.admin.fiche.write}
+            </a>
+          </>
+        }
+      />
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22.5rem]">
-        <div className="flex min-w-0 flex-col gap-5">
+      <div className="fi-cols">
+        <div>
           <Card className="flex flex-col gap-2">
             <CardTitle
               title={d.grid}
@@ -316,7 +319,7 @@ export function CandidateScreen({ params }: ScreenProps) {
             />
             <InterviewGridForm candidateId={c.id} grid={grid} notes={c.interview_notes} />
             {c.interviewed_at && (
-              <span className="text-xs text-muted-foreground">
+              <span className="text-sm text-muted-foreground">
                 {d.lastInterview(formatDayTimeInline(c.interviewed_at))}
               </span>
             )}
@@ -326,7 +329,7 @@ export function CandidateScreen({ params }: ScreenProps) {
               title={d.application}
               description={d.receivedOn(formatDayTimeInline(c.created_at))}
             />
-            <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
               <a
                 href={`mailto:${c.email}`}
                 className="inline-flex items-center gap-1.5 font-semibold text-primary-strong"
@@ -366,10 +369,7 @@ export function CandidateScreen({ params }: ScreenProps) {
             </div>
             <dl className="flex flex-col">
               {rows.map(([k, v]) => (
-                <div
-                  key={k}
-                  className="flex justify-between gap-4 border-t border-border py-2.5 text-sm"
-                >
+                <div key={k} className="flex justify-between gap-4 border-t border-border py-2.5">
                   <dt className="text-muted-foreground">{k}</dt>
                   <dd className="text-right font-semibold">{v}</dd>
                 </div>
@@ -377,8 +377,8 @@ export function CandidateScreen({ params }: ScreenProps) {
             </dl>
             {c.motivation && (
               <div className="flex flex-col gap-1">
-                <span className="text-sm text-muted-foreground">{d.motivation}</span>
-                <p className="rounded-xl bg-background p-3.5 text-sm leading-relaxed text-label">
+                <span className="text-muted-foreground">{d.motivation}</span>
+                <p className="rounded-xl bg-background p-3.5 leading-relaxed text-label">
                   {c.motivation}
                 </p>
               </div>
@@ -386,7 +386,7 @@ export function CandidateScreen({ params }: ScreenProps) {
           </Card>
         </div>
 
-        <div className="flex flex-col gap-5">
+        <div>
           <Card className="flex flex-col gap-3">
             <CardTitle
               title={d.test}
@@ -404,7 +404,7 @@ export function CandidateScreen({ params }: ScreenProps) {
                   </span>
                   <span className="text-lg font-semibold text-muted-foreground">/ 20</span>
                   {c.tested_at && (
-                    <span className="ml-auto text-xs text-muted-foreground">
+                    <span className="ml-auto text-sm text-muted-foreground">
                       {formatDayMonthShort(c.tested_at)}
                     </span>
                   )}
@@ -412,10 +412,7 @@ export function CandidateScreen({ params }: ScreenProps) {
                 {review?.scores && (
                   <dl className="flex flex-col">
                     {TRAINING_CRITERIA.filter((k) => review.scores?.[k] !== undefined).map((k) => (
-                      <div
-                        key={k}
-                        className="flex justify-between border-t border-border py-1.5 text-sm"
-                      >
+                      <div key={k} className="flex justify-between border-t border-border py-1.5">
                         <dt>{fr.commercialTraining.criteria[k]}</dt>
                         <dd className="font-bold">
                           {review.scores?.[k]} / {TRAINING_CRITERION_MAX}
@@ -426,8 +423,8 @@ export function CandidateScreen({ params }: ScreenProps) {
                 )}
                 {review?.tips && review.tips.length > 0 && (
                   <div className="flex flex-col gap-1">
-                    <span className="text-sm text-muted-foreground">{d.testTips}</span>
-                    <ul className="list-disc pl-5 text-sm leading-relaxed text-label">
+                    <span className="text-muted-foreground">{d.testTips}</span>
+                    <ul className="list-disc pl-5 leading-relaxed text-label">
                       {review.tips.map((tip) => (
                         <li key={tip}>{tip}</li>
                       ))}
@@ -462,7 +459,7 @@ export function CandidateScreen({ params }: ScreenProps) {
                 <DeclineButton candidateId={c.id} />
               </div>
             )}
-            <p className="text-xs leading-relaxed text-muted-foreground">{d.actionsHelp}</p>
+            <p className="text-sm leading-relaxed text-muted-foreground">{d.actionsHelp}</p>
           </Card>
         </div>
       </div>

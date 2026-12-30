@@ -1,11 +1,11 @@
 "use client";
 
 import { CHANTIER_STAGES, chantierStage } from "@menao/core";
-import { ArrowLeft } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useState } from "react";
+import { FicheHead } from "@/components/admin/fiche";
 import type { ScreenProps } from "@/components/app/screens";
 import {
   DetailSection,
@@ -206,52 +206,50 @@ export function ChantierScreen({ params }: ScreenProps) {
   );
 
   return (
-    <div className="flex flex-col gap-6">
-      <Link
-        href="/admin/chantiers"
-        className="inline-flex items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        {c.back}
-      </Link>
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-            {ch.title}
-          </h1>
-          <StatusBadge tone={TONES[chantierStage(ch.status)]}>
-            {fr.pro.chantiers.status[ch.status]}
-          </StatusBadge>
-          {openDispute && ch.status !== "en_litige" && (
-            <Link href={`/admin/tickets/${openDispute.id}` as Route}>
-              <StatusBadge tone="danger">{c.openDispute}</StatusBadge>
-            </Link>
-          )}
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {[
-            ch.adresse ?? [ch.code_postal, ch.ville_nom].filter(Boolean).join(" "),
-            ch.start_at ? c.startOn(formatDayTimeInline(ch.start_at)) : null,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-      </div>
+    <div className="fi">
+      <FicheHead
+        back={{ href: "/admin/chantiers", label: c.back }}
+        object="planchette"
+        title={ch.title}
+        tags={
+          <>
+            <StatusBadge tone={TONES[chantierStage(ch.status)]}>
+              {fr.pro.chantiers.status[ch.status]}
+            </StatusBadge>
+            {openDispute && ch.status !== "en_litige" && (
+              <Link href={`/admin/tickets/${openDispute.id}` as Route}>
+                <StatusBadge tone="danger">{c.openDispute}</StatusBadge>
+              </Link>
+            )}
+          </>
+        }
+        meta={[
+          ch.adresse ?? [ch.code_postal, ch.ville_nom].filter(Boolean).join(" "),
+          ch.start_at && c.startOn(formatDayTimeInline(ch.start_at)),
+        ]}
+        actions={
+          client.phone && (
+            <a href={`tel:${client.phone}`} className="ad-btn">
+              {fr.admin.fiche.callClient}
+            </a>
+          )
+        }
+      />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex flex-col gap-6">
+      <div className="fi-cols">
+        <div>
           <DetailSection title={c.history}>
             <ol className="flex flex-col">
-              <li className="flex items-baseline justify-between gap-4 border-b border-border pb-2 text-sm">
+              <li className="flex items-baseline justify-between gap-4 border-b border-border pb-2">
                 <span className="font-medium">{c.created}</span>
-                <time dateTime={ch.created_at} className="shrink-0 text-xs text-muted-foreground">
+                <time dateTime={ch.created_at} className="shrink-0 text-sm text-muted-foreground">
                   {formatDayTime(ch.created_at)}
                 </time>
               </li>
               {data.events.map((e) => (
                 <li
                   key={e.id}
-                  className="flex items-baseline justify-between gap-4 border-b border-border py-2 text-sm last:border-b-0"
+                  className="flex items-baseline justify-between gap-4 border-b border-border py-2 last:border-b-0"
                 >
                   <span>
                     <span className="font-medium">{events[e.event] ?? e.event}</span>{" "}
@@ -259,20 +257,18 @@ export function ChantierScreen({ params }: ScreenProps) {
                       · {c.by[e.actor_role] ?? c.by.systeme}
                     </span>
                   </span>
-                  <time dateTime={e.created_at} className="shrink-0 text-xs text-muted-foreground">
+                  <time dateTime={e.created_at} className="shrink-0 text-sm text-muted-foreground">
                     {formatDayTime(e.created_at)}
                   </time>
                 </li>
               ))}
             </ol>
-            {data.events.length === 0 && (
-              <p className="text-sm text-muted-foreground">{c.noHistory}</p>
-            )}
+            {data.events.length === 0 && <p className="text-muted-foreground">{c.noHistory}</p>}
           </DetailSection>
 
           <DetailSection title={c.quotes}>
             {quotes.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{c.noQuotes}</p>
+              <p className="text-muted-foreground">{c.noQuotes}</p>
             ) : (
               <ul className="flex flex-col">
                 {quotes.map((q) => {
@@ -280,7 +276,7 @@ export function ChantierScreen({ params }: ScreenProps) {
                   return (
                     <li
                       key={q.id}
-                      className="flex flex-col gap-1 border-t border-border py-2 text-sm first:border-t-0 first:pt-0"
+                      className="flex flex-col gap-1 border-t border-border py-2 first:border-t-0 first:pt-0"
                     >
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <span className="font-medium">{label}</span>
@@ -290,7 +286,7 @@ export function ChantierScreen({ params }: ScreenProps) {
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         {[
                           c.quoteStatus[q.status] ?? q.status,
                           q.sent_at ? c.sentOn(formatDay(q.sent_at)) : null,
@@ -320,13 +316,13 @@ export function ChantierScreen({ params }: ScreenProps) {
           {showMoney && (
             <DetailSection title={c.payments} note={payments.length ? c.paymentsNote : undefined}>
               {payments.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{c.noPayments}</p>
+                <p className="text-muted-foreground">{c.noPayments}</p>
               ) : (
                 <ul className="flex flex-col">
                   {payments.map((pay) => (
                     <li
                       key={pay.id}
-                      className="flex flex-wrap items-baseline justify-between gap-2 border-t border-border py-2 text-sm first:border-t-0 first:pt-0"
+                      className="flex flex-wrap items-baseline justify-between gap-2 border-t border-border py-2 first:border-t-0 first:pt-0"
                     >
                       <span>
                         <span className="font-medium">{c.paymentKinds[pay.kind] ?? pay.kind}</span>{" "}
@@ -349,9 +345,9 @@ export function ChantierScreen({ params }: ScreenProps) {
 
           <DetailSection title={c.documents}>
             {invoices.length === 0 && receptions.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{c.noDocuments}</p>
+              <p className="text-muted-foreground">{c.noDocuments}</p>
             ) : (
-              <ul className="flex flex-col gap-2 text-sm">
+              <ul className="flex flex-col gap-2">
                 {invoices.map((inv) => (
                   <li key={inv.id} className="flex flex-wrap items-baseline justify-between gap-2">
                     <a
@@ -386,7 +382,7 @@ export function ChantierScreen({ params }: ScreenProps) {
           </DetailSection>
         </div>
 
-        <div className="flex flex-col gap-6">
+        <div>
           <DetailSection title={c.artisan}>
             <Link href={`/admin/artisans/${ch.artisan_id}` as Route} className={link}>
               {artisan}
@@ -432,9 +428,9 @@ export function ChantierScreen({ params }: ScreenProps) {
           </DetailSection>
           <DetailSection title={t.tickets}>
             {tickets.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t.noTickets}</p>
+              <p className="text-muted-foreground">{t.noTickets}</p>
             ) : (
-              <ul className="flex flex-col gap-2 text-sm">
+              <ul className="flex flex-col gap-2">
                 {tickets.map((ticket) => (
                   <li key={ticket.id}>
                     <Link
@@ -443,7 +439,7 @@ export function ChantierScreen({ params }: ScreenProps) {
                     >
                       {fr.admin.tickets.types[ticket.type]}
                     </Link>
-                    <span className="block text-xs text-muted-foreground">
+                    <span className="block text-sm text-muted-foreground">
                       {fr.admin.tickets.status[ticket.status]} · {formatDay(ticket.created_at)}
                     </span>
                   </li>

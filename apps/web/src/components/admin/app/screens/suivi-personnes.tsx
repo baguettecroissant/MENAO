@@ -1,11 +1,11 @@
 "use client";
 
 import { isTeam } from "@menao/core";
-import { ArrowLeft } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useState } from "react";
+import { FicheHead, Tag } from "@/components/admin/fiche";
 import type { ScreenProps } from "@/components/app/screens";
 import {
   DetailSection,
@@ -18,11 +18,11 @@ import {
 import { PageLoading } from "@/components/page-loading";
 import { MoneyFigures } from "@/components/pro/money-figures";
 import { useTeamAccess } from "@/components/admin/team-access";
-import { Card, StatusBadge } from "@/components/ui";
+import { Card } from "@/components/ui";
 import { AccountActions } from "@/app/admin/(app)/personnes/[id]/account-actions";
 import { EraseAccount } from "@/app/admin/(app)/personnes/[id]/erase-account";
 import { fr } from "@/i18n/fr";
-import { formatDay, formatDayTimeInline, formatTimeAgo } from "@/lib/format";
+import { formatDay, formatDayTimeInline, formatTimeAgo, formatPhone } from "@/lib/format";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -167,40 +167,57 @@ export function PersonScreen({ params }: ScreenProps) {
   const d = fr.admin.deletion;
 
   return (
-    <div className="flex flex-col gap-6">
-      <Link
-        href="/admin/personnes"
-        className="inline-flex items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        {t.back}
-      </Link>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-          {data.name ?? account.email ?? t.unnamed}
-        </h1>
-        <StatusBadge tone="primary">{fr.roles[profile.role]}</StatusBadge>
-        {erasedAt ? (
-          <StatusBadge tone="neutral">{d.erasedBadge}</StatusBadge>
-        ) : (
-          banned && <StatusBadge tone="danger">{t.suspended}</StatusBadge>
-        )}
-      </div>
+    <div className="fi">
+      <FicheHead
+        back={{ href: "/admin/personnes", label: t.back }}
+        object={data.artisanId ? "casque" : "cles"}
+        title={data.name ?? account.email ?? t.unnamed}
+        tags={
+          <>
+            <Tag tone="blue">{fr.roles[profile.role]}</Tag>
+            {erasedAt ? <Tag>{d.erasedBadge}</Tag> : banned && <Tag tone="late">{t.suspended}</Tag>}
+          </>
+        }
+        meta={[
+          data.name && account.email,
+          profile.phone && formatPhone(profile.phone),
+          `${t.createdOn} ${formatDay(account.created_at)}`,
+        ]}
+        actions={
+          <>
+            {profile.phone && (
+              <a href={`tel:${profile.phone}`} className="ad-btn">
+                {fr.admin.fiche.call}
+              </a>
+            )}
+            {account.email && (
+              <a href={`mailto:${account.email}`} className="ad-btn">
+                {fr.admin.fiche.write}
+              </a>
+            )}
+            {data.artisanId && (
+              <Link href={`/admin/artisans/${data.artisanId}` as Route} className="ad-btn">
+                {t.openArtisanFile}
+              </Link>
+            )}
+          </>
+        }
+      />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex flex-col gap-6">
+      <div className="fi-cols">
+        <div>
           {erasedAt && (
             <DetailSection title={d.erasedBadge}>
-              <p className="text-sm">{d.erasedOn(formatDay(erasedAt))}</p>
+              <p>{d.erasedOn(formatDay(erasedAt))}</p>
             </DetailSection>
           )}
           {deletion && (
             // TODO(legal) : durées de conservation à faire valider par l'avocat (ADR 0039, 0457).
             <DetailSection title={d.title} note={d.legal}>
-              <p className="text-sm">
+              <p>
                 {d.received(formatDay(deletion.created_at))} {d.due(formatDay(deletion.due_at))}
               </p>
-              <ol className="ml-5 flex list-decimal flex-col gap-1 text-sm">
+              <ol className="ml-5 flex list-decimal flex-col gap-1">
                 {d.steps.map((step) => (
                   <li key={step}>{step}</li>
                 ))}
@@ -215,7 +232,7 @@ export function PersonScreen({ params }: ScreenProps) {
                 (profile.role === "particulier" ? (
                   <EraseAccount userId={id} chantiers={chantiers.length} />
                 ) : (
-                  <p className="border-t border-border pt-4 text-sm text-muted-foreground">
+                  <p className="border-t border-border pt-4 text-muted-foreground">
                     {d.erase.proOnly}
                   </p>
                 ))}
@@ -223,15 +240,15 @@ export function PersonScreen({ params }: ScreenProps) {
           )}
           <DetailSection title={t.requests}>
             {projects.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t.noRequests}</p>
+              <p className="text-muted-foreground">{t.noRequests}</p>
             ) : (
-              <ul className="flex flex-col gap-2 text-sm">
+              <ul className="flex flex-col gap-2">
                 {projects.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-2">
                     <Link href={`/admin/demandes/${p.id}` as Route} className={link}>
                       {`${p.trade ?? f.requests.tradeUnknown} · ${p.ville_nom ?? f.requests.cityUnknown}`}
                     </Link>
-                    <span className="text-xs text-muted-foreground">{formatDay(p.created_at)}</span>
+                    <span className="text-sm text-muted-foreground">{formatDay(p.created_at)}</span>
                   </li>
                 ))}
               </ul>
@@ -239,15 +256,15 @@ export function PersonScreen({ params }: ScreenProps) {
           </DetailSection>
           <DetailSection title={t.chantiers}>
             {chantiers.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t.noChantiers}</p>
+              <p className="text-muted-foreground">{t.noChantiers}</p>
             ) : (
-              <ul className="flex flex-col gap-2 text-sm">
+              <ul className="flex flex-col gap-2">
                 {chantiers.map((c) => (
                   <li key={c.id} className="flex flex-wrap items-baseline justify-between gap-2">
                     <Link href={`/admin/chantiers/${c.id}` as Route} className={link}>
                       {c.title}
                     </Link>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-sm text-muted-foreground">
                       {fr.pro.chantiers.status[c.status]}
                     </span>
                   </li>
@@ -257,13 +274,13 @@ export function PersonScreen({ params }: ScreenProps) {
           </DetailSection>
           <DetailSection title={t.reviews}>
             {reviews.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t.noReviews}</p>
+              <p className="text-muted-foreground">{t.noReviews}</p>
             ) : (
-              <ul className="flex flex-col gap-2 text-sm">
+              <ul className="flex flex-col gap-2">
                 {reviews.map((r) => (
                   <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-2">
                     <span>{t.reviewOf(r.artisan ?? f.none, fr.review.percent(r.score))}</span>
-                    <span className="text-xs text-muted-foreground">{formatDay(r.created_at)}</span>
+                    <span className="text-sm text-muted-foreground">{formatDay(r.created_at)}</span>
                   </li>
                 ))}
               </ul>
@@ -271,7 +288,7 @@ export function PersonScreen({ params }: ScreenProps) {
           </DetailSection>
           {clientRatings.length > 0 && (
             <DetailSection title={fr.admin.clientRatings.title}>
-              <ul className="flex flex-col gap-3 text-sm">
+              <ul className="flex flex-col gap-3">
                 {clientRatings.map((r) => (
                   <li
                     key={r.id}
@@ -291,7 +308,7 @@ export function PersonScreen({ params }: ScreenProps) {
           )}
         </div>
 
-        <div className="flex flex-col gap-6">
+        <div>
           <DetailSection title={t.account}>
             <InfoList
               items={[
@@ -306,7 +323,7 @@ export function PersonScreen({ params }: ScreenProps) {
                     </a>
                   ) : null,
                 },
-                { label: f.phone, value: profile.phone },
+                { label: f.phone, value: profile.phone && formatPhone(profile.phone) },
                 { label: t.createdOn, value: formatDay(account.created_at) },
                 {
                   label: t.lastSignIn,
@@ -322,7 +339,7 @@ export function PersonScreen({ params }: ScreenProps) {
           {acts("comptes") && (
             <DetailSection title={fr.admin.accountActions.title}>
               {staff ? (
-                <p className="text-sm text-muted-foreground">{fr.admin.accountActions.staff}</p>
+                <p className="text-muted-foreground">{fr.admin.accountActions.staff}</p>
               ) : (
                 <AccountActions
                   userId={id}
@@ -332,18 +349,11 @@ export function PersonScreen({ params }: ScreenProps) {
               )}
             </DetailSection>
           )}
-          {data.artisanId && (
-            <DetailSection title={t.artisanFile}>
-              <Link href={`/admin/artisans/${data.artisanId}` as Route} className={link}>
-                {t.openArtisanFile} →
-              </Link>
-            </DetailSection>
-          )}
           <DetailSection title={f.tickets}>
             {tickets.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{f.noTickets}</p>
+              <p className="text-muted-foreground">{f.noTickets}</p>
             ) : (
-              <ul className="flex flex-col gap-2 text-sm">
+              <ul className="flex flex-col gap-2">
                 {tickets.map((ticket) => (
                   <li key={ticket.id}>
                     <Link
@@ -352,7 +362,7 @@ export function PersonScreen({ params }: ScreenProps) {
                     >
                       {fr.admin.tickets.types[ticket.type]}
                     </Link>
-                    <span className="block text-xs text-muted-foreground">
+                    <span className="block text-sm text-muted-foreground">
                       {fr.admin.tickets.status[ticket.status]} · {formatDay(ticket.created_at)}
                     </span>
                   </li>

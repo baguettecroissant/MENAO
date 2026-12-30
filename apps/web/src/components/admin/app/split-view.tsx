@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { Face } from "@/components/admin/face";
 import { fr } from "@/i18n/fr";
 import { lastList } from "@/lib/admin/last-list";
 import { adminQuery } from "@/lib/admin/queries";
@@ -81,17 +82,11 @@ export function SplitView({
 
   if (!wide) return <>{children}</>;
   return (
-    <div className="grid grid-cols-[20rem_minmax(0,1fr)] items-start gap-6">
-      <nav
-        aria-label={t.label(title)}
-        className="sticky top-20 flex max-h-[calc(100dvh-6.5rem)] flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card"
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-          <h2 className="truncate text-sm font-semibold">{title}</h2>
-          <Link
-            href={allHref as Route}
-            className="shrink-0 text-xs font-semibold text-primary-strong underline-offset-2 hover:underline"
-          >
+    <div className="fi-beside">
+      <nav aria-label={t.label(title)} className="ad-card">
+        <div className="ad-card-head">
+          <h2>{title}</h2>
+          <Link href={allHref as Route} className="ad-link">
             {t.all}
           </Link>
         </div>
@@ -107,7 +102,7 @@ export function SplitView({
         ) : items.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">{t.empty}</p>
         ) : (
-          <ul className="flex-1 overflow-y-auto p-1.5 [scrollbar-width:thin]">
+          <ul>
             {items.map((item) => {
               const current = item.id === activeId;
               return (
@@ -117,15 +112,14 @@ export function SplitView({
                     href={item.href as Route}
                     prefetch={false}
                     aria-current={current ? "page" : undefined}
-                    className="flex flex-col gap-0.5 rounded-input px-3 py-2 outline-none hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 aria-[current=page]:bg-primary-soft"
+                    className="fi-beside-row"
                   >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-semibold">{item.title}</span>
-                      {item.mark}
+                    <Face name={item.title} size="m" />
+                    <span className="ad-text">
+                      <b>{item.title}</b>
+                      {item.detail && <small>{item.detail}</small>}
                     </span>
-                    {item.detail && (
-                      <span className="truncate text-xs text-muted-foreground">{item.detail}</span>
-                    )}
+                    {item.mark}
                   </Link>
                 </li>
               );

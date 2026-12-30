@@ -2,9 +2,11 @@ import { Search } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import type { ObjectName } from "@/components/objects/objects";
 import { buttonClasses, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { PAGE_SIZE } from "@/lib/admin/page-size";
+import { Facts, Section } from "./fiche";
 
 const t = fr.admin.followUp;
 
@@ -180,42 +182,28 @@ export function PagerLinks({
   );
 }
 
-/** Section d'une fiche du back-office (demande, chantier). */
+/** Carte d'une fiche (demande, chantier, personne, ticket) : même dessin partout (ADR 0643). */
 export function DetailSection({
   title,
   children,
   note,
+  object,
+  aside,
 }: {
   title: string;
   children: ReactNode;
   note?: string;
+  object?: ObjectName;
+  aside?: ReactNode;
 }) {
   return (
-    <section
-      aria-label={title}
-      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6"
-    >
-      <h2 className="text-lg">{title}</h2>
+    <Section title={title} note={note} object={object} aside={aside}>
       {children}
-      {note && <p className="text-xs text-muted-foreground">{note}</p>}
-    </section>
+    </Section>
   );
 }
 
-/** Liste « libellé : valeur » des fiches ; une valeur vide s'affiche « — ». */
+/** Faits d'une fiche ; ce qui n'est pas renseigné tient sur une ligne, à la fin. */
 export function InfoList({ items }: { items: { label: string; value: ReactNode }[] }) {
-  return (
-    // Carte étroite (colonne de droite) : libellé au-dessus de la valeur.
-    <dl className="@container flex flex-col">
-      {items.map((item) => (
-        <div
-          key={item.label}
-          className="flex flex-col gap-0.5 border-t border-border py-2 text-sm first:border-t-0 first:pt-0 @sm:flex-row @sm:gap-4"
-        >
-          <dt className="shrink-0 text-muted-foreground @sm:w-40">{item.label}</dt>
-          <dd className="min-w-0 break-words">{item.value ?? t.none}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <Facts items={items} />;
 }

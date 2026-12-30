@@ -1,11 +1,11 @@
 "use client";
 
 import { PROJECT_FILTERS, timeLeft } from "@menao/core";
-import { ArrowLeft } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useState } from "react";
+import { FicheHead, Tag } from "@/components/admin/fiche";
 import type { ScreenProps } from "@/components/app/screens";
 import {
   DetailSection,
@@ -199,36 +199,35 @@ export function RequestScreen({ params }: ScreenProps) {
       : fr.search.review.date[p.date_mode === "des_que_possible" ? "asap" : "unknown"];
 
   return (
-    <div className="flex flex-col gap-6">
-      <Link
-        href="/admin/demandes"
-        className="inline-flex items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        {r.back}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight sm:text-[2.5rem]">
-          {title}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {[
-            r.createdOn(formatDayTimeInline(p.created_at)),
-            p.analyzed_at && p.ai_confidence !== null
-              ? r.ai(fr.review.percent(Math.round(Number(p.ai_confidence) * 100)))
-              : r.noAi,
-          ].join(" · ")}
-        </p>
-      </div>
+    <div className="fi">
+      <FicheHead
+        back={{ href: "/admin/demandes", label: r.back }}
+        object="lettre"
+        title={title}
+        tags={p.urgence && <Tag tone="late">{r.criteriaLabels.urgency}</Tag>}
+        meta={[
+          r.createdOn(formatDayTimeInline(p.created_at)),
+          p.analyzed_at && p.ai_confidence !== null
+            ? r.ai(fr.review.percent(Math.round(Number(p.ai_confidence) * 100)))
+            : r.noAi,
+        ]}
+        actions={
+          client.phone && (
+            <a href={`tel:${client.phone}`} className="ad-btn">
+              {fr.admin.fiche.callClient}
+            </a>
+          )
+        }
+      />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex flex-col gap-6">
+      <div className="fi-cols">
+        <div>
           <DetailSection title={r.description}>
-            <p className="text-sm whitespace-pre-line">{p.description}</p>
+            <p className="whitespace-pre-line">{p.description}</p>
             {message && (
               <div className="flex flex-col gap-1 border-t border-border pt-3">
-                <p className="text-sm font-medium">{r.message}</p>
-                <p className="text-sm whitespace-pre-line text-muted-foreground">{message}</p>
+                <p className="font-medium">{r.message}</p>
+                <p className="whitespace-pre-line text-muted-foreground">{message}</p>
               </div>
             )}
           </DetailSection>
@@ -259,7 +258,7 @@ export function RequestScreen({ params }: ScreenProps) {
 
           <DetailSection title={r.photos}>
             {photos.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{r.noPhotos}</p>
+              <p className="text-muted-foreground">{r.noPhotos}</p>
             ) : (
               <ul className="flex flex-wrap gap-3">
                 {photos.map((photo, index) =>
@@ -282,7 +281,7 @@ export function RequestScreen({ params }: ScreenProps) {
 
           <DetailSection title={r.artisans}>
             {requests.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{r.noArtisans}</p>
+              <p className="text-muted-foreground">{r.noArtisans}</p>
             ) : (
               <ul className="flex flex-col">
                 {requests.map((q) => {
@@ -310,7 +309,7 @@ export function RequestScreen({ params }: ScreenProps) {
                           {r.requestStatus[q.status] ?? q.status}
                         </StatusBadge>
                       </div>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         {[
                           r.sentOn(formatDayTimeInline(q.created_at)),
                           q.responded_at ? r.answeredOn(formatDayTimeInline(q.responded_at)) : null,
@@ -323,7 +322,7 @@ export function RequestScreen({ params }: ScreenProps) {
                           .join(" · ")}
                       </p>
                       {q.status === "refusee" && q.refusal_reason && (
-                        <p className="text-sm">
+                        <p>
                           {r.refusal(r.refusalReasons[q.refusal_reason] ?? q.refusal_reason)}
                           {q.refusal_detail ? ` — ${q.refusal_detail}` : ""}
                         </p>
@@ -331,7 +330,7 @@ export function RequestScreen({ params }: ScreenProps) {
                       {chantier && (
                         <Link
                           href={`/admin/chantiers/${chantier.id}` as Route}
-                          className="self-start text-sm font-medium text-primary underline-offset-2 hover:underline"
+                          className="self-start font-medium text-primary underline-offset-2 hover:underline"
                         >
                           {r.openChantier} →
                         </Link>
@@ -344,7 +343,7 @@ export function RequestScreen({ params }: ScreenProps) {
           </DetailSection>
         </div>
 
-        <div className="flex flex-col gap-6">
+        <div>
           <DetailSection title={r.client}>
             <InfoList
               items={[
@@ -367,7 +366,7 @@ export function RequestScreen({ params }: ScreenProps) {
             {client.email && (
               <Link
                 href={`/admin/personnes/${p.user_id}` as Route}
-                className="text-sm font-semibold text-primary-strong underline-offset-2 hover:underline"
+                className="font-semibold text-primary-strong underline-offset-2 hover:underline"
               >
                 {fr.admin.followUp.seeAccount} →
               </Link>
@@ -375,18 +374,18 @@ export function RequestScreen({ params }: ScreenProps) {
           </DetailSection>
           <DetailSection title={r.chantier}>
             {chantiers.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{r.noChantier}</p>
+              <p className="text-muted-foreground">{r.noChantier}</p>
             ) : (
               <ul className="flex flex-col gap-2">
                 {chantiers.map((c) => (
                   <li key={c.id} className="flex flex-col gap-1">
                     <Link
                       href={`/admin/chantiers/${c.id}` as Route}
-                      className="text-sm font-medium text-primary underline-offset-2 hover:underline"
+                      className="font-medium text-primary underline-offset-2 hover:underline"
                     >
                       {c.title}
                     </Link>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-sm text-muted-foreground">
                       {fr.pro.chantiers.status[c.status]}
                     </span>
                   </li>
@@ -396,9 +395,9 @@ export function RequestScreen({ params }: ScreenProps) {
           </DetailSection>
           <DetailSection title={t.tickets}>
             {tickets.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t.noTickets}</p>
+              <p className="text-muted-foreground">{t.noTickets}</p>
             ) : (
-              <ul className="flex flex-col gap-2 text-sm">
+              <ul className="flex flex-col gap-2">
                 {tickets.map((ticket) => (
                   <li key={ticket.id}>
                     <Link
@@ -407,7 +406,7 @@ export function RequestScreen({ params }: ScreenProps) {
                     >
                       {fr.admin.tickets.types[ticket.type]}
                     </Link>
-                    <span className="block text-xs text-muted-foreground">
+                    <span className="block text-sm text-muted-foreground">
                       {fr.admin.tickets.status[ticket.status]} · {formatDay(ticket.created_at)}
                     </span>
                   </li>

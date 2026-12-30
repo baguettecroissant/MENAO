@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Fold } from "@/components/admin/fiche";
 import { Alert, Button, FieldError, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { reactivateAccount, sendPasswordReset, suspendAccount } from "@/lib/admin/account-actions";
@@ -16,10 +17,13 @@ export function AccountActions({
   userId,
   isArtisan,
   suspended,
+  part = "all",
 }: {
   userId: string;
   isArtisan: boolean;
   suspended: boolean;
+  /** Fiche d'un artisan (F-482) : le mot de passe et les données d'un côté, la connexion de l'autre. */
+  part?: "all" | "tools" | "access";
 }) {
   const [resetState, reset, resetting] = useActionState(sendPasswordReset, initialFormState);
   const [suspendState, suspend, suspending] = useActionState(suspendAccount, initialFormState);
@@ -32,8 +36,8 @@ export function AccountActions({
   const accessError = suspended ? reactivateState.error : suspendState.error;
   const reasonError = suspendState.fieldErrors?.reason?.[0];
 
-  return (
-    <div className="flex flex-col gap-5">
+  const tools = (
+    <>
       <form action={reset} className="flex flex-col gap-2">
         <input type="hidden" name="userId" value={userId} />
         {resetState.success && <Alert tone="success">{resetState.success}</Alert>}
@@ -48,7 +52,7 @@ export function AccountActions({
         >
           {t.reset}
         </Button>
-        <p className="text-xs text-muted-foreground">{t.resetHint}</p>
+        <p className="text-sm text-muted-foreground">{t.resetHint}</p>
       </form>
 
       <div className="flex flex-col gap-2 border-t border-border pt-4">
@@ -59,26 +63,23 @@ export function AccountActions({
         >
           {t.export}
         </a>
-        <p className="text-xs text-muted-foreground">{t.exportHint}</p>
+        <p className="text-sm text-muted-foreground">{t.exportHint}</p>
       </div>
-
-      <div className="flex flex-col gap-2 border-t border-border pt-4">
-        {accessSuccess && <Alert tone="success">{accessSuccess}</Alert>}
-        {accessError && <Alert tone="error">{accessError}</Alert>}
-        {suspended ? (
-          <form action={reactivate}>
-            <input type="hidden" name="userId" value={userId} />
-            <Button
-              type="submit"
-              variant="secondary"
-              size="sm"
-              block={false}
-              disabled={reactivating}
-            >
-              {t.reactivate}
-            </Button>
-          </form>
-        ) : (
+    </>
+  );
+  const access = (
+    <div className={`flex flex-col gap-2 ${part === "all" ? "border-t border-border pt-4" : ""}`}>
+      {accessSuccess && <Alert tone="success">{accessSuccess}</Alert>}
+      {accessError && <Alert tone="error">{accessError}</Alert>}
+      {suspended ? (
+        <form action={reactivate}>
+          <input type="hidden" name="userId" value={userId} />
+          <Button type="submit" variant="secondary" size="sm" block={false} disabled={reactivating}>
+            {t.reactivate}
+          </Button>
+        </form>
+      ) : (
+        <Fold label={t.open} danger>
           <form action={suspend} noValidate className="flex flex-col gap-2">
             <input type="hidden" name="userId" value={userId} />
             <label htmlFor="account-reason" className="text-sm font-medium">
@@ -94,7 +95,7 @@ export function AccountActions({
               aria-describedby={`account-reason-hint${reasonError ? " account-reason-error" : ""}`}
               className={`${inputClasses} min-h-20 py-2`}
             />
-            <p id="account-reason-hint" className="text-xs text-muted-foreground">
+            <p id="account-reason-hint" className="text-sm text-muted-foreground">
               {t.reasonHint}
               {isArtisan && ` ${t.artisanHint}`}
             </p>
@@ -110,8 +111,15 @@ export function AccountActions({
               {t.suspend}
             </Button>
           </form>
-        )}
-      </div>
+        </Fold>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-5">
+      {part !== "access" && tools}
+      {part !== "tools" && access}
     </div>
   );
 }

@@ -1091,7 +1091,8 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   const exported = await admin.request.get(exportHref ?? "");
   expect(exported.ok()).toBe(true);
   expect(((await exported.json()) as { compte: { email: string } }).compte.email).toBe(email);
-  // « Bloquer la connexion » (ADR 0285, ancien « Suspendre l'accès au compte »).
+  // « Bloquer la connexion » (ADR 0285), derrière un volet fermé (ADR 0643).
+  await actions.getByText("Bloquer cet accès", { exact: true }).click();
   await actions.getByRole("button", { name: "Bloquer la connexion" }).click();
   await expect(actions.getByText("Indiquez le motif du blocage.")).toBeVisible();
   await actions
@@ -1160,6 +1161,8 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await expect(admin).toHaveURL(/\?onglet=compte$/);
   const accountStatus = admin.getByRole("region", { name: "Retirer des recherches" });
   await expect(admin.getByRole("region", { name: "Bloquer la connexion" })).toBeVisible();
+  // Le formulaire attend derrière un volet fermé (ADR 0643).
+  await accountStatus.getByText("Retirer cet artisan", { exact: true }).click();
   await accountStatus.getByRole("button", { name: "Retirer des recherches" }).click();
   await expect(accountStatus.getByText("Indiquez le motif.")).toBeVisible();
   await accountStatus
