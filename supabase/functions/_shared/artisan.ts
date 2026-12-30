@@ -14,6 +14,16 @@ export function json(body: Record<string, unknown>, status = 200): Response {
   });
 }
 
+/**
+ * Compte de démonstration des commerciaux (F-477, ADR 0639) : `app_metadata.demo_vente`, posé par
+ * l'équipe. Aucun envoi réel ni appel facturé vers l'extérieur depuis ces comptes.
+ */
+export function isSalesDemo(
+  user: { app_metadata?: Record<string, unknown> | null } | null | undefined,
+): boolean {
+  return user?.app_metadata?.demo_vente === true;
+}
+
 export type ArtisanRow = {
   id: string;
   status: string;

@@ -9,7 +9,7 @@
 // Renvoi (F-267) : nouvel e-mail d'invitation pour un membre qui ne l'a pas encore acceptée.
 // Aucune donnée personnelle dans les journaux.
 import { createClient } from "@supabase/supabase-js";
-import { adminClient, json } from "../_shared/artisan.ts";
+import { adminClient, json, isSalesDemo } from "../_shared/artisan.ts";
 import { env } from "../_shared/env.ts";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -32,6 +32,8 @@ Deno.serve(async (req) => {
   const { data: userData } = await admin.auth.getUser(token);
   const caller = userData?.user;
   if (!caller || caller.app_metadata?.role !== "artisan") return json({ status: "forbidden" }, 403);
+  // Démonstration (ADR 0639) : ni invitation envoyée, ni compte créé ou effacé.
+  if (isSalesDemo(caller)) return json({ status: "demo" }, 403);
 
   // Client au nom du patron : la base vérifie elle-même qu'il est titulaire de la fiche.
   const asPatron = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), {

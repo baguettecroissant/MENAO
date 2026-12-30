@@ -10590,6 +10590,7 @@ export const fr = {
         forbidden: "Seul le patron de l'entreprise gère son équipe.",
         not_found: "Ce membre ne fait plus partie de votre équipe.",
         invalid: "Vérifiez les informations saisies.",
+        demo: "Compte de démonstration : aucune invitation n'est envoyée.",
         unavailable: "L'invitation n'a pas pu être envoyée. Réessayez dans quelques minutes.",
       } as Record<string, string>,
       suspended: {
@@ -10973,6 +10974,7 @@ export const fr = {
         echec: "L'envoi n'a pas abouti. Réessayez dans un instant.",
         no_settings: "Enregistrez d'abord l'e-mail de votre comptable.",
         rate_limited: "Trop d'envois en peu de temps : réessayez dans une heure.",
+        demo: "Compte de démonstration : aucun e-mail n'est envoyé.",
         unavailable: "L'envoi est momentanément indisponible. Réessayez plus tard.",
       },
       historyTitle: "Derniers envois",

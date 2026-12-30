@@ -11,16 +11,22 @@ import { parisToday } from "./project";
 /** Métiers proposés pour une tournée, par codes APE de la base de prospects. */
 export const TOUR_TRADES = [
   // Liste des métiers (F-272, ADR 0468) : chauffagistes avec les plombiers, couvreurs avec les
-  // charpentiers, étancheurs à part.
-  { code: "plombiers", label: "Plombiers / chauffagistes", ape: ["43.22A", "43.22B"] },
+  // charpentiers, étancheurs à part. Terrassiers ajoutés, et climaticiens, serruriers et plaquistes
+  // nommés avec les métiers qui partagent leur code APE (F-477).
+  {
+    code: "plombiers",
+    label: "Plombiers / chauffagistes / climaticiens",
+    ape: ["43.22A", "43.22B"],
+  },
   { code: "electriciens", label: "Électriciens", ape: ["43.21A"] },
   { code: "macons", label: "Maçons", ape: ["43.99C", "41.20A"] },
+  { code: "terrassiers", label: "Terrassiers", ape: ["43.12A", "43.12B"] },
   { code: "carreleurs", label: "Carreleurs", ape: ["43.33Z"] },
   { code: "peintres", label: "Peintres", ape: ["43.34Z"] },
-  { code: "menuisiers", label: "Menuisiers / fermetures", ape: ["43.32A", "43.32B"] },
+  { code: "menuisiers", label: "Menuisiers / serruriers / fermetures", ape: ["43.32A", "43.32B"] },
   { code: "couvreurs", label: "Couvreurs / charpentiers", ape: ["43.91A", "43.91B"] },
   { code: "etancheurs", label: "Étancheurs", ape: ["43.99A"] },
-  { code: "platriers", label: "Plâtriers / staffeurs", ape: ["43.31Z"] },
+  { code: "platriers", label: "Plâtriers / plaquistes", ape: ["43.31Z"] },
   { code: "isolation", label: "Isolation", ape: ["43.29A"] },
   { code: "paysagistes", label: "Jardiniers / paysagistes", ape: ["81.30Z"] },
 ] as const;
