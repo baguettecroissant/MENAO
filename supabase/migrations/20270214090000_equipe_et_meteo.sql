@@ -802,7 +802,10 @@ $$;
 create or replace function app.assistant_undo(p_kind text, p_undo jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  if p_kind = 'note_carnet' then
+  if p_undo ? 'preparation' then
+    -- Geste confié, encore programmé : rien ne partira (F-483).
+    perform public.assistant_preparation_cancel((p_undo ->> 'preparation')::uuid);
+  elsif p_kind = 'note_carnet' then
     -- Reprise depuis dans le carnet : elle reste.
     if exists (
       select 1 from public.artisan_notes n
