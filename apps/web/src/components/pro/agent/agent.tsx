@@ -1,6 +1,6 @@
 "use client";
 
-import { agentToConfirm, type AgentMessage } from "@menao/core";
+import { agentToConfirm, parseAgentTrust, type AgentMessage } from "@menao/core";
 import { X } from "lucide-react";
 import type { Route } from "next";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -12,8 +12,12 @@ import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { frenchSpacing } from "@/lib/site/typography";
 import type { AgentExample } from "./agent-panel";
+import { BoardJournal } from "./board-journal";
+import { BoardPile } from "./board-pile";
 import { useSpaceAgent, type Agent } from "./use-agent";
+import { useBoard } from "./use-board";
 import "./agent.css";
+import "./board.css";
 
 const t = fr.pro.agent;
 const AgentPanel = lazy(() => import("./agent-panel").then((m) => ({ default: m.AgentPanel })));
@@ -29,20 +33,31 @@ export const callAgent = (question?: string) =>
 
 /** Ouvre ses réglages depuis un écran de l'espace. */
 export const callAgentSettings = () =>
-  window.dispatchEvent(new CustomEvent(CALL, { detail: { settings: true } }));
+  window.dispatchEvent(new CustomEvent(CALL, { detail: { view: "reglages" } }));
 
-/** Venu d'une notification (`?assistante=1`) : la discussion s'ouvre, l'adresse redevient simple. */
-function OpenFromLink({ onOpen }: { onOpen: () => void }) {
-  const asked = useSearchParams().get("assistante") === "1";
+/** Ouvre ce qui est prêt (F-483), sur une préparation si elle est donnée. */
+export const callAgentReady = (first?: string) =>
+  window.dispatchEvent(new CustomEvent(CALL, { detail: { view: "pile", first } }));
+
+type OpenView = "discussion" | "reglages" | "pile" | "journal";
+type Call = { question?: string; view?: OpenView; first?: string };
+
+/**
+ * Venu d'une notification : la discussion (`?assistante=1`) ou sa journée (`journal`) s'ouvre,
+ * l'adresse redevient simple.
+ */
+function OpenFromLink({ onOpen }: { onOpen: (view: OpenView) => void }) {
+  const asked = useSearchParams().get("assistante");
   const router = useRouter();
   const pathname = usePathname();
-  const open = useEffectEvent(() => {
-    onOpen();
+  const open = useEffectEvent((view: OpenView) => {
+    onOpen(view);
     // Par le routeur : une adresse changée à côté de lui rechargerait la page au geste suivant.
     router.replace(pathname as Route, { scroll: false });
   });
   useEffect(() => {
-    if (asked) open();
+    if (asked === "1") open("discussion");
+    else if (asked === "journal") open("journal");
   }, [asked]);
   return null;
 }
@@ -65,7 +80,9 @@ export function SpaceAgent() {
  */
 export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentExample }) {
   const who = useAssistant();
-  const [open, setOpen] = useState<"discussion" | "reglages" | null>(null);
+  const [open, setOpen] = useState<OpenView | null>(null);
+  const [first, setFirst] = useState<string>();
+  const board = useBoard();
   // Dernière réponse vue ; `undefined` tant que rien n'a été demandé depuis cette page.
   const [seen, setSeen] = useState<string | null | undefined>(undefined);
   const available = !!agent.thread;
@@ -73,6 +90,9 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
   const confirms = agentToConfirm(last);
 
   const show = () => setOpen("discussion");
+  // Sa carte du menu : ce qu'elle a préparé ou va envoyer d'abord, sinon la discussion.
+  const pending = board ? board.pretes.length + board.partent.length : 0;
+  const ready = board?.pretes.length ?? 0;
   const hide = () => {
     setSeen(stamp(last));
     setOpen(null);
@@ -83,17 +103,13 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
     });
   };
   // Ouverte par un écran de l'espace (page Aide), avec ou sans question.
-  const onCall = useEffectEvent((question?: string, settings = false) => {
-    setOpen(settings ? "reglages" : "discussion");
+  const onCall = useEffectEvent(({ question, view, first: on }: Call) => {
+    setFirst(on);
+    setOpen(view ?? "discussion");
     if (question) void agent.ask(question);
   });
   useEffect(() => {
-    const listen = (event: Event) => {
-      const { question, settings } = (
-        event as CustomEvent<{ question?: string; settings?: boolean }>
-      ).detail;
-      onCall(question, settings);
-    };
+    const listen = (event: Event) => onCall((event as CustomEvent<Call>).detail);
     window.addEventListener(CALL, listen);
     return () => window.removeEventListener(CALL, listen);
   }, []);
@@ -148,20 +164,32 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
   return (
     <>
       <Suspense>
-        <OpenFromLink onOpen={show} />
+        <OpenFromLink onOpen={setOpen} />
       </Suspense>
       {menu &&
         createPortal(
           <button
             {...bell}
-            title={t.bell(who.name)}
+            {...(pending > 0 && !agent.working
+              ? {
+                  onClick: () => setOpen("journal"),
+                  "aria-label": [t.board.journal(who.name), ready && t.board.readyShort(ready)]
+                    .filter(Boolean)
+                    .join(", "),
+                }
+              : {})}
+            title={pending > 0 ? t.board.journal(who.name) : t.bell(who.name)}
             className={`wk-manon animate-menao-fade-up ${focusRing}`}
           >
             <AssistantFace className="agent-bell-object wk-manon-face" />
             <span aria-hidden="true" className="flex min-w-0 flex-col in-data-collapsed:hidden">
               <span className="font-bold">{who.name}</span>
               <span className="truncate text-sm text-muted-foreground">
-                {agent.working ? t.working(who.name) : who.Votre}
+                {agent.working
+                  ? t.working(who.name)
+                  : ready > 0
+                    ? t.board.readyShort(ready)
+                    : who.Votre}
               </span>
             </span>
             {waiting}
@@ -198,7 +226,25 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
           </button>
         </div>
       )}
-      {available && open && (
+      {board && open === "pile" && (
+        <BoardPile
+          ready={board.pretes}
+          first={first}
+          delay={parseAgentTrust(agent.thread?.reglages)?.delai ?? 10}
+          onClose={hide}
+          onJournal={() => setOpen("journal")}
+        />
+      )}
+      {board && open === "journal" && (
+        <BoardJournal
+          board={board}
+          onClose={hide}
+          onPile={() => setOpen("pile")}
+          onSettings={() => setOpen("reglages")}
+          onTalk={show}
+        />
+      )}
+      {available && (open === "discussion" || open === "reglages") && (
         <Suspense>
           <AgentPanel
             key={open}
@@ -206,6 +252,7 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
             onClose={hide}
             example={example}
             settings={open === "reglages"}
+            onJournal={board ? () => setOpen("journal") : undefined}
           />
         </Suspense>
       )}

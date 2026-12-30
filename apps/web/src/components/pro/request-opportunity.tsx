@@ -23,6 +23,7 @@ import type { JobRange } from "@/lib/artisan/job-range";
 import type { RequestSizeView } from "@/lib/artisan/request-size";
 import type { QuoteDraftCardState } from "@/lib/artisan/quote-auto-draft";
 import { formatDay, formatTimeAgo } from "@/lib/format";
+import { RequestAdvice, RequestAdviceCard } from "./agent/request-advice";
 import { ExampleLock } from "./examples";
 import { ExpertiseButton } from "./expertise-button";
 import { Fold, FoldGroup } from "./fold";
@@ -130,7 +131,7 @@ export function RequestOpportunityView({
     [Ruler, st.facts.what, what ?? r.trade],
   ];
 
-  return (
+  const page = (
     <SheetPage>
       <div className="flex flex-col gap-4 pb-6 sm:gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-x-6 lg:pb-0 xl:grid-cols-[minmax(0,1fr)_23.25rem] xl:gap-x-7">
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
@@ -170,6 +171,7 @@ export function RequestOpportunityView({
               .filter(Boolean)
               .join(" · ")}
           />
+          <RequestAdviceCard client={name ?? fr.pro.followUp.yourClientFallback} />
           {waiting && (
             <p
               className={`flex items-center gap-3 rounded-2xl px-4 py-3 font-semibold lg:hidden ${
@@ -339,6 +341,7 @@ export function RequestOpportunityView({
       </div>
     </SheetPage>
   );
+  return open && !example ? <RequestAdvice requestId={r.id}>{page}</RequestAdvice> : page;
 }
 
 function Notice({ children }: { children: string }) {

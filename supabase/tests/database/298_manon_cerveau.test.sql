@@ -128,7 +128,7 @@ select lives_ok($$ select public.set_assistant_settings(false, true, true, 8) $$
 reset role;
 select is(public.assistant_learn('e2980000-0000-4000-8000-000000000001', 'e2981000-0000-4000-8000-000000000001', '[{"texte": "Autre chose"}]'), 0, 'plus rien d''appris');
 set local role authenticated;
-select is(public.my_assistant_thread() -> 'reglages', '{"apprendre": false, "matin": true, "soir": true, "heure": 8}'::jsonb, 'réglages dans le fil');
+select is((public.my_assistant_thread() -> 'reglages') - 'confiance' - 'delai' - 'seule_ouverte', '{"apprendre": false, "matin": true, "soir": true, "heure": 8}'::jsonb, 'réglages dans le fil');
 select throws_ok($$ select public.set_assistant_settings(true, true, true, 23) $$, '22023', null, 'heure hors limites');
 
 -- 3. Mission : passages dans l'ordre, un seul à la fois ; sans signe de vie, la place se libère.

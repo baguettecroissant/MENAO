@@ -86,11 +86,23 @@ export function agentNoteGroups(notes: readonly AgentNote[]): AgentNoteGroup[] {
 export const AGENT_MORNING_HOURS = [6, 7, 8, 9, 10] as const;
 
 /** Réglages de la personne ; tout est allumé tant qu'elle n'a rien changé. */
-export type AgentPreferences = { apprendre: boolean; matin: boolean; soir: boolean; heure: number };
+export type AgentPreferences = {
+  apprendre: boolean;
+  matin: boolean;
+  soir: boolean;
+  heure: number;
+  /** Ce qu'elle fait seule et le temps d'annuler (F-483), lus par `parseAgentTrust`. */
+  confiance?: unknown;
+  delai?: unknown;
+  seule_ouverte?: unknown;
+};
 export function parseAgentPreferences(raw: unknown): AgentPreferences | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   return {
+    ...(r.confiance
+      ? { confiance: r.confiance, delai: r.delai, seule_ouverte: r.seule_ouverte }
+      : {}),
     apprendre: r.apprendre !== false,
     matin: r.matin !== false,
     soir: r.soir !== false,

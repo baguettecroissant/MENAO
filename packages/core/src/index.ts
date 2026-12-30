@@ -278,4 +278,5 @@ export * from "./space-agent-actions";
 export * from "./space-agent-context";
 export * from "./space-agent-company";
 export * from "./space-agent-chat";
+export * from "./assistant-prepare";
 export * from "./event-stream";

@@ -96,6 +96,13 @@ export type ConversationMessage = {
 /** Carte glissée dans le fil à sa date (le devis du chantier, F-237). */
 export type ConversationInsert = { at: string; day: string; node: ReactNode };
 
+/** Réponse préparée : la carte à valider, puis la bulle qui attend son départ et « Annuler ». */
+export type ReadyReply = {
+  card: ReactNode;
+  strip: ReactNode;
+  bubble: { body: string; when: string } | null;
+};
+
 /** Message affiché avant la réponse du serveur (F-330). */
 type Pending = { key: string; body: string; since: number; status: "sending" | "failed" };
 
@@ -128,6 +135,7 @@ export function Conversation({
   example = false,
   insert,
   tools,
+  ready,
   onChange,
   onBlockChange,
 }: {
@@ -145,6 +153,8 @@ export function Conversation({
   insert?: ConversationInsert | null;
   /** Outils de l'entreprise (F-331) : actions, réponses toutes faites, notes. Absent côté client. */
   tools?: ConversationTools | null;
+  /** Réponse préparée par l'assistante (F-483) : sa carte, ou son départ encore annulable. */
+  ready?: ReadyReply;
   /**
    * Nouveau message ou pièce jointe : relecture des messages. Par défaut, la page du serveur est
    * relue ; l'écran du navigateur (ADR 0415) relit seulement la conversation.
@@ -295,7 +305,25 @@ export function Conversation({
         (m) => m.mine && m.body === p.body && m.at && Date.parse(m.at) >= p.since - 120_000,
       ),
   );
-  const empty = shown.length === 0 && !insert && waiting.length === 0;
+  const leaving = ready?.bubble ?? null;
+  const empty = shown.length === 0 && !insert && waiting.length === 0 && !leaving;
+  // La carte, puis la bulle : le fil descend, sauf si l'on était remonté lire plus haut.
+  const readyState = ready?.card ? "carte" : leaving ? "bulle" : null;
+  const readyBefore = useRef<typeof readyState>(null);
+  const justOpened = useRef(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => (justOpened.current = false), 8000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useLayoutEffect(() => {
+    const follow = justOpened.current || atBottom.current || readyBefore.current !== null;
+    readyBefore.current = readyState;
+    if (!readyState || !follow) return;
+    // Jusqu'au bout : la carte est haute, elle cacherait le dernier message.
+    const parent = scrollParent(endRef.current);
+    if (parent) parent.scrollTop = parent.scrollHeight;
+    else window.scrollTo(0, document.documentElement.scrollHeight);
+  }, [readyState]);
   return (
     <div className="flex flex-1 flex-col">
       {canLoadOlder && !example && (
@@ -413,6 +441,16 @@ export function Conversation({
               )}
             </li>
           ))}
+          {leaving && (
+            <li className="flex max-w-[85%] flex-col items-end gap-1 self-end">
+              <p className="rounded-[1.125rem] rounded-br-md bg-ink px-4 py-2.5 text-[0.9375rem] leading-snug break-words whitespace-pre-line text-surface opacity-80">
+                {frenchSpacing(leaving.body)}
+              </p>
+              <span className="text-[0.6875rem] text-muted-foreground">
+                {frenchSpacing(leaving.when)}
+              </span>
+            </li>
+          )}
         </ol>
       )}
       <div ref={endRef} />
@@ -463,7 +501,13 @@ export function Conversation({
           </div>
         </div>
       ) : (
-        <Composer chantierId={chantierId} onSend={send} onChange={reload} tools={tools} />
+        <Composer
+          chantierId={chantierId}
+          onSend={send}
+          onChange={reload}
+          tools={tools}
+          ready={ready}
+        />
       )}
     </div>
   );
@@ -583,8 +627,10 @@ function Composer({
   onSend,
   onChange,
   tools,
+  ready,
 }: {
   chantierId: string;
+  ready?: ReadyReply;
   /** Envoi (F-330) : le message s'affiche aussitôt ; renvoie l'erreur à montrer, sinon null. */
   onSend: (body: string) => Promise<string | null>;
   onChange?: () => void;
@@ -693,7 +739,8 @@ function Composer({
 
   const roundButton =
     "flex size-12 shrink-0 items-center justify-center rounded-full border border-border-strong text-primary-strong hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
-  const chips = tools && !noteMode && !body && panel === null ? templates.slice(0, 3) : [];
+  const chips =
+    tools && !ready?.card && !noteMode && !body && panel === null ? templates.slice(0, 3) : [];
 
   return (
     // Au téléphone, la saisie prend la place de la barre du bas (F-454 ; particulier, F-461).
@@ -701,6 +748,7 @@ function Composer({
       data-dock=""
       className="sticky bottom-0 mt-auto flex flex-col gap-2 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6"
     >
+      {ready?.card ?? ready?.strip}
       {panelNode}
       {attachment.status}
       {error && <FieldError id="message-error">{error}</FieldError>}
@@ -736,7 +784,8 @@ function Composer({
       )}
       <form
         noValidate
-        className="flex flex-wrap items-end gap-2"
+        // Au téléphone, une réponse prête prend toute la place : « Non merci » rend la saisie.
+        className={`flex flex-wrap items-end gap-2 ${ready?.card ? "max-sm:hidden" : ""}`}
         onSubmit={(event) => {
           event.preventDefault();
           const text = body.trim();

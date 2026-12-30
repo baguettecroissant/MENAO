@@ -6,6 +6,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useActionState, useCallback, useState } from "react";
 import { Drawer } from "@/components/drawer";
+import { useAdvice, useAdviceButton } from "@/components/pro/agent/request-advice";
 import { AppointmentForm } from "@/components/pro/appointment-form";
 import { ProposeSlotsForm } from "@/components/pro/propose-slots-form";
 import { Alert, Button, FieldError, RadioGroup, inputClasses } from "@/components/ui";
@@ -70,7 +71,14 @@ export function OpportunityActions({
   const [panel, setPanel] = useState<"creneaux" | "rendez-vous" | "refus" | null>(null);
   const suggestions = agenda?.suggestions ?? [];
   const canPropose = suggestions.length >= 2;
-  const close = useCallback(() => setPanel(null), []);
+  // Créneaux préparés par l'assistante (F-483) : le bouton plein les envoie.
+  const advice = useAdvice();
+  const adviceButton = useAdviceButton();
+  const setPicking = advice?.setPicking;
+  const close = useCallback(() => {
+    setPanel(null);
+    setPicking?.(false);
+  }, [setPicking]);
   const [refused, refuse, refusing] = useActionState(
     refuseRequest.bind(null, requestId),
     initialFormState,
@@ -93,19 +101,30 @@ export function OpportunityActions({
       )}
       {layout === "bar" ? (
         <div className="flex flex-col gap-1.5 lg:gap-2.5">
-          {canPropose && (
+          {adviceButton && (
+            <Button
+              type="button"
+              size="lg"
+              disabled={!adviceButton.send}
+              onClick={adviceButton.send}
+              className={BIG}
+            >
+              {adviceButton.label}
+            </Button>
+          )}
+          {!adviceButton && canPropose && (
             <Button type="button" size="lg" onClick={() => setPanel("creneaux")} className={BIG}>
               {proposedSlots ? a.proposeOther : a.propose(Math.min(3, suggestions.length))}
             </Button>
           )}
-          {!canPropose && (
+          {!adviceButton && !canPropose && (
             <Button type="button" size="lg" onClick={() => setPanel("rendez-vous")} className={BIG}>
               {t.fixAppointment}
             </Button>
           )}
-          {(canPropose || canRefuse) && (
+          {(adviceButton || canPropose || canRefuse) && (
             <div className="flex items-center justify-center gap-6 lg:flex-col lg:gap-2.5">
-              {canPropose && (
+              {(adviceButton || canPropose) && (
                 <button
                   type="button"
                   onClick={() => setPanel("rendez-vous")}
@@ -156,7 +175,7 @@ export function OpportunityActions({
 
       {canPropose && (
         <Drawer
-          open={panel === "creneaux"}
+          open={panel === "creneaux" || !!advice?.picking}
           onClose={close}
           title={a.proposeTitle(clientFirstName)}
           backLabel={a.backToForm}

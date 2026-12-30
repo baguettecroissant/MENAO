@@ -4,6 +4,7 @@ import {
   type DraftLine,
   type LibraryQuoteLine,
   type PastQuote,
+  QUOTE_LIMITS,
   type QuoteUnit,
   RETENTION_DEFAULT_PERCENT,
   type VoiceLine,
@@ -31,6 +32,7 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
 import { Drawer } from "@/components/drawer";
+import { QuoteReviewCard } from "@/components/pro/agent/quote-review";
 import { useAssistant } from "@/components/pro/assistant";
 import { Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -193,6 +195,8 @@ export function QuoteEditor({
   autoDraft = null,
   fromAutoDraft = false,
   clientFirstName = null,
+  clientHasAccount = false,
+  homeYear = null,
   proposedVatBp = null,
   initialTerms = NO_TERMS,
   pastQuotes = [],
@@ -236,6 +240,10 @@ export function QuoteEditor({
   fromAutoDraft?: boolean;
   /** Prénom du client, pour le bandeau du brouillon. */
   clientFirstName?: string | null;
+  /** Client MENAO : l'assistante peut lui poser une question (F-483). */
+  clientHasAccount?: boolean;
+  /** Année de construction du logement, si le client l'a donnée. */
+  homeYear?: number | null;
   /** TVA proposée par « Mes réglages de devis » (F-236) ; null : aucun taux proposé. */
   proposedVatBp?: number | null;
   /** Remise et note du brouillon enregistré (lot 111). */
@@ -479,6 +487,19 @@ export function QuoteEditor({
           : { ...next, generated: false, origin: verifiedOrigin(l.origin) };
       }),
     );
+  }
+
+  /** Correction proposée à la relecture (F-483) : la ligne change et s'éclaire, « Annuler » la défait. */
+  function correct(
+    key: string,
+    change: { quantityMilli: number } | { unitPriceHtCents: number } | { description: string },
+  ) {
+    if ("description" in change) {
+      setLines((current) => current.map((l) => (l.key === key ? { ...l, ...change } : l)));
+    } else {
+      editLine(key, change);
+    }
+    setRevealed(new Set([key]));
   }
 
   const review = (l: Line): Line => ({
@@ -1032,6 +1053,30 @@ export function QuoteEditor({
                 add={t.conversation.draftAdd}
                 discard={t.conversation.draftDiscard}
                 onAnswer={resumeDraft}
+              />
+            )}
+            {/* Le brouillon de MENAO se vérifie d'abord ; la relecture vient ensuite. */}
+            {!autoBanner && (
+              <QuoteReviewCard
+                chantierId={chantierId}
+                lines={lines}
+                past={pastQuotes}
+                homeYear={homeYear}
+                client={clientFirstName}
+                hasAccount={clientHasAccount}
+                settled={hasSaved && !unsaved}
+                onQuantity={(key, quantityMilli) => correct(key, { quantityMilli })}
+                onPrice={(key, unitPriceHtCents) => correct(key, { unitPriceHtCents })}
+                onPrecision={(key, text) => {
+                  const line = lines.find((l) => l.key === key);
+                  if (!line) return;
+                  correct(key, {
+                    description: [line.description?.trim(), text]
+                      .filter(Boolean)
+                      .join("\n")
+                      .slice(0, QUOTE_LIMITS.descriptionMaxLength),
+                  });
+                }}
               />
             )}
             <QuoteLinesCard

@@ -20,6 +20,7 @@ import { Toggle } from "@/components/pro/toggle";
 import { Button, Select, focusRing, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { frenchSpacing } from "@/lib/site/typography";
+import { TrustSettings } from "./trust-settings";
 import type { Agent } from "./use-agent";
 
 const t = fr.pro.agent.memory;
@@ -247,6 +248,7 @@ export function AgentSettings({
           {error}
         </p>
       )}
+      <TrustSettings settings={reglages} onChanged={agent.refresh} />
       {reglages && (
         <Section title={t.moments(il)}>
           <div className={`${list} divide-y divide-border *:px-4 *:py-3.5`}>

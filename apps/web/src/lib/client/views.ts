@@ -277,6 +277,7 @@ export async function loadHomeView({ supabase, userId }: Session) {
           artisan: p.artisan_name,
           project: request?.summary ?? request?.trade_label ?? null,
           slots: p.slots,
+          message: p.message ?? null,
         };
       }),
     appDownload:
