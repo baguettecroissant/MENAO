@@ -3569,6 +3569,73 @@ export type Database = {
           },
         ];
       };
+      chantier_showcases: {
+        Row: {
+          after_path: string;
+          answered_at: string | null;
+          artisan_id: string;
+          asked_at: string;
+          before_path: string | null;
+          body: string | null;
+          chantier_id: string;
+          declared: boolean;
+          id: string;
+          public_after: string | null;
+          public_before: string | null;
+          published_at: string | null;
+          status: string;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          after_path: string;
+          answered_at?: string | null;
+          artisan_id: string;
+          asked_at?: string;
+          before_path?: string | null;
+          body?: string | null;
+          chantier_id: string;
+          declared?: boolean;
+          id?: string;
+          public_after?: string | null;
+          public_before?: string | null;
+          published_at?: string | null;
+          status?: string;
+          title: string;
+        };
+        Update: {
+          after_path?: string;
+          answered_at?: string | null;
+          artisan_id?: string;
+          asked_at?: string;
+          before_path?: string | null;
+          body?: string | null;
+          chantier_id?: string;
+          declared?: boolean;
+          id?: string;
+          public_after?: string | null;
+          public_before?: string | null;
+          published_at?: string | null;
+          status?: string;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "chantier_showcases_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "chantier_showcases_chantier_id_fkey";
+            columns: ["chantier_id"];
+            isOneToOne: true;
+            referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       chantier_transitions: {
         Row: {
           event: Database["public"]["Enums"]["chantier_event"];
@@ -13122,6 +13189,10 @@ export type Database = {
         }[];
       };
       amendment_document: { Args: { p_amendment_id: string }; Returns: Json };
+      answer_showcase: {
+        Args: { p_id: string; p_message?: string; p_ok: boolean };
+        Returns: undefined;
+      };
       answer_visit_confirmation: { Args: { p_answer: string; p_code: string }; Returns: string };
       apply_as_commercial: {
         Args: {
@@ -13796,6 +13867,7 @@ export type Database = {
         Returns: undefined;
       };
       artisan_settle_quote_draft: { Args: { p_request_id: string }; Returns: undefined };
+      artisan_showcases: { Args: { p_artisan_id: string }; Returns: Json };
       artisan_signal_reserves_lifted: {
         Args: { p_chantier_id: string; p_message: string };
         Returns: undefined;
@@ -13829,6 +13901,7 @@ export type Database = {
         Returns: string;
       };
       artisans_feminine_trades: { Args: { p_artisan_ids: string[] }; Returns: string[] };
+      ask_showcase: { Args: { p: Json }; Returns: string };
       assistant_ask: { Args: { p_question: string }; Returns: Json };
       assistant_clear: { Args: Record<PropertyKey, never>; Returns: undefined };
       assistant_continue: { Args: { p_message_id: string; p_passage: number }; Returns: Json };
@@ -15517,6 +15590,18 @@ export type Database = {
         Returns: undefined;
       };
       settle_voice_quote_drafts: { Args: { p_chantier_id: string }; Returns: undefined };
+      showcase_published: {
+        Args: { p_after: string; p_before: string; p_id: string };
+        Returns: boolean;
+      };
+      showcase_to_publish: {
+        Args: { p_id: string; p_user: string };
+        Returns: Json;
+      };
+      showcase_withdraw: {
+        Args: { p_id: string; p_user: string };
+        Returns: string[];
+      };
       siret_registered: { Args: { p_siret: string }; Returns: boolean };
       situation_by_line: { Args: Record<PropertyKey, never>; Returns: boolean };
       skip_artisan_blocked_slot_day: { Args: { p_day: string; p_id: string }; Returns: undefined };

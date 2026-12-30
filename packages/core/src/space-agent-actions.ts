@@ -221,6 +221,7 @@ export const AGENT_ACTION_KINDS = [
   "appel_chantier",
   "prix_appel_offres",
   "vitrine",
+  "avant_apres",
 ] as const;
 export type AgentActionKind = (typeof AGENT_ACTION_KINDS)[number];
 

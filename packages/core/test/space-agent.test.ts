@@ -739,6 +739,25 @@ describe("gestes : dans l'espace, faits aussitôt", () => {
     expect(error("ecrire_courrier", { objet: "Avoir", texte: body })).toContain("destinataire");
   });
 
+  it("avant et après : travaux finis, à confirmer, jamais visible avant l'accord (F-490)", () => {
+    const given = { chantier: C, titre: "Séjour repeint", texte: "Murs et plafond repeints." };
+    expect(error("montrer_avant_apres", given)).toContain("travaux finis");
+    const done = book();
+    done.chantiers.set(
+      ids.martin,
+      chantier({ status: "travaux_termines", client: "Julie Martin" }),
+    );
+    const made = one("montrer_avant_apres", given, done);
+    expect(made).toMatchObject({ kind: "avant_apres", direct: false });
+    expect(made.args).toMatchObject({ chantier_id: ids.martin, titre: "Séjour repeint" });
+    expect(String(made.args.message)).toContain("Bonjour Julie,");
+    expect(made.view.details).toContain("Rien n'est visible avant son accord");
+    // Client du carnet, sans espace MENAO : l'artisan certifie lui-même son accord, à l'écran.
+    done.chantiers.set(ids.martin, chantier({ status: "cloture", origin: "client" }));
+    const own = prepare("montrer_avant_apres", given, done);
+    expect(own.ok ? "" : own.error).toContain("certifie");
+  });
+
   it("genres connus de la base", () => {
     expect(new Set(AGENT_ACTION_KINDS).size).toBe(AGENT_ACTION_KINDS.length);
   });

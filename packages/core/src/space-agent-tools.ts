@@ -563,6 +563,18 @@ const TOOLS = [
     ["chantier", "texte"],
   ),
   tool(
+    "montrer_avant_apres",
+    "Chantier fini d'un client MENAO : prépare la demande d'accord pour montrer l'avant et l'après sur la fiche publique de l'artisan. MENAO prend la première et la dernière photo du chantier ; pour en choisir d'autres, ouvre la fiche du chantier.",
+    {
+      chantier,
+      titre: str("Ce qui a été fait, en moins de 80 caractères, sans nom ni adresse"),
+      texte: str(
+        "Une ou deux phrases pour les futurs clients : ce qui a été fait, avec quoi. Ni nom, ni adresse, ni prix, rien qui ne soit pas vrai",
+      ),
+    },
+    ["chantier", "titre", "texte"],
+  ),
+  tool(
     "envoyer_lien_devis",
     "Prépare un SMS avec le lien pour lire et signer un devis déjà envoyé, pour un client de l'entreprise qui ne retrouve pas son e-mail.",
     { chantier, texte: str("Le SMS, sans le lien : MENAO l'ajoute à la fin") },
@@ -1140,6 +1152,7 @@ export type AgentToolName =
   | "noter_reception"
   | "lever_reserves"
   | "demander_photos"
+  | "montrer_avant_apres"
   | "envoyer_lien_devis"
   | "verifier_virement"
   | "suite_appel"
@@ -1254,6 +1267,7 @@ const PERMISSION: Partial<Record<AgentToolName, TeamPermission>> = {
   lever_reserves: "chantierDecisions",
   demander_photos: "chantierDecisions",
   decaler_travaux: "chantierDecisions",
+  montrer_avant_apres: "money",
   envoyer_lien_devis: "money",
   verifier_virement: "money",
   corriger_depense: "money",

@@ -14,6 +14,7 @@ import { FrontWall, HungPhotos } from "./front-wall";
 import { PhotoGallery } from "./photo-gallery";
 import { ProfileGuarantees } from "./profile-guarantees";
 import { ScoreBreakdown, ScoreTape } from "./profile-score";
+import { ProfileShowcases } from "./profile-showcases";
 import "./profile-view.css";
 
 const t = fr.search.profile;
@@ -171,6 +172,7 @@ export function ProfileBody({
                 )}
               </Section>
             )}
+            <ProfileShowcases artisanId={profile.id} />
             {/* Sans photo, la partie n'apparaît pas (lot 61, ADR 0351). */}
             {photos.length > 0 && (
               <Section title={t.recent}>

@@ -19,6 +19,7 @@ import { DocumentsCard } from "./dossier";
 import { PhotoRow } from "./photo-row";
 import { ReceptionBlocks } from "./reception-blocks";
 import { WarrantyCard } from "./warranty-card";
+import { ShowcaseAsk } from "./showcase-ask";
 import { ClientGauge } from "@/components/client-space-kit";
 import { JournalTimeline } from "@/components/journal-timeline";
 import { ChantierBanner } from "@/components/pro/chantier-live";
@@ -207,6 +208,8 @@ export function ChantierView({
           ) : null}
         </View>
       ) : null}
+
+      <ShowcaseAsk chantierId={c.chantier_id} status={status} artisan={c.artisan_name} />
 
       {/* L'assistante de l'artisan répond sur les travaux (F-488), s'il l'a allumée. */}
       <ChantierQuestion chantierId={c.chantier_id} status={status} artisan={c.artisan_name} />
