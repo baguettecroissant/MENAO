@@ -59,6 +59,7 @@ export function SlotProposals({
                 <Text style={styles.from}>{t.from(p.artisan)}</Text>
               </View>
             </View>
+            {p.message ? <Text style={styles.message}>{p.message}</Text> : null}
             <View style={styles.slots}>
               {p.slots.map((iso) => {
                 const label = fr.proAppointment.suggestion(
@@ -109,6 +110,16 @@ const styles = StyleSheet.create({
   headTexts: { flex: 1, gap: spacing(1) },
   project: { fontFamily: font.display, fontSize: 17, lineHeight: 22, color: colors.foreground },
   from: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
+  message: {
+    padding: spacing(3),
+    borderRadius: 16,
+    borderTopLeftRadius: 6,
+    backgroundColor: colors.surface,
+    fontFamily: font.regular,
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors.foreground,
+  },
   slots: { gap: spacing(2) },
   slot: {
     flexDirection: "row",

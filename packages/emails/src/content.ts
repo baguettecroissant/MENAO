@@ -2022,7 +2022,7 @@ export function notificationContent(
       };
     }
     case "creneaux_proposes": {
-      // L'artisan accepte la demande et propose 2 ou 3 créneaux (ADR 0222) : le client choisit.
+      // L'artisan accepte la demande et propose 1 à 3 créneaux (ADR 0222), avec un mot s'il le veut (F-483) : le client choisit.
       const who = text(data, "artisan") ?? "L'artisan";
       const slots = (Array.isArray(data.creneaux) ? data.creneaux : [])
         .map((value) => moment(typeof value === "string" ? value : null))
@@ -2037,7 +2037,7 @@ export function notificationContent(
           `${who} accepte votre demande et vous propose de venir voir votre projet${slots.length ? ` : ${slots.join(", ")}` : ""}.`,
           "Choisissez le créneau qui vous convient dans votre espace : le rendez-vous est fixé aussitôt, et ses coordonnées vous sont communiquées.",
         ],
-        quote: null,
+        quote: text(data, "message"),
         cta: { label: "Choisir mon créneau", url: link("/mon-espace") },
       };
     }
@@ -2194,19 +2194,27 @@ export function notificationContent(
     case "assistante_message": {
       // L'assistante écrit la première (F-472) : son message, et la discussion au toucher.
       const moment = text(data, "moment");
+      // Ce qu'elle va envoyer seule, ou ce qui n'est pas parti (F-483) : son journal s'ouvre.
+      const journal = moment === "seule" || moment === "depart";
       const title =
         moment === "matin"
           ? "Votre journée"
           : moment === "soir"
             ? "Votre point du soir"
-            : "C'est terminé";
+            : moment === "seule"
+              ? "Je m'en occupe"
+              : moment === "depart"
+                ? "Message non envoyé"
+                : "C'est terminé";
       return {
         subject: title,
         preview: text(data, "texte") ?? "Votre assistante vous a écrit.",
         title,
         paragraphs: [hello(ctx.firstName)],
         quote: text(data, "texte"),
-        cta: { label: "Ouvrir la discussion", url: link("/pro/tableau-de-bord?assistante=1") },
+        cta: journal
+          ? { label: "Voir ou arrêter", url: link("/pro/tableau-de-bord?assistante=journal") }
+          : { label: "Ouvrir la discussion", url: link("/pro/tableau-de-bord?assistante=1") },
       };
     }
     case "synthese_mois": {

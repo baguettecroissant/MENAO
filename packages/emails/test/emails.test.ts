@@ -1969,6 +1969,10 @@ it("message de l'assistante : ses mots, et la discussion au toucher (F-472)", ()
   expect(about("matin").subject).toBe("Votre journée");
   expect(about("soir").subject).toBe("Votre point du soir");
   expect(about("mission").subject).toBe("C'est terminé");
+  expect(about("seule").subject).toBe("Je m'en occupe");
+  expect(about("depart").cta.url).toBe(
+    "https://menao.example/pro/tableau-de-bord?assistante=journal",
+  );
   expect(about("matin").quote).toBe("Trois visites.");
   expect(about("matin").cta.url).toBe("https://menao.example/pro/tableau-de-bord?assistante=1");
 });

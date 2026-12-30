@@ -425,6 +425,8 @@ export type SlotProposal = {
   id: string;
   artisan: string;
   slots: string[];
+  /** Mot de l'artisan avec ses créneaux (F-483). */
+  message: string | null;
   requestId: string;
   projectId: string;
 };
@@ -437,6 +439,7 @@ export async function loadSlotProposals(): Promise<SlotProposal[]> {
       id: p.proposal_id,
       artisan: p.artisan_name,
       slots: p.slots,
+      message: p.message ?? null,
       requestId: p.request_id,
       projectId: p.project_id,
     }));

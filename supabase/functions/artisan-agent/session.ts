@@ -368,11 +368,26 @@ export function actionDesk(input: {
       }
       done = { ok: true, status: "faite", reversible: kept.undo !== null };
     }
+    // « J'arrive », nouvelles du chantier : l'artisan peut les lui avoir confiés (F-483). La base décide.
+    let trusted: string | null = null;
+    if (!ran && (action.kind === "en_route" || action.kind === "journal_client")) {
+      const { data: given } = await asUser.rpc("assistant_trust_action", { p_action_id: id });
+      const went = given as { status?: string; reversible?: boolean; fait?: string } | null;
+      if (went?.status === "faite") {
+        trusted = went.fait ?? action.view.fait;
+        done = {
+          ok: true,
+          status: "faite",
+          reversible: went.reversible === true,
+          learned: `confié par l'artisan : ${trusted}`,
+        };
+      }
+    }
     const card: StoredAction = {
       id: ran?.card.id ?? id,
       kind: action.kind,
       args: action.args,
-      view: ran?.card.view ?? action.view,
+      view: ran?.card.view ?? (trusted ? { ...action.view, fait: trusted } : action.view),
       status: done.status,
       reversible: done.reversible,
       done_at: done.status === "faite" ? new Date().toISOString() : null,

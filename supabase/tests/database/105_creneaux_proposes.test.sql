@@ -1,4 +1,4 @@
--- ADR 0222 : accepter en un toucher. L'artisan propose 2 ou 3 créneaux, le client en choisit un
+-- ADR 0222 : accepter en un toucher. L'artisan propose 1 à 3 créneaux, le client en choisit un
 -- (rendez-vous fixé, chantier créé) ; règles, droits de chaque rôle, notifications, plus de
 -- relance après la proposition. Personnes et entreprises fictives.
 begin;
@@ -33,8 +33,8 @@ $$;
 -- ---------- Artisan ----------
 select pg_temp.connecter('b1051000-0000-4000-8000-000000000001', 'artisan');
 set local role authenticated;
-select throws_ok($$ select public.artisan_propose_slots('b1054000-0000-4000-8000-000000000001', pg_temp.slots(array[2])) $$,
-  '22023', 'Proposez 2 ou 3 créneaux différents', 'un seul créneau : refusé');
+select throws_ok($$ select public.artisan_propose_slots('b1054000-0000-4000-8000-000000000001', pg_temp.slots(array[1, 2, 3, 4])) $$,
+  '22023', 'Proposez 1 à 3 créneaux différents', 'quatre créneaux : refusé');
 select throws_ok($$ select public.artisan_propose_slots('b1054000-0000-4000-8000-000000000001',
   array[now() - interval '1 day', now() + interval '2 days']) $$,
   '22023', 'Proposez des créneaux à venir', 'créneau passé : refusé');

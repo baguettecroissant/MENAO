@@ -18,7 +18,7 @@ import {
   type AgentMessage,
   type AgentStep,
 } from "@menao/core";
-import { ArrowLeft, ArrowUp, Plus, Settings, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, ListChecks, Plus, Settings, X } from "lucide-react";
 import {
   Fragment,
   useEffect,
@@ -435,9 +435,12 @@ export function AgentPanel({
   onClose,
   example,
   settings = false,
+  onJournal,
 }: {
   agent: Agent;
   onClose: () => void;
+  /** Sa journée (F-483) ; absent : pas en service. */
+  onJournal?: () => void;
   example?: AgentExample;
   /** Ouverte sur ses réglages. */
   settings?: boolean;
@@ -545,6 +548,11 @@ export function AgentPanel({
                 </span>
                 <span className="sr-only">{t.memory.open(who.name)}</span>
               </button>
+              {onJournal && (
+                <HeaderButton label={t.board.journal(who.name)} onClick={onJournal}>
+                  <ListChecks aria-hidden="true" className="size-5" />
+                </HeaderButton>
+              )}
               <HeaderButton label={t.memory.open(who.name)} onClick={() => setTuning(true)}>
                 <Settings aria-hidden="true" className="size-5" />
               </HeaderButton>
