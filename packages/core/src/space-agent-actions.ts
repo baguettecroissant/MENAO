@@ -156,6 +156,7 @@ export const AGENT_ACTION_KINDS = [
   "client",
   "note_chantier",
   "note_visite",
+  "note_carnet",
   "dictee_devis",
   "rappel",
   "retirer_rappel",
@@ -1001,10 +1002,32 @@ export function prepareAgentActions(
       }
 
       case "noter": {
+        const body = needText(input, "texte", input.pour === "equipe" ? 2000 : 5000);
+        if (input.pour !== "equipe" && input.pour !== "visite") {
+          const c = input.chantier ? site() : null;
+          const folk = !c && input.client ? find("client", "client", book.clients) : null;
+          const linked = c ? `${c.title}, ${who(c)}` : (folk?.it.name ?? null);
+          return single({
+            kind: "note_carnet",
+            args: {
+              texte: body,
+              ...(c ? { chantier_id: c.id } : {}),
+              ...(folk ? { client_id: folk.id } : {}),
+            },
+            view: {
+              titre: "Garder dans Mes notes",
+              fait: "C'est dans Mes notes",
+              details: linked ? [body, linked] : [body],
+              bouton: "Garder",
+              lien: { ecran: "notes" },
+              ...(c ? { chantier: c.id } : {}),
+            },
+            direct: true,
+          });
+        }
         const c = site();
-        const body = needText(input, "texte", 2000);
         const visit = input.pour === "visite";
-        if (visit && !c.visit) refuse("aucune visite sur ce chantier : garde une note d'équipe");
+        if (visit && !c.visit) refuse("aucune visite sur ce chantier : garde une note de carnet");
         return single({
           kind: visit ? "note_visite" : "note_chantier",
           args: { chantier_id: c.id, texte: body },

@@ -269,6 +269,7 @@ export * from "./spoken-numbers";
 export * from "./agent-files";
 export * from "./agent-heard";
 export * from "./agent-quote";
+export * from "./artisan-notes";
 export * from "./space-agent-memory";
 export * from "./space-agent-work";
 export * from "./space-agent-money";

@@ -8,6 +8,7 @@ import {
   FileText,
   ReceiptEuro,
   Share2,
+  StickyNote,
   UserPlus,
   UserRound,
 } from "lucide-react";
@@ -119,6 +120,13 @@ export function SpaceQuickMenu() {
             ))
           ),
       },
+    },
+    {
+      key: "note",
+      icon: StickyNote,
+      title: t.note,
+      detail: t.noteDetail,
+      href: "/pro/notes?ajouter=note",
     },
     teamCan(teamPosition, "agenda") && {
       key: "creneau",

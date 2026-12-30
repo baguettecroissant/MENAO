@@ -19,7 +19,6 @@ import {
   ClipboardList,
   Files,
   NotebookPen,
-  StickyNote,
   TriangleAlert,
   UserRound,
   Users,
@@ -73,6 +72,7 @@ import {
 } from "./chantier-sheet";
 import { ExampleLock } from "./examples";
 import { Fold, FoldGroup, FoldRow } from "./fold";
+import { ChantierNotesFold } from "./notes/chantier-notes-fold";
 import { OnsitePaymentNotice } from "./onsite-signature";
 import { PurchaseListRow } from "./purchase-list-drawer";
 import { ReceptionButton, SettlementButton } from "./settlement-drawer";
@@ -457,7 +457,6 @@ export function ArtisanFollowUpView({
     .filter(Boolean)
     .join(" · ");
   const homeLine = requestHomeLine(c);
-  const notes = c.appointment?.notes?.trim();
 
   return (
     <SheetPage>
@@ -763,18 +762,17 @@ export function ArtisanFollowUpView({
                 {team.form}
               </Fold>
             )}
-            {c.appointment && (
-              <Fold
-                icon={StickyNote}
-                title={st.lines.notes}
-                detail={notes || st.lines.noNotes}
-                brief
-              >
-                <ExampleLock locked={example}>
-                  <NotesForm chantierId={id} notes={c.appointment.notes} />
-                </ExampleLock>
-              </Fold>
-            )}
+            <ChantierNotesFold
+              link={{
+                kind: "chantier",
+                id: id,
+                title: c.chantier.title,
+                detail: [c.client.first_name, c.client.last_name].filter(Boolean).join(" ") || null,
+              }}
+              visitNotes={c.appointment?.notes?.trim() || null}
+              visitForm={c.appointment && <NotesForm chantierId={id} notes={c.appointment.notes} />}
+              example={example}
+            />
             {!mine && (
               <ExampleLock locked={example}>
                 <FoldRow

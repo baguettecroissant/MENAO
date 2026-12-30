@@ -9,6 +9,7 @@ import {
   agendaActivityQuery,
   agendaItemsQuery,
 } from "@/lib/artisan/agenda-queries";
+import { fetchNotes, NOTES_STALE_MS, notesKey } from "@/lib/artisan/notes-data";
 import { carnetKey, fetchCarnet } from "@/lib/artisan/clients-data";
 import type { FicheKind } from "@/lib/artisan/fiche-queries";
 import { conversationsQuery, dashboardQuery, requestsQuery } from "@/lib/artisan/menu-queries";
@@ -64,6 +65,7 @@ export type ScreenDef = BaseScreen & {
 
 const home = () => import("./home-screens");
 const agenda = () => import("./agenda-screen");
+const notes = () => import("./notes-screen");
 const messages = () => import("./messages-screen");
 const secretary = () => import("./secretary-screen");
 const storefront = () => import("./storefront-screens");
@@ -135,6 +137,18 @@ export const SCREENS: readonly ScreenDef[] = [
         );
       }
     },
+  },
+  {
+    path: "/pro/notes",
+    title: titled(fr.pro.notes.title),
+    Screen: lazy(() => notes().then((m) => ({ default: m.NotesScreen }))),
+    load: notes,
+    preload: ({ queryClient, supabase, space }) =>
+      void queryClient.prefetchQuery({
+        queryKey: notesKey(space.artisanId),
+        queryFn: () => fetchNotes(supabase),
+        staleTime: NOTES_STALE_MS,
+      }),
   },
   {
     path: "/pro/messages",

@@ -8507,6 +8507,8 @@ const texts = {
         what ? `Je relis les messages : ${what}` : "Je relis les messages",
       chercher: (what: string | null) => (what ? `Je cherche « ${what} »` : "Je cherche"),
       voir_agenda: () => "Je regarde l'agenda",
+      voir_notes: (what: string | null) =>
+        what ? `Je cherche « ${what} » dans vos notes` : "Je relis vos notes",
       voir_note_technique: (what: string | null) =>
         what ? `J'ouvre la note technique : ${what}` : "J'ouvre la note technique",
       trouver_creneaux: () => "Je cherche un créneau libre",
@@ -8582,6 +8584,7 @@ const texts = {
       agenda: "Ouvrir l'agenda",
       disponibilites: "Ouvrir mes disponibilités",
       messages: "Ouvrir mes messages",
+      notes: "Ouvrir mes notes",
       secretaire: "Ouvrir mes appels",
       argent: "Ouvrir Argent",
       devis: "Ouvrir mes devis",

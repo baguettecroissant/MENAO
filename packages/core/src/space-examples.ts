@@ -9,6 +9,7 @@
 
 import { HOURS_PRESETS, agendaItemsFrom, type AgendaItem, type HoursRange } from "./agenda";
 import type { ActivityChantier, ActivityPayment, ActivityQuote } from "./artisan-activity";
+import type { ArtisanNote, ArtisanNoteLink } from "./artisan-notes";
 import type { VoiceGauge } from "./ai-agents";
 import type { ExpenseRow } from "./expenses";
 import type { ComponentKind, LibrarySettings } from "./library";
@@ -810,6 +811,57 @@ export function exampleMessages(chantierId: string, now: Date = new Date()): Exa
     created_at: at(hoursAgo),
     // Le dernier message du client n'est pas encore lu sur le chantier en cours.
     read: mine || chantierId !== EXAMPLE_IDS.chantierSalleDEau || hoursAgo > 3,
+  }));
+}
+
+/** Carnet « Mes notes » (F-481) de l'espace d'exemple. */
+export function exampleNotes(now: Date = new Date()): ArtisanNote[] {
+  const t = now.getTime();
+  const site = (id: string): ArtisanNoteLink | null => {
+    const c = exampleChantier(id, now);
+    return c
+      ? {
+          kind: "chantier",
+          id,
+          title: c.chantier.title,
+          detail: [c.client.first_name, c.client.last_name].filter(Boolean).join(" ") || null,
+        }
+      : null;
+  };
+  const rows: [text: string, hoursAgo: number, link: string | null, photos: string[]][] = [
+    [
+      "Appeler le grossiste avant 11 h : receveur 90 × 120 blanc mat et bonde extra-plate.",
+      5,
+      null,
+      [],
+    ],
+    [
+      "Code du portail : 2580. Se garer devant le garage.\nCompteur d'eau sous l'escalier, vanne un peu dure.",
+      26,
+      EXAMPLE_IDS.chantierSalleDEau,
+      ["carrelage", "plomberie"],
+    ],
+    [
+      "Arrivée d'eau à 62 cm du sol, évacuation à droite.\nPrévoir un flexible plus long pour le lave-vaisselle.",
+      50,
+      EXAMPLE_IDS.chantierCuisine,
+      ["plomberie"],
+    ],
+    [
+      "Largeur du placard : 58 cm. Un modèle de 200 litres passe, pas plus.",
+      72,
+      EXAMPLE_IDS.chantierChauffeEau,
+      [],
+    ],
+    ["Idée : proposer le mitigeur thermostatique d'office sur les douches.", 170, null, []],
+  ];
+  return rows.map(([text, hoursAgo, link, photos], i) => ({
+    id: `exemple-note-${i}`,
+    text,
+    pinned: i === 0,
+    updatedAt: iso(t - hoursAgo * HOUR),
+    link: link ? site(link) : null,
+    photos: photos.map((name) => ({ id: `${i}-${name}`, path: `${EXAMPLE_PHOTO_PREFIX}${name}` })),
   }));
 }
 

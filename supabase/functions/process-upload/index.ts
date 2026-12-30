@@ -1,4 +1,4 @@
-// Edge Function process-upload (F-05, F-14, F-20, F-22, F-40, F-42, F-43, F-62, F-181, F-183, F-194) : vérifie un fichier déposé par l'utilisateur dans
+// Edge Function process-upload (F-05, F-14, F-20, F-22, F-40, F-42, F-43, F-62, F-181, F-183, F-194, F-481) : vérifie un fichier déposé par l'utilisateur dans
 // « uploads/<user_id>/<uuid> » (type réel, taille), supprime les métadonnées des images, puis le
 // range dans son espace définitif et l'enregistre. Le fichier brut est toujours supprimé.
 // TODO [À VALIDER] : analyse antivirus des documents (prestataire à choisir).
@@ -44,6 +44,7 @@ const ALLOWED: Record<Purpose, DetectedFileType[]> = {
   chantier_photo: ["jpeg", "png"],
   reception_photo: ["jpeg", "png"],
   visit_photo: ["jpeg", "png"],
+  note_photo: ["jpeg", "png"],
   message_attachment: ["pdf", "jpeg", "png"],
   // Vocal (F-331) : AAC ou WebM, contrôlé à part (saveMessageVoice), aucun type d'image ni PDF.
   message_voice: [],
@@ -74,6 +75,7 @@ type Purpose =
   | "chantier_photo"
   | "reception_photo"
   | "visit_photo"
+  | "note_photo"
   | "message_attachment"
   | "message_voice"
   | "ticket_photo"
@@ -149,6 +151,8 @@ Deno.serve(
       /** Vocal (F-331) : durée mesurée par l'appareil, en secondes. */
       durationSeconds?: number;
       ticketId?: string;
+      /** Photo d'une note du carnet (F-481). */
+      noteId?: string;
       /** Photo de la réception (F-268) : « reserve » (client) ou « levee » (artisan). */
       phase?: string;
       expenseId?: string;
@@ -269,6 +273,9 @@ Deno.serve(
       }
       if (purpose === "visit_photo") {
         return await saveVisitPhoto(admin, user.id, body?.chantierId, file);
+      }
+      if (purpose === "note_photo") {
+        return await saveNotePhoto(admin, user.id, body?.noteId, file);
       }
       if (purpose === "message_attachment") {
         return await saveMessageAttachment(admin, user.id, body?.chantierId, file);
@@ -548,6 +555,30 @@ async function saveVisitPhoto(
     return status === "locked" || status === "limit"
       ? respond(status, 409)
       : respond("forbidden", 403);
+  }
+  return respond("ok");
+}
+
+// Photo d'une note du carnet (F-481, ADR 0642), rangée dans « note-photos/<personne>/ », privée.
+// Droits vérifiés par record_note_photo ; retirée du stockage si l'enregistrement est refusé.
+async function saveNotePhoto(
+  admin: SupabaseClient,
+  userId: string,
+  noteId: string | undefined,
+  file: CleanFile,
+) {
+  if (!noteId || !new RegExp(`^${UUID}$`).test(noteId)) return respond("invalid", 400);
+  const path = `${userId}/${file.name}`;
+  await store(admin, "note-photos", path, file);
+  const { data: status, error } = await admin.rpc("record_note_photo", {
+    p_note_id: noteId,
+    p_user_id: userId,
+    p_storage_path: path,
+  });
+  if (error || status !== "ok") {
+    await admin.storage.from("note-photos").remove([path]);
+    if (error) throw error;
+    return status === "limit" ? respond("limit", 409) : respond("forbidden", 403);
   }
   return respond("ok");
 }

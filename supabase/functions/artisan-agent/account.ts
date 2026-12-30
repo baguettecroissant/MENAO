@@ -10,6 +10,12 @@ import {
   parisDateTime,
 } from "../../../packages/core/src/agenda.ts";
 import { env } from "../_shared/env.ts";
+import {
+  type ArtisanNote,
+  artisanNoteLines,
+  matchArtisanNotes,
+  parseArtisanNotes,
+} from "../../../packages/core/src/artisan-notes.ts";
 import { type AgentNote, parseAgentNotes } from "../../../packages/core/src/space-agent-memory.ts";
 import { addressWithPlace, parisLocalToDate } from "../../../packages/core/src/appointment.ts";
 import { parseMoneyOverview } from "../../../packages/core/src/money-overview.ts";
@@ -287,6 +293,13 @@ export async function loadAccount(input: {
     });
   }
   /** Ce qu'elle a retenu d'un client ou d'un chantier. */
+  // Son carnet « Mes notes » (F-481) ; une base pas encore à jour n'en rend aucune.
+  const notebook = async (chantierId?: string): Promise<ArtisanNote[]> =>
+    parseArtisanNotes(
+      (await asUser.rpc("my_notes", chantierId ? { p_chantier_id: chantierId } : {})).data,
+    );
+  const noteLines = (notes: ArtisanNote[], max: number, link = true) =>
+    artisanNoteLines(notes, { max, length: 600, when: agentInstant, link });
   const remembered = (match: (note: AgentNote) => boolean) =>
     [...book.memoire.values()]
       .filter(match)
@@ -517,6 +530,7 @@ export async function loadAccount(input: {
           team,
           amendments,
           bills,
+          mine,
         ] = await Promise.all([
           asUser.rpc("artisan_chantier_detail", { p_chantier_id: c.id }),
           asUser
@@ -572,6 +586,7 @@ export async function loadAccount(input: {
                 .order("issued_on")
                 .limit(30)
             : nothing,
+          notebook(c.id),
         ]);
         if (detail.error || !detail.data) return unknown("chantier");
         await readCredits(asUser, book, rows(bills));
@@ -642,6 +657,7 @@ export async function loadAccount(input: {
                   .map((x) => `- ${s(x.body) ?? ""}`)
                   .join("\n")}`
               : null,
+            mine.length ? `Ses notes de carnet :\n${noteLines(mine, 12, false).join("\n")}` : null,
             s((dictation.data as Row | null)?.transcript)
               ? `Dictée du devis gardée : « ${s((dictation.data as Row | null)?.transcript)} »`
               : null,
@@ -664,6 +680,23 @@ export async function loadAccount(input: {
           step: c.client ?? c.title,
         };
       }
+      case "voir_notes": {
+        const query = s(call.input.texte)?.slice(0, 80) ?? null;
+        const all = await notebook();
+        const found = query ? matchArtisanNotes(all, agentQuery(query)) : all;
+        return {
+          result:
+            [
+              ...noteLines(found, 25),
+              found.length > 25 ? `… et ${found.length - 25} autres : cherche avec un mot` : null,
+            ]
+              .filter(Boolean)
+              .join("\n") || (query ? "Aucune note avec ces mots." : "Son carnet est vide."),
+          step: query,
+          failed: query !== null && found.length === 0,
+        };
+      }
+
       case "voir_demande": {
         const id = refs.id("demande", String(call.input.demande));
         const known = id ? book.demandes.get(id) : null;
@@ -683,7 +716,7 @@ export async function loadAccount(input: {
 
       case "chercher": {
         const query = agentQuery(String(call.input.texte)).slice(0, 80);
-        const [messages, invoices, past, expenses] = await Promise.all([
+        const [messages, invoices, past, expenses, notes] = await Promise.all([
           query.length >= 2
             ? asUser.rpc("search_my_messages", { p_query: query, p_limit: 10 })
             : nothing,
@@ -713,6 +746,7 @@ export async function loadAccount(input: {
                 .order("issued_on", { ascending: false })
                 .limit(500)
             : nothing,
+          notebook(),
         ]);
         const sites = agentMatches([...book.chantiers.values()], query, (c) => [
           c.title,
@@ -785,6 +819,7 @@ export async function loadAccount(input: {
                 folk.some((c) => String(c.client_id) === m.client_id),
             ).slice(0, 10),
           ],
+          ["Ses notes de carnet", noteLines(matchArtisanNotes(notes, query), 8)],
           ["Appels d'offres", agentTenderList(offers.slice(0, 8), refs, now)],
           [
             "Appels",
