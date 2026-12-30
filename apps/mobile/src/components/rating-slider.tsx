@@ -1,6 +1,6 @@
-import { useNavigation } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
+import { useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { DragSurface, type DragPoint } from "@/components/drag-surface";
 import { theme } from "@/ui/theme";
 
 const { colors, font, radius, spacing } = theme;
@@ -34,21 +34,12 @@ export function RatingSlider({
   nette?: boolean;
 }) {
   const [width, setWidth] = useState(0);
-  // Pendant qu'on fait glisser le curseur, le geste « retour » de l'écran est coupé : sur iPhone,
-  // il se déclenche de n'importe où sur l'écran et ramenait en arrière (F-268, P2-53).
-  const navigation = useNavigation();
-  const holdBack = useCallback(
-    (held: boolean) => navigation.setOptions({ gestureEnabled: !held }),
-    [navigation],
-  );
-  useEffect(() => () => holdBack(false), [holdBack]);
 
-  // La piste reste la cible du toucher (enfants sans événements) : locationX lui est relatif.
-  function pick(event: GestureResponderEvent) {
+  function pick({ x }: DragPoint) {
     // Le centre du bouton va d'un demi-bouton à l'autre bout de la piste.
     const usable = width - THUMB;
     if (usable <= 0) return;
-    const ratio = Math.min(1, Math.max(0, (event.nativeEvent.locationX - THUMB / 2) / usable));
+    const ratio = Math.min(1, Math.max(0, (x - THUMB / 2) / usable));
     const next = Math.round((ratio * 100) / STEP) * STEP;
     if (next !== value) onChange(next);
   }
@@ -64,7 +55,8 @@ export function RatingSlider({
           <Text style={styles.value}>{valueText}</Text>
         )}
       </View>
-      <View
+      <DragSurface
+        side
         role="slider"
         aria-label={label}
         aria-valuemin={0}
@@ -79,14 +71,8 @@ export function RatingSlider({
         }}
         style={styles.touchArea}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        onTouchStart={() => holdBack(true)}
-        onTouchEnd={() => holdBack(false)}
-        onTouchCancel={() => holdBack(false)}
-        onStartShouldSetResponder={() => true}
-        onMoveShouldSetResponder={() => true}
-        onResponderTerminationRequest={() => false}
-        onResponderGrant={pick}
-        onResponderMove={pick}
+        onDragStart={pick}
+        onDrag={pick}
       >
         <View style={[styles.track, nette && styles.trackNette]} pointerEvents="none">
           <View style={[styles.fill, nette && styles.fillNette, { width: `${value ?? 0}%` }]} />
@@ -100,7 +86,7 @@ export function RatingSlider({
             { left: Math.max(0, (width - THUMB) * (position / 100)) },
           ]}
         />
-      </View>
+      </DragSurface>
       {nette && value !== null ? null : (
         <Text style={[styles.caption, value === null && styles.captionUnset]}>{caption}</Text>
       )}

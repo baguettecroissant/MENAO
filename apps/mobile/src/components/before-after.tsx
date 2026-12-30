@@ -1,6 +1,5 @@
-import { useNavigation } from "expo-router";
 import { ChevronLeft, ChevronRight } from "lucide-react-native";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -14,6 +13,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { fr } from "@/i18n/fr";
+import { useEdgeBack } from "@/lib/use-edge-back";
 import { theme } from "@/ui/theme";
 import { InView } from "./scene/in-view";
 
@@ -63,13 +63,7 @@ function Slider({
   const reduced = useReducedMotion();
   /** Part de la photo d'avant, de 0 à 1. */
   const cut = useSharedValue(0.5);
-  // Le geste « retour » de l'iPhone se déclenche de n'importe où : coupé pendant qu'on tire.
-  const navigation = useNavigation();
-  const holdBack = useCallback(
-    (held: boolean) => navigation.setOptions({ gestureEnabled: !held }),
-    [navigation],
-  );
-  useEffect(() => () => holdBack(false), [holdBack]);
+  useEdgeBack();
 
   useEffect(() => {
     if (!seen || reduced) return;
@@ -129,9 +123,6 @@ function Slider({
         }}
         style={styles.box}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        onTouchStart={() => holdBack(true)}
-        onTouchEnd={() => holdBack(false)}
-        onTouchCancel={() => holdBack(false)}
       >
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
           <Image source={{ uri: after }} style={styles.photo} alt="" />

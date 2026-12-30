@@ -1,7 +1,8 @@
 import { agentDay, type CashForecast } from "@menao/core";
 import { useState } from "react";
-import { StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Svg, { Line, Path } from "react-native-svg";
+import { DragSurface, type DragPoint } from "@/components/drag-surface";
 import { fr } from "@/i18n/fr";
 import { formatCentsWhole, formatMonthName } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
@@ -13,7 +14,8 @@ const TONE = { bon: colors.success, tendu: colors.warning, manque: colors.danger
 
 /**
  * Le compte jour par jour (F-486), comme sur le site : une seule courbe, la ligne de zéro et le
- * point le plus bas. Glisser le doigt donne le montant d'un jour ; lâcher revient au point bas.
+ * point le plus bas. Glisser le doigt donne le montant d'un jour, lâcher revient au point
+ * bas ; un simple toucher garde le jour touché.
  */
 export function CashChart({ forecast }: { forecast: CashForecast }) {
   const { days, low, tone, today } = forecast;
@@ -32,12 +34,9 @@ export function CashChart({ forecast }: { forecast: CashForecast }) {
   const index = at ?? lowAt;
   const shown = days[index] ?? low;
   const color = TONE[tone];
-  const follow = (event: GestureResponderEvent) => {
+  const follow = (point: DragPoint) => {
     if (!width) return;
-    const next = Math.min(
-      last,
-      Math.max(0, Math.round((event.nativeEvent.locationX / width) * last)),
-    );
+    const next = Math.min(last, Math.max(0, Math.round((point.x / width) * last)));
     if (next === at) return;
     if (days[next]?.cents !== days[at ?? lowAt]?.cents) haptic.select();
     setAt(next);
@@ -66,14 +65,12 @@ export function CashChart({ forecast }: { forecast: CashForecast }) {
           {`  ${agentDay(shown.on, today)}`}
         </Text>
       </View>
-      <View
+      <DragSurface
+        side
         style={styles.plot}
-        onStartShouldSetResponder={() => true}
-        onMoveShouldSetResponder={() => true}
-        onResponderGrant={follow}
-        onResponderMove={follow}
-        onResponderRelease={() => setAt(null)}
-        onResponderTerminate={() => setAt(null)}
+        onDragStart={follow}
+        onDrag={follow}
+        onDragEnd={() => setAt(null)}
       >
         {width > 0 ? (
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -98,7 +95,7 @@ export function CashChart({ forecast }: { forecast: CashForecast }) {
             />
           </View>
         ) : null}
-      </View>
+      </DragSurface>
       <View style={styles.months}>
         {days.map((d, i) =>
           d.on.endsWith("-01") && i > 4 && i < last - 12 ? (
