@@ -14,6 +14,7 @@ import {
   type CashFacts,
   cashForecast,
   cashInputError,
+  cashNowCents,
   parseCashFacts,
 } from "../../../packages/core/src/cash-forecast.ts";
 import {
@@ -1003,8 +1004,9 @@ export async function loadAccount(input: {
         if (facts.included && (balance !== null || given)) {
           const next = agentCashCosts(facts.costs, charges);
           if ("error" in next) return { result: next.error, step: null, failed: true };
-          const cents = balance ?? facts.balance?.cents;
-          if (cents === undefined) {
+          // Sans nouveau solde : ce qui doit être sur le compte aujourd'hui, charges tombées comprises.
+          const kept = balance ?? cashNowCents(facts, from);
+          if (kept === null) {
             return {
               result:
                 "Charges comprises, mais il manque le solde : demande-lui combien il a sur son compte aujourd'hui, puis redonne le solde et les charges ensemble.",
@@ -1012,8 +1014,6 @@ export async function loadAccount(input: {
               failed: true,
             };
           }
-          // Le solde gardé vaut pour son jour : le redater compterait deux fois ce qui a bougé.
-          const kept = balance === null ? cents + facts.receivedCents - facts.paidCents : cents;
           const wrong = cashInputError(kept, next.costs);
           if (wrong) {
             return {

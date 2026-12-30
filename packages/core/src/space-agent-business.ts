@@ -67,6 +67,9 @@ export function agentCashText(facts: CashFacts, f: CashForecast | null): string 
       ? `Pas compté, chantiers signés sans date : ${agentEuros(f.undatedCents)}.`
       : null,
     f.waitingCents ? `Pas compté, devis sans réponse : ${agentEuros(f.waitingCents)}.` : null,
+    f.oldBillsCents
+      ? `Pas compté, vieilles factures fournisseurs jamais marquées payées (il doit vérifier) : ${agentEuros(f.oldBillsCents)}.`
+      : null,
     f.advice.length
       ? `Quoi faire, dans cet ordre :\n${f.advice.map((a) => `- ${a.text}`).join("\n")}`
       : null,

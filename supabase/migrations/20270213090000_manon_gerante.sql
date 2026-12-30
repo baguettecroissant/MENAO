@@ -69,6 +69,12 @@ language sql stable security definer set search_path = '' as $$
   select q.id from public.quotes q where q.chantier_id = p_chantier and q.status = 'signe' order by q.version desc limit 1
 $$;
 
+-- A bougé depuis que le solde a été donné : les jours d'après, et le jour même ce qui a été noté après.
+create function app.cash_moved(p_on date, p_noted timestamptz, p_cash public.artisan_cash) returns boolean
+language sql immutable set search_path = '' as $$
+  select p_on > p_cash.balance_on or (p_on = p_cash.balance_on and p_noted > p_cash.updated_at)
+$$;
+
 create function app.cash_facts(p_artisan uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   with cash as (select * from public.artisan_cash x where x.artisan_id = p_artisan),
@@ -107,12 +113,14 @@ language sql stable security definer set search_path = '' as $$
     -- Bougé depuis le jour du solde : reçu, factures réglées à part, dépenses payées.
     'recu_cents', coalesce((select sum(p.amount_cents) from public.payments p, cash
         where p.artisan_id = p_artisan and p.status = 'paye'
-          and (p.paid_at at time zone 'Europe/Paris')::date > cash.balance_on), 0)
-      + coalesce((select sum(i.total_ttc_cents - i.retention_cents) from public.invoices i, cash
+          and app.cash_moved((p.paid_at at time zone 'Europe/Paris')::date, greatest(p.paid_at, p.created_at), cash)), 0)
+      + coalesce((select sum(greatest(i.total_ttc_cents - i.retention_cents - app.invoice_credited_cents(i.id), 0)) from public.invoices i, cash
         where i.artisan_id = p_artisan and i.kind in ('libre', 'situation') and i.payment_id is null
-          and i.paid_on > cash.balance_on), 0),
+          and app.cash_moved(i.paid_on, i.updated_at, cash)), 0),
     'paye_cents', coalesce((select sum(e.total_ttc_cents) from public.expenses e, cash
-      where e.artisan_id = p_artisan and e.paid_on > cash.balance_on), 0),
+      where e.artisan_id = p_artisan
+        -- Un ticket est payé quand on le reçoit, coché ou non.
+        and app.cash_moved(coalesce(e.paid_on, case when e.kind = 'ticket' then e.issued_on end), e.updated_at, cash)), 0),
     'a_encaisser', coalesce((select jsonb_agg(o.x || case when o.x ? 'client' or not o.x ? 'chantier_id' then '{}'::jsonb
         else jsonb_build_object('client', (select app.assistant_client_name(c) from public.chantiers c
           where c.id = (o.x ->> 'chantier_id')::uuid)) end)
@@ -128,8 +136,8 @@ language sql stable security definer set search_path = '' as $$
         'termine', t.status in ('travaux_termines', 'reserves_a_lever')))
       from tranches t), '[]'::jsonb),
     'fournisseurs', coalesce((select jsonb_agg(jsonb_build_object('id', e.id, 'fournisseur', coalesce(e.supplier_name, e.title),
-        'montant_cents', e.total_ttc_cents, 'echeance', e.due_on) order by e.due_on nulls last)
-      from public.expenses e where e.artisan_id = p_artisan and e.paid_on is null), '[]'::jsonb),
+        'montant_cents', e.total_ttc_cents, 'echeance', e.due_on, 'le', e.issued_on) order by e.due_on nulls last)
+      from public.expenses e where e.artisan_id = p_artisan and e.paid_on is null and e.kind <> 'ticket'), '[]'::jsonb),
     'devis', coalesce((select jsonb_agg(jsonb_build_object('chantier_id', c.id, 'chantier', c.title,
         'client', app.assistant_client_name(c), 'montant_cents', q.total_ttc_cents))
       from public.quotes q join public.chantiers c on c.id = q.chantier_id
@@ -354,7 +362,9 @@ begin
       where c.artisan_id = r.id and c.status in ('receptionne', 'cloture') and app.signed_quote_id(c.id) is not null
         and exists (select 1 from public.chantier_events e where e.chantier_id = c.id and e.to_status = 'receptionne'
           and e.created_at between p_now - interval '21 days' and p_now - interval '3 days')
-        and not exists (select 1 from public.assistant_preparations p where p.source = 'bilan:' || c.id and p.artisan_id = c.artisan_id)
+        -- Sans achat rattaché, elle s'est tue : elle regarde de nouveau le lendemain, les factures arrivent.
+        and not exists (select 1 from public.assistant_preparations p where p.source = 'bilan:' || c.id and p.artisan_id = c.artisan_id
+          and (p.statut <> 'perimee' or coalesce(p.view ? 'titre', false) or p.created_at > p_now - interval '20 hours'))
       order by c.updated_at desc limit 3
       on conflict do nothing;
       -- Regardée chaque matin, dite une fois par semaine au plus.
@@ -386,7 +396,7 @@ select cron.schedule('menao-manon-veille', '22 * * * *', 'select app.assistant_w
 -- ---------------------------------------------------------------------------
 -- 4. Droits
 -- ---------------------------------------------------------------------------
-revoke all on function app.artisan_sees_margins(uuid), app.signed_quote_id(uuid), app.cash_facts(uuid),
+revoke all on function app.artisan_sees_margins(uuid), app.signed_quote_id(uuid), app.cash_moved(date, timestamptz, public.artisan_cash), app.cash_facts(uuid),
   app.review_facts(uuid, uuid), app.supplier_lines(uuid), app.fill_facts(uuid), app.assistant_watches(text),
   app.assistant_watch_good(public.assistant_preparations, timestamptz),
   app.assistant_watch_context(public.assistant_preparations), app.assistant_said(uuid, text, timestamptz),

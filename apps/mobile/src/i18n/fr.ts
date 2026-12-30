@@ -6188,6 +6188,8 @@ const texts = {
     undated: (amount: string) => `${amount} de chantiers sans date`,
     old: (amount: string) => `${amount} de vieux impayés`,
     waiting: (amount: string) => `${amount} de devis sans réponse`,
+    oldBills: (amount: string) =>
+      `${amount} de vieilles factures fournisseurs, à marquer payées dans vos dépenses`,
     noCosts: "Ajoutez vos charges : sans elles, le calcul est trop optimiste.",
     update: "Mettre à jour",
     empty: {
@@ -6203,7 +6205,7 @@ const texts = {
       balanceHint: "Votre banque n'est pas reliée à MENAO. À découvert, mettez un moins devant.",
       costs: "Ce qui sort régulièrement",
       costsHint:
-        "Vos factures fournisseurs déjà dans MENAO sont comptées, pas besoin de les ajouter.",
+        "Vos factures fournisseurs et vos tickets déjà dans MENAO sont comptés, pas besoin de les ajouter.",
       label: "Nom de la charge",
       amount: (label: string) => `Montant : ${label || "charge"}`,
       amountPlaceholder: "Montant €",

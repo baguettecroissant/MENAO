@@ -73,6 +73,7 @@ export function CashCard({
     f.undatedCents > 0 && t.undated(cashEuros(f.undatedCents)),
     f.oldCents > 0 && t.old(cashEuros(f.oldCents)),
     f.waitingCents > 0 && t.waiting(cashEuros(f.waitingCents)),
+    f.oldBillsCents > 0 && t.oldBills(cashEuros(f.oldBillsCents)),
   ].filter((x): x is string => Boolean(x));
   return (
     <section aria-labelledby="tresorerie" className={FRAME}>

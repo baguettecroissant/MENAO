@@ -80,6 +80,17 @@ select results_eq($$ select x ->> 'tranche', (x ->> 'montant_cents')::int, x ->>
 select is(jsonb_array_length(app.cash_facts('e3041000-0000-4000-8000-000000000001') -> 'devis'), 1, 'un devis en attente');
 update public.artisan_cash set balance_on = current_date - 3 where artisan_id = 'e3041000-0000-4000-8000-000000000001';
 select is((app.cash_facts('e3041000-0000-4000-8000-000000000001') ->> 'recu_cents')::int, 33000, 'l''acompte reçu depuis le solde');
+-- Le jour même du solde : seul compte ce qui a été noté après.
+update public.artisan_cash set balance_on = (now() at time zone 'Europe/Paris')::date, updated_at = now() - interval '1 minute' where artisan_id = 'e3041000-0000-4000-8000-000000000001';
+select is((app.cash_facts('e3041000-0000-4000-8000-000000000001') ->> 'recu_cents')::int, 33000, 'payé après le solde du matin : compté');
+update public.artisan_cash set updated_at = now() + interval '1 minute' where artisan_id = 'e3041000-0000-4000-8000-000000000001';
+select is((app.cash_facts('e3041000-0000-4000-8000-000000000001') ->> 'recu_cents')::int, 0, 'payé avant : déjà dans le solde');
+update public.artisan_cash set balance_on = current_date - 3 where artisan_id = 'e3041000-0000-4000-8000-000000000001';
+insert into public.expenses (id, artisan_id, title, kind, issued_on, total_ht_cents, total_tva_cents) values
+  ('e3047000-0000-4000-8000-000000000009', 'e3041000-0000-4000-8000-000000000001', 'Carburant', 'ticket', current_date, 5000, 1000);
+select is((app.cash_facts('e3041000-0000-4000-8000-000000000001') ->> 'paye_cents')::int, 6000, 'un ticket est payé, coché ou non');
+select is(jsonb_array_length(app.cash_facts('e3041000-0000-4000-8000-000000000001') -> 'fournisseurs'), 0, 'et n''attend plus rien');
+delete from public.expenses where id = 'e3047000-0000-4000-8000-000000000009';
 
 -- 3. Une dépense arrive : elle regarde la marge.
 insert into public.expenses (id, artisan_id, chantier_id, title, supplier_name, issued_on, due_on, total_ht_cents, total_tva_cents) values

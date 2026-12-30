@@ -57,7 +57,13 @@ export type CashFacts = {
     /** Travaux finis, réception pas encore faite. */
     finished: boolean;
   }[];
-  bills: { id: string; supplier: string; cents: number; dueOn: string | null }[];
+  bills: {
+    id: string;
+    supplier: string;
+    cents: number;
+    dueOn: string | null;
+    issuedOn: string | null;
+  }[];
   quotes: { chantierId: string; title: string; client: string | null; cents: number }[];
 };
 
@@ -102,6 +108,8 @@ export type CashForecast = {
   undatedCents: number;
   oldCents: number;
   waitingCents: number;
+  /** Vieilles factures fournisseurs jamais marquées payées : sans doute réglées, donc à vérifier. */
+  oldBillsCents: number;
   /** Solde trop ancien. */
   stale: boolean;
   advice: CashAdvice[];
@@ -152,13 +160,28 @@ export const cashMonthlyCents = (costs: readonly CashCost[]) =>
     0,
   );
 
+/**
+ * Ce qui devrait être sur le compte aujourd'hui : le solde donné, ce qui est rentré et sorti depuis,
+ * et les charges tombées entre-temps. `null` sans solde.
+ */
+export function cashNowCents(facts: CashFacts, today: string): number | null {
+  if (!facts.balance) return null;
+  const since = facts.balance.on;
+  const fallen = facts.costs.reduce(
+    (s, c) => s + c.cents * cashCostDates(c, since, today).length,
+    0,
+  );
+  return facts.balance.cents + facts.receivedCents - facts.paidCents - fallen;
+}
+
 /** `null` sans solde : rien ne se devine sur un compte en banque. */
 export function cashForecast(
   facts: CashFacts,
   today: string,
   days = CASH_DAYS,
 ): CashForecast | null {
-  if (!facts.balance) return null;
+  const startCents = cashNowCents(facts, today);
+  if (!facts.balance || startCents === null) return null;
   const until = addDays(today, days);
   const moves: CashMove[] = [];
   let undatedCents = 0;
@@ -210,11 +233,17 @@ export function cashForecast(
     }
   }
 
+  const oldBills: CashFacts["bills"] = [];
   for (const b of facts.bills) {
     const late = b.dueOn !== null && b.dueOn < today;
+    // Sans échéance : trente jours, l'usage.
+    const due = b.dueOn ?? addDays(b.issuedOn ?? today, 30);
+    if (daysBetween(due, today) > CASH_LOST_DAYS) {
+      oldBills.push(b);
+      continue;
+    }
     moves.push({
-      // Sans échéance : trente jours, l'usage.
-      on: b.dueOn === null ? addDays(today, 30) : later(b.dueOn, addDays(today, 1)),
+      on: later(due, addDays(today, 1)),
       cents: -b.cents,
       kind: "fournisseur",
       label: b.supplier,
@@ -239,7 +268,6 @@ export function cashForecast(
   const kept = moves
     .filter((m) => m.on <= until && m.cents !== 0)
     .sort((a, b) => a.on.localeCompare(b.on) || a.cents - b.cents);
-  const startCents = facts.balance.cents + facts.receivedCents - facts.paidCents;
   const byDay = new Map<string, number>();
   for (const m of kept) byDay.set(m.on, (byDay.get(m.on) ?? 0) + m.cents);
   let cents = startCents;
@@ -267,6 +295,7 @@ export function cashForecast(
     undatedCents,
     oldCents: sum(old),
     waitingCents: sum(facts.quotes),
+    oldBillsCents: sum(oldBills),
     stale: daysBetween(facts.balance.on, today) > CASH_STALE_DAYS,
     advice: [],
   };
@@ -430,6 +459,7 @@ export function parseCashFacts(raw: unknown): CashFacts | null {
               supplier: text(b.fournisseur) ?? "Fournisseur",
               cents: int(b.montant_cents),
               dueOn: day(b.echeance),
+              issuedOn: day(b.le),
             },
           ]
         : [];
@@ -458,7 +488,6 @@ export const CASH_SUGGESTED: readonly { label: string; rhythm: CashRhythm }[] = 
   { label: "URSSAF", rhythm: "mois" },
   { label: "TVA", rhythm: "trimestre" },
   { label: "Assurances", rhythm: "mois" },
-  { label: "Véhicule et carburant", rhythm: "mois" },
   { label: "Crédit", rhythm: "mois" },
 ];
 
@@ -499,10 +528,13 @@ export function parseCashBalance(text: string): number | null {
 }
 
 /** Ce qui est déjà connu, prêt à corriger ; le solde tient compte de ce qui a bougé depuis. */
-export function cashDrafts(facts: CashFacts): { balance: string; costs: CashDraft[] } {
-  const { balance } = facts;
+export function cashDrafts(
+  facts: CashFacts,
+  today: string,
+): { balance: string; costs: CashDraft[] } {
+  const now = cashNowCents(facts, today);
   return {
-    balance: balance ? amountText(balance.cents + facts.receivedCents - facts.paidCents) : "",
+    balance: now === null ? "" : amountText(now),
     costs: facts.costs.map((c, key) => ({
       key,
       label: c.label,

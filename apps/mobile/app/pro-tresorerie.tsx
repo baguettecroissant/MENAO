@@ -48,12 +48,19 @@ function CashScreen() {
 }
 
 function CashContent({ facts }: { facts: CashFacts }) {
-  const [known] = useState(() => cashDrafts(facts));
+  const today = parisToday();
+  const [known, setKnown] = useState(() => ({ facts, ...cashDrafts(facts, today) }));
   const [balance, setBalance] = useState(known.balance);
   const [costs, setCosts] = useState(known.costs);
+  // Des chiffres plus frais arrivent (Manon, un autre appareil) : ils prennent la place, sauf saisie.
+  if (known.facts !== facts && balance === known.balance && costs === known.costs) {
+    const fresh = { facts, ...cashDrafts(facts, today) };
+    setKnown(fresh);
+    setBalance(fresh.balance);
+    setCosts(fresh.costs);
+  }
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const today = parisToday();
   const change = (key: number, next: Partial<CashDraft>) =>
     setCosts((list) => list.map((c) => (c.key === key ? { ...c, ...next } : c)));
   const left = CASH_SUGGESTED.filter((s) => !costs.some((c) => c.label.trim() === s.label));

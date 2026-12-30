@@ -7,6 +7,7 @@ import {
   cashForecast,
   cashInputError,
   cashMonthlyCents,
+  cashNowCents,
   newCashDraft,
   parseCashBalance,
   parseCashFacts,
@@ -40,6 +41,37 @@ const due = (over = {}) => ({
 describe("cashForecast", () => {
   it("ne devine rien sans solde", () => {
     expect(cashForecast(facts({ balance: null }), today)).toBeNull();
+  });
+
+  it("retire les charges tombées depuis le jour du solde", () => {
+    const f = facts({
+      balance: { cents: 1_000_000, on: "2026-12-20" },
+      costs: [
+        { label: "Salaires", cents: 600_000, rhythm: "mois", on: "2026-12-28" },
+        { label: "Loyer", cents: 80_000, rhythm: "mois", on: "2027-01-05" },
+      ],
+    });
+    expect(cashNowCents(f, "2026-12-27")).toBe(1_000_000);
+    expect(cashNowCents(f, "2026-12-28")).toBe(400_000);
+    expect(cashForecast(f, "2026-12-29")!.startCents).toBe(400_000);
+    // Le jour où les salaires partent ne repousse pas l'alerte.
+    expect(cashForecast(f, "2026-12-27")!.shortOn).toBe("2027-01-28");
+    expect(cashForecast(f, "2026-12-29")!.shortOn).toBe("2027-01-28");
+    expect(cashDrafts(f, "2026-12-29").balance).toBe("4000");
+  });
+
+  it("met de côté une vieille facture fournisseur jamais marquée payée", () => {
+    const f = cashForecast(
+      facts({
+        bills: [
+          { id: "a", supplier: "Point P", cents: 90_000, dueOn: null, issuedOn: "2026-08-01" },
+          { id: "b", supplier: "Rexel", cents: 20_000, dueOn: null, issuedOn: "2026-12-20" },
+        ],
+      }),
+      today,
+    )!;
+    expect(f.oldBillsCents).toBe(90_000);
+    expect(f.moves.map((m) => [m.label, m.on])).toEqual([["Rexel", "2027-01-19"]]);
   });
 
   it("reprend ce qui a bougé depuis le jour du solde", () => {
@@ -140,8 +172,8 @@ describe("cashForecast", () => {
       facts({
         balance: { cents: 100_000, on: "2026-11-20" },
         bills: [
-          { id: "a", supplier: "Point P", cents: 180_000, dueOn: "2026-12-31" },
-          { id: "b", supplier: "Rexel", cents: 20_000, dueOn: null },
+          { id: "a", supplier: "Point P", cents: 180_000, dueOn: "2026-12-31", issuedOn: null },
+          { id: "b", supplier: "Rexel", cents: 20_000, dueOn: null, issuedOn: today },
         ],
       }),
       today,
@@ -254,12 +286,13 @@ describe("saisie du solde et des charges", () => {
         paidCents: 40_050,
         costs: [{ label: "Loyer", cents: 85_000, rhythm: "mois", on: "2027-01-05" }],
       }),
+      today,
     );
     expect(parseCashBalance(balance)).toBe(559_950);
     expect(costs).toEqual([
       { key: 0, label: "Loyer", amount: "850", rhythm: "mois", on: "2027-01-05" },
     ]);
-    expect(cashDrafts(facts({ balance: null })).balance).toBe("");
+    expect(cashDrafts(facts({ balance: null }), today).balance).toBe("");
   });
 
   it("ajoute une charge au 5 du mois suivant, avec un numéro jamais pris", () => {

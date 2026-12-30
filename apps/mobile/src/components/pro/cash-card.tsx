@@ -55,6 +55,7 @@ export function CashCard({ facts }: { facts: CashFacts }) {
     f.undatedCents > 0 && t.undated(formatCentsWhole(f.undatedCents)),
     f.oldCents > 0 && t.old(formatCentsWhole(f.oldCents)),
     f.waitingCents > 0 && t.waiting(formatCentsWhole(f.waitingCents)),
+    f.oldBillsCents > 0 && t.oldBills(formatCentsWhole(f.oldBillsCents)),
   ].filter((x): x is string => Boolean(x));
   return (
     <View style={styles.card}>
