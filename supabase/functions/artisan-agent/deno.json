@@ -45,6 +45,7 @@
     "../../../packages/core/src/situation": "../../../packages/core/src/situation.ts",
     "../../../packages/core/src/space-agent-actions": "../../../packages/core/src/space-agent-actions.ts",
     "../../../packages/core/src/space-agent-company": "../../../packages/core/src/space-agent-company.ts",
+    "../../../packages/core/src/space-agent-context": "../../../packages/core/src/space-agent-context.ts",
     "../../../packages/core/src/space-agent-memory": "../../../packages/core/src/space-agent-memory.ts",
     "../../../packages/core/src/space-agent-money": "../../../packages/core/src/space-agent-money.ts",
     "../../../packages/core/src/space-agent-tools": "../../../packages/core/src/space-agent-tools.ts",

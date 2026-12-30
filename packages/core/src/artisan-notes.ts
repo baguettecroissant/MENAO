@@ -3,7 +3,7 @@
  * rangés, s'il le veut, avec un chantier ou un client. Lui seul les lit ; l'assistante aussi, quand
  * il lui parle.
  */
-import { agentMatches } from "./space-agent-context.ts";
+import { agentMatches } from "./space-agent-context";
 
 export const ARTISAN_NOTE_MAX_LENGTH = 5000;
 export const ARTISAN_NOTE_MAX_PHOTOS = 10;
