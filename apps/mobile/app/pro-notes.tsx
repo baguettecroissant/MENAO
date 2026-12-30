@@ -1,6 +1,6 @@
-import { matchArtisanNotes, sortArtisanNotes, type ArtisanNote } from "@menao/core";
+import { matchArtisanNotes, sortArtisanNotes, teamCan, type ArtisanNote } from "@menao/core";
 import { router, useLocalSearchParams } from "expo-router";
-import { ClipboardList, HardHat, Pencil, Pin, UserRound } from "lucide-react-native";
+import { ClipboardList, HardHat, Mail, Pencil, Pin, UserRound } from "lucide-react-native";
 import { useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { ListSearch } from "@/components/list-kit";
@@ -11,6 +11,7 @@ import { fr } from "@/i18n/fr";
 import { useExamplesActive } from "@/lib/examples";
 import { formatDayNear } from "@/lib/format";
 import { loadNotes, NOTES_KEY, pinNote } from "@/lib/pro-notes";
+import { useTeamPosition } from "@/lib/team";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, Tappable, toast } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -38,6 +39,7 @@ export default function NotesScreen() {
   const only = params.chantier ?? params.client ?? null;
   const [notebook, reload] = useFocusData(loadNotes, undefined, NOTES_KEY);
   const example = useExamplesActive();
+  const position = useTeamPosition();
   const [query, setQuery] = useState("");
   /** Punaise touchée : la carte bouge tout de suite, la base suit. */
   const [pins, setPins] = useState<Record<string, boolean>>({});
@@ -83,6 +85,11 @@ export default function NotesScreen() {
         </Text>
         <Text style={styles.muted}>{t.private}</Text>
       </View>
+      {!only && !example && teamCan(position, "money") ? (
+        <FoldGroup>
+          <FoldRow icon={Mail} title={t.letters} brief href="/pro-courriers" />
+        </FoldGroup>
+      ) : null}
       {params.chantier && params.visite !== undefined ? (
         <FoldGroup>
           <FoldRow

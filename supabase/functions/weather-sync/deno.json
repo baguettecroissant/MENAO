@@ -17,6 +17,7 @@
     "../../../packages/core/src/job-size": "../../../packages/core/src/job-size.ts",
     "../../../packages/core/src/job-size-catalog": "../../../packages/core/src/job-size-catalog.ts",
     "../../../packages/core/src/legal": "../../../packages/core/src/legal.ts",
+    "../../../packages/core/src/letters": "../../../packages/core/src/letters.ts",
     "../../../packages/core/src/menao-name": "../../../packages/core/src/menao-name.ts",
     "../../../packages/core/src/onboarding": "../../../packages/core/src/onboarding.ts",
     "../../../packages/core/src/plan-chat-check": "../../../packages/core/src/plan-chat-check.ts",

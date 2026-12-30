@@ -43,10 +43,11 @@ export const AGENT_REF_LETTERS = {
   depense: "A",
   virement: "T",
   poste: "L",
+  courrier: "Q",
 } as const;
 export type AgentRefKind = keyof typeof AGENT_REF_LETTERS;
 
-const REF = /\b[CDVKNSBXRMGOEFPATLJ]-[0-9a-f]{4,32}\b/g;
+const REF = /\b[CDVKNSBXRMGOEFPATLJQ]-[0-9a-f]{4,32}\b/g;
 
 /**
  * Repères d'une question : lettre et fin de l'identifiant, donc les mêmes d'une question à
@@ -82,7 +83,7 @@ export type AgentRefs = ReturnType<typeof agentRefs>;
 export function withoutAgentRefs(text: string): string {
   return text
     .replace(
-      /[ \u00a0]?[([]\s*[CDVKNSBXRMGOEFPATL]-[0-9a-f]{4,32}(?:\s*,\s*[CDVKNSBXRMGOEFPATL]-[0-9a-f]{4,32})*\s*[)\]]/g,
+      /[ \u00a0]?[([]\s*[CDVKNSBXRMGOEFPATLJQ]-[0-9a-f]{4,32}(?:\s*,\s*[CDVKNSBXRMGOEFPATLJQ]-[0-9a-f]{4,32})*\s*[)\]]/g,
       "",
     )
     .replace(REF, "")
@@ -104,6 +105,7 @@ export const AGENT_SCREENS = [
   "disponibilites",
   "messages",
   "notes",
+  "courriers",
   "secretaire",
   "argent",
   "devis",
@@ -141,6 +143,7 @@ export const AGENT_ITEM_SCREENS = [
   "appel_offres",
   "itineraire",
   "facture",
+  "courrier",
 ] as const;
 export type AgentItemScreen = (typeof AGENT_ITEM_SCREENS)[number];
 
@@ -385,6 +388,11 @@ const TOOLS = [
     "voir_notes",
     "Son carnet privé « Mes notes » : ses dernières notes ou, avec des mots, celles qui les portent (texte, chantier ou client). Les notes d'un chantier viennent déjà avec voir_chantier.",
     { texte: str("Un ou deux mots à retrouver (facultatif)") },
+  ),
+  tool(
+    "voir_courriers",
+    "Ses courriers à en-tête déjà écrits : les derniers, ou le texte entier de l'un d'eux avec son repère (Q-…), pour le relire ou le reprendre.",
+    { courrier: str("Repère du courrier à lire en entier (facultatif)") },
   ),
   tool(
     "voir_entreprise",
@@ -1038,6 +1046,28 @@ const TOOLS = [
     { consigne: str("Repère de la consigne (J-…)"), mot: str("Ce qu'il signale, s'il le dit") },
     ["consigne"],
   ),
+  tool(
+    "ecrire_courrier",
+    "Écrit un vrai courrier à en-tête de l'entreprise, prêt en PDF à imprimer ou à envoyer lui-même : assureur, fournisseur, syndic, mairie, banque, client. MENAO pose l'en-tête, le logo, le lieu, la date, l'objet et la signature : ne les écris pas dans le texte. Pour reprendre un courrier (plus ferme, une adresse à corriger) : le même outil avec son repère, et seulement ce qui change.",
+    {
+      courrier: str("Repère du courrier à reprendre (Q-…) ; rien pour un nouveau"),
+      destinataire: str(
+        "Nom tel qu'il s'écrit sur l'enveloppe ; inutile si c'est le client du chantier",
+      ),
+      adresse: list(
+        "Lignes de l'adresse : rue, puis code postal et ville. Seulement si elle est connue, jamais devinée",
+      ),
+      au_client: bool(
+        "true : il écrit au client du chantier ou du carnet ; son nom et son adresse sont repris",
+      ),
+      chantier: str("Repère du chantier dont parle le courrier (C-…)"),
+      client: str("Repère du client (K-…), sans chantier"),
+      objet: str("Objet, court, sans le mot « Objet »"),
+      texte: str(
+        "Tout le courrier, de la formule d'appel (« Madame, Monsieur, ») à la formule de politesse, un paragraphe par idée séparé par une ligne vide",
+      ),
+    },
+  ),
   // Reprendre un geste déjà préparé ou déjà fait.
   tool(
     "confirmer_gestes",
@@ -1067,7 +1097,7 @@ const TOOLS = [
           properties: {
             ecran: { type: "string", enum: [...AGENT_ITEM_SCREENS, ...AGENT_SCREENS] },
             repere: str(
-              "Repère de la chose à ouvrir (C-…, D-…, S-…, O-… ou F-…), pour un écran précis",
+              "Repère de la chose à ouvrir (C-…, D-…, S-…, O-…, F-… ou Q-…), pour un écran précis",
             ),
           },
           required: ["ecran"],
@@ -1086,6 +1116,8 @@ export type AgentToolName =
   | "voir_chantier"
   | "voir_note_technique"
   | "voir_notes"
+  | "voir_courriers"
+  | "ecrire_courrier"
   | "voir_demande"
   | "lire_messages"
   | "chercher"
@@ -1212,6 +1244,8 @@ const PERMISSION: Partial<Record<AgentToolName, TeamPermission>> = {
   noter_depense: "money",
   affecter_equipe: "assignChantiers",
   donner_consigne: "assignChantiers",
+  voir_courriers: "money",
+  ecrire_courrier: "money",
   nouveau_chantier: "money",
   ajouter_client: "money",
   voir_avis: "storefront",
@@ -1242,6 +1276,7 @@ const READS: ReadonlySet<AgentToolName> = new Set<AgentToolName>([
   "voir_chantier",
   "voir_note_technique",
   "voir_notes",
+  "voir_courriers",
   "voir_demande",
   "lire_messages",
   "chercher",
@@ -1430,6 +1465,7 @@ const ITEM_REF: Record<AgentItemScreen, AgentRefKind> = {
   appel_offres: "appel_offres",
   itineraire: "chantier",
   facture: "facture",
+  courrier: "courrier",
 };
 
 /** Réponse mise au propre : texte sans mise en forme ni repère, écrans connus, suites courtes. */

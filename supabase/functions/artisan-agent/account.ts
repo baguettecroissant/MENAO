@@ -42,6 +42,7 @@ import {
 } from "../../../packages/core/src/artisan-notes.ts";
 import { type AgentNote, parseAgentNotes } from "../../../packages/core/src/space-agent-memory.ts";
 import { addressWithPlace, parisLocalToDate } from "../../../packages/core/src/appointment.ts";
+import { type Letter, LETTER_COLUMNS, parseLetters } from "../../../packages/core/src/letters.ts";
 import { parseMoneyOverview } from "../../../packages/core/src/money-overview.ts";
 import { callTranscriptText, parseCallTurns } from "../../../packages/core/src/secretary-calls.ts";
 import { agentEuros, agentQuoteText } from "../../../packages/core/src/agent-quote.ts";
@@ -733,6 +734,33 @@ export async function loadAccount(input: {
         };
       }
 
+      case "voir_courriers": {
+        const known = await letters();
+        if (!known)
+          return { result: "courriers illisibles pour le moment", step: null, failed: true };
+        const id = call.input.courrier ? refs.id("courrier", String(call.input.courrier)) : null;
+        const one = id ? known.find((l) => l.id === id) : undefined;
+        if (call.input.courrier && !one) return unknown("courrier");
+        return {
+          result: one
+            ? [
+                `Courrier [${refs.ref("courrier", one.id)}] à ${one.recipient}, daté du ${agentDate(one.dated)}`,
+                `Adresse : ${one.address.join(", ") || "manquante"}`,
+                `Objet : ${one.subject}`,
+                "",
+                one.body,
+              ].join("\n")
+            : known
+                .slice(0, 25)
+                .map(
+                  (l) =>
+                    `- [${refs.ref("courrier", l.id)}] ${agentDate(l.dated)}, à ${l.recipient} : ${l.subject}`,
+                )
+                .join("\n") || "Aucun courrier écrit pour le moment.",
+          step: one?.recipient ?? null,
+        };
+      }
+
       case "voir_demande": {
         const id = refs.id("demande", String(call.input.demande));
         const known = id ? book.demandes.get(id) : null;
@@ -1319,7 +1347,30 @@ export async function loadAccount(input: {
     );
   }
 
+  /** Courriers à en-tête (F-489), relus une fois par question. */
+  let mail: Promise<Letter[] | null> | null = null;
+  const letters = () =>
+    (mail ??= (async () => {
+      const { data, error } = await asUser
+        .from("artisan_letters")
+        .select(LETTER_COLUMNS)
+        .order("updated_at", { ascending: false })
+        .limit(100);
+      const list = error ? null : parseLetters(data);
+      for (const l of list ?? []) {
+        refs.ref("courrier", l.id);
+        book.courriers.set(l.id, l);
+      }
+      return list;
+    })());
+
   async function learn(action: Learned, made: Row | null = null) {
+    const written = s(made?.courrier_id);
+    if (written) {
+      mail = null;
+      await letters();
+      return `courrier [${refs.ref("courrier", written)}]`;
+    }
     // Prix ou prix de l'heure changé : la bibliothèque se relit.
     if (action.kind === "ouvrage" || action.kind === "reglages_devis") {
       if (action.kind === "reglages_devis" && "prix_heure_cents" in action.args) {
@@ -1337,7 +1388,12 @@ export async function loadAccount(input: {
     book,
     refs,
     ready: async (call) => {
-      await Promise.all([desk.ready(call), readyWork(call)]);
+      await Promise.all([
+        desk.ready(call),
+        readyWork(call),
+        // Repère d'un courrier écrit dans une réponse d'avant.
+        call.tool === "ecrire_courrier" && call.input.courrier ? letters() : null,
+      ]);
     },
     learn,
     situation: agentSituationText(situation, book, refs),
@@ -1357,6 +1413,8 @@ export async function loadAccount(input: {
               ? (dossiers.get(id)?.name ?? null)
               : kind === "facture"
                 ? (book.factures.get(id)?.numero ?? null)
-                : null,
+                : kind === "courrier"
+                  ? (book.courriers.get(id)?.recipient ?? null)
+                  : null,
   };
 }

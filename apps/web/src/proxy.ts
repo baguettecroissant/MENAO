@@ -33,6 +33,7 @@ const PROTECTED_PREFIXES = [
   "/pro/factures",
   "/pro/clients",
   "/pro/notes",
+  "/pro/courriers",
   "/pro/depenses",
   "/pro/bibliotheque",
   "/pro/comptable",
@@ -45,6 +46,7 @@ const PROTECTED_PREFIXES = [
   "/devis",
   "/factures",
   "/receptions",
+  "/courriers",
   "/signalements",
   // Mon compte et échanges : renvoi vers la connexion dès l'entrée, avant l'écran de chargement
   // (ADR 0404).
@@ -204,6 +206,7 @@ export const config = {
     "/pro/factures/:path*",
     "/pro/clients/:path*",
     "/pro/notes/:path*",
+    "/pro/courriers/:path*",
     "/pro/depenses/:path*",
     "/pro/bibliotheque",
     "/pro/bibliotheque/:path*",
@@ -216,6 +219,7 @@ export const config = {
     "/devis/:path*",
     "/factures/:path*",
     "/receptions/:path*",
+    "/courriers/:path*",
     "/signalements/:path*",
     "/compte/:path*",
     "/echanges/:path*",

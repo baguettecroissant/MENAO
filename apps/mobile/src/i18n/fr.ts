@@ -5970,8 +5970,49 @@ const texts = {
   /** Bouton (+) de l'artisan (ADR 0084) : actions rapides et choix du chantier. */
   /** Bouton « + » (F-455, ADR 0616) : la même liste que sur le site. */
   /** « Mes notes » (F-481, ADR 0642) : le carnet privé de l'artisan, mêmes mots que le site. */
+  /** « Mes courriers » (F-489). */
+  proLetters: {
+    title: "Mes courriers",
+    intro: "À l'en-tête de votre entreprise, prêts à imprimer ou à envoyer.",
+    one: "Courrier",
+    write: "Écrire un courrier",
+    newTitle: "Nouveau courrier",
+    editTitle: "Modifier le courrier",
+    recipient: "À qui ?",
+    recipientHint: "Une assurance, un fournisseur…",
+    address: "Son adresse",
+    addressHint: "12 avenue de la Gare\n06000 Nice",
+    subject: "Objet",
+    dated: "Date",
+    body: "Votre courrier",
+    bodyHint:
+      "Madame, Monsieur,\n\nÉcrivez votre texte. L'en-tête, le lieu et votre signature s'ajoutent seuls.",
+    save: "Garder",
+    cancel: "Annuler",
+    search: "Chercher un courrier",
+    empty:
+      "Aucun courrier pour le moment. Dites à Manon à qui vous voulez écrire et pourquoi, elle s'en occupe.",
+    noMatch: "Aucun courrier ne correspond.",
+    gone: "Ce courrier n'existe plus.",
+    open: (name: string) => `Ouvrir le courrier à ${name}`,
+    subjectLine: (subject: string) => `Objet : ${subject}`,
+    pdf: "Envoyer le PDF",
+    pdfFailed: "Le PDF n'a pas pu s'ouvrir. Réessayez.",
+    edit: "Modifier",
+    noAddress: "Il manque l'adresse du destinataire. Ajoutez-la avant d'imprimer.",
+    delete: "Supprimer ce courrier",
+    deleteAsk: "Supprimer ce courrier ?",
+    deleteConfirm: "Supprimer",
+    keep: "Le garder",
+    dictation: {
+      start: "Dicter le courrier",
+      denied: "Le micro n'est pas autorisé. Autorisez-le dans les réglages du téléphone.",
+      failed: "La transcription a échoué. Réessayez ou écrivez votre courrier.",
+    },
+  },
   proNotes: {
     title: "Mes notes",
+    letters: "Mes courriers",
     private: "Vous seul les voyez.",
     one: "Note",
     newTitle: "Nouvelle note",
@@ -8949,6 +8990,9 @@ const texts = {
       voir_meteo: () => "Je regarde la météo",
       donner_consigne: () => "J'écris la consigne",
       consigne_faite: () => "Je coche la consigne",
+      voir_courriers: (what: string | null) =>
+        what ? `Je relis le courrier à ${what}` : "Je regarde vos courriers",
+      ecrire_courrier: () => "J'écris le courrier",
       voir_appels: () => "Je relis les appels",
       voir_avis: () => "Je relis vos avis",
       voir_appels_offres: (what: string | null) =>

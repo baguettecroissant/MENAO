@@ -1,11 +1,12 @@
 "use client";
 
-import { matchArtisanNotes, sortArtisanNotes, type ArtisanNote } from "@menao/core";
+import { matchArtisanNotes, sortArtisanNotes, teamCan, type ArtisanNote } from "@menao/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { Mail, Search } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { useProSpace } from "@/components/pro/app/space-context";
-import { Alert } from "@/components/ui";
+import { Alert, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { notesKey, pinNote, type Notebook } from "@/lib/artisan/notes-data";
 import { createClient } from "@/lib/supabase/client";
@@ -22,10 +23,13 @@ const SEARCH_FROM = 6;
 /** La page : son titre, la recherche, ce qui s'écrit, puis les notes. Sert aussi aux exemples. */
 export function NotesFrame({
   search,
+  letters = false,
   notice,
   children,
 }: {
   search?: ReactNode;
+  /** Lien vers ses courriers (F-489), au patron seul. */
+  letters?: boolean;
   notice?: ReactNode;
   children: ReactNode;
 }) {
@@ -37,6 +41,15 @@ export function NotesFrame({
             <h1 className="text-[1.9375rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
             <p className="text-muted-foreground">{t.private}</p>
           </div>
+          {letters && (
+            <Link
+              href="/pro/courriers"
+              className={`${buttonClasses({ variant: "secondary", block: false })} max-lg:w-full`}
+            >
+              <Mail aria-hidden="true" className="size-5" />
+              {t.letters}
+            </Link>
+          )}
           {search}
         </div>
         {notice}
@@ -60,7 +73,7 @@ export function NoteGrid({ children }: { children: ReactNode }) {
 
 /** « Mes notes » (F-481, ADR 0642) : le carnet privé de l'artisan. */
 export function NotesView({ notebook, now }: { notebook: Notebook; now: Date }) {
-  const { artisanId } = useProSpace();
+  const { artisanId, teamPosition } = useProSpace();
   const queryClient = useQueryClient();
   const [supabase] = useState(createClient);
   const editor = useRef<NoteEditorHandle>(null);
@@ -96,6 +109,7 @@ export function NotesView({ notebook, now }: { notebook: Notebook; now: Date }) 
 
   return (
     <NotesFrame
+      letters={teamCan(teamPosition, "money")}
       search={
         notes.length >= SEARCH_FROM && (
           <label className="flex h-12 w-full items-center gap-2.5 rounded-pill border border-border bg-surface px-5 focus-within:ring-4 focus-within:ring-primary/20 lg:w-[20.5rem]">
