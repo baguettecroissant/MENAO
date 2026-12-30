@@ -109,6 +109,10 @@ export function appRouteForSitePath(link: string): Href | null {
   if (/^\/pro\/onboarding\/?\?aide=ouvrir$/.test(link)) return "/pro?aide=ouvrir";
   // Message de l'assistante (F-472) : la discussion.
   if (/^\/pro\/tableau-de-bord\/?\?assistante=1$/.test(link)) return "/pro-assistante";
+  // Un message va partir, « Voir ou arrêter » (F-483) : sa journée. Rien ne se décide par le lien.
+  if (/^\/pro\/tableau-de-bord\/?\?assistante=journal$/.test(link)) {
+    return "/pro-prepare?vue=journal" as Href;
+  }
   const path = link.split(/[?#]/)[0]?.replace(/\/+$/, "") || "/";
   for (const [pattern, route] of ROUTES) {
     const match = pattern.exec(path);

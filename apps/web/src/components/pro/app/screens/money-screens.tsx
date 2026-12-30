@@ -19,12 +19,14 @@ import { ExpenseList } from "@/components/pro/expense-list";
 import { InvoiceList } from "@/components/pro/invoice-list";
 import { type LibraryTab, LibraryView } from "@/components/pro/library-view";
 import { MenaoLibraryStart } from "@/components/pro/menao-library-start";
+import { CashCard } from "@/components/pro/live/cash-card";
 import { MoneyEnsembleView } from "@/components/pro/live/money-ensemble-view";
 import { PaymentMoment } from "@/components/pro/live/payment-moment";
 import { QuoteList } from "@/components/pro/quote-list";
 import { SectionTabs } from "@/components/pro/section-tabs";
 import { VatBanner } from "@/components/pro/vat-banner";
 import { fr } from "@/i18n/fr";
+import { cashKey, fetchCash } from "@/lib/artisan/cash-data";
 import { carnetKey, fetchCarnet } from "@/lib/artisan/clients-data";
 import { syncEInvoices } from "@/lib/artisan/einvoice-actions";
 import { einvoiceKey, fetchEInvoiceConnection } from "@/lib/artisan/einvoice-data";
@@ -123,6 +125,13 @@ export function MoneyEnsembleScreen() {
     queryFn: () => fetchEInvoiceConnection(supabase),
     enabled: patron,
   });
+  // Trésorerie (F-486, ADR 0647) : le solde et les charges, responsable seulement.
+  const queryClient = useQueryClient();
+  const { data: cash } = useQuery({
+    queryKey: cashKey,
+    queryFn: () => fetchCash(supabase),
+    enabled: patron,
+  });
   useLiveRefresh("argent", artisanId, LIVE, MONEY_KEY);
   const model = data ? moneyEnsembleModel(data, now, params.get("annee")) : null;
   const notices = patron
@@ -140,6 +149,15 @@ export function MoneyEnsembleScreen() {
             overview={overview ?? null}
             followed={Boolean(overview?.included && advanced === true)}
             now={now}
+            cash={
+              cash?.included && (
+                <CashCard
+                  facts={cash}
+                  now={now}
+                  onSaved={() => queryClient.invalidateQueries({ queryKey: cashKey })}
+                />
+              )
+            }
             notice={
               notices.length === 0 ? null : notices.length === 1 ? (
                 notices[0]

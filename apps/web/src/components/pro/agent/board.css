@@ -158,6 +158,48 @@
   line-height: 1.3;
   letter-spacing: 0;
 }
+/* Ce qu'elle surveille : ses chiffres (F-486) */
+.mn-chiffres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.5rem;
+}
+.mn-chiffres > div {
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.875rem;
+  background: #f1eee4;
+}
+/* Un nombre impair de cases : la dernière prend la ligne. */
+.mn-chiffres > :last-child:nth-child(odd):not(:first-child) {
+  grid-column: 1 / -1;
+}
+.mn-chiffres > .bon {
+  background: var(--color-success-soft);
+}
+.mn-chiffres > .moyen {
+  background: var(--color-warning-soft);
+}
+.mn-chiffres > .mauvais {
+  background: var(--color-danger-soft);
+}
+.mn-chiffres dt {
+  color: var(--color-muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+.mn-chiffres b {
+  display: block;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.mn-chiffres small {
+  display: block;
+  color: var(--color-muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
 .mn-pts {
   display: flex;
   flex-direction: column;
@@ -175,6 +217,9 @@
   flex: none;
   margin-top: 0.0625rem;
   color: var(--color-success);
+}
+.mn-pts .n svg {
+  color: var(--color-primary);
 }
 .mn-pts .w svg {
   color: var(--color-warning);

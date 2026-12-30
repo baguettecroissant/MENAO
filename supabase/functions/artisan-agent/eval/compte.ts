@@ -688,6 +688,44 @@ const TABLES: Record<string, Row[]> = {
 };
 
 /** Ce que lit l'assistante, sur l'état du moment : un chantier ouvert à l'instant s'y trouve. */
+const review = (n: number, titre: string, signe: number, depenses: number, jours: number) => ({
+  chantier_id: n === 0 ? IDS.bain : id(`f0${n}`),
+  titre,
+  client: null,
+  metier: "plombier",
+  signe_le: at("2026-10-01"),
+  fini_le: n === 0 ? null : at("2026-11-20"),
+  signe_ht_cents: signe,
+  depenses_ht_cents: depenses,
+  depenses: 3,
+  achats_prevus_cents: n === 0 ? 210_000 : null,
+  jours_prevus: n === 0 ? 8 : 3,
+  jours_travailles: jours,
+});
+const REVIEWS = [
+  review(0, "Rénovation de la salle de bains", 720_000, 86_500, 2),
+  review(1, "Salle d'eau du studio", 640_000, 190_000, 8),
+  review(2, "Douche à l'italienne", 580_000, 160_000, 7),
+  review(3, "Dépannage fuite", 42_000, 33_000, 1),
+  review(4, "Remplacement de robinets", 51_000, 38_000, 1),
+  review(5, "Colonne montante", 610_000, 175_000, 8),
+];
+const supply = (fournisseur: string, designation: string, prix_cents: number, le: string) => ({
+  designation,
+  reference: null,
+  unite: "u",
+  quantite_milli: 10_000,
+  prix_cents,
+  fournisseur,
+  le,
+});
+const SUPPLIES = [
+  supply("Cedeo", "Mitigeur lavabo chromé", 8_900, "2026-11-12"),
+  supply("Point P", "Mitigeur lavabo chromé", 7_450, "2026-12-03"),
+  supply("Cedeo", "Siphon laiton", 1_150, "2026-09-02"),
+  supply("Cedeo", "Siphon laiton", 1_380, "2026-12-14"),
+];
+
 function rpcs(
   position: TeamPosition,
   sites: Site[],
@@ -695,6 +733,44 @@ function rpcs(
 ): Record<string, (args: Row) => unknown> {
   const siteOf = (key: unknown) => sites.find((s) => s.id === key);
   const clients = () => sites.map(clientOf);
+  const cash: Row = {
+    inclus: true,
+    solde_cents: 640_000,
+    solde_le: "2027-01-10",
+    recu_cents: 0,
+    paye_cents: 0,
+    charges: [
+      { libelle: "Loyer du local", montant_cents: 75_000, rythme: "mois", le: "2027-02-05" },
+      { libelle: "Salaires", montant_cents: 460_000, rythme: "mois", le: "2027-01-31" },
+    ],
+    a_encaisser: [
+      {
+        chantier_id: IDS.mitigeur,
+        chantier: "Remplacement d'un mitigeur de douche",
+        client: "Claire Besson",
+        tranche: "solde",
+        montant_cents: 58_800,
+        depuis: "2026-12-18",
+        echeance: null,
+      },
+    ],
+    signes: [
+      {
+        chantier_id: IDS.bain,
+        chantier: "Rénovation de la salle de bains",
+        client: "Camille Martin",
+        debut: "2027-01-11",
+        fin: "2027-01-20",
+        demarrage_cents: 0,
+        solde_cents: 316_800,
+        termine: false,
+      },
+    ],
+    fournisseurs: [
+      { id: "x", fournisseur: "Garage", montant_cents: 38_900, echeance: "2027-01-20" },
+    ],
+    devis: [],
+  };
   return {
     my_assistant_context: () => ({
       place: position,
@@ -909,6 +985,38 @@ function rpcs(
           planned_purchases_cents: 210_000,
         },
       ].filter((p) => !p_chantier_id || p.chantier_id === p_chantier_id),
+    // Trésorerie, rentabilité, achats et trous de l'agenda (F-486).
+    my_cash_facts: () => ({ ...cash }),
+    save_my_cash: ({ p_balance_cents, p_costs }) => {
+      cash.solde_cents = p_balance_cents;
+      cash.solde_le = "2027-01-12";
+      cash.recu_cents = 0;
+      cash.paye_cents = 0;
+      if (p_costs) cash.charges = p_costs;
+      return null;
+    },
+    my_review_facts: ({ p_chantier_id }) => ({
+      inclus: true,
+      chantiers: REVIEWS.filter((r) =>
+        p_chantier_id ? r.chantier_id === p_chantier_id : r.fini_le,
+      ),
+      devis: { repondus: 12, signes: 9 },
+    }),
+    my_supplier_lines: () => SUPPLIES,
+    my_fill_facts: () => ({
+      a_planifier: [],
+      devis: [
+        {
+          chantier_id: IDS.cuisine,
+          titre: "Plomberie d'une cuisine",
+          client: "Nathalie Roux",
+          ville: "Antibes",
+          code_postal: "06600",
+          jours: 3,
+          total_ttc_cents: 186_120,
+        },
+      ],
+    }),
     my_ai_agents: () => ({
       formule: "premium",
       agents: { situations: true, secretaire: true, devis_conversation: true },

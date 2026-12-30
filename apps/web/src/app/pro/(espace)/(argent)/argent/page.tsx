@@ -8,6 +8,7 @@ import {
   moneyOverviewKey,
   vatPendingKey,
 } from "@/lib/artisan/money-data";
+import { cashKey, fetchCash } from "@/lib/artisan/cash-data";
 import { einvoiceKey, fetchEInvoiceConnection } from "@/lib/artisan/einvoice-data";
 import { requireTeamPermission } from "@/lib/artisan/space";
 import { Seed } from "@/lib/query/seed";
@@ -29,6 +30,8 @@ export default async function MoneyEnsemblePage() {
       {teamPosition === "patron" && (
         <Seed queryKey={vatPendingKey(artisanId)} seed={fetchVatPending(supabase, artisanId)} />
       )}
+      {/* Trésorerie sur trois mois (F-486, ADR 0647) : idem. */}
+      {teamPosition === "patron" && <Seed queryKey={cashKey} seed={fetchCash(supabase)} />}
       {/* « Recevez vos factures fournisseurs dans MENAO » (lot 120, ADR 0504) : idem. */}
       {teamPosition === "patron" && (
         <Seed queryKey={einvoiceKey(artisanId)} seed={fetchEInvoiceConnection(supabase)} />

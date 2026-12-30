@@ -14,7 +14,7 @@ import {
   type AgentStep,
 } from "@menao/core";
 import { router } from "expo-router";
-import { ChevronLeft, Settings, X } from "lucide-react-native";
+import { ChevronLeft, ListChecks, Settings, X } from "lucide-react-native";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AccessibilityInfo,
@@ -31,11 +31,14 @@ import Animated, { FadeIn, FadeInDown, ReduceMotion } from "react-native-reanima
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { capitalize, FicheButton } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
+import { takeAssistantQuestion } from "@/lib/agent-question";
 import type { Agent } from "@/lib/agent";
 import { agentRoute } from "@/lib/agent-route";
 import { useAssistant } from "@/lib/assistant";
 import { signOut } from "@/lib/auth";
+import { openBoard } from "@/lib/board-route";
 import { goBack } from "@/lib/navigation";
+import { useBoard } from "@/lib/preparations";
 import { KeyboardShift } from "@/ui/keyboard";
 import { theme } from "@/ui/theme";
 import { AssistantFace } from "./agent-bell";
@@ -273,7 +276,14 @@ export function AgentScreen({
 }) {
   const who = useAssistant();
   const [tuning, setTuning] = useState(settings);
+  // Discussion déjà ouverte : un lien vers les réglages les ouvre aussi.
+  const [asked, setAsked] = useState(settings);
+  if (asked !== settings) {
+    setAsked(settings);
+    if (settings) setTuning(true);
+  }
   const [telling, setTelling] = useState(visit);
+  const board = useBoard();
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <View style={styles.header}>
@@ -312,6 +322,14 @@ export function AgentScreen({
                 <Text style={styles.role}>{who.Votre}</Text>
               </View>
             </Pressable>
+            {board ? (
+              <HeaderButton
+                label={t.board.journal(who.name)}
+                onPress={() => openBoard("journal", { chantier: chantierId, replace: true })}
+              >
+                <ListChecks size={21} color={colors["muted-foreground"]} />
+              </HeaderButton>
+            ) : null}
             <HeaderButton label={t.memory.open(who.name)} onPress={() => setTuning(true)}>
               <Settings size={21} color={colors["muted-foreground"]} />
             </HeaderButton>
@@ -380,6 +398,13 @@ function Discussion({
     follow.current = true;
     void agent.ask(text, chantierId, files);
   };
+
+  // Question venue d'un autre écran (F-486) : posée une fois, à l'ouverture.
+  const askNow = useRef(ask);
+  useEffect(() => {
+    const question = example ? null : takeAssistantQuestion();
+    if (question) askNow.current(question);
+  }, [example]);
 
   // VoiceOver : la réponse est lue dès qu'elle est là.
   const answer = !agent.working && last && !opened.known.has(last.id) ? last.content : null;

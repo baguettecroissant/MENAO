@@ -4,11 +4,15 @@ import {
   type DpgfUnit,
   lotTrades,
   markOptions,
+  paidPrices,
+  parseSupplierLines,
   priceOrigin,
+  type PurchaseItem,
   purchaseLine,
   purchaseList,
   type PurchaseList,
   roleFromAppMetadata,
+  type SupplierPrice,
   teamCan,
   tradesOfRows,
 } from "@menao/core";
@@ -22,7 +26,9 @@ import { getTender } from "./tenders";
 type Client = Awaited<ReturnType<typeof createClient>>;
 
 /** Ce que reçoit l'écran « Fournitures à commander » (F-421). */
-export type PurchasesPayload = PurchaseList & {
+export type PurchasesPayload = Omit<PurchaseList, "items"> & {
+  /** `paid` : ce qu'il a déjà payé pour cet article, le moins cher d'abord (F-486). */
+  items: (PurchaseItem & { paid: SupplierPrice[] })[];
   title: string;
   /** Libellés des métiers présents dans la liste. */
   trades: Record<string, string>;
@@ -38,10 +44,13 @@ async function payloadOf(
   /** Lignes que MENAO n'a pas su chiffrer : aucune ressemblance à y chercher. */
   unknown: readonly Counted[] = [],
 ): Promise<PurchasesPayload> {
-  const [works, labels] = await Promise.all([
+  const [works, labels, invoiced] = await Promise.all([
     worksOfLines(supabase, artisanId, lines, { near: true }),
     tradeLabels(supabase),
+    // Le patron seul lit ses factures d'achat ; pour l'équipe, la liste reste entière sans elles.
+    supabase.rpc("my_supplier_lines"),
   ]);
+  const paid = paidPrices(parseSupplierLines(invoiced.data));
   const list = purchaseList([
     ...lines.map((line, at) => purchaseLine(line, works[at] ?? null)),
     ...unknown.map((line) => purchaseLine(line, null)),
@@ -49,6 +58,16 @@ async function payloadOf(
   const used = new Set(list.items.map((item) => item.trade));
   return {
     ...list,
+    items: list.items.map((item) => ({
+      ...item,
+      paid: paid({
+        ...item,
+        cents:
+          item.totalCents === null || item.quantityMilli <= 0
+            ? null
+            : Math.round((item.totalCents * 1000) / item.quantityMilli),
+      }),
+    })),
     title,
     trades: Object.fromEntries(
       labels.filter((l) => used.has(l.code)).map((l) => [l.code, l.label]),

@@ -1,6 +1,6 @@
 "use client";
 
-import { departureSaid, preparationSaid, type Preparation } from "@menao/core";
+import { departureSaid, isWatch, preparationSaid, type Preparation } from "@menao/core";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -15,7 +15,17 @@ import {
   sentPreparation,
 } from "@/lib/artisan/preparations-client";
 import { frenchSpacing } from "@/lib/site/typography";
-import { BoardPanel, Box, Leaving, MessageField, Plan, Reasons, Slots } from "./board-parts";
+import { callAgent } from "./agent";
+import {
+  BoardPanel,
+  Box,
+  Figures,
+  Leaving,
+  MessageField,
+  Plan,
+  Reasons,
+  Slots,
+} from "./board-parts";
 import { useBoardRefresh, useNow } from "./use-board";
 
 const t = fr.pro.agent.board;
@@ -24,12 +34,24 @@ type Gone = { p: Preparation; at: string };
 const quiet = `inline-flex min-h-10 items-center rounded-pill px-3 text-[0.9375rem] max-sm:px-2 max-sm:text-sm font-semibold text-muted-foreground hover:text-foreground ${focusRing}`;
 
 const clientOf = (p: Preparation) => p.view.client ?? fr.pro.followUp.yourClientFallback;
+const WATCHED = {
+  argent: () => "/pro/argent",
+  agenda: () => "/pro/agenda",
+  chantier: (id: string | null) => (id ? `/pro/chantiers/${id}` : null),
+};
+function watched(p: Preparation) {
+  const { ecran } = p.view;
+  const href = ecran ? WATCHED[ecran](p.chantier) : null;
+  return ecran && href ? { href, label: t.screens[ecran] } : null;
+}
 const screenOf = (p: Preparation): { href: string; label: string } | null =>
-  p.demande
-    ? { href: `/pro/demandes/${p.demande}`, label: t.seeRequest }
-    : p.chantier && !p.view.sms && p.geste !== "devis"
-      ? { href: `/pro/messages/${p.chantier}`, label: t.seeTalk }
-      : null;
+  isWatch(p.geste)
+    ? watched(p)
+    : p.demande
+      ? { href: `/pro/demandes/${p.demande}`, label: t.seeRequest }
+      : p.chantier && !p.view.sms && p.geste !== "devis"
+        ? { href: `/pro/messages/${p.chantier}`, label: t.seeTalk }
+        : null;
 
 /** Une chose à la fois : ce qu'elle a préparé, ce qu'elle en dit, et l'accord de l'artisan. */
 function Card({
@@ -41,7 +63,8 @@ function Card({
   p: Preparation;
   /** Ce qui vient d'être accordé, juste avant. */
   sent: ReactNode;
-  onNext: (at: string | null) => void;
+  /** Heure de départ, ou « plus tard ». */
+  onNext: (at: string | null, later?: boolean) => void;
   onClose: () => void;
 }) {
   const refresh = useBoardRefresh();
@@ -53,15 +76,18 @@ function Card({
   const [error, setError] = useState<string | null>(null);
   const who = clientOf(p);
   const screen = screenOf(p);
-  const run = async (act: () => Promise<{ error: string | null; at?: string }>) => {
+  const watch = isWatch(p.geste);
+  const act = watch ? view.gestes?.[0] : undefined;
+  const run = async (act: () => Promise<{ error: string | null; at?: string }>, later = false) => {
     setBusy(true);
     const { error: refused, at } = await act();
     setBusy(false);
     if (refused) return setError(refused);
     void refresh();
-    onNext(at ?? null);
+    onNext(at ?? null, later);
   };
-  const put = (act: Promise<string | null>) => run(async () => ({ error: await act }));
+  const put = (act: Promise<string | null>, later = false) =>
+    run(async () => ({ error: await act }), later);
   const go = () =>
     run(async () => {
       const result = await goPreparation(
@@ -104,6 +130,17 @@ function Card({
             </Box>
           )}
           {view.sms && <p className="mn-gris">{t.smsNote}</p>}
+          {watch && (
+            <>
+              {!!view.chiffres?.length && <Figures list={view.chiffres} />}
+              {!!view.raisons?.length && (
+                <Box>
+                  <Reasons list={view.raisons} next />
+                </Box>
+              )}
+              <p className="mn-gris">{t.watchNote}</p>
+            </>
+          )}
           {p.geste === "devis" && (
             <>
               {!!view.points?.length && (
@@ -122,7 +159,21 @@ function Card({
             {error}
           </p>
         )}
-        {p.geste === "devis" ? (
+        {watch ? (
+          <Button
+            type="button"
+            size="lg"
+            disabled={busy}
+            onClick={() => {
+              if (!act) return void put(dropPreparation(p.id));
+              // Vu : la suite se fait dans la discussion.
+              void dropPreparation(p.id).then(refresh);
+              callAgent(act.demande);
+            }}
+          >
+            {act?.texte ?? t.seen}
+          </Button>
+        ) : p.geste === "devis" ? (
           <Link
             href={`/pro/chantiers/${p.chantier}/devis` as Route}
             onClick={() => {
@@ -157,19 +208,21 @@ function Card({
           <button
             type="button"
             disabled={busy}
-            onClick={() => void put(laterPreparation(p.id))}
+            onClick={() => void put(laterPreparation(p.id), true)}
             className={quiet}
           >
             {t.later}
           </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void put(dropPreparation(p.id))}
-            className={quiet}
-          >
-            {p.geste === "devis" ? t.dropQuote : t.drop}
-          </button>
+          {(!watch || act) && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void put(dropPreparation(p.id))}
+              className={quiet}
+            >
+              {watch ? t.seen : p.geste === "devis" ? t.dropQuote : t.drop}
+            </button>
+          )}
           {screen && (
             <Link href={screen.href as Route} onClick={onClose} className={quiet}>
               {screen.label}
@@ -209,6 +262,7 @@ export function BoardPile({
   );
   const [at, setAt] = useState(0);
   const [gone, setGone] = useState<Gone[]>([]);
+  const [kept, setKept] = useState(false);
   const p = items[at];
   const strip = (g: Gone) => (
     <Leaving
@@ -243,7 +297,8 @@ export function BoardPile({
           key={`${p.id}-${at}`}
           p={p}
           sent={last && strip(last)}
-          onNext={(when) => {
+          onNext={(when, later) => {
+            if (later) setKept(true);
             if (when) setGone((list) => [...list, { p, at: when }]);
             setAt(at + 1);
           }}
@@ -259,9 +314,15 @@ export function BoardPile({
       <div className="mn-corps">
         <div className="mn-carte mn-fin">
           <AssistantFace className="size-24" />
-          <h3>{gone.length > 0 ? t.settled : t.waiting}</h3>
+          <h3>{gone.length > 0 ? t.settled : kept ? t.waiting : t.allSeen}</h3>
           <p className="mn-dit">
-            {gone.length === 0 ? t.waitingText : soon ? t.settledText(delay) : t.settledLater}
+            {gone.length === 0
+              ? kept
+                ? t.waitingText
+                : t.allSeenText
+              : soon
+                ? t.settledText(delay)
+                : t.settledLater}
           </p>
         </div>
         {gone.map(strip)}

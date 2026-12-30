@@ -30,6 +30,20 @@ import {
   agentDay,
   agentInstant,
 } from "../../../packages/core/src/space-agent-values.ts";
+import {
+  cashView,
+  fillView,
+  marginView,
+  monthView,
+  reviewView,
+} from "../../../packages/core/src/assistant-watch.ts";
+import { parseReviewFacts } from "../../../packages/core/src/business-review.ts";
+import { cashForecast, parseCashFacts } from "../../../packages/core/src/cash-forecast.ts";
+import { parseFillCandidates, planningFill } from "../../../packages/core/src/planning-fill.ts";
+import {
+  compareSuppliers,
+  parseSupplierLines,
+} from "../../../packages/core/src/supplier-prices.ts";
 import { spellMenao } from "../../../packages/core/src/menao-name.ts";
 import { agentModel, type AiRun, llmConfig, logAiRuns } from "../_shared/ai.ts";
 import {
@@ -472,6 +486,39 @@ export async function review(admin: SupabaseClient, c: Context, now: Date): Prom
   };
 }
 
+// ---------------------------------------------------------------------------
+// Ce qu'elle surveille (F-486, ADR 0647) : calculé, sans appel au modèle
+// ---------------------------------------------------------------------------
+function watch(c: Context, now: Date): Prepared | null {
+  const today = parisDateTime(now).date;
+  const facts = (c.faits ?? {}) as Row;
+  let view: PreparationView | null = null;
+  if (c.geste === "tresorerie") {
+    const cash = parseCashFacts(facts);
+    view = cash && cashView(cashForecast(cash, today));
+  } else if (c.geste === "trous") {
+    const { items, hours, absences } = readAgenda((facts.agenda ?? {}) as Row, now);
+    view = fillView(
+      planningFill({
+        items,
+        hours,
+        absences,
+        toPlan: parseFillCandidates(facts.a_planifier),
+        quotes: parseFillCandidates(facts.devis),
+        now,
+      }),
+      today,
+    );
+  } else {
+    const reviews = parseReviewFacts(facts);
+    const site = reviews?.chantiers[0];
+    if (c.geste === "conseil") {
+      view = reviews && monthView(reviews, compareSuppliers(parseSupplierLines(c.lignes)));
+    } else if (site) view = c.geste === "marge" ? marginView(site) : reviewView(site);
+  }
+  return view && { view, texte: null, args: {}, autonome: false };
+}
+
 /** `null` : rien d'utile à préparer. */
 export function prepare(admin: SupabaseClient, c: Context, now: Date): Promise<Prepared | null> {
   switch (c.geste) {
@@ -483,6 +530,12 @@ export function prepare(admin: SupabaseClient, c: Context, now: Date): Promise<P
       return reminder(admin, c, now);
     case "devis":
       return review(admin, c, now);
+    case "tresorerie":
+    case "marge":
+    case "bilan":
+    case "conseil":
+    case "trous":
+      return Promise.resolve(watch(c, now));
     default:
       return Promise.resolve(null);
   }

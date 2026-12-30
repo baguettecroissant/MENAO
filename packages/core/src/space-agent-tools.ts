@@ -299,6 +299,41 @@ const TOOLS = [
     "Argent de l'entreprise : ce mois-ci et le mois dernier (devis signés, encaissé, dépenses), ce qui reste à encaisser et depuis quand, dernières factures et dernières dépenses.",
   ),
   tool(
+    "voir_tresorerie",
+    "Trésorerie sur 90 jours : ce qui va rentrer et sortir, le jour où le compte est au plus bas, quoi faire pour l'éviter. « Est-ce que je peux payer mes gars en février ? », « je peux acheter un camion ? ». Le solde et les charges qu'il vient de dire sont gardés.",
+    {
+      solde: number("Solde de son compte aujourd'hui en euros, seulement s'il vient de le dire"),
+      charges: rows(
+        "Charges qu'il vient de dire : loyer, salaires, URSSAF, assurance, crédit, TVA. Le même nom remplace, un montant de 0 retire.",
+        {
+          libelle: str("Son nom court (« Loyer », « Salaires »)"),
+          montant: number("Montant en euros"),
+          rythme: {
+            type: "string",
+            enum: ["mois", "trimestre", "an", "une_fois"],
+            description: "Tous les mois par défaut",
+          },
+          le: date,
+        },
+        ["libelle", "montant"],
+      ),
+    },
+  ),
+  tool(
+    "voir_rentabilite",
+    "Ce que ses chantiers finis ont rapporté sur un an : marge, marge par jour travaillé, métiers et tailles qui rapportent, prix à monter, part de devis signés. Avec un chantier : son bilan, prévu et réel (achats, jours, marge).",
+    { chantier: str("Repère du chantier (C-…), pour son bilan seul") },
+  ),
+  tool(
+    "comparer_achats",
+    "Prix payés chez ses fournisseurs, lus sur ses factures : où un article est le moins cher, ce qui a augmenté, combien il dépense chez chacun. À utiliser avant de lui dire où acheter.",
+    { texte: str("L'article, en un ou deux mots ; vide pour tout voir") },
+  ),
+  tool(
+    "remplir_agenda",
+    "Jours libres des trois prochaines semaines, chantiers signés sans date qui tiennent dedans, au plus près de ses autres chantiers, et devis en attente. « Qu'est-ce que je peux mettre jeudi ? », « remplis mes trous ».",
+  ),
+  tool(
     "voir_appels",
     "Derniers appels que tu as pris au téléphone pour l'entreprise, avec leur résumé. Avec un repère d'appel : le détail et la conversation.",
     { appel: str("Repère de l'appel (S-…), pour en lire un en entier") },
@@ -1018,6 +1053,10 @@ export type AgentToolName =
   | "voir_agenda"
   | "trouver_creneaux"
   | "voir_argent"
+  | "voir_tresorerie"
+  | "voir_rentabilite"
+  | "comparer_achats"
+  | "remplir_agenda"
   | "voir_appels"
   | "voir_avis"
   | "voir_appels_offres"
@@ -1105,6 +1144,10 @@ const PERMISSION: Partial<Record<AgentToolName, TeamPermission>> = {
   regler_secretaire: "secretary",
   appel_traite: "secretary",
   voir_argent: "money",
+  voir_tresorerie: "dossier",
+  voir_rentabilite: "dossier",
+  comparer_achats: "dossier",
+  remplir_agenda: "dossier",
   voir_appels_offres: "money",
   trouver_prix: "money",
   voir_entreprise: "dossier",
@@ -1161,6 +1204,10 @@ const READS: ReadonlySet<AgentToolName> = new Set<AgentToolName>([
   "voir_agenda",
   "trouver_creneaux",
   "voir_argent",
+  "voir_tresorerie",
+  "voir_rentabilite",
+  "comparer_achats",
+  "remplir_agenda",
   "voir_appels",
   "voir_avis",
   "voir_appels_offres",
@@ -1215,6 +1262,8 @@ const ASKED: Record<string, RegExp> = {
   corriger_depense:
     /\b(depens|achat|ticket|facture|montant|tva|corrig|chang|modifi|tromp|erreur|mets|met|c est|c etait|range|chantier)/,
   depense_payee: /\b(paye|payer|paie|regle|regler|vire|virement|cheque|depens|facture)/,
+  tresorerie:
+    /(\d|\b(compte|solde|tresorerie|banque|loyers?|salaires?|urssaf|charges?|assurance|credit|prelev\w*|euros?|mille)\b)/,
   prix_appel_offres: /\b(prix|chiffr|tarif|appel|offre|poste|lot|euros?|bordereau|dpgf|mets|met)/,
   depense:
     /\b(depens|achet|achat|pris|prend|paye|payer|regle|regler|coute|depot|note|noter|ajout|mets|plein|gasoil|essence|ticket|facture|euros?)/,

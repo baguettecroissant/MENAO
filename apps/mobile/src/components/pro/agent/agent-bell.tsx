@@ -16,7 +16,9 @@ import { fr } from "@/i18n/fr";
 import { useAgent, useAgentAvailable, type Agent } from "@/lib/agent";
 import { chantierOnScreen } from "@/lib/agent-route";
 import { useAssistant } from "@/lib/assistant";
+import { openBoard } from "@/lib/board-route";
 import { haptic } from "@/lib/haptics";
+import { useBoard } from "@/lib/preparations";
 import { Tappable, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -51,12 +53,16 @@ export function AssistantFace({ size, working = false }: { size: number; working
   );
 }
 
-/** Ouvre la discussion, le chantier affiché en tête ; `parler` : elle écoute aussitôt (F-485). */
+/**
+ * Ouvre la discussion, le chantier affiché en tête ; `parler` : elle écoute aussitôt (F-485) ;
+ * `journal` : sa journée (F-483).
+ */
 export function useOpenAgent() {
   const pathname = usePathname();
-  return (parler: boolean) => {
+  return (parler: boolean, journal = false) => {
     haptic.tap();
     const chantier = chantierOnScreen(pathname);
+    if (journal) return openBoard("journal", { chantier });
     router.push({
       pathname: AGENT_PATH,
       params: { ...(chantier && { chantier }), ...(parler && { parler: "1" }) },
@@ -74,28 +80,38 @@ function BellButton({ place }: { place: Place }) {
   const { name } = useAssistant();
   const { working, thread } = useAgent();
   const open = useOpenAgent();
+  const board = useBoard();
   const confirms = working ? 0 : agentToConfirm(thread?.messages.at(-1));
+  // Ce qu'elle a préparé ou va envoyer d'abord, sinon la discussion : comme sa carte sur le site.
+  const ready = working ? 0 : (board?.pretes.length ?? 0);
+  const journal = ready > 0 || (!working && !!board?.partent.length);
+  const count = confirms || ready;
   return (
     <Tappable
       role="button"
       aria-label={[
-        working ? `${t.bell(name)} (${t.working(name)})` : t.bell(name),
+        journal
+          ? t.board.journal(name)
+          : working
+            ? `${t.bell(name)} (${t.working(name)})`
+            : t.bell(name),
+        ready > 0 && t.board.readyShort(ready),
         confirms && t.toast.waiting(confirms),
       ]
         .filter(Boolean)
         .join(", ")}
       accessibilityHint={t.bellHint}
-      onPress={() => open(false)}
+      onPress={() => open(false, journal)}
       onLongPress={() => open(true)}
       delayLongPress={LONG_PRESS_MS}
       scaleTo={0.92}
       style={[styles.button, styles[place]]}
     >
       <AssistantFace size={FACE_SIZE[place]} working={working} />
-      {confirms > 0 ? (
+      {count > 0 ? (
         <View style={[styles.count, place === "bar" ? styles.countBar : styles.countRound]}>
           <Text allowFontScaling={false} style={styles.countText}>
-            {confirms}
+            {count}
           </Text>
         </View>
       ) : null}

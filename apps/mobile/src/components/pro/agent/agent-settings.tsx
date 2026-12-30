@@ -25,6 +25,7 @@ import { haptic } from "@/lib/haptics";
 import { useTeamPosition } from "@/lib/team";
 import { theme } from "@/ui/theme";
 import { AssistantFace } from "./agent-bell";
+import { TrustSettings } from "./trust-settings";
 
 const t = fr.proAgent.memory;
 const { colors, font, spacing } = theme;
@@ -250,6 +251,7 @@ export function AgentSettings({ agent, onCleared }: { agent: Agent; onCleared: (
           {error}
         </Text>
       ) : null}
+      <TrustSettings agent={agent} />
       {reglages ? (
         <Section title={t.moments(il)}>
           <View style={styles.list}>

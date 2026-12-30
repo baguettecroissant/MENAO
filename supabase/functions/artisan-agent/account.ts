@@ -9,6 +9,30 @@ import {
   minutesToTime,
   parisDateTime,
 } from "../../../packages/core/src/agenda.ts";
+import { parseReviewFacts } from "../../../packages/core/src/business-review.ts";
+import {
+  type CashFacts,
+  cashForecast,
+  cashInputError,
+  cashNowCents,
+  parseCashFacts,
+} from "../../../packages/core/src/cash-forecast.ts";
+import {
+  FILL_DAYS,
+  parseFillCandidates,
+  planningFill,
+} from "../../../packages/core/src/planning-fill.ts";
+import {
+  agentCashCosts,
+  agentCashText,
+  agentFillText,
+  agentReviewText,
+  agentSuppliersText,
+} from "../../../packages/core/src/space-agent-business.ts";
+import {
+  compareSuppliers,
+  parseSupplierLines,
+} from "../../../packages/core/src/supplier-prices.ts";
 import { env } from "../_shared/env.ts";
 import {
   type ArtisanNote,
@@ -486,6 +510,11 @@ export async function loadAccount(input: {
     const id = refs.id("chantier", String(call.input.chantier));
     return id ? (book.chantiers.get(id) ?? null) : null;
   };
+  const ownerOnly: AgentRead = {
+    result: "Réservé au patron, ou pas encore disponible sur ce compte.",
+    step: null,
+    failed: true,
+  };
   const unknown = (what: string): AgentRead => ({
     result: `${what} : repère inconnu. Reprends celui de la situation, ou cherche d'abord.`,
     step: null,
@@ -960,6 +989,100 @@ export async function loadAccount(input: {
           ]
             .filter(Boolean)
             .join("\n"),
+          step: null,
+        };
+      }
+
+      case "voir_tresorerie": {
+        const load = async () => parseCashFacts((await asUser.rpc("my_cash_facts")).data);
+        let facts: CashFacts | null = await load();
+        if (!facts) return ownerOnly;
+        const { solde, charges } = call.input;
+        const given = Array.isArray(charges) && charges.length > 0;
+        const balance = n(solde) === null ? null : Math.round((n(solde) ?? 0) * 100);
+        let noted = "";
+        if (facts.included && (balance !== null || given)) {
+          const next = agentCashCosts(facts.costs, charges);
+          if ("error" in next) return { result: next.error, step: null, failed: true };
+          // Sans nouveau solde : ce qui doit être sur le compte aujourd'hui, charges tombées comprises.
+          const kept = balance ?? cashNowCents(facts, from);
+          if (kept === null) {
+            return {
+              result:
+                "Charges comprises, mais il manque le solde : demande-lui combien il a sur son compte aujourd'hui, puis redonne le solde et les charges ensemble.",
+              step: null,
+              failed: true,
+            };
+          }
+          const wrong = cashInputError(kept, next.costs);
+          if (wrong) {
+            return {
+              result: `${wrong} : valeur impossible, redemande-la`,
+              step: null,
+              failed: true,
+            };
+          }
+          const { error } = await asUser.rpc("save_my_cash", {
+            p_balance_cents: kept,
+            p_costs: next.costs.map((c) => ({
+              libelle: c.label,
+              montant_cents: c.cents,
+              rythme: c.rhythm,
+              le: c.on,
+            })),
+          });
+          if (error) return { result: "solde et charges pas gardés", step: null, failed: true };
+          noted = "Ce qu'il vient de dire est gardé.\n";
+          facts = (await load()) ?? facts;
+        }
+        return {
+          result: noted + agentCashText(facts, cashForecast(facts, from)),
+          step: null,
+        };
+      }
+
+      case "voir_rentabilite": {
+        const c = call.input.chantier ? chantierOf(call) : null;
+        if (call.input.chantier && !c) return unknown("chantier");
+        const { data } = await asUser.rpc("my_review_facts", c ? { p_chantier_id: c.id } : {});
+        const facts = parseReviewFacts(data);
+        if (!facts) return ownerOnly;
+        return {
+          result: agentReviewText(facts, (id) => refs.ref("chantier", id), c !== null),
+          step: null,
+        };
+      }
+
+      case "comparer_achats": {
+        const { data } = await asUser.rpc("my_supplier_lines");
+        if (!data) return ownerOnly;
+        return {
+          result: agentSuppliersText(
+            compareSuppliers(parseSupplierLines(data)),
+            s(call.input.texte),
+          ),
+          step: null,
+        };
+      }
+
+      case "remplir_agenda": {
+        const [{ data }, agenda] = await Promise.all([
+          asUser.rpc("my_fill_facts"),
+          agendaOf(from, addDays(from, FILL_DAYS + 7)),
+        ]);
+        if (!data) return ownerOnly;
+        if (!agenda) return { result: "agenda illisible pour le moment", step: null, failed: true };
+        const facts = data as Row;
+        return {
+          result: agentFillText(
+            planningFill({
+              ...agenda,
+              toPlan: parseFillCandidates(facts.a_planifier),
+              quotes: parseFillCandidates(facts.devis),
+              now,
+            }),
+            (id) => refs.ref("chantier", id),
+          ),
           step: null,
         };
       }
