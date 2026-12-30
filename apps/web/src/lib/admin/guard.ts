@@ -26,8 +26,10 @@ import { adminDemoActive } from "./demo";
 const readRights = cache(async (role: MenaoRole): Promise<TeamRights> => {
   if (role === "admin") return ALL_TEAM_RIGHTS;
   const supabase = await createClient();
-  const { data } = await supabase.from("team_rights").select("key, level").eq("role", role);
-  return teamRightsFrom(role, data ?? []);
+  const { data, error } = await supabase.from("team_rights").select("key, level").eq("role", role);
+  // Base indisponible : une erreur à réessayer, pas un membre sans droits renvoyé à l'accueil.
+  if (error) throw new Error("Droits de l'équipe illisibles", { cause: error });
+  return teamRightsFrom(role, data);
 });
 
 export async function teamAccess(role: MenaoRole): Promise<TeamAccess> {

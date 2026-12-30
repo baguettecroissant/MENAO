@@ -60,7 +60,7 @@ test("renouvellement d'une assurance qui expire, validé par un admin", async ({
 
   // Artisans › Documents (F-479, ADR 0640) : renouvellements, puis les échéances.
   await page
-    .getByRole("navigation", { name: "Navigation du back-office" })
+    .getByRole("navigation", { name: "Rubriques de l'administration" })
     .getByRole("link", { name: "Artisans" })
     .click();
   await page

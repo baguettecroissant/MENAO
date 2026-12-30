@@ -64,7 +64,7 @@ test("parrainage : lien d'un artisan validé, code appliqué à l'inscription, s
   await expect(admin).toHaveURL(/\/admin$/);
 
   await admin
-    .getByRole("navigation", { name: "Navigation du back-office" })
+    .getByRole("navigation", { name: "Rubriques de l'administration" })
     .getByRole("link", { name: "Commerciaux" })
     .click();
   // Rubrique « Commerciaux » (F-479, ADR 0640) : onglet « Parrainages ».

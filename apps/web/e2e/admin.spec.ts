@@ -58,7 +58,7 @@ test("admin : double authentification obligatoire puis validation d'un dossier",
 
   // Argent (ADR 0051), en lecture seule : abonnements des artisans (essais du seed), paiements des
   // chantiers et notifications Stripe et DocuSeal.
-  const menu = page.getByRole("navigation", { name: "Navigation du back-office" });
+  const menu = page.getByRole("navigation", { name: "Rubriques de l'administration" });
   await menu.getByRole("link", { name: "Argent" }).click();
   await expect(page).toHaveURL(/\/admin\/abonnements$/);
   await expect(page.getByRole("heading", { name: "Argent", level: 1 })).toBeVisible();
@@ -313,7 +313,7 @@ test("le support : sa boîte de réception, et les fiches en lecture seule (ADR 
   await page.getByRole("button", { name: "Vérifier" }).click();
   await expect(page).toHaveURL(/\/admin$/);
   // Quatre rubriques (F-479, ADR 0640) : accueil, à traiter, artisans, clients.
-  const nav = page.getByRole("navigation", { name: "Navigation du back-office" });
+  const nav = page.getByRole("navigation", { name: "Rubriques de l'administration" });
   await expect(nav.getByRole("link")).toHaveCount(4);
   await expect(nav.getByRole("link", { name: "Clients" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Argent" })).toHaveCount(0);
@@ -359,7 +359,7 @@ test("la vérification : dossiers artisans et conformité, rien d'autre (ADR 028
   await page.getByLabel("Code à 6 chiffres").fill(totp(secret));
   await page.getByRole("button", { name: "Vérifier" }).click();
   await expect(page).toHaveURL(/\/admin$/);
-  const nav = page.getByRole("navigation", { name: "Navigation du back-office" });
+  const nav = page.getByRole("navigation", { name: "Rubriques de l'administration" });
   await expect(nav.getByRole("link")).toHaveCount(3);
   await expect(nav.getByRole("link", { name: "Artisans" })).toBeVisible();
   // La recherche du haut ne rend que des artisans (« Dossier » est aussi le nom d'une personne).

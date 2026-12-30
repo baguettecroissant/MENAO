@@ -1008,7 +1008,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   await expect(admin).toHaveURL(/\/admin$/);
 
   await admin
-    .getByRole("navigation", { name: "Navigation du back-office" })
+    .getByRole("navigation", { name: "Rubriques de l'administration" })
     .getByRole("link", { name: "Clients" })
     .click();
   await expect(admin).toHaveURL(/\/admin\/demandes$/);

@@ -33,7 +33,7 @@ test("lancement : vue d'équipe, import du plan, tableau d'un membre, chiffres e
   await expect(page).toHaveURL(/\/admin$/);
 
   await page
-    .getByRole("navigation", { name: "Navigation du back-office" })
+    .getByRole("navigation", { name: "Rubriques de l'administration" })
     .getByRole("link", { name: "Croissance" })
     .click();
   await page

@@ -24,7 +24,7 @@ test("partenaires : création, liens sans traceur, demande attribuée, réglages
   await expect(admin).toHaveURL(/\/admin$/);
 
   await admin
-    .getByRole("navigation", { name: "Navigation du back-office" })
+    .getByRole("navigation", { name: "Rubriques de l'administration" })
     .getByRole("link", { name: "Commerciaux" })
     .click();
   // Rubrique « Commerciaux » (F-479, ADR 0640) : onglet « Partenaires ».
