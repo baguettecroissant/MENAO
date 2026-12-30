@@ -101,8 +101,9 @@ select results_eq(
 select is_empty($$ select * from pg_temp.notifs('ae000000-0000-4000-8000-000000000005') $$,
   'renouvellement déjà déposé : pas de relance');
 select is((select count(*)::int from public.notifications where type = 'document_a_renouveler_equipe'),
-  (select count(*)::int from public.profiles where role = 'admin'),
-  'équipe : une relance par admin, pour l''assurance seulement');
+  (select count(*)::int from public.profiles
+    where role = any (app.team_roles()) and app.role_level(role, 'dossiers') > 0),
+  'équipe : une relance par personne qui suit les dossiers, pour l''assurance seulement');
 select is((select data from public.notifications
   where type = 'document_a_renouveler_equipe' and user_id = 'ae000000-0000-4000-8000-000000000009'),
   jsonb_build_object('document', 'decennale', 'date_fin', current_date + 20, 'jours', 20, 'entreprise', 'NOTIF EXEMPLE'),

@@ -84,7 +84,7 @@ select throws_ok($$ select public.admin_suspend_account('d2900000-0000-4000-8000
 select throws_ok('select * from public.admin_subscription_counts()', '42501', null, 'relation clients : pas les abonnements');
 select throws_ok('select * from public.admin_commercials()', '42501', null, 'relation clients : pas les commerciaux');
 select is_empty('select 1 from public.artisan_bank_details', 'relation clients : aucune coordonnée bancaire');
-select is_empty('select 1 from public.payments', 'relation clients : aucun paiement');
+select is_empty('select 1 from public.menao_invoices_out', 'relation clients : aucune facture de MENAO');
 select throws_ok($$ select public.admin_set_team_right('support', 'argent', 2) $$, '42501', null, 'nul ne se donne un droit');
 select throws_ok($$ update public.team_rights set level = 2 where key = 'argent' $$, '42501', null, 'ni en écrivant dans la table');
 

@@ -37,8 +37,9 @@ select is(
 select is(
   (select count(*)::int from public.notifications
    where type = 'document_a_renouveler_equipe' and data ->> 'entreprise' = 'RELANCE EXEMPLE'),
-  3 * (select count(*)::int from public.profiles where role = 'admin'),
-  'équipe : une copie par admin à chaque seuil');
+  3 * (select count(*)::int from public.profiles
+    where role = any (app.team_roles()) and app.role_level(role, 'dossiers') > 0),
+  'équipe : une copie par personne qui suit les dossiers, à chaque seuil');
 
 select * from finish();
 rollback;

@@ -10389,6 +10389,7 @@ export type Database = {
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           key: string;
           level: number;
@@ -10412,6 +10413,7 @@ export type Database = {
           ref_id: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           kind: string;

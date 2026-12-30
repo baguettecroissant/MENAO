@@ -394,7 +394,9 @@ begin
       ('admin', 'app.can_act(''dossiers'')', 'artisan_documents'),
       ('verifier', 'app.can_act(''dossiers'')', 'artisan_documents'),
       ('staff', 'app.can_act(''banque'')', 'artisan_bank_details'),
-      ('staff', 'app.can_view(''argent'')', 'payments invoice_payments menao_einvoice_account menao_invoices_in
+      -- Un litige se règle en sachant ce qui a été payé : la relation clients garde cette lecture.
+      ('staff', 'app.can_view(''argent'', ''litiges'')', 'payments invoice_payments'),
+      ('staff', 'app.can_view(''argent'')', 'menao_einvoice_account menao_invoices_in
         menao_invoices_out'),
       ('staff', 'app.can_view(''argent'', ''reglages'')', 'einvoice_connections einvoice_emissions einvoice_reports'),
       ('staff', 'app.can_view(''artisans'')', 'help_requests help_settings secretary_line_checks secretary_transfers
