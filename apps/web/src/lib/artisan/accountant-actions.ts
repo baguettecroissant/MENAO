@@ -84,7 +84,10 @@ export async function sendAccountantExportNow(confirm = false): Promise<Accounta
   const status = payload?.status;
   return {
     status:
-      status === "no_settings" || status === "rate_limited" || status === "echec"
+      status === "no_settings" ||
+      status === "rate_limited" ||
+      status === "echec" ||
+      status === "demo"
         ? status
         : "unavailable",
   };

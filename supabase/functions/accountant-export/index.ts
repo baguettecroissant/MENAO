@@ -25,7 +25,7 @@ import {
 import type { InvoiceDocument } from "../../../packages/documents/src/invoice-data.ts";
 import { isDeliverableAddress } from "../../../packages/emails/src/address.ts";
 import { renderAccountantExport } from "../../../packages/emails/src/render.tsx";
-import { adminClient, json } from "../_shared/artisan.ts";
+import { adminClient, json, isSalesDemo } from "../_shared/artisan.ts";
 import { withCors } from "../_shared/cors.ts";
 import { env } from "../_shared/env.ts";
 import { invoicePdfBytes } from "../_shared/invoice-pdf.ts";
@@ -234,6 +234,9 @@ async function runExport(
       ? await admin.auth.admin.getUserById(artisan.user_id)
       : { data: null };
 
+    // Démonstration (ADR 0639) : jamais d'e-mail, même vers une adresse saisie en rendez-vous.
+    if (isSalesDemo(owner?.user)) throw new Error("compte de démonstration");
+
     invoices = job.includeInvoices ? await loadInvoices(admin, job) : null;
     amendments = job.includeInvoices ? await loadAmendments(admin, job) : null;
     expenses = job.includeExpenses ? await loadExpenses(admin, job) : null;
@@ -387,6 +390,7 @@ Deno.serve(
     const { data: userData } = token ? await admin.auth.getUser(token) : { data: null };
     const user = userData?.user;
     if (!user) return json({ status: "forbidden" }, 401);
+    if (isSalesDemo(user)) return json({ status: "demo" }, 403);
     const { data: artisan } = await admin
       .from("artisans")
       .select("id, status")

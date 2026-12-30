@@ -17,7 +17,7 @@ import {
   superPdpAuthorizeUrl,
   type EInvoiceConnectionStatus,
 } from "../../../packages/core/src/einvoice-connection.ts";
-import { adminClient, json } from "../_shared/artisan.ts";
+import { adminClient, json, isSalesDemo } from "../_shared/artisan.ts";
 import { withCors } from "../_shared/cors.ts";
 import { env } from "../_shared/env.ts";
 import {
@@ -55,6 +55,8 @@ Deno.serve(
     const { data: auth } = await admin.auth.getUser(token);
     const user = auth?.user;
     if (!user) return json({ status: "forbidden" }, 403);
+    // Démonstration (ADR 0639) : aucune entreprise déclarée à la plateforme de facturation.
+    if (isSalesDemo(user)) return json({ status: "closed" }, 403);
     // Le patron seul : jamais un membre de l'équipe.
     const { data: artisan } = await admin
       .from("artisans")

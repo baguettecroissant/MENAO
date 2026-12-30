@@ -9,7 +9,7 @@
 // (`voice_secretary_line_check`). Sans clé Vapi ni numéro : « indisponible », sans planter.
 // Aucune donnée personnelle dans les journaux.
 import { secretaryCheckCallBody } from "../../../packages/core/src/secretary-forwarding.ts";
-import { adminClient, json, teamArtisanId } from "../_shared/artisan.ts";
+import { adminClient, json, teamArtisanId, isSalesDemo } from "../_shared/artisan.ts";
 import { withCors } from "../_shared/cors.ts";
 import { env } from "../_shared/env.ts";
 
@@ -23,6 +23,8 @@ Deno.serve(
     const { data: userData } = token ? await admin.auth.getUser(token) : { data: null };
     const user = userData?.user;
     if (!user) return json({ status: "forbidden" }, 401);
+    // Démonstration (ADR 0639) : aucun vrai appel.
+    if (isSalesDemo(user)) return json({ status: "indisponible" }, 503);
     // Patron ou chef d'équipe (ADR 0241), comme les réglages de la secrétaire.
     const artisanId = await teamArtisanId(admin, user.id, { managers: true });
     if (!artisanId) return json({ status: "forbidden" }, 403);
