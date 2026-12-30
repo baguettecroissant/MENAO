@@ -26,6 +26,7 @@ import { env } from "../_shared/env.ts";
 import { loadAccount } from "./account.ts";
 import { type AgentOutcome, type AgentUsage, askAgent } from "./agent.ts";
 import { noteDesk } from "./note.ts";
+import { SPOKEN } from "./rules.ts";
 import { emptyTrash, filesDesk, keepFiles, recentFiles, takeFiles } from "./files.ts";
 import { learnFrom } from "./memory.ts";
 import {
@@ -38,8 +39,9 @@ import {
   threadLimit,
 } from "./session.ts";
 
-/** Plafonds de dépense : par personne et par heure, et tous comptes confondus. */
-const MAX_PER_HOUR_USER = 60;
+/** Plafonds de dépense : par personne et par heure (une conversation parlée va vite), et tous
+ *  comptes confondus. */
+const MAX_PER_HOUR_USER = 120;
 const MAX_PER_HOUR = 1500;
 /** Demandes avec photos, vidéos ou documents, par personne : elles coûtent davantage. */
 const MAX_WITH_FILES_PER_HOUR = 25;
@@ -102,10 +104,22 @@ async function handOver(token: string, body: Record<string, unknown>): Promise<b
 
 Deno.serve(
   withCors(async (req) => {
+    // Réveil, avant la première phrase (F-485) : rien n'est lu.
+    if (req.method === "GET") return new Response(null, { status: 204 });
     if (req.method !== "POST") return new Response(null, { status: 405 });
     const admin = adminClient();
     const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
-    const { data: userData } = token ? await admin.auth.getUser(token) : { data: null };
+    const asUser = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false },
+    });
+    // Lues ensemble : à la voix, chaque aller-retour s'entend.
+    const [userData, team] = token
+      ? await Promise.all([
+          admin.auth.getUser(token).then((r) => r.data),
+          asUser.rpc("my_team_context").then((r) => r.data),
+        ])
+      : [null, null];
     const user = userData?.user;
     if (!user || user.is_anonymous) return json({ status: "forbidden" }, 401);
 
@@ -118,6 +132,8 @@ Deno.serve(
       passage?: unknown;
       inApp?: unknown;
       joins?: unknown;
+      /** Il lui parle et l'écoute (F-485). */
+      voix?: unknown;
     } | null;
     const next =
       typeof body?.suite === "string" && UUID.test(body.suite)
@@ -136,11 +152,7 @@ Deno.serve(
     }
     const llm = llmConfig();
     if (!llm) return json({ status: "unavailable" }, 503);
-    const asUser = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), {
-      global: { headers: { Authorization: `Bearer ${token}` } },
-      auth: { persistSession: false },
-    });
-    const place = parseTeamContext((await asUser.rpc("my_team_context")).data);
+    const place = parseTeamContext(team);
     if (!place?.artisanId) return json({ status: "forbidden" }, 403);
     // Plafond de la personne d'abord : un compte qui insiste n'entame pas celui de tous.
     for (const [key, max] of [
@@ -325,9 +337,14 @@ Deno.serve(
           who: assistantOf(place.assistant),
           account,
           history,
-          context: site
-            ? `L'artisan a sous les yeux le chantier [${account.refs.ref("chantier", site.id)}] ${site.title}${site.client ? ` (${site.client})` : ""}.`
-            : "",
+          context: [
+            site
+              ? `L'artisan a sous les yeux le chantier [${account.refs.ref("chantier", site.id)}] ${site.title}${site.client ? ` (${site.client})` : ""}.`
+              : "",
+            body?.voix === true ? SPOKEN : "",
+          ]
+            .filter(Boolean)
+            .join("\n"),
           question,
           files: shown,
           desk: pieces,
@@ -360,6 +377,7 @@ Deno.serve(
           act: desk.act,
           settle: desk.settle,
           onStep: (step) => send({ type: "etape", ...step }),
+          spoken: body?.voix === true,
         });
       } catch (error) {
         console.error(

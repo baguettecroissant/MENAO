@@ -1187,7 +1187,7 @@ const YES = `oui|ouais|vas y|allez y|go|(?:envoie|envoyez|confirme|confirmez|val
 const FINE = "ok|okay|d accord|c est bon|c est parfait";
 /** Ce qui accompagne un accord sans rien y ajouter. */
 const POLITE =
-  "parfait|nickel|top|super|tres bien|bien sur|allez|merci|manon|stp|svp|s il te plait|s il vous plait|les deux|tout";
+  "(?:inscri[st]|inscrivez|note|notez|ajoute|ajoutez|bloque|bloquez|fixe|fixez|mets|mettez|previens|prevenez|relance|relancez|enregistre|enregistrez|lance|lancez) (?:le|la|les|ca)|parfait|nickel|top|super|tres bien|bien sur|allez|merci|manon|stp|svp|s il te plait|s il vous plait|les deux|tout";
 const PHRASES = new RegExp(`^(?:(?:${YES}|${FINE}|${POLITE})(?: |$))+$`);
 const STRONG = new RegExp(`(?:^| )(?:${YES})(?: |$)`);
 const WEAK = new RegExp(`(?:^| )(?:${FINE})(?: |$)`);
@@ -1202,6 +1202,11 @@ export function agentConfirms(question: string): boolean {
   if (said.length > 60 || !PHRASES.test(said)) return false;
   return STRONG.test(said) || (WEAK.test(said) && !/(?:^| )merci(?: |$)/.test(said));
 }
+
+/** Un devis ou une facture se réfléchit autant à la voix qu'à l'écrit ; le reste doit aller vite. */
+const THINKS = /(?<!\p{L})(?:devis|factur|avenant|chiffr|estim)/iu;
+export const spokenEffort = (question: string): "low" | "medium" =>
+  THINKS.test(question) ? "medium" : "low";
 
 /** Mots de l'artisan qui demandent bien ce geste. */
 const ASKED: Record<string, RegExp> = {

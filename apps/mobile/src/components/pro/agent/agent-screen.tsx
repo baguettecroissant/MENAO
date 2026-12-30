@@ -18,6 +18,7 @@ import { ChevronLeft, Settings, X } from "lucide-react-native";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AccessibilityInfo,
+  Keyboard,
   Linking,
   Pressable,
   ScrollView,
@@ -45,6 +46,8 @@ import { SentFiles } from "./agent-files";
 import { AgentLinkButton, MAPS } from "./agent-link";
 import { MissionSteps, Sources } from "./agent-mission";
 import { AgentSettings } from "./agent-settings";
+import { TalkDock } from "./talk-dock";
+import { VisitStory } from "./visit-story";
 
 const t = fr.proAgent;
 /** Mois épuisé, session fermée : redemander ne change rien. */
@@ -253,18 +256,24 @@ export function AgentScreen({
   agent,
   chantierId,
   speak,
+  talk,
+  visit,
   example,
   settings,
 }: {
   agent: Agent;
   chantierId: string | undefined;
   speak: boolean;
+  /** Ouvert pour se parler, ou pour raconter une visite (F-485). */
+  talk: boolean;
+  visit: boolean;
   example: boolean;
   /** Ouvert sur ses réglages. */
   settings: boolean;
 }) {
   const who = useAssistant();
   const [tuning, setTuning] = useState(settings);
+  const [telling, setTelling] = useState(visit);
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <View style={styles.header}>
@@ -275,6 +284,15 @@ export function AgentScreen({
             </HeaderButton>
             <Text role="heading" numberOfLines={1} style={[styles.name, styles.fill]}>
               {t.memory.open(who.name)}
+            </Text>
+          </>
+        ) : telling ? (
+          <>
+            <HeaderButton label={t.memory.back} onPress={() => setTelling(false)}>
+              <ChevronLeft size={25} strokeWidth={2.2} color={colors.foreground} />
+            </HeaderButton>
+            <Text role="heading" numberOfLines={1} style={[styles.name, styles.fill]}>
+              {t.visit.action}
             </Text>
           </>
         ) : (
@@ -307,8 +325,22 @@ export function AgentScreen({
       <KeyboardShift style={styles.page}>
         {tuning ? (
           <AgentSettings agent={agent} onCleared={() => setTuning(false)} />
+        ) : telling && agent.thread ? (
+          <VisitStory
+            source={agent.source}
+            onGive={(request) => {
+              setTelling(false);
+              void agent.ask(request);
+            }}
+          />
         ) : agent.thread ? (
-          <Discussion agent={agent} chantierId={chantierId} speak={speak} example={example} />
+          <Discussion
+            agent={agent}
+            chantierId={chantierId}
+            speak={speak}
+            talk={talk}
+            example={example}
+          />
         ) : null}
       </KeyboardShift>
     </SafeAreaView>
@@ -319,13 +351,16 @@ function Discussion({
   agent,
   chantierId,
   speak,
+  talk,
   example,
 }: {
   agent: Agent;
   chantierId: string | undefined;
   speak: boolean;
+  talk: boolean;
   example: boolean;
 }) {
+  const [talking, setTalking] = useState(talk);
   const { name } = useAssistant();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -349,8 +384,9 @@ function Discussion({
   // VoiceOver : la réponse est lue dès qu'elle est là.
   const answer = !agent.working && last && !opened.known.has(last.id) ? last.content : null;
   useEffect(() => {
-    if (answer) AccessibilityInfo.announceForAccessibility(answer);
-  }, [answer]);
+    // Conversation parlée : sa voix suffit.
+    if (answer && !talking) AccessibilityInfo.announceForAccessibility(answer);
+  }, [answer, talking]);
 
   const { failure } = agent;
   return (
@@ -406,8 +442,27 @@ function Discussion({
         <Text style={[styles.note, { paddingBottom: insets.bottom + spacing(3) }]}>
           {t.example}
         </Text>
+      ) : talking ? (
+        <TalkDock
+          agent={agent}
+          ask={(text) => {
+            follow.current = true;
+            return agent.ask(text, chantierId, undefined, true);
+          }}
+          stepText={stepText}
+          onWrite={() => setTalking(false)}
+          onEnd={goBack}
+        />
       ) : (
-        <AgentComposer agent={agent} onAsk={ask} speak={speak} />
+        <AgentComposer
+          agent={agent}
+          onAsk={ask}
+          speak={speak}
+          onTalk={() => {
+            Keyboard.dismiss();
+            setTalking(true);
+          }}
+        />
       )}
     </>
   );

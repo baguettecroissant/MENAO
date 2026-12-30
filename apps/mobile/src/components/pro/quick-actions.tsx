@@ -1,6 +1,7 @@
 import { agentToConfirm, teamCan, type TeamPermission } from "@menao/core";
 import { router, type Href } from "expo-router";
 import {
+  AudioLines,
   CalendarX2,
   Camera,
   ChevronRight,
@@ -37,6 +38,8 @@ type Action = {
   team?: TeamPermission;
   /** Ouverte aussi dans les exemples (ADR 0184). */
   example?: boolean;
+  /** Seulement quand l'assistante est en service. */
+  assistant?: boolean;
 };
 
 const ACTIONS: Action[] = [
@@ -48,6 +51,15 @@ const ACTIONS: Action[] = [
     href: { pathname: "/pro-choisir", params: { action: "devis" } },
     team: "money",
     example: true,
+  },
+  {
+    key: "visite",
+    icon: Mic,
+    title: fr.proAgent.visit.action,
+    detail: fr.proAgent.visit.actionDetail,
+    href: { pathname: "/pro-assistante", params: { visite: "1" } },
+    team: "money",
+    assistant: true,
   },
   {
     key: "depense",
@@ -102,7 +114,10 @@ export function QuickActions({ open, onClose }: { open: boolean; onClose: () => 
     : confirms > 0
       ? fr.proAgent.toast.waiting(confirms)
       : null;
-  const actions = ACTIONS.filter(({ team }) => !team || !position || teamCan(position, team));
+  const actions = ACTIONS.filter(
+    ({ team, assistant }) =>
+      (!assistant || !!thread) && (!team || !position || teamCan(position, team)),
+  );
   return (
     <BottomSheet visible={open} onClose={onClose} title={t.title} closeLabel={t.close} large>
       <ScrollView
@@ -131,7 +146,7 @@ export function QuickActions({ open, onClose }: { open: boolean; onClose: () => 
               <ChevronRight size={20} color={colors["subtle-foreground"]} />
             ) : (
               <View style={styles.mic}>
-                <Mic size={24} color="#ffffff" />
+                <AudioLines size={24} color="#ffffff" />
               </View>
             )}
           </Tappable>

@@ -18,6 +18,16 @@ import { settingsHref } from "./settings-paths";
 type BrowserClient = ReturnType<typeof createClient>;
 
 /**
+ * Réveille l'assistante quand le micro s'ouvre (F-485) : endormie, elle ferait attendre la première
+ * réponse. Rien n'est demandé, rien n'est lu.
+ */
+export function wakeAgent(supabase: BrowserClient): void {
+  for (const name of ["transcribe", "artisan-agent"]) {
+    void supabase.functions.invoke(name, { method: "GET" });
+  }
+}
+
+/**
  * L'assistante personnelle vue du navigateur (F-422, ADR 0590) : fil, question au fil de l'eau,
  * gestes confirmés, annulés ou écartés. La base vérifie les droits à chaque geste.
  */

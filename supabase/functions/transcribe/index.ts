@@ -15,11 +15,16 @@ const MAX_PER_HOUR_IP = 60;
 // Conseillers (F-468) : ils s'entraînent à voix haute, souvent à plusieurs sur le même réseau.
 const MAX_PER_HOUR_COMMERCIAL = 150;
 const MAX_PER_HOUR_COMMERCIAL_IP = 900;
+// Artisans (F-485) : ils parlent avec leur assistante, une phrase à la fois.
+const MAX_PER_HOUR_ARTISAN = 240;
+const MAX_PER_HOUR_ARTISAN_IP = 900;
 // 2 minutes de WAV 16 kHz 16 bits ≈ 3,8 Mo, soit ≈ 5,1 Mo en base64 ; marge pour 48 kHz refusée.
 const MAX_BASE64_LENGTH = 6_000_000;
 
 Deno.serve(
   withCors(async (req) => {
+    // Réveil, avant la première phrase (F-485) : rien n'est lu.
+    if (req.method === "GET") return new Response(null, { status: 204 });
     if (req.method !== "POST") return new Response(null, { status: 405 });
 
     const admin = adminClient();
@@ -61,16 +66,12 @@ Deno.serve(
       .eq("user_id", user.id)
       .eq("status", "actif")
       .maybeSingle();
-    if (
-      !(await withinHourlyLimits(
-        admin,
-        "transcribe",
-        user.id,
-        req,
-        commercial ? MAX_PER_HOUR_COMMERCIAL : MAX_PER_HOUR_USER,
-        commercial ? MAX_PER_HOUR_COMMERCIAL_IP : MAX_PER_HOUR_IP,
-      ))
-    ) {
+    const [perUser, perIp] = commercial
+      ? [MAX_PER_HOUR_COMMERCIAL, MAX_PER_HOUR_COMMERCIAL_IP]
+      : user.app_metadata?.role === "artisan"
+        ? [MAX_PER_HOUR_ARTISAN, MAX_PER_HOUR_ARTISAN_IP]
+        : [MAX_PER_HOUR_USER, MAX_PER_HOUR_IP];
+    if (!(await withinHourlyLimits(admin, "transcribe", user.id, req, perUser, perIp))) {
       return json({ status: "rate_limited" }, 429);
     }
 

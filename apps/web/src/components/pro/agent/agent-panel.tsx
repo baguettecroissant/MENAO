@@ -18,7 +18,7 @@ import {
   type AgentMessage,
   type AgentStep,
 } from "@menao/core";
-import { ArrowLeft, ArrowUp, ListChecks, Plus, Settings, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, AudioLines, ListChecks, Mic, Plus, Settings, X } from "lucide-react";
 import {
   Fragment,
   useEffect,
@@ -37,6 +37,7 @@ import { Button, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { agentHref } from "@/lib/artisan/agent-client";
 import { attachFiles } from "@/lib/artisan/agent-files";
+import { wakeVoice } from "@/lib/artisan/device-voice";
 import { appTheme } from "@/lib/fonts";
 import { frenchSpacing } from "@/lib/site/typography";
 import { discardRaw } from "@/lib/upload/client";
@@ -46,7 +47,9 @@ import { ANY_FILE, FileMenu, PendingFiles, SentFiles } from "./agent-files";
 import { MissionSteps, Sources } from "./agent-mission";
 import { AgentSettings } from "./agent-settings";
 import type { BriefProps } from "./brief-view";
+import { TalkDock } from "./talk-dock";
 import type { Agent } from "./use-agent";
+import { VisitStory } from "./visit-story";
 
 const t = fr.pro.agent;
 
@@ -249,11 +252,14 @@ function AgentComposer({
   error,
   setError,
   onFiles,
+  onTalk,
 }: {
   agent: Agent;
   error: string | null;
   setError: (message: string | null) => void;
   onFiles: (files: File[]) => void;
+  /** Lui parler (F-485). */
+  onTalk: () => void;
 }) {
   const { name } = useAssistant();
   const { draft: text, setDraft: setText, attached, setAttached } = agent;
@@ -364,7 +370,7 @@ function AgentComposer({
         />
         <span hidden={!!text.trim() && mic === "idle"} className="flex min-h-12 items-center">
           <DictationButton
-            look="search"
+            look="soft"
             labels={t.dictation}
             onError={setError}
             onStateChange={setMic}
@@ -374,6 +380,17 @@ function AgentComposer({
             }}
           />
         </span>
+        {!written && mic === "idle" && (
+          <button
+            type="button"
+            onClick={onTalk}
+            aria-label={t.talk.start(name)}
+            title={t.talk.start(name)}
+            className={`inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-white transition hover:bg-primary-strong active:scale-95 ${focusRing}`}
+          >
+            <AudioLines aria-hidden="true" className="size-5.5" />
+          </button>
+        )}
         {written && mic === "idle" && (
           <button
             type="submit"
@@ -435,10 +452,16 @@ export function AgentPanel({
   onClose,
   example,
   settings = false,
+  start = null,
+  visit,
   onJournal,
 }: {
   agent: Agent;
   onClose: () => void;
+  /** Ouverte pour lui parler, ou pour raconter une visite (F-485). */
+  start?: "parler" | "visite" | null;
+  /** Récit de visite commencé, gardé fenêtre fermée. */
+  visit?: { told: string; keep: (told: string) => void };
   /** Sa journée (F-483) ; absent : pas en service. */
   onJournal?: () => void;
   example?: AgentExample;
@@ -451,6 +474,9 @@ export function AgentPanel({
   const { closing, close } = usePhoneWindow(windowRef, onClose);
   const [phone] = useState(() => window.matchMedia(PHONE).matches);
   const [tuning, setTuning] = useState(settings);
+  const [talking, setTalking] = useState(start === "parler");
+  const [telling, setTelling] = useState(start === "visite");
+  const aside = tuning || telling;
   const messages = agent.thread?.messages ?? [];
   const last = messages.at(-1);
   // Messages déjà là à l'ouverture : le point du jour vient après eux, avant la suite.
@@ -475,7 +501,7 @@ export function AgentPanel({
     const seen = new ResizeObserver(down);
     seen.observe(content);
     return () => seen.disconnect();
-  }, [tuning]);
+  }, [aside]);
 
   const onNavigate = () => {
     if (phone) onClose();
@@ -483,7 +509,7 @@ export function AgentPanel({
   const { failure } = agent;
   const [trouble, setTrouble] = useState<string | null>(null);
   const [over, setOver] = useState(false);
-  const joins = !example && !tuning && agent.thread?.joindre === true;
+  const joins = !example && !aside && agent.thread?.joindre === true;
   const addFiles = (files: File[]) =>
     setTrouble(attachFiles(files, agent.attached, agent.setAttached));
   const brief: BriefProps = {
@@ -521,15 +547,21 @@ export function AgentPanel({
           </p>
         )}
         <header className="flex items-center gap-2.5 border-b border-border bg-surface pt-[max(0.625rem,env(safe-area-inset-top))] pr-2 pb-2.5 pl-4">
-          {tuning ? (
+          {aside ? (
             <>
               <span className="-ml-2">
-                <HeaderButton label={t.memory.back} onClick={() => setTuning(false)}>
+                <HeaderButton
+                  label={t.memory.back}
+                  onClick={() => {
+                    setTuning(false);
+                    setTelling(false);
+                  }}
+                >
                   <ArrowLeft aria-hidden="true" className="size-5" />
                 </HeaderButton>
               </span>
               <h2 className="min-w-0 flex-1 truncate font-sans text-base font-bold">
-                {t.memory.open(who.name)}
+                {telling ? t.visit.action : t.memory.open(who.name)}
               </h2>
             </>
           ) : (
@@ -568,6 +600,15 @@ export function AgentPanel({
             hrefOf={list.hrefOf}
             onNavigate={onClose}
             onCleared={() => setTuning(false)}
+          />
+        ) : telling && visit ? (
+          <VisitStory
+            draft={visit.told}
+            onDraft={visit.keep}
+            onGive={(request) => {
+              setTelling(false);
+              void agent.ask(request);
+            }}
           />
         ) : (
           <>
@@ -627,13 +668,49 @@ export function AgentPanel({
               <p className="border-t border-border bg-surface px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sm text-muted-foreground">
                 {frenchSpacing(example.note)}
               </p>
-            ) : (
-              <AgentComposer
+            ) : talking ? (
+              <TalkDock
                 agent={agent}
-                error={trouble}
-                setError={setTrouble}
-                onFiles={addFiles}
+                stepText={stepText(agent.step)}
+                onWrite={() => setTalking(false)}
+                onEnd={() => {
+                  if (phone) onClose();
+                  else setTalking(false);
+                }}
               />
+            ) : (
+              <>
+                {visit && messages.length === before.length && !agent.working && (
+                  <button
+                    type="button"
+                    onClick={() => setTelling(true)}
+                    className={`flex min-h-14 items-center gap-3 border-t border-border bg-surface px-4 py-2 text-left hover:bg-background ${focusRing}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-primary-strong"
+                    >
+                      <Mic className="size-4.5" />
+                    </span>
+                    <span className="flex min-w-0 flex-col">
+                      <span className="text-[0.9375rem] font-semibold">{t.visit.action}</span>
+                      <span className="truncate text-sm text-muted-foreground">
+                        {t.visit.actionDetail}
+                      </span>
+                    </span>
+                  </button>
+                )}
+                <AgentComposer
+                  agent={agent}
+                  error={trouble}
+                  setError={setTrouble}
+                  onFiles={addFiles}
+                  onTalk={() => {
+                    wakeVoice();
+                    setTalking(true);
+                  }}
+                />
+              </>
             )}
           </>
         )}

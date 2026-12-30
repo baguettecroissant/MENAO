@@ -1,11 +1,11 @@
 "use client";
 
-import { ArrowLeft, Mic, type LucideIcon } from "lucide-react";
+import { ArrowLeft, AudioLines, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { QUICK_EVENT } from "@/components/app-shell/quick-event";
 import { AssistantFace, useAssistant } from "@/components/pro/assistant";
 import { FoldRow } from "@/components/pro/fold";
-import { callAgent } from "@/components/pro/agent/agent";
+import { callAgent, callAgentTalk } from "@/components/pro/agent/agent";
 import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import "./quick-menu.css";
@@ -19,6 +19,7 @@ export type QuickAction = {
   title: string;
   detail?: string;
   href?: string;
+  onClick?: () => void;
   /** Toucher une ligne de la liste ferme le menu. */
   step?: { title: string; content: ReactNode };
 };
@@ -30,8 +31,11 @@ export type QuickAction = {
 export function QuickMenu({
   actions,
   onOpen,
+  talks = false,
 }: {
   actions: readonly QuickAction[];
+  /** On peut aussi lui parler (F-485) ; pas dans l'espace d'exemples. */
+  talks?: boolean;
   /** Le menu s'ouvre : lire ce que ses listes montrent. */
   onOpen?: () => void;
 }) {
@@ -106,20 +110,33 @@ export function QuickMenu({
               </button>
             </div>
             {reachable && (
-              <button
-                type="button"
-                onClick={() => {
-                  close();
-                  callAgent();
-                }}
-                className={`quick-assistant ${focusRing}`}
-              >
-                <AssistantFace className="size-[3.25rem] rounded-full" />
-                <span className="flex-1 text-left">{t.assistant(name)}</span>
-                <span aria-hidden="true" className="quick-mic">
-                  <Mic className="size-6" />
-                </span>
-              </button>
+              <div className="quick-assistant">
+                <button
+                  type="button"
+                  onClick={() => {
+                    close();
+                    callAgent();
+                  }}
+                  className={`flex min-w-0 flex-1 items-center gap-3.5 rounded-2xl text-left ${focusRing}`}
+                >
+                  <AssistantFace className="size-[3.25rem] rounded-full" />
+                  {t.assistant(name)}
+                </button>
+                {talks ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      close();
+                      callAgentTalk();
+                    }}
+                    aria-label={fr.pro.agent.talk.start(name)}
+                    title={fr.pro.agent.talk.start(name)}
+                    className={`quick-mic ${focusRing}`}
+                  >
+                    <AudioLines aria-hidden="true" className="size-6" />
+                  </button>
+                ) : null}
+              </div>
             )}
             <div className="quick-list">
               {actions.map((action) => (
@@ -129,7 +146,14 @@ export function QuickMenu({
                   title={action.title}
                   detail={action.detail}
                   href={action.href}
-                  onClick={action.step ? () => setStep(action.key) : close}
+                  onClick={
+                    action.step
+                      ? () => setStep(action.key)
+                      : () => {
+                          close();
+                          action.onClick?.();
+                        }
+                  }
                 />
               ))}
             </div>

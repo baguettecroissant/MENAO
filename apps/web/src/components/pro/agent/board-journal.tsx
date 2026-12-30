@@ -8,7 +8,7 @@ import {
   type Preparation,
   type PreparationBoard,
 } from "@menao/core";
-import { MessageCircle } from "lucide-react";
+import { AudioLines, MessageCircle, Mic } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
@@ -144,12 +144,17 @@ export function BoardJournal({
   onPile,
   onSettings,
   onTalk,
+  onSpeak,
+  onVisit,
 }: {
   board: PreparationBoard;
   onClose: () => void;
   onPile: () => void;
   onSettings: () => void;
   onTalk: () => void;
+  /** Lui parler, raconter une visite (F-485) ; absents dans l'espace d'exemples. */
+  onSpeak?: () => void;
+  onVisit?: () => void;
 }) {
   const { name, voice } = useAssistant();
   const now = useNow();
@@ -245,10 +250,31 @@ export function BoardJournal({
         {offer && <Offer offer={offer} onSettings={onSettings} />}
       </div>
       <footer className="mn-pied">
-        <Button type="button" variant="secondary" size="lg" onClick={onTalk}>
-          <MessageCircle aria-hidden="true" className="size-5" />
-          {t.ask(name)}
-        </Button>
+        <div className="flex gap-2">
+          <div className="min-w-0 flex-1 [&>button]:w-full">
+            <Button type="button" variant="secondary" size="lg" onClick={onTalk}>
+              <MessageCircle aria-hidden="true" className="size-5" />
+              {t.ask(name)}
+            </Button>
+          </div>
+          {onSpeak && (
+            <button
+              type="button"
+              onClick={onSpeak}
+              aria-label={fr.pro.agent.talk.start(name)}
+              title={fr.pro.agent.talk.start(name)}
+              className={`inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-white transition hover:bg-primary-strong active:scale-95 ${focusRing}`}
+            >
+              <AudioLines aria-hidden="true" className="size-5.5" />
+            </button>
+          )}
+        </div>
+        {onVisit && (
+          <Button type="button" variant="ghost" onClick={onVisit}>
+            <Mic aria-hidden="true" className="size-5" />
+            {fr.pro.agent.visit.action}
+          </Button>
+        )}
       </footer>
     </BoardPanel>
   );

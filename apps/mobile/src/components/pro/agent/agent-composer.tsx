@@ -5,7 +5,7 @@ import {
   type AgentOutgoing,
 } from "@menao/core";
 import { router } from "expo-router";
-import { ArrowUp, Mic, Plus, X } from "lucide-react-native";
+import { ArrowUp, AudioLines, Mic, Plus, X } from "lucide-react-native";
 import { useEffect, useEffectEvent, useState } from "react";
 import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -35,10 +35,13 @@ export function AgentComposer({
   agent,
   onAsk,
   speak,
+  onTalk,
 }: {
   agent: Agent;
   onAsk: (text: string, files: readonly AgentOutgoing[]) => void;
   speak: boolean;
+  /** Se parler comme au téléphone (F-485). */
+  onTalk: () => void;
 }) {
   const { name } = useAssistant();
   const insets = useSafeAreaInsets();
@@ -157,9 +160,23 @@ export function AgentComposer({
                 role="button"
                 aria-label={t.dictation.start}
                 onPress={listenNow}
+                style={({ pressed }) => [styles.round, styles.add, pressed && styles.dim]}
+              >
+                <Mic size={21} color={colors.foreground} />
+              </Pressable>
+            ) : null}
+            {!writing && !held && attached.length === 0 ? (
+              <Pressable
+                key="parler"
+                role="button"
+                aria-label={t.talk.start(name)}
+                onPress={() => {
+                  haptic.tap();
+                  onTalk();
+                }}
                 style={({ pressed }) => [styles.round, pressed && styles.dim]}
               >
-                <Mic size={21} color={colors["primary-foreground"]} />
+                <AudioLines size={21} color={colors["primary-foreground"]} />
               </Pressable>
             ) : null}
             {writing || held || attached.length > 0 ? (
