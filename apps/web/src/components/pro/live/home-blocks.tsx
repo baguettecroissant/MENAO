@@ -2,12 +2,14 @@
 
 import { STAGE_COLORS } from "@menao/ui-tokens";
 import type { MonitoredDocumentType, MonthAgainstPrevious, TodoItem } from "@menao/core";
-import { Award, Camera, ChevronRight, FileWarning } from "lucide-react";
+import { Award, Camera, Check, ChevronRight, FileWarning } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 import { DayLeaf } from "@/components/objects/objects";
-import { useAssistant } from "@/components/pro/assistant";
+import { callAgentReady } from "@/components/pro/agent/agent";
+import { useBoard } from "@/components/pro/agent/use-board";
+import { AssistantFace, useAssistant } from "@/components/pro/assistant";
 import { FoldGroup, FoldRow } from "@/components/pro/fold";
 import {
   AllDone,
@@ -32,6 +34,7 @@ import { ResponseRing, Thumb } from "./live-kit";
  */
 
 const t = fr.proLive.home;
+const tb = fr.pro.agent.board;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 const roundEuros = new Intl.NumberFormat("fr-FR", {
   style: "currency",
@@ -82,6 +85,18 @@ export function TodoCard({
 }) {
   const { name } = useAssistant();
   const [all, setAll] = useState(false);
+  // Ce que l'assistante a déjà préparé (F-483) : la bande au-dessus de la liste.
+  const ready = useBoard()?.pretes ?? [];
+  const preparedFor = (item: TodoItem | undefined) => {
+    const p =
+      item &&
+      ready.find((r) =>
+        item.kind === "demande"
+          ? r.demande === item.id
+          : "chantierId" in item && !!r.chantier && r.chantier === item.chantierId,
+      );
+    return p ? tb.rowReady[p.geste] : undefined;
+  };
   const lines: { l: TodoLine; item?: TodoItem }[] = items.map((item) => ({
     l: todoLine(item, base),
     item,
@@ -91,7 +106,25 @@ export function TodoCard({
       l: callsLine(calls, base, name),
     });
   }
-  if (lines.length === 0) return <AllDone />;
+  const band = ready.length > 0 && (
+    <div className="mn-bande">
+      <AssistantFace />
+      <span className="min-w-0 flex-1">
+        <b>{tb.ready(ready.length)}</b>
+        <span className="t">
+          <span className="lg">{tb.readyLead(ready.length)}</span>
+          {tb.readyTime}
+        </span>
+      </span>
+      <button type="button" onClick={() => callAgentReady()} className={focusRing}>
+        {tb.seeAll}
+      </button>
+    </div>
+  );
+  if (lines.length === 0) {
+    if (!band) return <AllDone />;
+    return <div className={`overflow-hidden ${card}`}>{band}</div>;
+  }
   return (
     <section aria-labelledby="todo-title" className={`@container/todo ${card}`}>
       <div className="flex items-center gap-3 px-4 pt-4.5 pb-3.5 sm:px-6 sm:pt-5">
@@ -111,10 +144,11 @@ export function TodoCard({
             onClick={() => setAll((v) => !v)}
             className={`ml-auto ${quiet}`}
           >
-            {all ? t.seeLess : t.seeAll}
+            {all ? t.seeLess : band ? t.seeWhole : t.seeAll}
           </button>
         )}
       </div>
+      {band}
       <ul>
         {(all ? lines : lines.slice(0, TODO_SHOWN)).map(({ l, item }, index) => {
           const request = item?.kind === "demande" ? requests[item.id] : undefined;
@@ -135,6 +169,13 @@ export function TodoCard({
           // Le genre au-dessus, la chose à faire en gras : « Devis à envoyer », « Cuisine : évier ».
           const kind = l.subject ? l.title : null;
           const title = l.subject ?? l.title;
+          const done = preparedFor(item);
+          const prepared = done && (
+            <span className="mn-pret">
+              <Check aria-hidden="true" strokeWidth={2.6} />
+              {done}
+            </span>
+          );
           const ring = request && (
             <ResponseRing
               createdAt={request.createdAt}
@@ -167,6 +208,7 @@ export function TodoCard({
                     {detail && (
                       <span className="text-[0.9375rem] text-muted-foreground">{detail}</span>
                     )}
+                    {prepared}
                   </span>
                   <span>{ring}</span>
                   <span className="col-span-3 inline-flex min-h-12 items-center justify-center rounded-pill bg-primary px-6 font-semibold whitespace-nowrap text-primary-foreground group-hover:bg-primary-hover @2xl/todo:col-span-1 @2xl/todo:min-h-11">
@@ -188,6 +230,7 @@ export function TodoCard({
                         {detail}
                       </span>
                     )}
+                    {prepared}
                   </span>
                   {ring}
                   <span className="hidden min-h-10 items-center rounded-pill border border-border-strong bg-surface px-4.5 text-[0.9375rem] font-semibold whitespace-nowrap group-hover:border-primary/50 @md/todo:inline-flex">

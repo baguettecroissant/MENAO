@@ -44,6 +44,8 @@ export type QuoteEditorView =
           | "autoDraft"
           | "fromAutoDraft"
           | "clientFirstName"
+          | "clientHasAccount"
+          | "homeYear"
           | "proposedVatBp"
           | "initialTerms"
           | "pastQuotes"
@@ -202,6 +204,8 @@ export async function loadQuoteEditorView(
       autoDraft: draft ? autoLines : null,
       fromAutoDraft,
       clientFirstName: c.client.first_name ?? null,
+      clientHasAccount: !c.carnet,
+      homeYear: c.logement?.annee_construction ?? null,
       proposedVatBp: presentation?.default_vat_bp ?? null,
       initialTerms: {
         discountPercentBp: draft?.discount_percent_bp ?? null,

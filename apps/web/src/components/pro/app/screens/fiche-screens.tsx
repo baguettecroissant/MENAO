@@ -9,6 +9,7 @@ import { ConversationMenu } from "@/components/messages/block";
 import { Conversation } from "@/components/messages/conversation";
 import { ProConversationPane, ProMessagesLayout } from "@/components/messages/pro-messages-layout";
 import { PageLoading } from "@/components/page-loading";
+import { useReadyReply } from "@/components/pro/agent/ready-reply";
 import { ExpenseDetailView } from "@/components/pro/expense-detail";
 import { RequestOpportunityView } from "@/components/pro/request-opportunity";
 import { ficheKey, ficheQuery } from "@/lib/artisan/fiche-queries";
@@ -77,6 +78,7 @@ export function ConversationScreen({ params }: ScreenProps) {
   const list = conversationsQuery(supabase, artisanId);
   const { data } = useQuery(list);
   useLiveRefresh("conversations", artisanId, LIVE, list.queryKey);
+  const ready = useReadyReply(id);
   const avatars = useMemo(() => new Map(Object.entries(data?.avatarUrls ?? {})), [data]);
 
   if (!data) return <PageLoading />;
@@ -122,6 +124,7 @@ export function ConversationScreen({ params }: ScreenProps) {
           lock={view.lock}
           block={view.block}
           onBlockChange={blockChanged}
+          ready={ready}
           tools={{
             templates: messageTemplates(view.templates),
             firstName: view.firstName,

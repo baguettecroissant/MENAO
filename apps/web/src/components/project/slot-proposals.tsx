@@ -7,6 +7,7 @@ import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
 import { formatDayMonthShort, formatTime, keepHyphens } from "@/lib/format";
 import { chooseSlot } from "@/lib/project/slot-actions";
+import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.myChantiers.slots;
 
@@ -16,6 +17,8 @@ export type SlotProposal = {
   /** Projet concerné (sujet de la demande, sinon métier), ADR 0439. */
   project?: string | null;
   slots: string[];
+  /** Mot de l'artisan avec ses créneaux (F-483). */
+  message?: string | null;
 };
 
 /**
@@ -59,6 +62,11 @@ function ProposalCard({ proposal }: { proposal: SlotProposal }) {
         </p>
       </div>
       <div className="col-span-2 flex flex-col gap-3 sm:col-span-1 sm:col-start-2">
+        {proposal.message && (
+          <p className="rounded-2xl rounded-tl-md bg-background px-3.5 py-2.5 text-[0.9375rem] leading-snug whitespace-pre-line text-foreground">
+            {frenchSpacing(proposal.message)}
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
           {proposal.slots.map((iso) => (
             <SlotButton key={iso} proposalId={proposal.id} slot={iso} />
