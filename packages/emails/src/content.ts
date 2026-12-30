@@ -3505,12 +3505,16 @@ export function notificationContent(
       // Prime d'un conseiller créée (ADR 0396) : dossier validé ou premier paiement de l'abonnement.
       const name = text(data, "entreprise") ?? "Un de vos artisans";
       const subscribed = data.kind === "abonnement";
+      // Conseiller salarié (ADR 0645) : la nouvelle, sans prime ni gains.
+      const employee = data.salarie === true;
       const plus = amount(data, "montant_centimes")?.replace(/,00\s/, "\u00a0");
       const title = `${name} ${subscribed ? "devient abonné" : "est validé"}${plus ? ` : +${plus}` : ""}`;
       return {
         subject: title,
         preview: subscribed
-          ? "Sa formule a commencé : votre prime d'abonnement est comptée."
+          ? employee
+            ? "Sa formule a commencé."
+            : "Sa formule a commencé : votre prime d'abonnement est comptée."
           : "Son dossier est accepté par l'équipe MENAO.",
         title,
         paragraphs: [
@@ -3520,10 +3524,14 @@ export function notificationContent(
             : `Bonne nouvelle : le dossier ${deMot(name)}, inscrit avec votre code, vient d'être validé par l'équipe MENAO.${plus ? ` Votre prime de validation ${deMot(plus)} est comptée.` : ""}`,
           subscribed
             ? "Merci pour votre accompagnement."
-            : "S'il devient abonné à la fin de ses 2 mois d'essai, une prime d'abonnement s'ajoutera selon sa formule.",
+            : employee
+              ? "Appelez-le pour l'aider à bien démarrer."
+              : "S'il devient abonné à la fin de ses 2 mois d'essai, une prime d'abonnement s'ajoutera selon sa formule.",
         ],
         quote: null,
-        cta: { label: "Voir mes gains", url: link("/commercial/resultats") },
+        cta: employee
+          ? { label: "Voir mes artisans", url: link("/commercial/artisans") }
+          : { label: "Voir mes gains", url: link("/commercial/resultats") },
       };
     }
     case "conseiller_relance": {
@@ -3721,7 +3729,9 @@ export function notificationContent(
       return {
         subject: title,
         preview: pub
-          ? "Venu de nos publicités : prime publicité à la validation s'il s'inscrit avec vous."
+          ? data.salarie === true
+            ? "Venu de nos publicités. Réservé 48 h à votre secteur."
+            : "Venu de nos publicités : prime publicité à la validation s'il s'inscrit avec vous."
           : "Il a commencé son inscription sans la finir. Réservé 48 h à votre secteur.",
         title,
         paragraphs: [
@@ -3987,7 +3997,9 @@ export function notificationContent(
         quote: null,
         cta: tips.length
           ? { label: "Voir mon bilan", url: link("/commercial/semaine") }
-          : { label: "Voir mes gains", url: link("/commercial/resultats") },
+          : data.salarie === true
+            ? { label: "Voir ma semaine", url: link("/commercial/semaine") }
+            : { label: "Voir mes gains", url: link("/commercial/resultats") },
       };
     }
   }

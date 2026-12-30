@@ -14,6 +14,8 @@ const t = fr.commercialField.admin;
 export type OnboardingRow = {
   id: string;
   nom: string;
+  /** Salarié (ADR 0645) : aucune pièce d'indépendant à suivre. */
+  employee: boolean;
   state: {
     contrat_depose_le: string | null;
     contrat_signe_le: string | null;
@@ -38,6 +40,7 @@ export function CommercialOnboardingCard({ rows }: { rows: OnboardingRow[] }) {
   const today = parisToday();
   const alerts: string[] = [];
   for (const row of rows) {
+    if (row.employee) continue;
     const s = row.state;
     if (s.contrat_depose_le && !s.contrat_signe_le) alerts.push(t.alerts.contract(row.nom));
     const u = urssafStatus(s.urssaf_deposee_le, today);
@@ -75,16 +78,25 @@ export function CommercialOnboardingCard({ rows }: { rows: OnboardingRow[] }) {
                   <td className="py-3 pr-3">
                     <TextLink href={`/admin/commerciaux/${row.id}` as Route}>{row.nom}</TextLink>
                   </td>
-                  <td className="py-3 pr-3">
-                    {s.contrat_signe_le
-                      ? ok
-                      : s.contrat_depose_le
-                        ? warn(t.contract.toConfirm)
-                        : warn(t.contract.none)}
-                  </td>
-                  <td className="py-3 pr-3">{s.rsac ? ok : warn(t.missing)}</td>
-                  <td className="py-3 pr-3">{u === "valide" ? ok : warn(t.urssaf[u])}</td>
-                  <td className="py-3 pr-3">{s.rib_depose_le ? ok : warn(t.missing)}</td>
+                  {row.employee && (
+                    <td colSpan={4} className="py-3 pr-3 text-muted-foreground">
+                      {t.notConcerned}
+                    </td>
+                  )}
+                  {!row.employee && (
+                    <>
+                      <td className="py-3 pr-3">
+                        {s.contrat_signe_le
+                          ? ok
+                          : s.contrat_depose_le
+                            ? warn(t.contract.toConfirm)
+                            : warn(t.contract.none)}
+                      </td>
+                      <td className="py-3 pr-3">{s.rsac ? ok : warn(t.missing)}</td>
+                      <td className="py-3 pr-3">{u === "valide" ? ok : warn(t.urssaf[u])}</td>
+                      <td className="py-3 pr-3">{s.rib_depose_le ? ok : warn(t.missing)}</td>
+                    </>
+                  )}
                   <td className="py-3 pr-3 tabular-nums">
                     {t.formation(row.quizzes, s.meilleur_entrainement)}
                   </td>

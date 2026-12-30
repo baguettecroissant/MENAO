@@ -15,7 +15,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
     firstName: card.firstName,
     lastName: card.lastName,
     organization: "MENAO",
-    title: fr.commercialCard.role,
+    title: card.employee ? fr.commercialCard.roleEmployee : fr.commercialCard.role,
     phone: card.phone,
     email: card.email,
     url: { href: partnerLinks(SITE_URL, card.code).pros, label: fr.commercialCard.contactLink },

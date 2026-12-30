@@ -122,22 +122,24 @@ async function loadDay(space: CommercialSpace) {
     today,
     advisor: space.account.firstName ?? "",
     week: week ? { done: week.valides, target: week.objectif || null } : null,
-    monthCents: gains ? gains.mois_centimes : null,
+    monthCents: gains && !space.employee ? gains.mois_centimes : null,
     // « jusqu'à … à venir » sur la carte de la semaine (lot 106, ADR 0453).
-    upcomingCents: gains ? upcomingTotal(gains.a_venir) : null,
-    money: onboarding
-      ? commercialMoneyTodo({
-          ribDone: onboarding.raw.ribDepositedOn !== null,
-          billingDone: onboarding.raw.billingDone,
-          statements: (statements ?? []).map((s) => ({
-            id: s.id,
-            period_end: s.period_end,
-            total_cents: s.total_cents,
-            invoice_mode: s.invoice_mode || null,
-            paid_at: s.paid_at || null,
-          })),
-        })
-      : null,
+    upcomingCents: gains && !space.employee ? upcomingTotal(gains.a_venir) : null,
+    // Salarié : ni RIB, ni facture, ni prime (ADR 0645).
+    money:
+      onboarding && !space.employee
+        ? commercialMoneyTodo({
+            ribDone: onboarding.raw.ribDepositedOn !== null,
+            billingDone: onboarding.raw.billingDone,
+            statements: (statements ?? []).map((s) => ({
+              id: s.id,
+              period_end: s.period_end,
+              total_cents: s.total_cents,
+              invoice_mode: s.invoice_mode || null,
+              paid_at: s.paid_at || null,
+            })),
+          })
+        : null,
     start:
       onboarding && !onboarding.ready
         ? {
@@ -156,7 +158,7 @@ async function loadDay(space: CommercialSpace) {
     alerts,
     unread: ((announcements ?? []) as Announcement[]).find((a) => !a.read) ?? null,
     // Prochaine meilleure action (ADR 0398) : règles du cœur, sans IA.
-    actions: shownActions(alerts, items, today),
+    actions: shownActions(alerts, items, today, !space.employee),
     monday: weekday === 1 || weekday === 2,
     camille: camille ?? [],
     appointments: items.filter((i) => i.kind === "rdv"),

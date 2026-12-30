@@ -60,7 +60,7 @@ export function CommercialCardPage({ card }: { card: CommercialCard }) {
                 )}
               </h1>
               <p className="mt-3 text-lg font-medium text-foreground/85 md:mt-5 md:text-xl 3xl:mt-8 3xl:text-3xl">
-                {t.role}
+                {card.employee ? t.roleEmployee : t.role}
               </p>
             </div>
           </header>

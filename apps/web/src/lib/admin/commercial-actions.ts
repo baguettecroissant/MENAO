@@ -1,6 +1,12 @@
 "use server";
 
-import { eurosToCents, formatZoneCodes, normalizePartnerCode, parseZoneCodes } from "@menao/core";
+import {
+  eurosToCents,
+  formatZoneCodes,
+  normalizePartnerCode,
+  parseZoneCodes,
+  COMMERCIAL_EMPLOIS,
+} from "@menao/core";
 import { normalizePhone } from "@menao/validation";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import type { Route } from "next";
@@ -227,6 +233,27 @@ export async function setCommercialPhone(_prev: FormState, formData: FormData): 
   if (error) return { error: dbError(error), values };
   revalidateCommercial(id);
   return { success: tr.detail.phoneSaved, values: { phone: phone ? formatPhone(phone) : "" } };
+}
+
+/**
+ * Statut d'un commercial (F-484, ADR 0645) : agent indépendant, ou salarié sans primes ni pièces
+ * d'indépendant. La base refuse tant qu'une prime est en cours, et journalise.
+ */
+export async function setCommercialEmploi(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const id = text(formData, "commercial") ?? "";
+  const emploi = COMMERCIAL_EMPLOIS.find((e) => e === text(formData, "emploi"));
+  if (!UUID.test(id) || !emploi) return { error: tr.errors.generic };
+  const { supabase } = await requireAct("commerciaux");
+  const { error } = await supabase.rpc("admin_set_commercial_emploi", {
+    p_id: id,
+    p_emploi: emploi,
+  });
+  if (error) return { error: dbError(error), values: { emploi } };
+  revalidateCommercial(id);
+  return { success: tr.detail.emploiSaved, values: { emploi } };
 }
 
 /**

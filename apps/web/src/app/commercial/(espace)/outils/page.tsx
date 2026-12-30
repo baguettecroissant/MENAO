@@ -57,13 +57,15 @@ function Tile({
   href,
   object,
   shape = "card",
+  hint = t.items[item].hint,
 }: {
   item: Item;
   href: string;
   object: ObjectName;
   shape?: "hero" | "wide" | "card";
+  hint?: string;
 }) {
-  const { title, hint } = t.items[item];
+  const { title } = t.items[item];
   return (
     <Link
       href={href as Route}
@@ -135,6 +137,9 @@ export default async function CommercialToolsPage() {
     planning: Boolean(parsedPlan?.member),
   };
   const team = TEAM.filter(([key]) => shown[key]);
+  // Salarié (ADR 0645) : ni facturation, ni primes, ni statut d'agent.
+  const me = space.employee ? ME.filter(([key]) => key !== "billing") : ME;
+  const hints: Partial<Record<Item, string>> = space.employee ? t.hintsEmployee : {};
   const status: Partial<Record<Item, { text: string; tone: "todo" | "done" }>> = onboarding
     ? {
         start: onboarding.ready
@@ -171,7 +176,13 @@ export default async function CommercialToolsPage() {
         <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
           {/* Fiches de mes artisans (F-328, ADR 0511) : leur activité, leur essai, mes primes. */}
           <li className="col-span-2">
-            <Tile item="artisans" href="/commercial/artisans" object="attestation" shape="hero" />
+            <Tile
+              item="artisans"
+              href="/commercial/artisans"
+              object="attestation"
+              shape="hero"
+              hint={hints.artisans}
+            />
           </li>
           {LEARN.map(([key, href, object]) => (
             <li key={key}>
@@ -197,7 +208,7 @@ export default async function CommercialToolsPage() {
           <section className="flex flex-col gap-4">
             <h2 className={groupTitle}>{t.groups.me}</h2>
             <ul className="overflow-hidden rounded-card bg-surface shadow-card">
-              {ME.map(([key, href, Icon]) => {
+              {me.map(([key, href, Icon]) => {
                 const state = status[key];
                 return (
                   <li key={key} className="border-t border-border first:border-t-0">
@@ -209,7 +220,7 @@ export default async function CommercialToolsPage() {
                       <span className="flex min-w-0 flex-1 flex-col">
                         <b className="text-[0.9375rem] font-semibold">{t.items[key].title}</b>
                         <span className="truncate text-[0.78125rem] text-muted-foreground">
-                          {t.items[key].hint}
+                          {hints[key] ?? t.items[key].hint}
                         </span>
                       </span>
                       {state && (

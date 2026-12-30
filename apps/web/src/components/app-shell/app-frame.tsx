@@ -180,7 +180,7 @@ export function AppFrame({
         </div>
       </div>
 
-      {field && <FieldBar />}
+      {field && <FieldBar employee={account?.employee} />}
       {admin && <AdminBar account={account} tasks={badges.tasks ?? 0} demo={demo} />}
 
       {chezVous && <HomeBar badges={liveBadges} />}

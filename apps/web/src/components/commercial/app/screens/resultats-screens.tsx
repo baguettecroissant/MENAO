@@ -20,6 +20,7 @@ import { GainsOverview } from "@/components/commercial/gains/gains-overview";
 import { DepositInvoice, IssueInvoice } from "@/components/commercial/gains/invoice-actions";
 import { DocumentUpload } from "@/components/commercial/field/document-upload";
 import { PacePanel } from "@/components/commercial/pace-panel";
+import { EmployeeRedirect, useEmployee } from "@/components/commercial/employee";
 import { EmptyState } from "@/components/empty-state";
 import { ListPanel, ListRow, type ListTone } from "@/components/list-kit";
 import { RealObject } from "@/components/objects/objects";
@@ -71,7 +72,9 @@ const BONUS_TONES: Record<string, ListTone> = {
  */
 export function ResultsScreen() {
   const t = fr.commercialResults;
+  const employee = useEmployee();
   const { data: view } = useQuery(commercialQuery("resultats"));
+  if (employee) return <EmployeeRedirect />;
   if (!view) return <PageLoading />;
 
   return (
@@ -304,7 +307,9 @@ const UPCOMING_OBJECTS = {
 export function UpcomingScreen() {
   const t = fr.commercialGains.upcoming;
   const plans = fr.commercialResults.bonuses.scale.plans as Record<string, string>;
+  const employee = useEmployee();
   const { data: view } = useQuery(commercialQuery("a-venir"));
+  if (employee) return <EmployeeRedirect />;
   if (!view) return <PageLoading />;
   const gains = view.kind === "ok" ? view.gains : null;
   const items = gains?.a_venir ?? [];
@@ -499,7 +504,9 @@ export function StatementScreen({ params }: ScreenProps) {
  */
 export function BillingScreen() {
   const t = fr.commercialGains.billing;
+  const employee = useEmployee();
   const { data: view } = useQuery(commercialQuery("facturation"));
+  if (employee) return <EmployeeRedirect />;
   if (!view) return <PageLoading />;
 
   return (
@@ -552,6 +559,7 @@ const initials = (name: string) =>
  */
 export function ChallengeScreen() {
   const t = fr.commercialTeam.challenge;
+  const employee = useEmployee();
   const { data: view } = useQuery(commercialQuery("defi"));
   if (!view) return <PageLoading />;
   const challenge = view.kind === "ok" ? view.challenge : null;
@@ -611,7 +619,7 @@ export function ChallengeScreen() {
             </section>
             <p className="flex items-start gap-2.5 rounded-card bg-background px-4 py-3 text-[0.8125rem] leading-snug text-label">
               <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              {t.free}
+              {employee ? t.freeEmployee : t.free}
             </p>
           </>
         )}
@@ -634,6 +642,7 @@ const shift = (date: string, days: number) => {
  */
 export function WeekScreen() {
   const t = fr.commercialCoach.week;
+  const employee = useEmployee();
   const { data: view } = useQuery(commercialQuery("semaine"));
   if (!view) return <PageLoading />;
   const review = view.kind === "ok" ? view.review : null;
@@ -646,10 +655,13 @@ export function WeekScreen() {
   return (
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
-        <Link href={"/commercial/journee" as Route} className={backLink}>
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          {t.back}
-        </Link>
+        {/* Salarié : c'est sa rubrique « Résultats », pas une page ouverte depuis l'accueil. */}
+        {!employee && (
+          <Link href={"/commercial/journee" as Route} className={backLink}>
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            {t.back}
+          </Link>
+        )}
         <div className="flex flex-col gap-1">
           <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
           {monday && (

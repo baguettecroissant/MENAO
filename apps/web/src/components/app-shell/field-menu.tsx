@@ -13,7 +13,7 @@ import { AccountMenu } from "./account-menu";
 import {
   accountLinksFor,
   COMMERCIAL_SIGNUP,
-  COMMERCIAL_TABS,
+  commercialTabs,
   isActive,
   SPACE_HOME,
 } from "./nav-config";
@@ -78,7 +78,7 @@ export function FieldMenu({
 
       <nav aria-label={t.nav.commercial} className="wk-nav">
         <ul>
-          {COMMERCIAL_TABS.map((item) => (
+          {commercialTabs(account?.employee).map((item) => (
             <li key={item.href}>
               <MenuLink
                 item={item}
@@ -115,14 +115,14 @@ export function FieldMenu({
 }
 
 /** Barre du bas du conseiller (ADR 0394, 0427) : quatre rubriques, « Inscrire » au centre. */
-export function FieldBar() {
+export function FieldBar({ employee }: { employee?: boolean }) {
   const pathname = usePathname();
   // Onglet touché allumé tout de suite, sans attendre la page (ADR 0396).
   const [tapped, setTapped] = useState<{ href: string; from: string } | null>(null);
   const here = tapped?.from === pathname ? tapped.href : pathname;
   return (
     <nav aria-label={tabs.label} className="wk-bar">
-      {COMMERCIAL_TABS.map((item, index) => {
+      {commercialTabs(employee).map((item, index) => {
         const on = isActive(item, here);
         const Icon = item.icon;
         return (

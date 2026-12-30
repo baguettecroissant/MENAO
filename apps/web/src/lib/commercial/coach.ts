@@ -25,12 +25,13 @@ type DayRow = {
 
 /**
  * Actions du jour prêtes à afficher (F-198, ADR 0398) : ordre des règles du cœur, titres, raisons
- * et liens. Aucun appel à l'IA.
+ * et liens. `bonuses` : faux pour un salarié, sans prime (ADR 0645). Aucun appel à l'IA.
  */
 export function shownActions(
   alerts: readonly AlertRow[],
   day: readonly DayRow[],
   today: string,
+  bonuses = true,
   now = new Date(),
 ): ShownAction[] {
   const endOfDay = parisLocalToDate(today, "23:59");
@@ -46,7 +47,7 @@ export function shownActions(
           ...a,
           title: t.title.fin_essai(name),
           reason: t.reason.fin_essai(when(a.at ?? now.toISOString())),
-          chips: [t.chips.prime],
+          chips: bonuses ? [t.chips.prime] : [],
           href: "/commercial/journee#vos-artisans",
           cta: t.call,
         };

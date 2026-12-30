@@ -4888,6 +4888,7 @@ export type Database = {
           compte_essai: boolean;
           created_at: string;
           created_by: string | null;
+          emploi: string;
           id: string;
           nom: string;
           rythme_raison: string | null;
@@ -4903,6 +4904,7 @@ export type Database = {
           compte_essai?: boolean;
           created_at?: string;
           created_by?: string | null;
+          emploi?: string;
           id?: string;
           nom: string;
           rythme_raison?: string | null;
@@ -4917,6 +4919,7 @@ export type Database = {
           compte_essai?: boolean;
           created_at?: string;
           created_by?: string | null;
+          emploi?: string;
           id?: string;
           nom?: string;
           rythme_raison?: string | null;
@@ -12654,6 +12657,7 @@ export type Database = {
         Returns: undefined;
       };
       admin_set_commercial_demo: { Args: { p_enabled: boolean }; Returns: undefined };
+      admin_set_commercial_emploi: { Args: { p_emploi: string; p_id: string }; Returns: undefined };
       admin_set_commercial_pace: {
         Args: { p_commercial: string; p_rythme_raison?: string; p_rythme_semaine?: number };
         Returns: undefined;

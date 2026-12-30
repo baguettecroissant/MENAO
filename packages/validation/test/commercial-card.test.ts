@@ -19,7 +19,13 @@ describe("page profil d'un commercial (F-445)", () => {
       lastName: "Le Modèle",
       phone: "+33639980001",
       email: "zoe@example.test",
+      employee: false,
     });
+  });
+
+  it("salarié de MENAO (ADR 0645)", () => {
+    expect(parseCommercialCard({ ...ok, emploi: "salarie" })?.employee).toBe(true);
+    expect(parseCommercialCard({ ...ok, emploi: "independant" })?.employee).toBe(false);
   });
 
   it("profil incomplet : nom de la fiche en entier, sans téléphone", () => {

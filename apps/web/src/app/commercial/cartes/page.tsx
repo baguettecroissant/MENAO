@@ -33,7 +33,11 @@ export default async function CommercialCardsPage() {
     phone: space.phone ? formatPhone(space.phone) : null,
     email: space.email,
   };
-  const texts = { ...t.card, qrAlt: fr.commercialSpace.code.qrAlt };
+  const texts = {
+    ...t.card,
+    role: space.employee ? t.card.roleEmployee : t.card.role,
+    qrAlt: fr.commercialSpace.code.qrAlt,
+  };
   const faces = fr.pro.businessCards.faces;
   const recto = card && qr && <AdvisorCard card={card} qr={qr} texts={texts} />;
   const verso = card && qr && <AdvisorCard face="verso" card={card} qr={qr} texts={texts} />;

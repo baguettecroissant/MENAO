@@ -1,6 +1,7 @@
 import "server-only";
 import {
   addDays,
+  COMMERCIAL_EMPLOIS,
   commercialOnboardingProgress,
   commercialOnboardingSteps,
   commercialReady,
@@ -20,6 +21,8 @@ const date = z.string().nullable();
 
 /** État brut lu par `commercial_onboarding_state` (F-194, ADR 0394). */
 export const onboardingStateSchema = z.object({
+  // Indépendant ou salarié (ADR 0645) ; absent avant la migration.
+  emploi: z.enum(COMMERCIAL_EMPLOIS).default("independant"),
   contrat_depose_le: date,
   contrat_signe_le: date,
   contrat: z.boolean(),
@@ -46,6 +49,7 @@ export function onboardingRaw(state: OnboardingState): CommercialOnboardingRaw {
     if (isFormationModule(key)) modules[key] = score;
   }
   return {
+    emploi: state.emploi,
     contractSignedOn: state.contrat_signe_le,
     rsacNumber: state.rsac_numero,
     urssafDepositedOn: state.urssaf_deposee_le,
@@ -91,6 +95,7 @@ export function demoOnboarding(): OnboardingView {
   const { start } = demoPortfolio();
   return onboardingView(
     {
+      emploi: "independant",
       contrat_depose_le: addDays(start, -9),
       contrat_signe_le: addDays(start, -7),
       contrat: true,

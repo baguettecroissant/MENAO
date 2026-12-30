@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/app-shell/app-shell";
 import { CommercialScreenSwitch } from "@/components/commercial/app/screen-switch";
+import { EmployeeProvider } from "@/components/commercial/employee";
 import { CommercialDemoBanner, CommercialDemoGuard } from "@/components/commercial/demo-guard";
 import {
   BonusCelebration,
@@ -44,13 +45,15 @@ export default async function CommercialSpaceLayout({ children }: { children: Re
       topBanner={space.demo ? <CommercialDemoBanner account={space.demoAccount} /> : null}
     >
       <QueryProvider>
-        {space.demo ? (
-          <CommercialDemoGuard account={space.demoAccount}>
+        <EmployeeProvider employee={space.employee}>
+          {space.demo ? (
+            <CommercialDemoGuard account={space.demoAccount}>
+              <CommercialScreenSwitch>{children}</CommercialScreenSwitch>
+            </CommercialDemoGuard>
+          ) : (
             <CommercialScreenSwitch>{children}</CommercialScreenSwitch>
-          </CommercialDemoGuard>
-        ) : (
-          <CommercialScreenSwitch>{children}</CommercialScreenSwitch>
-        )}
+          )}
+        </EmployeeProvider>
       </QueryProvider>
       {/* Étape « MENAO sur l'écran d'accueil » de « Bien démarrer » (ADR 0394). */}
       {space.active && !space.demo && <HomeScreenDetector done={false} />}
