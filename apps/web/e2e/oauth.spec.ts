@@ -97,6 +97,7 @@ test("inscription artisan avec Google : choix gardés, compte artisan créé au 
   await page.getByRole("button", { name: "Commencer" }).click();
   await page.getByRole("checkbox", { name: "Électricien" }).check();
   await page.getByRole("button", { name: "Continuer · 1 métier" }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByRole("searchbox", { name: "Nom de l'entreprise ou SIRET" }).fill("menuiserie");
   await page.getByRole("button", { name: /MENUISERIE EXEMPLE/ }).click();
   await page

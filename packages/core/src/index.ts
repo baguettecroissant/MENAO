@@ -244,6 +244,7 @@ export * from "./request-reports";
 export * from "./commercial-coach";
 export * from "./commercial-team";
 export * from "./client-space";
+export * from "./client-homes";
 export * from "./discovery";
 export * from "./chantier-filters";
 export * from "./chantier-groups";

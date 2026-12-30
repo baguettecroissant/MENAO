@@ -148,21 +148,41 @@ async function publicPageArtisan(
 
 const point = (lon: number, lat: number) => `SRID=4326;POINT(${lon} ${lat})`;
 
+type HomeRow = {
+  id: string;
+  kind: string | null;
+  type: string | null;
+  adresse: string | null;
+  code_postal: string | null;
+  ville_nom: string | null;
+};
+
+/**
+ * Logements du compte (« Mes logements », F-477). `chosen` : celui choisi pour cette demande ;
+ * « Un autre endroit » (null) n'en propose aucun ; sans choix (undefined), les règles d'avant.
+ */
+async function clientHomes(
+  admin: ReturnType<typeof adminClient>,
+  userId: string,
+  chosen: unknown,
+): Promise<{ homes: HomeRow[]; picked: HomeRow | null }> {
+  if (chosen === null) return { homes: [], picked: null };
+  const { data } = await admin
+    .from("client_logements")
+    .select("id, kind, type, adresse, code_postal, ville_nom")
+    .eq("user_id", userId);
+  const homes = (data ?? []) as HomeRow[];
+  const picked = typeof chosen === "string" ? homes.find((h) => h.id === chosen) : undefined;
+  return picked ? { homes: [picked], picked } : { homes, picked: null };
+}
+
 /**
  * « Mon logement » (F-237) : appartement ou maison, repris quand la description ne le dit pas
  * (point 118 du test de A à Z : la question revenait alors que le logement était rempli).
  */
-async function homeType(
-  admin: ReturnType<typeof adminClient>,
-  userId: string,
-): Promise<"appartement" | "maison" | null> {
-  const { data } = await admin
-    .from("client_logements")
-    .select("type")
-    .eq("user_id", userId)
-    .eq("kind", "principale")
-    .maybeSingle();
-  return data?.type === "appartement" || data?.type === "maison" ? data.type : null;
+function homeType(homes: HomeRow[], picked: HomeRow | null): "appartement" | "maison" | null {
+  const type = (picked ?? homes.find((h) => h.kind === "principale"))?.type;
+  return type === "appartement" || type === "maison" ? type : null;
 }
 
 type HomePlace = {
@@ -177,26 +197,20 @@ type HomePlace = {
 /**
  * Adresse de « Mon logement » (F-270, ADR 0466) proposée comme adresse du chantier, modifiable à
  * l'écran de vérification : le logement de la ville citée dans la description, sinon (aucune
- * ville) le logement principal, ou le seul enregistré. Rien pour un visiteur sans compte, ni si
- * la ville du logement n'est pas reconnue. L'adresse n'est jamais copiée ailleurs sans être vue.
+ * ville) le logement principal, ou le seul enregistré ; le bien choisi, quand il y en a un. Rien pour
+ * un visiteur sans compte, ni si la ville du logement n'est pas reconnue. L'adresse n'est jamais copiée ailleurs sans être vue.
  */
-async function homePlace(
-  admin: ReturnType<typeof adminClient>,
-  userId: string,
-  cited: Commune | null,
-): Promise<HomePlace | null> {
-  const { data } = await admin
-    .from("client_logements")
-    .select("kind, adresse, code_postal, ville_nom")
-    .eq("user_id", userId);
-  const homes = (data ?? []).filter((h) => h.ville_nom || h.code_postal);
-  const home = cited
-    ? homes.find(
-        (h) =>
-          (cited.postcode && h.code_postal === cited.postcode) ||
-          (h.ville_nom ?? "").trim().toLowerCase() === cited.nom.toLowerCase(),
-      )
-    : (homes.find((h) => h.kind === "principale") ?? (homes.length === 1 ? homes[0] : undefined));
+async function homePlace(known: HomeRow[], cited: Commune | null): Promise<HomePlace | null> {
+  const homes = known.filter(
+    (h) =>
+      (h.ville_nom || h.code_postal) &&
+      (!cited ||
+        (cited.postcode && h.code_postal === cited.postcode) ||
+        (h.ville_nom ?? "").trim().toLowerCase() === cited.nom.toLowerCase()),
+  );
+  // Plusieurs biens dans la même ville (F-477) : on ne devine pas lequel.
+  const home =
+    homes.find((h) => h.kind === "principale") ?? (homes.length === 1 ? homes[0] : undefined);
   if (!home) return null;
   const commune =
     cited ??
@@ -348,6 +362,7 @@ Deno.serve(
       partnerCode?: unknown;
       urgency?: unknown;
       sansIa?: unknown;
+      logementId?: unknown;
     } | null;
     const description = typeof body?.description === "string" ? body.description.trim() : "";
     if (description.length === 0 || description.length > PROJECT_TEXT_MAX_LENGTH) {
@@ -443,9 +458,10 @@ Deno.serve(
       const address = commune && c?.adresse ? await geocodeAddress(c.adresse, commune.code) : null;
       // Sans adresse dans la description : celle de « Mon logement » (même ville, ou logement
       // principal sans ville citée), hors « Redemander un devis » ; modifiable aux critères.
+      const { homes, picked } = await clientHomes(admin, user.id, body?.logementId);
       const home =
         !address && !(previous?.ville_code_insee && !commune)
-          ? await homePlace(admin, user.id, commune)
+          ? await homePlace(homes, commune)
           : null;
       // Aucune ville dans la description : adresse du chantier précédent, modifiable aux critères.
       const place = home
@@ -492,11 +508,12 @@ Deno.serve(
             { tradeCode, workTypeCodes: c?.workTypeCodes ?? [], roomCodes: c?.roomCodes ?? [] },
             lots,
           ),
-          lieu_type: c?.lieuType ?? (await homeType(admin, user.id)),
+          lieu_type: c?.lieuType ?? homeType(homes, picked),
           room_codes: c?.roomCodes ?? [],
           work_type_codes: c?.workTypeCodes ?? [],
           surface: c?.surface ?? null,
           ...place,
+          logement_id: picked?.id ?? null,
           preferred_artisan_id: previous ? body?.preferredArtisanId : pageArtisan,
           // Urgence sans date donnée : dès que possible.
           date_mode:

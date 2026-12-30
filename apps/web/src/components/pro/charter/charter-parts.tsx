@@ -6,123 +6,81 @@ import {
   CHARTER_TEXT,
   ENGAGEMENT_DRAFT,
   ENGAGEMENT_TEXT,
-  type CharterIcon,
   type CharterSection,
 } from "@menao/core";
-import {
-  ArrowRight,
-  Check,
-  Clock,
-  Flag,
-  Hand,
-  Handshake,
-  Hash,
-  Heart,
-  ShieldCheck,
-  Star,
-  Wrench,
-  type LucideIcon,
-} from "lucide-react";
-import type { ReactNode } from "react";
-import { PencilCheck, PencilFrame } from "@/components/pro/dossier/pencil";
+import { Check } from "lucide-react";
+import type { CSSProperties, ReactNode } from "react";
+import { LogoMark } from "@/components/brand/logo";
+import yard from "@/components/pro/signup/assets/arrivee-bande.avif";
 import { fr } from "@/i18n/fr";
+import { frenchSpacing } from "@/lib/site/typography";
+import "./charter.css";
 
 /**
- * Éléments de la charte qualité (ADR 0104), d'après la maquette V5 : introduction, en-têtes de
- * section, bandeau des 72 h, score, procédure, engagements de MENAO, encouragement.
+ * Éléments de la charte qualité (ADR 0104) : introduction, en-têtes de section, bandeau des 72 h,
+ * score, procédure, engagements de MENAO, encouragement. Un document qu'on lit et qu'on signe : des
+ * chiffres, des titres et des filets, ni émoticône ni icône décorative (F-475).
  * Sans état : utilisés par le formulaire de signature et par la relecture de la charte signée.
  */
 const T = CHARTER_TEXT;
 const t = fr.pro.onboarding.charter;
 
-const ICONS: Record<CharterIcon, LucideIcon> = {
-  clock: Clock,
-  heart: Heart,
-  tool: Wrench,
-  shield: ShieldCheck,
-  star: Star,
-  flag: Flag,
-};
+/** La feuille de la charte, la même partout. */
+export const charterSheet =
+  "rounded-[1.75rem] border border-border bg-surface p-5 shadow-card sm:p-8";
 
 export const CHARTER_TOTAL = CHARTER_RULES.length;
-
-export function SectionIcon({ icon: Icon }: { icon: LucideIcon }) {
-  return (
-    <span className="oc-icon flex size-12 shrink-0 items-center justify-center rounded-input bg-primary-soft">
-      <Icon aria-hidden="true" className="size-6 text-primary" strokeWidth={2} />
-    </span>
-  );
-}
 
 export function CharterHero({
   howTo,
 }: { /** Mode d'emploi de l'écran, s'il diffère (lecture par parties). */ howTo?: string } = {}) {
   return (
-    <section className="oc-hero ob-sheet flex flex-col gap-4 rounded-hero border border-border bg-surface p-6 sm:p-7">
-      <span className="text-xs font-bold tracking-[0.06em] text-primary-strong uppercase">
-        {T.eyebrow}
-      </span>
-      <h2 className="text-3xl leading-tight font-bold tracking-tight text-balance">
-        {T.title}
-        <span className="text-primary">{T.titleAccent}</span>
-      </h2>
-      <p className="max-w-[62ch] text-muted-foreground">{T.lead}</p>
-      <ol className="grid grid-cols-1 gap-2 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
+    <section className={`${charterSheet} flex flex-col gap-6`}>
+      <div className="flex flex-col gap-3">
+        <p className="text-sm font-semibold text-primary-strong">{T.eyebrow}</p>
+        <h2 className="text-[2rem] leading-[1.02] font-extrabold tracking-[-0.04em] text-balance sm:text-[2.75rem]">
+          {T.title}
+          <span className="text-primary">{T.titleAccent}</span>
+        </h2>
+        <p className="max-w-[62ch] text-label">{T.lead}</p>
+      </div>
+      <ol className="grid gap-x-7 gap-y-5 md:grid-cols-3">
         {T.journey.map((step, i) => (
-          <li key={step.title} className="contents">
-            {i > 0 && (
-              <span aria-hidden="true" className="flex items-center justify-center text-primary">
-                <ArrowRight className="size-5 rotate-90 md:rotate-0" strokeWidth={2.4} />
-              </span>
-            )}
-            <div
-              className={`oc-step relative flex flex-col gap-2 overflow-hidden rounded-card border p-4 ${
-                i === 2
-                  ? "border-transparent bg-[linear-gradient(160deg,#4869f6_0%,#7a93fa_100%)] text-white"
-                  : i === 1
-                    ? "border-primary-soft bg-[linear-gradient(160deg,#e7eeff_0%,#f3f6ff_100%)]"
-                    : "border-primary-soft bg-[linear-gradient(160deg,#eef1fe_0%,#f8f9ff_100%)]"
-              }`}
+          <li
+            key={step.title}
+            className="grid grid-cols-[2.75rem_minmax(0,1fr)] border-t border-border-strong pt-4 md:flex md:flex-col md:gap-3"
+          >
+            <span
+              aria-hidden="true"
+              className="font-display text-[2rem] leading-none font-extrabold tracking-tight text-primary md:text-[2.75rem]"
             >
-              <span className="absolute top-3 right-3 rounded-pill bg-surface px-2 py-0.5 text-xs font-bold text-primary-strong shadow-card">
-                {i + 1}
-              </span>
-              <span
-                aria-hidden="true"
-                className="oc-emoji flex size-12 items-center justify-center rounded-input bg-surface text-2xl shadow-card"
-              >
-                {step.emoji}
-              </span>
-              <b className="leading-snug">{step.title}</b>
-              <span className={`text-sm ${i === 2 ? "text-white/90" : "text-muted-foreground"}`}>
-                {step.text}
-              </span>
-            </div>
+              {i + 1}
+            </span>
+            <span className="flex flex-col gap-1">
+              <b className="text-[1.0625rem] leading-snug">{step.title}</b>
+              <span className="text-sm text-label">{step.text}</span>
+            </span>
           </li>
         ))}
       </ol>
-      <p className="oc-hint flex items-center gap-2.5 rounded-input bg-primary-softer px-4 py-3 text-sm">
-        <Hash aria-hidden="true" className="size-5 shrink-0 text-primary" />
-        <span>
-          <b>{T.codeHintStrong}</b>
+      <div className="flex flex-col gap-2 border-t border-border pt-5 text-sm text-label">
+        <p>
+          <b className="text-foreground">{T.codeHintStrong}</b>
           {T.codeHintBefore}
-          <b>{CHARTER_RULES[0]?.code}</b>
+          <b className="text-foreground">{CHARTER_RULES[0]?.code}</b>
           {T.codeHintAfter}
-        </span>
-      </p>
-      <p className="oc-hint flex items-start gap-2.5 rounded-input bg-background px-4 py-3 text-sm text-muted-foreground">
-        <Hand aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
-        <span>{howTo ?? T.howTo(CHARTER_TOTAL)}</span>
-      </p>
+        </p>
+        <p>{howTo ?? T.howTo(CHARTER_TOTAL)}</p>
+      </div>
     </section>
   );
 }
 
 export function PrincipleCard() {
   return (
-    <div className="ob-sheet rounded-card border border-primary-soft bg-primary-softer p-4">
+    <div className="flex flex-col gap-1 rounded-[1.5rem] bg-primary-soft px-5 py-4.5 sm:px-8">
       <h3 className="font-semibold">{T.principleTitle}</h3>
-      <p className="mt-1.5 text-sm text-muted-foreground">{T.principle}</p>
+      <p className="text-label">{T.principle}</p>
     </div>
   );
 }
@@ -137,62 +95,92 @@ export function SectionHeader({
   state?: ReactNode;
 }) {
   return (
-    <div className="oc-head flex flex-wrap items-start gap-3.5 sm:flex-nowrap">
-      <SectionIcon icon={ICONS[section.icon]} />
-      <div className="min-w-0 flex-1">
-        <h2 id={`h-${section.id}`} className="text-xl font-bold tracking-tight">
-          {index + 1}. {section.title}
-        </h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">{section.why}</p>
-      </div>
+    <PartHeader id={`h-${section.id}`} index={index + 1} title={section.title} why={section.why}>
       {state}
+    </PartHeader>
+  );
+}
+
+/** En-tête d'une partie : son numéro en grand, son titre, à quoi elle sert. */
+export function PartHeader({
+  id,
+  index,
+  title,
+  why,
+  children,
+}: {
+  id: string;
+  index?: number;
+  title: string;
+  why?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h2
+          id={id}
+          className="min-w-0 flex-1 basis-48 text-[1.625rem] leading-[1.08] font-bold tracking-[-0.03em] text-balance sm:text-[2rem]"
+        >
+          {index !== undefined && <span className="text-primary">{index}. </span>}
+          {title}
+        </h2>
+        {children}
+      </div>
+      {why && <p className="max-w-[62ch] text-label">{why}</p>}
     </div>
+  );
+}
+
+/** « Validé », sur une partie acceptée. */
+export function ValidatedTag() {
+  return (
+    <span className="rounded-pill bg-success-soft px-3 py-1.5 text-xs font-bold whitespace-nowrap text-success">
+      {t.validated}
+    </span>
   );
 }
 
 export function KeyBanner() {
   return (
-    <div className="oc-key mt-4 flex flex-col gap-2 rounded-card bg-[linear-gradient(135deg,#4869f6,#6f8bff)] p-5 text-white sm:flex-row sm:items-center sm:gap-4">
-      <span className="text-5xl leading-none font-bold tracking-tight whitespace-nowrap">
+    <div className="mt-5 flex flex-col gap-3 rounded-[1.5rem] bg-primary p-5 text-white sm:flex-row sm:items-center sm:gap-7 sm:p-6">
+      <span className="font-display text-[4rem] leading-[0.85] font-extrabold tracking-[-0.05em] whitespace-nowrap">
         {T.keyBig}
-        <PencilFrame />
       </span>
-      <p className="text-sm text-white/95">{T.keyText}</p>
+      <p className="font-medium">{T.keyText}</p>
     </div>
   );
 }
 
 export function ScoreBlock() {
   return (
-    <>
-      <div aria-label={t.scoreLabel} className="mt-4 flex flex-col gap-2">
-        <p className="text-sm font-bold">{T.scoreTitle}</p>
-        {CHARTER_SCORE_WEIGHTS.map((w) => (
-          <div
-            key={w.key}
-            className="oc-score grid grid-cols-[minmax(0,1fr)_120px_40px] items-center gap-2.5 text-sm"
-          >
-            <span>{w.label}</span>
+    <div aria-label={t.scoreLabel} role="group" className="mt-5 flex flex-col gap-3.5">
+      <p className="font-semibold">{T.scoreTitle}</p>
+      {CHARTER_SCORE_WEIGHTS.map((w) => (
+        <div
+          key={w.key}
+          className="grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-x-3 gap-y-1.5 text-sm sm:grid-cols-[minmax(0,1fr)_10rem_2.75rem]"
+        >
+          <span className="max-sm:col-span-2">{w.label}</span>
+          <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-primary-soft">
             <span
-              aria-hidden="true"
-              className="oc-bar h-2 overflow-hidden rounded-full bg-primary-soft"
-            >
-              <span className="block h-full bg-primary" style={{ width: `${w.weight * 2}%` }} />
-            </span>
-            <em className="text-right font-bold not-italic tabular-nums">{w.weight} %</em>
-          </div>
-        ))}
-        <p className="text-sm text-muted-foreground">
-          {T.scoreNote}
-          <b className="text-foreground">{T.scoreElite}</b>.
-        </p>
-      </div>
-    </>
+              className="block h-full rounded-full bg-primary"
+              style={{ width: `${w.weight * 2}%` }}
+            />
+          </span>
+          <b className="text-right tabular-nums">{w.weight} %</b>
+        </div>
+      ))}
+      <p className="text-sm text-label">
+        {T.scoreNote}
+        <b className="text-foreground">{T.scoreElite}</b>.
+      </p>
+    </div>
   );
 }
 
 const LADDER_TONES = {
-  info: "bg-primary-softer",
+  info: "bg-primary-soft",
   warning: "bg-warning-soft",
   orange: "bg-[#ffe3cc]",
   danger: "bg-danger-soft",
@@ -200,14 +188,14 @@ const LADDER_TONES = {
 
 export function Ladder() {
   return (
-    <ol className="oc-ladder mt-4 grid grid-cols-2 gap-2 md:grid-cols-4">
+    <ol className="mt-5 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
       {CHARTER_LADDER.map((step) => (
         <li
           key={step.title}
-          className={`flex flex-col gap-1 rounded-input p-3 text-sm ${LADDER_TONES[step.tone]}`}
+          className={`flex flex-col gap-1 rounded-[1.25rem] p-4 text-sm ${LADDER_TONES[step.tone]}`}
         >
-          <b>{step.title}</b>
-          <span className="text-muted-foreground">{step.text}</span>
+          <b className="text-base">{step.title}</b>
+          <span className="text-label">{step.text}</span>
         </li>
       ))}
     </ol>
@@ -225,55 +213,49 @@ export function SectionExtras({ section }: { section: CharterSection }) {
   );
 }
 
-export function RuleContent({
+/** Une règle : son numéro, son titre, son texte, et sa coche une fois acceptée. */
+export function RuleRow({
   code,
+  rank,
   title,
   text,
   tag,
   checked,
 }: {
   code: string;
+  /** Rang dans la partie : les coches arrivent l'une après l'autre. */
+  rank: number;
   title: string;
   text: string;
   tag?: string;
   checked: boolean;
 }) {
   return (
-    <>
-      <span
-        aria-hidden="true"
-        className={`oc-case mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-[7px] border-2 ${
-          checked ? "border-ink bg-ink" : "border-[#a9b0c6] bg-surface"
-        }`}
-      >
-        {checked && <Check className="size-4 text-white" strokeWidth={3.2} />}
+    <li
+      style={{ "--i": String(rank) } as CSSProperties}
+      className="grid grid-cols-[2.75rem_minmax(0,1fr)_1.5rem] gap-x-2 border-t border-border py-4 sm:grid-cols-[3.5rem_minmax(0,1fr)_1.75rem] sm:gap-x-3"
+    >
+      <span className="pt-0.5 text-sm font-bold text-primary-strong tabular-nums">{code}</span>
+      <span className="flex min-w-0 flex-col gap-1">
+        <b className="leading-snug">
+          {title}
+          {tag && (
+            <span className="ml-2 inline-block rounded-pill bg-warning-soft px-2.5 py-0.5 align-[1px] text-xs font-bold text-warning">
+              {tag}
+            </span>
+          )}
+        </b>
+        <span className="text-[0.9375rem] leading-relaxed text-label">{frenchSpacing(text)}</span>
       </span>
       {checked && (
-        <span aria-hidden="true" className="oc-tick hidden">
-          <PencilCheck />
+        <span
+          aria-hidden="true"
+          className="oc-tick flex size-6 items-center justify-center rounded-full bg-success text-white"
+        >
+          <Check className="size-3.5" strokeWidth={3.4} />
         </span>
       )}
-      <span className="flex min-w-0 flex-col gap-1">
-        <span className="flex flex-wrap items-center gap-2">
-          <span
-            className={`oc-code flex h-6 min-w-11 items-center justify-center rounded-lg px-2 text-xs font-extrabold tabular-nums ${
-              checked ? "bg-ink text-white" : "bg-primary-soft text-primary-strong"
-            }`}
-          >
-            {code}
-          </span>
-          <b className="leading-snug">
-            {title}
-            {tag && (
-              <span className="ml-1.5 inline-block rounded-md bg-warning-soft px-2 py-0.5 align-[1px] text-xs font-bold text-warning">
-                {tag}
-              </span>
-            )}
-          </b>
-        </span>
-        <span className="text-sm text-muted-foreground">{text}</span>
-      </span>
-    </>
+    </li>
   );
 }
 
@@ -282,31 +264,14 @@ export function PromisesSection({ index }: { index: number }) {
     <section
       id="engagement"
       aria-labelledby="h-eng"
-      className="oc-sheet ob-sheet scroll-mt-24 rounded-card border border-border bg-surface p-5"
+      className={`${charterSheet} flex scroll-mt-24 flex-col gap-6`}
     >
-      <div className="oc-head flex items-start gap-3.5">
-        <SectionIcon icon={Handshake} />
-        <div>
-          <h2 id="h-eng" className="text-xl font-bold tracking-tight">
-            {index}. {T.promisesTitle}
-          </h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">{T.promisesWhy}</p>
-        </div>
-      </div>
-      <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <PartHeader id="h-eng" index={index} title={T.promisesTitle} why={T.promisesWhy} />
+      <ul className="grid gap-x-10 sm:grid-cols-2">
         {T.promises.map((p) => (
-          <li
-            key={p.title}
-            className="oc-promise flex items-start gap-2.5 rounded-input bg-background p-3 text-sm"
-          >
-            <span aria-hidden="true" className="oc-emoji shrink-0 text-xl leading-tight">
-              {p.emoji}
-            </span>
-            <span>
-              <b>{p.title}</b>
-              <br />
-              {p.text}
-            </span>
+          <li key={p.title} className="flex flex-col gap-1 border-t border-border py-4">
+            <b className="leading-snug">{p.title}</b>
+            <span className="text-[0.9375rem] leading-relaxed text-label">{p.text}</span>
           </li>
         ))}
       </ul>
@@ -325,27 +290,22 @@ export function EngagementBlock({ children }: { children?: ReactNode }) {
       id="engagement-artisan"
       role="group"
       aria-labelledby="h-eng-artisan"
-      className="oc-sheet ob-sheet flex scroll-mt-24 flex-col gap-3 rounded-input border-[1.5px] border-border bg-background p-4"
+      className={`${charterSheet} flex scroll-mt-24 flex-col gap-4`}
     >
-      <div className="oc-head flex flex-wrap items-center gap-2">
-        <ShieldCheck aria-hidden="true" className="oc-icon size-5 text-primary" strokeWidth={2.2} />
-        <h3 id="h-eng-artisan" className="text-lg font-bold tracking-tight">
-          {E.title}
-        </h3>
+      <PartHeader id="h-eng-artisan" title={E.title} why={E.why}>
         {ENGAGEMENT_DRAFT && (
-          <span className="rounded-pill bg-warning-soft px-2.5 py-1 text-xs font-bold text-warning">
+          <span className="rounded-pill bg-warning-soft px-3 py-1.5 text-xs font-bold text-warning">
             {E.draft}
           </span>
         )}
-      </div>
-      <p className="text-sm text-muted-foreground">{E.why}</p>
-      <p className="text-sm font-semibold">{E.intro}</p>
-      <ul className="oc-vows flex flex-col gap-2 text-sm">
+      </PartHeader>
+      <p className="font-semibold">{E.intro}</p>
+      <ul className="flex flex-col">
         {E.items.map((item) => (
-          <li key={item} className="flex items-start gap-2">
+          <li key={item} className="flex items-start gap-3 border-t border-border py-3.5">
             <Check
               aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-primary"
+              className="mt-1 size-4 shrink-0 text-primary"
               strokeWidth={3}
             />
             <span>{item}</span>
@@ -357,53 +317,58 @@ export function EngagementBlock({ children }: { children?: ReactNode }) {
   );
 }
 
+/** Le mot de bienvenue : la cour ouverte derrière la porte bleue. */
 export function CheerSection() {
   return (
     <section
       aria-labelledby="h-cheer"
-      className="oc-cheer ob-kraft relative flex flex-col gap-3.5 overflow-hidden rounded-hero bg-[linear-gradient(150deg,#4869f6_0%,#6c86fa_55%,#8ea2fc_100%)] p-6 text-white sm:p-7"
+      className="overflow-hidden rounded-[1.75rem] bg-[#0b2f63] text-white shadow-card"
     >
-      <span
-        aria-hidden="true"
-        className="absolute -top-28 -right-24 size-64 rounded-full bg-white/10"
+      {/* eslint-disable-next-line @next/next/no-img-element -- déjà légère (règle 13 : pas d'optimisation d'images payante) */}
+      <img
+        src={yard.src}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        className="h-44 w-full object-cover object-[50%_62%] sm:h-64"
       />
-      <h2 id="h-cheer" className="relative text-2xl leading-tight font-bold">
-        {T.cheerTitle}
-      </h2>
-      {T.cheer.map((p) => (
-        <p key={p} className="relative max-w-[64ch] text-[#eef1ff]">
-          {p}
-        </p>
-      ))}
-      <div className="relative grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-        {T.cheerTrio.map((item) => (
-          <div
-            key={item.text}
-            className="flex items-center gap-2.5 rounded-card bg-white/15 px-3.5 py-3 font-bold"
-          >
-            <span aria-hidden="true" className="oc-emoji text-xl">
-              {item.emoji}
-            </span>
-            {item.text}
-          </div>
+      <div className="flex flex-col gap-4 p-6 sm:p-8">
+        <h2
+          id="h-cheer"
+          className="text-[1.75rem] leading-[1.05] font-bold tracking-[-0.03em] text-balance sm:text-[2.25rem]"
+        >
+          {T.cheerTitle}
+        </h2>
+        {T.cheer.map((p) => (
+          <p key={p} className="max-w-[64ch] text-white/90">
+            {p}
+          </p>
         ))}
+        <ul className="grid sm:grid-cols-3 sm:gap-x-7">
+          {T.cheerTrio.map((item) => (
+            <li
+              key={item.text}
+              className="border-t border-white/30 py-3.5 font-display text-lg leading-tight font-bold"
+            >
+              {item.text}
+            </li>
+          ))}
+        </ul>
+        <p className="font-semibold">{T.cheerSign}</p>
       </div>
-      <p className="relative font-bold">{T.cheerSign}</p>
     </section>
   );
 }
 
-export function HexBadge() {
+/** Le sceau de MENAO, sur la charte signée. */
+export function CharterSeal() {
   return (
-    <svg width="120" height="132" viewBox="0 0 120 132" aria-hidden="true">
-      <path d="M60 4l50 28v68l-50 28-50-28V32z" fill="#4869f6" />
-      <path d="M60 16l40 22.5v55L60 116l-40-22.5v-55z" fill="#7d95fb" />
-      <path
-        d="M60 92s-22-13-22-29a12 12 0 0 1 22-7 12 12 0 0 1 22 7c0 16-22 29-22 29z"
-        fill="#fff"
-      />
-      <path d="M60 56a12 12 0 0 1 22 7c0 16-22 29-22 29z" fill="#e4e9ff" />
-    </svg>
+    <span
+      aria-hidden="true"
+      className="oc-seal flex size-28 -rotate-6 items-center justify-center rounded-full border-2 border-white bg-primary outline-4 outline-primary"
+    >
+      <LogoMark tone="white" className="h-auto w-16" />
+    </span>
   );
 }
 

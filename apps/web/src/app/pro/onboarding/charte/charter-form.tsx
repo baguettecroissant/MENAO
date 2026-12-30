@@ -8,34 +8,27 @@ import {
   ENGAGEMENT_TEXT,
   ENGAGEMENT_VERSION,
 } from "@menao/core";
-import { ArrowDown, ArrowLeft, ArrowRight, Check, Hand, ListChecks, Pencil } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, Check, ListChecks, Pencil } from "lucide-react";
 import Link from "next/link";
-import {
-  useActionState,
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   CHARTER_TOTAL,
   CharterHero,
   CheerSection,
   EngagementBlock,
+  PartHeader,
   PrincipleCard,
   PromisesSection,
+  RuleRow,
   SectionExtras,
   SectionHeader,
-  SectionIcon,
+  ValidatedTag,
+  charterSheet,
 } from "@/components/pro/charter/charter-parts";
-import { PencilCheck } from "@/components/pro/dossier/pencil";
 import { GuideBar, GuideBarSpace } from "@/components/pro/guide-bar";
 import { HelpVideo } from "@/components/pro/help-video";
 import { Button, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { frenchSpacing } from "@/lib/site/typography";
 import { initialFormState } from "@/lib/auth/form";
 import { acceptCharter, type CharterDestination } from "@/lib/artisan/charter-actions";
 import { SignaturePad } from "./signature-pad";
@@ -201,7 +194,7 @@ export function CharterForm({
     ) : undefined;
 
   const header = (
-    <div className="ob-on flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2.5">
       <div className="flex items-center gap-3">
         {screen > 0 ? (
           <button
@@ -273,9 +266,7 @@ export function CharterForm({
               i === screen ? "now" : i < accepted || (i > PARTS - 1 && i < screen) ? "done" : "todo"
             }
           >
-            <i>
-              <PencilCheck />
-            </i>
+            <Check strokeWidth={3} />
           </li>
         ))}
       </ol>
@@ -296,52 +287,25 @@ export function CharterForm({
           <div
             key={screen}
             className="oc-pile"
-            data-left={SCREENS - 1 - screen}
+
             data-ticking={ticking || undefined}
           >
-            <section
-              id={section.id}
-              aria-labelledby={`h-${section.id}`}
-              className="oc-sheet rounded-card border border-border bg-surface p-5 shadow-card sm:p-6"
-            >
+            <section id={section.id} aria-labelledby={`h-${section.id}`} className={charterSheet}>
               <SectionHeader
                 section={section}
                 index={screen}
-                state={
-                  sectionAccepted && !ticking ? (
-                    <span className="rounded-pill bg-success-soft px-2.5 py-1 text-xs font-bold whitespace-nowrap text-success">
-                      {t.validated}
-                    </span>
-                  ) : undefined
-                }
+                state={sectionAccepted && !ticking ? <ValidatedTag /> : undefined}
               />
               <SectionExtras section={section} />
-              <ul className="mt-3.5 flex flex-col gap-2">
+              <ul className="mt-5 flex flex-col">
                 {section.rules.map((rule, ri) => (
-                  <li
+                  <RuleRow
                     key={rule.title}
-                    style={{ "--i": String(ri) } as CSSProperties}
-                    className={`oc-rule flex flex-col gap-1 rounded-input border-[1.5px] p-3 ${
-                      sectionAccepted
-                        ? "border-foreground bg-background"
-                        : "border-border bg-surface"
-                    }`}
-                  >
-                    <RuleLine
-                      code={`R${screen + 1}.${ri + 1}`}
-                      title={rule.title}
-                      tag={rule.tag}
-                      accepted={sectionAccepted}
-                    />
-                    <span className="text-sm text-muted-foreground">
-                      {frenchSpacing(rule.text)}
-                    </span>
-                    {sectionAccepted && (
-                      <span aria-hidden="true" className="oc-tick hidden">
-                        <PencilCheck />
-                      </span>
-                    )}
-                  </li>
+                    code={`R${screen + 1}.${ri + 1}`}
+                    rank={ri}
+                    {...rule}
+                    checked={sectionAccepted}
+                  />
                 ))}
               </ul>
             </section>
@@ -351,7 +315,7 @@ export function CharterForm({
 
       {screen === PROMISES && (
         <>
-          <div className="oc-pile" data-left={SCREENS - 1 - screen}>
+          <div className="oc-pile">
             <PromisesSection index={PARTS + 1} />
           </div>
           <CheerSection />
@@ -359,7 +323,7 @@ export function CharterForm({
       )}
 
       {screen === ENGAGEMENT && (
-        <div className="oc-pile" data-left={SCREENS - 1 - screen}>
+        <div className="oc-pile">
           <EngagementBlock />
         </div>
       )}
@@ -401,18 +365,10 @@ export function CharterForm({
           data-signup-demo="fill"
           onSubmit={validate}
           aria-labelledby="h-sig"
-          className="oc-sheet flex flex-col gap-3.5 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6"
+          className={`${charterSheet} flex flex-col gap-5`}
           noValidate
         >
-          <div className="oc-head flex items-start gap-3.5">
-            <SectionIcon icon={Hand} />
-            <div>
-              <h2 id="h-sig" className="text-xl font-bold tracking-tight">
-                {T.signatureTitle}
-              </h2>
-              <p className="mt-0.5 text-sm text-muted-foreground">{T.signatureWhy}</p>
-            </div>
-          </div>
+          <PartHeader id="h-sig" title={T.signatureTitle} why={T.signatureWhy} />
           <input type="hidden" name="version" value={CHARTER_VERSION} />
           {CHARTER_RULES.filter((rule) => Number(rule.code.slice(1).split(".")[0]) <= accepted).map(
             (rule) => (
@@ -466,7 +422,7 @@ export function CharterForm({
             <div
               role="group"
               aria-label={t.signer}
-              className="oc-signer flex items-center gap-3 rounded-input border-[1.5px] border-border bg-background px-3.5 py-3"
+              className="flex items-center gap-3 rounded-[1.25rem] bg-background px-4 py-3.5"
             >
               <input type="hidden" name="name" value={name} />
               <input type="hidden" name="company" value={company} />
@@ -518,40 +474,6 @@ export function CharterForm({
   );
 }
 
-/** Numéro, titre et étiquette d'une règle ; le numéro passe au sombre une fois la partie acceptée. */
-function RuleLine({
-  code,
-  title,
-  tag,
-  accepted,
-}: {
-  code: string;
-  title: string;
-  tag?: string;
-  accepted: boolean;
-}) {
-  return (
-    <span className="flex flex-wrap items-center gap-2">
-      <span
-        className={`oc-code flex h-6 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-extrabold tabular-nums ${
-          accepted ? "bg-foreground text-white" : "bg-primary-soft text-primary-strong"
-        }`}
-      >
-        {accepted && <Check aria-hidden="true" className="size-3" strokeWidth={3.4} />}
-        {code}
-      </span>
-      <b className="leading-snug">
-        {title}
-        {tag && (
-          <span className="ml-1.5 inline-block rounded-md bg-warning-soft px-2 py-0.5 align-[1px] text-xs font-bold text-warning">
-            {tag}
-          </span>
-        )}
-      </b>
-    </span>
-  );
-}
-
 /** Case à cocher de la signature (acceptation de la charte). */
 function CheckButton({
   checked,
@@ -568,26 +490,19 @@ function CheckButton({
       role="checkbox"
       aria-checked={checked}
       onClick={onToggle}
-      className={`oc-agree flex w-full items-start gap-3 rounded-input border-[1.5px] p-3 text-left ${
+      className={`flex w-full items-start gap-3 rounded-[1.25rem] border-[1.5px] p-4 text-left ${
         checked
-          ? "border-foreground bg-background"
-          : "border-border bg-surface hover:border-primary/40"
+          ? "border-primary bg-primary-softer"
+          : "border-border-strong bg-surface hover:border-primary/40"
       }`}
     >
       <span
         aria-hidden="true"
-        className={`oc-case mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-[7px] border-2 ${
-          checked ? "border-foreground bg-foreground" : "border-[#a9b0c6] bg-surface"
+        className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-lg border-2 ${
+          checked ? "border-primary bg-primary" : "border-border-strong bg-surface"
         }`}
       >
-        {checked && (
-          <>
-            <Check className="size-4 text-white" strokeWidth={3.2} />
-            <span className="oc-tick hidden">
-              <PencilCheck />
-            </span>
-          </>
-        )}
+        {checked && <Check className="size-4 text-white" strokeWidth={3.2} />}
       </span>
       <span className="flex flex-col gap-1">{children}</span>
     </button>

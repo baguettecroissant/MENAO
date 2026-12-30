@@ -6,10 +6,13 @@ import {
   clientTodos,
   canReview,
   conversationLock,
+  homeName,
+  homePlaceLine,
   homeWorks,
   requestsAwaitingAnswer,
   reviewStars,
   scheduleStatus,
+  sortHomes,
   chantierPayments,
   parseChantierMoneySummary,
   type ChantierStatus,
@@ -27,6 +30,7 @@ import { formatDay } from "@/lib/format";
 import { dayLabel, loadConversation, loadConversationBlock } from "@/lib/messages/conversation";
 import { qrSvg } from "@/lib/qr";
 import { seoCatalog } from "@/lib/site/catalog";
+import type { Database } from "@menao/db";
 import type { createClient } from "@/lib/supabase/server";
 import { mustRead } from "@/lib/supabase/must-read";
 
@@ -53,7 +57,7 @@ async function projectTradeCodes(supabase: Client, ids: readonly string[]) {
 
 /** Logement principal du particulier (F-237), ou null. */
 const LOGEMENT_COLUMNS =
-  "kind, adresse, code_postal, ville_nom, type, etage, ascenseur, surface_m2, pieces, annee_construction, chauffage, statut, updated_at";
+  "id, usage, nom, created_at, adresse, code_postal, ville_nom, type, etage, ascenseur, surface_m2, pieces, annee_construction, chauffage, statut, updated_at";
 
 /** Prénom du particulier, pour « Bonjour … ». */
 async function firstName(supabase: Client, userId: string) {
@@ -472,19 +476,60 @@ export async function loadArtisansView({ supabase, userId }: Session) {
 
 export type ArtisansView = Awaited<ReturnType<typeof loadArtisansView>>;
 
-/** « Mon logement » (F-237) : résidence principale et secondaire. */
+/** « Mon logement » et « Mes logements » (F-237, F-477) : les biens et ce qui s'y passe. */
 export async function loadLogementView({ supabase }: Session) {
-  const [{ data }, { data: chantiers }] = await Promise.all([
+  const [{ data }, { data: chantierRows }] = await Promise.all([
     supabase.from("client_logements").select(LOGEMENT_COLUMNS),
     supabase.rpc("particulier_chantiers"),
   ]);
-  const rows = data ?? [];
+  const homes = sortHomes(data ?? []);
+  const chantiers = chantierRows ?? [];
   return {
-    principale: rows.find((r) => r.kind === "principale") ?? null,
-    secondaire: rows.find((r) => r.kind === "secondaire") ?? null,
+    homes,
+    // Un seul bien : sa page n'affiche pas de liste, rien de plus à lire.
+    jobs: homes.length > 1 ? await homeJobs(supabase, chantiers) : [],
     // Travaux réalisés et garanties en cours (F-269) : chantiers réceptionnés.
-    works: homeWorks(chantiers ?? []),
+    works: homeWorks(chantiers),
   };
+}
+
+type ChantierRows = Database["public"]["Functions"]["particulier_chantiers"]["Returns"];
+
+/** Demandes et chantiers du compte, chacun avec son bien (`particulier_logement_projects`). */
+async function homeJobs(supabase: Client, chantiers: ChantierRows) {
+  const [{ data: requests }, { data: links }] = await Promise.all([
+    supabase.rpc("particulier_requests"),
+    supabase.rpc("particulier_logement_projects"),
+  ]);
+  const homeOf = new Map((links ?? []).map((l) => [l.project_id, l.logement_id as string | null]));
+  return [
+    ...chantiers.map((c) => ({
+      id: c.chantier_id,
+      projectId: c.project_id,
+      chantierId: c.chantier_id as string | null,
+      chantierStatus: c.status as ChantierStatus | null,
+      quoteStatus: c.quote_status as string | null,
+      requestStatus: null as string | null,
+      logementId: homeOf.get(c.project_id) ?? null,
+      title: c.title,
+      artisanName: c.artisan_name as string | null,
+      statusLabel: fr.chantier.clientStatus[c.status],
+    })),
+    ...(requests ?? [])
+      .filter((r) => !r.chantier_id)
+      .map((r) => ({
+        id: r.request_id,
+        projectId: r.project_id,
+        chantierId: null,
+        chantierStatus: null,
+        quoteStatus: null,
+        requestStatus: r.status as string | null,
+        logementId: homeOf.get(r.project_id) ?? null,
+        title: r.summary ?? r.trade_label,
+        artisanName: r.artisan_name as string | null,
+        statusLabel: fr.myRequests.status[r.status],
+      })),
+  ];
 }
 
 export type LogementView = Awaited<ReturnType<typeof loadLogementView>>;
@@ -515,9 +560,20 @@ export async function loadHelpView() {
 export type HelpView = Awaited<ReturnType<typeof loadHelpView>>;
 
 /** « Démarrer un chantier » (F-05) : les métiers du catalogue (mis en cache par le serveur). */
-export async function loadNewRequestView() {
-  const { trades } = await seoCatalog();
-  return { trades };
+export async function loadNewRequestView({ supabase }: Session) {
+  const [{ trades }, { data }] = await Promise.all([
+    seoCatalog(),
+    supabase.from("client_logements").select(LOGEMENT_COLUMNS),
+  ]);
+  // « Pour quel logement ? » (F-477) : seulement quand il y a un choix à faire.
+  const homes = sortHomes(data ?? []);
+  return {
+    trades,
+    homes:
+      homes.length > 1
+        ? homes.map((h) => ({ id: h.id, name: homeName(h), place: homePlaceLine(h) }))
+        : [],
+  };
 }
 
 export type NewRequestView = Awaited<ReturnType<typeof loadNewRequestView>>;
@@ -898,7 +954,7 @@ export function loadClientView<K extends ClientViewKind>(
     messages: () => loadMessagesView(session),
     documents: () => loadDocumentsView(session),
     inviter: () => loadInviteView(session),
-    "nouvelle-demande": () => loadNewRequestView(),
+    "nouvelle-demande": () => loadNewRequestView(session),
     artisans: () => loadArtisansView(session),
     logement: () => loadLogementView(session),
     aide: () => loadHelpView(),

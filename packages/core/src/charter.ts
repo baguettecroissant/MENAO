@@ -247,7 +247,10 @@ export const CHARTER_LADDER = [
   { title: "4. Radiation", text: "Retrait définitif du réseau Menao.", tone: "danger" },
 ] as const;
 
-/** Textes de la charte autour des règles (version V5, tels quels). */
+/**
+ * Textes de la charte autour des règles (version V5). Les émoticônes de l'introduction, des promesses
+ * et du mot de bienvenue ont été retirées (F-475) : aucune règle ne change, la version reste V5.
+ */
 export const CHARTER_TEXT = {
   eyebrow: "Charte qualité de l’artisan partenaire",
   title: "Rejoindre Menao, c’est rejoindre ",
@@ -255,17 +258,14 @@ export const CHARTER_TEXT = {
   lead: "Notre objectif : devenir la plateforme n°1 et offrir à chaque client la garantie de choisir une entreprise de confiance. Cette charte fixe les règles à respecter absolument pour faire partie du réseau.",
   journey: [
     {
-      emoji: "🤝",
       title: "Tu respectes la charte",
       text: "Réactivité, qualité, relation client, transparence.",
     },
     {
-      emoji: "⭐",
       title: "Ton score Menao grimpe",
       text: "Les clients te notent à chaque fin de chantier.",
     },
     {
-      emoji: "🚀",
       title: "Tu reçois plus de chantiers",
       text: "Du travail régulier, et la sérénité qui va avec.",
     },
@@ -290,65 +290,55 @@ export const CHARTER_TEXT = {
     "Une charte, c’est un engagement des deux côtés. Pour t’aider, on met le client dans les meilleures conditions pour travailler avec toi.",
   promises: [
     {
-      emoji: "🎯",
       title: "Des demandes qualifiées",
       text: "Des clients avec un besoin précis, près de chez toi, dans ton métier.",
     },
     {
-      emoji: "🧭",
       title: "Un accompagnement du début à la fin",
       text: "Du devis à la réception, Menao suit le chantier avec toi pour que le client te note et que tu gagnes des points.",
     },
     {
-      emoji: "✍️",
       title: "Des devis signés plus vite",
       text: "Le client signe ton devis électroniquement, en quelques clics, et on l’aide à se décider.",
     },
     {
-      emoji: "💳",
       title: "Des solutions de paiement pour le client",
       text: "On l’oriente vers les aides et solutions de paiement adaptées à ses travaux.",
     },
     {
-      emoji: "⚡",
       title: "Tu es payé le plus vite possible",
       text: "On fait tout pour que le client te règle rapidement. Et ça, c’est fort pour ta trésorerie.",
     },
     {
-      emoji: "🛠️",
       title: "Les outils pour tenir les 72 h",
       text: "Devis rapide, messagerie, photos, planning et suivi de chantier. Un rappel chaque semaine pour mettre ton planning à jour.",
     },
     {
-      emoji: "⚖️",
       title: "Une médiation en cas de litige",
       text: "Grâce à l’historique des échanges sur Menao, on t’aide à trouver une solution avec le client.",
     },
     {
-      emoji: "📄",
       title: "Une aide pour tes contrats de sous-traitance",
       text: "On t’aide à rédiger un contrat conforme à la loi.",
     },
     {
-      emoji: "📊",
       title: "Une mise en avant juste",
       text: "Un classement basé sur des critères connus et identiques pour tous.",
     },
     {
-      emoji: "🤲",
       title: "Une procédure équitable",
       text: "Tu es toujours prévenu et entendu avant toute sanction.",
     },
   ],
-  cheerTitle: "On est fiers de te compter parmi nous 💙",
+  cheerTitle: "On est fiers de te compter parmi nous",
   cheer: [
     "À partir de maintenant, ta vie d’entrepreneur change. Menao te trouve des clients, les accompagne, fait signer tes devis et t’aide à être payé vite. Toi, tu te concentres sur l’essentiel : tes chantiers. Du beau travail, avec bonne humeur et plaisir.",
     "Nous sommes partenaires : ta réussite, c’est la nôtre. Respecte la charte et tout sera simple pour toi : plus de demandes, un agenda bien rempli, et la tranquillité d’esprit.",
   ],
   cheerTrio: [
-    { emoji: "📈", text: "On booste ton entreprise" },
-    { emoji: "😌", text: "Tu gagnes en confort" },
-    { emoji: "🤝", text: "Un vrai partenaire à tes côtés" },
+    { text: "On booste ton entreprise" },
+    { text: "Tu gagnes en confort" },
+    { text: "Un vrai partenaire à tes côtés" },
   ],
   cheerSign: "Ensemble, faisons de Menao la référence n°1 du BTP. Bienvenue dans l’équipe !",
   signatureTitle: "Signature de la charte",
@@ -358,7 +348,7 @@ export const CHARTER_TEXT = {
     "Je comprends que le non-respect de ces règles peut entraîner la suspension puis la radiation de mon compte, selon la procédure décrite.",
   doneEyebrow: "Bienvenue dans le réseau",
   doneTitle: (firstName: string | null) =>
-    `Félicitations${firstName ? ` ${firstName}` : ""} ! Tu fais partie de Menao 🎉`,
+    `Félicitations${firstName ? ` ${firstName}` : ""} ! Tu fais partie de Menao.`,
   doneLead:
     "Tu as signé la Charte qualité. Respecte-la à chaque chantier : ton score montera, Menao t’enverra de plus en plus de demandes.",
   startLevel: "Niveau 1 · Artisan Menao",

@@ -2,8 +2,10 @@ import {
   LOGEMENT_CHAUFFAGES,
   LOGEMENT_STATUTS,
   LOGEMENT_TYPES,
-  type ClientLogement,
-  type LogementKind,
+  LOGEMENT_USAGES,
+  LOGEMENT_USAGE_TEXTS,
+  isLogementUsage,
+  type LogementUsage,
 } from "@menao/core";
 import { useState } from "react";
 import { StyleSheet } from "react-native";
@@ -13,14 +15,17 @@ import { FicheCard, FicheSkeleton } from "@/components/pro/fiche-kit";
 import { FieldPair, SwitchCard, ToolField } from "@/components/pro/tools-kit";
 import { RadioGroup } from "@/components/radio-group";
 import { fr } from "@/i18n/fr";
-import { loadLogements, saveLogement, type SaveLogementResult } from "@/lib/logement";
+import { loadHomes, saveHome, type Home, type SaveHomeResult } from "@/lib/logement";
 import { goBack } from "@/lib/navigation";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, toast } from "@/ui";
 
 const t = fr.clientSpace.logement;
+const m = fr.clientSpace.homes;
 
 type Form = {
+  usage: LogementUsage;
+  nom: string;
   adresse: string;
   code_postal: string;
   ville_nom: string;
@@ -36,8 +41,10 @@ type Form = {
 
 const text = (value: number | string | null) => (value === null ? "" : String(value));
 
-function formOf(l: ClientLogement | null): Form {
+function formOf(l: Home | null): Form {
   return {
+    usage: isLogementUsage(l?.usage) ? l.usage : "principale",
+    nom: text(l?.nom ?? null),
     adresse: text(l?.adresse ?? null),
     code_postal: text(l?.code_postal ?? null),
     ville_nom: text(l?.ville_nom ?? null),
@@ -56,27 +63,43 @@ const options = <V extends string>(values: readonly V[], labels: Record<string, 
   values.map((value) => ({ value, label: labels[value] ?? value }));
 
 /**
- * Modification d'une rubrique de « Mon logement » (F-237) : seuls les champs de la rubrique
+ * Modification d'une rubrique d'un logement (F-237, F-477) : seuls les champs de la rubrique
  * touchée, les autres repris tels quels ; enregistrement direct après validation par le schéma
- * partagé avec le site.
+ * partagé avec le site. `homeId` null : le tout premier logement, pas encore enregistré.
  */
-export function LogementEditScreen({ kind, row }: { kind: LogementKind; row: LogementRow }) {
-  const [logements] = useFocusData(loadLogements);
-  if (logements === undefined) return <FicheSkeleton />;
-  if (logements === null) {
+export function LogementEditScreen({ homeId, row }: { homeId: string | null; row: LogementRow }) {
+  const [homes] = useFocusData(loadHomes);
+  if (homes === undefined) return <FicheSkeleton />;
+  const home = homes?.find((h) => h.id === homeId) ?? null;
+  if (homes === null || (homeId && !home)) {
     return (
       <ActionScreen title={t.rows[row]}>
         <Notice tone="error">{t.unavailable}</Notice>
       </ActionScreen>
     );
   }
-  return <EditForm kind={kind} row={row} initial={formOf(logements[kind])} />;
+  // Une seule résidence principale par compte.
+  const usages = LOGEMENT_USAGES.filter(
+    (usage) =>
+      usage !== "principale" || !homes.some((h) => h.id !== homeId && h.usage === "principale"),
+  );
+  return <EditForm homeId={homeId} row={row} initial={formOf(home)} usages={usages} />;
 }
 
-function EditForm({ kind, row, initial }: { kind: LogementKind; row: LogementRow; initial: Form }) {
+function EditForm({
+  homeId,
+  row,
+  initial,
+  usages,
+}: {
+  homeId: string | null;
+  row: LogementRow;
+  initial: Form;
+  usages: readonly LogementUsage[];
+}) {
   const [form, setForm] = useState(initial);
   const [pending, setPending] = useState(false);
-  const [result, setResult] = useState<SaveLogementResult | null>(null);
+  const [result, setResult] = useState<SaveHomeResult | null>(null);
   const errors = result && !result.ok ? (result.fieldErrors ?? {}) : {};
   const set =
     <K extends keyof Form>(field: K) =>
@@ -86,7 +109,7 @@ function EditForm({ kind, row, initial }: { kind: LogementKind; row: LogementRow
 
   async function submit() {
     setPending(true);
-    const saved = await saveLogement(kind, {
+    const saved = await saveHome(homeId, {
       ...form,
       // Étage et ascenseur : pour un appartement seulement.
       etage: flat ? form.etage : null,
@@ -103,11 +126,33 @@ function EditForm({ kind, row, initial }: { kind: LogementKind; row: LogementRow
   return (
     <ActionScreen
       title={t.rows[row]}
-      lead={kind === "principale" ? t.lead : t.secondaryLead}
+      lead={t.lead}
       footer={<ActionSubmit label={t.save} onPress={submit} loading={pending} />}
     >
       {result && !result.ok && result.error ? <Notice tone="error">{result.error}</Notice> : null}
       <FicheCard padding={4} gap={3.5}>
+        {row === "usage" ? (
+          <>
+            <ToolField
+              label={form.usage === "client" ? m.clientName : `${m.name} ${m.optional}`}
+              value={form.nom}
+              onChangeText={set("nom")}
+              error={errors.nom}
+              placeholder={m.examples[form.usage]}
+              maxLength={80}
+            />
+            <RadioGroup
+              legend={m.usage}
+              options={usages.map((value) => ({
+                value,
+                label: LOGEMENT_USAGE_TEXTS[value].choice,
+              }))}
+              value={form.usage}
+              onChange={set("usage")}
+              error={errors.usage}
+            />
+          </>
+        ) : null}
         {row === "adresse" ? (
           <>
             <ToolField

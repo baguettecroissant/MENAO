@@ -32,6 +32,7 @@ const company: ArtisanSignupCompany = {
 
 const complete: ArtisanSignupDraft = {
   tradeCodes: ["plombier"],
+  jobRange: { minCents: 30_000, maxCents: null },
   company,
   isDirigeant: true,
   assujettiTva: true,
@@ -52,6 +53,31 @@ describe("compte renvoyé depuis l'étape « compte »", () => {
     expect(sentSignupFor(sent, "saisie corrigée", 2_000)).toBeNull();
     expect(sentSignupFor(sent, "saisie", 1_000 + SIGNUP_SAME_CODE_MS)).toBeNull();
     expect(sentSignupFor(null, "saisie", 2_000)).toBeNull();
+  });
+});
+
+describe("taille de chantiers, après les métiers (F-473)", () => {
+  it("pas encore vue : le parcours s'y ouvre, métier déjà choisi par un conseiller ou non", () => {
+    expect(firstOpenSignupStep({ ...complete, jobRange: null })).toBe("taille");
+    expect(signupStepDone("taille", complete)).toBe(true);
+  });
+
+  it("relue sur les paliers seulement ; ancien brouillon ou valeur fausse : à choisir", () => {
+    const read = (jobRange: unknown) => parseSignupDraft({ ...complete, jobRange }).jobRange;
+    expect(read({ minCents: 100_000, maxCents: 1_000_000 })).toEqual({
+      minCents: 100_000,
+      maxCents: 1_000_000,
+    });
+    expect(read({ minCents: 0, maxCents: null })).toEqual({ minCents: 0, maxCents: null });
+    for (const wrong of [
+      undefined,
+      "0",
+      { minCents: 12_345, maxCents: null },
+      { minCents: 100_000, maxCents: 100_000 },
+      { minCents: 0 },
+    ]) {
+      expect(read(wrong)).toBeNull();
+    }
   });
 });
 

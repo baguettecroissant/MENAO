@@ -362,7 +362,7 @@ export async function PlanStep({
         offerPlaces={offer?.places ?? null}
         calendar={calendar}
       />
-      <p className="ob-on text-sm text-muted-foreground">{t.vatNote}</p>
+      <p className="text-sm text-muted-foreground">{t.vatNote}</p>
     </div>
   );
 }

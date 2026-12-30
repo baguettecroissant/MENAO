@@ -1,5 +1,4 @@
 import { redirectToSettings } from "@/lib/artisan/settings-redirect";
-import "@/components/pro/dossier/charter.css";
 import { CharterStep } from "./charter-step";
 
 export default async function CharterPage({

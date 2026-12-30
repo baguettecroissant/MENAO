@@ -113,7 +113,8 @@
   border-radius: 1.125rem;
   background: #fff;
 }
-.su-page :is(input:not([type="checkbox"], [type="radio"], [type="search"]), select) {
+.su-page
+  :is(input:not([type="checkbox"], [type="radio"], [type="search"], [type="range"]), select) {
   background-color: #fff;
 }
 /* Le bouton reste sous le pouce ; la fiche s'estompe derrière lui. */
@@ -665,4 +666,15 @@
       }
     }
   }
+}
+
+/* ---------- Taille de chantiers (F-473) ---------- */
+
+.su-range {
+  padding: 1.25rem;
+  border-radius: 1.5rem;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(27 34 51 / 0.07),
+    0 1.125rem 2.25rem -1.5rem rgb(52 34 8 / 0.45);
 }

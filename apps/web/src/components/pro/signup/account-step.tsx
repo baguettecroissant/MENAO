@@ -50,6 +50,7 @@ export type AccountEntry = Omit<ReturnType<typeof accountFields>, "firstName" | 
 function profilePayload(draft: ArtisanSignupDraft) {
   return {
     tradeCodes: draft.tradeCodes,
+    jobRange: draft.jobRange,
     siret: draft.company?.siret,
     isDirigeant: draft.isDirigeant,
     assujettiTva: draft.assujettiTva,

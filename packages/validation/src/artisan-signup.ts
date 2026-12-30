@@ -1,3 +1,4 @@
+import { isValidJobRange } from "@menao/core";
 import { z } from "zod";
 import { signupZoneSchema, siretSchema, tradeCodesSchema } from "./artisan";
 import { completeSignupSchema, signUpSchema } from "./auth";
@@ -10,6 +11,11 @@ import { messages } from "./messages";
  */
 export const artisanSignupProfileSchema = z.object({
   tradeCodes: tradeCodesSchema,
+  /** Taille de chantiers choisie avec les métiers (F-473) ; null : tous les chantiers. */
+  jobRange: z
+    .object({ minCents: z.number().int(), maxCents: z.number().int().nullable() })
+    .refine((range) => isValidJobRange(range.minCents, range.maxCents))
+    .nullish(),
   siret: siretSchema,
   isDirigeant: z.boolean({ error: messages.required }),
   assujettiTva: z.boolean({ error: messages.required }),
@@ -26,6 +32,11 @@ export function artisanSignupMetadata(profile: ArtisanSignupProfile, partnerCode
   return {
     ...(partnerCode ? { partner_code: partnerCode } : {}),
     trade_codes: profile.tradeCodes,
+    ...(profile.jobRange
+      ? {
+          job_range: { min_cents: profile.jobRange.minCents, max_cents: profile.jobRange.maxCents },
+        }
+      : {}),
     assujetti_tva: profile.assujettiTva,
     is_dirigeant: profile.isDirigeant,
     zone: {

@@ -11,7 +11,7 @@ import {
 import { documentMetadataSchema } from "@menao/validation";
 import { Camera, Check, CreditCard, FileText, ImageIcon, Info } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AiProgress } from "@/components/ai-progress";
 import { DateTimeFields } from "@/components/date-time-fields";
 import { DeskGroup, useDesk } from "@/components/scene/desk";
@@ -38,8 +38,6 @@ const i = t.identity;
 const r = t.reading;
 const g = fr.proGuide;
 const { colors, font, radius, spacing } = theme;
-
-const CLIP = require("../../../assets/scene/paper-clip.webp") as number;
 
 const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 /** Date de fin : à partir de demain (celle du jour est refusée, ADR 0176). */
@@ -295,7 +293,7 @@ export function IdentityForm({
             return (
               <View
                 key={side}
-                style={[styles.slot, desk && styles.slotPaper, now && styles.slotNow]}
+                style={[styles.slot, desk && styles.slotDoor, now && styles.slotNow]}
               >
                 <Text style={styles.slotTitle}>{text.title}</Text>
                 <Text style={styles.slotHint}>{text.hint}</Text>
@@ -328,10 +326,7 @@ export function IdentityForm({
           }
           return (
             <View key={side} style={styles.sideBlock}>
-              <View style={[styles.done, desk && styles.donePaper]}>
-                {desk ? (
-                  <Image source={CLIP} fadeDuration={0} aria-hidden style={styles.clip} />
-                ) : null}
+              <View style={[styles.done, desk && styles.slotDoor]}>
                 <View style={styles.doneIcon}>
                   <Check size={18} color={colors["primary-foreground"]} strokeWidth={3} />
                 </View>
@@ -385,7 +380,7 @@ export function IdentityForm({
           />
         ) : null}
         {complete && shareable ? (
-          <View style={[styles.share, desk && styles.sharePaper]}>
+          <View style={[styles.share, desk && styles.shareDoor]}>
             <CreditCard size={19} color={colors["primary-strong"]} />
             <View style={styles.shareTexts}>
               <Text style={styles.shareTitle}>{share ? i.share.title : i.share.declinedTitle}</Text>
@@ -448,11 +443,8 @@ const styles = StyleSheet.create({
     borderColor: colors["border-strong"],
     backgroundColor: colors.surface,
   },
-  slotPaper: {
-    borderRadius: 6,
-    borderColor: "rgba(110, 88, 44, 0.55)",
-    backgroundColor: "rgba(255, 255, 255, 0.4)",
-  },
+  // Inscription (F-476) : les mêmes coins ronds que les cartes.
+  slotDoor: { borderRadius: 18 },
   slotNow: { borderColor: colors.primary, backgroundColor: colors["primary-softer"] },
   slotTitle: { fontFamily: font.semibold, fontSize: 15.5, color: colors.foreground },
   slotHint: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
@@ -476,23 +468,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  // Dossier d'inscription : la pièce déposée, tenue par un trombone.
-  donePaper: {
-    borderWidth: 0,
-    borderRadius: 3,
-    paddingLeft: 46,
-    backgroundColor: "#fffefb",
-    boxShadow: "0 0 0 1px rgba(120, 98, 52, 0.18), 0 8px 16px -10px rgba(52, 34, 8, 0.5)",
-  },
-  clip: {
-    position: "absolute",
-    top: -13,
-    left: 17,
-    width: 15,
-    height: 63,
-    transform: [{ rotate: "5deg" }],
-  },
-  sharePaper: { borderRadius: 6, backgroundColor: "#fffefb" },
+  shareDoor: { borderRadius: 18 },
   doneIcon: {
     width: 38,
     height: 38,

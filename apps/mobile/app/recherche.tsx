@@ -31,6 +31,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } from "react-native";
 import { AnalysisScreen } from "@/components/analysis-screen";
+import { HomePicker } from "@/components/home-picker";
 import { DictationButton } from "@/components/dictation-button";
 import { PhotoThumbnails } from "@/components/photo-thumbnails";
 import { ActionSubmit } from "@/components/pro/action-kit";
@@ -47,9 +48,11 @@ import { useNeedSuggestions } from "@/lib/need-suggestions";
 import { haptic } from "@/lib/haptics";
 import { describeProjectPhoto } from "@/lib/photo-description";
 import { forgetLaunchDraft, keepLaunchDraft, loadLaunchDraft } from "@/lib/launch-alert";
+import { loadHomes } from "@/lib/logement";
 import { analyzeNeed } from "@/lib/project";
 import { loadRequestsOpening, useRequestsOpening } from "@/lib/requests-opening";
 import { useTrades } from "@/lib/trades";
+import { useFocusData } from "@/lib/use-focus-data";
 import { UPLOAD_CONCURRENCY, uploadBatch } from "@/lib/uploads";
 import { Notice } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -101,12 +104,23 @@ export default function Recherche() {
     texte?: string;
     urgent?: string;
     action?: string;
+    // « Démarrer un chantier ici » (F-477) : le bien du particulier.
+    bien?: string;
   }>();
   const rehire =
     params.artisan && params.depuis && UUID.test(params.artisan) && UUID.test(params.depuis)
       ? { artisanId: params.artisan, chantierId: params.depuis }
       : null;
   const trades = useTrades();
+  // Plusieurs logements (F-477) : celui du lien, sinon le premier ; « Redemander un devis » garde
+  // l'adresse du chantier précédent.
+  const [homes] = useFocusData(loadHomes);
+  const [pickedHome, setPickedHome] = useState<string | null | undefined>(params.bien);
+  const choosing = !rehire && homes && homes.length > 1 ? homes : null;
+  const home =
+    choosing && pickedHome !== null
+      ? (choosing.find((h) => h.id === pickedHome) ?? choosing[0] ?? null)
+      : null;
   // Ouverture des demandes lue dans la base (lot 117, ADR 0501) ; fermé tant que rien n'est lu.
   const opening = useRequestsOpening();
   const [description, setDescription] = useState(() =>
@@ -256,6 +270,7 @@ export default function Recherche() {
       trade,
       rehire,
       urgencyChoice === "auto" ? null : urgencyChoice,
+      choosing ? (home?.id ?? null) : undefined,
     );
     if (result.status !== "ok") {
       setPhase("idle");
@@ -360,6 +375,7 @@ export default function Recherche() {
       >
         {rehire && params.nom ? <Notice tone="info">{fr.search.rehire(params.nom)}</Notice> : null}
         {failure && <Notice tone="error">{failure}</Notice>}
+        {choosing ? <HomePicker homes={choosing} home={home} onPick={setPickedHome} /> : null}
         <View style={[styles.box, focused && styles.boxFocused, urgent && styles.boxUrgent]}>
           {photos.length > 0 ? (
             <View aria-label={fr.search.photos.count(photos.length)}>

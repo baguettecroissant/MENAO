@@ -3008,21 +3008,21 @@ export const fr = {
     },
   },
   tradeDomains: {
-    electricien: { label: "Électricité", emoji: "⚡" },
-    plombier: { label: "Plomberie, chauffage", emoji: "💧" },
-    climaticien: { label: "Climatisation", emoji: "❄️" },
-    macon: { label: "Maçonnerie", emoji: "🧱" },
-    peintre: { label: "Peinture", emoji: "🎨" },
-    plaquiste: { label: "Plâtrerie, staff", emoji: "📐" },
-    carreleur: { label: "Carrelage", emoji: "🔲" },
-    menuisier: { label: "Menuiserie-fermeture", emoji: "🪟" },
-    couvreur: { label: "Toiture, charpente", emoji: "🏠" },
-    etancheur: { label: "Étanchéité", emoji: "☔" },
-    facadier: { label: "Façade", emoji: "🏢" },
-    serrurier: { label: "Serrurerie", emoji: "🔑" },
-    terrassier: { label: "Terrassement", emoji: "🚜" },
-    paysagiste: { label: "Jardin, paysage", emoji: "🌳" },
-  } as Record<string, { label: string; emoji: string }>,
+    electricien: { label: "Électricité" },
+    plombier: { label: "Plomberie, chauffage" },
+    climaticien: { label: "Climatisation" },
+    macon: { label: "Maçonnerie" },
+    peintre: { label: "Peinture" },
+    plaquiste: { label: "Plâtrerie, staff" },
+    carreleur: { label: "Carrelage" },
+    menuisier: { label: "Menuiserie-fermeture" },
+    couvreur: { label: "Toiture, charpente" },
+    etancheur: { label: "Étanchéité" },
+    facadier: { label: "Façade" },
+    serrurier: { label: "Serrurerie" },
+    terrassier: { label: "Terrassement" },
+    paysagiste: { label: "Jardin, paysage" },
+  } as Record<string, { label: string }>,
   seo: {
     tradeTitle: (trade: string) => `${trade} dans les Alpes-Maritimes`,
     tradeIntro: (trade: string) =>
@@ -4892,6 +4892,9 @@ export const fr = {
     newRequest: {
       intro:
         "Décrivez vos travaux, avec vos mots ou à la voix : nous vous proposons des artisans vérifiés près de chez vous.",
+      // Plusieurs logements (F-477).
+      which: "Pour quel logement ?",
+      elsewhere: "Un autre endroit",
       // Refonte « Nette » (lot 48, ADR 0317).
       howTitle: "Comment ça marche",
       howSteps: [
@@ -5495,6 +5498,7 @@ export const fr = {
       documents: "Mes documents",
       artisans: "Mes artisans",
       logement: "Mon logement",
+      logements: "Mes logements",
       help: "Aide et support",
       app: "Application MENAO",
     },
@@ -5647,12 +5651,6 @@ export const fr = {
       complete: "Complet",
       progress: (done: number, total: number) => `${done} sur ${total} renseignés`,
       updated: (date: string) => `mis à jour le ${date}`,
-      principale: "Résidence principale",
-      secondaire: "Résidence secondaire",
-      secondaryHint: "Plusieurs logements ? Ajoutez une résidence secondaire.",
-      secondaryAdd: "Ajouter une résidence secondaire",
-      secondaryEdit: "Voir ma résidence secondaire",
-      backToMain: "Revenir à ma résidence principale",
       edit: "Modifier",
       save: "Enregistrer",
       cancel: "Annuler",
@@ -5715,6 +5713,37 @@ export const fr = {
         noWarranty: "Garanties légales terminées",
         open: "Voir le dossier",
       },
+    },
+    // « Mes logements » (F-477) ; usages et filtres : `client-homes` de @menao/core.
+    homes: {
+      title: "Mes logements",
+      add: "Ajouter",
+      addAnother: "Ajouter un autre logement",
+      search: "Nom, client ou adresse",
+      searchLabel: "Rechercher un logement",
+      filtersLabel: "Filtrer les logements",
+      none: "Aucun logement ne correspond.",
+      noAddress: "Adresse à compléter",
+      back: "Retour",
+      question: "À quoi correspond ce logement ?",
+      usage: "Usage",
+      name: "Nom du logement",
+      optional: "(facultatif)",
+      clientName: "Nom du client ou du projet",
+      clientNameMissing: "Indiquez le nom du client ou du projet.",
+      examples: {
+        secondaire: "Maison de vacances",
+        location: "Studio du port",
+        client: "Rénovation de la villa",
+        autre: "Local commercial",
+      } as Record<string, string>,
+      next: "Continuer",
+      delete: "Supprimer",
+      deleteConfirm: (name: string) =>
+        `Supprimer « ${name} » ? Les devis et chantiers restent dans votre espace.`,
+      jobs: "Devis et chantiers",
+      noJob: "Aucun chantier ici pour l'instant.",
+      start: "Démarrer un chantier ici",
     },
     documents: {
       filtersLabel: "Type de document",
@@ -15357,6 +15386,7 @@ export const fr = {
       // Refonte « Nette » (ADR 0254) : avancement à droite des étapes.
       asideSteps: {
         metiers: "Vos métiers",
+        taille: "Vos chantiers",
         entreprise: "Votre entreprise",
         zone: "Votre zone",
         compte: "Votre compte",
@@ -15398,6 +15428,11 @@ export const fr = {
         // Limite de la formule de Base (ADR 0290).
         limit: (max: number) =>
           `Jusqu'à ${max} métiers avec la formule Base. D'autres avec Premium, une fois inscrit.`,
+      },
+      // Taille de chantiers (F-473), juste après les métiers.
+      size: {
+        title: "Quelle taille de chantiers ?",
+        lead: "Nous ne vous proposons que les demandes dans cette fourchette. Vous pourrez la changer quand vous voulez.",
       },
       company: {
         title: "Trouvons votre entreprise",
@@ -15769,7 +15804,8 @@ export const fr = {
         /** Bloc « Pour vous démarquer » de « Mon inscription » (lot 81, ADR 0391). */
         standOut: {
           title: "Pour vous démarquer",
-          lead: "Facultatif : rien de tout cela ne retarde votre dossier. Mais c'est ce qui fait choisir votre fiche plutôt qu'une autre.",
+          optional: "Facultatif",
+          lead: "Rien de tout cela ne retarde votre dossier. Mais c'est ce qui fait choisir votre fiche plutôt qu'une autre.",
           count: (done: number, total: number) => `${done} sur ${total}`,
           score: "Votre Score MENAO",
           toWinBefore: "jusqu'à",
@@ -15813,14 +15849,14 @@ export const fr = {
           budgetAll: "Réglage facultatif · toutes les tailles pour l'instant",
           budgetSet: (label: string) => `Réglage facultatif · ${label.toLowerCase()}`,
           preview: "Ce que verront les clients",
-          previewHint: "Les pointillés se remplissent à mesure que vous complétez.",
+          previewHint: "Votre fiche se remplit à mesure que vous complétez.",
           previewImage: "Votre image",
           previewPhoto: (n: number) => `Réalisation ${n}`,
           slots: {
-            diploma: "+ diplôme",
-            certification: "+ certification",
-            specialites: "+ spécialités",
-            photo: "+ photo",
+            diploma: "Diplôme",
+            certification: "Certification",
+            specialites: "Spécialités",
+            photo: "Photo",
           },
           specialites: (n: number) => `${n} spécialité${n > 1 ? "s" : ""}`,
         },
@@ -15940,7 +15976,7 @@ export const fr = {
           counter: (done: number, total: number) =>
             `${done} étape${done > 1 ? "s" : ""} faite${done > 1 ? "s" : ""} sur ${total}`,
           left: (minutes: number) => `encore ${minutes} min environ`,
-          current: (minutes: number) => `Prochaine étape · ≈ ${minutes} min`,
+          current: (minutes: number) => `À faire maintenant · ${minutes} min`,
           modify: "Modifier",
           reread: "Relire",
           company: "Votre entreprise",
@@ -16001,11 +16037,6 @@ export const fr = {
           sent: "Dossier transmis à l'équipe MENAO : la vérification a commencé.",
           online: "Votre fiche en ligne",
           onlineHint: "Dès que tout est validé par l'équipe MENAO.",
-          barLeft: (n: number) =>
-            n === 1
-              ? "Encore 1 étape avant la mise en ligne"
-              : `Encore ${n} étapes avant la mise en ligne`,
-          barDone: "Tout est fait de votre côté : l'équipe MENAO vérifie votre dossier.",
           continueWith: (name: string) => `Continuer : ${name}`,
           resendTitle: "Votre dossier est prêt à repartir",
           resend: "Renvoyer mon dossier",

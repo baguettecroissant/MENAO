@@ -73,6 +73,7 @@ test("partenaires : création, liens sans traceur, demande attribuée, réglages
   await page.getByRole("button", { name: "Plombier" }).click();
   await page.getByRole("button", { name: "Continuer · 1 métier" }).click();
   await expect(page).toHaveURL(/\/pro\/inscription\?reprendre=1&p=agence-e2e$/);
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Trouvons votre entreprise" })).toBeVisible();
   await mockGeocoding(page);
   await page.goto("/p/agence-e2e");

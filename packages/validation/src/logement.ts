@@ -3,6 +3,7 @@ import {
   LOGEMENT_KINDS,
   LOGEMENT_STATUTS,
   LOGEMENT_TYPES,
+  LOGEMENT_USAGES,
   type LogementSnapshot,
 } from "@menao/core";
 import { z } from "zod";
@@ -50,6 +51,15 @@ export const clientLogementSchema = z.object({
   chauffage: choice(LOGEMENT_CHAUFFAGES),
   statut: choice(LOGEMENT_STATUTS),
 });
+/** « Mes logements » (F-477) : le même logement, avec son usage et son nom. */
+export const clientHomeSchema = clientLogementSchema
+  .omit({ kind: true })
+  .extend({ usage: z.enum(LOGEMENT_USAGES), nom: text(80) })
+  .refine((home) => home.usage !== "client" || home.nom, {
+    path: ["nom"],
+    error: messages.homeNameRequired,
+  });
+export type ClientHomeInput = z.output<typeof clientHomeSchema>;
 export type ClientLogementInput = z.output<typeof clientLogementSchema>;
 
 /** Copie du logement jointe à la demande (`projects.logement`), lue côté artisan. */

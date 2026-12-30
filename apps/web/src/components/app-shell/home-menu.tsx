@@ -92,12 +92,15 @@ export function HomeMenu({
           {items.map((item) => {
             const active = isActive(item, pathname);
             const count = item.badge ? (badges[item.badge] ?? 0) : 0;
+            // « Mes logements » dès le deuxième (F-477).
+            const label =
+              item.href === LOGEMENT && (home?.count ?? 0) > 1 ? c.nav.logements : item.label;
             return (
               <li key={item.href}>
                 <Link
                   href={item.href as Route}
                   aria-current={active ? "page" : undefined}
-                  title={collapsed ? item.label : undefined}
+                  title={collapsed ? label : undefined}
                   className={`wk-item ${ring}`}
                 >
                   <span aria-hidden="true" className="wk-object" data-object={item.object}>
@@ -110,9 +113,7 @@ export function HomeMenu({
                       <EnamelPlate text="N°" className="cv-plate" />
                     )}
                   </span>
-                  <span className={collapsed ? "sr-only" : "min-w-0 flex-1 truncate"}>
-                    {item.label}
-                  </span>
+                  <span className={collapsed ? "sr-only" : "min-w-0 flex-1 truncate"}>{label}</span>
                   {count > 0 && (
                     <>
                       <span className="sr-only">, {t.toDo(count)}</span>

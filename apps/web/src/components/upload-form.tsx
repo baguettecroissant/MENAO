@@ -333,13 +333,13 @@ export function UploadForm({
             event.preventDefault();
             drop(event.dataTransfer.files);
           }}
-          className={`flex flex-col gap-3 rounded-card border-2 border-dashed p-4 transition-colors sm:p-5 ${
-            dragging ? "border-primary bg-primary-softer" : "border-border-strong bg-background"
+          className={`flex flex-col gap-4 rounded-[1.75rem] border-2 border-dashed p-4 transition-colors sm:p-6 ${
+            dragging ? "border-primary bg-primary-soft" : "border-primary/45 bg-primary-softer"
           }`}
         >
           <p className="hidden flex-col items-center gap-1 text-center sm:flex">
-            <span className="flex size-11 items-center justify-center rounded-input bg-primary-soft text-primary-strong">
-              <FileUp aria-hidden="true" className="size-5" />
+            <span className="mb-1.5 flex size-13 items-center justify-center rounded-full bg-primary text-primary-foreground">
+              <FileUp aria-hidden="true" className="size-6" />
             </span>
             <span className="font-semibold">{fr.pro.onboarding.documents.dropHere}</span>
             <span className="text-sm text-muted-foreground">
@@ -382,10 +382,10 @@ export function UploadForm({
           )}
           {chosen && (
             <p
-              className="ob-clipped flex items-center gap-2.5 rounded-input border border-border bg-surface px-3 py-2.5 text-sm font-medium"
+              className="flex items-center gap-2.5 rounded-[1.25rem] bg-success-soft px-3 py-2.5 text-sm font-medium"
               aria-live="polite"
             >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-input bg-success-soft text-success">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-success text-white">
                 <FileCheck aria-hidden="true" className="size-4" />
               </span>
               <span className="min-w-0 truncate">{fr.pro.onboarding.documents.chosen(chosen)}</span>

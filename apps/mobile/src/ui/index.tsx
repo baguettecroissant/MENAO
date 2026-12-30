@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlueWash } from "@/components/client-space-kit";
-import { DeskFrame, deskStyles, useDesk, useDeskTop } from "@/components/scene/desk";
+import { DeskFrame, deskStyles, useDesk, useDeskCard } from "@/components/scene/desk";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import { useInTab, useScreenEdges } from "./top-edge";
@@ -81,9 +81,8 @@ export function Screen({
   // Onglets de l'artisan : la barre du haut, fixe, couvre déjà la barre d'état (F-455).
   const inTab = useInTab();
   const edges = useScreenEdges();
-  // Inscription de l'artisan : la chemise bleue ouverte sur l'établi (F-444).
+  // Inscription de l'artisan : la fiche sous la porte bleue (F-476).
   const desk = useDesk();
-  const deskTop = useDeskTop();
   const [refreshing, setRefreshing] = useState(false);
   const metrics = useRef({ offset: 0, viewport: 0, content: 0 });
   const ownList = useRef<ScrollViewInstance | null>(null);
@@ -113,7 +112,7 @@ export function Screen({
         contentContainerStyle={[
           styles.screen,
           centered && styles.centered,
-          desk ? { ...styles.desk, paddingTop: deskTop } : null,
+          desk ? styles.desk : null,
           { paddingBottom: spacing(desk || inTab ? 10 : 5) },
         ]}
         keyboardShouldPersistTaps="handled"
@@ -137,7 +136,7 @@ export function Screen({
             <RefreshControl
               refreshing={refreshing}
               onRefresh={refresh}
-              tintColor={desk ? "#ffffff" : colors.primary}
+              tintColor={colors.primary}
               colors={[colors.primary]}
               accessibilityLabel={fr.nav.refreshing}
             />
@@ -176,14 +175,14 @@ export function Screen({
  * qu'un rond qui tourne (perçu plus rapide), avec la barre de retour pour pouvoir repartir.
  */
 export function ScreenSkeleton({ header, cards = 3 }: { header?: ReactNode; cards?: number }) {
-  const desk = useDesk();
+  const card = useDeskCard();
   return (
     <Screen header={header}>
       <View role="progressbar" aria-label={fr.nav.loading} aria-busy style={styles.skeleton}>
         <Skeleton width="60%" height={28} />
         <Skeleton width="85%" height={14} />
         {Array.from({ length: cards }, (_, i) => (
-          <View key={i} style={[styles.card, desk && deskStyles.sheet]}>
+          <View key={i} style={[styles.card, card]}>
             <Skeleton width="45%" height={18} />
             <Skeleton height={14} />
             <Skeleton width="70%" height={14} />
@@ -495,7 +494,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   screen: { flexGrow: 1, padding: spacing(5), gap: spacing(4) },
-  desk: { paddingHorizontal: spacing(4), gap: spacing(5) },
+  desk: { paddingHorizontal: spacing(4), paddingTop: spacing(5), gap: spacing(5) },
   deskFooter: { paddingHorizontal: spacing(4) },
   centered: { justifyContent: "center" },
   title: {

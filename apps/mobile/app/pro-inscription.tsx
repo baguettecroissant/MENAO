@@ -1,4 +1,5 @@
 import {
+  ARTISAN_SIGNUP_STEPS,
   firstOpenSignupStep,
   signupPending,
   signupStepDone,
@@ -17,6 +18,7 @@ import {
 } from "@/components/pro-signup/account-step";
 import { CodeStep } from "@/components/pro-signup/code-step";
 import { CompanyStep } from "@/components/pro-signup/company-step";
+import { SizeStep } from "@/components/pro-signup/size-step";
 import { TradesStep } from "@/components/pro-signup/trades-step";
 import { ZoneStep } from "@/components/pro-signup/zone-step";
 import { FicheButton, FicheTag } from "@/components/pro/fiche-kit";
@@ -36,6 +38,7 @@ import {
   saveSignupDraft,
 } from "@/lib/artisan-signup";
 import { signOut } from "@/lib/auth";
+import { OPEN_RANGE } from "@/lib/job-range";
 import { goBack } from "@/lib/navigation";
 import { useTrades } from "@/lib/trades";
 import { useSession } from "@/lib/session";
@@ -50,6 +53,7 @@ type Step = "intro" | ArtisanSignupStep | "code";
 const SCENE_OF: Record<Step, SignupScene> = {
   intro: "bag",
   metiers: "tools",
+  taille: "tools",
   entreprise: "plate",
   zone: "map",
   compte: "key",
@@ -150,9 +154,7 @@ export default function ArtisanSignupScreen() {
   }
 
   const current = draft;
-  const steps: Step[] = oauth
-    ? ["metiers", "entreprise", "zone", "compte"]
-    : ["metiers", "entreprise", "zone", "compte", "code"];
+  const steps: Step[] = oauth ? [...ARTISAN_SIGNUP_STEPS] : [...ARTISAN_SIGNUP_STEPS, "code"];
   const index = steps.indexOf(step);
 
   function update(patch: Partial<ArtisanSignupDraft>) {
@@ -180,7 +182,7 @@ export default function ArtisanSignupScreen() {
         tall
         onPress={() => setStep(started ? firstOpenSignupStep(current) : "metiers")}
       />
-    ) : step === "metiers" || step === "entreprise" || step === "zone" ? (
+    ) : step !== "compte" && step !== "code" ? (
       <FicheButton
         tall
         label={
@@ -188,8 +190,13 @@ export default function ArtisanSignupScreen() {
             ? t.trades.continue(current.tradeCodes.length)
             : t.continue
         }
-        disabled={!signupStepDone(step, current) || (step === "entreprise" && siretTaken)}
+        disabled={
+          (step !== "taille" && !signupStepDone(step, current)) ||
+          (step === "entreprise" && siretTaken)
+        }
         onPress={() => {
+          // Laissée telle quelle : tous les chantiers, et l'étape est faite.
+          if (step === "taille" && !current.jobRange) update({ jobRange: { ...OPEN_RANGE } });
           const next = steps[index + 1];
           if (next) setStep(next);
         }}
@@ -230,6 +237,9 @@ export default function ArtisanSignupScreen() {
               selected={current.tradeCodes}
               onChange={(tradeCodes) => update({ tradeCodes })}
             />
+          ) : null}
+          {step === "taille" ? (
+            <SizeStep range={current.jobRange} onChange={(jobRange) => update({ jobRange })} />
           ) : null}
           {step === "entreprise" ? (
             <CompanyStep draft={current} update={update} taken={siretTaken} />
