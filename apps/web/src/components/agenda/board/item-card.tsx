@@ -122,7 +122,7 @@ export function ItemCard({
           style={{ borderColor: c.edge }}
         >
           {next.travel && (
-            <span className="min-w-0 flex-1 font-semibold text-foreground">
+            <span className="min-w-0 flex-[1_1_9rem] font-semibold text-foreground">
               {tb.travel.leave(formatTime(next.travel.departAt), next.travel.minutes)}
             </span>
           )}

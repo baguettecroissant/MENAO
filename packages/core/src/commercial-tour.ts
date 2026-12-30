@@ -12,7 +12,7 @@ import { parisToday } from "./project";
 export const TOUR_TRADES = [
   // Liste des métiers (F-272, ADR 0468) : chauffagistes avec les plombiers, couvreurs avec les
   // charpentiers, étancheurs à part. Terrassiers ajoutés, et climaticiens, serruriers et plaquistes
-  // nommés avec les métiers qui partagent leur code APE (F-477).
+  // nommés avec les métiers qui partagent leur code APE (F-478).
   {
     code: "plombiers",
     label: "Plombiers / chauffagistes / climaticiens",

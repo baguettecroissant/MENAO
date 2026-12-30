@@ -1,4 +1,4 @@
--- Comptes de démonstration des commerciaux (F-477, ADR 0639) : dates recalées en jours ouvrés,
+-- Comptes de démonstration des commerciaux (F-478, ADR 0639) : dates recalées en jours ouvrés,
 -- remise à neuf, aucun envoi réel, copie illisible depuis l'API.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -35,6 +35,12 @@ select ok(not app.is_sales_demo('c3100000-0000-4000-8000-000000000002'), 'artisa
 select ok(not app.is_sales_demo('c3100000-0000-4000-8000-000000000003'), 'user_metadata ne compte jamais (règle 7)');
 select ok(not app.is_demo_account('c3100000-0000-4000-8000-000000000001'), 'séparé des comptes d''examen des magasins');
 
+-- ---------- Fiche ----------
+select ok(not app.artisan_is_visible('c3101000-0000-4000-8000-000000000001'), 'fiche introuvable du public');
+select set_config('request.jwt.claims', '{"sub":"c3100000-0000-4000-8000-000000000001","role":"authenticated","app_metadata":{"role":"artisan","demo_vente":true}}', true);
+select ok(public.pro_space_context(null, null)::text ~ '"masque_public": false', 'aucun bandeau « Fiche masquée » dans son espace');
+select set_config('request.jwt.claims', null, true);
+
 -- ---------- Aucun envoi ----------
 insert into public.clients (id, artisan_id, kind, first_name, last_name, email) values
   ('c3102000-0000-4000-8000-000000000001', 'c3101000-0000-4000-8000-000000000001', 'particulier', 'Client', 'Démo', 'vrai310@example.test'),
@@ -53,6 +59,9 @@ insert into public.secretary_sms (id, artisan_id, call_id, recipient, kind, stat
 select is((select status from public.secretary_sms where id = 'c3104000-0000-4000-8000-000000000001'), 'echec', 'aucun SMS');
 
 -- ---------- Remise à neuf ----------
+-- La base de test peut déjà porter une vraie copie.
+delete from app.demo_vente_lignes;
+delete from app.demo_vente_comptes;
 select is(app.reset_sales_demo(), 0, 'sans copie : rien ne se passe');
 insert into app.demo_vente_comptes (user_id, artisan_id, email, jour_reference) values
   ('c3100000-0000-4000-8000-000000000001', 'c3101000-0000-4000-8000-000000000001', 'demo310@example.test', '2026-12-30');

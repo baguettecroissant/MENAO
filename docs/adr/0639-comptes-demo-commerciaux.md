@@ -1,4 +1,4 @@
-# 0639 — Comptes de démonstration des commerciaux (F-477)
+# 0639 — Comptes de démonstration des commerciaux (F-478)
 
 Date : 30/12/2026
 
@@ -14,7 +14,8 @@ il faut un espace artisan rempli, à manipuler, pour chaque formule. L'inscripti
   Les commerciaux s'y connectent comme un vrai artisan, sur le site ou dans l'application.
 - **Marqueur `demo_vente` dans `app_metadata`**, distinct de `demo` (ADR 0456) : ces comptes et ceux
   des examinateurs des magasins ne se voient pas. Fiches `masque_public`, non indexées,
-  `compte_essai` (hors des chiffres de lancement).
+  `compte_essai` (hors des chiffres de lancement). Dans son propre espace, l'artisan fictif se voit
+  « en ligne » : pas de bandeau « Fiche masquée » en plein rendez-vous.
 - **Rien ne part vraiment.** Un déclencheur classe « ignorée » toute notification d'un compte de
   démonstration ou d'un client saisi en rendez-vous (e-mail, SMS, push) ; elle reste visible dans
   MENAO. Les fonctions qui écrivent à l'extérieur sans passer par là (invitation d'équipe, envoi au

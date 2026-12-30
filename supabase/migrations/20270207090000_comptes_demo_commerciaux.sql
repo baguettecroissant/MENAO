@@ -1,4 +1,4 @@
--- Comptes de démonstration des commerciaux (F-477, ADR 0639) : trois artisans fictifs, un par
+-- Comptes de démonstration des commerciaux (F-478, ADR 0639) : trois artisans fictifs, un par
 -- formule, à montrer en rendez-vous sur menao.fr. Invisibles du public, aucun envoi réel, remis à
 -- neuf chaque nuit à partir d'une copie de référence rangée en base (jamais dans le dépôt).
 --
@@ -218,6 +218,22 @@ revoke all on function app.mute_sales_demo_sms() from public, anon, authenticate
 create trigger secretary_sms_zz_demo_vente
   before insert on public.secretary_sms
   for each row execute function app.mute_sales_demo_sms();
+
+-- Dans son espace, l'artisan fictif se voit en ligne comme un vrai : pas de bandeau « Fiche masquée »
+-- en plein rendez-vous. Sa fiche reste masquée du site public (app.artisan_is_visible inchangée).
+do $$
+declare
+  v_avant text := pg_get_functiondef('public.pro_space_context(text,text)'::regprocedure);
+  v_apres text;
+begin
+  v_apres := replace(v_avant, '''masque_public'', a.masque_public)',
+    '''masque_public'', a.masque_public and not app.is_sales_demo(a.user_id))');
+  if v_apres = v_avant then
+    raise exception 'pro_space_context : passage introuvable';
+  end if;
+  execute v_apres;
+end;
+$$;
 
 -- 5 h 40 à Paris l'hiver, après les purges de la nuit.
 select cron.schedule('menao-demo-commerciaux', '40 4 * * *', 'select app.reset_sales_demo()');
