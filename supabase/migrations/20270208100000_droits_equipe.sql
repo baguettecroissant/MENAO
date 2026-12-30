@@ -257,7 +257,7 @@ end;
 $gardes$;
 
 /** Remplace un passage exact d'une fonction, ou arrête la migration. */
-create function pg_temp.remplacer(p_fonction regprocedure, p_ancien text, p_nouveau text)
+create function pg_temp.remplacer_equipe(p_fonction regprocedure, p_ancien text, p_nouveau text)
 returns void language plpgsql as $$
 declare
   v_def text := pg_catalog.pg_get_functiondef(p_fonction);
@@ -271,18 +271,18 @@ $$;
 
 select
   -- Répondre à un message : seulement qui peut agir sur les clients.
-  pg_temp.remplacer('public.add_ticket_message(uuid, text)',
+  pg_temp.remplacer_equipe('public.add_ticket_message(uuid, text)',
     'v_staff boolean := app.is_staff();', 'v_staff boolean := app.can_act(''clients'');'),
   -- L'IBAN d'un conseiller : le droit « coordonnées bancaires ».
-  pg_temp.remplacer('public.admin_commercial_statements(date)',
+  pg_temp.remplacer_equipe('public.admin_commercial_statements(date)',
     '''iban'', bi.iban', '''iban'', case when app.can_act(''banque'') then bi.iban end'),
   -- Tout membre de l'équipe peut être sur le planning du lancement.
-  pg_temp.remplacer('app.my_launch_member_id()',
+  pg_temp.remplacer_equipe('app.my_launch_member_id()',
     '(app.jwt_role()::text = ''admin'' and app.is_admin())', 'app.is_team()'),
   -- « En direct » : chacun voit ce qui touche ses rubriques.
-  pg_temp.remplacer('public.admin_activity(integer, integer, text[])',
+  pg_temp.remplacer_equipe('public.admin_activity(integer, integer, text[])',
     'if not app.is_admin() then', 'if not app.is_team() then'),
-  pg_temp.remplacer('public.admin_activity(integer, integer, text[])',
+  pg_temp.remplacer_equipe('public.admin_activity(integer, integer, text[])',
     'where p_kinds is null or f.what = any (p_kinds)',
     'where (p_kinds is null or f.what = any (p_kinds))
     and case
@@ -292,32 +292,32 @@ select
       else (select app.can_view(''clients''))
     end'),
   -- Listes des rôles de l'équipe.
-  pg_temp.remplacer('app.staff_target(uuid)',
+  pg_temp.remplacer_equipe('app.staff_target(uuid)',
     'v_role not in (''admin'', ''support'', ''verification'')', 'not v_role = any (app.team_roles()::text[])'),
-  pg_temp.remplacer('app.admin_account_target(uuid)',
+  pg_temp.remplacer_equipe('app.admin_account_target(uuid)',
     'v_role in (''admin'', ''support'', ''verification'')', 'v_role = any (app.team_roles())'),
-  pg_temp.remplacer('public.admin_set_staff_role(uuid, public.app_role)',
+  pg_temp.remplacer_equipe('public.admin_set_staff_role(uuid, public.app_role)',
     'p_role not in (''admin'', ''support'', ''verification'')', 'not p_role = any (app.team_roles())'),
-  pg_temp.remplacer('public.admin_set_staff_role(uuid, public.app_role)',
+  pg_temp.remplacer_equipe('public.admin_set_staff_role(uuid, public.app_role)',
     'Accès invalide : admin, support ou vérification.', 'Rôle inconnu.'),
-  pg_temp.remplacer('public.admin_record_staff_invite(uuid, public.app_role)',
+  pg_temp.remplacer_equipe('public.admin_record_staff_invite(uuid, public.app_role)',
     'p_role not in (''admin'', ''support'', ''verification'')', 'not p_role = any (app.team_roles())'),
-  pg_temp.remplacer('public.admin_record_staff_invite(uuid, public.app_role)',
+  pg_temp.remplacer_equipe('public.admin_record_staff_invite(uuid, public.app_role)',
     'Rôle invalide : admin, support ou vérification.', 'Rôle inconnu.'),
-  pg_temp.remplacer('public.admin_staff_members()',
+  pg_temp.remplacer_equipe('public.admin_staff_members()',
     'u.raw_app_meta_data ->> ''role'' in (''admin'', ''support'', ''verification'')',
     'u.raw_app_meta_data ->> ''role'' = any (app.team_roles()::text[])'),
-  pg_temp.remplacer('public.admin_staff_members()',
+  pg_temp.remplacer_equipe('public.admin_staff_members()',
     'order by case u.raw_app_meta_data ->> ''role'' when ''admin'' then 0 when ''verification'' then 1 else 2 end',
     'order by array_position(app.team_roles()::text[], u.raw_app_meta_data ->> ''role'')'),
   -- Alertes : ceux dont les droits couvrent la rubrique.
-  pg_temp.remplacer('app.artisans_notify_submission()',
+  pg_temp.remplacer_equipe('app.artisans_notify_submission()',
     'p.role in (''admin'', ''verification'')', 'p.role = any (app.team_roles()) and app.role_level(p.role, ''dossiers'') > 0'),
-  pg_temp.remplacer('app.notify_overdue_tickets()',
+  pg_temp.remplacer_equipe('app.notify_overdue_tickets()',
     'p.role in (''admin'', ''support'')', 'p.role = any (app.team_roles()) and app.role_level(p.role, ''clients'') > 0'),
-  pg_temp.remplacer('app.commercial_candidates_notify_team()',
+  pg_temp.remplacer_equipe('app.commercial_candidates_notify_team()',
     'p.role = ''admin''', 'p.role = any (app.team_roles()) and app.role_level(p.role, ''commerciaux'') > 1'),
-  pg_temp.remplacer('app.remind_expiring_documents(date)',
+  pg_temp.remplacer_equipe('app.remind_expiring_documents(date)',
     'p.role = ''admin''', 'p.role = any (app.team_roles()) and app.role_level(p.role, ''dossiers'') > 0');
 
 create or replace function app.admin_role_matches(p_filter text, p_role public.app_role)
