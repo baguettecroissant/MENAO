@@ -3,6 +3,7 @@ import {
   agentRefusal,
   agentRouteUrl,
   askRenewed,
+  nearBase,
   readAgentAnswer,
   type AgentBackend,
   type AgentCard,
@@ -19,12 +20,16 @@ type BrowserClient = ReturnType<typeof createClient>;
 
 /**
  * Réveille l'assistante quand le micro s'ouvre (F-485) : endormie, elle ferait attendre la première
- * réponse. Rien n'est demandé, rien n'est lu.
+ * réponse. Rien n'est demandé.
  */
 export function wakeAgent(supabase: BrowserClient): void {
   for (const name of ["transcribe", "artisan-agent", "assistant-speech"]) {
-    void supabase.functions.invoke(name, { method: "GET" });
+    void supabase.functions.invoke(nearBase(name), { method: "GET" });
   }
+  // La consigne se met en mémoire pendant qu'il parle (F-495) : la première réponse vient plus vite.
+  void supabase.functions.invoke(nearBase("artisan-agent"), {
+    body: { reveil: true, joins: true },
+  });
 }
 
 /**
@@ -43,7 +48,7 @@ export function agentBackend(supabase: BrowserClient): AgentBackend {
       return askRenewed(
         async () => {
           const { data, error } = await supabase.functions.invoke<{ status?: string } | Response>(
-            "artisan-agent",
+            nearBase("artisan-agent"),
             { method: "POST", body },
           );
           if (error instanceof FunctionsHttpError) {

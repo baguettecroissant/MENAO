@@ -40,8 +40,9 @@ export function VisitStory({
   onGive: (request: string) => void;
 }) {
   const [level, setLevel] = useState(0);
-  const devices = useTalkDevices((now) =>
-    setLevel((before) => (Math.abs(before - now) > 0.05 ? now : before)),
+  const devices = useTalkDevices(
+    (now) => setLevel((before) => (Math.abs(before - now) > 0.05 ? now : before)),
+    useAssistant().voice.key,
   );
   const first = useRef(devices.visit);
   const [visit, setVisit] = useState<Visit | null>(null);

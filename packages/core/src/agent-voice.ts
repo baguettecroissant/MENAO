@@ -3,33 +3,46 @@
  * finie, répond à voix haute, puis réécoute. Règles pures, les mêmes sur le site et dans
  * l'application : chaque plateforme fournit son micro et sa voix.
  */
-import { SILENCE_RMS } from "./audio";
 
 // ---------------------------------------------------------------------------
 // Écouter : quand la phrase est-elle finie ?
 // ---------------------------------------------------------------------------
 
-/** Silence après des mots : la phrase est finie. Assez long pour chercher un mot, sans faire attendre. */
-export const TALK_END_MS = 1400;
+/** Silence après des mots, sans l'écoute en direct (`live-ear.ts`) : la phrase est finie. */
+export const TALK_END_MS = 1100;
 /** En dessous, ce n'est pas un mot : un choc, une porte, une toux. */
 export const TALK_MIN_SPEECH_MS = 250;
+/** Un claquement de touche ou un souffle dans un silence ne le recommence pas. */
+const BLIP_MS = 120;
 /** Personne ne parle : elle arrête d'écouter, le micro ne reste pas ouvert dans la poche. */
 export const TALK_IDLE_MS = 15_000;
 /** Une phrase dans le bruit du chantier dépasse nettement le bruit de fond. */
 const VOICE_OVER_NOISE = 2.5;
+/** Une fois sa voix connue, ce qui est cinq fois plus bas n'est plus elle. */
+const UNDER_VOICE = 0.2;
+/** Plus bas que cela, rien ne s'entend : l'iPhone rend une voix très faible. */
+const FAINT = 0.002;
+/** Sa voix peut baisser au fil de la phrase : le repère s'efface en une dizaine de secondes. */
+const VOICE_FADE_PER_MS = 0.0001;
 /** Le bruit de fond suit un silence tout de suite, une machine qui démarre en quelques secondes. */
 const NOISE_RISE_PER_MS = 0.0004;
 
 export type TalkEar = {
   /** Bruit de fond estimé. */
   noise: number;
+  /** Force de sa voix ; 0 : pas encore entendue. */
+  voice: number;
+  /** Durée du son en cours, après un silence. */
+  runMs: number;
   spokenMs: number;
   /** Silence depuis le dernier mot. */
   quietMs: number;
   waitedMs: number;
 };
 export const NEW_EAR: TalkEar = {
-  noise: SILENCE_RMS / VOICE_OVER_NOISE,
+  noise: 0.004,
+  voice: 0,
+  runMs: 0,
   spokenMs: 0,
   quietMs: 0,
   waitedMs: 0,
@@ -44,19 +57,28 @@ export function hearTalk(
   level: number,
   ms: number,
 ): { ear: TalkEar; heard: TalkHeard } {
-  const voice = level >= Math.max(SILENCE_RMS, ear.noise * VOICE_OVER_NOISE);
+  const loud = level >= Math.max(FAINT, ear.noise * VOICE_OVER_NOISE, ear.voice * UNDER_VOICE);
+  const runMs = loud ? ear.runMs + ms : 0;
+  // Dans un silence, un bruit bref ne compte pas ; en pleine phrase, tout compte.
+  const voice = loud && (ear.quietMs === 0 || runMs >= BLIP_MS);
   const next: TalkEar = {
     noise:
       level < ear.noise
         ? (ear.noise + level) / 2
-        : ear.noise + (level - ear.noise) * Math.min(1, NOISE_RISE_PER_MS * ms),
-    spokenMs: ear.spokenMs + (voice ? ms : 0),
+        : // Une longue phrase dite d'un trait n'est pas un bruit de fond.
+          ear.noise + (level - ear.noise) * Math.min(1, NOISE_RISE_PER_MS * ms * (loud ? 0.25 : 1)),
+    voice: voice ? Math.max(level, ear.voice * (1 - VOICE_FADE_PER_MS * ms)) : ear.voice,
+    runMs,
+    spokenMs: ear.spokenMs + (loud ? ms : 0),
     quietMs: voice ? 0 : ear.quietMs + ms,
     waitedMs: ear.waitedMs + ms,
   };
   const spoke = next.spokenMs >= TALK_MIN_SPEECH_MS;
   // Un choc sans suite ne compte pas comme un début de phrase.
-  if (!spoke && next.quietMs >= TALK_END_MS) next.spokenMs = 0;
+  if (!spoke && next.quietMs >= TALK_END_MS) {
+    next.spokenMs = 0;
+    next.voice = 0;
+  }
   if (spoke) return { ear: next, heard: next.quietMs >= TALK_END_MS ? "fini" : "parle" };
   return { ear: next, heard: next.waitedMs >= TALK_IDLE_MS ? "personne" : "attend" };
 }
@@ -135,15 +157,23 @@ export const SPOKEN_MAX = 340;
  * longue : le début, puis `rest`, qui renvoie à l'écran.
  */
 export function spokenAnswer(text: string, rest: string): string[] {
-  const all = sentences(spokenText(text));
-  const said: string[] = [];
+  return spokenLines(rest)(text);
+}
+
+/** La même chose pour une réponse qui arrive par morceaux : chaque appel rend les phrases à ajouter. */
+export function spokenLines(rest: string): (text: string) => string[] {
   let length = 0;
-  for (const sentence of all) {
-    if (said.length > 0 && length + sentence.length > SPOKEN_MAX) return [...said, rest];
-    said.push(sentence);
-    length += sentence.length;
-  }
-  return said;
+  let full = false;
+  return (text) => {
+    const said: string[] = [];
+    for (const sentence of sentences(spokenText(text))) {
+      if (full) break;
+      full = length > 0 && length + sentence.length > SPOKEN_MAX;
+      said.push(full ? rest : sentence);
+      length += sentence.length;
+    }
+    return said;
+  };
 }
 
 // ---------------------------------------------------------------------------

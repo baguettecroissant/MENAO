@@ -112,6 +112,8 @@ export type AgentStep = { outil: string; sujet: string | null };
 export type AgentEvents = {
   onStart(ids: { question: string; answer: string }): void;
   onStep(step: AgentStep): void;
+  /** Phrases déjà prêtes d'une réponse qui s'écrit encore (F-495) : à dire sans attendre. */
+  onSay?(text: string): void;
   /** Sans message : un geste d'une réponse précédente, confirmé ou annulé d'un mot. */
   onAction(action: AgentCard & { message_id: string | null }): void;
   onMission?(steps: AgentMissionStep[]): void;
@@ -132,6 +134,7 @@ export async function readAgentAnswer(
       on.onStart({ question: String(event.question_id), answer: String(event.reponse_id) });
     }
     if (type === "etape") on.onStep(event as AgentStep);
+    if (type === "dit") on.onSay?.(String(event.texte ?? ""));
     if (type === "action") on.onAction(event.action as AgentCard & { message_id: string | null });
     if (type === "mission") on.onMission?.(parseAgentMission(event.etapes));
     if (type !== "fin") return false;
@@ -189,6 +192,8 @@ type ChatState = {
   /** Demande qui partira dès la réponse finie. */
   waiting: string | null;
   step: AgentStep | null;
+  /** Début de la réponse en cours, quand elle se dit à mesure (F-495) ; « » sinon. */
+  saying: string;
   failure: {
     kind: AgentFailure;
     question: string;
@@ -319,6 +324,7 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
     asking: false,
     waiting: null,
     step: null,
+    saying: "",
     failure: null,
     draft: "",
     attached: [],
@@ -431,7 +437,7 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
       return set({ waiting: next.text, waitingFiles: next.files });
     }
     reading++;
-    set({ asking: true, step: null, failure: null });
+    set({ asking: true, step: null, saying: "", failure: null });
     await Promise.all(
       (state.thread?.messages ?? [])
         .flatMap((m) => m.actions)
@@ -470,6 +476,7 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
             patchMessage(before.answer, (m) => ({ ...m, id: real.answer }));
           },
           onStep: (step) => set({ step }),
+          onSay: (text) => set({ saying: state.saying + text }),
           onAction: ({ message_id, ...card }) => {
             if (message_id)
               patchMessage(message_id, (m) => ({
@@ -481,6 +488,7 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
           },
           onMission: (mission) => patchMessage(ids.answer, (m) => ({ ...m, mission })),
           onEnd: ({ content, result, failure: kind }) => {
+            set({ saying: "" });
             patchMessage(ids.answer, (m) => ({
               ...m,
               status: kind ? "echec" : "terminee",
@@ -512,6 +520,7 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
     set({
       asking: false,
       step: null,
+      saying: "",
       waiting: null,
       waitingFiles: [],
       // Rien ne passe : « Réessayer » reprend tout.

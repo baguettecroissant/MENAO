@@ -46,14 +46,14 @@ export function TalkDock({
   onWrite: () => void;
   onEnd: () => void;
 }) {
-  const { name } = useAssistant();
+  const { name, voice } = useAssistant();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const level = useSharedValue(0);
   const wave = useSharedValue(0);
   const devices = useTalkDevices((now) => {
     level.set(withTiming(now, { duration: 90 }));
-  });
+  }, voice.key);
   const latest = useRef({ agent, ask, stepText, devices });
   useEffect(() => {
     latest.current = { agent, ask, stepText, devices };

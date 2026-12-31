@@ -1,4 +1,14 @@
-import { speechSeconds, type TalkMute } from "@menao/core";
+import {
+  nearBase,
+  parseLivePass,
+  type LivePass,
+  type SecretaryVoiceKey,
+  speakLines,
+  speechSeconds,
+  talkHums,
+  type TalkLine,
+  type TalkMute,
+} from "@menao/core";
 import { createAudioPlayer } from "expo-audio";
 import { File, Paths } from "expo-file-system";
 import { fetch } from "expo/fetch";
@@ -7,30 +17,59 @@ import { supabase } from "./supabase";
 
 /**
  * La voix de l'assistante (F-494, ADR 0655) : celle choisie pour les appels, comme sur le site. Le
- * lecteur du téléphone joue des fichiers : la réponse est dite en morceaux, le suivant toujours
- * prêt d'avance. Rien n'est gardé.
+ * lecteur du téléphone joue des fichiers : la réponse se dit phrase par phrase, la suivante toujours
+ * prête d'avance. Rien n'est gardé.
  */
-/** Premier morceau court, pour répondre vite ; les suivants plus longs, d'une seule haleine. */
-const FIRST_LENGTH = 45;
-const NEXT_LENGTH = 280;
-
-function parts(sentences: readonly string[]): string[] {
-  const out: string[] = [];
-  for (const sentence of sentences) {
-    const last = out[out.length - 1];
-    const max = out.length === 1 ? FIRST_LENGTH : NEXT_LENGTH;
-    if (last !== undefined && last.length + sentence.length < max) {
-      out[out.length - 1] = `${last} ${sentence}`;
-    } else out.push(sentence);
-  }
-  return out;
-}
+/** Petits mots enregistrés d'avance avec chaque voix (F-495) : ils partent sans attendre le réseau. */
+const HUMS: Record<SecretaryVoiceKey, readonly number[]> = {
+  lucie: [
+    require("../../assets/audio/lucie-1.m4a"),
+    require("../../assets/audio/lucie-2.m4a"),
+    require("../../assets/audio/lucie-3.m4a"),
+    require("../../assets/audio/lucie-4.m4a"),
+    require("../../assets/audio/lucie-5.m4a"),
+    require("../../assets/audio/lucie-6.m4a"),
+    require("../../assets/audio/lucie-7.m4a"),
+    require("../../assets/audio/lucie-8.m4a"),
+  ],
+  claire: [
+    require("../../assets/audio/claire-1.m4a"),
+    require("../../assets/audio/claire-2.m4a"),
+    require("../../assets/audio/claire-3.m4a"),
+    require("../../assets/audio/claire-4.m4a"),
+    require("../../assets/audio/claire-5.m4a"),
+    require("../../assets/audio/claire-6.m4a"),
+    require("../../assets/audio/claire-7.m4a"),
+    require("../../assets/audio/claire-8.m4a"),
+  ],
+  marcel: [
+    require("../../assets/audio/marcel-1.m4a"),
+    require("../../assets/audio/marcel-2.m4a"),
+    require("../../assets/audio/marcel-3.m4a"),
+    require("../../assets/audio/marcel-4.m4a"),
+    require("../../assets/audio/marcel-5.m4a"),
+    require("../../assets/audio/marcel-6.m4a"),
+    require("../../assets/audio/marcel-7.m4a"),
+    require("../../assets/audio/marcel-8.m4a"),
+  ],
+  alexandre: [
+    require("../../assets/audio/alexandre-1.m4a"),
+    require("../../assets/audio/alexandre-2.m4a"),
+    require("../../assets/audio/alexandre-3.m4a"),
+    require("../../assets/audio/alexandre-4.m4a"),
+    require("../../assets/audio/alexandre-5.m4a"),
+    require("../../assets/audio/alexandre-6.m4a"),
+    require("../../assets/audio/alexandre-7.m4a"),
+    require("../../assets/audio/alexandre-8.m4a"),
+  ],
+};
+const pickHum = talkHums();
 
 const REFUSED: Record<string, TalkMute> = { non_inclus: "formule", minutes_epuisees: "minutes" };
 
 async function request(body: Record<string, unknown>, signal?: AbortSignal) {
   const { data } = await supabase.auth.getSession();
-  return fetch(`${env.supabaseUrl}/functions/v1/assistant-speech`, {
+  return fetch(`${env.supabaseUrl}/functions/v1/${nearBase("assistant-speech")}`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${data.session?.access_token}`,
@@ -68,6 +107,12 @@ export function voiceIncluded(): Promise<boolean> {
   return right;
 }
 
+/** De quoi écouter en direct (F-495) ; `null` : la phrase sera enregistrée puis transcrite. */
+export async function livePass(): Promise<LivePass | null> {
+  const response = await request({ ecoute: true });
+  return response.ok ? parseLivePass(await response.json()) : null;
+}
+
 let count = 0;
 async function prepare(text: string, signal: AbortSignal): Promise<File | TalkMute> {
   try {
@@ -91,9 +136,9 @@ const drop = (file: File) => {
 };
 
 /** Joue un morceau ; un lecteur qui oublie de dire qu'il a fini ne bloque pas la conversation. */
-function play(file: File, text: string, signal: AbortSignal): Promise<void> {
+function play(sound: File | number, text: string, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
-    const player = createAudioPlayer(file.uri);
+    const player = createAudioPlayer(sound instanceof File ? sound.uri : sound);
     const done = () => {
       clearTimeout(limit);
       signal.removeEventListener("abort", done);
@@ -111,28 +156,26 @@ function play(file: File, text: string, signal: AbortSignal): Promise<void> {
   });
 }
 
-/** Dit les phrases ; s'arrête dès que `signal` le demande. Rend pourquoi elle n'a pas pu. */
+/** Dit les phrases à mesure qu'elles arrivent. Rend pourquoi elle n'a pas pu. */
 export async function speak(
-  sentences: readonly string[],
+  lines: AsyncIterable<TalkLine>,
   signal: AbortSignal,
+  voice: SecretaryVoiceKey,
 ): Promise<TalkMute | null> {
-  const texts = parts(sentences);
-  const files: Promise<File | TalkMute>[] = [];
-  const ready = (i: number) => {
-    const text = texts[i];
-    return text === undefined ? null : (files[i] ??= prepare(text, signal));
-  };
+  const files: File[] = [];
   try {
-    for (const [i, text] of texts.entries()) {
-      const wanted = ready(i);
-      void ready(i + 1);
-      const file = await wanted;
-      if (signal.aborted) return null;
-      if (!(file instanceof File)) return file;
-      await play(file, text, signal);
-    }
-    return null;
+    return await speakLines<File | number | null>(lines, signal, {
+      async make(line) {
+        if (typeof line !== "string") return HUMS[voice][pickHum(line)] ?? null;
+        const file = await prepare(line, signal);
+        if (file instanceof File) files.push(file);
+        return file;
+      },
+      play: async (sound, text) => {
+        if (sound !== null) await play(sound, text, signal);
+      },
+    });
   } finally {
-    for (const file of files) void file.then((f) => f instanceof File && drop(f));
+    for (const file of files) drop(file);
   }
 }

@@ -1,11 +1,20 @@
 import {
+  createLiveEar,
   DICTATION_SAMPLE_RATE,
+  hearLive,
   hearTalk,
   levelFromRms,
+  LIVE_RATE,
+  type LiveEar,
+  type LiveSocket,
+  nearBase,
   NEW_EAR,
+  pcm16Bytes,
   pcm16Seconds,
   pcm16ToChannels,
+  resampler,
   rms,
+  type SecretaryVoiceKey,
   type TalkDevice,
   type TalkEarHandle,
   type TalkHeard,
@@ -18,15 +27,17 @@ import {
   setAudioModeAsync,
   useAudioStream,
 } from "expo-audio";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { allowAi } from "./ai-consent";
-import { speak, voiceIncluded } from "./assistant-voice";
+import { livePass, speak, voiceIncluded } from "./assistant-voice";
 import { transcribeCapture } from "./dictation";
 import { supabase } from "./supabase";
 import { offerMicrophoneSettings } from "./use-dictation";
 
 /** Son capté par le micro, avant sa mise en forme pour la transcription. */
 type Capture = { chunks: readonly Uint8Array[]; sampleRate: number; channels: number };
+/** Une phrase : déjà écrite par l'écoute en direct (F-495), ou un son à transcrire. */
+type Phrase = Capture | { text: string };
 type OnSound = (bytes: Uint8Array, sampleRate: number, channels: number) => void;
 
 /** Au-delà, on l'écoute sans attendre la réponse : ses premiers mots comptent. */
@@ -40,18 +51,43 @@ async function understand({
   chunks,
   sampleRate,
   channels,
-}: Capture): Promise<Awaited<ReturnType<TalkDevice<Capture>["understand"]>>> {
+}: Capture): Promise<Awaited<ReturnType<VisitDevice<Capture>["understand"]>>> {
   const outcome = await transcribeCapture(chunks, sampleRate, channels);
   if ("text" in outcome) return outcome;
   if (outcome.error === "silent") return "rien";
   return outcome.error === "rate_limited" ? "limite" : "echec";
 }
 
+const socketOf = (address: string, protocols: string[]): LiveSocket =>
+  new WebSocket(address, protocols) as unknown as LiveSocket;
+
+/** Son du micro au format de l'écoute en direct ; le téléphone choisit parfois sa propre cadence. */
+function liveSound() {
+  let rate = LIVE_RATE;
+  let change = resampler(rate, LIVE_RATE);
+  return (bytes: Uint8Array, sampleRate: number, channels: number): Uint8Array => {
+    if (sampleRate === LIVE_RATE && channels === 1) return bytes;
+    if (sampleRate !== rate) {
+      rate = sampleRate;
+      change = resampler(rate, LIVE_RATE);
+    }
+    return pcm16Bytes(change.push(pcm16ToChannels(bytes, channels)[0] ?? new Float32Array(0)));
+  };
+}
+
 /**
  * Micro et transcription du téléphone (F-485, ADR 0646) pour `createTalk` et `createVisit` ; la voix
  * est celle choisie pour les appels (F-494, ADR 0655).
  */
-export function useTalkDevices(onLevel: (level: number) => void) {
+export function useTalkDevices(onLevel: (level: number) => void, voice: SecretaryVoiceKey) {
+  const live = useRef<LiveEar | null>(null);
+  useEffect(
+    () => () => {
+      live.current?.close();
+      live.current = null;
+    },
+    [],
+  );
   const onSound = useRef<OnSound | null>(null);
   const { stream } = useAudioStream({
     sampleRate: DICTATION_SAMPLE_RATE,
@@ -94,7 +130,11 @@ export function useTalkDevices(onLevel: (level: number) => void) {
   }
 
   /** Écoute, et rend un morceau chaque fois que `cut` le demande ; `end` rend le dernier. */
-  function capture(cut: (ear: typeof NEW_EAR, heard: TalkHeard) => boolean, onPart: OnPart) {
+  function capture(
+    cut: (ear: typeof NEW_EAR, heard: TalkHeard) => TalkHeard | boolean,
+    onPart: OnPart,
+    onPcm?: (...sound: Parameters<OnSound>) => void,
+  ) {
     let chunks: Uint8Array[] = [];
     let format = { sampleRate: DICTATION_SAMPLE_RATE, channels: 1 };
     let ear = NEW_EAR;
@@ -114,28 +154,52 @@ export function useTalkDevices(onLevel: (level: number) => void) {
       onLevel(levelFromRms(level));
       const ms = pcm16Seconds(bytes.byteLength, sampleRate, channels) * 1000;
       ({ ear, heard } = hearTalk(ear, level, ms));
-      if (cut(ear, heard)) end();
+      onPcm?.(bytes, sampleRate, channels);
+      const over = cut(ear, heard);
+      if (typeof over === "string") heard = over;
+      if (over) end();
     };
     return end;
   }
 
-  const talk: TalkDevice<Capture> = {
+  const talk: TalkDevice<Phrase> = {
     async listen() {
       // La fonction se réveille pendant qu'il parle.
-      for (const name of ["transcribe", "artisan-agent", "assistant-speech"]) {
-        void supabase.functions.invoke(name, { method: "GET" });
+      if (!live.current) {
+        for (const name of ["transcribe", "artisan-agent", "assistant-speech"]) {
+          void supabase.functions.invoke(nearBase(name), { method: "GET" });
+        }
+        // La consigne se met en mémoire pendant qu'il parle : la première réponse vient plus vite.
+        void supabase.functions.invoke(nearBase("artisan-agent"), {
+          body: { reveil: true, joins: true },
+        });
       }
       if ((await Promise.race([voiceIncluded(), wait(RIGHT_MS)])) === false) return "formule";
+      const ears = (live.current ??= createLiveEar({ pass: livePass, connect: socketOf }));
       const refused = await openMic();
       if (refused) return refused;
-      type Got = Awaited<TalkEarHandle<Capture>["recording"]>;
+      const turn = ears.turn();
+      const format = liveSound();
+      let quietMs = 0;
+      type Got = Awaited<TalkEarHandle<Phrase>["recording"]>;
       let close: (got: Got) => void = () => undefined;
       const recording = new Promise<Got>((resolve) => {
         close = resolve;
       });
       const finish = capture(
-        (_, heard) => heard === "fini" || heard === "personne",
-        (audio, heard) => void closeMic().then(() => close({ audio, heard })),
+        (ear, heard) => {
+          quietMs = ear.quietMs;
+          const now = hearLive(turn, ear, heard);
+          return (now === "fini" || now === "personne") && now;
+        },
+        (audio, heard) => {
+          const direct = turn.alive();
+          // Le micro se rend pendant que les derniers mots arrivent.
+          void Promise.all([turn.end(), closeMic()]).then(([text]) =>
+            close({ audio: direct && text ? { text } : audio, heard }),
+          );
+        },
+        (...sound) => turn.push(format(...sound), quietMs),
       );
       const drop = () => void closeMic().then(() => close(null));
       void voiceIncluded().then((included) => {
@@ -150,8 +214,11 @@ export function useTalkDevices(onLevel: (level: number) => void) {
         drop,
       };
     },
-    understand,
-    speak,
+    understand: async (phrase) => {
+      if (!("text" in phrase)) return understand(phrase);
+      return phrase.text ? phrase : "rien";
+    },
+    speak: (lines, signal) => speak(lines, signal, voice),
   };
   const visit: VisitDevice<Capture> = {
     async record(cut: VisitCut, onPart) {

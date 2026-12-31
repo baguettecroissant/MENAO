@@ -1,4 +1,4 @@
-import { captureToWav, toBase64 } from "@menao/core";
+import { captureToWav, nearBase, toBase64 } from "@menao/core";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { ensureSession } from "./project";
 import { supabase } from "./supabase";
@@ -39,7 +39,9 @@ export async function transcribeCapture(
 type Transcribed = { status: string; text?: string } | null;
 
 async function transcribe(body: Record<string, string>): Promise<Transcribed> {
-  const { data, error } = await supabase.functions.invoke<Transcribed>("transcribe", { body });
+  const { data, error } = await supabase.functions.invoke<Transcribed>(nearBase("transcribe"), {
+    body,
+  });
   if (error instanceof FunctionsHttpError) {
     return (await error.context.json().catch(() => null)) as Transcribed;
   }

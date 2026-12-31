@@ -60,6 +60,36 @@ describe("hearTalk", () => {
       ]),
     ).toEqual(["attend"]);
   });
+  it("un clic ou un souffle dans le silence ne relance pas l'attente", () => {
+    const seen = listen([
+      [0.004, 500],
+      [0.1, 2000],
+      [0.004, 400],
+      [0.03, 50],
+      [0.004, 400],
+      [0.03, 50],
+      [0.004, 3000],
+    ]);
+    expect(seen.at(-1)).toEqual(["fini", 2500 + TALK_END_MS]);
+  });
+  it("un fond sonore qui monte derrière sa voix ne la fait pas durer", () => {
+    const seen = listen([
+      [0.002, 500],
+      [0.12, 2000],
+      [0.018, 4000],
+    ]);
+    expect(seen.at(-1)?.[0]).toBe("fini");
+    expect(seen.at(-1)?.[1]).toBeLessThanOrEqual(2500 + TALK_END_MS);
+  });
+  it("entend la voix très faible d'un iPhone", () => {
+    expect(
+      states([
+        [0.0004, 800],
+        [0.006, 2000],
+        [0.0004, 3000],
+      ]),
+    ).toEqual(["attend", "parle", "fini"]);
+  });
   it("s'arrête quand personne ne parle", () => {
     const seen = listen([[0.002, 60_000]]);
     expect(seen.at(-1)).toEqual(["personne", TALK_IDLE_MS]);

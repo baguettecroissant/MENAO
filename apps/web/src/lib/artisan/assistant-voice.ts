@@ -1,6 +1,16 @@
 "use client";
 
-import type { TalkMute } from "@menao/core";
+import {
+  nearBase,
+  parseLivePass,
+  type LivePass,
+  type SecretaryVoiceKey,
+  speakLines,
+  TALK_HUM_TAKES,
+  talkHums,
+  type TalkLine,
+  type TalkMute,
+} from "@menao/core";
 import { env } from "@/env";
 import { ensureSession } from "@/lib/project/client";
 
@@ -36,7 +46,7 @@ const REFUSED: Record<string, TalkMute> = { non_inclus: "formule", minutes_epuis
 async function request(body: Record<string, unknown>, signal?: AbortSignal): Promise<Response> {
   const session = await ensureSession();
   const token = (await session?.supabase.auth.getSession())?.data.session?.access_token;
-  return fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/assistant-speech`, {
+  return fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/${nearBase("assistant-speech")}`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -74,35 +84,69 @@ export function voiceIncluded(): Promise<boolean> {
   return right;
 }
 
+/** De quoi écouter en direct (F-495) ; `null` : la phrase sera enregistrée puis transcrite. */
+export async function livePass(): Promise<LivePass | null> {
+  const response = await request({ ecoute: true });
+  return response.ok ? parseLivePass(await response.json()) : null;
+}
+
+/** Petits mots enregistrés d'avance avec chaque voix : ils partent sans rien attendre du réseau. */
+const hums = new Map<SecretaryVoiceKey, Promise<(AudioBuffer | null)[]>>();
+const pickHum = talkHums();
+
+export function readyHums(voice: SecretaryVoiceKey): Promise<(AudioBuffer | null)[]> {
+  const known = hums.get(voice);
+  if (known) return known;
+  const loading = Promise.all(
+    Array.from({ length: TALK_HUM_TAKES }, async (_, i) => {
+      const file = await fetch(`/audio/assistant/${voice}-${i + 1}.m4a`);
+      return file.ok && context ? context.decodeAudioData(await file.arrayBuffer()) : null;
+    }),
+  ).catch(() => {
+    hums.delete(voice);
+    return [];
+  });
+  hums.set(voice, loading);
+  return loading;
+}
+
+/** Échantillons 16 bits reçus par morceaux quelconques. */
+async function* chunks(body: ReadableStream<Uint8Array>, out: AudioContext) {
+  let rest = new Uint8Array(0);
+  const reader = body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    // Un échantillon tient sur deux octets, que le réseau peut séparer.
+    const bytes = new Uint8Array(rest.length + value.length);
+    bytes.set(rest);
+    bytes.set(value, rest.length);
+    const count = bytes.length >> 1;
+    rest = bytes.slice(count * 2);
+    if (count === 0) continue;
+    const view = new DataView(bytes.buffer);
+    const buffer = out.createBuffer(1, count, RATE);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < count; i++) samples[i] = view.getInt16(i * 2, true) / 0x8000;
+    yield buffer;
+  }
+}
+
 /** Joue les morceaux bout à bout ; rend la main quand le dernier est fini. */
 async function play(
-  body: ReadableStream<Uint8Array>,
+  sound: AsyncIterable<AudioBuffer> | Iterable<AudioBuffer>,
   out: AudioContext,
   signal: AbortSignal,
 ): Promise<void> {
   const playing = new Set<AudioBufferSourceNode>();
   let at = 0;
-  let rest = new Uint8Array(0);
   const quiet = () => {
     for (const source of playing) source.stop();
   };
   signal.addEventListener("abort", quiet, { once: true });
   try {
-    const reader = body.getReader();
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done || signal.aborted) break;
-      // Un échantillon tient sur deux octets, que le réseau peut séparer.
-      const bytes = new Uint8Array(rest.length + value.length);
-      bytes.set(rest);
-      bytes.set(value, rest.length);
-      const count = bytes.length >> 1;
-      rest = bytes.slice(count * 2);
-      if (count === 0) continue;
-      const view = new DataView(bytes.buffer);
-      const buffer = out.createBuffer(1, count, RATE);
-      const samples = buffer.getChannelData(0);
-      for (let i = 0; i < count; i++) samples[i] = view.getInt16(i * 2, true) / 0x8000;
+    for await (const buffer of sound) {
+      if (signal.aborted) break;
       const source = out.createBufferSource();
       source.buffer = buffer;
       source.connect(out.destination);
@@ -116,7 +160,8 @@ async function play(
     // L'horloge du son, pas une minuterie : elle s'arrête si le téléphone coupe la parole.
     while (!signal.aborted && playing.size > 0 && out.currentTime < at) {
       const before = out.currentTime;
-      await new Promise((resolve) => setTimeout(resolve, 80));
+      const left = (at - out.currentTime) * 1000;
+      await new Promise((resolve) => setTimeout(resolve, Math.min(80, Math.max(10, left))));
       if (out.currentTime === before && out.state !== "running") break;
     }
   } finally {
@@ -125,20 +170,30 @@ async function play(
   }
 }
 
-/** Dit les phrases ; s'arrête dès que `signal` le demande. Rend pourquoi elle n'a pas pu. */
+/** Dit les phrases à mesure qu'elles arrivent. Rend pourquoi elle n'a pas pu. */
 export async function speak(
-  sentences: readonly string[],
+  lines: AsyncIterable<TalkLine>,
   signal: AbortSignal,
+  voice: SecretaryVoiceKey,
 ): Promise<TalkMute | null> {
-  if (!context) return "muette";
-  if (sentences.length === 0) return null;
+  const out = context;
+  if (!out) return "muette";
   try {
-    const response = await request({ texte: sentences.join(" "), format: "pcm" }, signal);
-    if (!response.ok || !response.body) return await muteOf(response);
-    loudspeaker(true);
-    await context.resume();
-    await play(response.body, context, signal);
-    return null;
+    return await speakLines<AsyncIterable<AudioBuffer> | AudioBuffer[]>(lines, signal, {
+      async make(line) {
+        if (typeof line !== "string") {
+          const buffer = (await readyHums(voice))[pickHum(line)];
+          return buffer ? [buffer] : [];
+        }
+        const response = await request({ texte: line, format: "pcm" }, signal);
+        return response.ok && response.body ? chunks(response.body, out) : muteOf(response);
+      },
+      async play(sound) {
+        loudspeaker(true);
+        await out.resume();
+        await play(sound, out, signal);
+      },
+    });
   } catch {
     return signal.aborted ? null : "muette";
   } finally {

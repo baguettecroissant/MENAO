@@ -280,6 +280,8 @@ export * from "./agent-heard";
 export * from "./agent-quote";
 export * from "./agent-voice";
 export * from "./agent-talk";
+export * from "./live-ear";
+export { unsaid } from "./spoken-stream";
 export * from "./agent-visit";
 export * from "./artisan-notes";
 export * from "./space-agent-memory";

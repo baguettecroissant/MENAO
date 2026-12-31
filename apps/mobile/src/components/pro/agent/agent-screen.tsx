@@ -442,7 +442,11 @@ function Discussion({
           </View>
         ) : null}
         <Messages list={after} lastId={last?.id} agent={agent} onAsk={ask} />
-        {agent.working ? <Working step={agent.step} /> : null}
+        {agent.saying ? (
+          <Said text={agent.saying} />
+        ) : agent.working ? (
+          <Working step={agent.step} />
+        ) : null}
         {agent.waiting ? (
           <Asked text={agent.waiting} files={agentWaitingFiles(agent.waitingFiles)} />
         ) : null}

@@ -16,6 +16,7 @@ import {
   parseAgentMission,
 } from "../../../packages/core/src/space-agent-memory.ts";
 import { numbersIn, unsourcedFigures } from "../../../packages/core/src/plan-chat-check.ts";
+import { sayable, textSoFar } from "../../../packages/core/src/spoken-stream.ts";
 import { spokenNumbers } from "../../../packages/core/src/spoken-numbers.ts";
 import {
   type AgentAction,
@@ -30,7 +31,9 @@ import {
   isAgentRead,
   parseAgentCall,
   spokenEffort,
+  withoutAgentRefs,
 } from "../../../packages/core/src/space-agent-tools.ts";
+import { spellMenao } from "../../../packages/core/src/menao-name.ts";
 import type { Assistant } from "../../../packages/core/src/secretary-voice.ts";
 import type { TeamPosition } from "../../../packages/core/src/team.ts";
 import type { AgentAccount } from "./account.ts";
@@ -121,6 +124,8 @@ export type AgentTurn = {
   web?: boolean;
   /** Il l'écoute (F-485) : elle réfléchit moins longtemps, un silence se remarque. */
   spoken?: boolean;
+  /** Phrases finies d'une réponse encore en train de s'écrire (F-495) : dites sans attendre la fin. */
+  onSay?(text: string): void;
   onMission?(steps: AgentMissionStep[]): Promise<void> | void;
   onStep?(step: AgentStep): void;
 };
@@ -178,6 +183,52 @@ export async function insist<T>(
   }
 }
 
+/** Outils et consigne, communs à toutes les demandes : relus depuis le cache. */
+const guideOf = (input: Pick<AgentTurn, "who" | "inApp" | "joins">): Anthropic.TextBlockParam[] => [
+  {
+    type: "text",
+    text: agentGuide(input.who, input.inApp, input.joins),
+    cache_control: { type: "ephemeral" },
+  },
+];
+const toolsOf = (position: TeamPosition, web: boolean) =>
+  [
+    // La réponse arrive mot à mot : elle se dit sans attendre d'être finie.
+    ...agentToolsFor(position).map((tool) =>
+      tool.name === "repondre" ? { ...tool, eager_input_streaming: true } : tool,
+    ),
+    ...(web ? [WEB_SEARCH] : []),
+  ] as unknown as Anthropic.Tool[];
+
+/**
+ * Il ouvre la conversation (F-495) : la consigne est mise en mémoire pendant qu'il parle, sans rien
+ * demander au modèle. Sans cela, la première réponse attend plusieurs secondes de plus.
+ */
+export async function warmAgent(
+  input: Pick<AgentTurn, "client" | "model" | "position" | "who" | "inApp" | "joins" | "web">,
+): Promise<AgentUsage> {
+  const { usage } = await input.client.messages.create(
+    {
+      model: input.model,
+      max_tokens: 0,
+      system: guideOf(input),
+      tools: toolsOf(input.position, input.web === true),
+      thinking: { type: "adaptive" },
+      output_config: { effort: "low" },
+      messages: [{ role: "user", content: "Bonjour" }],
+    },
+    { timeout: 20_000, maxRetries: 0 },
+  );
+  return {
+    inputTokens: Math.round(
+      usage.input_tokens +
+        (usage.cache_creation_input_tokens ?? 0) * 1.25 +
+        (usage.cache_read_input_tokens ?? 0) * 0.05,
+    ),
+    outputTokens: usage.output_tokens,
+  };
+}
+
 /** `more` : le résultat est à lire avant de répondre. */
 type Ran = { content: string; error?: boolean; more?: boolean };
 
@@ -185,13 +236,7 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
   const { account, position } = input;
   const started = Date.now();
   const tools = agentToolsFor(position);
-  const system: Anthropic.TextBlockParam[] = [
-    {
-      type: "text",
-      text: agentGuide(input.who, input.inApp, input.joins),
-      cache_control: { type: "ephemeral" },
-    },
-  ];
+  const system = guideOf(input);
   const messages: Anthropic.MessageParam[] = [
     ...input.history,
     {
@@ -263,6 +308,43 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
         text: parsed.text,
         result: { ...parsed.result, ...(sources.length ? { sources } : {}) },
       },
+    };
+  };
+
+  /**
+   * Suit une réponse qui s'écrit et donne ses phrases finies : texte simple, ou outil `repondre`. Elle
+   * doit être seule dans son tour, sans étape qui reste, et chaque montant doit être connu : ce qui
+   * est dit ne se reprend pas.
+   */
+  const follow = () => {
+    let raw = "";
+    let said = 0;
+    let quiet = agentStepsLeft(steps).length > 0 || pages.size > 0;
+    let from: "texte" | "outil" | null = null;
+    const say = (text: string, closed: boolean) => {
+      const end = sayable(text, closed);
+      const part = text.slice(said, end);
+      if (!part.trim()) return;
+      quiet = unsourcedFigures((part.match(AMOUNTS) ?? []).join("\n"), known).length > 0;
+      if (quiet) return;
+      said = end;
+      input.onSay?.(spellMenao(withoutAgentRefs(part)));
+    };
+    return (event: Anthropic.RawMessageStreamEvent) => {
+      if (quiet) return;
+      if (event.type === "content_block_start") {
+        const { type } = event.content_block;
+        if (type === "thinking" || type === "redacted_thinking") return;
+        if (from) quiet = true;
+        else if (type === "text") from = "texte";
+        else if (type === "tool_use" && event.content_block.name === "repondre") from = "outil";
+        else quiet = true;
+      } else if (event.type === "content_block_delta") {
+        if (event.delta.type === "text_delta") say((raw += event.delta.text), false);
+        if (event.delta.type !== "input_json_delta") return;
+        const now = textSoFar((raw += event.delta.partial_json));
+        if (now) say(now.text, now.closed);
+      } else if (event.type === "content_block_stop" && from === "texte") say(raw, true);
     };
   };
 
@@ -362,19 +444,20 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
     ) {
       return { kind: "relay" };
     }
-    const ask = (timeout: number) =>
-      input.client.messages.create(
-        {
-          model: input.model,
-          max_tokens: MAX_TOKENS,
-          system,
-          tools: [...tools, ...(web ? [WEB_SEARCH] : [])] as unknown as Anthropic.Tool[],
-          thinking: { type: "adaptive" },
-          output_config: { effort: input.spoken ? spokenEffort(input.question) : "medium" },
-          messages: withCache(messages),
-        },
-        { timeout, maxRetries: 0 },
-      );
+    const ask = (timeout: number) => {
+      const body = {
+        model: input.model,
+        max_tokens: MAX_TOKENS,
+        system,
+        tools: toolsOf(position, web),
+        thinking: { type: "adaptive" as const },
+        output_config: { effort: input.spoken ? spokenEffort(input.question) : "medium" } as const,
+        messages: withCache(messages),
+      };
+      const options = { timeout, maxRetries: 0 };
+      if (!input.spoken) return input.client.messages.create(body, options);
+      return input.client.messages.stream(body, options).on("streamEvent", follow()).finalMessage();
+    };
     const response = await insist(started + DEADLINE_MS, (timeout) =>
       ask(timeout).catch((error) => {
         // Recherche fermée dans le compte : la première demande repart sans elle.
