@@ -570,7 +570,7 @@ export type AgendaChantierInfo = {
   client: string | null;
   adresse: string | null;
   place: string | null;
-  /** Étape du chantier : une visite ne bouge plus une fois le devis parti (F-492). */
+  /** Étape du chantier : une visite ne bouge plus une fois le devis parti (F-491). */
   status?: string;
 };
 
@@ -641,7 +641,7 @@ export async function loadAgendaChoices(): Promise<{
 /** Prévient le client des jours de travaux à jour (une seule notification s'ils changent vite). */
 async function notifyWorkDays(chantierId: string): Promise<null> {
   const { error } = await supabase.rpc("artisan_notify_work_days", { p_chantier_id: chantierId });
-  // C'est enregistré : l'avis manqué se dit à part, après le message de réussite (F-492).
+  // C'est enregistré : l'avis manqué se dit à part, après le message de réussite (F-491).
   if (error) setTimeout(() => toast.info(AGENDA_EDITOR_TEXTS.savedUnnotified), 600);
   return null;
 }
@@ -750,7 +750,7 @@ export async function deleteWorkDay(
 
 /**
  * Créneau « perso / bureau » : ajout ou modification, avec lieu et répétition chaque semaine. Une
- * série modifiée depuis l'une de ses semaines (`occurrence`) garde son premier jour (F-492).
+ * série modifiée depuis l'une de ses semaines (`occurrence`) garde son premier jour (F-491).
  */
 export async function savePersonalSlot(input: {
   id?: string;

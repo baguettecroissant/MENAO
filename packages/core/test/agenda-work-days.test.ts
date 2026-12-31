@@ -10,7 +10,7 @@ import {
 
 const hours = SUGGESTED_HOURS;
 
-describe("jours d'un chantier (F-492)", () => {
+describe("jours d'un chantier (F-491)", () => {
   it("pose tous les jours travaillés d'un chantier de trois mois", () => {
     const { days, holidays, absent } = workDaysPlan({
       from: "2027-03-01",
@@ -67,7 +67,7 @@ describe("jours d'un chantier (F-492)", () => {
   });
 });
 
-describe("série chaque semaine (F-492)", () => {
+describe("série chaque semaine (F-491)", () => {
   const series = { first: "2027-01-05", until: "2027-06-29", skipped: ["2027-01-12"] };
   it("garde son premier jour quand on corrige une semaine plus loin", () => {
     expect(seriesEdit({ ...series, occurrence: "2027-02-02", date: "2027-02-02" })).toEqual({
@@ -103,7 +103,7 @@ describe("série chaque semaine (F-492)", () => {
   });
 });
 
-describe("visite déplaçable (F-492)", () => {
+describe("visite déplaçable (F-491)", () => {
   const now = new Date("2027-01-10T10:00:00Z");
   const visit = { kind: "visite" as const, start: "2027-01-12T09:00:00Z" };
   it("tant que le devis n'est pas parti et qu'elle est à venir", () => {

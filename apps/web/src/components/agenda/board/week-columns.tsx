@@ -59,7 +59,7 @@ export function WeekColumns({
   canEdit: boolean;
   onOpen: (item: AgendaItem) => void;
   onAdd: (date: string) => void;
-  /** Visite dont le devis est parti ou déjà passée : elle ne se glisse pas (F-492). */
+  /** Visite dont le devis est parti ou déjà passée : elle ne se glisse pas (F-491). */
   canMove: (item: AgendaItem) => boolean;
   onMoveDay: (item: AgendaItem, date: string) => void;
 }) {

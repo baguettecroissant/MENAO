@@ -78,7 +78,7 @@ export function ItemPanel({
   /** Modifier et retirer : patron et chef, hors pages d'exemple. */
   canEdit: boolean;
   onEdit: (item: AgendaItem) => void;
-  /** Retiré : message, et de quoi le remettre (« Annuler », F-492). */
+  /** Retiré : message, et de quoi le remettre (« Annuler », F-491). */
   onDeleted: (message: string, undo?: () => Promise<BoardResult>) => void;
   /** Trajet estimé avant ce rendez-vous (F-203). */
   travel?: TravelRoute | null;
@@ -166,7 +166,7 @@ export function ItemPanel({
     });
   }
 
-  // Retirer un jour de travaux ou une série se confirme (F-492) ; un créneau seul, non : « Annuler »
+  // Retirer un jour de travaux ou une série se confirme (F-491) ; un créneau seul, non : « Annuler »
   // le remet.
   const [removing, setRemoving] = useState(false);
   const [tellClient, setTellClient] = useState(true);
@@ -243,7 +243,7 @@ export function ItemPanel({
 
   const editable =
     canEdit && (item.kind === "visite" || item.kind === "chantier" || item.kind === "creneau");
-  // Devis parti : la base refuse de déplacer la visite, mieux vaut le dire avant (F-492).
+  // Devis parti : la base refuse de déplacer la visite, mieux vaut le dire avant (F-491).
   const movable = !now || canMoveItem(item, info?.status, now);
   const fixedVisit =
     editable && !movable && Boolean(now) && new Date(item.start).getTime() > (now?.getTime() ?? 0);

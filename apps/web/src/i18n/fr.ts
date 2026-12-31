@@ -7986,7 +7986,7 @@ export const fr = {
             chantier: "Choisissez le chantier.",
             until: "La fin doit suivre le premier jour.",
           },
-          // Chantier long, série et jours déjà pris (F-492).
+          // Chantier long, série et jours déjà pris (F-491).
           ...AGENDA_EDITOR_TEXTS,
         },
         // Trajets, « En route », vue Équipe (F-203, ADR 0403).

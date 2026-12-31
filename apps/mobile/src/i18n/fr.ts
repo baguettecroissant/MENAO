@@ -5852,7 +5852,7 @@ const texts = {
           chantier: "Choisissez le chantier.",
           until: "Le dernier jour doit suivre le premier.",
         },
-        // Chantier long, série et jours déjà pris (F-492).
+        // Chantier long, série et jours déjà pris (F-491).
         ...AGENDA_EDITOR_TEXTS,
       },
     },

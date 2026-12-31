@@ -22,7 +22,7 @@ import { requireArtisan } from "./requests";
  * Actions de l'écran « Agenda » (F-201) : créer, déplacer, allonger, supprimer depuis la grille.
  * Les contrôles métier sont en base (horaires, durée, droits du patron et du chef) ; ici, la forme
  * des valeurs seulement. Réponse : `{ error }` lisible, ou `{ error: null }` ; `unnotified` : c'est
- * enregistré, mais l'avis au client n'est pas parti (F-492).
+ * enregistré, mais l'avis au client n'est pas parti (F-491).
  */
 export type BoardResult = { error: string | null; unnotified?: boolean };
 
@@ -187,7 +187,7 @@ export async function deleteWorkDay(input: {
 
 /**
  * Créneau « perso / bureau » : ajout ou modification, avec lieu et répétition chaque semaine. Une
- * série modifiée depuis l'une de ses semaines (`occurrence`) garde son premier jour (F-492).
+ * série modifiée depuis l'une de ses semaines (`occurrence`) garde son premier jour (F-491).
  */
 export async function savePersonalSlot(input: {
   id?: string;

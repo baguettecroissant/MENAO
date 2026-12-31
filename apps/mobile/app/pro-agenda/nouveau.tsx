@@ -87,7 +87,7 @@ function AgendaEditorScreen() {
   // « Choisir les dates » d'un chantier : il est déjà connu, seuls les jours restent à choisir.
   const planning = !editing && params.type === "chantier" && Boolean(params.chantierId);
   const today = parisToday();
-  // Série ouverte sur l'une de ses semaines, même passée : son jour reste celui-là (F-492).
+  // Série ouverte sur l'une de ses semaines, même passée : son jour reste celui-là (F-491).
   const series = editing && params.repete && params.date ? params.date : null;
   const opened = series ?? (params.date && params.date >= today ? params.date : today);
   const [kind, setKind] = useState<Kind>(
@@ -122,7 +122,7 @@ function AgendaEditorScreen() {
   const validTime = TIME.test(start) && TIME.test(end) && minutes >= 15;
   const hours = agenda?.hours ?? [];
   const known = Boolean(agenda && agenda.first <= date && agenda.last >= lastDay);
-  // Du premier jour au dernier, jours travaillés, sans les fériés ni les congés (F-492).
+  // Du premier jour au dernier, jours travaillés, sans les fériés ni les congés (F-491).
   const plan = spread
     ? workDaysPlan({ from: date, to: lastDay, hours, absences: agenda?.absences ?? [] })
     : { days: [date], holidays: [], absent: [] };

@@ -1,5 +1,5 @@
 /**
- * Pose et modification depuis l'agenda (F-492) : les jours d'un chantier du premier au dernier, sans
+ * Pose et modification depuis l'agenda (F-491) : les jours d'un chantier du premier au dernier, sans
  * les jours fériés ni les congés, et une série « chaque semaine » qui garde son premier jour. Mêmes
  * règles sur le site et dans l'application.
  */

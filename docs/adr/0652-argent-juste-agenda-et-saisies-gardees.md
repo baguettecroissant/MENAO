@@ -1,6 +1,6 @@
 # 0652. Un argent juste, un agenda complet, et rien de perdu en route
 
-Date : 2026-12-31 · Statut : acceptée · Fonctionnalités : F-491 à F-495
+Date : 2026-12-31 · Statut : acceptée · Fonctionnalité : F-491
 
 ## Contexte
 

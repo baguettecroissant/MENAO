@@ -106,7 +106,7 @@ export function ItemSheet({
   onClose: () => void;
   /** « Modifier » touché, juste avant d'ouvrir le formulaire. */
   onEdit?: (item: AgendaEntry) => void;
-  /** Retiré, avec de quoi le remettre (« Annuler », F-492). */
+  /** Retiré, avec de quoi le remettre (« Annuler », F-491). */
   onDeleted: (undo?: () => Promise<string | null>) => void;
   /** Visite annulée ; chantier dont proposer tout de suite d'autres créneaux, ou null. */
   onCancelled?: (proposeFor: string | null) => void;
@@ -124,7 +124,7 @@ export function ItemSheet({
     reason: VisitCancelReason | null;
     propose: boolean;
   } | null>(null);
-  // Retirer un jour de travaux ou une série se confirme (F-492).
+  // Retirer un jour de travaux ou une série se confirme (F-491).
   const [removing, setRemoving] = useState<{ itemId: string; notify: boolean } | null>(null);
   const cancelling = item !== null && cancel?.itemId === item.id;
   const reason = cancelling ? (cancel?.reason ?? null) : null;
@@ -186,7 +186,7 @@ export function ItemSheet({
   const removal = removing?.itemId === item.id ? removing : null;
   // Sans compte MENAO, aucun avis ne part : la case ne se montre pas.
   const canTell = !shown || shown.canMessage;
-  // Devis parti : la base refuse de déplacer la visite, mieux vaut le dire avant (F-492).
+  // Devis parti : la base refuse de déplacer la visite, mieux vaut le dire avant (F-491).
   const movable = canMoveItem(item, info?.status, now);
   const fixedVisit = editable && !movable && new Date(item.start).getTime() > now.getTime();
 
