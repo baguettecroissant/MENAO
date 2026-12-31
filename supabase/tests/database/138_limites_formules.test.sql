@@ -105,7 +105,7 @@ select is(
   'true', 'comparatif : appels d''offres en Ultimate');
 select is(
   (select valeurs ->> 'premium' from public.plan_features where libelle like 'Appels d''offres%'),
-  'false', 'comparatif : pas en Premium');
+  'En option', 'comparatif : en option avec Premium');
 
 select * from finish();
 rollback;
