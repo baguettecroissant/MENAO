@@ -15528,8 +15528,10 @@ export const fr = {
       },
       // Offre de lancement (F-233, ADR 0431) : tarif de la première année payante, face au prix barré,
       // qui s'applique dès la deuxième (contrat, articles 7.2 et 7.3, ADR 0520).
-      // TODO(legal) : annonce de réduction de prix à faire valider.
+      // TODO(legal) : annonce de réduction de prix à faire valider avant l'ouverture des paiements.
       offer: {
+        title: "Offre de lancement",
+        text: "Tarif de votre première année payante. Le prix barré s'applique à partir de la deuxième.",
         insteadOf: (amount: string) => `au lieu ${deMot(amount)}`,
         savingShort: (percent: number) => `−${percent} %`,
       },

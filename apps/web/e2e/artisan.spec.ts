@@ -1,5 +1,5 @@
 import { expect, test } from "./test";
-import { dates, fakeSiret, files, mockCompanySearch, mockGeocoding } from "./fixtures";
+import { capture, dates, fakeSiret, files, mockCompanySearch, mockGeocoding } from "./fixtures";
 import { acceptCharterParts, drawSignature } from "./charter";
 import { authCodeFor, mailCountFor } from "./mailpit";
 

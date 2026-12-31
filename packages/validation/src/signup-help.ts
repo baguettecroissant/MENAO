@@ -107,7 +107,7 @@ const guideStepsOf = (etapes: RawCard["etapes"]): HelpFacts["steps"] => {
   );
   const charter = steps.findIndex((s) => s.key === "charte");
   if (charter < 0 || !steps.some((s) => s.key === "formule")) return steps;
-  return steps.toSpliced(charter, 0, { key: "tarifs", done: true });
+  return [...steps.slice(0, charter), { key: "tarifs", done: true }, ...steps.slice(charter)];
 };
 const facts = (c: RawCard): HelpFacts => ({
   steps: guideStepsOf(c.etapes),
