@@ -3,8 +3,9 @@
  * dans l'application : elle écoute, comprend, demande, répond à voix haute, puis réécoute. Chaque
  * plateforme fournit son micro, sa transcription et sa voix (`TalkDevice`).
  */
-import { spokenAnswer, type TalkHeard } from "./agent-voice";
+import { spokenLines, type TalkHeard } from "./agent-voice";
 import type { AgentChat, AgentMessage, AgentStep } from "./space-agent-chat";
+import { unsaid } from "./spoken-stream";
 
 /** Sans voix (F-494) : pas dans la formule, minutes du mois épuisées, ou son qui n'arrive pas. */
 export type TalkMute = "formule" | "minutes" | "muette";
@@ -26,9 +27,32 @@ export type TalkDevice<Audio> = {
   listen(): Promise<TalkEarHandle<Audio> | "micro" | "absent" | "formule">;
   /** Texte entendu ; « rien » : un bruit, pas une phrase. */
   understand(audio: Audio): Promise<{ text: string } | "rien" | "limite" | "echec">;
-  /** Dit les phrases, s'arrête quand `signal` le demande ; rend pourquoi elle n'a pas pu. */
-  speak(sentences: readonly string[], signal: AbortSignal): Promise<TalkMute | null>;
+  /** Dit les phrases à mesure qu'elles arrivent, s'arrête quand `signal` le demande ; rend pourquoi
+   *  elle n'a pas pu. */
+  speak(lines: AsyncIterable<TalkLine>, signal: AbortSignal): Promise<TalkMute | null>;
 };
+/** Petits mots enregistrés d'avance : elle a entendu (« Alors… »), puis elle cherche (« Voyons ça… »). */
+export const TALK_HUMS = [Symbol("entendu"), Symbol("cherche")] as const;
+/** Une phrase, ou un petit mot. */
+export type TalkLine = string | (typeof TALK_HUMS)[number];
+/** Enregistrements d'une voix : les quatre premiers disent « entendu », les autres « je cherche ». */
+export const TALK_HUM_TAKES = 8;
+
+/** Choisit un petit mot sans redire le dernier : rang de l'enregistrement, à partir de 0. */
+export function talkHums(random: () => number = Math.random): (line: TalkLine) => number {
+  const half = TALK_HUM_TAKES / 2;
+  const last = [-1, -1];
+  return (line) => {
+    const kind = line === TALK_HUMS[0] ? 0 : 1;
+    const before = last[kind] ?? -1;
+    const next =
+      before < 0
+        ? Math.floor(random() * half)
+        : (before + 1 + Math.floor(random() * (half - 1))) % half;
+    last[kind] = next;
+    return kind * half + next;
+  };
+}
 export type Talk = {
   view(): TalkView;
   subscribe(listener: () => void): () => void;
@@ -40,29 +64,165 @@ export type Talk = {
   close(): void;
 };
 
-/** Sans réponse depuis, elle dit ce qu'elle fait plutôt que de laisser un silence. */
-export const TALK_FILL_MS = 3500;
+/**
+ * Fonction appelée au plus près de la base : sans cela, un artisan en voyage ou outre-mer passe par
+ * un serveur de l'autre bout du monde, et chaque lecture traverse la planète (F-495).
+ */
+export const nearBase = (name: string): string => `${name}?forceFunctionRegion=eu-west-1`;
+
+/** Sans réponse depuis, un petit mot : dans une conversation, un blanc se remarque vite. */
+export const TALK_HUM_MS = [120, 1900] as const;
+/** Puis elle dit ce qu'elle fait plutôt que de laisser un silence. */
+export const TALK_FILL_MS = 5000;
+
+/** Phrases ajoutées une à une, lues à mesure par la voix. */
+export function talkLines() {
+  const lines: TalkLine[] = [];
+  let ended = false;
+  let wake = () => {};
+  return {
+    push(...more: TalkLine[]) {
+      lines.push(...more);
+      wake();
+    },
+    end() {
+      ended = true;
+      wake();
+    },
+    async *[Symbol.asyncIterator](): AsyncGenerator<TalkLine> {
+      for (let at = 0; ;) {
+        const line = lines[at];
+        if (line !== undefined) {
+          at++;
+          yield line;
+        } else if (ended) return;
+        else await new Promise<void>((resolve) => (wake = resolve));
+      }
+    },
+  };
+}
+
+/** Longueur dite d'un trait : au-delà, le début attendrait la fin. */
+const BREATH = 280;
+
+/**
+ * Fabrique le son d'avance et le joue dans l'ordre (F-495) : la première phrase part seule, pour
+ * répondre vite ; celles arrivées pendant ce temps se disent d'un trait. Commun au site et à
+ * l'application, qui fournissent `make` (le son d'un texte) et `play`.
+ */
+export async function speakLines<Sound>(
+  lines: AsyncIterable<TalkLine>,
+  signal: AbortSignal,
+  device: {
+    make(line: TalkLine): Promise<Sound | TalkMute>;
+    play(sound: Sound, text: string): Promise<void>;
+  },
+): Promise<TalkMute | null> {
+  const sounds = talkQueue<{ text: string; sound: Promise<Sound | TalkMute> }>();
+  const waiting = talkQueue<TalkLine>();
+  const make = (line: TalkLine) => {
+    const sound = device.make(line).catch((): TalkMute => "muette");
+    sounds.push({ text: typeof line === "string" ? line : "", sound });
+    return sound;
+  };
+  const gather = (async () => {
+    for await (const line of lines) {
+      if (signal.aborted) break;
+      waiting.push(line);
+    }
+    waiting.end();
+  })();
+  const prepare = (async () => {
+    for (;;) {
+      const first = await waiting.next();
+      if (first === undefined || signal.aborted) break;
+      let text = first;
+      for (;;) {
+        const more = waiting.peek();
+        if (typeof text !== "string" || typeof more !== "string") break;
+        if (text.length + more.length > BREATH) break;
+        text = `${text} ${more}`;
+        await waiting.next();
+      }
+      const made = await make(text);
+      if (isMute(made)) break;
+    }
+    sounds.end();
+  })();
+  let mute: TalkMute | null = null;
+  for (;;) {
+    const next = await Promise.race([sounds.next(), aborted(signal)]);
+    if (!next || signal.aborted) break;
+    const sound = await Promise.race([next.sound, aborted(signal)]);
+    if (sound === undefined || signal.aborted) break;
+    if (isMute(sound)) {
+      mute = sound;
+      break;
+    }
+    await device.play(sound, next.text);
+  }
+  void gather;
+  void prepare;
+  return signal.aborted ? null : mute;
+}
+const isMute = (value: unknown): value is TalkMute =>
+  value === "formule" || value === "minutes" || value === "muette";
+const aborted = (signal: AbortSignal) =>
+  new Promise<undefined>((resolve) => {
+    if (signal.aborted) resolve(undefined);
+    else signal.addEventListener("abort", () => resolve(undefined), { once: true });
+  });
+
+/** File d'attente : `next` attend, et rend `undefined` une fois tout lu. */
+function talkQueue<T>() {
+  const items: T[] = [];
+  let ended = false;
+  let wake = () => {};
+  return {
+    push(item: T) {
+      items.push(item);
+      wake();
+    },
+    end() {
+      ended = true;
+      wake();
+    },
+    peek: () => items[0],
+    async next(): Promise<T | undefined> {
+      while (items.length === 0 && !ended) {
+        await new Promise<void>((resolve) => (wake = resolve));
+      }
+      return items.shift();
+    },
+  };
+}
 
 const ended = (m: AgentMessage | undefined) =>
   m?.role === "assistante" && m.status !== "en_cours" ? m : null;
+
+/** Attend qu'elle n'ait plus rien en cours. */
+async function settled(chat: Pick<AgentChat, "view" | "subscribe">): Promise<void> {
+  if (!chat.view().working) return;
+  await new Promise<void>((resolve) => {
+    const stop = chat.subscribe(() => {
+      if (chat.view().working) return;
+      stop();
+      resolve();
+    });
+  });
+}
 
 /** La réponse à la demande qui vient de partir ; `null` : elle n'est pas partie, ou a échoué. */
 async function answerOf(
   chat: Pick<AgentChat, "view" | "subscribe">,
   ask: () => Promise<void>,
 ): Promise<string | null> {
+  // Coupée pendant sa réponse : elle la finit avant de prendre la suivante.
+  await settled(chat);
   const before = ended(chat.view().thread?.messages.at(-1))?.id;
   await ask();
   // Fil coupé en route : la réponse continue côté serveur, l'écran la relit.
-  if (chat.view().working) {
-    await new Promise<void>((resolve) => {
-      const stop = chat.subscribe(() => {
-        if (chat.view().working) return;
-        stop();
-        resolve();
-      });
-    });
-  }
+  await settled(chat);
   const last = ended(chat.view().thread?.messages.at(-1));
   return last && last.id !== before && last.status === "terminee" ? last.content : null;
 }
@@ -105,10 +265,10 @@ export function createTalk<Audio>({
     halt();
     set("pause", trouble);
   };
-  const say = (sentences: readonly string[]) => {
+  const say = (lines: AsyncIterable<TalkLine>) => {
     mouth?.abort();
     mouth = new AbortController();
-    return device.speak(sentences, mouth.signal);
+    return device.speak(lines, mouth.signal);
   };
 
   async function hear(): Promise<void> {
@@ -131,16 +291,49 @@ export function createTalk<Audio>({
     if (words === "rien") return hear();
     if (typeof words === "string") return stop(words);
     set("reflechit");
-    const filler = setTimeout(() => {
-      if (!over()) void say([stepWords(chat.view().step)]);
-    }, TALK_FILL_MS);
-    const answer = await answerOf(chat, () => ask(words.text));
-    clearTimeout(filler);
-    if (over()) return;
+    const lines = talkLines();
+    const spoken = spokenLines(more);
+    let said = "";
+    let asked = false;
+    const add = (text: string) => {
+      const sentences = spoken(text);
+      if (sentences.length === 0) return;
+      hums.forEach(clearTimeout);
+      clearTimeout(filler);
+      lines.push(...sentences);
+      if (view.state !== "parle") set("parle");
+    };
+    // « Bonjour », « oui » : pas de quoi réfléchir tout haut.
+    const hums =
+      words.text.split(/\s+/).length > 3
+        ? TALK_HUMS.map((hum, at) => setTimeout(() => lines.push(hum), TALK_HUM_MS[at]))
+        : [];
+    const filler = setTimeout(() => lines.push(stepWords(chat.view().step)), TALK_FILL_MS);
+    // Ses phrases partent à la voix pendant que la suite s'écrit.
+    const follow = chat.subscribe(() => {
+      if (over() || !asked) return;
+      const now = chat.view().saying;
+      if (now.length <= said.length) return;
+      const fresh = now.slice(said.length);
+      said = now;
+      add(fresh);
+    });
+    const speech = say(lines);
+    const answer = await answerOf(chat, () => {
+      asked = true;
+      return ask(words.text);
+    }).finally(() => {
+      hums.forEach(clearTimeout);
+      clearTimeout(filler);
+      follow();
+    });
+    if (over()) return lines.end();
     // Elle n'a pas pu : le motif est écrit dans la discussion.
     if (answer === null) return stop();
-    set("parle");
-    const mute = await say(spokenAnswer(answer, more));
+    add(unsaid(answer, said));
+    if (view.state !== "parle") set("parle");
+    lines.end();
+    const mute = await speech;
     if (over()) return;
     // Sans voix, la réponse est à l'écran : on lui laisse le temps de lire.
     return mute ? stop(mute) : hear();

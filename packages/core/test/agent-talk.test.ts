@@ -1,8 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createTalk,
+  speakLines,
   TALK_FILL_MS,
+  TALK_HUM_TAKES,
+  TALK_HUMS,
+  talkHums,
+  TALK_HUM_MS,
   type TalkDevice,
+  type TalkLine,
+  talkLines,
   type TalkMute,
   type TalkView,
 } from "../src/agent-talk";
@@ -30,8 +37,10 @@ function scene(
 ) {
   let messages: AgentMessage[] = [message("a0", "Réponse d'avant")];
   let working = false;
+  let cut = false;
   const listeners = new Set<() => void>();
-  const said: string[] = [];
+  const said: TalkLine[] = [];
+  let saying = "";
   const asked: string[] = [];
   const states: TalkView["state"][] = [];
   let end: ((got: { audio: string; heard: TalkHeard } | null) => void) | null = null;
@@ -40,7 +49,7 @@ function scene(
   let open = 0;
   let reply: AgentMessage | null = message("a1", "C'est noté.");
   const chat = {
-    view: () => ({ thread: { messages }, working, step: null }) as unknown as AgentView,
+    view: () => ({ thread: { messages }, working, step: null, saying }) as unknown as AgentView,
     subscribe: (l: () => void) => {
       listeners.add(l);
       return () => listeners.delete(l);
@@ -67,9 +76,11 @@ function scene(
         };
       },
       understand: async () => understood.shift() ?? { text: "Bloque jeudi" },
-      speak: (sentences, signal) =>
+      speak: (lines, signal) =>
         new Promise((resolve) => {
-          said.push(...sentences);
+          void (async () => {
+            for await (const line of lines) if (!signal.aborted) said.push(line);
+          })();
           spoken = () => resolve(options.mute ?? null);
           signal.addEventListener("abort", () => resolve(null));
         }),
@@ -77,6 +88,7 @@ function scene(
     chat,
     ask: async (text) => {
       asked.push(text);
+      working = cut;
       if (reply) messages = [...messages, reply];
     },
     stepWords: () => "Je regarde.",
@@ -84,7 +96,7 @@ function scene(
   });
   talk.subscribe(() => states.push(talk.view().state));
   const settle = async () => {
-    for (let i = 0; i < 12; i++) await Promise.resolve();
+    for (let i = 0; i < 40; i++) await Promise.resolve();
   };
   return {
     talk,
@@ -95,14 +107,19 @@ function scene(
     speakDone: () => spoken?.(),
     phrase: (heard: TalkHeard = "fini") => end?.({ audio: "son", heard }),
     answerWith: (next: AgentMessage | null) => (reply = next),
+    says(text: string) {
+      saying += text;
+      for (const l of [...listeners]) l();
+    },
     late(next: AgentMessage) {
       working = false;
+      saying = "";
       messages = [...messages, next];
       for (const l of [...listeners]) l();
     },
     cut: () => {
       reply = null;
-      working = true;
+      cut = true;
     },
     mics: () => mics,
     open: () => open,
@@ -175,10 +192,45 @@ describe("createTalk", () => {
     s.phrase();
     await s.settle();
     vi.advanceTimersByTime(TALK_FILL_MS + 1);
+    await s.settle();
     expect(s.said).toEqual(["Je regarde."]);
     s.late(message("a2", "Voilà."));
     await s.settle();
     expect(s.said).toEqual(["Je regarde.", "Voilà."]);
+  });
+  it("dit ses phrases pendant que la suite s'écrit, sans les redire à la fin", async () => {
+    const s = scene();
+    s.cut();
+    s.talk.touch();
+    await s.settle();
+    s.phrase();
+    await s.settle();
+    s.says("Demain, vous avez deux chantiers.");
+    await s.settle();
+    expect(s.said).toEqual(["Demain, vous avez deux chantiers."]);
+    expect(s.talk.view().state).toBe("parle");
+    vi.advanceTimersByTime(TALK_FILL_MS + 1);
+    s.late(message("a2", "Demain, vous avez deux chantiers. Le premier est à 8 h."));
+    await s.settle();
+    expect(s.said).toEqual(["Demain, vous avez deux chantiers.", "Le premier est à 8 heures."]);
+  });
+  it("un petit mot comble l'attente d'une vraie demande", async () => {
+    const s = scene({ understood: [{ text: "Bloque jeudi matin chez Fabre" }] });
+    s.cut();
+    s.talk.touch();
+    await s.settle();
+    s.phrase();
+    await s.settle();
+    vi.advanceTimersByTime(TALK_HUM_MS[0] + 1);
+    await s.settle();
+    expect(s.said).toEqual([TALK_HUMS[0]]);
+    vi.advanceTimersByTime(TALK_HUM_MS[1]);
+    await s.settle();
+    expect(s.said).toEqual([...TALK_HUMS]);
+    s.says("Voilà.");
+    vi.advanceTimersByTime(TALK_FILL_MS);
+    await s.settle();
+    expect(s.said).toEqual([...TALK_HUMS, "Voilà."]);
   });
   it("fermée en route : plus rien n'est dit, le micro est rendu", async () => {
     const s = scene();
@@ -234,5 +286,57 @@ describe("createTalk", () => {
     expect(s.asked).toEqual(["Bloque jeudi"]);
     expect(s.talk.view()).toEqual({ state: "pause", trouble: "minutes" });
     expect(s.mics()).toBe(1);
+  });
+});
+
+describe("speakLines", () => {
+  const device = (made: string[], played: string[], mute?: TalkMute) => ({
+    make: async (line: TalkLine) => {
+      made.push(String(typeof line === "string" ? line : "mot"));
+      return mute ?? { line };
+    },
+    play: async (_: unknown, text: string) => {
+      played.push(text);
+      await Promise.resolve();
+    },
+  });
+  it("première phrase seule, la suite d'un trait, dans l'ordre", async () => {
+    const [made, played]: [string[], string[]] = [[], []];
+    const lines = talkLines();
+    lines.push(TALK_HUMS[0], "Un.", "Deux.", "Trois.");
+    lines.end();
+    expect(await speakLines(lines, new AbortController().signal, device(made, played))).toBeNull();
+    expect(made[0]).toBe("mot");
+    expect(made.slice(1).join(" ")).toBe("Un. Deux. Trois.");
+    expect(played.join(" ").trim()).toBe("Un. Deux. Trois.");
+  });
+  it("coupée, elle se tait tout de suite, même si rien n'arrive", async () => {
+    const stop = new AbortController();
+    const speech = speakLines(talkLines(), stop.signal, device([], []));
+    stop.abort();
+    expect(await speech).toBeNull();
+  });
+  it("rend pourquoi elle n'a pas pu", async () => {
+    const lines = talkLines();
+    lines.push("Un.");
+    const played: string[] = [];
+    const speech = speakLines(lines, new AbortController().signal, device([], played, "minutes"));
+    expect(await speech).toBe("minutes");
+    expect(played).toEqual([]);
+  });
+});
+
+describe("talkHums", () => {
+  it("ne redit jamais le même petit mot de suite, et garde les deux familles à part", () => {
+    const pick = talkHums();
+    for (const [at, hum] of TALK_HUMS.entries()) {
+      let last = -1;
+      for (let i = 0; i < 50; i++) {
+        const next = pick(hum);
+        expect(next).not.toBe(last);
+        expect(Math.floor(next / (TALK_HUM_TAKES / 2))).toBe(at);
+        last = next;
+      }
+    }
   });
 });

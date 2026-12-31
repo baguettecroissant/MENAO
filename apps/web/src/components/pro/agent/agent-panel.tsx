@@ -628,7 +628,11 @@ export function AgentPanel({
                   </div>
                 )}
                 <Messages list={after} lastId={last?.id} {...list} />
-                {agent.working && <Working step={agent.step} />}
+                {agent.saying ? (
+                  <Said text={agent.saying} />
+                ) : (
+                  agent.working && <Working step={agent.step} />
+                )}
                 {agent.waiting && (
                   <Asked text={agent.waiting} files={agentWaitingFiles(agent.waitingFiles)} />
                 )}

@@ -1,11 +1,21 @@
 "use client";
 
 import {
+  createLiveEar,
+  hearLive,
   hearTalk,
   levelFromRms,
+  LIVE_RATE,
+  type LiveEar,
+  type LiveSocket,
+  type LiveTurn,
   MAX_DICTATION_SECONDS,
+  nearBase,
   NEW_EAR,
+  pcm16Bytes,
+  resampler,
   rms,
+  type SecretaryVoiceKey,
   type TalkDevice,
   type TalkHeard,
   type VisitDevice,
@@ -14,13 +24,15 @@ import { ensureSession, invokeFunction } from "@/lib/project/client";
 import { createClient } from "@/lib/supabase/client";
 import { dictationSupported, recordingToWav } from "@/lib/project/dictation";
 import { wakeAgent } from "./agent-client";
-import { speak, voiceIncluded } from "./assistant-voice";
+import { livePass, readyHums, speak, voiceIncluded } from "./assistant-voice";
 
 /** Micro refusé. */
 class MicError extends Error {}
 
 const TICK_MS = 50;
 
+/** Une phrase : déjà écrite par l'écoute en direct, ou un enregistrement à transcrire. */
+type Phrase = Blob | { text: string };
 type Ear = {
   /** Fin de l'enregistrement ; `null` s'il a été abandonné. */
   recording: Promise<{ audio: Blob; heard: TalkHeard } | null>;
@@ -31,16 +43,43 @@ type Ear = {
 };
 
 /**
- * Écoute une phrase : s'arrête toute seule au silence (`hearTalk`). `onLevel` : force de la voix, de 0
- * à 1. `until` remplace la fin de phrase (récit d'une visite, coupé en morceaux).
+ * Rend le son du micro à mesure, au format de l'écoute en direct (16 bits, `LIVE_RATE`). `false` :
+ * navigateur trop ancien.
+ */
+async function tapSound(
+  context: AudioContext,
+  source: MediaStreamAudioSourceNode,
+  onSound: (pcm: Uint8Array) => void,
+): Promise<boolean> {
+  try {
+    await context.audioWorklet.addModule("/audio/micro.js");
+    const tap = new AudioWorkletNode(context, "micro", { numberOfOutputs: 0 });
+    const change = resampler(context.sampleRate, LIVE_RATE);
+    tap.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
+      const samples = change.push(data);
+      if (samples.length > 0) onSound(pcm16Bytes(samples));
+    };
+    source.connect(tap);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Écoute une phrase : s'arrête toute seule quand il a fini, d'après l'écoute en direct (`live`), sinon
+ * au silence (`hearTalk`). `onLevel` : force de la voix, de 0 à 1. `until` remplace la fin de phrase
+ * (récit d'une visite, coupé en morceaux).
  */
 async function openEar({
   stream,
   onLevel,
+  live,
   until,
 }: {
   stream: MediaStream;
   onLevel: (level: number) => void;
+  live?: LiveTurn;
   until?: (state: { quietMs: number; spokenMs: number; waitedMs: number }) => boolean;
 }): Promise<Ear> {
   const recorder = new MediaRecorder(stream);
@@ -58,6 +97,7 @@ async function openEar({
   let ear = NEW_EAR;
   let heard: TalkHeard = "attend";
   let kept = true;
+  if (live) void tapSound(context, source, (pcm) => live.push(pcm, ear.quietMs));
   let last = performance.now();
   // Minuterie plutôt qu'image par image : l'écoute continue écran en veille.
   const timer = window.setInterval(() => {
@@ -69,6 +109,7 @@ async function openEar({
     const level = rms(data);
     onLevel(levelFromRms(level));
     ({ ear, heard } = hearTalk(ear, level, ms));
+    if (live) heard = hearLive(live, ear, heard);
     const over = until ? until(ear) : heard === "fini" || heard === "personne";
     if (over || ear.waitedMs >= MAX_DICTATION_SECONDS * 1000) stop();
   }, TICK_MS);
@@ -119,7 +160,7 @@ async function understand(
     if (!session) return "echec";
     const result = await invokeFunction<{ status: string; text?: string }>(
       session.supabase,
-      "transcribe",
+      nearBase("transcribe"),
       { audio: audio.base64 },
     );
     if (result.status === "ok") {
@@ -141,33 +182,77 @@ const refused = (error: unknown): "micro" => {
   throw error;
 };
 
-/** Se parler (`createTalk`) avec le micro et la transcription du navigateur, et la voix choisie. */
-export const talkDevice = (onLevel: (level: number) => void): TalkDevice<Blob> => ({
-  async listen() {
-    if (!dictationSupported()) return "absent";
-    wakeAgent(createClient());
-    // Avant le micro : inutile de le demander pour une conversation que la formule ne comprend pas.
-    if ((await Promise.race([voiceIncluded(), wait(RIGHT_MS)])) === false) return "formule";
-    try {
-      const stream = await openMic();
-      const ear = await openEar({ stream, onLevel });
-      // Micro rendu à chaque phrase : l'iPhone baisse la voix tant qu'il est ouvert.
-      void ear.recording.finally(() => closeMic(stream));
-      const refusal = new Promise<"formule">((resolve) => {
-        void voiceIncluded().then((included) => {
-          if (included) return;
-          resolve("formule");
-          ear.drop();
+const socketOf = (address: string, protocols: string[]): LiveSocket =>
+  new WebSocket(address, protocols) as unknown as LiveSocket;
+
+/** Ordinateur : le micro reste ouvert d'une phrase à l'autre, sans rien écouter entre deux. */
+const keepsMic = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+/**
+ * Se parler (`createTalk`) : le micro du navigateur, l'écoute en direct (F-495), la transcription en
+ * secours, et la voix choisie. `close` rend tout.
+ */
+export function talkDevice(
+  onLevel: (level: number) => void,
+  voice: SecretaryVoiceKey,
+): TalkDevice<Phrase> & { close(): void } {
+  let live: LiveEar | null = null;
+  let mic: MediaStream | null = null;
+  let closed = false;
+  let awake = false;
+  const release = () => {
+    closeMic(mic);
+    mic = null;
+  };
+  return {
+    async listen() {
+      if (!dictationSupported()) return "absent";
+      if (!awake) wakeAgent(createClient());
+      awake = true;
+      // Avant le micro : inutile de le demander pour une conversation que la formule ne comprend pas.
+      if ((await Promise.race([voiceIncluded(), wait(RIGHT_MS)])) === false) return "formule";
+      try {
+        void readyHums(voice);
+        live ??= createLiveEar({ pass: livePass, connect: socketOf });
+        const stream = mic?.active ? mic : await openMic();
+        if (closed) {
+          closeMic(stream);
+          return "absent";
+        }
+        mic = stream;
+        const turn = live.turn();
+        const ear = await openEar({ stream, onLevel, live: turn });
+        const recording = ear.recording.then(async (got) => {
+          // Micro rendu à chaque phrase sur un téléphone : l'iPhone baisse la voix tant qu'il est ouvert.
+          if (!keepsMic() || !got) release();
+          const direct = turn.alive();
+          const text = await turn.end();
+          return got && direct && text ? { ...got, audio: { text } } : got;
         });
-      });
-      return { ...ear, recording: Promise.race([refusal, ear.recording]) };
-    } catch (error) {
-      return refused(error);
-    }
-  },
-  understand,
-  speak,
-});
+        const refusal = new Promise<"formule">((resolve) => {
+          void voiceIncluded().then((included) => {
+            if (included) return;
+            resolve("formule");
+            ear.drop();
+          });
+        });
+        return { ...ear, recording: Promise.race([refusal, recording]) };
+      } catch (error) {
+        return refused(error);
+      }
+    },
+    async understand(phrase) {
+      if (phrase instanceof Blob) return understand(phrase);
+      return phrase.text ? phrase : "rien";
+    },
+    speak: (lines, signal) => speak(lines, signal, voice),
+    close() {
+      closed = true;
+      release();
+      live?.close();
+    },
+  };
+}
 
 /** Raconter une visite (`createVisit`) : un seul micro, un enregistrement par morceau. */
 export const visitDevice = (onLevel: (level: number) => void): VisitDevice<Blob> => ({

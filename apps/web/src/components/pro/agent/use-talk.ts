@@ -2,6 +2,7 @@
 
 import { createTalk, type AgentStep, type Talk, type TalkView } from "@menao/core";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useAssistant } from "@/components/pro/assistant";
 import { fr } from "@/i18n/fr";
 import { talkDevice } from "@/lib/artisan/listen";
 import type { Agent } from "./use-agent";
@@ -50,9 +51,14 @@ export function useTalk(agent: Agent) {
     latest.current = agent;
   });
   useAwake();
+  const { key: voice } = useAssistant().voice;
   useEffect(() => {
+    const device = talkDevice(
+      (level) => face.current?.style.setProperty("--voix", level.toFixed(2)),
+      voice,
+    );
     const mine = createTalk({
-      device: talkDevice((level) => face.current?.style.setProperty("--voix", level.toFixed(2))),
+      device,
       chat: latest.current.source,
       ask: (text) => latest.current.ask(text, undefined, undefined, true),
       stepWords,
@@ -68,8 +74,9 @@ export function useTalk(agent: Agent) {
     return () => {
       document.removeEventListener("visibilitychange", hide);
       mine.close();
+      device.close();
     };
-  }, []);
+  }, [voice]);
   const view = useSyncExternalStore(
     talk?.subscribe ?? NEVER,
     () => talk?.view() ?? PAUSED,

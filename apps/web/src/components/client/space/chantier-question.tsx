@@ -13,8 +13,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, CircleCheck } from "lucide-react";
 import type { Route } from "next";
 import { useState } from "react";
-import femme from "@/components/objects/assets/manon.webp";
-import homme from "@/components/objects/assets/manon-homme.webp";
+import { PORTRAITS } from "@/components/pro/portraits";
 import { sheetCard } from "@/components/pro/sheet";
 import { Button, focusRing, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -98,7 +97,7 @@ export function ChantierQuestion({
         <div className="flex items-center gap-3.5">
           <span aria-hidden="true" className="so size-13 shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element -- image précompressée (spec §4.4) */}
-            <img src={(who.voice.gender === "m" ? homme : femme).src} alt="" />
+            <img src={PORTRAITS[who.voice.key]} alt="" />
           </span>
           <div className="flex min-w-0 flex-col gap-0.5">
             <h2 id="question-title" className="text-lg leading-tight">

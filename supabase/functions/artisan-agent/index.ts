@@ -24,7 +24,7 @@ import { adminClient, json } from "../_shared/artisan.ts";
 import { fromApplication, withCors } from "../_shared/cors.ts";
 import { env } from "../_shared/env.ts";
 import { loadAccount } from "./account.ts";
-import { type AgentOutcome, type AgentUsage, askAgent } from "./agent.ts";
+import { type AgentOutcome, type AgentUsage, askAgent, warmAgent } from "./agent.ts";
 import { noteDesk } from "./note.ts";
 import { SPOKEN } from "./rules.ts";
 import { emptyTrash, filesDesk, keepFiles, recentFiles, takeFiles } from "./files.ts";
@@ -43,6 +43,8 @@ import {
  *  comptes confondus. */
 const MAX_PER_HOUR_USER = 120;
 const MAX_PER_HOUR = 1500;
+/** Conversations ouvertes, par personne : chacune met la consigne en mémoire. */
+const MAX_WARM_PER_HOUR = 20;
 /** Demandes avec photos, vidéos ou documents, par personne : elles coûtent davantage. */
 const MAX_WITH_FILES_PER_HOUR = 25;
 /** Passages d'une longue mission, 90 secondes environ chacun (F-472). */
@@ -134,7 +136,47 @@ Deno.serve(
       joins?: unknown;
       /** Il lui parle et l'écoute (F-485). */
       voix?: unknown;
+      /** Il ouvre la conversation (F-495) : rien n'est demandé, la première réponse viendra plus vite. */
+      reveil?: unknown;
     } | null;
+    if (body?.reveil === true) {
+      const llm = llmConfig();
+      const place = parseTeamContext(team);
+      if (!llm || !place?.artisanId) return new Response(null, { status: 204 });
+      const { data } = await admin.rpc("consume_rate_limit", {
+        p_key: `artisan-agent:reveil:${user.id}`,
+        p_max: MAX_WARM_PER_HOUR,
+        p_window_seconds: 3600,
+      });
+      if (data !== true) return new Response(null, { status: 204 });
+      const started = Date.now();
+      const model = agentModel();
+      try {
+        const usage = await warmAgent({
+          client: llm.client,
+          model,
+          position: place.position,
+          who: assistantOf(place.assistant),
+          inApp: fromApplication(req),
+          joins: body.joins === true,
+          web: env("AI_AGENT_WEB") !== "non",
+        });
+        await logAiRuns(admin, [
+          {
+            function_name: "artisan-agent",
+            model,
+            outcome: "ok",
+            latency_ms: Date.now() - started,
+            input_tokens: usage.inputTokens,
+            output_tokens: usage.outputTokens,
+          },
+        ]);
+      } catch (error) {
+        // Sans mise en mémoire, la première réponse est seulement plus lente.
+        console.error("artisan-agent : réveil", error instanceof Error ? error.name : "?");
+      }
+      return new Response(null, { status: 204 });
+    }
     const next =
       typeof body?.suite === "string" && UUID.test(body.suite)
         ? { id: body.suite, passage: Number(body.passage) }
@@ -154,20 +196,41 @@ Deno.serve(
     if (!llm) return json({ status: "unavailable" }, 503);
     const place = parseTeamContext(team);
     if (!place?.artisanId) return json({ status: "forbidden" }, 403);
+    const { artisanId, position } = place;
+    const under = async (key: string, max: number) =>
+      (
+        await admin.rpc("consume_rate_limit", {
+          p_key: key,
+          p_max: max,
+          p_window_seconds: 3600,
+        })
+      ).data === true;
     // Plafond de la personne d'abord : un compte qui insiste n'entame pas celui de tous.
-    for (const [key, max] of [
-      next
-        ? [`artisan-agent:suite:${user.id}`, MAX_PER_HOUR_USER]
-        : [`artisan-agent:user:${user.id}`, MAX_PER_HOUR_USER],
-      ["artisan-agent:all", MAX_PER_HOUR],
-    ] as const) {
-      const { data } = await admin.rpc("consume_rate_limit", {
-        p_key: key,
-        p_max: max,
-        p_window_seconds: 3600,
-      });
-      if (data !== true) return json({ status: "busy" }, 429);
+    if (!(await under(`artisan-agent:${next ? "suite" : "user"}:${user.id}`, MAX_PER_HOUR_USER))) {
+      return json({ status: "busy" }, 429);
     }
+    const now = new Date();
+    const askNote = noteDesk(token ?? "");
+    // Son compte se lit pendant que la question s'enregistre : une demi-seconde de blanc en moins.
+    const reading = (async () => {
+      const { data } = await asUser.rpc("my_assistant_thread", { p_limit: threadLimit });
+      const thread = data as AgentThread;
+      const account = await loadAccount({
+        admin,
+        asUser,
+        userId: user.id,
+        artisanId,
+        position,
+        company: place.company,
+        thread,
+        now,
+        askNote,
+      });
+      return { thread, account };
+    })();
+    // Demande refusée ci-dessous : cette lecture ne sert plus, ratée ou non.
+    reading.catch(() => undefined);
+    if (!(await under("artisan-agent:all", MAX_PER_HOUR))) return json({ status: "busy" }, 429);
     if (sent.length > 0) {
       const { data } = await admin.rpc("consume_rate_limit", {
         p_key: `artisan-agent:fichiers:${user.id}`,
@@ -212,7 +275,6 @@ Deno.serve(
       const model = agentModel();
       const usage: AgentUsage = { inputTokens: 0, outputTokens: 0 };
       const started = Date.now();
-      const now = new Date();
       const run = (failed: boolean): AiRun => ({
         function_name: "artisan-agent",
         model,
@@ -221,7 +283,6 @@ Deno.serve(
         input_tokens: usage.inputTokens,
         output_tokens: usage.outputTokens,
       });
-      const askNote = noteDesk(token ?? "");
       /** Chantiers dont le devis vient d'être écrit. */
       const quoted = new Set<string>();
       let outcome: AgentOutcome = { kind: "failed", reason: "invalid" };
@@ -246,20 +307,7 @@ Deno.serve(
               console.error("artisan-agent :", error instanceof Error ? error.message : "?");
             })
           : null;
-        const { data } = await asUser.rpc("my_assistant_thread", { p_limit: threadLimit });
-        const thread = data as AgentThread;
-        const { position } = place;
-        const account = await loadAccount({
-          admin,
-          asUser,
-          userId: user.id,
-          artisanId: ids.artisan_id,
-          position,
-          company: place.company,
-          thread,
-          now,
-          askNote,
-        });
+        const { thread, account } = await reading;
         const before = thread.messages.filter(
           (m) => m.id !== ids.question_id && m.id !== ids.reponse_id,
         );
@@ -377,6 +425,7 @@ Deno.serve(
           act: desk.act,
           settle: desk.settle,
           onStep: (step) => send({ type: "etape", ...step }),
+          onSay: (texte) => send({ type: "dit", texte }),
           spoken: body?.voix === true,
         });
       } catch (error) {

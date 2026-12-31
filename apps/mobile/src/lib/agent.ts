@@ -4,6 +4,7 @@ import {
   askRenewed,
   createAgentChat,
   exampleAgentBackend,
+  nearBase,
   readAgentAnswer,
   type AgentBackend,
   type AgentCard,
@@ -37,7 +38,7 @@ const backend: AgentBackend = {
     return askRenewed(
       async () => {
         const { data, error } = await supabase.functions.invoke<{ status?: string } | Response>(
-          "artisan-agent",
+          nearBase("artisan-agent"),
           { method: "POST", body },
         );
         if (error instanceof FunctionsHttpError) {

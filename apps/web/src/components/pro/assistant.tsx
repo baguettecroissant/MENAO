@@ -2,9 +2,8 @@
 
 import { assistantOf, type Assistant } from "@menao/core";
 import { use } from "react";
-import femme from "@/components/objects/assets/manon.webp";
-import homme from "@/components/objects/assets/manon-homme.webp";
 import { ProSpaceContext } from "@/components/pro/app/space-context";
+import { PORTRAITS } from "@/components/pro/portraits";
 
 /**
  * L'assistant de l'artisan (F-459, ADR 0623) : la personne choisie une fois, la même à l'écrit et au
@@ -20,7 +19,7 @@ export function AssistantFace({ className = "size-12" }: { className?: string })
   return (
     <span aria-hidden="true" className={`so ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- image précompressée (spec §4.4) */}
-      <img src={(voice.gender === "m" ? homme : femme).src} alt="" />
+      <img src={PORTRAITS[voice.key]} alt="" />
     </span>
   );
 }

@@ -134,6 +134,8 @@ export function contentSecurityPolicy({
       "https://api.stripe.com",
       // Pièce d'identité transmise à Stripe par le navigateur de l'artisan (ADR 0378).
       "https://files.stripe.com",
+      // Écoute en direct de l'assistante de l'artisan (F-495, ADR 0656).
+      "wss://api.mistral.ai",
       "https://*.ingest.de.sentry.io",
       "https://*.ingest.sentry.io",
       ...(voiceCalls ? VOICE_CONNECT_ORIGINS : []),
