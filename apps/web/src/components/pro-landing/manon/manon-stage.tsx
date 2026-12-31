@@ -10,7 +10,7 @@ const t = fr.pro.landing.manon;
 type Card = {
   kind: string;
   title?: string;
-  rows?: { label: string; value: string }[];
+  rows?: readonly { label: string; value: string }[];
   totalLabel?: string;
   total?: string;
   text?: string;
