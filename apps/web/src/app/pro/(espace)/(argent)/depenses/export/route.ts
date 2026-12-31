@@ -2,6 +2,7 @@ import { roleFromAppMetadata, teamCan } from "@menao/core";
 import { expensesCsv } from "@menao/documents";
 import { fr } from "@/i18n/fr";
 import { loadExpenses } from "@/lib/artisan/expenses";
+import { exportFailed } from "@/lib/artisan/export-failed";
 import { teamContext } from "@/lib/artisan/space";
 import { createClient } from "@/lib/supabase/server";
 
@@ -21,7 +22,8 @@ export async function GET() {
   if (!teamCan((await teamContext())?.position, "accounting")) {
     return new Response(null, { status: 403 });
   }
-  const expenses = await loadExpenses(supabase);
+  const expenses = await loadExpenses(supabase).catch(() => null);
+  if (!expenses) return exportFailed("/pro/depenses");
   const csv = expensesCsv(
     t.csv.headers,
     [...expenses].reverse().map((expense) => ({

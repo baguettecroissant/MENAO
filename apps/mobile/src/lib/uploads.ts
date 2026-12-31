@@ -56,44 +56,5 @@ export function uploadId(random?: () => number): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-export type BatchResult = {
-  added: number;
-  failed: number;
-  /** Envoi interrompu : plafond de photos du chantier atteint, ou trop d'envois en peu de temps. */
-  stopped: "limit" | "rate_limited" | null;
-};
-
 /** Photos envoyées en même temps (F-268 : deux photos prenaient près de 25 s une à une). */
 export const UPLOAD_CONCURRENCY = 3;
-
-/**
- * Photos du journal envoyées par petits groupes (F-22, F-268), comme sur le site : l'envoi
- * s'arrête au plafond du chantier ou à la limite de fréquence (les envois déjà partis se
- * terminent), les autres échecs sont comptés. `onProgress` : rang de la dernière photo partie.
- */
-export async function uploadBatch<T>(
-  items: readonly T[],
-  upload: (item: T) => Promise<UploadStatus>,
-  onProgress?: (done: number, total: number) => void,
-  concurrency = 1,
-): Promise<BatchResult> {
-  const result: BatchResult = { added: 0, failed: 0, stopped: null };
-  let next = 0;
-  async function worker() {
-    while (result.stopped === null && next < items.length) {
-      const index = next++;
-      onProgress?.(index + 1, items.length);
-      const status = await upload(items[index] as T);
-      if (status === "ok") {
-        result.added += 1;
-      } else if (status === "limit" || status === "rate_limited") {
-        result.stopped = status;
-      } else {
-        result.failed += 1;
-      }
-    }
-  }
-  const workers = Math.max(1, Math.min(concurrency, items.length));
-  await Promise.all(Array.from({ length: workers }, worker));
-  return result;
-}

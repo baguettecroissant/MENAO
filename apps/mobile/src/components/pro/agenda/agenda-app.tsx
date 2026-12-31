@@ -550,9 +550,17 @@ export function AgendaApp({
         onEdit={(item) => {
           addedFrom.current = parisDateTime(new Date(item.start)).date;
         }}
-        onDeleted={() => {
+        onDeleted={(undo) => {
           setSelected(null);
-          toast.success(tb.panel.deleted);
+          if (undo) {
+            toast.undo(tb.panel.deleted, fr.toastUndo, () => {
+              void undo().then((failed) => {
+                if (failed) toast.error(failed);
+                else toast.success(tb.panel.restored);
+                changed();
+              });
+            });
+          } else toast.success(tb.panel.deleted);
           changed();
         }}
         onCancelled={(chantierId) => {

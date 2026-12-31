@@ -24,6 +24,7 @@ import { Alert, Button, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { saveHours } from "@/lib/artisan/agenda-actions";
 import { initialFormState, type FormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { WeekGlance, weekText, weekTotal } from "./week-glance";
 
 const agendaTexts = fr.pro.agenda.availability.hours;
@@ -94,7 +95,7 @@ export function HoursEditor({
   const [saved, setSaved] = useState(() => JSON.stringify(hoursOfWeek(weekHours(initial))));
   const [state, action, pending] = useActionState(
     async (prev: typeof initialFormState, formData: FormData) => {
-      const result = await saveAction(prev, formData);
+      const result = await reachAction(saveAction)(prev, formData);
       if (result.success) {
         setSaved(String(formData.get("hours")));
         if (glance && formData.get("hours") !== "[]") setEditing(false);

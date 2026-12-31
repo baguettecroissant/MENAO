@@ -21,10 +21,11 @@ let owner: string | null = null;
 const PERSISTED_PREFIX = "tab:";
 /**
  * Version du contenu gardé : à augmenter quand la forme des données d'un onglet change (lot 101 :
- * accueil « ma journée », Argent, Chantiers ; F-378 : bibliothèque ; F-455 : accueil), sinon
+ * accueil « ma journée », Argent, Chantiers ; F-378 : bibliothèque ; F-455 : accueil ; F-491 :
+ * argent reçu et reste dû), sinon
  * l'ancien contenu s'afficherait au démarrage, ou ferait planter l'écran.
  */
-const STORE_VERSION = 5;
+const STORE_VERSION = 6;
 /** Écrit sur le téléphone une seconde après la dernière mise à jour. */
 const SAVE_DELAY_MS = 1000;
 /** Préchargement encore frais : l'écran ouvert juste après ne recharge pas une seconde fois. */

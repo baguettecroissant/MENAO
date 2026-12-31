@@ -22,11 +22,12 @@ export const tagOf = (c: ClientChantier) =>
 /** Adresse du chantier, ou à défaut son code postal et sa ville. */
 export const addressOf = (c: ClientChantier) => chantierAddress(c);
 
-export const actionOf = (c: ClientChantier) =>
+export const actionOf = (c: ClientChantier, quoteValidUntil: string | null = null) =>
   clientChantierAction({
     status: c.status as ChantierStatus,
     quoteId: c.quote_id,
     quoteStatus: c.quote_status,
+    quoteValidUntil,
     depositCents: c.deposit_cents,
     depositStatus: c.deposit_status,
     balanceCents: c.balance_cents,

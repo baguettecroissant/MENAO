@@ -1,6 +1,7 @@
 import {
   shortTitle,
   activityInputFromRows,
+  collectedMoney,
   artisanDay,
   artisanStage,
   artisanTodo,
@@ -29,6 +30,7 @@ import {
 } from "@menao/core";
 import { exampleDashboard } from "./example-data";
 import { examplesActive } from "./examples";
+import { EMPTY_LEDGER, loadMoneyLedger } from "./money-ledger";
 import { loadUpcomingAgendaItems } from "./pro-agenda";
 import { loadInbox, loadResponseStats, type InboxItem } from "./pro-requests";
 import { countReviewsToAnswer, loadLatestReviewToAnswer } from "./pro-reviews";
@@ -103,6 +105,8 @@ export type Dashboard = {
   /** Encaissements des derniers mois en barres, et mois précédent entier. */
   bars: ReturnType<typeof revenueBars>;
   previousMonthCents: number;
+  /** Faux : l'argent n'a pas pu être lu, la carte du mois n'est pas montrée. */
+  moneyKnown?: boolean;
   /** Journée de l'artisan : agenda du jour et chantier du jour. */
   day: DayItem[];
   currentDayItemId: string | null;
@@ -194,18 +198,19 @@ export async function loadDashboard(): Promise<Dashboard | null> {
   const [
     inbox,
     { data: chantiers },
-    { data: payments },
+    moneyLedger,
     response,
     profile,
     artisan,
     reviewsToAnswer,
     subscription,
     welcomeGift,
-    { data: quotes },
+    { data: quotes, error: quotesError },
   ] = await Promise.all([
     loadInbox(),
     supabase.rpc("artisan_chantiers"),
-    supabase.from("payments").select("chantier_id, quote_id, kind, status, amount_cents, paid_at"),
+    // Encaissé du mois et reste dû (F-491) : factures, avenants et retenues compris.
+    loadMoneyLedger(),
     loadResponseStats(),
     supabase.from("profiles").select("first_name").eq("user_id", userId).maybeSingle(),
     supabase
@@ -233,9 +238,8 @@ export async function loadDashboard(): Promise<Dashboard | null> {
     loadLatestReviewToAnswer(),
   ]);
   if (inbox === null) return null;
-  const paid = (payments ?? [])
-    .filter((p) => p.status === "paye")
-    .map((p) => ({ amountCents: p.amount_cents, paidAt: p.paid_at }));
+  const ledger = moneyLedger ?? EMPTY_LEDGER;
+  const paid = collectedMoney(ledger.payments, ledger.invoices);
   const revenue = monthToDateRevenue(paid, now);
   const rows = (chantiers ?? []).map((c) => ({
     ...c,
@@ -336,7 +340,7 @@ export async function loadDashboard(): Promise<Dashboard | null> {
       now,
     ).slice(0, 4),
     activityInput: activityInputFromRows({
-      payments: payments ?? [],
+      ...ledger,
       quotes: quotes ?? [],
       chantiers: chantiers ?? [],
     }),
@@ -350,6 +354,7 @@ export async function loadDashboard(): Promise<Dashboard | null> {
     }),
     bars: revenueBars(paid, now),
     previousMonthCents: previousMonthCents(paid, now),
+    moneyKnown: moneyLedger !== null && !quotesError,
     ...(await dayAndWork(agenda, chantiers ?? [], now)),
     latestReview,
     quoteChantierId: rows.find((c) => isAwaitingQuote(c.status))?.chantier_id ?? null,

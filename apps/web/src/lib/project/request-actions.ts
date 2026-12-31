@@ -238,6 +238,8 @@ export async function sendRequest(
   // figure sur les devis.
   const askLastName = formData.get("askLastName") === "1";
   const lastNameValue = text(formData, "lastName") ?? "";
+  // Tout ce qui est saisi revient avec une erreur, nom compris (F-491).
+  const typed = { ...values, lastName: lastNameValue };
   const lastName = askLastName ? requestLastNameSchema.safeParse(lastNameValue) : null;
   if (!parsed.success || (lastName && !lastName.success)) {
     return {
@@ -247,7 +249,7 @@ export async function sendRequest(
           ? { lastName: lastName.error.issues.map((issue) => issue.message) }
           : {}),
       },
-      values: { ...values, lastName: lastNameValue },
+      values: typed,
     };
   }
   const r = parsed.data;
@@ -256,7 +258,7 @@ export async function sendRequest(
   // Code SMS (lot 117, ADR 0501) : renvoi d'un code, ou code saisi avant de renvoyer la demande.
   const codeState = (extra: FormState) => ({
     ...extra,
-    values: { ...values, lastName: lastNameValue, codeSentTo: r.phone },
+    values: { ...typed, codeSentTo: r.phone },
   });
   if (formData.get("resend") === "1") {
     const sent = await sendPhoneCode(supabase, r.phone);
@@ -283,12 +285,12 @@ export async function sendRequest(
   if (lastName?.success) {
     const { data: claims } = await supabase.auth.getClaims();
     const userId = claims?.claims.sub;
-    if (!userId) return { error: fr.errors.generic, values };
+    if (!userId) return { error: fr.errors.generic, values: typed };
     const { error: nameError } = await supabase
       .from("profiles")
       .update({ last_name: lastName.data })
       .eq("user_id", userId);
-    if (nameError) return { error: fr.errors.generic, values };
+    if (nameError) return { error: fr.errors.generic, values: typed };
   }
   const contact = {
     p_message: r.message,
@@ -322,11 +324,11 @@ export async function sendRequest(
   if (error?.hint === "telephone_a_verifier") {
     // Premier envoi avec ce numéro : code par SMS, la demande part après confirmation.
     const sent = await sendPhoneCode(supabase, r.phone);
-    if (sent.error) return { error: sent.error, values: { ...values, lastName: lastNameValue } };
+    if (sent.error) return { error: sent.error, values: typed };
     return codeState({});
   }
   if (error) {
-    return { error: error.code === "22023" ? error.message : fr.errors.generic, values };
+    return { error: error.code === "22023" ? error.message : fr.errors.generic, values: typed };
   }
   const sent = new URLSearchParams(context.lots.map((lot) => ["lot", lot.projectId]));
   redirect(

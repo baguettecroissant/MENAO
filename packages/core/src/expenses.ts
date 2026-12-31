@@ -141,6 +141,22 @@ export function expensePrefillValues(fields: ExpensePrefill): ExpensePrefillValu
 }
 
 /**
+ * Valeurs lues sur la pièce à reporter dans le formulaire (F-491) : seulement dans les champs vides
+ * ou encore tels qu'ils ont été préremplis (`auto`). Ce que l'artisan a écrit pendant la lecture
+ * reste.
+ */
+export function keepTypedValues<V extends object>(
+  current: V,
+  prefill: Partial<V>,
+  auto: Partial<V>,
+): Partial<V> {
+  const names = (Object.keys(prefill) as (keyof V)[]).filter(
+    (name) => !current[name] || current[name] === auto[name],
+  );
+  return Object.fromEntries(names.map((name) => [name, prefill[name]])) as Partial<V>;
+}
+
+/**
  * Origine enregistrée d'une dépense (F-269) : « lecture_ia » quand la pièce a été lue par l'IA
  * et a pré-rempli le formulaire, sinon « manuelle ». La facture électronique (réception par la
  * plateforme agréée) n'est jamais posée par le formulaire.

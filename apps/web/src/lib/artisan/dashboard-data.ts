@@ -18,6 +18,7 @@ import {
   type ArtisanStage,
   activityInputFromRows,
   artisanTodo,
+  collectedMoney,
   dashboardActivity,
   isAwaitingQuote,
   laterAppointments,
@@ -37,6 +38,7 @@ import { fr } from "@/i18n/fr";
 import { formatMonthName } from "@/lib/format";
 import { fetchAgendaItems, type AgendaActivity, type AgendaClient } from "./agenda-data";
 import { PRO_KEY } from "./agenda-queries";
+import { fetchMoneyLedger } from "./money-data";
 
 export type DashboardSpace = {
   artisanId: string;
@@ -83,17 +85,20 @@ export async function fetchDashboardData(
 ) {
   const now = new Date();
   const [
-    { data: payments },
+    ledger,
     { data: grade },
     { data: gift },
-    { data: quotes },
+    { data: quotes, error: quotesError },
     { data: usage },
     { data: trial },
     { count: reviewsToAnswer },
     { data: calls },
   ] = await Promise.all([
-    // Paiements (RLS : ceux des chantiers de l'artisan) : encaissé du mois, chiffre d'affaires.
-    supabase.from("payments").select("chantier_id, quote_id, kind, status, amount_cents, paid_at"),
+    // Encaissé du mois et reste dû (F-491) : illisible, la carte du mois n'est pas montrée plutôt
+    // que des montants faux. L'argent est au patron (ADR 0466).
+    teamCan(space.teamPosition, "money")
+      ? fetchMoneyLedger(supabase, space.artisanId).catch(() => null)
+      : null,
     // F-24 : carte « Mon grade MENAO ».
     supabase.rpc("artisan_grade"),
     // Cadeau de bienvenue du filleul à choisir (ADR 0154).
@@ -157,7 +162,7 @@ export async function fetchDashboardData(
     : null;
   return {
     activity,
-    payments: payments ?? [],
+    ledger: quotesError ? null : ledger,
     grade,
     gift,
     quotes: quotes ?? [],
@@ -246,6 +251,7 @@ export const requestFacts = (
 export function dashboardModel(data: DashboardData, space: DashboardSpace, now: Date) {
   const patron = space.teamPosition === "patron";
   const money = teamCan(space.teamPosition, "money");
+  const ledger = data.ledger ?? { payments: [], invoices: [], amendments: [], retentions: [] };
   const { chantiers, inbox } = data.activity;
   const grade = parseGrade(data.grade);
   const gradeLevels =
@@ -258,7 +264,7 @@ export function dashboardModel(data: DashboardData, space: DashboardSpace, now: 
   const gradeProgress = grade ? levelProgress(gradeLevels, grade.xp) : null;
   // Activité (ADR 0185) : reste à payer sur les devis signés, soldes à réclamer.
   const activityInput = activityInputFromRows({
-    payments: data.payments,
+    ...ledger,
     quotes: data.quotes,
     chantiers,
   });
@@ -316,9 +322,7 @@ export function dashboardModel(data: DashboardData, space: DashboardSpace, now: 
         workDay: day.focus?.workDay ?? null,
       }
     : null;
-  const paid = data.payments
-    .filter((p) => p.status === "paye")
-    .map((p) => ({ amountCents: p.amount_cents, paidAt: p.paid_at }));
+  const paid = collectedMoney(ledger.payments, ledger.invoices);
   const bars = revenueBars(paid, now);
   const previousCents = previousMonthCents(paid, now);
   const month = parisMonth(now);
@@ -339,7 +343,7 @@ export function dashboardModel(data: DashboardData, space: DashboardSpace, now: 
         currentId: day.current?.id ?? null,
       },
       work,
-      month: money
+      month: data.ledger
         ? {
             month,
             cents: bars.find((b) => b.current)?.cents ?? 0,

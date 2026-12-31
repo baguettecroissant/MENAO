@@ -82,6 +82,7 @@ export async function loadClientHome(): Promise<ClientHome | null> {
     status: c.status as ChantierStatus,
     quoteId: c.quote_id as string | null,
     quoteStatus: c.quote_status as string | null,
+    quoteValidUntil: mine.quoteValidUntil.get(c.chantier_id) ?? null,
     depositCents: c.deposit_cents as number | null,
     depositStatus: c.deposit_status,
     balanceCents: c.balance_cents as number | null,

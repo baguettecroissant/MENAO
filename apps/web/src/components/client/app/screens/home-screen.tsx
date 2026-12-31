@@ -6,6 +6,8 @@ import {
   clientHomeFigures,
   isChantierFinished,
   logementProgress,
+  parisToday,
+  quoteExpired,
   upcomingIntervention,
   seasonIdeas,
   tradeDomain,
@@ -662,6 +664,9 @@ function TodoRow({
     todo.kind === "signer_devis" && validUntil
       ? t.card.signBefore(formatDayInline(validUntil))
       : null,
+    todo.kind === "devis_expire" && validUntil
+      ? t.card.validUntil(formatDayInline(validUntil))
+      : null,
     (todo.kind === "valider_reception" || todo.kind === "confirmer_levee") && finishedAt
       ? t.finishedOn(formatDayMonth(finishedAt))
       : null,
@@ -750,6 +755,10 @@ function ChantierTile({
     workSlots,
   );
   const toSign = status === "devis_envoye" && quoteDates?.sentAt;
+  const expired = quoteExpired(
+    { status: c.quote_status ?? "", valid_until: quoteDates?.validUntil ?? null },
+    parisToday(now),
+  );
   const upcoming = next && new Date(next.startsAt) >= now;
   return (
     <article className="group relative flex w-full overflow-hidden rounded-card border border-border bg-surface shadow-card transition-shadow hover:shadow-raised">
@@ -797,9 +806,11 @@ function ChantierTile({
             {(toSign || upcoming) && (
               <span className="text-[0.8125rem] text-label first-letter:uppercase">
                 {toSign
-                  ? quoteDates?.validUntil
-                    ? t.card.signBefore(formatDayInline(quoteDates.validUntil))
-                    : t.card.quoteReceived(formatDayMonth(quoteDates!.sentAt!))
+                  ? expired
+                    ? t.card.expired
+                    : quoteDates?.validUntil
+                      ? t.card.signBefore(formatDayInline(quoteDates.validUntil))
+                      : t.card.quoteReceived(formatDayMonth(quoteDates!.sentAt!))
                   : `${t.card.next} ${formatDayRelative(next!.startsAt, t.figures, formatDayShort)} · ${formatTime(next!.startsAt)}`}
               </span>
             )}

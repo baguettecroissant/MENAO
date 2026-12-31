@@ -112,8 +112,7 @@ export async function loadHomeView({ supabase, userId }: Session) {
       .in("status", ["brouillon", "criteres_valides"])
       // Les lots d'un chantier (ADR 0167) restent dans leur chantier.
       .is("parent_project_id", null)
-      .order("created_at", { ascending: false })
-      .limit(10),
+      .order("created_at", { ascending: false }),
     // Demandes annulées par le client lui-même (motif renseigné).
     supabase.from("requests").select("id").not("cancellation_reason", "is", null),
     // « À faire maintenant » (ADR 0132) : avis déjà laissés et levées de réserves signalées.
@@ -158,6 +157,7 @@ export async function loadHomeView({ supabase, userId }: Session) {
   const reviewed = new Set((reviews ?? []).map((r) => r.chantier_id));
   const liftSignaled = new Set((lifts ?? []).map((r) => r.chantier_id));
   const toSign = new Map((amendmentRows ?? []).map((a) => [a.chantier_id, a.total_ttc_cents]));
+  const validUntil = new Map((sentQuotes ?? []).map((q) => [q.chantier_id, q.valid_until]));
   const todos = clientTodos(
     chantiers.map((c) => ({
       chantier_id: c.chantier_id,
@@ -167,6 +167,7 @@ export async function loadHomeView({ supabase, userId }: Session) {
       status: c.status as ChantierStatus,
       quoteId: c.quote_id,
       quoteStatus: c.quote_status,
+      quoteValidUntil: validUntil.get(c.chantier_id) ?? null,
       depositCents: c.deposit_cents,
       depositStatus: c.deposit_status as PaymentStatus | null,
       balanceCents: c.balance_cents,
@@ -328,26 +329,37 @@ export async function loadMessagesView({ supabase }: Session) {
 
 export type MessagesView = Awaited<ReturnType<typeof loadMessagesView>>;
 
-/** « Mes documents » : devis, factures et PV de réception de tous les chantiers. */
+/** « Mes documents » : devis, avenants signés, factures et PV de tous les chantiers. */
 export async function loadDocumentsView({ supabase }: Session) {
   const d = fr.chantier.dossier;
-  const [{ data: chantiers }, { data: quotes }, { data: invoices }, { data: receptions }] =
-    await Promise.all([
-      supabase.rpc("particulier_chantiers"),
-      supabase
-        .from("quotes")
-        .select("id, chantier_id, status, numero, sent_at, signed_at, version")
-        .neq("status", "brouillon")
-        .order("version", { ascending: false }),
-      supabase
-        .from("invoices")
-        .select("id, chantier_id, numero, kind, issued_on, avenant:document->amendment->number")
-        .order("issued_on"),
-      supabase
-        .from("receptions")
-        .select("id, chantier_id, numero, status, signed_at")
-        .eq("status", "signe"),
-    ]);
+  const [
+    { data: chantiers },
+    { data: quotes },
+    { data: invoices },
+    { data: receptions },
+    { data: amendments },
+  ] = await Promise.all([
+    supabase.rpc("particulier_chantiers"),
+    supabase
+      .from("quotes")
+      .select("id, chantier_id, status, numero, sent_at, signed_at, version")
+      .neq("status", "brouillon")
+      .order("version", { ascending: false }),
+    supabase
+      .from("invoices")
+      .select("id, chantier_id, numero, kind, issued_on, avenant:document->amendment->number")
+      .order("issued_on"),
+    supabase
+      .from("receptions")
+      .select("id, chantier_id, numero, status, signed_at")
+      .eq("status", "signe"),
+    // Avenants signés (lot 112 F1), comme dans le dossier du chantier.
+    supabase
+      .from("quote_amendments")
+      .select("id, chantier_id, quote_id, number, signed_at")
+      .eq("status", "signe")
+      .order("number"),
+  ]);
 
   const sections = (chantiers ?? []).flatMap((c) => {
     // Dernière version envoyée du devis, comme dans le dossier du chantier.
@@ -367,6 +379,15 @@ export async function loadDocumentsView({ supabase }: Session) {
             },
           ]
         : []),
+      ...(amendments ?? [])
+        .filter((a) => a.chantier_id === c.chantier_id)
+        .map((a) => ({
+          href: `/devis/${a.quote_id}/avenants/${a.id}/pdf`,
+          title: fr.clientAmendment.document(a.number ?? 0),
+          kind: "devis" as const,
+          signed: true,
+          meta: a.signed_at ? formatDay(a.signed_at) : "",
+        })),
       ...(invoices ?? [])
         .filter((i) => i.chantier_id === c.chantier_id)
         .map((i) => ({
@@ -629,7 +650,7 @@ export async function loadChantierView({ supabase }: Session, id: string) {
     supabase
       .from("quotes")
       .select(
-        "id, status, numero, sent_at, signed_at, total_ttc_cents, payment_schedule, decennale:document->issuer->decennale, duration_days:document->terms->duration_days",
+        "id, status, numero, sent_at, signed_at, valid_until, total_ttc_cents, payment_schedule, decennale:document->issuer->decennale, duration_days:document->terms->duration_days",
       )
       .eq("chantier_id", id)
       .neq("status", "brouillon")

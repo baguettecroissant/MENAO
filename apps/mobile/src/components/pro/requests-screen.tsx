@@ -1,4 +1,10 @@
-import { inboxGroups, isExampleId, shortTitle } from "@menao/core";
+import {
+  inboxGroups,
+  isExampleId,
+  matchRequests,
+  REQUEST_SEARCH_FROM,
+  shortTitle,
+} from "@menao/core";
 import { router } from "expo-router";
 import { CalendarCheck, Inbox } from "lucide-react-native";
 import { useEffect, useState } from "react";
@@ -7,7 +13,7 @@ import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/empty-state";
 import { ExampleBadge, SpaceExamplesNotice } from "@/components/examples";
-import { GroupTitle, ListRow, Swipe, type ListTone } from "@/components/list-kit";
+import { GroupTitle, ListRow, ListSearch, Swipe, type ListTone } from "@/components/list-kit";
 import { Fold, FoldGroup, FoldLines } from "@/components/pro/fold";
 import { LiveRequestCard } from "@/components/pro/request-live";
 import { RequestCardsSkeleton } from "@/components/skeletons";
@@ -81,6 +87,8 @@ export function RequestsScreen({ tab = false }: { tab?: boolean }) {
   const showExamples = rows?.length === 0 && Boolean(examples);
   const list = showExamples ? exampleInboxItems(now) : (rows ?? []);
   const { open, done } = inboxGroups(list, now);
+  const [query, setQuery] = useState("");
+  const shownDone = matchRequests(done, query);
   const lead =
     stats?.minutes != null ? live.answerTime(formatDuration(stats.minutes)) : live.subtitle;
   const swipeable = open.some((r) => !isExampleId(r.request_id));
@@ -151,6 +159,8 @@ export function RequestsScreen({ tab = false }: { tab?: boolean }) {
       )}
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: spacing(12) }]}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -193,7 +203,16 @@ export function RequestsScreen({ tab = false }: { tab?: boolean }) {
               open={open.length === 0}
               flush
             >
-              <FoldLines>{done.map(doneRow)}</FoldLines>
+              {done.length >= REQUEST_SEARCH_FROM ? (
+                <View style={styles.search}>
+                  <ListSearch value={query} onChangeText={setQuery} placeholder={t.doneSearch} />
+                </View>
+              ) : null}
+              {shownDone.length === 0 ? (
+                <Text style={styles.none}>{t.doneNoMatch}</Text>
+              ) : (
+                <FoldLines>{shownDone.map(doneRow)}</FoldLines>
+              )}
             </Fold>
           </FoldGroup>
         ) : null}
@@ -210,6 +229,14 @@ const styles = StyleSheet.create({
   head: { gap: spacing(1.5) },
   lead: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: colors.label },
   cards: { gap: spacing(3) },
+  search: { paddingHorizontal: spacing(4), paddingVertical: spacing(3) },
+  none: {
+    padding: spacing(5),
+    textAlign: "center",
+    fontFamily: font.regular,
+    fontSize: 15,
+    color: colors["muted-foreground"],
+  },
   hint: {
     fontFamily: font.regular,
     fontSize: 13,

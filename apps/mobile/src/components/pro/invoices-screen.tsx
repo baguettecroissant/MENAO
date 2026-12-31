@@ -1,12 +1,20 @@
-import { invoiceElectronicMention, invoiceFigures, parisToday, teamCan } from "@menao/core";
+import {
+  invoiceDues,
+  invoiceElectronicMention,
+  invoiceFigures,
+  matchesMoneyQuery,
+  MONEY_SEARCH_MIN,
+  parisToday,
+  teamCan,
+} from "@menao/core";
 import { router } from "expo-router";
 import { Plus } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { EmptyState } from "@/components/empty-state";
 import { ExampleBadge, ExampleLock } from "@/components/examples";
-import { ListRow, MoreButton } from "@/components/list-kit";
+import { ListFilters, ListRow, ListSearch, MoreButton } from "@/components/list-kit";
 import { MiniSheet } from "@/components/mini-sheet";
 import { FicheButton } from "@/components/pro/fiche-kit";
 import {
@@ -46,6 +54,8 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher: ReactNode }) {
   const examples = useExamplesActive();
   const [busy, setBusy] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"toutes" | "a_regler">("toutes");
   const [actions, setActions] = useState<InvoiceActionsTarget | null>(null);
   const position = useTeamPosition();
   // Facture libre, avoir, règlement : le patron et qui tient la comptabilité (ADR 0241).
@@ -90,13 +100,8 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher: ReactNode }) {
     );
   }
   const list = invoices ?? [];
-  // Avoirs émis sur chaque facture (TTC) ; un avoir compte en négatif dans les chiffres.
-  const credited = new Map<string, number>();
-  for (const i of list) {
-    if (i.kind === "avoir" && i.creditedInvoiceId) {
-      credited.set(i.creditedInvoiceId, (credited.get(i.creditedInvoiceId) ?? 0) + i.totalTtcCents);
-    }
-  }
+  // Avoirs émis sur chaque facture (TTC), et factures libres ou de situation à encaisser.
+  const { credited, dues, totalCents, lateCents } = invoiceDues(list, today);
   const figures = invoiceFigures(
     list.map((i) => ({
       issuedOn: i.issuedOn,
@@ -105,11 +110,20 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher: ReactNode }) {
     today,
   );
   const remainingOf = (i: ArtisanInvoice) => i.totalTtcCents - (credited.get(i.id) ?? 0);
-  /** Facture libre ou de situation pas encore réglée, avoirs et retenue déduits. */
-  const isToPay = (i: ArtisanInvoice) =>
-    (i.kind === "libre" || i.kind === "situation") &&
-    !i.paidOn &&
-    remainingOf(i) - (i.retentionCents ?? 0) > 0;
+  const isToPay = (i: ArtisanInvoice) => dues.has(i.id);
+  // Recherche et « À régler » (F-491) : sur la liste déjà lue, tous les mois trouvés ouverts.
+  const searching = filter === "a_regler" || query.trim() !== "";
+  const shown = list.filter(
+    (i) =>
+      (filter === "toutes" || isToPay(i)) &&
+      matchesMoneyQuery(
+        {
+          texts: [i.client, i.numero, i.chantier],
+          amountsCents: [i.totalTtcCents, ...(dues.has(i.id) ? [dues.get(i.id)!.cents] : [])],
+        },
+        query,
+      ),
+  );
   /** Facture refusée par le client pro (lot 122), à corriger et renvoyer. */
   const isToCorrect = (i: ArtisanInvoice) =>
     i.kind !== "avoir" && remainingOf(i) > 0 && refusedReasonOf(i) !== undefined;
@@ -135,6 +149,7 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher: ReactNode }) {
     const retentionCents = invoice.retentionCents ?? 0;
     const avoir = invoice.kind === "avoir";
     const toPay = isToPay(invoice);
+    const lateDays = dues.get(invoice.id)?.lateDays ?? 0;
     return (
       <ListRow
         key={invoice.id}
@@ -180,15 +195,17 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher: ReactNode }) {
         badge={examples ? <ExampleBadge /> : undefined}
         value={formatCents(avoir ? -invoice.totalTtcCents : invoice.totalTtcCents)}
         status={
-          toPay
-            ? { text: t.toPay, tone: "warning" }
-            : {
-                text:
-                  invoice.kind === "acompte_avenant" && invoice.amendmentNumber
-                    ? t.kindOfAmendment(t.kinds[invoice.kind], invoice.amendmentNumber)
-                    : t.kinds[invoice.kind],
-                tone: avoir ? "neutral" : "success",
-              }
+          lateDays > 0
+            ? { text: t.late(lateDays), tone: "danger" }
+            : toPay
+              ? { text: t.toPay, tone: "warning" }
+              : {
+                  text:
+                    invoice.kind === "acompte_avenant" && invoice.amendmentNumber
+                      ? t.kindOfAmendment(t.kinds[invoice.kind], invoice.amendmentNumber)
+                      : t.kinds[invoice.kind],
+                  tone: avoir ? "neutral" : "success",
+                }
         }
         statusBelow
         valueBelow
@@ -232,8 +249,40 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher: ReactNode }) {
         {invoices && invoices.length === 0 ? (
           <EmptyState illustration="documents">{t.empty}</EmptyState>
         ) : null}
+        {totalCents > 0 ? (
+          <Text style={styles.outstanding}>
+            {t.outstanding(formatCents(totalCents))}
+            {lateCents > 0 ? (
+              <Text style={styles.late}>{t.outstandingLate(formatCents(lateCents))}</Text>
+            ) : null}
+          </Text>
+        ) : null}
+        {list.length >= MONEY_SEARCH_MIN ? (
+          <View style={styles.search}>
+            <ListSearch
+              value={query}
+              onChangeText={setQuery}
+              placeholder={fr.proLists.searchMoney}
+            />
+            {dues.size > 0 || filter === "a_regler" ? (
+              <ListFilters
+                chips
+                label={t.filtersLabel}
+                items={[
+                  { value: "toutes", label: t.all },
+                  { value: "a_regler", label: t.toPay, detail: String(dues.size) },
+                ]}
+                value={filter}
+                onChange={setFilter}
+              />
+            ) : null}
+          </View>
+        ) : null}
+        {searching && shown.length === 0 ? <Text style={styles.none}>{t.noResults}</Text> : null}
         <MonthLists
-          rows={list}
+          key={searching ? "recherche" : "liste"}
+          open={searching ? Infinity : undefined}
+          rows={shown}
           dateOf={(i) => i.issuedOn}
           centsOf={(i) => (i.kind === "avoir" ? -i.totalTtcCents : i.totalTtcCents)}
           countOf={(rows) => {
@@ -271,5 +320,20 @@ export function ArtisanInvoicesScreen({ switcher }: { switcher: ReactNode }) {
 
 const styles = StyleSheet.create({
   revealed: { gap: theme.spacing(4) },
+  outstanding: {
+    fontFamily: theme.font.semibold,
+    fontSize: 16,
+    lineHeight: 22,
+    fontVariant: ["tabular-nums"],
+    color: theme.colors.foreground,
+  },
+  late: { color: theme.colors.danger },
+  search: { gap: theme.spacing(3) },
+  none: {
+    fontFamily: theme.font.regular,
+    fontSize: 15,
+    lineHeight: 21,
+    color: theme.colors["muted-foreground"],
+  },
   actions: { flexDirection: "row", alignItems: "center", gap: theme.spacing(2) },
 });

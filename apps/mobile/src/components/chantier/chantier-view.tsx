@@ -83,7 +83,7 @@ export function ChantierView({
   const status = c.status as ChantierStatus;
   // Même jauge en quatre étapes que la carte du chantier (accueil, onglet « Chantiers »).
   const step = clientChantierGauge(status);
-  const action = actionOf(c);
+  const action = actionOf(c, detail.quoteValidUntil);
   // Jours de travaux posés par l'artisan compris (F-268) : « sur place demain dès 8 h ».
   const next = upcomingIntervention(
     { status, appointmentAt: c.appointment_at, startAt: c.start_at },

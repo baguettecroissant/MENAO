@@ -22,6 +22,7 @@ import { examplesActive } from "./examples";
 import { fileValidatedPieces, loadEInvoiceOriginalUrl } from "./expense-inbox";
 import { loadUpcomingAgendaItems } from "./pro-agenda";
 import { processDeposit } from "./photos";
+import { allRows } from "./all-rows";
 import { supabase } from "./supabase";
 
 const t = fr.proExpenses;
@@ -46,13 +47,17 @@ const toRow = ({ chantier, ...expense }: Selected): ExpenseRow => ({
  */
 export async function loadExpenses(): Promise<ExpenseRow[] | null> {
   if (examplesActive()) return exampleExpenses();
-  const { data, error } = await supabase
-    .from("expenses")
-    .select(COLUMNS)
-    .order("issued_on", { ascending: false })
-    .order("created_at", { ascending: false });
-  if (error) return null;
-  return ((data ?? []) as Selected[]).map(toRow).filter((row) => !pendingDeletions.has(row.id));
+  const rows = await allRows((from, to) =>
+    supabase
+      .from("expenses")
+      .select(COLUMNS)
+      .order("issued_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
+  if (!rows) return null;
+  return (rows as Selected[]).map(toRow).filter((row) => !pendingDeletions.has(row.id));
 }
 
 /** Dépenses supprimées à l'instant, encore annulables (ADR 0195) : absentes des listes. */

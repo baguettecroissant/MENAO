@@ -1,7 +1,7 @@
 "use client";
 
 import { matchClients, type CarnetClient } from "@menao/validation";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
   ArchiveRestore,
@@ -21,8 +21,10 @@ import { ListPanel } from "@/components/list-kit";
 import { Alert, Button, ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { archiveClient } from "@/lib/artisan/clients-actions";
-import { carnetKey, type Carnet } from "@/lib/artisan/clients-data";
+import { carnetKey, fetchClientChantiers, type Carnet } from "@/lib/artisan/clients-data";
 import { formatDay, formatPhone } from "@/lib/format";
+import { reachServer } from "@/lib/reach-server";
+import { createClient } from "@/lib/supabase/client";
 import { useArrival } from "@/lib/use-arrival";
 import { useProSpace } from "../app/space-context";
 import { ClientForm } from "./client-form";
@@ -315,6 +317,7 @@ function ClientFiche({
           {c.notes}
         </p>
       )}
+      {c.last_chantier_id && <ClientChantiers client={c} lastId={c.last_chantier_id} />}
       {mine && <ClientNotes id={c.client_id} name={c.display_name} />}
       {error && <Alert tone="error">{error}</Alert>}
 
@@ -326,11 +329,6 @@ function ClientFiche({
                 <Plus aria-hidden="true" className="size-4" />
                 {t.newQuote}
               </Button>
-            )}
-            {c.last_chantier_id && (
-              <ButtonLink href={`/pro/chantiers/${c.last_chantier_id}` as Route} variant="outline">
-                {t.openChantier}
-              </ButtonLink>
             )}
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="ghost" size="sm" block={false} onClick={onEdit}>
@@ -345,7 +343,7 @@ function ClientFiche({
                 disabled={pending}
                 onClick={() =>
                   start(async () => {
-                    const r = await archiveClient(c.client_id, !c.archived);
+                    const r = await reachServer(archiveClient(c.client_id, !c.archived));
                     if (r.ok) onArchived();
                     else setError(r.error ?? fr.errors.generic);
                   })
@@ -361,20 +359,66 @@ function ClientFiche({
             </div>
           </>
         ) : (
-          <>
-            <p className="text-sm text-muted-foreground">{t.menaoHint}</p>
-            {c.last_chantier_id && (
-              <Link
-                href={`/pro/chantiers/${c.last_chantier_id}` as Route}
-                className="inline-flex items-center gap-1 text-sm font-semibold text-primary-strong hover:underline"
-              >
-                {t.openChantier}
-                <ChevronRight aria-hidden="true" className="size-4" />
-              </Link>
-            )}
-          </>
+          <p className="text-sm text-muted-foreground">{t.menaoHint}</p>
         )}
       </div>
     </div>
+  );
+}
+
+/** Tous ses chantiers, un lien chacun (F-491) ; liste indisponible : le dernier reste ouvert. */
+function ClientChantiers({ client, lastId }: { client: CarnetClient; lastId: string }) {
+  const { artisanId } = useProSpace();
+  const [supabase] = useState(createClient);
+  const { data, isError } = useQuery({
+    queryKey: [...carnetKey(artisanId), "chantiers", client.client_id],
+    queryFn: () => fetchClientChantiers(supabase, artisanId, client),
+    // Le dernier chantier est déjà connu : un seul, rien à lister.
+    enabled: client.chantiers > 1,
+  });
+  if (client.chantiers <= 1 || isError) {
+    return (
+      <div className="flex flex-col gap-2">
+        {isError && <p className="text-sm text-muted-foreground">{t.chantiersFailed}</p>}
+        <ButtonLink href={`/pro/chantiers/${lastId}` as Route} variant="outline">
+          {isError ? t.openLastChantier : t.openChantier}
+        </ButtonLink>
+      </div>
+    );
+  }
+  return (
+    <section aria-label={t.chantiersLabel} aria-busy={!data}>
+      <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-[1.25rem] border border-border">
+        {data
+          ? data.map((chantier) => (
+              <li key={chantier.id}>
+                <Link
+                  href={`/pro/chantiers/${chantier.id}` as Route}
+                  className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-background focus-visible:bg-background focus-visible:outline-none"
+                >
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-[0.9375rem] font-semibold">
+                      {chantier.title}
+                    </span>
+                    <span className="truncate text-sm text-muted-foreground">
+                      {[fr.pro.chantiers.status[chantier.status], chantier.ville_nom]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="size-5 shrink-0 text-subtle-foreground"
+                  />
+                </Link>
+              </li>
+            ))
+          : Array.from({ length: Math.min(client.chantiers, 5) }, (_, i) => (
+              <li key={i} className="px-4 py-3">
+                <span className="block h-8 animate-pulse rounded-lg bg-background" />
+              </li>
+            ))}
+      </ul>
+    </section>
   );
 }

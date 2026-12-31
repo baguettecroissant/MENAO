@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { SheetRow, sheetCard } from "@/components/pro/sheet";
 import { linkDueLabel } from "@/components/project/link-payment";
 import { LinkShell } from "@/components/project/link-shell";
+import { RefreshWhileWaiting } from "@/components/refresh-while-waiting";
 import { Alert, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDay } from "@/lib/format";
@@ -81,7 +82,10 @@ export default async function LinkPaidPage({
             {t.paidDirect(amount, receipt.company, receipt.email_hint)}
           </p>
         ) : (
-          <Alert tone="info">{t.pending}</Alert>
+          <>
+            <Alert tone="info">{t.pending}</Alert>
+            <RefreshWhileWaiting />
+          </>
         )}
         <dl className="w-full rounded-xl bg-background p-3.5 text-left">
           <SheetRow label={label}>{amount}</SheetRow>

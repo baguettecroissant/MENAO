@@ -133,6 +133,40 @@ export function inboxGroups<T extends { status: string; expires_at: string }>(
   return { open, done: rows.filter((r) => !ids.has(r)) };
 }
 
+/** Demandes déjà traitées : la recherche apparaît à partir de ce nombre de lignes (F-491). */
+export const REQUEST_SEARCH_FROM = 6;
+
+const foldText = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+
+/**
+ * Demandes dont le client, le travail, le métier ou le lieu contient chaque mot cherché, sans
+ * accents ni majuscules (F-491).
+ */
+export function matchRequests<
+  T extends {
+    summary: string | null;
+    trade_label: string | null;
+    client_first_name: string | null;
+    code_postal: string | null;
+    ville_nom: string | null;
+  },
+>(rows: readonly T[], query: string): T[] {
+  const words = foldText(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [...rows];
+  return rows.filter((r) => {
+    const haystack = foldText(
+      [r.client_first_name, r.summary, r.trade_label, r.code_postal, r.ville_nom]
+        .filter(Boolean)
+        .join(" "),
+    );
+    return words.every((word) => haystack.includes(word));
+  });
+}
+
 /** Temps de réponse moyen (F-10) : publié à partir de 3 réponses, sur les 180 derniers jours. */
 export const RESPONSE_TIME_MIN_RESPONSES = 3;
 export const RESPONSE_TIME_WINDOW_DAYS = 180;

@@ -24,6 +24,7 @@ import {
   situationSetupKey,
   type SituationSetup,
 } from "@/lib/artisan/situation-data";
+import { reachServer } from "@/lib/reach-server";
 import { createClient } from "@/lib/supabase/client";
 import { Segmented } from "./quote-ui";
 import { PostsPart, ProgressPart } from "./situation-parts";
@@ -182,7 +183,7 @@ function SituationForm({
     if (!raised || amounts.totalTtcCents <= 0) return setError(byLine ? t.nothingLines : t.nothing);
     setError(null);
     startTransition(async () => {
-      const result = await issueSituation({ id, chantierId, progress, dueOn });
+      const result = await reachServer(issueSituation({ id, chantierId, progress, dueOn }));
       if (!result.ok) {
         setError(result.error);
         return;

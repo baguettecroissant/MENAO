@@ -3,6 +3,7 @@
 import { LoaderCircle, X } from "lucide-react";
 import { useActionState } from "react";
 import { initialFormState, type FormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 
 /**
  * Bouton « retirer » (absence, créneau bloqué) : icône seule avec un libellé accessible ; le
@@ -18,7 +19,7 @@ export function RemoveButton({
   /** Taille, position et opacité (par défaut : size-8, estompé jusqu'au survol). */
   className?: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, initialFormState);
+  const [state, formAction, pending] = useActionState(reachAction(action), initialFormState);
   return (
     <form action={formAction} className="contents">
       <button

@@ -64,6 +64,7 @@ export const getShellAccount = cache(
       { data: lifts },
       { data: homes },
       { data: amendments },
+      { data: sentQuotes },
       { data: advisor },
     ] = await Promise.all([
       supabase
@@ -97,6 +98,10 @@ export const getShellAccount = cache(
             .select("chantier_id, total_ttc_cents")
             .eq("status", "envoye")
         : Promise.resolve({ data: [] }),
+      // Fin de validité des devis à signer (F-491).
+      particulier
+        ? supabase.from("quotes").select("chantier_id, valid_until").eq("status", "envoye")
+        : Promise.resolve({ data: [] }),
       role === "commercial"
         ? supabase.from("commercials").select("emploi").eq("user_id", auth.claims.sub).maybeSingle()
         : Promise.resolve({ data: null }),
@@ -106,6 +111,7 @@ export const getShellAccount = cache(
     const reviewed = new Set((reviews ?? []).map((r) => r.chantier_id));
     const liftSignaled = new Set((lifts ?? []).map((r) => r.chantier_id));
     const toSign = new Map((amendments ?? []).map((a) => [a.chantier_id, a.total_ttc_cents]));
+    const validUntil = new Map((sentQuotes ?? []).map((q) => [q.chantier_id, q.valid_until]));
     return {
       account: {
         firstName: profile?.first_name ?? null,
@@ -133,6 +139,7 @@ export const getShellAccount = cache(
           status: c.status as ChantierStatus,
           quoteId: c.quote_id,
           quoteStatus: c.quote_status,
+          quoteValidUntil: validUntil.get(c.chantier_id) ?? null,
           depositCents: c.deposit_cents,
           depositStatus: c.deposit_status as PaymentStatus | null,
           balanceCents: c.balance_cents,

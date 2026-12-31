@@ -13,7 +13,15 @@ import {
 import { matchClients, type CarnetClient, type QuoteLineInput } from "@menao/validation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronRight, FileText, Plus, ReceiptText, Search } from "lucide-react";
-import { useDeferredValue, useId, useRef, useState, useTransition, type ReactNode } from "react";
+import {
+  useDeferredValue,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 import { flushSync } from "react-dom";
 import { Drawer, DrawerFooter } from "@/components/drawer";
 import {
@@ -31,6 +39,7 @@ import { carnetKey, fetchCarnet } from "@/lib/artisan/clients-data";
 import { issueFreeInvoice } from "@/lib/artisan/money-actions";
 import { MONEY_KEY } from "@/lib/artisan/money-data";
 import { NO_ARTICLES, quoteArticlesQuery } from "@/lib/artisan/quote-articles-query";
+import { readDraft, writeDraft } from "@/lib/draft";
 import { reachServer } from "@/lib/reach-server";
 import { createClient } from "@/lib/supabase/client";
 import { ClientForm, type SavedClient } from "./clients/client-form";
@@ -75,6 +84,32 @@ const quietLink =
   "-my-2.5 inline-flex min-h-10 shrink-0 items-center rounded-md text-sm font-semibold text-primary-strong hover:underline focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
 
 type Line = QuoteLineInput & { key: string };
+/** Facture commencée, gardée le temps de la visite (F-491) : un autre écran ne la perd plus. */
+type Draft = {
+  id: string;
+  client: SavedClient | null;
+  title: string | null;
+  lines: QuoteLineInput[];
+  chosenVat: number | null;
+  paid: boolean;
+  method: SettlementMethod;
+  receivedOn: string;
+  reference: string;
+  dueOn: string;
+};
+
+const draftKey = (artisanId: string) => `facture-libre:${artisanId}`;
+
+/** Brouillon relu ; illisible ou incomplet, la facture repart de zéro. */
+function savedDraft(artisanId: string): Draft | null {
+  try {
+    const draft = JSON.parse(readDraft(draftKey(artisanId)) || "null") as Draft | null;
+    return draft?.id && Array.isArray(draft.lines) ? draft : null;
+  } catch {
+    return null;
+  }
+}
+
 type Errors = { client?: string; subject?: string; lines?: string; issue?: string };
 
 /**
@@ -148,29 +183,64 @@ function FreeInvoiceDrawer({
   const menao = useQuoteShelf(articles.menao);
 
   // Identifiant créé à l'ouverture : un second envoi (réseau coupé, double clic) ne crée rien.
-  const [id] = useState(() => crypto.randomUUID());
+  // Monté après un clic, donc dans le navigateur : le brouillon se lit tout de suite.
+  const [saved] = useState(() => savedDraft(artisanId));
+  const [id] = useState(() => saved?.id ?? crypto.randomUUID());
   const ids = useId();
-  const [client, setClient] = useState<SavedClient | null>(null);
+  const [client, setClient] = useState<SavedClient | null>(saved?.client ?? null);
   const [search, setSearch] = useState("");
   /** Objet tapé ; null : celui de la première ligne. */
-  const [title, setTitle] = useState<string | null>(null);
-  const [lines, setLines] = useState<Line[]>([]);
+  const [title, setTitle] = useState<string | null>(saved?.title ?? null);
+  const [lines, setLines] = useState<Line[]>(
+    () => saved?.lines.map((line, index) => ({ ...line, key: `b${index}` })) ?? [],
+  );
   /** Taux choisi pour la facture ; null : celui des réglages. */
-  const [chosenVat, setChosenVat] = useState<number | null>(null);
+  const [chosenVat, setChosenVat] = useState<number | null>(saved?.chosenVat ?? null);
   const [opened, setOpened] = useState<{ key: string | null; id: number } | null>(null);
   const [panel, setPanel] = useState<"client" | "articles" | null>(null);
   const [notice, setNotice] = useState<QuoteNotice | null>(null);
-  const [paid, setPaid] = useState(false);
-  const [method, setMethod] = useState<SettlementMethod>("virement");
-  const [receivedOn, setReceivedOn] = useState(() => parisDay());
-  const [reference, setReference] = useState("");
-  const [dueOn, setDueOn] = useState(() => parisDay(30));
+  const [paid, setPaid] = useState(saved?.paid ?? false);
+  const [method, setMethod] = useState<SettlementMethod>(saved?.method ?? "virement");
+  const [receivedOn, setReceivedOn] = useState(() => saved?.receivedOn ?? parisDay());
+  const [reference, setReference] = useState(saved?.reference ?? "");
+  const [dueOn, setDueOn] = useState(() => saved?.dueOn ?? parisDay(30));
   const [errors, setErrors] = useState<Errors>({});
   const [numero, setNumero] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const formHandle = useRef<LineFormHandle>(null);
   const counter = useRef(0);
   const next = () => (counter.current += 1);
+
+  // Gardé à chaque changement ; effacé une fois la facture émise, ou s'il ne reste rien.
+  useEffect(() => {
+    const started = client !== null || lines.length > 0 || !!title?.trim();
+    const draft: Draft = {
+      id,
+      client,
+      title,
+      lines: lines.map(({ key: _key, ...line }) => line),
+      chosenVat,
+      paid,
+      method,
+      receivedOn,
+      reference,
+      dueOn,
+    };
+    writeDraft(draftKey(artisanId), started && numero === null ? JSON.stringify(draft) : "");
+  }, [
+    artisanId,
+    id,
+    client,
+    title,
+    lines,
+    chosenVat,
+    paid,
+    method,
+    receivedOn,
+    reference,
+    dueOn,
+    numero,
+  ]);
 
   const rates = allowedVatRates(setup?.assujetti ?? true);
   const vat =

@@ -1,5 +1,6 @@
 "use server";
 
+import { MESSAGE_SEARCH_LIMIT } from "@menao/core";
 import { conversationMessageSchema, messageReportSchema } from "@menao/validation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -226,13 +227,23 @@ export type MessageSearchHit = {
   at: string;
 };
 
-/** Recherche dans les messages et, pour l'entreprise, les notes internes (2 caractères au moins). */
-export async function searchMessages(query: string): Promise<MessageSearchHit[]> {
+/** `more` : d'autres messages, plus anciens, contiennent aussi ces mots (F-491). */
+export type MessageSearch = { hits: MessageSearchHit[]; more: boolean };
+
+/**
+ * Recherche dans les messages et, pour l'entreprise, les notes internes (2 caractères au moins).
+ * Null : la recherche a échoué, ce n'est pas « aucun résultat ».
+ */
+export async function searchMessages(query: string): Promise<MessageSearch | null> {
   const q = query.trim();
-  if (q.length < 2 || q.length > 100) return [];
+  if (q.length < 2 || q.length > 100) return { hits: [], more: false };
   const supabase = await createClient();
-  const { data } = await supabase.rpc("search_my_messages", { p_query: q, p_limit: 30 });
-  return (data ?? []).map((r) => ({
+  const { data, error } = await supabase.rpc("search_my_messages", {
+    p_query: q,
+    p_limit: MESSAGE_SEARCH_LIMIT + 1,
+  });
+  if (error) return null;
+  const hits = (data ?? []).slice(0, MESSAGE_SEARCH_LIMIT).map((r) => ({
     id: r.message_id,
     chantierId: r.chantier_id,
     title: r.title,
@@ -242,4 +253,5 @@ export async function searchMessages(query: string): Promise<MessageSearchHit[]>
     mine: r.mine,
     at: r.created_at,
   }));
+  return { hits, more: (data ?? []).length > MESSAGE_SEARCH_LIMIT };
 }

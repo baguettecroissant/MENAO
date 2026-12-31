@@ -7,7 +7,9 @@ import {
   activityYear,
   activityYears,
   chantierProfitList,
+  collectedMoney,
   dashboardActivity,
+  marginInvoices,
   moneyEnsemble,
   moneyMonths,
   parseChantierProfits,
@@ -32,10 +34,10 @@ const fullName = (first: string | null, last: string | null) =>
 
 export function moneyEnsembleModel(data: MoneyEnsembleData, now: Date, yearParam: string | null) {
   const paid = data.payments.filter((p) => p.status === "paye");
-  const received = paid.map((p) => ({ amountCents: p.amount_cents, paidAt: p.paid_at }));
   const money = {
-    payments: received,
-    invoices: data.invoices.map((i) => ({ issuedOn: i.issued_on, htCents: i.total_ht_cents })),
+    // Factures libres et situations réglées comprises, avoirs déduits (F-491).
+    payments: collectedMoney(data.payments, data.invoices),
+    invoices: marginInvoices(data.invoices),
     expenses: data.expenses.map((e) => ({ issuedOn: e.issued_on, htCents: e.total_ht_cents })),
   };
   const ensemble = moneyEnsemble(money, now);
@@ -43,8 +45,11 @@ export function moneyEnsembleModel(data: MoneyEnsembleData, now: Date, yearParam
     payments: data.payments,
     quotes: data.quotes,
     chantiers: data.chantiers,
+    invoices: data.invoices,
+    amendments: data.amendments,
+    retentions: data.retentions,
   });
-  const years = activityYears(activityInput.payments, now);
+  const years = activityYears(money.payments, now);
   const activity = dashboardActivity(activityInput, activityYear(null, years), now);
   // Graphique : les douze derniers mois, ou l'année choisie.
   const year = yearParam ? activityYear(yearParam, years) : null;
@@ -93,7 +98,7 @@ export function moneyEnsembleModel(data: MoneyEnsembleData, now: Date, yearParam
     figures: {
       upcoming: {
         cents: activity.upcomingCents,
-        count: activity.inProgress.filter((c) => c.totalCents > c.paidCents).length,
+        count: activity.inProgress.filter((c) => c.remainingCents > 0).length,
       },
       pending: {
         cents: activity.quotes.pendingTotalCents,

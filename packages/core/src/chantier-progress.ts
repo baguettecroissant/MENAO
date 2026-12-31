@@ -5,6 +5,7 @@
 import type { ChantierStatus } from "./chantier-state";
 import type { PaymentStatus } from "./payment";
 import { parisToday } from "./project";
+import { quoteExpired } from "./quote";
 
 export const CHANTIER_STEPS = [
   "signature",
@@ -59,9 +60,24 @@ export function isChantierFinished(status: ChantierStatus): boolean {
 
 export type ClientChantierAction =
   | { kind: "signer_devis"; quoteId: string }
+  | { kind: "devis_expire"; quoteId: string }
   | { kind: "payer_acompte"; quoteId: string; amountCents: number }
   | { kind: "payer_demarrage"; quoteId: string; amountCents: number }
   | { kind: "payer_solde"; quoteId: string; amountCents: number };
+
+export type ClientActionInput = {
+  status: ChantierStatus;
+  quoteId: string | null;
+  quoteStatus: string | null;
+  /** Fin de validité du devis envoyé (AAAA-MM-JJ) : le dernier jour compte encore. */
+  quoteValidUntil?: string | null;
+  depositCents: number | null;
+  depositStatus: PaymentStatus | null;
+  balanceCents?: number | null;
+  balanceStatus?: PaymentStatus | null;
+  startCents?: number | null;
+  startStatus?: PaymentStatus | null;
+};
 
 /** Paiement à faire : ni payé, ni en cours de confirmation (paiement différé). */
 const payable = (status: PaymentStatus | null | undefined) =>
@@ -69,25 +85,23 @@ const payable = (status: PaymentStatus | null | undefined) =>
 
 /**
  * Action attendue du client (maquettes « Voir et signer le devis », « Payer maintenant ») :
- * devis envoyé à signer, acompte à payer une fois le devis signé (sauf devis sans acompte),
- * paiement au démarrage pendant les travaux s'il est prévu (F-146), puis solde une fois le chantier
- * réceptionné (F-32). Aucune action pendant la confirmation d'un paiement différé.
+ * devis envoyé à signer (expiré, F-491 : nouvelle version à demander), acompte à payer une fois le
+ * devis signé (sauf devis sans acompte), paiement au démarrage pendant les travaux s'il est prévu
+ * (F-146), puis solde une fois le chantier réceptionné (F-32). Aucune action pendant la
+ * confirmation d'un paiement différé.
  */
-export function clientChantierAction(input: {
-  status: ChantierStatus;
-  quoteId: string | null;
-  quoteStatus: string | null;
-  depositCents: number | null;
-  depositStatus: PaymentStatus | null;
-  balanceCents?: number | null;
-  balanceStatus?: PaymentStatus | null;
-  startCents?: number | null;
-  startStatus?: PaymentStatus | null;
-}): ClientChantierAction | null {
+export function clientChantierAction(
+  input: ClientActionInput,
+  today: string = parisToday(),
+): ClientChantierAction | null {
   const { status, quoteId, quoteStatus, depositCents, depositStatus } = input;
   if (!quoteId) return null;
   if (status === "devis_envoye" && quoteStatus === "envoye") {
-    return { kind: "signer_devis", quoteId };
+    const expired = quoteExpired(
+      { status: quoteStatus, valid_until: input.quoteValidUntil ?? null },
+      today,
+    );
+    return { kind: expired ? "devis_expire" : "signer_devis", quoteId };
   }
   if (
     status === "devis_signe" &&
@@ -123,9 +137,10 @@ export function clientChantierAction(input: {
 
 /** Nombre de chantiers qui attendent une action du client : devis à signer, acompte ou solde. */
 export function clientPendingActions(
-  chantiers: readonly Parameters<typeof clientChantierAction>[0][],
+  chantiers: readonly ClientActionInput[],
+  today: string = parisToday(),
 ): number {
-  return chantiers.filter((c) => clientChantierAction(c) !== null).length;
+  return chantiers.filter((c) => clientChantierAction(c, today) !== null).length;
 }
 
 /**

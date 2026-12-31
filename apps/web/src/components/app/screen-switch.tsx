@@ -5,6 +5,7 @@ import { Suspense, useEffect, useRef, useSyncExternalStore, type ReactNode } fro
 import { PageLoading } from "@/components/page-loading";
 import { seedReadyStore } from "@/lib/query/seed";
 import { whenIdle, type BaseScreen, type FoundScreen } from "./screens";
+import { ScreenGuard } from "./space-error";
 
 const noSubscription = () => () => undefined;
 
@@ -193,7 +194,9 @@ export function ScreenSwitch<S extends BaseScreen>({
         (started ? (
           <Suspense fallback={loading}>
             {/* Une adresse, un écran : rien ne passe d'une fiche à l'autre (saisie en cours…). */}
-            <Screen key={pathname} params={found?.params ?? {}} />
+            <ScreenGuard key={pathname}>
+              <Screen params={found?.params ?? {}} />
+            </ScreenGuard>
           </Suspense>
         ) : (
           loading

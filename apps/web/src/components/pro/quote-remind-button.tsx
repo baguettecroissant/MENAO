@@ -8,6 +8,7 @@ import { buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { PRO_KEY } from "@/lib/artisan/agenda-queries";
 import { remindQuote } from "@/lib/artisan/money-actions";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.pro.quoteReminder;
 
@@ -56,7 +57,7 @@ export function QuoteRemindButton({
   const send = () =>
     startTransition(async () => {
       setError(null);
-      const result = await remindQuote(quoteId);
+      const result = await reachServer(remindQuote(quoteId));
       if (!result.ok) {
         setError(result.error);
         return;

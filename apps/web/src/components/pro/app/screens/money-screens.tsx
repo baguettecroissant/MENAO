@@ -25,6 +25,7 @@ import { PaymentMoment } from "@/components/pro/live/payment-moment";
 import { QuoteList } from "@/components/pro/quote-list";
 import { SectionTabs } from "@/components/pro/section-tabs";
 import { VatBanner } from "@/components/pro/vat-banner";
+import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { cashKey, fetchCash } from "@/lib/artisan/cash-data";
 import { carnetKey, fetchCarnet } from "@/lib/artisan/clients-data";
@@ -98,7 +99,7 @@ export function MoneyEnsembleScreen() {
   const params = useSearchParams();
   const [supabase] = useState(createClient);
   const [now] = useState(() => new Date());
-  const { data, isError } = useQuery({
+  const { data, isError, refetch } = useQuery({
     queryKey: moneyEnsembleKey(artisanId),
     queryFn: () => fetchMoneyEnsemble(supabase, artisanId),
   });
@@ -169,9 +170,7 @@ export function MoneyEnsembleScreen() {
           <PaymentMoment artisanId={artisanId} payment={model.lastPayment} />
         </>
       ) : isError ? (
-        <p className="mx-auto w-full max-w-app px-4 pt-6 text-sm text-danger sm:px-6">
-          {fr.proLive.money.error}
-        </p>
+        <MoneyUnreadable onRetry={() => void refetch()} />
       ) : (
         <PageLoading />
       )}
@@ -179,11 +178,27 @@ export function MoneyEnsembleScreen() {
   );
 }
 
+/** Rien à montrer et lecture impossible (F-491) : le dire, avec « Réessayer ». */
+function MoneyUnreadable({ onRetry }: { onRetry: () => void }) {
+  return (
+    <main className="mx-auto flex w-full max-w-app flex-1 flex-col items-start gap-3 px-4 pt-6 sm:px-6">
+      <Alert tone="error">{fr.pro.lists.unreadable}</Alert>
+      <Button type="button" variant="secondary" size="sm" block={false} onClick={onRetry}>
+        {fr.pro.lists.retry}
+      </Button>
+    </main>
+  );
+}
+
 export function QuotesScreen() {
   const { artisanId } = useProSpace();
   const params = useSearchParams();
   const [supabase] = useState(createClient);
-  const { data: quotes } = useQuery({
+  const {
+    data: quotes,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: quotesKey(artisanId),
     queryFn: () => fetchQuotes(supabase),
   });
@@ -206,6 +221,8 @@ export function QuotesScreen() {
           now={now}
           justSentTo={justSent ? justSent.client_name : null}
         />
+      ) : isError ? (
+        <MoneyUnreadable onRetry={() => void refetch()} />
       ) : (
         <PageLoading />
       )}
@@ -239,7 +256,11 @@ export function ClientsScreen() {
 export function InvoicesScreen() {
   const { artisanId, teamPosition } = useProSpace();
   const [supabase] = useState(createClient);
-  const { data: invoices } = useQuery({
+  const {
+    data: invoices,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: invoicesKey(artisanId),
     queryFn: () => fetchInvoices(supabase, artisanId),
   });
@@ -259,6 +280,8 @@ export function InvoicesScreen() {
           artisanId={artisanId}
           ereporting={accounting ? ereporting : null}
         />
+      ) : isError ? (
+        <MoneyUnreadable onRetry={() => void refetch()} />
       ) : (
         <PageLoading />
       )}
@@ -270,7 +293,11 @@ export function ExpensesScreen() {
   const { artisanId, teamPosition } = useProSpace();
   const params = useSearchParams();
   const [supabase] = useState(createClient);
-  const { data: expenses } = useQuery({
+  const {
+    data: expenses,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: expensesKey(artisanId),
     queryFn: () => fetchExpenses(supabase),
   });
@@ -326,6 +353,8 @@ export function ExpensesScreen() {
           today={parisToday()}
           accounting={teamCan(teamPosition, "accounting")}
         />
+      ) : isError ? (
+        <MoneyUnreadable onRetry={() => void refetch()} />
       ) : (
         <PageLoading />
       )}

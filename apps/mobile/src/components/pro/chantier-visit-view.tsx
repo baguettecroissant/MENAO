@@ -51,7 +51,7 @@ import { useChantierTeam } from "@/components/pro/chantier-team-card";
 import { FicheButton, FicheScreen, FicheTag, capitalize } from "@/components/pro/fiche-kit";
 import { Fold, FoldGroup, FoldRow } from "@/components/pro/fold";
 import { OnsitePaymentNotice, useOnsitePaymentUntil } from "@/components/pro/onsite-payment-notice";
-import { useOpenPhotoOnce, usePhotoUpload } from "@/components/pro/photo-upload";
+import { PhotoRetry, useOpenPhotoOnce, usePhotoUpload } from "@/components/pro/photo-upload";
 import { QuoteDraftChecks, QuoteDraftPoints } from "@/components/pro/quote-draft-card";
 import { QuoteRemindButton, useQuoteReminders } from "@/components/pro/quote-remind-button";
 import {
@@ -398,6 +398,7 @@ export function ChantierVisitView({
                   onPress={() => void upload.add()}
                 />
               </ExampleLock>
+              <PhotoRetry left={upload.left} retry={upload.retry} />
               <Text style={styles.small}>{t.visitPhotosHint}</Text>
             </View>
           ) : null}

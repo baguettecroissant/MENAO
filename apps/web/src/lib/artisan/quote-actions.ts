@@ -150,29 +150,25 @@ export type PastQuoteSummary = {
   id: string;
   numero: string | null;
   title: string;
+  client: string | null;
   totalTtcCents: number;
   sentOn: string | null;
 };
 
-/** « Modèles » et « Reprendre un ancien devis » : modèles du patron, derniers devis envoyés. */
+/** « Modèles » et « Reprendre un ancien devis » : modèles du patron, devis déjà envoyés. */
 export async function loadQuoteSources(): Promise<{
   templates: QuoteTemplate[];
   quotes: PastQuoteSummary[];
 }> {
   const { supabase } = await requireTeamPermission("money");
-  const [{ data: templates }, { data: quotes }] = await Promise.all([
+  const [{ data: templates }, { data: quotes, error }] = await Promise.all([
     supabase
       .from("quote_templates")
       .select("id, name, lines, discount_percent_bp, note")
       .order("updated_at", { ascending: false }),
-    supabase
-      .from("quotes")
-      .select("id, numero, total_ttc_cents, sent_at, chantiers(title)")
-      .neq("status", "brouillon")
-      .not("sent_at", "is", null)
-      .order("sent_at", { ascending: false })
-      .limit(12),
+    supabase.rpc("artisan_quotes"),
   ]);
+  if (error) throw new Error("Devis illisibles.", { cause: error });
   return {
     templates: (templates ?? []).map((t) => ({
       id: t.id,
@@ -181,13 +177,17 @@ export async function loadQuoteSources(): Promise<{
       discountPercentBp: t.discount_percent_bp,
       note: t.note,
     })),
-    quotes: (quotes ?? []).map((q) => ({
-      id: q.id,
-      numero: q.numero,
-      title: q.chantiers?.title ?? "",
-      totalTtcCents: q.total_ttc_cents,
-      sentOn: q.sent_at?.slice(0, 10) ?? null,
-    })),
+    // Tous, du plus récent au plus ancien : on cherche dedans (F-491).
+    quotes: (quotes ?? [])
+      .filter((q) => q.status !== "brouillon" && q.sent_at)
+      .map((q) => ({
+        id: q.quote_id,
+        numero: q.numero,
+        title: q.title,
+        client: q.client_name,
+        totalTtcCents: q.total_ttc_cents,
+        sentOn: q.sent_at?.slice(0, 10) ?? null,
+      })),
   };
 }
 

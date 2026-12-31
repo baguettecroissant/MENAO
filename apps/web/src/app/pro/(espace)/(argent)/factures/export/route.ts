@@ -7,6 +7,8 @@ import {
   isCreditNote,
 } from "@menao/documents";
 import { fr } from "@/i18n/fr";
+import { exportFailed } from "@/lib/artisan/export-failed";
+import { allRows } from "@/lib/supabase/all-rows";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.pro.invoices;
@@ -27,16 +29,22 @@ export async function GET() {
     .eq("user_id", auth.claims.sub)
     .single();
   if (!artisan) return new Response(null, { status: 403 });
-  const { data } = await supabase
-    .from("invoices")
-    .select("numero, kind, issued_on, total_ht_cents, total_tva_cents, total_ttc_cents, document")
-    .eq("artisan_id", artisan.id)
-    .order("issued_on")
-    .order("numero");
+  // Toutes les pages, ou une erreur : jamais un fichier incomplet pour le comptable (F-491).
+  const invoices = await allRows((from, to) =>
+    supabase
+      .from("invoices")
+      .select("numero, kind, issued_on, total_ht_cents, total_tva_cents, total_ttc_cents, document")
+      .eq("artisan_id", artisan.id)
+      .order("issued_on")
+      .order("numero")
+      .order("id")
+      .range(from, to),
+  ).catch(() => null);
+  if (!invoices) return exportFailed("/pro/factures");
 
   const csv = invoicesCsv(
     t.csv.headers,
-    (data ?? []).map((invoice) => ({
+    invoices.map((invoice) => ({
       numero: invoice.numero,
       issuedOn: invoice.issued_on,
       kind: t.kinds[invoice.kind],

@@ -12,6 +12,7 @@ import {
   type NeedIdea,
   type NeedPhrase,
   type UrgencyChoice,
+  uploadBatch,
 } from "@menao/core";
 import { router, useLocalSearchParams } from "expo-router";
 import {
@@ -53,7 +54,7 @@ import { analyzeNeed } from "@/lib/project";
 import { loadRequestsOpening, useRequestsOpening } from "@/lib/requests-opening";
 import { useTrades } from "@/lib/trades";
 import { useFocusData } from "@/lib/use-focus-data";
-import { UPLOAD_CONCURRENCY, uploadBatch } from "@/lib/uploads";
+import { UPLOAD_CONCURRENCY } from "@/lib/uploads";
 import { Notice } from "@/ui";
 import { theme } from "@/ui/theme";
 

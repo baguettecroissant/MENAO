@@ -33,8 +33,10 @@ import {
   requestPhotos,
   saveMessageTemplates,
 } from "@/lib/messages/actions";
-import { uploadMessageAttachment } from "@/lib/messages/attachments";
+import { PHOTO_ACCEPT } from "@/lib/project/photos";
+import { reachServer } from "@/lib/reach-server";
 import type { ConversationMessage } from "./conversation";
+import { useAttachments } from "./use-attachments";
 
 const t = fr.messages;
 
@@ -119,7 +121,7 @@ export function SlotsCard({
   async function choose(iso: string) {
     setBusy(iso);
     setError(null);
-    const result = await chooseSlot(chantierId, m.id, iso);
+    const result = await reachServer(chooseSlot(chantierId, m.id, iso));
     setBusy(null);
     if ("error" in result) setError(result.error || t.slots.failed);
     else onChange();
@@ -207,50 +209,22 @@ export function PhotosRequestCard({
   locked?: boolean;
   onChange: () => void;
 }) {
-  const id = useId();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function send(files: File[]) {
-    setBusy(true);
-    setError(null);
-    for (const file of files.slice(0, 10)) {
-      const status = await uploadMessageAttachment(chantierId, file);
-      if (status !== "ok") {
-        setError(t.attachErrors[status as keyof typeof t.attachErrors] ?? t.attachErrors.failed);
-        break;
-      }
-    }
-    setBusy(false);
-    onChange();
-  }
+  const photos = useAttachments(chantierId, onChange, PHOTO_ACCEPT);
 
   return (
     <CardShell icon={<Camera aria-hidden="true" className="size-4" />} title={t.photos.cardTitle}>
       <p className="text-[0.9375rem] leading-snug whitespace-pre-line">{m.body}</p>
       {forClient && !locked && (
         <label
-          htmlFor={id}
+          htmlFor={photos.inputId}
           className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-input bg-primary-soft px-4 text-[0.9375rem] font-bold text-primary-strong has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20"
         >
           <Camera aria-hidden="true" className="size-5" />
-          {busy ? t.uploading : t.photos.reply}
-          <input
-            id={id}
-            type="file"
-            accept="image/jpeg,image/png,image/heic,image/heif"
-            multiple
-            disabled={busy}
-            className="sr-only"
-            onChange={(e) => {
-              const files = [...(e.target.files ?? [])];
-              e.target.value = "";
-              if (files.length > 0) void send(files);
-            }}
-          />
+          {t.photos.reply}
+          {photos.input}
         </label>
       )}
-      {error && <Alert tone="error">{error}</Alert>}
+      {photos.status}
     </CardShell>
   );
 }
@@ -394,8 +368,10 @@ export function SlotsPicker({
 
   useEffect(() => {
     let live = true;
-    void conversationSlotSuggestions(chantierId).then((list) => {
+    void reachServer(conversationSlotSuggestions(chantierId)).then((reply) => {
       if (!live) return;
+      // Sans réseau : pas de proposition, le créneau s'ajoute à la main.
+      const list = Array.isArray(reply) ? reply : [];
       setSuggestions(list);
       setPicked(list.slice(0, 2));
     });
@@ -426,7 +402,7 @@ export function SlotsPicker({
   async function send() {
     setBusy(true);
     setError(null);
-    const result = await proposeSlots(chantierId, picked);
+    const result = await reachServer(proposeSlots(chantierId, picked));
     setBusy(false);
     if ("error" in result) setError(result.error);
     else onDone();
@@ -523,7 +499,7 @@ export function PhotosRequestForm({
   async function send() {
     setBusy(true);
     setError(null);
-    const result = await requestPhotos(chantierId, body);
+    const result = await reachServer(requestPhotos(chantierId, body));
     setBusy(false);
     if ("error" in result) setError(result.error);
     else onDone();
@@ -633,7 +609,7 @@ export function TemplatesManager({
     setBusy(true);
     setError(null);
     const clean = items.map((i) => ({ title: i.title.trim(), body: i.body.trim() }));
-    const result = await saveMessageTemplates(clean);
+    const result = await reachServer(saveMessageTemplates(clean));
     setBusy(false);
     if ("error" in result) setError(result.error);
     else onSaved(clean);

@@ -1,7 +1,7 @@
 import { ArrowRight, Phone } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ProjectSummaryCard } from "@/components/project/project-summary-card";
 import { SelectedArtisansCard } from "@/components/project/selected-artisans-card";
 import { RequestDoors } from "@/components/site-decors/contact/request-doors";
@@ -24,6 +24,7 @@ export default async function RequestSentPage({
   searchParams,
 }: PageProps<"/recherche/[id]/envoyee">) {
   const { id } = await params;
+  if (!UUID.test(id)) notFound();
   // Un seul envoi pour plusieurs métiers (ADR 0170) : les lots envoyés en même temps.
   const lotIds = ([] as string[])
     .concat((await searchParams).lot ?? [])
@@ -45,8 +46,11 @@ export default async function RequestSentPage({
     id,
     ...lotIds.filter((lot) => chantier?.projects.some((p) => p.id === lot)),
   ]);
-  const requests = (data ?? []).filter((r) => sentNow.has(r.project_id) && r.status === "envoyee");
-  if (requests.length === 0) notFound();
+  // Tous les états (F-491) : demande en vérification, ou page rouverte après une réponse.
+  const requests = (data ?? []).filter((r) => sentNow.has(r.project_id));
+  if (requests.length === 0) redirect("/mon-espace");
+  const checking = requests.filter((r) => r.status === "a_verifier");
+  const waiting = requests.some((r) => r.status === "envoyee");
   // Délai de réponse habituel de chaque artisan contacté (ADR 0221).
   const { data: bands } = await supabase.rpc("particulier_response_bands", {
     p_request_ids: requests.map((r) => r.request_id),
@@ -108,23 +112,43 @@ export default async function RequestSentPage({
               <h1 className="max-w-xl text-[1.75rem] leading-[1.08] font-medium tracking-tight text-balance sm:text-[2.25rem] 3xl:max-w-3xl 3xl:text-[3.5rem]">
                 {t.sentTitle(names)}
               </h1>
-              <p className="max-w-lg text-sm text-pretty text-muted-foreground">
-                {t.sentText(names, artisanIds.length > 1)}
-              </p>
-              <div className="flex w-full max-w-lg flex-col gap-1.5 border-y border-border py-4 text-sm">
-                <p className="inline-flex items-center gap-1.5 font-medium">
-                  <Phone aria-hidden="true" className="size-4" />
-                  {t.reminder}
+              {/* « A bien reçu votre demande » : seulement si elle est chez l'artisan. */}
+              {checking.length > 0 ? (
+                <p className="max-w-lg text-sm text-pretty text-muted-foreground">
+                  {fr.myRequests.verificationHint}
                 </p>
-                <p className="text-foreground/80">
-                  {last?.callback_mode === "plage"
-                    ? t.sentCallbackRange(hhmm(last.callback_from), hhmm(last.callback_to))
-                    : t.sentCallbackAsap}
+              ) : waiting ? (
+                <p className="max-w-lg text-sm text-pretty text-muted-foreground">
+                  {t.sentText(names, artisanIds.length > 1)}
                 </p>
-              </div>
-              <p className="max-w-lg text-xs text-pretty text-muted-foreground">
-                {known ? t.sentNextDirect : t.sentNext(artisanIds.length > 1)}
-              </p>
+              ) : (
+                <ul className="flex max-w-lg flex-col gap-1 text-sm text-muted-foreground">
+                  {requests.map((r) => (
+                    <li key={r.request_id}>
+                      {t.sentStatus(r.artisan_name, fr.myRequests.status[r.status])}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {/* Rappel et coordonnées à venir : seulement tant qu'une réponse est attendue. */}
+              {(waiting || checking.length > 0) && (
+                <>
+                  <div className="flex w-full max-w-lg flex-col gap-1.5 border-y border-border py-4 text-sm">
+                    <p className="inline-flex items-center gap-1.5 font-medium">
+                      <Phone aria-hidden="true" className="size-4" />
+                      {t.reminder}
+                    </p>
+                    <p className="text-foreground/80">
+                      {last?.callback_mode === "plage"
+                        ? t.sentCallbackRange(hhmm(last.callback_from), hhmm(last.callback_to))
+                        : t.sentCallbackAsap}
+                    </p>
+                  </div>
+                  <p className="max-w-lg text-xs text-pretty text-muted-foreground">
+                    {known ? t.sentNextDirect : t.sentNext(artisanIds.length > 1)}
+                  </p>
+                </>
+              )}
             </div>
           </section>
           {others.length > 0 && (

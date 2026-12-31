@@ -1,7 +1,7 @@
 "use client";
 
 import { QUOTE_REFUSAL_REASONS } from "@menao/core";
-import { useActionState, useCallback, useState } from "react";
+import { useActionState, useCallback, useId, useState } from "react";
 import { Drawer } from "@/components/drawer";
 import { Alert, Button, FieldError, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -15,18 +15,30 @@ const t = fr.clientQuote;
 /** Devis de l'espace MENAO (identifiant) ou reçu par lien sans compte (jeton, ADR 0480). */
 type Target = { quoteId: string } | { token: string };
 
-/** Réponse du client au devis (F-21) : demander une modification ou refuser, dans un tiroir. */
-export function QuoteResponse(target: Target) {
+/**
+ * Réponse du client au devis (F-21) : demander une modification ou refuser, dans un tiroir. Devis
+ * expiré (F-491) : demander une nouvelle version devient l'action principale.
+ */
+export function QuoteResponse({ expired = false, ...target }: Target & { expired?: boolean }) {
   return (
     // Toujours l'un sous l'autre : le panneau du devis est étroit (check-up particulier, ADR 0454).
     <div className="flex flex-col gap-2">
-      <RevisionButton target={target} />
+      <RevisionButton target={target} expired={expired} />
       <RefusalButton target={target} />
     </div>
   );
 }
 
-function RevisionButton({ target }: { target: Target }) {
+export function RevisionButton({
+  target,
+  expired = false,
+}: {
+  target: Target;
+  /** Devis expiré : message déjà prêt, à compléter si besoin. */
+  expired?: boolean;
+}) {
+  const fieldId = useId();
+  const title = expired ? t.expired.request : t.revision.title;
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const [state, formAction, pending] = useActionState(
@@ -39,28 +51,35 @@ function RevisionButton({ target }: { target: Target }) {
   const error = state.fieldErrors?.message?.[0];
   return (
     <>
-      <Button type="button" variant="outline" size="lg" onClick={() => setOpen(true)}>
-        {t.requestChange}
+      <Button
+        type="button"
+        variant={expired ? "primary" : "outline"}
+        size="lg"
+        onClick={() => setOpen(true)}
+      >
+        {expired ? t.expired.request : t.requestChange}
       </Button>
-      <Drawer open={open} onClose={close} title={t.revision.title} backLabel={t.backToQuote}>
+      <Drawer open={open} onClose={close} title={title} backLabel={t.backToQuote}>
         <form action={formAction} className="flex flex-col gap-4" noValidate>
-          <p className="text-sm text-muted-foreground">{t.revision.intro}</p>
+          <p className="text-sm text-muted-foreground">
+            {expired ? t.expired.intro : t.revision.intro}
+          </p>
           {state.error && <Alert tone="error">{state.error}</Alert>}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="revision-message" className="text-sm font-medium">
-              {t.revision.label}
+            <label htmlFor={fieldId} className="text-sm font-medium">
+              {expired ? t.expired.label : t.revision.label}
             </label>
             <textarea
-              id="revision-message"
+              id={fieldId}
               name="message"
               rows={5}
               maxLength={1000}
-              defaultValue={state.values?.message}
+              defaultValue={state.values?.message ?? (expired ? t.expired.message : undefined)}
               aria-invalid={error ? true : undefined}
-              aria-describedby={error ? "revision-message-error" : undefined}
+              aria-describedby={error ? `${fieldId}-error` : undefined}
               className={`${inputClasses} min-h-32 py-3`}
             />
-            {error && <FieldError id="revision-message-error">{error}</FieldError>}
+            {error && <FieldError id={`${fieldId}-error`}>{error}</FieldError>}
           </div>
           <Button type="submit" size="lg" disabled={pending}>
             {t.revision.submit}

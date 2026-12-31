@@ -71,6 +71,8 @@ export function MoneyLines({
   quotes,
   reminders,
   overview,
+  dues: untracked,
+  onDues,
   allGood,
   locked,
   onRefresh,
@@ -81,6 +83,9 @@ export function MoneyLines({
   reminders: Record<string, string | null> | null;
   /** Paiements dus ; null quand la formule ne les suit pas. */
   overview: MoneyOverview | null;
+  /** Paiements à recevoir quand la formule ne les suit pas : le total seulement. */
+  dues: { count: number; cents: number } | null;
+  onDues: () => void;
   /** Vrai s'il n'y a vraiment rien à réclamer : « tout est à jour » ne se dit qu'à ce moment-là. */
   allGood: boolean;
   /** Mode exemples : les gestes restent visibles mais inactifs. */
@@ -94,7 +99,7 @@ export function MoneyLines({
   const open = overview?.open ?? [];
   const invoices = overview?.openInvoices ?? [];
   const dues = open.length + invoices.length;
-  const count = dues + quotes.length;
+  const count = dues + (untracked?.count ?? 0) + quotes.length;
   if (count === 0 && !allGood) return null;
   const shown = quotes.slice(0, MAX_QUOTES);
   const first =
@@ -123,6 +128,17 @@ export function MoneyLines({
           <Check size={20} color={colors.success} strokeWidth={2.6} />
           <Text style={styles.goodText}>{t.followEmpty}</Text>
         </View>
+      ) : null}
+      {untracked ? (
+        <Line
+          first
+          object="terminal"
+          title={t.duesTitle(untracked.count)}
+          detail={t.duesHint}
+          amountCents={untracked.cents}
+          chevron
+          onPress={onDues}
+        />
       ) : null}
       {open.map((item, index) => {
         const days = daysSince(item.since, now);
@@ -197,7 +213,7 @@ export function MoneyLines({
           key={q.quoteId}
           quote={q}
           remindedAt={reminders?.[q.quoteId]}
-          first={dues + index === 0}
+          first={!untracked && dues + index === 0}
           primary={q === first}
         />
       ))}

@@ -10,14 +10,17 @@ import { requestQuoteRevision } from "@/lib/quotes";
 import { Notice } from "@/ui";
 
 const t = fr.quote.revision;
+const e = fr.quote.expired;
 
 /**
  * F-21 : demande de modification du devis ; l'artisan enverra une nouvelle version. Écran
- * d'action « Nette » (lot 11) : champ en 16 points, bouton collé en bas.
+ * d'action « Nette » (lot 11) : champ en 16 points, bouton collé en bas. `expire=1` : devis
+ * expiré (F-491), message de demande déjà prêt, à compléter si besoin.
  */
 export default function QuoteRevisionScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const [message, setMessage] = useState("");
+  const { id, expire } = useLocalSearchParams<{ id: string; expire?: string }>();
+  const expired = expire === "1";
+  const [message, setMessage] = useState(expired ? e.message : "");
   const [error, setError] = useState<string | undefined>(undefined);
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -40,12 +43,12 @@ export default function QuoteRevisionScreen() {
   return (
     <ActionScreen
       bar={fr.quote.titleFallback}
-      title={t.title}
-      lead={t.intro}
+      title={expired ? e.request : t.title}
+      lead={expired ? e.intro : t.intro}
       footer={<ActionSubmit label={t.submit} onPress={submit} loading={pending} />}
     >
       <ToolField
-        label={t.label}
+        label={expired ? e.label : t.label}
         value={message}
         onChangeText={(value) => {
           setMessage(value);
