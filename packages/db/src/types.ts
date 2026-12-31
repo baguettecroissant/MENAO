@@ -727,6 +727,7 @@ export type Database = {
           id: string;
           label: string | null;
           place: string | null;
+          prive: boolean;
           repeat_until: string | null;
           skipped_dates: string[];
           starts_at: string;
@@ -740,6 +741,7 @@ export type Database = {
           id?: string;
           label?: string | null;
           place?: string | null;
+          prive?: boolean;
           repeat_until?: string | null;
           skipped_dates?: string[];
           starts_at: string;
@@ -752,6 +754,7 @@ export type Database = {
           id?: string;
           label?: string | null;
           place?: string | null;
+          prive?: boolean;
           repeat_until?: string | null;
           skipped_dates?: string[];
           starts_at?: string;
@@ -15410,6 +15413,7 @@ export type Database = {
           p_id?: string;
           p_label?: string;
           p_place?: string;
+          p_prive?: boolean;
           p_repeat_until?: string;
           p_start: string;
         };

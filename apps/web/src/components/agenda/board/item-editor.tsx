@@ -97,6 +97,7 @@ export function ItemEditor({
   items: shownItems,
   checked = null,
   onCheck,
+  canHide = false,
 }: {
   open: EditorOpen;
   onClose: () => void;
@@ -108,6 +109,8 @@ export function ItemEditor({
   items: readonly AgendaItem[];
   checked?: CheckedDays | null;
   onCheck?: (first: string, last: string) => void;
+  /** Patron avec une équipe : il peut garder un créneau pour lui (F-493). */
+  canHide?: boolean;
 }) {
   const editing = open.mode === "edit" ? open.item : null;
   const initial = (() => {
@@ -157,6 +160,8 @@ export function ItemEditor({
   const [repeatUntil, setRepeatUntil] = useState(
     (open.mode === "edit" && open.repeatUntil) || addDays(initial.date, 28),
   );
+  // Gardé pour lui d'emblée : c'est à lui de le montrer à l'équipe.
+  const [mine, setMine] = useState(editing ? editing.prive === true : true);
   const [notify, setNotify] = useState(true);
   const offMenao = Boolean(chantiers.find((c) => c.id === chantierId)?.offMenao);
   const [error, setError] = useState<string | null>(null);
@@ -329,6 +334,7 @@ export function ItemEditor({
           label,
           place,
           repeatUntil: repeat ? repeatUntil : null,
+          prive: canHide ? mine : undefined,
         });
       }
     } else if (kind === "visite") {
@@ -350,6 +356,7 @@ export function ItemEditor({
         label,
         place,
         repeatUntil: repeat ? repeatUntil : null,
+        prive: canHide ? mine : undefined,
       });
     }
   }
@@ -538,6 +545,17 @@ export function ItemEditor({
           </button>
         </div>
 
+        {kind === "creneau" && canHide && (
+          <label className={check}>
+            <input
+              type="checkbox"
+              checked={mine}
+              onChange={(e) => setMine(e.target.checked)}
+              className="size-5 accent-primary"
+            />
+            {te.mine}
+          </label>
+        )}
         {kind === "creneau" && (
           <div className="flex flex-wrap items-center gap-x-4">
             <label className={check}>

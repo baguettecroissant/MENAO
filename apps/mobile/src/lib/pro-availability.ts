@@ -208,6 +208,8 @@ export async function saveDaysOff(
         p_start: s.start,
         p_end: s.end,
         ...(s.label ? { p_label: s.label } : {}),
+        // Demi-journée fermée : l'équipe doit la voir, comme une absence.
+        p_prive: false,
       });
       return added(data, error);
     },

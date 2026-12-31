@@ -198,6 +198,8 @@ export async function savePersonalSlot(input: {
   label: string;
   place: string;
   repeatUntil: string | null;
+  /** « Seulement pour moi » (F-493) ; absent : inchangé. */
+  prive?: boolean;
 }): Promise<BoardResult> {
   if (
     (input.id && !uuid.safeParse(input.id).success) ||
@@ -235,6 +237,7 @@ export async function savePersonalSlot(input: {
     ...(label ? { p_label: label } : {}),
     ...(place ? { p_place: place } : {}),
     ...(input.repeatUntil ? { p_repeat_until: input.repeatUntil } : {}),
+    ...(typeof input.prive === "boolean" ? { p_prive: input.prive } : {}),
   });
   if (error) return rpcError(error);
   if (input.id) {
@@ -391,6 +394,8 @@ export async function saveDaysOff(
         p_start: s.start,
         p_end: s.end,
         ...(s.label ? { p_label: s.label } : {}),
+        // Demi-journée fermée : l'équipe doit la voir, comme une absence.
+        p_prive: false,
       });
       return added(data, e);
     },

@@ -11,6 +11,7 @@ import {
   CalendarDays,
   Car,
   ExternalLink,
+  Lock,
   MapPin,
   MessageCircle,
   Navigation,
@@ -71,6 +72,7 @@ export function editParams(item: AgendaEntry): Record<string, string> {
     motif: item.kind === "creneau" ? (item.title ?? "") : "",
     lieu: item.kind === "creneau" ? (item.place ?? "") : "",
     repete: item.repeatUntil ?? "",
+    prive: item.prive ? "oui" : "",
   };
 }
 
@@ -275,6 +277,12 @@ export function ItemSheet({
               ? ` · ${fr.proAgenda.board.workDayLong(item.workDay.index, item.workDay.count)}`
               : ""}
           </Text>
+          {item.prive ? (
+            <View style={styles.row}>
+              <Lock size={14} color={colors["muted-foreground"]} />
+              <Text style={styles.muted}>{tp.mine}</Text>
+            </View>
+          ) : null}
           {item.seriesId && item.repeatUntil ? (
             <View style={styles.row}>
               <Repeat size={14} color={colors["muted-foreground"]} />

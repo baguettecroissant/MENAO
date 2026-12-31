@@ -20,6 +20,7 @@ import {
   MessageCircle,
   Navigation,
   Phone,
+  Lock,
   Repeat,
   Send,
 } from "lucide-react";
@@ -260,6 +261,12 @@ export function ItemPanel({
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <Headset aria-hidden="true" className="size-4" />
             {t.board.takenBy(assistant.name)}
+          </p>
+        )}
+        {item.prive && (
+          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <Lock aria-hidden="true" className="size-4" />
+            {tp.mine}
           </p>
         )}
         {item.seriesId && item.repeatUntil && (

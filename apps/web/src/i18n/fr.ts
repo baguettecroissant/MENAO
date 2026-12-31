@@ -7973,6 +7973,7 @@ export const fr = {
           placePlaceholder: "Facultatif",
           repeat: "Chaque semaine",
           repeatUntil: "Jusqu'au",
+          mine: "Seulement pour moi : l'équipe ne le voit pas",
           notifyChantier: "Prévenir le client (e-mail et notification)",
           notifyVisit: "Le client est prévenu par e-mail et notification.",
           free: "Libre, dans vos horaires",
@@ -7999,7 +8000,8 @@ export const fr = {
         },
         team: {
           label: "Agenda de qui ?",
-          all: "Toute l'équipe",
+          all: "Toute l'entreprise",
+          mine: "Mes rendez-vous",
           roles: { patron: "patron", chef: "chef d'équipe", ouvrier: "ouvrier" } as Record<
             string,
             string
@@ -8050,6 +8052,7 @@ export const fr = {
           deleted: "Retiré de votre agenda.",
           ...AGENDA_REMOVE_TEXTS,
           repeats: (until: string) => `Chaque semaine jusqu'au ${until}`,
+          mine: "Vous seul le voyez",
           proposedText: "Proposé au client : il choisit l'un de vos créneaux.",
           busyText:
             "Pris dans le calendrier de votre téléphone : MENAO n'en connaît pas le détail.",

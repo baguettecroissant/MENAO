@@ -143,6 +143,8 @@ export const requireProSpace = cache(async () => {
 
   return {
     supabase,
+    /** Compte connecté (patron ou membre de l'équipe). */
+    userId: auth.claims.sub,
     artisanId: artisan.id,
     /** Place dans l'entreprise : patron, chef d'équipe ou ouvrier (ADR 0240). */
     teamPosition: team.position,
