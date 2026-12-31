@@ -15069,7 +15069,7 @@ export const fr = {
               },
               {
                 title: "Des minutes incluses",
-                text: "200 minutes par mois avec Premium, 500 avec Ultimate, et des recharges si vous en voulez plus.",
+                text: "200 minutes d'appels par mois avec Premium, 500 avec Ultimate, et autant à part pour lui parler vous-même. Les minutes d'appels se rechargent.",
               },
               {
                 title: "Vos clients rappelés",
@@ -15228,13 +15228,13 @@ export const fr = {
         // Manon dans MENAO, sur sa page (F-432, ADR 0600).
         inside: {
           title: "Dans MENAO, vous lui demandez, elle le fait.",
-          text: "Manon est une intelligence artificielle qui connaît vos chantiers, vos clients, vos devis et votre agenda. Écrivez-lui ou parlez-lui, depuis n'importe quelle page.",
+          text: "Manon est une intelligence artificielle qui connaît vos chantiers, vos clients, vos devis et votre agenda. Écrivez-lui depuis n'importe quelle page ou, dès Premium, parlez-lui : elle vous répond de vive voix.",
           points: [
             "Agenda, rappels, dépenses, notes de chantier : c'est fait tout de suite, et vous pouvez annuler.",
             "Un message à un client part seulement quand vous l'avez validé.",
             "Elle n'envoie pas de devis à votre place et ne touche pas à votre argent.",
           ],
-          availability: "Incluse dès la formule Base",
+          availability: "Incluse dès la formule Base, conversation à la voix dès Premium",
         },
         // Écrans d'exemple des pages de fonctions (F-03), aux mots de l'appli.
         settings: ["Votre nom", "Vos horaires", "Vos consignes", "Rendez-vous de visite"],
@@ -17433,11 +17433,13 @@ export const fr = {
             dictation: "Devis dicté dans l'application",
             expenses: "Lecture des tickets de dépenses",
             secretary: "Réponse au téléphone, avec votre nom, vos horaires et votre agenda",
+            conversation: "Conversation à la voix avec votre assistant",
             conversationalQuote: "Devis dicté à voix haute, en conversation",
             accounting: "Agent comptable : rapprochement, relance des impayés, synthèse du mois",
             reminders: "Rappels automatiques de vos clients",
           },
           included: "Inclus",
+          perMonth: (minutes: number) => `Inclus, ${minutes} min par mois`,
           soon: "Inclus, bientôt disponible",
           upgrade: "Avec Premium et Ultimate",
           reminderModes: {

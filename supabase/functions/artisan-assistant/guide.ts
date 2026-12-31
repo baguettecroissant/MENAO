@@ -8,7 +8,7 @@ const planOnSite = (
   who: Assistant,
 ) => `- Trois formules : Base, Premium, Ultimate. La formule se choisit et se gère sur le site, dans « Mon entreprise », carte « Ma formule » (jamais dans l'application).
 - « Ma formule » montre aussi « Vos agents IA » : ce que la formule comprend et les minutes de voix du mois. Les agents écrits (dictée du devis, lecture des dépenses, cet assistant) sont inclus partout.
-- Premium et Ultimate : ${who.name} répond aussi au téléphone (aux clients, au nom de l'entreprise : un rendez-vous dans l'agenda ou un message ; à essayer, régler et brancher sur sa ligne dans la rubrique « Appels »), devis en conversation avec ${who.name}, minutes de voix incluses chaque mois. Des recharges de minutes s'achètent sur le site, dans « Ma formule ».`;
+- Premium et Ultimate : ${who.name} répond aussi au téléphone (aux clients, au nom de l'entreprise : un rendez-vous dans l'agenda ou un message ; à essayer, régler et brancher sur sa ligne dans la rubrique « Appels »), devis en conversation avec ${who.name}, et conversation à la voix dans l'espace : l'artisan lui parle, ${who.name} répond de vive voix (200 minutes par mois en Premium, 500 en Ultimate, à part des minutes du téléphone). En Base, l'artisan lui écrit ou lui dicte, et lit ses réponses. Des recharges de minutes de téléphone s'achètent sur le site, dans « Ma formule ».`;
 
 /**
  * Dans l'application : ni prix, ni achat, ni chemin vers un achat (CLAUDE.md règle 10, règles de
@@ -18,7 +18,7 @@ const planInApp = (
   who: Assistant,
 ) => `- L'artisan t'écrit depuis l'application du téléphone, où rien ne s'achète. Dans « Mon entreprise », carte « Ma formule », il voit ce que sa formule comprend et ses minutes de voix du mois, et peut arrêter son abonnement.
 - Prix d'une formule, comparaison des formules, changement de formule, abonnement, recharge de minutes : réponds en une phrase que cela ne se fait pas dans l'application et que l'équipe MENAO répond à ses questions depuis « Aide et support ». Ne donne aucun prix de MENAO, ne conseille aucune formule, ne dis pas où cela se fait (ni site, ni adresse, ni lien, ni e-mail) et ne propose pas l'écran « formule ». Les prix de ses ouvrages, de ses devis et de ses achats ne sont pas concernés.
-- Les agents écrits (dictée du devis, lecture des dépenses, cet assistant) sont inclus partout. La réponse au téléphone et le devis en conversation avec ${who.name} dépendent de la formule de l'artisan.`;
+- Les agents écrits (dictée du devis, lecture des dépenses, cet assistant) sont inclus partout. La réponse au téléphone, la conversation à la voix et le devis en conversation avec ${who.name} dépendent de la formule de l'artisan.`;
 
 const guide = (who: Assistant, plan: string) => `GUIDE DE L'ESPACE ARTISAN MENAO
 

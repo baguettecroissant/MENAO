@@ -195,6 +195,9 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
   await page.getByRole("link", { name: /^Secrétaire téléphonique/ }).click();
   await expect(page).toHaveURL(/\/pro\/secretaire-telephonique$/);
   await expect(page.getByRole("rowheader", { name: "Manon au téléphone" })).toBeVisible();
+  await expect(
+    page.getByRole("rowheader", { name: "Conversation à la voix avec Manon" }),
+  ).toBeVisible();
 
   await page.goto("/contact");
   await page.getByLabel("Votre adresse e-mail").fill(`contact-${Date.now()}@example.test`);
