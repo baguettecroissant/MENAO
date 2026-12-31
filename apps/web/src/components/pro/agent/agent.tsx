@@ -12,7 +12,7 @@ import { AssistantFace, useAssistant } from "@/components/pro/assistant";
 import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { frenchSpacing } from "@/lib/site/typography";
-import { wakeVoice } from "@/lib/artisan/assistant-voice";
+import { voiceIncluded, wakeVoice } from "@/lib/artisan/assistant-voice";
 import type { AgentExample } from "./agent-panel";
 import { BoardJournal } from "./board-journal";
 import { BoardPile } from "./board-pile";
@@ -118,6 +118,10 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
       [...faces].find((face) => face.offsetWidth > 0)?.focus({ preventScroll: true });
     });
   };
+  const reached = !example && open !== null;
+  useEffect(() => {
+    if (reached) void voiceIncluded();
+  }, [reached]);
   // Ouverte par un écran de l'espace (page Aide), avec ou sans question.
   const onCall = useEffectEvent(({ question, view, first: on }: Call) => {
     setFirst(on);

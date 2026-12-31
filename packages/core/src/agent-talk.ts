@@ -15,7 +15,8 @@ export type TalkView = { state: TalkState; trouble: TalkTrouble | null };
 
 export type TalkEarHandle<Audio> = {
   /** Fin de l'enregistrement ; `null` s'il a été abandonné. */
-  recording: Promise<{ audio: Audio; heard: TalkHeard } | null>;
+  /** « formule » : on vient d'apprendre que la conversation n'est pas comprise. */
+  recording: Promise<{ audio: Audio; heard: TalkHeard } | "formule" | null>;
   finish(): void;
   drop(): void;
 };
@@ -122,6 +123,7 @@ export function createTalk<Audio>({
     const got = await opened.recording;
     if (over()) return;
     ear = null;
+    if (got === "formule") return stop(got);
     if (!got || got.heard === "personne") return stop();
     set("ecrit");
     const words = await device.understand(got.audio);

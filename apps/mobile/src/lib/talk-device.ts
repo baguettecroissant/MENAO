@@ -7,6 +7,7 @@ import {
   pcm16ToChannels,
   rms,
   type TalkDevice,
+  type TalkEarHandle,
   type TalkHeard,
   type VisitCut,
   type VisitDevice,
@@ -28,12 +29,12 @@ import { offerMicrophoneSettings } from "./use-dictation";
 type Capture = { chunks: readonly Uint8Array[]; sampleRate: number; channels: number };
 type OnSound = (bytes: Uint8Array, sampleRate: number, channels: number) => void;
 
-/** Comprise dans la formule : demandé une fois, retenu jusqu'à la fermeture de l'appli. */
-let included = false;
+/** Au-delà, on l'écoute sans attendre la réponse : ses premiers mots comptent. */
+const RIGHT_MS = 400;
 
 /** L'autorisation vient d'être donnée : lancé aussitôt, le micro échoue parfois sans bruit (F-264). */
 const AFTER_PERMISSION_MS = 500;
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 async function understand({
   chunks,
@@ -124,12 +125,12 @@ export function useTalkDevices(onLevel: (level: number) => void) {
       for (const name of ["transcribe", "artisan-agent", "assistant-speech"]) {
         void supabase.functions.invoke(name, { method: "GET" });
       }
-      included ||= await voiceIncluded();
-      if (!included) return "formule";
+      if ((await Promise.race([voiceIncluded(), wait(RIGHT_MS)])) === false) return "formule";
       const refused = await openMic();
       if (refused) return refused;
-      let close: (got: { audio: Capture; heard: TalkHeard } | null) => void = () => undefined;
-      const recording = new Promise<{ audio: Capture; heard: TalkHeard } | null>((resolve) => {
+      type Got = Awaited<TalkEarHandle<Capture>["recording"]>;
+      let close: (got: Got) => void = () => undefined;
+      const recording = new Promise<Got>((resolve) => {
         close = resolve;
       });
       const finish = capture(
@@ -137,6 +138,9 @@ export function useTalkDevices(onLevel: (level: number) => void) {
         (audio, heard) => void closeMic().then(() => close({ audio, heard })),
       );
       const drop = () => void closeMic().then(() => close(null));
+      void voiceIncluded().then((included) => {
+        if (!included) void closeMic().then(() => close("formule"));
+      });
       return {
         recording,
         // Rien de capté : comme si personne n'avait parlé.

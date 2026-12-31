@@ -53,14 +53,25 @@ async function muteOf(response: Response): Promise<TalkMute> {
   return REFUSED[answer?.status ?? ""] ?? "muette";
 }
 
-/** La formule comprend-elle la voix ? Un doute (réseau) laisse la conversation s'ouvrir. */
-export async function voiceIncluded(): Promise<boolean> {
-  try {
-    const response = await request({ etat: true });
-    return response.ok || (await muteOf(response)) !== "formule";
-  } catch {
-    return true;
-  }
+let right: Promise<boolean> | null = null;
+
+/**
+ * La formule comprend-elle la voix ? Demandé dès l'ouverture de la discussion, puis retenu (un refus,
+ * une minute : il vient peut-être de changer de formule). Un doute (réseau) laisse la voix s'ouvrir.
+ */
+export function voiceIncluded(): Promise<boolean> {
+  right ??= (async () => {
+    try {
+      const response = await request({ etat: true });
+      const included = response.ok || (await muteOf(response)) !== "formule";
+      if (!included) setTimeout(() => (right = null), 60_000);
+      return included;
+    } catch {
+      right = null;
+      return true;
+    }
+  })();
+  return right;
 }
 
 /** Joue les morceaux bout à bout ; rend la main quand le dernier est fini. */
@@ -95,7 +106,8 @@ async function play(
       const source = out.createBufferSource();
       source.buffer = buffer;
       source.connect(out.destination);
-      at = Math.max(at, out.currentTime + LEAD_S);
+      // En retard : on reprend de l'avance ; sinon les morceaux se touchent.
+      if (at < out.currentTime) at = out.currentTime + LEAD_S;
       source.start(at);
       at += buffer.duration;
       playing.add(source);

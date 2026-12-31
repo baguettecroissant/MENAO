@@ -35,6 +35,7 @@ import { takeAssistantQuestion } from "@/lib/agent-question";
 import type { Agent } from "@/lib/agent";
 import { agentRoute } from "@/lib/agent-route";
 import { useAssistant } from "@/lib/assistant";
+import { voiceIncluded } from "@/lib/assistant-voice";
 import { signOut } from "@/lib/auth";
 import { openBoard } from "@/lib/board-route";
 import { goBack } from "@/lib/navigation";
@@ -401,6 +402,9 @@ function Discussion({
 
   // Question venue d'un autre écran (F-486) : posée une fois, à l'ouverture.
   const askNow = useRef(ask);
+  useEffect(() => {
+    if (!example) void voiceIncluded();
+  }, [example]);
   useEffect(() => {
     const question = example ? null : takeAssistantQuestion();
     if (question) askNow.current(question);
