@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { floatReader, pcm16Bytes, resampler, speechSeconds } from "../src/speech";
+import { floatReader, louder, pcm16Bytes, resampler, speechSeconds } from "../src/speech";
 
 const tone = (hz: number, rate: number, seconds: number) =>
   Float32Array.from(
@@ -33,6 +33,14 @@ describe("voix de MENAO (F-494)", () => {
   it("écrit sur 16 bits sans déborder", () => {
     const view = new DataView(pcm16Bytes(Float32Array.from([0, 1, -1, 3])).buffer);
     expect([0, 2, 4, 6].map((at) => view.getInt16(at, true))).toEqual([0, 32767, -32767, 32767]);
+  });
+
+  it("parle plus fort, sans jamais saturer", () => {
+    const [soft, peak, over] = louder(Float32Array.from([-0.25, 0.7, 1]));
+    expect(soft).toBeCloseTo(-0.4);
+    expect(peak).toBeGreaterThan(0.9);
+    expect(over).toBeGreaterThan(peak ?? 1);
+    expect(over).toBeLessThanOrEqual(1);
   });
 
   it.each([8000, 16_000, 22_050, 44_100])("garde la voix à %i échantillons par seconde", (to) => {

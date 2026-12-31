@@ -6,8 +6,6 @@
 // Ni le texte ni le son ne sont conservés ; journal : durée seule.
 import { secretaryVoice } from "../../../packages/core/src/secretary-voice.ts";
 import {
-  pcm16Bytes,
-  resampler,
   SPEECH_MAX_LENGTH,
   SPEECH_RATE,
   speechSeconds,
@@ -103,7 +101,7 @@ Deno.serve(
       // Sans attendre : la voix part tout de suite.
       const counting = counted();
       if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(counting);
-      return new Response(soundBody(sound, stop, resampler(SPEECH_RATE, SPEECH_RATE), pcm16Bytes), {
+      return new Response(soundBody(sound, stop, SPEECH_RATE), {
         headers: { "Content-Type": "application/octet-stream" },
       });
     } catch (error) {

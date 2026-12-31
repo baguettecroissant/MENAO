@@ -29,6 +29,19 @@ export function floatReader(): (bytes: Uint8Array) => Float32Array {
   };
 }
 
+/** Mistral parle 4 dB plus bas que les voix d'avant (mesuré) : trop bas au téléphone, sur un chantier. */
+const GAIN = 1.6;
+/** Au-delà, les pointes s'arrondissent au lieu de grésiller. */
+const KNEE = 0.8;
+
+export function louder(samples: Float32Array): Float32Array {
+  return samples.map((value) => {
+    const loud = Math.abs(value) * GAIN;
+    if (loud <= KNEE) return value * GAIN;
+    return Math.sign(value) * (KNEE + (1 - KNEE) * Math.tanh((loud - KNEE) / (1 - KNEE)));
+  });
+}
+
 /** Échantillons sur 16 bits, petit bout en premier : ce que lisent Vapi et le navigateur. */
 export function pcm16Bytes(samples: Float32Array): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(samples.length * 2);

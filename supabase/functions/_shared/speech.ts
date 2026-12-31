@@ -1,6 +1,12 @@
 // Voix de MENAO (F-494, ADR 0655), chez Mistral avec la même clé que la dictée. Le son arrive au fil
 // de l'eau : on l'entend pendant que la suite se fabrique. Ni le texte ni le son ne sont conservés.
-import { floatReader } from "../../../packages/core/src/speech.ts";
+import {
+  floatReader,
+  louder,
+  pcm16Bytes,
+  resampler,
+  SPEECH_RATE,
+} from "../../../packages/core/src/speech.ts";
 import { env } from "./env.ts";
 
 export const speechModel = (): string => env("AI_SPEECH_MODEL") || "voxtral-mini-tts-3-1";
@@ -92,19 +98,19 @@ export async function speakFile(text: string, voiceId: string): Promise<Uint8Arr
   return bytesOf(audio);
 }
 
-/** Le son sur 16 bits, envoyé à mesure ; `change` l'adapte (cadence du téléphone). */
+/** Le son sur 16 bits, envoyé à mesure à la cadence demandée. */
 export function soundBody(
   sound: AsyncGenerator<Float32Array>,
   stop: AbortController,
-  change: { push(chunk: Float32Array): Float32Array; end(): Float32Array },
-  write: (samples: Float32Array) => Uint8Array<ArrayBuffer>,
+  rate: number,
 ): ReadableStream<Uint8Array> {
+  const change = resampler(SPEECH_RATE, rate);
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
       try {
         const next = await sound.next();
         const samples = next.done ? change.end() : change.push(next.value);
-        if (samples.length > 0) controller.enqueue(write(samples));
+        if (samples.length > 0) controller.enqueue(pcm16Bytes(louder(samples)));
         if (next.done) controller.close();
         // Rien à envoyer encore (le filtre retient le début) : on redemande.
         else if (samples.length === 0) await this.pull?.(controller);
