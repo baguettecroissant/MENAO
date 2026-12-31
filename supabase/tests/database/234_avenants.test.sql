@@ -148,6 +148,8 @@ select results_eq(
      from public.quote_amendments where id = current_setting('test.av1')::uuid $$,
   $$ values ('envoye'::text, 1, '1'::text, 135520::bigint, true) $$,
   'document figé à l''envoi : devis signé et nouveau total du chantier');
+select is((select verified_at from public.quote_amendments where id = current_setting('test.av1')::uuid), null,
+  'ancienne appli, sans la case : aucune date inventée');
 select throws_ok(format('select public.artisan_save_amendment(%L, %L, %L, 0)', current_setting('test.av1'),
   current_setting('test.chantier'), current_setting('test.lignes')), '22023',
   'Cet avenant est déjà envoyé : il ne se modifie plus', 'un avenant envoyé ne se modifie plus');
@@ -170,7 +172,7 @@ select set_config('test.av2', public.artisan_save_amendment(null, current_settin
   current_setting('test.moins')::jsonb, 0)::text, true);
 select is((select total_ttc_cents from public.quote_amendments where id = current_setting('test.av2')::uuid), -11000::bigint,
   'moins-value : total négatif');
-select is((public.artisan_send_amendment(current_setting('test.av2')::uuid) ->> 'number')::int, 2, 'deuxième avenant : n° 2');
+select is((public.artisan_send_amendment(current_setting('test.av2')::uuid, true) ->> 'number')::int, 2, 'deuxième avenant : n° 2');
 select lives_ok(format('select public.artisan_cancel_amendment(%L)', current_setting('test.av2')), 'avenant annulé');
 select results_eq($$ select status::text, number from public.quote_amendments where id = current_setting('test.av2')::uuid $$,
   $$ values ('annule'::text, 2) $$, 'l''avenant annulé garde son numéro');

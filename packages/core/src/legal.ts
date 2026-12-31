@@ -27,6 +27,10 @@ export const ARTISAN_LEGAL_VERSIONS = {
 export const QUOTE_SEND_STATEMENT =
   "Les prix et quantités proposés par MENAO sont estimatifs. J’ai vérifié ce devis et j’en suis seul responsable.";
 
+/** La même case avant chaque envoi d'un avenant (F-504) : le document change de nom, rien d'autre. */
+export const AMENDMENT_SEND_STATEMENT =
+  "Les prix et quantités proposés par MENAO sont estimatifs. J’ai vérifié cet avenant et j’en suis seul responsable.";
+
 export type LegalDocument = keyof typeof ARTISAN_LEGAL_VERSIONS;
 
 export const SIGNUP_REQUIRED_DOCUMENTS = [

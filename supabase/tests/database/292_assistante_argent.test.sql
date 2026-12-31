@@ -170,6 +170,7 @@ select throws_ok($$ select pg_temp.fait('envoi') $$, '22023', null, 'sans la cas
 select throws_ok($$ select pg_temp.fait('envoi', 'oui') $$, '22023', null, 'un « oui » ne suffit pas');
 select is((select status::text from public.quotes where chantier_id = current_setting('test.c')::uuid), 'brouillon', 'toujours en brouillon');
 select matches(pg_temp.fait('envoi', 'verifie') #>> '{resultat,numero}', '^DEVIS-', 'envoyé, avec son numéro');
+select is((select verified_at from public.quotes where chantier_id = current_setting('test.c')::uuid), now(), 'case de la carte : date gardée');
 select is((select status::text from public.chantiers where id = current_setting('test.c')::uuid), 'devis_envoye', 'le chantier suit');
 select ok((select view ->> 'numero' like 'DEVIS-%' from public.assistant_actions where id = (select id from g where cle = 'envoi')), 'le numéro est sur la carte');
 select throws_ok($$ select pg_temp.annule('envoi') $$, '22023', null, 'un devis parti ne s''annule pas');
@@ -219,6 +220,9 @@ select pg_temp.geste('avenant5', 'envoyer_avenant', pg_temp.avenant('[]', '{"bas
 select throws_ok($$ select pg_temp.fait('avenant5') $$, '22023', 'Cet avenant a changé depuis cette carte : redemandez l''envoi',
   'la carte n''envoie que ce qu''elle montre');
 select is((select plus_ht_cents from public.quote_amendments where id = current_setting('test.a')::uuid), 44000::bigint, 'rien n''a bougé');
+select pg_temp.geste('avenant6', 'envoyer_avenant', pg_temp.avenant('[]', '{"accord": true}'));
+select throws_ok($$ select pg_temp.fait('avenant6') $$, '22023', null, 'avenant : sans la case cochée, pas envoyé');
+select throws_ok($$ select pg_temp.fait('avenant6', 'oui') $$, '22023', null, 'avenant : un « oui » ne suffit pas');
 select lives_ok($$ select pg_temp.annule('avenant') $$, 'avenant annulé');
 select is((select count(*)::int from public.quote_amendments where chantier_id = current_setting('test.c')::uuid), 0, 'plus d''avenant');
 
@@ -299,6 +303,18 @@ select pg_temp.connecter('e2920000-0000-4000-8000-000000000002');
 select ok(public.assistant_ask(repeat('a', 5000)) ? 'reponse_id', 'une dictée de 5 000 caractères passe');
 select throws_ok($$ select public.assistant_ask(repeat('a', 5001)) $$, '22023', null, 'pas plus');
 select ok(not (public.my_assistant_thread() #> '{messages,0,actions}' @> '[{"args": {"lignes": []}}]'), 'fil allégé');
+
+-- ---------- Envoi d'un avenant, case cochée (F-504) ----------
+reset role;
+select pg_temp.connecter('e2920000-0000-4000-8000-000000000001');
+set local role authenticated;
+select pg_temp.demande();
+select set_config('test.a', public.artisan_save_amendment(null, current_setting('test.c')::uuid,
+  jsonb_build_array(pg_temp.ligne('Miroir', 9000) || '{"direction": "plus"}'), 0)::text, true);
+select pg_temp.geste('avenant7', 'envoyer_avenant', pg_temp.avenant('[]', '{"accord": true}'));
+select lives_ok($$ select pg_temp.fait('avenant7', 'verifie') $$, 'avenant envoyé, case cochée');
+select results_eq($$ select status::text, verified_at from public.quote_amendments where id = current_setting('test.a')::uuid $$,
+  $$ values ('envoye'::text, now()) $$, 'avenant : date de la case gardée');
 
 select * from finish();
 rollback;

@@ -491,9 +491,11 @@ function chantierView(id: string | undefined, showMoney: boolean): AdminViews["c
       version: q.version,
       status: q.status,
       sent_at: q.sentAgo === null ? null : at(q.sentAgo),
+      verified_at: q.sentAgo === null ? null : at(q.sentAgo),
       signed_at: q.signedAgo === null ? null : at(q.signedAgo),
       total_ttc_cents: showMoney ? q.totalCents : null,
     })),
+    amendments: [],
     payments: (showMoney ? c.payments : []).map((p) => ({
       id: p.id,
       kind: p.kind,

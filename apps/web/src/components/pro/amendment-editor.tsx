@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AMENDMENT_SEND_STATEMENT,
   AMENDMENT_MAX_EXTRA_DAYS,
   AMENDMENT_MAX_LINES,
   amendmentLinesFromVoice,
@@ -16,7 +17,7 @@ import {
   type SignedQuoteLine,
   type VoiceLine,
 } from "@menao/core";
-import type { QuoteLineInput } from "@menao/validation";
+import { messages, type QuoteLineInput } from "@menao/validation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Building2, CreditCard, FileText, Mic, Minus, PenLine, Plus, Send } from "lucide-react";
 import type { Route } from "next";
@@ -47,6 +48,7 @@ import { OnsiteSignButton, OnsiteSignDrawer } from "@/components/pro/onsite-sign
 import { QuoteDictation } from "@/components/pro/quote-dictation";
 import type { AfterLine, LineFormHandle } from "@/components/pro/quote-line-form";
 import { type QuoteNotice, QuoteToast, money, vatLabel } from "@/components/pro/quote-ui";
+import { SendStatement } from "@/components/pro/send-statement";
 import { useQuoteShelf } from "@/components/pro/use-menao-catalogue";
 import {
   SheetChip,
@@ -239,6 +241,18 @@ export function AmendmentEditor({
   const percent = Number(percentText);
   const percentValid = isValidAmendmentDepositPercent(percent);
 
+  // « J'ai vérifié cet avenant » (F-504) : la case vaut pour ce qui est à l'écran ; une ligne, un prix
+  // ou un acompte changé ensuite la décoche.
+  const content = JSON.stringify([lines.map(plain), extraDays, paymentMode, percentText]);
+  const [verifiedContent, setVerifiedContent] = useState<string | null>(null);
+  const [verifyAsked, setVerifyAsked] = useState(false);
+  const verifyBox = useRef<HTMLInputElement>(null);
+  const verified = verifiedContent === content;
+  const verifiedNow = useRef(false);
+  useEffect(() => {
+    verifiedNow.current = verified;
+  }, [verified]);
+
   // Dernier état, lu par l'enregistrement (qui peut partir après d'autres modifications).
   const latest = useRef({ id, lines, extraDays, dictation, paymentMode, percent });
   useEffect(() => {
@@ -364,13 +378,16 @@ export function AmendmentEditor({
         ? t.saveState.error
         : t.saveState.saved;
 
-  function act(fn: (amendmentId: string) => Promise<{ ok: true } | { ok: false; error: string }>) {
+  function act(
+    fn: (amendmentId: string) => Promise<{ ok: true } | { ok: false; error: string }>,
+    allowed: () => boolean = () => true,
+  ) {
     // Une ligne encore ouverte entre d'abord dans l'avenant.
     let ready = true;
     flushSync(() => {
       ready = leaveForm();
     });
-    if (!ready) return;
+    if (!ready || !allowed()) return;
     setError(null);
     start(async () => {
       const current = await persist();
@@ -383,15 +400,23 @@ export function AmendmentEditor({
     });
   }
 
-  const send = () => act((current) => sendAmendment(current, chantierId));
+  /** Avant l'envoi : la case cochée, sinon l'écran y mène. */
+  const checked = () => {
+    if (verifiedNow.current) return true;
+    setVerifyAsked(true);
+    verifyBox.current?.scrollIntoView({ block: "center" });
+    verifyBox.current?.focus({ preventScroll: true });
+    return false;
+  };
+  const send = () => act((current) => sendAmendment(current, chantierId, true), checked);
   // Signature sur place d'un brouillon : envoyé d'abord (numéro, document figé), puis signé.
   const signOnSite = () =>
     act(async (current) => {
-      const result = await sendAmendment(current, chantierId);
+      const result = await sendAmendment(current, chantierId, true);
       // Écran quitté pendant l'envoi : la signature ne s'ouvre pas par-dessus un autre.
       if (result.ok && window.location.pathname.startsWith(`${amendments}/`)) setOnsite(true);
       return result;
-    });
+    }, checked);
   const cancel = () => act((current) => cancelAmendment(current, chantierId));
   const remove = () => {
     setError(null);
@@ -677,6 +702,21 @@ export function AmendmentEditor({
                     </SheetRow>
                   </dl>
                 </SheetSection>
+              )}
+              {patron && editable && lines.length > 0 && (
+                <div className="flex flex-col gap-3">
+                  <SendStatement
+                    ref={verifyBox}
+                    text={AMENDMENT_SEND_STATEMENT}
+                    checked={verified}
+                    onChange={(on) => setVerifiedContent(on ? content : null)}
+                    error={verifyAsked && !verified ? messages.amendmentNotVerified : undefined}
+                  />
+                  {/* Ordinateur : l'envoi sous la case cochée, sans remonter en haut de la page. */}
+                  {verified && (
+                    <div className="hidden flex-wrap gap-2 *:flex-auto lg:flex">{actions}</div>
+                  )}
+                </div>
               )}
               {id && status !== "brouillon" && (
                 <a

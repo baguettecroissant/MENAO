@@ -426,6 +426,7 @@ export async function sendQuote(
     p_duration_days: parsed.data.durationDays,
     p_save_default: parsed.data.saveDefault,
     p_start_percent: parsed.data.startPercent,
+    p_verified: parsed.data.verified,
     ...(validUntil ? { p_valid_until: validUntil } : {}),
   });
   if (error) {

@@ -24,6 +24,7 @@ import {
   formatDayTime,
   formatDayTimeInline,
   formatPhone,
+  formatTime,
   formatTimeAgo,
 } from "@/lib/format";
 import { useAdminView } from "../use-admin-view";
@@ -37,6 +38,13 @@ const t = fr.admin.followUp;
 const c = t.chantiers;
 const stages = fr.admin.overview.figures.chantiers.stages;
 const PATH = "/admin/chantiers";
+/** Preuve de la case cochée à l'envoi (F-504) ; les envois plus anciens n'en ont pas. */
+const VerifiedOn = ({ sentAt, verifiedAt }: { sentAt: string | null; verifiedAt: string | null }) =>
+  sentAt && (
+    <p className="text-sm text-muted-foreground">
+      {verifiedAt ? c.verifiedOn(formatDay(verifiedAt), formatTime(verifiedAt)) : c.notVerified}
+    </p>
+  );
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 
 const TONES = {
@@ -295,6 +303,7 @@ export function ChantierScreen({ params }: ScreenProps) {
                           .filter(Boolean)
                           .join(" · ")}
                       </p>
+                      <VerifiedOn sentAt={q.sent_at} verifiedAt={q.verified_at} />
                       {showMoney && q.status !== "brouillon" && (
                         <a
                           href={`/devis/${q.id}/pdf`}
@@ -309,6 +318,28 @@ export function ChantierScreen({ params }: ScreenProps) {
                     </li>
                   );
                 })}
+                {data.amendments.map((a) => (
+                  <li key={a.id} className="flex flex-col gap-1 border-t border-border py-2">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="font-medium">{c.amendmentLabel(a.number)}</span>
+                      {a.total_ttc_cents !== null && (
+                        <span className="tabular-nums">
+                          {euros.format(a.total_ttc_cents / 100)}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {[
+                        c.amendmentStatus[a.status] ?? a.status,
+                        a.sent_at ? c.sentOn(formatDay(a.sent_at)) : null,
+                        a.signed_at ? c.signedOn(formatDay(a.signed_at)) : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                    <VerifiedOn sentAt={a.sent_at} verifiedAt={a.verified_at} />
+                  </li>
+                ))}
               </ul>
             )}
           </DetailSection>

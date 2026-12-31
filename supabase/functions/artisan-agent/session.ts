@@ -441,7 +441,7 @@ export function actionDesk(input: {
         refuse(`${known.view.titre} : refusé, ce geste n'attend plus de confirmation`);
       } else if (known.args.accord) {
         refuse(
-          `${known.view.titre} : PAS fait. Avant chaque envoi, l'artisan coche lui-même sur la carte qu'il a vérifié son devis, puis touche le bouton`,
+          `${known.view.titre} : PAS fait. Avant chaque envoi, l'artisan coche lui-même sur la carte qu'il a tout vérifié, puis touche le bouton`,
         );
       } else if (!input.confirmed.has(id)) {
         refuse(`${known.view.titre} : PAS fait, l'artisan doit toucher la carte pour confirmer`);

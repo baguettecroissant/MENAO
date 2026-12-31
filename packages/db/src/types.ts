@@ -8658,6 +8658,7 @@ export type Database = {
           transcript_language: string | null;
           updated_at: string;
           vat_breakdown: NonNullable<Json>;
+          verified_at: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -8688,6 +8689,7 @@ export type Database = {
           transcript_language?: string | null;
           updated_at?: string;
           vat_breakdown?: NonNullable<Json>;
+          verified_at?: string | null;
         };
         Update: {
           artisan_id?: string;
@@ -8717,6 +8719,7 @@ export type Database = {
           transcript_language?: string | null;
           updated_at?: string;
           vat_breakdown?: NonNullable<Json>;
+          verified_at?: string | null;
         };
         Relationships: [
           {
@@ -9296,6 +9299,7 @@ export type Database = {
           updated_at: string;
           valid_until: string | null;
           vat_breakdown: NonNullable<Json>;
+          verified_at: string | null;
           version: number;
         };
         ComputedFields: never;
@@ -9330,6 +9334,7 @@ export type Database = {
           updated_at?: string;
           valid_until?: string | null;
           vat_breakdown?: NonNullable<Json>;
+          verified_at?: string | null;
           version?: number;
         };
         Update: {
@@ -9363,6 +9368,7 @@ export type Database = {
           updated_at?: string;
           valid_until?: string | null;
           vat_breakdown?: NonNullable<Json>;
+          verified_at?: string | null;
           version?: number;
         };
         Relationships: [
@@ -13820,7 +13826,7 @@ export type Database = {
         Returns: string;
       };
       artisan_seed_library: { Args: Record<PropertyKey, never>; Returns: number };
-      artisan_send_amendment: { Args: { p_id: string }; Returns: Json };
+      artisan_send_amendment: { Args: { p_id: string; p_verified?: boolean }; Returns: Json };
       artisan_send_payment_reminder: {
         Args: { p_chantier_id: string; p_kind: Database["public"]["Enums"]["payment_kind"] };
         Returns: string;
@@ -13834,6 +13840,7 @@ export type Database = {
           p_start_date: string;
           p_start_percent?: number;
           p_valid_until?: string;
+          p_verified?: boolean;
         };
         Returns: string;
       };

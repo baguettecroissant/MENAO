@@ -141,44 +141,52 @@ export async function getChantierDetail(supabase: Client, id: string) {
     .eq("id", id)
     .maybeSingle();
   if (!chantier) return null;
-  const [events, quotes, payments, invoices, receptions, tickets, client] = await Promise.all([
-    supabase
-      .from("chantier_events")
-      .select("id, event, actor_role, created_at")
-      .eq("chantier_id", id)
-      .order("created_at"),
-    supabase
-      .from("quotes")
-      .select("id, numero, version, status, total_ttc_cents, sent_at, signed_at")
-      .eq("chantier_id", id)
-      .order("version"),
-    supabase
-      .from("payments")
-      .select("id, kind, amount_cents, status, paid_at, created_at")
-      .eq("chantier_id", id)
-      .order("created_at"),
-    supabase
-      .from("invoices")
-      .select("id, kind, numero, issued_on, total_ttc_cents")
-      .eq("chantier_id", id)
-      .order("issued_on"),
-    supabase
-      .from("receptions")
-      .select("id, numero, status, with_reserves, signed_at")
-      .eq("chantier_id", id)
-      .order("created_at"),
-    supabase
-      .from("tickets")
-      .select("id, type, status, created_at")
-      .eq("chantier_id", id)
-      .order("created_at"),
-    contact(supabase, chantier.particulier_id),
-  ]);
+  const [events, quotes, amendments, payments, invoices, receptions, tickets, client] =
+    await Promise.all([
+      supabase
+        .from("chantier_events")
+        .select("id, event, actor_role, created_at")
+        .eq("chantier_id", id)
+        .order("created_at"),
+      supabase
+        .from("quotes")
+        .select("id, numero, version, status, total_ttc_cents, sent_at, verified_at, signed_at")
+        .eq("chantier_id", id)
+        .order("version"),
+      supabase
+        .from("quote_amendments")
+        .select("id, number, status, total_ttc_cents, sent_at, verified_at, signed_at")
+        .eq("chantier_id", id)
+        .neq("status", "brouillon")
+        .order("number"),
+      supabase
+        .from("payments")
+        .select("id, kind, amount_cents, status, paid_at, created_at")
+        .eq("chantier_id", id)
+        .order("created_at"),
+      supabase
+        .from("invoices")
+        .select("id, kind, numero, issued_on, total_ttc_cents")
+        .eq("chantier_id", id)
+        .order("issued_on"),
+      supabase
+        .from("receptions")
+        .select("id, numero, status, with_reserves, signed_at")
+        .eq("chantier_id", id)
+        .order("created_at"),
+      supabase
+        .from("tickets")
+        .select("id, type, status, created_at")
+        .eq("chantier_id", id)
+        .order("created_at"),
+      contact(supabase, chantier.particulier_id),
+    ]);
   return {
     chantier,
     client,
     events: events.data ?? [],
     quotes: quotes.data ?? [],
+    amendments: amendments.data ?? [],
     payments: payments.data ?? [],
     invoices: invoices.data ?? [],
     receptions: receptions.data ?? [],

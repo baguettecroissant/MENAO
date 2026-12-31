@@ -98,10 +98,15 @@ select throws_ok(format('select public.artisan_send_quote(%L, 30, %L, 2, false, 
   '22023', 'Choisissez une date de validité à venir, dans les 6 mois', 'validité au-delà de 6 mois refusée');
 select lives_ok(format('select public.artisan_send_quote(%L, 30, %L, 2)', current_setting('test.devis_a'), current_date + 10),
   'envoi sans validité choisie');
-select lives_ok(format('select public.artisan_send_quote(%L, 30, %L, 2, false, 0, %L)',
+select lives_ok(format('select public.artisan_send_quote(%L, 30, %L, 2, false, 0, %L, true)',
     current_setting('test.devis_b'), current_date + 10, (now() at time zone 'Europe/Paris')::date + 15),
   'envoi avec une validité choisie');
 reset role;
+select results_eq(
+  $$ select id = current_setting('test.devis_b')::uuid, verified_at from public.quotes
+     where id in (current_setting('test.devis_a')::uuid, current_setting('test.devis_b')::uuid) order by 1 $$,
+  $$ values (false, null::timestamptz), (true, now()) $$,
+  'date de vérification gardée quand la case est cochée, jamais inventée sinon (F-504)');
 select results_eq(
   $$ select valid_until - (now() at time zone 'Europe/Paris')::date, document #>> '{terms,valid_until}',
        document ->> 'note'
