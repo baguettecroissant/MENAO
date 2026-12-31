@@ -23,6 +23,19 @@ export async function reachServer<T>(call: Promise<T>): Promise<T | Unreached> {
   }
 }
 
+/**
+ * La même garde pour une action qui répond par un `status` (espace commercial, F-491) : sans réseau,
+ * elle rend une erreur ordinaire. Un conseiller travaille en tournée, souvent mal couvert.
+ */
+export async function reachStatus<T>(
+  call: Promise<T>,
+): Promise<T | { status: "error"; message: string; field?: undefined }> {
+  const result = await reachServer(call);
+  return result && typeof result === "object" && "lost" in result
+    ? { status: "error", message: fr.errors.generic }
+    : (result as T);
+}
+
 /** Champs de texte d'un envoi : rendus au formulaire quand l'envoi n'est pas passé. */
 const typedValues = (data: FormData): Record<string, string> =>
   Object.fromEntries(

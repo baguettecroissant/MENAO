@@ -36,6 +36,7 @@ import type { Tour } from "@/lib/commercial/tour";
 import { endTour, recordStopOutcome } from "@/lib/commercial/tour-actions";
 import { parisInputValues } from "@/lib/format";
 import { TourMap } from "./tour-map";
+import { reachStatus } from "@/lib/reach-server";
 
 const t = fr.commercialField.stop;
 const staff = fr.commercialProspects.detail.staffBands;
@@ -99,12 +100,14 @@ export function TourStopView({ tour, link }: { tour: Tour; link: string | null }
     if (!stop) return;
     setError(null);
     startTransition(async () => {
-      const result = await recordStopOutcome({
-        tourId: tour.id,
-        prospectId: stop.prospect_id,
-        outcome,
-        nextActionAt: nextActionAt ? new Date(nextActionAt).toISOString() : null,
-      });
+      const result = await reachStatus(
+        recordStopOutcome({
+          tourId: tour.id,
+          prospectId: stop.prospect_id,
+          outcome,
+          nextActionAt: nextActionAt ? new Date(nextActionAt).toISOString() : null,
+        }),
+      );
       if (result.status !== "ok") {
         setError(result.status === "date" ? t.errors.date : t.errors.unavailable);
         return;

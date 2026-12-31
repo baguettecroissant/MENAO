@@ -13,6 +13,7 @@ import { DictationArea } from "@/components/commercial/dictation-area";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { snoozeAlert } from "@/lib/commercial/alert-actions";
+import { reachStatus } from "@/lib/reach-server";
 
 const t = fr.commercialField.moments;
 const STEPS = fr.admin.stalled.steps as Record<string, string>;
@@ -114,7 +115,7 @@ function RelanceSheet({
           disabled={pending}
           onClick={() =>
             startTransition(async () => {
-              const result = await snoozeAlert(alert.subject);
+              const result = await reachStatus(snoozeAlert(alert.subject));
               if (result.status === "ok") setSnoozed(true);
             })
           }

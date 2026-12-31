@@ -33,6 +33,7 @@ import { fr } from "@/i18n/fr";
 import { isSiretRegistered } from "@/lib/auth/artisan-signup-actions";
 import { prepareSignup } from "@/lib/commercial/prepared-signup-actions";
 import { qrSvg } from "@/lib/qr";
+import { reachStatus } from "@/lib/reach-server";
 
 const t = fr.commercialField.prepare;
 
@@ -144,16 +145,18 @@ export function PrepareSignupWizard({
     const phone = String(form.get("phone") ?? "");
     const email = String(form.get("email") ?? "");
     startTransition(async () => {
-      const res = await prepareSignup({
-        company,
-        tradeCodes,
-        radiusKm: radius,
-        firstName,
-        lastName: String(form.get("lastName") ?? ""),
-        email,
-        phone,
-        consent,
-      });
+      const res = await reachStatus(
+        prepareSignup({
+          company,
+          tradeCodes,
+          radiusKm: radius,
+          firstName,
+          lastName: String(form.get("lastName") ?? ""),
+          email,
+          phone,
+          consent,
+        }),
+      );
       if (res.status === "error") {
         setError({ message: res.message, field: res.field });
         return;
