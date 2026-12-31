@@ -36,6 +36,6 @@ export function SpaceError({ error, retry }: { error: unknown; retry: () => void
  * La même garde autour d'un écran affiché par le navigateur (`ScreenSwitch`) : il est hors de la
  * page du serveur, `error.tsx` ne le couvre pas. Redirections et pages absentes passent.
  */
-export const ScreenGuard = catchError((_: object, { error, retry }) => (
+export const ScreenGuard = catchError((_: Record<string, unknown>, { error, retry }) => (
   <SpaceError error={error} retry={retry} />
 ));

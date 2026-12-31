@@ -5481,6 +5481,7 @@ export const fr = {
     // Messagerie fiable (F-330) : envoi instantané, historique par pages, nouveaux messages.
     sending: "Envoi…",
     notSent: "Non envoyé",
+    dropUnsent: "Supprimer",
     retry: "Réessayer",
     older: "Voir les messages précédents",
     olderLoading: "Chargement…",

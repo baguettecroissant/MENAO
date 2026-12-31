@@ -26,7 +26,9 @@ export async function reachServer<T>(call: Promise<T>): Promise<T | Unreached> {
 /** Champs de texte d'un envoi : rendus au formulaire quand l'envoi n'est pas passé. */
 const typedValues = (data: FormData): Record<string, string> =>
   Object.fromEntries(
-    [...data].flatMap(([name, value]) => (typeof value === "string" ? [[name, value]] : [])),
+    [...data].flatMap(([name, value]) =>
+      typeof value === "string" ? [[name, value] as const] : [],
+    ),
   );
 
 /**

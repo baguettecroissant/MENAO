@@ -92,7 +92,9 @@ export type Dashboard = {
   /** Rendez-vous des jours suivants (ceux du jour sont dans « À faire »). */
   later: Dashboard["appointments"];
   /** Paiements, devis et chantiers pour l'activité (ADR 0185), calculée par l'écran pour l'année choisie. */
-  activityInput: ReturnType<typeof activityInputFromRows>;
+  /** `collected` absent : exemples (ADR 0184). */
+  activityInput: Omit<ReturnType<typeof activityInputFromRows>, "collected"> &
+    Partial<Pick<ReturnType<typeof activityInputFromRows>, "collected">>;
   /** Premier chantier qui attend un devis (raccourci « Préparer un devis »). */
   quoteChantierId: string | null;
   /**

@@ -212,6 +212,7 @@ export function Conversation({
   const endRef = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
   const firstScroll = useRef(true);
+  const justOpened = useRef(true);
   const [newBelow, setNewBelow] = useState(false);
   const [pending, setPending] = useState<Pending[]>([]);
 
@@ -385,12 +386,23 @@ export function Conversation({
 
   // Message arrivé du serveur : sa bulle provisoire n'est plus montrée.
   const waiting = waitingMessages(pending, shown);
+  // Envoi coupé, mais passé quand même : plus rien à renvoyer au retour.
+  const arrived = pending
+    .filter((p) => p.status === "failed" && !waiting.includes(p))
+    .map((p) => p.key)
+    .join(" ");
+  useEffect(() => {
+    for (const key of arrived.split(" ").filter(Boolean)) keepUnsent(chantierId, key);
+  }, [arrived, chantierId]);
+  function dropUnsent(key: string) {
+    keepUnsent(chantierId, key);
+    setPending((list) => list.filter((p) => p.key !== key));
+  }
   const leaving = ready?.bubble ?? null;
   const empty = shown.length === 0 && !insert && waiting.length === 0 && !leaving;
   // La carte, puis la bulle : le fil descend, sauf si l'on était remonté lire plus haut.
   const readyState = ready?.card ? "carte" : leaving ? "bulle" : null;
   const readyBefore = useRef<typeof readyState>(null);
-  const justOpened = useRef(true);
   useEffect(() => {
     const timer = window.setTimeout(() => (justOpened.current = false), 8000);
     return () => window.clearTimeout(timer);
@@ -516,6 +528,14 @@ export function Conversation({
                   >
                     <RotateCw aria-hidden="true" className="size-3" />
                     {t.retry}
+                  </button>
+                  ·
+                  <button
+                    type="button"
+                    onClick={() => dropUnsent(p.key)}
+                    className="rounded-sm underline underline-offset-2 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                  >
+                    {t.dropUnsent}
                   </button>
                 </span>
               ) : (
@@ -792,11 +812,12 @@ function Composer({
         setError(result.error);
         return;
       }
-      write("", false);
+      if (text === body.trim()) write("", false);
       changed();
       return;
     }
-    write("");
+    // Une réponse toute faite n'efface pas ce qui est commencé dans le champ.
+    if (text === body.trim()) write("");
     setError(await onSend(text));
   }
 

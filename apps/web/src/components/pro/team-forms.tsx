@@ -235,6 +235,7 @@ function MemberChantiers({
   return (
     <form
       action={action}
+      onSubmit={keepInput(action)}
       className="flex flex-col gap-3 rounded-input border border-border bg-background p-3"
     >
       <input type="hidden" name="userId" value={userId} />

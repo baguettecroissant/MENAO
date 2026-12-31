@@ -61,9 +61,9 @@ import { fr } from "@/i18n/fr";
 import { readExpense, refuseEInvoice, saveExpense } from "@/lib/artisan/expense-actions";
 import { uploadExpenseDocument } from "@/lib/artisan/expense-upload";
 import { MONEY_KEY } from "@/lib/artisan/money-data";
-import { initialFormState, type FormState } from "@/lib/auth/form";
+import { initialFormState } from "@/lib/auth/form";
 import { formatCentsSigned, formatDayMonthAbbr } from "@/lib/format";
-import { reachServer } from "@/lib/reach-server";
+import { reachAction, reachServer } from "@/lib/reach-server";
 import { discardRaw } from "@/lib/upload/client";
 import { useMedia } from "@/lib/use-media";
 
@@ -148,10 +148,7 @@ export function ExpenseForm({
 }) {
   const locked = received !== null;
   const [state, formAction, pending] = useActionState(
-    async (previous: FormState, formData: FormData): Promise<FormState> => {
-      const result = await reachServer(saveExpense(expenseId, previous, formData));
-      return "lost" in result ? { error: result.error } : result;
-    },
+    reachAction(saveExpense.bind(null, expenseId)),
     initialFormState,
   );
   const [values, setValues] = useState<ExpenseFormValues>(initial);
@@ -191,7 +188,10 @@ export function ExpenseForm({
     const uploaded = await uploadExpenseDocument(file).catch(() => ({
       error: "unavailable" as const,
     }));
-    if (turn.current !== mine) return;
+    if (turn.current !== mine) {
+      if ("path" in uploaded) void discardRaw(uploaded.path);
+      return;
+    }
     if ("error" in uploaded) {
       setReading({ step: "idle" });
       setPreview(null);
