@@ -11,6 +11,7 @@ import {
   readAnnouncement,
   releaseHotContact,
 } from "@/lib/commercial/team-actions";
+import { reachStatus } from "@/lib/reach-server";
 
 const t = fr.commercialTeam;
 
@@ -30,7 +31,7 @@ export function ClaimButton({ id }: { id: string }) {
         onClick={() =>
           start(async () => {
             setError(null);
-            const result = await claimHotContact(id);
+            const result = await reachStatus(claimHotContact(id));
             if (result.status === "error") return setError(result.message);
             router.push(`/commercial/contacts-chauds/${id}` as Route);
           })
@@ -60,7 +61,7 @@ export function ReleaseButton({ id }: { id: string }) {
       data-demo-block="save"
       onClick={() =>
         start(async () => {
-          const result = await releaseHotContact(id);
+          const result = await reachStatus(releaseHotContact(id));
           if (result.status === "ok") router.push("/commercial/contacts-chauds" as Route);
         })
       }

@@ -9,6 +9,7 @@ import { fr } from "@/i18n/fr";
 import { issueCommercialInvoice, storeCommercialInvoice } from "@/lib/commercial/billing-actions";
 import { createClient } from "@/lib/supabase/client";
 import { uploadRaw } from "@/lib/upload/client";
+import { reachStatus } from "@/lib/reach-server";
 
 const t = fr.commercialGains.statement;
 
@@ -34,7 +35,7 @@ export function IssueInvoice({ statementId }: { statementId: string }) {
         onClick={() =>
           startTransition(async () => {
             setError(null);
-            const result = await issueCommercialInvoice(statementId, confirmed);
+            const result = await reachStatus(issueCommercialInvoice(statementId, confirmed));
             if (result.status === "error") return setError(result.message);
             router.refresh();
           })
@@ -75,7 +76,7 @@ export function DepositInvoice({
     if (!userId) return setError(errors.unavailable ?? null);
     const path = await uploadRaw(userId, file);
     if (!path) return setError(errors.unavailable ?? null);
-    const result = await storeCommercialInvoice(statementId, path, number.trim());
+    const result = await reachStatus(storeCommercialInvoice(statementId, path, number.trim()));
     if (result.status === "error") return setError(result.message);
     router.refresh();
   }

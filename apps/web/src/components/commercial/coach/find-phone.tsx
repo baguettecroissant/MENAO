@@ -9,6 +9,7 @@ import { fr } from "@/i18n/fr";
 import { keepFoundPhone } from "@/lib/commercial/coach-actions";
 import { invokeFunction } from "@/lib/project/client";
 import { createClient } from "@/lib/supabase/client";
+import { reachStatus } from "@/lib/reach-server";
 
 const t = fr.commercialCoach.phone;
 
@@ -129,7 +130,9 @@ export function FindPhone({
               disabled={saving}
               onClick={() =>
                 startSaving(async () => {
-                  const result = await keepFoundPhone(prospectId, found.phone, found.url);
+                  const result = await reachStatus(
+                    keepFoundPhone(prospectId, found.phone, found.url),
+                  );
                   if (result.status === "error") {
                     setMessage({ tone: "error", text: result.message });
                     return;
