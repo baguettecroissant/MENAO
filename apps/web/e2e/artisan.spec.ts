@@ -299,23 +299,23 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await expect(
     page.getByRole("heading", { level: 1, name: "Pièce d'identité du dirigeant" }),
   ).toBeVisible();
-  await expect(page.getByText("Étape 2 sur 6 · Pièce d'identité")).toBeVisible();
+  await expect(page.getByText("Étape 3 sur 7 · Pièce d'identité")).toBeVisible();
   // Rien à remplir avant d'avoir choisi le fichier ; sans la pièce, on passe à la suivante.
   await expect(page.getByLabel("Date d'expiration (optionnel)")).toBeHidden();
   await page.getByRole("link", { name: "Passer pour l'instant" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding\/profil$/);
-  await expect(page.getByText("Étape 3 sur 6 · Votre fiche")).toBeVisible();
+  await expect(page.getByText("Étape 4 sur 7 · Votre fiche")).toBeVisible();
   await page.getByRole("main").getByRole("link", { name: "Mon inscription" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding$/);
   await expect(page.getByRole("link", { name: /Charte qualité MENAO.*Signée/ })).toBeVisible();
-  await expect(page.getByText("1 étape faite sur 6")).toBeVisible();
+  await expect(page.getByText("2 étapes faites sur 7")).toBeVisible();
 
   // Les trois attestations sur un seul écran (ADR 0376) : on dépose celles qu'on a. Un faux PDF
   // est refusé d'après son contenu réel.
   await page.getByRole("link", { name: /Vos attestations/ }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding\/attestations$/);
   await expect(page.getByRole("heading", { level: 1, name: "Vos 3 attestations" })).toBeVisible();
-  await expect(page.getByText("Étape 5 sur 6 · Attestations")).toBeVisible();
+  await expect(page.getByText("Étape 6 sur 7 · Attestations")).toBeVisible();
   await expect(
     page.getByRole("link", { name: /MENAO prépare le message pour votre assureur/ }),
   ).toHaveAttribute("href", "/pro/onboarding/documents/assureur?type=decennale");
@@ -488,7 +488,7 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   // part tout seul à l'équipe, et la suite s'ouvre : la formule, sans attendre la validation.
   await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding\/formule$/);
-  await expect(page.getByText("Étape 4 sur 6 · Formule")).toBeVisible();
+  await expect(page.getByText("Étape 5 sur 7 · Formule")).toBeVisible();
   await expect(page.getByText("2 mois gratuits. 0 € prélevé.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Continuer vers mon contrat" })).toBeVisible();
   // Dossier pas encore validé : le contrat n'est pas refusé (403), il n'est simplement pas préparé.
@@ -513,7 +513,7 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await expect(
     page.getByText("Dossier transmis à l'équipe MENAO : la vérification a commencé."),
   ).toBeVisible();
-  await expect(page.getByText("4 étapes faites sur 6")).toBeVisible();
+  await expect(page.getByText("5 étapes faites sur 7")).toBeVisible();
   await expect(page.locator('a[aria-current="step"]')).toContainText(
     "Votre formule et votre paiement",
   );
