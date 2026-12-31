@@ -4,6 +4,7 @@ import {
   agentTypography,
   smsHref,
   type AgentCard,
+  spaceButton,
 } from "@menao/core";
 import { Check, MessageSquareText, Undo2 } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
@@ -107,7 +108,9 @@ export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
   const link = href ? (
     <AgentLinkButton
       href={href}
-      label={t.open[target.ecran] ?? fr.proAgent.open[target.ecran] ?? ""}
+      label={
+        t.open[target.ecran] ?? fr.proAgent.open[target.ecran] ?? spaceButton(target.ecran) ?? ""
+      }
     />
   ) : null;
   const act = async (work: Promise<void>) => {

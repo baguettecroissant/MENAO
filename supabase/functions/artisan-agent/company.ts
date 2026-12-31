@@ -219,12 +219,12 @@ export async function readCompany(
   artisanId: string,
   now: Date,
 ): Promise<string | null> {
-  const [artisan, documents, trades, communes, territories, pricing, team, usage] =
+  const [artisan, documents, trades, communes, territories, pricing, team, usage, photos] =
     await Promise.all([
       asUser
         .from("artisans")
         .select(
-          "raison_sociale, nom_commercial, siret, adresse_ligne, adresse_code_postal, adresse_commune, tva_intracom, experience_years, zone_mode, base_label, radius_km, job_min_cents, job_max_cents, default_deposit_percent",
+          "raison_sociale, nom_commercial, siret, adresse_ligne, adresse_code_postal, adresse_commune, tva_intracom, experience_years, zone_mode, base_label, radius_km, job_min_cents, job_max_cents, default_deposit_percent, logo_path, presentation, connect_charges_enabled",
         )
         .eq("id", artisanId)
         .maybeSingle(),
@@ -247,6 +247,7 @@ export async function readCompany(
         .maybeSingle(),
       asUser.rpc("my_team"),
       asUser.rpc("my_plan_usage"),
+      asUser.from("artisan_photos").select("id").eq("artisan_id", artisanId).limit(50),
     ]);
   const a = artisan.data as Row | null;
   if (!a) return null;
@@ -284,6 +285,12 @@ export async function readCompany(
       hourPriceCents: n(price.hour_price_cents),
       hourCostCents: n(price.hour_cost_cents),
       supplyCoefBp: n(price.supply_coef_bp),
+    },
+    setup: {
+      logo: s(a.logo_path) !== null,
+      presentation: s(a.presentation) !== null,
+      photos: rows(photos).length,
+      onlinePayments: a.connect_charges_enabled === true,
     },
     documents: rows(documents).map((d) => ({
       type: String(d.type),

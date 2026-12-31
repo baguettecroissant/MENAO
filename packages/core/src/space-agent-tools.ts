@@ -13,6 +13,7 @@ import {
 } from "./space-agent-memory";
 import { spellMenao } from "./menao-name";
 import { QUOTE_LINE_TYPES, QUOTE_UNITS } from "./quote";
+import { AGENT_SCREENS, type AgentScreen } from "./space-map";
 import { teamCan, type TeamPermission, type TeamPosition } from "./team";
 
 type Schema = { type: "object"; properties: Record<string, unknown>; required: string[] };
@@ -94,40 +95,6 @@ export function withoutAgentRefs(text: string): string {
 // ---------------------------------------------------------------------------
 // Écrans à ouvrir
 // ---------------------------------------------------------------------------
-
-/** Écrans qu'une réponse peut ouvrir ; chaque plateforme les relie à ses adresses. */
-export const AGENT_SCREENS = [
-  "accueil",
-  "demandes",
-  "appels_offres",
-  "chantiers",
-  "agenda",
-  "disponibilites",
-  "messages",
-  "notes",
-  "courriers",
-  "secretaire",
-  "argent",
-  "devis",
-  "factures",
-  "depenses",
-  "clients",
-  "bibliotheque",
-  "comptable",
-  "fiche",
-  "avis",
-  "grade",
-  "partager",
-  "entreprise",
-  "documents",
-  "zone",
-  "metiers",
-  "paiements",
-  "formule",
-  "equipe",
-  "aide",
-] as const;
-export type AgentScreen = (typeof AGENT_SCREENS)[number];
 
 /**
  * Écran d'une chose précise : chantier, demande, conversation, devis, appel, appel d'offres, facture ;
@@ -396,7 +363,7 @@ const TOOLS = [
   ),
   tool(
     "voir_entreprise",
-    "Dossier de l'entreprise : SIRET, adresse, assurances et papiers avec leurs numéros et leurs échéances, métiers, zone, tarifs, demandes reçues ce mois-ci, équipe.",
+    "Dossier de l'entreprise : SIRET, adresse, assurances et papiers avec leurs numéros et leurs échéances, métiers, zone, tarifs, demandes reçues ce mois-ci, équipe, et ce qui est réglé ou manque : logo, paiement en ligne, fiche publique.",
   ),
   tool(
     "relire_conversations",

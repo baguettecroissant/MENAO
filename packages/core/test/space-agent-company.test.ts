@@ -202,6 +202,7 @@ describe("dossier de l'entreprise (F-429)", () => {
     jobRange: { minCents: 0, maxCents: null },
     depositPercent: 30,
     pricing: { hourPriceCents: 5_800, hourCostCents: null, supplyCoefBp: 13_000 },
+    setup: { logo: false, presentation: true, photos: 1, onlinePayments: true },
     documents: [
       {
         type: "decennale",
@@ -256,6 +257,8 @@ describe("dossier de l'entreprise (F-429)", () => {
     expect(text).toContain(
       "Équipe : 2 comptes utilisés sur 3, le patron compris\n- Léa Roux | chef d'équipe | invitation envoyée",
     );
+    expect(text).toContain("Réglages : AUCUN LOGO");
+    expect(text).toContain("paiement en ligne activé ; présentation écrite sur sa fiche ; 1 photo");
     expect(text).not.toContain("Travaux acceptés");
   });
 

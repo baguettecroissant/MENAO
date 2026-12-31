@@ -1,42 +1,9 @@
-import { agentRouteUrl, type AgentLink, type AgentScreen } from "@menao/core";
+import { agentRouteUrl, spacePlace, type AgentLink } from "@menao/core";
 
 /**
- * Écran de l'application pour chaque écran que l'assistante propose (F-427, ADR 0595). `null` :
- * les appels d'offres n'existent que sur le site, et la formule ne s'ouvre jamais d'ici (aucun achat
- * dans l'application, CLAUDE.md règle 10).
+ * Écran de l'application pour chaque écran que l'assistante propose (F-427, ADR 0595), lu sur le plan
+ * de l'espace. `null` : absent de l'application, ou formule (aucun achat ici, CLAUDE.md règle 10).
  */
-const SCREENS: Record<AgentScreen, string | null> = {
-  accueil: "/pro",
-  demandes: "/pro-demandes",
-  appels_offres: null,
-  chantiers: "/pro/chantiers",
-  agenda: "/pro-agenda",
-  disponibilites: "/pro-disponibilites",
-  messages: "/pro-messages",
-  notes: "/pro-notes",
-  courriers: "/pro-courriers",
-  secretaire: "/pro-secretaire",
-  argent: "/pro/argent",
-  devis: "/pro/argent?vue=devis",
-  factures: "/pro/argent?vue=factures",
-  depenses: "/pro/argent?vue=depenses",
-  clients: "/pro/argent?vue=clients",
-  bibliotheque: "/pro/argent?vue=bibliotheque",
-  comptable: "/pro-comptable",
-  fiche: "/pro-vitrine",
-  avis: "/pro-avis",
-  grade: "/pro-grade",
-  partager: "/pro-partager",
-  entreprise: "/pro-mon-entreprise",
-  documents: "/pro-documents",
-  zone: "/pro-zone",
-  metiers: "/pro-metiers",
-  paiements: "/pro-paiements",
-  formule: null,
-  equipe: "/pro-equipe",
-  aide: "/aide",
-};
-
 export function agentRoute(
   { ecran, id, adresse }: AgentLink,
   maps: "apple" | "google" = "apple",
@@ -63,7 +30,7 @@ export function agentRoute(
     case "itineraire":
       return adresse ? agentRouteUrl(adresse, maps) : null;
     default:
-      return SCREENS[ecran];
+      return spacePlace(ecran)?.route ?? null;
   }
 }
 

@@ -22,6 +22,7 @@
     "../../../packages/core/src/space-agent-memory": "../../../packages/core/src/space-agent-memory.ts",
     "../../../packages/core/src/space-agent-tools": "../../../packages/core/src/space-agent-tools.ts",
     "../../../packages/core/src/space-agent-values": "../../../packages/core/src/space-agent-values.ts",
+    "../../../packages/core/src/space-map": "../../../packages/core/src/space-map.ts",
     "../../../packages/core/src/spoken-numbers": "../../../packages/core/src/spoken-numbers.ts",
     "../../../packages/core/src/team": "../../../packages/core/src/team.ts",
     "@anthropic-ai/sdk": "npm:@anthropic-ai/sdk@0.128.0",

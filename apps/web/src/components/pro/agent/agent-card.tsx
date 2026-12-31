@@ -6,6 +6,7 @@ import {
   agentTypography,
   type AgentCard,
   type AgentLink,
+  spaceButton,
 } from "@menao/core";
 import { ArrowRight, Check, Copy, MessageSquareText, Undo2 } from "lucide-react";
 import type { Route } from "next";
@@ -174,7 +175,9 @@ export function ActionCard({
   const link = href && (
     <OpenLink
       href={href}
-      label={t.open[target.ecran] ?? fr.pro.agent.open[target.ecran] ?? ""}
+      label={
+        t.open[target.ecran] ?? fr.pro.agent.open[target.ecran] ?? spaceButton(target.ecran) ?? ""
+      }
       onNavigate={onNavigate}
     />
   );
