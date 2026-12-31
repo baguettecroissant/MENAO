@@ -1,7 +1,7 @@
 # 0656 — Une conversation sans blanc, et un visage par voix
 
 - Date : 2026-12-31
-- Statut : acceptée ; complète les ADR 0646 et 0655
+- Statut : acceptée ; complète les ADR 0646 et 0655. Écoute en direct et fin de phrase remplacées par l'ADR 0657
 - Fonctionnalité : F-495
 
 ## Contexte

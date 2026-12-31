@@ -2,8 +2,6 @@
 
 import {
   nearBase,
-  parseLivePass,
-  type LivePass,
   type SecretaryVoiceKey,
   speakLines,
   TALK_HUM_TAKES,
@@ -82,12 +80,6 @@ export function voiceIncluded(): Promise<boolean> {
     }
   })();
   return right;
-}
-
-/** De quoi écouter en direct (F-495) ; `null` : la phrase sera enregistrée puis transcrite. */
-export async function livePass(): Promise<LivePass | null> {
-  const response = await request({ ecoute: true });
-  return response.ok ? parseLivePass(await response.json()) : null;
 }
 
 /** Petits mots enregistrés d'avance avec chaque voix : ils partent sans rien attendre du réseau. */

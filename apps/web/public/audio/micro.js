@@ -1,4 +1,4 @@
-// Son du micro, rendu par paquets de 40 ms environ à l'écoute en direct de l'assistante (F-495).
+// Son du micro, rendu par paquets de 40 ms environ à l'écoute de l'assistante (F-495, F-497).
 const SIZE = 2048;
 class Micro extends AudioWorkletProcessor {
   constructor() {

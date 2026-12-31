@@ -18,6 +18,7 @@ export interface TranscriptionProvider {
   transcribe(wav: Uint8Array, base64: string, language: string | null): Promise<string>;
 }
 
+const RETRY_MS = 500;
 /** Service ou modèle qui ne connaît pas `context_bias` : plus demandé jusqu'au prochain démarrage. */
 let vocabularyRefused = false;
 
@@ -34,6 +35,12 @@ class MistralTranscription implements TranscriptionProvider {
       await res.body?.cancel();
       res = await this.send(wav, language, false);
       vocabularyRefused = res.ok;
+    }
+    if (res.status === 429 || res.status >= 500) {
+      // Encombrement passager : redemandé une fois.
+      await res.body?.cancel();
+      await new Promise((done) => setTimeout(done, RETRY_MS));
+      res = await this.send(wav, language, !vocabularyRefused);
     }
     if (!res.ok) throw new Error(`Mistral ${res.status}`);
     const body = (await res.json()) as { text?: unknown };
@@ -61,7 +68,9 @@ export function transcriptionProvider(): TranscriptionProvider | null {
   if (mistralKey) {
     return new MistralTranscription(
       mistralKey,
-      env("AI_TRANSCRIBE_MODEL") || "voxtral-mini-latest",
+      // « voxtral-mini-latest » désigne encore l'ancien modèle : deux fois plus de fautes dans le bruit,
+      // et il refusait nos mots du bâtiment (F-497).
+      env("AI_TRANSCRIBE_MODEL") || "voxtral-mini-transcribe-3-1",
     );
   }
   return null;

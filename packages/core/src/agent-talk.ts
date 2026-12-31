@@ -5,6 +5,7 @@
  */
 import { spokenLines, type TalkHeard } from "./agent-voice";
 import type { AgentChat, AgentMessage, AgentStep } from "./space-agent-chat";
+import type { Written } from "./phrase-ear";
 import { unsaid } from "./spoken-stream";
 
 /** Sans voix (F-494) : pas dans la formule, minutes du mois épuisées, ou son qui n'arrive pas. */
@@ -22,11 +23,11 @@ export type TalkEarHandle<Audio> = {
   drop(): void;
 };
 export type TalkDevice<Audio> = {
-  /** Ouvre le micro pour une phrase ; rend « micro » (refusé), « absent » (pas de micro) ou
+  /** Ouvre le micro pour une phrase, et répond quand le son arrive vraiment ; rend « micro » (refusé), « absent » (pas de micro) ou
    *  « formule » (la conversation n'est pas comprise). */
   listen(): Promise<TalkEarHandle<Audio> | "micro" | "absent" | "formule">;
   /** Texte entendu ; « rien » : un bruit, pas une phrase. */
-  understand(audio: Audio): Promise<{ text: string } | "rien" | "limite" | "echec">;
+  understand(audio: Audio): Promise<Written>;
   /** Dit les phrases à mesure qu'elles arrivent, s'arrête quand `signal` le demande ; rend pourquoi
    *  elle n'a pas pu. */
   speak(lines: AsyncIterable<TalkLine>, signal: AbortSignal): Promise<TalkMute | null>;
@@ -275,11 +276,13 @@ export function createTalk<Audio>({
     halt();
     const mine = turn;
     const over = () => closed || mine !== turn;
-    set("ecoute");
+    // « Je vous écoute » seulement quand le micro capte : dit trop tôt, ses premiers mots se perdent.
+    if (view.state === "pause") set("ecrit");
     const opened = await device.listen();
     if (typeof opened === "string") return over() ? undefined : stop(opened);
     if (over()) return opened.drop();
     ear = opened;
+    set("ecoute");
     const got = await opened.recording;
     if (over()) return;
     ear = null;

@@ -106,4 +106,9 @@ export const DICTATION_VOCABULARY: readonly string[] = [
   "faîtage",
   "chéneau",
   "écran sous-toiture",
+  "treillis soudé",
+  "IPN",
+  "linteau",
+  "Point P",
+  "Cedeo",
 ];
