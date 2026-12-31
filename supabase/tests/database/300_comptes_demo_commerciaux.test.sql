@@ -63,21 +63,30 @@ select is((select status from public.secretary_sms where id = 'c3104000-0000-400
 delete from app.demo_vente_lignes;
 delete from app.demo_vente_comptes;
 select is(app.reset_sales_demo(), 0, 'sans copie : rien ne se passe');
+-- Un membre d'équipe fictif, et un particulier sans lien avec la démonstration.
+insert into auth.users (id, email, is_anonymous, email_confirmed_at, raw_app_meta_data, raw_user_meta_data) values
+  ('c3100000-0000-4000-8000-000000000004', 'equipe310@example.test', false, now(), '{"role":"artisan","demo_vente":true}', '{}'),
+  ('c3100000-0000-4000-8000-000000000005', 'ancien310@example.test', false, now(), '{"role":"particulier"}', '{}');
+insert into public.artisan_members (artisan_id, user_id, role) values
+  ('c3101000-0000-4000-8000-000000000001', 'c3100000-0000-4000-8000-000000000004', 'ouvrier');
 insert into app.demo_vente_comptes (user_id, artisan_id, email, jour_reference) values
   ('c3100000-0000-4000-8000-000000000001', 'c3101000-0000-4000-8000-000000000001', 'demo310@example.test', '2026-12-30');
 insert into app.demo_vente_lignes (table_nom, ligne)
 select 'auth.users', to_jsonb(u) from auth.users u where u.id = 'c3100000-0000-4000-8000-000000000001'
 union all select 'public.artisans', to_jsonb(a) from public.artisans a where a.id = 'c3101000-0000-4000-8000-000000000001'
+union all select 'public.artisan_members', to_jsonb(m) from public.artisan_members m where m.user_id = 'c3100000-0000-4000-8000-000000000004'
 union all select 'public.clients', to_jsonb(c) - 'notes' from public.clients c where c.id = 'c3102000-0000-4000-8000-000000000001';
 update public.artisans set nom_commercial = 'Changé en rendez-vous' where id = 'c3101000-0000-4000-8000-000000000001';
 update auth.users set email = 'autre310@example.test' where id = 'c3100000-0000-4000-8000-000000000001';
 insert into public.clients (artisan_id, kind, first_name, last_name) values
   ('c3101000-0000-4000-8000-000000000001', 'particulier', 'Ajouté', 'En rendez-vous');
-select is(app.reset_sales_demo('2027-01-04'), 3, 'trois lignes reposées');
+select is(app.reset_sales_demo('2027-01-04'), 4, 'quatre lignes reposées');
 select is((select nom_commercial from public.artisans where id = 'c3101000-0000-4000-8000-000000000001'), null, 'fiche d''origine');
 select is((select count(*)::int from public.clients where artisan_id = 'c3101000-0000-4000-8000-000000000001'), 1, 'client ajouté effacé');
 select is((select email::text from auth.users where id = 'c3100000-0000-4000-8000-000000000001'), 'demo310@example.test', 'adresse remise');
 select is((select count(*)::int from public.clients where artisan_id = 'c3101000-0000-4000-8000-000000000002'), 1, 'artisan réel intact');
+select is((select raw_app_meta_data ->> 'role' from auth.users where id = 'c3100000-0000-4000-8000-000000000004'), 'artisan', 'membre fictif : toujours artisan');
+select is((select raw_app_meta_data ->> 'role' from auth.users where id = 'c3100000-0000-4000-8000-000000000005'), 'particulier', 'les autres comptes gardent leur rôle');
 select is(current_setting('session_replication_role'), 'origin', 'déclencheurs rétablis');
 
 update app.demo_vente_comptes set user_id = 'c3100000-0000-4000-8000-000000000002', artisan_id = 'c3101000-0000-4000-8000-000000000002';
