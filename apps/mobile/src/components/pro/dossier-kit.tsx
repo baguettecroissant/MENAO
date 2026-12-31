@@ -43,12 +43,22 @@ const TONES: Record<DossierTone, FicheTone> = {
  */
 export function PageHead({ title, lead }: { title: string; lead?: string | null }) {
   const onDoor = useOnDoor();
+  const desk = useDesk();
+  // Sur la table du visiteur (demande de travaux), le titre s'écrit en blanc à même le bois.
+  const onWood = desk?.look === "wood" && desk.on === "page";
+  const big = (onDoor || onWood) && styles.deskTitle;
   return (
     <View style={styles.head}>
-      <Text role="heading" aria-level={1} style={[styles.headTitle, onDoor && styles.deskTitle]}>
+      <Text role="heading" aria-level={1} style={[styles.headTitle, big, onWood && styles.onWood]}>
         {title.replace(/ (\S{1,9})$/, "\u00a0$1")}
       </Text>
-      {lead ? <Text style={[styles.headLead, onDoor && styles.deskLead]}>{lead}</Text> : null}
+      {lead ? (
+        <Text
+          style={[styles.headLead, (onDoor || onWood) && styles.deskLead, onWood && styles.onWood]}
+        >
+          {lead}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -299,6 +309,7 @@ const styles = StyleSheet.create({
   },
   deskTitle: { fontSize: 32, lineHeight: 34, letterSpacing: -1.3 },
   deskLead: { fontSize: 16, lineHeight: 24 },
+  onWood: { color: "#ffffff" },
   headLead: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: colors.label },
   group: {
     overflow: "hidden",
