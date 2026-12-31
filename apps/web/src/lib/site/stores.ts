@@ -7,6 +7,11 @@ import { env } from "@/env";
  */
 export const APP_STORE_URL =
   env.NEXT_PUBLIC_APP_STORE_URL ?? "https://apps.apple.com/fr/app/id6853450223";
+/**
+ * Apple n'a pas encore accepté l'application (envoyée le 29/12/2026) : son badge mènerait à une page
+ * introuvable (F-500). À passer à `true` dès qu'elle est en ligne.
+ */
+export const APP_STORE_OPEN: boolean = false;
 export const PLAY_STORE_URL =
   env.NEXT_PUBLIC_PLAY_STORE_URL ?? "https://play.google.com/store/apps/details?id=fr.menao.app";
 

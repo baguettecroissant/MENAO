@@ -298,17 +298,15 @@ test("badges App Store et Google Play : pied de page, accueil et page Pro (ADR 0
   await page.goto("/");
   // Section de l'application, après les métiers (ADR 0525).
   const app = page.getByRole("region", { name: "Suivez tous vos chantiers, depuis votre poche." });
-  await expect(app.getByRole("link", { name: "Télécharger dans l'App Store" })).toHaveAttribute(
-    "href",
-    /^https:\/\/apps\.apple\.com\//,
-  );
   await expect(app.getByRole("link", { name: "Disponible sur Google Play" })).toHaveAttribute(
     "href",
     /^https:\/\/play\.google\.com\//,
   );
   await expect(
-    page.getByRole("contentinfo").getByRole("link", { name: "Télécharger dans l'App Store" }),
+    page.getByRole("contentinfo").getByRole("link", { name: "Disponible sur Google Play" }),
   ).toBeVisible();
+  // Pas de lien vers l'App Store tant qu'Apple n'a pas publié l'application (F-500).
+  await expect(page.getByRole("link", { name: "Télécharger dans l'App Store" })).toHaveCount(0);
   await page.goto("/pro");
   await expect(
     page.getByRole("main").getByRole("link", { name: "Disponible sur Google Play" }).first(),

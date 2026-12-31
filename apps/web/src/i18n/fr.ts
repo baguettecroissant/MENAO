@@ -14879,16 +14879,85 @@ export const fr = {
           { value: "2 mois", label: "d'essai offerts" },
         ],
       },
+      // Manon a sa section (F-500) : cinq demandes, ses réponses et ses cartes comme dans l'espace.
+      // Clients et montants d'exemple.
+      manon: {
+        title: "Vous lui demandez, elle le fait.",
+        text: "Manon connaît vos chantiers, vos clients et vos comptes. Demandez-lui ce que vous voulez : rien ne part chez un client sans votre accord.",
+        pick: "Essayez, touchez une demande",
+        name: "Manon",
+        role: "Votre assistante",
+        thinking: "Je regarde…",
+        write: "Écrivez à Manon",
+        voice: "À voix haute, dès Premium",
+        speaking: "Je vous réponds",
+        speakingHint: "Touchez pour me couper",
+        more: "Tout ce que fait Manon",
+        demos: [
+          {
+            ask: "Fais-moi le devis de la salle de bain",
+            answer:
+              "Le brouillon est prêt, avec vos prix. Relisez-le, puis envoyez-le quand il vous convient.",
+            card: {
+              kind: "devis",
+              title: "Devis · Mme\u00a0Roussel",
+              rows: [
+                { label: "Dépose de la baignoire", value: "380\u00a0€" },
+                { label: "Receveur et paroi", value: "910\u00a0€" },
+                { label: "Faïence murale, 18\u00a0m²", value: "1\u00a0350\u00a0€" },
+                { label: "Pose, 12\u00a0h", value: "660\u00a0€" },
+              ],
+              totalLabel: "Total TTC, TVA 10\u00a0%",
+              total: "3\u00a0630\u00a0€",
+              button: "Relire le devis",
+            },
+          },
+          {
+            ask: "Raconte-moi ma journée",
+            spoken: true,
+            answer:
+              "Deux rendez-vous. À 9 h, Mme\u00a0Bernard à Antibes, une fuite sous l'évier. À 14 h 30, la visite de M.\u00a0Costa à Nice. Il fera sec toute la journée.",
+          },
+          {
+            ask: "Qui me doit de l'argent ?",
+            answer:
+              "Deux clients, 2 940 € en tout. Commencez par M.\u00a0Costa : son solde attend depuis douze jours.",
+            card: {
+              kind: "liste",
+              title: "À encaisser",
+              rows: [
+                { label: "M.\u00a0Costa · Solde", value: "1\u00a0860\u00a0€" },
+                { label: "Mme\u00a0Bernard · Acompte", value: "1\u00a0080\u00a0€" },
+              ],
+              button: "Voir mes paiements",
+            },
+          },
+          {
+            ask: "Relance M.\u00a0Costa gentiment",
+            answer:
+              "La relance est prête, avec le lien pour payer. Elle part quand vous la confirmez.",
+            card: {
+              kind: "message",
+              title: "Message à M.\u00a0Costa",
+              text: "Bonjour Monsieur Costa, les travaux sont terminés et il reste le solde de 1\u00a0860\u00a0€ à régler. Vous pouvez payer en ligne avec ce lien. Merci à vous.",
+              button: "Envoyer",
+              skip: "Ne pas le faire",
+            },
+          },
+          {
+            ask: "Où je mets mon logo ?",
+            answer:
+              "Dans Mon entreprise, « Logo de l'entreprise ». Il s'affiche ensuite sur vos devis et vos factures.",
+            card: { kind: "lien", button: "Mettre mon logo" },
+          },
+        ],
+      },
       agents: {
         title: "Pendant que vous êtes sur le chantier, MENAO travaille pour vous.",
         items: [
           {
             title: "Manon répond au téléphone",
             text: "Votre assistante prend les appels quand vous êtes sur le chantier, note la demande et fixe le rendez-vous dans votre agenda.",
-          },
-          {
-            title: "Vous lui demandez, elle le fait",
-            text: "Bloquer un après-midi, noter une dépense, préparer un message : dites-le à Manon, elle s'en occupe.",
           },
           {
             title: "Le devis se prépare tout seul",
@@ -15027,7 +15096,7 @@ export const fr = {
               },
               {
                 title: "Vous retrouvez tout",
-                text: "Messages et rendez-vous arrivent dans « Secrétaire » et dans votre agenda, à traiter quand vous le voulez.",
+                text: "Messages et rendez-vous arrivent dans « Appels » et dans votre agenda, à traiter quand vous le voulez.",
               },
             ],
             gains: [
@@ -15197,6 +15266,23 @@ export const fr = {
           { title: "Facture de solde", ref: "FA-2026-032" },
         ],
         review: "« Travail propre, délais tenus. »",
+        balance: {
+          label: "Mon solde",
+          amount: "2 191,20 €",
+          note: "Sur votre banque jeudi",
+        },
+        notes: [
+          { text: "Portail : sonner chez Mme Roussel", place: "Antibes" },
+          { text: "Cloison\u00a0: 2,48\u00a0m sous plafond", place: "Salle de bain" },
+        ],
+        sheet: {
+          title: "Note technique",
+          steps: [
+            "Couper l'eau, protéger le sol",
+            "Déposer la baignoire",
+            "Vérifier la pente du receveur",
+          ],
+        },
         // Manon dans MENAO, sur sa page (F-432, ADR 0600).
         inside: {
           title: "Dans MENAO, vous lui demandez, elle le fait.",
@@ -15352,6 +15438,19 @@ export const fr = {
           {
             title: "Avis vérifiés",
             text: "Seuls vos clients peuvent vous noter, après la réception : votre score MENAO reflète votre vrai travail.",
+          },
+          // F-500 : les nouveautés de l'espace artisan.
+          {
+            title: "Mon solde",
+            text: "Ce que vos clients ont payé et le jour où l'argent arrive sur votre banque.",
+          },
+          {
+            title: "Mes notes",
+            text: "Une cote, un code d'entrée, une photo : votre carnet privé, rangé par chantier.",
+          },
+          {
+            title: "Note technique",
+            text: "Avec le devis, votre marche à suivre : les étapes, le matériel, les points à vérifier. Votre client ne la voit pas.",
           },
         ],
       },

@@ -5,6 +5,7 @@ import { Film } from "./film";
 import { FinalScene } from "./final-scene";
 import { Headline } from "./headline";
 import "./landing.css";
+import { ManonSection } from "./manon/manon-section";
 import { Pains, Proofs } from "./pains";
 import { PLANS_WALL } from "./plans/wall";
 import { PricingPlans } from "./pricing-plans";
@@ -62,6 +63,7 @@ export async function ProLanding() {
           </section>
 
           <Tools />
+          <ManonSection id="pro-manon" />
           <Assistants id="pro-agents" />
           <Commission />
           <Steps />

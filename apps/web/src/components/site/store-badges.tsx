@@ -1,12 +1,14 @@
 import { fr } from "@/i18n/fr";
-import { APP_STORE_URL, PLAY_STORE_URL, STORE_BADGES } from "@/lib/site/stores";
+import { APP_STORE_OPEN, APP_STORE_URL, PLAY_STORE_URL, STORE_BADGES } from "@/lib/site/stores";
 
 const t = fr.appDownload;
 
 /** Badges App Store et Google Play (ADR 0150) : liens vers les fiches de l'application. */
 export function StoreBadges({ className = "" }: { className?: string }) {
   const badges = [
-    { href: APP_STORE_URL, alt: t.appStore, image: STORE_BADGES.appStore, size: "h-10" },
+    ...(APP_STORE_OPEN
+      ? [{ href: APP_STORE_URL, alt: t.appStore, image: STORE_BADGES.appStore, size: "h-10" }]
+      : []),
     {
       href: PLAY_STORE_URL,
       alt: t.playStore,
