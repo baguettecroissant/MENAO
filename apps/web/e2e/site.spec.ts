@@ -99,11 +99,11 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
     page.getByRole("button", { name: "Lire la vidéo de présentation de MENAO" }),
   ).toBeVisible();
   for (const file of [
-    "/videos/menao-film-accueil-2.webp",
-    "/videos/menao-film-accueil-2-960.webp",
-    "/videos/menao-film-accueil-2-fin.webp",
-    "/videos/menao-film-accueil-2-fin-960.webp",
-    "/videos/menao-film-accueil-2.vtt",
+    "/videos/menao-film-accueil-3.webp",
+    "/videos/menao-film-accueil-3-960.webp",
+    "/videos/menao-film-accueil-3-fin.webp",
+    "/videos/menao-film-accueil-3-fin-960.webp",
+    "/videos/menao-film-accueil-3.vtt",
   ]) {
     expect((await page.request.get(file)).status(), file).toBe(200);
   }

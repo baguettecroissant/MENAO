@@ -2,7 +2,7 @@
 
 - Date : 2026-12-31
 - Statut : acceptée ; complète les ADR 0660 et 0525
-- Fonctionnalité : F-501
+- Fonctionnalités : F-501, F-502
 
 ## Contexte
 
@@ -17,6 +17,9 @@ film de `/pro` montrait deux écrans dépassés : la demande reçue et l'argent.
   de la bande des métiers sont recalées dans `live-screen.ts`.
 - **Le film** garde ses plans, sa voix, sa musique et ses sous-titres ; seules les deux scènes d'écran sont
   tournées de nouveau. Le fichier prend un nouveau nom (`menao-film-pro-4`) : les anciens restent en cache.
+
+- **Le film de l'accueil** (« La goutte ») suit la même règle (F-502) : demande, choix des artisans, devis,
+  suivi, réception et solde sont repris de l'application actuelle ; nouveau fichier `menao-film-accueil-3`.
 
 ## Conséquences
 
