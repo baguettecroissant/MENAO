@@ -24,9 +24,7 @@ function Call() {
   return (
     <>
       <span className="flex items-center gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-white">
-          M
-        </span>
+        <RealObject name="manon" className="size-11 shrink-0" />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-bold">{t.callTitle}</span>
           <span className="text-sm text-muted-foreground">{t.callMeta}</span>
@@ -112,30 +110,7 @@ function Reminders() {
   );
 }
 
-/** Manon dans MENAO (F-432) : ce qu'on lui a demandé, et ce qui est fait. */
-function Chat() {
-  return (
-    <>
-      <span className="flex items-center gap-3">
-        <RealObject name="manon" className="size-11 shrink-0" />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="font-bold">{t.chat.name}</span>
-          <span className="text-sm text-muted-foreground">{t.chat.role}</span>
-        </span>
-      </span>
-      {t.chat.turns.map((turn) => (
-        <span key={turn.ask} className="flex flex-col gap-2">
-          <span className="self-end rounded-2xl rounded-br-md bg-foreground px-3.5 py-2 text-[0.9375rem] text-surface">
-            {turn.ask}
-          </span>
-          <Done>{turn.done}</Done>
-        </span>
-      ))}
-    </>
-  );
-}
-
-const CARDS = [Call, Chat, Draft, Receipt, Reminders];
+const CARDS = [Call, Draft, Receipt, Reminders];
 
 /**
  * Les assistants (F-348). Grand écran : la liste à gauche, et la carte de l'assistant choisi

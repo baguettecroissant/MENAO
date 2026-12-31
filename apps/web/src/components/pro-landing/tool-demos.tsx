@@ -149,10 +149,10 @@ export function QuoteDemo() {
 /** La demande dans l'appli : le vrai écran, et ce qui est déjà vérifié avant d'accepter. */
 export function RequestDemo() {
   const places = [
-    "top-[9%] left-0 sm:left-[3%]",
-    "top-[27%] right-0 sm:right-[1%]",
-    "top-[47%] left-0 sm:left-[1%]",
-    "top-[66%] right-0 sm:right-[4%]",
+    "top-[4%] -left-2 sm:-left-[7%]",
+    "top-[21%] -right-2 sm:-right-[8%]",
+    "top-[43%] -left-2 sm:-left-[7%]",
+    "top-[68%] -right-2 sm:-right-[7%]",
   ];
   return (
     <InView
@@ -377,6 +377,72 @@ function ReviewDemo() {
   );
 }
 
+/** « Mon solde » (F-498) : le montant, puis le jour où il arrive. */
+function BalanceDemo() {
+  return (
+    <Stage className="bg-background">
+      <span className="flex w-full max-w-[17rem] flex-col gap-3 rounded-[1.25rem] bg-primary-strong p-5 text-white shadow-[0_18px_40px_-16px_rgb(20_40_140/0.6)]">
+        <span className="text-sm">{v.balance.label}</span>
+        <span style={at(300)}>
+          <Rolling
+            value={v.balance.amount}
+            className="font-display text-[2rem] leading-none font-bold tracking-[-0.04em] [--roll:#fff]"
+          />
+        </span>
+        <span
+          className="pl-in flex items-center gap-2 border-t border-white/25 pt-3 text-sm font-medium"
+          style={at(1300)}
+        >
+          <Landmark className="size-4 shrink-0" />
+          {v.balance.note}
+        </span>
+      </span>
+    </Stage>
+  );
+}
+
+/** « Mes notes » (F-481) : deux feuilles du carnet. */
+function NotesDemo() {
+  const poses = ["-rotate-3 -translate-x-3", "rotate-2 translate-x-4"];
+  return (
+    <Stage className="flex-col bg-[#d5e0ff]">
+      {v.notes.map((note, i) => (
+        <span
+          key={note.text}
+          className="pl-in w-full max-w-[14.5rem] first:-mb-2"
+          style={at(200 + i * 420)}
+        >
+          <span
+            className={`flex flex-col gap-1.5 rounded-xl bg-[#fffdf6] px-4 py-3 text-left shadow-[0_14px_30px_-14px_rgb(17_23_40/0.35)] ${poses[i] ?? ""}`}
+          >
+            <span className="text-[0.9375rem] leading-snug font-semibold">{note.text}</span>
+            <span className="text-xs text-muted-foreground">{note.place}</span>
+          </span>
+        </span>
+      ))}
+    </Stage>
+  );
+}
+
+/** Note technique (F-470) : les étapes de l'artisan, l'une après l'autre. */
+function SheetDemo() {
+  return (
+    <Stage className="items-end bg-background">
+      <span className="flex h-[88%] w-full max-w-[16rem] flex-col gap-3 rounded-t-2xl bg-surface px-5 pt-5 shadow-[0_10px_40px_-10px_rgb(17_23_40/0.2)]">
+        <span className="font-bold">{v.sheet.title}</span>
+        {v.sheet.steps.map((step, i) => (
+          <span key={step} className="pl-in flex items-start gap-2.5" style={at(250 + i * 380)}>
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary-strong">
+              {i + 1}
+            </span>
+            <span className="text-sm leading-snug font-medium">{step}</span>
+          </span>
+        ))}
+      </span>
+    </Stage>
+  );
+}
+
 /** Une démonstration par carte, dans l'ordre des textes (`features.items`). */
 export const TOOL_DEMOS = [
   SignatureDemo,
@@ -385,4 +451,7 @@ export const TOOL_DEMOS = [
   ReportDemo,
   InvoiceDemo,
   ReviewDemo,
+  BalanceDemo,
+  NotesDemo,
+  SheetDemo,
 ];
