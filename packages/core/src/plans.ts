@@ -148,6 +148,10 @@ export function planComparison(
 const sameCell = (a: PlanFeatureCell, b: PlanFeatureCell) =>
   a.kind === b.kind && (a.kind !== "texte" || (b.kind === "texte" && a.text === b.text));
 
+/** « En option · 5 plans par mois » : possible avec la formule, mais pas compris dedans (F-492). */
+const isOption = (cell: PlanFeatureCell) =>
+  cell.kind === "texte" && cell.text.toLowerCase().startsWith("en option");
+
 /** Vrai si la ligne n'a pas la même valeur dans toutes les formules (ADR 0368). */
 export function planFeatureDiffers(cells: readonly PlanFeatureCell[]): boolean {
   return cells.some((cell) => !sameCell(cell, cells[0] ?? cell));
@@ -183,7 +187,7 @@ export function splitPlanComparison(comparison: PlanComparison): PlanComparisonS
 
 /**
  * Nombre de lignes où la formule `to` apporte autre chose que la formule `from` (« Premium :
- * tout Base, plus N fonctions », ADR 0368). Indices dans l'ordre des formules du comparatif.
+ * tout Base, plus N fonctions », ADR 0368), options non comptées. Indices dans l'ordre des formules.
  */
 export function planAddedFeatures(comparison: PlanComparison, from: number, to: number): number {
   let count = 0;
@@ -191,10 +195,25 @@ export function planAddedFeatures(comparison: PlanComparison, from: number, to: 
     for (const item of group.items) {
       const a = item.cells[from];
       const b = item.cells[to];
-      if (a && b && b.kind !== "absent" && !sameCell(a, b)) count += 1;
+      if (a && b && b.kind !== "absent" && !isOption(b) && !sameCell(a, b)) count += 1;
     }
   }
   return count;
+}
+
+/**
+ * Option « plans de l'architecte » d'une entreprise (F-492, ADR 0653) : plans lus par mois avec
+ * l'option, lus dans la formule, et sa date d'activation. Null : la formule ne la propose pas.
+ */
+export function planOptionOf(
+  limites: unknown,
+  activatedAt: string | null | undefined,
+): { perMonth: number; since: string | null } | null {
+  const agents = (limites as { agents?: unknown } | null | undefined)?.agents;
+  const perMonth = (agents as { plans_option_mois?: unknown } | null | undefined)
+    ?.plans_option_mois;
+  if (typeof perMonth !== "number" || !Number.isInteger(perMonth) || perMonth <= 0) return null;
+  return { perMonth, since: activatedAt ?? null };
 }
 
 /** Point d'une carte de formule (F-233) : début en gras, suite, ou fonction absente de la formule. */

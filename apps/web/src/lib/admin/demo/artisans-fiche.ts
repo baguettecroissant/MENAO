@@ -376,6 +376,11 @@ function demoSubscription(d: DemoDossier): Fiche["subscription"] {
         : status === "unpaid"
           ? demoAt(-32 * 24 * 60)
           : null,
+    // Option « plans de l'architecte » (ADR 0653) : proposée en Premium, activée chez certains.
+    planOption:
+      a.plan === "premium"
+        ? { perMonth: 5, since: a.n % 3 === 0 ? `${demoRealDay(-20)}T09:00:00.000Z` : null }
+        : null,
   };
 }
 

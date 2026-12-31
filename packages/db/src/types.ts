@@ -1536,6 +1536,36 @@ export type Database = {
           },
         ];
       };
+      artisan_options: {
+        Row: {
+          activated_at: string;
+          activated_by: string | null;
+          artisan_id: string;
+          option: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          activated_at?: string;
+          activated_by?: string | null;
+          artisan_id: string;
+          option: string;
+        };
+        Update: {
+          activated_at?: string;
+          activated_by?: string | null;
+          artisan_id?: string;
+          option?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "artisan_options_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       artisan_photos: {
         Row: {
           artisan_id: string;
@@ -13034,6 +13064,10 @@ export type Database = {
       admin_send_candidate_demo: { Args: { p_id: string }; Returns: undefined };
       admin_set_ad_campaign_regie: {
         Args: { p_id: string; p_regie_id: string };
+        Returns: undefined;
+      };
+      admin_set_artisan_option: {
+        Args: { p_active: boolean; p_artisan_id: string; p_option: string };
         Returns: undefined;
       };
       admin_set_commercial_contract: {

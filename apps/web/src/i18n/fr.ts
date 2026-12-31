@@ -12360,7 +12360,7 @@ export const fr = {
         n > 1 ? `${n} demandes signalées ne comptent pas.` : "1 demande signalée ne compte pas.",
       cta: "Voir les formules",
     },
-    // Appels d'offres et DPGF (F-136, ADR 0287) : formule Ultimate.
+    // Appels d'offres et DPGF (F-136, ADR 0287) : Ultimate, ou Premium avec l'option (F-492).
     tenders: {
       tabsLabel: "Sections des demandes",
       tabRequests: "Demandes",
@@ -12435,13 +12435,15 @@ export const fr = {
         chat: "Dans l'exemple, touchez une question. Sur vos plans, vous écrivez la vôtre.",
       },
       locked: {
-        title: "Inclus dans la formule Ultimate",
+        title: "Inclus dans Ultimate, en option avec Premium",
         body: "Déposez le DPGF de l'architecte : MENAO le lit, propose vos prix habituels pour chaque poste, et le remplit au format de l'architecte, avec un PDF prêt à joindre à votre offre.",
         points: [
           "Les pièces, les surfaces et les symboles électriques relevés sur vos plans, en PDF ou DWG",
           "Un DPGF chiffré avec vos prix, chaque quantité expliquée",
           "Un chat qui calcule, chiffre et corrige votre offre à la demande",
         ],
+        option:
+          "Vous êtes en Premium ? L'équipe MENAO ajoute l'option à votre formule : écrivez-lui.",
         example: "Voir un exemple",
         imageAlt: "Un plan d'appartement lu par MENAO, avec la surface de chaque pièce",
         cta: "Voir les formules",
@@ -12598,7 +12600,7 @@ export const fr = {
           // Lectures de plans du mois (F-233, ADR 0431).
           quota:
             "Vous avez utilisé les lectures de plans comprises ce mois-ci. Elles reviennent le 1er du mois ; d'ici là, vous pouvez toujours importer un DPGF Excel ou PDF.",
-          forbidden: "Les appels d'offres sont inclus dans la formule Ultimate.",
+          forbidden: "Les appels d'offres sont inclus dans Ultimate, et en option avec Premium.",
           error: "Les plans n'ont pas pu être lus. Réessayez.",
           busy: "Une lecture de ce dossier vient de se terminer ailleurs. Voici le relevé à jour.",
           not_read: "Ces plans n'ont pas encore été lus. Relancez la lecture.",
@@ -13564,7 +13566,7 @@ export const fr = {
             timeout:
               "La réponse a pris trop de temps. Posez une question plus précise ou réessayez.",
             unavailable: "Le chat est momentanément indisponible. Réessayez plus tard.",
-            forbidden: "Le chat est inclus dans la formule Ultimate.",
+            forbidden: "Le chat est inclus dans Ultimate, et en option avec Premium.",
             error: "MENAO n'a pas pu répondre. Réessayez.",
           } as Record<string, string | ((limit: number) => string)>,
         },
@@ -13728,7 +13730,7 @@ export const fr = {
         file: "Choisissez le DPGF de l'architecte, en Excel (.xlsx) ou en PDF.",
         tooLarge: "Le fichier dépasse 15 Mo.",
         upload: "Le fichier n'a pas pu être envoyé. Réessayez.",
-        forbidden: "Les appels d'offres sont inclus dans la formule Ultimate.",
+        forbidden: "Les appels d'offres sont inclus dans Ultimate, et en option avec Premium.",
         generic: "Une erreur est survenue. Réessayez.",
       } as Record<string, string>,
       exportFailed: "Le document n'a pas pu être préparé. Réessayez dans un instant.",
@@ -13747,7 +13749,7 @@ export const fr = {
         unavailable:
           "La lecture du PDF est momentanément indisponible. Réessayez dans quelques minutes.",
         rate_limited: "Trop de lectures en peu de temps. Réessayez dans une heure.",
-        forbidden: "Les appels d'offres sont inclus dans la formule Ultimate.",
+        forbidden: "Les appels d'offres sont inclus dans Ultimate, et en option avec Premium.",
         error: "Le DPGF n'a pas pu être lu. Réessayez.",
       } as Record<string, string>,
       warnings: {
@@ -21688,6 +21690,7 @@ export const fr = {
         "artisan.radie": "Artisan radié",
         "artisan.controle_tire": "Contrôle aléatoire : dossier tiré au sort",
         "artisan.controle_conforme": "Contrôle aléatoire : conforme",
+        "artisan.option": "Option de formule activée ou coupée",
         "artisan.controle_non_conforme": "Contrôle aléatoire : non conforme",
         "avis.masque": "Avis masqué",
         "avis.republie": "Avis republié",
@@ -22625,6 +22628,17 @@ export const fr = {
       stopsOn: "S'arrête le",
       formula: "Formule",
       state: "État",
+      // Option « plans de l'architecte » de Premium (F-492, ADR 0653), réglée par la direction.
+      planOption: {
+        label: "Plans de l'architecte",
+        on: (n: number, date: string) => `En option, ${n} plans par mois, depuis le ${date}`,
+        off: (n: number) => `En option : ${n} plans par mois. Pas activée.`,
+        enable: "Activer l'option",
+        disable: "Couper l'option",
+        enabled:
+          "Option activée : l'artisan a accès aux appels d'offres et à la lecture des plans.",
+        disabled: "Option coupée. Ses dossiers restent enregistrés.",
+      },
       accessTags: {
         visible: "Dans les recherches",
         withdrawn: "Retiré",

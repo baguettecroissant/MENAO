@@ -4,6 +4,7 @@ import {
   expiryWatchLimit,
   parisToday,
   partnerLinks,
+  planOptionOf,
   artisanPageUrl,
   spotCheckPeriod,
   spotCheckTarget,
@@ -203,7 +204,7 @@ async function loadArtisan(space: AdminSpace, { id = "" }: AdminInput) {
     supabase
       .from("subscriptions")
       .select(
-        "plan_code, status, trial_end, current_period_end, cancel_at_period_end, past_due_since, plans(nom)",
+        "plan_code, status, trial_end, current_period_end, cancel_at_period_end, past_due_since, plans(nom, limites)",
       )
       .eq("artisan_id", id)
       .maybeSingle(),
@@ -240,6 +241,7 @@ async function loadArtisan(space: AdminSpace, { id = "" }: AdminInput) {
     leads,
     { data: ownLeadTarget },
     { data: preparedData },
+    { data: planOption },
     account,
   ] = await Promise.all([
     documentLogoUrl(supabase, artisan.logo_path),
@@ -263,6 +265,13 @@ async function loadArtisan(space: AdminSpace, { id = "" }: AdminInput) {
       .maybeSingle(),
     // Inscription préparée par un conseiller (ADR 0395).
     supabase.rpc("admin_artisan_prepared_signup", { p_artisan: artisan.id }),
+    // Option « plans de l'architecte » de Premium (ADR 0653).
+    supabase
+      .from("artisan_options")
+      .select("activated_at")
+      .eq("artisan_id", artisan.id)
+      .eq("option", "plans")
+      .maybeSingle(),
     // Compte de connexion (bloqué ou non), pour qui peut le bloquer.
     teamAllows(space, ["comptes"], 2)
       ? supabase
@@ -376,6 +385,7 @@ async function loadArtisan(space: AdminSpace, { id = "" }: AdminInput) {
           currentPeriodEnd: subscription.data.current_period_end,
           cancelAtPeriodEnd: subscription.data.cancel_at_period_end,
           pastDueSince: subscription.data.past_due_since,
+          planOption: planOptionOf(subscription.data.plans?.limites, planOption?.activated_at),
         }
       : null,
     charter: charter.data,

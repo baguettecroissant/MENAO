@@ -463,6 +463,7 @@ export function TendersScreen() {
                     </li>
                   ))}
                 </ul>
+                <p className="text-[0.9375rem] text-muted-foreground">{t.locked.option}</p>
                 <div className="flex flex-wrap gap-2.5">
                   <ButtonLink href={EXAMPLE_TENDER} block={false}>
                     {t.locked.example}

@@ -8,7 +8,7 @@ import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
 import { invokeRgeCheck } from "@/lib/rge";
-import { requireAct } from "./guard";
+import { requireAct, requireDirection } from "./guard";
 
 const t = fr.admin.detail;
 
@@ -229,4 +229,21 @@ export async function reactivateArtisan(_prev: FormState, formData: FormData): P
   if (error) return { error: error.code === "22023" ? error.message : fr.errors.generic };
   refresh(id.data);
   return { success: fr.admin.suspension.reactivated };
+}
+
+/** Option « plans de l'architecte » de Premium (F-492, ADR 0653) : direction seule, journalisée par la base. */
+export async function setPlanOption(_prev: FormState, formData: FormData): Promise<FormState> {
+  const id = z.uuid().safeParse(text(formData, "artisanId"));
+  const active = z.enum(["oui", "non"]).safeParse(text(formData, "active"));
+  if (!id.success || !active.success) return { error: fr.errors.generic };
+  const { supabase } = await requireDirection();
+  const on = active.data === "oui";
+  const { error } = await supabase.rpc("admin_set_artisan_option", {
+    p_artisan_id: id.data,
+    p_option: "plans",
+    p_active: on,
+  });
+  if (error) return { error: error.code === "22023" ? error.message : fr.errors.generic };
+  refresh(id.data);
+  return { success: on ? t.planOption.enabled : t.planOption.disabled };
 }

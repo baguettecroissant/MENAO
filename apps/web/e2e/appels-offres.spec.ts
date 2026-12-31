@@ -124,7 +124,7 @@ test("appels d'offres : formule Ultimate, DPGF lu, chiffré, rendu en Excel et e
     .click();
   await expect(page).toHaveURL(/\/pro\/demandes\/appels-offres$/);
   await expect(
-    page.getByRole("heading", { name: "Inclus dans la formule Ultimate" }),
+    page.getByRole("heading", { name: "Inclus dans Ultimate, en option avec Premium" }),
   ).toBeVisible();
   await expect(page.getByLabel("DPGF de l'architecte", { exact: true })).toHaveCount(0);
 
