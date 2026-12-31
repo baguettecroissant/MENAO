@@ -1,6 +1,6 @@
 /**
  * Parler avec l'assistante (F-485, ADR 0646) : elle écoute, comprend toute seule que la phrase est
- * finie, répond avec la voix de l'appareil, puis réécoute. Règles pures, les mêmes sur le site et dans
+ * finie, répond à voix haute, puis réécoute. Règles pures, les mêmes sur le site et dans
  * l'application : chaque plateforme fournit son micro et sa voix.
  */
 import { SILENCE_RMS } from "./audio";
@@ -131,7 +131,7 @@ const sentences = (text: string): string[] => text.split(/(?<=[.!?…])\s+/).fil
 export const SPOKEN_MAX = 340;
 
 /**
- * Phrases à dire l'une après l'autre (certains navigateurs coupent une longue lecture). Réponse
+ * Phrases à dire l'une après l'autre. Réponse
  * longue : le début, puis `rest`, qui renvoie à l'écran.
  */
 export function spokenAnswer(text: string, rest: string): string[] {
@@ -144,40 +144,6 @@ export function spokenAnswer(text: string, rest: string): string[] {
     length += sentence.length;
   }
   return said;
-}
-
-// ---------------------------------------------------------------------------
-// La voix de l'appareil
-// ---------------------------------------------------------------------------
-
-export type DeviceVoice = { name: string; lang: string; local?: boolean; better?: boolean };
-
-/** Voix françaises des appareils, par genre : l'appareil ne le dit pas. */
-const NAMES = {
-  f: /audrey|aur[ée]lie|marie|am[ée]lie|virginie|denise|eloise|éloïse|vivienne|hortense|julie|c[ée]line|l[ée]a|brigitte|jacqueline|yvette|coralie|flo\b|sandy|shelley|google français|fr-fr-x-(?:fra|frc|vlf)/i,
-  m: /thomas|nicolas|henri|paul|claude|jerome|jérôme|alain|maurice|yves|jacques|eddy|reed|rocko|daniel|fr-fr-x-(?:frb|frd)/i,
-} as const;
-/** Voix de fantaisie d'Apple : drôles, jamais celles d'une assistante. */
-const TOYS = /grandma|grandpa|eddy|flo\b|reed|rocko|sandy|shelley/i;
-const GOOD = /premium|enhanced|am[ée]lior[ée]e|natural|neural|siri|online|google/i;
-
-/**
- * La meilleure voix française installée : améliorée si l'artisan l'a téléchargée, du genre de son
- * assistante, de France plutôt que d'ailleurs. `null` : l'appareil choisira.
- */
-export function pickDeviceVoice<V extends DeviceVoice>(
-  voices: readonly V[],
-  genre: "f" | "m",
-): V | null {
-  const score = (v: V) =>
-    (/^fr[-_]fr/i.test(v.lang) ? 8 : 0) +
-    (v.better || GOOD.test(v.name) ? 4 : 0) +
-    (NAMES[genre].test(v.name) ? 6 : NAMES[genre === "f" ? "m" : "f"].test(v.name) ? -3 : 0) +
-    (TOYS.test(v.name) ? -12 : 0) +
-    (v.local ? 1 : 0);
-  return voices
-    .filter((v) => /^fr/i.test(v.lang))
-    .reduce<V | null>((best, v) => (best === null || score(v) > score(best) ? v : best), null);
 }
 
 // ---------------------------------------------------------------------------

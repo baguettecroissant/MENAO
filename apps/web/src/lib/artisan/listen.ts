@@ -14,7 +14,7 @@ import { ensureSession, invokeFunction } from "@/lib/project/client";
 import { createClient } from "@/lib/supabase/client";
 import { dictationSupported, recordingToWav } from "@/lib/project/dictation";
 import { wakeAgent } from "./agent-client";
-import { speak } from "./device-voice";
+import { speak, voiceIncluded } from "./assistant-voice";
 
 /** Micro refusé. */
 class MicError extends Error {}
@@ -132,31 +132,41 @@ async function understand(
   }
 }
 
+/** Au-delà, on l'écoute sans attendre la réponse : ses premiers mots comptent. */
+const RIGHT_MS = 400;
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 const refused = (error: unknown): "micro" => {
   if (error instanceof MicError) return "micro";
   throw error;
 };
 
-/** Se parler (`createTalk`) avec le micro, la transcription et la voix du navigateur. */
-export const talkDevice = (
-  genre: "f" | "m",
-  onLevel: (level: number) => void,
-): TalkDevice<Blob> => ({
+/** Se parler (`createTalk`) avec le micro et la transcription du navigateur, et la voix choisie. */
+export const talkDevice = (onLevel: (level: number) => void): TalkDevice<Blob> => ({
   async listen() {
     if (!dictationSupported()) return "absent";
     wakeAgent(createClient());
+    // Avant le micro : inutile de le demander pour une conversation que la formule ne comprend pas.
+    if ((await Promise.race([voiceIncluded(), wait(RIGHT_MS)])) === false) return "formule";
     try {
       const stream = await openMic();
       const ear = await openEar({ stream, onLevel });
       // Micro rendu à chaque phrase : l'iPhone baisse la voix tant qu'il est ouvert.
       void ear.recording.finally(() => closeMic(stream));
-      return ear;
+      const refusal = new Promise<"formule">((resolve) => {
+        void voiceIncluded().then((included) => {
+          if (included) return;
+          resolve("formule");
+          ear.drop();
+        });
+      });
+      return { ...ear, recording: Promise.race([refusal, ear.recording]) };
     } catch (error) {
       return refused(error);
     }
   },
   understand,
-  speak: (sentences, signal) => speak(sentences, genre, signal),
+  speak,
 });
 
 /** Raconter une visite (`createVisit`) : un seul micro, un enregistrement par morceau. */

@@ -165,6 +165,7 @@ export * from "./money-figures";
 export * from "./list-figures";
 export * from "./secretary-figures";
 export * from "./secretary-voice";
+export * from "./speech";
 export * from "./secretary-line";
 export * from "./secretary-forwarding";
 export * from "./secretary-calls";

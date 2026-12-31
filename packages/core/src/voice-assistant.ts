@@ -985,6 +985,41 @@ export async function verifyVoiceSession(
   return sameSecret(signature, expected) ? artisanId : null;
 }
 
+const SPEECH_ORDER = /^([a-z]{1,20})\.(\d{10,16})$/;
+
+/**
+ * Adresse de `voice-speech` pour un appel (F-494, ADR 0655) : la voix et l'heure de fin, signées. Elle
+ * passe par le navigateur lors d'un appel d'essai : elle ne contient donc aucun secret, et ne sert
+ * qu'à faire dire du texte par cette voix, jusqu'à la fin de l'appel.
+ */
+export async function signSpeechUrl(
+  secret: string,
+  supabaseUrl: string,
+  path: string,
+  voice: string,
+  expiresAt: number,
+): Promise<string> {
+  const order = `${voice}.${Math.floor(expiresAt)}`;
+  const url = new URL(path, supabaseUrl);
+  url.searchParams.set("voix", order);
+  url.searchParams.set("cle", await hmacBase64Url(secret, `voix:${order}`));
+  return url.href;
+}
+
+/** La voix d'une adresse signée et encore valable ; null sinon. */
+export async function verifySpeechUrl(
+  secret: string,
+  url: string,
+  now: Date,
+): Promise<string | null> {
+  const asked = new URL(url).searchParams;
+  const order = asked.get("voix") ?? "";
+  const match = SPEECH_ORDER.exec(order);
+  if (!secret || !match || Number(match[2]) < now.getTime()) return null;
+  const expected = await hmacBase64Url(secret, `voix:${order}`);
+  return sameSecret(asked.get("cle") ?? "", expected) ? (match[1] as string) : null;
+}
+
 const SECRETARY_DAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 
 /** « lundi de 08:00 à 12:00 et de 13:30 à 17:30 ; mardi … », d'après les horaires de l'artisan. */

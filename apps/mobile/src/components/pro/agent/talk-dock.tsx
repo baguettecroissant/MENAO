@@ -30,7 +30,7 @@ const NEVER = () => () => undefined;
 
 /**
  * Ils se parlent (F-485, ADR 0646), à la place de la saisie, comme sur le site : elle écoute, envoie
- * seule quand la phrase est finie, répond avec la voix du téléphone, puis réécoute. Son portrait se
+ * seule quand la phrase est finie, répond à voix haute, puis réécoute. Son portrait se
  * touche pour lui couper la parole, envoyer tout de suite ou reprendre.
  */
 export function TalkDock({
@@ -46,12 +46,12 @@ export function TalkDock({
   onWrite: () => void;
   onEnd: () => void;
 }) {
-  const { name, voice } = useAssistant();
+  const { name } = useAssistant();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const level = useSharedValue(0);
   const wave = useSharedValue(0);
-  const devices = useTalkDevices(voice.gender, (now) => {
+  const devices = useTalkDevices((now) => {
     level.set(withTiming(now, { duration: 90 }));
   });
   const latest = useRef({ agent, ask, stepText, devices });
@@ -104,6 +104,7 @@ export function TalkDock({
     transform: [{ scale: listens ? 1.14 + 0.72 * level.get() : 1.1 + 0.35 * wave.get() }],
   }));
   const busy = state === "reflechit" || state === "ecrit";
+  const locked = trouble === "formule";
   return (
     <Animated.View
       entering={FadeInDown.duration(260).reduceMotion(ReduceMotion.System)}
@@ -113,7 +114,7 @@ export function TalkDock({
       <Pressable
         role="button"
         aria-label={t.touch[state]}
-        disabled={busy}
+        disabled={busy || locked}
         onPress={() => {
           haptic.tap();
           talk?.touch();
@@ -127,7 +128,11 @@ export function TalkDock({
         </View>
       </Pressable>
       <Text role="status" aria-live="polite" style={styles.title}>
-        {state === "reflechit" && agent.step ? stepText(agent.step) : t.states[state]}
+        {locked
+          ? t.locked(name)
+          : state === "reflechit" && agent.step
+            ? stepText(agent.step)
+            : t.states[state]}
       </Text>
       <Text role={trouble ? "alert" : undefined} style={styles.hint}>
         {trouble ? t.troubles[trouble] : t.hints[state]}

@@ -6,24 +6,28 @@
 import { spokenAnswer, type TalkHeard } from "./agent-voice";
 import type { AgentChat, AgentMessage, AgentStep } from "./space-agent-chat";
 
+/** Sans voix (F-494) : pas dans la formule, minutes du mois épuisées, ou son qui n'arrive pas. */
+export type TalkMute = "formule" | "minutes" | "muette";
 export type TalkState = "ecoute" | "ecrit" | "reflechit" | "parle" | "pause";
 /** Pourquoi elle s'est arrêtée ; `null` : personne ne parlait, ou il a rangé son téléphone. */
-export type TalkTrouble = "micro" | "absent" | "limite" | "echec";
+export type TalkTrouble = "micro" | "absent" | "limite" | "echec" | TalkMute;
 export type TalkView = { state: TalkState; trouble: TalkTrouble | null };
 
 export type TalkEarHandle<Audio> = {
   /** Fin de l'enregistrement ; `null` s'il a été abandonné. */
-  recording: Promise<{ audio: Audio; heard: TalkHeard } | null>;
+  /** « formule » : on vient d'apprendre que la conversation n'est pas comprise. */
+  recording: Promise<{ audio: Audio; heard: TalkHeard } | "formule" | null>;
   finish(): void;
   drop(): void;
 };
 export type TalkDevice<Audio> = {
-  /** Ouvre le micro pour une phrase ; rend « micro » (refusé) ou « absent » (pas de micro). */
-  listen(): Promise<TalkEarHandle<Audio> | "micro" | "absent">;
+  /** Ouvre le micro pour une phrase ; rend « micro » (refusé), « absent » (pas de micro) ou
+   *  « formule » (la conversation n'est pas comprise). */
+  listen(): Promise<TalkEarHandle<Audio> | "micro" | "absent" | "formule">;
   /** Texte entendu ; « rien » : un bruit, pas une phrase. */
   understand(audio: Audio): Promise<{ text: string } | "rien" | "limite" | "echec">;
-  /** Dit les phrases, s'arrête quand `signal` le demande. */
-  speak(sentences: readonly string[], signal: AbortSignal): Promise<void>;
+  /** Dit les phrases, s'arrête quand `signal` le demande ; rend pourquoi elle n'a pas pu. */
+  speak(sentences: readonly string[], signal: AbortSignal): Promise<TalkMute | null>;
 };
 export type Talk = {
   view(): TalkView;
@@ -119,6 +123,7 @@ export function createTalk<Audio>({
     const got = await opened.recording;
     if (over()) return;
     ear = null;
+    if (got === "formule") return stop(got);
     if (!got || got.heard === "personne") return stop();
     set("ecrit");
     const words = await device.understand(got.audio);
@@ -135,8 +140,10 @@ export function createTalk<Audio>({
     // Elle n'a pas pu : le motif est écrit dans la discussion.
     if (answer === null) return stop();
     set("parle");
-    await say(spokenAnswer(answer, more));
-    if (!over()) return hear();
+    const mute = await say(spokenAnswer(answer, more));
+    if (over()) return;
+    // Sans voix, la réponse est à l'écran : on lui laisse le temps de lire.
+    return mute ? stop(mute) : hear();
   }
   const start = () => {
     hear().catch(() => {

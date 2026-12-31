@@ -11161,12 +11161,18 @@ export const fr = {
         end: "Terminer",
         wait: "Un instant, je regarde.",
         rest: "Le reste est à l'écran.",
-        mute: "Cet appareil n'a pas de voix : mes réponses s'affichent ici.",
+        locked: (name: string) => `Parler avec ${name}`,
+        plans: "Voir les formules",
         troubles: {
           micro: "Le micro n'est pas autorisé. Autorisez-le dans les réglages de votre navigateur.",
           absent: "Ce navigateur ne donne pas accès au micro.",
           limite: "Trop d'échanges en peu de temps. Écrivez-moi, ou réessayez dans une heure.",
           echec: "Je n'ai pas compris. Touchez pour recommencer.",
+          formule:
+            "La conversation à voix haute est comprise dès Premium. Vous pouvez toujours m'écrire ou me dicter.",
+          minutes:
+            "Mes minutes de voix sont épuisées jusqu'au 1er du mois : ma réponse est à l'écran. Touchez pour continuer.",
+          muette: "Ma voix ne vient pas : ma réponse est à l'écran. Touchez pour continuer.",
         },
       },
       // Raconter une visite, en repartant de chez le client (F-485).
@@ -17439,6 +17445,10 @@ export const fr = {
             appel: "Inclus par SMS et e-mail, appel bientôt disponible",
           } as Record<string, string>,
           minutesTitle: "Minutes de voix ce mois-ci",
+          minutesCalls: "Au téléphone, avec vos clients",
+          minutesAssistant: "Avec vous, dans votre espace",
+          minutesAssistantEmpty:
+            "Épuisées : les réponses s'affichent à l'écran jusqu'au 1er du mois.",
           minutesUsed: (used: number, included: number) => `${used} / ${included} minutes`,
           minutesOf: (included: number) => `/ ${included} minutes`,
           minutesTopUp: (topUp: number) => `+ ${topUp} min de recharge`,

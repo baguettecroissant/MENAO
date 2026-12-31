@@ -3112,6 +3112,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      assistant_voice_usage: {
+        Row: {
+          artisan_id: string;
+          month: string;
+          seconds: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          month: string;
+          seconds?: number;
+        };
+        Update: {
+          artisan_id?: string;
+          month?: string;
+          seconds?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assistant_voice_usage_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       audit_logs: {
         Row: {
           action: string;
@@ -13944,6 +13971,11 @@ export type Database = {
       assistant_trust_action: { Args: { p_action_id: string }; Returns: Json };
       assistant_trust_later: { Args: { p_geste: string }; Returns: undefined };
       assistant_undo_action: { Args: { p_action_id: string }; Returns: undefined };
+      assistant_voice_spend: {
+        Args: { p_artisan_id: string; p_seconds: number };
+        Returns: undefined;
+      };
+      assistant_voice_state: { Args: { p_artisan_id: string }; Returns: Json };
       assistant_write_client: { Args: { p_chantier_id: string; p_text: string }; Returns: Json };
       attribute_project_partner: {
         Args: { p_code: string; p_project_id: string };

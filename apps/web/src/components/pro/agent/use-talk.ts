@@ -2,7 +2,6 @@
 
 import { createTalk, type AgentStep, type Talk, type TalkView } from "@menao/core";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useAssistant } from "@/components/pro/assistant";
 import { fr } from "@/i18n/fr";
 import { talkDevice } from "@/lib/artisan/listen";
 import type { Agent } from "./use-agent";
@@ -44,7 +43,6 @@ const PAUSED: TalkView = { state: "pause", trouble: null };
  * `createTalk`, l'écran le suit. `face` : l'élément dont l'onde suit la voix, sans redessiner la page.
  */
 export function useTalk(agent: Agent) {
-  const { voice } = useAssistant();
   const face = useRef<HTMLButtonElement>(null);
   const [talk, setTalk] = useState<Talk | null>(null);
   const latest = useRef(agent);
@@ -54,9 +52,7 @@ export function useTalk(agent: Agent) {
   useAwake();
   useEffect(() => {
     const mine = createTalk({
-      device: talkDevice(voice.gender, (level) =>
-        face.current?.style.setProperty("--voix", level.toFixed(2)),
-      ),
+      device: talkDevice((level) => face.current?.style.setProperty("--voix", level.toFixed(2))),
       chat: latest.current.source,
       ask: (text) => latest.current.ask(text, undefined, undefined, true),
       stepWords,
@@ -73,7 +69,7 @@ export function useTalk(agent: Agent) {
       document.removeEventListener("visibilitychange", hide);
       mine.close();
     };
-  }, [voice.gender]);
+  }, []);
   const view = useSyncExternalStore(
     talk?.subscribe ?? NEVER,
     () => talk?.view() ?? PAUSED,

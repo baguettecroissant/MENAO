@@ -1,4 +1,5 @@
 import {
+  assistantGauge,
   parisToday,
   parseAiAgents,
   parsePlanUsage,
@@ -49,6 +50,8 @@ export type MyPlan = {
   /** `uncounted` : demandes du mois signalées et retenues, hors du décompte (ADR 0501). */
   requests: { received: number; limit: number | null; uncounted: number };
   voice: VoiceGauge | null;
+  /** Réponses de l'assistante à voix haute (F-494), à part des appels. */
+  assistant: VoiceGauge | null;
   seats: { used: number; total: number } | null;
   /** Formule dont l'écran montre le contenu : Base sans formule en cours. */
   column: PlanCode;
@@ -85,6 +88,7 @@ export async function loadMyPlan(): Promise<MyPlan | null> {
   const term = code && sub ? termView(sub, parisToday()) : null;
   const state = !code ? t.states.none : (term?.state ?? t.states.active);
   const gauge = voiceGauge(agents);
+  const spoken = assistantGauge(agents);
   return {
     code,
     name: code
@@ -94,6 +98,7 @@ export async function loadMyPlan(): Promise<MyPlan | null> {
     term,
     requests: usage.requests,
     voice: gauge.level === "sans_voix" ? null : gauge,
+    assistant: spoken.level === "sans_voix" ? null : spoken,
     seats: team ? { used: team.used, total: team.seats } : null,
     column,
     groups,

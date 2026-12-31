@@ -567,6 +567,14 @@ verify_jwt = true
 [functions.artisan-agent]
 verify_jwt = true
 
+# Voix de l'assistante dans l'espace de l'artisan (F-494, ADR 0655) : jeton Supabase exigé.
+[functions.assistant-speech]
+verify_jwt = true
+
+# Même voix au téléphone (F-494) : appelée par Vapi, sans jeton Supabase ; adresse signée ou secret.
+[functions.voice-speech]
+verify_jwt = false
+
 # Secrétaire vocale (ADR 0225) : appelée par Vapi, sans jeton Supabase ; secret partagé
 # (en-tête X-Vapi-Secret) vérifié dans la fonction.
 [functions.voice-assistant]

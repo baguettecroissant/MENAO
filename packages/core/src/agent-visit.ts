@@ -3,7 +3,7 @@
  * et dans l'application. Le récit part par morceaux, coupés dans un silence : les sujets se cochent
  * pendant qu'il parle, et le texte est déjà là quand il a fini.
  */
-import type { TalkDevice, TalkTrouble } from "./agent-talk";
+import type { TalkDevice, TalkMute, TalkTrouble } from "./agent-talk";
 import {
   VISIT_CUT_MS,
   VISIT_MAX_SECONDS,
@@ -14,7 +14,7 @@ import {
 
 export type VisitMode = "avant" | "ecoute" | "pause" | "ecrit" | "relit";
 /** « manque » : un passage n'a pas été compris ; « maximum » : récit plein. */
-export type VisitTrouble = TalkTrouble | "manque" | "maximum";
+export type VisitTrouble = Exclude<TalkTrouble, TalkMute> | "manque" | "maximum";
 export type VisitView = {
   mode: VisitMode;
   told: string;

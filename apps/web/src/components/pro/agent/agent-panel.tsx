@@ -37,7 +37,7 @@ import { Button, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { agentHref } from "@/lib/artisan/agent-client";
 import { attachFiles } from "@/lib/artisan/agent-files";
-import { wakeVoice } from "@/lib/artisan/device-voice";
+import { wakeVoice } from "@/lib/artisan/assistant-voice";
 import { appTheme } from "@/lib/fonts";
 import { frenchSpacing } from "@/lib/site/typography";
 import { discardRaw } from "@/lib/upload/client";

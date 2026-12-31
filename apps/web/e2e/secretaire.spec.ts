@@ -156,8 +156,8 @@ test.describe("secrétaire au téléphone", () => {
 
     // Une seule personne (F-459, ADR 0623) : la page change de nom avec elle, puis Manon revient.
     for (const [name, next] of [
-      ["Jules", "Manon"],
-      ["Manon", "Jules"],
+      ["Baptiste", "Manon"],
+      ["Manon", "Baptiste"],
     ] as const) {
       await page.goto("/pro/secretaire?vue=reglages");
       await row("Votre assistant").click();

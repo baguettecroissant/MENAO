@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createTalk, TALK_FILL_MS, type TalkDevice, type TalkView } from "../src/agent-talk";
+import {
+  createTalk,
+  TALK_FILL_MS,
+  type TalkDevice,
+  type TalkMute,
+  type TalkView,
+} from "../src/agent-talk";
 import type { TalkHeard } from "../src/agent-voice";
 import type { AgentMessage, AgentView } from "../src/space-agent-chat";
 
@@ -16,7 +22,11 @@ const message = (id: string, content: string, status: AgentMessage["status"] = "
 
 /** Une conversation jouée à la main : le micro, l'oreille et la voix obéissent à l'essai. */
 function scene(
-  options: { understood?: Awaited<ReturnType<TalkDevice<string>["understand"]>>[] } = {},
+  options: {
+    understood?: Awaited<ReturnType<TalkDevice<string>["understand"]>>[];
+    refused?: "formule";
+    mute?: TalkMute;
+  } = {},
 ) {
   let messages: AgentMessage[] = [message("a0", "Réponse d'avant")];
   let working = false;
@@ -40,6 +50,7 @@ function scene(
   const talk = createTalk<string>({
     device: {
       async listen() {
+        if (options.refused) return options.refused;
         mics++;
         open++;
         const recording = new Promise<{ audio: string; heard: TalkHeard } | null>((resolve) => {
@@ -59,8 +70,8 @@ function scene(
       speak: (sentences, signal) =>
         new Promise((resolve) => {
           said.push(...sentences);
-          spoken = resolve;
-          signal.addEventListener("abort", () => resolve());
+          spoken = () => resolve(options.mute ?? null);
+          signal.addEventListener("abort", () => resolve(null));
         }),
     },
     chat,
@@ -204,5 +215,24 @@ describe("createTalk", () => {
     s.phrase();
     await s.settle();
     expect(s.talk.view()).toEqual({ state: "pause", trouble: "limite" });
+  });
+  it("formule sans la voix : elle le dit, sans ouvrir le micro", async () => {
+    const s = scene({ refused: "formule" });
+    s.talk.touch();
+    await s.settle();
+    expect(s.talk.view()).toEqual({ state: "pause", trouble: "formule" });
+    expect(s.mics()).toBe(0);
+  });
+  it("minutes épuisées : la réponse reste à l'écran, elle ne réécoute pas seule", async () => {
+    const s = scene({ mute: "minutes" });
+    s.talk.touch();
+    await s.settle();
+    s.phrase();
+    await s.settle();
+    s.speakDone();
+    await s.settle();
+    expect(s.asked).toEqual(["Bloque jeudi"]);
+    expect(s.talk.view()).toEqual({ state: "pause", trouble: "minutes" });
+    expect(s.mics()).toBe(1);
   });
 });

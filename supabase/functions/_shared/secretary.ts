@@ -8,6 +8,7 @@ import { parseAiAgents } from "../../../packages/core/src/ai-agents.ts";
 import {
   secretaryAssistantOverrides,
   secretaryVoice,
+  SPEECH_PATH,
 } from "../../../packages/core/src/secretary-voice.ts";
 import {
   secretaryGreeting,
@@ -26,8 +27,10 @@ import {
   artisanOpening,
   closedUntilSpoken,
   secretaryHoursText,
+  signSpeechUrl,
   signVoiceSession,
 } from "../../../packages/core/src/voice-assistant.ts";
+import { env } from "./env.ts";
 
 /** Contexte rendu par `voice_secretary_context` (et par `voice_secretary_resolve`). */
 export type SecretaryCallContext = {
@@ -157,10 +160,11 @@ export async function secretaryCallSetup(
   },
 ) {
   const rights = parseAiAgents(context.droits);
-  const session = await signVoiceSession(secret, artisanId, Date.now() + options.minutes * 60_000);
+  const expiresAt = Date.now() + options.minutes * 60_000;
+  const session = await signVoiceSession(secret, artisanId, expiresAt);
   const hours = secretaryHoursText(context.horaires);
   const booking = context.rendez_vous !== false && !!hours && rights.remainingSeconds > 0;
-  const overrides = secretaryAssistantOverrides(context.voix, {
+  const variables = {
     jeton: session,
     entreprise: spokenCompanyName(context.entreprise, context.nom_prononce),
     metiers: context.metiers || "non précisés",
@@ -185,6 +189,15 @@ export async function secretaryCallSetup(
       caller: options.caller ?? null,
       now: options.now,
     }),
-  });
+  };
+  const overrides = secretaryAssistantOverrides(
+    context.voix,
+    variables,
+    await speechUrl(secret, context.voix, expiresAt),
+  );
   return { rights, overrides };
 }
+
+/** Adresse où Vapi demande la voix choisie, valable le temps de l'appel (F-494, ADR 0655). */
+export const speechUrl = (secret: string, voice: unknown, expiresAt: number): Promise<string> =>
+  signSpeechUrl(secret, env("SUPABASE_URL"), SPEECH_PATH, secretaryVoice(voice).key, expiresAt);

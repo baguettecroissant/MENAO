@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  signSpeechUrl,
+  verifySpeechUrl,
   VOICE_TOOLS,
   isCommercialSlot,
   nextCommercialSlots,
@@ -355,5 +357,27 @@ describe("horaires d'accueil : quand l'équipe rappelle (ADR 0230)", () => {
         at("2026-11-06T10:00:00Z"),
       ),
     ).toBe("L'équipe rappelle dès que possible.");
+  });
+});
+
+describe("adresse signée de la voix (F-494, ADR 0655)", () => {
+  const now = new Date("2027-01-05T09:00:00Z");
+  const end = now.getTime() + 60_000;
+  const sign = (secret = "secret") =>
+    signSpeechUrl(secret, "https://base.test", "/functions/v1/voice-speech", "marcel", end);
+
+  it("rend la voix, le temps de l'appel seulement", async () => {
+    const url = await sign();
+    expect(url).toMatch(/^https:\/\/base\.test\/functions\/v1\/voice-speech\?/);
+    expect(await verifySpeechUrl("secret", url, now)).toBe("marcel");
+    expect(await verifySpeechUrl("secret", url, new Date(end + 1))).toBeNull();
+  });
+  it("refuse une autre clé, une voix changée ou une adresse nue", async () => {
+    const url = await sign();
+    expect(await verifySpeechUrl("autre", url, now)).toBeNull();
+    expect(await verifySpeechUrl("", url, now)).toBeNull();
+    expect(await verifySpeechUrl("secret", url.replace("marcel", "claire"), now)).toBeNull();
+    expect(await verifySpeechUrl("secret", "https://base.test/x", now)).toBeNull();
+    expect(url).not.toContain("secret");
   });
 });

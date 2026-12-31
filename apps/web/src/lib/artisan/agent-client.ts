@@ -22,7 +22,7 @@ type BrowserClient = ReturnType<typeof createClient>;
  * réponse. Rien n'est demandé, rien n'est lu.
  */
 export function wakeAgent(supabase: BrowserClient): void {
-  for (const name of ["transcribe", "artisan-agent"]) {
+  for (const name of ["transcribe", "artisan-agent", "assistant-speech"]) {
     void supabase.functions.invoke(name, { method: "GET" });
   }
 }
