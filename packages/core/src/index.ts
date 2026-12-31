@@ -171,6 +171,7 @@ export * from "./agenda-day";
 export * from "./agenda-days-off";
 export * from "./agenda-entry";
 export * from "./agenda-month";
+export * from "./agenda-people";
 export * from "./agenda-planning";
 export * from "./agenda-works";
 export * from "./agenda-view";

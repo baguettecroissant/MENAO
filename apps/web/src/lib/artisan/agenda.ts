@@ -1,9 +1,11 @@
 import "server-only";
 import {
   CLIENT_VISIT_PREFIX,
+  parseAgendaTeam,
   shortTitle,
   suggestSlots,
   type AgendaItem as CoreAgendaItem,
+  type AgendaTeam,
   type HoursRange,
   type Weekday,
 } from "@menao/core";
@@ -187,13 +189,6 @@ export async function agendaBoardData(): Promise<{
 
 /** Point (latitude, longitude) pour estimer les temps de route (F-203). */
 export type AgendaPoint = { lat: number; lng: number };
-/** Vue « Équipe » (F-203) : membres et chantiers attribués à chacun. */
-export type AgendaTeam = {
-  patron: { userId: string; name: string };
-  members: { userId: string; name: string; role: string }[];
-  /** Chantier → membres attribués. */
-  assignments: Record<string, string[]>;
-};
 
 const num = (v: unknown) => (typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN);
 const point = (v: unknown): AgendaPoint | null => {
@@ -212,41 +207,20 @@ export async function agendaContext(): Promise<{
   points: Record<string, AgendaPoint>;
   team: AgendaTeam | null;
 }> {
-  const { supabase } = await requireProSpace();
+  const { supabase, userId } = await requireProSpace();
   const { data } = await supabase.rpc("artisan_agenda_context");
   const ctx = (data ?? {}) as {
     depart?: unknown;
     lieux?: { chantier_id: string; lat: unknown; lng: unknown }[];
-    equipe?: {
-      patron?: { user_id: string; prenom: string | null } | null;
-      membres?: { user_id: string; prenom: string | null; role: string }[];
-      attributions?: { chantier_id: string; user_id: string }[];
-    } | null;
   };
   const points: Record<string, AgendaPoint> = {};
   for (const l of ctx.lieux ?? []) {
     const p = point(l);
     if (p) points[l.chantier_id] = p;
   }
-  const e = ctx.equipe;
-  const assignments: Record<string, string[]> = {};
-  for (const a of e?.attributions ?? []) {
-    assignments[a.chantier_id] = [...(assignments[a.chantier_id] ?? []), a.user_id];
-  }
   return {
     home: point(ctx.depart),
     points,
-    team:
-      e?.patron && (e.membres ?? []).length > 0
-        ? {
-            patron: { userId: e.patron.user_id, name: e.patron.prenom ?? "" },
-            members: (e.membres ?? []).map((m) => ({
-              userId: m.user_id,
-              name: m.prenom ?? "",
-              role: m.role,
-            })),
-            assignments,
-          }
-        : null,
+    team: parseAgendaTeam(data, userId),
   };
 }

@@ -5,6 +5,7 @@ import {
   agendaItemsFrom,
   availabilityStatus,
   mondayOf,
+  parseAgendaTeam,
   blockedSlotError,
   parisLocalToDate,
   parisToday,
@@ -13,6 +14,7 @@ import {
   type Absence,
   type AgendaItem,
   type AgendaMove,
+  type AgendaTeam,
   type AvailabilityStatus,
   type HoursRange,
   type Weekday,
@@ -157,7 +159,7 @@ async function fetchItems(
       supabase.rpc("artisan_chantiers"),
       supabase
         .from("artisan_blocked_slots")
-        .select("id, starts_at, ends_at, label, place, repeat_until, skipped_dates")
+        .select("id, starts_at, ends_at, label, place, repeat_until, skipped_dates, prive")
         .eq("artisan_id", artisanId)
         .lt("starts_at", to.toISOString())
         .or(`ends_at.gt.${from.toISOString()},repeat_until.gte.${fromDay}`)
@@ -236,6 +238,7 @@ async function fetchItems(
       place: b.place,
       repeatUntil: b.repeat_until,
       skippedDates: b.skipped_dates,
+      prive: b.prive,
     })),
     workSlots: (workSlots.data ?? []).map((w) => ({
       id: w.id,
@@ -730,6 +733,8 @@ export async function savePersonalSlot(input: {
   label: string;
   place: string;
   repeatUntil: string | null;
+  /** « Seulement pour moi » (F-493) ; absent : inchangé. */
+  prive?: boolean;
 }): Promise<string | null> {
   const label = input.label.trim().slice(0, 80);
   const place = input.place.trim().slice(0, 120);
@@ -741,6 +746,7 @@ export async function savePersonalSlot(input: {
     ...(label ? { p_label: label } : {}),
     ...(place ? { p_place: place } : {}),
     ...(input.repeatUntil ? { p_repeat_until: input.repeatUntil } : {}),
+    ...(input.prive === undefined ? {} : { p_prive: input.prive }),
   });
   return error ? rpcError(error) : null;
 }
@@ -755,21 +761,27 @@ const toPoint = (v: unknown): AgendaPoint | null => {
   return Number.isFinite(p.lat) && Number.isFinite(p.lng) ? p : null;
 };
 
-/** Point de départ de l'artisan et lieu de chaque chantier visible (temps de route, F-203). */
+/** Point de départ, lieu de chaque chantier visible (F-203) et équipe de l'agenda (F-493). */
 export async function loadAgendaTravel(): Promise<{
   home: AgendaPoint | null;
   points: Record<string, AgendaPoint>;
+  team: AgendaTeam | null;
 }> {
-  if (examplesActive()) return { home: null, points: {} };
+  if (examplesActive()) return { home: null, points: {}, team: null };
   const { data, error } = await supabase.rpc("artisan_agenda_context");
-  if (error || !data) return { home: null, points: {} };
+  if (error || !data) return { home: null, points: {}, team: null };
+  const { data: auth } = await supabase.auth.getSession();
   const ctx = data as { depart?: unknown; lieux?: { chantier_id: string }[] };
   const points: Record<string, AgendaPoint> = {};
   for (const l of ctx.lieux ?? []) {
     const p = toPoint(l);
     if (p) points[l.chantier_id] = p;
   }
-  return { home: toPoint(ctx.depart), points };
+  return {
+    home: toPoint(ctx.depart),
+    points,
+    team: parseAgendaTeam(data, auth.session?.user.id ?? null),
+  };
 }
 
 /** Motif d'annulation d'une visite, en un toucher (lot 6, F-333). */

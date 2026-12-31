@@ -1,9 +1,12 @@
 "use client";
 
 import {
+  AGENDA_MINE,
   AGENDA_VIEWS,
   absenceOn,
   addressWithPlace,
+  agendaPeople,
+  agendaPersonFor,
   blockDays,
   dayRoutes,
   firstFreeStart,
@@ -16,6 +19,8 @@ import {
   parisLocalToDate,
   shiftAgendaDate,
   type AgendaMove,
+  type AgendaPerson,
+  type AgendaTeam,
   type AgendaView,
   type AvailabilityStatus,
   type DayPart,
@@ -48,10 +53,10 @@ import type {
   AgendaChoice,
   AgendaItem,
   AgendaPoint,
-  AgendaTeam,
 } from "@/lib/artisan/agenda";
 import { moveAgendaItem, saveDaysOff } from "@/lib/artisan/agenda-board-actions";
 import { formatDayLong, formatMonthName, formatWeekdayDayMonth } from "@/lib/format";
+import { useAgendaChoice } from "./agenda-choice";
 import { DaysOffBar } from "./days-off-bar";
 import type { NextUp } from "./item-card";
 import { ItemEditor, type CheckedDays, type EditorOpen } from "./item-editor";
@@ -181,7 +186,7 @@ export function AgendaBoard({
   const router = useRouter();
   const editable = canEdit && !example;
   const wide = useWide();
-  const [person, setPerson] = useState<string | null>(null);
+  const [choice, setChoice] = useAgendaChoice(team?.selfId ?? null);
   const [searching, setSearching] = useState(false);
   const [selected, setSelected] = useState<AgendaItem | null>(null);
   const [editor, setEditor] = useState<EditorOpen | null>(null);
@@ -230,32 +235,15 @@ export function AgendaBoard({
   const go = (v: AgendaView, d: string) =>
     navigate ? navigate(hrefFor(v, d)) : router.push(hrefFor(v, d) as Route, { scroll: false });
 
-  // Équipe : le patron (ce qui n'est attribué à personne), puis chaque membre (ses chantiers).
-  const people = useMemo(() => {
-    if (!team) return null;
-    const assignedTo = (i: AgendaItem) => (i.chantierId && team.assignments[i.chantierId]) || [];
-    const isWork = (i: AgendaItem) =>
-      i.kind === "chantier" || i.kind === "demarrage" || i.kind === "visite";
-    return [
-      {
-        key: team.patron.userId,
-        title: team.patron.name || (tb.team.roles.patron ?? ""),
-        has: (i: AgendaItem) => !isWork(i) || assignedTo(i).length === 0,
-      },
-      ...team.members.map((m) => ({
-        key: m.userId,
-        title: m.name || (tb.team.roles[m.role] ?? m.role),
-        has: (i: AgendaItem) => isWork(i) && assignedTo(i).includes(m.userId),
-      })),
-    ];
-  }, [team]);
-  const chosen = people?.find((p) => p.key === person) ?? null;
+  // Équipe : toute l'entreprise, mes rendez-vous, ou une personne (F-203, F-493).
+  const people = useMemo(() => (team ? agendaPeople(team) : null), [team]);
+  const chosen = useMemo(() => agendaPersonFor(people, choice), [people, choice]);
   const visible = useMemo(() => (chosen ? items.filter(chosen.has) : items), [items, chosen]);
   // Client et ville ; dans une équipe, qui s'en charge (sauf quand une seule personne est affichée).
   const detailOf = (item: AgendaItem) => {
     const who = people && !chosen ? people.slice(1).filter((p) => p.has(item)) : [];
     return (
-      [clientOf(item, chantierInfo), townOf(item), who.map((p) => p.title).join(", ")]
+      [clientOf(item, chantierInfo), townOf(item), who.map(personName).join(", ")]
         .filter(Boolean)
         .join(" · ") || null
     );
@@ -579,16 +567,21 @@ export function AgendaBoard({
               <label className="flex items-center gap-2 text-[0.9375rem] font-medium max-lg:order-3">
                 <span className="sr-only">{tb.team.label}</span>
                 <select
-                  value={person ?? ""}
-                  onChange={(e) => setPerson(e.target.value || null)}
+                  value={chosen ? (chosen.self ? AGENDA_MINE : chosen.key) : ""}
+                  onChange={(e) => setChoice(e.target.value)}
                   className="min-h-11 rounded-pill border border-border bg-surface px-4 text-base font-semibold sm:text-[0.9375rem]"
                 >
                   <option value="">{tb.team.all}</option>
-                  {people.map((p) => (
-                    <option key={p.key} value={p.key}>
-                      {p.title}
-                    </option>
-                  ))}
+                  {people.some((p) => p.self) && (
+                    <option value={AGENDA_MINE}>{tb.team.mine}</option>
+                  )}
+                  {people
+                    .filter((p) => !p.self)
+                    .map((p) => (
+                      <option key={p.key} value={p.key}>
+                        {personName(p)}
+                      </option>
+                    ))}
                 </select>
               </label>
             )}
@@ -756,6 +749,7 @@ export function AgendaBoard({
           }}
           requests={requests}
           chantiers={chantiers}
+          canHide={team !== null && team.selfId === team.patron.userId}
           hours={hours}
           absences={absences}
           items={items}
@@ -837,6 +831,9 @@ export function AgendaBoard({
 
 const clientOf = (item: AgendaItem, info: Record<string, AgendaChantierInfo>) =>
   (item.chantierId && info[item.chantierId]?.client) || "";
+
+/** Prénom, sinon la place dans l'équipe. */
+const personName = (p: AgendaPerson) => p.name || (tb.team.roles[p.role] ?? p.role);
 
 /** Chantier vu comme un élément, pour savoir à qui il est attribué. */
 const asItem = (w: WorksSource): AgendaItem => ({

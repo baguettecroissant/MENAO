@@ -32,6 +32,7 @@ import {
   planClientVisit,
   loadAgendaChoices,
   loadAgendaRange,
+  loadAgendaTravel,
   moveAgendaItem,
   planWorkDays,
   savePersonalSlot,
@@ -82,6 +83,7 @@ function AgendaEditorScreen() {
     motif?: string;
     lieu?: string;
     repete?: string;
+    prive?: string;
   }>();
   const editing = params.mode === "edit";
   // « Choisir les dates » d'un chantier : il est déjà connu, seuls les jours restent à choisir.
@@ -105,6 +107,10 @@ function AgendaEditorScreen() {
   const [place, setPlace] = useState(params.lieu ?? "");
   const [repeat, setRepeat] = useState(Boolean(params.repete));
   const [repeatUntil, setRepeatUntil] = useState(params.repete || addDays(date, 28));
+  // Patron avec une équipe (F-493) : gardé pour lui d'emblée, c'est à lui de le montrer.
+  const [mine, setMine] = useState(editing ? params.prive === "oui" : true);
+  const [travel] = useFocusData(useCallback(() => loadAgendaTravel(), []));
+  const canHide = Boolean(travel?.team && travel.team.selfId === travel.team.patron.userId);
   const [notify, setNotify] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -247,6 +253,7 @@ function AgendaEditorScreen() {
         label,
         place,
         repeatUntil: repeat ? repeatUntil : null,
+        prive: canHide ? mine : undefined,
       });
     }
     setPending(false);
@@ -426,6 +433,17 @@ function AgendaEditorScreen() {
             placeholder={te.placePlaceholder}
             maxLength={120}
           />
+          {canHide ? (
+            <View style={styles.switchRow}>
+              <Switch
+                accessibilityLabel={te.mine}
+                value={mine}
+                onValueChange={setMine}
+                trackColor={{ true: colors.success, false: colors["border-strong"] }}
+              />
+              <Text style={styles.switchText}>{te.mine}</Text>
+            </View>
+          ) : null}
           <View style={styles.switchRow}>
             <Switch
               accessibilityLabel={te.repeat}

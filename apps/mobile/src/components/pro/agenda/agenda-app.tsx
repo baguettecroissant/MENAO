@@ -1,6 +1,9 @@
 import {
+  AGENDA_MINE,
   absenceOn,
   addDays,
+  agendaPeople,
+  agendaPersonFor,
   blockDays,
   dayHours,
   dayRoutes,
@@ -25,7 +28,7 @@ import {
 } from "@menao/core";
 import { router, useFocusEffect } from "expo-router";
 import { ChevronLeft, ChevronRight, Plus, Search, SlidersHorizontal, X } from "lucide-react-native";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Pressable,
   StyleSheet,
@@ -44,6 +47,7 @@ import { inWindow } from "@/lib/agenda-view";
 import { examplesActive } from "@/lib/examples";
 import { formatDayLabel, formatMonthName } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
+import { kv } from "@/lib/kv";
 import { syncPhoneCalendar } from "@/lib/phone-calendar";
 import {
   loadAgendaChoices,
@@ -205,6 +209,29 @@ export function AgendaApp({
 
   const now = new Date();
   const items = useMemo(() => data?.items ?? [], [data]);
+  // Toute l'entreprise, mes rendez-vous ou une personne (F-493) : choix gardé, par compte. Les
+  // moments libres et les conflits se comptent toujours sur toute l'entreprise.
+  const team = travel?.team ?? null;
+  const choiceKey = team?.selfId ? `menao_agenda_${team.selfId}` : null;
+  const [choice, setChoice] = useState("");
+  useEffect(() => {
+    if (!choiceKey) return;
+    let active = true;
+    void kv.get(choiceKey).then((saved) => active && setChoice(saved ?? ""));
+    return () => {
+      active = false;
+    };
+  }, [choiceKey]);
+  const people = useMemo(() => (team ? agendaPeople(team) : null), [team]);
+  const chosen = useMemo(() => agendaPersonFor(people, choice), [people, choice]);
+  const shown = useMemo(() => (chosen ? items.filter(chosen.has) : items), [items, chosen]);
+  const shownWorks = useMemo(
+    () =>
+      chosen
+        ? works?.filter((w) => chosen.has({ kind: "chantier", chantierId: w.chantier_id }))
+        : works,
+    [works, chosen],
+  );
   const hours = data?.hours ?? [];
   const absences = data?.absences ?? [];
   const covers = (d: string) =>
@@ -226,7 +253,7 @@ export function AgendaApp({
     () => (travel ? dayRoutes(items, travel.points, travel.home) : new Map<string, Route>()),
     [items, travel],
   );
-  const nextItem = nextAgendaItem(items, now);
+  const nextItem = nextAgendaItem(shown, now);
   const next: NextUp | null = nextItem && {
     travel: new Date(nextItem.start) > now ? (routes.get(nextItem.id) ?? null) : null,
     where: whereOf(nextItem, info(nextItem)),
@@ -397,13 +424,34 @@ export function AgendaApp({
               </Tappable>
             ) : null}
           </View>
+          {people && choiceKey ? (
+            <PillTabs
+              label={tb.team.label}
+              scrollable
+              options={[
+                { value: "", label: tb.team.all },
+                ...people
+                  .toSorted((a, b) => Number(b.self) - Number(a.self))
+                  .map((p) =>
+                    p.self
+                      ? { value: AGENDA_MINE, label: tb.team.mine }
+                      : { value: p.key, label: p.name || tb.team.roles[p.role] },
+                  ),
+              ]}
+              value={chosen ? (chosen.self ? AGENDA_MINE : chosen.key) : ""}
+              onChange={(next) => {
+                setChoice(next);
+                void kv.set(choiceKey, next);
+              }}
+            />
+          ) : null}
           {data === null ? <Notice tone="error">{tb.error}</Notice> : null}
           {offline ? <OfflineBanner savedAt={offline.savedAt} /> : null}
 
           {view === "chantiers" ? (
-            works ? (
+            shownWorks ? (
               <WorksView
-                sources={works}
+                sources={shownWorks}
                 today={today}
                 looks={looks}
                 canEdit={canEdit}
@@ -472,7 +520,7 @@ export function AgendaApp({
                 ) : (
                   <MonthPicker
                     date={date}
-                    items={items}
+                    items={shown}
                     hours={hours}
                     absences={absences}
                     now={now}
@@ -507,7 +555,7 @@ export function AgendaApp({
               ) : days.length > 0 ? (
                 <PlanningList
                   days={days}
-                  items={items}
+                  items={shown}
                   hours={hours}
                   absences={absences}
                   now={now}

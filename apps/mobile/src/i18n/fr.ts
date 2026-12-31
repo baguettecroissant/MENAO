@@ -5588,6 +5588,12 @@ const texts = {
     board: {
       views: { planning: "Planning", mois: "Mois", chantiers: "Chantiers" },
       viewsLabel: "Affichage de l'agenda",
+      team: {
+        label: "Agenda de qui ?",
+        all: "Toute l'entreprise",
+        mine: "Mes rendez-vous",
+        roles: { patron: "Patron", chef: "Chef d'équipe", ouvrier: "Ouvrier" },
+      },
       today: "Aujourd'hui",
       previousMonth: "Mois précédent",
       nextMonth: "Mois suivant",
@@ -5695,6 +5701,7 @@ const texts = {
         deleteSeries: "Supprimer la série",
         deleted: "Retiré de votre agenda.",
         repeats: (until: string) => `Chaque semaine jusqu'au ${until}`,
+        mine: "Vous seul le voyez",
         proposedText: "Proposé au client : il choisit l'un de vos créneaux.",
         busyText: "Pris dans le calendrier de votre téléphone : MENAO n'en connaît pas le détail.",
         startText: "Démarrage des travaux. Planifiez les jours de travaux pour les voir ici.",
@@ -5773,6 +5780,7 @@ const texts = {
         placePlaceholder: "Facultatif",
         repeat: "Chaque semaine",
         repeatUntil: "Jusqu'au",
+        mine: "Seulement pour moi : l'équipe ne le voit pas",
         notifyChantier: "Prévenir le client des dates",
         free: "Libre, dans vos horaires",
         save: "Enregistrer",

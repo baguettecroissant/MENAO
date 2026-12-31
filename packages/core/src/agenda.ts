@@ -425,6 +425,8 @@ export type AgendaItem = {
   /** Créneau répété chaque semaine : identifiant du créneau d'origine et dernier jour. */
   seriesId?: string;
   repeatUntil?: string;
+  /** Créneau que le patron garde pour lui : l'équipe ne le voit pas (F-493). */
+  prive?: boolean;
   /** Visite : rendez-vous en base (« Annuler la visite » depuis l'agenda, F-333). */
   appointmentId?: string;
   /** Visite : réponse du client au rappel de la veille (F-333). */
@@ -542,6 +544,8 @@ export function agendaItemsFrom({
     repeatUntil?: string | null;
     /** Jours retirés de la série (« ce jour seulement », F-323), AAAA-MM-JJ. */
     skippedDates?: readonly string[] | null;
+    /** Vu du patron seulement (F-493). */
+    prive?: boolean | null;
   }[];
   /** Plages occupées du calendrier du téléphone (ADR 0203). */
   external?: readonly { id: string; startsAt: string; endsAt: string }[];
@@ -622,6 +626,7 @@ export function agendaItemsFrom({
       title: b.label,
       place: b.place ?? null,
       chantierId: null,
+      ...(b.prive ? { prive: true } : {}),
     };
     if (b.repeatUntil) {
       for (const o of weeklyOccurrences(b.startsAt, b.endsAt, b.repeatUntil, from, to)) {
