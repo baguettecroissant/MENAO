@@ -28,8 +28,8 @@ select is(
 -- Rubrique de Manon (ADR 0265, renommée par les ADR 0368 et 0600) : alignée sur les droits des
 -- formules (ADR 0231).
 select is(
-  (select count(*)::int from public.plan_features where categorie = 'Manon, votre assistante personnelle'), 7,
-  'comparatif : 7 lignes « Manon, votre assistante personnelle »');
+  (select count(*)::int from public.plan_features where categorie = 'Manon, votre assistante personnelle'), 8,
+  'comparatif : 8 lignes « Manon, votre assistante personnelle »');
 select is(
   (select valeurs from public.plan_features where libelle = 'Manon dans MENAO'),
   '{"base": true, "premium": true, "entreprise": true}'::jsonb,
@@ -44,6 +44,22 @@ select is(
    where categorie = 'Manon, votre assistante personnelle' and libelle = 'Manon au téléphone'),
   'false',
   'Manon au téléphone : pas dans Base, comme plans.limites.agents.secretaire');
+
+-- Parler à l'assistante (F-496) : dès Premium, avec les minutes que la formule donne vraiment.
+select is(
+  (select valeurs from public.plan_features where libelle = 'Conversation à la voix avec Manon'),
+  (select jsonb_object_agg(code, case
+      when (limites -> 'agents' ->> 'assistante_minutes')::int > 0
+        then to_jsonb((limites -> 'agents' ->> 'assistante_minutes') || ' min par mois')
+      else 'false'::jsonb end)
+   from public.plans),
+  'conversation à la voix : les minutes du comparatif sont celles des formules');
+select is(
+  (select array_agg(p ->> 'texte' order by ordre) from public.plans, jsonb_array_elements(points) p
+   where p ->> 'fort' = 'Parlez à Manon'),
+  array['et elle vous répond de vive voix, dans MENAO · 200 min par mois',
+        'et elle vous répond de vive voix, dans MENAO · 500 min par mois'],
+  'cartes Premium et Ultimate : elles le disent, avec leurs minutes');
 
 -- ---------- Visiteur ----------
 set local role anon;

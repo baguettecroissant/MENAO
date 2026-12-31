@@ -95,8 +95,8 @@ select ok(
    from public.plans where code = 'premium'),
   'carte Premium : paiement en plusieurs fois à la place de la tranche au démarrage');
 select is(
-  (select jsonb_array_length(points) from public.plans where code = 'premium'), 7,
-  'carte Premium : sept points, plans de l''architecte en option');
+  (select jsonb_array_length(points) from public.plans where code = 'premium'), 8,
+  'carte Premium : huit points, plans de l''architecte en option');
 select is(
   (select jsonb_path_query_array(points, '$[0 to 1].fort') from public.plans where code = 'premium'),
   '["Devis généré par l''IA", "Bibliothèque de prix fournisseurs"]'::jsonb,
@@ -176,7 +176,7 @@ select is(
   '[["5", "0"], ["15", "200"], [null, "500"]]'::jsonb,
   'demandes 5 / 15 / illimitées ; minutes 0 / 200 / 500');
 select is(
-  (select valeurs from public.plan_features where libelle = 'Minutes de voix incluses par mois'),
+  (select valeurs from public.plan_features where libelle = 'Minutes au téléphone incluses par mois'),
   '{"base": false, "premium": "200", "entreprise": "500"}'::jsonb,
   'comparatif : 200 et 500 minutes');
 select is(
@@ -197,9 +197,10 @@ select is(
   '["Devis et factures illimités", "Manon, votre assistante"]'::jsonb,
   'carte Base : devis puis Manon en tête');
 select is(
-  (select count(*)::int from public.plans, jsonb_array_elements(points) p
+  (select jsonb_agg(p ->> 'texte') from public.plans, jsonb_array_elements(points) p
     where code = 'base' and (p ->> 'absent')::boolean),
-  0, 'carte Base : aucune ligne « non compris »');
+  '["Parler à Manon à la voix, dès Premium"]'::jsonb,
+  'carte Base : seule la conversation à la voix est dite « non comprise » (F-496)');
 
 select ok(
   (select points @> '[{"fort": "Devis généré par l''IA", "texte": ": décrivez le chantier à Manon, votre assistante IA, il est chiffré"}]'::jsonb

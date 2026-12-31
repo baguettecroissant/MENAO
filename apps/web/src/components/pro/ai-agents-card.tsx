@@ -33,12 +33,19 @@ export function AiAgentsCard({
   planName: string | null;
 }) {
   const a = state.agents;
+  const spoken = assistantGauge(state).includedMinutes;
   const rows: { label: string; value: string; on: boolean }[] = [
     { label: t.items.dictation, value: t.included, on: true },
     { label: t.items.expenses, value: t.included, on: true },
     // Secrétaire dédiée (ADR 0232), devis avec Manon (ADR 0234) et agent comptable avancé
     // (ADR 0237, 0238) disponibles.
     { label: t.items.secretary, value: a.secretary ? t.included : t.upgrade, on: a.secretary },
+    // Lui parler dans son espace (F-485) : à la mesure des minutes de la formule.
+    {
+      label: t.items.conversation,
+      value: spoken > 0 ? t.perMonth(spoken) : t.upgrade,
+      on: spoken > 0,
+    },
     {
       label: t.items.conversationalQuote,
       value: a.conversationalQuote ? t.included : t.upgrade,
