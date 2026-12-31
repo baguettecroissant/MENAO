@@ -113,9 +113,9 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
   const video = page.getByRole("region", { name: "MENAO en 60 secondes" }).locator("video");
   await expect(video).toHaveAttribute("preload", "none");
   for (const file of [
-    "/videos/menao-film-pro-3.webp",
-    "/videos/menao-film-pro-3-960.webp",
-    "/videos/menao-film-pro-3.vtt",
+    "/videos/menao-film-pro-4.webp",
+    "/videos/menao-film-pro-4-960.webp",
+    "/videos/menao-film-pro-4.vtt",
   ]) {
     expect((await page.request.get(file)).status()).toBe(200);
   }

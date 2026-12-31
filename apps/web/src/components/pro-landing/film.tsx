@@ -20,9 +20,9 @@ export type FilmFile = {
 
 const t = fr.pro.landing.video;
 const PRO_FILM: FilmFile = {
-  src: "videos/menao-film-pro-3.mp4",
-  poster: { large: "/videos/menao-film-pro-3.webp", small: "/videos/menao-film-pro-3-960.webp" },
-  captions: { src: "/videos/menao-film-pro-3.vtt", label: t.captions },
+  src: "videos/menao-film-pro-4.mp4",
+  poster: { large: "/videos/menao-film-pro-4.webp", small: "/videos/menao-film-pro-4-960.webp" },
+  captions: { src: "/videos/menao-film-pro-4.vtt", label: t.captions },
   labels: t,
 };
 const never = () => () => {};
