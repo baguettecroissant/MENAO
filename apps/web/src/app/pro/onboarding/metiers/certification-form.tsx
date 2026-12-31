@@ -7,11 +7,12 @@ import { Alert, Button, Field, SelectField } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { addCertification } from "@/lib/artisan/actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.pro.onboarding.trades;
 
 export function CertificationForm({ types }: { types: readonly CertificationType[] }) {
-  const [state, action, pending] = useActionState(addCertification, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(addCertification), initialFormState);
   const errors = state.fieldErrors ?? {};
 
   return (

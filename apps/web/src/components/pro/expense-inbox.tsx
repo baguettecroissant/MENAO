@@ -36,6 +36,7 @@ import {
   type ExpenseInboxData,
 } from "@/lib/artisan/money-data";
 import { formatCentsSigned, formatDayMonthAbbr } from "@/lib/format";
+import { reachServer } from "@/lib/reach-server";
 import { createClient } from "@/lib/supabase/client";
 import { useProSpace } from "./app/space-context";
 
@@ -93,12 +94,13 @@ export function ExpenseInbox({
     setNotice(null);
     for (const [index, file] of files.entries()) {
       setProgress({ done: index + 1, total: files.length });
-      const uploaded = await uploadExpenseDocument(file);
+      // Réseau coupé : le fichier compte comme non passé, les autres continuent.
+      const uploaded = await uploadExpenseDocument(file).catch(() => ({ error: "unavailable" }));
       if ("error" in uploaded) {
         failed += 1;
         continue;
       }
-      const status = await depositExpensePiece(uploaded.path);
+      const status = await depositExpensePiece(uploaded.path).catch(() => "unavailable" as const);
       if (status === "rate_limited") {
         notices.push(b.rateLimited);
         break;
@@ -117,8 +119,8 @@ export function ExpenseInbox({
   const act = (action: () => Promise<boolean>) =>
     startAction(async () => {
       setNotice(null);
-      const done = await action();
-      if (!done) setNotice(b.actionFailed);
+      const done = await reachServer(action());
+      if (done !== true) setNotice(b.actionFailed);
       await refresh();
     });
 

@@ -1,4 +1,4 @@
-import { parseChantierMoneySummary, paymentProgress } from "@menao/core";
+import { chantierPayments, parseChantierMoneySummary, paymentProgress } from "@menao/core";
 import { Check } from "lucide-react";
 import type { Metadata, Route } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -45,11 +45,15 @@ export default async function BalancePage({
       supabase.rpc("quote_document", { p_quote_id: c.quote_id }),
       supabase.rpc("chantier_money_summary", { p_chantier_id: id }),
     ]);
-  const total = quote?.total_ttc_cents ?? 0;
   const progress = paymentProgress(
-    total,
+    quote?.total_ttc_cents ?? 0,
     (payments ?? []).map((p) => ({ status: p.status, amountCents: p.amount_cents })),
   );
+  // Argent du chantier lu en base (F-297) : avenants signés compris, comme dans l'appli.
+  const summary = parseChantierMoneySummary(money);
+  const payable = summary ? chantierPayments(summary) : null;
+  const total = payable?.totalCents ?? quote?.total_ttc_cents ?? 0;
+  const paidCents = payable?.collectedCents ?? progress.paidCents;
   const company =
     (issuer as { issuer?: { raison_sociale?: string | null } } | null)?.issuer?.raison_sociale ??
     c.artisan_name;
@@ -58,7 +62,7 @@ export default async function BalancePage({
   const amount = euros.format(amountCents / 100);
   const installments = await canPayInstallments(supabase, id, amountCents);
   // Retenue de garantie (lot 114) gardée par le client : le solde en est net.
-  const retention = parseChantierMoneySummary(money)?.retention;
+  const retention = summary?.retention;
   const retentionCents =
     retention?.mode === "retenue" && retention.state !== "payee" ? retention.totalCents : 0;
 
@@ -107,7 +111,7 @@ export default async function BalancePage({
               <Check aria-hidden="true" className="size-4 text-success" />
               {t.paid}
             </dt>
-            <dd className="font-semibold">{euros.format(progress.paidCents / 100)}</dd>
+            <dd className="font-semibold">{euros.format(paidCents / 100)}</dd>
           </div>
           {retentionCents > 0 && (
             <div className="flex items-baseline justify-between gap-3 py-3">

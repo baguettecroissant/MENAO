@@ -47,6 +47,28 @@ describe("avancement du chantier (F-12)", () => {
     ]);
   });
 
+  it("devis expiré : une nouvelle version à demander, le dernier jour reste valable (F-491)", () => {
+    const sent = {
+      quoteId: "q1",
+      status: "devis_envoye" as const,
+      quoteStatus: "envoye",
+      depositCents: 9900,
+      depositStatus: null,
+    };
+    const kind = (quoteValidUntil: string | null) =>
+      clientChantierAction({ ...sent, quoteValidUntil }, "2026-12-31")?.kind;
+    expect(kind("2026-12-30")).toBe("devis_expire");
+    expect(kind("2026-12-31")).toBe("signer_devis");
+    expect(kind(null)).toBe("signer_devis");
+    // Déjà signé : la fin de validité ne compte plus.
+    expect(
+      clientChantierAction(
+        { ...sent, status: "devis_signe", quoteStatus: "signe", quoteValidUntil: "2026-12-01" },
+        "2026-12-31",
+      )?.kind,
+    ).toBe("payer_acompte");
+  });
+
   it("action attendue du client : signer le devis, puis payer l'acompte", () => {
     const base = { quoteId: "q1", depositCents: 9900, depositStatus: null };
     expect(

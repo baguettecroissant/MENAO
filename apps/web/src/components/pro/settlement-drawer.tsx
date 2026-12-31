@@ -25,6 +25,7 @@ import { Alert, Button, Field, Hint, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { PRO_KEY } from "@/lib/artisan/agenda-queries";
 import { recordReception, recordSettlement } from "@/lib/artisan/money-actions";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.pro.settlement;
 const tr = fr.pro.reception;
@@ -187,17 +188,19 @@ export function SettlementDrawer({
     setError(null);
     startTransition(async () => {
       const result: RecordResult = onRecord
-        ? await onRecord({ id, method, receivedOn, reference })
+        ? await reachServer(onRecord({ id, method, receivedOn, reference }))
         : chantierId && kind
-          ? await recordSettlement({
-              id,
-              chantierId,
-              kind,
-              method,
-              receivedOn,
-              reference,
-              ...(amendmentId ? { amendmentId } : {}),
-            })
+          ? await reachServer(
+              recordSettlement({
+                id,
+                chantierId,
+                kind,
+                method,
+                receivedOn,
+                reference,
+                ...(amendmentId ? { amendmentId } : {}),
+              }),
+            )
           : { ok: false, error: fr.errors.generic };
       if (!result.ok) {
         setError(result.error);
@@ -296,11 +299,13 @@ export function ReceptionButton({
     }
     setError(null);
     startTransition(async () => {
-      const result = await recordReception({
-        chantierId,
-        receivedOn,
-        reserves: lift ? undefined : reserves,
-      });
+      const result = await reachServer(
+        recordReception({
+          chantierId,
+          receivedOn,
+          reserves: lift ? undefined : reserves,
+        }),
+      );
       if (!result.ok) {
         setError(result.error);
         return;

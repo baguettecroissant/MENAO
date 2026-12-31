@@ -7,6 +7,7 @@ import { Alert, Button, Field } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { claimReward } from "@/lib/artisan/grade-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.pro.grade.reward;
 
@@ -24,7 +25,7 @@ export type DeliveryDefaults = {
  */
 export function RewardForm({ level, defaults }: { level: number; defaults: DeliveryDefaults }) {
   const [state, formAction, pending] = useActionState(
-    claimReward.bind(null, level),
+    reachAction(claimReward.bind(null, level)),
     initialFormState,
   );
   const errors = state.fieldErrors ?? {};

@@ -4,6 +4,7 @@ import { TICKET_MESSAGE_MAX_LENGTH } from "@menao/core";
 import { useActionState, useCallback, useState } from "react";
 import { Alert, Button, FieldError, Hint, Select, inputClasses } from "@/components/ui";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { addTicketMessage } from "@/lib/disputes/actions";
 import { useActionSuccess } from "@/lib/use-action-success";
 
@@ -27,7 +28,7 @@ export function TicketReplyForm({
 }) {
   const [body, setBody] = useState("");
   const [state, formAction, pending] = useActionState(
-    addTicketMessage.bind(null, ticketId),
+    reachAction(addTicketMessage.bind(null, ticketId)),
     initialFormState,
   );
   const clear = useCallback(() => setBody(""), []);

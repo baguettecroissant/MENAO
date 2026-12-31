@@ -321,6 +321,7 @@ function CertificationsCard({
         error={errors.numero}
       />
       <DateTimeFields
+        blank
         date={dateFin}
         minDate={parisToday()}
         onDate={setDateFin}

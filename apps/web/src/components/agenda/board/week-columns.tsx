@@ -41,6 +41,7 @@ export function WeekColumns({
   canEdit,
   onOpen,
   onAdd,
+  canMove,
   onMoveDay,
 }: {
   days: readonly string[];
@@ -58,6 +59,8 @@ export function WeekColumns({
   canEdit: boolean;
   onOpen: (item: AgendaItem) => void;
   onAdd: (date: string) => void;
+  /** Visite dont le devis est parti ou déjà passée : elle ne se glisse pas (F-491). */
+  canMove: (item: AgendaItem) => boolean;
   onMoveDay: (item: AgendaItem, date: string) => void;
 }) {
   const [dragged, setDragged] = useState<AgendaItem | null>(null);
@@ -81,7 +84,7 @@ export function WeekColumns({
   });
   const columns = days.map((d) => (quiet.has(d) ? "minmax(0,0.4fr)" : "minmax(0,1fr)")).join(" ");
   const dragProps = (item: AgendaItem) =>
-    canEdit && ["visite", "chantier", "creneau"].includes(item.kind) && !item.seriesId
+    canEdit && canMove(item) && !item.seriesId
       ? {
           onDragStart: (event: { dataTransfer: DataTransfer }) => {
             event.dataTransfer.effectAllowed = "move";

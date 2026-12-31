@@ -1,3 +1,4 @@
+import { messageTarget } from "@menao/core";
 import { useCallback, useEffect, useState } from "react";
 import { router } from "expo-router";
 import { Lock } from "lucide-react-native";
@@ -16,7 +17,7 @@ import {
   loadConversations,
   searchMessages,
   type ConversationItem,
-  type MessageSearchHit,
+  type MessageSearch,
 } from "@/lib/messages";
 import { loadChantierTrades } from "@/lib/client-space";
 import { examplesActive } from "@/lib/examples";
@@ -24,7 +25,7 @@ import { PREFETCH_DELAY_MS, PREFETCH_FIRST, prefetchConversation } from "@/lib/p
 import { useSession } from "@/lib/session";
 import { useUnread } from "@/lib/unread";
 import { useFocusData } from "@/lib/use-focus-data";
-import { Notice, Title, useReveal } from "@/ui";
+import { LinkText, Notice, Title, useReveal } from "@/ui";
 import { theme } from "@/ui/theme";
 import { useScreenEdges } from "@/ui/top-edge";
 import { EmptyState } from "@/components/empty-state";
@@ -37,7 +38,8 @@ const { colors, font, spacing } = theme;
 /**
  * Messages (F-40), du client avec ses artisans ou de l'artisan avec ses clients : une conversation
  * par chantier, rechargées à chaque retour. Refonte « Nette » (lot 4) : recherche (nom, chantier),
- * pastilles « Tous » / « Non lus », puis les conversations dans un seul cadre. `standalone` : écran ouvert par-dessus les onglets
+ * pastilles « Tous » / « Non lus », puis les conversations dans un seul cadre. Un message trouvé
+ * ouvre la conversation à cet endroit (F-491). `standalone` : écran ouvert par-dessus les onglets
  * (bulle de l'en-tête de l'artisan, ADR 0188), avec la barre de retour.
  */
 export function MessagesScreen({ standalone = false }: { standalone?: boolean } = {}) {
@@ -73,23 +75,24 @@ export function MessagesScreen({ standalone = false }: { standalone?: boolean } 
   // Recherche dans le texte des messages et des notes internes (F-331), dès deux lettres.
   const term = query.trim();
   const searchable = term.length >= 2 && !examplesActive();
-  const [found, setFound] = useState<{ term: string; hits: MessageSearchHit[] | null } | null>(
-    null,
-  );
+  const [found, setFound] = useState<{ term: string; result: MessageSearch | null } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!searchable) return;
     let live = true;
     const timer = setTimeout(() => {
-      void searchMessages(term).then((hits) => {
-        if (live) setFound({ term, hits });
+      void searchMessages(term).then((result) => {
+        if (live) setFound({ term, result });
       });
     }, 300);
     return () => {
       live = false;
       clearTimeout(timer);
     };
-  }, [term, searchable]);
-  const hits = searchable && found?.term === term ? found.hits : undefined;
+  }, [term, searchable, attempt]);
+  // Null : la recherche court encore.
+  const search = searchable && found?.term === term ? found : null;
+  const hits = search?.result?.hits ?? [];
   return (
     <SafeAreaView style={styles.safe} edges={edges}>
       <BlueWash />
@@ -163,11 +166,22 @@ export function MessagesScreen({ standalone = false }: { standalone?: boolean } 
                 <Text role="heading" style={styles.hitsTitle}>
                   {t.searchResults}
                 </Text>
-                {hits === undefined ? (
+                {search === null ? (
                   <Text role="status" style={styles.hitsNone}>
                     {t.searching}
                   </Text>
-                ) : !hits || hits.length === 0 ? (
+                ) : search.result === null ? (
+                  <View style={styles.hitsFailed}>
+                    <Notice tone="error">{t.searchFailed}</Notice>
+                    <LinkText
+                      label={t.searchRetry}
+                      onPress={() => {
+                        setFound(null);
+                        setAttempt((n) => n + 1);
+                      }}
+                    />
+                  </View>
+                ) : hits.length === 0 ? (
                   <Text style={styles.hitsNone}>{t.noMessageMatch}</Text>
                 ) : (
                   <ListGroup>
@@ -175,7 +189,12 @@ export function MessagesScreen({ standalone = false }: { standalone?: boolean } 
                       <Pressable
                         key={h.id}
                         role="link"
-                        onPress={() => router.push(`/conversation/${h.chantierId}`)}
+                        onPress={() =>
+                          router.push({
+                            pathname: "/conversation/[id]",
+                            params: { id: h.chantierId, message: messageTarget(h) },
+                          })
+                        }
                         style={({ pressed }) => [styles.hit, pressed && styles.pressed]}
                       >
                         <View style={styles.hitHead}>
@@ -195,6 +214,9 @@ export function MessagesScreen({ standalone = false }: { standalone?: boolean } 
                     ))}
                   </ListGroup>
                 )}
+                {search?.result?.more ? (
+                  <Text style={styles.hitsNone}>{t.searchCapped(hits.length)}</Text>
+                ) : null}
               </View>
             ) : null}
           </Animated.View>
@@ -219,6 +241,7 @@ const styles = StyleSheet.create({
     color: colors["muted-foreground"],
   },
   hitsNone: { fontFamily: font.regular, fontSize: 14, color: colors["muted-foreground"] },
+  hitsFailed: { gap: spacing(2), alignItems: "flex-start" },
   hit: { gap: 2, paddingHorizontal: spacing(4), paddingVertical: spacing(3) },
   hitHead: { flexDirection: "row", alignItems: "baseline", gap: spacing(2) },
   hitName: { flex: 1, fontFamily: font.bold, fontSize: 14, color: colors.foreground },

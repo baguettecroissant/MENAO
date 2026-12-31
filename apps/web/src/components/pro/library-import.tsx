@@ -14,6 +14,7 @@ import {
   readCatalog,
 } from "@/lib/artisan/library-import-actions";
 import { createClient } from "@/lib/supabase/client";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.pro.library.importer;
 const units = fr.pro.quote.unitsShort as Record<string, string>;
@@ -65,9 +66,9 @@ export function LibraryImport({
         .storage.from("library-imports")
         .upload(path, chosen, { contentType: TYPES[ext], upsert: false });
       if (uploadError) return fail("upload");
-      const result = await readCatalog(path, kind);
+      const result = await reachServer(readCatalog(path, kind));
       if (!result.ok) {
-        await discardCatalog(path);
+        void discardCatalog(path).catch(() => undefined);
         return fail(result.error);
       }
       setFile({ path, name: chosen.name });
@@ -77,7 +78,7 @@ export function LibraryImport({
   }
 
   function changeFile() {
-    if (file) void discardCatalog(file.path);
+    if (file) void discardCatalog(file.path).catch(() => undefined);
     setFile(null);
     setReading(null);
     setCheck(null);
@@ -95,7 +96,7 @@ export function LibraryImport({
     start(async () => {
       if (!file || !reading) return;
       setError(null);
-      const result = await checkCatalog(file.path, kind, reading.headerRow, roles);
+      const result = await reachServer(checkCatalog(file.path, kind, reading.headerRow, roles));
       if (!result.ok) return fail(result.error);
       setCheck(result.data);
     });
@@ -103,7 +104,9 @@ export function LibraryImport({
     start(async () => {
       if (!file || !reading) return;
       setError(null);
-      const result = await importCatalog(file.path, kind, reading.headerRow, roles, update);
+      const result = await reachServer(
+        importCatalog(file.path, kind, reading.headerRow, roles, update),
+      );
       if (result && !result.ok) fail(result.error);
     });
 

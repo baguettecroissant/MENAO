@@ -166,7 +166,7 @@ export function DashboardScreen() {
                 weather={weather ? <WeatherLine {...weather} /> : null}
               />
               {days && !sample ? <TeamCard days={days} onChanged={reloadDays} /> : null}
-              {activity && teamCan(position, "money") ? (
+              {activity && data.moneyKnown !== false && teamCan(position, "money") ? (
                 <MonthCard data={data} toCollectCents={activity.toCollectCents} />
               ) : null}
               <WatchGroup

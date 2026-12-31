@@ -12,6 +12,7 @@ import { saveTrades } from "@/lib/artisan/actions";
 import type { JobRange } from "@/lib/artisan/job-range";
 import { stepHref } from "@/lib/artisan/settings-paths";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { useFirstError } from "@/lib/first-error";
 import { keepInput } from "@/lib/keep-input";
 
@@ -35,7 +36,7 @@ export function TradesForm(props: {
   /** Intitulés au féminin (F-270). */
   feminine: boolean;
 }) {
-  const [state, action, pending] = useActionState(saveTrades, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(saveTrades), initialFormState);
   const form = useRef<HTMLFormElement>(null);
   useFirstError(form, state.fieldErrors);
   // Artisan validé, depuis « Mon entreprise » (F-332, ADR 0515) : « Enregistrer ».

@@ -7,6 +7,7 @@ import { TapeRange } from "@/components/objects/tape-range";
 import { Alert, Button, FieldError, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { rateClient } from "@/lib/artisan/client-rating-actions";
 import { useFieldErrors } from "@/lib/use-field-errors";
 
@@ -29,7 +30,7 @@ export function ClientRatingForm({
   visibleToNetwork: boolean;
 }) {
   const [state, formAction, pending] = useActionState(
-    rateClient.bind(null, chantierId),
+    reachAction(rateClient.bind(null, chantierId)),
     initialFormState,
   );
   const [comment, setComment] = useState("");

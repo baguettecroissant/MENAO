@@ -30,8 +30,9 @@ export type MoneyEnsemble = {
 
 export function moneyEnsemble(
   input: {
-    /** Paiements reçus seulement. */
+    /** Argent reçu (`collectedMoney`). */
     payments: readonly { amountCents: number; paidAt: string | null }[];
+    /** Factures, avoirs en négatif (`marginInvoices`). */
     invoices: readonly { issuedOn: string; htCents: number }[];
     expenses: readonly { issuedOn: string; htCents: number }[];
   },

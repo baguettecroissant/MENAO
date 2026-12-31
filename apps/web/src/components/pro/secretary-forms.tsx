@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { VoiceCall } from "@/components/assistant/voice-call";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { prepareSecretaryCall, setSecretaryPaused } from "@/lib/artisan/secretary-actions";
 
 const t = fr.pro.onboarding.plans.secretary;
@@ -40,7 +41,10 @@ export function SecretaryTestCall({ name, label }: { name: string; label: string
  * service, gris en pause.
  */
 export function SecretaryPauseButton({ paused, name }: { paused: boolean; name: string }) {
-  const [state, action, pending] = useActionState(setSecretaryPaused, initialFormState);
+  const [state, action, pending] = useActionState(
+    reachAction(setSecretaryPaused),
+    initialFormState,
+  );
   const tl = fr.pro.secretaryPage.line;
   return (
     <form action={action} className="flex flex-col items-start gap-1">

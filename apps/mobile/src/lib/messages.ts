@@ -1,4 +1,5 @@
 import {
+  MESSAGE_SEARCH_LIMIT,
   VOICE_MAX_BYTES,
   conversationBlock,
   conversationLock,
@@ -445,13 +446,22 @@ export type MessageSearchHit = {
   at: string;
 };
 
-/** Recherche dans les messages et, pour l'entreprise, les notes internes (2 caractères au moins). */
-export async function searchMessages(query: string): Promise<MessageSearchHit[] | null> {
+/** `more` : d'autres messages, plus anciens, contiennent aussi ces mots (F-491). */
+export type MessageSearch = { hits: MessageSearchHit[]; more: boolean };
+
+/**
+ * Recherche dans les messages et, pour l'entreprise, les notes internes (2 caractères au moins).
+ * Null : la recherche a échoué, ce n'est pas « aucun résultat ».
+ */
+export async function searchMessages(query: string): Promise<MessageSearch | null> {
   const q = query.trim();
-  if (q.length < 2 || q.length > 100) return [];
-  const { data, error } = await supabase.rpc("search_my_messages", { p_query: q, p_limit: 30 });
+  if (q.length < 2 || q.length > 100) return { hits: [], more: false };
+  const { data, error } = await supabase.rpc("search_my_messages", {
+    p_query: q,
+    p_limit: MESSAGE_SEARCH_LIMIT + 1,
+  });
   if (error) return null;
-  return (data ?? []).map((r) => ({
+  const hits = (data ?? []).slice(0, MESSAGE_SEARCH_LIMIT).map((r) => ({
     id: r.message_id,
     chantierId: r.chantier_id,
     title: r.title,
@@ -461,6 +471,7 @@ export async function searchMessages(query: string): Promise<MessageSearchHit[] 
     mine: r.mine,
     at: r.created_at,
   }));
+  return { hits, more: (data ?? []).length > MESSAGE_SEARCH_LIMIT };
 }
 
 /**

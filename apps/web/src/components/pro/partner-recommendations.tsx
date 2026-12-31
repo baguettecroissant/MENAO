@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Alert, Button, Tag } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { recommendPartner } from "@/lib/artisan/request-actions";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.pro.partners;
 
@@ -37,7 +38,7 @@ export function PartnerRecommendations({
 
   const recommend = (o: PartnerOption) =>
     startTransition(async () => {
-      const result = await recommendPartner(requestId, o.projectId, o.artisanId);
+      const result = await reachServer(recommendPartner(requestId, o.projectId, o.artisanId));
       if (!result.ok) return setMessage({ tone: "error", text: result.error });
       setDone((current) => [...current, key(o)]);
       setMessage({ tone: "success", text: t.sent(clientFirstName) });

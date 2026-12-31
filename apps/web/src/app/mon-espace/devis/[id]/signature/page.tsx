@@ -1,4 +1,4 @@
-import { scheduleWithRetention } from "@menao/core";
+import { parisToday, quoteExpired, scheduleWithRetention } from "@menao/core";
 import { quoteDocumentModel, quotePdfData, type QuoteDocument } from "@menao/documents";
 import { Eye } from "lucide-react";
 import type { Metadata, Route } from "next";
@@ -35,8 +35,11 @@ export default async function QuoteSignaturePage({
   if (!document) notFound();
   const data = quotePdfData(document as unknown as QuoteDocument);
   const quoteHref = `/mon-espace/devis/${id}`;
-  if ((document as unknown as QuoteDocument).quote.status !== "envoye")
+  const { status } = (document as unknown as QuoteDocument).quote;
+  // Déjà répondu, ou expiré (F-491) : retour au devis, qui dit la suite.
+  if (status !== "envoye" || quoteExpired({ status, valid_until: data.validUntil }, parisToday())) {
     redirect(quoteHref as Route);
+  }
   const model = quoteDocumentModel(data);
   // Échéancier accepté à la signature, tranche par tranche (F-146 : sans acompte, démarrage).
   const parts = t.scheduleParts;

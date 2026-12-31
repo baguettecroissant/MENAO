@@ -2,19 +2,16 @@
 
 import {
   CLIENT_VISIT_PREFIX,
+  WORK_DAYS_MAX,
   addDays,
+  checkDays,
   dayHours,
-  daysBetween,
   minutesToTime,
   mondayOf,
   parisDateTime,
-  parisLocalToDate,
   parseQuickEntry,
-  rangesOn,
-  slotConflicts,
-  slotWarnings,
   timeToMinutes,
-  weekdayOf,
+  workDaysPlan,
   type HoursRange,
 } from "@menao/core";
 import { Check, Sparkles, TriangleAlert } from "lucide-react";
@@ -31,7 +28,8 @@ import {
   savePersonalSlot,
   type BoardResult,
 } from "@/lib/artisan/agenda-board-actions";
-import { formatTime } from "@/lib/format";
+import { formatDayLong, formatTime } from "@/lib/format";
+import { reachServer } from "@/lib/reach-server";
 import { titleOf } from "./look";
 
 const t = fr.pro.agenda;
@@ -52,8 +50,8 @@ export type CheckedDays = {
   absences: readonly AgendaAbsence[];
 };
 
-/** Jours de travaux contrôlés d'avance : la première semaine. */
-const CHECKED_DAYS = 7;
+/** Jours déjà pris nommés un par un ; les suivants sont comptés. */
+const NAMED_DAYS = 3;
 
 const fold = (s: string) =>
   s
@@ -160,6 +158,7 @@ export function ItemEditor({
     (open.mode === "edit" && open.repeatUntil) || addDays(initial.date, 28),
   );
   const [notify, setNotify] = useState(true);
+  const offMenao = Boolean(chantiers.find((c) => c.id === chantierId)?.offMenao);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const quickRef = useRef<HTMLInputElement>(null);
@@ -222,18 +221,13 @@ export function ItemEditor({
     if (!customEnd && /^\d{2}:\d{2}$/.test(value)) setEnd(endAfter(value, minutes || 60));
   }
 
-  // Jours de travaux : du premier jour au dernier, jours travaillés seulement (s'ils sont connus).
-  const workDays =
-    kind === "chantier" && !editing && until >= date && daysBetween(date, until) <= 60
-      ? Array.from({ length: daysBetween(date, until) + 1 }, (_, i) => addDays(date, i)).filter(
-          (d) => hours.length === 0 || rangesOn(hours, weekdayOf(d)).length > 0 || d === date,
-        )
-      : [date];
-
-  // Les semaines des jours choisis se lisent à part : la période affichée n'en sait rien.
-  const checkedDays = workDays.slice(0, CHECKED_DAYS);
+  // Les semaines des jours choisis se lisent à part : la période affichée n'en sait rien. Un an au
+  // plus, la limite de la base.
+  const spread = kind === "chantier" && !editing && Boolean(date) && until > date;
+  const end365 = date ? addDays(date, 365) : "";
+  const lastDay = spread ? (until > end365 ? end365 : until) : date;
   const first = date ? mondayOf(date) : "";
-  const last = date ? addDays(mondayOf(checkedDays.at(-1) ?? date), 6) : "";
+  const last = date ? addDays(mondayOf(lastDay), 6) : "";
   useEffect(() => {
     if (first && last) onCheck?.(first, last);
   }, [first, last, onCheck]);
@@ -241,31 +235,42 @@ export function ItemEditor({
   const known = onCheck ? read : { items: shownItems, absences: shownAbsences };
 
   const others = (known?.items ?? []).filter((i) => i.id !== editing?.id);
-  const absences = known?.absences ?? [];
+  const absences = known?.absences ?? shownAbsences;
+  // Jours de travaux : du premier au dernier, jours travaillés, sans les fériés ni les congés.
+  const plan = spread
+    ? workDaysPlan({ from: date, to: lastDay, hours, absences })
+    : { days: [date], holidays: [], absent: [] };
+  const workDays = plan.days;
   const warnings = (() => {
     if (!validTime) return [];
-    const list: string[] = [];
-    for (const d of checkedDays) {
-      const at = parisLocalToDate(d, start);
-      for (const w of slotWarnings({
-        start: at,
-        durationMinutes: minutes,
-        hours,
-        absences,
-        busy: others,
-        workDay: kind === "chantier",
-      })) {
-        if (w !== "conflit") list.push(fr.pro.appointment.warnings[w]);
-        else {
-          const what = slotConflicts(at, minutes, others)
-            .map((b) => `${titleOf(b)} · ${formatTime(b.start)}`)
-            .join(", ");
-          list.push(fr.pro.appointment.warnings.conflit(what));
-        }
-      }
-    }
-    return [...new Set(list)];
+    const found = checkDays({
+      days: workDays,
+      start,
+      durationMinutes: minutes,
+      hours,
+      absences,
+      busy: others,
+      workDay: kind === "chantier",
+    });
+    const texts = fr.pro.appointment.warnings;
+    const what = (busy: readonly AgendaItem[]) =>
+      busy.map((b) => `${titleOf(b)} · ${formatTime(b.start)}`).join(", ");
+    const more = found.conflicts.length - NAMED_DAYS;
+    return [
+      ...(found.absence ? [texts.absence] : []),
+      ...(found.outside ? [texts.hors_horaires] : []),
+      ...found.conflicts
+        .slice(0, NAMED_DAYS)
+        .map((c) =>
+          workDays.length === 1
+            ? texts.conflit(what(c.busy))
+            : te.busyDay(formatDayLong(c.date), what(c.busy)),
+        ),
+      ...(more > 0 ? [te.moreBusyDays(more)] : []),
+    ];
   })();
+  const leftOut = plan.holidays.length + plan.absent.length > 0;
+  const series = editing?.seriesId ? parisDateTime(new Date(editing.start)).date : null;
 
   // « 4 jours de travaux · libre, dans vos horaires » ; le nombre de jours seul le temps de lire.
   const count = kind === "chantier" && !editing ? te.days(workDays.length) : null;
@@ -281,56 +286,43 @@ export function ItemEditor({
     if (kind === "visite" && !editing && !requestId) return setError(te.errors.request);
     if (kind === "chantier" && !editing && !chantierId) return setError(te.errors.chantier);
     if (kind === "chantier" && !editing && until < date) return setError(te.errors.until);
+    if (workDays.length > WORK_DAYS_MAX) return setError(te.tooManyDays);
     startTransition(async () => {
-      let result: BoardResult;
-      if (editing) {
-        if (editing.kind === "visite" && editing.chantierId) {
-          result = await moveAgendaItem(
-            {
-              kind: "visite",
-              chantierId: editing.chantierId,
-              date,
-              time: start,
-              durationMinutes: minutes,
-            },
-            false,
-          );
-        } else if (editing.kind === "chantier" && editing.chantierId) {
-          result = await moveAgendaItem(
-            {
-              kind: "chantier",
-              id: editing.id.slice("chantier-".length),
-              chantierId: editing.chantierId,
-              date,
-              start,
-              end,
-            },
-            notify,
-          );
-        } else {
-          result = await savePersonalSlot({
-            id: editing.seriesId ?? editing.id,
+      const result = await reachServer(send());
+      if (result.error) setError(result.error);
+      else onSaved("unnotified" in result && result.unnotified ? te.savedUnnotified : te.saved);
+    });
+  }
+
+  function send(): Promise<BoardResult> {
+    if (editing) {
+      if (editing.kind === "visite" && editing.chantierId) {
+        return moveAgendaItem(
+          {
+            kind: "visite",
+            chantierId: editing.chantierId,
+            date,
+            time: start,
+            durationMinutes: minutes,
+          },
+          false,
+        );
+      } else if (editing.kind === "chantier" && editing.chantierId) {
+        return moveAgendaItem(
+          {
+            kind: "chantier",
+            id: editing.id.slice("chantier-".length),
+            chantierId: editing.chantierId,
             date,
             start,
             end,
-            label,
-            place,
-            repeatUntil: repeat ? repeatUntil : null,
-          });
-        }
-      } else if (kind === "visite") {
-        result = requestId.startsWith(CLIENT_VISIT_PREFIX)
-          ? await createClientVisit({
-              chantierId: requestId.slice(CLIENT_VISIT_PREFIX.length),
-              date,
-              time: start,
-              durationMinutes: minutes,
-            })
-          : await createVisit({ requestId, date, time: start, durationMinutes: minutes });
-      } else if (kind === "chantier") {
-        result = await planWorkDays({ chantierId, days: workDays, start, end, notify });
+          },
+          notify && !offMenao,
+        );
       } else {
-        result = await savePersonalSlot({
+        return savePersonalSlot({
+          id: editing.seriesId ?? editing.id,
+          ...(series ? { occurrence: series } : {}),
           date,
           start,
           end,
@@ -339,9 +331,27 @@ export function ItemEditor({
           repeatUntil: repeat ? repeatUntil : null,
         });
       }
-      if (result.error) setError(result.error);
-      else onSaved(te.saved);
-    });
+    } else if (kind === "visite") {
+      return requestId.startsWith(CLIENT_VISIT_PREFIX)
+        ? createClientVisit({
+            chantierId: requestId.slice(CLIENT_VISIT_PREFIX.length),
+            date,
+            time: start,
+            durationMinutes: minutes,
+          })
+        : createVisit({ requestId, date, time: start, durationMinutes: minutes });
+    } else if (kind === "chantier") {
+      return planWorkDays({ chantierId, days: workDays, start, end, notify: notify && !offMenao });
+    } else {
+      return savePersonalSlot({
+        date,
+        start,
+        end,
+        label,
+        place,
+        repeatUntil: repeat ? repeatUntil : null,
+      });
+    }
   }
 
   const choice = (
@@ -554,7 +564,10 @@ export function ItemEditor({
             )}
           </div>
         )}
-        {kind === "chantier" && (
+        {kind === "chantier" && offMenao && (
+          <p className="text-sm text-label">{te.clientOffMenao}</p>
+        )}
+        {kind === "chantier" && !offMenao && (
           <label className={check}>
             <input
               type="checkbox"
@@ -585,6 +598,13 @@ export function ItemEditor({
             </p>
           ))
         )}
+
+        {leftOut && (
+          <p className="text-sm text-muted-foreground">
+            {te.leftOut(plan.holidays.length, plan.absent.length)}
+          </p>
+        )}
+        {series && repeat && <p className="text-sm text-muted-foreground">{te.wholeSeries}</p>}
 
         {error && <Alert tone="error">{error}</Alert>}
 

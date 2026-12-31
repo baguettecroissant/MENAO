@@ -1,5 +1,6 @@
 "use client";
 
+import { messageTarget } from "@menao/core";
 import type { Database } from "@menao/db";
 import { Lock, Search } from "lucide-react";
 import type { Route } from "next";
@@ -7,7 +8,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fr } from "@/i18n/fr";
 import { formatListDate } from "@/lib/format";
-import { searchMessages, type MessageSearchHit } from "@/lib/messages/actions";
+import { searchMessages, type MessageSearch } from "@/lib/messages/actions";
+import { reachServer } from "@/lib/reach-server";
 import { ConversationList } from "./conversation-list";
 
 const t = fr.messages;
@@ -18,7 +20,8 @@ const normalize = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, ""
 /**
  * Liste des conversations de l'artisan avec recherche (client, chantier) et filtre « Non lus »
  * (refonte « Nette », ADR 0249). Filtrage dans le navigateur, sur la liste déjà lue. Dès deux
- * lettres, recherche aussi dans le texte des messages et des notes internes (F-331).
+ * lettres, recherche aussi dans le texte des messages et des notes internes (F-331) ; un résultat
+ * ouvre la conversation à ce message (F-491).
  */
 export function ConversationBrowser({
   rows,
@@ -40,21 +43,24 @@ export function ConversationBrowser({
   const needle = normalize(query.trim());
   const term = query.trim();
   const searchable = base !== "/pro/decouvrir/messages" && term.length >= 2;
-  const [found, setFound] = useState<{ term: string; hits: MessageSearchHit[] } | null>(null);
+  const [found, setFound] = useState<{ term: string; result: MessageSearch | null } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!searchable) return;
     let live = true;
     const timer = setTimeout(() => {
-      void searchMessages(term).then((hits) => {
-        if (live) setFound({ term, hits });
+      void reachServer(searchMessages(term)).then((reply) => {
+        if (live) setFound({ term, result: reply && "hits" in reply ? reply : null });
       });
     }, 300);
     return () => {
       live = false;
       clearTimeout(timer);
     };
-  }, [term, searchable]);
-  const hits = searchable && found?.term === term ? found.hits : null;
+  }, [term, searchable, attempt]);
+  // Null : la recherche court encore.
+  const search = searchable && found?.term === term ? found : null;
+  const hits = search?.result?.hits ?? [];
   const unreadCount = rows.filter((r) => r.unread > 0).length;
   const shown = rows.filter(
     (r) =>
@@ -116,10 +122,24 @@ export function ConversationBrowser({
             <h2 className="px-4 pt-4 pb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase sm:px-5">
               {t.searchResults}
             </h2>
-            {hits === null ? (
+            {search === null ? (
               <p role="status" className="px-4 pb-4 text-sm text-muted-foreground sm:px-5">
                 {t.searching}
               </p>
+            ) : search.result === null ? (
+              <div role="alert" className="flex flex-col items-start gap-1 px-4 pb-4 sm:px-5">
+                <p className="text-sm text-danger">{t.searchFailed}</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFound(null);
+                    setAttempt((n) => n + 1);
+                  }}
+                  className="min-h-10 rounded-sm text-sm font-semibold text-primary-strong underline-offset-2 hover:underline focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                >
+                  {t.retry}
+                </button>
+              </div>
             ) : hits.length === 0 ? (
               <p className="px-4 pb-4 text-sm text-muted-foreground sm:px-5">{t.noMessageMatch}</p>
             ) : (
@@ -127,7 +147,9 @@ export function ConversationBrowser({
                 {hits.map((h) => (
                   <li key={h.id}>
                     <Link
-                      href={`${base}/${h.chantierId}` as Route}
+                      href={
+                        `${base}/${h.chantierId}?message=${encodeURIComponent(messageTarget(h))}` as Route
+                      }
                       className="flex flex-col gap-0.5 px-4 py-3 hover:bg-background focus-visible:bg-background focus-visible:outline-none sm:px-5"
                     >
                       <span className="flex items-baseline justify-between gap-2">
@@ -146,6 +168,11 @@ export function ConversationBrowser({
                   </li>
                 ))}
               </ul>
+            )}
+            {search?.result?.more && (
+              <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground sm:px-5">
+                {t.searchCapped(hits.length)}
+              </p>
             )}
           </section>
         )}

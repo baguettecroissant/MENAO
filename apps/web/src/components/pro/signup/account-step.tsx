@@ -24,6 +24,7 @@ import {
 } from "@/lib/auth/artisan-signup-actions";
 import { usePreparedPrefill } from "@/lib/artisan/prepared-prefill";
 import { usePartnerCode } from "@/lib/partners/use-partner-code";
+import { reachServer } from "@/lib/reach-server";
 import { StepFooter, StepTitle } from "./signup-ui";
 
 const t = fr.pro.signUp.account;
@@ -135,13 +136,15 @@ export function AccountStep({
       // La finalisation Google ou Apple redirige en cas de succès : elle ne renvoie alors rien.
       const result = (
         oauth
-          ? await completeArtisanOAuthSignup({ profile, account, partnerCode })
-          : await signUpArtisan({
-              profile,
-              account,
-              partnerCode,
-              previousPassword: sent?.password,
-            })
+          ? await reachServer(completeArtisanOAuthSignup({ profile, account, partnerCode }))
+          : await reachServer(
+              signUpArtisan({
+                profile,
+                account,
+                partnerCode,
+                previousPassword: sent?.password,
+              }),
+            )
       ) as ArtisanSignupState | undefined;
       if (!result) return;
       if (result.codeSentTo) {

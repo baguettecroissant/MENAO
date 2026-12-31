@@ -6,6 +6,8 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 /**
  * Tiroir des maquettes (« bottom sheet ») : collé en bas de l'écran sur mobile, fenêtre centrée
  * sur ordinateur. Élément <dialog> natif : focus gardé dans le tiroir, touche Échap, fond assombri.
+ * Un appui à côté le ferme, sauf si un champ a été modifié depuis l'ouverture (F-491) : la croix,
+ * Échap et les boutons ferment toujours.
  */
 export function Drawer({
   open,
@@ -35,10 +37,15 @@ export function Drawer({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  /** Un champ a été modifié depuis l'ouverture. */
+  const edited = useRef(false);
+  /** L'appui a commencé sur le fond : un texte sélectionné jusqu'à côté ne ferme rien. */
+  const pressedOutside = useRef(false);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
+    if (open) edited.current = false;
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
   }, [open]);
@@ -54,11 +61,24 @@ export function Drawer({
         event.preventDefault();
         onClose();
       }}
-      // `scroll-pb` : un champ visé au clavier ne se cache pas sous le bas collé (`DrawerFooter`).
+      onPointerDown={(event) => {
+        pressedOutside.current = event.target === event.currentTarget;
+      }}
       onClick={(event) => {
         // Clic sur le fond assombri (en dehors du contenu).
-        if (event.target === event.currentTarget && !keepText) onClose();
+        const outside = pressedOutside.current && event.target === event.currentTarget;
+        pressedOutside.current = false;
+        // `holdOpen` : fermer enregistre, rien ne se perd.
+        if (outside && !keepText && (holdOpen || !edited.current)) onClose();
       }}
+      onInput={(event) => {
+        // Une recherche ne se perd pas ; un tiroir ouvert par-dessus garde sa propre saisie.
+        const field = event.target;
+        if (!(field instanceof HTMLElement) || field.closest("dialog") !== ref.current) return;
+        if (field instanceof HTMLInputElement && field.type === "search") return;
+        edited.current = true;
+      }}
+      // `scroll-pb` : un champ visé au clavier ne se cache pas sous le bas collé (`DrawerFooter`).
       className={`m-0 mt-auto max-h-[90dvh] w-full max-w-none scroll-pb-28 overflow-y-auto rounded-t-[1.625rem] bg-surface p-0 text-foreground shadow-raised backdrop:bg-[#0b1230]/50 ${
         side
           ? `sm:my-0 sm:mr-0 sm:ml-auto sm:h-dvh sm:max-h-dvh sm:rounded-none sm:rounded-l-[1.375rem] ${side === "wide" ? "sm:max-w-[45rem]" : "sm:max-w-[30rem]"}`

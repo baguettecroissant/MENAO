@@ -8,6 +8,7 @@ import { Alert, Button, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { answerVisitConfirmation } from "@/lib/project/visit-confirmation";
 import { solidHyphens } from "@/lib/site/typography";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.visitConfirmation;
 
@@ -96,7 +97,7 @@ function VisitConfirmationAnswer({
   function send(value: VisitAnswer) {
     setError(null);
     startTransition(async () => {
-      const result = await answerVisitConfirmation(code, value);
+      const result = await reachServer(answerVisitConfirmation(code, value));
       if ("error" in result) setError(result.error);
       else onAnswer(result.answer);
     });

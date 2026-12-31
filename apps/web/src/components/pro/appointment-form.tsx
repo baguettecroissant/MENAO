@@ -8,6 +8,7 @@ import { fr } from "@/i18n/fr";
 import type { AppointmentAgenda } from "@/lib/artisan/agenda";
 import { initialFormState, type FormState } from "@/lib/auth/form";
 import { formatDayMonthShort, formatTime, parisInputValues } from "@/lib/format";
+import { reachAction } from "@/lib/reach-server";
 import { useActionSuccess } from "@/lib/use-action-success";
 
 const t = fr.pro.appointment;
@@ -55,7 +56,7 @@ export function AppointmentForm({
   /** Durée contrôlée : START_CHECK_MINUTES pour un démarrage (F-268), rendez-vous par défaut. */
   warningMinutes?: number;
 }) {
-  const [state, formAction, pending] = useActionState(action, initialFormState);
+  const [state, formAction, pending] = useActionState(reachAction(action), initialFormState);
   useActionSuccess(state, onSuccess);
   const [date, setDate] = useState(defaultDate ?? "");
   const [time, setTime] = useState(defaultTime ?? "");

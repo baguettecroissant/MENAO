@@ -1,4 +1,6 @@
 import {
+  AGENDA_EDITOR_TEXTS,
+  AGENDA_REMOVE_TEXTS,
   aLieu,
   deLieu,
   deMot,
@@ -2754,6 +2756,8 @@ export const fr = {
   errorPage: {
     title: "Un imprévu sur le chantier",
     text: "Une erreur inattendue est survenue. Réessayez dans un instant ; si elle persiste, contactez-nous.",
+    // Dans un espace connecté (F-491) : le menu reste à l'écran.
+    spaceText: "Vérifiez votre connexion, puis réessayez. Le reste de votre espace est intact.",
     retry: "Réessayer",
     home: "Retour à l'accueil",
   },
@@ -4527,6 +4531,8 @@ export const fr = {
         many
           ? `${names} ont bien reçu votre demande dans leur espace MENAO. Chacun a 72 heures pour l'accepter.`
           : `${names} a bien reçu votre demande dans son espace MENAO, avec 72 heures pour l'accepter.`,
+      // Page rouverte après la réponse des artisans (F-491).
+      sentStatus: (name: string, status: string) => `${name} : ${status.toLowerCase()}`,
       reminder: "Rappel",
       sentCallbackAsap: "Vous avez demandé un rappel dès que possible.",
       sentCallbackRange: (from: string, to: string) =>
@@ -4890,6 +4896,7 @@ export const fr = {
     todoTitle: "À faire maintenant",
     todo: {
       signer_devis: "Signer le devis",
+      devis_expire: "Demander une nouvelle version du devis",
       signer_avenant: "Signer l'avenant",
       payer_acompte: "Payer l'acompte",
       payer_demarrage: "Payer au démarrage",
@@ -4914,6 +4921,16 @@ export const fr = {
       resume: "Reprendre",
       delete: "Supprimer",
       deleteLabel: (title: string) => `Supprimer la recherche « ${title} »`,
+      deleteTitle: "Supprimer cette recherche ?",
+      deleteText: (title: string) =>
+        `« ${title} » et ses photos seront effacées. Ce choix est définitif.`,
+      deleting: "Suppression…",
+      deleteCancel: "Garder ma recherche",
+      deleted: "Recherche supprimée.",
+      deleteFailed: "La recherche n'a pas pu être supprimée. Réessayez dans un instant.",
+      deleteSent:
+        "Une demande est déjà partie pour un métier de ce chantier : il ne peut plus être supprimé.",
+      more: (n: number) => (n === 1 ? "Voir 1 autre recherche" : `Voir ${n} autres recherches`),
     },
     rehire: (name: string) => `Redemander un devis à ${name}`,
     newRequest: {
@@ -5258,6 +5275,9 @@ export const fr = {
       signTitle: "Votre devis est prêt",
       signText: "Consultez le devis et signez-le pour lancer votre chantier.",
       sign: "Voir et signer le devis",
+      expiredTitle: "Votre devis a expiré",
+      expiredText: "Demandez une nouvelle version à l'artisan : vous pourrez ensuite la signer.",
+      expired: "Voir le devis expiré",
       payTitle: "Vous avez un paiement à effectuer",
       payText: "Effectuez le paiement pour démarrer le chantier",
       payBalanceText: "Réglez le solde pour clôturer votre chantier",
@@ -5288,7 +5308,7 @@ export const fr = {
         `En ajoutant des réserves, vous pourrez lister les points ${queMot(artisan)} doit corriger pour finaliser parfaitement votre projet. Ces réserves seront inscrites sur votre PV de réception et ${artisan} en sera immédiatement informé pour intervenir.`,
       addReservesSubmit: "Ajouter des réserves",
       processing:
-        "Signature reçue : son enregistrement est en cours. Actualisez la page dans quelques instants.",
+        "Signature reçue : son enregistrement est en cours. Elle apparaîtra ici dans quelques instants.",
       yourReserves: "Vos réserves",
       reservesNext: "Le paiement du solde vous sera demandé une fois les réserves levées.",
       received: (date: string) =>
@@ -5302,7 +5322,7 @@ export const fr = {
         `En confirmant la levée des réserves, vous validez la fin définitive de vos travaux. Le solde ${deMot(balance)} vous sera ensuite demandé.`,
       lifted: "Levée des réserves confirmée.",
       balanceProcessing:
-        "Paiement reçu : sa confirmation est en cours. Actualisez la page dans quelques instants.",
+        "Paiement reçu : sa confirmation est en cours. Il apparaîtra ici dans quelques instants.",
       // Retour de Stripe, paiement confirmé (F-268, point 80).
       paymentThanks: "Paiement reçu, merci. Il est versé directement à l'entreprise de l'artisan.",
       closed: (date: string) => `Vous avez finalisé le paiement de ce chantier le ${date}`,
@@ -5352,6 +5372,7 @@ export const fr = {
     },
     otp: "Un code à usage unique vous sera demandé pour confirmer votre identité.",
     submit: "Signer le PV de réception",
+    submitting: "Ouverture de la signature…",
     unavailable:
       "La signature électronique est momentanément indisponible. Réessayez dans un instant.",
     balanceNext: "Le paiement du solde vous sera proposé après la signature.",
@@ -5460,11 +5481,15 @@ export const fr = {
     // Messagerie fiable (F-330) : envoi instantané, historique par pages, nouveaux messages.
     sending: "Envoi…",
     notSent: "Non envoyé",
+    dropUnsent: "Supprimer",
     retry: "Réessayer",
     older: "Voir les messages précédents",
     olderLoading: "Chargement…",
     olderFailed: "Les messages précédents n'ont pas pu être chargés. Réessayez.",
     newBelow: "Nouveau message",
+    // Message trouvé par la recherche (F-491).
+    seeking: "Recherche du message…",
+    seekMissing: "Ce message n'a pas été retrouvé. Remontez le fil pour le lire.",
     // Messagerie riche (F-331, ADR 0514) : vocaux, notes internes, actions, réponses, recherche.
     voicePreview: "Message vocal",
     slotsPreview: "Créneaux de visite proposés",
@@ -5554,6 +5579,9 @@ export const fr = {
     searchResults: "Dans les messages",
     searching: "Recherche dans les messages…",
     noMessageMatch: "Aucun message ne contient ces mots.",
+    searchFailed: "La recherche n'a pas abouti. Vérifiez votre connexion, puis réessayez.",
+    searchCapped: (n: number) =>
+      `Seuls les ${n} messages les plus récents sont montrés : précisez votre recherche.`,
     /** Carte « Messagerie avec … » du suivi côté artisan (maquette « Vue d'un chantier »). */
     card: {
       title: (name: string) => `Messagerie avec ${name}`,
@@ -5564,8 +5592,19 @@ export const fr = {
       placeholder: "Envoyer un message…",
       sent: "Message envoyé.",
     },
-    attach: "Joindre une photo ou un PDF",
+    attach: "Joindre des photos ou un PDF",
     uploading: "Envoi de la pièce jointe…",
+    // Plusieurs fichiers à la fois (F-491).
+    uploadingMany: (done: number, total: number) => `Envoi : ${done} sur ${total}…`,
+    attachLeft: (n: number) =>
+      n <= 1 ? "Un fichier n'a pas pu être envoyé." : `${n} fichiers n'ont pas pu être envoyés.`,
+    attachRefused: (n: number) =>
+      n <= 1
+        ? "Un fichier a été refusé : trop lourd, ou ni photo ni PDF."
+        : `${n} fichiers ont été refusés : trop lourds, ou ni photo ni PDF.`,
+    attachMax: (n: number) => `${n} fichiers au plus par envoi : les autres attendent.`,
+    attachRetry: (n: number) => `Réessayer (${n})`,
+    attachRest: (n: number) => (n <= 1 ? "Envoyer le dernier" : `Envoyer les ${n} autres`),
     closed: "Conversation fermée : le chantier a été annulé ou le devis refusé.",
     // Bloquer une personne (F-344, ADR 0527).
     block: {
@@ -5698,6 +5737,8 @@ export const fr = {
     /** « À faire » en lignes compactes, l'argent d'abord (lot 107) : quoi faire, et pour qui. */
     todoHeadline: {
       signer_devis: (artisan: string) => `Signer le devis ${deMot(artisan)}`,
+      devis_expire: (artisan: string) =>
+        `Devis ${deMot(artisan)} expiré : demandez une nouvelle version`,
       signer_avenant: (artisan: string) => `Signer l'avenant ${deMot(artisan)}`,
       payer_acompte: (artisan: string) => `Payer l'acompte ${deMot(artisan)}`,
       payer_demarrage: (artisan: string) => `Payer le démarrage des travaux ${deMot(artisan)}`,
@@ -5708,6 +5749,7 @@ export const fr = {
     },
     todoAction: {
       signer_devis: "Lire et signer",
+      devis_expire: "Demander",
       signer_avenant: "Lire et signer",
       payer_acompte: "Payer",
       payer_demarrage: "Payer",
@@ -5754,6 +5796,8 @@ export const fr = {
       next: "Prochain passage",
       quoteReceived: (date: string) => `Devis reçu le ${date}`,
       signBefore: (date: string) => `à signer avant le ${date}`,
+      expired: "devis expiré",
+      validUntil: (date: string) => `valable jusqu'au ${date}`,
     },
     pending: "Demandes en attente",
     artisans: {
@@ -6158,6 +6202,17 @@ export const fr = {
       remplace: "Remplacé",
     },
     validUntil: (date: string) => `Valable jusqu'au ${date}`,
+    // Devis expiré (F-491) : il ne se signe plus, une nouvelle version se demande.
+    expired: {
+      chip: "Expiré",
+      notice: (date: string) =>
+        `Ce devis était valable jusqu'au ${date}. Demandez une nouvelle version à l'artisan pour pouvoir signer.`,
+      request: "Demander une nouvelle version",
+      intro: "L'artisan recevra votre message et vous enverra un devis à jour.",
+      label: "Votre message",
+      message:
+        "Bonjour, ce devis n'est plus valable. Pouvez-vous m'en envoyer une nouvelle version ? Merci.",
+    },
     // F-265 (P2-26) : une question sur le devis, dans la conversation avec l'artisan.
     ask: (artisan: string) => `Poser une question à ${artisan}`,
     // Refonte « Nette » (ADR 0251) : total et échéancier à droite.
@@ -6206,7 +6261,7 @@ export const fr = {
     depositInProgress:
       "Votre paiement de l'acompte est en cours de confirmation par Stripe (virement ou prélèvement en attente).",
     paymentReturned:
-      "Merci ! Votre paiement est en cours de confirmation : actualisez la page dans quelques instants.",
+      "Merci ! Votre paiement est en cours de confirmation : il apparaîtra ici dans quelques instants.",
     deposit: {
       title: "Paiement de l'acompte",
       intro:
@@ -6230,7 +6285,7 @@ export const fr = {
     },
     downloadSigned: "Télécharger le devis signé",
     signatureReturned:
-      "Merci ! Votre signature est en cours d'enregistrement : actualisez la page dans quelques instants.",
+      "Merci ! Votre signature est en cours d'enregistrement : elle apparaîtra ici dans quelques instants.",
     signature: {
       title: "Signature du devis",
       tabs: {
@@ -6321,8 +6376,6 @@ export const fr = {
       "Le devis a peut-être été remplacé ou retiré. Demandez à l'artisan de vous renvoyer son devis.",
     superseded:
       "Une nouvelle version de ce devis vous a été envoyée : ouvrez le lien du dernier e-mail reçu, ou demandez-le à l'artisan.",
-    expired: (date: string) =>
-      `Ce devis n'est plus valable depuis le ${date}. Demandez une nouvelle version à l'artisan.`,
     signed: (date: string) => `Devis signé le ${date}.`,
     afterSign: (artisan: string) => `${artisan} revient vers vous pour la suite des travaux.`,
     depositDue: (amount: string, artisan: string) =>
@@ -6332,7 +6385,7 @@ export const fr = {
       "Votre demande de modification est partie : l'artisan vous enverra une nouvelle version.",
     refused: "Vous avez refusé ce devis. L'artisan est prévenu.",
     signatureReturned:
-      "Merci ! Votre signature est en cours d'enregistrement : actualisez la page dans quelques instants.",
+      "Merci ! Votre signature est en cours d'enregistrement : elle apparaîtra ici dans quelques instants.",
     contact: "Une question ?",
     call: "Appeler",
     write: "Écrire",
@@ -6392,7 +6445,7 @@ export const fr = {
       firstName ? `Paiement reçu. Merci ${firstName}.` : "Paiement reçu. Merci.",
     paidDirect: (amount: string, company: string, email: string | null) =>
       `${amount} versés directement à ${company}.${email ? ` Le reçu part à ${email}.` : ""}`,
-    pending: "Paiement en cours de confirmation : actualisez la page dans quelques instants.",
+    pending: "Paiement en cours de confirmation : il apparaîtra ici dans quelques instants.",
     paidOn: "Payé le",
     paidOnCard: (date: string) => `${date}, par carte`,
     remaining: "Reste à payer",
@@ -6427,7 +6480,8 @@ export const fr = {
     refusing: "Envoi…",
     refused: "Vous avez refusé l'avenant. L'artisan est prévenu.",
     signedReturn:
-      "Merci ! Votre signature est en cours d'enregistrement : actualisez la page dans quelques instants.",
+      "Merci ! Votre signature est en cours d'enregistrement : elle apparaîtra ici dans quelques instants.",
+    signedDone: "Avenant signé, merci.",
     document: (n: number) => `Avenant n° ${n}`,
     // Lot 112 F2 (F-296) : paiement de l'avenant, acompte après la signature, trop-perçu.
     paymentDeposit: (percent: number, deposit: string) =>
@@ -7932,6 +7986,8 @@ export const fr = {
             chantier: "Choisissez le chantier.",
             until: "La fin doit suivre le premier jour.",
           },
+          // Chantier long, série et jours déjà pris (F-491).
+          ...AGENDA_EDITOR_TEXTS,
         },
         // Trajets, « En route », vue Équipe (F-203, ADR 0403).
         travel: {
@@ -7992,6 +8048,7 @@ export const fr = {
           deleteDay: "Supprimer ce jour",
           deleteSeries: "Supprimer la série",
           deleted: "Retiré de votre agenda.",
+          ...AGENDA_REMOVE_TEXTS,
           repeats: (until: string) => `Chaque semaine jusqu'au ${until}`,
           proposedText: "Proposé au client : il choisit l'un de vos créneaux.",
           busyText:
@@ -8534,19 +8591,21 @@ export const fr = {
       },
       addPhoto: "Ajouter une photo",
       addPhotos: "Ajouter des photos",
-      photosHint: "JPEG ou PNG, 10 photos à la fois, 10 Mo au plus par photo.",
+      photosHint: "JPEG ou PNG, 10 Mo au plus par photo.",
       uploading: (done: number, total: number) => `Envoi des photos : ${done} sur ${total}…`,
+      photosRetry: (n: number) => `Réessayer (${n})`,
       photosAdded: (n: number) =>
         n <= 1
           ? "Photo ajoutée au suivi du chantier."
           : `${n} photos ajoutées au suivi du chantier.`,
       photoErrors: {
-        tooMany: "Ajoutez 10 photos au plus à la fois.",
         tooLarge: (name: string) => `« ${name} » dépasse 10 Mo.`,
         failed: (n: number) =>
+          n <= 1 ? "Une photo n'a pas pu être ajoutée." : `${n} photos n'ont pas pu être ajoutées.`,
+        refused: (n: number) =>
           n <= 1
-            ? "Une photo n'a pas pu être ajoutée. Réessayez."
-            : `${n} photos n'ont pas pu être ajoutées. Réessayez.`,
+            ? "Une photo n'a pas pu être lue : JPEG ou PNG seulement."
+            : `${n} photos n'ont pas pu être lues : JPEG ou PNG seulement.`,
         limit: "Ce chantier a atteint 100 photos.",
         rate_limited: "Trop de photos envoyées en peu de temps : réessayez dans un moment.",
       },
@@ -9229,6 +9288,8 @@ export const fr = {
         myTemplates: "Mes modèles",
         noTemplate: "Aucun modèle pour l'instant.",
         pastQuotes: "Mes derniers devis envoyés",
+        pastQuotesNoMatch: "Aucun devis ne correspond.",
+        pastQuotesMore: (n: number) => `Voir ${n} devis de plus`,
         noPastQuote: "Aucun devis envoyé pour l'instant.",
         reuse: "Ajouter ses lignes",
         reused: (n: number) =>
@@ -9595,6 +9656,11 @@ export const fr = {
       },
       toPay: "À régler",
       dueBy: (date: string) => `à régler avant le ${date}`,
+      // Factures en retard et recherche (F-491).
+      late: (days: number) => `En retard de ${days} jour${days > 1 ? "s" : ""}`,
+      outstanding: (amount: string) => `Reste à encaisser : ${amount}`,
+      outstandingLate: (amount: string) => `dont ${amount} en retard`,
+      noResults: "Aucune facture ne correspond.",
       // F-308 : situation ou solde avec retenue de garantie (la facture garde son TTC).
       // Déclaration des ventes aux particuliers (lot 121, F-315) : mention discrète sous la facture.
       ereporting: {
@@ -9668,6 +9734,12 @@ export const fr = {
         `${name.charAt(0).toUpperCase()}${name.slice(1)} ${year}`,
       more: "Plus d'actions",
       search: "Rechercher",
+      // Devis et factures (F-491).
+      searchMoney: "Rechercher un client, un numéro, un chantier ou un montant",
+      unreadable: "La lecture n'a pas abouti. Vérifiez votre connexion.",
+      retry: "Réessayer",
+      exportFailed: "L'export n'a pas pu être préparé. Réessayez dans un instant.",
+      exportBack: "Revenir à la liste",
     },
     // Envoi au comptable (F-63, ADR 0187) : factures et dépenses de la période, par un lien sécurisé.
     // Suivi de l'argent, agent comptable avancé (F-87, ADR 0237).
@@ -10215,6 +10287,8 @@ export const fr = {
       call: (name: string) => `Appeler ${name}`,
       menaoHint: "Venu par votre fiche MENAO",
       openChantier: "Ouvrir son chantier",
+      openLastChantier: "Ouvrir son dernier chantier",
+      chantiersFailed: "La liste de ses chantiers n'a pas pu être chargée.",
       // Tiroir « Nouveau devis » : deux portes, le client, le chantier.
       drawer: {
         title: "Nouveau devis",
@@ -10810,6 +10884,11 @@ export const fr = {
         confirmRemove: (name: string) =>
           `Retirer ${name} de votre équipe ? Son accès est fermé tout de suite.`,
         removed: (name: string) => `${name} ne fait plus partie de votre équipe.`,
+        // Changement fait (F-491) : dit à l'écran.
+        roleSaved: (name: string, role: string) => `Rôle de ${name} enregistré : ${role}.`,
+        suspended: (name: string) => `${name} est suspendu : son accès est fermé.`,
+        reactivated: (name: string) => `${name} a de nouveau accès à votre espace.`,
+        saving: "Enregistrement…",
         cancel: "Annuler",
         // Invitation pas encore acceptée (F-267).
         resend: "Renvoyer l'invitation",
@@ -12285,6 +12364,7 @@ export const fr = {
       detail: {
         back: "Dépenses",
         edit: "Modifier",
+        actionFailed: "L'action n'a pas abouti. Réessayez.",
         markPaid: "Marquer comme payée",
         markUnpaid: "Marquer comme non payée",
         paidOn: (date: string) => `Payée le ${date}`,
@@ -12293,6 +12373,8 @@ export const fr = {
         delete: "Supprimer la dépense",
         deleteConfirm: "Supprimer cette dépense et sa pièce ? C'est définitif.",
         deleteSubmit: "Supprimer définitivement",
+        deleting: "Suppression…",
+        saving: "Enregistrement…",
         document: "Pièce",
         noDocument: "Aucune pièce : ajoutez-la depuis «\u00a0Modifier\u00a0».",
         openDocument: "Ouvrir la pièce",
@@ -14639,6 +14721,8 @@ export const fr = {
     worklists: {
       openGroup: "À traiter",
       doneGroup: "Déjà traitées",
+      doneSearch: "Rechercher dans les demandes traitées",
+      doneNoMatch: "Aucune demande ne correspond.",
       search: "Rechercher un client, une ville…",
       searchLabel: "Rechercher un chantier",
       noMatch: "Aucun chantier ne correspond.",
@@ -23021,6 +23105,9 @@ export const fr = {
       // « À faire rentrer » (F-454, ADR 0616) : paiements dus, devis à relancer ou à terminer.
       followTitle: "À faire rentrer",
       followEmpty: "Rien à relancer : tout est à jour.",
+      // Formule sans suivi des paiements : le total, sans le détail (F-491).
+      duesTitle: (n: number) => `${n} paiement${n > 1 ? "s" : ""} à recevoir`,
+      duesHint: "Voir vos factures",
       draft: "brouillon",
       revision: "demande une modification",
       sent: "envoyé",
@@ -23051,7 +23138,7 @@ export const fr = {
       toCollectHint: (n: number) =>
         n > 0
           ? `${n} chantier${n > 1 ? "s" : ""} réceptionné${n > 1 ? "s" : ""} non soldé${n > 1 ? "s" : ""}`
-          : "Rien : tout est à jour",
+          : "Aucun solde à réclamer",
       marginTitle: (month: string) => `Marge ${deMot(month)}`,
       marginNote: "facturé moins dépenses",
       invoiced: "Facturé HT",

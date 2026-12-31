@@ -14,22 +14,55 @@ const rpcError = (error: { code?: string; message: string }): FormState => ({
   error: error.code === "22023" ? error.message : fr.errors.generic,
 });
 
-/** Recherche commencée mais jamais envoyée : supprimée avec ses photos (F-12, ADR 0040). */
-export async function deleteDraftProject(formData: FormData): Promise<void> {
-  const id = z.uuid().safeParse(text(formData, "projectId"));
-  if (!id.success) return;
+/** États d'une recherche commencée, jamais envoyée. */
+const DRAFT_STATUSES = ["brouillon", "criteres_valides"] as const;
+
+/**
+ * Recherche commencée mais jamais envoyée : supprimée avec ses photos (F-12, ADR 0040). Les photos
+ * partent d'abord : le stockage ne laisse effacer que le propriétaire d'un projet qui existe
+ * encore. Un échec garde la recherche dans la liste, on peut recommencer.
+ */
+export async function deleteDraftProject(
+  projectId: string,
+  _prev: FormState,
+  _formData: FormData,
+): Promise<FormState> {
+  const failed = { error: fr.myChantiers.drafts.deleteFailed };
+  if (!z.uuid().safeParse(projectId).success) return failed;
   const supabase = await createClient();
-  const { data: project } = await supabase
-    .from("projects")
-    .select("id, project_photos(storage_path)")
-    .eq("id", id.data)
-    .in("status", ["brouillon", "criteres_valides"])
-    .maybeSingle();
-  if (!project) return;
-  const paths = project.project_photos.map((photo) => photo.storage_path);
-  if (paths.length) await supabase.storage.from("project-photos").remove(paths);
-  await supabase.from("projects").delete().eq("id", project.id);
+  const [{ data: project, error }, { data: sentLots, error: lotsError }] = await Promise.all([
+    supabase
+      .from("projects")
+      .select("id, project_photos(storage_path)")
+      .eq("id", projectId)
+      .in("status", [...DRAFT_STATUSES])
+      .maybeSingle(),
+    // Lot déjà envoyé à un artisan : la suppression emporterait sa demande et son chantier.
+    supabase
+      .from("projects")
+      .select("id")
+      .eq("parent_project_id", projectId)
+      .eq("status", "demande_envoyee")
+      .limit(1),
+  ]);
+  if (error || lotsError) return failed;
+  if (sentLots.length > 0) return { error: fr.myChantiers.drafts.deleteSent };
+  if (project) {
+    const paths = project.project_photos.map((photo) => photo.storage_path);
+    if (paths.length > 0) {
+      const { error: photosError } = await supabase.storage.from("project-photos").remove(paths);
+      if (photosError) return failed;
+    }
+    const { data: deleted, error: deleteError } = await supabase
+      .from("projects")
+      .delete()
+      .eq("id", projectId)
+      .in("status", [...DRAFT_STATUSES])
+      .select("id");
+    if (deleteError || deleted.length === 0) return failed;
+  }
   revalidatePath("/mon-espace");
+  return { success: fr.myChantiers.drafts.deleted };
 }
 
 function parseCancel(formData: FormData) {

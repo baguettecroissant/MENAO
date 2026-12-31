@@ -4,13 +4,14 @@ import { useActionState, useState } from "react";
 import { Alert, Button, Field } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { saveRsac } from "@/lib/commercial/onboarding-actions";
 
 const t = fr.commercialField.start.steps.rsac;
 
 /** Numéro RSAC et greffe, repliés derrière « Modifier » une fois enregistrés (ADR 0394). */
 export function RsacForm({ numero, greffe }: { numero: string | null; greffe: string | null }) {
-  const [state, action, pending] = useActionState(saveRsac, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(saveRsac), initialFormState);
   const [open, setOpen] = useState(!numero);
   const errors = state.fieldErrors ?? {};
   if (!open && !state.error && !state.fieldErrors) {

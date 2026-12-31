@@ -1,5 +1,6 @@
 import {
   LEGAL_DOCUMENT_VERSIONS,
+  scheduleWithRetention,
   type QuoteRefusalReason,
   type SignatureConsent,
 } from "@menao/core";
@@ -250,7 +251,11 @@ export async function loadOnsiteSignature(quoteId: string): Promise<OnsiteSignat
       carnet?.company_name ||
       fr.proOnsiteSignature.yourClient,
     schedule: [
-      ...data.schedule.map((s) => parts[s.trigger](formatCents(s.amountCents))),
+      // Retenue de garantie : retirée du solde et nommée, comme sur le site.
+      ...scheduleWithRetention(
+        data.schedule,
+        data.retention?.mode === "retenue" ? data.retention.amountCents : 0,
+      ).map((s) => parts[s.trigger](formatCents(s.amountCents))),
       ...(hasDeposit ? [] : [parts.noDeposit]),
     ].join(", "),
     menao,

@@ -26,6 +26,7 @@ import { MenaoChip } from "@/components/pro/menao-chip";
 import { saveWork } from "@/lib/artisan/library-actions";
 import type { ComponentRow, SupplyRow, WorkRow } from "@/lib/artisan/library";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { keepInput } from "@/lib/keep-input";
 
 const t = fr.pro.library.work;
@@ -73,7 +74,7 @@ export function WorkEditor({
   supplies: SupplyRow[];
   settings: LibrarySettings;
 }) {
-  const [state, formAction, pending] = useActionState(saveWork, initialFormState);
+  const [state, formAction, pending] = useActionState(reachAction(saveWork), initialFormState);
   const [designation, setDesignation] = useState(work?.designation ?? "");
   const [description, setDescription] = useState(work?.description ?? "");
   const [unit, setUnit] = useState<QuoteUnit>(work?.unit ?? "u");

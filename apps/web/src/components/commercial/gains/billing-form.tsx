@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { Alert, Button, Field, RadioGroup } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { saveCommercialBilling } from "@/lib/commercial/billing-actions";
 
 const t = fr.commercialGains.billing;
@@ -25,7 +26,10 @@ export type BillingValues = {
  * facture. La numérotation est figée après la première facture émise (`locked`).
  */
 export function BillingForm({ initial, locked }: { initial: BillingValues; locked: boolean }) {
-  const [state, action, pending] = useActionState(saveCommercialBilling, initialFormState);
+  const [state, action, pending] = useActionState(
+    reachAction(saveCommercialBilling),
+    initialFormState,
+  );
   const v = (state.values ?? {}) as Partial<Record<string, string>>;
   const errors = state.fieldErrors ?? {};
   const [vatMode, setVatMode] = useState<string>(v.vatMode ?? initial.vatMode);

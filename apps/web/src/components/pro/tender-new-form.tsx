@@ -40,6 +40,7 @@ import { isZip, openZip, type OpenZip } from "@/lib/upload/plan-zip";
 import { isWrittenPiece, tooHeavyToAttach } from "@/lib/upload/tender-document";
 import { forgetZip, keepZip } from "@/lib/upload/tender-zip";
 import { MAX_PLANS, type PlanPreparation, uploadPlans } from "@/lib/upload/plan-upload";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.pro.tenders;
 
@@ -269,7 +270,7 @@ function DpgfTenderForm({ artisanId, from }: { artisanId: string; from: FromPlan
   // PDF dont le tableau ne se découpe pas sûrement : lu par l'IA, plus lentement (F-393).
   const [slow, setSlow] = useState(false);
   const [state, formAction, pending] = useActionState<NewTenderState, FormData>(
-    createTender,
+    reachAction(createTender),
     initialFormState,
   );
   // Appel d'offres créé : la lecture part du navigateur, puis la page du résultat s'ouvre (F-384).

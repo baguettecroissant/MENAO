@@ -5,6 +5,7 @@ import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { Alert, Button, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState, type FormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { formatDay } from "@/lib/format";
 
 const t = fr.linkPayment;
@@ -29,7 +30,7 @@ export function RetentionReserve({
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [state, action, sending] = useActionState(report, initialFormState);
+  const [state, action, sending] = useActionState(reachAction(report), initialFormState);
   const handled = useRef(state);
   useEffect(() => {
     if (state === handled.current) return;

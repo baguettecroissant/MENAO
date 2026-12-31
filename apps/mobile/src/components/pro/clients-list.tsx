@@ -4,7 +4,6 @@ import {
   Archive,
   ArchiveRestore,
   Building2,
-  HardHat,
   Mail,
   Pencil,
   Phone,
@@ -16,6 +15,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { BottomSheet, SHEET_CLOSED_MS } from "@/components/bottom-sheet";
 import { ListGroup, ListRow, ListSearch } from "@/components/list-kit";
+import { ClientChantiers } from "@/components/pro/client-chantiers";
 import { ClientSheet } from "@/components/pro/client-form";
 import { FicheButton, FicheLink } from "@/components/pro/fiche-kit";
 import { SectionHead } from "@/components/pro/money-kit";
@@ -296,15 +296,7 @@ function ClientFicheSheet({
                 onPress={() => go({ pathname: "/pro-clients", params: { client: c.client_id } })}
               />
             )}
-            {c.last_chantier_id ? (
-              <FicheButton
-                label={t.openChantier}
-                icon={HardHat}
-                variant="secondary"
-                tall
-                onPress={() => go(`/pro-chantier/${c.last_chantier_id}`)}
-              />
-            ) : null}
+            <ClientChantiers client={c} onOpen={go} />
             <View style={styles.links}>
               <FicheLink
                 icon={StickyNote}
@@ -329,14 +321,7 @@ function ClientFicheSheet({
         ) : (
           <>
             <Text style={styles.muted}>{t.menaoHint}</Text>
-            {c.last_chantier_id ? (
-              <FicheButton
-                label={t.openChantier}
-                icon={HardHat}
-                tall
-                onPress={() => go(`/pro-chantier/${c.last_chantier_id}`)}
-              />
-            ) : null}
+            <ClientChantiers client={c} onOpen={go} />
           </>
         )}
       </View>

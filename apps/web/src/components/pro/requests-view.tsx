@@ -1,7 +1,7 @@
 "use client";
 
-import { inboxGroups } from "@menao/core";
-import { Inbox } from "lucide-react";
+import { inboxGroups, matchRequests, REQUEST_SEARCH_FROM } from "@menao/core";
+import { Inbox, Search } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { fr } from "@/i18n/fr";
 import { formatDuration } from "@/lib/format";
@@ -50,6 +50,8 @@ export function RequestsView({
 }) {
   const { open, done } = inboxGroups(rows, now);
   const [chosen, setChosen] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const shownDone = matchRequests(done, query);
   // Demande affichée : celle choisie si elle est toujours là, sinon la plus pressée.
   const selected =
     (chosen && rows.some((r) => r.request_id === chosen) ? chosen : null) ??
@@ -120,16 +122,38 @@ export function RequestsView({
                       open={open.length === 0}
                       flush
                     >
-                      <InboxList
-                        rows={done}
-                        now={now}
-                        variant="done"
-                        label={l.doneGroup}
-                        base={base}
-                        example={example}
-                        onOpen={onOpen}
-                        selectedId={aside ? selected : null}
-                      />
+                      {done.length >= REQUEST_SEARCH_FROM && (
+                        <div className="relative border-b border-border px-4 py-3 sm:px-5">
+                          <Search
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-1/2 left-8 size-5 -translate-y-1/2 text-muted-foreground sm:left-9"
+                          />
+                          <input
+                            type="search"
+                            aria-label={l.doneSearch}
+                            placeholder={l.doneSearch}
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            className="h-12 w-full rounded-pill bg-background pr-4 pl-12 text-base text-foreground placeholder:text-muted-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                          />
+                        </div>
+                      )}
+                      {shownDone.length === 0 ? (
+                        <p className="px-5 py-6 text-center text-sm text-muted-foreground">
+                          {l.doneNoMatch}
+                        </p>
+                      ) : (
+                        <InboxList
+                          rows={shownDone}
+                          now={now}
+                          variant="done"
+                          label={l.doneGroup}
+                          base={base}
+                          example={example}
+                          onOpen={onOpen}
+                          selectedId={aside ? selected : null}
+                        />
+                      )}
                     </Fold>
                   </FoldGroup>
                 )}

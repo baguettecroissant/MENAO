@@ -61,7 +61,12 @@ import { ClientRatingForm } from "@/components/pro/client-rating-form";
 import { FicheButton, FicheScreen, FicheTag, capitalize } from "@/components/pro/fiche-kit";
 import { Fold, FoldGroup, FoldRow } from "@/components/pro/fold";
 import { OnsitePaymentNotice, useOnsitePaymentUntil } from "@/components/pro/onsite-payment-notice";
-import { PhotoUpload, useOpenPhotoOnce, usePhotoUpload } from "@/components/pro/photo-upload";
+import {
+  PhotoRetry,
+  PhotoUpload,
+  useOpenPhotoOnce,
+  usePhotoUpload,
+} from "@/components/pro/photo-upload";
 import {
   RequestBrief,
   RequestDetails,
@@ -484,6 +489,7 @@ export function FollowUpView({
           open ? (
             <ExampleLock locked={example}>
               <NewsComposer chantierId={id} photo={photo} onSent={changed} />
+              <PhotoRetry left={upload.left} retry={upload.retry} />
             </ExampleLock>
           ) : null
         }

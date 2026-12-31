@@ -6,6 +6,7 @@ import { Alert, Button, Field, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { addAbsence, deleteAbsence } from "@/lib/artisan/agenda-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { useActionSuccess } from "@/lib/use-action-success";
 import { formatDayMonthShort } from "@/lib/format";
 import { RemoveButton } from "./remove-button";
@@ -53,7 +54,7 @@ export function AbsencesManager({ absences, today }: { absences: AbsenceRow[]; t
 }
 
 function AddAbsenceForm({ today }: { today: string }) {
-  const [state, action, pending] = useActionState(addAbsence, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(addAbsence), initialFormState);
   const [startsOn, setStartsOn] = useState("");
   const [label, setLabel] = useState("");
   useActionSuccess(state, () => {

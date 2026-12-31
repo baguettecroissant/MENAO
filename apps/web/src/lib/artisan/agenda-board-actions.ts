@@ -1,9 +1,14 @@
 "use server";
 
 import {
+  AGENDA_EDITOR_TEXTS,
   VISIT_CANCEL_REASONS,
+  WORK_DAYS_MAX,
   applyDaysOff,
   isValidDate,
+  parisDateTime,
+  seriesEdit,
+  workDayBatches,
   type AgendaMove,
   type DaysOffChange,
 } from "@menao/core";
@@ -16,9 +21,10 @@ import { requireArtisan } from "./requests";
 /**
  * Actions de l'écran « Agenda » (F-201) : créer, déplacer, allonger, supprimer depuis la grille.
  * Les contrôles métier sont en base (horaires, durée, droits du patron et du chef) ; ici, la forme
- * des valeurs seulement. Réponse : `{ error }` lisible, ou `{ error: null }`.
+ * des valeurs seulement. Réponse : `{ error }` lisible, ou `{ error: null }` ; `unnotified` : c'est
+ * enregistré, mais l'avis au client n'est pas parti (F-491).
  */
-export type BoardResult = { error: string | null };
+export type BoardResult = { error: string | null; unnotified?: boolean };
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const uuid = z.uuid();
@@ -38,7 +44,7 @@ const validSlot = (date: string, start: string, end?: string) =>
 async function notifyWorkDays(chantierId: string): Promise<BoardResult> {
   const { supabase } = await requireArtisan();
   const { error } = await supabase.rpc("artisan_notify_work_days", { p_chantier_id: chantierId });
-  return error ? rpcError(error) : ok;
+  return error ? { ...done(), unnotified: true } : done();
 }
 
 /** Déplacer ou allonger une visite, un jour de travaux ou un créneau (glisser-déposer). */
@@ -72,11 +78,7 @@ export async function moveAgendaItem(move: AgendaMove, notify: boolean): Promise
       p_end: move.end,
     });
     if (error) return rpcError(error);
-    if (notify) {
-      const sent = await notifyWorkDays(move.chantierId);
-      if (sent.error) return sent;
-    }
-    return done();
+    return notify ? notifyWorkDays(move.chantierId) : done();
   }
   if (!uuid.safeParse(move.id).success || !validSlot(move.date, move.start, move.end)) {
     return { error: fr.errors.generic };
@@ -128,7 +130,7 @@ export async function createVisit(input: {
   return done();
 }
 
-/** Un ou plusieurs jours de travaux d'un chantier, mêmes horaires. */
+/** Un ou plusieurs jours de travaux d'un chantier, mêmes horaires : 120 à venir au plus. */
 export async function planWorkDays(input: {
   chantierId: string;
   days: string[];
@@ -144,18 +146,28 @@ export async function planWorkDays(input: {
     return { error: fr.errors.generic };
   }
   const { supabase } = await requireArtisan();
-  const { error } = await supabase.rpc("artisan_plan_work_days", {
-    p_chantier_id: input.chantierId,
-    p_days: input.days,
-    p_start: input.start,
-    p_end: input.end,
-  });
-  if (error) return rpcError(error);
-  if (input.notify) {
-    const sent = await notifyWorkDays(input.chantierId);
-    if (sent.error) return sent;
+  const batches = workDayBatches(input.days);
+  if (batches.length > 1) {
+    // Rien n'est posé à moitié : la limite se vérifie avant le premier envoi.
+    const { count } = await supabase
+      .from("chantier_work_slots")
+      .select("id", { count: "exact", head: true })
+      .eq("chantier_id", input.chantierId)
+      .gt("ends_at", new Date().toISOString());
+    if ((count ?? 0) + input.days.length > WORK_DAYS_MAX) {
+      return { error: AGENDA_EDITOR_TEXTS.tooManyDays };
+    }
   }
-  return done();
+  for (const days of batches) {
+    const { error } = await supabase.rpc("artisan_plan_work_days", {
+      p_chantier_id: input.chantierId,
+      p_days: days,
+      p_start: input.start,
+      p_end: input.end,
+    });
+    if (error) return rpcError(error);
+  }
+  return input.notify ? notifyWorkDays(input.chantierId) : done();
 }
 
 /** Retirer un jour de travaux. */
@@ -170,16 +182,16 @@ export async function deleteWorkDay(input: {
   const { supabase } = await requireArtisan();
   const { error } = await supabase.rpc("artisan_delete_work_slot", { p_id: input.id });
   if (error) return rpcError(error);
-  if (input.notify) {
-    const sent = await notifyWorkDays(input.chantierId);
-    if (sent.error) return sent;
-  }
-  return done();
+  return input.notify ? notifyWorkDays(input.chantierId) : done();
 }
 
-/** Créneau « perso / bureau » : ajout ou modification, avec lieu et répétition chaque semaine. */
+/**
+ * Créneau « perso / bureau » : ajout ou modification, avec lieu et répétition chaque semaine. Une
+ * série modifiée depuis l'une de ses semaines (`occurrence`) garde son premier jour (F-491).
+ */
 export async function savePersonalSlot(input: {
   id?: string;
+  occurrence?: string;
   date: string;
   start: string;
   end: string;
@@ -197,16 +209,44 @@ export async function savePersonalSlot(input: {
   const label = input.label.trim().slice(0, 80);
   const place = input.place.trim().slice(0, 120);
   const { supabase } = await requireArtisan();
+  let edit: { date: string; skip: string[] } = { date: input.date, skip: [] };
+  if (input.id && input.occurrence && isValidDate(input.occurrence) && input.repeatUntil) {
+    const { data: series, error: unread } = await supabase
+      .from("artisan_blocked_slots")
+      .select("starts_at, repeat_until, skipped_dates")
+      .eq("id", input.id)
+      .maybeSingle();
+    if (unread) return { error: fr.errors.generic };
+    if (series?.repeat_until) {
+      edit = seriesEdit({
+        first: parisDateTime(new Date(series.starts_at)).date,
+        occurrence: input.occurrence,
+        date: input.date,
+        until: input.repeatUntil,
+        skipped: series.skipped_dates,
+      });
+    }
+  }
   const { error } = await supabase.rpc("save_artisan_blocked_slot", {
     ...(input.id ? { p_id: input.id } : {}),
-    p_date: input.date,
+    p_date: edit.date,
     p_start: input.start,
     p_end: input.end,
     ...(label ? { p_label: label } : {}),
     ...(place ? { p_place: place } : {}),
     ...(input.repeatUntil ? { p_repeat_until: input.repeatUntil } : {}),
   });
-  return error ? rpcError(error) : done();
+  if (error) return rpcError(error);
+  if (input.id) {
+    for (const day of edit.skip) {
+      const { error: e } = await supabase.rpc("skip_artisan_blocked_slot_day", {
+        p_id: input.id,
+        p_day: day,
+      });
+      if (e) return rpcError(e);
+    }
+  }
+  return done();
 }
 
 /** Supprimer un créneau perso (toute la série s'il se répète). */

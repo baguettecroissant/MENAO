@@ -9,6 +9,7 @@ import { Alert, Button, Field, Hint } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { PRO_KEY } from "@/lib/artisan/agenda-queries";
 import { issueCreditNote, settleInvoice } from "@/lib/artisan/money-actions";
+import { reachServer } from "@/lib/reach-server";
 import { SettlementDrawer } from "./settlement-drawer";
 
 const tc = fr.pro.creditNote;
@@ -46,12 +47,9 @@ export function CreditNoteDrawer({
     if (!reason.trim()) return setError(tc.reasonError);
     setError(null);
     startTransition(async () => {
-      const result = await issueCreditNote({
-        id,
-        invoiceId: invoice.id,
-        amountCents: cents,
-        reason,
-      });
+      const result = await reachServer(
+        issueCreditNote({ id, invoiceId: invoice.id, amountCents: cents, reason }),
+      );
       if (!result.ok) {
         setError(result.error);
         return;

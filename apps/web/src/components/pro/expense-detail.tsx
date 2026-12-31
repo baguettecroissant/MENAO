@@ -1,13 +1,13 @@
 import { expenseStatus, formatQuantity } from "@menao/core";
 import { unit as unitLabel } from "@menao/documents";
-import { Check, ExternalLink, FileCode, Pencil, ReceiptText, Trash2, Zap } from "lucide-react";
+import { ExternalLink, FileCode, Pencil, ReceiptText, Trash2, Zap } from "lucide-react";
 import type { Route } from "next";
-import { Alert, Button, ButtonLink, StatusBadge, TextLink, buttonClasses } from "@/components/ui";
+import { Alert, ButtonLink, StatusBadge, TextLink, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { deleteExpense, setExpensePaid } from "@/lib/artisan/expense-actions";
 import type { ExpenseDetail } from "@/lib/artisan/expenses";
 import type { ExpensePriceChanges } from "@/lib/artisan/library-invoices";
 import { formatCentsSigned, formatDay } from "@/lib/format";
+import { ExpenseDeleteButton, ExpensePaidButton } from "./expense-buttons";
 import { EXPENSE_STATUS_TONE } from "./expense-list";
 import {
   SheetChip,
@@ -107,16 +107,7 @@ export function ExpenseDetailView({
               <Pencil aria-hidden="true" className="size-4" />
               {d.edit}
             </ButtonLink>
-            <form action={setExpensePaid.bind(null, expense.id, status !== "paye")}>
-              <Button
-                type="submit"
-                variant={status === "paye" ? "secondary" : "primary"}
-                block={false}
-              >
-                {status !== "paye" && <Check aria-hidden="true" className="size-4" />}
-                {status === "paye" ? d.markUnpaid : d.markPaid}
-              </Button>
-            </form>
+            <ExpensePaidButton expenseId={expense.id} paid={status === "paye"} />
           </div>
         }
       />
@@ -295,11 +286,7 @@ export function ExpenseDetailView({
               </summary>
               <div className={`${sheetCard} mt-3`}>
                 <p className="text-sm">{d.deleteConfirm}</p>
-                <form action={deleteExpense.bind(null, expense.id)}>
-                  <Button type="submit" variant="danger" block={false}>
-                    {d.deleteSubmit}
-                  </Button>
-                </form>
+                <ExpenseDeleteButton expenseId={expense.id} />
               </div>
             </details>
           </>

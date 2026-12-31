@@ -2,18 +2,24 @@
 
 import { RESERVES_LIMITS } from "@menao/core";
 import { receptionDocumentModel, type ReceptionPdfData } from "@menao/documents";
-import { useActionState, useState } from "react";
+import { useActionState, useState, useSyncExternalStore } from "react";
 import { ClientSteps } from "@/components/chantier/client-steps";
 import { ReceptionPaper } from "@/components/chantier/reception-paper";
 import { RealObject } from "@/components/objects/objects";
 import { Alert, Button, FieldError, Hint, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState, type FormState } from "@/lib/auth/form";
+import { readDraft, writeDraft } from "@/lib/draft";
 import { startReception } from "@/lib/project/reception-actions";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.reception;
 const links = fr.clientQuote.signature.links;
 const linkClasses = "font-medium text-primary-strong underline-offset-2 hover:underline";
+
+/** Réserves en cours de saisie : elles survivent à un retour ou à un rechargement (F-491). */
+const draftKey = (chantierId: string) => `menao:reserves:${chantierId}`;
+const noSubscription = () => () => undefined;
 
 /**
  * Réception côté client (maquettes « Signature du PV », « PV avec réserves ») : réserves
@@ -39,15 +45,34 @@ export function ReceptionForm({
 }) {
   // Réserves aussi possibles depuis le PV lui-même (check-up particulier, ADR 0454) : le lien
   // « Réceptionner » de l'accueil arrive ici sans passer par la fiche du chantier.
-  const [withReserves, setWithReserves] = useState(initialReserves);
-  const [step, setStep] = useState<"reserves" | "pv">(initialReserves ? "reserves" : "pv");
-  const [reserves, setReserves] = useState("");
+  // Vide au premier rendu comme sur le serveur, puis la saisie gardée : une réserve commencée
+  // rouvre son étape, le client choisit de la garder ou non.
+  const draft = useSyncExternalStore(
+    noSubscription,
+    () => readDraft(draftKey(chantierId)),
+    () => "",
+  );
+  const [typed, setTyped] = useState<string | null>(null);
+  const [choice, setChoice] = useState<{ withReserves: boolean; step: "reserves" | "pv" } | null>(
+    null,
+  );
+  const reserves = typed ?? draft;
+  const opened = initialReserves || draft !== "";
+  const { withReserves, step } = choice ?? {
+    withReserves: opened,
+    step: opened ? ("reserves" as const) : ("pv" as const),
+  };
   const [tooShort, setTooShort] = useState(false);
   const [state, formAction, pending] = useActionState(
     async (prev: FormState, formData: FormData) => {
-      const next = await startReception(chantierId, withReserves, prev, formData);
+      // Effacées à l'envoi ; reprises si la signature ne s'ouvre pas.
+      setTyped(reserves);
+      writeDraft(draftKey(chantierId), "");
+      const send = reachAction(startReception.bind(null, chantierId, withReserves));
+      const next = await send(prev, formData);
+      if (withReserves) writeDraft(draftKey(chantierId), reserves);
       // Réserves refusées par le serveur : retour à leur saisie.
-      if (next.fieldErrors?.reserves) setStep("reserves");
+      if (next.fieldErrors?.reserves) setChoice({ withReserves, step: "reserves" });
       return next;
     },
     initialFormState,
@@ -111,7 +136,9 @@ export function ReceptionForm({
             maxLength={RESERVES_LIMITS.max}
             value={reserves}
             onChange={(e) => {
-              setReserves(e.target.value);
+              setTyped(e.target.value);
+              writeDraft(draftKey(chantierId), e.target.value);
+              setChoice({ withReserves: true, step: "reserves" });
               setTooShort(false);
             }}
             placeholder={t.reservesPlaceholder}
@@ -125,7 +152,7 @@ export function ReceptionForm({
             size="lg"
             onClick={() => {
               if (reserves.trim().length < RESERVES_LIMITS.min) setTooShort(true);
-              else setStep("pv");
+              else setChoice({ withReserves: true, step: "pv" });
             }}
           >
             {t.continue}
@@ -134,10 +161,10 @@ export function ReceptionForm({
             type="button"
             variant="ghost"
             onClick={() => {
-              setWithReserves(false);
-              setReserves("");
+              setTyped("");
+              writeDraft(draftKey(chantierId), "");
               setTooShort(false);
-              setStep("pv");
+              setChoice({ withReserves: false, step: "pv" });
             }}
           >
             {t.noReserves}
@@ -164,7 +191,7 @@ export function ReceptionForm({
                 variant="secondary"
                 block={false}
                 className="self-start"
-                onClick={() => setStep("reserves")}
+                onClick={() => setChoice({ withReserves: true, step: "reserves" })}
               >
                 {t.editReserves}
               </Button>
@@ -177,10 +204,7 @@ export function ReceptionForm({
                   type="button"
                   variant="secondary"
                   block={false}
-                  onClick={() => {
-                    setWithReserves(true);
-                    setStep("reserves");
-                  }}
+                  onClick={() => setChoice({ withReserves: true, step: "reserves" })}
                 >
                   {fr.chantier.reception.addReservesSubmit}
                 </Button>
@@ -215,9 +239,8 @@ export function ReceptionForm({
                               <a
                                 href={link.href}
                                 className={linkClasses}
-                                {...(link.external
-                                  ? { target: "_blank", rel: "noopener noreferrer" }
-                                  : {})}
+                                target="_blank"
+                                rel={link.external ? "noopener noreferrer" : "noopener"}
                               >
                                 {link.label}
                               </a>
@@ -232,7 +255,7 @@ export function ReceptionForm({
               </div>
               <Hint>{t.otp}</Hint>
               <Button type="submit" size="lg" disabled={pending}>
-                {t.submit}
+                {pending ? t.submitting : t.submit}
               </Button>
               <p className="text-center text-xs text-muted-foreground">{t.balanceNext}</p>
             </form>

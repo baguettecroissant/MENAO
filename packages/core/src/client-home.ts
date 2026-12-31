@@ -7,6 +7,7 @@
 import { clientChantierAction } from "./chantier-progress";
 import type { ChantierStatus } from "./chantier-state";
 import type { PaymentStatus } from "./payment";
+import { parisToday } from "./project";
 import { reviewInvited } from "./review";
 
 /** Dans l'ordre du parcours du chantier ; l'avis vient en dernier (il ne conditionne rien, F-27). */
@@ -16,6 +17,7 @@ export const CLIENT_TODO_KINDS = [
   "payer_demarrage",
   "payer_solde",
   "signer_devis",
+  "devis_expire",
   "signer_avenant",
   "valider_reception",
   "confirmer_levee",
@@ -24,7 +26,7 @@ export const CLIENT_TODO_KINDS = [
 export type ClientTodoKind = (typeof CLIENT_TODO_KINDS)[number];
 
 export type ClientTodo<T> =
-  | { kind: "signer_devis"; quoteId: string; row: T }
+  | { kind: "signer_devis" | "devis_expire"; quoteId: string; row: T }
   | { kind: "signer_avenant"; amountCents: number; row: T }
   | {
       kind: "payer_acompte" | "payer_demarrage" | "payer_solde";
@@ -38,6 +40,8 @@ export type ClientTodoChantier = {
   status: ChantierStatus;
   quoteId: string | null;
   quoteStatus: string | null;
+  /** Fin de validité du devis envoyé : passée, une nouvelle version est à demander (F-491). */
+  quoteValidUntil?: string | null;
   depositCents: number | null;
   depositStatus: PaymentStatus | null;
   balanceCents: number | null;
@@ -59,13 +63,14 @@ export type ClientTodoChantier = {
  */
 export function clientTodos<T extends ClientTodoChantier>(
   chantiers: readonly T[],
+  today: string = parisToday(),
 ): ClientTodo<T>[] {
   const todos: ClientTodo<T>[] = [];
   for (const row of chantiers) {
     if (typeof row.amendmentCents === "number") {
       todos.push({ kind: "signer_avenant", amountCents: row.amendmentCents, row });
     }
-    const action = clientChantierAction(row);
+    const action = clientChantierAction(row, today);
     if (action) todos.push({ ...action, row });
     else if (row.status === "travaux_termines") todos.push({ kind: "valider_reception", row });
     else if (row.status === "reserves_a_lever" && row.liftSignaled) {

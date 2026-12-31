@@ -6,6 +6,7 @@ import { Stars } from "@/components/review/stars";
 import { Alert, Button, FieldError, TextLink, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { reportReview } from "@/lib/reviews/actions";
 
 const t = fr.search.profile;
@@ -94,7 +95,7 @@ export function ReviewList({
 export function ReportReview({ reviewId }: { reviewId: string }) {
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
-    reportReview.bind(null, reviewId),
+    reachAction(reportReview.bind(null, reviewId)),
     initialFormState,
   );
   const id = `report-${reviewId}`;

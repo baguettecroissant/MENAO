@@ -54,9 +54,11 @@ import { fr } from "@/i18n/fr";
 import { updateAuthorMap } from "@/lib/chantier/authors";
 import { chantierTag } from "@/lib/chantier/view";
 import { clientKey, clientQuery } from "@/lib/client/queries";
+import type { ChantierView } from "@/lib/client/views";
 import { formatDay, keepHyphens } from "@/lib/format";
 import { rehirePath } from "@/lib/project/paths";
 import { reportRetentionReserve } from "@/lib/project/reception-actions";
+import { WAITING_INTERVAL_MS, WAITING_TRIES, useWaiting } from "@/lib/use-waiting";
 
 const t = fr.chantier;
 const cancellable: readonly ChantierStatus[] = CLIENT_CANCELLABLE_STATUSES;
@@ -79,18 +81,29 @@ export function ChantierScreen({ params }: ScreenProps) {
   const search = useSearchParams();
   const [now] = useState(() => new Date());
   const returnedFromPayment = search.get("paiement") === "termine";
+  // PV ou avenant signé, pas encore enregistré (webhook, F-491).
+  const signatureWaiting = (v: ChantierView | undefined): boolean =>
+    v?.kind === "chantier" &&
+    ((search.get("reception") === "signee" && v.c.status === "travaux_termines") ||
+      (search.get("avenant") === "signe" && v.amendmentsToSign.length > 0));
   const queryClient = useQueryClient();
   const { data: view } = useQuery({
     ...clientQuery("chantier", id),
     // Retour de Stripe (F-268, point 80) : relu toutes les 3 s, une minute au plus, jusqu'à la
-    // confirmation du paiement par le webhook ; le « merci » s'affiche alors sans recharger.
+    // confirmation du paiement par le webhook ; le « merci » s'affiche alors sans recharger. De
+    // même au retour d'une signature.
     refetchInterval: (query) => {
       const v = query.state.data;
-      if (!returnedFromPayment || !v || v.kind !== "chantier") return false;
-      const waiting = v.c.status === "receptionne" || v.c.start_payment_status === "en_cours";
-      return waiting && query.state.dataUpdateCount < 20 ? 3000 : false;
+      if (!v || v.kind !== "chantier") return false;
+      const waiting =
+        signatureWaiting(v) ||
+        (returnedFromPayment &&
+          (v.c.status === "receptionne" || v.c.start_payment_status === "en_cours"));
+      return waiting && query.state.dataUpdateCount < WAITING_TRIES ? WAITING_INTERVAL_MS : false;
     },
   });
+  // Pendant l'attente, ni signer ni refuser une seconde fois.
+  const waiting = useWaiting(signatureWaiting(view));
   const journal = useMemo(
     () =>
       view?.kind === "chantier"
@@ -115,7 +128,8 @@ export function ChantierScreen({ params }: ScreenProps) {
 
   const { c, quote, reception } = view;
   const tab = search.get("onglet") === "dossier" ? "dossier" : "suivi";
-  const signed = search.get("reception");
+  const receptionReturned = search.get("reception") === "signee";
+  const amendmentReturned = search.get("avenant") === "signe";
   const paiement = search.get("paiement");
   const status = c.status as ChantierStatus;
   const documents: ChantierDocument[] = [
@@ -177,6 +191,7 @@ export function ChantierScreen({ params }: ScreenProps) {
     status,
     quoteId: c.quote_id,
     quoteStatus: c.quote_status,
+    quoteValidUntil: quote?.valid_until,
     depositCents: c.deposit_cents,
     depositStatus: c.deposit_status,
     balanceCents: c.balance_cents,
@@ -250,20 +265,25 @@ export function ChantierScreen({ params }: ScreenProps) {
                 }
               />
             )}
-            {status === "travaux_termines" && signed !== "signee" && (
+            {status === "travaux_termines" && !(receptionReturned && waiting) && (
               <ReceptionActions chantierId={id} artisanName={c.artisan_name} balance={balance} />
             )}
-            {search.get("avenant") === "signe" && (
-              <Alert tone="info">{fr.clientAmendment.signedReturn}</Alert>
+            {amendmentReturned && (
+              <Alert tone={view.amendmentsToSign.length > 0 ? "info" : "success"}>
+                {view.amendmentsToSign.length > 0
+                  ? fr.clientAmendment.signedReturn
+                  : fr.clientAmendment.signedDone}
+              </Alert>
             )}
-            {view.amendmentsToSign.map((a) => (
-              <AmendmentCard
-                key={a.id}
-                view={a}
-                pdfHref={`/devis/${a.quote.id}/avenants/${a.id}/pdf`}
-                messageHref={`/mon-espace/messages/${id}`}
-              />
-            ))}
+            {!(amendmentReturned && waiting) &&
+              view.amendmentsToSign.map((a) => (
+                <AmendmentCard
+                  key={a.id}
+                  view={a}
+                  pdfHref={`/devis/${a.quote.id}/avenants/${a.id}/pdf`}
+                  messageHref={`/mon-espace/messages/${id}`}
+                />
+              ))}
             {view.amendmentsMoney.map((a) => (
               <SignedAmendmentCard key={a.id} view={a} canPayOnline />
             ))}
@@ -280,7 +300,7 @@ export function ChantierScreen({ params }: ScreenProps) {
                 )}
               </Alert>
             )}
-            {status === "travaux_termines" && signed === "signee" && (
+            {status === "travaux_termines" && receptionReturned && (
               <Alert tone="info">{t.reception.processing}</Alert>
             )}
             {status === "reserves_a_lever" && reception?.reserves && (

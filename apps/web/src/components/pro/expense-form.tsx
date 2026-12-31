@@ -7,6 +7,7 @@ import {
   EXPENSE_LIMITS,
   expenseFormOrigin,
   expensePrefillValues,
+  keepTypedValues,
   formatQuantity,
   parseEuros,
   profitClientName,
@@ -62,6 +63,7 @@ import { uploadExpenseDocument } from "@/lib/artisan/expense-upload";
 import { MONEY_KEY } from "@/lib/artisan/money-data";
 import { initialFormState } from "@/lib/auth/form";
 import { formatCentsSigned, formatDayMonthAbbr } from "@/lib/format";
+import { reachAction, reachServer } from "@/lib/reach-server";
 import { discardRaw } from "@/lib/upload/client";
 import { useMedia } from "@/lib/use-media";
 
@@ -94,12 +96,12 @@ type Reading =
   | { step: "failed" };
 
 /**
- * Champs lus par read-expense → valeurs du formulaire (`expensePrefillValues`, @menao/core) : les
- * champs non lus restent tels quels ; un ticket réglé coche « Déjà payée » (F-269).
+ * Champs lus par read-expense → valeurs du formulaire (`expensePrefillValues`, @menao/core) ; un
+ * ticket réglé coche « Déjà payée » (F-269).
  */
-function applyPrefill(values: ExpenseFormValues, fields: ExpensePrefill): ExpenseFormValues {
+function readValues(fields: ExpensePrefill): Partial<ExpenseFormValues> {
   const { paid, ...prefill } = expensePrefillValues(fields);
-  return { ...values, ...prefill, ...(paid && { paid: "on" }) };
+  return { ...prefill, ...(paid && { paid: "on" }) };
 }
 
 /**
@@ -146,7 +148,7 @@ export function ExpenseForm({
 }) {
   const locked = received !== null;
   const [state, formAction, pending] = useActionState(
-    saveExpense.bind(null, expenseId),
+    reachAction(saveExpense.bind(null, expenseId)),
     initialFormState,
   );
   const [values, setValues] = useState<ExpenseFormValues>(initial);
@@ -163,12 +165,17 @@ export function ExpenseForm({
   const cameraInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const errors = state.fieldErrors ?? {};
+  // Ce que l'artisan n'a pas écrit (F-491) : une lecture ne remplace rien d'autre.
+  const auto = useRef<Partial<ExpenseFormValues>>(expenseId || pieceId ? {} : initial);
+  // Pièce en cours : la lecture d'une pièce retirée ou remplacée n'écrit plus rien.
+  const turn = useRef(0);
 
   const set = (name: keyof ExpenseFormValues) => (value: string) =>
     setValues((current) => ({ ...current, [name]: value }));
 
   async function choose(file: File | undefined) {
     if (!file) return;
+    const mine = (turn.current += 1);
     setUploadError(null);
     if (document) void discardRaw(document.path);
     setDocument(null);
@@ -178,7 +185,13 @@ export function ExpenseForm({
       name: file.name,
     });
     setReading({ step: "reading" });
-    const uploaded = await uploadExpenseDocument(file);
+    const uploaded = await uploadExpenseDocument(file).catch(() => ({
+      error: "unavailable" as const,
+    }));
+    if (turn.current !== mine) {
+      if ("path" in uploaded) void discardRaw(uploaded.path);
+      return;
+    }
     if ("error" in uploaded) {
       setReading({ step: "idle" });
       setPreview(null);
@@ -188,20 +201,28 @@ export function ExpenseForm({
       return;
     }
     setDocument({ path: uploaded.path, name: file.name });
-    const result = await readExpense(uploaded.path);
+    // Réseau coupé pendant la lecture : la pièce est déposée, l'artisan remplit les champs.
+    const result = await readExpense(uploaded.path).catch(() => ({
+      status: "unavailable" as const,
+    }));
+    if (turn.current !== mine) return;
     if (result.status !== "ok") {
       setReading({ step: "failed" });
       return;
     }
     const filled = Object.keys(result.fields).length > 1 || result.lines.length > 0;
-    setValues((current) => applyPrefill(current, result.fields));
-    if (filled) setLines(result.lines);
+    const read = readValues(result.fields);
+    const before = auto.current;
+    auto.current = { ...before, ...read };
+    setValues((current) => ({ ...current, ...keepTypedValues(current, read, before) }));
+    if (filled && initialLines.length === 0) setLines(result.lines);
     setProposal(proposeExpenseChantier(result.chantierHint, chantiers));
     setChantierChanging(false);
     setReading({ step: "done", filled, warnings: result.warnings });
   }
 
   function removeDocument() {
+    turn.current += 1;
     if (document) void discardRaw(document.path);
     setDocument(null);
     setPreview(null);
@@ -766,7 +787,7 @@ function EInvoiceRefusal({ pieceId, initialOpen }: { pieceId: string; initialOpe
     startRefusal(async () => {
       if (!reason) return;
       setFailed(false);
-      if (!(await refuseEInvoice(pieceId, reason, note))) {
+      if ((await reachServer(refuseEInvoice(pieceId, reason, note))) !== true) {
         setFailed(true);
         return;
       }

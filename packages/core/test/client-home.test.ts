@@ -80,12 +80,27 @@ describe("accueil du client connecté : ce qui l'attend (ADR 0082)", () => {
     expect(todos[0]).toMatchObject({ amountCents: 26_400 });
   });
 
+  it("un devis expiré se demande de nouveau au lieu de se signer (F-491)", () => {
+    const todos = clientTodos(
+      [
+        chantier("a", "devis_envoye", { quoteStatus: "envoye", quoteValidUntil: "2026-12-30" }),
+        chantier("b", "devis_envoye", { quoteStatus: "envoye", quoteValidUntil: "2026-12-31" }),
+      ],
+      "2026-12-31",
+    );
+    expect(todos.map((t) => [t.kind, t.row.id])).toEqual([
+      ["signer_devis", "b"],
+      ["devis_expire", "a"],
+    ]);
+  });
+
   it("les paiements d'abord, l'avis en dernier ; l'ordre des chantiers est gardé pour un même type", () => {
     expect(CLIENT_TODO_KINDS).toEqual([
       "payer_acompte",
       "payer_demarrage",
       "payer_solde",
       "signer_devis",
+      "devis_expire",
       "signer_avenant",
       "valider_reception",
       "confirmer_levee",

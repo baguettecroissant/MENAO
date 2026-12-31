@@ -7,6 +7,7 @@ import { Alert, Button, Field, Hint } from "@/components/ui";
 import { DictationArea } from "./dictation-area";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import {
   doNotContact,
   followProspect,
@@ -19,7 +20,7 @@ const d = t.detail;
 
 /** Suivre un prospect libre (F-65, lot 2, ADR 0206). */
 export function FollowProspectForm({ id }: { id: string }) {
-  const [state, action, pending] = useActionState(followProspect, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(followProspect), initialFormState);
   return (
     <form action={action} className="flex flex-col gap-2">
       <input type="hidden" name="id" value={id} />
@@ -50,7 +51,7 @@ export function ProspectFollowForm({
   phone: string;
   notes: string;
 }) {
-  const [state, action, pending] = useActionState(updateProspect, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(updateProspect), initialFormState);
   const errors = state.fieldErrors ?? {};
   // Après un refus, la saisie est gardée ; après l'enregistrement, les champs reprennent les
   // valeurs relues dans la base (numéro mis au format international, notes nettoyées).
@@ -124,7 +125,7 @@ export function ProspectFollowForm({
 
 /** Ne plus suivre : le prospect redevient libre, notes effacées. */
 export function ReleaseProspectForm({ id }: { id: string }) {
-  const [state, action, pending] = useActionState(releaseProspect, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(releaseProspect), initialFormState);
   return (
     <form action={action} className="flex flex-col items-start gap-1">
       <input type="hidden" name="id" value={id} />
@@ -154,7 +155,7 @@ export function CallLink({ phone, label }: { phone: string; label: string }) {
  * « Ne plus contacter » (définitif) : confirmation dans une fenêtre, puis retour à la liste.
  */
 export function DoNotContactForm({ id }: { id: string }) {
-  const [state, action, pending] = useActionState(doNotContact, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(doNotContact), initialFormState);
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <div className="flex flex-col items-start gap-1">

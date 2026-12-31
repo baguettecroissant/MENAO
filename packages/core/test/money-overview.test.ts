@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   lateOpenCount,
+  openDues,
   openItemDueKey,
   transferFor,
   moneyMonthDeltas,
@@ -302,6 +303,8 @@ describe("virements annoncés (lot 113, ADR 0491)", () => {
       },
       expect.objectContaining({ id: "n2", kind: "situation", situationNumber: 1 }),
     ]);
+    // « N paiements à recevoir » (F-491) : étapes et factures ouvertes ensemble.
+    expect(overview && openDues(overview)).toEqual({ count: 2, cents: 229_200 });
     const [acompte] = overview?.open ?? [];
     const [sit] = overview?.openInvoices ?? [];
     expect(acompte && openItemDueKey(acompte)).toBe("acompte");

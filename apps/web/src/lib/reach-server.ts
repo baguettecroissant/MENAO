@@ -1,5 +1,6 @@
 import { unstable_rethrow } from "next/navigation";
 import { fr } from "@/i18n/fr";
+import type { FormState } from "@/lib/auth/form";
 
 /** Réponse mise à la place de celle du serveur quand il n'a pas pu être joint. */
 export type Unreached = { ok: false; error: string; fieldErrors?: undefined; lost: true };
@@ -21,3 +22,25 @@ export async function reachServer<T>(call: Promise<T>): Promise<T | Unreached> {
     return { ok: false, error: fr.errors.generic, lost: true };
   }
 }
+
+/** Champs de texte d'un envoi : rendus au formulaire quand l'envoi n'est pas passé. */
+const typedValues = (data: FormData): Record<string, string> =>
+  Object.fromEntries(
+    [...data].flatMap(([name, value]) =>
+      typeof value === "string" ? [[name, value] as const] : [],
+    ),
+  );
+
+/**
+ * La même garde pour un formulaire à `useActionState` (F-491) : sans réseau, l'action rend une
+ * erreur et ce qui était tapé, au lieu de remplacer l'écran par la page d'erreur.
+ */
+export const reachAction =
+  <S extends FormState>(action: (previous: S, data: FormData) => Promise<S>) =>
+  async (previous: S, data: FormData): Promise<S> => {
+    const result = await reachServer(action(previous, data));
+    // Une action qui redirige ne rend rien : la page change.
+    return result && "lost" in result
+      ? ({ error: result.error, values: typedValues(data) } as S)
+      : (result as S);
+  };

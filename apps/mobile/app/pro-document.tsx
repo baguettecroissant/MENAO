@@ -554,6 +554,7 @@ function DocumentForm({
           <>
             {type === "kbis" ? (
               <DateTimeFields
+                blank
                 date={values.dateEmission}
                 minDate={monthsAgo(KBIS_MAX_AGE_MONTHS)}
                 onDate={(dateEmission) => setValues((v) => ({ ...v, dateEmission }))}
@@ -577,6 +578,7 @@ function DocumentForm({
                   error={errors.numero}
                 />
                 <DateTimeFields
+                  blank
                   date={values.dateFin}
                   minDate={tomorrow()}
                   onDate={(dateFin) => setValues((v) => ({ ...v, dateFin }))}
@@ -618,6 +620,7 @@ function DocumentForm({
             {type === "urssaf" ? (
               <>
                 <DateTimeFields
+                  blank
                   date={values.dateEmission}
                   minDate={monthsAgo(URSSAF_MAX_AGE_MONTHS)}
                   onDate={(dateEmission) => setValues((v) => ({ ...v, dateEmission }))}

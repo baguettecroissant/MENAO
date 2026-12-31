@@ -7,6 +7,7 @@ import { Alert, Button, SelectField, buttonClasses, inputClasses } from "@/compo
 import { fr } from "@/i18n/fr";
 import { reportExpertise } from "@/lib/artisan/chantier-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { useActionSuccess } from "@/lib/use-action-success";
 import { FoldRow } from "./fold";
 
@@ -27,7 +28,7 @@ export function ExpertiseButton({
 }) {
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
-    reportExpertise.bind(null, requestId),
+    reachAction(reportExpertise.bind(null, requestId)),
     initialFormState,
   );
   const close = useCallback(() => setOpen(false), []);

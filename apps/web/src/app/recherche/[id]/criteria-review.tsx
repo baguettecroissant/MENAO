@@ -50,6 +50,7 @@ import {
 } from "@/lib/project/actions";
 import { ensureSession, invokeFunction } from "@/lib/project/client";
 import { PHOTO_ACCEPT, selectPhotos, uploadProjectPhoto } from "@/lib/project/photos";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.search.review;
 const dayFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeZone: "UTC" });
@@ -180,7 +181,7 @@ export function CriteriaReview({
 
   function persist(next: Criteria, after?: () => void) {
     startTransition(async () => {
-      const result = await saveProjectCriteria(projectId, next);
+      const result = await reachServer(saveProjectCriteria(projectId, next));
       if (!result.ok) return setError(result.error);
       setSaved(next);
       setDraft(next);

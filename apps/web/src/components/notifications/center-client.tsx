@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { Alert, Button, Select } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { saveNotificationPreferences, saveRecapPreferences } from "@/lib/notifications/actions";
 
 const t = fr.notificationCenter;
@@ -21,7 +22,7 @@ export function EmailPreferencesForm({
   marketingOptIn?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(
-    saveNotificationPreferences,
+    reachAction(saveNotificationPreferences),
     initialFormState,
   );
   return (
@@ -60,7 +61,10 @@ export function EmailPreferencesForm({
 
 /** Récapitulatifs du soir et du dimanche (F-234) : activés ou non, heure d'envoi. */
 export function RecapPreferencesForm({ initial }: { initial: RecapPreferences }) {
-  const [state, formAction, pending] = useActionState(saveRecapPreferences, initialFormState);
+  const [state, formAction, pending] = useActionState(
+    reachAction(saveRecapPreferences),
+    initialFormState,
+  );
   return (
     <form action={formAction} className="flex flex-col gap-3">
       {state.error && <Alert tone="error">{state.error}</Alert>}

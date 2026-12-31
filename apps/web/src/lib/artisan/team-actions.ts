@@ -92,7 +92,15 @@ export async function updateTeamMember(_prev: FormState, formData: FormData): Pr
     };
   }
   revalidatePath(PATH);
-  return {};
+  // Dit à l'écran (F-491) : la ligne change peu, le patron doit savoir que c'est fait.
+  return {
+    success:
+      intent === "role" && isTeamRole(role)
+        ? t.actions.roleSaved(name, t.roles[role])
+        : intent === "suspend"
+          ? t.actions.suspended(name)
+          : t.actions.reactivated(name),
+  };
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

@@ -1,4 +1,11 @@
-import { agentRouteUrl, parisDateTime, smsHref, type Route } from "@menao/core";
+import {
+  agentRouteUrl,
+  canMoveItem,
+  minutesToTime,
+  parisDateTime,
+  smsHref,
+  type Route,
+} from "@menao/core";
 import { router } from "expo-router";
 import {
   CalendarDays,
@@ -26,6 +33,8 @@ import {
   deleteBlockedSlot,
   deleteWorkDay,
   onMyWay,
+  planWorkDays,
+  savePersonalSlot,
   skipBlockedSlotDay,
   type AgendaChantierInfo,
   type AgendaEntry,
@@ -97,7 +106,8 @@ export function ItemSheet({
   onClose: () => void;
   /** « Modifier » touché, juste avant d'ouvrir le formulaire. */
   onEdit?: (item: AgendaEntry) => void;
-  onDeleted: () => void;
+  /** Retiré, avec de quoi le remettre (« Annuler », F-491). */
+  onDeleted: (undo?: () => Promise<string | null>) => void;
   /** Visite annulée ; chantier dont proposer tout de suite d'autres créneaux, ou null. */
   onCancelled?: (proposeFor: string | null) => void;
 }) {
@@ -114,6 +124,8 @@ export function ItemSheet({
     reason: VisitCancelReason | null;
     propose: boolean;
   } | null>(null);
+  // Retirer un jour de travaux ou une série se confirme (F-491).
+  const [removing, setRemoving] = useState<{ itemId: string; notify: boolean } | null>(null);
   const cancelling = item !== null && cancel?.itemId === item.id;
   const reason = cancelling ? (cancel?.reason ?? null) : null;
   const proposeNext = cancelling ? (cancel?.propose ?? true) : true;
@@ -171,6 +183,12 @@ export function ItemSheet({
     onCancelled !== undefined;
   // « Proposer d'autres créneaux » passe par la conversation MENAO du chantier.
   const canPropose = Boolean(shown?.canMessage && item.chantierId);
+  const removal = removing?.itemId === item.id ? removing : null;
+  // Sans compte MENAO, aucun avis ne part : la case ne se montre pas.
+  const canTell = !shown || shown.canMessage;
+  // Devis parti : la base refuse de déplacer la visite, mieux vaut le dire avant (F-491).
+  const movable = canMoveItem(item, info?.status, now);
+  const fixedVisit = editable && !movable && new Date(item.start).getTime() > now.getTime();
 
   async function confirmCancel() {
     if (!item || !appointmentId) return;
@@ -198,13 +216,33 @@ export function ItemSheet({
     if (!item) return;
     setError(null);
     setPending(true);
+    const at = parisDateTime(new Date(item.start));
+    const slot = {
+      start: minutesToTime(at.minutes),
+      end: minutesToTime(Math.min(at.minutes + item.durationMinutes, 24 * 60 - 1)),
+    };
+    const { chantierId } = item;
+    const notify = canTell && (removal?.notify ?? true);
     const failed =
-      item.kind === "chantier" && item.chantierId
-        ? await deleteWorkDay(item.id.slice("chantier-".length), item.chantierId)
+      item.kind === "chantier" && chantierId
+        ? await deleteWorkDay(item.id.slice("chantier-".length), chantierId, notify)
         : await deleteBlockedSlot(item.seriesId ?? item.id);
     setPending(false);
-    if (failed) setError(failed);
-    else onDeleted();
+    if (failed) return setError(failed);
+    if (item.kind === "chantier" && chantierId) {
+      onDeleted(() => planWorkDays({ chantierId, days: [at.date], ...slot, notify }));
+    } else if (item.seriesId) onDeleted();
+    else {
+      onDeleted(() =>
+        savePersonalSlot({
+          date: at.date,
+          ...slot,
+          label: item.title ?? "",
+          place: item.place ?? "",
+          repeatUntil: null,
+        }),
+      );
+    }
   }
 
   const action = (label: string, Icon: typeof Navigation, onPress: () => void, primary = false) => (
@@ -322,6 +360,58 @@ export function ItemSheet({
               style={({ pressed }) => [styles.button, pressed && styles.pressed]}
             >
               <Text style={styles.buttonText}>{tc.keep}</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
+        {removal ? (
+          <View style={styles.box}>
+            <Text style={styles.strong}>
+              {item.seriesId ? tp.removeSeriesTitle : tp.removeDayTitle}
+            </Text>
+            {item.seriesId ? (
+              <Text style={styles.muted}>{tp.removeSeriesText}</Text>
+            ) : canTell ? (
+              <Pressable
+                role="checkbox"
+                aria-checked={removal.notify}
+                onPress={() => setRemoving({ ...removal, notify: !removal.notify })}
+                style={styles.checkRow}
+              >
+                {removal.notify ? (
+                  <SquareCheck size={22} color={colors.primary} />
+                ) : (
+                  <Square size={22} color={colors["border-strong"]} />
+                )}
+                <Text style={styles.text}>{tp.removeNotify}</Text>
+              </Pressable>
+            ) : null}
+            {error ? <Notice tone="error">{error}</Notice> : null}
+            <Pressable
+              role="button"
+              disabled={pending}
+              aria-busy={pending}
+              onPress={() => void remove()}
+              style={({ pressed }) => [
+                styles.send,
+                styles.sendDanger,
+                (pending || pressed) && styles.pressed,
+              ]}
+            >
+              <Text style={styles.sendText}>
+                {item.seriesId ? tp.removeConfirmSeries : tp.removeConfirm}
+              </Text>
+            </Pressable>
+            <Pressable
+              role="button"
+              disabled={pending}
+              onPress={() => {
+                setRemoving(null);
+                setError(null);
+              }}
+              style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+            >
+              <Text style={styles.buttonText}>{tp.removeKeep}</Text>
             </Pressable>
           </View>
         ) : null}
@@ -448,22 +538,25 @@ export function ItemSheet({
         {item.kind === "propose" ? <Text style={styles.muted}>{tp.proposedText}</Text> : null}
         {item.kind === "occupe" ? <Text style={styles.muted}>{tp.busyText}</Text> : null}
         {item.kind === "demarrage" ? <Text style={styles.muted}>{tp.startText}</Text> : null}
-        {error && !cancelling ? <Notice tone="error">{error}</Notice> : null}
+        {fixedVisit ? <Text style={styles.muted}>{tp.visitFixed}</Text> : null}
+        {error && !cancelling && !removal ? <Notice tone="error">{error}</Notice> : null}
 
-        {cancelling ? null : editable ? (
+        {cancelling || removal ? null : editable ? (
           <View style={styles.buttons}>
-            <Pressable
-              role="button"
-              onPress={() => {
-                onEdit?.(item);
-                onClose();
-                router.push({ pathname: "/pro-agenda/nouveau", params: editParams(item) });
-              }}
-              style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-            >
-              <CalendarDays size={16} color={colors.foreground} />
-              <Text style={styles.buttonText}>{tp.edit}</Text>
-            </Pressable>
+            {movable ? (
+              <Pressable
+                role="button"
+                onPress={() => {
+                  onEdit?.(item);
+                  onClose();
+                  router.push({ pathname: "/pro-agenda/nouveau", params: editParams(item) });
+                }}
+                style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+              >
+                <CalendarDays size={16} color={colors.foreground} />
+                <Text style={styles.buttonText}>{tp.edit}</Text>
+              </Pressable>
+            ) : null}
             {canCancel ? (
               <Pressable
                 role="button"
@@ -492,7 +585,12 @@ export function ItemSheet({
               <Pressable
                 role="button"
                 disabled={pending}
-                onPress={() => void remove()}
+                onPress={() => {
+                  setError(null);
+                  if (item.kind === "chantier" || item.seriesId) {
+                    setRemoving({ itemId: item.id, notify: true });
+                  } else void remove();
+                }}
                 style={({ pressed }) => [styles.button, pressed && styles.pressed]}
               >
                 <Text style={[styles.buttonText, styles.danger]}>

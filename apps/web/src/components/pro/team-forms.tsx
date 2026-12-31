@@ -11,18 +11,20 @@ import {
   saveMemberChantiers,
   updateTeamMember,
 } from "@/lib/artisan/team-actions";
+import { keepInput } from "@/lib/keep-input";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.pro.team;
 
 /** Invitation d'un membre (F-89, ADR 0240) : prénom, nom, e-mail et rôle. */
 export function TeamInviteForm() {
-  const [state, action, pending] = useActionState(inviteTeamMember, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(inviteTeamMember), initialFormState);
   const errors = state.fieldErrors ?? {};
   // Après l'envoi, formulaire vide pour l'invitation suivante.
   const v = state.success ? undefined : state.values;
   const k = state.success ?? "";
   return (
-    <form action={action} noValidate className="flex flex-col gap-4">
+    <form action={action} onSubmit={keepInput(action)} noValidate className="flex flex-col gap-4">
       {state.success && <Alert tone="success">{state.success}</Alert>}
       {state.error && <Alert tone="error">{state.error}</Alert>}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -94,7 +96,7 @@ export function TeamMemberActions({
   /** Invitation pas encore acceptée : « Renvoyer l'invitation » (F-267). */
   invited?: boolean;
 }) {
-  const [state, action, pending] = useActionState(updateTeamMember, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(updateTeamMember), initialFormState);
   const [confirming, setConfirming] = useState(false);
   const [chantiersOpen, setChantiersOpen] = useState(false);
   const hidden = (
@@ -105,13 +107,22 @@ export function TeamMemberActions({
   );
   return (
     <div className="flex flex-col gap-2">
-      {state.error && <Alert tone="error">{state.error}</Alert>}
-      {state.success && <Alert tone="success">{state.success}</Alert>}
+      {pending ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t.actions.saving}
+        </p>
+      ) : (
+        <>
+          {state.error && <Alert tone="error">{state.error}</Alert>}
+          {state.success && <Alert tone="success">{state.success}</Alert>}
+        </>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <form action={action} className="min-w-40">
           {hidden}
           <input type="hidden" name="intent" value="role" />
           <Select
+            key={role}
             name="role"
             aria-label={t.actions.role(name)}
             defaultValue={role}
@@ -208,7 +219,10 @@ function MemberChantiers({
   onClose: () => void;
 }) {
   const [chantiers, setChantiers] = useState<MemberChantier[] | null | undefined>(undefined);
-  const [state, action, pending] = useActionState(saveMemberChantiers, initialFormState);
+  const [state, action, pending] = useActionState(
+    reachAction(saveMemberChantiers),
+    initialFormState,
+  );
   useEffect(() => {
     let active = true;
     loadMemberChantiers(userId)
@@ -221,6 +235,7 @@ function MemberChantiers({
   return (
     <form
       action={action}
+      onSubmit={keepInput(action)}
       className="flex flex-col gap-3 rounded-input border border-border bg-background p-3"
     >
       <input type="hidden" name="userId" value={userId} />

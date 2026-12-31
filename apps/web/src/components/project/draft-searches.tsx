@@ -1,11 +1,20 @@
+"use client";
+
 import { MapPin } from "lucide-react";
 import type { Route } from "next";
-import { ButtonLink } from "@/components/ui";
+import { useActionState, useCallback, useState } from "react";
+import { Drawer } from "@/components/drawer";
+import { Alert, Button, ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { initialFormState } from "@/lib/auth/form";
 import { formatDay } from "@/lib/format";
 import { deleteDraftProject } from "@/lib/project/space-actions";
+import { reachAction } from "@/lib/reach-server";
+import { useActionSuccess } from "@/lib/use-action-success";
 
 const t = fr.myChantiers.drafts;
+/** Recherches montrées d'emblée ; les suivantes au clic. */
+const SHOWN = 10;
 
 export type DraftSearch = {
   id: string;
@@ -29,6 +38,9 @@ function titleOf(draft: DraftSearch): string {
  * (critères à valider, ou choix des artisans), ou suppression avec les photos.
  */
 export function DraftSearches({ drafts }: { drafts: readonly DraftSearch[] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? drafts : drafts.slice(0, SHOWN);
+  const more = drafts.length - shown.length;
   return (
     <section aria-labelledby="recherches" className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
@@ -38,7 +50,7 @@ export function DraftSearches({ drafts }: { drafts: readonly DraftSearch[] }) {
         <p className="text-sm text-muted-foreground">{t.intro}</p>
       </div>
       <ul className="grid gap-3 sm:grid-cols-2 3xl:grid-cols-3 4xl:grid-cols-4">
-        {drafts.map((draft) => {
+        {shown.map((draft) => {
           const title = titleOf(draft);
           const href =
             draft.status === "criteres_valides"
@@ -68,21 +80,60 @@ export function DraftSearches({ drafts }: { drafts: readonly DraftSearch[] }) {
                 <ButtonLink href={href as Route} size="sm">
                   {t.resume}
                 </ButtonLink>
-                <form action={deleteDraftProject}>
-                  <input type="hidden" name="projectId" value={draft.id} />
-                  <button
-                    type="submit"
-                    aria-label={t.deleteLabel(title)}
-                    className="min-h-touch text-sm font-medium text-danger underline-offset-2 hover:underline"
-                  >
-                    {t.delete}
-                  </button>
-                </form>
+                <DeleteDraft id={draft.id} title={title} />
               </div>
             </li>
           );
         })}
       </ul>
+      {more > 0 && (
+        <Button
+          type="button"
+          variant="outline"
+          block={false}
+          className="self-start"
+          onClick={() => setAll(true)}
+        >
+          {t.more(more)}
+        </Button>
+      )}
     </section>
+  );
+}
+
+/** « Supprimer » : confirmée dans un tiroir, avec l'attente et l'erreur dites (F-491). */
+function DeleteDraft({ id, title }: { id: string; title: string }) {
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  const [state, formAction, pending] = useActionState(
+    reachAction(deleteDraftProject.bind(null, id)),
+    initialFormState,
+  );
+  useActionSuccess(state, close);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={t.deleteLabel(title)}
+        className="min-h-touch text-sm font-medium text-danger underline-offset-2 hover:underline"
+      >
+        {t.delete}
+      </button>
+      <Drawer open={open} onClose={close} title={t.deleteTitle} backLabel={t.deleteCancel}>
+        <form action={formAction} className="flex flex-col gap-4">
+          <p className="text-sm text-label">{t.deleteText(title)}</p>
+          {state.error && <Alert tone="error">{state.error}</Alert>}
+          <div className="flex flex-col gap-2">
+            <Button type="submit" variant="danger" size="lg" disabled={pending}>
+              {pending ? t.deleting : t.delete}
+            </Button>
+            <Button type="button" variant="ghost" size="lg" disabled={pending} onClick={close}>
+              {t.deleteCancel}
+            </Button>
+          </div>
+        </form>
+      </Drawer>
+    </>
   );
 }

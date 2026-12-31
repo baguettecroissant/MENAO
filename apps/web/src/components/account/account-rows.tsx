@@ -10,6 +10,7 @@ import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { revokeSession, signOutOthers } from "@/lib/account/actions";
 import { formatTimeAgo } from "@/lib/format";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.account;
 
@@ -131,7 +132,7 @@ export function DevicesPanel({ sessions }: { sessions: AccountSession[] }) {
 
   function revoke(id: string) {
     startTransition(async () => {
-      const { error } = await revokeSession(id);
+      const { error } = await reachServer(revokeSession(id));
       if (error) return setMessage({ tone: "error", text: error });
       setList((current) => current.filter((session) => session.id !== id));
       setMessage({ tone: "success", text: t.devices.revoked });
@@ -140,7 +141,7 @@ export function DevicesPanel({ sessions }: { sessions: AccountSession[] }) {
 
   function revokeOthers() {
     startTransition(async () => {
-      const { error } = await signOutOthers();
+      const { error } = await reachServer(signOutOthers());
       if (error) return setMessage({ tone: "error", text: error });
       setList((current) => current.filter((session) => session.current));
       setMessage({ tone: "success", text: t.devices.othersRevoked });

@@ -1,10 +1,16 @@
-import { MAX_CHANTIER_PHOTOS_PER_BATCH } from "@menao/core";
+import { MAX_CHANTIER_PHOTOS_PER_BATCH, uploadBatch } from "@menao/core";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
-import { choosePhotoSource, pickPhotos, uploadPhoto, type PhotoTarget } from "@/lib/photos";
-import { UPLOAD_CONCURRENCY, uploadBatch } from "@/lib/uploads";
+import {
+  choosePhotoSource,
+  pickPhotos,
+  uploadPhoto,
+  type PhotoTarget,
+  type PickedPhoto,
+} from "@/lib/photos";
+import { UPLOAD_CONCURRENCY } from "@/lib/uploads";
 import { Button, LinkText, Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -16,7 +22,8 @@ const { colors, font, spacing } = theme;
  * 10 photos de la photothèque, réduites sur le téléphone puis envoyées par petits groupes
  * (F-268) ; le journal est ensuite rechargé. Le hook sert aux boutons posés ailleurs (« Photo » du
  * suivi, F-92), le composant au bouton seul ou au lien. `target` : photos des réserves ou de leur
- * levée (F-268) plutôt que le journal.
+ * levée (F-268) plutôt que le journal. Les photos qui ne sont pas passées restent là (`left`), avec
+ * « Réessayer » (F-491) : rien à rechoisir.
  */
 export function usePhotoUpload({
   chantierId,
@@ -44,33 +51,45 @@ export function usePhotoUpload({
     return () => clearTimeout(timer);
   }, [notice]);
 
+  const [left, setLeft] = useState<PickedPhoto[]>([]);
+  const report = (tone: "success" | "error", text: string) =>
+    toasts ? toast[tone](text) : setNotice({ tone, text });
+
   async function add() {
     if (progress) return;
     const source = await choosePhotoSource(label);
     if (!source) return;
     const picked = await pickPhotos(source, MAX_CHANTIER_PHOTOS_PER_BATCH);
-    const report = (tone: "success" | "error", text: string) =>
-      toasts ? toast[tone](text) : setNotice({ tone, text });
     if ("error" in picked) return report("error", picked.error);
-    if (picked.photos.length === 0) return;
+    // Celles qui attendaient partent d'abord.
+    if (picked.photos.length > 0) await send([...left, ...picked.photos]);
+  }
+
+  async function send(photos: PickedPhoto[]) {
+    if (progress) return;
     setNotice(null);
+    setLeft([]);
     const result = await uploadBatch(
-      picked.photos,
+      photos,
       (photo) => uploadPhoto(target ?? { purpose: "chantier_photo", chantierId }, photo),
       (done, total) => setProgress({ done, total }),
       UPLOAD_CONCURRENCY,
     );
     setProgress(null);
+    setLeft(result.left);
     const problems = [
-      ...(result.stopped ? [t.photoErrors[result.stopped]] : []),
-      ...(result.failed ? [t.photoErrors.failed(result.failed)] : []),
+      ...(result.stopped
+        ? [t.photoErrors[result.stopped === "rate_limited" ? "rate_limited" : "limit"]]
+        : []),
+      ...(result.refused ? [t.photoErrors.refused(result.refused)] : []),
+      ...(result.left.length ? [t.photoErrors.failed(result.left.length)] : []),
     ];
     const lines = [...(result.added ? [addedText(result.added)] : []), ...problems];
     if (lines.length) report(problems.length ? "error" : "success", lines.join(" "));
     if (result.added) onAdded();
   }
 
-  return { add, progress, notice };
+  return { add, progress, notice, left: left.length, retry: () => void send(left) };
 }
 
 /**
@@ -104,6 +123,24 @@ export function PhotoUploadStatus({
   );
 }
 
+/** Photos en attente (F-491) : elles repartent d'un toucher. */
+export function PhotoRetry({
+  left,
+  retry,
+  told = false,
+}: Pick<ReturnType<typeof usePhotoUpload>, "left" | "retry"> & {
+  /** Déjà dit par le compte rendu juste au-dessus : le bouton seul. */
+  told?: boolean;
+}) {
+  if (left === 0) return null;
+  return (
+    <View style={styles.group}>
+      {told ? null : <Notice tone="error">{t.photoErrors.failed(left)}</Notice>}
+      <Button label={t.photosRetry(left)} variant="secondary" onPress={retry} />
+    </View>
+  );
+}
+
 export function PhotoUpload({
   chantierId,
   label = t.addPhoto,
@@ -123,7 +160,7 @@ export function PhotoUpload({
   addedText?: (n: number) => string;
   onAdded: () => void;
 }) {
-  const { add, progress, notice } = usePhotoUpload({
+  const { add, progress, notice, left, retry } = usePhotoUpload({
     chantierId,
     label,
     onAdded,
@@ -139,6 +176,7 @@ export function PhotoUpload({
       )}
       {variant === "button" ? <Text style={styles.hint}>{hint}</Text> : null}
       <PhotoUploadStatus progress={progress} notice={notice} />
+      <PhotoRetry left={left} retry={retry} told={notice !== null} />
     </View>
   );
 }

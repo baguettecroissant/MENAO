@@ -11,6 +11,7 @@ import { fr } from "@/i18n/fr";
 import { examplesActive } from "./examples";
 import { type AppWork, loadLibrary, loadMenaoTrades, loadQuoteCosts } from "./library";
 import type { QuoteMenao } from "./menao-catalogue";
+import { type ArtisanQuote, loadArtisanQuotes } from "./pro-documents";
 import { editorLine } from "./pro-quotes";
 import { supabase } from "./supabase";
 import { myArtisanKey } from "./team";
@@ -49,9 +50,12 @@ export type QuoteSources = {
 
 export const NO_SOURCES: QuoteSources = { works: [], quotes: [], templates: [], menao: null };
 
-/** Devis envoyés relus pour les propositions, et ceux que l'on montre à reprendre. */
+/** Devis envoyés relus pour les propositions, et ceux que l'on montre d'un coup à reprendre. */
 const SENT_QUOTES = 30;
 export const SHOWN_QUOTES = 12;
+
+const LINE_COLUMNS =
+  "position, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, section, is_option, unit_label";
 
 /**
  * Tout ce qui évite de retaper une ligne (F-377) : la bibliothèque, les derniers devis envoyés et
@@ -67,7 +71,7 @@ async function loadQuoteSources(): Promise<QuoteSources | null> {
     supabase
       .from("quotes")
       .select(
-        "id, chantier_id, numero, status, total_ttc_cents, sent_at, chantiers(title), quote_lines(position, type, designation, description, quantity_milli, unit, unit_price_ht_cents, vat_rate_bp, section, is_option, unit_label)",
+        `id, chantier_id, numero, status, total_ttc_cents, sent_at, chantiers(title), quote_lines(${LINE_COLUMNS})`,
       )
       .eq("artisan_id", artisanId)
       .neq("status", "brouillon")
@@ -145,9 +149,34 @@ export function pastQuotes(
   });
 }
 
-/** Lignes d'un ancien devis avec leur coût privé, à ajouter au brouillon. */
-export async function reuseQuote(quote: SentQuote): Promise<ReusableQuoteLine[]> {
-  const { costs } = await loadQuoteCosts(quote.id, quote.positions);
+/** Tous les devis envoyés, du plus récent au plus ancien : on cherche dedans (F-491). */
+export async function loadSentQuotes(): Promise<ArtisanQuote[] | null> {
+  if (examplesActive()) return [];
+  const quotes = await loadArtisanQuotes();
+  return quotes && quotes.filter((q) => q.status !== "brouillon" && q.sent_at);
+}
+
+/**
+ * Lignes d'un ancien devis avec leur coût privé, à ajouter au brouillon : celles déjà lues pour les
+ * propositions, sinon relues. Null si la lecture échoue.
+ */
+export async function reuseQuote(
+  quoteId: string,
+  known: readonly SentQuote[],
+): Promise<ReusableQuoteLine[] | null> {
+  let quote: Pick<SentQuote, "lines" | "positions"> | undefined = known.find(
+    (q) => q.id === quoteId,
+  );
+  if (!quote) {
+    const { data } = await supabase
+      .from("quote_lines")
+      .select(LINE_COLUMNS)
+      .eq("quote_id", quoteId)
+      .order("position");
+    if (!data) return null;
+    quote = { lines: data.map(editorLine), positions: data.map((l) => l.position) };
+  }
+  const { costs } = await loadQuoteCosts(quoteId, quote.positions);
   return quote.lines.map((line, i) => ({
     ...line,
     unitCostCents: costs[i]?.unitCostCents ?? null,

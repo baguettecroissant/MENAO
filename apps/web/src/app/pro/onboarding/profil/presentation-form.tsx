@@ -9,6 +9,7 @@ import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { savePresentation } from "@/lib/artisan/actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.pro.onboarding.profile;
 
@@ -29,7 +30,7 @@ export function PresentationForm({
   /** Parcours guidé (ADR 0373) : le bouton passe dans la barre du bas et mène à la suite. */
   guide?: { backHref: Route; nextNote: string };
 }) {
-  const [state, action, pending] = useActionState(savePresentation, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(savePresentation), initialFormState);
   const [value, setValue] = useState(
     state.values?.presentation ?? (presentation?.trim() ? presentation : draft),
   );

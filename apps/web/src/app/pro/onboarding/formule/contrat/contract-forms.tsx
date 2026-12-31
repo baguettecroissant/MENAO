@@ -7,6 +7,7 @@ import { fr } from "@/i18n/fr";
 import { signContract, startCheckout, type CheckoutState } from "@/lib/artisan/actions";
 import { initialFormState, type FormState } from "@/lib/auth/form";
 import { keepInput } from "@/lib/keep-input";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.pro.onboarding.plans.contract;
 const c = fr.pro.onboarding.plans.checkout;
@@ -25,8 +26,8 @@ export function SignContractForm({
   /** L'essentiel du contrat, dans le même encadré que la case (article 3.4). */
   children: ReactNode;
 }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(
-    signContract,
+  const [state, action, pending] = useActionState(
+    reachAction<FormState>(signContract),
     initialFormState,
   );
   const box = "mt-0.5 size-5 shrink-0 accent-primary";
@@ -68,7 +69,10 @@ export function SignContractForm({
 
 /** Contrat signé : ouvre le formulaire de Stripe pour l'IBAN ou la carte. */
 export function BankDetailsForm({ byCard }: { byCard: boolean }) {
-  const [state, action, pending] = useActionState<CheckoutState>(startCheckout, initialFormState);
+  const [state, action, pending] = useActionState<CheckoutState, FormData>(
+    reachAction(startCheckout),
+    initialFormState,
+  );
   // La page du formulaire se charge en entier : ses en-têtes autorisent Stripe (next.config).
   const { href } = state;
   useEffect(() => {

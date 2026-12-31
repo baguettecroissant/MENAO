@@ -22,3 +22,19 @@ export async function fetchCarnet(supabase: AgendaClient): Promise<Carnet> {
     clientsPro: parseAiAgents(agents).agents.clientsPro,
   };
 }
+
+/** Chantiers d'un client, du plus récent au plus ancien ; la RLS s'en tient à ceux de l'artisan. */
+export async function fetchClientChantiers(
+  supabase: AgendaClient,
+  artisanId: string,
+  client: Pick<CarnetClient, "client_id" | "origin">,
+) {
+  const { data, error } = await supabase
+    .from("chantiers")
+    .select("id, title, status, ville_nom")
+    .eq("artisan_id", artisanId)
+    .eq(client.origin === "client" ? "client_id" : "particulier_id", client.client_id)
+    .order("updated_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return data;
+}

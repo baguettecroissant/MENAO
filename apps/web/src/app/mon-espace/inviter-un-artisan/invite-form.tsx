@@ -5,6 +5,7 @@ import type { CardDraft } from "@/components/client/space/visiting-card";
 import { Alert, Button, Field, Select, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { inviteArtisan } from "@/lib/project/space-actions";
 
 const t = fr.inviteArtisan;
@@ -18,7 +19,7 @@ export function InviteArtisanForm({
   /** À chaque saisie, pour la carte de visite ; `null` une fois l'invitation partie. */
   onDraft?: (draft: CardDraft | null) => void;
 }) {
-  const [state, formAction, pending] = useActionState(inviteArtisan, initialFormState);
+  const [state, formAction, pending] = useActionState(reachAction(inviteArtisan), initialFormState);
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (!state.success) return;

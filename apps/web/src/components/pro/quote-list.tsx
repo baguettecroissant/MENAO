@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  matchesMoneyQuery,
+  MONEY_SEARCH_MIN,
   quoteAwaitsReply,
   quoteFigures,
   quoteGroups,
@@ -10,6 +12,7 @@ import {
 import { FileCheck2, FileClock, Layers } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { ListHeader, ListPanel, ListRow, type ListTone } from "@/components/list-kit";
 import { MiniSheet } from "@/components/objects/sheet";
@@ -18,6 +21,7 @@ import { fr } from "@/i18n/fr";
 import { formatDayMonthAbbr, formatTime } from "@/lib/format";
 import { ExampleBadge } from "./examples";
 import { Fold, FoldGroup } from "./fold";
+import { MoneySearch } from "./money-search";
 import { quoteOpeningText } from "./quote-opening-line";
 import { QuoteRemindButton } from "./quote-remind-button";
 
@@ -93,6 +97,16 @@ export function QuoteList({
   base?: string;
   example?: boolean;
 }) {
+  const [query, setQuery] = useState("");
+  const searching = query.trim() !== "";
+  /** Devis du groupe qui répondent à la recherche (F-491) : tous sans recherche. */
+  const found = <Q extends QuoteListItem>(rows: readonly Q[]) =>
+    rows.filter((q) =>
+      matchesMoneyQuery(
+        { texts: [q.client_name, q.numero, q.title], amountsCents: [q.total_ttc_cents] },
+        query,
+      ),
+    );
   const groups = quoteGroups(
     quotes.map((q) => ({ ...q, chantierId: q.chantier_id, sentAt: q.sent_at })),
   );
@@ -170,17 +184,23 @@ export function QuoteList({
     );
   };
   const open = [
-    { id: "devis-a-envoyer", title: t.list.filterToSend, rows: groups.toSend, cents: null },
-    { id: "devis-en-attente", title: t.list.waiting, rows: groups.waiting, cents: pendingCents },
+    { id: "devis-a-envoyer", title: t.list.filterToSend, rows: found(groups.toSend), cents: null },
+    {
+      id: "devis-en-attente",
+      title: t.list.waiting,
+      rows: found(groups.waiting),
+      // Le total du groupe entier : pas pendant une recherche, qui n'en montre qu'une partie.
+      cents: searching ? null : pendingCents,
+    },
   ].filter((group) => group.rows.length > 0);
   const folded = [
     {
       title: t.list.signed,
-      rows: groups.signed,
+      rows: found(groups.signed),
       icon: FileCheck2,
-      open: open.length === 0 || groups.signed.length <= SIGNED_OPEN,
+      open: searching || open.length === 0 || groups.signed.length <= SIGNED_OPEN,
     },
-    { title: t.list.past, rows: groups.past, icon: FileClock, open: false },
+    { title: t.list.past, rows: found(groups.past), icon: FileClock, open: searching },
   ].filter((group) => group.rows.length > 0);
   return (
     <main className="flex-1">
@@ -205,6 +225,10 @@ export function QuoteList({
           {justSentTo !== null && <Alert tone="success">{t.list.sentNotice(justSentTo)}</Alert>}
         </div>
         {quotes.length === 0 && <EmptyState illustration="devis">{t.list.empty}</EmptyState>}
+        {quotes.length >= MONEY_SEARCH_MIN && <MoneySearch value={query} onChange={setQuery} />}
+        {searching && open.length + folded.length === 0 && (
+          <p className="text-sm text-muted-foreground">{t.elite.pastQuotesNoMatch}</p>
+        )}
         {open.map((group) => (
           <section key={group.id} aria-labelledby={group.id} className="flex flex-col gap-3">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-0.5">
@@ -224,7 +248,7 @@ export function QuoteList({
           <FoldGroup>
             {folded.map((group) => (
               <Fold
-                key={group.title}
+                key={`${group.title}-${searching}`}
                 icon={group.icon}
                 title={group.title}
                 detail={t.list.count(group.rows.length)}

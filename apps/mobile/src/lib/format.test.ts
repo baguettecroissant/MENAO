@@ -55,6 +55,9 @@ describe("mise en forme", () => {
     expect(formatAgo("2026-10-13T09:00:00Z", now)).toBe("il y a 3\u00a0h");
     expect(formatAgo("2026-10-12T09:00:00Z", now)).toBe("hier");
     expect(formatAgo("2026-10-09T09:00:00Z", now)).toBe("il y a 4 jours");
+    // Envoyé hier soir à 20 h : « hier », comme sur le site, et pas « il y a 18 h ».
+    expect(formatAgo("2026-10-12T18:00:00Z", now)).toBe("hier");
+    expect(formatAgo("2026-10-03T18:00:00Z", now)).toBe("il y a 10 jours");
   });
 
   it("sépare les jours d'une conversation, à l'heure de Paris", () => {

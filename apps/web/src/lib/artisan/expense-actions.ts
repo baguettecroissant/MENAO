@@ -245,26 +245,36 @@ export async function saveExpense(
   redirect(`/pro/depenses/${id}${documentFailed ? "?piece=echec" : ""}` as Route);
 }
 
+export type ExpenseActionResult = { ok: true } | { ok: false; error: string };
+
+const refused: ExpenseActionResult = { ok: false, error: fr.pro.expenses.detail.actionFailed };
+
 /** « Marquer comme payée » (aujourd'hui) ou « Marquer comme non payée ». */
-export async function setExpensePaid(expenseId: string, paid: boolean): Promise<void> {
-  if (!z.uuid().safeParse(expenseId).success) return;
+export async function setExpensePaid(
+  expenseId: string,
+  paid: boolean,
+): Promise<ExpenseActionResult> {
+  if (!z.uuid().safeParse(expenseId).success) return refused;
   const { supabase } = await requireArtisan();
-  await supabase.rpc("artisan_set_expense_paid", {
+  const { data: found, error } = await supabase.rpc("artisan_set_expense_paid", {
     p_expense_id: expenseId,
     p_paid_on: (paid ? parisToday() : null) as string,
   });
+  if (error || !found) return refused;
   revalidatePath("/pro/depenses");
   revalidatePath(`/pro/depenses/${expenseId}`);
+  return { ok: true };
 }
 
-/** Suppression définitive de la dépense et de sa pièce. */
-export async function deleteExpense(expenseId: string): Promise<void> {
-  if (!z.uuid().safeParse(expenseId).success) return;
+/** Suppression définitive de la dépense et de sa pièce ; retour à la liste une fois faite. */
+export async function deleteExpense(expenseId: string): Promise<ExpenseActionResult> {
+  if (!z.uuid().safeParse(expenseId).success) return refused;
   const { supabase } = await requireArtisan();
   const { data: path, error } = await supabase.rpc("artisan_delete_expense", {
     p_expense_id: expenseId,
   });
-  if (!error && path) await supabase.storage.from("expense-documents").remove([path]);
+  if (error) return refused;
+  if (path) await supabase.storage.from("expense-documents").remove([path]);
   revalidatePath("/pro/depenses");
   redirect("/pro/depenses");
 }

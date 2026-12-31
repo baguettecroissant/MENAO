@@ -5,6 +5,7 @@ import {
   QUOTE_SECTION_MAX_LENGTH,
   QUOTE_TEMPLATE_NAME_MAX_LENGTH,
   formatPercentBp,
+  matchesMoneyQuery,
   parseEuros,
   parsePercentBp,
   type QuoteRetention,
@@ -16,6 +17,7 @@ import { Alert, Button, FieldError, Hint, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { PRO_KEY } from "@/lib/artisan/agenda-queries";
 import {
+  type PastQuoteSummary,
   type QuoteTemplate,
   type ReusableLine,
   deleteQuoteTemplate,
@@ -24,6 +26,7 @@ import {
   saveQuoteTemplate,
 } from "@/lib/artisan/quote-actions";
 import { reachServer } from "@/lib/reach-server";
+import { MoneySearch } from "./money-search";
 import { RetentionFields } from "./quote-retention-card";
 
 /**
@@ -549,33 +552,74 @@ export function TemplatesPanel({
       )}
       <section className="flex flex-col gap-2">
         <h3 className="text-sm font-bold">{t.pastQuotes}</h3>
-        {sources.quotes.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t.noPastQuote}</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {sources.quotes.map((q) => (
-              <li key={q.id} className={row}>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-sm font-semibold">{q.title}</span>
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    {[q.numero, money(q.totalTtcCents)].filter(Boolean).join(" · ")}
-                  </span>
-                </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  block={false}
-                  disabled={pending}
-                  onClick={() => reuseQuote(q.id)}
-                >
-                  {t.reuse}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
+        <PastQuotes quotes={sources.quotes} pending={pending} onReuse={reuseQuote} />
       </section>
     </div>
+  );
+}
+
+/** Anciens devis montrés d'un coup ; au-delà, la recherche ou la suite (F-491). */
+const SHOWN_QUOTES = 12;
+
+function PastQuotes({
+  quotes,
+  pending,
+  onReuse,
+}: {
+  quotes: readonly PastQuoteSummary[];
+  pending: boolean;
+  onReuse: (quoteId: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [shown, setShown] = useState(SHOWN_QUOTES);
+  if (quotes.length === 0) {
+    return <p className="text-sm text-muted-foreground">{t.noPastQuote}</p>;
+  }
+  const found = quotes.filter((q) =>
+    matchesMoneyQuery(
+      { texts: [q.client, q.numero, q.title], amountsCents: [q.totalTtcCents] },
+      query,
+    ),
+  );
+  return (
+    <>
+      {quotes.length > SHOWN_QUOTES && <MoneySearch value={query} onChange={setQuery} />}
+      {found.length === 0 && <p className="text-sm text-muted-foreground">{t.pastQuotesNoMatch}</p>}
+      <ul className="flex flex-col gap-2">
+        {found.slice(0, shown).map((q) => (
+          <li
+            key={q.id}
+            className="flex items-center gap-3 rounded-input border border-border bg-surface px-3 py-2.5"
+          >
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-sm font-semibold">{q.title}</span>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {[q.client, q.numero, money(q.totalTtcCents)].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              block={false}
+              disabled={pending}
+              onClick={() => onReuse(q.id)}
+            >
+              {t.reuse}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {found.length > shown && (
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          onClick={() => setShown(shown + SHOWN_QUOTES)}
+        >
+          {t.pastQuotesMore(Math.min(SHOWN_QUOTES, found.length - shown))}
+        </Button>
+      )}
+    </>
   );
 }

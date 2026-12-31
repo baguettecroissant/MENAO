@@ -21,6 +21,7 @@ import {
   saveCommunications,
 } from "@/lib/account/actions";
 import { initialFormState, type FormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.account;
 
@@ -45,7 +46,10 @@ export function ProfileForm({
   /** Texte sous le téléphone propre au rôle (conseiller, ADR 0394). */
   phoneHint?: string;
 }) {
-  const [state, action, pending] = useActionState(saveAccountProfile, initialFormState);
+  const [state, action, pending] = useActionState(
+    reachAction(saveAccountProfile),
+    initialFormState,
+  );
   const errors = state.fieldErrors ?? {};
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
@@ -83,7 +87,7 @@ export function ProfileForm({
 
 /** Adresse e-mail : changement confirmé par les liens envoyés aux deux adresses. */
 export function EmailForm({ email, pendingEmail }: { email: string; pendingEmail: string | null }) {
-  const [state, action, pending] = useActionState(changeEmail, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(changeEmail), initialFormState);
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
       <p className="text-sm">
@@ -110,7 +114,7 @@ export function EmailForm({ email, pendingEmail }: { email: string; pendingEmail
 
 /** Mot de passe : l'actuel, puis le nouveau ; les autres appareils sont ensuite déconnectés. */
 export function PasswordForm() {
-  const [state, action, pending] = useActionState(changePassword, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(changePassword), initialFormState);
   const errors = state.fieldErrors ?? {};
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
@@ -149,7 +153,10 @@ export function CommunicationsForm({
   /** Lien vers les e-mails de suivi, inutile dans la page Notifications. */
   notificationsLink?: boolean;
 }) {
-  const [state, action, pending] = useActionState(saveCommunications, initialFormState);
+  const [state, action, pending] = useActionState(
+    reachAction(saveCommunications),
+    initialFormState,
+  );
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
       <Feedback state={state} />
@@ -178,7 +185,10 @@ export function CommunicationsForm({
 /** Demande de suppression du compte : formulaire déplié à la demande, confirmation explicite. */
 export function DeletionForm({ initiallyOpen = false }: { initiallyOpen?: boolean }) {
   const [open, setOpen] = useState(initiallyOpen);
-  const [state, action, pending] = useActionState(requestAccountDeletion, initialFormState);
+  const [state, action, pending] = useActionState(
+    reachAction(requestAccountDeletion),
+    initialFormState,
+  );
   const errors = state.fieldErrors ?? {};
   if (!open && !state.fieldErrors && !state.error) {
     return (
