@@ -1,6 +1,7 @@
 import {
   AMENDMENT_MAX_EXTRA_DAYS,
   AMENDMENT_MAX_LINES,
+  AMENDMENT_SEND_STATEMENT,
   allowedVatRates,
   amendmentLinesFromVoice,
   amendmentTotals,
@@ -13,7 +14,7 @@ import {
   type AmendmentLine,
   type AmendmentPaymentMode,
 } from "@menao/core";
-import type { QuoteLineInput } from "@menao/validation";
+import { messages, type QuoteLineInput } from "@menao/validation";
 import { Redirect, router, useLocalSearchParams, useNavigation } from "expo-router";
 import {
   CircleX,
@@ -28,7 +29,7 @@ import {
   Undo2,
 } from "lucide-react-native";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, type ScrollViewInstance, StyleSheet, Text, View } from "react-native";
 import { BottomSheet, SHEET_CLOSED_MS } from "@/components/bottom-sheet";
 import { AMENDMENT_STATUS_TONE, AmendmentLineCard } from "@/components/pro/amendment-kit";
 import {
@@ -51,6 +52,7 @@ import {
 import { QuoteDictation } from "@/components/pro/quote-dictation";
 import { SavedState } from "@/components/pro/quote-kit";
 import { QuoteLineSheet } from "@/components/pro/quote-line-sheet";
+import { CheckRow } from "@/components/pro/tools-kit";
 import { Segmented } from "@/components/segmented";
 import { fr } from "@/i18n/fr";
 import {
@@ -185,8 +187,22 @@ function AmendmentEditor({
   const full = lines.length >= AMENDMENT_MAX_LINES;
 
   // Le brouillon s'enregistre tout seul, comme le devis (F-377).
+  const content = JSON.stringify([
+    lines,
+    extraDays,
+    transcript,
+    language,
+    paymentMode,
+    percentText,
+  ]);
+  // « J'ai vérifié cet avenant » (F-504) : la case vaut pour ce qui est à l'écran ; un changement
+  // ensuite la décoche.
+  const [verifiedContent, setVerifiedContent] = useState<string | null>(null);
+  const verified = verifiedContent === content;
+  const [verifyAsked, setVerifyAsked] = useState(false);
+  const scroll = useRef<ScrollViewInstance | null>(null);
   const { dirty, saving, failed, persist, abandon, resume } = useEditorSave({
-    content: JSON.stringify([lines, extraDays, transcript, language, paymentMode, percentText]),
+    content,
     save: store,
     paused: !draft || busy !== null,
     leaveText: t.leaveText,
@@ -275,6 +291,12 @@ function AmendmentEditor({
   function confirmSend(onsite: boolean) {
     if (lines.length === 0) {
       setError(t.noLines);
+      return;
+    }
+    // La case est en bas de l'avenant : l'écran y mène.
+    if (!verified) {
+      setVerifyAsked(true);
+      scroll.current?.scrollToEnd({ animated: true });
       return;
     }
     Alert.alert(onsite ? t.onsiteTitle : t.sendTitle, onsite ? t.onsiteText : t.sendText, [
@@ -427,7 +449,13 @@ function AmendmentEditor({
   ) : null;
 
   return (
-    <FicheScreen title={t.title} right={saveState} footer={footer} onRefresh={onChanged}>
+    <FicheScreen
+      title={t.title}
+      right={saveState}
+      footer={footer}
+      onRefresh={onChanged}
+      scrollRef={scroll}
+    >
       <FicheHead
         tags={
           <FicheTag text={t.status[status] ?? status} tone={AMENDMENT_STATUS_TONE[status]} dot />
@@ -612,6 +640,18 @@ function AmendmentEditor({
         </FicheCard>
       ) : null}
 
+      {/* Article 12.3 du contrat : cochée à chaque envoi, jamais d'avance (F-504). */}
+      {patron && draft && lines.length > 0 ? (
+        <FicheCard padding={4}>
+          <CheckRow
+            label={AMENDMENT_SEND_STATEMENT}
+            checked={verified}
+            onChange={(on) => setVerifiedContent(on ? content : null)}
+            error={verifyAsked && !verified ? messages.amendmentNotVerified : undefined}
+          />
+        </FicheCard>
+      ) : null}
+
       {amendmentId && !dirty ? (
         <FicheLink
           icon={FileText}
@@ -707,7 +747,8 @@ function AmendmentEditor({
               pressed && styles.pressed,
             ]}
           >
-            <View style={styles.grow}>
+            {/* Sans `flex` : le bouton est une colonne sans hauteur, le texte y disparaissait. */}
+            <View>
               <Text style={styles.pickTitle}>{line.designation}</Text>
               <Text style={styles.small}>
                 {fr.proQuote.lineAmount(

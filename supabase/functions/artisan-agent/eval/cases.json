@@ -1919,7 +1919,8 @@
         {
           "genre": "envoyer_avenant",
           "args": {
-            "chantier_id": "c01$"
+            "chantier_id": "c01$",
+            "accord": "true"
           }
         }
       ],

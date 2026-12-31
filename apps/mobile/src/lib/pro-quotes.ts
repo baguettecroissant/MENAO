@@ -617,6 +617,8 @@ export type SendQuoteInput = {
   durationDays: number;
   /** Fin de validité choisie à l'envoi (F-236) ; absente : validité des réglages. */
   validUntil?: string;
+  /** « J'ai vérifié ce devis », cochée à chaque envoi : la base garde la date (F-504). */
+  verified: true;
 };
 
 /**
@@ -649,6 +651,7 @@ export async function sendQuote(
     p_duration_days: input.durationDays,
     p_save_default: input.saveDefault,
     p_start_percent: input.startPercent ?? 0,
+    p_verified: input.verified,
     ...(input.validUntil ? { p_valid_until: input.validUntil } : {}),
   });
   if (error) return { error: sqlError(error) };

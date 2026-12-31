@@ -666,7 +666,7 @@ export function agentToConfirm(message: AgentMessage | undefined): number {
 }
 
 /**
- * Gestes à confirmer ensemble. À part : un SMS part du téléphone, un devis s'envoie sa case cochée,
+ * Gestes à confirmer ensemble. À part : un SMS part du téléphone, un devis ou un avenant s'envoie sa case cochée,
  * et un texte vide n'est rien.
  */
 export const agentConfirmable = (message: AgentMessage, textOf: AgentChat["textOf"]): AgentCard[] =>

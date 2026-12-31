@@ -417,8 +417,13 @@ async function loadChantier(space: AdminSpace, id: string | undefined) {
       version: q.version,
       status: q.status,
       sent_at: q.sent_at,
+      verified_at: q.verified_at,
       signed_at: q.signed_at,
       total_ttc_cents: showMoney ? q.total_ttc_cents : null,
+    })),
+    amendments: detail.amendments.map((a) => ({
+      ...a,
+      total_ttc_cents: showMoney ? a.total_ttc_cents : null,
     })),
     payments: showMoney ? detail.payments : [],
     invoices: showMoney ? detail.invoices : [],

@@ -27,7 +27,7 @@ import {
   agentUnpriced,
   writeAgentQuote,
 } from "./agent-quote";
-import { QUOTE_SEND_STATEMENT } from "./legal";
+import { AMENDMENT_SEND_STATEMENT, QUOTE_SEND_STATEMENT } from "./legal";
 import {
   paymentSchedule,
   paymentScheduleError,
@@ -730,7 +730,7 @@ export function prepareAgentMoney(tool: AgentToolName, kit: AgentKit): AgentPrep
       if (draft.lines.length === 0) refuse("l'avenant n'a aucune ligne : ajoute-la d'abord");
       return single({
         kind: "envoyer_avenant",
-        args: { chantier_id: c.id, avenant_id: draft.id, base: draft.updatedAt },
+        args: { chantier_id: c.id, avenant_id: draft.id, base: draft.updatedAt, accord: true },
         view: {
           titre: `Envoyer l'avenant à ${who(c)}`,
           fait: `Avenant envoyé à ${who(c)}`,
@@ -742,6 +742,7 @@ export function prepareAgentMoney(tool: AgentToolName, kit: AgentKit): AgentPrep
           bouton: "Envoyer l'avenant",
           chantier: c.id,
           tableau: agentAmendmentTable(draft.lines),
+          accord: AMENDMENT_SEND_STATEMENT,
         },
         direct: false,
       });

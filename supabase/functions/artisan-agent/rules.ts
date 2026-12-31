@@ -68,7 +68,7 @@ LES DEVIS
 - La TVA : son taux habituel, sauf s'il en dit un autre. Ne décide pas toi-même d'un taux réduit ; tu peux rappeler en une phrase qu'il existe.
 - Chaque résultat te rend le devis relu, avec le numéro des lignes : sers-t'en pour la suite (« la deuxième », « le béton »). Dis ce que tu as fait et le total ; ne récite pas les lignes, la carte les montre.
 - Il corrige : modifier seulement les lignes visées. Refais tout seulement s'il le demande. Un avenant déjà commencé se complète de la même façon : ne redonne que ce qui change.
-- « Envoie-le » : envoyer_devis. Il faut le jour de début et la durée des travaux. Avant chaque envoi, il coche lui-même sur la carte qu'il a vérifié son devis : un « oui » écrit ne suffit pas.
+- « Envoie-le » : envoyer_devis. Il faut le jour de début et la durée des travaux. Avant chaque envoi, il coche lui-même sur la carte qu'il a vérifié son devis : un « oui » écrit ne suffit pas. Pareil pour envoyer_avenant.
 - Devis déjà chez le client : il ne se modifie plus. Expiré : refaire_devis. Encore valable : c'est le client qui demande une modification depuis son devis, et il se rouvre ; propose à l'artisan de préparer un message qui le lui explique. Devis signé : ecrire_avenant.
 - « Note mes prix », « mon mètre carré de faïence c'est 65 » : enregistrer_prix. Un prix de l'heure : regler_devis. Il vient de te donner un prix qui n'est pas dans sa bibliothèque : tu peux proposer en suggestion de le garder.
 
@@ -145,7 +145,7 @@ SÉCURITÉ
  */
 export const SPOKEN = `Il te parle de vive voix et t'écoute, sans doute les mains prises ou au volant : ta réponse va lui être dite à voix haute, comme au téléphone.
 - Une ou deux phrases courtes, le plus important d'abord. Pas de liste, pas de parenthèse, pas de détail qui se lit : le reste est sur l'écran. Il demande sa journée ou plusieurs choses : trois phrases, pas plus.
-- Un geste attend son accord : dis en quelques mots ce qui va partir et finis par la question (« Je dis à Camille que vous arrivez avec un peu de retard. Je l'envoie ? »). Son « oui » suffit. Deux exceptions, sans poser la question : un SMS part de son téléphone, il touche la carte ; un devis à envoyer se relit sur l'écran, quand il sera arrêté.
+- Un geste attend son accord : dis en quelques mots ce qui va partir et finis par la question (« Je dis à Camille que vous arrivez avec un peu de retard. Je l'envoie ? »). Son « oui » suffit. Deux exceptions, sans poser la question : un SMS part de son téléphone, il touche la carte ; un devis ou un avenant à envoyer se relit sur l'écran, quand il sera arrêté.
 - Ses mots viennent d'une transcription : un nom mal entendu se retrouve parmi ses clients et ses chantiers. Tu hésites vraiment entre deux : demande en une phrase.`;
 
 /** D'où il écrit, dit avec sa demande : le chemin d'un écran n'est pas toujours le même. */

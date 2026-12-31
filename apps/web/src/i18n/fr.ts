@@ -20292,7 +20292,17 @@ export const fr = {
           renouvellement_devis: "Nouvelle version du devis",
           remplace: "Remplacé par une nouvelle version",
         } as Record<string, string>,
+        amendmentLabel: (number: number | null) => (number ? `Avenant n° ${number}` : "Avenant"),
+        amendmentStatus: {
+          envoye: "Envoyé au client",
+          signe: "Signé",
+          refuse: "Refusé",
+          annule: "Annulé",
+        } as Record<string, string>,
         sentOn: (date: string) => `envoyé le ${date}`,
+        /** Case « J'ai vérifié… » cochée par l'artisan à l'envoi (F-504). */
+        verifiedOn: (date: string, time: string) => `Vérifié par l'artisan le ${date} à ${time}`,
+        notVerified: "Pas de date de vérification enregistrée",
         signedOn: (date: string) => `signé le ${date}`,
         pdf: (label: string) => `PDF : ${label}`,
         payments: "Paiements",

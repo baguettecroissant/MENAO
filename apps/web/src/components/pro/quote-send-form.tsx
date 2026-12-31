@@ -14,6 +14,7 @@ import { CalendarDays, Send, TriangleAlert } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { startTransition, useActionState, useRef, useState, type ReactNode } from "react";
+import { SendStatement } from "@/components/pro/send-statement";
 import { Alert, Button, Field, FieldError, Hint } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { sendQuote } from "@/lib/artisan/quote-actions";
@@ -430,20 +431,12 @@ export function QuoteSendForm({
             <h2 className="text-[0.9375rem] font-semibold text-label">{t.attachTitle}</h2>
             {children}
           </section>
-          {/* Article 12.3 du contrat (F-382) : cochée à chaque envoi, jamais d'avance. */}
-          <label className="flex cursor-pointer items-start gap-3 rounded-card border border-border bg-surface p-5 text-[0.9375rem] leading-relaxed shadow-card has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20">
-            <input
-              type="checkbox"
-              name="verified"
-              checked={verified}
-              onChange={(e) => setVerified(e.currentTarget.checked)}
-              className="mt-0.5 size-5 shrink-0 accent-primary"
-            />
-            <span className="flex flex-col gap-1">
-              {QUOTE_SEND_STATEMENT}
-              {errors.verified && <FieldError>{errors.verified[0]}</FieldError>}
-            </span>
-          </label>
+          <SendStatement
+            text={QUOTE_SEND_STATEMENT}
+            checked={verified}
+            onChange={setVerified}
+            error={errors.verified?.[0]}
+          />
         </div>
 
         <div

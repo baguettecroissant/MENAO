@@ -243,7 +243,7 @@ export type AgentActionView = {
   chantier?: string;
   /** Devis, facture ou avenant, ligne par ligne. */
   tableau?: AgentTable;
-  /** Case à cocher par l'artisan avant de confirmer (envoi d'un devis, ADR 0552). */
+  /** Case à cocher par l'artisan avant de confirmer (envoi d'un devis ou d'un avenant, ADR 0552). */
   accord?: string;
   /** Écran à ouvrir depuis la carte ; `chantier` sinon. */
   lien?: AgentLink;

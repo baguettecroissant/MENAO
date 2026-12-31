@@ -864,7 +864,7 @@ const TOOLS = [
   ),
   tool(
     "envoyer_avenant",
-    "Prépare l'envoi au client de l'avenant en préparation, pour qu'il le signe.",
+    "Prépare l'envoi au client de l'avenant en préparation, pour qu'il le signe : l'artisan relit la carte, coche qu'il l'a vérifié et l'envoie d'un toucher.",
     { chantier },
     ["chantier"],
   ),

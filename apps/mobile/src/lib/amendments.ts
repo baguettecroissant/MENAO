@@ -349,9 +349,15 @@ export async function saveAmendment(input: {
   return { id: data };
 }
 
-/** Envoi au client (patron) : numéro donné, document figé, client prévenu. */
+/**
+ * Envoi au client (patron) : numéro donné, document figé, client prévenu. L'écran n'appelle qu'une fois
+ * la case « J'ai vérifié cet avenant » cochée ; la base garde la date (F-504).
+ */
 export async function sendAmendment(id: string): Promise<{ number: number } | { error: string }> {
-  const { data, error } = await supabase.rpc("artisan_send_amendment", { p_id: id });
+  const { data, error } = await supabase.rpc("artisan_send_amendment", {
+    p_id: id,
+    p_verified: true,
+  });
   if (error) return { error: sqlError(error) };
   const number = (data as { number?: unknown } | null)?.number;
   return { number: typeof number === "number" ? number : 0 };

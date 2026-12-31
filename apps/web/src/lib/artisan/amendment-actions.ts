@@ -12,6 +12,7 @@ import {
   settlementDateError,
 } from "@menao/core";
 import { withdrawalDataFromQuote, withdrawalModel, type QuoteDocument } from "@menao/documents";
+import { messages } from "@menao/validation";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -112,11 +113,15 @@ async function run(
   fn: "artisan_delete_amendment" | "artisan_cancel_amendment" | "artisan_send_amendment",
   id: string,
   chantierId: string,
+  verified?: true,
 ): Promise<Result> {
   if (!z.uuid().safeParse(id).success || !z.uuid().safeParse(chantierId).success)
     return { ok: false, error: fr.errors.generic };
   const { supabase } = await requireArtisan();
-  const { error } = await supabase.rpc(fn, { p_id: id });
+  const { error } = await supabase.rpc(fn, {
+    p_id: id,
+    ...(verified ? { p_verified: true } : {}),
+  });
   if (error) return { ok: false, error: rpcError(error) };
   revalidatePath(`/pro/chantiers/${chantierId}`, "layout");
   return { ok: true };
@@ -126,9 +131,13 @@ export async function deleteAmendment(id: string, chantierId: string) {
   return run("artisan_delete_amendment", id, chantierId);
 }
 
-/** Patron seul (la base le vérifie) : numéro donné, document figé, client prévenu. */
-export async function sendAmendment(id: string, chantierId: string) {
-  return run("artisan_send_amendment", id, chantierId);
+/**
+ * Patron seul (la base le vérifie) : numéro donné, document figé, client prévenu. `verified` : la case
+ * « J'ai vérifié cet avenant », exigée à chaque envoi et datée par la base (F-504).
+ */
+export async function sendAmendment(id: string, chantierId: string, verified: boolean) {
+  if (verified !== true) return { ok: false as const, error: messages.amendmentNotVerified };
+  return run("artisan_send_amendment", id, chantierId, true);
 }
 
 export async function cancelAmendment(id: string, chantierId: string) {

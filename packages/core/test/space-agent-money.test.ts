@@ -16,6 +16,7 @@ import {
   emptyAgentQuote,
   parseAgentCall,
   prepareAgentActions,
+  AMENDMENT_SEND_STATEMENT,
   QUOTE_SEND_STATEMENT,
   sameAgentTarget,
   writeAgentQuote,
@@ -587,7 +588,12 @@ describe("avenant", () => {
     expect(more.args.lignes).toHaveLength(3);
     expect(more.view.fait).toBe("Avenant de Paul Leroy mis à jour");
     const sent = one("envoyer_avenant", { chantier: C(SIGNE) }, "", b);
-    expect(sent.args).toMatchObject({ avenant_id: uid(80), base: "2026-12-29T07:30:00Z" });
+    expect(sent.args).toMatchObject({
+      avenant_id: uid(80),
+      base: "2026-12-29T07:30:00Z",
+      accord: true,
+    });
+    expect(sent.view.accord).toBe(AMENDMENT_SEND_STATEMENT);
     expect(sent.view.tableau?.lignes.map((l) => l.nom)).toEqual([
       "Sèche-serviettes",
       line.designation,
