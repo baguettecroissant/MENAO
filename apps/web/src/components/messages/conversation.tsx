@@ -781,7 +781,10 @@ function Composer({
     const text = note || readDraft(draftKeys.message);
     if (text && !body) write(text, note !== "");
   });
-  useEffect(() => restore(), []);
+  useEffect(() => {
+    const timer = setTimeout(() => restore(), 0);
+    return () => clearTimeout(timer);
+  }, []);
   const fill = (text: string) =>
     fillMessageTemplate(text, { firstName: tools?.firstName, visit: tools?.visitLabel });
 

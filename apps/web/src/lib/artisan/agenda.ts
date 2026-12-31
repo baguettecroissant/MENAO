@@ -113,7 +113,13 @@ export async function calendarFeed() {
 }
 
 /** Demande qui attend une visite, ou chantier qu'on peut planifier (saisie rapide, F-201). */
-export type AgendaChoice = { id: string; label: string; place: string | null };
+export type AgendaChoice = {
+  id: string;
+  label: string;
+  place: string | null;
+  /** Client du carnet, sans compte MENAO : aucun avis ne part, l'artisan le prévient lui-même. */
+  offMenao?: boolean;
+};
 /** Ce que la fiche d'une visite ou d'un jour de travaux affiche en plus (F-201). */
 export type AgendaChantierInfo = {
   client: string | null;
@@ -170,6 +176,7 @@ export async function agendaBoardData(): Promise<{
         id: c.chantier_id,
         label: [c.title, c.client_last_name || c.client_first_name].filter(Boolean).join(" · "),
         place: place(c.code_postal, c.ville_nom),
+        offMenao: c.origin === "client",
       })),
     chantierInfo: Object.fromEntries(
       chantiers.map((c) => [

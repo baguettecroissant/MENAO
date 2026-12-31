@@ -218,7 +218,7 @@ function FreeInvoiceDrawer({
       id,
       client,
       title,
-      lines: lines.map(({ key: _key, ...line }) => line),
+      lines,
       chosenVat,
       paid,
       method,

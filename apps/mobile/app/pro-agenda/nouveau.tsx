@@ -112,6 +112,7 @@ function AgendaEditorScreen() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [choices] = useFocusData(useCallback(() => loadAgendaChoices(), []));
+  const offMenao = Boolean(choices?.chantiers.find((c) => c.id === chantierId)?.offMenao);
   // Tous les jours choisis se lisent, un an au plus (limite de la base) ; deux semaines au moins.
   const spread = kind === "chantier" && !editing && until > date;
   const lastDay = spread ? (until > addDays(date, 365) ? addDays(date, 365) : until) : date;
@@ -235,7 +236,7 @@ function AgendaEditorScreen() {
     } else if (editing && kind === "chantier" && params.id && params.chantierId) {
       failed = await moveAgendaItem(
         { kind: "chantier", id: params.id, chantierId: params.chantierId, date, start, end },
-        notify,
+        notify && !offMenao,
       );
     } else if (kind === "visite") {
       failed = requestId.startsWith(CLIENT_VISIT_PREFIX)
@@ -247,7 +248,13 @@ function AgendaEditorScreen() {
           })
         : await createVisit({ requestId, date, time: start, durationMinutes: minutes });
     } else if (kind === "chantier") {
-      failed = await planWorkDays({ chantierId, days: workDays, start, end, notify });
+      failed = await planWorkDays({
+        chantierId,
+        days: workDays,
+        start,
+        end,
+        notify: notify && !offMenao,
+      });
     } else {
       failed = await savePersonalSlot({
         id: editing ? params.id : undefined,
@@ -485,7 +492,10 @@ function AgendaEditorScreen() {
             </View>
           ))
         )}
-        {kind === "chantier" ? (
+        {kind === "chantier" && offMenao ? (
+          <Text style={styles.offMenao}>{te.clientOffMenao}</Text>
+        ) : null}
+        {kind === "chantier" && !offMenao ? (
           <View style={styles.switchRow}>
             <Switch
               accessibilityLabel={te.notifyChantier}
@@ -553,6 +563,7 @@ const styles = StyleSheet.create({
   choiceTextOn: { color: colors.surface },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   switchText: { flex: 1, fontFamily: font.medium, fontSize: 14, color: colors.foreground },
+  offMenao: { fontFamily: font.regular, fontSize: 14, color: colors["muted-foreground"] },
   checks: { gap: 10, padding: 14, borderRadius: 14, backgroundColor: colors.surface },
   checkRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   checkText: { flex: 1, fontFamily: font.semibold, fontSize: 13.5 },

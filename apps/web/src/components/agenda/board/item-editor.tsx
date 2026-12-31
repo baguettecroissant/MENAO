@@ -158,6 +158,7 @@ export function ItemEditor({
     (open.mode === "edit" && open.repeatUntil) || addDays(initial.date, 28),
   );
   const [notify, setNotify] = useState(true);
+  const offMenao = Boolean(chantiers.find((c) => c.id === chantierId)?.offMenao);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const quickRef = useRef<HTMLInputElement>(null);
@@ -316,7 +317,7 @@ export function ItemEditor({
             start,
             end,
           },
-          notify,
+          notify && !offMenao,
         );
       } else {
         return savePersonalSlot({
@@ -340,7 +341,7 @@ export function ItemEditor({
           })
         : createVisit({ requestId, date, time: start, durationMinutes: minutes });
     } else if (kind === "chantier") {
-      return planWorkDays({ chantierId, days: workDays, start, end, notify });
+      return planWorkDays({ chantierId, days: workDays, start, end, notify: notify && !offMenao });
     } else {
       return savePersonalSlot({
         date,
@@ -563,7 +564,10 @@ export function ItemEditor({
             )}
           </div>
         )}
-        {kind === "chantier" && (
+        {kind === "chantier" && offMenao && (
+          <p className="text-sm text-label">{te.clientOffMenao}</p>
+        )}
+        {kind === "chantier" && !offMenao && (
           <label className={check}>
             <input
               type="checkbox"

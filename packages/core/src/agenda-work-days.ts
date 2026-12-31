@@ -170,6 +170,7 @@ export const AGENDA_EDITOR_TEXTS = {
       ...(absent > 0 ? [absent === 1 ? "1 jour d'absence" : `${absent} jours d'absence`] : []),
     ])}.`,
   wholeSeries: "Toute la série est modifiée, semaines passées comprises.",
+  clientOffMenao: "Ce client n'est pas sur MENAO : prévenez-le vous-même.",
   savedUnnotified: "C'est noté, mais le client n'a pas pu être prévenu : écrivez-lui.",
 };
 

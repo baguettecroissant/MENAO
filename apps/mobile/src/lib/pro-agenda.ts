@@ -564,7 +564,13 @@ export async function loadWorkStarts(
 }
 
 /** Demande qui attend une visite, ou chantier à planifier (saisie rapide). */
-export type AgendaChoice = { id: string; label: string; place: string | null };
+export type AgendaChoice = {
+  id: string;
+  label: string;
+  place: string | null;
+  /** Client du carnet, sans compte MENAO : aucun avis ne part, l'artisan le prévient lui-même. */
+  offMenao?: boolean;
+};
 /** Client et adresse d'un chantier (fiche). */
 export type AgendaChantierInfo = {
   client: string | null;
@@ -623,6 +629,7 @@ export async function loadAgendaChoices(): Promise<{
         id: c.chantier_id,
         label: [c.title, c.client_last_name || c.client_first_name].filter(Boolean).join(" · "),
         place: place(c.code_postal, c.ville_nom),
+        offMenao: c.origin === "client",
       })),
     chantierInfo: Object.fromEntries(
       (chantiers.data ?? []).map((c) => [
