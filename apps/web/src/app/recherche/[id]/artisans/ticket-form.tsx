@@ -6,14 +6,15 @@ import { Alert, Button, Field } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { sendProjectToMenao, type TicketState } from "@/lib/project/actions";
 import { keepInput } from "@/lib/keep-input";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.search.results.ticket;
 
 /** « Vous ne trouvez pas votre artisan idéal ? » → dossier transmis à l'équipe (F-09, maquettes). */
 export function TicketBlock({ projectId, askEmail }: { projectId: string; askEmail: boolean }) {
   const [open, setOpen] = useState(false);
-  const [state, action, pending] = useActionState<TicketState, FormData>(
-    sendProjectToMenao.bind(null, projectId),
+  const [state, action, pending] = useActionState(
+    reachAction<TicketState>(sendProjectToMenao.bind(null, projectId)),
     {},
   );
   return (

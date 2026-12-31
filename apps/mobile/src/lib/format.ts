@@ -252,9 +252,11 @@ export function formatAgo(iso: string, now: Date = new Date()): string {
   const minutes = Math.max(0, Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000));
   if (minutes < 1) return fr.ago.now;
   if (minutes < 60) return fr.ago.minutes(minutes);
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return fr.ago.hours(hours);
-  return fr.ago.days(Math.floor(hours / 24));
+  // Jours comptés au calendrier de Paris, comme sur le site (F-491) : envoyé hier soir, c'est « hier ».
+  const days = Math.round(
+    (Date.parse(parisDay.format(now)) - Date.parse(parisDay.format(new Date(iso)))) / 86_400_000,
+  );
+  return days <= 0 ? fr.ago.hours(Math.floor(minutes / 60)) : fr.ago.days(days);
 }
 
 /** Numéro français, avec ou sans +33 → « 06 12 34 56 78 » ; autres numéros tels quels. */

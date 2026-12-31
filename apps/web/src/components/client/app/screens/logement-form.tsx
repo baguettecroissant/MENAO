@@ -13,6 +13,7 @@ import { useActionState, useState } from "react";
 import { Alert, Button, Field, SelectField } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { saveHome } from "@/lib/client/logement-actions";
 import { clientKey } from "@/lib/client/queries";
 import type { LogementView } from "@/lib/client/views";
@@ -84,7 +85,7 @@ function LogementForm({
   const lt = t.logement;
   const f = lt.form;
   const queryClient = useQueryClient();
-  const [state, action, pending] = useActionState(saveHome, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(saveHome), initialFormState);
   const [type, setType] = useState(logement?.type ?? "");
   const [usage, setUsage] = useState<LogementUsage>(initialUsage);
   useActionSuccess(state, () => {

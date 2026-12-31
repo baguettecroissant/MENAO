@@ -23,6 +23,7 @@ import {
 } from "@/lib/artisan/chantier-actions";
 import { ficheKey } from "@/lib/artisan/fiche-queries";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { useActionSuccess } from "@/lib/use-action-success";
 
 const t = fr.pro.appointment;
@@ -81,7 +82,7 @@ export function RescheduleButton({
 /** « Mes notes » (F-18), dans leur ligne : l'artisan écrit tout de suite, seul à les voir. */
 export function NotesForm({ chantierId, notes }: { chantierId: string; notes: string | null }) {
   const [state, formAction, pending] = useActionState(
-    saveAppointmentNotes.bind(null, chantierId),
+    reachAction(saveAppointmentNotes.bind(null, chantierId)),
     initialFormState,
   );
   return (
@@ -123,7 +124,7 @@ export function CancelVisitButton({ chantierId }: { chantierId: string }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const [state, formAction, pending] = useActionState(
-    cancelVisit.bind(null, chantierId),
+    reachAction(cancelVisit.bind(null, chantierId)),
     initialFormState,
   );
   useActionSuccess(state, close);
@@ -151,7 +152,7 @@ export function CancelChantierButton({ chantierId }: { chantierId: string }) {
   const [cause, setCause] = useState("");
   const close = useCallback(() => setOpen(false), []);
   const [state, formAction, pending] = useActionState(
-    cancelChantier.bind(null, chantierId),
+    reachAction(cancelChantier.bind(null, chantierId)),
     initialFormState,
   );
   useActionSuccess(state, close);
@@ -224,7 +225,7 @@ export function ChantierStartPanel({
   agenda?: AppointmentAgenda;
 }) {
   const [state, formAction, pending] = useActionState(
-    confirmChantierStart.bind(null, chantierId),
+    reachAction(confirmChantierStart.bind(null, chantierId)),
     initialFormState,
   );
   const [startDate, setStartDate] = useState(date ?? "");
@@ -361,7 +362,7 @@ export function DeclareFinishedButton({
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const [state, formAction, pending] = useActionState(
-    declareChantierFinished.bind(null, chantierId),
+    reachAction(declareChantierFinished.bind(null, chantierId)),
     initialFormState,
   );
   useActionSuccess(state, close);
@@ -417,7 +418,7 @@ export function SignalLiftButton({
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const [state, formAction, pending] = useActionState(
-    signalReservesLifted.bind(null, chantierId),
+    reachAction(signalReservesLifted.bind(null, chantierId)),
     initialFormState,
   );
   useActionSuccess(state, close);

@@ -1,4 +1,10 @@
-import { SIGNATURE_CONSENTS, type SignatureConsent } from "@menao/core";
+import {
+  SIGNATURE_CONSENTS,
+  parisToday,
+  quoteExpired,
+  scheduleWithRetention,
+  type SignatureConsent,
+} from "@menao/core";
 import { signatureConsentsSchema } from "@menao/validation";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
@@ -46,16 +52,26 @@ export default function QuoteSignatureScreen() {
       </FicheScreen>
     );
   }
-  // Devis déjà signé, refusé ou remplacé : retour à son écran.
-  if (quote.status !== "envoye") return <Redirect href={`/devis/${id}`} />;
+  // Devis déjà signé, refusé, remplacé ou expiré (F-491) : retour à son écran.
+  if (
+    quote.status !== "envoye" ||
+    quoteExpired({ status: quote.status, valid_until: quote.validUntil }, parisToday())
+  ) {
+    return <Redirect href={`/devis/${id}`} />;
+  }
 
   // Par moment de paiement (F-146) : sans acompte, la première tranche est celle de la réception.
   const parts = t.signature.scheduleParts;
   const hasDeposit = quote.data.schedule.some(
     (s) => s.trigger === "signature" && s.amountCents > 0,
   );
+  // Retenue de garantie (lot 114) : retirée du solde et nommée, comme sur le site.
+  const { retention } = quote.data;
   const schedule = [
-    ...quote.data.schedule.map((s) => parts[s.trigger](formatCents(s.amountCents))),
+    ...scheduleWithRetention(
+      quote.data.schedule,
+      retention?.mode === "retenue" ? retention.amountCents : 0,
+    ).map((s) => parts[s.trigger](formatCents(s.amountCents))),
     ...(hasDeposit ? [] : [parts.noDeposit]),
   ].join(", ");
   const items: ConsentItem[] = [

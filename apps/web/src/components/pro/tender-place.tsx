@@ -13,6 +13,7 @@ import {
 } from "react";
 import { fr } from "@/i18n/fr";
 import { type FormState, initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 
 type Place = {
   /** Adresse de la liste des appels d'offres. */
@@ -91,5 +92,5 @@ export function useTenderAction(action: (state: FormState, data: FormData) => Pr
     );
     return initialFormState;
   };
-  return useActionState(example ? pretend : action, initialFormState);
+  return useActionState(reachAction(example ? pretend : action), initialFormState);
 }

@@ -248,6 +248,15 @@ export function openTotalCents(items: readonly { amountCents: number }[]): numbe
   return items.reduce((sum, item) => sum + item.amountCents, 0);
 }
 
+/** Tout ce qui est à recevoir : acomptes, soldes, factures libres et situations. */
+export function openDues(overview: Pick<MoneyOverview, "open" | "openInvoices">): {
+  count: number;
+  cents: number;
+} {
+  const items = [...overview.open, ...overview.openInvoices];
+  return { count: items.length, cents: openTotalCents(items) };
+}
+
 /** Jours pleins écoulés depuis l'échéance (0 le jour même) ; null si inconnue. */
 export function daysSince(since: string | null, now: Date): number | null {
   if (!since) return null;

@@ -5,6 +5,7 @@ import {
   EXPENSE_LIMITS,
   expenseFormOrigin,
   expensePrefillValues,
+  keepTypedValues,
   parisToday,
   parseEuros,
   profitClientName,
@@ -85,11 +86,11 @@ type Reading =
 
 /**
  * Champs lus par read-expense → valeurs du formulaire (`expensePrefillValues`, @menao/core), comme
- * sur le site : les champs non lus restent tels quels ; un ticket réglé coche « Déjà payée » (F-269).
+ * sur le site ; un ticket réglé coche « Déjà payée » (F-269).
  */
-function applyPrefill(values: ExpenseFormValues, fields: ExpensePrefill): ExpenseFormValues {
+function readValues(fields: ExpensePrefill): Partial<ExpenseFormValues> {
   const { paid, ...prefill } = expensePrefillValues(fields);
-  return { ...values, ...prefill, ...(paid && { paid: true }) };
+  return { ...prefill, ...(paid && { paid: true }) };
 }
 
 /**
@@ -161,6 +162,8 @@ export function ExpenseFormView({
   // retirée si elle est remplacée ou si l'écran est quitté sans enregistrer.
   const deposit = useRef<{ photo: PickedPhoto; path: Promise<string | null> } | null>(null);
   const saved = useRef(false);
+  // Ce que l'artisan n'a pas écrit (F-491) : une lecture ne remplace rien d'autre.
+  const auto = useRef<Partial<ExpenseFormValues>>(expenseId || pieceId ? {} : initial);
 
   useEffect(
     () => () => {
@@ -206,12 +209,16 @@ export function ExpenseFormView({
       deposit.current = null;
       return setFailure(f.document.failed);
     }
-    const result = await readExpense(deposited);
+    // Réseau coupé pendant la lecture : la pièce est déposée, l'artisan remplit les champs.
+    const result = await readExpense(deposited).catch(() => ({ status: "unavailable" as const }));
     if (deposit.current?.photo !== chosen) return;
     if (result.status !== "ok") return setReading({ step: "failed" });
     const filled = Object.keys(result.fields).length > 1 || result.lines.length > 0;
-    setValues((current) => applyPrefill(current, result.fields));
-    if (filled) setLines(result.lines);
+    const read = readValues(result.fields);
+    const before = auto.current;
+    auto.current = { ...before, ...read };
+    setValues((current) => ({ ...current, ...keepTypedValues(current, read, before) }));
+    if (filled && initialLines.length === 0) setLines(result.lines);
     setProposal(proposeExpenseChantier(result.chantierHint, chantiers));
     setReading({ step: "done", filled, warnings: result.warnings });
   }

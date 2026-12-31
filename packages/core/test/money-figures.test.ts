@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expenseMonthFigures, invoiceFigures, quoteFigures } from "../src";
+import { expenseMonthFigures, invoiceDues, invoiceFigures, quoteFigures } from "../src";
 
 describe("quoteFigures", () => {
   const now = new Date("2026-11-08T10:00:00Z");
@@ -69,5 +69,32 @@ describe("expenseMonthFigures", () => {
         "2026-11-08",
       ),
     ).toEqual({ monthCents: 130_840, monthTvaCents: 21_807, monthCount: 2 });
+  });
+});
+
+describe("factures à encaisser (F-491)", () => {
+  const due = { kind: "libre", totalTtcCents: 100_00 };
+  const list = [
+    { ...due, id: "retard", dueOn: "2026-12-01" },
+    { ...due, id: "jour-meme", dueOn: "2026-12-31" },
+    { ...due, id: "sans-date" },
+    { ...due, id: "reglee", dueOn: "2026-12-01", paidOn: "2026-12-05" },
+    { ...due, id: "acompte", kind: "acompte", dueOn: "2026-12-01" },
+    { ...due, id: "situation", kind: "situation", retentionCents: 5_00, dueOn: "2026-12-30" },
+    { ...due, id: "annulee", dueOn: "2026-12-01" },
+    { ...due, id: "avoir-1", kind: "avoir", creditedInvoiceId: "annulee" },
+    { ...due, id: "avoir-2", kind: "avoir", creditedInvoiceId: "retard", totalTtcCents: 30_00 },
+  ];
+  it("déduit avoirs et retenue, et compte le retard au lendemain de l'échéance", () => {
+    const { credited, dues, totalCents, lateCents } = invoiceDues(list, "2026-12-31");
+    expect(Object.fromEntries(dues)).toEqual({
+      retard: { cents: 70_00, lateDays: 30 },
+      "jour-meme": { cents: 100_00, lateDays: 0 },
+      "sans-date": { cents: 100_00, lateDays: 0 },
+      situation: { cents: 95_00, lateDays: 1 },
+    });
+    expect(credited.get("annulee")).toBe(100_00);
+    expect(totalCents).toBe(365_00);
+    expect(lateCents).toBe(165_00);
   });
 });

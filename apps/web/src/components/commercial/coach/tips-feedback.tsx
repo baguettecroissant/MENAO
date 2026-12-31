@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { giveTipsFeedback } from "@/lib/commercial/coach-actions";
+import { reachStatus } from "@/lib/reach-server";
 
 const t = fr.commercialCoach.week;
 
@@ -15,7 +16,7 @@ export function TipsFeedback({ given }: { given: string | null }) {
   if (done) return <p className="text-sm text-muted-foreground">{t.thanks}</p>;
   const send = (useful: boolean) =>
     startTransition(async () => {
-      const result = await giveTipsFeedback(useful);
+      const result = await reachStatus(giveTipsFeedback(useful));
       if (result.status === "ok") setDone(true);
     });
   return (

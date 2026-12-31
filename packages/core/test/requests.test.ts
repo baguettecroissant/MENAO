@@ -19,6 +19,7 @@ import {
   respondsFast,
   timeLeft,
   responseBand,
+  matchRequests,
 } from "../src/requests";
 
 describe("demandes de chantier (F-11, F-17)", () => {
@@ -185,5 +186,29 @@ describe("demande nouvelle (liste des demandes, lot 101)", () => {
   });
   it("ne l'est pas avec une date illisible", () => {
     expect(isNewRequest("x", now)).toBe(false);
+  });
+});
+
+describe("recherche dans les demandes déjà traitées (F-491)", () => {
+  const row = (client: string, summary: string, city: string) => ({
+    summary,
+    trade_label: "Plomberie",
+    client_first_name: client,
+    code_postal: "06000",
+    ville_nom: city,
+  });
+  const rows = [
+    row("Élise", "Remplacer un chauffe-eau", "Nice"),
+    row("Karim", "Fuite sous l'évier", "Antibes"),
+  ];
+
+  it("cherche chaque mot, sans accents ni majuscules", () => {
+    expect(matchRequests(rows, "elise nice")).toEqual([rows[0]]);
+    expect(matchRequests(rows, "PLOMBERIE evier")).toEqual([rows[1]]);
+    expect(matchRequests(rows, "elise antibes")).toEqual([]);
+  });
+
+  it("rend tout sans recherche", () => {
+    expect(matchRequests(rows, "  ")).toEqual(rows);
   });
 });

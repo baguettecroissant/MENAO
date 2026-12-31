@@ -44,11 +44,14 @@ const MAX_QUOTES = 5;
 export function MoneyLines({
   quotes,
   overview,
+  dues: untracked = null,
   allGood,
   now,
   base = "/pro",
 }: {
   quotes: readonly Quote[];
+  /** Paiements à recevoir quand la formule ne les suit pas : le total seulement. */
+  dues?: { count: number; cents: number } | null;
   /** Vrai s'il n'y a vraiment rien à réclamer : « tout est à jour » ne se dit qu'à ce moment-là. */
   allGood: boolean;
   /** Paiements dus ; null quand la formule ne les suit pas. */
@@ -59,7 +62,7 @@ export function MoneyLines({
   const open = overview?.open ?? [];
   const invoices = overview?.openInvoices ?? [];
   const dues = open.length + invoices.length;
-  const count = dues + quotes.length;
+  const count = dues + (untracked?.count ?? 0) + quotes.length;
   if (count === 0 && !allGood) return null;
   const shown = quotes.slice(0, MAX_QUOTES);
   const first = dues > 0 ? null : (shown.find((q) => quoteAction(q, now) !== "ouvrir") ?? null);
@@ -90,6 +93,15 @@ export function MoneyLines({
         </p>
       ) : (
         <ul className="flex flex-col divide-y divide-border">
+          {untracked && (
+            <Line
+              object="terminal"
+              href={`${base}/factures`}
+              title={t.duesTitle(untracked.count)}
+              detail={t.duesHint}
+              amountCents={untracked.cents}
+            />
+          )}
           {open.map((item, i) => {
             const days = daysSince(item.since, now);
             const next =

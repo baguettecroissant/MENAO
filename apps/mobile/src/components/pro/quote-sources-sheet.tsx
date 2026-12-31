@@ -1,6 +1,6 @@
-import { QUOTE_TEMPLATE_NAME_MAX_LENGTH } from "@menao/core";
+import { matchesMoneyQuery, QUOTE_TEMPLATE_NAME_MAX_LENGTH } from "@menao/core";
 import type { ReusableQuoteLine } from "@menao/validation";
-import { FileText, Plus, Save, Trash2 } from "lucide-react-native";
+import { ChevronDown, FileText, Plus, Save, Trash2 } from "lucide-react-native";
 import { type ReactNode, useState } from "react";
 import {
   ActivityIndicator,
@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { BottomSheet } from "@/components/bottom-sheet";
+import { ListSearch } from "@/components/list-kit";
 import { FicheButton, FicheLink } from "@/components/pro/fiche-kit";
 import { ToolField } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
@@ -22,8 +23,10 @@ import {
   type QuoteTemplate,
   SHOWN_QUOTES,
   deleteQuoteTemplate,
+  loadSentQuotes,
   reuseQuote,
 } from "@/lib/quote-sources";
+import { useFocusData } from "@/lib/use-focus-data";
 import { Notice } from "@/ui";
 import { theme } from "@/ui/theme";
 
@@ -90,7 +93,27 @@ function Sources({
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const quotes = sources.quotes.slice(0, SHOWN_QUOTES);
+  const [query, setQuery] = useState("");
+  const [shown, setShown] = useState(SHOWN_QUOTES);
+  const [sent] = useFocusData(loadSentQuotes);
+  // En attendant la liste entière (ou sans réseau) : les derniers, déjà lus pour les propositions.
+  const quotes = sent
+    ? sent.map((q) => ({
+        id: q.quote_id,
+        numero: q.numero,
+        title: q.title,
+        client: q.client_name,
+        totalTtcCents: q.total_ttc_cents,
+        sentOn: q.sent_at?.slice(0, 10) ?? "",
+        lineCount: q.line_count,
+      }))
+    : sources.quotes.map((q) => ({ ...q, client: null, lineCount: q.lines.length }));
+  const found = quotes.filter((q) =>
+    matchesMoneyQuery(
+      { texts: [q.client, q.numero, q.title], amountsCents: [q.totalTtcCents] },
+      query,
+    ),
+  );
 
   async function saveTemplate() {
     if (!onSaveTemplate) return;
@@ -165,13 +188,20 @@ function Sources({
         )
       ) : null}
       <Group title={te.pastQuotes} empty={quotes.length === 0 ? te.noPastQuote : null}>
-        {quotes.map((quote) => (
+        {quotes.length > SHOWN_QUOTES ? (
+          <ListSearch value={query} onChangeText={setQuery} placeholder={fr.proLists.searchMoney} />
+        ) : null}
+        {quotes.length > 0 && found.length === 0 ? (
+          <Text style={styles.empty}>{te.pastQuotesNoMatch}</Text>
+        ) : null}
+        {found.slice(0, shown).map((quote) => (
           <SourceRow
             key={quote.id}
             title={quote.title || quote.numero || t.barTitle}
             detail={[
+              quote.client,
               quote.sentOn ? formatDateNumeric(quote.sentOn) : null,
-              t.lineCount(quote.lines.length),
+              t.lineCount(quote.lineCount),
               formatCents(quote.totalTtcCents),
             ]
               .filter(Boolean)
@@ -180,12 +210,21 @@ function Sources({
             disabled={busy !== null}
             onPress={async () => {
               setBusy(quote.id);
-              const lines = await reuseQuote(quote);
+              setError(null);
+              const lines = await reuseQuote(quote.id, sources.quotes);
               setBusy(null);
-              onReuse(lines);
+              if (lines) onReuse(lines);
+              else setError(fr.errors.generic);
             }}
           />
         ))}
+        {found.length > shown ? (
+          <FicheLink
+            icon={ChevronDown}
+            label={te.pastQuotesMore(Math.min(SHOWN_QUOTES, found.length - shown))}
+            onPress={() => setShown(shown + SHOWN_QUOTES)}
+          />
+        ) : null}
       </Group>
     </ScrollView>
   );

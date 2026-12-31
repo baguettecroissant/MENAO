@@ -140,7 +140,8 @@ export function previousMonthCents(
 
 /**
  * Marge du mois en cours : montants hors taxes des factures émises ce mois-ci moins les dépenses
- * hors taxes du mois (date de la pièce). Une estimation pour l'artisan, pas une comptabilité.
+ * hors taxes du mois (date de la pièce). Avoirs en négatif (`marginInvoices`). Une estimation pour
+ * l'artisan, pas une comptabilité.
  */
 export function monthMarginCents(
   input: {

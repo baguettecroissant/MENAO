@@ -8,6 +8,7 @@ import { Drawer } from "@/components/drawer";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { setConversationBlock } from "@/lib/messages/actions";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.messages;
 
@@ -34,7 +35,7 @@ function useBlock(chantierId: string, onChange: (() => void) | undefined) {
   async function set(blocked: boolean): Promise<boolean> {
     setBusy(true);
     setError(null);
-    const result = await setConversationBlock(chantierId, blocked);
+    const result = await reachServer(setConversationBlock(chantierId, blocked));
     setBusy(false);
     if ("error" in result) {
       setError(result.error);

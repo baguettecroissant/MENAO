@@ -34,6 +34,7 @@ import { FicheButton, capitalize } from "@/components/pro/fiche-kit";
 import { SheetCard } from "@/components/pro/sheet-kit";
 import { fr } from "@/i18n/fr";
 import { addressLine, keepTogether } from "@/lib/format";
+import { useDraft } from "@/lib/drafts";
 import { haptic } from "@/lib/haptics";
 import { addChantierMessage } from "@/lib/pro-chantiers";
 import { callRequestClient } from "@/lib/pro-requests";
@@ -302,7 +303,8 @@ export function NewsComposer({
   photo: { busy: boolean; onPress: () => void };
   onSent: () => void;
 }) {
-  const [text, setText] = useState("");
+  // Brouillon gardé sur le téléphone (F-491), effacé une fois la nouvelle publiée.
+  const [text, setText] = useDraft(`nouvelle.${chantierId}`);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const d = t.dictation;

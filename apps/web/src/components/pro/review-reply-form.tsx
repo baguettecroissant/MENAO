@@ -5,6 +5,7 @@ import { useActionState, useId } from "react";
 import { Alert, Button, FieldError } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { replyToReview } from "@/lib/reviews/actions";
 
 const t = fr.pro.followUp;
@@ -21,7 +22,7 @@ export function ReviewReplyForm({
   firstName?: string;
 }) {
   const [state, formAction, pending] = useActionState(
-    replyToReview.bind(null, reviewId, chantierId),
+    reachAction(replyToReview.bind(null, reviewId, chantierId)),
     initialFormState,
   );
   const error = state.fieldErrors?.reply?.[0];

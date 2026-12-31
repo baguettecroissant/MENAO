@@ -1,13 +1,8 @@
-import {
-  alternateCovers,
-  clientPendingActions,
-  isChantierFinished,
-  type ChantierStatus,
-} from "@menao/core";
+import { alternateCovers, isChantierFinished, type ChantierStatus } from "@menao/core";
 import { router } from "expo-router";
 import { FileText, HardHat } from "lucide-react-native";
 import { useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FinishedChantierCard } from "@/components/chantier/chantier-card";
 import { RequestGroup } from "@/components/chantier/request-group";
@@ -17,17 +12,19 @@ import { CardHeading, FicheCard, FicheTag } from "@/components/pro/fiche-kit";
 import { TabHeader } from "@/components/tab-header";
 import { fr } from "@/i18n/fr";
 import { SlotProposals } from "@/components/slot-proposals";
-import { projectTitles } from "@/lib/chantiers";
+import { deleteDraft, projectTitles, type Draft } from "@/lib/chantiers";
 import { loadClientHome, type ClientHome } from "@/lib/client-home";
 import { formatDateNumeric } from "@/lib/format";
 import { useFocusData } from "@/lib/use-focus-data";
-import { Body, LinkText, Notice, ScreenSkeleton } from "@/ui";
+import { Body, LinkText, Notice, ScreenSkeleton, toast } from "@/ui";
 import { theme } from "@/ui/theme";
 import { EmptyState } from "@/components/empty-state";
 import { BlueWash } from "@/components/client-space-kit";
 
 const t = fr.myChantiers;
 const { colors, font, radius, spacing } = theme;
+/** Recherches montrées d'emblée ; les suivantes au toucher. */
+const SHOWN_DRAFTS = 10;
 
 /**
  * « Mes chantiers » (F-12), d'après la maquette « Mes chantiers - Mobile » et comme sur le site :
@@ -41,34 +38,25 @@ export function MyChantiersScreen() {
   // l'onglet restait figé jusqu'à un changement d'onglet), comme l'accueil (ADR 0459).
   const [home, reload] = useFocusData<ClientHome | null>(loadClientHome);
   const [refreshing, setRefreshing] = useState(false);
+  const [allDrafts, setAllDrafts] = useState(false);
 
   if (home === undefined) return <ScreenSkeleton />;
   const data = home?.mine ?? null;
   const proposals = home?.proposals ?? [];
   const todoByChantier = new Map((home?.todos ?? []).map((todo) => [todo.row.c.chantier_id, todo]));
   const chantiers = data?.chantiers ?? [];
+  const drafts = data?.drafts ?? [];
+  const shownDrafts = allDrafts ? drafts : drafts.slice(0, SHOWN_DRAFTS);
   const requests = data?.requests ?? [];
   const active = chantiers.filter((c) => !isChantierFinished(c.status as ChantierStatus));
   const finished = chantiers.filter((c) => isChantierFinished(c.status as ChantierStatus));
   const pendingProjects = [
     ...new Set(requests.filter((r) => !r.chantier_id).map((r) => r.project_id)),
   ];
-  const toSign = active.filter(
-    (c) => c.status === "devis_envoye" && c.quote_status === "envoye",
-  ).length;
-  const pending = clientPendingActions(
-    active.map((c) => ({
-      status: c.status as ChantierStatus,
-      quoteId: c.quote_id,
-      quoteStatus: c.quote_status,
-      depositCents: c.deposit_cents,
-      depositStatus: c.deposit_status,
-      balanceCents: c.balance_cents,
-      balanceStatus: c.balance_status,
-      startCents: c.start_payment_cents,
-      startStatus: c.start_payment_status,
-    })),
-  );
+  // Devis encore valables à signer, et paiement attendu : tirés des choses à faire (F-491).
+  const kinds = (home?.todos ?? []).map((todo) => todo.kind);
+  const toSign = kinds.filter((kind) => kind === "signer_devis").length;
+  const toPay = kinds.some((kind) => kind.startsWith("payer_"));
   const photoOf = (path: string | null) => (path ? (data?.photoByPath.get(path) ?? null) : null);
   const wide = alternateCovers(
     active.map((c) => ({
@@ -110,7 +98,7 @@ export function MyChantiersScreen() {
                   <Text style={styles.countText}>{t.countToSign(toSign)}</Text>
                 </View>
               )}
-              {pending > toSign && <FicheTag text={fr.chantier.action.payTitle} tone="primary" />}
+              {toPay && <FicheTag text={fr.chantier.action.payTitle} tone="primary" />}
             </View>
           )}
         </TabHeader>
@@ -159,28 +147,19 @@ export function MyChantiersScreen() {
           </>
         )}
 
-        {(data?.drafts.length ?? 0) > 0 && (
+        {drafts.length > 0 && (
           <FicheCard padding={4} gap={3}>
             <CardHeading title={t.drafts.title} size={17} />
             <Body muted>{t.drafts.intro}</Body>
-            {data?.drafts.map((d) => (
-              <View key={d.id} style={styles.draft}>
-                <View style={styles.flex}>
-                  <Text style={styles.draftTitle} numberOfLines={2}>
-                    {d.title ?? t.drafts.untitled}
-                  </Text>
-                  <Text style={styles.meta}>
-                    {[d.city, t.drafts.started(formatDateNumeric(d.createdAt))]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </Text>
-                </View>
-                <LinkText
-                  label={t.drafts.resume}
-                  onPress={() => router.push({ pathname: "/projet/[id]", params: { id: d.id } })}
-                />
-              </View>
+            {shownDrafts.map((d) => (
+              <DraftRow key={d.id} draft={d} onDeleted={reload} />
             ))}
+            {drafts.length > shownDrafts.length && (
+              <LinkText
+                label={t.drafts.more(drafts.length - shownDrafts.length)}
+                onPress={() => setAllDrafts(true)}
+              />
+            )}
           </FicheCard>
         )}
 
@@ -199,6 +178,59 @@ export function MyChantiersScreen() {
         ) : null}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** Recherche non envoyée : reprise, ou supprimée après confirmation (F-491). */
+function DraftRow({ draft, onDeleted }: { draft: Draft; onDeleted: () => unknown }) {
+  const [pending, setPending] = useState(false);
+  const title = draft.title ?? t.drafts.untitled;
+
+  async function remove() {
+    setPending(true);
+    const failed = await deleteDraft(draft.id).catch(() => t.drafts.deleteFailed);
+    if (failed) {
+      setPending(false);
+      return toast.error(failed);
+    }
+    toast.success(t.drafts.deleted);
+    await onDeleted();
+  }
+
+  return (
+    <View style={styles.draft}>
+      <View style={styles.flex}>
+        <Text style={styles.draftTitle} numberOfLines={2}>
+          {title}
+        </Text>
+        <Text style={styles.meta}>
+          {[draft.city, t.drafts.started(formatDateNumeric(draft.createdAt))]
+            .filter(Boolean)
+            .join(" · ")}
+        </Text>
+      </View>
+      <Pressable
+        role="button"
+        aria-label={t.drafts.deleteLabel(title)}
+        aria-disabled={pending}
+        disabled={pending}
+        hitSlop={12}
+        onPress={() =>
+          Alert.alert(t.drafts.deleteTitle, t.drafts.deleteText(title), [
+            { text: t.drafts.deleteCancel, style: "cancel" },
+            { text: t.drafts.delete, style: "destructive", onPress: () => void remove() },
+          ])
+        }
+      >
+        <Text style={styles.draftDelete}>{pending ? t.drafts.deleting : t.drafts.delete}</Text>
+      </Pressable>
+      {pending ? null : (
+        <LinkText
+          label={t.drafts.resume}
+          onPress={() => router.push({ pathname: "/projet/[id]", params: { id: draft.id } })}
+        />
+      )}
+    </View>
   );
 }
 
@@ -227,6 +259,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     paddingTop: spacing(3),
   },
+  draftDelete: { fontFamily: font.semibold, fontSize: 14, color: colors.danger },
   draftTitle: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
   meta: { fontFamily: font.regular, fontSize: 13, color: colors["muted-foreground"] },
   flex: { flex: 1, gap: 2 },

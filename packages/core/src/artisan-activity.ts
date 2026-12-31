@@ -7,6 +7,7 @@
 
 import { chantierStepIndex } from "./chantier-progress";
 import type { ChantierStatus } from "./chantier-state";
+import { collectedMoney, quoteDues, type CollectedMoney, type MoneyLedger } from "./money-ledger";
 import type { PaymentKind } from "./payment";
 
 const parisMonth = new Intl.DateTimeFormat("fr-CA", {
@@ -42,6 +43,9 @@ export type ActivityQuote = {
   chantierId: string;
   status: string;
   totalTtcCents: number;
+  /** Devis signé : total du chantier avec ses avenants, et reste dû (`quoteDues`). */
+  contractCents?: number;
+  dueCents?: number;
   sentAt: string | null;
   title: string;
   clientName: string | null;
@@ -88,8 +92,10 @@ export type DashboardActivity = {
     /** Étape du chantier (0 à 4, comme la frise du suivi), null hors frise. */
     step: number | null;
     startAt: string | null;
+    /** Devis signé et ses avenants signés. */
     totalCents: number;
     paidCents: number;
+    remainingCents: number;
   }[];
   receivables: {
     chantierId: string;
@@ -106,11 +112,13 @@ function monthOf(iso: string): string {
 
 /**
  * Activité de l'artisan pour `year` (année de Paris), à partir de ses paiements, de ses devis
- * (artisan_quotes, toutes versions) et de ses chantiers (artisan_chantiers).
+ * (artisan_quotes, toutes versions) et de ses chantiers (artisan_chantiers). `collected` : tout
+ * l'argent reçu, factures libres et situations comprises ; à défaut, les seuls paiements.
  */
 export function dashboardActivity(
   input: {
     payments: readonly ActivityPayment[];
+    collected?: readonly CollectedMoney[];
     quotes: readonly ActivityQuote[];
     chantiers: readonly ActivityChantier[];
   },
@@ -119,7 +127,7 @@ export function dashboardActivity(
 ): DashboardActivity {
   const paid = input.payments.filter((p) => p.status === "paye" && p.paidAt);
   const months = Array.from({ length: 12 }, () => 0);
-  for (const p of paid) {
+  for (const p of input.collected ?? paid) {
     const [y, m] = monthOf(p.paidAt ?? "")
       .split("-")
       .map(Number) as [number, number];
@@ -134,7 +142,8 @@ export function dashboardActivity(
     paid.filter((p) => p.quoteId === quoteId).reduce((sum, p) => sum + p.amountCents, 0);
   const remaining = (chantierId: string) => {
     const quote = signed.get(chantierId);
-    return quote ? Math.max(0, quote.totalTtcCents - paidOn(quote.quoteId)) : 0;
+    if (!quote) return 0;
+    return Math.max(0, quote.dueCents ?? quote.totalTtcCents - paidOn(quote.quoteId));
   };
 
   const inProgress = input.chantiers
@@ -148,8 +157,9 @@ export function dashboardActivity(
         status: c.status,
         step: chantierStepIndex(c.status),
         startAt: c.startAt,
-        totalCents: quote?.totalTtcCents ?? 0,
+        totalCents: quote?.contractCents ?? quote?.totalTtcCents ?? 0,
         paidCents: quote ? paidOn(quote.quoteId) : 0,
+        remainingCents: remaining(c.chantierId),
       };
     });
   const receivables = input.chantiers
@@ -183,7 +193,7 @@ export function dashboardActivity(
     year,
     months,
     yearCents: months.reduce((sum, cents) => sum + cents, 0),
-    upcomingCents: inProgress.reduce((sum, c) => sum + Math.max(0, c.totalCents - c.paidCents), 0),
+    upcomingCents: inProgress.reduce((sum, c) => sum + c.remainingCents, 0),
     toCollectCents: receivables.reduce((sum, r) => sum + r.amountCents, 0),
     quotes: {
       pending,
@@ -200,48 +210,54 @@ export function dashboardActivity(
   };
 }
 
-/** Années proposées : celles des paiements reçus, et l'année en cours, de la plus récente. */
+/** Années proposées : celles où de l'argent est rentré, et l'année en cours, de la plus récente. */
 export function activityYears(
-  payments: readonly ActivityPayment[],
+  collected: readonly { paidAt: string | null }[],
   now: Date = new Date(),
 ): number[] {
   const current = Number(monthOf(now.toISOString()).slice(0, 4));
   const years = new Set([current]);
-  for (const p of payments) {
-    if (p.status === "paye" && p.paidAt) years.add(Number(monthOf(p.paidAt).slice(0, 4)));
+  for (const p of collected) {
+    if (p.paidAt) years.add(Number(monthOf(p.paidAt).slice(0, 4)));
   }
   return [...years].sort((a, b) => b - a);
 }
 
-/** Lignes de la base (payments, artisan_quotes, artisan_chantiers) mises à la forme du calcul. */
-export function activityInputFromRows(rows: {
-  payments: readonly {
-    chantier_id: string;
-    quote_id: string;
-    kind: PaymentKind;
-    status: string;
-    amount_cents: number;
-    paid_at: string | null;
-  }[];
-  quotes: readonly {
-    quote_id: string;
-    chantier_id: string;
-    status: string;
-    total_ttc_cents: number;
-    sent_at: string | null;
-    title: string;
-    client_name: string | null;
-  }[];
-  chantiers: readonly {
-    chantier_id: string;
-    status: ChantierStatus;
-    title: string;
-    client_first_name: string | null;
-    client_last_name: string | null;
-    start_at: string | null;
-  }[];
-}) {
+/**
+ * Lignes de la base (payments, artisan_quotes, artisan_chantiers ; factures, avenants signés et
+ * retenues pour le reste dû) mises à la forme du calcul.
+ */
+export function activityInputFromRows(
+  rows: Omit<MoneyLedger, "payments"> & {
+    payments: readonly {
+      chantier_id: string;
+      quote_id: string;
+      kind: PaymentKind;
+      status: string;
+      amount_cents: number;
+      paid_at: string | null;
+    }[];
+    quotes: readonly {
+      quote_id: string;
+      chantier_id: string;
+      status: string;
+      total_ttc_cents: number;
+      sent_at: string | null;
+      title: string;
+      client_name: string | null;
+    }[];
+    chantiers: readonly {
+      chantier_id: string;
+      status: ChantierStatus;
+      title: string;
+      client_first_name: string | null;
+      client_last_name: string | null;
+      start_at: string | null;
+    }[];
+  },
+) {
   return {
+    collected: collectedMoney(rows.payments, rows.invoices),
     payments: rows.payments.map((p): ActivityPayment => ({
       chantierId: p.chantier_id,
       quoteId: p.quote_id,
@@ -255,6 +271,7 @@ export function activityInputFromRows(rows: {
       chantierId: q.chantier_id,
       status: q.status,
       totalTtcCents: q.total_ttc_cents,
+      ...(q.status === "signe" ? quoteDues(q, rows) : {}),
       sentAt: q.sent_at,
       title: q.title,
       clientName: q.client_name,

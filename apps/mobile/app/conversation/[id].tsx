@@ -1,7 +1,14 @@
-import { isExampleId } from "@menao/core";
+import {
+  followThread,
+  isExampleId,
+  loadThreadUntil,
+  parseMessageTarget,
+  prependPage,
+  type MessageThread,
+} from "@menao/core";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { ArrowDown, ChevronLeft, Ellipsis, Phone } from "lucide-react-native";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   Linking,
   Pressable,
@@ -38,7 +45,8 @@ import { useAgentAvailable } from "@/lib/agent";
 import { useUnread } from "@/lib/unread";
 import { useFocusData } from "@/lib/use-focus-data";
 import { readScreenPreview } from "@/lib/screen-cache";
-import { Notice, Screen, Tappable } from "@/ui";
+import { uploadId } from "@/lib/uploads";
+import { Notice, Screen, Tappable, toast } from "@/ui";
 import { KeyboardShift } from "@/ui/keyboard";
 import { useInk } from "@/ui/ink";
 import { theme } from "@/ui/theme";
@@ -54,10 +62,11 @@ const { colors, font, radius, spacing } = theme;
  * plus ancien au plus récent, mis à jour en temps réel tant que l'écran est affiché, marqués lus
  * à l'affichage. Lecture seule si le chantier est annulé ou le devis refusé. Refonte « Nette »
  * (lot 4) : en-tête blanc (retour, avatar, nom, « Chantier › », « Appeler » si le numéro est
- * connu), fil sur fond crème, barre d'écriture en bas.
+ * connu), fil sur fond crème, barre d'écriture en bas. Les messages déjà vus restent dans le fil, et
+ * la recherche l'ouvre au message trouvé (`message`, F-491).
  */
 export default function ConversationScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, message } = useLocalSearchParams<{ id: string; message?: string }>();
   const { refresh } = useUnread();
   const edges = useScreenEdges();
   const artisan = useSession().space === "artisan";
@@ -66,26 +75,33 @@ export default function ConversationScreen() {
   const [conversation, reload] = useFocusData(load, undefined, conversationScreenKey(id));
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [sending, setSending] = useState<{ id: string; body: string; photo?: string }[]>([]);
-  // Pages plus anciennes (F-330), chargées à la demande et gardées tant que l'écran est ouvert.
-  const [older, setOlder] = useState<ConversationMessage[]>([]);
-  const [moreOlder, setMoreOlder] = useState<boolean | null>(null);
+  // Tout ce qui a été vu : la conversation relue s'y ajoute, les pages anciennes (F-330) aussi.
+  const [page, setPage] = useState(conversation);
+  const [thread, setThread] = useState<MessageThread<ConversationMessage> | null>(() =>
+    conversation ? toThread(conversation) : null,
+  );
+  if (conversation !== page) {
+    setPage(conversation);
+    if (conversation) {
+      const next = toThread(conversation);
+      setThread((seen) => (seen ? followThread(seen, next) : next));
+    }
+  }
   const [olderState, setOlderState] = useState<"idle" | "loading" | "failed">("idle");
+  // Message trouvé par la recherche : le fil s'y rend et le montre un instant.
+  const [seeking, setSeeking] = useState(false);
+  const [aim, setAim] = useState<string | null>(null);
+  const positions = useRef(new Map<string, number>());
   // Bloquer la personne, ou la débloquer (F-344).
   const [blocking, setBlocking] = useState(false);
-  const recent = conversation?.messages ?? [];
-  const messages = mergeMessages(older, recent);
-  const canLoadOlder = moreOlder ?? conversation?.hasOlder ?? false;
+  const messages = thread?.messages ?? [];
+  const canLoadOlder = thread?.hasOlder ?? false;
   const baseQuote = conversation?.quote ?? null;
-  // Place du devis dans le fil, pages anciennes comprises.
+  // Place du devis dans le fil, pages anciennes comprises (exemples : messages sans date).
+  const quoteAt = messages.some((m) => m.at) ? baseQuote?.at : null;
   const quote =
-    baseQuote && older.length > 0
-      ? {
-          ...baseQuote,
-          position:
-            baseQuote.position > 0
-              ? messages.length - recent.length + baseQuote.position
-              : older.filter((m) => (m.at ?? "") <= (baseQuote.at ?? "")).length,
-        }
+    baseQuote && quoteAt
+      ? { ...baseQuote, position: messages.filter((m) => (m.at ?? "") <= quoteAt).length }
       : baseQuote;
   // Défilement (F-330) : en bas à l'ouverture et à l'envoi ; sinon une pastille signale le nouveau.
   const nearBottom = useRef(true);
@@ -101,8 +117,8 @@ export default function ConversationScreen() {
         ? (`/devis/${quote.id}` as const)
         : conversation.chantierPath
       : null;
-  const lastId = recent.at(-1)?.id ?? null;
-  const lastMine = recent.at(-1)?.mine ?? false;
+  const lastId = messages.at(-1)?.id ?? null;
+  const lastMine = messages.at(-1)?.mine ?? false;
   const lastReadMine = [...messages].reverse().find((m) => m.mine && m.read)?.id ?? null;
 
   // Temps réel : seulement tant que la conversation est affichée (F-40).
@@ -145,16 +161,57 @@ export default function ConversationScreen() {
     const first = messages.find((m) => m.at);
     if (!first?.at || olderState === "loading") return;
     setOlderState("loading");
-    const page = await loadOlderMessages(id, first.at);
-    if (!page) {
+    const older = await loadOlderMessages(id, first.at);
+    if (!older) {
       setOlderState("failed");
       return;
     }
     followEnd.current = false;
-    setOlder((list) => [...page.messages, ...list]);
-    setMoreOlder(page.hasOlder);
+    setThread((seen) => seen && prependPage(seen, older));
     setOlderState("idle");
   };
+
+  const showAimed = (key: string) => {
+    const y = positions.current.get(key);
+    if (y !== undefined) {
+      scrollRef.current?.scrollTo({ y: Math.max(0, y - AIM_OFFSET), animated: false });
+    }
+  };
+  /** Va au message trouvé : pages lues jusqu'à sa date, puis fil arrêté sur lui. */
+  const seek = useEffectEvent(async (value: string) => {
+    router.setParams({ message: undefined });
+    const target = parseMessageTarget(value);
+    if (!target || !thread) return;
+    followEnd.current = false;
+    nearBottom.current = false;
+    setSeeking(true);
+    const { older, found, failed } = await loadThreadUntil(thread, target, (before) =>
+      loadOlderMessages(id, before),
+    );
+    setSeeking(false);
+    if (older) setThread((seen) => seen && prependPage(seen, older));
+    if (found) setAim(target.id);
+    else toast.error(failed ? t.olderFailed : t.seekMissing);
+  });
+  const ready = thread !== null;
+  const sought = useRef<string | null>(null);
+  useEffect(() => {
+    if (!ready || !message || sought.current === message) return;
+    sought.current = message;
+    void seek(message);
+  }, [ready, message]);
+  const aimAt = useEffectEvent(showAimed);
+  useEffect(() => {
+    if (!aim) return;
+    // Déjà dans le fil, ou posé juste après avec les pages anciennes (`onLayout`).
+    aimAt(aim);
+    const again = setTimeout(() => aimAt(aim), 400);
+    const off = setTimeout(() => setAim(null), 3000);
+    return () => {
+      clearTimeout(again);
+      clearTimeout(off);
+    };
+  }, [aim]);
 
   if (conversation === undefined) {
     return <DetailSkeleton preview={readScreenPreview(conversationScreenKey(id))} />;
@@ -282,20 +339,32 @@ export default function ConversationScreen() {
                 {i === 0 || messages[i - 1]?.day !== m.day ? (
                   <Text style={styles.day}>{m.day}</Text>
                 ) : null}
-                <MessageBubble
-                  message={m}
-                  showRead={m.id === lastReadMine}
-                  chantierId={id}
-                  forClient={!artisan && !isExampleId(id)}
-                  locked={lock !== null}
-                  otherName={conversation.otherName}
-                  onBlock={block.canBlock && !block.byMe ? () => setBlocking(true) : undefined}
-                  onChange={() => void reload()}
-                  onSend={(body) => {
-                    followEnd.current = true;
-                    void sendMessage(id, body).then(() => reload());
+                <View
+                  style={[styles.message, m.id === aim && styles.aimed]}
+                  onLayout={(e) => {
+                    positions.current.set(m.id, e.nativeEvent.layout.y);
+                    if (m.id === aim) showAimed(m.id);
                   }}
-                />
+                >
+                  <MessageBubble
+                    message={m}
+                    showRead={m.id === lastReadMine}
+                    chantierId={id}
+                    forClient={!artisan && !isExampleId(id)}
+                    locked={lock !== null}
+                    otherName={conversation.otherName}
+                    onBlock={block.canBlock && !block.byMe ? () => setBlocking(true) : undefined}
+                    onChange={() => void reload()}
+                    onSend={(body) => {
+                      followEnd.current = true;
+                      // Pas de champ à remplir ici : l'échec se dit, la carte reste à toucher.
+                      void sendMessage(id, body).then((failed) => {
+                        if (failed) toast.error(failed);
+                        return reload();
+                      });
+                    }}
+                  />
+                </View>
               </Fragment>
             ))
           )}
@@ -322,7 +391,16 @@ export default function ConversationScreen() {
             </View>
           ))}
         </ScrollView>
-        {newBelow ? (
+        {seeking ? (
+          <View pointerEvents="none" style={styles.newBelowBox}>
+            <View style={[styles.newBelow, { backgroundColor: ink }]}>
+              <Text role="status" style={styles.newBelowText}>
+                {t.seeking}
+              </Text>
+            </View>
+          </View>
+        ) : null}
+        {newBelow && !seeking ? (
           <View pointerEvents="box-none" style={styles.newBelowBox}>
             <Tappable
               role="button"
@@ -358,13 +436,13 @@ export default function ConversationScreen() {
               onQuote={() => router.push(conversation.chantierPath)}
               onPending={(body) => {
                 followEnd.current = true;
-                const key = `envoi-${Date.now()}`;
+                const key = uploadId();
                 setSending((list) => [...list, { id: key, body }]);
                 return () => setSending((list) => list.filter((p) => p.id !== key));
               }}
               onPendingPhoto={(uri) => {
                 followEnd.current = true;
-                const key = `photo-${Date.now()}`;
+                const key = uploadId();
                 setSending((list) => [...list, { id: key, body: "", photo: uri }]);
                 return () => setSending((list) => list.filter((p) => p.id !== key));
               }}
@@ -385,15 +463,16 @@ export default function ConversationScreen() {
   );
 }
 
-/** Pages anciennes puis page récente, sans doublon, dans l'ordre d'envoi. */
-function mergeMessages(
-  older: ConversationMessage[],
-  recent: ConversationMessage[],
-): ConversationMessage[] {
-  if (older.length === 0) return recent;
-  const ids = new Set(recent.map((m) => m.id));
-  return [...older.filter((m) => !ids.has(m.id)), ...recent];
-}
+/** Message trouvé : posé un peu sous l'en-tête, avec ce qui le précède. */
+const AIM_OFFSET = 140;
+
+const toThread = (c: {
+  messages: ConversationMessage[];
+  hasOlder?: boolean;
+}): MessageThread<ConversationMessage> => ({
+  messages: c.messages,
+  hasOlder: c.hasOlder ?? false,
+});
 
 const styles = StyleSheet.create({
   // Haut blanc (en-tête), fil sur fond crème.
@@ -434,6 +513,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   messages: { flexGrow: 1, gap: spacing(3), paddingHorizontal: spacing(4), paddingVertical: 18 },
+  message: { borderRadius: radius.card },
+  aimed: { backgroundColor: colors["primary-soft"] },
   empty: {
     fontFamily: font.regular,
     fontSize: 14,

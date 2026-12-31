@@ -815,6 +815,11 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
     `/recherche/${rehireProjectId}/artisans`,
   );
   await drafts.getByRole("button", { name: /^Supprimer la recherche/ }).click();
+  // Suppression confirmée dans un tiroir (F-491).
+  await page
+    .getByRole("dialog", { name: "Supprimer cette recherche ?" })
+    .getByRole("button", { name: "Supprimer", exact: true })
+    .click();
   await expect(page.getByRole("region", { name: "Recherches non envoyées" })).toHaveCount(0);
 
   // Avis du client (F-28) : invitation au chantier clôturé, curseurs, rapport qualité/prix et

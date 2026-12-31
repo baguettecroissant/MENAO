@@ -25,6 +25,7 @@ import type { FormState } from "@/lib/auth/form";
 import { useFirstError } from "@/lib/first-error";
 import { keepInput } from "@/lib/keep-input";
 import { discardRaw, resizeImage, uploadRaw } from "@/lib/upload/client";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.pro.onboarding.upload;
 const r = fr.pro.onboarding.documents.reading;
@@ -244,9 +245,10 @@ export function UploadForm({
     const path = await prepared;
     if (upload.current?.key !== key) return;
     if (!path) return setReading(null);
-    const result = await readDocument(path, readAs);
+    // Réseau coupé pendant la lecture : le document est déposé, les champs se remplissent à la main.
+    const result = await readDocument(path, readAs).catch(() => null);
     if (upload.current?.key !== key) return;
-    if (result.status !== "ok") return setReading({ step: "failed" });
+    if (result?.status !== "ok") return setReading({ step: "failed" });
     // Pièce d'identité : la date de naissance lue reste sur cet appareil, pour pré-remplir
     // l'étape « Paiements » (ADR 0375).
     if (readAs === "identite" && result.birthDate) rememberBirthDate(userId, result.birthDate);
@@ -277,7 +279,12 @@ export function UploadForm({
     formData.delete("file");
     formData.set("path", path);
     formData.set("purpose", purpose);
-    const result = await process(prev, formData);
+    const result = await reachServer(process(prev, formData));
+    // Réseau coupé : le fichier déposé et la saisie restent, « Envoyer » reprend là.
+    if ("lost" in result) {
+      upload.current = { key: fileKey(file), path: Promise.resolve(path) };
+      return { error: result.error };
+    }
     // Un champ à corriger (vide, date dépassée…) : le document déposé et la saisie restent, l'erreur
     // s'affiche sous le champ. Les vider ici cachait les champs, donc l'erreur, et perdait tout.
     if (result.fieldErrors) {

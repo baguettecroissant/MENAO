@@ -1,4 +1,10 @@
-import { MESSAGE_MAX_LENGTH, fillMessageTemplate, type MessageTemplate } from "@menao/core";
+import {
+  MAX_MESSAGE_FILES,
+  MESSAGE_MAX_LENGTH,
+  fillMessageTemplate,
+  uploadBatch,
+  type MessageTemplate,
+} from "@menao/core";
 import { conversationMessageSchema } from "@menao/validation";
 import { FileText, Lock, Paperclip, Plus, Send, X, Zap } from "lucide-react-native";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -14,6 +20,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
+import { useDraft } from "@/lib/drafts";
 import { haptic } from "@/lib/haptics";
 import { sendInternalNote, sendMessage, uploadVoice, type ConversationTools } from "@/lib/messages";
 import { takeReply } from "@/lib/notification-reply";
@@ -28,6 +35,7 @@ import {
   SlotsSheet,
   TemplatesManagerSheet,
   TemplatesSheet,
+  uploadProblem,
   useVoiceRecorder,
   type Sheet,
 } from "./rich";
@@ -37,8 +45,9 @@ const { colors, font, radius, spacing } = theme;
 
 /**
  * Saisie d'un message (F-40), contrôlé comme sur le site (2 000 caractères au plus), et photo
- * jointe : prise de vue ou photothèque, réduite sur le téléphone puis vérifiée par process-upload.
- * La pièce choisie attend dans le champ et part avec le texte, après lui (F-268, P2-10) : la photo
+ * jointe : prise de vue ou photothèque (10 photos au plus, F-491), réduite sur le téléphone puis
+ * vérifiée par process-upload. Le texte commencé est gardé sur le téléphone, message et note interne
+ * chacun de son côté : une note ne revient jamais dans le message au client. La pièce choisie attend dans le champ et part avec le texte, après lui (F-268, P2-10) : la photo
  * n'arrive plus avant la phrase qui l'annonce. Envoi instantané (ADR 0195) : le champ se vide et
  * le message s'affiche aussitôt (`onPending`) ; en cas d'échec, le texte revient dans le champ
  * avec l'erreur. « Envoyer » répond dès le toucher (F-268, P2-16 bis) : clavier ouvert, le premier
@@ -68,19 +77,28 @@ export function Composer({
   onQuote?: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const [body, setBody] = useState("");
+  const [message, writeMessage] = useDraft(`message.${chantierId}`);
+  const [note, writeNote] = useDraft(`note.${chantierId}`);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const noteMode = Boolean(tools) && (noteOpen || note !== "");
+  const body = noteMode ? note : message;
+  const setBody = noteMode ? writeNote : writeMessage;
+  /** Rendu au champ, avec ce qui a pu être tapé entre-temps. */
+  const giveBack = (text: string) =>
+    writeMessage((now) => (now.trim() && now !== text ? `${text}\n${now}` : text));
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   // « Envoyer » reste en place tant que le doigt y est : remplacé dessous par le micro, il gardait la
   // main et le toucher suivant, n'importe où sur l'écran, ne faisait rien (F-458).
   const [held, setHeld] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [attachment, setAttachment] = useState<PickedPhoto | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const uploading = progress !== null;
+  const [attachments, setAttachments] = useState<PickedPhoto[]>([]);
+  const full = attachments.length >= MAX_MESSAGE_FILES;
   // Garde contre un double envoi (toucher puis relâcher) avant que l'état ne soit relu.
   const busy = useRef(false);
   const inputRef = useRef<TextInputInstance>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
-  const [noteMode, setNoteMode] = useState(false);
   const [templates, setTemplates] = useState<MessageTemplate[]>(tools?.templates ?? []);
   const [voiceSending, setVoiceSending] = useState(false);
   const voice = useVoiceRecorder(async (uri, seconds) => {
@@ -118,33 +136,31 @@ export function Composer({
       return setError(failed);
     }
     haptic.tap();
-    setBody("");
-    setNoteMode(false);
+    writeNote("");
+    setNoteOpen(false);
     await onSent();
   }
 
-  /** Réponse toute faite envoyée telle quelle ; vrai si elle est partie. */
-  async function sendText(text: string): Promise<boolean> {
+  /** Texte envoyé tel quel (réponse toute faite, notification) ; rendu au champ s'il n'est pas parti. */
+  async function sendText(text: string) {
     setSheet(null);
     const remove = onPending?.(text);
     const failed = await sendMessage(chantierId, text);
     if (failed) {
       remove?.();
       haptic.error();
-      setError(failed);
-      return false;
+      giveBack(text);
+      return setError(failed);
     }
     haptic.tap();
     await onSent();
     remove?.();
-    return true;
   }
 
-  // Réponse tapée dans la notification (F-381) : envoyée à l'ouverture, rendue au champ si elle
-  // n'est pas partie.
+  // Réponse tapée dans la notification (F-381) : envoyée à l'ouverture.
   const sendReply = useEffectEvent(async () => {
     const reply = takeReply(chantierId);
-    if (reply && !(await sendText(reply))) setBody(reply);
+    if (reply) await sendText(reply);
   });
   useEffect(() => {
     const timer = setTimeout(() => void sendReply(), 0);
@@ -152,35 +168,42 @@ export function Composer({
   }, []);
 
   async function attach() {
-    if (uploading) return;
+    if (uploading || full) return;
     const source = await choosePhotoSource(t.attach);
     if (!source) return;
-    const picked = await pickPhotos(source);
+    const picked = await pickPhotos(source, MAX_MESSAGE_FILES - attachments.length);
     if ("error" in picked) return setError(picked.error);
-    const photo = picked.photos[0];
-    if (!photo) return;
+    if (picked.photos.length === 0) return;
     setError(null);
-    setAttachment(photo);
+    setAttachments((list) => [...list, ...picked.photos].slice(0, MAX_MESSAGE_FILES));
   }
 
-  /** Pièce jointe envoyée seule (après le texte) ; vrai si elle est partie. */
-  async function sendAttachment(photo: PickedPhoto): Promise<boolean> {
-    setUploading(true);
-    const remove = photo.pdf ? undefined : onPendingPhoto?.(photo.uri);
-    const status = await uploadPhoto({ purpose: "message_attachment", chantierId }, photo);
-    setUploading(false);
-    remove?.();
-    if (status === "ok") return true;
-    setAttachment(photo);
-    setError(t.attachErrors[status as keyof typeof t.attachErrors] ?? t.attachErrors.failed);
-    return false;
+  /** Photos envoyées après le texte, l'une après l'autre et dans l'ordre ; le reste attend ici. */
+  async function sendAttachments(photos: PickedPhoto[]) {
+    setProgress({ done: 1, total: photos.length });
+    // Toutes dans le fil dès le départ ; elles laissent la place une fois le fil relu.
+    const bubbles = photos.map((photo) => (photo.pdf ? undefined : onPendingPhoto?.(photo.uri)));
+    const result = await uploadBatch(
+      photos,
+      (photo) => uploadPhoto({ purpose: "message_attachment", chantierId }, photo),
+      (done, total) => setProgress({ done, total }),
+    );
+    setProgress(null);
+    setAttachments((list) => [...result.left, ...list]);
+    const problem = uploadProblem(result, t.attachLeft);
+    if (problem) {
+      haptic.error();
+      setError(problem);
+    } else haptic.tap();
+    if (result.added > 0) await onSent();
+    bubbles.forEach((remove) => remove?.());
   }
 
   async function send() {
     if (busy.current || pending || uploading) return;
-    const photo = attachment;
+    const photos = attachments;
     const hasText = body.trim().length > 0;
-    if (!hasText && !photo) return;
+    if (!hasText && photos.length === 0) return;
     let text: string | null = null;
     if (hasText) {
       const parsed = conversationMessageSchema.safeParse({ body });
@@ -192,45 +215,42 @@ export function Composer({
     }
     busy.current = true;
     setError(null);
-    setAttachment(null);
+    setAttachments([]);
     if (text !== null) {
       setPending(true);
-      setBody("");
+      writeMessage("");
       const remove = onPending?.(text);
       const failed = await sendMessage(chantierId, text);
       setPending(false);
       if (failed) {
         remove?.();
-        setBody(text);
-        setAttachment(photo);
+        giveBack(text);
+        setAttachments((list) => [...photos, ...list]);
         haptic.error();
         busy.current = false;
         return setError(failed);
       }
       haptic.tap();
-      if (!photo) {
+      if (photos.length === 0) {
         await onSent();
         remove?.();
         busy.current = false;
         return;
       }
-      remove?.();
+      // Relu en même temps que les photos partent : le texte reste à l'écran.
+      void Promise.resolve(onSent()).then(() => remove?.());
     }
-    if (photo) {
-      const sent = await sendAttachment(photo);
-      if (sent) haptic.tap();
-    }
+    await sendAttachments(photos);
     busy.current = false;
-    await onSent();
   }
 
-  const empty = !body.trim() && !attachment;
+  const empty = !body.trim() && attachments.length === 0;
   const showMic = empty && !noteMode && !voice.active && !voiceSending;
   return (
     <View style={[styles.composer, { paddingBottom: insets.bottom + spacing(2) }]}>
-      {uploading ? (
+      {progress ? (
         <Text role="status" style={styles.status}>
-          {t.uploading}
+          {progress.total > 1 ? t.uploadingMany(progress.done, progress.total) : t.uploading}
         </Text>
       ) : null}
       {error ? (
@@ -247,30 +267,49 @@ export function Composer({
         <View style={styles.noteMode}>
           <Lock size={13} color={colors.foreground} />
           <Text style={styles.noteModeText}>{t.note.mode}</Text>
-          <Pressable role="button" hitSlop={8} onPress={() => setNoteMode(false)}>
+          <Pressable
+            role="button"
+            hitSlop={8}
+            onPress={() => {
+              // Quitter la note : son texte passe dans le champ du message, comme avant.
+              if (note) giveBack(note);
+              writeNote("");
+              setNoteOpen(false);
+            }}
+          >
             <Text style={styles.noteModeLeave}>{t.note.leave}</Text>
           </Pressable>
         </View>
       ) : null}
-      {attachment ? (
+      {attachments.length > 0 ? (
         <View style={styles.attached}>
-          {attachment.pdf ? (
-            <FileText size={20} color={colors["primary-strong"]} />
-          ) : (
-            <Image source={{ uri: attachment.uri }} style={styles.thumb} alt="" />
-          )}
+          {attachments.map((photo, i) => (
+            <View key={photo.uri} style={styles.attachedItem}>
+              {photo.pdf ? (
+                <View style={[styles.thumb, styles.thumbPdf]}>
+                  <FileText size={20} color={colors["primary-strong"]} />
+                </View>
+              ) : (
+                <Image source={{ uri: photo.uri }} style={styles.thumb} alt="" />
+              )}
+              <Pressable
+                role="button"
+                aria-label={attachments.length > 1 ? t.removePhoto(i + 1) : t.removeAttachment}
+                hitSlop={10}
+                onPress={() => setAttachments((list) => list.filter((p) => p !== photo))}
+                style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
+              >
+                <X size={13} strokeWidth={2.6} color={colors.surface} />
+              </Pressable>
+            </View>
+          ))}
           <Text style={styles.attachedText} numberOfLines={2}>
-            {attachment.pdf ? t.attachedPdf(attachment.pdf.name) : t.attached}
+            {attachments.length > 1
+              ? t.attachedMany(attachments.length)
+              : attachments[0]?.pdf
+                ? t.attachedPdf(attachments[0].pdf.name)
+                : t.attached}
           </Text>
-          <Pressable
-            role="button"
-            aria-label={t.removeAttachment}
-            hitSlop={8}
-            onPress={() => setAttachment(null)}
-            style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
-          >
-            <X size={16} color={colors.foreground} />
-          </Pressable>
         </View>
       ) : null}
       <View style={styles.row}>
@@ -306,8 +345,8 @@ export function Composer({
               <Pressable
                 role="button"
                 aria-label={t.attach}
-                aria-disabled={uploading || attachment !== null}
-                disabled={uploading || attachment !== null}
+                aria-disabled={uploading || full}
+                disabled={uploading || full}
                 onPress={attach}
                 style={({ pressed }) => [
                   styles.attach,
@@ -327,12 +366,15 @@ export function Composer({
               aria-label={t.composerLabel}
               value={body}
               onChangeText={(value) => {
+                // Vider la note ne fait pas revenir au message au client.
+                if (noteMode) setNoteOpen(true);
                 setBody(value);
                 setError(null);
               }}
               placeholder={noteMode ? t.note.placeholder : placeholder}
               placeholderTextColor={colors["subtle-foreground"]}
               maxLength={MESSAGE_MAX_LENGTH}
+              editable={!(noteMode && pending)}
               multiline
               frame={[styles.frame, noteMode && styles.frameNote]}
               style={styles.input}
@@ -380,8 +422,13 @@ export function Composer({
             }}
             onAddress={() => tools.address && putInField(t.actions.addressText(tools.address))}
             onNote={() => {
-              setNoteMode(true);
-              putInField(body);
+              setSheet(null);
+              if (!noteMode) {
+                writeNote(message);
+                writeMessage("");
+              }
+              setNoteOpen(true);
+              setTimeout(() => inputRef.current?.focus(), 400);
             }}
             onQuote={() => {
               setSheet(null);
@@ -499,20 +546,34 @@ const styles = StyleSheet.create({
   },
   attached: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: spacing(2.5),
     borderRadius: 14,
     backgroundColor: colors.background,
-    padding: spacing(2),
+    padding: spacing(2.5),
   },
-  thumb: { width: 44, height: 44, borderRadius: 10, backgroundColor: colors["primary-soft"] },
-  attachedText: { flex: 1, fontFamily: font.regular, fontSize: 13, color: colors.label },
+  attachedItem: { width: 48, height: 48 },
+  thumb: { width: 48, height: 48, borderRadius: 10, backgroundColor: colors["primary-soft"] },
+  thumbPdf: { alignItems: "center", justifyContent: "center" },
+  attachedText: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 140,
+    fontFamily: font.regular,
+    fontSize: 13,
+    color: colors.label,
+  },
   remove: {
-    width: 32,
-    height: 32,
+    position: "absolute",
+    top: -6,
+    right: -6,
+    width: 22,
+    height: 22,
     borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: colors.foreground,
   },
   pressed: { opacity: 0.8 },
   status: { fontFamily: font.regular, fontSize: 12, color: colors["muted-foreground"] },

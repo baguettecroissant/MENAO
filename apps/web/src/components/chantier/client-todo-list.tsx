@@ -3,6 +3,7 @@ import {
   ChevronRight,
   ClipboardCheck,
   CreditCard,
+  FileClock,
   FilePen,
   PartyPopper,
   ShieldCheck,
@@ -25,6 +26,7 @@ export type ClientTodoRow = {
 
 export const CLIENT_TODO_ICONS: Record<ClientTodoKind, LucideIcon> = {
   signer_devis: FilePen,
+  devis_expire: FileClock,
   signer_avenant: FilePen,
   payer_acompte: CreditCard,
   payer_demarrage: CreditCard,
@@ -39,6 +41,7 @@ export function clientTodoHref(todo: ClientTodo<ClientTodoRow>): string {
   const id = todo.row.chantier_id;
   switch (todo.kind) {
     case "signer_devis":
+    case "devis_expire":
       return `/mon-espace/devis/${todo.quoteId}`;
     case "payer_acompte":
       return `/mon-espace/devis/${todo.quoteId}/acompte`;

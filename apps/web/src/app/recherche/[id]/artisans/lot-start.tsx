@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { Alert, Button, RadioGroup, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { saveLotStart } from "@/lib/project/actions";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.search.results.lots.start;
 const dayFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" });
@@ -51,11 +52,13 @@ export function LotStart({
 
   const save = () =>
     startTransition(async () => {
-      const result = await saveLotStart(
-        projectId,
-        tradeCode,
-        choice === "chantier" ? null : choice,
-        choice === "date" ? date || null : null,
+      const result = await reachServer(
+        saveLotStart(
+          projectId,
+          tradeCode,
+          choice === "chantier" ? null : choice,
+          choice === "date" ? date || null : null,
+        ),
       );
       if (!result.ok) return setError(result.error);
       setError(null);

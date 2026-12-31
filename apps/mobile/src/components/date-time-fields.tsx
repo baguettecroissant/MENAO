@@ -35,6 +35,7 @@ export function DateTimeFields({
   error,
   dateLabel = t.date,
   compact = false,
+  blank = false,
 }: {
   /** AAAA-MM-JJ. */
   date: string | null;
@@ -46,6 +47,11 @@ export function DateTimeFields({
   onTime?: (time: string) => void;
   error?: string;
   dateLabel?: string;
+  /**
+   * Date qui engage (fin d'assurance, date d'un document) : rien de choisi à la place de la
+   * personne, un bouton ouvre le calendrier (F-491).
+   */
+  blank?: boolean;
   compact?: boolean;
 }) {
   const [android, setAndroid] = useState<"date" | "time" | null>(null);
@@ -54,7 +60,7 @@ export function DateTimeFields({
   // affichée par la roue.
   const shownTime = time ?? DEFAULT_TIME;
   useEffect(() => {
-    if (Platform.OS !== "ios") return;
+    if (Platform.OS !== "ios" || blank) return;
     if (date === null) onDate(minDate);
     if (onTime && time === null) onTime(shownTime);
     // Une seule fois, à l'ouverture : la suite passe par les choix de l'utilisateur.
@@ -78,17 +84,19 @@ export function DateTimeFields({
   }
 
   const day = date ?? minDate;
+  // iPhone : le calendrier reste fermé tant que la date n'est pas demandée.
+  const waiting = Platform.OS === "ios" && blank && !date;
   return (
     <View style={styles.fields}>
       <Text style={styles.label}>{dateLabel}</Text>
-      {Platform.OS === "android" ? (
+      {Platform.OS === "android" || waiting ? (
         <Button
           label={date ? formatLongDate(date) : t.pickDate}
           variant="secondary"
-          onPress={() => setAndroid("date")}
+          onPress={() => (waiting ? onDate(minDate) : setAndroid("date"))}
         />
       ) : null}
-      {Platform.OS === "ios" || android === "date" ? (
+      {(Platform.OS === "ios" && !waiting) || android === "date" ? (
         <DateTimePicker
           value={fromIsoDate(day)}
           mode="date"

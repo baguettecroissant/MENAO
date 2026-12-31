@@ -14,6 +14,7 @@ import { DictationButton, type DictationState } from "@/components/project/dicta
 import { Alert, Button, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { notesKey, pickNotePhotos, saveNote } from "@/lib/artisan/notes-data";
+import { readDraft, writeDraft } from "@/lib/draft";
 import { PHOTO_ACCEPT } from "@/lib/project/photos";
 import { createClient } from "@/lib/supabase/client";
 import { NoteLinkPicker } from "./note-link-picker";
@@ -23,21 +24,6 @@ const TOOL = `inline-flex h-11 items-center gap-2 rounded-full bg-background px-
 
 /** Brouillon d'une note pas encore gardée : il survit à un changement de page. */
 const DRAFT_KEY = "menao:note";
-const readDraft = (): string => {
-  try {
-    return window.sessionStorage.getItem(DRAFT_KEY) ?? "";
-  } catch {
-    return "";
-  }
-};
-const writeDraft = (text: string) => {
-  try {
-    if (text) window.sessionStorage.setItem(DRAFT_KEY, text);
-    else window.sessionStorage.removeItem(DRAFT_KEY);
-  } catch {
-    // Stockage refusé par le navigateur : la note reste dans la page.
-  }
-};
 
 /** `leave` : fermer en gardant ce qui a changé ; faux si l'enregistrement n'est pas passé. */
 export type NoteEditorHandle = { focus(): void; leave(): Promise<boolean> };
@@ -85,13 +71,13 @@ export function NoteEditor({
 
   useEffect(() => {
     if (!keepDraft) return;
-    const draft = readDraft();
+    const draft = readDraft(DRAFT_KEY);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- brouillon lu une fois dans le navigateur
     if (draft) setText((current) => current || draft);
   }, [keepDraft]);
   const write = (next: string) => {
     setText(next);
-    if (keepDraft) writeDraft(next);
+    if (keepDraft) writeDraft(DRAFT_KEY, next);
   };
 
   const kept = (note?.photos ?? []).filter((p) => !removed.includes(p.id));
@@ -144,7 +130,7 @@ export function NoteEditor({
       setError(saved.error);
       return false;
     }
-    if (keepDraft) writeDraft("");
+    if (keepDraft) writeDraft(DRAFT_KEY, "");
     if (!note) {
       setSavedId(null);
       setText("");

@@ -5,6 +5,7 @@ import { DayLeaf } from "@/components/objects/objects";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { formatDayMonthShort, formatTime, keepHyphens } from "@/lib/format";
 import { chooseSlot } from "@/lib/project/slot-actions";
 import { frenchSpacing } from "@/lib/site/typography";
@@ -80,7 +81,7 @@ function ProposalCard({ proposal }: { proposal: SlotProposal }) {
 
 function SlotButton({ proposalId, slot }: { proposalId: string; slot: string }) {
   const [state, action, pending] = useActionState(
-    chooseSlot.bind(null, proposalId, slot),
+    reachAction(chooseSlot.bind(null, proposalId, slot)),
     initialFormState,
   );
   return (

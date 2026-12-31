@@ -9,6 +9,7 @@ import { Alert, Button, FieldError, Hint, buttonClasses, inputClasses } from "@/
 import { fr } from "@/i18n/fr";
 import { amendmentLineTtcCents, signedEuros, type AmendmentView } from "@/lib/amendments/view";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction, reachServer } from "@/lib/reach-server";
 import { formatDay } from "@/lib/format";
 import {
   payAmendmentDeposit,
@@ -142,7 +143,7 @@ export function AmendmentCard({
           disabled={pending}
           onClick={() => {
             if (!refusing) return setRefusing(true);
-            start(async () => setRefusal(await refuseAmendment(target)));
+            start(async () => setRefusal(await reachServer(refuseAmendment(target))));
           }}
         >
           {pending ? t.refusing : refusing ? t.refuseConfirm : t.refuse}
@@ -239,7 +240,7 @@ export function SignedAmendmentCard({
 
 function PayDepositButton({ amendmentId }: { amendmentId: string }) {
   const [state, formAction, pending] = useActionState(
-    payAmendmentDeposit.bind(null, amendmentId),
+    reachAction(payAmendmentDeposit.bind(null, amendmentId)),
     initialFormState,
   );
   return (
@@ -260,7 +261,7 @@ function SignForm({
   askEmail: boolean;
 }) {
   const [state, formAction, pending] = useActionState(
-    startAmendmentSignature.bind(null, target),
+    reachAction(startAmendmentSignature.bind(null, target)),
     initialFormState,
   );
   const errors = state.fieldErrors ?? {};

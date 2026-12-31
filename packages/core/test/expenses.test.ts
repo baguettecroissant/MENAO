@@ -13,6 +13,7 @@ import {
   expenseChantierOption,
   expenseFormOrigin,
   expensePrefillValues,
+  keepTypedValues,
   expenseStatus,
   expensesSummary,
   proposeExpenseChantier,
@@ -540,5 +541,18 @@ describe("expenseChantierOption (F-301)", () => {
       code_postal: null,
       status: "en_cours",
     });
+  });
+});
+
+describe("lecture d'un ticket pendant la saisie (F-491)", () => {
+  const read = { title: "Tuyaux", totalHt: "50,00", issuedOn: "2026-12-03", paid: true };
+  it("remplit les champs vides et ceux préremplis, jamais ce que l'artisan a écrit", () => {
+    const current = { title: "Mes tuyaux", totalHt: "", issuedOn: "2026-12-31", paid: false };
+    expect(keepTypedValues(current, read, { issuedOn: "2026-12-31" })).toEqual({
+      totalHt: "50,00",
+      issuedOn: "2026-12-03",
+      paid: true,
+    });
+    expect(keepTypedValues(current, read, {})).toEqual({ totalHt: "50,00", paid: true });
   });
 });

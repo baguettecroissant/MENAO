@@ -62,7 +62,8 @@ export function ClientNextStep({
 }) {
   if (action) {
     const start = action.kind === "payer_demarrage";
-    const sign = action.kind === "signer_devis";
+    const expired = action.kind === "devis_expire";
+    const sign = action.kind === "signer_devis" || action.kind === "devis_expire";
     const percent =
       start && totalTtcCents && totalTtcCents > 0
         ? Math.round((action.amountCents * 100) / totalTtcCents)
@@ -70,7 +71,9 @@ export function ClientNextStep({
     const text = start
       ? percent !== null && fr.startPayment.action(percent)
       : sign
-        ? t.action.signText
+        ? expired
+          ? t.action.expiredText
+          : t.action.signText
         : action.kind === "payer_solde"
           ? t.action.payBalanceText
           : t.action.payText;
@@ -84,11 +87,19 @@ export function ClientNextStep({
       <ActionCard
         object={TODO_OBJECTS[action.kind]}
         chip={start ? fr.startPayment.chip : undefined}
-        title={start ? fr.startPayment.title : sign ? t.action.signTitle : t.action.payTitle}
+        title={
+          start
+            ? fr.startPayment.title
+            : expired
+              ? t.action.expiredTitle
+              : sign
+                ? t.action.signTitle
+                : t.action.payTitle
+        }
         text={text}
         amount={sign ? null : formatCents(action.amountCents)}
       >
-        {!start && totalTtcCents !== null ? (
+        {!start && !expired && totalTtcCents !== null ? (
           <FicheRow label={t.dossier.total} value={formatCents(totalTtcCents)} />
         ) : null}
         <FicheButton
@@ -97,7 +108,9 @@ export function ClientNextStep({
             start
               ? fr.startPayment.submit(formatCents(action.amountCents))
               : sign
-                ? t.action.sign
+                ? expired
+                  ? t.action.expired
+                  : t.action.sign
                 : t.action.pay
           }
           onPress={open}

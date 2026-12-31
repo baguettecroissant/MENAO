@@ -9,6 +9,7 @@ import { OAuthButtons } from "@/components/oauth-buttons";
 import { Alert, Button, Card, CardTitle, CheckboxField, Field, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState, type FormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { keepInput } from "@/lib/keep-input";
 
 const t = fr.search.request;
@@ -39,7 +40,7 @@ export function AccountStep({
   defaults?: AccountDefaults;
 }) {
   const [mode, setMode] = useState<"signup" | "signin">("signup");
-  const [oauthState, oauthAction] = useActionState(actions.provider, initialFormState);
+  const [oauthState, oauthAction] = useActionState(reachAction(actions.provider), initialFormState);
   return (
     <div className="flex flex-col gap-4">
       <OAuthButtons providers={providers} action={oauthAction} error={oauthState.error} />
@@ -78,7 +79,7 @@ function SignUpStep({
   action: AccountAction;
   defaults: AccountDefaults;
 }) {
-  const [state, action, pending] = useActionState(signUp, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(signUp), initialFormState);
   const errors = state.fieldErrors ?? {};
   if (state.success) return <Alert tone="success">{state.success}</Alert>;
   return (
@@ -171,7 +172,7 @@ function SignInStep({
   action: AccountAction;
   defaults: AccountDefaults;
 }) {
-  const [state, action, pending] = useActionState(signIn, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(signIn), initialFormState);
   const errors = state.fieldErrors ?? {};
   return (
     <form action={action} noValidate>

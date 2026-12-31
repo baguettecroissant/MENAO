@@ -1,4 +1,4 @@
-import { depositAboveAdvice, trancheAmount } from "@menao/core";
+import { depositAboveAdvice, parisToday, quoteExpired, trancheAmount } from "@menao/core";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -97,38 +97,53 @@ export default function QuoteScreen() {
   const advisedDeposit = depositAboveAdvice(quote.data.schedule);
   const hasDeposit = trancheAmount(quote.data.schedule, "signature") > 0;
   const name = quote.data.numero ?? "devis";
-  const footer =
-    quote.status === "envoye" ? (
-      <View style={styles.sign}>
-        {/* Le total à côté de la signature, comme sur le site (F-461). */}
-        <View>
-          <Text style={styles.signLabel}>{t.totalTtc}</Text>
-          <Text style={styles.signTotal}>{formatCents(quote.data.totals.totalTtcCents)}</Text>
-        </View>
-        <View style={styles.flex}>
-          <ActionSubmit label={t.sign} onPress={() => router.push(`/devis/${id}/signature`)} />
-        </View>
+  // Devis expiré (F-491) : il ne se signe plus, une nouvelle version se demande.
+  const expired = quoteExpired(
+    { status: quote.status, valid_until: quote.validUntil },
+    parisToday(),
+  );
+  const askNewVersion = () =>
+    router.push({ pathname: "/devis/[id]/modifier", params: { id, expire: "1" } });
+  const footer = expired ? (
+    <ActionSubmit label={t.expired.request} onPress={askNewVersion} />
+  ) : quote.status === "envoye" ? (
+    <View style={styles.sign}>
+      {/* Le total à côté de la signature, comme sur le site (F-461). */}
+      <View>
+        <Text style={styles.signLabel}>{t.totalTtc}</Text>
+        <Text style={styles.signTotal}>{formatCents(quote.data.totals.totalTtcCents)}</Text>
       </View>
-    ) : depositDue(quote) ? (
-      <ActionSubmit
-        label={t.payDeposit(formatCents(deposit?.amountCents ?? 0))}
-        onPress={() => router.push(`/devis/${id}/acompte`)}
-      />
-    ) : undefined;
+      <View style={styles.flex}>
+        <ActionSubmit label={t.sign} onPress={() => router.push(`/devis/${id}/signature`)} />
+      </View>
+    </View>
+  ) : depositDue(quote) ? (
+    <ActionSubmit
+      label={t.payDeposit(formatCents(deposit?.amountCents ?? 0))}
+      onPress={() => router.push(`/devis/${id}/acompte`)}
+    />
+  ) : undefined;
 
   return (
     <FicheScreen title={t.titleFallback} footer={footer}>
       <View style={styles.head}>
         <PageHead title={quote.artisan ? t.title(quote.artisan) : t.titleFallback} />
         <View style={styles.status}>
-          <FicheTag text={t.statuses[quote.status]} tone={TONE[quote.status]} />
-          {quote.status === "envoye" && quote.validUntil ? (
+          <FicheTag
+            text={expired ? t.expired.chip : t.statuses[quote.status]}
+            tone={expired ? "warning" : TONE[quote.status]}
+          />
+          {quote.status === "envoye" && !expired && quote.validUntil ? (
             <Text style={styles.validity}>{t.validUntil(formatDay(quote.validUntil))}</Text>
           ) : null}
         </View>
       </View>
 
+      {expired && quote.validUntil && retour !== "signature" ? (
+        <Notice tone="info">{t.expired.notice(formatDay(quote.validUntil))}</Notice>
+      ) : null}
       {advisedDeposit !== null &&
+      !expired &&
       (quote.status === "envoye" ||
         (quote.status === "signe" &&
           quote.deposit?.status !== "paye" &&
@@ -178,7 +193,7 @@ export default function QuoteScreen() {
         </View>
       ) : null}
 
-      {quote.status === "envoye" && !hasDeposit ? (
+      {quote.status === "envoye" && !expired && !hasDeposit ? (
         <View style={styles.noDeposit}>
           <Text style={styles.noDepositChip}>{t.noDeposit.chip}</Text>
           <Text style={styles.noDepositTitle}>{t.noDeposit.title}</Text>
@@ -218,15 +233,19 @@ export default function QuoteScreen() {
       ) : null}
       {quote.status === "envoye" ? (
         <View style={styles.responses}>
-          <Text style={styles.small}>
-            {hasDeposit ? t.signature.depositNext : t.noDeposit.next}
-          </Text>
-          <FicheButton
-            label={t.requestChange}
-            variant="secondary"
-            icon={FilePen}
-            onPress={() => router.push(`/devis/${id}/modifier`)}
-          />
+          {expired ? null : (
+            <>
+              <Text style={styles.small}>
+                {hasDeposit ? t.signature.depositNext : t.noDeposit.next}
+              </Text>
+              <FicheButton
+                label={t.requestChange}
+                variant="secondary"
+                icon={FilePen}
+                onPress={() => router.push(`/devis/${id}/modifier`)}
+              />
+            </>
+          )}
           <FicheButton
             label={t.refuse}
             variant="secondary"

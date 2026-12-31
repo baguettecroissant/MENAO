@@ -28,6 +28,7 @@ import {
 import { dismissTenderVersion } from "@/lib/artisan/tender-actions";
 import type { TenderLine, TenderVersion } from "@/lib/artisan/tenders";
 import { DPGF_ACCEPT } from "@/lib/upload/dpgf-upload";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.pro.tenders;
 const v = t.version;
@@ -455,7 +456,7 @@ export function TenderVersionBar({
             disabled={pending}
             onClick={() =>
               start(async () => {
-                const failed = (await dismissTenderVersion(tenderId)).error;
+                const failed = (await reachServer(dismissTenderVersion(tenderId))).error;
                 setError(failed ?? null);
                 if (!failed) onSeen();
               })

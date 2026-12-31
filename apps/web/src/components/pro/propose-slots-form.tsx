@@ -6,6 +6,7 @@ import { useActionState, useState } from "react";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState, type FormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { formatDayMonthShort, formatTime } from "@/lib/format";
 import { useActionSuccess } from "@/lib/use-action-success";
 
@@ -24,7 +25,7 @@ export function ProposeSlotsForm({
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   onDone: () => void;
 }) {
-  const [state, formAction, pending] = useActionState(action, initialFormState);
+  const [state, formAction, pending] = useActionState(reachAction(action), initialFormState);
   useActionSuccess(state, onDone);
   const [chosen, setChosen] = useState<string[]>(suggestions.slice(0, PROPOSED_SLOTS_MAX));
   const toggle = (iso: string) =>

@@ -2,6 +2,7 @@
 
 import {
   AGENDA_MINE,
+  canMoveItem,
   AGENDA_VIEWS,
   absenceOn,
   addressWithPlace,
@@ -46,6 +47,7 @@ import { Drawer } from "@/components/drawer";
 import { SlotsPicker } from "@/components/messages/rich";
 import { Alert, Button, TextLink, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { reachServer } from "@/lib/reach-server";
 import { useArrival } from "@/lib/use-arrival";
 import type {
   AgendaAbsence,
@@ -357,7 +359,7 @@ export function AgendaBoard({
   async function save({ item, move, undo, to }: PendingMove, notify: boolean) {
     setError(null);
     place(item.id, to);
-    const result = await moveAgendaItem(move, notify);
+    const result = await reachServer(moveAgendaItem(move, notify));
     if (result.error) {
       place(item.id, null);
       setError(result.error);
@@ -365,11 +367,11 @@ export function AgendaBoard({
     }
     onChanged?.();
     setToast({
-      text: tb.move.moved,
+      text: "unnotified" in result && result.unnotified ? tb.editor.savedUnnotified : tb.move.moved,
       undo: undo
         ? async () => {
             place(item.id, { start: item.start, durationMinutes: item.durationMinutes });
-            const back = await moveAgendaItem(undo, notify);
+            const back = await reachServer(moveAgendaItem(undo, notify));
             setToast(back.error ? null : { text: tb.move.undone });
             if (back.error) {
               place(item.id, to);
@@ -633,6 +635,9 @@ export function AgendaBoard({
                 items={visible}
                 hours={hours}
                 absences={absences}
+                canMove={(i) =>
+                  canMoveItem(i, i.chantierId && chantierInfo[i.chantierId]?.status, now)
+                }
                 onMoveDay={onMoveDay}
               />
             ) : (
@@ -715,10 +720,20 @@ export function AgendaBoard({
               setSelected(null);
               setEditor({ mode: "edit", item, repeatUntil: item.repeatUntil ?? null });
             }}
-            onDeleted={(text) => {
+            onDeleted={(text, undo) => {
               onChanged?.();
               setSelected(null);
-              setToast({ text });
+              setToast({
+                text,
+                undo: undo
+                  ? async () => {
+                      const back = await reachServer(undo());
+                      onChanged?.();
+                      if (back.error) setError(back.error);
+                      else setToast({ text: tb.panel.restored });
+                    }
+                  : undefined,
+              });
             }}
             travel={routes.get(openItem.id) ?? null}
             canNotify={!example && parisDateTime(new Date(openItem.start)).date === today}

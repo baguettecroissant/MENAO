@@ -1,5 +1,7 @@
 import {
   isExampleId,
+  matchesMoneyQuery,
+  MONEY_SEARCH_MIN,
   quoteAwaitsReply,
   quoteFigures,
   quoteGroups,
@@ -8,12 +10,12 @@ import {
 } from "@menao/core";
 import { router } from "expo-router";
 import { FileCheck2, FileClock, Layers, Plus } from "lucide-react-native";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { EmptyState } from "@/components/empty-state";
 import { ExampleBadge } from "@/components/examples";
-import { ListGroup, ListRow } from "@/components/list-kit";
+import { ListGroup, ListRow, ListSearch } from "@/components/list-kit";
 import { MiniSheet } from "@/components/mini-sheet";
 import { FicheButton } from "@/components/pro/fiche-kit";
 import { Fold, FoldGroup, FoldLines } from "@/components/pro/fold";
@@ -63,6 +65,7 @@ export function ArtisanQuotesScreen({
   onLibrary: () => void;
 }) {
   const [rows, reload] = useFocusData(loadArtisanQuotes, undefined, "tab:devis");
+  const [query, setQuery] = useState("");
   const reminders = useQuoteReminders();
   const examples = useExamplesActive();
   // Squelette des lignes pendant le premier chargement, puis fondu (ADR 0192).
@@ -159,10 +162,22 @@ export function ArtisanQuotesScreen({
       </View>
     );
   };
+  // Recherche (F-491) : dans chaque groupe, les devis qui répondent ; tous sans recherche.
+  const searching = query.trim() !== "";
+  const found = <Q extends ArtisanQuote>(list: readonly Q[]) =>
+    list.filter((q) =>
+      matchesMoneyQuery(
+        { texts: [q.client_name, q.numero, q.title], amountsCents: [q.total_ttc_cents] },
+        query,
+      ),
+    );
   const open = [
-    { title: t.filterToSend, rows: groups.toSend, cents: null },
-    { title: t.waiting, rows: groups.waiting, cents: pendingCents },
+    { title: t.filterToSend, rows: found(groups.toSend), cents: null },
+    // Le total du groupe entier : pas pendant une recherche, qui n'en montre qu'une partie.
+    { title: t.waiting, rows: found(groups.waiting), cents: searching ? null : pendingCents },
   ].filter((group) => group.rows.length > 0);
+  const signed = found(groups.signed);
+  const past = found(groups.past);
 
   return (
     <Screen onRefresh={reload}>
@@ -177,6 +192,12 @@ export function ArtisanQuotesScreen({
           />
         </SectionHead>
         {rows.length === 0 ? <EmptyState illustration="devis">{t.emptySent}</EmptyState> : null}
+        {rows.length >= MONEY_SEARCH_MIN ? (
+          <ListSearch value={query} onChangeText={setQuery} placeholder={fr.proLists.searchMoney} />
+        ) : null}
+        {searching && open.length + signed.length + past.length === 0 ? (
+          <Text style={styles.none}>{fr.proQuote.elite.pastQuotesNoMatch}</Text>
+        ) : null}
         {open.map((group) => (
           <View key={group.title} style={styles.group}>
             <View style={styles.groupHead}>
@@ -191,20 +212,28 @@ export function ArtisanQuotesScreen({
           </View>
         ))}
         <FoldGroup>
-          {groups.signed.length > 0 ? (
+          {signed.length > 0 ? (
             <Fold
+              key={`signes-${searching}`}
               icon={FileCheck2}
               title={t.signed}
-              detail={t.count(groups.signed.length)}
-              open={open.length === 0 || groups.signed.length <= SIGNED_OPEN}
+              detail={t.count(signed.length)}
+              open={searching || open.length === 0 || signed.length <= SIGNED_OPEN}
               flush
             >
-              <FoldLines>{groups.signed.map(row)}</FoldLines>
+              <FoldLines>{signed.map(row)}</FoldLines>
             </Fold>
           ) : null}
-          {groups.past.length > 0 ? (
-            <Fold icon={FileClock} title={t.past} detail={t.count(groups.past.length)} flush>
-              <FoldLines>{groups.past.map(row)}</FoldLines>
+          {past.length > 0 ? (
+            <Fold
+              key={`passes-${searching}`}
+              icon={FileClock}
+              title={t.past}
+              detail={t.count(past.length)}
+              open={searching}
+              flush
+            >
+              <FoldLines>{past.map(row)}</FoldLines>
             </Fold>
           ) : null}
         </FoldGroup>
@@ -215,6 +244,12 @@ export function ArtisanQuotesScreen({
 
 const styles = StyleSheet.create({
   revealed: { gap: spacing(5) },
+  none: {
+    fontFamily: font.regular,
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors["muted-foreground"],
+  },
   group: { gap: spacing(3) },
   groupHead: {
     flexDirection: "row",

@@ -20,6 +20,7 @@ import { LinkShell } from "@/components/project/link-shell";
 import { RetentionReserve } from "@/components/project/retention-reserve";
 import { QuoteLinkOpened, QuoteLinkSignForm } from "@/components/project/quote-link-sign";
 import { QuoteResponse } from "@/components/project/quote-response";
+import { RefreshWhileWaiting } from "@/components/refresh-while-waiting";
 import { Alert, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { parseAmendmentDocument, type AmendmentView } from "@/lib/amendments/view";
@@ -45,6 +46,7 @@ type LinkView = {
   quote_status: "envoye" | "signe" | "refuse" | "revision_demandee" | "remplace";
   valid_until: string | null;
   expired: boolean;
+  chantier_status: string;
   can_answer: boolean;
   superseded: boolean;
   client_email: boolean;
@@ -138,6 +140,32 @@ export default async function QuoteLinkPage({ params, searchParams }: PageProps<
       : [{ toSign: [], money: [], signed: [] }, null, null];
   const dueNow = pay?.due ?? null;
   const signedAt = view.document.quote.signed_at;
+  // Retour de signature pas encore enregistré (webhook) : la page se relit seule (F-491).
+  const signatureWaiting = status === "envoye" && signature === "terminee";
+  const amendmentWaiting = avenant === "signe" && amendments.toSign.length > 0;
+  // Devis expiré : la base accepte encore une demande de nouvelle version ou un refus.
+  const canRenew =
+    status === "envoye" &&
+    view.expired &&
+    !view.superseded &&
+    view.chantier_status === "devis_envoye";
+  const answers = view.can_answer ? (
+    <>
+      <QuoteLinkSignForm token={token} schedule={schedule} askEmail={!view.client_email} />
+      <QuoteResponse token={token} />
+    </>
+  ) : canRenew ? (
+    <QuoteResponse token={token} expired />
+  ) : null;
+  const amendmentCards = amendments.toSign.map((a) => (
+    <AmendmentCard
+      key={a.id}
+      view={a}
+      pdfHref={`/devis/${token}/avenants/${a.id}/pdf`}
+      token={token}
+      askEmail={!view.client_email}
+    />
+  ));
   const logoUrl = view.document.issuer.logo_path ? `/devis/${token}/logo` : null;
 
   return (
@@ -157,12 +185,10 @@ export default async function QuoteLinkPage({ params, searchParams }: PageProps<
       <div className="grid items-start gap-6 pb-10 lg:grid-cols-[minmax(0,1fr)_23rem]">
         <div className="flex min-w-0 flex-col gap-5">
           {view.superseded && <Alert tone="info">{tl.superseded}</Alert>}
-          {status === "envoye" && view.expired && view.valid_until && (
-            <Alert tone="info">{tl.expired(formatDay(view.valid_until))}</Alert>
+          {canRenew && !signatureWaiting && view.valid_until && (
+            <Alert tone="info">{t.expired.notice(formatDay(view.valid_until))}</Alert>
           )}
-          {status === "envoye" && signature === "terminee" && (
-            <Alert tone="info">{tl.signatureReturned}</Alert>
-          )}
+          {signatureWaiting && <Alert tone="info">{tl.signatureReturned}</Alert>}
           {status === "signe" && (
             <Alert tone="success">
               {signedAt ? tl.signed(formatDay(signedAt)) : t.statuses.signe}{" "}
@@ -177,16 +203,16 @@ export default async function QuoteLinkPage({ params, searchParams }: PageProps<
             <Alert tone="info">{tl.revisionSent}</Alert>
           )}
           {status === "refuse" && <Alert tone="info">{tl.refused}</Alert>}
-          {avenant === "signe" && <Alert tone="info">{fr.clientAmendment.signedReturn}</Alert>}
-          {amendments.toSign.map((a) => (
-            <AmendmentCard
-              key={a.id}
-              view={a}
-              pdfHref={`/devis/${token}/avenants/${a.id}/pdf`}
-              token={token}
-              askEmail={!view.client_email}
-            />
-          ))}
+          {avenant === "signe" && (
+            <Alert tone={amendmentWaiting ? "info" : "success"}>
+              {amendmentWaiting ? fr.clientAmendment.signedReturn : fr.clientAmendment.signedDone}
+            </Alert>
+          )}
+          {amendmentWaiting ? (
+            <RefreshWhileWaiting>{amendmentCards}</RefreshWhileWaiting>
+          ) : (
+            amendmentCards
+          )}
           {/* Acompte d'avenant dû : payé depuis « À payer maintenant » (lot 113). */}
           {amendments.money
             .filter((a) => !pay || !a.deposit || a.deposit.status !== "a_payer")
@@ -277,16 +303,7 @@ export default async function QuoteLinkPage({ params, searchParams }: PageProps<
                 )}
               </div>
             )}
-            {view.can_answer && (
-              <>
-                <QuoteLinkSignForm
-                  token={token}
-                  schedule={schedule}
-                  askEmail={!view.client_email}
-                />
-                <QuoteResponse token={token} />
-              </>
-            )}
+            {signatureWaiting ? <RefreshWhileWaiting>{answers}</RefreshWhileWaiting> : answers}
             <p className="text-center text-xs text-muted-foreground">{tl.noMoney}</p>
           </section>
           {(doc.issuer.phone || doc.issuer.email) && (

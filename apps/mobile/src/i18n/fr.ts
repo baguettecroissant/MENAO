@@ -1,4 +1,6 @@
 import {
+  AGENDA_EDITOR_TEXTS,
+  AGENDA_REMOVE_TEXTS,
   REFERRAL_TEXTS,
   REVIEW_COMMENT_LIMITS,
   aLieu,
@@ -1556,6 +1558,7 @@ const texts = {
       },
       todo: {
         signer_devis: "Signer le devis",
+        devis_expire: "Demander une nouvelle version du devis",
         signer_avenant: "Signer l'avenant",
         payer_acompte: "Payer l'acompte",
         payer_demarrage: "Payer au démarrage",
@@ -1597,6 +1600,7 @@ const texts = {
     // Carte jaune de la chose à faire, en tête de l'accueil.
     todo: {
       signer_devis: (artisan: string) => `Devis ${deMot(artisan)} à signer`,
+      devis_expire: (artisan: string) => `Devis ${deMot(artisan)} expiré : à redemander`,
       signer_avenant: (artisan: string) => `Avenant ${deMot(artisan)} à signer`,
       payer_acompte: (artisan: string) => `Acompte à régler à ${artisan}`,
       payer_demarrage: (artisan: string) => `Démarrage à régler à ${artisan}`,
@@ -2367,6 +2371,19 @@ const texts = {
       started: (date: string) => `Commencée le ${date}`,
       untitled: "Recherche sans titre",
       resume: "Reprendre",
+      // Suppression confirmée, comme sur le site (F-491).
+      delete: "Supprimer",
+      deleteLabel: (title: string) => `Supprimer la recherche « ${title} »`,
+      deleteTitle: "Supprimer cette recherche ?",
+      deleteText: (title: string) =>
+        `« ${title} » et ses photos seront effacées. Ce choix est définitif.`,
+      deleting: "Suppression…",
+      deleteCancel: "Garder ma recherche",
+      deleted: "Recherche supprimée.",
+      deleteFailed: "La recherche n'a pas pu être supprimée. Réessayez dans un instant.",
+      deleteSent:
+        "Une demande est déjà partie pour un métier de ce chantier : il ne peut plus être supprimé.",
+      more: (n: number) => (n === 1 ? "Voir 1 autre recherche" : `Voir ${n} autres recherches`),
     },
     error: "Impossible d'afficher vos chantiers pour le moment. Tirez vers le bas pour réessayer.",
   },
@@ -2628,6 +2645,9 @@ const texts = {
       signTitle: "Votre devis est prêt",
       signText: "Consultez le devis et signez-le pour lancer votre chantier.",
       sign: "Voir et signer le devis",
+      expiredTitle: "Votre devis a expiré",
+      expiredText: "Demandez une nouvelle version à l'artisan : vous pourrez ensuite la signer.",
+      expired: "Voir le devis expiré",
       payTitle: "Vous avez un paiement à effectuer",
       payText: "Effectuez le paiement pour démarrer le chantier",
       payBalanceText: "Réglez le solde pour clôturer votre chantier",
@@ -2877,6 +2897,7 @@ const texts = {
       "Ex. : peinture à retoucher sur la plinthe, prise de courant mal fixée, nettoyage de fin de chantier à compléter…",
     continue: "Continuer",
     editReserves: "Modifier mes réserves",
+    noReserves: "Finalement, pas de réserves",
     pvTitle: "Signature du PV de réception",
     pvIntro:
       "Relisez attentivement le procès-verbal de réception pour vous assurer que tout est conforme, puis cochez les cases : vous signerez chez notre prestataire de signature électronique, DocuSeal.",
@@ -2962,6 +2983,17 @@ const texts = {
       remplace: "Remplacé",
     },
     validUntil: (date: string) => `Valable jusqu'au ${date}`,
+    // Devis expiré (F-491), comme sur le site : une nouvelle version se demande.
+    expired: {
+      chip: "Expiré",
+      notice: (date: string) =>
+        `Ce devis était valable jusqu'au ${date}. Demandez une nouvelle version à l'artisan pour pouvoir signer.`,
+      request: "Demander une nouvelle version",
+      intro: "L'artisan recevra votre message et vous enverra un devis à jour.",
+      label: "Votre message",
+      message:
+        "Bonjour, ce devis n'est plus valable. Pouvez-vous m'en envoyer une nouvelle version ? Merci.",
+    },
     document: "Contenu du devis",
     pdf: "Télécharger le PDF",
     signedPdf: "Télécharger le devis signé",
@@ -3016,6 +3048,8 @@ const texts = {
         signature: (amount: string) => `acompte ${deMot(amount)} à la signature`,
         demarrage: (amount: string) => `${amount} au démarrage des travaux`,
         reception: (amount: string) => `solde ${deMot(amount)} à la réception des travaux`,
+        retenue: (amount: string) =>
+          `retenue de garantie ${deMot(amount)} un an après la réception`,
         noDeposit: "sans acompte",
       },
       links: {
@@ -3171,12 +3205,25 @@ const texts = {
     reportSubmit: "Envoyer le signalement",
     reportCancel: "Annuler",
     reportSent: "Signalement envoyé à l'équipe MENAO. Merci.",
-    attach: "Joindre une photo",
+    attach: "Joindre des photos",
     // Pièce jointe en attente dans le champ, partie avec le texte (F-268, P2-10).
     attached: "Photo jointe, envoyée avec votre message",
+    attachedMany: (n: number) => `${n} photos jointes, envoyées avec votre message`,
+    removePhoto: (n: number) => `Retirer la photo ${n}`,
     attachedPdf: (name: string) => `${name}, envoyé avec votre message`,
     removeAttachment: "Retirer la pièce jointe",
     uploading: "Envoi de la pièce jointe…",
+    // Plusieurs photos à la fois (F-491).
+    uploadingMany: (done: number, total: number) => `Envoi : ${done} sur ${total}…`,
+    attachLeft: (n: number) =>
+      n <= 1
+        ? "Une photo n'est pas partie : touchez « Envoyer » pour réessayer."
+        : `${n} photos ne sont pas parties : touchez « Envoyer » pour réessayer.`,
+    photosLeft: (n: number) =>
+      n <= 1 ? "Une photo n'a pas pu être envoyée." : `${n} photos n'ont pas pu être envoyées.`,
+    attachRefused: (n: number) =>
+      n <= 1 ? "Une photo n'a pas pu être lue." : `${n} photos n'ont pas pu être lues.`,
+    attachRetry: (n: number) => `Réessayer (${n})`,
     // Message affiché tout de suite, avant la réponse du serveur (ADR 0195).
     sending: "Envoi…",
     // Historique par pages et nouveaux messages (F-330).
@@ -3184,6 +3231,9 @@ const texts = {
     olderLoading: "Chargement…",
     olderFailed: "Les messages précédents n'ont pas pu être chargés. Réessayez.",
     newBelow: "Nouveau message",
+    // Message trouvé par la recherche (F-491).
+    seeking: "Recherche du message…",
+    seekMissing: "Ce message n'a pas été retrouvé. Remontez le fil pour le lire.",
     attachErrors: {
       too_large: "Fichier trop lourd : 10 Mo au plus.",
       invalid_type: "Format non pris en charge : photo JPEG ou PNG.",
@@ -3272,6 +3322,10 @@ const texts = {
     searchResults: "Dans les messages",
     searching: "Recherche dans les messages…",
     noMessageMatch: "Aucun message ne contient ces mots.",
+    searchFailed: "La recherche n'a pas abouti. Vérifiez votre connexion, puis réessayez.",
+    searchRetry: "Réessayer",
+    searchCapped: (n: number) =>
+      `Seuls les ${n} messages les plus récents sont montrés : précisez votre recherche.`,
   },
   /** Centre de notifications (F-41) : mêmes textes que les e-mails et que le site. */
   notificationCenter: {
@@ -3470,6 +3524,8 @@ const texts = {
     newTitle: "Nouvelles demandes",
     allTitle: "Toutes les demandes",
     doneTitle: "Déjà traitées",
+    doneSearch: "Rechercher dans ces demandes",
+    doneNoMatch: "Aucune demande ne correspond.",
     toAnswer: "pour répondre",
     swipeHint: "Glissez une demande vers la gauche pour proposer un rendez-vous.",
     from: (name: string, date: string) => `${name} · reçue le ${date}`,
@@ -4121,6 +4177,8 @@ const texts = {
       myTemplates: "Mes modèles",
       noTemplate: "Aucun modèle pour l'instant.",
       pastQuotes: "Mes derniers devis envoyés",
+      pastQuotesNoMatch: "Aucun devis ne correspond.",
+      pastQuotesMore: (n: number) => `Voir ${n} devis de plus`,
       noPastQuote: "Aucun devis envoyé pour l'instant.",
       reuse: "Ajouter ses lignes",
       reused: (n: number) =>
@@ -4441,13 +4499,14 @@ const texts = {
     addPhotos: "Ajouter des photos",
     photosHint: "10 photos à la fois au plus.",
     uploading: (done: number, total: number) => `Envoi des photos : ${done} sur ${total}…`,
+    photosRetry: (n: number) => `Réessayer (${n})`,
     photosAdded: (n: number) =>
       n <= 1 ? "Photo ajoutée au suivi du chantier." : `${n} photos ajoutées au suivi du chantier.`,
     photoErrors: {
       failed: (n: number) =>
-        n <= 1
-          ? "Une photo n'a pas pu être ajoutée. Réessayez."
-          : `${n} photos n'ont pas pu être ajoutées. Réessayez.`,
+        n <= 1 ? "Une photo n'a pas pu être ajoutée." : `${n} photos n'ont pas pu être ajoutées.`,
+      refused: (n: number) =>
+        n <= 1 ? "Une photo n'a pas pu être lue." : `${n} photos n'ont pas pu être lues.`,
       limit: "Ce chantier a atteint 100 photos.",
       rate_limited: "Trop de photos envoyées en peu de temps : réessayez dans un moment.",
     },
@@ -4748,6 +4807,8 @@ const texts = {
     more: "Plus d'actions",
     add: "Ajouter",
     search: "Rechercher",
+    // Devis et factures (F-491).
+    searchMoney: "Client, numéro, chantier, montant",
     close: "Fermer",
     month: (name: string, year: string) =>
       `${name.charAt(0).toUpperCase()}${name.slice(1)} ${year}`,
@@ -4807,6 +4868,13 @@ const texts = {
     // Facture libre, avoir et règlement (lot 111 C2a, ADR 0482).
     toPay: "À régler",
     dueBy: (date: string) => `à régler avant le ${date}`,
+    // Factures en retard et recherche (F-491).
+    late: (days: number) => `En retard de ${days} jour${days > 1 ? "s" : ""}`,
+    outstanding: (amount: string) => `Reste à encaisser : ${amount}`,
+    outstandingLate: (amount: string) => `, dont ${amount} en retard`,
+    filtersLabel: "Filtrer les factures",
+    all: "Toutes",
+    noResults: "Aucune facture ne correspond.",
     // Déclaration des ventes aux particuliers (lot 121, F-315) : mention discrète.
     ereporting: {
       declaree: "Déclarée",
@@ -5700,6 +5768,7 @@ const texts = {
         deleteDay: "Supprimer ce jour",
         deleteSeries: "Supprimer la série",
         deleted: "Retiré de votre agenda.",
+        ...AGENDA_REMOVE_TEXTS,
         repeats: (until: string) => `Chaque semaine jusqu'au ${until}`,
         mine: "Vous seul le voyez",
         proposedText: "Proposé au client : il choisit l'un de vos créneaux.",
@@ -5791,6 +5860,8 @@ const texts = {
           chantier: "Choisissez le chantier.",
           until: "Le dernier jour doit suivre le premier.",
         },
+        // Chantier long, série et jours déjà pris (F-491).
+        ...AGENDA_EDITOR_TEXTS,
       },
     },
     weekdays: ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"],
@@ -6460,6 +6531,9 @@ const texts = {
     // « À faire rentrer » : paiements dus, devis à relancer ou à terminer.
     followTitle: "À faire rentrer",
     followEmpty: "Rien à relancer : tout est à jour.",
+    // Formule sans suivi des paiements : le total, sans le détail (F-491).
+    duesTitle: (n: number) => `${n} paiement${n > 1 ? "s" : ""} à recevoir`,
+    duesHint: "Voir vos factures",
     openTotal: (total: string, n: number) =>
       `${total} · ${n <= 1 ? `${n} paiement` : `${n} paiements`}`,
     draft: "brouillon",
@@ -6489,7 +6563,7 @@ const texts = {
     toCollectHint: (n: number) =>
       n > 0
         ? `${n} chantier${n > 1 ? "s" : ""} réceptionné${n > 1 ? "s" : ""} non soldé${n > 1 ? "s" : ""}`
-        : "Rien : tout est à jour",
+        : "Aucun solde à réclamer",
     marginTitle: (month: string) => `Marge ${deMot(month)}`,
     marginLabel: (month: string) => `Répartition ${deMot(month)} : facturé et dépenses`,
     invoiced: "Facturé HT",
@@ -6856,6 +6930,8 @@ const texts = {
       saved: "Client enregistré.",
     },
     openChantier: "Ouvrir son dernier chantier",
+    openOnlyChantier: "Ouvrir son chantier",
+    chantiersFailed: "La liste de ses chantiers n'a pas pu être chargée.",
     card: {
       call: "Appeler",
       write: "Écrire",

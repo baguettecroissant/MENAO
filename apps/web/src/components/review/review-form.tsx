@@ -28,6 +28,7 @@ import { TapeRange } from "@/components/objects/tape-range";
 import { Alert, Button, FieldError, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { submitReview } from "@/lib/reviews/actions";
 import { useFieldErrors } from "@/lib/use-field-errors";
 
@@ -57,7 +58,7 @@ export function ReviewForm({
   artisanCard: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(
-    submitReview.bind(null, chantierId),
+    reachAction(submitReview.bind(null, chantierId)),
     initialFormState,
   );
   const [comment, setComment] = useState("");

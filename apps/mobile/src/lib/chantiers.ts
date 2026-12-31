@@ -42,6 +42,9 @@ export function chantierAddress(c: {
   return c.adresse || [c.code_postal, c.ville_nom].filter(Boolean).join(" ") || null;
 }
 
+/** États d'une recherche commencée, jamais envoyée. */
+const DRAFT_STATUSES = ["brouillon", "criteres_valides"] as const;
+
 export type MyChantiers = {
   chantiers: ClientChantier[];
   requests: RequestRow[];
@@ -54,6 +57,8 @@ export type MyChantiers = {
   chantierOf: Map<string, string>;
   /** Jours de travaux à venir posés par l'artisan, par chantier (« Prochaine intervention »). */
   workSlots: Map<string, { startsAt: string }[]>;
+  /** Fin de validité des devis à signer, par chantier (F-491). */
+  quoteValidUntil: Map<string, string | null>;
 };
 
 /** Jours de travaux pas encore finis des chantiers (lus avec les droits du client, RLS). */
@@ -79,18 +84,18 @@ async function upcomingWorkSlots(
  * recherches non envoyées. Lecture avec les droits du compte (RLS).
  */
 export async function loadMyChantiers(): Promise<MyChantiers | null> {
-  const [chantiers, requests, drafts, cancelled] = await Promise.all([
+  const [chantiers, requests, drafts, cancelled, sentQuotes] = await Promise.all([
     supabase.rpc("particulier_chantiers"),
     supabase.rpc("particulier_requests"),
     supabase
       .from("projects")
       .select("id, summary, description, ville_nom, created_at")
-      .in("status", ["brouillon", "criteres_valides"])
+      .in("status", [...DRAFT_STATUSES])
       // Les lots d'un chantier (ADR 0167) restent dans leur chantier.
       .is("parent_project_id", null)
-      .order("created_at", { ascending: false })
-      .limit(10),
+      .order("created_at", { ascending: false }),
     supabase.from("requests").select("id").not("cancellation_reason", "is", null),
+    supabase.from("quotes").select("chantier_id, valid_until").eq("status", "envoye"),
   ]);
   if (chantiers.error || requests.error) return null;
   const pendingProjects = [
@@ -147,7 +152,47 @@ export async function loadMyChantiers(): Promise<MyChantiers | null> {
     photoByProject,
     chantierOf,
     workSlots,
+    quoteValidUntil: new Map((sentQuotes.data ?? []).map((q) => [q.chantier_id, q.valid_until])),
   };
+}
+
+/**
+ * Recherche jamais envoyée supprimée avec ses photos, comme sur le site (F-491) : les photos
+ * d'abord, le stockage ne laisse effacer que le propriétaire d'un projet qui existe encore. Un
+ * échec garde la recherche ; renvoie le message d'erreur, null si tout est effacé.
+ */
+export async function deleteDraft(id: string): Promise<string | null> {
+  const t = fr.myChantiers.drafts;
+  const [project, sentLots] = await Promise.all([
+    supabase
+      .from("projects")
+      .select("id, project_photos(storage_path)")
+      .eq("id", id)
+      .in("status", [...DRAFT_STATUSES])
+      .maybeSingle(),
+    // Lot déjà envoyé à un artisan : la suppression emporterait sa demande et son chantier.
+    supabase
+      .from("projects")
+      .select("id")
+      .eq("parent_project_id", id)
+      .eq("status", "demande_envoyee")
+      .limit(1),
+  ]);
+  if (project.error || sentLots.error) return t.deleteFailed;
+  if (sentLots.data.length > 0) return t.deleteSent;
+  if (!project.data) return null;
+  const paths = project.data.project_photos.map((photo) => photo.storage_path);
+  if (paths.length > 0) {
+    const { error } = await supabase.storage.from("project-photos").remove(paths);
+    if (error) return t.deleteFailed;
+  }
+  const { data, error } = await supabase
+    .from("projects")
+    .delete()
+    .eq("id", id)
+    .in("status", [...DRAFT_STATUSES])
+    .select("id");
+  return error || data.length === 0 ? t.deleteFailed : null;
 }
 
 export const artisanAvatar = avatarOf;
@@ -286,27 +331,37 @@ export type DocumentSection = {
 
 /**
  * « Mes documents » (maquette « Mes chantiers - Mobile », onglet Documents), comme sur le site :
- * devis, factures et PV de tous les chantiers du client, par chantier. null en cas d'erreur.
+ * devis, avenants signés, factures et PV de tous les chantiers du client, par chantier. null en cas d'erreur.
  */
 export async function loadMyDocuments(): Promise<DocumentSection[] | null> {
-  const [chantiers, { data: quotes }, { data: invoices }, { data: receptions }] = await Promise.all(
-    [
-      supabase.rpc("particulier_chantiers"),
-      supabase
-        .from("quotes")
-        .select("id, chantier_id, status, numero, sent_at, signed_at, version")
-        .neq("status", "brouillon")
-        .order("version", { ascending: false }),
-      supabase
-        .from("invoices")
-        .select("id, chantier_id, numero, kind, issued_on, amendment:quote_amendments(number)")
-        .order("issued_on"),
-      supabase
-        .from("receptions")
-        .select("id, chantier_id, numero, status, signed_at")
-        .eq("status", "signe"),
-    ],
-  );
+  const [
+    chantiers,
+    { data: quotes },
+    { data: invoices },
+    { data: receptions },
+    { data: amendments },
+  ] = await Promise.all([
+    supabase.rpc("particulier_chantiers"),
+    supabase
+      .from("quotes")
+      .select("id, chantier_id, status, numero, sent_at, signed_at, version")
+      .neq("status", "brouillon")
+      .order("version", { ascending: false }),
+    supabase
+      .from("invoices")
+      .select("id, chantier_id, numero, kind, issued_on, amendment:quote_amendments(number)")
+      .order("issued_on"),
+    supabase
+      .from("receptions")
+      .select("id, chantier_id, numero, status, signed_at")
+      .eq("status", "signe"),
+    // Avenants signés (lot 112 F1), comme dans le dossier du chantier.
+    supabase
+      .from("quote_amendments")
+      .select("id, chantier_id, number, signed_at")
+      .eq("status", "signe")
+      .order("signed_at"),
+  ]);
   if (chantiers.error) return null;
   return (chantiers.data ?? []).flatMap((c) => {
     const documents = chantierDocuments({
@@ -315,6 +370,7 @@ export async function loadMyDocuments(): Promise<DocumentSection[] | null> {
       invoices: (invoices ?? []).filter((i) => i.chantier_id === c.chantier_id),
       reception: (receptions ?? []).find((r) => r.chantier_id === c.chantier_id),
       createdAt: c.created_at,
+      amendments: (amendments ?? []).filter((a) => a.chantier_id === c.chantier_id),
     });
     return documents.length
       ? [
@@ -343,6 +399,8 @@ export type ChantierReception = {
 
 export type ChantierDetail = {
   c: ClientChantier;
+  /** Fin de validité du devis en cours (F-491). */
+  quoteValidUntil?: string | null;
   coverUrl: string | null;
   avatarUrl: string | null;
   journal: JournalSummary;
@@ -407,7 +465,7 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
     supabase
       .from("quotes")
       .select(
-        "id, status, numero, signed_at, sent_at, payment_schedule, decennale:document->issuer->decennale",
+        "id, status, numero, signed_at, sent_at, valid_until, payment_schedule, decennale:document->issuer->decennale",
       )
       .eq("chantier_id", id)
       .neq("status", "brouillon")
@@ -484,6 +542,7 @@ export async function loadChantier(id: string): Promise<ChantierDetail | null> {
   });
   return {
     c,
+    quoteValidUntil: quote?.valid_until ?? null,
     coverUrl: c.photo_path ? (cover.get(c.photo_path) ?? null) : null,
     avatarUrl: avatarOf(c.artisan_avatar_path),
     journal,

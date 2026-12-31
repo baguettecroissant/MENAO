@@ -5,6 +5,7 @@
 import {
   DEFAULT_DEPOSIT_PERCENT,
   DEFAULT_START_PERCENT,
+  LEDGER_INVOICE_COLUMNS,
   expenseChantierOption,
   expenseInboundAddress,
   parseAiAgents,
@@ -17,6 +18,7 @@ import {
   type ExpenseRow,
   type RecordedExpense,
 } from "@menao/core";
+import { allRows } from "@/lib/supabase/all-rows";
 import type { AgendaActivity, AgendaClient } from "./agenda-data";
 import { PRO_KEY } from "./agenda-queries";
 
@@ -43,24 +45,32 @@ export async function fetchVatPending(supabase: AgendaClient, artisanId: string)
   return data ? vatSettingsPending(data.regime_tva) : false;
 }
 
+/** Une lecture en erreur est une erreur, jamais une liste vide (F-491) : l'écran propose de réessayer. */
+function readOrThrow<T>({ data, error }: { data: T | null; error: unknown }): T {
+  if (error || data === null) throw new Error("Lecture impossible.", { cause: error });
+  return data;
+}
+
 /** Devis de l'artisan (artisan_quotes), du plus récent au plus ancien. */
 export async function fetchQuotes(supabase: AgendaClient) {
-  const { data } = await supabase.rpc("artisan_quotes");
-  return data ?? [];
+  return readOrThrow(await supabase.rpc("artisan_quotes"));
 }
 export type QuoteRows = Awaited<ReturnType<typeof fetchQuotes>>;
 
 /** Factures émises par l'artisan, les plus récentes d'abord. */
 export async function fetchInvoices(supabase: AgendaClient, artisanId: string) {
-  const { data } = await supabase
-    .from("invoices")
-    .select(
-      "id, numero, kind, issued_on, total_ttc_cents, retention_cents, document, paid_on, due_on, credited_invoice_id",
-    )
-    .eq("artisan_id", artisanId)
-    .order("issued_on", { ascending: false })
-    .order("numero", { ascending: false });
-  return data ?? [];
+  return allRows((from, to) =>
+    supabase
+      .from("invoices")
+      .select(
+        "id, numero, kind, issued_on, total_ttc_cents, retention_cents, document, paid_on, due_on, credited_invoice_id",
+      )
+      .eq("artisan_id", artisanId)
+      .order("issued_on", { ascending: false })
+      .order("numero", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
 }
 export type InvoiceRows = Awaited<ReturnType<typeof fetchInvoices>>;
 
@@ -91,12 +101,16 @@ export const toExpenseRow = ({ chantier, ...expense }: ExpenseSelected): Expense
 
 /** Dépenses de l'artisan (F-62), les plus récentes d'abord. La RLS limite aux siennes. */
 export async function fetchExpenses(supabase: AgendaClient): Promise<ExpenseRow[]> {
-  const { data } = await supabase
-    .from("expenses")
-    .select(EXPENSE_COLUMNS)
-    .order("issued_on", { ascending: false })
-    .order("created_at", { ascending: false });
-  return ((data ?? []) as ExpenseSelected[]).map(toExpenseRow);
+  const rows: ExpenseSelected[] = await allRows((from, to) =>
+    supabase
+      .from("expenses")
+      .select(EXPENSE_COLUMNS)
+      .order("issued_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
+  return rows.map(toExpenseRow);
 }
 
 /**
@@ -113,21 +127,28 @@ export const EXPENSE_PIECE_COLUMNS =
 export type ExpenseInboxData = { pieces: ExpensePiece[]; recorded: RecordedExpense[] };
 
 export async function fetchExpenseInbox(supabase: AgendaClient): Promise<ExpenseInboxData> {
-  const { data } = await supabase
-    .from("expense_pieces")
-    .select(EXPENSE_PIECE_COLUMNS)
-    .order("created_at", { ascending: false });
-  const pieces = parseExpensePieces(data);
+  const pieces = parseExpensePieces(
+    readOrThrow(
+      await supabase
+        .from("expense_pieces")
+        .select(EXPENSE_PIECE_COLUMNS)
+        .order("created_at", { ascending: false }),
+    ),
+  );
   if (pieces.length === 0) return { pieces, recorded: [] };
   // Dépenses déjà enregistrées, pour l'alerte de doublon (expensePieceDuplicate, @menao/core).
-  const { data: expenses } = await supabase
-    .from("expenses")
-    .select(
-      "supplier_name, reference, issued_on, total_ht_cents, total_tva_cents, total_ttc_cents, created_at",
-    );
+  const expenses = await allRows((from, to) =>
+    supabase
+      .from("expenses")
+      .select(
+        "supplier_name, reference, issued_on, total_ht_cents, total_tva_cents, total_ttc_cents, created_at",
+      )
+      .order("id")
+      .range(from, to),
+  );
   return {
     pieces,
-    recorded: (expenses ?? []).map((expense) => ({
+    recorded: expenses.map((expense) => ({
       supplier_name: expense.supplier_name,
       reference: expense.reference,
       issued_on: expense.issued_on,
@@ -195,14 +216,14 @@ export async function fetchEInvoiceOriginalUrl(
 /** « Suivi » dans la formule (agent comptable avancé, ADR 0237) : onglet affiché ou non. */
 export const advancedAccountingKey = [...PRO_KEY, "suivi-inclus"] as const;
 export async function fetchAdvancedAccounting(supabase: AgendaClient): Promise<boolean> {
-  const { data } = await supabase.rpc("my_ai_agents");
-  return parseAiAgents(data).agents.advancedAccounting;
+  return parseAiAgents(readOrThrow(await supabase.rpc("my_ai_agents"))).agents.advancedAccounting;
 }
 
 /** « Suivi » de la rubrique Argent (F-87, ADR 0237) ; null : hors formule. */
 export const moneyOverviewKey = [...MONEY_KEY, "suivi"] as const;
 export async function fetchMoneyOverview(supabase: AgendaClient) {
-  const { data } = await supabase.rpc("my_money_overview");
+  const { data, error } = await supabase.rpc("my_money_overview");
+  if (error) throw new Error("Lecture impossible.", { cause: error });
   return parseMoneyOverview(data);
 }
 
@@ -251,36 +272,69 @@ export async function fetchQuoteReminders(
   return Object.fromEntries(data.map((r) => [r.quote_id, r.reminded_at as string | null]));
 }
 
+/**
+ * De quoi compter l'argent reçu et ce qui reste dû (`collectedMoney`, `quoteDues`, @menao/core) :
+ * paiements, factures, avenants signés et retenues des devis signés. Lu en entier ou pas du tout.
+ */
+export async function fetchMoneyLedger(supabase: AgendaClient, artisanId: string) {
+  const [payments, invoices, amendments, retentions] = await Promise.all([
+    allRows((from, to) =>
+      supabase
+        .from("payments")
+        .select("id, chantier_id, quote_id, kind, status, amount_cents, paid_at")
+        .eq("artisan_id", artisanId)
+        .order("id")
+        .range(from, to),
+    ),
+    allRows((from, to) =>
+      supabase
+        .from("invoices")
+        .select(LEDGER_INVOICE_COLUMNS)
+        .eq("artisan_id", artisanId)
+        .order("id")
+        .range(from, to),
+    ),
+    allRows((from, to) =>
+      supabase
+        .from("quote_amendments")
+        .select("quote_id, total_ttc_cents")
+        .eq("artisan_id", artisanId)
+        .eq("status", "signe")
+        .order("id")
+        .range(from, to),
+    ),
+    allRows((from, to) =>
+      supabase
+        .from("quotes")
+        .select("id, retention_percent")
+        .eq("artisan_id", artisanId)
+        .eq("status", "signe")
+        .eq("retention_mode", "retenue")
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
+  return { payments, invoices, amendments, retentions };
+}
+
 export async function fetchMoneyEnsemble(supabase: AgendaClient, artisanId: string) {
-  const [
-    { data: payments },
-    { data: quotes },
-    { data: chantiers },
-    { data: invoices },
-    { data: expenses },
-    { data: profits },
-    reminders,
-  ] = await Promise.all([
-    supabase
-      .from("payments")
-      .select("id, chantier_id, quote_id, kind, status, amount_cents, paid_at"),
-    supabase.rpc("artisan_quotes"),
-    supabase.rpc("artisan_chantiers"),
-    // Les plus récentes d'abord : au-delà de la limite de lecture, ce sont les vieilles qui manquent.
-    supabase
-      .from("invoices")
-      .select("issued_on, total_ht_cents")
-      .eq("artisan_id", artisanId)
-      .order("issued_on", { ascending: false }),
-    supabase
-      .from("expenses")
-      .select("issued_on, total_ht_cents")
-      .order("issued_on", { ascending: false }),
-    // Rentabilité par chantier (F-301, ADR 0494) : rien sans le droit « argent ».
+  const [ledger, quotes, chantiers, expenses, { data: profits }, reminders] = await Promise.all([
+    fetchMoneyLedger(supabase, artisanId),
+    fetchQuotes(supabase),
+    supabase.rpc("artisan_chantiers").then(readOrThrow),
+    allRows((from, to) =>
+      supabase
+        .from("expenses")
+        .select("issued_on, total_ht_cents")
+        .order("issued_on", { ascending: false })
+        .order("id")
+        .range(from, to),
+    ),
+    // Rentabilité par chantier (F-301, ADR 0494) : en plus ; illisible, sa ligne n'est pas montrée.
     supabase.rpc("artisan_chantier_profits"),
     fetchQuoteReminders(supabase),
   ]);
-  const chantierRows = (chantiers ?? []).map((c) => ({
+  const chantierRows = chantiers.map((c) => ({
     chantier_id: c.chantier_id,
     status: c.status,
     title: c.title,
@@ -289,11 +343,10 @@ export async function fetchMoneyEnsemble(supabase: AgendaClient, artisanId: stri
     start_at: c.start_at,
   }));
   return {
-    payments: payments ?? [],
-    quotes: quotes ?? [],
+    ...ledger,
+    quotes,
     chantiers: chantierRows,
-    invoices: invoices ?? [],
-    expenses: expenses ?? [],
+    expenses,
     profits: profits ?? [],
     reminders,
   };

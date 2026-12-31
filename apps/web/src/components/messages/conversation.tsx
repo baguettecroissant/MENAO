@@ -4,9 +4,16 @@ import {
   MESSAGE_MAX_LENGTH,
   NO_CONVERSATION_BLOCK,
   fillMessageTemplate,
+  followThread,
+  loadThreadUntil,
+  parseMessageTarget,
+  prependPage,
+  waitingMessages,
   type ConversationBlock,
   type ConversationLock,
   type MessageTemplate,
+  type MessageThread,
+  type SentMessage,
 } from "@menao/core";
 import {
   ArrowDown,
@@ -24,7 +31,7 @@ import {
   Fragment,
   useActionState,
   useEffect,
-  useId,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -33,6 +40,7 @@ import {
 import { Alert, Button, FieldError, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { readDraft, writeDraft } from "@/lib/draft";
 import { frenchSpacing } from "@/lib/site/typography";
 import {
   loadOlderMessages,
@@ -41,12 +49,10 @@ import {
   postMessage,
   reportMessage,
 } from "@/lib/messages/actions";
-import {
-  ATTACHMENT_ACCEPT,
-  uploadMessageAttachment,
-  uploadMessageVoice,
-} from "@/lib/messages/attachments";
+import { uploadMessageVoice } from "@/lib/messages/attachments";
+import { reachAction, reachServer } from "@/lib/reach-server";
 import { createClient } from "@/lib/supabase/client";
+import { useArrival } from "@/lib/use-arrival";
 import { BlockDrawer, BlockLink, LockedNotice, type BlockAudience } from "./block";
 import {
   ActionsPanel,
@@ -61,6 +67,7 @@ import {
   type ComposerPanel,
   type ConversationTools,
 } from "./rich";
+import { useAttachments } from "./use-attachments";
 import { VoicePlayer, VoiceRecorder } from "./voice";
 
 const t = fr.messages;
@@ -104,7 +111,36 @@ export type ReadyReply = {
 };
 
 /** Message affiché avant la réponse du serveur (F-330). */
-type Pending = { key: string; body: string; since: number; status: "sending" | "failed" };
+type Pending = SentMessage & { key: string };
+
+/**
+ * Messages non envoyés, gardés le temps de la visite (F-491) : changer de page ne les perd pas,
+ * « Réessayer » les attend au retour.
+ */
+const unsentKey = (chantierId: string) => `menao:envois:${chantierId}`;
+function readUnsent(chantierId: string): Pending[] {
+  try {
+    const list: unknown = JSON.parse(readDraft(unsentKey(chantierId)) || "[]");
+    return Array.isArray(list) ? (list as Pending[]) : [];
+  } catch {
+    return [];
+  }
+}
+/** `failed` : l'envoi raté à garder ; sans lui, l'envoi `key` est passé ou repart. */
+function keepUnsent(chantierId: string, key: string, failed?: Pending) {
+  const others = readUnsent(chantierId).filter((p) => p.key !== key);
+  const list = failed ? [...others, failed] : others;
+  writeDraft(unsentKey(chantierId), list.length > 0 ? JSON.stringify(list) : "");
+}
+
+/** Message trouvé par la recherche, dans l'adresse (`?message=`, F-491). */
+function SearchArrival({ onArrive }: { onArrive: (target: { id: string; at: string }) => void }) {
+  useArrival("message", (value) => {
+    const target = parseMessageTarget(value);
+    if (target) onArrive(target);
+  });
+  return null;
+}
 
 /** Élément qui fait défiler la conversation : un panneau à défilement, sinon la page. */
 function scrollParent(el: HTMLElement | null): HTMLElement | null {
@@ -123,7 +159,8 @@ function scrollParent(el: HTMLElement | null): HTMLElement | null {
  * (Entrée pour envoyer, Maj + Entrée pour aller à la ligne), de photos et de documents PDF.
  * Messagerie fiable (F-330) : le message s'affiche dès l'envoi (« Envoi… », « Non envoyé ·
  * Réessayer ») ; l'historique se charge par pages ; un nouveau message ne fait descendre le fil
- * que si l'on est déjà en bas, sinon une pastille « Nouveau message » le signale.
+ * que si l'on est déjà en bas, sinon une pastille « Nouveau message » le signale. Les messages déjà
+ * vus restent dans le fil, et la recherche ouvre la conversation au message trouvé (F-491).
  */
 export function Conversation({
   chantierId,
@@ -175,20 +212,26 @@ export function Conversation({
   const endRef = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
   const firstScroll = useRef(true);
+  const justOpened = useRef(true);
   const [newBelow, setNewBelow] = useState(false);
   const [pending, setPending] = useState<Pending[]>([]);
-  const sent = useRef(0);
 
-  // Pages plus anciennes, chargées à la demande et gardées tant que l'écran est ouvert.
-  const [older, setOlder] = useState<ConversationMessage[]>([]);
-  const [moreOlder, setMoreOlder] = useState<boolean | null>(null);
+  // Tout ce qui a été vu : la page relue s'y ajoute, les pages anciennes aussi, à la demande.
+  const [thread, setThread] = useState<MessageThread<ConversationMessage>>({ messages, hasOlder });
+  const [page, setPage] = useState(messages);
+  if (messages !== page) {
+    setPage(messages);
+    setThread((seen) => followThread(seen, { messages, hasOlder }));
+  }
   const [olderState, setOlderState] = useState<"idle" | "loading" | "failed">("idle");
   const anchor = useRef<{ id: string; top: number } | null>(null);
-  const shown = mergeMessages(older, messages);
-  const canLoadOlder = moreOlder ?? hasOlder;
+  const shown = thread.messages;
+  // Message trouvé par la recherche : le fil s'y rend et le montre un instant.
+  const [seeking, setSeeking] = useState<"loading" | "failed" | "missing" | null>(null);
+  const [aim, setAim] = useState<{ id: string } | null>(null);
 
-  const lastId = messages.at(-1)?.id ?? null;
-  const lastMine = messages.at(-1)?.mine ?? false;
+  const lastId = shown.at(-1)?.id ?? null;
+  const lastMine = shown.at(-1)?.mine ?? false;
   const lastReadMine = [...shown].reverse().find((m) => m.mine && m.read)?.id ?? null;
 
   // Temps réel : seulement tant que la conversation est affichée (F-40).
@@ -261,56 +304,105 @@ export function Conversation({
     const parent = scrollParent(el);
     if (parent) parent.scrollTop += delta;
     else window.scrollBy(0, delta);
-  }, [older]);
+  }, [shown]);
+
+  // Envois ratés d'une visite précédente de la conversation.
+  useEffect(() => {
+    if (example) return;
+    const unsent = readUnsent(chantierId);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- lus une fois dans le navigateur
+    if (unsent.length > 0) setPending((list) => (list.length > 0 ? list : unsent));
+  }, [chantierId, example]);
+
+  useLayoutEffect(() => {
+    if (!aim) return;
+    const center = () =>
+      listRef.current
+        ?.querySelector(`[data-message="${aim.id}"]`)
+        ?.scrollIntoView({ block: "center" });
+    center();
+    // Les photos au-dessus prennent leur place en arrivant.
+    const again = window.setTimeout(center, 500);
+    const off = window.setTimeout(() => setAim(null), 3000);
+    return () => {
+      window.clearTimeout(again);
+      window.clearTimeout(off);
+    };
+  }, [aim]);
+
+  /** Page précédente ; null en cas d'échec, réseau compris. */
+  async function readOlder(before: string) {
+    const result = await reachServer(loadOlderMessages(chantierId, before));
+    return result && "messages" in result ? result : null;
+  }
 
   async function showOlder() {
     const first = shown.find((m) => m.at);
     if (!first?.at || olderState === "loading") return;
     const el = listRef.current?.querySelector<HTMLElement>(`[data-message="${first.id}"]`);
     setOlderState("loading");
-    const page = await loadOlderMessages(chantierId, first.at);
-    if (!page) {
+    const older = await readOlder(first.at);
+    if (!older) {
       setOlderState("failed");
       return;
     }
     anchor.current = el ? { id: first.id, top: el.getBoundingClientRect().top } : null;
-    setOlder((list) => [...page.messages, ...list]);
-    setMoreOlder(page.hasOlder);
+    setThread((seen) => prependPage(seen, older));
     setOlderState("idle");
   }
 
+  /** Va au message trouvé : pages lues jusqu'à sa date, puis fil centré sur lui. */
+  async function seek(target: { id: string; at: string }) {
+    justOpened.current = false;
+    setSeeking("loading");
+    const { older, found, failed } = await loadThreadUntil(thread, target, readOlder);
+    if (older) setThread((seen) => prependPage(seen, older));
+    if (found) {
+      atBottom.current = false;
+      setAim({ id: target.id });
+    }
+    setSeeking(found ? null : failed ? "failed" : "missing");
+  }
+
   async function send(body: string, retryKey?: string) {
-    const key = retryKey ?? `envoi-${++sent.current}`;
-    setPending((list) => [
-      ...list.filter((p) => p.key !== key),
-      { key, body, since: Date.now(), status: "sending" },
-    ]);
+    const key = retryKey ?? crypto.randomUUID();
+    const after = [...shown].reverse().find((m) => m.at)?.at ?? "";
+    const message: Pending = { key, body, after, status: "sending" };
+    setPending((list) => [...list.filter((p) => p.key !== key), message]);
     requestAnimationFrame(() => endRef.current?.scrollIntoView({ block: "end" }));
-    const result = await postMessage(chantierId, body);
+    const result = await reachServer(postMessage(chantierId, body));
     if ("error" in result) {
-      setPending((list) => list.map((p) => (p.key === key ? { ...p, status: "failed" } : p)));
+      const failed: Pending = { ...message, status: "failed", lost: "lost" in result };
+      keepUnsent(chantierId, key, failed);
+      setPending((list) => list.map((p) => (p.key === key ? failed : p)));
       // L'écriture a pu se fermer entre-temps (F-344) : l'écran le montre.
       reload();
       return result.error;
     }
+    keepUnsent(chantierId, key);
     reload();
     return null;
   }
 
-  // Message arrivé du serveur (même texte, envoyé depuis) : sa bulle provisoire n'est plus montrée.
-  const waiting = pending.filter(
-    (p) =>
-      p.status === "failed" ||
-      !messages.some(
-        (m) => m.mine && m.body === p.body && m.at && Date.parse(m.at) >= p.since - 120_000,
-      ),
-  );
+  // Message arrivé du serveur : sa bulle provisoire n'est plus montrée.
+  const waiting = waitingMessages(pending, shown);
+  // Envoi coupé, mais passé quand même : plus rien à renvoyer au retour.
+  const arrived = pending
+    .filter((p) => p.status === "failed" && !waiting.includes(p))
+    .map((p) => p.key)
+    .join(" ");
+  useEffect(() => {
+    for (const key of arrived.split(" ").filter(Boolean)) keepUnsent(chantierId, key);
+  }, [arrived, chantierId]);
+  function dropUnsent(key: string) {
+    keepUnsent(chantierId, key);
+    setPending((list) => list.filter((p) => p.key !== key));
+  }
   const leaving = ready?.bubble ?? null;
   const empty = shown.length === 0 && !insert && waiting.length === 0 && !leaving;
   // La carte, puis la bulle : le fil descend, sauf si l'on était remonté lire plus haut.
   const readyState = ready?.card ? "carte" : leaving ? "bulle" : null;
   const readyBefore = useRef<typeof readyState>(null);
-  const justOpened = useRef(true);
   useEffect(() => {
     const timer = window.setTimeout(() => (justOpened.current = false), 8000);
     return () => window.clearTimeout(timer);
@@ -326,7 +418,8 @@ export function Conversation({
   }, [readyState]);
   return (
     <div className="flex flex-1 flex-col">
-      {canLoadOlder && !example && (
+      {!example && <SearchArrival onArrive={(target) => void seek(target)} />}
+      {thread.hasOlder && !example && (
         <div className="flex flex-col items-center gap-2 px-4 pt-4 sm:px-6">
           <Button
             type="button"
@@ -371,7 +464,10 @@ export function Conversation({
               return (
                 <Fragment key={m.id}>
                   {dayChip}
-                  <li data-message={m.id} className="w-full max-w-md self-center">
+                  <li
+                    data-message={m.id}
+                    className={`w-full max-w-md self-center ${aim?.id === m.id ? AIMED : ""}`}
+                  >
                     <NoteBubble message={m} />
                   </li>
                 </Fragment>
@@ -384,7 +480,7 @@ export function Conversation({
                   data-message={m.id}
                   className={`flex max-w-[85%] flex-col gap-1 ${
                     m.mine ? "items-end self-end" : "items-start self-start"
-                  }`}
+                  } ${aim?.id === m.id ? AIMED : ""}`}
                 >
                   {m.author && (
                     <span className="text-xs font-medium text-muted-foreground">{m.author}</span>
@@ -433,6 +529,14 @@ export function Conversation({
                     <RotateCw aria-hidden="true" className="size-3" />
                     {t.retry}
                   </button>
+                  ·
+                  <button
+                    type="button"
+                    onClick={() => dropUnsent(p.key)}
+                    className="rounded-sm underline underline-offset-2 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
+                  >
+                    {t.dropUnsent}
+                  </button>
                 </span>
               ) : (
                 <span role="status" className="text-[0.6875rem] text-muted-foreground">
@@ -469,6 +573,20 @@ export function Conversation({
           </button>
         </div>
       )}
+      {seeking && (
+        <div className="sticky bottom-24 z-10 flex justify-center px-4">
+          {seeking === "loading" ? (
+            <p
+              role="status"
+              className="rounded-pill bg-ink px-4 py-2.5 text-sm font-semibold text-surface shadow-card"
+            >
+              {t.seeking}
+            </p>
+          ) : (
+            <Alert tone="error">{seeking === "failed" ? t.olderFailed : t.seekMissing}</Alert>
+          )}
+        </div>
+      )}
       {block.canBlock && !block.byMe && (
         <BlockDrawer
           open={blocking}
@@ -497,6 +615,7 @@ export function Conversation({
               onSend={async () => null}
               onChange={onChange}
               tools={tools}
+              example
             />
           </div>
         </div>
@@ -513,15 +632,8 @@ export function Conversation({
   );
 }
 
-/** Pages anciennes puis page récente, sans doublon, dans l'ordre d'envoi. */
-function mergeMessages(
-  older: ConversationMessage[],
-  recent: ConversationMessage[],
-): ConversationMessage[] {
-  if (older.length === 0) return recent;
-  const ids = new Set(recent.map((m) => m.id));
-  return [...older.filter((m) => !ids.has(m.id)), ...recent];
-}
+/** Le message trouvé, entouré un instant. */
+const AIMED = "rounded-[1.25rem] ring-4 ring-primary/30 ring-offset-4 ring-offset-background";
 
 /** Messages avec la carte insérée avant le premier message plus récent qu'elle. */
 function withInsert(
@@ -628,8 +740,11 @@ function Composer({
   onChange,
   tools,
   ready,
+  example = false,
 }: {
   chantierId: string;
+  /** Exemple : rien n'est gardé. */
+  example?: boolean;
   ready?: ReadyReply;
   /** Envoi (F-330) : le message s'affiche aussitôt ; renvoie l'erreur à montrer, sinon null. */
   onSend: (body: string) => Promise<string | null>;
@@ -637,7 +752,8 @@ function Composer({
   tools?: ConversationTools | null;
 }) {
   const router = useRouter();
-  const [body, setBody] = useState("");
+  const [body, setText] = useState("");
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [panel, setPanel] = useState<ComposerPanel>(null);
   const [noteMode, setNoteMode] = useState(false);
@@ -645,18 +761,41 @@ function Composer({
   const [templates, setTemplates] = useState<MessageTemplate[]>(tools?.templates ?? []);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const changed = () => (onChange ? onChange() : router.refresh());
-  const attachment = useAttachment(chantierId, changed);
+  const attachment = useAttachments(chantierId, changed);
+  // Brouillon gardé le temps de la visite (F-491). Une note commencée revient en note : elle ne doit
+  // jamais se retrouver dans le message au client.
+  const draftKeys = {
+    message: `menao:message:${chantierId}`,
+    note: `menao:note-interne:${chantierId}`,
+  };
+  function write(text: string, note = noteMode) {
+    setText(text);
+    setNoteMode(note);
+    if (example) return;
+    writeDraft(draftKeys.message, note ? "" : text);
+    writeDraft(draftKeys.note, note ? text : "");
+  }
+  const restore = useEffectEvent(() => {
+    if (example) return;
+    const note = tools ? readDraft(draftKeys.note) : "";
+    const text = note || readDraft(draftKeys.message);
+    if (text && !body) write(text, note !== "");
+  });
+  useEffect(() => {
+    const timer = setTimeout(() => restore(), 0);
+    return () => clearTimeout(timer);
+  }, []);
   const fill = (text: string) =>
     fillMessageTemplate(text, { firstName: tools?.firstName, visit: tools?.visitLabel });
 
   function putInComposer(text: string) {
-    setBody(text);
+    write(text);
     setPanel(null);
     requestAnimationFrame(() => textareaRef.current?.focus());
   }
 
   async function sendVoice(blob: Blob, duration: number) {
-    const status = await uploadMessageVoice(chantierId, blob, duration);
+    const status = await uploadMessageVoice(chantierId, blob, duration).catch(() => "unavailable");
     if (status === "ok") {
       changed();
       return null;
@@ -665,19 +804,23 @@ function Composer({
   }
 
   async function submit(text: string) {
-    setBody("");
     setError(null);
     if (noteMode) {
-      const result = await postInternalNote(chantierId, text);
+      // Le texte reste dans le champ tant que la note n'est pas enregistrée.
+      if (saving) return;
+      setSaving(true);
+      const result = await reachServer(postInternalNote(chantierId, text));
+      setSaving(false);
       if ("error" in result) {
-        setBody(text);
         setError(result.error);
         return;
       }
-      setNoteMode(false);
+      if (text === body.trim()) write("", false);
       changed();
       return;
     }
+    // Une réponse toute faite n'efface pas ce qui est commencé dans le champ.
+    if (text === body.trim()) write("");
     setError(await onSend(text));
   }
 
@@ -689,7 +832,7 @@ function Composer({
         onPick={setPanel}
         onAddress={() => tools.address && putInComposer(t.actions.addressText(tools.address))}
         onNote={() => {
-          setNoteMode(true);
+          write(body, true);
           setPanel(null);
           requestAnimationFrame(() => textareaRef.current?.focus());
         }}
@@ -760,7 +903,7 @@ function Composer({
           </span>
           <button
             type="button"
-            onClick={() => setNoteMode(false)}
+            onClick={() => write(body, false)}
             className="shrink-0 rounded-sm underline underline-offset-2 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
           >
             {t.note.leave}
@@ -837,7 +980,8 @@ function Composer({
               rows={1}
               maxLength={MESSAGE_MAX_LENGTH}
               value={body}
-              onChange={(e) => setBody(e.target.value)}
+              onChange={(e) => write(e.target.value)}
+              readOnly={saving}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
@@ -857,7 +1001,7 @@ function Composer({
           <Button
             type="submit"
             block={false}
-            disabled={!body.trim()}
+            disabled={!body.trim() || saving}
             className="size-12 shrink-0 !rounded-full !px-0"
           >
             <Send aria-hidden="true" className="size-5" />
@@ -869,48 +1013,6 @@ function Composer({
       </form>
     </div>
   );
-}
-
-/** Champ « Joindre une photo ou un PDF » et état de l'envoi de la pièce jointe. */
-function useAttachment(chantierId: string, onDone: () => void) {
-  const inputId = useId();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function send(file: File) {
-    setBusy(true);
-    setError(null);
-    const status = await uploadMessageAttachment(chantierId, file);
-    setBusy(false);
-    if (status === "ok") onDone();
-    else setError(t.attachErrors[status as keyof typeof t.attachErrors] ?? t.attachErrors.failed);
-  }
-
-  const input = (
-    <input
-      id={inputId}
-      type="file"
-      accept={ATTACHMENT_ACCEPT}
-      disabled={busy}
-      className="sr-only"
-      onChange={(e) => {
-        const file = e.target.files?.[0];
-        e.target.value = "";
-        if (file) void send(file);
-      }}
-    />
-  );
-  const status: ReactNode = (
-    <>
-      {busy && (
-        <p role="status" className="text-xs text-muted-foreground">
-          {t.uploading}
-        </p>
-      )}
-      {error && <Alert tone="error">{error}</Alert>}
-    </>
-  );
-  return { inputId, input, status };
 }
 
 /** « Signaler ce message » : motif transmis à l'équipe MENAO (ticket « Message signalé »). */
@@ -926,7 +1028,7 @@ function ReportMessage({
 }) {
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
-    reportMessage.bind(null, messageId),
+    reachAction(reportMessage.bind(null, messageId)),
     initialFormState,
   );
   const id = `report-${messageId}`;

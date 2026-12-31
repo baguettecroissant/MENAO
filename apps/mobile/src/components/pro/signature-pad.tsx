@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
-import { StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Svg, { Line, Path } from "react-native-svg";
+import { DragSurface, type DragPoint } from "@/components/drag-surface";
 import { fr } from "@/i18n/fr";
 import { LinkText } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -19,24 +20,23 @@ export function SignaturePad({ onChange }: { onChange: (path: string) => void })
   const size = useRef({ width: 1, height: 1 });
   const current = useRef("");
 
-  const point = (event: GestureResponderEvent) => {
-    const x = Math.round((event.nativeEvent.locationX / size.current.width) * FRAME.width);
-    const y = Math.round((event.nativeEvent.locationY / size.current.height) * FRAME.height);
+  const point = (at: DragPoint) => {
+    const x = Math.round((at.x / size.current.width) * FRAME.width);
+    const y = Math.round((at.y / size.current.height) * FRAME.height);
     return `${Math.min(FRAME.width, Math.max(0, x))} ${Math.min(FRAME.height, Math.max(0, y))}`;
   };
-  // Le doigt reste la cible du toucher (enfants sans événements) : locationX lui est relatif.
-  const start = (event: GestureResponderEvent) => {
-    current.current = `${current.current ? `${current.current} ` : ""}M ${point(event)}`;
+  const start = (at: DragPoint) => {
+    current.current = `${current.current ? `${current.current} ` : ""}M ${point(at)}`;
     setPath(current.current);
   };
-  const move = (event: GestureResponderEvent) => {
-    current.current = `${current.current} L ${point(event)}`;
+  const move = (at: DragPoint) => {
+    current.current = `${current.current} L ${point(at)}`;
     setPath(current.current);
   };
 
   return (
     <View style={styles.wrap}>
-      <View
+      <DragSurface
         accessible
         aria-label={t.padLabel}
         style={styles.pad}
@@ -46,12 +46,9 @@ export function SignaturePad({ onChange }: { onChange: (path: string) => void })
             height: event.nativeEvent.layout.height || 1,
           };
         }}
-        onStartShouldSetResponder={() => true}
-        onMoveShouldSetResponder={() => true}
-        onResponderTerminationRequest={() => false}
-        onResponderGrant={start}
-        onResponderMove={move}
-        onResponderRelease={() => onChange(current.current)}
+        onDragStart={start}
+        onDrag={move}
+        onDragEnd={() => onChange(current.current)}
       >
         <Svg
           width="100%"
@@ -84,7 +81,7 @@ export function SignaturePad({ onChange }: { onChange: (path: string) => void })
             {t.padHint}
           </Text>
         ) : null}
-      </View>
+      </DragSurface>
       <LinkText
         label={t.clear}
         onPress={() => {

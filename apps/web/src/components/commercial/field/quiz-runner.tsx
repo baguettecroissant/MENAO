@@ -11,6 +11,7 @@ import {
   type QuizCheck,
   type QuizResult,
 } from "@/lib/commercial/onboarding-actions";
+import { reachStatus } from "@/lib/reach-server";
 
 const t = fr.commercialField.formation;
 
@@ -137,8 +138,10 @@ export function QuizRunner({ module, questions }: { module: string; questions: Q
             onClick={() =>
               startTransition(async () => {
                 if (choice === null) return;
-                const res = await checkQuizAnswer(module, index, choice);
-                if (res.status === "ok") setCheck(res);
+                const res = await reachStatus(checkQuizAnswer(module, index, choice));
+                if (res.status !== "ok") return setResult({ status: "error" });
+                setResult(null);
+                setCheck(res);
               })
             }
           >
@@ -159,8 +162,7 @@ export function QuizRunner({ module, questions }: { module: string; questions: Q
                 return;
               }
               startTransition(async () => {
-                setAnswers(next);
-                setResult(await submitQuiz(module, next));
+                setResult(await reachStatus(submitQuiz(module, next)));
               });
             }}
           >

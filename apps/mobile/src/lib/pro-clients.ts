@@ -1,4 +1,4 @@
-import { parseAiAgents } from "@menao/core";
+import { parseAiAgents, type ChantierStatus } from "@menao/core";
 import {
   clientChantierSchema,
   clientFormSchema,
@@ -37,6 +37,25 @@ export async function loadCarnet(): Promise<Carnet | null> {
   ]);
   if (error) return null;
   return { clients: parseCarnetClients(data), clientsPro: parseAiAgents(agents).agents.clientsPro };
+}
+
+export type ClientChantier = {
+  id: string;
+  title: string;
+  status: ChantierStatus;
+  ville_nom: string | null;
+};
+
+/** Chantiers d'un client, du plus récent au plus ancien ; la RLS s'en tient à ceux de l'artisan. */
+export async function loadClientChantiers(
+  client: Pick<CarnetClient, "client_id" | "origin">,
+): Promise<ClientChantier[] | null> {
+  const { data, error } = await supabase
+    .from("chantiers")
+    .select("id, title, status, ville_nom")
+    .eq(client.origin === "client" ? "client_id" : "particulier_id", client.client_id)
+    .order("updated_at", { ascending: false });
+  return error ? null : data;
 }
 
 export async function saveClient(

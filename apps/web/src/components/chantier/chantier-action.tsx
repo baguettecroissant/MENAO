@@ -26,12 +26,15 @@ export function ChantierActionBlock({
   startPercent?: number | null;
 }) {
   const start = action.kind === "payer_demarrage";
-  const sign = action.kind === "signer_devis";
-  const title = start ? t.startTitle : sign ? t.signTitle : t.payTitle;
+  const expired = action.kind === "devis_expire";
+  const sign = action.kind === "signer_devis" || action.kind === "devis_expire";
+  const title = start ? t.startTitle : expired ? t.expiredTitle : sign ? t.signTitle : t.payTitle;
   const text = start
     ? startPercent !== null && t.startText(startPercent)
     : sign
-      ? t.signText
+      ? expired
+        ? t.expiredText
+        : t.signText
       : action.kind === "payer_solde"
         ? t.payBalanceText
         : t.payText;
@@ -79,7 +82,9 @@ export function ChantierActionBlock({
         {start
           ? fr.startPayment.submit(euros.format(action.amountCents / 100))
           : sign
-            ? t.sign
+            ? expired
+              ? t.expired
+              : t.sign
             : t.pay}
       </ButtonLink>
     </section>

@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Alert, Button, Card, CardTitle, Hint, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { saveQuoteReminders } from "@/lib/artisan/clients-actions";
 
 const t = fr.pro.clients.reminders;
@@ -14,7 +15,10 @@ export function QuoteRemindersCard({
 }: {
   initial: { days: number; beforeEnd: boolean; message: string };
 }) {
-  const [state, action, pending] = useActionState(saveQuoteReminders, initialFormState);
+  const [state, action, pending] = useActionState(
+    reachAction(saveQuoteReminders),
+    initialFormState,
+  );
   const values = state.values;
   const daysError = state.fieldErrors?.days?.[0];
   const messageError = state.fieldErrors?.message?.[0];

@@ -1,8 +1,11 @@
 "use client";
 
 import {
+  invoiceDues,
   invoiceElectronicMention,
   invoiceFigures,
+  matchesMoneyQuery,
+  MONEY_SEARCH_MIN,
   netToPayCents,
   parisToday,
   type InvoiceEReporting,
@@ -16,6 +19,7 @@ import { fr } from "@/i18n/fr";
 import { formatDayMonthAbbr } from "@/lib/format";
 import { ExampleBadge, ExampleLock } from "./examples";
 import { FreeInvoiceButton } from "./free-invoice";
+import { MoneySearch } from "./money-search";
 import { MonthLists } from "./month-lists";
 import { CreditNoteDrawer } from "./invoice-drawers";
 import { SettlementDrawer } from "./settlement-drawer";
@@ -36,6 +40,10 @@ type Snapshot = {
   /** Acompte d'avenant ou avoir de trop-perçu (lot 112 F2). */
   amendment?: { number?: number };
 };
+
+/** Client de la copie figée : sa société, sinon son nom. */
+const clientOf = ({ client }: Snapshot) =>
+  client?.company || [client?.first_name, client?.last_name].filter(Boolean).join(" ");
 
 /** Facture de la liste (table invoices) ; `document` : copie figée à l'émission. */
 export type InvoiceListItem = {
@@ -84,17 +92,22 @@ export function InvoiceList({
     notice?: string;
   } | null>(null);
   const [settling, setSettling] = useState<InvoiceListItem | null>(null);
-  // Avoirs émis sur chaque facture (montant TTC), lus dans la liste.
-  const credited = new Map<string, number>();
-  for (const i of invoices) {
-    if (i.kind === "avoir" && i.credited_invoice_id) {
-      credited.set(
-        i.credited_invoice_id,
-        (credited.get(i.credited_invoice_id) ?? 0) + i.total_ttc_cents,
-      );
-    }
-  }
+  const [query, setQuery] = useState("");
+  const [onlyDue, setOnlyDue] = useState(false);
   const today = parisToday();
+  // Avoirs émis sur chaque facture (montant TTC), et factures libres ou de situation à encaisser.
+  const { credited, dues, totalCents, lateCents } = invoiceDues(
+    invoices.map((i) => ({
+      id: i.id,
+      kind: i.kind,
+      totalTtcCents: i.total_ttc_cents,
+      paidOn: i.paid_on,
+      dueOn: i.due_on,
+      retentionCents: i.retention_cents,
+      creditedInvoiceId: i.credited_invoice_id,
+    })),
+    today,
+  );
   const electronicOf = (invoice: InvoiceListItem) =>
     example ? null : invoiceElectronicMention(ereporting, invoice, today);
   const mentionOf = (invoice: InvoiceListItem) => {
@@ -104,11 +117,7 @@ export function InvoiceList({
     const label = t.einvoiceSend.states[m.state] ?? null;
     return label && m.note ? t.einvoiceSend.withNote(label, m.note) : label;
   };
-  /** Facture libre ou de situation pas encore réglée, avoirs et retenue déduits. */
-  const isToPay = (i: InvoiceListItem) =>
-    (i.kind === "libre" || i.kind === "situation") &&
-    !i.paid_on &&
-    i.total_ttc_cents - (credited.get(i.id) ?? 0) - (i.retention_cents ?? 0) > 0;
+  const isToPay = (i: InvoiceListItem) => dues.has(i.id);
   /** Facture refusée par le client pro (lot 122), à corriger et renvoyer. */
   const refusedBy = (i: InvoiceListItem) => {
     const electronic = electronicOf(i);
@@ -123,6 +132,21 @@ export function InvoiceList({
     })),
     today,
   );
+  // Recherche et « À régler » (F-491) : sur la liste déjà lue, tous les mois trouvés ouverts.
+  const searching = onlyDue || query.trim() !== "";
+  const shown = invoices.filter((i) => {
+    const doc = i.document as Snapshot;
+    return (
+      (!onlyDue || isToPay(i)) &&
+      matchesMoneyQuery(
+        {
+          texts: [clientOf(doc), i.numero, doc.invoice?.title, doc.chantier?.title],
+          amountsCents: [i.total_ttc_cents, ...(dues.has(i.id) ? [dues.get(i.id)!.cents] : [])],
+        },
+        query,
+      )
+    );
+  });
   return (
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 pt-5 pb-10 sm:px-6">
@@ -163,11 +187,39 @@ export function InvoiceList({
             </div>
           }
         />
+        {totalCents > 0 && (
+          <p className="px-0.5 font-semibold tabular-nums">
+            {t.outstanding(euros.format(totalCents / 100))}
+            {lateCents > 0 && (
+              <span className="text-danger">
+                , {t.outstandingLate(euros.format(lateCents / 100))}
+              </span>
+            )}
+          </p>
+        )}
+        {invoices.length >= MONEY_SEARCH_MIN && (
+          <MoneySearch value={query} onChange={setQuery}>
+            {(dues.size > 0 || onlyDue) && (
+              <button
+                type="button"
+                aria-pressed={onlyDue}
+                onClick={() => setOnlyDue(!onlyDue)}
+                className="h-12 shrink-0 rounded-pill border border-border bg-surface px-5 text-base font-semibold text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-strong sm:text-[0.9375rem]"
+              >
+                {t.toPay}
+              </button>
+            )}
+          </MoneySearch>
+        )}
         {invoices.length === 0 ? (
           <EmptyState illustration="documents">{t.empty}</EmptyState>
+        ) : shown.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t.noResults}</p>
         ) : (
           <MonthLists
-            rows={invoices}
+            key={searching ? "recherche" : "liste"}
+            open={searching ? Infinity : undefined}
+            rows={shown}
             dateOf={(i) => i.issued_on}
             centsOf={(i) => (i.kind === "avoir" ? -i.total_ttc_cents : i.total_ttc_cents)}
             countOf={(rows) => {
@@ -189,15 +241,14 @@ export function InvoiceList({
           >
             {(invoice) => {
               const doc = invoice.document as Snapshot;
-              const client =
-                doc.client?.company ||
-                [doc.client?.first_name, doc.client?.last_name].filter(Boolean).join(" ");
+              const client = clientOf(doc);
               const creditedCents = credited.get(invoice.id) ?? 0;
               const retentionCents = invoice.retention_cents ?? 0;
               // Un avoir porte sur le TTC ; le client, lui, paie le TTC moins la retenue.
               const remainingCents = invoice.total_ttc_cents - creditedCents;
               const avoir = invoice.kind === "avoir";
               const toPay = isToPay(invoice);
+              const lateDays = dues.get(invoice.id)?.lateDays ?? 0;
               // Facture refusée par le client pro (lot 122) : avoir prérempli, l'artisan valide.
               const refused = refusedBy(invoice);
               const menu = manage
@@ -293,9 +344,11 @@ export function InvoiceList({
                     (avoir ? -invoice.total_ttc_cents : invoice.total_ttc_cents) / 100,
                   )}
                   status={
-                    toPay
-                      ? { text: t.toPay, tone: "warning" }
-                      : { text: t.kinds[invoice.kind], tone: avoir ? "neutral" : "success" }
+                    lateDays > 0
+                      ? { text: t.late(lateDays), tone: "danger" }
+                      : toPay
+                        ? { text: t.toPay, tone: "warning" }
+                        : { text: t.kinds[invoice.kind], tone: avoir ? "neutral" : "success" }
                   }
                   trailing={
                     manage ? (
@@ -316,12 +369,8 @@ export function InvoiceList({
       {settling && (
         <SettlementDrawer
           heading={`${t.kinds[settling.kind]} ${settling.numero}`}
-          amountCents={
-            settling.total_ttc_cents -
-            (credited.get(settling.id) ?? 0) -
-            (settling.retention_cents ?? 0)
-          }
-          clientName={(settling.document as Snapshot).invoice?.title ?? null}
+          amountCents={dues.get(settling.id)?.cents ?? null}
+          clientName={clientOf(settling.document as Snapshot) || null}
           onRecord={({ method, receivedOn, reference }) =>
             settleInvoice({ invoiceId: settling.id, method, receivedOn, reference })
           }

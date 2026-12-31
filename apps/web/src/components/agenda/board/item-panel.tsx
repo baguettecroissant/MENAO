@@ -3,6 +3,8 @@
 import {
   VISIT_CANCEL_REASONS,
   addressWithPlace,
+  canMoveItem,
+  minutesToTime,
   parisDateTime,
   smsHref,
   type Route as TravelRoute,
@@ -35,11 +37,15 @@ import {
   deletePersonalSlot,
   deleteWorkDay,
   onMyWay,
+  planWorkDays,
+  savePersonalSlot,
   skipPersonalSlotDay,
+  type BoardResult,
 } from "@/lib/artisan/agenda-board-actions";
 import { formatDay, formatDayLong, formatPhone, formatTime } from "@/lib/format";
 import { ConfirmationMark } from "./confirmation-mark";
 import { endOf } from "./item-card";
+import { reachServer } from "@/lib/reach-server";
 import { routeHref } from "@/lib/route-href";
 import { colorOf, kindLabel, placeOf } from "./look";
 
@@ -73,7 +79,8 @@ export function ItemPanel({
   /** Modifier et retirer : patron et chef, hors pages d'exemple. */
   canEdit: boolean;
   onEdit: (item: AgendaItem) => void;
-  onDeleted: (message: string) => void;
+  /** Retiré : message, et de quoi le remettre (« Annuler », F-491). */
+  onDeleted: (message: string, undo?: () => Promise<BoardResult>) => void;
   /** Trajet estimé avant ce rendez-vous (F-203). */
   travel?: TravelRoute | null;
   /** « En route » : rendez-vous du jour, hors pages d'exemple (F-203). */
@@ -143,7 +150,7 @@ export function ItemPanel({
     if (!item.chantierId) return;
     setError(null);
     startTransition(async () => {
-      const result = await onMyWay(item.chantierId ?? "", minutes);
+      const result = await reachServer(onMyWay(item.chantierId ?? "", minutes));
       if (result.error) setError(result.error);
       else onNotified?.(t.board.onMyWay.sent(arrival()));
     });
@@ -154,25 +161,54 @@ export function ItemPanel({
     if (!item.seriesId || !day) return;
     setError(null);
     startTransition(async () => {
-      const result = await skipPersonalSlotDay(item.seriesId ?? "", day);
+      const result = await reachServer(skipPersonalSlotDay(item.seriesId ?? "", day));
       if (result.error) setError(result.error);
       else onDeleted(tp.deleted);
     });
   }
 
+  // Retirer un jour de travaux ou une série se confirme (F-491) ; un créneau seul, non : « Annuler »
+  // le remet.
+  const [removing, setRemoving] = useState(false);
+  const [tellClient, setTellClient] = useState(true);
+  const confirmed = item.kind === "chantier" || Boolean(item.seriesId);
+
   function remove() {
+    const at = parisDateTime(new Date(item.start));
+    const slot = {
+      start: minutesToTime(at.minutes),
+      end: minutesToTime(Math.min(at.minutes + item.durationMinutes, 24 * 60 - 1)),
+    };
+    const { chantierId } = item;
     setError(null);
     startTransition(async () => {
-      const result =
-        item.kind === "chantier" && item.chantierId
-          ? await deleteWorkDay({
-              id: item.id.slice("chantier-".length),
-              chantierId: item.chantierId,
-              notify: true,
-            })
-          : await deletePersonalSlot(item.seriesId ?? item.id);
-      if (result.error) setError(result.error);
-      else onDeleted(tp.deleted);
+      if (item.kind === "chantier" && chantierId) {
+        const notify = tellClient && canTell;
+        const result = await reachServer(
+          deleteWorkDay({ id: item.id.slice("chantier-".length), chantierId, notify }),
+        );
+        if (result.error) return setError(result.error);
+        onDeleted(
+          "unnotified" in result && result.unnotified ? tp.deletedUnnotified : tp.deleted,
+          () => planWorkDays({ chantierId, days: [at.date], ...slot, notify }),
+        );
+        return;
+      }
+      const result = await reachServer(deletePersonalSlot(item.seriesId ?? item.id));
+      if (result.error) return setError(result.error);
+      onDeleted(
+        tp.deleted,
+        item.seriesId
+          ? undefined
+          : () =>
+              savePersonalSlot({
+                date: at.date,
+                ...slot,
+                label: item.title ?? "",
+                place: item.place ?? "",
+                repeatUntil: null,
+              }),
+      );
     });
   }
 
@@ -189,12 +225,14 @@ export function ItemPanel({
     Boolean(now) &&
     new Date(item.start).getTime() > (now?.getTime() ?? 0);
   const canPropose = Boolean(shown?.canMessage);
+  // Sans compte MENAO, aucun avis ne part : la case ne se montre pas.
+  const canTell = !shown || shown.canMessage;
 
   function cancelVisit() {
     if (!appointmentId || !reason) return;
     setError(null);
     startTransition(async () => {
-      const result = await cancelAgendaVisit(appointmentId, reason);
+      const result = await reachServer(cancelAgendaVisit(appointmentId, reason));
       if (result.error) setError(result.error);
       else
         onVisitCancelled?.(
@@ -206,6 +244,10 @@ export function ItemPanel({
 
   const editable =
     canEdit && (item.kind === "visite" || item.kind === "chantier" || item.kind === "creneau");
+  // Devis parti : la base refuse de déplacer la visite, mieux vaut le dire avant (F-491).
+  const movable = !now || canMoveItem(item, info?.status, now);
+  const fixedVisit =
+    editable && !movable && Boolean(now) && new Date(item.start).getTime() > (now?.getTime() ?? 0);
   return (
     <div className="flex flex-col gap-4">
       <div className="-mt-3 flex flex-col gap-1.5">
@@ -448,14 +490,63 @@ export function ItemPanel({
         </fieldset>
       )}
 
+      {removing && (
+        <fieldset className="flex flex-col gap-3 rounded-card border-2 border-danger/40 p-3.5">
+          <legend className="px-1 text-sm font-bold">
+            {item.seriesId ? tp.removeSeriesTitle : tp.removeDayTitle}
+          </legend>
+          {item.seriesId ? (
+            <p className="text-sm text-label">{tp.removeSeriesText}</p>
+          ) : canTell ? (
+            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium">
+              <input
+                type="checkbox"
+                checked={tellClient}
+                onChange={(e) => setTellClient(e.target.checked)}
+                className="size-5 accent-primary"
+              />
+              {tp.removeNotify}
+            </label>
+          ) : (
+            <p className="text-sm text-label">{tp.cancelNotifyNone}</p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setRemoving(false)}
+              className="flex-1"
+            >
+              {tp.removeKeep}
+            </Button>
+            <Button
+              type="button"
+              onClick={remove}
+              disabled={pending}
+              className="flex-1 bg-danger hover:bg-danger"
+            >
+              {item.seriesId ? tp.removeConfirmSeries : tp.removeConfirm}
+            </Button>
+          </div>
+        </fieldset>
+      )}
+
+      {fixedVisit && <p className="text-sm text-muted-foreground">{tp.visitFixed}</p>}
       {error && <Alert tone="error">{error}</Alert>}
 
       {editable ? (
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="secondary" onClick={() => onEdit(item)} className="flex-1">
-            <CalendarDays aria-hidden="true" className="size-4" />
-            {tp.edit}
-          </Button>
+          {movable && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => onEdit(item)}
+              className="flex-1"
+            >
+              <CalendarDays aria-hidden="true" className="size-4" />
+              {tp.edit}
+            </Button>
+          )}
           {item.kind === "creneau" && item.seriesId && (
             <Button
               type="button"
@@ -478,11 +569,11 @@ export function ItemPanel({
               {tp.cancelVisit}
             </Button>
           )}
-          {(item.kind === "chantier" || item.kind === "creneau") && (
+          {(item.kind === "chantier" || item.kind === "creneau") && !removing && (
             <Button
               type="button"
               variant="secondary"
-              onClick={remove}
+              onClick={confirmed ? () => setRemoving(true) : remove}
               disabled={pending}
               className="flex-1 text-danger"
             >

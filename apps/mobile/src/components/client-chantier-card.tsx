@@ -11,6 +11,7 @@ import {
   CalendarDays,
   ClipboardCheck,
   CreditCard,
+  FileClock,
   FilePen,
   MessageCircle,
   ShieldCheck,
@@ -42,6 +43,7 @@ export type HomeTodo = ClientTodo<{ c: ClientChantier }>;
 /** Icône de chaque chose à faire : carte jaune de l'accueil et ligne du bas de la carte. */
 export const TODO_ICONS: Record<HomeTodo["kind"], LucideIcon> = {
   signer_devis: FilePen,
+  devis_expire: FileClock,
   signer_avenant: FilePen,
   payer_acompte: CreditCard,
   payer_demarrage: CreditCard,
@@ -69,6 +71,7 @@ export function openTodo(todo: HomeTodo) {
   const id = todo.row.c.chantier_id;
   switch (todo.kind) {
     case "signer_devis":
+    case "devis_expire":
       return router.push(`/devis/${todo.quoteId}`);
     case "payer_acompte":
       return router.push(`/devis/${todo.quoteId}/acompte`);

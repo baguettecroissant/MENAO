@@ -16,6 +16,7 @@ import { formatJobEuros, type JobRange } from "@/lib/artisan/job-range";
 import { fixAppointment, proposeSlots } from "@/lib/artisan/chantier-actions";
 import { refuseRequest } from "@/lib/artisan/request-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { formatDayMonthShort, formatTime } from "@/lib/format";
 import { useActionSuccess } from "@/lib/use-action-success";
 
@@ -80,7 +81,7 @@ export function OpportunityActions({
     setPicking?.(false);
   }, [setPicking]);
   const [refused, refuse, refusing] = useActionState(
-    refuseRequest.bind(null, requestId),
+    reachAction(refuseRequest.bind(null, requestId)),
     initialFormState,
   );
   useActionSuccess(refused, close);

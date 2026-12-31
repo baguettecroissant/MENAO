@@ -1,4 +1,4 @@
-import { MAX_CHANTIER_PHOTOS_PER_BATCH, MAX_UPLOAD_BYTES } from "@menao/core";
+import { MAX_UPLOAD_BYTES } from "@menao/core";
 import { invokeFunction } from "@/lib/project/client";
 import type { UploadStatus } from "@/lib/project/photos";
 import { createClient } from "@/lib/supabase/client";
@@ -6,17 +6,11 @@ import { resizeImage, uploadRaw } from "@/lib/upload/client";
 
 const PHOTO_MAX_SIDE = 2000;
 
-/** Contrôles avant envoi (F-22) : 10 Mo par photo, 10 photos à la fois. */
-export function selectChantierPhotos(files: File[]): {
-  accepted: File[];
-  tooLarge: string[];
-  tooMany: boolean;
-} {
-  const sized = files.filter((f) => f.size <= MAX_UPLOAD_BYTES);
+/** Contrôle avant envoi (F-22) : 10 Mo par photo. Le nombre est libre, l'envoi se fait par lots. */
+export function selectChantierPhotos(files: File[]): { accepted: File[]; tooLarge: string[] } {
   return {
-    accepted: sized.slice(0, MAX_CHANTIER_PHOTOS_PER_BATCH),
+    accepted: files.filter((f) => f.size <= MAX_UPLOAD_BYTES),
     tooLarge: files.filter((f) => f.size > MAX_UPLOAD_BYTES).map((f) => f.name),
-    tooMany: sized.length > MAX_CHANTIER_PHOTOS_PER_BATCH,
   };
 }
 

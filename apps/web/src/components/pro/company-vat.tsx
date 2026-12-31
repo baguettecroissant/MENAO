@@ -11,6 +11,7 @@ import { MONEY_KEY } from "@/lib/artisan/money-data";
 import { COMPANY_KEY } from "@/lib/artisan/menu-queries";
 import { saveVatSettings } from "@/lib/artisan/vat-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { HashFold } from "./hash-fold";
 
 const t = fr.pro.company.vat;
@@ -43,7 +44,7 @@ export function CompanyVatFold({ vat, example = false }: { vat: CompanyVat; exam
   const queryClient = useQueryClient();
   const [state, formAction, pending] = useActionState(
     async (prev: Awaited<ReturnType<typeof saveVatSettings>>, formData: FormData) => {
-      const result = await saveVatSettings(prev, formData);
+      const result = await reachAction(saveVatSettings)(prev, formData);
       if (result.success) {
         void queryClient.invalidateQueries({ queryKey: COMPANY_KEY });
         void queryClient.invalidateQueries({ queryKey: MONEY_KEY });

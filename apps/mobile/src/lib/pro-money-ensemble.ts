@@ -4,18 +4,21 @@ import {
   dashboardActivity,
   exampleActivityInput,
   exampleExpenses,
+  marginInvoices,
   moneyEnsemble,
   parisMonth,
   quotesToFollow,
   type ChantierProfitLine,
+  type CollectedMoney,
   type MoneyEnsemble,
 } from "@menao/core";
+import { allRows } from "./all-rows";
 import { loadChantierProfitList } from "./chantier-profit";
 import { exampleQuoteList } from "./example-data";
 import { examplesActive } from "./examples";
+import { loadMoneyLedger } from "./money-ledger";
 import type { ArtisanQuote } from "./pro-documents";
 import { supabase } from "./supabase";
-import { myArtisanKey } from "./team";
 
 /** Devis de « À faire rentrer » : à modifier, à relancer ou à terminer. */
 export type FollowedQuote = {
@@ -29,7 +32,7 @@ export type FollowedQuote = {
   totalTtcCents: number | null;
 };
 
-/** Paiements reçus, factures et dépenses HT : de quoi dessiner les mois (`moneyMonths`). */
+/** Argent reçu, factures (avoirs en négatif) et dépenses HT : de quoi dessiner les mois (`moneyMonths`). */
 export type MoneyRows = {
   payments: { amountCents: number; paidAt: string | null }[];
   invoices: { issuedOn: string; htCents: number }[];
@@ -66,7 +69,9 @@ export type MoneyEnsembleData = {
 };
 
 function build(
-  input: ReturnType<typeof activityInputFromRows>,
+  input: Omit<ReturnType<typeof activityInputFromRows>, "collected"> & {
+    collected?: CollectedMoney[];
+  },
   quotes: readonly ArtisanQuote[],
   invoices: MoneyRows["invoices"] | null,
   expenses: MoneyRows["expenses"] | null,
@@ -75,9 +80,8 @@ function build(
 ): MoneyEnsembleData {
   const activity = dashboardActivity(input, Number(parisMonth(now).slice(0, 4)), now);
   const money: MoneyRows = {
-    payments: input.payments
-      .filter((p) => p.status === "paye")
-      .map((p) => ({ amountCents: p.amountCents, paidAt: p.paidAt })),
+    // Factures libres et situations réglées comprises ; les exemples n'ont que des paiements.
+    payments: input.collected ?? input.payments.filter((p) => p.status === "paye"),
     invoices: invoices ?? [],
     expenses: expenses ?? [],
   };
@@ -90,10 +94,10 @@ function build(
   return {
     ensemble: moneyEnsemble(money, now),
     money,
-    years: activityYears(input.payments, now),
+    years: activityYears(money.payments, now),
     upcoming: {
       cents: activity.upcomingCents,
-      count: activity.inProgress.filter((c) => c.totalCents > c.paidCents).length,
+      count: activity.inProgress.filter((c) => c.remainingCents > 0).length,
     },
     pending: { cents: activity.quotes.pendingTotalCents, count: activity.quotes.pending.length },
     toCollect: { cents: activity.toCollectCents, count: activity.receivables.length },
@@ -132,37 +136,30 @@ export async function loadMoneyEnsemble(): Promise<MoneyEnsembleData | null> {
       now,
     );
   }
-  const artisanId = await myArtisanKey();
-  const [payments, quotes, chantiers, invoices, expenses] = await Promise.all([
-    supabase.from("payments").select("chantier_id, quote_id, kind, status, amount_cents, paid_at"),
+  const [ledger, quotes, chantiers, expenses] = await Promise.all([
+    loadMoneyLedger(),
     supabase.rpc("artisan_quotes"),
     supabase.rpc("artisan_chantiers"),
-    // Les plus récentes d'abord : au-delà de la limite de lecture, ce sont les vieilles qui manquent.
-    supabase
-      .from("invoices")
-      .select("issued_on, total_ht_cents")
-      .eq("artisan_id", artisanId)
-      .order("issued_on", { ascending: false }),
-    supabase
-      .from("expenses")
-      .select("issued_on, total_ht_cents")
-      .order("issued_on", { ascending: false }),
+    allRows((from, to) =>
+      supabase
+        .from("expenses")
+        .select("issued_on, total_ht_cents")
+        .order("issued_on", { ascending: false })
+        .order("id")
+        .range(from, to),
+    ),
   ]);
-  if (payments.error || quotes.error || chantiers.error) return null;
+  if (!ledger || quotes.error || chantiers.error) return null;
   const chantierProfits = await loadChantierProfitList(chantiers.data ?? []);
   return build(
     activityInputFromRows({
-      payments: payments.data ?? [],
+      ...ledger,
       quotes: quotes.data ?? [],
       chantiers: chantiers.data ?? [],
     }),
     (quotes.data ?? []) as ArtisanQuote[],
-    invoices.error
-      ? null
-      : (invoices.data ?? []).map((i) => ({ issuedOn: i.issued_on, htCents: i.total_ht_cents })),
-    expenses.error
-      ? null
-      : (expenses.data ?? []).map((e) => ({ issuedOn: e.issued_on, htCents: e.total_ht_cents })),
+    marginInvoices(ledger.invoices),
+    expenses?.map((e) => ({ issuedOn: e.issued_on, htCents: e.total_ht_cents })) ?? null,
     now,
     chantierProfits,
   );

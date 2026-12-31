@@ -12,6 +12,7 @@ import { fr } from "@/i18n/fr";
 import { PRO_KEY } from "@/lib/artisan/agenda-queries";
 import { answerTransfer } from "@/lib/artisan/money-actions";
 import { formatTimeAgo } from "@/lib/format";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.pro.moneyOverview;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -69,7 +70,7 @@ function TransferRow({
   const answer = (received: boolean) =>
     startTransition(async () => {
       setError(null);
-      const result = await answerTransfer(item.id, received);
+      const result = await reachServer(answerTransfer(item.id, received));
       if (!result.ok) {
         setError(result.error);
         return;

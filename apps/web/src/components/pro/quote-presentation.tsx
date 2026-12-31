@@ -20,6 +20,7 @@ import { fr } from "@/i18n/fr";
 import { QUOTE_SETTINGS_KEY } from "@/lib/artisan/quote-settings-queries";
 import { saveQuotePresentation } from "@/lib/artisan/quote-settings-actions";
 import type { QuoteSettingsView } from "@/lib/artisan/quote-settings-view";
+import { reachServer } from "@/lib/reach-server";
 import { QuotePaper } from "./quote-paper";
 
 const t = fr.pro.quoteSettings.presentation;
@@ -142,11 +143,13 @@ export function QuotePresentation({ initial }: { initial: QuoteSettingsView["pre
   function save() {
     setMessage(null);
     startTransition(async () => {
-      const result = await saveQuotePresentation({
-        defaultVatBp: vat === null ? "" : String(vat),
-        validityDays: String(validity),
-        note,
-      });
+      const result = await reachServer(
+        saveQuotePresentation({
+          defaultVatBp: vat === null ? "" : String(vat),
+          validityDays: String(validity),
+          note,
+        }),
+      );
       setMessage(
         result.ok ? { tone: "success", text: t.saved } : { tone: "error", text: result.error },
       );

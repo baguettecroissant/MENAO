@@ -7,6 +7,7 @@ import { fr } from "@/i18n/fr";
 import { disableCalendarFeed, renewCalendarFeed } from "@/lib/artisan/agenda-actions";
 import { initialFormState } from "@/lib/auth/form";
 import { formatTimeAgo } from "@/lib/format";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.pro.agenda.availability.sync;
 
@@ -24,9 +25,12 @@ export function CalendarSync({
   url: string | null;
   lastReadAt: string | null;
 }) {
-  const [renewState, renewAction, renewing] = useActionState(renewCalendarFeed, initialFormState);
+  const [renewState, renewAction, renewing] = useActionState(
+    reachAction(renewCalendarFeed),
+    initialFormState,
+  );
   const [disableState, disableAction, disabling] = useActionState(
-    disableCalendarFeed,
+    reachAction(disableCalendarFeed),
     initialFormState,
   );
   const [copied, setCopied] = useState(false);

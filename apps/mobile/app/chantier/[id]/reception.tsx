@@ -43,7 +43,8 @@ export default function ReceptionScreen() {
     id: string;
     reserves?: string;
   }>();
-  const withReserves = reservesParam === "1";
+  // Réserves aussi possibles depuis le PV lui-même, comme sur le site (F-491).
+  const [withReserves, setWithReserves] = useState(reservesParam === "1");
   const load = useCallback(() => loadReception(id), [id]);
   const [reception] = useFocusData(load);
   const [step, setStep] = useState<"reserves" | "pv">(withReserves ? "reserves" : "pv");
@@ -187,6 +188,16 @@ export default function ReceptionScreen() {
             onAdded={() => undefined}
           />
         </FicheCard>
+        <FicheButton
+          label={t.noReserves}
+          variant="secondary"
+          onPress={() => {
+            setWithReserves(false);
+            setReserves("");
+            setReservesError(undefined);
+            setStep("pv");
+          }}
+        />
       </ActionScreen>
     );
   }
@@ -218,7 +229,20 @@ export default function ReceptionScreen() {
           icon={PenLine}
           onPress={() => setStep("reserves")}
         />
-      ) : null}
+      ) : (
+        <FicheCard padding={4} gap={3}>
+          <Text style={styles.text}>{t.reservesQuestion}</Text>
+          <FicheButton
+            label={t.reservesTitle}
+            variant="secondary"
+            icon={PenLine}
+            onPress={() => {
+              setWithReserves(true);
+              setStep("reserves");
+            }}
+          />
+        </FicheCard>
+      )}
       <ConsentList
         items={items}
         checked={checked}

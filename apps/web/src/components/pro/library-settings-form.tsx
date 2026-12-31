@@ -6,6 +6,7 @@ import { Alert, Button, Card, CardTitle, Field } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { saveLibrarySettings } from "@/lib/artisan/library-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { keepInput } from "@/lib/keep-input";
 
 const t = fr.pro.library.settings;
@@ -22,7 +23,10 @@ export function LibrarySettingsForm({
   coef: string;
   alertBp: number | null;
 }) {
-  const [state, formAction, pending] = useActionState(saveLibrarySettings, initialFormState);
+  const [state, formAction, pending] = useActionState(
+    reachAction(saveLibrarySettings),
+    initialFormState,
+  );
   return (
     <Card className="flex flex-col gap-4">
       <CardTitle title={t.title} description={t.lead} />

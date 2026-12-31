@@ -39,6 +39,25 @@ const MONTHS: [RegExp, number][] = [
 ];
 const MONTH =
   "(janvier|janv\\.?|f[ée]vrier|f[ée]vr?\\.?|mars|avril|avr\\.?|mai|juin|juillet|juil\\.?|ao[uû]t|septembre|sept\\.?|octobre|oct\\.?|novembre|nov\\.?|d[ée]cembre|d[ée]c\\.?)";
+/** Le jour du mois, « premier » compris : c'est ainsi que la dictée l'écrit. */
+const DAY_NUMBER = "(\\d{1,2}|premier)";
+const dayNumber = (word: string | undefined) => (word === "premier" ? 1 : Number(word));
+/** Un nombre suivi d'une unité n'est pas un jour du mois : « lundi 8 h », « lundi 3 jours ». */
+const NOT_UNIT = "(?!\\s*(?:h|:|min|heures?|jours?|semaines?|mois)(?![\\p{L}]))";
+/** « lundi 4 », « 1er mars », « 7 janvier 2028 », « 28/5 » : jour, mois, année, mois chiffré, année. */
+const DATE = `(?:(?:${WEEKDAYS.join("|")})\\s+)?${DAY_NUMBER}(?:er)?(?:\\s+${MONTH}(?:\\s+(\\d{4}))?|/(\\d{1,2})(?:/(\\d{4}|\\d{2}))?)?${NOT_UNIT}`;
+const COUNT = "(\\d{1,2}|une?|deux|trois|quatre|cinq|six)";
+const COUNTS: Record<string, number> = {
+  un: 1,
+  une: 1,
+  deux: 2,
+  trois: 3,
+  quatre: 4,
+  cinq: 5,
+  six: 6,
+};
+/** Une plage déjà commencée depuis plus de deux semaines est celle de l'an prochain. */
+const STARTED_MAX_DAYS = 14;
 const HOUR = "(\\d{1,2})\\s*(?:h|:)\\s*(\\d{2})?";
 
 const KINDS: [RegExp, QuickEntry["kind"]][] = [
@@ -52,6 +71,71 @@ const KINDS: [RegExp, QuickEntry["kind"]][] = [
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const monthOf = (word: string) => MONTHS.find(([re]) => re.test(word))?.[1] ?? null;
+const countOf = (word: string) => COUNTS[word] ?? Number(word);
+type DatePart = { day: number; month: number | null; year: number | null };
+const datePart = (g: readonly (string | undefined)[]): DatePart => {
+  const year = g[2] ?? g[4];
+  return {
+    day: dayNumber(g[0]),
+    month: g[1] ? monthOf(g[1]) : g[3] ? Number(g[3]) : null,
+    year: year ? Number(year) + (year.length === 2 ? 2000 : 0) : null,
+  };
+};
+/** Mois compté depuis l'an 0, pour passer d'une année à l'autre sans calcul. */
+const dayIn = (monthIndex: number, day: number): string | null => {
+  const date = `${Math.floor(monthIndex / 12)}-${pad((monthIndex % 12) + 1)}-${pad(day)}`;
+  return isValidDate(date) ? date : null;
+};
+const monthIndexOf = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
+
+/** Premier jour donné par `part`, à partir de `from` compris, dans l'année qui suit. */
+function dayFrom(part: DatePart, from: string): string | null {
+  if (part.month && part.year) return dayIn(part.year * 12 + part.month - 1, part.day);
+  const start = monthIndexOf(from);
+  for (let i = start; i <= start + 12; i++) {
+    if (part.month && (i % 12) + 1 !== part.month) continue;
+    const date = dayIn(i, part.day);
+    if (date && date >= from) return date;
+  }
+  return null;
+}
+
+/** « du 1er mars au 28 mai » : les deux bouts, même à cheval sur deux mois ou deux années. */
+function dateSpan(a: DatePart, b: DatePart, today: string): [string, string] | null {
+  // « du 28 au 3 avril » : le premier jour est du même mois, ou du mois d'avant.
+  const month = a.month ?? (b.month && (a.day <= b.day ? b.month : ((b.month + 10) % 12) + 1));
+  const year =
+    a.year ?? (b.year && b.month && month ? (month <= b.month ? b.year : b.year - 1) : null);
+  const first = dayFrom({ day: a.day, month, year }, addDays(today, -STARTED_MAX_DAYS));
+  if (!first) return null;
+  const last = dayFrom(b, first);
+  if (!last || last < first) return null;
+  if (last >= today || a.year || b.year) return [first, last];
+  // Plage tout juste finie : la suivante.
+  const next = dayFrom({ day: a.day, month, year }, today);
+  const end = next && dayFrom(b, next);
+  return next && end && end >= next ? [next, end] : null;
+}
+
+/** Dernier jour de « 3 jours » (jours de semaine), « 2 semaines » ou « 2 mois » à partir de `first`. */
+function lastDayOf(first: string, count: number, unit: string): string {
+  if (unit.startsWith("semaine")) return addDays(first, count * 7 - 1);
+  if (unit === "mois") {
+    const day = Number(first.slice(8, 10));
+    const index = monthIndexOf(first) + count;
+    for (let d = day; d > 27; d--) {
+      const same = dayIn(index, d);
+      if (same) return d === day ? addDays(same, -1) : same;
+    }
+    return addDays(dayIn(index, Math.min(day, 27)) ?? first, -1);
+  }
+  let last = first;
+  for (let left = count - 1; left > 0;) {
+    last = addDays(last, 1);
+    if (weekdayOf(first) > 5 || weekdayOf(last) <= 5) left -= 1;
+  }
+  return last;
+}
 const weekdayIndex = (word: string) => WEEKDAYS.indexOf(word) + 1;
 
 export function parseQuickEntry(text: string, now: Date): QuickEntry {
@@ -109,16 +193,11 @@ export function parseQuickEntry(text: string, now: Date): QuickEntry {
     }
   }
 
-  // 2. Plages de jours : « du 8 au 10 déc », « lundi à mercredi ».
-  const days = take(`(?:du\\s+)?(\\d{1,2})(?:er)?\\s+au\\s+(\\d{1,2})(?:er)?(?:\\s+${MONTH})?`);
+  // 2. Plages de jours : « du 8 au 10 déc », « du 1er mars au 28 mai », « lundi à mercredi ».
+  const days = take(`(?:du\\s+)?${DATE}\\s+au\\s+${DATE}`);
   if (days) {
-    const month = days[3] ? monthOf(days[3]) : null;
-    const first = nextDayOfMonth(Number(days[1]), month);
-    const last = nextDayOfMonth(Number(days[2]), month);
-    if (first && last && last >= first) {
-      result.date = first;
-      result.endDate = last;
-    }
+    const span = dateSpan(datePart(days.slice(1, 6)), datePart(days.slice(6, 11)), today);
+    if (span) [result.date, result.endDate] = span;
   }
   if (!result.date) {
     const span = take(`(?:de\\s+|du\\s+)?${DAY}\\s+(?:à|a|au)\\s+${DAY}`);
@@ -129,11 +208,36 @@ export function parseQuickEntry(text: string, now: Date): QuickEntry {
     }
   }
 
+  // Fin seule, lue avant le jour : « lundi jusqu'au 20 janvier », « jusqu'à vendredi ».
+  const untilDate = result.date ? null : take(`jusqu'au\\s+${DATE}`);
+  const untilDay = result.date || untilDate ? null : take(`jusqu'(?:à|a|au)\\s+${DAY}`);
+
   // 3. Un jour.
+  if (!result.date) {
+    const wait = take(`dans\\s+${COUNT}\\s+(jours?|semaines?)`);
+    if (wait?.[1] && wait[2]) {
+      result.date = addDays(today, countOf(wait[1]) * (wait[2].startsWith("semaine") ? 7 : 1));
+    }
+  }
+  if (!result.date) {
+    const named = take(
+      `(?:le\\s+)?(?:${DAY}\\s+)?${DAY_NUMBER}(?:er)?\\s+${MONTH}(?:\\s+(\\d{4}))?`,
+    );
+    if (named) result.date = dayFrom(datePart(named.slice(2, 5)), today);
+  }
   if (!result.date) {
     if (take("aujourd'hui")) result.date = today;
     else if (take("apr[èe]s[- ]demain")) result.date = addDays(today, 2);
     else if (take("demain")) result.date = addDays(today, 1);
+  }
+  if (!result.date) {
+    // « lundi 4 » : seulement si le 4 est bien un lundi (« lundi 2 chambres » reste un lundi).
+    const near = new RegExp(`${B}${DAY}\\s+(\\d{1,2})${NOT_UNIT}${E}`, "u").exec(lowChars.join(""));
+    const date = near && dayFrom({ day: Number(near[2]), month: null, year: null }, today);
+    if (near?.[1] && date && weekdayOf(date) === weekdayIndex(near[1])) {
+      take(`(?:le\\s+)?${DAY}\\s+(\\d{1,2})`);
+      result.date = date;
+    }
   }
   if (!result.date) {
     const wd = take(`(?:le\\s+)?${DAY}`);
@@ -153,12 +257,23 @@ export function parseQuickEntry(text: string, now: Date): QuickEntry {
     }
   }
   if (!result.date) {
-    const named = take(`(?:le\\s+)?(\\d{1,2})(?:er)?\\s+${MONTH}`);
-    if (named?.[2]) result.date = nextDayOfMonth(Number(named[1]), monthOf(named[2]));
-  }
-  if (!result.date) {
-    const dayOnly = take("le\\s+(\\d{1,2})(?:er)?");
+    const dayOnly = take(`le\\s+(\\d{1,2})(?:er)?${NOT_UNIT}`);
     if (dayOnly) result.date = nextDayOfMonth(Number(dayOnly[1]), null);
+  }
+
+  // Dernier jour : « jusqu'au 20 janvier », « pendant 3 semaines », « 3 jours ».
+  const from = result.date ?? today;
+  if (untilDate) {
+    const last = dayFrom(datePart(untilDate.slice(1, 6)), from);
+    // Une fin d'avant le début ne saute pas à l'année suivante.
+    if (last && last >= from && last <= addDays(from, 300)) result.endDate = last;
+  } else if (untilDay?.[1]) {
+    result.endDate = addDays(from, (weekdayIndex(untilDay[1]) - weekdayOf(from) + 7) % 7);
+  } else if (result.date && !result.endDate) {
+    const length = take(`(?:pendant\\s+|sur\\s+)?${COUNT}\\s+(jours?|semaines?|mois)`);
+    if (length?.[1] && length[2] && countOf(length[1]) > 0) {
+      result.endDate = lastDayOf(result.date, countOf(length[1]), length[2]);
+    }
   }
 
   // 4. Durées : demi-journée, journée, minutes, « 1h30 » (moins de 6 heures).

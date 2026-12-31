@@ -1,5 +1,7 @@
 import {
+  AGENDA_EDITOR_TEXTS,
   CLIENT_VISIT_PREFIX,
+  WORK_DAYS_MAX,
   shortTitle,
   addDays,
   agendaItemsFrom,
@@ -7,9 +9,12 @@ import {
   mondayOf,
   parseAgendaTeam,
   blockedSlotError,
+  parisDateTime,
   parisLocalToDate,
   parisToday,
+  seriesEdit,
   suggestSlots,
+  workDayBatches,
   worksStarts,
   type Absence,
   type AgendaItem,
@@ -22,6 +27,7 @@ import {
 import { blockedSlotSchema, parseArtisanChantierDetail } from "@menao/validation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
+import { toast } from "@/ui/toast";
 import { supabase } from "./supabase";
 import { myArtisanKey } from "./team";
 import { toClientConfirmation, type VisitConfirmation } from "./agenda-view";
@@ -561,12 +567,20 @@ export async function loadWorkStarts(
 }
 
 /** Demande qui attend une visite, ou chantier à planifier (saisie rapide). */
-export type AgendaChoice = { id: string; label: string; place: string | null };
+export type AgendaChoice = {
+  id: string;
+  label: string;
+  place: string | null;
+  /** Client du carnet, sans compte MENAO : aucun avis ne part, l'artisan le prévient lui-même. */
+  offMenao?: boolean;
+};
 /** Client et adresse d'un chantier (fiche). */
 export type AgendaChantierInfo = {
   client: string | null;
   adresse: string | null;
   place: string | null;
+  /** Étape du chantier : une visite ne bouge plus une fois le devis parti (F-491). */
+  status?: string;
 };
 
 const NOT_PLANNABLE = new Set(["annule", "cloture", "devis_refuse"]);
@@ -618,6 +632,7 @@ export async function loadAgendaChoices(): Promise<{
         id: c.chantier_id,
         label: [c.title, c.client_last_name || c.client_first_name].filter(Boolean).join(" · "),
         place: place(c.code_postal, c.ville_nom),
+        offMenao: c.origin === "client",
       })),
     chantierInfo: Object.fromEntries(
       (chantiers.data ?? []).map((c) => [
@@ -626,6 +641,7 @@ export async function loadAgendaChoices(): Promise<{
           client: [c.client_first_name, c.client_last_name].filter(Boolean).join(" ") || null,
           adresse: c.adresse || null,
           place: place(c.code_postal, c.ville_nom),
+          status: c.status,
         },
       ]),
     ),
@@ -633,9 +649,11 @@ export async function loadAgendaChoices(): Promise<{
 }
 
 /** Prévient le client des jours de travaux à jour (une seule notification s'ils changent vite). */
-async function notifyWorkDays(chantierId: string): Promise<string | null> {
+async function notifyWorkDays(chantierId: string): Promise<null> {
   const { error } = await supabase.rpc("artisan_notify_work_days", { p_chantier_id: chantierId });
-  return error ? rpcError(error) : null;
+  // C'est enregistré : l'avis manqué se dit à part, après le message de réussite (F-491).
+  if (error) setTimeout(() => toast.info(AGENDA_EDITOR_TEXTS.savedUnnotified), 600);
+  return null;
 }
 
 /** Déplacer ou allonger une visite, un jour de travaux ou un créneau. Erreur, ou null. */
@@ -699,7 +717,7 @@ export async function createVisit(input: {
   return e ? rpcError(e) : null;
 }
 
-/** Un ou plusieurs jours de travaux d'un chantier, mêmes horaires. */
+/** Un ou plusieurs jours de travaux d'un chantier, mêmes horaires : 120 à venir au plus. */
 export async function planWorkDays(input: {
   chantierId: string;
   days: string[];
@@ -707,26 +725,46 @@ export async function planWorkDays(input: {
   end: string;
   notify: boolean;
 }): Promise<string | null> {
-  const { error } = await supabase.rpc("artisan_plan_work_days", {
-    p_chantier_id: input.chantierId,
-    p_days: input.days,
-    p_start: input.start,
-    p_end: input.end,
-  });
-  if (error) return rpcError(error);
+  const batches = workDayBatches(input.days);
+  if (batches.length > 1) {
+    // Rien n'est posé à moitié : la limite se vérifie avant le premier envoi.
+    const { count } = await supabase
+      .from("chantier_work_slots")
+      .select("id", { count: "exact", head: true })
+      .eq("chantier_id", input.chantierId)
+      .gt("ends_at", new Date().toISOString());
+    if ((count ?? 0) + input.days.length > WORK_DAYS_MAX) return AGENDA_EDITOR_TEXTS.tooManyDays;
+  }
+  for (const days of batches) {
+    const { error } = await supabase.rpc("artisan_plan_work_days", {
+      p_chantier_id: input.chantierId,
+      p_days: days,
+      p_start: input.start,
+      p_end: input.end,
+    });
+    if (error) return rpcError(error);
+  }
   return input.notify ? notifyWorkDays(input.chantierId) : null;
 }
 
-/** Retirer un jour de travaux (le client est prévenu des dates restantes). */
-export async function deleteWorkDay(id: string, chantierId: string): Promise<string | null> {
+/** Retirer un jour de travaux ; `notify` : le client est prévenu des dates restantes. */
+export async function deleteWorkDay(
+  id: string,
+  chantierId: string,
+  notify: boolean,
+): Promise<string | null> {
   const { error } = await supabase.rpc("artisan_delete_work_slot", { p_id: id });
   if (error) return rpcError(error);
-  return notifyWorkDays(chantierId);
+  return notify ? notifyWorkDays(chantierId) : null;
 }
 
-/** Créneau « perso / bureau » : ajout ou modification, avec lieu et répétition chaque semaine. */
+/**
+ * Créneau « perso / bureau » : ajout ou modification, avec lieu et répétition chaque semaine. Une
+ * série modifiée depuis l'une de ses semaines (`occurrence`) garde son premier jour (F-491).
+ */
 export async function savePersonalSlot(input: {
   id?: string;
+  occurrence?: string;
   date: string;
   start: string;
   end: string;
@@ -738,9 +776,27 @@ export async function savePersonalSlot(input: {
 }): Promise<string | null> {
   const label = input.label.trim().slice(0, 80);
   const place = input.place.trim().slice(0, 120);
+  let edit: { date: string; skip: string[] } = { date: input.date, skip: [] };
+  if (input.id && input.occurrence && input.repeatUntil) {
+    const { data: series, error: unread } = await supabase
+      .from("artisan_blocked_slots")
+      .select("starts_at, repeat_until, skipped_dates")
+      .eq("id", input.id)
+      .maybeSingle();
+    if (unread) return rpcError(unread);
+    if (series?.repeat_until) {
+      edit = seriesEdit({
+        first: parisDateTime(new Date(series.starts_at)).date,
+        occurrence: input.occurrence,
+        date: input.date,
+        until: input.repeatUntil,
+        skipped: series.skipped_dates,
+      });
+    }
+  }
   const { error } = await supabase.rpc("save_artisan_blocked_slot", {
     ...(input.id ? { p_id: input.id } : {}),
-    p_date: input.date,
+    p_date: edit.date,
     p_start: input.start,
     p_end: input.end,
     ...(label ? { p_label: label } : {}),
@@ -748,7 +804,12 @@ export async function savePersonalSlot(input: {
     ...(input.repeatUntil ? { p_repeat_until: input.repeatUntil } : {}),
     ...(input.prive === undefined ? {} : { p_prive: input.prive }),
   });
-  return error ? rpcError(error) : null;
+  if (error) return rpcError(error);
+  for (const day of input.id ? edit.skip : []) {
+    const failed = await skipBlockedSlotDay(input.id ?? "", day);
+    if (failed) return failed;
+  }
+  return null;
 }
 
 /** Point (latitude, longitude) pour estimer les temps de route (F-203). */

@@ -8,6 +8,7 @@ import { fr } from "@/i18n/fr";
 import { deleteSupply, saveSupply } from "@/lib/artisan/library-actions";
 import type { SupplyRow } from "@/lib/artisan/library";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { keepInput } from "@/lib/keep-input";
 
 const t = fr.pro.library.supplies;
@@ -26,13 +27,16 @@ function SupplyForm({
 }) {
   const [state, formAction, pending] = useActionState(
     async (prev: typeof initialFormState, data: FormData) => {
-      const result = await saveSupply(prev, data);
+      const result = await reachAction(saveSupply)(prev, data);
       if (result.success && !supply) onDone?.();
       return result;
     },
     initialFormState,
   );
-  const [removeState, removeAction, removing] = useActionState(deleteSupply, initialFormState);
+  const [removeState, removeAction, removing] = useActionState(
+    reachAction(deleteSupply),
+    initialFormState,
+  );
   const name = supply?.designation ?? t.designation;
   const of = (label: string) => fr.pro.library.work.fieldOf(label, name);
   return (

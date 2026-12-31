@@ -1,11 +1,14 @@
 import {
   MAX_CONVERSATION_SLOTS,
+  MAX_MESSAGE_FILES,
   TEMPLATE_BODY_MAX,
   TEMPLATE_TITLE_MAX,
   VOICE_MAX_SECONDS,
   formatVoiceDuration,
+  uploadBatch,
   voiceDuration,
   type MessageTemplate,
+  type UploadResult,
 } from "@menao/core";
 import {
   RecordingPresets,
@@ -47,7 +50,7 @@ import {
   type ConversationMessage,
   type ConversationTools,
 } from "@/lib/messages";
-import { choosePhotoSource, pickPhotos, uploadPhoto } from "@/lib/photos";
+import { choosePhotoSource, pickPhotos, uploadPhoto, type PickedPhoto } from "@/lib/photos";
 import { loadAppointmentAgenda } from "@/lib/pro-agenda";
 import { offerMicrophoneSettings } from "@/lib/use-dictation";
 import { Button, Notice, TextField } from "@/ui";
@@ -214,6 +217,27 @@ export function SlotsCard({
   );
 }
 
+/** Ce qui n'est pas passé dans un envoi de photos, en une phrase ; null si tout est parti. */
+export function uploadProblem(
+  { left, refused, stopped, last }: UploadResult<PickedPhoto>,
+  leftText: (n: number) => string,
+): string | null {
+  const known = (status: string | null) =>
+    status ? t.attachErrors[status as keyof typeof t.attachErrors] : undefined;
+  const lines = [
+    ...(stopped ? [known(stopped) ?? t.attachErrors.failed] : []),
+    ...(refused > 0
+      ? [
+          refused === 1 && left.length === 0
+            ? (known(last) ?? t.attachRefused(1))
+            : t.attachRefused(refused),
+        ]
+      : []),
+    ...(left.length > 0 ? [leftText(left.length)] : []),
+  ];
+  return lines.length > 0 ? lines.join(" ") : null;
+}
+
 /** Demande de photos : le client répond d'un toucher (une ou plusieurs photos). */
 export function PhotosRequestCard({
   message: m,
@@ -228,24 +252,30 @@ export function PhotosRequestCard({
   locked?: boolean;
   onChange: () => void;
 }) {
-  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Photos qui ne sont pas passées (F-491) : elles repartent d'un toucher.
+  const [left, setLeft] = useState<PickedPhoto[]>([]);
+  const busy = progress !== null;
   async function reply() {
     const source = await choosePhotoSource(t.photos.reply);
     if (!source) return;
-    const picked = await pickPhotos(source, 10);
+    const picked = await pickPhotos(source, MAX_MESSAGE_FILES);
     if ("error" in picked) return setError(picked.error);
-    setBusy(true);
+    if (picked.photos.length > 0) await send([...left, ...picked.photos]);
+  }
+  async function send(photos: PickedPhoto[]) {
     setError(null);
-    for (const photo of picked.photos) {
-      const status = await uploadPhoto({ purpose: "message_attachment", chantierId }, photo);
-      if (status !== "ok") {
-        setError(t.attachErrors[status as keyof typeof t.attachErrors] ?? t.attachErrors.failed);
-        break;
-      }
-    }
-    setBusy(false);
-    onChange();
+    setLeft([]);
+    const result = await uploadBatch(
+      photos,
+      (photo) => uploadPhoto({ purpose: "message_attachment", chantierId }, photo),
+      (done, total) => setProgress({ done, total }),
+    );
+    setProgress(null);
+    setLeft(result.left);
+    setError(uploadProblem(result, t.photosLeft));
+    if (result.added > 0) onChange();
   }
   return (
     <View style={styles.card}>
@@ -256,13 +286,20 @@ export function PhotosRequestCard({
       <Text style={styles.cardText}>{m.body}</Text>
       {forClient && !locked ? (
         <Button
-          label={busy ? t.uploading : t.photos.reply}
+          label={progress ? t.uploadingMany(progress.done, progress.total) : t.photos.reply}
           icon={Camera}
           loading={busy}
           onPress={() => void reply()}
         />
       ) : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
+      {left.length > 0 ? (
+        <Button
+          label={t.attachRetry(left.length)}
+          variant="secondary"
+          onPress={() => void send(left)}
+        />
+      ) : null}
     </View>
   );
 }

@@ -5,12 +5,13 @@ import { Alert, Button, CheckboxField } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { saveGoogleListing } from "@/lib/artisan/public-page-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.pro.publicProfile.web;
 
 /** Case « Afficher ma fiche dans Google » (ADR 0144), cochée par défaut. */
 export function GoogleListingForm({ indexable }: { indexable: boolean }) {
-  const [state, action, pending] = useActionState(saveGoogleListing, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(saveGoogleListing), initialFormState);
   return (
     <form action={action} className="flex flex-col gap-3">
       {state.success && <Alert tone="success">{state.success}</Alert>}

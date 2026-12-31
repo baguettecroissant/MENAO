@@ -4,10 +4,9 @@ import {
   Text,
   View,
   type AccessibilityActionEvent,
-  type GestureResponderEvent,
   type LayoutChangeEvent,
-  type ViewInstance,
 } from "react-native";
+import { DragSurface, type DragPoint } from "@/components/drag-surface";
 import { fr } from "@/i18n/fr";
 import { haptic } from "@/lib/haptics";
 import {
@@ -40,7 +39,6 @@ const LABEL_OFF = "#8a909b";
  * 100 k, puis « sans limite ». Glisser une poignée (la plus proche du doigt) ou toucher la piste ;
  * vibration légère à chaque cran. VoiceOver et TalkBack : deux réglages « ajustables » (balayer
  * vers le haut ou le bas), la fourchette entière lue en valeur (« De 1 000 € à sans limite »).
- * Système de toucher de React Native : rien à installer, et les crans évitent toute animation.
  */
 export function JobRangeSlider({
   minIndex,
@@ -55,23 +53,15 @@ export function JobRangeSlider({
   // Glissé en cours : poignée tenue et dernière fourchette envoyée (plusieurs mouvements peuvent
   // arriver avant que l'écran ne renvoie les nouvelles positions).
   const drag = useRef<{ thumb: "min" | "max"; lo: number; hi: number } | null>(null);
-  // Bord gauche du curseur dans la fenêtre : le doigt est repéré par pageX, quel que soit
-  // l'élément touché (poignée ou piste).
-  const root = useRef<ViewInstance>(null);
-  const left = useRef(0);
-  const measure = () =>
-    root.current?.measureInWindow((x: number) => {
-      left.current = x;
-    });
 
   const step = (w: number) => (w - 2 * EDGE) / (POSITIONS - 1);
   const xOf = (index: number, w: number) => EDGE + index * step(w);
 
   /** Pose la poignée tenue sur le cran le plus proche du doigt, sans croiser l'autre. */
-  const follow = (event: GestureResponderEvent) => {
+  const follow = ({ x }: DragPoint) => {
     const current = drag.current;
     if (!current || width <= 0) return;
-    const index = Math.round((event.nativeEvent.pageX - left.current - EDGE) / step(width));
+    const index = Math.round((x - EDGE) / step(width));
     const { thumb, lo, hi } = current;
     const next =
       thumb === "min"
@@ -83,28 +73,14 @@ export function JobRangeSlider({
     onChange(drag.current.lo, drag.current.hi);
   };
 
-  // Système de réponse au toucher de React Native : rien à installer.
-  const touch = {
-    onStartShouldSetResponder: () => true,
-    // Le curseur garde le doigt : la page ne reprend pas le geste.
-    onResponderTerminationRequest: () => false,
-    onResponderGrant: (event: GestureResponderEvent) => {
-      measure();
-      const x = event.nativeEvent.pageX - left.current;
-      const dLo = Math.abs(x - xOf(minIndex, width));
-      const dHi = Math.abs(x - xOf(maxIndex, width));
-      // À égalité (poignées voisines), celle du côté où se trouve le doigt.
-      const thumb = dLo < dHi || (dLo === dHi && x < xOf(minIndex, width)) ? "min" : "max";
-      drag.current = { thumb, lo: minIndex, hi: maxIndex };
-      follow(event);
-    },
-    onResponderMove: follow,
-    onResponderRelease: () => {
-      drag.current = null;
-    },
-    onResponderTerminate: () => {
-      drag.current = null;
-    },
+  /** Prend la poignée la plus proche du doigt. */
+  const take = (point: DragPoint) => {
+    const dLo = Math.abs(point.x - xOf(minIndex, width));
+    const dHi = Math.abs(point.x - xOf(maxIndex, width));
+    // À égalité (poignées voisines), celle du côté où se trouve le doigt.
+    const thumb = dLo < dHi || (dLo === dHi && point.x < xOf(minIndex, width)) ? "min" : "max";
+    drag.current = { thumb, lo: minIndex, hi: maxIndex };
+    follow(point);
   };
 
   const spoken = jobRangeLabel(rangeOf(minIndex, maxIndex));
@@ -124,14 +100,12 @@ export function JobRangeSlider({
   ];
 
   return (
-    <View
-      ref={root}
+    <DragSurface
+      side
       style={styles.root}
-      onLayout={(e: LayoutChangeEvent) => {
-        setWidth(e.nativeEvent.layout.width);
-        measure();
-      }}
-      {...touch}
+      onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
+      onDragStart={take}
+      onDrag={follow}
     >
       {width > 0 ? (
         <>
@@ -192,7 +166,7 @@ export function JobRangeSlider({
           ))}
         </>
       ) : null}
-    </View>
+    </DragSurface>
   );
 }
 

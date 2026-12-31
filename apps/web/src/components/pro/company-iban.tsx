@@ -7,6 +7,7 @@ import { Alert, Button, FieldError, Hint, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
 import { saveIban } from "@/lib/artisan/bank-actions";
+import { reachAction } from "@/lib/reach-server";
 import { FoldLine } from "./fold";
 
 const t = fr.pro.company.money;
@@ -26,7 +27,7 @@ export function CompanyIbanLine({
   // Enregistré : le formulaire se referme, le message reste.
   const [state, formAction, pending] = useActionState(
     async (prev: Awaited<ReturnType<typeof saveIban>>, formData: FormData) => {
-      const result = await saveIban(prev, formData);
+      const result = await reachAction(saveIban)(prev, formData);
       if (result.success) setOpen(false);
       return result;
     },

@@ -7,6 +7,7 @@ import { Alert, Button, FieldError } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { savePaymentDefaults } from "@/lib/artisan/money-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { ScheduleBar, ScheduleLines, TrancheRow, percentOf } from "./payment-schedule";
 
 const t = fr.pro.payments;
@@ -26,7 +27,10 @@ export function PaymentDefaultsForm({
   /** Page d'exemple (ADR 0364) : les réglages se manipulent, rien ne s'enregistre. */
   example?: boolean;
 }) {
-  const [state, action, pending] = useActionState(savePaymentDefaults, initialFormState);
+  const [state, action, pending] = useActionState(
+    reachAction(savePaymentDefaults),
+    initialFormState,
+  );
   const [deposit, setDeposit] = useState(String(initialDeposit));
   const [start, setStart] = useState(String(initialStart));
   const d = percentOf(deposit);

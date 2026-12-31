@@ -1,6 +1,12 @@
 "use client";
 
-import { depositAboveAdvice, scheduleWithRetention, trancheAmount } from "@menao/core";
+import {
+  depositAboveAdvice,
+  parisToday,
+  quoteExpired,
+  scheduleWithRetention,
+  trancheAmount,
+} from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
 import { Eye, MessageCircle, ShieldCheck } from "lucide-react";
 import type { Route } from "next";
@@ -11,11 +17,13 @@ import { ScheduleBar } from "@/components/pro/payment-schedule";
 import { QuotePaper } from "@/components/pro/quote-paper";
 import { SheetChip, SheetHeader, SheetPage, SheetRow, sheetCard } from "@/components/pro/sheet";
 import { QuoteOpened } from "@/components/project/quote-opened";
-import { QuoteResponse } from "@/components/project/quote-response";
+import { QuoteResponse, RevisionButton } from "@/components/project/quote-response";
 import { Alert, ButtonLink, TextLink, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { clientQuery } from "@/lib/client/queries";
+import type { QuoteView } from "@/lib/client/views";
 import { formatDay } from "@/lib/format";
+import { WAITING_INTERVAL_MS, WAITING_TRIES, useWaiting } from "@/lib/use-waiting";
 
 const t = fr.clientQuote;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -35,20 +43,44 @@ const tone = {
 export function QuoteScreen({ params }: ScreenProps) {
   const id = params.id ?? "";
   const search = useSearchParams();
-  const { data: view } = useQuery(clientQuery("devis", id));
+  const signature = search.get("signature");
+  const paiement = search.get("paiement");
+  // Retour de signature ou de paiement, pas encore enregistré (webhook).
+  const pendingReturn = (v: QuoteView | undefined): boolean => {
+    if (v?.kind !== "quote") return false;
+    if (v.quote.status === "envoye") return signature === "terminee";
+    return (
+      v.quote.status === "signe" &&
+      paiement === "termine" &&
+      v.deposit?.status !== "paye" &&
+      v.deposit?.status !== "en_cours"
+    );
+  };
+  const { data: view } = useQuery({
+    ...clientQuery("devis", id),
+    // Relu toutes les 3 s, une minute au plus, comme la fiche du chantier (F-268, F-491).
+    refetchInterval: (query) =>
+      pendingReturn(query.state.data) && query.state.dataUpdateCount < WAITING_TRIES
+        ? WAITING_INTERVAL_MS
+        : false,
+  });
+  // Pendant l'attente, ni signer, ni modifier, ni refuser, ni payer une seconde fois.
+  const waiting = useWaiting(pendingReturn(view));
   if (!view) return <PageLoading />;
   if (view.kind === "absent") notFound();
 
   const { quote, data, deposit, invoice } = view;
-  const signature = search.get("signature");
-  const paiement = search.get("paiement");
   const artisan = data.issuer.tradeName ?? data.issuer.name;
   // Conseil au client (ADR 0158) : acompte de plus de 30 %.
   const advisedDeposit = depositAboveAdvice(data.schedule);
   const hasDeposit = trancheAmount(data.schedule, "signature") > 0;
+  // Devis expiré (F-491) : il ne se signe plus, une nouvelle version se demande.
+  const expired = !waiting && quoteExpired(quote, parisToday());
+  const toAnswer = quote.status === "envoye" && !waiting;
   const actions = (
     <>
       {quote.status === "signe" &&
+        !waiting &&
         trancheAmount(data.schedule, "signature") > 0 &&
         deposit?.status !== "paye" &&
         deposit?.status !== "en_cours" && (
@@ -56,12 +88,14 @@ export function QuoteScreen({ params }: ScreenProps) {
             {t.payDeposit(euros.format(trancheAmount(data.schedule, "signature") / 100))}
           </ButtonLink>
         )}
-      {quote.status === "envoye" && (
+      {toAnswer && (
         <div className="flex flex-col gap-3">
-          <ButtonLink href={`/mon-espace/devis/${id}/signature` as Route} size="lg" block>
-            {t.sign}
-          </ButtonLink>
-          <QuoteResponse quoteId={id} />
+          {!expired && (
+            <ButtonLink href={`/mon-espace/devis/${id}/signature` as Route} size="lg" block>
+              {t.sign}
+            </ButtonLink>
+          )}
+          <QuoteResponse quoteId={id} expired={expired} />
         </div>
       )}
       {artisan && (
@@ -86,10 +120,10 @@ export function QuoteScreen({ params }: ScreenProps) {
         backLabel={t.back}
         chips={
           <>
-            <SheetChip tone={tone[quote.status]} dot>
-              {t.statuses[quote.status]}
+            <SheetChip tone={expired ? "warning" : tone[quote.status]} dot>
+              {expired ? t.expired.chip : t.statuses[quote.status]}
             </SheetChip>
-            {quote.status === "envoye" && quote.valid_until && (
+            {quote.status === "envoye" && !expired && quote.valid_until && (
               <SheetChip tone="neutral">{t.validUntil(formatDay(quote.valid_until))}</SheetChip>
             )}
           </>
@@ -100,6 +134,9 @@ export function QuoteScreen({ params }: ScreenProps) {
         <div className="flex min-w-0 flex-col gap-5">
           {quote.status === "envoye" && signature === "terminee" && (
             <Alert tone="info">{t.signatureReturned}</Alert>
+          )}
+          {toAnswer && expired && quote.valid_until && (
+            <Alert tone="info">{t.expired.notice(formatDay(quote.valid_until))}</Alert>
           )}
           {quote.status === "signe" && quote.signed_at && (
             <Alert tone="success">{t.signedNotice(formatDay(quote.signed_at))}</Alert>
@@ -245,7 +282,7 @@ export function QuoteScreen({ params }: ScreenProps) {
         </aside>
       </div>
       {/* Téléphone : le total et la signature restent sous la main pendant la lecture (F-461). */}
-      {quote.status === "envoye" && (
+      {toAnswer && (
         <div
           data-dock=""
           className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t border-border bg-surface/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
@@ -256,13 +293,19 @@ export function QuoteScreen({ params }: ScreenProps) {
               {euros.format(data.totals.totalTtcCents / 100)}
             </b>
           </span>
-          <ButtonLink
-            href={`/mon-espace/devis/${id}/signature` as Route}
-            size="lg"
-            className="flex-1"
-          >
-            {t.sign}
-          </ButtonLink>
+          {expired ? (
+            <div className="flex-1">
+              <RevisionButton target={{ quoteId: id }} expired />
+            </div>
+          ) : (
+            <ButtonLink
+              href={`/mon-espace/devis/${id}/signature` as Route}
+              size="lg"
+              className="flex-1"
+            >
+              {t.sign}
+            </ButtonLink>
+          )}
         </div>
       )}
     </SheetPage>

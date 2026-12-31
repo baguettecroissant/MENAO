@@ -46,6 +46,7 @@ import {
 } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { saveProspectReport } from "@/lib/commercial/prospect-actions";
 import { formatDay } from "@/lib/format";
 import { invokeFunction } from "@/lib/project/client";
@@ -587,7 +588,10 @@ function ReportForm({
   link: string;
   onRestart: () => void;
 }) {
-  const [state, action, pending] = useActionState(saveProspectReport, initialFormState);
+  const [state, action, pending] = useActionState(
+    reachAction(saveProspectReport),
+    initialFormState,
+  );
   const [nextKind, setNextKind] = useState<string>(report.nextAction?.kind ?? "");
   const [followUp, setFollowUp] = useState(
     report.followUp

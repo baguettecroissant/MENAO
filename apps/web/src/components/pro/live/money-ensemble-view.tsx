@@ -1,4 +1,4 @@
-import type { MoneyOverview } from "@menao/core";
+import { openDues, type MoneyOverview } from "@menao/core";
 import { BellRing, HardHat, Lock, Target, TrendingUp } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -56,6 +56,7 @@ export function MoneyEnsembleView({
   cash?: ReactNode;
 }) {
   const { ensemble, chart, follow } = model;
+  const dues = overview && openDues(overview);
   const retentions = overview?.retentions ?? [];
   // Une retenue à réclamer ou bloquée se voit ; les autres attendent leur date, rangées.
   const waiting = retentions.every((r) => r.state === "a_venir" || r.state === "en_cours");
@@ -72,7 +73,8 @@ export function MoneyEnsembleView({
             <MoneyLines
               quotes={follow}
               overview={followed ? overview : null}
-              allGood={overview !== null && model.figures.toCollect.cents === 0}
+              dues={!followed && dues && dues.count > 0 ? dues : null}
+              allGood={dues?.count === 0 && model.figures.toCollect.cents === 0}
               now={now}
               base={base}
             />

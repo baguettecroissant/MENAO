@@ -302,7 +302,8 @@ export function ActionCard({
   totalTtcCents: number | null;
   chantierId: string;
 }) {
-  const sign = action.kind === "signer_devis";
+  const expired = action.kind === "devis_expire";
+  const sign = action.kind === "signer_devis" || action.kind === "devis_expire";
   const balance = action.kind === "payer_solde";
   function open() {
     if (balance) router.push(`/chantier/${chantierId}/solde`);
@@ -318,11 +319,15 @@ export function ActionCard({
         ) : (
           <CreditCard size={16} color={colors["primary-strong"]} />
         )}
-        <Text style={styles.nextTitleText}>{sign ? t.action.signTitle : t.action.payTitle}</Text>
+        <Text style={styles.nextTitleText}>
+          {expired ? t.action.expiredTitle : sign ? t.action.signTitle : t.action.payTitle}
+        </Text>
       </View>
       <Text style={styles.meta}>
         {sign
-          ? t.action.signText
+          ? expired
+            ? t.action.expiredText
+            : t.action.signText
           : action.kind === "payer_solde"
             ? t.action.payBalanceText
             : action.kind === "payer_demarrage"
@@ -344,7 +349,10 @@ export function ActionCard({
           </Text>
         </View>
       ) : null}
-      <Button label={sign ? t.action.sign : t.action.pay} onPress={open} />
+      <Button
+        label={expired ? t.action.expired : sign ? t.action.sign : t.action.pay}
+        onPress={open}
+      />
     </View>
   );
 }

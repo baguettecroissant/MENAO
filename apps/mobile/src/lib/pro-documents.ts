@@ -9,6 +9,7 @@ import {
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { fr } from "@/i18n/fr";
+import { allRows } from "./all-rows";
 import { supabase } from "./supabase";
 import { myArtisanKey } from "./team";
 import { exampleInvoiceList, exampleQuoteList } from "./example-data";
@@ -77,32 +78,38 @@ export async function loadArtisanInvoices(): Promise<ArtisanInvoice[] | null> {
   if (examplesActive()) return exampleInvoiceList();
   const artisanId = await myArtisanId();
   if (!artisanId) return null;
-  const { data, error } = await supabase
-    .from("invoices")
-    .select(
-      "id, numero, kind, issued_on, total_ttc_cents, retention_cents, document, paid_on, due_on, credited_invoice_id, amendment:quote_amendments(number)",
-    )
-    .eq("artisan_id", artisanId)
-    .order("issued_on", { ascending: false })
-    .order("numero", { ascending: false });
-  if (error) return null;
-  return (data ?? []).map((invoice) => {
-    const { client, chantier } = invoiceCsvParties(invoice.document, t.csv.paymentMode);
-    return {
-      id: invoice.id,
-      numero: invoice.numero,
-      kind: invoice.kind,
-      issuedOn: invoice.issued_on,
-      totalTtcCents: invoice.total_ttc_cents,
-      client,
-      chantier,
-      paidOn: invoice.paid_on,
-      dueOn: invoice.due_on,
-      creditedInvoiceId: invoice.credited_invoice_id,
-      amendmentNumber: invoice.amendment?.number ?? null,
-      retentionCents: invoice.retention_cents,
-    };
-  });
+  const invoices = await allRows((from, to) =>
+    supabase
+      .from("invoices")
+      .select(
+        "id, numero, kind, issued_on, total_ttc_cents, retention_cents, document, paid_on, due_on, credited_invoice_id, amendment:quote_amendments(number)",
+      )
+      .eq("artisan_id", artisanId)
+      .order("issued_on", { ascending: false })
+      .order("numero", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
+  return (
+    invoices &&
+    invoices.map((invoice) => {
+      const { client, chantier } = invoiceCsvParties(invoice.document, t.csv.paymentMode);
+      return {
+        id: invoice.id,
+        numero: invoice.numero,
+        kind: invoice.kind,
+        issuedOn: invoice.issued_on,
+        totalTtcCents: invoice.total_ttc_cents,
+        client,
+        chantier,
+        paidOn: invoice.paid_on,
+        dueOn: invoice.due_on,
+        creditedInvoiceId: invoice.credited_invoice_id,
+        amendmentNumber: invoice.amendment?.number ?? null,
+        retentionCents: invoice.retention_cents,
+      };
+    })
+  );
 }
 
 /**
@@ -113,16 +120,23 @@ export async function shareInvoicesCsv(): Promise<boolean> {
   try {
     const artisanId = await myArtisanId();
     if (!artisanId || !(await Sharing.isAvailableAsync())) return false;
-    const { data, error } = await supabase
-      .from("invoices")
-      .select("numero, kind, issued_on, total_ht_cents, total_tva_cents, total_ttc_cents, document")
-      .eq("artisan_id", artisanId)
-      .order("issued_on")
-      .order("numero");
-    if (error) return false;
+    // Toutes les pages, ou rien : jamais un fichier incomplet pour le comptable (F-491).
+    const invoices = await allRows((from, to) =>
+      supabase
+        .from("invoices")
+        .select(
+          "numero, kind, issued_on, total_ht_cents, total_tva_cents, total_ttc_cents, document",
+        )
+        .eq("artisan_id", artisanId)
+        .order("issued_on")
+        .order("numero")
+        .order("id")
+        .range(from, to),
+    );
+    if (!invoices) return false;
     const csv = invoicesCsv(
       t.csv.headers,
-      (data ?? []).map((invoice) => ({
+      invoices.map((invoice) => ({
         numero: invoice.numero,
         issuedOn: invoice.issued_on,
         kind: t.kinds[invoice.kind],

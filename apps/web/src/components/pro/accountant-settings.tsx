@@ -12,6 +12,7 @@ import {
   type AccountantSendResult,
 } from "@/lib/artisan/accountant-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.pro.accountant;
 
@@ -44,7 +45,10 @@ export function AccountantSettingsForm({
   /** Période de « Envoyer maintenant » déjà envoyée (F-267) : date et adresse du dernier envoi. */
   alreadySent: { at: string; recipient: string } | null;
 }) {
-  const [state, formAction, pending] = useActionState(saveAccountantSettings, initialFormState);
+  const [state, formAction, pending] = useActionState(
+    reachAction(saveAccountantSettings),
+    initialFormState,
+  );
   const [result, setResult] = useState<AccountantSendResult | null>(null);
   // Second envoi de la même période (F-267) : avertissement, puis « Renvoyer quand même ».
   const [warning, setWarning] = useState<{ at: string; recipient: string } | null>(null);

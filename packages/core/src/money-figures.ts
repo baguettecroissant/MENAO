@@ -81,3 +81,52 @@ export function monthGroups<T>(
   }
   return [...groups.values()].sort((a, b) => b.month.localeCompare(a.month));
 }
+
+/** Facture vue par le suivi des règlements (F-491). */
+export type InvoiceDueRow = {
+  id: string;
+  kind: string;
+  totalTtcCents: number;
+  paidOn?: string | null;
+  dueOn?: string | null;
+  retentionCents?: number | null;
+  /** Avoir : facture qu'il annule, en tout ou partie. */
+  creditedInvoiceId?: string | null;
+};
+
+/** Reste à payer d'une facture, avoirs et retenue déduits ; jours de retard (0 dans les temps). */
+export type InvoiceDue = { cents: number; lateDays: number };
+
+/**
+ * Factures à encaisser (F-491) : libres et situations pas encore réglées. Les autres sont émises au
+ * paiement. `credited` : avoirs émis sur chaque facture (TTC).
+ */
+export function invoiceDues(
+  invoices: readonly InvoiceDueRow[],
+  today: string,
+): {
+  credited: ReadonlyMap<string, number>;
+  dues: ReadonlyMap<string, InvoiceDue>;
+  totalCents: number;
+  lateCents: number;
+} {
+  const credited = new Map<string, number>();
+  for (const i of invoices) {
+    if (i.kind !== "avoir" || !i.creditedInvoiceId) continue;
+    credited.set(i.creditedInvoiceId, (credited.get(i.creditedInvoiceId) ?? 0) + i.totalTtcCents);
+  }
+  const dues = new Map<string, InvoiceDue>();
+  let totalCents = 0;
+  let lateCents = 0;
+  for (const i of invoices) {
+    if ((i.kind !== "libre" && i.kind !== "situation") || i.paidOn) continue;
+    const cents = i.totalTtcCents - (credited.get(i.id) ?? 0) - (i.retentionCents ?? 0);
+    if (cents <= 0) continue;
+    const late = i.dueOn ? (Date.parse(today) - Date.parse(i.dueOn)) / 86_400_000 : 0;
+    const lateDays = Math.max(0, Math.round(late));
+    dues.set(i.id, { cents, lateDays });
+    totalCents += cents;
+    if (lateDays > 0) lateCents += cents;
+  }
+  return { credited, dues, totalCents, lateCents };
+}

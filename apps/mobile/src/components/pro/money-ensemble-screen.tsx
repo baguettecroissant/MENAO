@@ -1,4 +1,4 @@
-import type { CashFacts, MoneyOverview } from "@menao/core";
+import { openDues, type CashFacts, type MoneyOverview } from "@menao/core";
 import { router } from "expo-router";
 import { BellRing, HardHat, Lock, Target, TrendingUp } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
@@ -54,7 +54,7 @@ export function MoneyEnsembleScreen({
   overview: MoneyOverview | null | undefined;
   /** Trésorerie (F-486) : responsable de l'entreprise, Premium et Ultimate. */
   cash: CashFacts | null | undefined;
-  onOpen: (view: "devis") => void;
+  onOpen: (view: "devis" | "factures") => void;
   /** Sous le titre : un bandeau discret, jamais bloquant (« Confirmez votre TVA », lot 118). */
   notice?: ReactNode;
   onRefreshOverview: () => Promise<unknown>;
@@ -87,6 +87,7 @@ export function MoneyEnsembleScreen({
   const settled = () => Promise.all([reloadEnsemble(), onRefreshOverview()]);
   // La formule suit les paiements dus et relance toute seule (agent comptable avancé, ADR 0237).
   const followed = overview?.included ? overview : null;
+  const dues = overview ? openDues(overview) : null;
   const retentions = overview?.retentions ?? [];
   // Une retenue à réclamer ou bloquée se voit ; les autres attendent leur date, rangées.
   const waiting = retentions.every((r) => r.state === "a_venir" || r.state === "en_cours");
@@ -120,7 +121,9 @@ export function MoneyEnsembleScreen({
           quotes={data.follow}
           reminders={examples ? null : (reminders ?? null)}
           overview={followed}
-          allGood={Boolean(overview) && data.toCollect.cents === 0}
+          dues={!followed && dues && dues.count > 0 ? dues : null}
+          onDues={() => onOpen("factures")}
+          allGood={dues?.count === 0 && data.toCollect.cents === 0}
           locked={examples}
           onRefresh={settled}
           onAllQuotes={() => onOpen("devis")}

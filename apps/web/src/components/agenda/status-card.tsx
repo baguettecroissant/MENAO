@@ -12,6 +12,7 @@ import { fr } from "@/i18n/fr";
 import { saveAvailableFrom, savePause } from "@/lib/artisan/agenda-actions";
 import { initialFormState } from "@/lib/auth/form";
 import { formatDayMonth, formatDayMonthShort } from "@/lib/format";
+import { reachAction } from "@/lib/reach-server";
 import { useActionSuccess } from "@/lib/use-action-success";
 
 const t = fr.pro.agenda.availability;
@@ -37,7 +38,10 @@ export function StatusCard({
   /** Profil visible hors pause (validation, abonnement, paiements). */
   visible: boolean;
 }) {
-  const [pauseState, pauseAction, pausing] = useActionState(savePause, initialFormState);
+  const [pauseState, pauseAction, pausing] = useActionState(
+    reachAction(savePause),
+    initialFormState,
+  );
   const [choosing, setChoosing] = useState(false);
   // Le geste se voit tout de suite, sans attendre la réponse.
   const on = pausing ? paused : !paused;
@@ -129,7 +133,7 @@ function AvailableFrom({
   today: string;
   onSaved: () => void;
 }) {
-  const [state, action, pending] = useActionState(saveAvailableFrom, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(saveAvailableFrom), initialFormState);
   useActionSuccess(state, onSaved);
   const choices = availableFromChoices(today);
   const matching = choices.find((c) => c.date === saved)?.key ?? null;

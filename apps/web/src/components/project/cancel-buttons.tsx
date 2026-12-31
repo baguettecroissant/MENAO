@@ -6,6 +6,7 @@ import { Drawer } from "@/components/drawer";
 import { Alert, Button, FieldError, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState, type FormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { cancelChantier, cancelRequest } from "@/lib/project/space-actions";
 import { useActionSuccess } from "@/lib/use-action-success";
 
@@ -27,7 +28,7 @@ function CancelDrawerButton({
   const id = useId();
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  const [state, formAction, pending] = useActionState(action, initialFormState);
+  const [state, formAction, pending] = useActionState(reachAction(action), initialFormState);
   useActionSuccess(state, close);
   const reasonError = state.fieldErrors?.reason?.[0];
   return (

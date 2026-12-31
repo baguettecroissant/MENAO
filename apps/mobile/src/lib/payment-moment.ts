@@ -1,6 +1,7 @@
-import { moneyEnsemble } from "@menao/core";
+import { collectedMoney, moneyEnsemble } from "@menao/core";
 import type { Href } from "expo-router";
 import { kv } from "./kv";
+import { loadMoneyLedger } from "./money-ledger";
 import { supabase } from "./supabase";
 import { myArtisanKey } from "./team";
 
@@ -76,7 +77,7 @@ export async function loadPaymentMomentExtras(
   chantierId: string,
   type: PaymentMomentType,
 ): Promise<PaymentMomentExtras | null> {
-  const [invoice, payments] = await Promise.all([
+  const [invoice, ledger] = await Promise.all([
     supabase
       .from("invoices")
       .select("numero")
@@ -86,15 +87,12 @@ export async function loadPaymentMomentExtras(
       .order("issued_on", { ascending: false })
       .limit(1)
       .maybeSingle(),
-    supabase.from("payments").select("amount_cents, paid_at").eq("status", "paye"),
+    loadMoneyLedger(),
   ]);
-  if (payments.error) return null;
+  if (!ledger) return null;
   const e = moneyEnsemble(
     {
-      payments: (payments.data ?? []).map((p) => ({
-        amountCents: p.amount_cents,
-        paidAt: p.paid_at,
-      })),
+      payments: collectedMoney(ledger.payments, ledger.invoices),
       invoices: [],
       expenses: [],
     },

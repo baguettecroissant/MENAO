@@ -9,9 +9,11 @@ import { InstructionList } from "@/components/pro/live/instruction-list";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { saveChantierTeam } from "@/lib/artisan/team-actions";
 import { fetchSiteInstructions, siteInstructionsKey } from "@/lib/artisan/team-day-data";
 import { createClient } from "@/lib/supabase/client";
+import { keepInput } from "@/lib/keep-input";
 
 const t = fr.pro.chantierTeam;
 const ti = fr.proLive.team;
@@ -27,11 +29,11 @@ export function ChantierTeamForm({
   chantierId: string;
   members: ChantierTeamMember[];
 }) {
-  const [state, action, pending] = useActionState(saveChantierTeam, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(saveChantierTeam), initialFormState);
   return (
     <>
       <p className="text-sm text-muted-foreground">{t.intro}</p>
-      <form action={action} className="flex flex-col gap-3">
+      <form action={action} onSubmit={keepInput(action)} className="flex flex-col gap-3">
         <input type="hidden" name="chantierId" value={chantierId} />
         <ul className="flex flex-col">
           {members.map((m) => (

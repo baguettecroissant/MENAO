@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { Alert, Button, FieldError, Hint, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { reportProblem } from "@/lib/disputes/actions";
 import { useFieldErrors } from "@/lib/use-field-errors";
 
@@ -13,7 +14,7 @@ const t = fr.dispute;
 /** « Signaler un problème lié au chantier » (F-42) : nature du problème et description. */
 export function ProblemReportForm({ chantierId }: { chantierId: string }) {
   const [state, formAction, pending] = useActionState(
-    reportProblem.bind(null, chantierId),
+    reachAction(reportProblem.bind(null, chantierId)),
     initialFormState,
   );
   // Erreur effacée dès que le champ est corrigé.

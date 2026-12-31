@@ -4,6 +4,7 @@ import { useActionState, useEffect } from "react";
 import { Alert, Button, FieldError, Hint, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { markQuoteLinkOpened, startSignatureByLink } from "@/lib/project/quote-link-actions";
 
 const t = fr.clientQuote.signature;
@@ -25,7 +26,7 @@ export function QuoteLinkSignForm({
   askEmail: boolean;
 }) {
   const [state, formAction, pending] = useActionState(
-    startSignatureByLink.bind(null, token),
+    reachAction(startSignatureByLink.bind(null, token)),
     initialFormState,
   );
   const errors = state.fieldErrors ?? {};

@@ -178,6 +178,9 @@ describe("année et mois affichés", () => {
           start_at: null,
         },
       ],
+      invoices: [],
+      amendments: [],
+      retentions: [],
     });
     expect(input.chantiers[0]?.clientName).toBe("Ana");
     expect(input.quotes[0]?.totalTtcCents).toBe(2);

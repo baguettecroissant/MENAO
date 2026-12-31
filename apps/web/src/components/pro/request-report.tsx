@@ -9,6 +9,7 @@ import { Alert, Button, RadioGroup, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { reportRequest } from "@/lib/artisan/chantier-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { useActionSuccess } from "@/lib/use-action-success";
 
 const t = fr.pro.requestReport;
@@ -25,7 +26,7 @@ export function RequestReport({
 }) {
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
-    reportRequest.bind(null, request.id),
+    reachAction(reportRequest.bind(null, request.id)),
     initialFormState,
   );
   const close = useCallback(() => setOpen(false), []);

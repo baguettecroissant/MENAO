@@ -23,6 +23,7 @@ import { fr } from "@/i18n/fr";
 import { createPlanDpgf } from "@/lib/artisan/tender-actions";
 import type { TenderRoom } from "@/lib/artisan/tenders";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.pro.tenders.plan.finishes;
 
@@ -193,7 +194,10 @@ export function PlanFinishes({
 }) {
   const { example, choices, tenderHref } = useTenderPlace();
   const router = useRouter();
-  const [state, formAction, pending] = useActionState(createPlanDpgf, initialFormState);
+  const [state, formAction, pending] = useActionState(
+    reachAction(createPlanDpgf),
+    initialFormState,
+  );
   const [drafts, setDrafts] = useState<Record<string, Draft>>(() =>
     Object.fromEntries(rooms.map((r) => [r.id, initial(r)])),
   );

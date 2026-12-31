@@ -9,6 +9,7 @@ import { fr } from "@/i18n/fr";
 import { storeCommercialDocument, type DocumentKind } from "@/lib/commercial/onboarding-actions";
 import { createClient } from "@/lib/supabase/client";
 import { resizeImage, uploadRaw } from "@/lib/upload/client";
+import { reachStatus } from "@/lib/reach-server";
 
 const t = fr.commercialField.start.upload;
 /** Photo d'une pièce : réduite, assez nette pour être lue. */
@@ -44,7 +45,7 @@ export function DocumentUpload({
     if (blob.size > MAX_UPLOAD_BYTES) return setError(t.errors.too_large ?? null);
     const path = await uploadRaw(userId, blob);
     if (!path) return setError(t.errors.unavailable ?? null);
-    const result = await storeCommercialDocument(kind, path);
+    const result = await reachStatus(storeCommercialDocument(kind, path));
     if (result.status === "error") return setError(result.message);
     router.refresh();
   }
