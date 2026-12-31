@@ -15594,14 +15594,8 @@ export type Database = {
         Args: { p_after: string; p_before: string; p_id: string };
         Returns: boolean;
       };
-      showcase_to_publish: {
-        Args: { p_id: string; p_user: string };
-        Returns: Json;
-      };
-      showcase_withdraw: {
-        Args: { p_id: string; p_user: string };
-        Returns: string[];
-      };
+      showcase_to_publish: { Args: { p_id: string; p_user: string }; Returns: Json };
+      showcase_withdraw: { Args: { p_id: string; p_user: string }; Returns: string[] };
       siret_registered: { Args: { p_siret: string }; Returns: boolean };
       situation_by_line: { Args: Record<PropertyKey, never>; Returns: boolean };
       skip_artisan_blocked_slot_day: { Args: { p_day: string; p_id: string }; Returns: undefined };
