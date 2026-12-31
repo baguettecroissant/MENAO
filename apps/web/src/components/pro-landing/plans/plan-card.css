@@ -107,67 +107,17 @@
   font-size: 0.9375rem;
   line-height: 1.4;
 }
-.pc-price {
-  padding-top: 1.125rem;
-}
-.pc-amount {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.625rem;
-}
-.pc-now {
-  --roll: var(--ink);
-  font-family: var(--font-display);
-  font-size: 4rem;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.05em;
-}
-.pc-was {
-  flex-basis: 100%;
-}
-.pc-was s {
-  position: relative;
-  display: inline-block;
-  color: var(--soft);
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-  text-decoration: none;
-}
-.pc-card[data-featured] .pc-strike {
-  color: #ffd23e;
-}
-.pc-unit {
-  color: var(--soft);
-  font-size: 0.9375rem;
-}
-.pc-saving {
-  width: fit-content;
-  margin-top: 0.625rem;
-  padding: 0.25rem 0.625rem;
-  border-radius: 0.1875rem;
-  background: #ffd93b;
-  color: #15181f;
-  font-size: 0.875rem;
-  font-weight: 700;
-}
 .pc-hint {
   margin-top: 0.5rem;
   color: var(--soft);
   font-size: 0.875rem;
   line-height: 1.4;
 }
-.pc-hint + .pc-hint {
-  margin-top: 0.125rem;
-}
+/* Les demandes de chantier, à la place du prix (F-503). */
 .pc-requests {
   display: flex;
   gap: 0.75rem;
-  margin-top: 1.25rem;
+  margin-top: 0.75rem;
   padding-block: 0.875rem;
 }
 .pc-requests::before,
@@ -192,9 +142,11 @@
 .pc-requests b {
   display: block;
   font-family: var(--font-display);
-  font-size: 1.125rem;
-  font-weight: 700;
-  line-height: 1.25;
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 .pc-requests span {
   display: block;
@@ -274,12 +226,12 @@
 /* Trois cartes côte à côte : chaque ligne commence à la même hauteur. */
 @media (min-width: 64rem) {
   .pc-list {
-    grid-template-rows: repeat(4, auto) 1fr auto;
+    grid-template-rows: repeat(3, auto) 1fr auto;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0 1.625rem;
   }
   .pc-card {
-    grid-row: span 6;
+    grid-row: span 5;
     grid-template-rows: subgrid;
   }
 }

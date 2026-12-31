@@ -33,7 +33,7 @@ const t = fr.pro.landing;
  * chiffre ni témoignage inventé (F-01) ; les illustrations portent des valeurs d'exemple.
  */
 export async function ProLanding() {
-  const [{ pricingPlans, offer }, { trades }] = await Promise.all([loadPricing(), seoCatalog()]);
+  const [{ pricingPlans, entry }, { trades }] = await Promise.all([loadPricing(), seoCatalog()]);
   const objections = proObjections();
 
   return (
@@ -80,7 +80,11 @@ export async function ProLanding() {
                   <p className="fo-eyebrow">{t.plansEyebrow}</p>
                   <Headline id="pro-plans" title={t.plansTitle} subtitle={t.plansSubtitle} />
                 </div>
-                <PricingPlans plans={pricingPlans} offer={offer} compact />
+                <PricingPlans
+                  plans={pricingPlans}
+                  entryCents={entry?.monthlyCents ?? null}
+                  compact
+                />
                 <ButtonLink
                   href="/pro/formules"
                   variant="secondary"

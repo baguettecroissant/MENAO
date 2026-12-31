@@ -1,7 +1,8 @@
 /**
  * Comptes d'essai de l'inscription artisan (F-192, ADR 0392) : ce que « Remplir » écrit pour une
  * ligne du parcours, et ce que « Tout remplir » écrit jusqu'à une étape choisie. Les noms sont ceux
- * de `fill_test_onboarding` (base). La formule et les paiements ne se remplissent pas (Stripe).
+ * de `fill_test_onboarding` (base). Les tarifs, la formule et les
+ * paiements ne se remplissent pas (choix de l'artisan, Stripe).
  */
 import type { GuideStepKey } from "./onboarding-guide";
 
@@ -23,6 +24,7 @@ const BY_ROW: Record<TestFillRow, TestFillStep[]> = {
   entreprise: ["entreprise", "metiers", "zone"],
   metiers: ["metiers"],
   zone: ["zone"],
+  tarifs: [],
   charte: ["charte"],
   // Kbis et pièce d'identité : documents d'exemple écrits ensemble.
   kbis: ["identite"],
@@ -38,6 +40,7 @@ export const TEST_FILL_ROWS: TestFillRow[] = [
   "entreprise",
   "metiers",
   "zone",
+  "tarifs",
   "charte",
   "kbis",
   "identite",

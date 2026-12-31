@@ -1,5 +1,5 @@
 import "server-only";
-import { annualPriceCents, monthlyEquivalentCents, planComparison } from "@menao/core";
+import { planComparison } from "@menao/core";
 import { fr } from "@/i18n/fr";
 import { mustRead } from "@/lib/supabase/must-read";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -34,6 +34,7 @@ export async function proAssistantKnowledge(): Promise<string> {
     ),
   ]);
   const planList = plans ?? [];
+  const entry = planList.find((plan) => plan.ouverte);
   const comparison = planComparison(
     features ?? [],
     planList.map((plan) => plan.code),
@@ -69,14 +70,16 @@ export async function proAssistantKnowledge(): Promise<string> {
     "",
     `## ${k.plans}`,
     t.plansSubtitle,
+    // Un seul prix sur le site public (F-503, ADR 0662).
+    ...(entry
+      ? [
+          `- ${k.entryPrice(entry.nom, price(entry.prix_mensuel_ht_centimes))}`,
+          `- ${k.otherPrices}`,
+        ]
+      : []),
     ...planList.flatMap((plan) => [
       `### ${plan.nom}`,
       plan.accroche,
-      k.planPrice(
-        plan.nom,
-        price(plan.prix_mensuel_ht_centimes),
-        price(monthlyEquivalentCents(annualPriceCents(plan.prix_mensuel_ht_centimes))),
-      ),
       ...(plan.ouverte ? [] : [k.planSoon]),
       ...avantagesOf(plan.avantages).map((avantage) => `- ${avantage}`),
     ]),

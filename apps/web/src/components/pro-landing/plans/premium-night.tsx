@@ -14,8 +14,7 @@ import equipe from "./assets/equipe.avif";
 import marge from "./assets/marge.avif";
 import "./premium-night.css";
 
-const t = fr.pro.landing;
-const c = t.compare;
+const c = fr.pro.landing.compare;
 const number = new Intl.NumberFormat("fr-FR");
 const TRIAL_MONTHS = Math.round(TRIAL_DAYS / 30);
 
@@ -25,14 +24,11 @@ const TRIAL_MONTHS = Math.round(TRIAL_DAYS / 30);
  */
 export function PremiumNight({
   plan,
-  price,
   base,
   added,
   facts,
 }: {
   plan: ComparedPlan;
-  /** Prix mensuel déjà mis en forme. */
-  price: string;
   base: ComparedPlan;
   added: number;
   facts: PlanFacts;
@@ -75,9 +71,6 @@ export function PremiumNight({
           </p>
         </div>
         <div className="pn-offer">
-          <p>
-            <b>{price}</b> <span>{t.perMonth}</span>
-          </p>
           {plan.ouverte && (
             <ButtonLink href="/pro/inscription" size="lg" className="pn-button">
               {c.tryPlan(plan.nom, TRIAL_MONTHS)}

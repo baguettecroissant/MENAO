@@ -21,6 +21,7 @@ import { Alert, Card, StatusBadge, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { getOnboardingContext } from "@/lib/artisan/context";
 import { stepHref } from "@/lib/artisan/settings-paths";
+import { readYearlyChoice } from "@/lib/artisan/plan-rhythm";
 import { civilDay as civil, subscriptionStatus } from "@/lib/artisan/plan-status";
 import { SubscriptionActivation } from "./activation";
 import { CheckoutHead } from "./checkout-head";
@@ -46,7 +47,7 @@ export async function PlanStep({
   params: Record<string, string | string[] | undefined>;
   settings: boolean;
 }) {
-  const { supabase, artisan, subscription, snapshot } = await getOnboardingContext();
+  const { supabase, artisan, subscription, snapshot, demo } = await getOnboardingContext();
   const { data: plans } = await supabase
     .from("plans")
     .select(
@@ -324,9 +325,11 @@ export async function PlanStep({
 
   const openPlans = (plans ?? []).filter((p) => p.ouverte);
   // Offre de lancement (ADR 0431) : prix de référence barré tant qu'il reste des places.
-  const [{ data: launchOffer }, calendar] = await Promise.all([
+  const [{ data: launchOffer }, calendar, yearly] = await Promise.all([
     supabase.rpc("launch_offer"),
     getFreeMonthsCalendar(),
+    // Rythme retenu sur « Voici vos tarifs » (F-503).
+    demo ? demo.period === "annuel" : readYearlyChoice(),
   ]);
   const offer = parseLaunchOffer(launchOffer);
   const chosenCode = openPlans.some((p) => p.code === artisan.plan_choisi)
@@ -359,6 +362,7 @@ export async function PlanStep({
           requests: planMonthlyRequests(p.limites),
         }))}
         defaultCode={chosenCode}
+        defaultYearly={yearly}
         offerPlaces={offer?.places ?? null}
         calendar={calendar}
       />

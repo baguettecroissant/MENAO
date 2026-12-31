@@ -1,5 +1,5 @@
 import { expect, test } from "./test";
-import { dates, fakeSiret, files, mockCompanySearch, mockGeocoding } from "./fixtures";
+import { capture, dates, fakeSiret, files, mockCompanySearch, mockGeocoding } from "./fixtures";
 import { acceptCharterParts, drawSignature } from "./charter";
 import { authCodeFor, mailCountFor } from "./mailpit";
 
@@ -182,22 +182,50 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await expect(page.getByText("Votre pièce d'identité", { exact: true })).toBeVisible();
   await expect(page.getByText("Kbis : déjà vérifié au registre, rien à déposer")).toBeVisible();
   await expect(page.getByText(/^Ensuite, à votre rythme : votre formule/)).toBeVisible();
-  // « Commencer » ouvre la première étape du parcours guidé : la charte.
+  // « Commencer » ouvre la première étape : les trois tarifs, avant tout document (F-503).
+  await expect(page.getByText("Les trois formules, avant tout document")).toBeVisible();
   await page.getByRole("link", { name: "Commencer" }).click();
+  await expect(page).toHaveURL(/\/pro\/onboarding\/tarifs$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Voici vos tarifs." })).toBeVisible();
+  await expect(page.getByText("Étape 1 sur 7 · Vos tarifs")).toBeVisible();
+  await expect(page.getByRole("radio", { name: /^Premium/ })).toBeChecked();
+  const when = page.getByRole("region", { name: "Ce que vous payez, et quand" });
+  await expect(when.getByText(/^350\s€ HT \/ mois$/)).toBeVisible();
+  await expect(when.getByText(/^500\s€ HT \/ mois$/)).toBeVisible();
+  // Base garde le même prix ; à l'année, onze mois sont payés.
+  await page.getByRole("radio", { name: /^Base/ }).check({ force: true });
+  await expect(when.getByText(/^150\s€ HT \/ mois$/)).toHaveCount(2);
+  await page.getByRole("button", { name: /^À l'année/ }).click();
+  await expect(when.getByText(/^1\s650\s€ HT \/ an$/)).toHaveCount(2);
+  await capture(page, "inscription-tarifs");
+  // « Choisir plus tard » : la charte suit, sans rien enregistrer.
+  await page.getByRole("link", { name: "Choisir plus tard" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding\/charte$/);
   await expect(page.getByText("Partie 1 sur 9 · Réactivité")).toBeVisible();
 
-  // « Mon inscription » (ADR 0376) : un seul parcours de six étapes, la charte en premier.
+  // « Mon inscription » (ADR 0376) : un seul parcours de sept étapes, les tarifs en premier (F-503).
   await page.getByRole("main").getByRole("link", { name: "Mon inscription" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding$/);
   await expect(page.getByRole("heading", { level: 1, name: "Votre inscription" })).toBeVisible();
-  await expect(page.getByText("0 étape faite sur 6")).toBeVisible();
+  await expect(page.getByText("0 étape faite sur 7")).toBeVisible();
   // Kbis : entreprise vérifiée au registre dès l'inscription (ADR 0217, faux annuaire).
   await expect(
     page.getByRole("link", {
       name: /Votre entreprise.*MENUISERIE EXEMPLE.*Kbis vérifié au registre/,
     }),
   ).toBeVisible();
+  await expect(page.locator('a[aria-current="step"]')).toContainText("Vos tarifs");
+  await page.getByRole("link", { name: "Continuer : vos tarifs" }).click();
+  await page.getByRole("radio", { name: /^Base/ }).check({ force: true });
+  await page.getByRole("button", { name: /^À l'année/ }).click();
+  await page.getByRole("button", { name: "Continuer avec Base" }).click();
+  await expect(page).toHaveURL(/\/pro\/onboarding\/charte$/);
+  // La formule et le rythme choisis sont déjà cochés à l'étape « formule ».
+  await page.goto("/pro/onboarding/formule");
+  await expect(page.locator('input[name="plan"][value="base"]')).toBeChecked();
+  await expect(page.locator('input[name="periodicite"][value="annuel"]')).toBeChecked();
+  await page.getByRole("main").getByRole("link", { name: "Mon inscription" }).click();
+  await expect(page.getByText("1 étape faite sur 7")).toBeVisible();
   await expect(page.locator('a[aria-current="step"]')).toContainText("Charte qualité MENAO");
   await expect(page.getByRole("link", { name: "Continuer : la charte" })).toBeVisible();
   // Plus de bouton « Envoyer » : le dossier part tout seul dès qu'il peut partir.
@@ -271,23 +299,23 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await expect(
     page.getByRole("heading", { level: 1, name: "Pièce d'identité du dirigeant" }),
   ).toBeVisible();
-  await expect(page.getByText("Étape 2 sur 6 · Pièce d'identité")).toBeVisible();
+  await expect(page.getByText("Étape 3 sur 7 · Pièce d'identité")).toBeVisible();
   // Rien à remplir avant d'avoir choisi le fichier ; sans la pièce, on passe à la suivante.
   await expect(page.getByLabel("Date d'expiration (optionnel)")).toBeHidden();
   await page.getByRole("link", { name: "Passer pour l'instant" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding\/profil$/);
-  await expect(page.getByText("Étape 3 sur 6 · Votre fiche")).toBeVisible();
+  await expect(page.getByText("Étape 4 sur 7 · Votre fiche")).toBeVisible();
   await page.getByRole("main").getByRole("link", { name: "Mon inscription" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding$/);
   await expect(page.getByRole("link", { name: /Charte qualité MENAO.*Signée/ })).toBeVisible();
-  await expect(page.getByText("1 étape faite sur 6")).toBeVisible();
+  await expect(page.getByText("2 étapes faites sur 7")).toBeVisible();
 
   // Les trois attestations sur un seul écran (ADR 0376) : on dépose celles qu'on a. Un faux PDF
   // est refusé d'après son contenu réel.
   await page.getByRole("link", { name: /Vos attestations/ }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding\/attestations$/);
   await expect(page.getByRole("heading", { level: 1, name: "Vos 3 attestations" })).toBeVisible();
-  await expect(page.getByText("Étape 5 sur 6 · Attestations")).toBeVisible();
+  await expect(page.getByText("Étape 6 sur 7 · Attestations")).toBeVisible();
   await expect(
     page.getByRole("link", { name: /MENAO prépare le message pour votre assureur/ }),
   ).toHaveAttribute("href", "/pro/onboarding/documents/assureur?type=decennale");
@@ -460,7 +488,7 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   // part tout seul à l'équipe, et la suite s'ouvre : la formule, sans attendre la validation.
   await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding\/formule$/);
-  await expect(page.getByText("Étape 4 sur 6 · Formule")).toBeVisible();
+  await expect(page.getByText("Étape 5 sur 7 · Formule")).toBeVisible();
   await expect(page.getByText("2 mois gratuits. 0 € prélevé.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Continuer vers mon contrat" })).toBeVisible();
   // Dossier pas encore validé : le contrat n'est pas refusé (403), il n'est simplement pas préparé.
@@ -485,7 +513,7 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await expect(
     page.getByText("Dossier transmis à l'équipe MENAO : la vérification a commencé."),
   ).toBeVisible();
-  await expect(page.getByText("4 étapes faites sur 6")).toBeVisible();
+  await expect(page.getByText("5 étapes faites sur 7")).toBeVisible();
   await expect(page.locator('a[aria-current="step"]')).toContainText(
     "Votre formule et votre paiement",
   );

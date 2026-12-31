@@ -1,18 +1,11 @@
-import { annualPriceCents, monthlyEquivalentCents, type PlanComparison } from "@menao/core";
+import type { PlanComparison } from "@menao/core";
 import { fr } from "@/i18n/fr";
 import pince from "../../site-decors/partners/assets/pince.avif";
 import type { ComparedPlan } from "../plan-comparison";
 import { CellValue, GroupTape, PlanButton } from "./plan-cells";
 import "./plan-table.css";
 
-const t = fr.pro.landing;
-const c = t.compare;
-const euros = new Intl.NumberFormat("fr-FR", {
-  style: "currency",
-  currency: "EUR",
-  maximumFractionDigits: 0,
-});
-const price = (cents: number) => euros.format(cents / 100);
+const c = fr.pro.landing.compare;
 
 /**
  * Tableau pour ordinateur (ADR 0368, F-348) : une grande feuille tenue par une pince, les noms sur
@@ -66,9 +59,6 @@ export function PlanTable({
             {plans.map((plan, i) => (
               <th key={plan.code} scope="col" data-marked={marked(i)}>
                 <span className="enamel pt-name">{plan.nom}</span>
-                <span className="pt-price">
-                  <b>{price(plan.monthlyCents)}</b> {t.perMonth}
-                </span>
               </th>
             ))}
           </tr>
@@ -94,9 +84,6 @@ export function PlanTable({
               <td key={plan.code} data-marked={marked(i)}>
                 {i === recIndex && <span className="pc-label pt-label">{c.recommendedBadge}</span>}
                 <span className="pt-pitch">{plan.accroche}</span>
-                <span className="pt-pitch">
-                  {c.yearly(price(monthlyEquivalentCents(annualPriceCents(plan.monthlyCents))))}
-                </span>
                 <PlanButton plan={plan} strong={i === recIndex} />
               </td>
             ))}

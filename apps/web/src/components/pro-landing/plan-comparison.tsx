@@ -17,15 +17,10 @@ import type { PricingPlan } from "./pricing-plans";
 
 const t = fr.pro.landing;
 const c = t.compare;
-const euros = new Intl.NumberFormat("fr-FR", {
-  style: "currency",
-  currency: "EUR",
-  maximumFractionDigits: 0,
-});
 
 export type ComparedPlan = Pick<
   PricingPlan,
-  "code" | "nom" | "accroche" | "monthlyCents" | "ouverte" | "recommandee"
+  "code" | "nom" | "accroche" | "ouverte" | "recommandee"
 >;
 
 /**
@@ -72,13 +67,7 @@ export function PlanComparisonTable({
             <p className="pn-lead hidden lg:block">{frenchSpacing(c.lead)}</p>
           </div>
           {rec && base && added > 0 && (
-            <PremiumNight
-              plan={rec}
-              price={euros.format(rec.monthlyCents / 100)}
-              base={base}
-              added={added}
-              facts={facts}
-            />
+            <PremiumNight plan={rec} base={base} added={added} facts={facts} />
           )}
         </div>
       </div>

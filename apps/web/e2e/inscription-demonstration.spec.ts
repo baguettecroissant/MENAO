@@ -1,7 +1,7 @@
 import { capture } from "./fixtures";
 import { expect, test, type Page } from "./test";
 
-// Inscription de démonstration (F-339, ADR 0522) : un commercial montre les dix étapes avec une
+// Inscription de démonstration (F-339, ADR 0522) : un commercial montre les onze étapes avec une
 // entreprise fictive. Comptes fictifs du seed : commercial@example.test, artisan@example.test.
 const COOKIE = "menao_inscription_demo";
 
@@ -14,7 +14,7 @@ async function signIn(page: Page, email: string) {
   await expect(page).not.toHaveURL(/\/connexion/);
 }
 
-test("inscription de démonstration : dix étapes, rien d'enregistré", async ({ page }) => {
+test("inscription de démonstration : onze étapes, rien d'enregistré", async ({ page }) => {
   test.setTimeout(120_000);
   // Rien ne part vers la base pendant la démonstration : ni document, ni envoi, ni signature.
   const writes: string[] = [];
@@ -45,7 +45,7 @@ test("inscription de démonstration : dix étapes, rien d'enregistré", async ({
   await expect(
     page.getByText("Inscription de démonstration").filter({ visible: true }),
   ).toBeVisible();
-  await expect(page.getByText("0 étape faite sur 10")).toBeVisible();
+  await expect(page.getByText("0 étape faite sur 11")).toBeVisible();
   await expect(page.getByRole("button", { name: "Me déconnecter" })).toHaveCount(0);
 
   await next("Continuer : votre entreprise").click();
@@ -55,6 +55,12 @@ test("inscription de démonstration : dix étapes, rien d'enregistré", async ({
     await expect(fill).toHaveCount(0);
     await next("Enregistrer et continuer").click();
   }
+
+  // Les tarifs, avant tout document (F-503) : la formule choisie reste cochée pour la suite.
+  await expect(page).toHaveURL(/\/tarifs$/);
+  await expect(fill).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: /^Premium/ })).toBeChecked();
+  await next("Continuer avec Premium").click();
 
   await expect(page).toHaveURL(/\/charte$/);
   await fill.click();
@@ -108,7 +114,7 @@ test("inscription de démonstration : dix étapes, rien d'enregistré", async ({
 
   // « Recommencer » repart de zéro, « Quitter » referme tout.
   await page.goto("/pro/onboarding/demonstration");
-  await expect(page.getByText("0 étape faite sur 10")).toBeVisible();
+  await expect(page.getByText("0 étape faite sur 11")).toBeVisible();
   await page.goto("/pro/onboarding/demonstration/quitter");
   await expect(page).toHaveURL(/\/commercial\/montrer/);
   await page.goto("/pro/onboarding");

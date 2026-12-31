@@ -320,7 +320,7 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
       },
       {
         type: "p",
-        text: "**Montrer l'inscription** : Outils › Montrer l'appli › « Montrer l'inscription ». Les 10 étapes, avec une entreprise fictive et des papiers d'exemple : rien n'est enregistré.",
+        text: "**Montrer l'inscription** : Outils › Montrer l'appli › « Montrer l'inscription ». Les 11 étapes, avec une entreprise fictive et des papiers d'exemple : rien n'est enregistré.",
       },
       {
         type: "p",

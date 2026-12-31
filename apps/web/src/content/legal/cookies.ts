@@ -7,7 +7,7 @@ import type { LegalDocument } from "./types";
 // tout cookie non indispensable (mesure d'audience), refus aussi simple que l'acceptation.
 // Le tableau suit le code (cookies, stockage local et de session) : le tenir à jour à chaque
 // ajout. Noms : PRELAUNCH_COOKIE, COMMERCIAL_DEMO_COOKIE, MENU_COOKIE, ARTISAN_SIGNUP_DRAFT_KEY,
-// birth-date-memo, app-download-modal, registry-auto-check.
+// PLAN_RHYTHM_COOKIE, birth-date-memo, app-download-modal, registry-auto-check.
 export const cookies: LegalDocument = {
   title: "Politique cookies",
   intro: "MENAO utilise uniquement les cookies nécessaires au fonctionnement du site.",
@@ -53,6 +53,12 @@ export const cookies: LegalDocument = {
           "menao_demo_commercial (cookie)",
           "Ouvrir l'espace de démonstration à partir d'un lien d'invitation",
           "7 jours",
+          "MENAO",
+        ],
+        [
+          "menao_rythme (cookie)",
+          "Retenir, pendant l'inscription d'un artisan, s'il préfère payer au mois ou à l'année",
+          "Jusqu'à la fermeture du navigateur",
           "MENAO",
         ],
         [

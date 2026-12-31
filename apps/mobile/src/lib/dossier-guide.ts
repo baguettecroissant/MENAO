@@ -21,7 +21,7 @@ export function dossierGuide(dossier: Dossier): DossierGuide {
   const kbisFromRegistry = dossier.documents.some(
     (doc) => doc.type === "kbis" && doc.source === "registre" && doc.status === "valide",
   );
-  // Pas d'étape « formule » dans l'application : aucun achat d'abonnement (règle 10).
+  // Ni « tarifs » ni « formule » dans l'application : aucun achat d'abonnement (règle 10).
   const steps = guideSteps(dossier.snapshot, {
     kbisFromRegistry,
     withPlan: false,
@@ -49,8 +49,8 @@ export function guideHref(key: GuideStepKey): Href {
   // Les trois attestations (ADR 0376) : la liste des documents, en attendant leur écran à trois.
   if (key === "attestations") return "/pro-documents";
   if (key === "paiements") return "/pro-paiements";
-  // Jamais proposée par le parcours de l'application (règle 10) : retour au dossier.
-  if (key === "formule") return "/pro";
+  // Jamais proposés par le parcours de l'application (règle 10) : retour au dossier.
+  if (key === "tarifs" || key === "formule") return "/pro";
   return { pathname: "/pro-document", params: { type: key } };
 }
 

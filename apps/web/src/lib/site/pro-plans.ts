@@ -1,4 +1,12 @@
-import { parseLaunchOffer, planComparison, planMonthlyRequests, planCardPoints } from "@menao/core";
+import {
+  parseLaunchOffer,
+  planCardPoints,
+  planComparison,
+  planMonthlyRequests,
+  strikePriceCents,
+} from "@menao/core";
+import { secondYearPriceCents } from "@menao/documents";
+import type { RatePlan } from "@/components/pro/signup/plan-reveal";
 import type { PricingPlan } from "@/components/pro-landing/pricing-plans";
 import { fr } from "@/i18n/fr";
 import { mustRead } from "@/lib/supabase/must-read";
@@ -8,41 +16,45 @@ import { planAgentsLine } from "./plan-agents";
 const avantagesOf = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 
+const readPlans = () =>
+  mustRead(() =>
+    createPublicClient()
+      .from("plans")
+      .select(
+        "code, nom, accroche, prix_mensuel_ht_centimes, prix_reference_ht_centimes, avantages, points, ouverte, recommandee, limites",
+      )
+      .order("ordre"),
+  );
+type PlanRow = NonNullable<Awaited<ReturnType<typeof readPlans>>>[number];
+
+/** Une formule sans aucun montant : ce que le site public en montre (F-503, ADR 0662). */
+const publicPlan = (plan: PlanRow): PricingPlan => ({
+  code: plan.code,
+  nom: plan.nom,
+  accroche: plan.accroche,
+  avantages: avantagesOf(plan.avantages),
+  points: planCardPoints(plan.points),
+  scope: planScope(plan.limites),
+  ouverte: plan.ouverte,
+  recommandee: plan.recommandee,
+  agents: planAgentsLine(plan.limites),
+  requests: planMonthlyRequests(plan.limites),
+});
+
 /**
  * Formules et comparatif lus en base (tables plans et plan_features, F-15, ADR 0200), partagés par
- * /pro et /pro/formules (ADR 0265), avec la ligne des assistants IA de chaque formule.
+ * les pages publiques (ADR 0265). Un seul montant en sort : le prix d'entrée (F-503, ADR 0662).
  */
 export async function loadPricing() {
   const supabase = createPublicClient();
-  const [plans, features, launchOffer] = await Promise.all([
-    mustRead(() =>
-      supabase
-        .from("plans")
-        .select(
-          "code, nom, accroche, prix_mensuel_ht_centimes, prix_reference_ht_centimes, avantages, points, ouverte, recommandee, limites",
-        )
-        .order("ordre"),
-    ),
+  const [plans, features] = await Promise.all([
+    readPlans(),
     mustRead(() =>
       supabase.from("plan_features").select("categorie, libelle, detail, valeurs, ordre"),
     ),
-    // Offre de lancement (F-233, ADR 0431) : places restantes, relues à chaque régénération.
-    mustRead(() => supabase.rpc("launch_offer")),
   ]);
-  const pricingPlans: PricingPlan[] = (plans ?? []).map((plan) => ({
-    code: plan.code,
-    nom: plan.nom,
-    accroche: plan.accroche,
-    monthlyCents: plan.prix_mensuel_ht_centimes,
-    referenceCents: plan.prix_reference_ht_centimes,
-    avantages: avantagesOf(plan.avantages),
-    points: planCardPoints(plan.points),
-    scope: planScope(plan.limites),
-    ouverte: plan.ouverte,
-    recommandee: plan.recommandee,
-    agents: planAgentsLine(plan.limites),
-    requests: planMonthlyRequests(plan.limites),
-  }));
+  const pricingPlans = (plans ?? []).map(publicPlan);
+  const first = plans?.find((plan) => plan.ouverte) ?? null;
   const comparison = planComparison(
     features ?? [],
     pricingPlans.map((plan) => plan.code),
@@ -58,8 +70,33 @@ export async function loadPricing() {
     pricingPlans,
     comparison,
     facts,
-    offer: parseLaunchOffer(launchOffer),
+    /** « À partir de » : la première formule ouverte. */
+    entry: first ? { nom: first.nom, monthlyCents: first.prix_mensuel_ht_centimes } : null,
   };
+}
+
+/**
+ * Les trois tarifs, pour un artisan qui a créé son compte (F-503, ADR 0662) : première année, prix
+ * barré pendant l'offre de lancement (ADR 0431) et deuxième année (ADR 0520).
+ */
+export async function loadRates(): Promise<RatePlan[]> {
+  const [plans, launchOffer] = await Promise.all([
+    readPlans(),
+    mustRead(() => createPublicClient().rpc("launch_offer")),
+  ]);
+  const offer = parseLaunchOffer(launchOffer);
+  return (plans ?? [])
+    .filter((plan) => plan.ouverte)
+    .map((plan) => {
+      const monthlyCents = plan.prix_mensuel_ht_centimes;
+      const reference = plan.prix_reference_ht_centimes;
+      return {
+        ...publicPlan(plan),
+        monthlyCents,
+        strikeCents: strikePriceCents(monthlyCents, reference, offer),
+        secondYearCents: secondYearPriceCents(monthlyCents, reference),
+      };
+    });
 }
 
 /** Métiers (null : illimités) et comptes d'une formule, lus dans `limites`. */

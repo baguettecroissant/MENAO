@@ -12,7 +12,7 @@ import {
 import type { HelpState } from "@menao/validation";
 import { Check, Phone, Video } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Alert, Button, ButtonLink, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { guideKeyFromPath } from "@/lib/artisan/guide-path";
@@ -80,6 +80,10 @@ function whenText(request: HelpRequest, calendar: HelpCalendar, now: Date): stri
   return `${when}${request.channel === "telephone" && request.phone ? t.done.phone(formatPhone(request.phone)) : ""}.`;
 }
 
+const OPEN_EVENT = "menao:aide";
+/** Ouvre « Besoin d'aide ? » depuis un écran de l'inscription (« En parler avec un conseiller »). */
+export const openSignupHelp = () => window.dispatchEvent(new Event(OPEN_EVENT));
+
 /**
  * « Besoin d'aide ? » (F-338, ADR 0521), dans la barre du haut de l'inscription : l'artisan est
  * appelé, ou aidé en visio, à l'étape où il en est. Sa demande reste affichée tant qu'elle est
@@ -131,6 +135,15 @@ export function SignupHelp({
   }, [pathname, demo]);
 
   const request = state?.request ?? null;
+  const open = useEffectEvent(() => {
+    setNow(new Date());
+    setView(request && !request.missed && !helpExpired(request, new Date()) ? "done" : "form");
+  });
+  useEffect(() => {
+    const onOpen = () => open();
+    window.addEventListener(OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_EVENT, onOpen);
+  }, []);
   const countdown = visioCountdown(request, now);
   const { label, icon, planned } = pill(request, now);
   const close = () => setView("closed");
@@ -145,15 +158,7 @@ export function SignupHelp({
 
   return (
     <>
-      <HelpPill
-        label={label}
-        icon={icon}
-        planned={planned}
-        onClick={() => {
-          setNow(new Date());
-          setView(request && !request.missed && !helpExpired(request, now) ? "done" : "form");
-        }}
-      />
+      <HelpPill label={label} icon={icon} planned={planned} onClick={openSignupHelp} />
       {countdown !== null && request?.at && request.meetUrl && view === "closed" && (
         <section
           data-visio

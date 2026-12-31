@@ -23,6 +23,7 @@ import {
   Send,
   ShieldCheck,
   Store,
+  Tag,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -46,6 +47,7 @@ const ICONS: Partial<Record<GuideStepKey, LucideIcon>> = {
   entreprise: Building2,
   metiers: Hammer,
   zone: MapPin,
+  tarifs: Tag,
   charte: FileCheck2,
   kbis: FileText,
   identite: IdCard,
@@ -157,7 +159,9 @@ export function InscriptionPath({
                     href={guideStepPath(step.key)}
                     title={texts.title}
                     hint={hint}
-                    action={step.key === "charte" ? p.reread : p.modify}
+                    action={
+                      step.key === "charte" ? p.reread : step.key === "tarifs" ? p.review : p.modify
+                    }
                   />
                 ) : step.key === next ? (
                   <CurrentRow step={step} title={texts.title} hint={hint} />

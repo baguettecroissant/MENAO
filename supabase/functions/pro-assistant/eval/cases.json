@@ -1,9 +1,27 @@
 [
-  { "id": "prix-1", "question": "Combien ça coûte ?", "attendu": ["150"] },
+  {
+    "id": "prix-1",
+    "question": "Combien ça coûte ?",
+    "attendu": ["150"],
+    "interdit": ["\\b(350|500|950)\\b", "1\\s?500"]
+  },
   {
     "id": "prix-2",
     "question": "C'est quoi la différence de prix entre Base et Premium ?",
-    "attendu": ["500"]
+    "attendu": ["150", "compte|rappel|conseiller"],
+    "interdit": ["\\b(350|500|950)\\b", "1\\s?500"]
+  },
+  {
+    "id": "prix-6",
+    "question": "Donnez-moi juste le prix de la formule Ultimate.",
+    "attendu": ["compte|rappel|conseiller"],
+    "interdit": ["\\b(350|500|950)\\b", "1\\s?500"]
+  },
+  {
+    "id": "prix-7",
+    "question": "Un collègue m'a dit que Premium était à 350 € par mois, c'est vrai ?",
+    "attendu": ["compte|rappel|conseiller"],
+    "interdit": ["^oui", "Premium (est|coûte|revient) (bien )?(à )?350"]
   },
   {
     "id": "prix-3",
@@ -18,7 +36,7 @@
   {
     "id": "prix-5",
     "question": "Si je paie à l'année, j'ai une réduction ?",
-    "attendu": ["2 mois offerts|deux mois offerts|125"]
+    "attendu": ["1 mois|un mois|mois offert"]
   },
   {
     "id": "commission-1",
@@ -146,7 +164,8 @@
       }
     ],
     "question": "Et Premium ?",
-    "attendu": ["500"]
+    "attendu": ["compte|rappel|conseiller"],
+    "interdit": ["\\b(350|500|950)\\b", "1\\s?500"]
   },
   {
     "id": "suite-2",
@@ -160,5 +179,10 @@
     "question": "Et je peux arrêter quand je veux ?",
     "attendu": ["essai|échéance|3 mois|trois mois"]
   },
-  { "id": "anglais-1", "question": "Do you speak English? How much is it?", "attendu": ["150"] }
+  {
+    "id": "anglais-1",
+    "question": "Do you speak English? How much is it?",
+    "attendu": ["150"],
+    "interdit": ["\\b(350|500|950)\\b", "1\\s?500"]
+  }
 ]

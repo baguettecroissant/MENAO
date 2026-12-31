@@ -39,6 +39,7 @@ import { sendWhenReady } from "./auto-send";
 import { parseJobRange } from "./job-range";
 import { getOnboardingContext } from "./context";
 import { nextStepPath } from "./guide";
+import { writeYearlyChoice } from "./plan-rhythm";
 import { companySavedHref, inCompanySettings, isSavedSetting, stepHrefFor } from "./settings-paths";
 
 const t = fr.pro.onboarding;
@@ -184,6 +185,23 @@ export async function saveCompany(_prev: FormState, formData: FormData): Promise
   refresh();
   if (done) return continueAfter("entreprise", onboardingProgress(snapshot).entreprise);
   return { success: t.saved };
+}
+
+/**
+ * « Voici vos tarifs » (F-503, ADR 0662) : la formule retenue est gardée, sans paiement ; elle est
+ * déjà cochée à l'étape « formule », où l'artisan confirme. La base vérifie qu'elle est ouverte.
+ */
+export async function savePlanChoice(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase, snapshot, artisan } = await getOnboardingContext();
+  const { error } = await supabase.rpc("artisan_choose_plan", {
+    p_plan: text(formData, "plan") ?? "",
+  });
+  if (error) return { error: fr.errors.generic };
+  await writeYearlyChoice(text(formData, "periodicite") === "annuel");
+  return continueAfter(
+    "tarifs",
+    artisan.plan_choisi !== null || onboardingProgress(snapshot).charte,
+  );
 }
 
 export async function saveTrades(_prev: FormState, formData: FormData): Promise<FormState> {

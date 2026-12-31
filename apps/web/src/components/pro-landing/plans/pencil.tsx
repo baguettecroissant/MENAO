@@ -35,22 +35,6 @@ export function PencilTick({
   );
 }
 
-/** Trait de crayon sur un ancien prix, tiré de gauche à droite. */
-export function PencilStrike({ delay = 0 }: { delay?: number }) {
-  return (
-    <svg
-      viewBox="0 0 100 20"
-      preserveAspectRatio="none"
-      fill="none"
-      aria-hidden="true"
-      className="pc-strike"
-      style={{ "--d": String(delay) } as CSSProperties}
-    >
-      <path d="M2 13.5C24 9.5 55 7 98 5.5" stroke="currentColor" strokeWidth="2.6" />
-    </svg>
-  );
-}
-
 /** Un mot entouré d'un geste rapide ; à remonter (`key`) quand le mot change. */
 export function PencilRing() {
   return (

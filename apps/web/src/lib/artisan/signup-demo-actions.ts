@@ -41,6 +41,19 @@ export async function continueDemoStep(step: GuideStepKey): Promise<void> {
   redirect(nextStepPath(context, step));
 }
 
+/** « Voici vos tarifs » (F-503) : la formule et le rythme choisis restent cochés pour la suite. */
+export async function chooseDemoRate(choice: {
+  plan: string | null;
+  period: string | null;
+}): Promise<void> {
+  const { context, demo } = await openDemo("tarifs");
+  await writeSignupDemo(
+    fillSignupDemo(chooseSignupDemoPlan(demo, { ...choice, method: demo.method }), "tarifs"),
+  );
+  refresh();
+  redirect(nextStepPath(context, "tarifs"));
+}
+
 /** Formule, rythme et moyen de paiement choisis : le contrat les reprend. */
 export async function chooseDemoPlan(choice: {
   plan: string | null;
