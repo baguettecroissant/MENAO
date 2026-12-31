@@ -21,3 +21,13 @@ Trois relectures critiques (argent, chantiers et agenda, espace du particulier) 
 
 - Les montants affichés par l'écran « Argent » changent pour les artisans qui ont des factures libres, des situations, des avenants ou des avoirs : c'est l'ancien chiffre qui était faux.
 - La base reste seule juge des plafonds et des droits ; les écrans évitent seulement de proposer ce qu'elle refuserait.
+
+## Vu à l'écran, puis corrigé
+
+- La saisie rapide de l'agenda (`parseQuickEntry`) lit une plage à cheval sur deux mois ou deux
+  années (« du 1er mars au 28 mai »), une fin seule (« jusqu'au 20 janvier »), une longueur
+  (« pendant 3 semaines », « 3 jours » en jours de semaine) et un délai (« dans 2 semaines »).
+  Avant, la fin était perdue sans rien dire et le chantier tenait sur un seul jour.
+- Un client du carnet, sans compte MENAO, ne se voit plus proposer « Prévenir le client » : l'écran
+  dit à l'artisan de le prévenir lui-même.
+- L'appli compte « il y a N jours » au calendrier de Paris, comme le site.

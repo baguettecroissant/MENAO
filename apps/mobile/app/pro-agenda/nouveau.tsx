@@ -160,7 +160,7 @@ function AgendaEditorScreen() {
     if (q.date) {
       setDate(q.date);
       setUntil(q.endDate ?? q.date);
-    }
+    } else if (q.endDate) setUntil(q.endDate);
     const s = q.start ?? start;
     if (q.start) setStart(q.start);
     if (q.durationMinutes)
