@@ -654,7 +654,11 @@ export const COMMERCIAL_GUIDE: readonly CommercialGuideSection[] = [
         type: "callout",
         tone: "warning",
         title: "Encore en construction : ne le promettez pas",
-        text: "Le paiement en plusieurs fois pour les clients de l'artisan, les plans de l'architecte en option sur Premium et, dans Ultimate, les rappels de rendez-vous par appel. Un plan se dépose en PDF, en DWG ou en photo.",
+        text: "Le paiement en plusieurs fois pour les clients de l'artisan et, dans Ultimate, les rappels de rendez-vous par appel.",
+      },
+      {
+        type: "p",
+        text: "**Les plans de l'architecte** : 10 par mois, compris dans Ultimate ; 5 par mois en option avec Premium. L'équipe MENAO active l'option et en donne le prix : demandez-le avant d'en annoncer un. Un plan se dépose en PDF, en DWG ou en photo.",
       },
       {
         type: "p",

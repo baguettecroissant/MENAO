@@ -17,6 +17,7 @@ export const AUDIT_ACTIONS = [
   "artisan.controle_tire",
   "artisan.controle_conforme",
   "artisan.controle_non_conforme",
+  "artisan.option",
   "avis.masque",
   "avis.republie",
   "avis_google.saisis",

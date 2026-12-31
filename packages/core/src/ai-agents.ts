@@ -24,7 +24,7 @@ export type AiAgentsRights = {
   reminders: AiReminderMode;
   lines: number;
   topUps: boolean;
-  /** Appels d'offres et DPGF (ADR 0287) : formule Ultimate. */
+  /** Appels d'offres et DPGF (ADR 0287) : Ultimate, et Premium avec l'option (F-492, ADR 0653). */
   tenders: boolean;
   /** Import de catalogue dans la bibliothèque (ADR 0363) : Premium et Ultimate. */
   catalogImport: boolean;

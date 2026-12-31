@@ -7,6 +7,7 @@ import {
   checkoutNotice,
   monthlyEquivalentCents,
   planAddedFeatures,
+  planOptionOf,
   planComparison,
   planFeatureDiffers,
   splitPlanComparison,
@@ -226,5 +227,35 @@ describe("comparatif « ce qui change » (ADR 0368)", () => {
     expect(planAddedFeatures(comparison, 1, 2)).toBe(2);
     expect(planAddedFeatures(comparison, 1, 1)).toBe(0);
     expect(planAddedFeatures(comparison, 0, 9)).toBe(0);
+  });
+
+  it("option « plans de l'architecte » : proposée si la formule la prévoit (F-492)", () => {
+    const premium = { agents: { plans_option_mois: 5 } };
+    expect(planOptionOf(premium, null)).toEqual({ perMonth: 5, since: null });
+    expect(planOptionOf(premium, "2027-01-04T08:00:00Z")).toEqual({
+      perMonth: 5,
+      since: "2027-01-04T08:00:00Z",
+    });
+    // Base et Ultimate ne la proposent pas ; une valeur illisible non plus.
+    for (const limites of [null, {}, { agents: {} }, { agents: { plans_option_mois: 0 } }]) {
+      expect(planOptionOf(limites, "2027-01-04T08:00:00Z")).toBeNull();
+    }
+  });
+
+  it("ne compte pas une option comme une fonction comprise (F-492)", () => {
+    const plans = planComparison(
+      [
+        {
+          categorie: "Devis",
+          libelle: "DPGF créé depuis un plan",
+          detail: null,
+          ordre: 1,
+          valeurs: { base: false, premium: "En option · 5 plans par mois", entreprise: "10 plans" },
+        },
+      ],
+      ["base", "premium", "entreprise"],
+    );
+    expect(planAddedFeatures(plans, 0, 1)).toBe(0);
+    expect(planAddedFeatures(plans, 1, 2)).toBe(1);
   });
 });

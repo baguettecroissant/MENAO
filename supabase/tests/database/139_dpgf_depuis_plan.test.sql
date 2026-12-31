@@ -41,7 +41,7 @@ set local role authenticated;
 -- ---------- Formule ----------
 select pg_temp.connecter('e1390000-0000-4000-8000-000000000002');
 select throws_ok($$ select public.artisan_create_plan_tender('Maison fictive', '[]'::jsonb, array['peintre']) $$, '42501',
-  'Les appels d''offres sont inclus dans la formule Ultimate.', 'Premium : création refusée');
+  'Les appels d''offres sont inclus dans Ultimate, et en option avec Premium.', 'Premium : création refusée');
 
 -- ---------- Création ----------
 select pg_temp.connecter('e1390000-0000-4000-8000-000000000001');

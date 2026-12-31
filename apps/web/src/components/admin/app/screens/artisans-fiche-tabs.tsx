@@ -25,6 +25,7 @@ import {
 } from "@/components/admin/fiche";
 import { GoogleReviewsForm } from "@/components/admin/google-reviews-form";
 import { ArtisanLeadTargetForm } from "@/components/admin/lead-target-forms";
+import { PlanOption } from "@/components/admin/plan-option";
 import { LeadAlertBadges, LeadBar, LeadStatusBadge } from "@/components/admin/lead-targets";
 import { MenaoScore } from "@/components/artisan-profile/menao-score";
 import { Alert } from "@/components/ui";
@@ -302,7 +303,7 @@ export function CompanyTab({
 export function ActivityTab({ view, name }: { view: ArtisanView; name: string }) {
   const { artisan, lead, activity, referral, menaoScore, starterMonth } = view;
   const subscription = view.subscription;
-  const { sees, acts } = useTeamAccess();
+  const { sees, acts, access } = useTeamAccess();
   const leads = fr.admin.leads;
   return (
     <div className="fi-stack">
@@ -440,6 +441,13 @@ export function ActivityTab({ view, name }: { view: ArtisanView; name: string })
                 />
               ) : (
                 <Nothing>{t.noSubscription}</Nothing>
+              )}
+              {subscription?.planOption && (
+                <PlanOption
+                  artisanId={artisan.id}
+                  option={subscription.planOption}
+                  canChange={access.role === "admin"}
+                />
               )}
             </Section>
 
