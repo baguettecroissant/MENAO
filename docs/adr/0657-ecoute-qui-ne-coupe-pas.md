@@ -35,6 +35,9 @@ ils n'étaient donc plus jamais envoyés.
   1er décembre, la TVA… »). Plus de mots qu'on ne peut en dire dans cette durée : elle est jetée.
 - **Volume automatique du navigateur coupé** : il montait le bruit dans les silences et écrasait les mots
   dits plus bas. L'enregistrement est amplifié avant la transcription.
+- **Il parle avant qu'elle ait fini** (`packages/core/src/talk-over.ts`, ordinateur) : le micro mesure ce qu'il
+  reprend de sa voix à elle ; un son trois fois plus fort est celui de l'artisan, et sa phrase est gardée
+  depuis son premier mot. Écho trop fort ou pas encore mesuré : rien n'est gardé, elle ne se répond jamais.
 - **Fin de phrase** : 1,7 s de silence après une phrase finie, 2,2 s après « Bonjour Manon » ou sans
   point final, 3 s quand la phrase appelle une suite (« un devis pour… »).
 - **Micro** : sur ordinateur il reste ouvert toute la conversation, et le son capté entre deux phrases compte.

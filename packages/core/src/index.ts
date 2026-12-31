@@ -281,6 +281,7 @@ export * from "./agent-quote";
 export * from "./agent-voice";
 export * from "./agent-talk";
 export * from "./phrase-ear";
+export * from "./talk-over";
 export { unsaid } from "./spoken-stream";
 export * from "./agent-visit";
 export * from "./artisan-notes";

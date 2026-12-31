@@ -2,6 +2,7 @@
 
 import {
   captureToWav,
+  createTalkOver,
   DICTATION_SAMPLE_RATE,
   hearTalk,
   levelFromRms,
@@ -151,8 +152,6 @@ const write = (pcm: Uint8Array): Promise<Written> => {
   return transcribe({ base64: silent ? "" : toBase64(wav), silent });
 };
 
-/** Son gardé entre deux phrases : il reprend souvent la parole avant qu'on l'écoute. */
-const BETWEEN = DICTATION_SAMPLE_RATE * 2 * 1.5;
 /** Le micro est ouvert, mais rien n'en sort : il est pris ailleurs. */
 const MUTE_MS = 4000;
 
@@ -164,12 +163,13 @@ function talkMic() {
   let stream: MediaStream | null = null;
   let context: AudioContext | null = null;
   let hear: ((pcm: Uint8Array) => void) | null = null;
-  let between: Uint8Array[] = [];
+  /** Entre deux phrases : il reprend souvent la parole avant qu'on l'écoute. */
+  const between = createTalkOver();
   const close = () => {
     closeMic(stream);
     void context?.close().catch(() => undefined);
     stream = context = hear = null;
-    between = [];
+    between.clear();
   };
   return {
     /** Prêt quand le premier son arrive. */
@@ -182,17 +182,13 @@ function talkMic() {
       await sound.audioWorklet.addModule("/audio/micro.js");
       const tap = new AudioWorkletNode(sound, "micro", { numberOfOutputs: 0 });
       const change = resampler(sound.sampleRate, DICTATION_SAMPLE_RATE);
-      let kept = 0;
       const first = new Promise<true>((resolve) => {
         tap.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
           if (stream !== mine) return;
           resolve(true);
           const pcm = pcm16Bytes(change.push(data));
-          if (hear) return hear(pcm);
-          if (between.length === 0) kept = 0;
-          between.push(pcm);
-          kept += pcm.byteLength;
-          while (kept > BETWEEN) kept -= between.shift()?.byteLength ?? kept;
+          if (hear) hear(pcm);
+          else between.push(pcm);
         };
       });
       sound.createMediaStreamSource(mine).connect(tap);
@@ -204,16 +200,14 @@ function talkMic() {
     /** Donne le son à la phrase, en commençant par celui d'entre-deux. */
     listen(to: (pcm: Uint8Array) => void) {
       hear = to;
-      for (const pcm of between.splice(0)) to(pcm);
+      for (const pcm of between.take()) to(pcm);
     },
     /** Entre deux phrases ; sans effet si une autre a pris la suite. */
     rest(from: (pcm: Uint8Array) => void) {
       if (hear === from) hear = null;
     },
-    /** Sa voix à elle vient de finir : ce que le micro en a repris ne compte pas. */
-    forget() {
-      between = [];
-    },
+    /** Sa voix à elle : ce que le micro en reprend ne compte pas. */
+    voice: between.voice,
     hears: (what: (pcm: Uint8Array) => void) => hear === what,
     close,
   };
@@ -273,11 +267,7 @@ export function talkDevice(
       }
     },
     understand: (phrase) => phrase,
-    async speak(lines, signal) {
-      const mute = await speak(lines, signal, voice);
-      mic.forget();
-      return mute;
-    },
+    speak: (lines, signal) => speak(lines, signal, voice, mic.voice),
     close() {
       closed = true;
       mic.close();

@@ -162,11 +162,12 @@ async function play(
   }
 }
 
-/** Dit les phrases à mesure qu'elles arrivent. Rend pourquoi elle n'a pas pu. */
+/** Dit les phrases à mesure qu'elles arrivent. Rend pourquoi elle n'a pas pu. `onVoice` : on l'entend. */
 export async function speak(
   lines: AsyncIterable<TalkLine>,
   signal: AbortSignal,
   voice: SecretaryVoiceKey,
+  onVoice: (on: boolean) => void = () => undefined,
 ): Promise<TalkMute | null> {
   const out = context;
   if (!out) return "muette";
@@ -183,7 +184,8 @@ export async function speak(
       async play(sound) {
         loudspeaker(true);
         await out.resume();
-        await play(sound, out, signal);
+        onVoice(true);
+        await play(sound, out, signal).finally(() => onVoice(false));
       },
     });
   } catch {
