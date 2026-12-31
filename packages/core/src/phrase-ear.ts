@@ -3,10 +3,11 @@
  * tout ce qu'il a dit est transcrit d'un bloc. Ce qu'il a dit décide s'il a fini ; s'il reprend, la
  * transcription est refaite avec la suite. Règles pures : la plateforme fournit le son et `write`.
  */
-import { hearTalk, NEW_EAR, TALK_IDLE_MS, type TalkHeard } from "./agent-voice";
+import { TALK_IDLE_MS, type TalkHeard } from "./agent-voice";
 import { DICTATION_SAMPLE_RATE, levelFromRms, pcm16Seconds, pcm16ToChannels, rms } from "./audio";
 import type { TalkEarHandle } from "./agent-talk";
 import { MAX_DICTATION_SECONDS } from "./project";
+import { createVoiceEar } from "./voice-ear";
 
 /** Ce qui a été dit ; « rien » : un bruit, pas une phrase. */
 export type Written = { text: string } | "rien" | "limite" | "echec";
@@ -17,6 +18,11 @@ const BEFORE_MS = 800;
 const WORD_MS = 120;
 /** Pause qui lance la transcription : elle est prête quand on sait qu'il a fini. */
 const WRITE_MS = 450;
+/** Dans le bruit, une seconde lecture : la fin de sa phrase, dite plus bas, a pu échapper au micro. */
+const AGAIN_MS = 650;
+/** Aucune pause entendue : on relit quand même, il a peut-être fini dans le vacarme. */
+const PROBE_MS = 3500;
+const PROBE_AGAIN_MS = 1700;
 /** Elle n'arrive pas : on n'attend pas plus longtemps pour rendre la main. */
 const LATE_MS = 8000;
 /** Au-delà, ce qui est écrit reste écrit : seule la suite est transcrite. */
@@ -52,18 +58,28 @@ export type PhraseEar = {
   end(): Promise<Written>;
 };
 
-/** Une transcription en route : `written` arrive quand elle est prête. */
-type Draft = { going: Promise<Written>; written: Written | null };
+/** Une lecture de la phrase : `written` arrive quand elle est prête. */
+type Reading = {
+  /** Durée de son au moment de la lire. */
+  atMs: number;
+  /** Lue sans attendre de pause. */
+  probe: boolean;
+  going: Promise<Written>;
+  written: Written | null;
+};
 
 export function createPhraseEar(write: (pcm: Uint8Array) => Promise<Written>): PhraseEar {
-  let ear = NEW_EAR;
+  const voice = createVoiceEar(DICTATION_SAMPLE_RATE);
   const sound: Uint8Array[] = [];
   let soundMs = 0;
   let totalMs = 0;
-  let draft: Draft | null = null;
+  let last: Reading | null = null;
+  /** Les mêmes mots depuis cette lecture. */
+  let same = { text: "", sinceMs: 0 };
   let failed = false;
   /** Début d'un long récit, déjà écrit. */
   let kept = "";
+  let over = false;
 
   const msOf = (pcm: Uint8Array) => pcm16Seconds(pcm.byteLength, DICTATION_SAMPLE_RATE, 1) * 1000;
   const trim = (ms: number) => {
@@ -78,66 +94,101 @@ export function createPhraseEar(write: (pcm: Uint8Array) => Promise<Written>): P
     if (typeof written === "string") return written === "rien" ? { text: kept } : written;
     return { text: `${kept} ${written.text}` };
   };
-  function begin(): Draft {
-    const started: Draft = { going: write(joined(sound)).catch(() => "echec"), written: null };
-    void started.going.then((written) => (started.written = written));
-    return started;
+  function read(probe = false): Reading {
+    const going = write(joined(sound)).catch((): Written => "echec");
+    const reading: Reading = { atMs: totalMs, probe, going, written: null };
+    void going.then((written) => {
+      reading.written = written;
+      if (typeof written === "string") return;
+      const text = wordsOf(written.text);
+      // Deux lectures peuvent se croiser : la plus ancienne arrive parfois en second.
+      if (text === same.text) same.sinceMs = Math.min(same.sinceMs, reading.atMs);
+      else if (reading.atMs > same.sinceMs) same = { text, sinceMs: reading.atMs };
+    });
+    return (last = reading);
+  }
+  /** Faut-il lire (ou relire) la phrase maintenant ? */
+  function due(quietMs: number, noisy: boolean, stoppedMs: number): boolean {
+    if (quietMs >= WRITE_MS) {
+      if (!last || last.atMs < stoppedMs) return true;
+      const waited = totalMs - last.atMs >= AGAIN_MS;
+      const alone = last.atMs - AGAIN_MS < stoppedMs;
+      const changed = last.written !== null && last.atMs - same.sinceMs < AGAIN_MS;
+      return noisy && waited && (alone || changed);
+    }
+    if (last && !last.written) return false;
+    const since = totalMs - (last?.atMs ?? totalMs - soundMs);
+    return since >= (last?.probe ? PROBE_AGAIN_MS : PROBE_MS);
   }
 
   function judge(): TalkHeard {
+    const { spokenMs, quietMs, waitedMs, noisy } = voice.state();
     if (totalMs >= MAX_DICTATION_SECONDS * 1000) return "fini";
-    if (ear.spokenMs < WORD_MS) {
-      if (kept) return ear.quietMs >= ENDED_MS ? "fini" : "parle";
-      return ear.waitedMs >= TALK_IDLE_MS ? "personne" : "attend";
+    if (spokenMs < WORD_MS) {
+      if (kept) return quietMs >= ENDED_MS ? "fini" : "parle";
+      return waitedMs >= TALK_IDLE_MS ? "personne" : "attend";
     }
-    if (ear.quietMs < WRITE_MS) return "parle";
-    draft ??= begin();
-    const { written } = draft;
-    if (written === null) return ear.quietMs >= LATE_MS ? "fini" : "parle";
+    const stoppedMs = totalMs - quietMs;
+    if (due(quietMs, noisy, stoppedMs)) read(quietMs < WRITE_MS);
+    const written = last?.written ?? null;
+    if (!last || written === null) return quietMs >= LATE_MS ? "fini" : "parle";
     if (written === "rien") {
       // Un outil, une porte : elle continue d'écouter.
-      ear = { ...NEW_EAR, noise: ear.noise, quietMs: ear.quietMs, waitedMs: ear.waitedMs };
-      draft = null;
+      voice.forget();
+      last = null;
       trim(BEFORE_MS);
       return kept ? "parle" : "attend";
     }
     if (written === "echec" && !failed) {
       failed = true;
-      draft = null;
+      last = null;
       return "parle";
     }
     if (typeof written === "string") return "fini";
-    return ear.quietMs >= silenceNeeded(written.text) ? "fini" : "parle";
+    const needed = silenceNeeded(written.text);
+    // Le micro entend encore quelque chose, mais plus aucun mot ne s'ajoute.
+    if (last.atMs - same.sinceMs >= needed) return "fini";
+    const sure = !noisy || last.atMs - same.sinceMs >= AGAIN_MS;
+    return quietMs >= needed && last.atMs >= stoppedMs && sure ? "fini" : "parle";
   }
 
   return {
     push(pcm) {
       const ms = msOf(pcm);
-      const value = rms(pcm16ToChannels(pcm, 1)[0] ?? new Float32Array(0));
-      const resting = ear.quietMs > 0;
-      ({ ear } = hearTalk(ear, value, ms, WORD_MS));
-      if (resting && ear.quietMs === 0 && draft) {
-        // Il reprend. Un long récit garde ce qui est écrit, coupé dans son silence.
-        const { written } = draft;
-        if (written && typeof written === "object" && soundMs >= LONG_MS) {
+      const samples = pcm16ToChannels(pcm, 1)[0] ?? new Float32Array(0);
+      const before = voice.state();
+      const now = voice.push(samples);
+      if (before.quietMs >= WRITE_MS && now.quietMs === 0 && soundMs >= LONG_MS) {
+        // Il reprend un long récit : ce qui est écrit le reste, coupé dans son silence.
+        const written = last && last.atMs >= totalMs - before.quietMs ? last.written : null;
+        if (written && typeof written === "object") {
           kept = kept ? `${kept} ${written.text}` : written.text;
+          last = null;
           trim(WRITE_MS);
         }
-        draft = null;
       }
       sound.push(pcm);
       soundMs += ms;
       totalMs += ms;
-      if (ear.spokenMs === 0) trim(BEFORE_MS);
-      return { heard: judge(), level: levelFromRms(value) };
+      if (now.spokenMs === 0) trim(BEFORE_MS);
+      const heard = judge();
+      over = heard === "fini";
+      return { heard, level: levelFromRms(rms(samples)) };
     },
     async end() {
       if (soundMs === 0) return all("rien");
-      draft ??= begin();
-      return all(await draft.going);
+      const complete = last && (over || last.atMs >= totalMs - voice.state().quietMs);
+      return all(await (complete && last ? last : read()).going);
     },
   };
 }
+
+/** Les mots seuls : une virgule de plus n'est pas un mot de plus. */
+const wordsOf = (text: string) =>
+  text
+    .toLowerCase()
+    .match(/[\p{L}\d]+/gu)
+    ?.join(" ") ?? "";
 
 /**
  * Une phrase au micro, pour `createTalk` : la plateforme pousse le son, et rend le micro quand

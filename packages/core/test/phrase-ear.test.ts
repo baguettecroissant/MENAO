@@ -3,21 +3,24 @@ import { TALK_IDLE_MS, type TalkHeard } from "../src/agent-voice";
 import { createPhraseEar, openPhrase, silenceNeeded, type Written } from "../src/phrase-ear";
 
 const BLOCK_MS = 40;
-/** 40 ms de son constant : `level` de 0 à 1. */
+/** 40 ms de son : une voix (900 Hz) de force `level`. */
 const block = (level: number) =>
   new Uint8Array(
-    new Int16Array(16 * BLOCK_MS).map((_, i) => (i % 2 ? 1 : -1) * level * 32767).buffer,
+    Int16Array.from(
+      { length: 16 * BLOCK_MS },
+      (_, i) => Math.sin((i / 16_000) * 2 * Math.PI * 900) * Math.SQRT2 * level * 32767,
+    ).buffer,
   );
 const msOf = (pcm: Uint8Array) => pcm.byteLength / 32;
 const VOICE = 0.1;
 const QUIET = 0.002;
 
-/** Une phrase jouée à la main : chaque transcription rend la réponse suivante de la liste. */
-function scene(answers: (Written | Promise<Written>)[]) {
+/** Une phrase jouée à la main : chaque transcription rend la réponse suivante, ou celle de ce son. */
+function scene(answers: Written[] | ((ms: number) => Written)) {
   const sent: number[] = [];
   const ear = createPhraseEar(async (pcm) => {
     sent.push(msOf(pcm));
-    return answers.shift() ?? "rien";
+    return typeof answers === "function" ? answers(msOf(pcm)) : (answers.shift() ?? "rien");
   });
   return {
     sent,
@@ -144,22 +147,44 @@ describe("createPhraseEar", () => {
     expect(await s.end()).toEqual(said("Bloque jeudi"));
     expect(s.sent).toEqual([880]);
   });
+  /** Un mot par demi-seconde de son. */
+  const story = (ms: number) => said(`Récit ${"mot ".repeat(Math.round(ms / 500))}fin.`);
   it("un long récit ne relit pas ce qui est déjà écrit", async () => {
-    const s = scene([said("Le début."), said("La suite.")]);
+    const s = scene(story);
     await s.tell(21_000);
-    await s.play(QUIET, 800);
-    await s.play(VOICE, 2000);
+    expect((await s.play(QUIET, 800)).heard).toBe("parle");
+    const long = s.sent.at(-1) ?? 0;
+    await s.play(VOICE, 1500);
     expect((await s.play(QUIET, 4000)).heard).toBe("fini");
-    expect(s.sent[1]).toBeLessThan(4000);
-    expect(await s.end()).toEqual(said("Le début. La suite."));
+    expect(long).toBeGreaterThan(20_000);
+    expect(s.sent.at(-1)).toBeLessThan(4000);
+    expect(await s.end()).toEqual(
+      said(
+        `${(story(long) as { text: string }).text} ${(story(s.sent.at(-1) ?? 0) as { text: string }).text}`,
+      ),
+    );
   });
   it("un long récit suivi d'un bruit garde ses mots", async () => {
-    const s = scene([said("Tout est dit."), "rien"]);
+    const s = scene((ms) => (ms > 3000 ? story(ms) : "rien"));
     await s.tell(21_000);
     await s.play(QUIET, 800);
-    await s.play(VOICE, 400);
+    const long = s.sent.at(-1) ?? 0;
+    await s.play(VOICE, 300);
     expect((await s.play(QUIET, 4000)).heard).toBe("fini");
-    expect(await s.end()).toEqual(said("Tout est dit."));
+    expect(await s.end()).toEqual(story(long));
+  });
+  it("dans le vacarme, sans une pause : finie quand plus aucun mot ne s'ajoute", async () => {
+    const s = scene(() => said("Bloque jeudi matin."));
+    await s.tell(3000);
+    let heard: TalkHeard = "parle";
+    let ms = 0;
+    for (; heard !== "fini" && ms < 12_000; ms += 480) {
+      ({ heard } = await s.play(VOICE, 400));
+      if (heard !== "fini") ({ heard } = await s.play(QUIET, 80));
+    }
+    expect(heard).toBe("fini");
+    expect(ms).toBeLessThan(6000);
+    expect(await s.end()).toEqual(said("Bloque jeudi matin."));
   });
 });
 
