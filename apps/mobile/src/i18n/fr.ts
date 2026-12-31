@@ -8210,8 +8210,8 @@ const texts = {
     month: "Ce mois-ci",
     usage: {
       requests: "Demandes reçues",
-      voice: "Minutes de voix au téléphone",
-      assistant: "Minutes de voix avec vous",
+      voice: "Minutes au téléphone",
+      assistant: "Minutes avec vous",
       seats: "Comptes utilisateurs",
       of: (n: number, total: number) => `${n} sur ${total}`,
       unlimited: (n: number) => `${n} · illimitées`,

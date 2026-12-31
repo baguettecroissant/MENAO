@@ -7,11 +7,11 @@ import { supabase } from "./supabase";
 
 /**
  * La voix de l'assistante (F-494, ADR 0655) : celle choisie pour les appels, comme sur le site. Le
- * lecteur du téléphone joue des fichiers : la réponse est dite en morceaux, le suivant se prépare
- * pendant qu'on entend le premier. Rien n'est gardé.
+ * lecteur du téléphone joue des fichiers : la réponse est dite en morceaux, le suivant toujours
+ * prêt d'avance. Rien n'est gardé.
  */
 /** Premier morceau court, pour répondre vite ; les suivants plus longs, d'une seule haleine. */
-const FIRST_LENGTH = 80;
+const FIRST_LENGTH = 45;
 const NEXT_LENGTH = 280;
 
 function parts(sentences: readonly string[]): string[] {
@@ -117,18 +117,22 @@ export async function speak(
   signal: AbortSignal,
 ): Promise<TalkMute | null> {
   const texts = parts(sentences);
-  let next = texts[0] === undefined ? null : prepare(texts[0], signal);
-  for (const [i, text] of texts.entries()) {
-    const file = await next;
-    if (signal.aborted) {
-      if (file instanceof File) drop(file);
-      return null;
+  const files: Promise<File | TalkMute>[] = [];
+  const ready = (i: number) => {
+    const text = texts[i];
+    return text === undefined ? null : (files[i] ??= prepare(text, signal));
+  };
+  try {
+    for (const [i, text] of texts.entries()) {
+      const wanted = ready(i);
+      void ready(i + 1);
+      const file = await wanted;
+      if (signal.aborted) return null;
+      if (!(file instanceof File)) return file;
+      await play(file, text, signal);
     }
-    if (!(file instanceof File)) return file;
-    const after = texts[i + 1];
-    next = after === undefined ? null : prepare(after, signal);
-    await play(file, text, signal);
-    drop(file);
+    return null;
+  } finally {
+    for (const file of files) void file.then((f) => f instanceof File && drop(f));
   }
-  return null;
 }
