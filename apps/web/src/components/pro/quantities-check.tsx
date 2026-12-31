@@ -5,6 +5,7 @@ import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { checkTenderQuantities } from "@/lib/artisan/tender-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.pro.tenders.plan.check;
 
@@ -13,7 +14,7 @@ const t = fr.pro.tenders.plan.check;
  * depuis les plans. Enregistré dès que la case change.
  */
 export function QuantitiesCheck({ tenderId, checked }: { tenderId: string; checked: boolean }) {
-  const [state, formAction] = useActionState(checkTenderQuantities, initialFormState);
+  const [state, formAction] = useActionState(reachAction(checkTenderQuantities), initialFormState);
   const [optimistic, setOptimistic] = useOptimistic(checked);
   const [, startTransition] = useTransition();
   return (

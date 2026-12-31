@@ -9,6 +9,8 @@ import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { saveClientReminders } from "@/lib/artisan/reminder-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
+import { keepInput } from "@/lib/keep-input";
 
 const t = fr.pro.onboarding.plans.clientReminders;
 
@@ -17,7 +19,10 @@ const t = fr.pro.onboarding.plans.clientReminders;
  * quels rappels partent aussi par SMS, au nom de l'artisan, et les SMS du mois.
  */
 export function ClientRemindersCard({ state }: { state: ClientRemindersState }) {
-  const [result, action, pending] = useActionState(saveClientReminders, initialFormState);
+  const [result, action, pending] = useActionState(
+    reachAction(saveClientReminders),
+    initialFormState,
+  );
   const ratio = state.smsIncluded ? Math.min(state.smsUsed / state.smsIncluded, 1) : 0;
   // Lot 46 (ADR 0315) : interrupteurs, compteur des SMS, bouton en bas. F-454 : une ligne à ouvrir.
   return (
@@ -30,7 +35,7 @@ export function ClientRemindersCard({ state }: { state: ClientRemindersState }) 
         open={Boolean(result.error || result.success)}
       >
         <p className="text-sm text-label">{t.intro}</p>
-        <form action={action} className="flex flex-col gap-3">
+        <form action={action} onSubmit={keepInput(action)} className="flex flex-col gap-3">
           <fieldset className="flex flex-col">
             <legend className="sr-only">{t.title}</legend>
             {CLIENT_REMINDER_KINDS.map((kind) => (

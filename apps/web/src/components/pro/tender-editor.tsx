@@ -82,6 +82,7 @@ import { saveTender } from "@/lib/artisan/tender-actions";
 import type { TenderDocument } from "@/lib/artisan/tender-documents";
 import type { TenderLine, TenderVersion } from "@/lib/artisan/tenders";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 
 const LineMeasureDialog = lazy(() =>
   import("@/components/pro/line-measure").then((m) => ({ default: m.LineMeasureDialog })),
@@ -193,7 +194,7 @@ export function TenderEditor({
   next?: TenderNext;
 }) {
   const fromPlan = sourceKind === "plan";
-  const [state, formAction, pending] = useActionState(saveTender, initialFormState);
+  const [state, formAction, pending] = useActionState(reachAction(saveTender), initialFormState);
   const [vat, setVat] = useState(vatRateBp);
   // Saisies de l'artisan ; un poste ajouté depuis arrive avec ses valeurs.
   const [edits, setEdits] = useState<Record<string, Draft>>({});

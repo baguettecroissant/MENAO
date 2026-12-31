@@ -25,6 +25,7 @@ import { processUpload, readDocument } from "@/lib/artisan/actions";
 import { rememberBirthDate } from "@/lib/artisan/birth-date-memo";
 import type { FormState } from "@/lib/auth/form";
 import { discardRaw, resizeImage, uploadRaw } from "@/lib/upload/client";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.pro.onboarding.documents;
 const i = t.identity;
@@ -183,7 +184,9 @@ export function IdentityUpload({
     if (!share) data.set("partageStripe", "non");
     const suite = formData.get("suite");
     if (typeof suite === "string") data.set("suite", suite);
-    const result = await processUpload(prev, data);
+    const result = await reachServer(processUpload(prev, data));
+    // Réseau coupé : les pièces déposées restent, à renvoyer d'un toucher.
+    if ("lost" in result) return { error: result.error };
     // Champs refusés avant l'enregistrement (date dépassée) : les fichiers restent déposés, à
     // renvoyer une fois la date corrigée. Sinon le serveur a retiré les fichiers bruts.
     if (!result.fieldErrors) {

@@ -5,6 +5,7 @@ import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { startTopUp } from "@/lib/artisan/actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.pro.onboarding.plans.agents;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -17,7 +18,7 @@ export function TopUpForm({
   offer: { code: string; minutes: number; priceCents: number; months: number };
   primary: boolean;
 }) {
-  const [state, action, pending] = useActionState(startTopUp, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(startTopUp), initialFormState);
   return (
     <form action={action} className="flex flex-col gap-1.5">
       <input type="hidden" name="offer" value={offer.code} />

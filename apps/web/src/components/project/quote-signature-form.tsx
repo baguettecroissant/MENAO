@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Alert, Button, FieldError, Hint } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { startSignature } from "@/lib/project/quote-actions";
 
 const t = fr.clientQuote.signature;
@@ -19,7 +20,7 @@ export function QuoteSignatureForm({
   schedule: string;
 }) {
   const [state, formAction, pending] = useActionState(
-    startSignature.bind(null, quoteId),
+    reachAction(startSignature.bind(null, quoteId)),
     initialFormState,
   );
   const errors = state.fieldErrors ?? {};

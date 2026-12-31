@@ -9,6 +9,7 @@ import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { PRO_KEY } from "@/lib/artisan/agenda-queries";
 import { renewQuote } from "@/lib/artisan/quote-actions";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.pro.quote.sent;
 
@@ -33,7 +34,7 @@ export function ExpiredQuoteActions({
   function renew(next: "envoi" | "editeur") {
     setError(null);
     startTransition(async () => {
-      const result = await renewQuote(quoteId);
+      const result = await reachServer(renewQuote(quoteId));
       if (!result.ok) {
         setError(result.error);
         return;

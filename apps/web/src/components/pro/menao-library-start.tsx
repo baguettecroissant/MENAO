@@ -7,6 +7,7 @@ import { Alert, Button, Card, Field } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { startLibrary } from "@/lib/artisan/library-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.pro.library.menao;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -32,7 +33,7 @@ export function MenaoLibraryStart({
   hourPriceCents: number | null;
   coef: string;
 }) {
-  const [state, formAction, pending] = useActionState(startLibrary, initialFormState);
+  const [state, formAction, pending] = useActionState(reachAction(startLibrary), initialFormState);
   const [step, setStep] = useState<1 | 2>(1);
   const top = useRef<HTMLFormElement>(null);
   /** Change d'étape et remonte en haut de la carte : on lit l'étape depuis son titre. */

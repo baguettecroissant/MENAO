@@ -16,6 +16,7 @@ import type {
 } from "@/lib/amendments/view";
 import { recordAmendmentRefund, refundAmendmentByCard } from "@/lib/artisan/amendment-actions";
 import { formatDay } from "@/lib/format";
+import { reachServer } from "@/lib/reach-server";
 
 /**
  * Argent d'un avenant envoyé ou signé, vu par le patron (lot 112 F2, F-296, ADR 0489, maquettes
@@ -184,7 +185,7 @@ export function AmendmentRefundCard({
   const run = (fn: () => Promise<{ ok: true } | { ok: false; error: string }>) => {
     setError(null);
     start(async () => {
-      const result = await fn();
+      const result = await reachServer(fn());
       if (!result.ok) return setError(result.error);
       setConfirming(false);
       router.refresh();

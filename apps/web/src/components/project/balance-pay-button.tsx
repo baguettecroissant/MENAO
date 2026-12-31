@@ -5,6 +5,7 @@ import { InstallmentsPay } from "@/components/project/installments-pay";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { payBalance, payRetention, payStart } from "@/lib/project/reception-actions";
 
 const t = fr.balance;
@@ -27,7 +28,7 @@ export function BalancePayButton({
 }) {
   const action = { solde: payBalance, demarrage: payStart, retenue: payRetention }[kind];
   const [state, formAction, pending] = useActionState(
-    action.bind(null, chantierId, false),
+    reachAction(action.bind(null, chantierId, false)),
     initialFormState,
   );
   return (

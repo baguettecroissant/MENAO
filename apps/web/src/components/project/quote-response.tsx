@@ -6,6 +6,7 @@ import { Drawer } from "@/components/drawer";
 import { Alert, Button, FieldError, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { refuseQuote, requestQuoteRevision } from "@/lib/project/quote-actions";
 import { refuseQuoteByLink, requestRevisionByLink } from "@/lib/project/quote-link-actions";
 import { useActionSuccess } from "@/lib/use-action-success";
@@ -42,9 +43,11 @@ export function RevisionButton({
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const [state, formAction, pending] = useActionState(
-    "token" in target
-      ? requestRevisionByLink.bind(null, target.token)
-      : requestQuoteRevision.bind(null, target.quoteId),
+    reachAction(
+      "token" in target
+        ? requestRevisionByLink.bind(null, target.token)
+        : requestQuoteRevision.bind(null, target.quoteId),
+    ),
     initialFormState,
   );
   useActionSuccess(state, close);
@@ -94,9 +97,11 @@ function RefusalButton({ target }: { target: Target }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const [state, formAction, pending] = useActionState(
-    "token" in target
-      ? refuseQuoteByLink.bind(null, target.token)
-      : refuseQuote.bind(null, target.quoteId),
+    reachAction(
+      "token" in target
+        ? refuseQuoteByLink.bind(null, target.token)
+        : refuseQuote.bind(null, target.quoteId),
+    ),
     initialFormState,
   );
   useActionSuccess(state, close);

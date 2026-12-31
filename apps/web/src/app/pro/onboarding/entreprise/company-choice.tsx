@@ -7,6 +7,7 @@ import { LinkButton } from "@/components/pro/signup/signup-ui";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { chooseCompany, type SireneCheckState } from "@/lib/artisan/actions";
+import { reachServer } from "@/lib/reach-server";
 import { SiretCheck } from "./siret-check";
 
 const t = fr.pro.onboarding.company;
@@ -22,7 +23,8 @@ export function CompanyChoice({ siret, verified }: { siret: string | null; verif
 
   function choose(next: string) {
     startTransition(async () => {
-      const answer = await chooseCompany(next);
+      const reply = await reachServer(chooseCompany(next));
+      const answer: SireneCheckState = "lost" in reply ? { error: reply.error } : reply;
       // Entreprise trouvée : la fiche qui s'affiche le dit déjà.
       setResult(answer.status === "ok" ? {} : answer);
       // Refusée (déjà inscrite, dossier envoyé) : la recherche reste ouverte.

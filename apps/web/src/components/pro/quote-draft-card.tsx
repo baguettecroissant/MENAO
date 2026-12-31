@@ -15,6 +15,7 @@ import { ficheKey } from "@/lib/artisan/fiche-queries";
 import { prepareQuoteDraft, settleQuoteDraft } from "@/lib/artisan/quote-actions";
 import { quoteEditorKey } from "@/lib/artisan/quote-editor-queries";
 import type { QuoteDraftCardState } from "@/lib/artisan/quote-auto-draft";
+import { reachServer } from "@/lib/reach-server";
 import { sheetCard } from "./sheet";
 
 const t = fr.pro.quoteDraft;
@@ -106,7 +107,7 @@ export function QuoteDraftCard({
   function prepare() {
     setError(null);
     startTransition(async () => {
-      const result = await prepareQuoteDraft(requestId);
+      const result = await reachServer(prepareQuoteDraft(requestId));
       if (!result.ok) setError(result.error);
       await reload();
     });
@@ -116,7 +117,7 @@ export function QuoteDraftCard({
   function empty() {
     if (!editorHref) return;
     startTransition(async () => {
-      await settleQuoteDraft(requestId);
+      await reachServer(settleQuoteDraft(requestId));
       if (chantierId) await queryClient.invalidateQueries({ queryKey: quoteEditorKey(chantierId) });
       router.push(editorHref);
     });

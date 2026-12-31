@@ -19,6 +19,7 @@ import { Alert, Button, StatusBadge, buttonClasses, inputClasses } from "@/compo
 import { fr } from "@/i18n/fr";
 import { linkTenderPlans } from "@/lib/artisan/tender-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { zipFor } from "@/lib/upload/tender-zip";
 
 const t = fr.pro.tenders;
@@ -138,7 +139,10 @@ export function TenderControl({
     () => false,
   );
   const opened = choice ?? arrived;
-  const [unlinkState, unlink, unlinking] = useActionState(linkTenderPlans, initialFormState);
+  const [unlinkState, unlink, unlinking] = useActionState(
+    reachAction(linkTenderPlans),
+    initialFormState,
+  );
   const figures = controlFigures(control);
   const { example, tenderHref } = useTenderPlace();
   const ok = control.rows.filter((r) => r.status === "ok");
@@ -579,7 +583,7 @@ export function TenderPlansInvite({
   /** Le DPGF a des quantités vides : les plans servent d'abord à les remplir. */
   blankQuantities: boolean;
 }) {
-  const [state, link, pending] = useActionState(linkTenderPlans, initialFormState);
+  const [state, link, pending] = useActionState(reachAction(linkTenderPlans), initialFormState);
   // DPGF venu d'un ZIP (F-412) : ses plans sont prêts, sortis du ZIP quand la ligne s'ouvre.
   const [zip] = useState(() => zipFor(tender.id));
   const [opened, setOpened] = useState(false);

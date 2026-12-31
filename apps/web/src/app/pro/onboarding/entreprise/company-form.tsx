@@ -5,6 +5,7 @@ import { Alert, Button, Field, RadioGroup } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { saveCompany } from "@/lib/artisan/actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { useFirstError } from "@/lib/first-error";
 import { keepInput } from "@/lib/keep-input";
 
@@ -23,7 +24,7 @@ export function CompanyForm(props: {
    */
   withVat: boolean;
 }) {
-  const [state, action, pending] = useActionState(saveCompany, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(saveCompany), initialFormState);
   const form = useRef<HTMLFormElement>(null);
   useFirstError(form, state.fieldErrors);
   const [tva, setTva] = useState(

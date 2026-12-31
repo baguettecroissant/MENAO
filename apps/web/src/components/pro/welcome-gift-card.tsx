@@ -17,6 +17,7 @@ import { Alert, Button, Field, FieldError } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { chooseWelcomeGift } from "@/lib/artisan/referral-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { formatDay } from "@/lib/format";
 import { HashFold } from "./hash-fold";
 
@@ -98,7 +99,10 @@ function GiftTracking({ gift }: { gift: WelcomeGift }) {
 }
 
 function GiftForm({ gift }: { gift: WelcomeGift }) {
-  const [state, formAction, pending] = useActionState(chooseWelcomeGift, initialFormState);
+  const [state, formAction, pending] = useActionState(
+    reachAction(chooseWelcomeGift),
+    initialFormState,
+  );
   const [item, setItem] = useState(state.values?.item ?? "");
   const errors = state.fieldErrors ?? {};
   if (state.success) return <Alert tone="success">{state.success}</Alert>;

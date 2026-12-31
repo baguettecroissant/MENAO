@@ -5,6 +5,7 @@ import { useActionState, type ReactNode } from "react";
 import { Alert, Button, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { verifySiret, type SireneCheckState } from "@/lib/artisan/actions";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.pro.onboarding.company;
 
@@ -22,7 +23,10 @@ export function SiretCheck({
   /** « Changer d'entreprise », tant que le dossier est en brouillon ; sinon, SIRET verrouillé. */
   change?: ReactNode;
 }) {
-  const [state, check, checking] = useActionState<SireneCheckState>(verifySiret, initial);
+  const [state, check, checking] = useActionState<SireneCheckState>(async () => {
+    const result = await reachServer(verifySiret());
+    return "lost" in result ? { status: "unavailable" } : result;
+  }, initial);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">

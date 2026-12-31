@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { fr } from "@/i18n/fr";
 import { undoRaise } from "@/lib/artisan/library-raise-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.pro.library.raise;
 
@@ -21,7 +22,7 @@ export function RaiseUndo({
   text: string;
   until: string;
 }) {
-  const [state, formAction, pending] = useActionState(undoRaise, initialFormState);
+  const [state, formAction, pending] = useActionState(reachAction(undoRaise), initialFormState);
   const limit = new Date(until).toLocaleString("fr-FR", {
     timeZone: "Europe/Paris",
     weekday: "long",

@@ -30,6 +30,7 @@ import { HelpVideo } from "@/components/pro/help-video";
 import { Button, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { acceptCharter, type CharterDestination } from "@/lib/artisan/charter-actions";
 import { SignaturePad } from "./signature-pad";
 
@@ -72,7 +73,7 @@ export function CharterForm({
   destination?: CharterDestination;
 }) {
   const [state, action, pending] = useActionState(
-    acceptCharter.bind(null, destination),
+    reachAction(acceptCharter.bind(null, destination)),
     initialFormState,
   );
   const [screen, setScreen] = useState(0);

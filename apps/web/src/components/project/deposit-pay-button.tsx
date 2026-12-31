@@ -5,6 +5,7 @@ import { InstallmentsPay } from "@/components/project/installments-pay";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { payDeposit } from "@/lib/project/quote-actions";
 
 const t = fr.clientQuote.deposit;
@@ -23,7 +24,7 @@ export function DepositPayButton({
   installments?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(
-    payDeposit.bind(null, quoteId, false),
+    reachAction(payDeposit.bind(null, quoteId, false)),
     initialFormState,
   );
   return (

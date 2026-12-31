@@ -7,17 +7,19 @@ import { Alert, Button, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { stopSubscription } from "@/lib/artisan/actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
+import { keepInput } from "@/lib/keep-input";
 
 const t = fr.pro.onboarding.plans.stop;
 const REASONS = ["demandes", "prix", "activite", "autre"] as const;
 
 /** Motif facultatif, confirmation et retour (maquette du lot 74, écrans 4 et 5). */
 export function StopForm({ confirmLabel }: { confirmLabel: string }) {
-  const [state, action, pending] = useActionState(stopSubscription, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(stopSubscription), initialFormState);
   // « Ma formule » de « Mon entreprise » pour un artisan validé (F-332, ADR 0515).
   const formula = useStepHref("formule");
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form action={action} onSubmit={keepInput(action)} className="flex flex-col gap-5">
       <fieldset className="flex flex-col gap-2.5">
         <legend className="mb-2.5 text-sm font-semibold text-label">{t.reasonsLegend}</legend>
         <div className="flex flex-wrap gap-2">

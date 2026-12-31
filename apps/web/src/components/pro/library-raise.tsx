@@ -13,6 +13,7 @@ import { Alert, Button, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { raisePrices } from "@/lib/artisan/library-raise-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.pro.library.raise;
 const units = fr.pro.quote.unitsShort as Record<string, string>;
@@ -88,7 +89,7 @@ function ScopeCard({
  * fixé et/ou prix d'achat, arrondi, aperçu avant/après calculé par packages/core.
  */
 export function LibraryRaise({ works, supplies }: { works: RaiseWork[]; supplies: RaiseSupply[] }) {
-  const [state, formAction, pending] = useActionState(raisePrices, initialFormState);
+  const [state, formAction, pending] = useActionState(reachAction(raisePrices), initialFormState);
   const fixedWorks = works.filter((w) => w.manualPriceCents !== null).length;
   const pricedSupplies = supplies.filter((s) => s.purchasePriceCents !== null).length;
   const [rate, setRate] = useState(formatRaise(300));

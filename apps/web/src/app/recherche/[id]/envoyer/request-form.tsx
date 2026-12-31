@@ -15,6 +15,7 @@ import {
 } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { sendRequest, type RequestContext } from "@/lib/project/request-actions";
 
 const t = fr.search.request;
@@ -38,7 +39,7 @@ export function RequestForm({
   defaultMessage?: string | null;
 }) {
   const [state, action, pending] = useActionState(
-    sendRequest.bind(null, context),
+    reachAction(sendRequest.bind(null, context)),
     initialFormState,
   );
   const [mode, setMode] = useState(state.values?.callbackMode ?? "des_que_possible");

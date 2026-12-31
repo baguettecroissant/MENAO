@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState, type FormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.installments;
 
@@ -13,7 +14,7 @@ const t = fr.installments;
  * TODO(legal) : crédit à la consommation ; textes et mention à faire valider avant d'activer Alma.
  */
 export function InstallmentsPay({ action }: { action: () => Promise<FormState> }) {
-  const [state, formAction, pending] = useActionState(action, initialFormState);
+  const [state, formAction, pending] = useActionState(reachAction(action), initialFormState);
   return (
     <form action={formAction} className="flex flex-col gap-2">
       {state.error && <Alert tone="error">{state.error}</Alert>}

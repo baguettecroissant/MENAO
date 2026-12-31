@@ -9,6 +9,7 @@ import { sheetCard } from "@/components/pro/sheet";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { formatDay, formatDayMonth } from "@/lib/format";
 import { announceTransferByLink, payByLink } from "@/lib/project/link-payment-actions";
 
@@ -46,11 +47,11 @@ export function LinkPaymentPanel({
 }) {
   const due = view.due;
   const [payState, payAction, paying] = useActionState(
-    payByLink.bind(null, token, false),
+    reachAction(payByLink.bind(null, token, false)),
     initialFormState,
   );
   const [announceState, announceAction, announcing] = useActionState(
-    announceTransferByLink.bind(null, token),
+    reachAction(announceTransferByLink.bind(null, token)),
     initialFormState,
   );
   if (!due) return null;

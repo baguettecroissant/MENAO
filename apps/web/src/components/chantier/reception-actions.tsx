@@ -8,6 +8,7 @@ import { sheetCard } from "@/components/pro/sheet";
 import { Alert, Button, ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import { confirmReservesLifted } from "@/lib/project/reception-actions";
 import { useActionSuccess } from "@/lib/use-action-success";
 
@@ -94,7 +95,7 @@ export function ConfirmLiftActions({
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const [state, formAction, pending] = useActionState(
-    confirmReservesLifted.bind(null, chantierId),
+    reachAction(confirmReservesLifted.bind(null, chantierId)),
     initialFormState,
   );
   useActionSuccess(state, close);

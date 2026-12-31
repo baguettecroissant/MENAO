@@ -9,6 +9,7 @@ import {
   verifyArtisanEmailCode,
   type ArtisanSignupState,
 } from "@/lib/auth/artisan-signup-actions";
+import { reachServer } from "@/lib/reach-server";
 import { LinkButton, StepFooter, StepTitle } from "./signup-ui";
 
 const t = fr.pro.signUp.code;
@@ -33,7 +34,7 @@ export function CodeStep({
     startTransition(async () => {
       // En cas de succès, l'action ouvre la session et redirige vers « Votre profil est créé » :
       // elle ne renvoie alors rien.
-      const result = (await verifyArtisanEmailCode({ email, code, password })) as
+      const result = (await reachServer(verifyArtisanEmailCode({ email, code, password }))) as
         ArtisanSignupState | undefined;
       if (result) setState(result);
     });
@@ -41,7 +42,7 @@ export function CodeStep({
 
   function resend() {
     startTransition(async () => {
-      const result = await resendArtisanEmailCode(email);
+      const result = await reachServer(resendArtisanEmailCode(email));
       setState(result.error ? result : { resent: true });
     });
   }

@@ -36,8 +36,11 @@ const typedValues = (data: FormData): Record<string, string> =>
  * erreur et ce qui était tapé, au lieu de remplacer l'écran par la page d'erreur.
  */
 export const reachAction =
-  (action: (previous: FormState, data: FormData) => Promise<FormState>) =>
-  async (previous: FormState, data: FormData): Promise<FormState> => {
+  <S extends FormState>(action: (previous: S, data: FormData) => Promise<S>) =>
+  async (previous: S, data: FormData): Promise<S> => {
     const result = await reachServer(action(previous, data));
-    return "lost" in result ? { error: result.error, values: typedValues(data) } : result;
+    // Une action qui redirige ne rend rien : la page change.
+    return result && "lost" in result
+      ? ({ error: result.error, values: typedValues(data) } as S)
+      : (result as S);
   };

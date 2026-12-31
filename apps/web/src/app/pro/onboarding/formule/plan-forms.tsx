@@ -14,6 +14,7 @@ import { fr } from "@/i18n/fr";
 import { openBillingPortal, prepareContract } from "@/lib/artisan/actions";
 import { initialFormState, type FormState } from "@/lib/auth/form";
 import type { FreeMonthsCalendar } from "@/lib/launch";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.pro.onboarding.plans;
 
@@ -53,8 +54,8 @@ export function PlanCheckout({
   /** MENAO pas encore ouvert : dates du début de la gratuité et du premier paiement, au plus tôt. */
   calendar?: FreeMonthsCalendar | null;
 }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(
-    prepareContract,
+  const [state, action, pending] = useActionState(
+    reachAction<FormState>(prepareContract),
     initialFormState,
   );
   const [code, setCode] = useState(defaultCode ?? plans[0]?.code ?? "");
@@ -293,7 +294,7 @@ export function PlanCheckout({
 }
 
 export function ManageSubscription() {
-  const [state, action, pending] = useActionState<FormState>(openBillingPortal, {});
+  const [state, action, pending] = useActionState(reachAction<FormState>(openBillingPortal), {});
   return (
     <form action={action} className="flex flex-col gap-2">
       {state.error && <Alert tone="error">{state.error}</Alert>}

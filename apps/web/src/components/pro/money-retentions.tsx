@@ -21,6 +21,7 @@ import {
   setRetentionReception,
 } from "@/lib/artisan/money-actions";
 import { formatDay, formatDayMonth, formatDayMonthAbbr } from "@/lib/format";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.pro.moneyOverview.retentions;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -135,7 +136,7 @@ function RetentionRow({
   const run = (action: () => Promise<{ ok: true } | { ok: false; error: string }>) =>
     startTransition(async () => {
       setError(null);
-      const result = await action();
+      const result = await reachServer(action());
       if (!result.ok) {
         setError(result.error);
         return;

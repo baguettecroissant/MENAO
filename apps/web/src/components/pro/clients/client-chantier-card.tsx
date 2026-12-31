@@ -9,6 +9,7 @@ import { useState, useSyncExternalStore, useTransition } from "react";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { quoteLinkUrl, resendQuoteEmail } from "@/lib/artisan/clients-actions";
+import { reachServer } from "@/lib/reach-server";
 import { QuoteOpeningLine } from "../quote-opening-line";
 
 const t = fr.pro.clients.card;
@@ -54,7 +55,7 @@ export function ClientChantierCard({
     if (!liens) return;
     setMessage(null);
     start(async () => {
-      const r = await quoteLinkUrl(liens.quote_id);
+      const r = await reachServer(quoteLinkUrl(liens.quote_id));
       if (!r.ok) setMessage({ tone: "error", text: r.error ?? fr.errors.generic });
       else await use(r.url);
     });
@@ -78,7 +79,7 @@ export function ClientChantierCard({
     if (!liens) return;
     setMessage(null);
     start(async () => {
-      const r = await resendQuoteEmail(liens.quote_id);
+      const r = await reachServer(resendQuoteEmail(liens.quote_id));
       setMessage(
         r.ok
           ? { tone: "success", text: t.resent }

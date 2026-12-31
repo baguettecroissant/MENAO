@@ -13,6 +13,7 @@ import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { applyInvoicePrices } from "@/lib/artisan/library-invoice-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.pro.library.invoices;
 const units = fr.pro.quote.unitsShort as Record<string, string>;
@@ -77,7 +78,10 @@ export function InvoicePrices({
   since: string | null;
   works: SupplyDependentWork[];
 }) {
-  const [state, formAction, pending] = useActionState(applyInvoicePrices, initialFormState);
+  const [state, formAction, pending] = useActionState(
+    reachAction(applyInvoicePrices),
+    initialFormState,
+  );
   const [updates, setUpdates] = useState(
     () => new Set(changes.filter((c) => c.checked).map((c) => c.supplyId)),
   );

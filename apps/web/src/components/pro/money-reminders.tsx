@@ -7,6 +7,7 @@ import { buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { sendPaymentReminder, setAutoReminders } from "@/lib/artisan/money-actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 
 const t = fr.pro.moneyOverview;
 
@@ -22,7 +23,10 @@ export function RemindButton({
   allowed: boolean;
   primary?: boolean;
 }) {
-  const [state, action, pending] = useActionState(sendPaymentReminder, initialFormState);
+  const [state, action, pending] = useActionState(
+    reachAction(sendPaymentReminder),
+    initialFormState,
+  );
   return (
     <form action={action} className="flex flex-col items-start gap-1">
       <input type="hidden" name="chantierId" value={chantierId} />
@@ -60,7 +64,7 @@ export function RemindButton({
  * droite de sa ligne.
  */
 export function AutoRemindersForm({ enabled }: { enabled: boolean }) {
-  const [state, action, pending] = useActionState(setAutoReminders, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(setAutoReminders), initialFormState);
   return (
     <form action={action} className="flex flex-col items-end gap-1">
       <label className="relative inline-flex cursor-pointer items-center">

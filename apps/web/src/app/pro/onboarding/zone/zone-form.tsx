@@ -12,6 +12,7 @@ import { ZoneMap } from "@/components/zone-map";
 import { fr } from "@/i18n/fr";
 import { saveZone } from "@/lib/artisan/actions";
 import { initialFormState } from "@/lib/auth/form";
+import { reachAction } from "@/lib/reach-server";
 import {
   searchAddresses,
   searchCommunes,
@@ -41,7 +42,7 @@ export function ZoneForm({
     territories: string[];
   };
 }) {
-  const [state, action, pending] = useActionState(saveZone, initialFormState);
+  const [state, action, pending] = useActionState(reachAction(saveZone), initialFormState);
   // Artisan validé, depuis « Mon entreprise » (F-332, ADR 0515) : « Enregistrer ».
   const settings = useSettingsRoute();
   const [mode, setMode] = useState(initial.mode);

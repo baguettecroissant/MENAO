@@ -366,7 +366,7 @@ export function Conversation({
 
   async function send(body: string, retryKey?: string) {
     const key = retryKey ?? crypto.randomUUID();
-    const after = shown.findLast((m) => m.at)?.at ?? "";
+    const after = [...shown].reverse().find((m) => m.at)?.at ?? "";
     const message: Pending = { key, body, after, status: "sending" };
     setPending((list) => [...list.filter((p) => p.key !== key), message]);
     requestAnimationFrame(() => endRef.current?.scrollIntoView({ block: "end" }));
