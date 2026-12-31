@@ -12,7 +12,7 @@ import { AssistantFace, useAssistant } from "@/components/pro/assistant";
 import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { frenchSpacing } from "@/lib/site/typography";
-import { wakeVoice } from "@/lib/artisan/device-voice";
+import { wakeVoice } from "@/lib/artisan/assistant-voice";
 import type { AgentExample } from "./agent-panel";
 import { BoardJournal } from "./board-journal";
 import { BoardPile } from "./board-pile";

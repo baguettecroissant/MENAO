@@ -25,7 +25,7 @@ import {
 import { adminClient, json, teamArtisanId } from "../_shared/artisan.ts";
 import { withCors } from "../_shared/cors.ts";
 import { env } from "../_shared/env.ts";
-import { secretaryCallSetup, type SecretaryCallContext } from "../_shared/secretary.ts";
+import { secretaryCallSetup, type SecretaryCallContext, speechUrl } from "../_shared/secretary.ts";
 
 const SESSION_MINUTES = 30;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -58,12 +58,8 @@ async function quoteSession(admin: Admin, artisanId: string, chantierId: string)
   const secret = env("VAPI_SERVER_SECRET");
   const assistantId = env("VAPI_QUOTE_ASSISTANT_ID");
   if (!secret || !assistantId) return json({ status: "unavailable" }, 503);
-  const session = await signVoiceQuoteSession(
-    secret,
-    artisanId,
-    chantierId,
-    Date.now() + SESSION_MINUTES * 60_000,
-  );
+  const expiresAt = Date.now() + SESSION_MINUTES * 60_000;
+  const session = await signVoiceQuoteSession(secret, artisanId, chantierId, expiresAt);
   // La personne choisie par l'artisan, la même qu'au téléphone et à l'écrit (F-459, ADR 0623).
   const { data: chosen } = await admin
     .from("secretary_settings")
@@ -74,7 +70,7 @@ async function quoteSession(admin: Admin, artisanId: string, chantierId: string)
   return json({
     status: "ok",
     assistantId,
-    voice: secretaryVoiceOverride(who.voice.key),
+    voice: secretaryVoiceOverride(who.voice.key, await speechUrl(secret, who.voice.key, expiresAt)),
     firstMessage: quoteCallGreeting(who),
     variables: {
       jeton: session,

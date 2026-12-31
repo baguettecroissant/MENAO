@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   hearTalk,
   NEW_EAR,
-  pickDeviceVoice,
   spokenAnswer,
   spokenText,
   TALK_END_MS,
@@ -119,32 +118,6 @@ describe("spokenAnswer", () => {
   });
   it("ne dit rien d'une réponse vide", () => {
     expect(spokenAnswer("", "Suite.")).toEqual([]);
-  });
-});
-
-describe("pickDeviceVoice", () => {
-  const v = (name: string, lang = "fr-FR") => ({ name, lang });
-  it("préfère la voix améliorée, du genre de l'assistante", () => {
-    const all = [v("Thomas"), v("Audrey"), v("Audrey (Enhanced)"), v("Samantha", "en-US")];
-    expect(pickDeviceVoice(all, "f")?.name).toBe("Audrey (Enhanced)");
-    expect(pickDeviceVoice(all, "m")?.name).toBe("Thomas");
-  });
-  it("écarte les voix de fantaisie et garde l'accent de France", () => {
-    expect(
-      pickDeviceVoice(
-        [
-          v("Grandma (Français (France))"),
-          v("Flo (Français (France))"),
-          v("Amélie", "fr-CA"),
-          v("Thomas"),
-        ],
-        "f",
-      )?.name,
-    ).toBe("Amélie");
-    expect(pickDeviceVoice([v("Amélie", "fr-CA"), v("Marie")], "f")?.name).toBe("Marie");
-  });
-  it("rend null sans voix française", () => {
-    expect(pickDeviceVoice([v("Samantha", "en-US")], "f")).toBeNull();
   });
 });
 

@@ -39,9 +39,8 @@ export function VisitStory({
   source: Agent["source"];
   onGive: (request: string) => void;
 }) {
-  const { voice } = useAssistant();
   const [level, setLevel] = useState(0);
-  const devices = useTalkDevices(voice.gender, (now) =>
+  const devices = useTalkDevices((now) =>
     setLevel((before) => (Math.abs(before - now) > 0.05 ? now : before)),
   );
   const first = useRef(devices.visit);

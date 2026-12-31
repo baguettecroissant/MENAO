@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { VOICE_ALERT_RATIO, parseAiAgents, voiceGauge } from "../src/ai-agents";
+import { VOICE_ALERT_RATIO, assistantGauge, parseAiAgents, voiceGauge } from "../src/ai-agents";
 
 describe("agents IA des formules (ADR 0231)", () => {
   const premium = {
@@ -86,6 +86,21 @@ describe("agents IA des formules (ADR 0231)", () => {
     expect(voiceGauge(nearly).ratio).toBe(VOICE_ALERT_RATIO);
     const empty = parseAiAgents({ ...premium, secondes_utilisees: 18100, secondes_restantes: 0 });
     expect(voiceGauge(empty)).toMatchObject({ level: "epuise", ratio: 1, remainingMinutes: 0 });
+  });
+
+  it("minutes de l'assistante, à part de celles des appels (F-494)", () => {
+    const state = parseAiAgents({
+      ...premium,
+      assistante: { incluses: 12000, utilisees: 11000, restantes: 1000 },
+    });
+    expect(assistantGauge(state)).toMatchObject({
+      includedMinutes: 200,
+      usedMinutes: 184,
+      level: "alerte",
+    });
+    expect(voiceGauge(state).usedMinutes).toBe(60);
+    // Base avant la mise à jour : aucun compteur, aucune jauge.
+    expect(assistantGauge(parseAiAgents(premium)).level).toBe("sans_voix");
   });
 
   it("formule sans minutes : pas de jauge à remplir", () => {

@@ -124,7 +124,8 @@ export type AiRun = {
     | "quote-note"
     | "agent-memory"
     | "artisan-prepare"
-    | "chantier-assistant";
+    | "chantier-assistant"
+    | "assistant-speech";
   model: string;
   outcome: "ok" | "invalide" | "peu_sur" | "refus" | "erreur";
   latency_ms: number;

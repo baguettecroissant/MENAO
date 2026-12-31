@@ -14,62 +14,64 @@ import {
   secretaryWords,
 } from "../src";
 
+const URL_SIGNED = "https://base.test/functions/v1/voice-speech?voix=claire.1&cle=a";
+
 describe("voix de la secrétaire (F-273, ADR 0469)", () => {
-  it("quatre voix, deux de femme puis deux d'homme, Manon par défaut", () => {
-    expect(SECRETARY_VOICES.map((v) => v.key)).toEqual(["claire", "lucie", "marcel", "alexandre"]);
-    expect(SECRETARY_VOICES.map((v) => v.key)).toEqual([...SECRETARY_VOICE_KEYS]);
-    expect(SECRETARY_VOICES.map((v) => `${v.name} ${v.tone} ${v.gender}`)).toEqual([
-      "Manon posée f",
-      "Marine souriante f",
-      "Max chaleureux m",
-      "Jules calme m",
+  it("quatre voix, deux de femme puis deux d'homme, Manon par défaut (F-494, ADR 0655)", () => {
+    expect(SECRETARY_VOICES.map((v) => `${v.key} ${v.name} ${v.tone} ${v.gender}`)).toEqual([
+      "lucie Marie plus grave f",
+      "claire Manon plus claire f",
+      "marcel Julien plus claire m",
+      "alexandre Baptiste plus grave m",
     ]);
+    expect(SECRETARY_VOICES.map((v) => v.key).sort()).toEqual([...SECRETARY_VOICE_KEYS].sort());
     expect(DEFAULT_SECRETARY_VOICE).toBe("claire");
   });
 
-  it("ElevenLabs, un identifiant distinct et un extrait par voix", () => {
-    for (const v of SECRETARY_VOICES) {
-      expect(v.provider).toBe("11labs");
-      expect(v.voiceId.length).toBeGreaterThan(0);
-      expect(v.sample).toBe(`/audio/secretaire/${v.key}.m4a`);
-    }
-    expect(new Set(SECRETARY_VOICES.map((v) => v.voiceId)).size).toBe(4);
-    // F-453 : Manon ne change pas ; les trois voix remplacées ont le moteur sur lequel elles ont été choisies.
-    expect(SECRETARY_VOICES.map((v) => v.model)).toEqual([
-      "eleven_flash_v2_5",
-      "eleven_v4_turbo",
-      "eleven_v4_turbo",
-      "eleven_v4_turbo",
+  it("une voix, un secours et un extrait distincts pour chacune", () => {
+    expect(SECRETARY_VOICES.map((v) => v.voiceId)).toEqual([
+      "voice_592",
+      "voice_3137",
+      "voice_3159",
+      "voice_3161",
     ]);
+    expect(new Set(SECRETARY_VOICES.map((v) => v.backup.voiceId)).size).toBe(4);
+    for (const v of SECRETARY_VOICES) expect(v.sample).toBe(`/audio/secretaire/${v.key}.m4a`);
   });
 
   it("clé validée ; inconnue ou absente : la voix par défaut", () => {
     expect(isSecretaryVoiceKey("marcel")).toBe(true);
     expect(isSecretaryVoiceKey("Marcel")).toBe(false);
     expect(isSecretaryVoiceKey(null)).toBe(false);
-    expect(secretaryVoice("alexandre").name).toBe("Jules");
+    expect(secretaryVoice("alexandre").name).toBe("Baptiste");
     expect(secretaryVoice("inconnue").key).toBe("claire");
     expect(secretaryVoice(undefined).key).toBe("claire");
   });
 
-  it("surcharge Vapi de la voix choisie, nombres non reformatés", () => {
-    const marcel = SECRETARY_VOICES.find((v) => v.key === "marcel");
-    expect(secretaryVoiceOverride("marcel")).toEqual({
-      provider: "11labs",
-      voiceId: marcel?.voiceId,
-      model: "eleven_v4_turbo",
-      // F-423 : langue imposée, sinon la voix prend parfois l'accent anglais.
-      language: "fr",
-      chunkPlan: { formatPlan: { enabled: false } },
+  it("surcharge Vapi : notre fonction dit la voix choisie, ElevenLabs en secours", () => {
+    const marcel = secretaryVoice("marcel");
+    const chunkPlan = { formatPlan: { enabled: false } };
+    expect(secretaryVoiceOverride("marcel", URL_SIGNED)).toEqual({
+      provider: "custom-voice",
+      voiceId: marcel.voiceId,
+      server: { url: URL_SIGNED, timeoutSeconds: 8 },
+      chunkPlan,
+      fallbackPlan: {
+        // F-423 : langue imposée, sinon la voix prend parfois l'accent anglais.
+        voices: [{ provider: "11labs", ...marcel.backup, language: "fr", chunkPlan }],
+      },
     });
-    expect(secretaryVoiceOverride("???").voiceId).toBe(secretaryVoice("claire").voiceId);
+    expect(secretaryVoiceOverride("???", URL_SIGNED).voiceId).toBe("voice_3137");
   });
 
-  it("surcharge relue par le navigateur : une voix du catalogue seulement", () => {
-    expect(parseSecretaryVoiceOverride(secretaryVoiceOverride("lucie"))).toEqual(
-      secretaryVoiceOverride("lucie"),
-    );
-    expect(parseSecretaryVoiceOverride({ provider: "11labs", voiceId: "autre" })).toBeUndefined();
+  it("surcharge relue par le navigateur : une voix du catalogue, dite par notre fonction", () => {
+    const sent = secretaryVoiceOverride("lucie", URL_SIGNED);
+    expect(parseSecretaryVoiceOverride(JSON.parse(JSON.stringify(sent)))).toEqual(sent);
+    expect(parseSecretaryVoiceOverride({ ...sent, voiceId: "autre" })).toBeUndefined();
+    expect(
+      parseSecretaryVoiceOverride({ ...sent, server: { url: "https://x.test/ailleurs" } }),
+    ).toBeUndefined();
+    expect(parseSecretaryVoiceOverride({ ...sent, server: null })).toBeUndefined();
     expect(parseSecretaryVoiceOverride(null)).toBeUndefined();
     expect(parseSecretaryVoiceOverride("claire")).toBeUndefined();
   });
@@ -97,12 +99,12 @@ describe("voix de la secrétaire (F-273, ADR 0469)", () => {
   });
 
   it("une seule personne, à l'écrit comme au téléphone (F-459, ADR 0623)", () => {
-    const jules = assistantOf("alexandre");
-    expect(jules.name).toBe("Jules");
-    expect(jules.Votre).toBe("Votre assistant");
-    expect(jules.voice).toBe(secretaryVoice("alexandre"));
-    expect(jules.il).toBe(secretaryWords("alexandre").il);
-    expect(quoteCallGreeting(jules)).toMatch(/^Bonjour, c'est Jules, votre assistant\. /);
+    const baptiste = assistantOf("alexandre");
+    expect(baptiste.name).toBe("Baptiste");
+    expect(baptiste.Votre).toBe("Votre assistant");
+    expect(baptiste.voice).toBe(secretaryVoice("alexandre"));
+    expect(baptiste.il).toBe(secretaryWords("alexandre").il);
+    expect(quoteCallGreeting(baptiste)).toMatch(/^Bonjour, c'est Baptiste, votre assistant\. /);
     // Aucun choix, ou un choix inconnu : Manon ; toujours le même objet.
     expect(assistantOf(null).name).toBe("Manon");
     expect(assistantOf("inconnue")).toBe(assistantOf("claire"));
@@ -114,13 +116,17 @@ describe("voix de la secrétaire (F-273, ADR 0469)", () => {
       elle_il: "il",
       genre: "masculin",
     });
-    const overrides = secretaryAssistantOverrides("claire", { entreprise: "Plomberie Paul" });
+    const overrides = secretaryAssistantOverrides(
+      "claire",
+      { entreprise: "Plomberie Paul" },
+      URL_SIGNED,
+    );
     expect(overrides.variableValues).toEqual({
       entreprise: "Plomberie Paul",
       assistant_e: "l'assistante",
       elle_il: "elle",
       genre: "féminin",
     });
-    expect(overrides.voice).toEqual(secretaryVoiceOverride("claire"));
+    expect(overrides.voice).toEqual(secretaryVoiceOverride("claire", URL_SIGNED));
   });
 });

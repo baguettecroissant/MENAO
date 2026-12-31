@@ -120,6 +120,18 @@ function Plan({ plan }: { plan: MyPlan }) {
             color={voiceColor(plan.voice.level)}
           />
         ) : null}
+        {plan.assistant ? (
+          <Gauge
+            label={t.usage.assistant}
+            value={t.usage.remaining(
+              plan.assistant.remainingMinutes,
+              plan.assistant.includedMinutes,
+            )}
+            current={plan.assistant.remainingMinutes}
+            total={plan.assistant.includedMinutes}
+            color={voiceColor(plan.assistant.level)}
+          />
+        ) : null}
         {plan.seats && plan.seats.total > 1 ? (
           <Gauge
             label={t.usage.seats}

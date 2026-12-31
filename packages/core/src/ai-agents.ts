@@ -50,6 +50,8 @@ export type AiAgentsState = {
   usedSeconds: number;
   topUpSeconds: number;
   remainingSeconds: number;
+  /** Réponses à voix haute dans l'espace (F-494) : un compteur à part de celui des appels. */
+  assistant: { includedSeconds: number; usedSeconds: number; remainingSeconds: number };
   calls: AiAgentsCall[];
 };
 
@@ -64,6 +66,7 @@ const bool = (value: unknown) => value === true;
 export function parseAiAgents(raw: unknown): AiAgentsState {
   const r = record(raw);
   const a = record(r.agents);
+  const spoken = record(r.assistante);
   const reminders = AI_REMINDER_MODES.find((mode) => mode === a.rappels) ?? "non";
   const calls = Array.isArray(r.appels)
     ? r.appels.flatMap((item) => {
@@ -96,6 +99,11 @@ export function parseAiAgents(raw: unknown): AiAgentsState {
     usedSeconds: int(r.secondes_utilisees),
     topUpSeconds: int(r.secondes_recharge),
     remainingSeconds: int(r.secondes_restantes),
+    assistant: {
+      includedSeconds: int(spoken.incluses),
+      usedSeconds: int(spoken.utilisees),
+      remainingSeconds: int(spoken.restantes),
+    },
     calls,
   };
 }
@@ -110,7 +118,15 @@ export type VoiceGauge = {
   level: "sans_voix" | "ok" | "alerte" | "epuise";
 };
 
-export function voiceGauge(state: AiAgentsState): VoiceGauge {
+export const assistantGauge = (state: AiAgentsState): VoiceGauge =>
+  voiceGauge({ ...state.assistant, topUpSeconds: 0 });
+
+export function voiceGauge(
+  state: Pick<
+    AiAgentsState,
+    "includedSeconds" | "usedSeconds" | "topUpSeconds" | "remainingSeconds"
+  >,
+): VoiceGauge {
   const includedMinutes = Math.floor(state.includedSeconds / 60);
   const gauge = {
     usedMinutes: Math.ceil(state.usedSeconds / 60),

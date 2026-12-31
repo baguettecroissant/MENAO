@@ -14,7 +14,7 @@ import { ensureSession, invokeFunction } from "@/lib/project/client";
 import { createClient } from "@/lib/supabase/client";
 import { dictationSupported, recordingToWav } from "@/lib/project/dictation";
 import { wakeAgent } from "./agent-client";
-import { speak } from "./device-voice";
+import { speak, voiceIncluded } from "./assistant-voice";
 
 /** Micro refusé. */
 class MicError extends Error {}
@@ -132,19 +132,22 @@ async function understand(
   }
 }
 
+/** Comprise dans la formule : demandé une fois, retenu jusqu'au prochain chargement. */
+let included = false;
+
 const refused = (error: unknown): "micro" => {
   if (error instanceof MicError) return "micro";
   throw error;
 };
 
-/** Se parler (`createTalk`) avec le micro, la transcription et la voix du navigateur. */
-export const talkDevice = (
-  genre: "f" | "m",
-  onLevel: (level: number) => void,
-): TalkDevice<Blob> => ({
+/** Se parler (`createTalk`) avec le micro et la transcription du navigateur, et la voix choisie. */
+export const talkDevice = (onLevel: (level: number) => void): TalkDevice<Blob> => ({
   async listen() {
     if (!dictationSupported()) return "absent";
     wakeAgent(createClient());
+    // Avant le micro : inutile de le demander pour une conversation que la formule ne comprend pas.
+    included ||= await voiceIncluded();
+    if (!included) return "formule";
     try {
       const stream = await openMic();
       const ear = await openEar({ stream, onLevel });
@@ -156,7 +159,7 @@ export const talkDevice = (
     }
   },
   understand,
-  speak: (sentences, signal) => speak(sentences, genre, signal),
+  speak,
 });
 
 /** Raconter une visite (`createVisit`) : un seul micro, un enregistrement par morceau. */

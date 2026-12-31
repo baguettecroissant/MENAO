@@ -1,6 +1,6 @@
 # ADR 0615 — Trois voix plus naturelles pour la secrétaire (F-453)
 
-Date : 28/12/2026 · Statut : accepté · Complète l'ADR 0469
+Date : 28/12/2026 · Statut : remplacé par l'ADR 0655 · Complète l'ADR 0469
 
 ## Contexte
 

@@ -8210,7 +8210,8 @@ const texts = {
     month: "Ce mois-ci",
     usage: {
       requests: "Demandes reçues",
-      voice: "Minutes de voix",
+      voice: "Minutes de voix au téléphone",
+      assistant: "Minutes de voix avec vous",
       seats: "Comptes utilisateurs",
       of: (n: number, total: number) => `${n} sur ${total}`,
       unlimited: (n: number) => `${n} · illimitées`,
@@ -9015,13 +9016,18 @@ const texts = {
       end: "Terminer",
       wait: "Un instant, je regarde.",
       rest: "Le reste est à l'écran.",
-      mute: "Ce téléphone n'a pas de voix : mes réponses s'affichent ici.",
+      locked: (name: string) => `Parler avec ${name}`,
       troubles: {
         micro:
           "Le micro n'est pas autorisé. Autorisez-le dans les réglages du téléphone, à la ligne MENAO.",
         absent: "Le micro n'est pas disponible. Vérifiez qu'aucune autre application ne s'en sert.",
         limite: "Trop d'échanges en peu de temps. Écrivez-moi, ou réessayez dans une heure.",
         echec: "Je n'ai pas compris. Touchez pour recommencer.",
+        formule:
+          "La conversation à voix haute n'est pas comprise dans votre formule. Vous pouvez toujours m'écrire ou me dicter.",
+        minutes:
+          "Mes minutes de voix sont épuisées jusqu'au 1er du mois : ma réponse est à l'écran. Touchez pour continuer.",
+        muette: "Ma voix ne vient pas : ma réponse est à l'écran. Touchez pour continuer.",
       },
     },
     // Raconter une visite, en repartant de chez le client (F-485).

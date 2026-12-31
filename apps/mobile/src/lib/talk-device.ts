@@ -5,7 +5,6 @@ import {
   NEW_EAR,
   pcm16Seconds,
   pcm16ToChannels,
-  pickDeviceVoice,
   rms,
   type TalkDevice,
   type TalkHeard,
@@ -18,9 +17,9 @@ import {
   setAudioModeAsync,
   useAudioStream,
 } from "expo-audio";
-import * as Speech from "expo-speech";
 import { useRef } from "react";
 import { allowAi } from "./ai-consent";
+import { speak, voiceIncluded } from "./assistant-voice";
 import { transcribeCapture } from "./dictation";
 import { supabase } from "./supabase";
 import { offerMicrophoneSettings } from "./use-dictation";
@@ -28,6 +27,9 @@ import { offerMicrophoneSettings } from "./use-dictation";
 /** Son capté par le micro, avant sa mise en forme pour la transcription. */
 type Capture = { chunks: readonly Uint8Array[]; sampleRate: number; channels: number };
 type OnSound = (bytes: Uint8Array, sampleRate: number, channels: number) => void;
+
+/** Comprise dans la formule : demandé une fois, retenu jusqu'à la fermeture de l'appli. */
+let included = false;
 
 /** L'autorisation vient d'être donnée : lancé aussitôt, le micro échoue parfois sans bruit (F-264). */
 const AFTER_PERMISSION_MS = 500;
@@ -44,51 +46,11 @@ async function understand({
   return outcome.error === "rate_limited" ? "limite" : "echec";
 }
 
-let voices: Promise<Speech.Voice[]> | null = null;
-
-/** Dit une phrase ; une voix qui oublie de dire qu'elle a fini ne bloque pas la conversation. */
-async function say(text: string, genre: "f" | "m", signal: AbortSignal): Promise<void> {
-  const list = await (voices ??= Speech.getAvailableVoicesAsync().catch(() => []));
-  if (signal.aborted) return;
-  const voice = pickDeviceVoice(
-    list.map((v) => ({
-      // Android ne nomme ses voix que par leur code.
-      name: `${v.name} ${v.identifier}`,
-      lang: v.language,
-      better: v.quality === Speech.VoiceQuality.Enhanced,
-      id: v.identifier,
-    })),
-    genre,
-  );
-  await new Promise<void>((resolve) => {
-    const done = () => {
-      clearTimeout(limit);
-      signal.removeEventListener("abort", stop);
-      resolve();
-    };
-    const stop = () => {
-      void Speech.stop();
-      done();
-    };
-    const limit = setTimeout(stop, 2500 + text.length * 110);
-    signal.addEventListener("abort", stop, { once: true });
-    Speech.speak(text, {
-      language: voice?.lang ?? "fr-FR",
-      ...(voice && { voice: voice.id }),
-      // Sans cela, le mode silencieux de l'iPhone la rendrait muette.
-      useApplicationAudioSession: true,
-      onDone: done,
-      onStopped: done,
-      onError: done,
-    });
-  });
-}
-
 /**
- * Micro, transcription et voix du téléphone (F-485, ADR 0646) pour `createTalk` et `createVisit`. La
- * voix est celle de l'appareil : gratuite, sans compte ni envoi.
+ * Micro et transcription du téléphone (F-485, ADR 0646) pour `createTalk` et `createVisit` ; la voix
+ * est celle choisie pour les appels (F-494, ADR 0655).
  */
-export function useTalkDevices(genre: "f" | "m", onLevel: (level: number) => void) {
+export function useTalkDevices(onLevel: (level: number) => void) {
   const onSound = useRef<OnSound | null>(null);
   const { stream } = useAudioStream({
     sampleRate: DICTATION_SAMPLE_RATE,
@@ -159,9 +121,11 @@ export function useTalkDevices(genre: "f" | "m", onLevel: (level: number) => voi
   const talk: TalkDevice<Capture> = {
     async listen() {
       // La fonction se réveille pendant qu'il parle.
-      for (const name of ["transcribe", "artisan-agent"]) {
+      for (const name of ["transcribe", "artisan-agent", "assistant-speech"]) {
         void supabase.functions.invoke(name, { method: "GET" });
       }
+      included ||= await voiceIncluded();
+      if (!included) return "formule";
       const refused = await openMic();
       if (refused) return refused;
       let close: (got: { audio: Capture; heard: TalkHeard } | null) => void = () => undefined;
@@ -183,12 +147,7 @@ export function useTalkDevices(genre: "f" | "m", onLevel: (level: number) => voi
       };
     },
     understand,
-    async speak(sentences, signal) {
-      for (const sentence of sentences) {
-        if (signal.aborted) return;
-        await say(sentence, genre, signal);
-      }
-    },
+    speak,
   };
   const visit: VisitDevice<Capture> = {
     async record(cut: VisitCut, onPart) {

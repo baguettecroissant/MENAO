@@ -1,7 +1,7 @@
 # 0646 — Parler à Manon et raconter une visite
 
 - Date : 2026-12-30
-- Statut : acceptée
+- Statut : acceptée ; la voix de l'appareil est remplacée (ADR 0655)
 - Fonctionnalité : F-485 (suite de F-427, F-472 et F-483)
 
 ## Contexte

@@ -1,4 +1,4 @@
-import { voiceGauge, type AiAgentsState } from "@menao/core";
+import { assistantGauge, voiceGauge, type AiAgentsState, type VoiceGauge } from "@menao/core";
 import { Headset } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -90,31 +90,19 @@ export function VoiceMinutesCard({
   topUpDone?: boolean;
 }) {
   const gauge = voiceGauge(state);
+  const spoken = assistantGauge(state);
   if (gauge.level === "sans_voix") return null;
   return (
     <Card className="flex flex-col gap-2.5">
       <h2 id="minutes-voix" className="text-base font-bold tracking-tight">
         {t.minutesTitle}
       </h2>
-      <p className="font-display text-[1.875rem] leading-none font-bold tracking-tight tabular-nums">
-        {gauge.usedMinutes}{" "}
-        <span className="text-[1.0625rem] font-semibold text-muted-foreground">
-          {t.minutesOf(gauge.includedMinutes)}
-        </span>
-      </p>
-      <div
-        role="progressbar"
-        aria-labelledby="minutes-voix"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(gauge.ratio * 100)}
-        className="h-2.5 overflow-hidden rounded-pill bg-border"
-      >
-        <div
-          className={`h-full rounded-pill ${gauge.level === "ok" ? "bg-primary" : gauge.level === "alerte" ? "bg-warning" : "bg-danger"}`}
-          style={{ width: `${Math.round(gauge.ratio * 100)}%` }}
-        />
-      </div>
+      {spoken.level !== "sans_voix" && (
+        <p id="minutes-appels" className="text-sm font-semibold">
+          {t.minutesCalls}
+        </p>
+      )}
+      <MinutesBar gauge={gauge} labelledBy="minutes-voix minutes-appels" />
       <p className="text-[0.84375rem] leading-normal text-label">
         {gauge.level === "epuise"
           ? t.minutesEmpty
@@ -132,7 +120,45 @@ export function VoiceMinutesCard({
           <TopUpForm offer={topUp.offer} primary={gauge.level !== "ok"} />
         </div>
       )}
+      {spoken.level !== "sans_voix" && (
+        <div className="flex flex-col gap-2.5 border-t border-border pt-3">
+          <p id="minutes-assistante" className="text-sm font-semibold">
+            {t.minutesAssistant}
+          </p>
+          <MinutesBar gauge={spoken} labelledBy="minutes-voix minutes-assistante" />
+          {spoken.level === "epuise" && (
+            <p className="text-[0.84375rem] leading-normal text-label">{t.minutesAssistantEmpty}</p>
+          )}
+        </div>
+      )}
     </Card>
+  );
+}
+
+function MinutesBar({ gauge, labelledBy }: { gauge: VoiceGauge; labelledBy: string }) {
+  const percent = Math.round(gauge.ratio * 100);
+  return (
+    <>
+      <p className="font-display text-[1.875rem] leading-none font-bold tracking-tight tabular-nums">
+        {gauge.usedMinutes}{" "}
+        <span className="text-[1.0625rem] font-semibold text-muted-foreground">
+          {t.minutesOf(gauge.includedMinutes)}
+        </span>
+      </p>
+      <div
+        role="progressbar"
+        aria-labelledby={labelledBy}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        className="h-2.5 overflow-hidden rounded-pill bg-border"
+      >
+        <div
+          className={`h-full rounded-pill ${gauge.level === "ok" ? "bg-primary" : gauge.level === "alerte" ? "bg-warning" : "bg-danger"}`}
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+    </>
   );
 }
 
