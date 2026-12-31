@@ -1300,6 +1300,20 @@ describe("contenu des notifications (F-41)", () => {
       expect(payee.cta.url).toBe(`https://menao.example/pro/chantiers/${ids.chantier_id}`);
     });
 
+    it("virement de Stripe parti, arrivé, refusé (F-498)", () => {
+      const data = { virement: "po_1", montant: 165430, arrivee: "2027-01-04", compte: "4417" };
+      const parti = notificationContent("virement_parti", data, ctx);
+      expect(parti.subject).toBe("1\u202f654,30\u00a0€ en route vers votre banque");
+      expect(parti.preview).toBe("Arrivée prévue le lundi 4 janvier.");
+      expect(parti.cta.url).toBe("https://menao.example/pro/argent/solde");
+      const arrive = notificationContent("virement_arrive", data, ctx);
+      expect(arrive.subject).toBe("1\u202f654,30\u00a0€ arrivés sur votre compte");
+      expect(arrive.preview).toBe("Sur votre compte •••• 4417.");
+      const refuse = notificationContent("virement_refuse", data, ctx);
+      expect(refuse.subject).toBe("Virement de 1\u202f654,30\u00a0€ refusé par votre banque");
+      expect(refuse.paragraphs.join(" ")).toContain("Votre argent n'est pas perdu");
+    });
+
     it("avoir créé après un remboursement fait dans Stripe (lot 118)", () => {
       const c = notificationContent(
         "avoir_remboursement",

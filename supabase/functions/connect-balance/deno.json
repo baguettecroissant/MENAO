@@ -1,0 +1,9 @@
+{
+  "nodeModulesDir": "none",
+  "imports": {
+    "../../../packages/core/src/connect-overview": "../../../packages/core/src/connect-overview.ts",
+    "../../../packages/core/src/public-holidays": "../../../packages/core/src/public-holidays.ts",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.117.3",
+    "stripe": "npm:stripe@23.0.0"
+  }
+}

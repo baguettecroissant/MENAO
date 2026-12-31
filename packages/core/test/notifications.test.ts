@@ -59,6 +59,10 @@ describe("préférences de notification (F-41)", () => {
       "aide_visio",
       "aide_injoignable",
       "aide_lien",
+      // Virements de Stripe (F-498, ADR 0658) : leur propre réglage, dans « Mon solde ».
+      "virement_parti",
+      "virement_arrive",
+      "virement_refuse",
     ]) {
       expect(notificationCategory(type)).toBe("transactionnel");
     }

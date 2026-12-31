@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { ExampleLock } from "@/components/examples";
 import { MoneyRefunds } from "@/components/pro/amendment-money";
+import { BalanceCard } from "@/components/pro/balance-card";
 import { CashCard } from "@/components/pro/cash-card";
 import { ChantierProfitLines } from "@/components/pro/chantier-profit-card";
 import { Fold, FoldGroup, FoldLine } from "@/components/pro/fold";
@@ -18,6 +19,7 @@ import { useQuoteReminders } from "@/components/pro/quote-remind-button";
 import { ToolSwitch } from "@/components/pro/tools-kit";
 import { DashboardSkeleton } from "@/components/skeletons";
 import { fr } from "@/i18n/fr";
+import type { BalanceData } from "@/lib/balance";
 import { formatProfitCents } from "@/lib/chantier-profit";
 import { useExamplesActive } from "@/lib/examples";
 import { formatCents, formatCentsWhole, formatMonthName } from "@/lib/format";
@@ -44,6 +46,7 @@ export function MoneyEnsembleScreen({
   switcher,
   overview,
   cash,
+  balance,
   onOpen,
   notice,
   onRefreshOverview,
@@ -54,6 +57,8 @@ export function MoneyEnsembleScreen({
   overview: MoneyOverview | null | undefined;
   /** Trésorerie (F-486) : responsable de l'entreprise, Premium et Ultimate. */
   cash: CashFacts | null | undefined;
+  /** « Mon solde » (F-498) : absent tant qu'il se lit, `null` : rien à montrer. */
+  balance: BalanceData | null | undefined;
   onOpen: (view: "devis" | "factures") => void;
   /** Sous le titre : un bandeau discret, jamais bloquant (« Confirmez votre TVA », lot 118). */
   notice?: ReactNode;
@@ -103,6 +108,8 @@ export function MoneyEnsembleScreen({
     <Screen onRefresh={reload}>
       {header}
       {notice}
+      {balance === undefined ? <BalanceCard balance={null} /> : null}
+      {balance?.balance ? <BalanceCard balance={balance.balance} /> : null}
       <Animated.View entering={reveal} style={styles.revealed}>
         <MoneyChart
           money={data.money}
