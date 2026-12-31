@@ -8,13 +8,12 @@ import {
   type AgentBackend,
   type AgentCard,
   type AgentLink,
-  type AgentScreen,
+  spacePlace,
   type AgentThread,
 } from "@menao/core";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import type { createClient } from "@/lib/supabase/client";
 import { refreshLibraryPrices } from "./library-actions";
-import { settingsHref } from "./settings-paths";
 
 type BrowserClient = ReturnType<typeof createClient>;
 
@@ -130,38 +129,6 @@ export function agentBackend(supabase: BrowserClient): AgentBackend {
 // Écrans à ouvrir
 // ---------------------------------------------------------------------------
 
-const SCREEN_HREF: Record<AgentScreen, string> = {
-  accueil: "/pro/tableau-de-bord",
-  demandes: "/pro/demandes",
-  appels_offres: "/pro/demandes/appels-offres",
-  chantiers: "/pro/chantiers",
-  agenda: "/pro/agenda",
-  disponibilites: "/pro/agenda/disponibilites",
-  messages: "/pro/messages",
-  notes: "/pro/notes",
-  courriers: "/pro/courriers",
-  secretaire: "/pro/secretaire",
-  argent: "/pro/argent",
-  devis: "/pro/devis",
-  factures: "/pro/factures",
-  depenses: "/pro/depenses",
-  clients: "/pro/clients",
-  bibliotheque: "/pro/bibliotheque",
-  comptable: "/pro/comptable",
-  fiche: "/pro/profil",
-  avis: "/pro/avis",
-  grade: "/pro/grade",
-  partager: "/pro/partager",
-  entreprise: "/pro/entreprise",
-  documents: settingsHref("documents"),
-  zone: settingsHref("zone"),
-  metiers: settingsHref("metiers"),
-  paiements: settingsHref("paiements"),
-  formule: settingsHref("formule"),
-  equipe: "/pro/equipe",
-  aide: "/pro/aide",
-};
-
 /** Adresse de l'écran proposé par une réponse. */
 export function agentHref({ ecran, id, adresse }: AgentLink): string | null {
   switch (ecran) {
@@ -186,6 +153,6 @@ export function agentHref({ ecran, id, adresse }: AgentLink): string | null {
     case "itineraire":
       return adresse ? agentRouteUrl(adresse, "google") : null;
     default:
-      return SCREEN_HREF[ecran];
+      return spacePlace(ecran)?.href ?? null;
   }
 }

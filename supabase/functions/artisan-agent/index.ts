@@ -26,7 +26,7 @@ import { env } from "../_shared/env.ts";
 import { loadAccount } from "./account.ts";
 import { type AgentOutcome, type AgentUsage, askAgent, warmAgent } from "./agent.ts";
 import { noteDesk } from "./note.ts";
-import { SPOKEN } from "./rules.ts";
+import { SPOKEN, writtenFrom } from "./rules.ts";
 import { emptyTrash, filesDesk, keepFiles, recentFiles, takeFiles } from "./files.ts";
 import { learnFrom } from "./memory.ts";
 import {
@@ -386,6 +386,7 @@ Deno.serve(
           account,
           history,
           context: [
+            writtenFrom(inApp),
             site
               ? `L'artisan a sous les yeux le chantier [${account.refs.ref("chantier", site.id)}] ${site.title}${site.client ? ` (${site.client})` : ""}.`
               : "",

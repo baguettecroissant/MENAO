@@ -20,6 +20,7 @@ describe("écrans proposés par l'assistante", () => {
     expect(agentRoute({ ecran: "itineraire", id: ID })).toBeNull();
     expect(AGENT_SCREENS.filter((ecran) => !agentRoute({ ecran }))).toEqual([
       "appels_offres",
+      "importer_ouvrages",
       "formule",
     ]);
   });

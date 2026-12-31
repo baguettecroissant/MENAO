@@ -17,6 +17,7 @@ import {
   type AgentLink,
   type AgentMessage,
   type AgentStep,
+  spaceButton,
 } from "@menao/core";
 import { ArrowLeft, ArrowUp, AudioLines, ListChecks, Mic, Plus, Settings, X } from "lucide-react";
 import {
@@ -186,7 +187,7 @@ function Reply({
             <OpenLink
               key={href}
               href={href}
-              label={t.open[ecran] ?? ""}
+              label={t.open[ecran] ?? spaceButton(ecran) ?? ""}
               title={titre}
               onNavigate={onNavigate}
             />

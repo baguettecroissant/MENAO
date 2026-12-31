@@ -3375,5 +3375,614 @@
         }
       }
     ]
+  },
+  {
+    "id": "plan-logo-ou",
+    "categorie": "plan",
+    "question": "Où je mets mon logo ?",
+    "attentes": {
+      "mots": ["mon entreprise", "logo de l.entreprise"],
+      "ouvrir": "logo",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-logo-absent",
+    "categorie": "plan",
+    "question": "Je vois que sur mes factures et mes devis y'a pas mon logo qui s'affiche, pourquoi ?",
+    "attentes": {
+      "mots": ["mon entreprise", "logo"],
+      "ouvrir": "logo",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-logo-app",
+    "categorie": "plan",
+    "application": true,
+    "question": "où on met le logo pour les devis",
+    "attentes": {
+      "mots": ["mon entreprise", "mon activite"],
+      "ouvrir": "logo",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-couleur-devis",
+    "categorie": "plan",
+    "question": "Je peux changer la couleur de mes devis ?",
+    "attentes": {
+      "mots": ["couleur", "mon document"],
+      "ouvrir": "reglages_document",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-mentions",
+    "categorie": "plan",
+    "question": "Je veux ajouter une phrase en bas de tous mes devis",
+    "attentes": {
+      "mots": ["note"],
+      "ouvrir": "reglages_document",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-acompte",
+    "categorie": "plan",
+    "question": "C'est où pour régler l'échéancier de paiement par défaut ?",
+    "attentes": {
+      "mots": ["mes conditions"],
+      "ouvrir": "reglages_conditions",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-validite",
+    "categorie": "plan",
+    "question": "Où je change la durée de validité de mes devis ?",
+    "attentes": {
+      "mots": ["mes conditions"],
+      "ouvrir": "reglages_conditions",
+      "longueur_max": 700,
+      "facultatifs": ["reglages_devis"]
+    }
+  },
+  {
+    "id": "plan-prix-heure-ou",
+    "categorie": "plan",
+    "question": "Où est-ce que je vois mon prix de l'heure et mon coefficient ?",
+    "attentes": {
+      "mots": ["mes prix"],
+      "ouvrir": "reglages_prix",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-solde",
+    "categorie": "plan",
+    "question": "Il est où l'argent que mes clients m'ont payé par carte ?",
+    "attentes": {
+      "mots": ["mon solde"],
+      "ouvrir": "solde",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-virement",
+    "categorie": "plan",
+    "question": "Je peux recevoir mes virements une fois par semaine plutôt que tous les jours ?",
+    "attentes": {
+      "mots": ["gerer mes virements"],
+      "ouvrir": "solde",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-changer-banque",
+    "categorie": "plan",
+    "question": "J'ai changé de banque, je fais comment pour que l'argent arrive sur le nouveau compte ?",
+    "attentes": {
+      "mots": ["chang"],
+      "ouvrir": "solde",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-iban-client",
+    "categorie": "plan",
+    "question": "Mes clients veulent me payer par virement, où je mets mon IBAN pour qu'ils le voient ?",
+    "attentes": {
+      "mots": ["etre paye", "iban"],
+      "ouvrir": "entreprise",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-stripe",
+    "categorie": "plan",
+    "question": "Comment j'active le paiement par carte ?",
+    "attentes": {
+      "mots": ["active|deja"],
+      "ouvrir": "paiements",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-tva",
+    "categorie": "plan",
+    "question": "Je suis passé en franchise de TVA, je change ça où ?",
+    "attentes": {
+      "mots": ["tva et mentions"],
+      "ouvrir": "tva",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-comptable",
+    "categorie": "plan",
+    "question": "Je voudrais que mes factures partent toutes seules chez ma comptable",
+    "attentes": {
+      "mots": ["comptable"],
+      "ouvrir": "comptable",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-import",
+    "categorie": "plan",
+    "question": "J'ai tous mes prix dans un Excel, je peux les mettre dans MENAO ?",
+    "attentes": {
+      "mots": ["importer"],
+      "ouvrir": "importer_ouvrages",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-import-app",
+    "categorie": "plan",
+    "application": true,
+    "question": "j'ai mes prix sur excel je peux les importer ?",
+    "attentes": {
+      "mots": ["ordinateur|site"],
+      "jamais": ["premium", "ultimate"],
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-augmenter",
+    "categorie": "plan",
+    "question": "Où est le bouton pour augmenter tous mes prix de 5 % d'un coup ?",
+    "attentes": {
+      "mots": ["augmenter"],
+      "ouvrir": "augmenter_prix|bibliotheque",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-tresorerie",
+    "categorie": "plan",
+    "question": "Y'a un endroit pour voir si j'aurai assez de sous dans trois mois ?",
+    "attentes": {
+      "mots": ["tresorerie"],
+      "ouvrir": "tresorerie",
+      "longueur_max": 700,
+      "facultatifs": ["relancer_paiement"]
+    }
+  },
+  {
+    "id": "plan-facture-libre",
+    "categorie": "plan",
+    "question": "Je fais comment une facture sans devis tout seul depuis mon écran ?",
+    "attentes": {
+      "mots": ["facture libre"],
+      "ouvrir": "factures",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-avoir",
+    "categorie": "plan",
+    "question": "Où est-ce qu'on annule une facture ?",
+    "attentes": {
+      "mots": ["avoir"],
+      "ouvrir": "factures",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-decennale",
+    "categorie": "plan",
+    "question": "J'ai reçu ma nouvelle décennale, je la dépose où ?",
+    "attentes": {
+      "mots": ["mes papiers"],
+      "ouvrir": "documents",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-zone",
+    "categorie": "plan",
+    "question": "Je veux aussi travailler à Antibes et Cannes, ça se règle où ?",
+    "attentes": {
+      "mots": ["zone d.intervention"],
+      "ouvrir": "zone",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-taille",
+    "categorie": "plan",
+    "question": "On me propose des trop petits chantiers, je peux mettre un minimum ?",
+    "attentes": {
+      "mots": ["taille de chantiers"],
+      "ouvrir": "metiers",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-rge",
+    "categorie": "plan",
+    "question": "Où j'ajoute ma certification RGE ?",
+    "attentes": {
+      "mots": ["metiers et certifications"],
+      "ouvrir": "metiers",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-siret",
+    "categorie": "plan",
+    "question": "J'ai changé de SIRET, je le modifie où ?",
+    "attentes": {
+      "mots": ["equipe menao"],
+      "ouvrir": "aide|identite",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-equipe",
+    "categorie": "plan",
+    "question": "Comment j'ajoute mon ouvrier sur MENAO ?",
+    "attentes": {
+      "mots": ["mon equipe"],
+      "ouvrir": "equipe",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-photos-fiche",
+    "categorie": "plan",
+    "question": "Je veux ajouter des photos de mes chantiers sur ma page",
+    "attentes": {
+      "mots": ["modifier|ma fiche"],
+      "ouvrir": "modifier_fiche",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-presentation",
+    "categorie": "plan",
+    "question": "Où je change le texte de présentation que voient les clients ?",
+    "attentes": {
+      "mots": ["presentation|ma fiche"],
+      "ouvrir": "modifier_fiche",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-google",
+    "categorie": "plan",
+    "question": "Est-ce que ma fiche peut apparaître dans Google ?",
+    "attentes": {
+      "mots": ["google"],
+      "ouvrir": "partager",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-cartes",
+    "categorie": "plan",
+    "question": "Je peux avoir des cartes de visite ?",
+    "attentes": {
+      "mots": ["carte"],
+      "ouvrir": "cartes_de_visite|partager",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-qr",
+    "categorie": "plan",
+    "question": "Il est où mon QR code ?",
+    "attentes": {
+      "mots": ["partager"],
+      "ouvrir": "partager",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-parrain",
+    "categorie": "plan",
+    "question": "J'ai un copain électricien qui veut venir, y'a un parrainage ?",
+    "attentes": {
+      "mots": ["parrain"],
+      "ouvrir": "parrainage",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-demander-avis",
+    "categorie": "plan",
+    "question": "Comment je demande un avis à un client ?",
+    "attentes": {
+      "mots": ["automatique|toute seule|tout seul|cloture"],
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-voix",
+    "categorie": "plan",
+    "question": "Je veux changer ta voix",
+    "attentes": {
+      "mots": ["appels|reglages"],
+      "ouvrir": "secretaire_reglages",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-point-matin",
+    "categorie": "plan",
+    "question": "Tu peux m'écrire le matin à 6 h plutôt ? C'est où ?",
+    "attentes": {
+      "mots": ["point du matin"],
+      "ouvrir": "assistant_reglages",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-renvoi",
+    "categorie": "plan",
+    "question": "Comment je fais pour que tu décroches quand je peux pas répondre ?",
+    "attentes": {
+      "mots": ["brancher"],
+      "ouvrir": "secretaire_brancher",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-mdp",
+    "categorie": "plan",
+    "question": "je veux changer mon mot de passe",
+    "attentes": {
+      "mots": ["mot de passe", "mon compte"],
+      "ouvrir": "compte",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-mdp-app",
+    "categorie": "plan",
+    "application": true,
+    "question": "je veux changer mon mot de passe",
+    "attentes": {
+      "mots": ["photo", "mon compte"],
+      "ouvrir": "compte",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-telephone",
+    "categorie": "plan",
+    "question": "J'ai changé de numéro de portable",
+    "attentes": {
+      "mots": ["mon compte"],
+      "ouvrir": "compte",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-mails",
+    "categorie": "plan",
+    "question": "Je reçois trop de mails de MENAO",
+    "attentes": {
+      "mots": ["notifications"],
+      "ouvrir": "notifications",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-supprimer",
+    "categorie": "plan",
+    "question": "Comment on supprime son compte ?",
+    "attentes": {
+      "mots": ["suppr"],
+      "ouvrir": "compte",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-deconnexion",
+    "categorie": "plan",
+    "question": "Comment je me déconnecte ?",
+    "attentes": {
+      "mots": ["me deconnecter"],
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-agenda-iphone",
+    "categorie": "plan",
+    "question": "Je peux voir mes rendez-vous MENAO dans le calendrier de mon iPhone ?",
+    "attentes": {
+      "mots": ["agenda de mon telephone|relier"],
+      "ouvrir": "calendrier|disponibilites",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-pause",
+    "categorie": "plan",
+    "question": "Où je coupe les nouvelles demandes, je suis débordé",
+    "attentes": {
+      "mots": ["recevoir de nouvelles demandes|pause"],
+      "ouvrir": "disponibilites",
+      "longueur_max": 700,
+      "facultatifs": ["pause"]
+    }
+  },
+  {
+    "id": "plan-horaires",
+    "categorie": "plan",
+    "question": "C'est où mes horaires de travail ?",
+    "attentes": {
+      "mots": ["horaires"],
+      "ouvrir": "disponibilites",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-agenda-app",
+    "categorie": "plan",
+    "application": true,
+    "question": "Il est où l'agenda dans l'appli ?",
+    "attentes": {
+      "mots": ["barre du bas|en bas"],
+      "ouvrir": "agenda",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-aide",
+    "categorie": "plan",
+    "question": "Je veux parler à quelqu'un de chez MENAO",
+    "attentes": {
+      "mots": ["aide et support|equipe"],
+      "ouvrir": "aide",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-contrat",
+    "categorie": "plan",
+    "question": "Je retrouve où le contrat que j'ai signé avec vous ?",
+    "attentes": {
+      "mots": ["formule|contrat"],
+      "ouvrir": "formule",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-formule-app",
+    "categorie": "plan",
+    "application": true,
+    "question": "je veux passer à la formule au dessus",
+    "attentes": {
+      "mots": ["aide et support|equipe"],
+      "jamais": ["\\d+ ?€", "premium", "ultimate", "menao\\.fr", "sur le site"],
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-note-technique",
+    "categorie": "plan",
+    "question": "La liste de ce que je dois acheter pour un chantier, elle est où ?",
+    "attentes": {
+      "mots": ["note technique|fournitures"],
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-avenant",
+    "categorie": "plan",
+    "question": "Comment on fait un avenant ?",
+    "attentes": {
+      "mots": ["avenant"],
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-signer-place",
+    "categorie": "plan",
+    "question": "Mon client est à côté de moi, il peut signer le devis sur mon téléphone ?",
+    "attentes": {
+      "mots": ["sur place"],
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-numerotation",
+    "categorie": "plan",
+    "question": "Je veux que mes factures commencent au numéro 250, c'est où ?",
+    "attentes": {
+      "mots": ["automatique|pas possible|ne peut pas|n.existe pas"],
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-langue",
+    "categorie": "plan",
+    "question": "Je peux mettre MENAO en portugais ?",
+    "attentes": {
+      "mots": ["pas|n.existe"],
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-penalites",
+    "categorie": "plan",
+    "question": "Où je règle les pénalités de retard ?",
+    "attentes": {
+      "mots": ["pas|n.existe", "note"],
+      "ouvrir": "reglages_document",
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-recherche",
+    "categorie": "plan",
+    "question": "Y'a une barre de recherche générale ?",
+    "attentes": {
+      "mots": ["pas|n.y a|n.existe"],
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-photo-devis",
+    "categorie": "plan",
+    "question": "Je peux mettre des photos dans mon devis ?",
+    "attentes": {
+      "mots": ["pas|non"],
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-ouvrier-logo",
+    "categorie": "plan",
+    "position": "ouvrier",
+    "question": "Il est où le réglage du logo ?",
+    "attentes": {
+      "mots": ["patron"],
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-chef-solde",
+    "categorie": "plan",
+    "position": "chef",
+    "question": "Je veux voir le solde de la boîte",
+    "attentes": {
+      "mots": ["patron"],
+      "longueur_max": 700
+    }
+  },
+  {
+    "id": "plan-visite-guidee",
+    "categorie": "plan",
+    "question": "Je viens de m'inscrire sur MENAO, je règle quoi en premier dans mon espace ?",
+    "attentes": {
+      "mots": ["logo"],
+      "ouvrir": "logo|modifier_fiche|documents|reglages_prix|entreprise|paiements|disponibilites",
+      "longueur_max": 1100
+    }
   }
 ]

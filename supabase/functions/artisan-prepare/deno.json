@@ -37,6 +37,7 @@
     "../../../packages/core/src/space-agent-tools": "../../../packages/core/src/space-agent-tools.ts",
     "../../../packages/core/src/space-agent-values": "../../../packages/core/src/space-agent-values.ts",
     "../../../packages/core/src/space-agent-work": "../../../packages/core/src/space-agent-work.ts",
+    "../../../packages/core/src/space-map": "../../../packages/core/src/space-map.ts",
     "../../../packages/core/src/spoken-numbers": "../../../packages/core/src/spoken-numbers.ts",
     "../../../packages/core/src/supplier-prices": "../../../packages/core/src/supplier-prices.ts",
     "../../../packages/core/src/team": "../../../packages/core/src/team.ts",

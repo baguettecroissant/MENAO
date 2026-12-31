@@ -336,6 +336,8 @@ export type AgentCompany = {
     hourCostCents: number | null;
     supplyCoefBp: number | null;
   };
+  /** Ce qui est en place dans son espace : de quoi dire ce qui manque (F-499). */
+  setup: { logo: boolean; presentation: boolean; photos: number; onlinePayments: boolean };
   documents: readonly {
     type: string;
     status: string;
@@ -445,6 +447,20 @@ export function agentCompanyText(c: AgentCompany, now: Date): string {
       ],
       ", ",
     )}.`,
+    `Réglages : ${[
+      c.setup.logo
+        ? "logo en place sur ses devis et factures"
+        : "AUCUN LOGO : ses devis et factures sortent sans (écran « logo »)",
+      c.setup.onlinePayments
+        ? "paiement en ligne activé"
+        : "PAIEMENT EN LIGNE PAS ACTIVÉ : ses clients ne peuvent pas payer par carte (écran « paiements »)",
+      c.setup.presentation
+        ? "présentation écrite sur sa fiche"
+        : "pas de présentation sur sa fiche (écran « modifier_fiche »)",
+      c.setup.photos
+        ? `${agentCount(c.setup.photos, "photo de réalisation", "photos de réalisations")} sur sa fiche`
+        : "aucune photo de réalisation sur sa fiche (écran « modifier_fiche »)",
+    ].join(" ; ")}.`,
     c.usage
       ? `Demandes reçues ce mois-ci : ${c.usage.requests}${c.usage.requestLimit ? ` sur ${c.usage.requestLimit}` : ", sans limite"}.`
       : null,

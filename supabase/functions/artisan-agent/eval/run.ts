@@ -22,19 +22,19 @@ import {
 } from "../../../../packages/core/src/space-agent-actions.ts";
 import {
   AGENT_ITEM_SCREENS,
-  AGENT_SCREENS,
   agentConfirms,
   agentToolsFor,
   type AgentToolName,
   isAgentRead,
 } from "../../../../packages/core/src/space-agent-tools.ts";
+import { AGENT_SCREENS } from "../../../../packages/core/src/space-map.ts";
 import { assistantOf } from "../../../../packages/core/src/secretary-voice.ts";
 import type { TeamPosition } from "../../../../packages/core/src/team.ts";
 import { agentModel, llmConfig } from "../../_shared/ai.ts";
 import { costLine, costUsd, Spending } from "../../_shared/eval-cost.ts";
 import { loadAccount } from "../account.ts";
 import { type AgentOutcome, type AgentStep, type AgentUsage, askAgent } from "../agent.ts";
-import { agentGuide, SPOKEN } from "../rules.ts";
+import { agentGuide, SPOKEN, writtenFrom } from "../rules.ts";
 import type { AgentMissionStep } from "../../../../packages/core/src/space-agent-memory.ts";
 import {
   actionDesk,
@@ -506,6 +506,7 @@ async function ask(c: Case) {
         account,
         history,
         context: [
+          writtenFrom(c.application),
           site
             ? `L'artisan a sous les yeux le chantier [${account.refs.ref("chantier", site.id)}] ${site.title} (${site.client}).`
             : "",

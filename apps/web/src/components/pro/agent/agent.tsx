@@ -56,8 +56,8 @@ const TALKS: ReadonlySet<OpenView | null> = new Set(["discussion", "parler", "vi
 type Call = { question?: string; view?: OpenView; first?: string };
 
 /**
- * Venu d'une notification : la discussion (`?assistante=1`) ou sa journée (`journal`) s'ouvre,
- * l'adresse redevient simple.
+ * Venu d'une notification ou d'un bouton : la discussion (`?assistante=1`), sa journée (`journal`) ou
+ * ses réglages (`reglages`) s'ouvrent, l'adresse redevient simple.
  */
 function OpenFromLink({ onOpen }: { onOpen: (view: OpenView) => void }) {
   const asked = useSearchParams().get("assistante");
@@ -70,7 +70,7 @@ function OpenFromLink({ onOpen }: { onOpen: (view: OpenView) => void }) {
   });
   useEffect(() => {
     if (asked === "1") open("discussion");
-    else if (asked === "journal") open("journal");
+    else if (asked === "journal" || asked === "reglages") open(asked);
   }, [asked]);
   return null;
 }

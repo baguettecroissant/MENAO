@@ -12,6 +12,7 @@ import {
   type AgentMessage,
   type AgentOutgoing,
   type AgentStep,
+  spaceButton,
 } from "@menao/core";
 import { router } from "expo-router";
 import { ChevronLeft, ListChecks, Settings, X } from "lucide-react-native";
@@ -187,7 +188,12 @@ function Reply({
       {links.length > 0 ? (
         <View style={styles.links}>
           {links.map(({ ecran, href, titre }) => (
-            <AgentLinkButton key={href} href={href} label={t.open[ecran] ?? ""} title={titre} />
+            <AgentLinkButton
+              key={href}
+              href={href}
+              label={t.open[ecran] ?? spaceButton(ecran) ?? ""}
+              title={titre}
+            />
           ))}
         </View>
       ) : null}

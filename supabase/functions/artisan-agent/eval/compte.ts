@@ -603,8 +603,13 @@ const TABLES: Record<string, Row[]> = {
       default_deposit_percent: 30,
       default_start_percent: 0,
       assujetti_tva: true,
+      logo_path: null,
+      presentation:
+        "Plombier à Nice depuis douze ans, je me déplace pour les petits travaux aussi.",
+      connect_charges_enabled: true,
     },
   ],
+  artisan_photos: [],
   artisan_documents: [
     {
       artisan_id: ARTISAN_ID,

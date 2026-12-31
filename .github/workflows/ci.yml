@@ -35,6 +35,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      # Plan de l'espace artisan : l'assistant y lit où se trouve chaque écran (ADR 0659).
+      - run: pnpm plan:check
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.9.7

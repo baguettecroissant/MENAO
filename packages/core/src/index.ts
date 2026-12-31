@@ -289,6 +289,7 @@ export * from "./artisan-notes";
 export * from "./space-agent-memory";
 export * from "./space-agent-work";
 export * from "./space-agent-money";
+export * from "./space-map";
 export * from "./space-agent-tools";
 export * from "./space-agent-actions";
 export * from "./space-agent-context";
