@@ -14,10 +14,12 @@ import { soundBody, speakLive } from "../_shared/speech.ts";
 async function voiceOf(req: Request): Promise<string | null> {
   const secret = env("VAPI_SERVER_SECRET");
   if (!secret) return null;
-  if (sameSecret(req.headers.get("x-vapi-secret") ?? "", secret)) {
-    return new URL(req.url).searchParams.get("voix");
-  }
-  return await verifySpeechUrl(secret, req.url, new Date());
+  // La signature d'abord : en cours d'appel, Vapi ajoute parfois son en-tête à une adresse signée.
+  const signed = await verifySpeechUrl(secret, req.url, new Date());
+  if (signed) return signed;
+  return sameSecret(req.headers.get("x-vapi-secret") ?? "", secret)
+    ? new URL(req.url).searchParams.get("voix")
+    : null;
 }
 
 Deno.serve(async (req) => {
