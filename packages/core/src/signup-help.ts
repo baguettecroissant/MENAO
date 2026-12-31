@@ -134,6 +134,7 @@ export const GUIDE_STEP_VIDEOS: Partial<Record<GuideStepKey, HelpVideoId>> = {
   entreprise: "v02-entreprise",
   metiers: "v03-metiers-zone",
   zone: "v03-metiers-zone",
+  tarifs: "v12-formule",
   charte: "v04-charte",
   kbis: DOCUMENT_HELP_VIDEO.kbis,
   identite: DOCUMENT_HELP_VIDEO.identite,

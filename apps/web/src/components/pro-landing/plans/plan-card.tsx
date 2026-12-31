@@ -4,36 +4,24 @@ import { ButtonLink, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { PricingPlan } from "../pricing-plans";
 import { InView } from "../in-view";
-import { Rolling } from "../rolling";
 import "../landing.css";
 import "../../site-decors/enamel.css";
 import { KITS, KitPhoto } from "./kit-photo";
-import { PencilStrike, PencilTick } from "./pencil";
+import { PencilTick } from "./pencil";
 import "./plans.css";
 import "./plan-card.css";
 
 const t = fr.pro.landing;
 
-/** Montants déjà mis en forme : le calcul reste dans la page des prix. */
-export type CardPrice = {
-  shown: string;
-  strike: string | null;
-  saving: string | null;
-  /** Sous le prix : prélèvements mensuels, ou montant facturé par an et engagement. */
-  hints: readonly string[];
-  then: string;
-};
-
 /**
  * Carte d'une formule (F-15, F-233, F-348) : l'objet photographié qui s'ouvre, le nom sur sa plaque
- * émaillée, puis le prix, les demandes et ce que la formule ajoute. La formule recommandée est en
+ * émaillée, puis les demandes et ce que la formule ajoute. La formule recommandée est en
  * tôle bleue, comme sa servante d'atelier ; les autres sont sur papier.
  */
 export function PlanCard({
   plan,
   index,
   heading: Name,
-  price,
   agents,
   points,
   allOf,
@@ -41,8 +29,6 @@ export function PlanCard({
   plan: PricingPlan;
   index: number;
   heading: "h2" | "h3";
-  /** Null sur le site public : seul le prix d'entrée s'affiche, sur la plaque (F-503). */
-  price: CardPrice | null;
   /** Assistants inclus, en une ligne : seulement pour une formule sans points en base. */
   agents: string | null;
   points: readonly PlanCardPoint[];
@@ -51,11 +37,7 @@ export function PlanCard({
 }) {
   const wait = index * 220;
   return (
-    <li
-      className="pc-card"
-      data-featured={plan.recommandee || undefined}
-      data-unpriced={price ? undefined : ""}
-    >
+    <li className="pc-card" data-featured={plan.recommandee || undefined}>
       <div className="pc-head">
         <KitPhoto kit={KITS[Math.min(index, KITS.length - 1)] ?? "base"} wait={wait} />
         {plan.recommandee && <span className="pc-label">{t.recommended}</span>}
@@ -65,29 +47,6 @@ export function PlanCard({
         {!plan.ouverte && <StatusBadge tone="neutral">{t.soon}</StatusBadge>}
         {plan.accroche && <p>{plan.accroche}</p>}
       </div>
-      {price && (
-        <InView amount={0.6} className="pc-price">
-          <p className="pc-amount">
-            {price.strike && (
-              <span className="pc-was">
-                <span className="sr-only">{t.offer.insteadOf(price.strike)}. </span>
-                <s aria-hidden="true">
-                  {price.strike}
-                  <PencilStrike delay={wait + 500} />
-                </s>
-              </span>
-            )}
-            <Rolling value={price.shown} proportional className="pc-now" />
-            <span className="pc-unit">{t.perMonth}</span>
-          </p>
-          {price.saving && <p className="pc-saving">{price.saving}</p>}
-          {price.hints.map((hint) => (
-            <p key={hint} className="pc-hint">
-              {hint}
-            </p>
-          ))}
-        </InView>
-      )}
       {/* Les demandes de chantier d'abord (retour de l'utilisateur du 20/11/2026). */}
       {plan.requests != null && (
         <div className="pc-requests">
@@ -147,7 +106,7 @@ export function PlanCard({
             >
               {t.tryPlan(plan.nom)}
             </ButtonLink>
-            <p className="pc-hint">{price?.then ?? t.entry.free}</p>
+            <p className="pc-hint">{t.entry.free}</p>
           </>
         )}
       </div>

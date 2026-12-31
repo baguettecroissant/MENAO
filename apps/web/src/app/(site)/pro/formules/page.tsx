@@ -29,13 +29,13 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 /**
- * Formules de l'Espace Pro (lot 19, ADR 0265) : les trois formules au mois ou à l'année, la
- * garantie de l'engagement, le calculateur de rentabilité, le comparatif (avec les assistants IA),
+ * Formules de l'Espace Pro (lot 19, ADR 0265) : les trois formules et leur contenu, un seul
+ * prix « à partir de » (F-503, ADR 0662 : les trois tarifs s'affichent dès le compte créé), le calculateur de rentabilité, le comparatif (avec les assistants IA),
  * les objections et l'appel final. Page à partager par les commerciaux.
  * Décor (F-348) : un mur au soleil, l'établi, le mur du soir, puis le détail sur papier.
  */
 export default async function PlansPage() {
-  const { pricingPlans, comparison, facts, offer } = await loadPricing();
+  const { pricingPlans, comparison, facts, entry } = await loadPricing();
   const objections = proObjections();
 
   return (
@@ -63,22 +63,17 @@ export default async function PlansPage() {
           <section aria-label={t.plansTitle}>
             <SunnyWall color={PLANS_WALL} className="fo-wall">
               <div className="pl-grow fo-stack">
-                <PricingPlans plans={pricingPlans} offer={offer} priced={false} />
+                <PricingPlans plans={pricingPlans} entryCents={entry?.monthlyCents ?? null} />
               </div>
             </SunnyWall>
           </section>
         )}
 
-        <PaybackCalculator id="formules-calculateur" plans={pricingPlans.slice(0, 1)} />
+        {entry && <PaybackCalculator id="formules-calculateur" plan={entry} />}
 
         {comparison.length > 0 && (
           <section id="comparatif" aria-label={t.compare.title}>
-            <PlanComparisonTable
-              plans={pricingPlans}
-              comparison={comparison}
-              facts={facts}
-              priced={false}
-            />
+            <PlanComparisonTable plans={pricingPlans} comparison={comparison} facts={facts} />
           </section>
         )}
 

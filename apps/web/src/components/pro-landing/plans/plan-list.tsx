@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  annualPriceCents,
-  monthlyEquivalentCents,
-  type PlanComparison,
-  type PlanFeatureCell,
-} from "@menao/core";
+import { type PlanComparison, type PlanFeatureCell } from "@menao/core";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { fr } from "@/i18n/fr";
@@ -15,12 +10,6 @@ import { CellValue, GroupTape, PlanButton } from "./plan-cells";
 
 const t = fr.pro.landing;
 const c = t.compare;
-const euros = new Intl.NumberFormat("fr-FR", {
-  style: "currency",
-  currency: "EUR",
-  maximumFractionDigits: 0,
-});
-const price = (cents: number) => euros.format(cents / 100);
 
 /** Un libellé au milieu d'une phrase : minuscule au début, sauf pour un nom (Manon, MENAO). */
 const inSentence = (label: string) =>
@@ -32,13 +21,11 @@ export function PlanList({
   recIndex,
   groups,
   common,
-  priced,
 }: {
   plans: ComparedPlan[];
   recIndex: number;
   groups: PlanComparison;
   common: { libelle: string; detail: string | null }[];
-  priced: boolean;
 }) {
   const [selected, setSelected] = useState(Math.max(recIndex, 0));
   const [allGroups, setAllGroups] = useState(false);
@@ -77,24 +64,14 @@ export function PlanList({
             onClick={() => setSelected(i)}
             className="enamel"
           >
-            {p.nom} {priced && <span>{price(p.monthlyCents)}</span>}
+            {p.nom}
           </button>
         ))}
       </div>
 
       <div className="pl-sheet">
-        <b className="pl-plan">
-          {plan.nom}
-          {priced && ` · ${price(plan.monthlyCents)} ${t.perMonth}`}
-        </b>
-        <span className="pl-pitch">
-          {[
-            plan.accroche,
-            priced && c.yearly(price(monthlyEquivalentCents(annualPriceCents(plan.monthlyCents)))),
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
+        <b className="pl-plan">{plan.nom}</b>
+        <span className="pl-pitch">{plan.accroche}</span>
         {shown.map((group) => (
           <section key={group.categorie} aria-label={group.categorie} className="pl-group">
             <h4>

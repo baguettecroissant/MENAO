@@ -412,6 +412,7 @@ const texts = {
       entreprise: "Entreprise",
       metiers: "Métiers",
       zone: "Zone",
+      tarifs: "Tarifs",
       charte: "Charte",
       kbis: "Kbis",
       identite: "Pièce d'identité",

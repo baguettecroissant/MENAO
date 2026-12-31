@@ -2173,7 +2173,7 @@ export const fr = {
         inscription: "S'inscrire",
       },
       signupDemoTitle: "L'inscription",
-      signupDemoText: "Les 10 étapes, avec une entreprise fictive.",
+      signupDemoText: "Les 11 étapes, avec une entreprise fictive.",
       signupDemoOpen: "Montrer l'inscription",
       demoTitle: "Son espace",
       demoText: "Une demande, un devis dicté, la signature et le paiement.",
@@ -3788,7 +3788,7 @@ export const fr = {
           },
           {
             q: "Combien coûte MENAO pour un artisan ?",
-            a: "La formule Base coûte 150\u00a0€ HT par mois, avec 2 mois offerts et sans commission sur vos chantiers. Tous les détails sont dans l'Espace Pro.",
+            a: "À partir de 150\u00a0€ HT par mois, avec 2 mois offerts et sans commission sur vos chantiers. Tous les détails sont dans l'Espace Pro.",
           },
           {
             q: "Comment l'artisan est-il payé ?",
@@ -15247,8 +15247,6 @@ export const fr = {
         ],
         priceFrom: "Dès",
         priceUnit: (plan: string) => `HT / mois · formule ${plan}`,
-        priceOthers: (premium: string, entreprise: string) =>
-          `Premium ${premium} et Ultimate ${entreprise} HT / mois, avec Manon au téléphone. Engagement d'un an, payé au mois ou à l'année avec 1 mois offert.`,
       },
       // Fragments d'interface des cartes de l'outil (valeurs d'exemple, ADR 0265).
       featureVisuals: {
@@ -15328,7 +15326,6 @@ export const fr = {
         eyebrow: "Rentabilité",
         title: "Combien de chantiers pour rentabiliser votre formule ?",
         text: "Indiquez le montant moyen de vos chantiers et votre marge : le calcul est fait sous vos yeux, sans promesse de volume.",
-        plan: "Formule",
         job: "Montant moyen d'un chantier",
         margin: "Votre marge sur un chantier",
         marginPerJob: "Marge par chantier",
@@ -15507,7 +15504,6 @@ export const fr = {
       },
       // « Vos tarifs », premier écran après la création du compte (F-503).
       reveal: {
-        step: (n: number, total: number) => `Étape ${n} sur ${total} · Vos tarifs`,
         title: "Voici vos tarifs.",
         lead: "Vous les connaissez avant de nous confier le moindre document.",
         legend: "Votre formule",
@@ -15516,6 +15512,8 @@ export const fr = {
         trial: "Pendant 2 mois",
         trialText: "L'essai démarre le jour où votre fiche est en ligne.",
         zero: "0 €",
+        perMonth: (amount: string) => `${amount} HT / mois`,
+        perYear: (amount: string) => `${amount} HT / an`,
         todayText: "Rien n'est prélevé. Ni carte ni IBAN à cette étape.",
         year: "Ensuite, pendant 12 mois",
         yearText: "Abonnement d'un an, aucune commission sur vos chantiers.",
@@ -15530,23 +15528,16 @@ export const fr = {
       },
       // Offre de lancement (F-233, ADR 0431) : tarif de la première année payante, face au prix barré,
       // qui s'applique dès la deuxième (contrat, articles 7.2 et 7.3, ADR 0520).
-      // TODO(legal) : annonce de réduction de prix à faire valider avant l'ouverture des paiements.
+      // TODO(legal) : annonce de réduction de prix à faire valider.
       offer: {
-        title: "Offre de lancement",
-        text: "Tarif de votre première année payante. Le prix barré s'applique à partir de la deuxième.",
         insteadOf: (amount: string) => `au lieu ${deMot(amount)}`,
-        saving: (percent: number, amount: string) =>
-          `−${percent} % · ${amount} d'économie par mois`,
         savingShort: (percent: number) => `−${percent} %`,
-        note: "Engagement d'un an à partir du premier paiement. Le prix barré s'applique à partir de la deuxième année ; Base garde le même prix.",
       },
       // Formules tranchées (F-233) : ce que chaque formule ajoute à la précédente.
       essentials: "L'essentiel",
       allOf: (plan: string) => `Tout ${plan}, plus`,
       notIncluded: "Non compris :",
       tryPlan: (plan: string) => `Essayer ${plan}`,
-      thenPrice: (amount: string) => `2 mois gratuits, puis ${amount} HT / mois`,
-      thenPriceYearly: (amount: string) => `2 mois gratuits, puis ${amount} HT / an`,
       scope: {
         trades: (n: number | null) =>
           n === null ? "Métiers illimités" : n > 1 ? `${n} métiers` : "1 métier",
@@ -15558,10 +15549,8 @@ export const fr = {
         monthly: "Au mois",
         yearly: "À l'année",
         yearlyBadge: (free: number) => `${free} mois offert${free > 1 ? "s" : ""}`,
-        monthlyHint: "12 prélèvements mensuels",
         yearlyHint: (annual: string, free: number) =>
           `Soit ${annual} HT facturés par an, ${free} mois offert${free > 1 ? "s" : ""}`,
-        yearlyEngagement: (months: number) => `Payé d'avance pour ${months} mois`,
       },
       // Demandes de chantier par mois, en tête de chaque formule (plafond, jamais une promesse).
       requests: {
@@ -15622,7 +15611,6 @@ export const fr = {
         tryPlan: (plan: string, months: number) => `Essayer ${plan} ${months} mois gratuits`,
         tryShort: (plan: string) => `Essayer ${plan}`,
         choose: (plan: string) => `Choisir ${plan}`,
-        yearly: (price: string) => `ou ${price} à l'année`,
         swipe: "Faites glisser pour voir les six principales.",
         highlights: {
           secretary: {
@@ -15673,7 +15661,7 @@ export const fr = {
       faq: [
         {
           q: "Combien coûte MENAO ?",
-          a: "Trois formules, après 2 mois d'essai gratuits : Base à 150 €, Premium à 350 € et Ultimate à 950 € HT par mois, avec un engagement d'un an. Dès la 2e année payante : 150 €, 500 € et 1 500 €. Payée d'avance, la première année revient à 1 650 €, 3 850 € ou 10 450 € HT, avec 1 mois offert.",
+          a: "À partir de 150 € HT par mois, après 2 mois d'essai gratuits, avec un engagement d'un an et aucune commission sur vos chantiers. Les tarifs des trois formules s'affichent dès votre compte créé, avant tout document : c'est gratuit et sans carte bancaire.",
         },
         {
           q: "MENAO prend-il une commission sur mes chantiers ?",
@@ -15780,8 +15768,11 @@ export const fr = {
         commission: "Zéro commission",
         fairness: "Un réseau juste",
         plans: "Formules et prix",
-        planPrice: (name: string, monthly: string, yearly: string) =>
-          `${name} : ${monthly} HT par mois payé au mois, ou ${yearly} HT par mois payé à l'année ; engagement d'un an.`,
+        // F-503 : le site public ne donne que le prix d'entrée.
+        entryPrice: (name: string, monthly: string) =>
+          `MENAO commence à ${monthly} HT par mois (formule ${name}), payé au mois ou d'avance pour l'année avec 1 mois offert ; engagement d'un an.`,
+        otherPrices:
+          "Le site ne donne pas le prix des autres formules. Les trois tarifs s'affichent dès le compte créé, avant tout document, sans carte bancaire ; un conseiller peut aussi en parler par téléphone (bouton « Être rappelé »).",
         planSoon: "Formule bientôt disponible.",
         compare: "Comparatif des fonctionnalités par formule",
         included: "inclus",
@@ -16293,6 +16284,8 @@ export const fr = {
         duration: "Environ 5 minutes, avec votre pièce d'identité",
         cta: "Commencer",
         blocks: {
+          ratesTitle: "Vos tarifs",
+          ratesText: "Les trois formules, avant tout document",
           charterTitle: "La charte qualité MENAO",
           charterText: "À lire et à signer en ligne",
           documentsTitle: (n: number) =>
@@ -16318,7 +16311,7 @@ export const fr = {
         },
       },
     },
-    /** Inscription de démonstration (F-339, ADR 0522) : montrer les 10 étapes sans vrais papiers. */
+    /** Inscription de démonstration (F-339, ADR 0522) : montrer les 11 étapes sans vrais papiers. */
     signupDemo: {
       banner: "Inscription de démonstration",
       menu: "Options de la démonstration",
@@ -16676,6 +16669,7 @@ export const fr = {
           entreprise: "votre entreprise",
           metiers: "vos métiers",
           zone: "votre zone",
+          tarifs: "vos tarifs",
           charte: "la charte",
           kbis: "votre Kbis",
           identite: "votre pièce d'identité",
@@ -16689,6 +16683,7 @@ export const fr = {
           entreprise: "Entreprise",
           metiers: "Métiers",
           zone: "Zone",
+          tarifs: "Vos tarifs",
           charte: "Charte",
           kbis: "Kbis",
           identite: "Pièce d'identité",
@@ -16710,6 +16705,7 @@ export const fr = {
           current: (minutes: number) => `À faire maintenant · ${minutes} min`,
           modify: "Modifier",
           reread: "Relire",
+          review: "Revoir",
           company: "Votre entreprise",
           kbisRegistry: "Kbis vérifié au registre",
           steps: {
@@ -16727,6 +16723,11 @@ export const fr = {
               title: "Votre zone d'intervention",
               todo: "Là où vous vous déplacez",
               done: "Choisie",
+            },
+            tarifs: {
+              title: "Vos tarifs",
+              todo: "Les trois formules, avant tout document",
+              done: "À revoir quand vous voulez",
             },
             charte: {
               title: "Charte qualité MENAO",
@@ -18541,6 +18542,7 @@ export const fr = {
         entreprise: "Entreprise",
         metiers: "Métiers",
         zone: "Zone",
+        tarifs: "Vos tarifs",
         charte: "Charte",
         kbis: "Kbis",
         identite: "Pièce d'identité",
@@ -18632,6 +18634,11 @@ export const fr = {
           "Sa zone part de son adresse. Il l'agrandit ou la réduit sur la carte.",
           "Il ne reçoit que les demandes de cette zone.",
           "Il pourra la changer quand il veut.",
+        ],
+        tarifs: [
+          "Il découvre les trois formules, au mois ou à l'année, sans rien payer.",
+          "Il garde celle qui lui va ou choisit plus tard : il confirme à la fin.",
+          "Rien n'est prélevé pendant les 2 mois gratuits.",
         ],
         charte: [
           "La charte se lit partie par partie, puis il la signe à la fin.",

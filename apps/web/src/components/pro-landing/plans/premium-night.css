@@ -198,16 +198,6 @@
     align-items: flex-end;
     gap: 0.75rem;
   }
-  .pn-offer b {
-    font-family: var(--font-display);
-    font-size: 3.25rem;
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: -0.045em;
-  }
-  .pn-offer span {
-    color: rgb(255 255 255 / 0.86);
-  }
   .pn-button {
     background: #fff;
     color: #14226b;

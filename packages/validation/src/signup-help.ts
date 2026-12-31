@@ -97,8 +97,20 @@ const card = {
   notes: z.array(noteSchema),
 };
 type RawCard = z.infer<z.ZodObject<typeof card>>;
+/**
+ * Étapes de la base, avec « Vos tarifs » (F-503) à sa place, juste avant la charte : « Étape 4 sur
+ * 7 » est le même numéro que sur l'écran de l'artisan. Rien à faire avec lui : elle compte faite.
+ */
+const guideStepsOf = (etapes: RawCard["etapes"]): HelpFacts["steps"] => {
+  const steps = etapes.filter((s): s is { key: GuideStepKey; done: boolean } =>
+    isGuideStepKey(s.key),
+  );
+  const charter = steps.findIndex((s) => s.key === "charte");
+  if (charter < 0 || !steps.some((s) => s.key === "formule")) return steps;
+  return steps.toSpliced(charter, 0, { key: "tarifs", done: true });
+};
 const facts = (c: RawCard): HelpFacts => ({
-  steps: c.etapes.filter((s): s is { key: GuideStepKey; done: boolean } => isGuideStepKey(s.key)),
+  steps: guideStepsOf(c.etapes),
   contract: c.contrat,
   attestations: c.attestations,
   stripeStarted: c.stripe,

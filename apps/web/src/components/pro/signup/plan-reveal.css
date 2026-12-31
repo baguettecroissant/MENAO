@@ -294,6 +294,8 @@
   order: -1;
 }
 .pr-later {
+  display: grid;
+  place-items: center;
   min-height: 2.75rem;
   border-radius: 999px;
   color: var(--color-primary-strong);
@@ -315,7 +317,7 @@
     color: var(--color-label);
     font-size: 0.875rem;
   }
-  .pr-bar a {
+  .pr-advisor {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -324,7 +326,7 @@
     font-size: 0.9375rem;
     font-weight: 600;
   }
-  .pr-bar a svg {
+  .pr-advisor svg {
     width: 1rem;
     color: var(--color-primary-strong);
   }

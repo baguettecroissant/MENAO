@@ -46,7 +46,11 @@ export function guideFromContext(
     paymentsStarted: connect === "verification" || connect === "actif",
     // Paiements fermés jusqu'au lancement (ADR 0387) : formule et paiements hors du parcours.
     withPayments: paymentsOpen,
-    // Démonstration (ADR 0522) : les 10 étapes, même une fois remplies.
+    // Démonstration : la formule y est toujours connue, c'est l'étape remplie qui compte.
+    planChosen: context.demo
+      ? context.demo.filled.includes("tarifs")
+      : artisan.plan_choisi !== null,
+    // Démonstration (ADR 0522) : les 11 étapes, même une fois remplies.
     withProfile: context.demo !== null,
   });
   return {

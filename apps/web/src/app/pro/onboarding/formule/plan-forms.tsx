@@ -44,11 +44,14 @@ export type CheckoutPlan = {
 export function PlanCheckout({
   plans,
   defaultCode,
+  defaultYearly = false,
   offerPlaces = null,
   calendar = null,
 }: {
   plans: CheckoutPlan[];
   defaultCode: string | null;
+  /** Rythme déjà choisi sur « Voici vos tarifs » (F-503). */
+  defaultYearly?: boolean;
   /** Places de l'offre de lancement en cours (ADR 0431) ; null sans offre. */
   offerPlaces?: number | null;
   /** MENAO pas encore ouvert : dates du début de la gratuité et du premier paiement, au plus tôt. */
@@ -59,7 +62,7 @@ export function PlanCheckout({
     initialFormState,
   );
   const [code, setCode] = useState(defaultCode ?? plans[0]?.code ?? "");
-  const [yearly, setYearly] = useState(false);
+  const [yearly, setYearly] = useState(defaultYearly);
   const [card, setCard] = useState(false);
   const [withCode, setWithCode] = useState(false);
   const plan = plans.find((p) => p.code === code) ?? plans[0];

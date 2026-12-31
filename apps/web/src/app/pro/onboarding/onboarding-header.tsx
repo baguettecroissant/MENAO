@@ -85,9 +85,11 @@ export function OnboardingHeader({
     ? { title: t.plans.contract.title }
     : demoMethod && pathname.startsWith("/pro/onboarding/formule/reglement")
       ? { title: demoMethod === "carte" ? bank.cardTitle : bank.debitTitle }
-      : step
-        ? t.stepPages[step]
-        : undefined;
+      : guideKey === "tarifs"
+        ? fr.pro.landing.reveal
+        : step
+          ? t.stepPages[step]
+          : undefined;
   const document = step === "documents" && guideKey && position ? guideKey : null;
   const title = document
     ? t.documents.types[document as keyof typeof t.documents.types]
@@ -95,7 +97,7 @@ export function OnboardingHeader({
       ? g.attestations.title(attestationCount)
       : step
         ? (page?.title ?? t.steps[step as OnboardingStep])
-        : t.dossier.title;
+        : (page?.title ?? t.dossier.title);
   const previous = guide && guideKey ? previousGuideStep(guide.steps, guideKey) : null;
 
   const video = step && STEP_VIDEOS[step];

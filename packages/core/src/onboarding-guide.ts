@@ -8,7 +8,8 @@ import {
 
 /**
  * Parcours guidé de l'inscription (ADR 0373, 0376) : une étape par écran, dans un ordre fixe, et
- * après chacune la suivante qui reste à faire. D'abord ce que l'artisan a toujours sous la main
+ * après chacune la suivante qui reste à faire. D'abord les tarifs (F-503, ADR 0662), avant de lui
+ * demander le moindre document ; puis ce que l'artisan a toujours sous la main
  * (charte, pièce d'identité, fiche) : le dossier part alors à l'équipe. Puis la formule, les trois
  * attestations, et les paiements. Tout est obligatoire pour être en ligne, rien ne bloque la suite.
  */
@@ -16,6 +17,7 @@ export type GuideStepKey =
   | "entreprise"
   | "metiers"
   | "zone"
+  | "tarifs"
   | "charte"
   | "kbis"
   | "identite"
@@ -30,6 +32,7 @@ export const GUIDE_ORDER: readonly GuideStepKey[] = [
   "entreprise",
   "metiers",
   "zone",
+  "tarifs",
   "charte",
   "kbis",
   "identite",
@@ -51,6 +54,7 @@ const SEND_KEYS: readonly GuideStepKey[] = [
 /** Durées indicatives, en secondes. */
 export const GUIDE_SECONDS = {
   profileStep: 60,
+  tarifs: 60,
   charte: 120,
   document: 60,
   profil: 90,
@@ -68,16 +72,21 @@ export type GuideOptions = {
   kbisFromRegistry: boolean;
   /** Compte Stripe déjà transmis, en cours de vérification : l'étape « paiements » est faite. */
   paymentsStarted?: boolean;
-  /** `false` dans l'application : pas d'achat d'abonnement (règle 10), l'étape « formule » saute. */
-  withPlan?: boolean;
   /**
-   * `false` tant que les paiements sont fermés (`PAYMENTS_OPEN`, ADR 0387) : les étapes « formule »
-   * et « paiements » sortent du parcours ; elles s'ouvriront au lancement.
+   * `false` dans l'application : pas d'achat d'abonnement (règle 10), les étapes « tarifs » et
+   * « formule » sautent.
+   */
+  withPlan?: boolean;
+  /** Formule déjà choisie à l'étape « tarifs » (`artisans.plan_choisi`), sans paiement. */
+  planChosen?: boolean;
+  /**
+   * `false` tant que les paiements sont fermés (`PAYMENTS_OPEN`, ADR 0387) : les étapes « tarifs »,
+   * « formule » et « paiements » sortent du parcours ; elles s'ouvriront au lancement.
    */
   withPayments?: boolean;
   /**
    * Inscription de démonstration (ADR 0522) : l'entreprise, les métiers et la zone restent dans le
-   * parcours une fois remplis, pour montrer les 10 étapes du début à la fin.
+   * parcours une fois remplis, pour montrer les 11 étapes du début à la fin.
    */
   withProfile?: boolean;
 };
@@ -93,12 +102,24 @@ export function guideSteps(
 ): GuideStep[] {
   const p = onboardingProgress(a, today);
   const attestations = attestationsProgress(a, today);
+  const withPlan = options.withPlan !== false && options.withPayments !== false;
   return [
     ...PROFILE_KEYS.filter((key) => options.withProfile || !p[key]).map((key) => ({
       key,
       done: p[key],
       seconds: GUIDE_SECONDS.profileStep,
     })),
+    ...(withPlan
+      ? [
+          {
+            key: "tarifs" as const,
+            // Remis à plus tard, ou inscription commencée avant cette étape : une fois la charte
+            // signée, elle ne ramène plus l'artisan en arrière.
+            done: options.planChosen === true || p.formule || p.charte,
+            seconds: GUIDE_SECONDS.tarifs,
+          },
+        ]
+      : []),
     { key: "charte" as const, done: p.charte, seconds: GUIDE_SECONDS.charte },
     ...SEND_DOCUMENT_TYPES.filter((type) => type !== "kbis" || !options.kbisFromRegistry).map(
       (type) => ({
@@ -108,9 +129,9 @@ export function guideSteps(
       }),
     ),
     { key: "profil" as const, done: p.profil, seconds: GUIDE_SECONDS.profil },
-    ...(options.withPlan === false || options.withPayments === false
-      ? []
-      : [{ key: "formule" as const, done: p.formule, seconds: GUIDE_SECONDS.formule }]),
+    ...(withPlan
+      ? [{ key: "formule" as const, done: p.formule, seconds: GUIDE_SECONDS.formule }]
+      : []),
     {
       key: "attestations" as const,
       done: attestations.done === attestations.total,
@@ -181,10 +202,11 @@ export function guideStepPath(key: GuideStepKey): string {
 }
 
 /**
- * Les trois blocs annoncés sur « Votre profil est créé » : la charte, les documents de l'envoi
- * (pièce d'identité, et Kbis si le registre ne l'a pas vérifié), la fiche.
+ * Les blocs annoncés sur « Votre profil est créé » : les tarifs (0 : hors du parcours), la charte,
+ * les documents de l'envoi (pièce d'identité, et Kbis si le registre ne l'a pas vérifié), la fiche.
  */
 export function guideBlocks(steps: readonly GuideStep[]): {
+  tarifs: number;
   charte: number;
   documents: { count: number; minutes: number };
   profil: number;
@@ -193,6 +215,7 @@ export function guideBlocks(steps: readonly GuideStep[]): {
     (SEND_DOCUMENT_TYPES as readonly GuideStepKey[]).includes(step.key),
   );
   return {
+    tarifs: guideMinutes(steps.filter((step) => step.key === "tarifs")),
     charte: guideMinutes(steps.filter((step) => step.key === "charte")),
     documents: { count: documents.length, minutes: guideMinutes(documents) },
     profil: guideMinutes(steps.filter((step) => step.key === "profil")),

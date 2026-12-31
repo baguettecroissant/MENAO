@@ -9,7 +9,12 @@ import { HelpWindow } from "@/components/pro/help/help-window";
 import { Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { guideKeyFromPath } from "@/lib/artisan/guide-path";
-import { chooseDemoPlan, continueDemoStep, fillDemoStep } from "@/lib/artisan/signup-demo-actions";
+import {
+  chooseDemoPlan,
+  chooseDemoRate,
+  continueDemoStep,
+  fillDemoStep,
+} from "@/lib/artisan/signup-demo-actions";
 
 const t = fr.pro.signupDemo;
 
@@ -78,7 +83,7 @@ export function SignupDemoGuard({ filled }: { filled: readonly GuideStepKey[] })
         const data = new FormData(form);
         const value = (name: string) => data.get(name)?.toString() ?? null;
         act(() =>
-          chooseDemoPlan({
+          (step === "tarifs" ? chooseDemoRate : chooseDemoPlan)({
             plan: value("plan"),
             period: value("periodicite"),
             method: value("moyen"),
@@ -145,7 +150,7 @@ export function SignupDemoGuard({ filled }: { filled: readonly GuideStepKey[] })
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  // Ce que remplit le bouton à cet écran ; null : rien à remplir (formule déjà choisie, IBAN et
+  // Ce que remplit le bouton à cet écran ; null : rien à remplir (tarifs, formule déjà choisie, IBAN et
   // Stripe déjà remplis, étape faite).
   const action = contract
     ? checked
@@ -158,7 +163,11 @@ export function SignupDemoGuard({ filled }: { filled: readonly GuideStepKey[] })
           form?.scrollIntoView({ block: "center" });
           setChecked(true);
         }
-    : !step || step === "formule" || pathname.startsWith(STRIPE) || filled.includes(step)
+    : !step ||
+        step === "tarifs" ||
+        step === "formule" ||
+        pathname.startsWith(STRIPE) ||
+        filled.includes(step)
       ? null
       : step === "paiements"
         ? () => router.push(STRIPE as Route)

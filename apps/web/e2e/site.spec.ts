@@ -126,23 +126,15 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
     page.getByRole("heading", { name: "Un abonnement fixe, aucune commission.", level: 1 }),
   ).toBeVisible();
   const plans = page.getByRole("region", { name: "Un abonnement fixe, aucune commission." });
-  // Intl sépare le montant et « € » par une espace fine insécable. Le prix est écrit deux fois : le
-  // texte lu à voix haute, puis les chiffres qui tournent (F-348).
-  await expect(plans.getByText(/^150\s€$/).first()).toBeVisible();
-  // Trois formules ouvertes, Premium mise en avant (ADR 0200).
-  await expect(plans.getByText(/^2 mois gratuits, puis /)).toHaveCount(3);
-  await expect(plans.getByText(/^2 mois gratuits, puis 150\s€ HT \/ mois$/)).toBeVisible();
-  // Offre de lancement (ADR 0431) : prix de référence barré, remise, places de l'offre.
-  await expect(plans.getByText("Offre de lancement")).toBeVisible();
-  await expect(
-    plans.getByText(
-      "Tarif de votre première année payante. Le prix barré s'applique à partir de la deuxième.",
-    ),
-  ).toBeVisible();
-  // Base n'a pas de prix de référence : rien n'est barré (seulement Premium et Ultimate).
-  await expect(plans.getByText(/^190\s€$/)).toHaveCount(0);
-  await expect(plans.getByText(/^500\s€$/)).toBeVisible();
-  await expect(plans.getByText(/^−30 % · 150\s€ d'économie par mois$/)).toBeVisible();
+  // Un seul prix sur le site public (F-503, ADR 0662), celui de Base ; les trois tarifs s'affichent
+  // dès le compte créé. Intl sépare le montant et « € » par une espace fine insécable.
+  await expect(plans.getByText("À partir de")).toBeVisible();
+  await expect(plans.getByText(/^150\s€$/)).toBeVisible();
+  await expect(plans.getByRole("link", { name: "Voir les tarifs" })).toHaveAttribute(
+    "href",
+    "/pro/inscription",
+  );
+  await expect(plans.getByText("2 mois gratuits", { exact: true })).toHaveCount(3);
   // Formules tranchées : ce que chaque formule ajoute à la précédente.
   await expect(plans.getByText("Tout Base, plus")).toBeVisible();
   await expect(plans.getByText("Tout Premium, plus")).toBeVisible();
@@ -155,11 +147,6 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
   await expect(
     plans.getByText("Le nombre de demandes est un plafond mensuel, pas une garantie."),
   ).toBeVisible();
-  // À l'année : prix ramené au mois (11 mois sur 12), montant annuel en dessous.
-  await plans.getByRole("button", { name: /^À l'année/ }).click();
-  await expect(plans.getByText(/^138\s€$/).first()).toBeVisible();
-  await expect(plans.getByText(/^Soit 1\s650\s€ HT facturés par an/)).toBeVisible();
-  await expect(plans.getByText("Payé d'avance pour 12 mois").first()).toBeVisible();
   // Engagement d'un an (ADR 0383) : les 4 étapes, l'arrêt jusqu'à 3 mois avant, plus de garantie.
   await expect(
     plans.getByRole("heading", { name: "Comment marche votre abonnement" }),
@@ -183,8 +170,30 @@ test("robots.txt fermé hors production, sitemap, pages statiques et contact", a
     comparison.getByRole("rowheader", { name: /^Signature électronique du client/ }),
   ).toBeVisible();
   await expect(compare.getByRole("button", { name: /^Ce qui change/ })).toHaveCount(0);
-  // Calculateur de rentabilité (ADR 0265) : Premium à 350 €, chantier de 4 500 € à 25 %.
-  await expect(page.getByText("1 chantier tous les 3 mois")).toBeVisible();
+  // Calculateur de rentabilité (ADR 0265) : Base à 150 €, chantier de 4 500 € à 25 %.
+  await expect(page.getByText("1 chantier tous les 7 mois")).toBeVisible();
+
+  // Aucune page publique, ni l'assistant du site, ne donne le prix de Premium ou d'Ultimate : ni à
+  // l'écran, ni dans ce que le navigateur reçoit.
+  for (const path of [
+    "/",
+    "/pro",
+    "/pro/formules",
+    "/pro/faq",
+    "/pro/plombier",
+    "/pro/logiciel-devis",
+    "/pro/rejoindre",
+    "/assistant-pro.txt",
+    "/llms.txt",
+  ]) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    const html = await response.text();
+    expect(html, path).not.toMatch(
+      /(?<![\d.,])(350|950|1[\s\u00a0\u202f]?500)[\s\u00a0\u202f]€ ?(HT|\/|par)/,
+    );
+    expect(html, path).not.toMatch(/monthlyCents\\?":(35000|95000)/);
+  }
 
   // Pages par fonction (ADR 0267) : titre, extrait du comparatif lu en base, liens entre elles.
   await page.goto("/pro/logiciel-devis");

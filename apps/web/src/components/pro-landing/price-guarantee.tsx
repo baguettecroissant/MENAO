@@ -28,6 +28,7 @@ export function PriceGuarantee({ plan }: { plan: { nom: string; monthlyCents: nu
             </span>
             <span className="text-label">{t.campaign.priceUnit(plan.nom)}</span>
           </p>
+          <p className="text-pretty text-label">{t.entry.text}</p>
           <Link
             href={"/pro/formules" as Route}
             className={`self-start rounded-sm font-semibold text-primary-strong hover:underline ${focusRing}`}

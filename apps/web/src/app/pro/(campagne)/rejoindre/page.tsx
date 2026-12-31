@@ -51,7 +51,7 @@ export const revalidate = 3600;
  * choisit dès le bandeau, puis l'inscription reprend à l'étape suivante.
  */
 export default async function CampaignPage() {
-  const [{ pricingPlans }, trades] = await Promise.all([
+  const [{ entry }, trades] = await Promise.all([
     loadPricing(),
     mustRead(() =>
       createPublicClient()
@@ -62,9 +62,6 @@ export default async function CampaignPage() {
     ),
   ]);
   const objections = proObjections().slice(0, 4);
-  const base = pricingPlans.find((plan) => plan.ouverte) ?? pricingPlans[0];
-  const premium = pricingPlans.find((plan) => plan.code === "premium");
-  const entreprise = pricingPlans.find((plan) => plan.code === "entreprise");
 
   return (
     <main className="sd-main !mt-0 flex-1">
@@ -106,7 +103,7 @@ export default async function CampaignPage() {
           </ul>
         </section>
 
-        {base && (
+        {entry && (
           <section
             aria-label={t.plansTitle}
             className="bg-primary-soft px-4 py-14 sm:px-6 sm:py-20"
@@ -120,18 +117,11 @@ export default async function CampaignPage() {
                 <p className="flex flex-wrap items-baseline gap-x-2">
                   <span className="font-semibold text-label">{c.priceFrom}</span>
                   <span className="font-display text-[3rem] leading-none font-bold tracking-tight whitespace-nowrap sm:text-[3.75rem]">
-                    {euros.format(base.monthlyCents / 100)}
+                    {euros.format(entry.monthlyCents / 100)}
                   </span>
-                  <span className="text-label">{c.priceUnit(base.nom)}</span>
+                  <span className="text-label">{c.priceUnit(entry.nom)}</span>
                 </p>
-                {premium && entreprise && (
-                  <p className="text-pretty text-label">
-                    {c.priceOthers(
-                      euros.format(premium.monthlyCents / 100),
-                      euros.format(entreprise.monthlyCents / 100),
-                    )}
-                  </p>
-                )}
+                <p className="text-pretty text-label">{t.entry.text}</p>
                 <Link
                   href={"/pro/formules" as Route}
                   className={`self-start rounded-sm font-semibold text-primary-strong hover:underline ${focusRing}`}

@@ -29,7 +29,8 @@ export async function sendHelp(request: {
 }): Promise<HelpResult> {
   const { data, error } = await createClient().rpc("request_help", {
     p_channel: request.channel,
-    ...(request.step ? { p_step: request.step } : {}),
+    // « Vos tarifs » (F-503) : pour l'équipe, une question sur la formule (étapes de la base).
+    ...(request.step ? { p_step: request.step === "tarifs" ? "formule" : request.step } : {}),
     ...(request.phone ? { p_phone: request.phone } : {}),
     ...(request.at ? { p_at: request.at } : {}),
   });

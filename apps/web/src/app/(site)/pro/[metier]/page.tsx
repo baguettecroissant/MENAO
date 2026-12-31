@@ -76,8 +76,7 @@ export default async function ProTradePage({ params }: PageProps<"/pro/[metier]"
   if (!data) notFound();
   const { trade, communes, works } = data;
   // Prix d'entrée lu en base (ADR 0267).
-  const { pricingPlans } = await loadPricing();
-  const entry = pricingPlans.find((plan) => plan.ouverte) ?? pricingPlans[0];
+  const { entry } = await loadPricing();
   const path = `/pro/${trade.code}`;
   const faq = t.faq(trade.label);
 

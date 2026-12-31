@@ -17,15 +17,10 @@ import type { PricingPlan } from "./pricing-plans";
 
 const t = fr.pro.landing;
 const c = t.compare;
-const euros = new Intl.NumberFormat("fr-FR", {
-  style: "currency",
-  currency: "EUR",
-  maximumFractionDigits: 0,
-});
 
 export type ComparedPlan = Pick<
   PricingPlan,
-  "code" | "nom" | "accroche" | "monthlyCents" | "ouverte" | "recommandee"
+  "code" | "nom" | "accroche" | "ouverte" | "recommandee"
 >;
 
 /**
@@ -40,13 +35,10 @@ export function PlanComparisonTable({
   plans,
   comparison,
   facts,
-  priced = true,
 }: {
   plans: ComparedPlan[];
   comparison: PlanComparison;
   facts: PlanFacts;
-  /** Faux sur le site public (F-503). */
-  priced?: boolean;
 }) {
   const split = splitPlanComparison(comparison);
   const recIndex = plans.findIndex((plan) => plan.recommandee);
@@ -75,13 +67,7 @@ export function PlanComparisonTable({
             <p className="pn-lead hidden lg:block">{frenchSpacing(c.lead)}</p>
           </div>
           {rec && base && added > 0 && (
-            <PremiumNight
-              plan={rec}
-              price={priced ? euros.format(rec.monthlyCents / 100) : null}
-              base={base}
-              added={added}
-              facts={facts}
-            />
+            <PremiumNight plan={rec} base={base} added={added} facts={facts} />
           )}
         </div>
       </div>
@@ -89,7 +75,6 @@ export function PlanComparisonTable({
         {/* Ordinateur : le tableau complet ; téléphone : une formule à la fois. */}
         <PlanTable
           plans={plans}
-          priced={priced}
           recIndex={recIndex}
           groups={comparison}
           diffCount={split.total - split.common.length}
@@ -97,7 +82,6 @@ export function PlanComparisonTable({
         />
         <PlanList
           plans={plans}
-          priced={priced}
           recIndex={recIndex}
           groups={split.differences}
           common={split.common}

@@ -1,28 +1,5 @@
 /* Trait qui barre un prix, rond autour d'une réponse : tracés au crayon (F-348). */
 
-.pc-strike {
-  position: absolute;
-  inset: 0 -8% 0 -6%;
-  width: 114%;
-  height: 100%;
-  overflow: visible;
-  color: #d3372b;
-}
-@keyframes pc-strike {
-  from {
-    clip-path: inset(-20% 100% -20% 0);
-  }
-  to {
-    clip-path: inset(-20% 0);
-  }
-}
-[data-view="off"] .pc-strike {
-  clip-path: inset(-20% 100% -20% 0);
-}
-[data-view="on"] .pc-strike {
-  animation: pc-strike 0.38s cubic-bezier(0.5, 0, 0.3, 1) calc(var(--d, 0) * 1ms) backwards;
-}
-
 @property --drawn {
   syntax: "<angle>";
   inherits: false;

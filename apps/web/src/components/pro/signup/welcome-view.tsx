@@ -26,8 +26,13 @@ export function WelcomeView({
   trades: readonly string[];
   zone: { place: string; km: number } | null;
   sirene: keyof typeof t.sirene | null;
-  /** Les trois blocs du parcours guidé (ADR 0373), avec leur durée en minutes. */
-  blocks: { charte: number; documents: { count: number; minutes: number }; profil: number };
+  /** Les blocs du parcours guidé (ADR 0373), avec leur durée en minutes ; tarifs : 0 hors du parcours. */
+  blocks: {
+    tarifs: number;
+    charte: number;
+    documents: { count: number; minutes: number };
+    profil: number;
+  };
   kbisVerified: boolean;
 }) {
   return (
@@ -68,11 +73,15 @@ export function WelcomeView({
           {t.duration}
         </p>
         <ol>
-          <Block n={1} title={b.charterTitle} minutes={b.minutes(blocks.charte)}>
+          {blocks.tarifs > 0 && (
+            <Block title={b.ratesTitle} minutes={b.minutes(blocks.tarifs)}>
+              {b.ratesText}
+            </Block>
+          )}
+          <Block title={b.charterTitle} minutes={b.minutes(blocks.charte)}>
             {b.charterText}
           </Block>
           <Block
-            n={2}
             title={b.documentsTitle(blocks.documents.count)}
             minutes={b.minutes(blocks.documents.minutes)}
           >
@@ -84,7 +93,7 @@ export function WelcomeView({
               </span>
             )}
           </Block>
-          <Block n={3} title={b.profilTitle} minutes={b.minutes(blocks.profil)}>
+          <Block title={b.profilTitle} minutes={b.minutes(blocks.profil)}>
             {b.profilText}
           </Block>
         </ol>
@@ -102,23 +111,19 @@ export function WelcomeView({
   );
 }
 
-/** Un des trois blocs de la suite : numéro, titre, ce qu'il contient, durée indicative. */
+/** Un des blocs de la suite : numéro (compté en CSS), titre, ce qu'il contient, durée indicative. */
 function Block({
-  n,
   title,
   minutes,
   children,
 }: {
-  n: number;
   title: string;
   minutes: string;
   children: ReactNode;
 }) {
   return (
     <li className="sw-block">
-      <span aria-hidden="true" className="sw-number">
-        {n}
-      </span>
+      <span aria-hidden="true" className="sw-number" />
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="font-semibold">{title}</span>
         <span className="text-[0.9375rem] leading-relaxed text-label">{children}</span>

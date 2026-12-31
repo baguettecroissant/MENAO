@@ -43,9 +43,10 @@ const registre = { kbisFromRegistry: true };
 const keys = (steps: { key: string }[]) => steps.map((s) => s.key);
 
 describe("parcours guidé de l'inscription (ADR 0376)", () => {
-  it("Kbis vérifié au registre : six étapes, la formule en quatrième", () => {
+  it("Kbis vérifié au registre : sept étapes, les tarifs avant tout document", () => {
     const steps = guideSteps(inscrit, registre, today);
     expect(keys(steps)).toEqual([
+      "tarifs",
       "charte",
       "identite",
       "profil",
@@ -58,6 +59,7 @@ describe("parcours guidé de l'inscription (ADR 0376)", () => {
     expect(keys(guideSendSteps(steps))).toEqual(["charte", "identite", "profil"]);
     expect(guideMinutes(guideSendSteps(steps))).toBe(5);
     expect(guideBlocks(steps)).toEqual({
+      tarifs: 1,
       charte: 2,
       documents: { count: 1, minutes: 1 },
       profil: 2,
@@ -70,15 +72,32 @@ describe("parcours guidé de l'inscription (ADR 0376)", () => {
     expect(guideBlocks(steps).documents).toEqual({ count: 2, minutes: 2 });
   });
 
-  it("application : pas d'étape formule (règle 10)", () => {
+  it("application : ni tarifs ni formule (règle 10)", () => {
     const steps = guideSteps(inscrit, { ...registre, withPlan: false }, today);
     expect(keys(steps)).toEqual(["charte", "identite", "profil", "attestations", "paiements"]);
+    expect(guideBlocks(steps).tarifs).toBe(0);
   });
 
-  it("paiements fermés (ADR 0387) : ni formule ni paiements dans le parcours", () => {
+  it("tarifs : faits une fois la formule choisie, la charte signée ou l'abonnement pris", () => {
+    const done = (a: ArtisanOnboardingSnapshot, planChosen = false) =>
+      guideSteps(a, { ...registre, planChosen }, today).find((s) => s.key === "tarifs")?.done;
+    expect(done(inscrit)).toBe(false);
+    expect(done(inscrit, true)).toBe(true);
+    expect(done({ ...inscrit, charterAccepted: true })).toBe(true);
+    expect(done({ ...inscrit, subscriptionActive: true })).toBe(true);
+    // « Choisir plus tard » : la charte suit, sans bloquer.
+    const steps = guideSteps(inscrit, registre, today);
+    expect(nextGuideStep(steps)).toBe("tarifs");
+    expect(nextGuideStep(steps, "tarifs")).toBe("charte");
+    // Les tarifs ne comptent pas dans l'envoi du dossier.
+    expect(keys(guideSendSteps(steps))).not.toContain("tarifs");
+  });
+
+  it("paiements fermés (ADR 0387) : ni tarifs, ni formule, ni paiements", () => {
     const keys = guideSteps(inscrit, { kbisFromRegistry: true, withPayments: false }, today).map(
       (step) => step.key,
     );
+    expect(keys).not.toContain("tarifs");
     expect(keys).not.toContain("formule");
     expect(keys).not.toContain("paiements");
     expect(keys).toContain("attestations");
@@ -86,18 +105,18 @@ describe("parcours guidé de l'inscription (ADR 0376)", () => {
 
   it("entreprise, métiers et zone n'y figurent que s'ils restent à terminer", () => {
     const steps = guideSteps({ ...inscrit, assujettiTva: null, tradeCount: 0 }, registre, today);
-    expect(keys(steps).slice(0, 3)).toEqual(["entreprise", "metiers", "charte"]);
+    expect(keys(steps).slice(0, 3)).toEqual(["entreprise", "metiers", "tarifs"]);
     expect(nextGuideStep(steps)).toBe("entreprise");
   });
 
-  it("démonstration (ADR 0522) : les dix étapes restent affichées, même remplies", () => {
+  it("démonstration (ADR 0522) : les onze étapes restent affichées, même remplies", () => {
     const options = { kbisFromRegistry: false, withProfile: true };
     const vierge = { ...inscrit, siretVerified: false, tradeCount: 0, zoneMode: null };
-    expect(guideSteps(vierge, options, today)).toHaveLength(10);
+    expect(guideSteps(vierge, options, today)).toHaveLength(11);
     const steps = guideSteps(inscrit, options, today);
-    expect(steps).toHaveLength(10);
+    expect(steps).toHaveLength(11);
     expect(keys(steps.filter((s) => s.done))).toEqual(["entreprise", "metiers", "zone"]);
-    expect(nextGuideStep(steps)).toBe("charte");
+    expect(nextGuideStep(steps)).toBe("tarifs");
   });
 
   it("le dossier peut partir sans les attestations, qui restent à faire", () => {
@@ -148,10 +167,12 @@ describe("parcours guidé de l'inscription (ADR 0376)", () => {
 
   it("position, retour et page de chaque étape", () => {
     const steps = guideSteps(inscrit, registre, today);
-    expect(guidePosition(steps, "identite")).toEqual({ index: 2, total: 6 });
+    expect(guidePosition(steps, "identite")).toEqual({ index: 3, total: 7 });
     expect(guidePosition(steps, "kbis")).toBeNull();
     expect(previousGuideStep(steps, "formule")).toBe("profil");
-    expect(previousGuideStep(steps, "charte")).toBeNull();
+    expect(previousGuideStep(steps, "charte")).toBe("tarifs");
+    expect(previousGuideStep(steps, "tarifs")).toBeNull();
+    expect(guideStepPath("tarifs")).toBe("/pro/onboarding/tarifs");
     expect(guideStepPath("charte")).toBe("/pro/onboarding/charte");
     expect(guideStepPath("identite")).toBe("/pro/onboarding/documents?type=identite");
     expect(guideStepPath("attestations")).toBe("/pro/onboarding/attestations");

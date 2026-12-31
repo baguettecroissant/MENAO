@@ -22,12 +22,6 @@ import { ProAssistant } from "./pro-assistant";
 const t = fr.pro.landing;
 const f = t.featurePages;
 
-const euros = new Intl.NumberFormat("fr-FR", {
-  style: "currency",
-  currency: "EUR",
-  maximumFractionDigits: 0,
-});
-
 /**
  * Gabarit des pages par fonction de l'Espace Pro (lot 21, ADR 0267), au style de la page /pro
  * (F-03) : la fonction en photo sur le chantier, une démonstration par étape, ce que l'artisan y
@@ -128,9 +122,6 @@ export async function FeaturePage({ slug }: { slug: ProFeatureSlug }) {
                       >
                         <span className="font-display text-xl font-bold tracking-tight lg:text-2xl">
                           {plan.nom}
-                        </span>
-                        <span className="block text-sm font-medium text-muted-foreground">
-                          {euros.format(plan.monthlyCents / 100)} {t.perMonth}
                         </span>
                       </th>
                     ))}
