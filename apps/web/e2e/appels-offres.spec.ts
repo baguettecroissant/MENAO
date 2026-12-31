@@ -36,19 +36,22 @@ async function setPlan(plan: "base" | "entreprise") {
 
 /** Lectures de plans permises dans le mois : ces essais en font dix, plus en cas de nouvel essai. */
 async function setReadings(limit: number) {
-  const response = await fetch(
-    `${SUPABASE_URL}/rest/v1/platform_settings?key=eq.plan_lectures_mois`,
-    {
-      method: "PATCH",
-      headers: {
-        apikey: SERVICE_KEY,
-        Authorization: `Bearer ${SERVICE_KEY}`,
-        "Content-Type": "application/json",
-        Prefer: "return=minimal",
-      },
-      body: JSON.stringify({ value: limit }),
-    },
-  );
+  const plan = `${SUPABASE_URL}/rest/v1/plans?code=eq.entreprise`;
+  const headers = {
+    apikey: SERVICE_KEY,
+    Authorization: `Bearer ${SERVICE_KEY}`,
+    "Content-Type": "application/json",
+    Prefer: "return=minimal",
+  };
+  const read = await fetch(`${plan}&select=limites`, { headers });
+  const [row] = (await read.json()) as { limites: { agents: Record<string, unknown> } }[];
+  if (!row) throw new Error("Formule Ultimate introuvable");
+  const agents = { ...row.limites.agents, plans_mois: limit };
+  const response = await fetch(plan, {
+    method: "PATCH",
+    headers,
+    body: JSON.stringify({ limites: { ...row.limites, agents } }),
+  });
   expect(response.ok).toBe(true);
 }
 
