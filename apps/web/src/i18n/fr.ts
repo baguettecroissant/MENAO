@@ -15254,7 +15254,7 @@ export const fr = {
       featureVisuals: {
         signedBy: "Signé par Camille R.",
         codeOk: "Code de vérification validé",
-        deposit: "+ 1 456,29 €",
+        deposit: "+ 1 381,05 €",
         depositNote: "Acompte versé sur votre compte · Stripe",
         agenda: [
           { time: "9h00", label: "Visite · Antibes" },
@@ -15298,8 +15298,8 @@ export const fr = {
         settings: ["Votre nom", "Vos horaires", "Vos consignes", "Rendez-vous de visite"],
         share: "30\u00a0%",
         shareRows: [
-          { label: "Total du chantier", value: "4\u00a0854,30\u00a0€" },
-          { label: "Acompte à la signature", value: "1\u00a0456,29\u00a0€" },
+          { label: "Total du chantier", value: "4\u00a0603,50\u00a0€" },
+          { label: "Acompte à la signature", value: "1\u00a0381,05\u00a0€" },
         ],
         files: ["Factures", "Dépenses", "Pièces"],
       },

@@ -5,11 +5,11 @@ import { onNeed, readNeed } from "./need";
 
 /** Écran de demande de l'application, tel que capturé, sans texte ; mesures prises sur cet écran. */
 const HEIGHT = 1748;
-const TEXT = { x: 75, y: 533, width: 654, line: 52, size: 35, lines: 4 };
+const TEXT = { x: 66, y: 501, width: 672, line: 52, size: 36, lines: 4 };
 /** Ce que le texte et son curseur peuvent couvrir. */
-const FIELD = { x: 72, y: 496, w: 665, h: 208 };
+const FIELD = { x: 62, y: 460, w: 680, h: 220 };
 /** Bande des métiers : une image par métier reconnu, empilées. */
-const CHIPS = { x: 24, y: 1009, w: 756, h: 170 };
+const CHIPS = { x: 24, y: 942, w: 756, h: 170 };
 const ROWS: Record<string, number> = {
   electricien: 0,
   plombier: 1,
