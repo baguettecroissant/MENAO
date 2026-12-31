@@ -41,5 +41,8 @@ voix comprise dans les formules à partir de Premium.
 - Le temps compté est estimé d'après la longueur du texte (18 caractères par seconde, mesuré) : le son
   part au fil de l'eau, sa durée n'est connue qu'à la fin.
 - Voxtral TTS est en préversion chez Mistral : le secours d'ElevenLabs reste en place.
+- Vapi garde la voix de secours jusqu'à la fin de l'appel. Une seule demande perdue en route changeait
+  donc de voix en pleine phrase (vu une fois sur une quinzaine d'appels d'essai) : le premier secours
+  est la même voix, ElevenLabs ne vient qu'après un second échec.
 - `TODO(legal)` : la page de confidentialité cite Mistral pour la transcription seulement ; la voix est à
   ajouter par le cabinet.

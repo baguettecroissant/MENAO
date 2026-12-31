@@ -99,13 +99,17 @@ export const SPEECH_PATH = "/functions/v1/voice-speech";
 export function secretaryVoiceOverride(key: unknown, url: string) {
   const v = secretaryVoice(key);
   const chunkPlan = { formatPlan: { enabled: false } };
-  return {
+  const voice = {
     provider: "custom-voice" as const,
     voiceId: v.voiceId,
     server: { url, timeoutSeconds: 8 },
     chunkPlan,
+  };
+  return {
+    ...voice,
+    // Une demande perdue en route se rejoue avec la même voix ; l'autre ne vient qu'en vraie panne.
     fallbackPlan: {
-      voices: [{ provider: "11labs" as const, ...v.backup, language: "fr", chunkPlan }],
+      voices: [voice, { provider: "11labs" as const, ...v.backup, language: "fr", chunkPlan }],
     },
   };
 }

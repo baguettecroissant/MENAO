@@ -48,7 +48,7 @@ describe("voix de la secrétaire (F-273, ADR 0469)", () => {
     expect(secretaryVoice(undefined).key).toBe("claire");
   });
 
-  it("surcharge Vapi : notre fonction dit la voix choisie, ElevenLabs en secours", () => {
+  it("surcharge Vapi : notre fonction dit la voix choisie, la même en premier secours, puis ElevenLabs", () => {
     const marcel = secretaryVoice("marcel");
     const chunkPlan = { formatPlan: { enabled: false } };
     expect(secretaryVoiceOverride("marcel", URL_SIGNED)).toEqual({
@@ -57,8 +57,16 @@ describe("voix de la secrétaire (F-273, ADR 0469)", () => {
       server: { url: URL_SIGNED, timeoutSeconds: 8 },
       chunkPlan,
       fallbackPlan: {
-        // F-423 : langue imposée, sinon la voix prend parfois l'accent anglais.
-        voices: [{ provider: "11labs", ...marcel.backup, language: "fr", chunkPlan }],
+        voices: [
+          {
+            provider: "custom-voice",
+            voiceId: marcel.voiceId,
+            server: { url: URL_SIGNED, timeoutSeconds: 8 },
+            chunkPlan,
+          },
+          // F-423 : langue imposée, sinon la voix prend parfois l'accent anglais.
+          { provider: "11labs", ...marcel.backup, language: "fr", chunkPlan },
+        ],
       },
     });
     expect(secretaryVoiceOverride("???", URL_SIGNED).voiceId).toBe("voice_3137");

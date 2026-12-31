@@ -12,7 +12,7 @@ import { env } from "./env.ts";
 export const speechModel = (): string => env("AI_SPEECH_MODEL") || "voxtral-mini-tts-3-1";
 
 /** Sans premier son d'ici là : une autre voix prend le relais, ou la réponse reste à l'écran. */
-const FIRST_SOUND_MS = 5000;
+const FIRST_SOUND_MS = 3000;
 
 function request(
   input: string,
@@ -115,6 +115,9 @@ export function soundBody(
         // Rien à envoyer encore (le filtre retient le début) : on redemande.
         else if (samples.length === 0) await this.pull?.(controller);
       } catch (error) {
+        if (!stop.signal.aborted) {
+          console.error("Voix coupée en route", error instanceof Error ? error.message : "");
+        }
         controller.error(error);
       }
     },
