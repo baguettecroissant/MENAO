@@ -104,6 +104,8 @@ const nextConfig: NextConfig = {
       // IBAN ou carte de l'abonnement, dans MENAO (F-336, ADR 0519).
       { source: "/pro/onboarding/formule/reglement", headers: stripeConnectHeaders },
       { source: "/pro/entreprise/formule/reglement", headers: stripeConnectHeaders },
+      // Compte bancaire des virements, depuis « Mon solde » (F-498, ADR 0658).
+      { source: "/pro/argent/solde/compte", headers: stripeConnectHeaders },
     ];
   },
   // Mode pré-lancement (ADR 0101) : page d'attente sans le cookie des testeurs.

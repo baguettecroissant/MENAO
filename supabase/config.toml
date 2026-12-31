@@ -502,6 +502,14 @@ verify_jwt = true
 [functions.connect-overview]
 verify_jwt = true
 
+# « Mon solde » (F-498, ADR 0658) : lu et géré par le patron depuis le site et l'application.
+[functions.connect-balance]
+verify_jwt = true
+
+# Virements des artisans (F-498, ADR 0658) : signature de Stripe vérifiée par la fonction.
+[functions.payout-webhook]
+verify_jwt = false
+
 [functions.stripe-webhook]
 verify_jwt = false
 

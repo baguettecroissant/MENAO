@@ -56,6 +56,8 @@ const ROUTES: readonly [RegExp, (id: string) => Href][] = [
   // Onglet Argent (ADR 0188) : vue d'ensemble, devis, factures et dépenses. Le suivi est sous la
   // vue d'ensemble et les ouvrages dans Devis, comme sur le site (ADR 0447).
   [/^\/pro\/argent$/, () => "/pro/argent"],
+  // « Mon solde » (F-498) et son compte bancaire.
+  [/^\/pro\/argent\/solde(\/compte)?$/, () => "/pro-solde"],
   [/^\/pro\/suivi$/, () => "/pro/argent"],
   [/^\/pro\/bibliotheque$/, () => "/pro/argent?vue=bibliotheque"],
   [/^\/pro\/devis$/, () => "/pro/argent?vue=devis"],

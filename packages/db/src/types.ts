@@ -14561,6 +14561,18 @@ export type Database = {
         Returns: undefined;
       };
       complete_secretary_reminder: { Args: { p_id: string; p_sent: boolean }; Returns: undefined };
+      connect_known_payments: {
+        Args: { p_artisan_id: string; p_intents?: string[] };
+        Returns: {
+          chantier_id: string;
+          client: string;
+          montant: number;
+          paye_le: string;
+          payment_intent: string;
+          titre: string;
+          tranche: string;
+        }[];
+      };
       consume_rate_limit: {
         Args: { p_key: string; p_max: number; p_window_seconds: number };
         Returns: boolean;
@@ -14812,6 +14824,7 @@ export type Database = {
           type: Database["public"]["Enums"]["notification_type"];
         }[];
       };
+      my_payout_alerts: { Args: Record<PropertyKey, never>; Returns: boolean };
       my_plan_usage: { Args: Record<PropertyKey, never>; Returns: Json };
       my_public_profile: { Args: Record<PropertyKey, never>; Returns: Json };
       my_recap_preferences: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -15230,6 +15243,18 @@ export type Database = {
         };
         Returns: string;
       };
+      record_payout_alert: {
+        Args: {
+          p_amount_cents: number;
+          p_arrival: string;
+          p_last4?: string;
+          p_moment: string;
+          p_payout_id: string;
+          p_refusal?: string;
+          p_stripe_account_id: string;
+        };
+        Returns: string;
+      };
       record_quote_signature: {
         Args: {
           p_proof_path: string;
@@ -15596,6 +15621,7 @@ export type Database = {
         Returns: undefined;
       };
       set_payment_reminders_auto: { Args: { p_enabled: boolean }; Returns: undefined };
+      set_payout_alerts: { Args: { p_enabled: boolean }; Returns: undefined };
       set_project_lot_trades: {
         Args: { p_project_id: string; p_trade_codes: string[] };
         Returns: undefined;
@@ -16155,7 +16181,10 @@ export type Database = {
         | "aide_injoignable"
         | "aide_lien"
         | "assistante_rappel"
-        | "assistante_message";
+        | "assistante_message"
+        | "virement_parti"
+        | "virement_arrive"
+        | "virement_refuse";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -16583,6 +16612,9 @@ export const Constants = {
         "aide_lien",
         "assistante_rappel",
         "assistante_message",
+        "virement_parti",
+        "virement_arrive",
+        "virement_refuse",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],

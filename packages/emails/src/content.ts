@@ -180,6 +180,10 @@ export const NOTIFICATION_TYPES = [
   "aide_visio",
   "aide_injoignable",
   "aide_lien",
+  // « Mon solde » (F-498, ADR 0658) : virement de Stripe parti, arrivé ou refusé, au patron seul.
+  "virement_parti",
+  "virement_arrive",
+  "virement_refuse",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -2189,6 +2193,51 @@ export function notificationContent(
         cta: site
           ? { label: "Ouvrir le chantier", url: link(`/pro/chantiers/${site}`) }
           : { label: "Ouvrir mon espace", url: link("/pro/tableau-de-bord") },
+      };
+    }
+    // « Mon solde » (F-498, ADR 0658). Parti et arrivé : application et push, sans e-mail.
+    case "virement_parti": {
+      const sum = amount(data, "montant") ?? "Un virement";
+      const day = dateDay(text(data, "arrivee"));
+      const detail = day ? `Arrivée prévue le ${day}.` : "Il arrive dans quelques jours.";
+      return {
+        subject: `${sum} en route vers votre banque`,
+        preview: detail,
+        title: "Virement parti",
+        paragraphs: [hello(ctx.firstName), `Votre virement de ${sum} est parti. ${detail}`],
+        quote: null,
+        cta: { label: "Voir mon solde", url: link("/pro/argent/solde") },
+      };
+    }
+    case "virement_arrive": {
+      const sum = amount(data, "montant") ?? "Un virement";
+      const last4 = text(data, "compte");
+      const where = last4 ? `Sur votre compte •••• ${last4}.` : "Sur votre compte bancaire.";
+      return {
+        subject: `${sum} arrivés sur votre compte`,
+        preview: where,
+        title: "Virement arrivé",
+        paragraphs: [hello(ctx.firstName), `Votre virement de ${sum} est arrivé. ${where}`],
+        quote: null,
+        cta: { label: "Voir mon solde", url: link("/pro/argent/solde") },
+      };
+    }
+    case "virement_refuse": {
+      const sum = amount(data, "montant") ?? "votre argent";
+      const last4 = text(data, "compte");
+      const account = last4 ? `le compte •••• ${last4}` : "votre compte bancaire";
+      return {
+        subject: `Virement de ${sum} refusé par votre banque`,
+        preview: "Votre argent est en sécurité chez Stripe. Vérifiez votre IBAN.",
+        title: "Virement refusé",
+        paragraphs: [
+          hello(ctx.firstName),
+          `Votre banque a refusé le virement de ${sum} vers ${account}.`,
+          "Votre argent n'est pas perdu : il est revenu sur votre solde Stripe.",
+          "Vérifiez votre IBAN dans « Mon solde ». Les virements reprennent ensuite.",
+        ],
+        quote: null,
+        cta: { label: "Vérifier mon IBAN", url: link("/pro/argent/solde") },
       };
     }
     case "assistante_message": {

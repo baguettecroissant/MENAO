@@ -1,4 +1,4 @@
-import { openDues, type MoneyOverview } from "@menao/core";
+import { type ConnectBalance, openDues, type MoneyOverview } from "@menao/core";
 import { BellRing, HardHat, Lock, Target, TrendingUp } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -11,6 +11,7 @@ import { MoneyTransfers } from "@/components/pro/money-transfers";
 import { fr } from "@/i18n/fr";
 import type { moneyEnsembleModel } from "@/lib/artisan/money-ensemble-model";
 import { formatMonthName } from "@/lib/format";
+import { BalanceCard } from "./balance/balance-card";
 import { MoneyChart } from "./money-chart";
 import { MoneyLines } from "./money-lines";
 
@@ -42,6 +43,7 @@ export function MoneyEnsembleView({
   base = "/pro",
   notice,
   cash,
+  balance,
 }: {
   model: Model;
   /** Suivi des paiements (ADR 0237) ; null tant qu'il se charge. */
@@ -54,6 +56,8 @@ export function MoneyEnsembleView({
   notice?: ReactNode;
   /** « Trésorerie » (F-486) : patron, Premium et Ultimate. */
   cash?: ReactNode;
+  /** « Mon solde » (F-498), patron seul : absent sans compte de paiement, `null` : il se charge. */
+  balance?: ConnectBalance | null;
 }) {
   const { ensemble, chart, follow } = model;
   const dues = overview && openDues(overview);
@@ -66,6 +70,7 @@ export function MoneyEnsembleView({
       <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 pt-5 pb-10 sm:px-6">
         <h2 className="sr-only">{t.title}</h2>
         {notice}
+        {balance !== undefined && <BalanceCard balance={balance} className="@4xl:hidden" />}
         <div className="grid grid-cols-1 items-start gap-5 @4xl:grid-cols-[minmax(0,1fr)_23.25rem] @4xl:gap-6">
           <div className="flex min-w-0 flex-col gap-5 @4xl:gap-6">
             {/* Virements annoncés par le client (lot 113) : l'artisan confirme ou non. */}
@@ -94,6 +99,7 @@ export function MoneyEnsembleView({
             {cash}
           </div>
           <div className="flex min-w-0 flex-col gap-5 @4xl:gap-6">
+            {balance !== undefined && <BalanceCard balance={balance} className="@max-4xl:hidden" />}
             <Figures model={model} base={base} />
             <FoldGroup>
               <MonthMargin model={model} />

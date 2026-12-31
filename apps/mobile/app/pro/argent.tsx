@@ -11,6 +11,7 @@ import { MoneyEnsembleScreen } from "@/components/pro/money-ensemble-screen";
 import { ArtisanQuotesScreen } from "@/components/pro/quotes-screen";
 import { EInvoiceBanner } from "@/components/pro/einvoice-banner";
 import { VatBanner } from "@/components/pro/vat-banner";
+import { loadBalance } from "@/lib/balance";
 import { loadCash } from "@/lib/cash";
 import { loadEInvoiceConnection } from "@/lib/einvoice";
 import { useExamplesActive } from "@/lib/examples";
@@ -48,6 +49,8 @@ function MoneyTab() {
   const [einvoice, reloadEInvoice] = useFocusData(loadEInvoiceConnection, undefined, "argent:fe");
   // Trésorerie (F-486, ADR 0647) : responsable seulement (la base renvoie null pour l'équipe).
   const [cash, reloadCash] = useFocusData(loadCash, undefined, "argent:tresorerie");
+  // « Mon solde » chez Stripe (F-498, ADR 0658) : responsable seulement, relu au plus une fois par minute.
+  const [balance, reloadBalance] = useFocusData(loadBalance, undefined, "argent:solde");
   // Nouveau lien vers l'onglet : la vue demandée remplace la vue en cours.
   const [lastVue, setLastVue] = useState(vue);
   if (vue !== lastVue) {
@@ -77,9 +80,16 @@ function MoneyTab() {
         }
         overview={overview}
         cash={patron ? cash : null}
+        balance={patron ? balance : null}
         onRefreshOverview={reloadOverview}
         onRefresh={() =>
-          Promise.all([reloadOverview(), reloadVat(), reloadEInvoice(), reloadCash()])
+          Promise.all([
+            reloadOverview(),
+            reloadVat(),
+            reloadEInvoice(),
+            reloadCash(),
+            reloadBalance(),
+          ])
         }
       />
     );

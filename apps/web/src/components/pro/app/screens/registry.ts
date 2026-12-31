@@ -72,6 +72,7 @@ const secretary = () => import("./secretary-screen");
 const storefront = () => import("./storefront-screens");
 const letters = () => import("./letters-screen");
 const money = () => import("./money-screens");
+const balance = () => import("./balance-screen");
 const company = () => import("./company-screen");
 const chantier = () => import("./chantier-screen");
 const fiches = () => import("./fiche-screens");
@@ -239,6 +240,13 @@ export const SCREENS: readonly ScreenDef[] = [
         staleTime: 10 * 60_000,
       });
     },
+  },
+  {
+    path: "/pro/argent/solde",
+    title: titled(fr.proLive.balance.title),
+    permission: "money",
+    Screen: lazy(() => balance().then((m) => ({ default: m.BalanceScreen }))),
+    load: balance,
   },
   {
     path: "/pro/devis",

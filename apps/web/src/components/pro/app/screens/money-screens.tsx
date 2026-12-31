@@ -62,6 +62,7 @@ import {
   vatPendingKey,
 } from "@/lib/artisan/money-data";
 import { moneyEnsembleModel } from "@/lib/artisan/money-ensemble-model";
+import { useBalance } from "@/lib/artisan/use-balance";
 import { useLiveRefresh, type LiveTable } from "@/lib/query/use-live-refresh";
 import { createClient } from "@/lib/supabase/client";
 import { useProSpace } from "../space-context";
@@ -133,6 +134,8 @@ export function MoneyEnsembleScreen() {
     queryFn: () => fetchCash(supabase),
     enabled: patron,
   });
+  // « Mon solde » (F-498) : illisible, la carte s'efface, la vue reste entière.
+  const { enabled: hasBalance, balance, query: balanceQuery } = useBalance();
   useLiveRefresh("argent", artisanId, LIVE, MONEY_KEY);
   const model = data ? moneyEnsembleModel(data, now, params.get("annee")) : null;
   const notices = patron
@@ -150,6 +153,11 @@ export function MoneyEnsembleScreen() {
             overview={overview ?? null}
             followed={Boolean(overview?.included && advanced === true)}
             now={now}
+            balance={
+              !hasBalance || balance === null || (!balance && balanceQuery.isError)
+                ? undefined
+                : (balance ?? null)
+            }
             cash={
               cash?.included && (
                 <CashCard

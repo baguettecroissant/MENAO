@@ -55,7 +55,7 @@ function payout(o: Obj): Payout | null {
   };
 }
 
-function schedule(account: unknown): PayoutSchedule | null {
+export function connectSchedule(account: unknown): PayoutSchedule | null {
   if (!isObj(account) || !isObj(account.settings) || !isObj(account.settings.payouts)) return null;
   const s = account.settings.payouts.schedule;
   if (!isObj(s)) return null;
@@ -71,7 +71,10 @@ function schedule(account: unknown): PayoutSchedule | null {
   };
 }
 
-function bank(account: unknown): ConnectOverview["bank"] {
+/** Compte bancaire des virements : banque, quatre derniers chiffres et pays de l'IBAN. */
+export function connectBank(
+  account: unknown,
+): { name: string | null; last4: string; country: string | null } | null {
   if (!isObj(account)) return null;
   const banks = list(account.external_accounts).filter(
     (b) => b.object === "bank_account" && typeof b.last4 === "string",
@@ -81,6 +84,7 @@ function bank(account: unknown): ConnectOverview["bank"] {
   return {
     name: typeof chosen.bank_name === "string" ? chosen.bank_name : null,
     last4: chosen.last4 as string,
+    country: typeof chosen.country === "string" ? chosen.country : null,
   };
 }
 
@@ -104,13 +108,14 @@ export function connectOverviewFromStripe(input: {
   const upcoming = recentPayouts
     .filter((p) => p.status === "pending" || p.status === "in_transit")
     .sort((a, b) => (a.arrivalDate < b.arrivalDate ? -1 : a.arrivalDate > b.arrivalDate ? 1 : 0));
+  const bank = connectBank(input.account);
   return {
     availableCents: sum(balanceObj.available),
     pendingCents: sum(balanceObj.pending),
     nextPayout: upcoming[0] ?? null,
     recentPayouts,
-    schedule: schedule(input.account),
-    bank: bank(input.account),
+    schedule: connectSchedule(input.account),
+    bank: bank && { name: bank.name, last4: bank.last4 },
     feesThisMonthCents: list(input.transactions)
       .filter(isEur)
       .reduce((t, tx) => t + cents(tx.fee), 0),

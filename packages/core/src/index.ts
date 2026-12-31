@@ -22,6 +22,7 @@ export * from "./launch-offer";
 export * from "./subscription-term";
 export * from "./connect";
 export * from "./connect-prefill";
+export * from "./connect-balance";
 export * from "./connect-overview";
 export * from "./project";
 export * from "./audio";
