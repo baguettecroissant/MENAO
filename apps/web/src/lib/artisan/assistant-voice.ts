@@ -2,8 +2,6 @@
 
 import {
   nearBase,
-  parseLivePass,
-  type LivePass,
   type SecretaryVoiceKey,
   speakLines,
   TALK_HUM_TAKES,
@@ -82,12 +80,6 @@ export function voiceIncluded(): Promise<boolean> {
     }
   })();
   return right;
-}
-
-/** De quoi écouter en direct (F-495) ; `null` : la phrase sera enregistrée puis transcrite. */
-export async function livePass(): Promise<LivePass | null> {
-  const response = await request({ ecoute: true });
-  return response.ok ? parseLivePass(await response.json()) : null;
 }
 
 /** Petits mots enregistrés d'avance avec chaque voix : ils partent sans rien attendre du réseau. */
@@ -170,11 +162,12 @@ async function play(
   }
 }
 
-/** Dit les phrases à mesure qu'elles arrivent. Rend pourquoi elle n'a pas pu. */
+/** Dit les phrases à mesure qu'elles arrivent. Rend pourquoi elle n'a pas pu. `onVoice` : on l'entend. */
 export async function speak(
   lines: AsyncIterable<TalkLine>,
   signal: AbortSignal,
   voice: SecretaryVoiceKey,
+  onVoice: (on: boolean) => void = () => undefined,
 ): Promise<TalkMute | null> {
   const out = context;
   if (!out) return "muette";
@@ -191,7 +184,8 @@ export async function speak(
       async play(sound) {
         loudspeaker(true);
         await out.resume();
-        await play(sound, out, signal);
+        onVoice(true);
+        await play(sound, out, signal).finally(() => onVoice(false));
       },
     });
   } catch {

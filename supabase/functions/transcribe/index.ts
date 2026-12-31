@@ -15,9 +15,9 @@ const MAX_PER_HOUR_IP = 60;
 // Conseillers (F-468) : ils s'entraînent à voix haute, souvent à plusieurs sur le même réseau.
 const MAX_PER_HOUR_COMMERCIAL = 150;
 const MAX_PER_HOUR_COMMERCIAL_IP = 900;
-// Artisans (F-485) : ils parlent avec leur assistante, une phrase à la fois.
-const MAX_PER_HOUR_ARTISAN = 240;
-const MAX_PER_HOUR_ARTISAN_IP = 900;
+// Artisans (F-485, F-497) : ils parlent avec leur assistante ; chaque pause relit la phrase entière.
+const MAX_PER_HOUR_ARTISAN = 600;
+const MAX_PER_HOUR_ARTISAN_IP = 1800;
 // 2 minutes de WAV 16 kHz 16 bits ≈ 3,8 Mo, soit ≈ 5,1 Mo en base64 ; marge pour 48 kHz refusée.
 const MAX_BASE64_LENGTH = 6_000_000;
 

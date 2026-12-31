@@ -142,7 +142,8 @@ describe("createTalk", () => {
     expect(s.open()).toBe(0);
     s.speakDone();
     await s.settle();
-    expect(s.states).toEqual(["ecoute", "ecrit", "reflechit", "parle", "ecoute"]);
+    // « Je vous écoute » n'est dit qu'une fois le micro vraiment ouvert.
+    expect(s.states).toEqual(["ecrit", "ecoute", "ecrit", "reflechit", "parle", "ecoute"]);
     expect(s.mics()).toBe(2);
   });
   it("personne ne parle : pause, micro fermé, rien d'envoyé", async () => {

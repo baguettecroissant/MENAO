@@ -8,7 +8,7 @@
 // Écouter : quand la phrase est-elle finie ?
 // ---------------------------------------------------------------------------
 
-/** Silence après des mots, sans l'écoute en direct (`live-ear.ts`) : la phrase est finie. */
+/** Silence après des mots : le morceau est fini (la conversation, elle, lit la phrase : `phrase-ear.ts`). */
 export const TALK_END_MS = 1100;
 /** En dessous, ce n'est pas un mot : un choc, une porte, une toux. */
 export const TALK_MIN_SPEECH_MS = 250;
@@ -56,6 +56,8 @@ export function hearTalk(
   ear: TalkEar,
   level: number,
   ms: number,
+  /** En dessous, un son tout seul ne compte pas. */
+  wordMs = TALK_MIN_SPEECH_MS,
 ): { ear: TalkEar; heard: TalkHeard } {
   const loud = level >= Math.max(FAINT, ear.noise * VOICE_OVER_NOISE, ear.voice * UNDER_VOICE);
   const runMs = loud ? ear.runMs + ms : 0;
@@ -73,7 +75,7 @@ export function hearTalk(
     quietMs: voice ? 0 : ear.quietMs + ms,
     waitedMs: ear.waitedMs + ms,
   };
-  const spoke = next.spokenMs >= TALK_MIN_SPEECH_MS;
+  const spoke = next.spokenMs >= wordMs;
   // Un choc sans suite ne compte pas comme un début de phrase.
   if (!spoke && next.quietMs >= TALK_END_MS) {
     next.spokenMs = 0;
