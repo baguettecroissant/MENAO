@@ -21,9 +21,9 @@ where libelle = 'Minutes de voix incluses par mois';
 
 -- Cartes : dit clairement dans chaque formule.
 update public.plans
-set points = points || '[{"texte": "Parler à Manon à la voix, dès Premium", "absent": true}]'::jsonb
+set points = points || '[{"texte": "Parler à Manon à la voix", "absent": true}]'::jsonb
 where code = 'base'
-  and not points @> '[{"texte": "Parler à Manon à la voix, dès Premium"}]'::jsonb;
+  and not points @> '[{"texte": "Parler à Manon à la voix"}]'::jsonb;
 
 update public.plans
 set points = jsonb_insert(points, '{3}', '{"fort": "Parlez à Manon", "texte": "et elle vous répond de vive voix, dans MENAO · 200 min par mois"}'::jsonb)

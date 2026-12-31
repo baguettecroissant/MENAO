@@ -199,7 +199,7 @@ select is(
 select is(
   (select jsonb_agg(p ->> 'texte') from public.plans, jsonb_array_elements(points) p
     where code = 'base' and (p ->> 'absent')::boolean),
-  '["Parler à Manon à la voix, dès Premium"]'::jsonb,
+  '["Parler à Manon à la voix"]'::jsonb,
   'carte Base : seule la conversation à la voix est dite « non comprise » (F-496)');
 
 select ok(
