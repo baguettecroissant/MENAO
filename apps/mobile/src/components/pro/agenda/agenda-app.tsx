@@ -430,8 +430,8 @@ export function AgendaApp({
               scrollable
               options={[
                 { value: "", label: tb.team.all },
-                ...people
-                  .toSorted((a, b) => Number(b.self) - Number(a.self))
+                ...[...people]
+                  .sort((a, b) => Number(b.self) - Number(a.self))
                   .map((p) =>
                     p.self
                       ? { value: AGENDA_MINE, label: tb.team.mine }
