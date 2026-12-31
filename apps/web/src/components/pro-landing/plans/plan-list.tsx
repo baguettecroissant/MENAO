@@ -32,11 +32,13 @@ export function PlanList({
   recIndex,
   groups,
   common,
+  priced,
 }: {
   plans: ComparedPlan[];
   recIndex: number;
   groups: PlanComparison;
   common: { libelle: string; detail: string | null }[];
+  priced: boolean;
 }) {
   const [selected, setSelected] = useState(Math.max(recIndex, 0));
   const [allGroups, setAllGroups] = useState(false);
@@ -75,19 +77,20 @@ export function PlanList({
             onClick={() => setSelected(i)}
             className="enamel"
           >
-            {p.nom} <span>{price(p.monthlyCents)}</span>
+            {p.nom} {priced && <span>{price(p.monthlyCents)}</span>}
           </button>
         ))}
       </div>
 
       <div className="pl-sheet">
         <b className="pl-plan">
-          {plan.nom} · {price(plan.monthlyCents)} {t.perMonth}
+          {plan.nom}
+          {priced && ` · ${price(plan.monthlyCents)} ${t.perMonth}`}
         </b>
         <span className="pl-pitch">
           {[
             plan.accroche,
-            c.yearly(price(monthlyEquivalentCents(annualPriceCents(plan.monthlyCents)))),
+            priced && c.yearly(price(monthlyEquivalentCents(annualPriceCents(plan.monthlyCents)))),
           ]
             .filter(Boolean)
             .join(" · ")}

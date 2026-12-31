@@ -1,0 +1,405 @@
+/*
+ * « Vos tarifs » dans l'inscription (F-503). Téléphone : une ligne par formule, celle qu'on choisit
+ * s'ouvre. Ordinateur : trois cartes côte à côte.
+ */
+.pr-form {
+  display: grid;
+  gap: 1.5rem;
+  padding-bottom: 9rem;
+}
+.pr-switch .bs-row {
+  margin-block: 0;
+}
+.pr-plans {
+  display: grid;
+  gap: 1.125rem;
+}
+.pr-plan {
+  --ink: var(--color-foreground);
+  --soft: #535b6e;
+  --rule: rgb(94 72 30 / 0.18);
+  --mark: var(--color-primary-strong);
+  position: relative;
+  display: grid;
+  grid-template-columns: 6.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0 1rem;
+  padding: 0.75rem;
+  border-radius: 1.375rem;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(27 34 51 / 0.08),
+    0 1.125rem 2.25rem -1.5rem rgb(52 34 8 / 0.5);
+  color: var(--ink);
+  cursor: pointer;
+  transition: box-shadow 0.25s;
+}
+.pr-plan[data-featured] {
+  --ink: #fff;
+  --soft: rgb(255 255 255 / 0.84);
+  --rule: rgb(255 255 255 / 0.2);
+  --mark: #ffd23e;
+  background: linear-gradient(#143c9f, #0c2b7d);
+}
+.pr-plan[data-on] {
+  box-shadow:
+    0 0 0 3px var(--color-background),
+    0 0 0 6px #f5bd1c,
+    0 1.5rem 2.5rem -1.25rem rgb(52 34 8 / 0.6);
+}
+.pr-plan:has(:focus-visible) {
+  box-shadow:
+    0 0 0 3px var(--color-background),
+    0 0 0 7px var(--color-primary);
+}
+.pr-plan > input {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.pr-photo {
+  grid-row: 1 / span 2;
+  align-self: start;
+  overflow: hidden;
+  border-radius: 0.875rem;
+}
+.pr-photo > .kp-frame {
+  aspect-ratio: 1;
+}
+.pr-name {
+  justify-self: start;
+  font-size: 1.0625rem;
+}
+.pr-label {
+  position: absolute;
+  top: -1.125rem;
+  right: 1.25rem;
+  z-index: 1;
+  padding: 0.3125rem 0.75rem;
+  border-radius: 0.125rem;
+  background: #ffd93b;
+  color: #15181f;
+  font-size: 0.75rem;
+  font-weight: 800;
+  rotate: -1.5deg;
+}
+.pr-dot {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--soft);
+  border-radius: 50%;
+}
+.pr-dot svg {
+  width: 1rem;
+  opacity: 0;
+}
+.pr-plan[data-on] .pr-dot {
+  border-color: #f5bd1c;
+  background: #f5bd1c;
+  color: #15181f;
+}
+.pr-plan[data-on] .pr-dot svg {
+  opacity: 1;
+}
+.pr-price {
+  display: grid;
+  gap: 0.25rem;
+  padding-top: 0.5rem;
+}
+.pr-amount {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.pr-now {
+  --roll: var(--ink);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.pr-was {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+.pr-was b {
+  padding: 0.0625rem 0.4375rem;
+  border-radius: 0.1875rem;
+  background: #ffd93b;
+  color: #15181f;
+  font-size: 0.8125rem;
+}
+/* Téléphone : le contenu ne s'ouvre que pour la formule choisie. */
+.pr-more {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s ease;
+}
+.pr-more > span {
+  display: grid;
+  gap: 0.875rem;
+  min-height: 0;
+  overflow: hidden;
+}
+.pr-plan[data-on] .pr-more {
+  grid-template-rows: 1fr;
+}
+.pr-requests {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.875rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--rule);
+}
+.pr-requests svg {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  color: var(--mark);
+}
+.pr-requests b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.pr-requests span span {
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.pr-points {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.875rem 0.25rem 0.375rem 0;
+  border-top: 1px solid var(--rule);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.pr-points > span {
+  display: grid;
+  grid-template-columns: 1.125rem 1fr;
+  gap: 0.5rem;
+}
+.pr-points svg {
+  width: 1.0625rem;
+  height: 1.25rem;
+  color: var(--mark);
+}
+
+/* ---------- Ce que vous payez, et quand ---------- */
+
+.pr-when {
+  padding: 1.5rem 1.25rem;
+  border-radius: 1.5rem;
+  background: #f1ebdc;
+}
+.pr-when h2 {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.pr-when ol {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+.pr-when li {
+  position: relative;
+  display: grid;
+  gap: 0.125rem;
+  padding-left: 1.875rem;
+}
+.pr-when li::before {
+  content: "";
+  position: absolute;
+  top: 0.3125rem;
+  left: 0;
+  width: 0.9375rem;
+  height: 0.9375rem;
+  border: 3px solid #f5bd1c;
+  border-radius: 50%;
+  background: #fff;
+}
+.pr-when li[data-free]::before {
+  background: #f5bd1c;
+}
+.pr-when li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 1.5rem;
+  bottom: -1.375rem;
+  left: 0.40625rem;
+  width: 2px;
+  background: rgb(60 46 16 / 0.18);
+}
+.pr-when-label {
+  color: var(--color-label);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.pr-when b {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.pr-when-text,
+.pr-when > p {
+  color: var(--color-label);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.pr-when > p {
+  margin-top: 1.25rem;
+}
+
+/* ---------- La barre du bas ---------- */
+
+.pr-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  padding: 0.75rem 1.25rem max(0.75rem, env(safe-area-inset-bottom));
+}
+.pr-bar > div {
+  display: grid;
+  gap: 0.25rem;
+  margin-inline: auto;
+}
+.pr-bar p {
+  display: none;
+}
+.pr-bar button[type="submit"] {
+  order: -1;
+}
+.pr-later {
+  min-height: 2.75rem;
+  border-radius: 999px;
+  color: var(--color-primary-strong);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+@media (min-width: 48rem) {
+  .pr-bar > div {
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 1.5rem;
+  }
+  .pr-bar button[type="submit"] {
+    order: 0;
+  }
+  .pr-bar p {
+    display: grid;
+    gap: 0.125rem;
+    color: var(--color-label);
+    font-size: 0.875rem;
+  }
+  .pr-bar a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    justify-self: start;
+    color: var(--color-foreground);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .pr-bar a svg {
+    width: 1rem;
+    color: var(--color-primary-strong);
+  }
+  .pr-when {
+    padding: 1.75rem 2rem;
+  }
+  .pr-when ol {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+  .pr-when b {
+    font-size: clamp(1.0625rem, 2vw, 1.375rem);
+    white-space: nowrap;
+  }
+  .pr-when li {
+    align-content: start;
+    padding: 1.875rem 0 0;
+  }
+  .pr-when li::before {
+    top: 0;
+  }
+  .pr-when li:not(:last-child)::after {
+    top: 0.40625rem;
+    right: -1.25rem;
+    bottom: auto;
+    left: 1.25rem;
+    width: auto;
+    height: 2px;
+  }
+}
+@media (min-width: 64rem) {
+  /* L'interrupteur monte à droite du titre : les prix tiennent sur l'écran d'un portable. */
+  .pr-switch {
+    justify-self: end;
+    margin-top: -6.75rem;
+    margin-bottom: 0.5rem;
+  }
+  .pr-label {
+    top: -0.75rem;
+  }
+  .pr-plans {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto auto auto 1fr;
+    gap: 0 1.25rem;
+  }
+  .pr-plan {
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    padding: 0 0 1.25rem;
+  }
+  .pr-plan > :not(.pr-photo, input, .pr-dot, .pr-label) {
+    margin-inline: 1.375rem;
+  }
+  .pr-photo {
+    grid-row: auto;
+    border-radius: 1.375rem 1.375rem 0 0;
+  }
+  .pr-photo > .kp-frame {
+    aspect-ratio: 768 / 360;
+  }
+  .pr-name {
+    margin-top: -1.125rem;
+    z-index: 1;
+    font-size: 1.5rem;
+  }
+  .pr-price {
+    padding-top: 1rem;
+  }
+  .pr-now {
+    font-size: 3.25rem;
+  }
+  .pr-more {
+    grid-column: auto;
+    grid-template-rows: 1fr;
+  }
+}

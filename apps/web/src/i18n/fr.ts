@@ -15496,6 +15496,38 @@ export const fr = {
       // « La plus choisie » avant le lancement (retour de l'utilisateur du 20/11/2026).
       recommended: "Meilleur rapport qualité-prix",
       start: "Essayer gratuitement",
+      // Site public (F-503) : le prix d'entrée seulement ; les trois tarifs après la création du compte.
+      entry: {
+        from: "À partir de",
+        unit: "HT / mois",
+        text: "Les trois tarifs s'affichent dès votre compte créé, avant tout document.",
+        see: "Voir les tarifs",
+        hint: "2 minutes, compte gratuit, sans carte bancaire.",
+        free: "2 mois gratuits",
+      },
+      // « Vos tarifs », premier écran après la création du compte (F-503).
+      reveal: {
+        step: (n: number, total: number) => `Étape ${n} sur ${total} · Vos tarifs`,
+        title: "Voici vos tarifs.",
+        lead: "Vous les connaissez avant de nous confier le moindre document.",
+        legend: "Votre formule",
+        when: "Ce que vous payez, et quand",
+        today: "Aujourd'hui",
+        trial: "Pendant 2 mois",
+        trialText: "L'essai démarre le jour où votre fiche est en ligne.",
+        zero: "0 €",
+        todayText: "Rien n'est prélevé. Ni carte ni IBAN à cette étape.",
+        year: "Ensuite, pendant 12 mois",
+        yearText: "Abonnement d'un an, aucune commission sur vos chantiers.",
+        yearAhead: "Payé d'avance pour 12 mois, aucune commission sur vos chantiers.",
+        after: "Dès la 2e année payante",
+        afterSame: "Le même prix.",
+        afterText: "Le prix de lancement s'arrête. Vous êtes prévenu par e-mail avant l'échéance.",
+        cta: (plan: string) => `Continuer avec ${plan}`,
+        later: "Choisir plus tard",
+        change: "Vous confirmez votre formule à la fin de l'inscription.",
+        advisor: "En parler avec un conseiller",
+      },
       // Offre de lancement (F-233, ADR 0431) : tarif de la première année payante, face au prix barré,
       // qui s'applique dès la deuxième (contrat, articles 7.2 et 7.3, ADR 0520).
       // TODO(legal) : annonce de réduction de prix à faire valider avant l'ouverture des paiements.

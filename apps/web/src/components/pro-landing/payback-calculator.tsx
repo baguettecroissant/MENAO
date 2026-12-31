@@ -74,22 +74,24 @@ export function PaybackCalculator({ id, plans }: { id: string; plans: readonly P
           <p className="wb-lead">{frenchSpacing(t.text)}</p>
         </div>
         <div ref={tools} className="wb-tools">
-          <div role="group" aria-label={t.plan} className="wb-plans">
-            {plans.map((p) => (
-              <button
-                key={p.code}
-                type="button"
-                aria-pressed={p.code === plan.code}
-                onClick={() => {
-                  stop();
-                  setCode(p.code);
-                }}
-                className="enamel"
-              >
-                {p.nom}
-              </button>
-            ))}
-          </div>
+          {plans.length > 1 && (
+            <div role="group" aria-label={t.plan} className="wb-plans">
+              {plans.map((p) => (
+                <button
+                  key={p.code}
+                  type="button"
+                  aria-pressed={p.code === plan.code}
+                  onClick={() => {
+                    stop();
+                    setCode(p.code);
+                  }}
+                  className="enamel"
+                >
+                  {p.nom}
+                </button>
+              ))}
+            </div>
+          )}
           <ToolSlider
             id={`${ids}-job`}
             tool="tape"

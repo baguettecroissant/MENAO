@@ -13,6 +13,7 @@ import {
 import { useState } from "react";
 import { fr } from "@/i18n/fr";
 import { BillingSwitch } from "./plans/billing-switch";
+import { EntryPrice } from "./plans/entry-price";
 import { OfferPlaque } from "./plans/offer-plaque";
 import { PlanCard } from "./plans/plan-card";
 import { YearCalendars } from "./plans/year-calendars";
@@ -57,18 +58,22 @@ export function PricingPlans({
   plans,
   offer = null,
   compact = false,
+  priced = true,
 }: {
   plans: PricingPlan[];
   /** Offre de lancement en cours ; sans elle, aucun prix n'est barré. */
   offer?: LaunchOffer | null;
   /** Aperçu de la page /pro (ADR 0265) : pas de choix mois/année, 3 points par formule, pas d'étapes. */
   compact?: boolean;
+  /** Faux sur le site public (F-503) : le prix d'entrée seulement, aucun montant par formule. */
+  priced?: boolean;
 }) {
   const [yearly, setYearly] = useState(false);
   return (
     <>
-      {offer && <OfferPlaque />}
-      {!compact && <BillingSwitch yearly={yearly} onChange={setYearly} />}
+      {priced && offer && <OfferPlaque />}
+      {!priced && plans[0] && <EntryPrice amount={price(plans[0].monthlyCents)} />}
+      {priced && !compact && <BillingSwitch yearly={yearly} onChange={setYearly} />}
       <div>
         <ul className="pc-list">
           {plans.map((plan, index) => {
@@ -87,25 +92,29 @@ export function PricingPlans({
                 plan={plan}
                 index={index}
                 heading={compact ? "h3" : "h2"}
-                price={{
-                  shown: price(shown),
-                  strike: strike ? price(strike) : null,
-                  saving: saving
-                    ? compact
-                      ? t.offer.savingShort(saving.percent)
-                      : t.offer.saving(saving.percent, price(saving.savingCents))
-                    : null,
-                  // À l'année : le prix ramené au mois, le montant facturé par an en dessous.
-                  hints: yearly
-                    ? [
-                        t.billing.yearlyHint(price(annual), ANNUAL_FREE_MONTHS),
-                        t.billing.yearlyEngagement(ENGAGEMENT_MONTHS),
-                      ]
-                    : [t.billing.monthlyHint],
-                  then: yearly
-                    ? t.thenPriceYearly(price(annual))
-                    : t.thenPrice(price(plan.monthlyCents)),
-                }}
+                price={
+                  !priced
+                    ? null
+                    : {
+                        shown: price(shown),
+                        strike: strike ? price(strike) : null,
+                        saving: saving
+                          ? compact
+                            ? t.offer.savingShort(saving.percent)
+                            : t.offer.saving(saving.percent, price(saving.savingCents))
+                          : null,
+                        // À l'année : le prix ramené au mois, le montant facturé par an en dessous.
+                        hints: yearly
+                          ? [
+                              t.billing.yearlyHint(price(annual), ANNUAL_FREE_MONTHS),
+                              t.billing.yearlyEngagement(ENGAGEMENT_MONTHS),
+                            ]
+                          : [t.billing.monthlyHint],
+                        then: yearly
+                          ? t.thenPriceYearly(price(annual))
+                          : t.thenPrice(price(plan.monthlyCents)),
+                      }
+                }
                 agents={points ? null : (plan.agents ?? null)}
                 allOf={points ? (previous ? t.allOf(previous.nom) : t.essentials) : null}
                 points={compact ? list.filter((point) => !point.absent).slice(0, 3) : list}
@@ -115,7 +124,7 @@ export function PricingPlans({
         </ul>
         <p className="pc-note">
           {t.requests.note}
-          {offer && !compact ? ` ${t.offer.note}` : ""}
+          {priced && offer && !compact ? ` ${t.offer.note}` : ""}
         </p>
       </div>
       {!compact && <YearCalendars />}

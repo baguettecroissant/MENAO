@@ -92,6 +92,18 @@
   rotate: -2deg;
 }
 
+/* Site public, sans montant (F-503) : les demandes prennent la place du prix. */
+.pc-card[data-unpriced] .pc-requests {
+  margin-top: 0.75rem;
+}
+.pc-card[data-unpriced] .pc-requests b {
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
 /* ---------- Corps ---------- */
 
 .pc-card > :not(.pc-head) {
@@ -291,6 +303,14 @@
   .pc-points::before {
     right: 1.75rem;
     left: 1.75rem;
+  }
+}
+@media (min-width: 64rem) {
+  .pc-list:has([data-unpriced]) {
+    grid-template-rows: repeat(3, auto) 1fr auto;
+  }
+  .pc-card[data-unpriced] {
+    grid-row: span 5;
   }
 }
 .pc-note {

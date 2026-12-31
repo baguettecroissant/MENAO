@@ -40,10 +40,13 @@ export function PlanComparisonTable({
   plans,
   comparison,
   facts,
+  priced = true,
 }: {
   plans: ComparedPlan[];
   comparison: PlanComparison;
   facts: PlanFacts;
+  /** Faux sur le site public (F-503). */
+  priced?: boolean;
 }) {
   const split = splitPlanComparison(comparison);
   const recIndex = plans.findIndex((plan) => plan.recommandee);
@@ -74,7 +77,7 @@ export function PlanComparisonTable({
           {rec && base && added > 0 && (
             <PremiumNight
               plan={rec}
-              price={euros.format(rec.monthlyCents / 100)}
+              price={priced ? euros.format(rec.monthlyCents / 100) : null}
               base={base}
               added={added}
               facts={facts}
@@ -86,6 +89,7 @@ export function PlanComparisonTable({
         {/* Ordinateur : le tableau complet ; téléphone : une formule à la fois. */}
         <PlanTable
           plans={plans}
+          priced={priced}
           recIndex={recIndex}
           groups={comparison}
           diffCount={split.total - split.common.length}
@@ -93,6 +97,7 @@ export function PlanComparisonTable({
         />
         <PlanList
           plans={plans}
+          priced={priced}
           recIndex={recIndex}
           groups={split.differences}
           common={split.common}

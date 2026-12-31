@@ -25,12 +25,14 @@ export function PlanTable({
   groups,
   diffCount,
   commonCount,
+  priced,
 }: {
   plans: ComparedPlan[];
   recIndex: number;
   groups: PlanComparison;
   diffCount: number;
   commonCount: number;
+  priced: boolean;
 }) {
   const marked = (i: number) => (i === recIndex ? true : undefined);
   return (
@@ -66,9 +68,11 @@ export function PlanTable({
             {plans.map((plan, i) => (
               <th key={plan.code} scope="col" data-marked={marked(i)}>
                 <span className="enamel pt-name">{plan.nom}</span>
-                <span className="pt-price">
-                  <b>{price(plan.monthlyCents)}</b> {t.perMonth}
-                </span>
+                {priced && (
+                  <span className="pt-price">
+                    <b>{price(plan.monthlyCents)}</b> {t.perMonth}
+                  </span>
+                )}
               </th>
             ))}
           </tr>
@@ -94,9 +98,11 @@ export function PlanTable({
               <td key={plan.code} data-marked={marked(i)}>
                 {i === recIndex && <span className="pc-label pt-label">{c.recommendedBadge}</span>}
                 <span className="pt-pitch">{plan.accroche}</span>
-                <span className="pt-pitch">
-                  {c.yearly(price(monthlyEquivalentCents(annualPriceCents(plan.monthlyCents))))}
-                </span>
+                {priced && (
+                  <span className="pt-pitch">
+                    {c.yearly(price(monthlyEquivalentCents(annualPriceCents(plan.monthlyCents))))}
+                  </span>
+                )}
                 <PlanButton plan={plan} strong={i === recIndex} />
               </td>
             ))}

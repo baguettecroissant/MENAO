@@ -63,17 +63,22 @@ export default async function PlansPage() {
           <section aria-label={t.plansTitle}>
             <SunnyWall color={PLANS_WALL} className="fo-wall">
               <div className="pl-grow fo-stack">
-                <PricingPlans plans={pricingPlans} offer={offer} />
+                <PricingPlans plans={pricingPlans} offer={offer} priced={false} />
               </div>
             </SunnyWall>
           </section>
         )}
 
-        <PaybackCalculator id="formules-calculateur" plans={pricingPlans} />
+        <PaybackCalculator id="formules-calculateur" plans={pricingPlans.slice(0, 1)} />
 
         {comparison.length > 0 && (
           <section id="comparatif" aria-label={t.compare.title}>
-            <PlanComparisonTable plans={pricingPlans} comparison={comparison} facts={facts} />
+            <PlanComparisonTable
+              plans={pricingPlans}
+              comparison={comparison}
+              facts={facts}
+              priced={false}
+            />
           </section>
         )}
 
@@ -90,7 +95,7 @@ export default async function PlansPage() {
         className="fixed inset-x-0 bottom-0 z-30 flex gap-2.5 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
       >
         <ButtonLink href="/pro/inscription" size="lg" block>
-          {t.start}
+          {t.entry.see}
         </ButtonLink>
         <CallbackIconLink />
       </div>

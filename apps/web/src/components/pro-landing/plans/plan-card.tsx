@@ -41,7 +41,8 @@ export function PlanCard({
   plan: PricingPlan;
   index: number;
   heading: "h2" | "h3";
-  price: CardPrice;
+  /** Null sur le site public : seul le prix d'entrée s'affiche, sur la plaque (F-503). */
+  price: CardPrice | null;
   /** Assistants inclus, en une ligne : seulement pour une formule sans points en base. */
   agents: string | null;
   points: readonly PlanCardPoint[];
@@ -50,7 +51,11 @@ export function PlanCard({
 }) {
   const wait = index * 220;
   return (
-    <li className="pc-card" data-featured={plan.recommandee || undefined}>
+    <li
+      className="pc-card"
+      data-featured={plan.recommandee || undefined}
+      data-unpriced={price ? undefined : ""}
+    >
       <div className="pc-head">
         <KitPhoto kit={KITS[Math.min(index, KITS.length - 1)] ?? "base"} wait={wait} />
         {plan.recommandee && <span className="pc-label">{t.recommended}</span>}
@@ -60,27 +65,29 @@ export function PlanCard({
         {!plan.ouverte && <StatusBadge tone="neutral">{t.soon}</StatusBadge>}
         {plan.accroche && <p>{plan.accroche}</p>}
       </div>
-      <InView amount={0.6} className="pc-price">
-        <p className="pc-amount">
-          {price.strike && (
-            <span className="pc-was">
-              <span className="sr-only">{t.offer.insteadOf(price.strike)}. </span>
-              <s aria-hidden="true">
-                {price.strike}
-                <PencilStrike delay={wait + 500} />
-              </s>
-            </span>
-          )}
-          <Rolling value={price.shown} proportional className="pc-now" />
-          <span className="pc-unit">{t.perMonth}</span>
-        </p>
-        {price.saving && <p className="pc-saving">{price.saving}</p>}
-        {price.hints.map((hint) => (
-          <p key={hint} className="pc-hint">
-            {hint}
+      {price && (
+        <InView amount={0.6} className="pc-price">
+          <p className="pc-amount">
+            {price.strike && (
+              <span className="pc-was">
+                <span className="sr-only">{t.offer.insteadOf(price.strike)}. </span>
+                <s aria-hidden="true">
+                  {price.strike}
+                  <PencilStrike delay={wait + 500} />
+                </s>
+              </span>
+            )}
+            <Rolling value={price.shown} proportional className="pc-now" />
+            <span className="pc-unit">{t.perMonth}</span>
           </p>
-        ))}
-      </InView>
+          {price.saving && <p className="pc-saving">{price.saving}</p>}
+          {price.hints.map((hint) => (
+            <p key={hint} className="pc-hint">
+              {hint}
+            </p>
+          ))}
+        </InView>
+      )}
       {/* Les demandes de chantier d'abord (retour de l'utilisateur du 20/11/2026). */}
       {plan.requests != null && (
         <div className="pc-requests">
@@ -140,7 +147,7 @@ export function PlanCard({
             >
               {t.tryPlan(plan.nom)}
             </ButtonLink>
-            <p className="pc-hint">{price.then}</p>
+            <p className="pc-hint">{price?.then ?? t.entry.free}</p>
           </>
         )}
       </div>

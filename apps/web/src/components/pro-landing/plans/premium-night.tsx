@@ -32,7 +32,7 @@ export function PremiumNight({
 }: {
   plan: ComparedPlan;
   /** Prix mensuel déjà mis en forme. */
-  price: string;
+  price: string | null;
   base: ComparedPlan;
   added: number;
   facts: PlanFacts;
@@ -75,9 +75,11 @@ export function PremiumNight({
           </p>
         </div>
         <div className="pn-offer">
-          <p>
-            <b>{price}</b> <span>{t.perMonth}</span>
-          </p>
+          {price && (
+            <p>
+              <b>{price}</b> <span>{t.perMonth}</span>
+            </p>
+          )}
           {plan.ouverte && (
             <ButtonLink href="/pro/inscription" size="lg" className="pn-button">
               {c.tryPlan(plan.nom, TRIAL_MONTHS)}
