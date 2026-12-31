@@ -25,6 +25,16 @@ ils n'étaient donc plus jamais envoyés.
 - **Transcription d'un bloc à chaque pause** (`packages/core/src/phrase-ear.ts`) : après 0,45 s de
   silence, toute la phrase est transcrite. S'il reprend, elle est relue en entier avec la suite. Le texte est
   prêt au moment où l'on sait qu'il a fini : l'attente ne s'ajoute pas.
+- **Une oreille qui distingue la voix du bruit** (`packages/core/src/voice-ear.ts`) : seules les fréquences
+  de la voix comptent (250 à 3 400 Hz), comparées au bruit ambiant des quatre dernières secondes. Le volume
+  seul se trompait : 10 à 26 phrases coupées sur 40 avec un souffle ou un moteur.
+- **Dans un bruit fort**, la phrase est relue 0,65 s plus tard : elle n'est finie que si les mots n'ont pas
+  changé. Si le bruit ne laisse aucune pause (vent, marteau), elle est relue toutes les 1,7 s, et finie quand
+  plus aucun mot ne s'ajoute.
+- **Phrases inventées** : sur un claquement, la transcription écrit parfois une phrase entière (« Le
+  1er décembre, la TVA… »). Plus de mots qu'on ne peut en dire dans cette durée : elle est jetée.
+- **Volume automatique du navigateur coupé** : il montait le bruit dans les silences et écrasait les mots
+  dits plus bas. L'enregistrement est amplifié avant la transcription.
 - **Fin de phrase** : 1,7 s de silence après une phrase finie, 2,2 s après « Bonjour Manon » ou sans
   point final, 3 s quand la phrase appelle une suite (« un devis pour… »).
 - **Micro** : sur ordinateur il reste ouvert toute la conversation, et le son capté entre deux phrases compte.
@@ -37,6 +47,7 @@ ils n'étaient donc plus jamais envoyés.
 
 ## Conséquences
 
+- Dans un bruit fort, compter une demi-seconde de plus ; dans un vent violent, 4 à 6 s.
 - Réponse environ 1,8 s après le dernier mot au lieu de 0,9 s : voulu, une phrase coupée coûte bien plus.
 - Un récit de plus de 20 s se transcrit par parties, coupées dans ses silences.
 - Coût : 0,003 $ la minute transcrite ; une phrase à deux pauses est lue trois fois, soit à peu près le

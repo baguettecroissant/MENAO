@@ -124,6 +124,24 @@ describe("createPhraseEar", () => {
     expect((await s.play(QUIET, 3000)).heard).toBe("fini");
     expect(await s.end()).toEqual(said("Bloque jeudi."));
   });
+  it("un klaxon écrit « Boom. » ne part jamais ; « le bip du portail », si", async () => {
+    const s = scene([said("Boom."), said("Le bip du portail ne marche plus.")]);
+    await s.play(QUIET, 1000);
+    await s.play(VOICE, 400);
+    expect((await s.play(QUIET, 1000)).heard).toBe("attend");
+    await s.tell(2000);
+    expect((await s.play(QUIET, 2000)).heard).toBe("fini");
+    expect(await s.end()).toEqual(said("Le bip du portail ne marche plus."));
+  });
+  it("une phrase inventée sur un claquement ne part jamais", async () => {
+    const s = scene([
+      said("Le 1er décembre, la TVA a été imposée sur les entreprises qui vendent des produits."),
+    ]);
+    await s.play(QUIET, 1000);
+    await s.play(VOICE, 240);
+    expect((await s.play(QUIET, 4000)).heard).toBe("attend");
+    expect(s.sent).toHaveLength(1);
+  });
   it("personne ne parle : elle arrête d'écouter sans rien envoyer", async () => {
     const s = scene([]);
     const { heard, at } = await s.play(QUIET, TALK_IDLE_MS + 1000);

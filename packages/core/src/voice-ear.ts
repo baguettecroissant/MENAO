@@ -25,6 +25,9 @@ const VOICE_FADE_PER_MS = 0.0001;
 const BLIP_MS = 140;
 /** Dans le bruit, une voix ne dépasse que par instants : moins exigeant. */
 const NOISY_BLIP_MS = 80;
+/** Bruit rapporté à sa voix : à partir de quand il la gêne, puis en cache des mots (mesuré). */
+const NOISY = 0.7;
+const BURIED = 1.3;
 const FRAME_MS = 20;
 
 export type VoiceEar = {
@@ -88,7 +91,7 @@ export function createVoiceEar(rate: number) {
     while (heldMs > NOISE_MS) heldMs -= levels.shift()?.ms ?? heldMs;
     const covered = floor * OVER_NOISE;
     const own = Math.max(FAINT, voice * UNDER_VOICE);
-    const noisy = covered > own * 0.7;
+    const noisy = covered > own * NOISY;
     const loud = value >= Math.max(covered, own);
     runMs = loud ? runMs + ms : 0;
     const going = state.quietMs === 0 && state.spokenMs > 0;
@@ -99,7 +102,7 @@ export function createVoiceEar(rate: number) {
       spokenMs: state.spokenMs + (speaks ? (going ? ms : runMs) : 0),
       quietMs: speaks ? 0 : state.quietMs + ms,
       waitedMs: state.waitedMs + ms,
-      noisy,
+      noisy: covered > own * BURIED,
     };
   }
   return {

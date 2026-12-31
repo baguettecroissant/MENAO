@@ -7,7 +7,7 @@ import { TALK_IDLE_MS, type TalkHeard } from "./agent-voice";
 import { DICTATION_SAMPLE_RATE, levelFromRms, pcm16Seconds, pcm16ToChannels, rms } from "./audio";
 import type { TalkEarHandle } from "./agent-talk";
 import { MAX_DICTATION_SECONDS } from "./project";
-import { createVoiceEar } from "./voice-ear";
+import { createVoiceEar, type VoiceEar } from "./voice-ear";
 
 /** Ce qui a été dit ; « rien » : un bruit, pas une phrase. */
 export type Written = { text: string } | "rien" | "limite" | "echec";
@@ -58,6 +58,21 @@ export type PhraseEar = {
   end(): Promise<Written>;
 };
 
+/** Un klaxon s'écrit « Boom. » : rien que des bruits, personne n'a parlé. */
+const NOISES = /^(?:(?:boo?u?m|bi+p|bam|clac|clic|tut|pouet|hu?m+)(?: |$))+$/;
+
+/**
+ * Sur un bruit, la transcription invente parfois une phrase entière (« Le 1er décembre, la TVA… »).
+ * Personne ne dit autant de mots en si peu de temps. Dans un bruit fort, l'oreille n'entend qu'une part
+ * de sa voix : seule la durée du son compte.
+ */
+function invented(text: string, soundMs: number, { spokenMs, noisy }: VoiceEar): boolean {
+  const words = wordsOf(text);
+  if (NOISES.test(words)) return true;
+  const count = words.split(" ").length;
+  return count > 3 + (soundMs / 1000) * 4.5 || (!noisy && count > 11 + (spokenMs / 1000) * 6);
+}
+
 /** Une lecture de la phrase : `written` arrive quand elle est prête. */
 type Reading = {
   /** Durée de son au moment de la lire. */
@@ -95,7 +110,12 @@ export function createPhraseEar(write: (pcm: Uint8Array) => Promise<Written>): P
     return { text: `${kept} ${written.text}` };
   };
   function read(probe = false): Reading {
-    const going = write(joined(sound)).catch((): Written => "echec");
+    const [lengthMs, heard] = [soundMs, voice.state()];
+    const going = write(joined(sound))
+      .then((written) =>
+        typeof written === "object" && invented(written.text, lengthMs, heard) ? "rien" : written,
+      )
+      .catch((): Written => "echec");
     const reading: Reading = { atMs: totalMs, probe, going, written: null };
     void going.then((written) => {
       reading.written = written;

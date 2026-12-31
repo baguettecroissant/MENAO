@@ -103,10 +103,14 @@ async function openEar({
   };
 }
 
+/**
+ * Sans volume automatique : il monte le bruit pendant les silences et écrase les mots dits plus bas.
+ * Mesuré, des morceaux de phrase disparaissaient (F-497). La voix est amplifiée avant d'être transcrite.
+ */
 async function openMic(): Promise<MediaStream> {
   try {
     return await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false },
     });
   } catch {
     throw new MicError();
