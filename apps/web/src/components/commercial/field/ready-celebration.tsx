@@ -8,6 +8,7 @@ import { Button } from "@/components/ui";
 import { RealObject } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 import { markBadgeSeen } from "@/lib/commercial/onboarding-actions";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.commercialField.start.ready;
 
@@ -39,7 +40,7 @@ export function ReadyCelebration({
   const [pending, startTransition] = useTransition();
   const leave = (to: Route | null) =>
     startTransition(async () => {
-      await markBadgeSeen();
+      await reachServer(markBadgeSeen());
       if (to) router.push(to);
       else router.refresh();
     });

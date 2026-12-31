@@ -8,6 +8,7 @@ import { Button } from "@/components/ui";
 import { RealObject } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 import { markCelebrated } from "@/lib/commercial/alert-actions";
+import { reachServer } from "@/lib/reach-server";
 
 const t = fr.commercialField.moments.celebration;
 const euros = (cents: number) =>
@@ -53,7 +54,7 @@ export function BonusCelebration({ celebration }: { celebration: Celebration }) 
 
   const leave = (to: Route | null) =>
     startTransition(async () => {
-      await markCelebrated(celebration.id);
+      await reachServer(markCelebrated(celebration.id));
       dialog.current?.close();
       if (to) router.push(to);
       else router.refresh();

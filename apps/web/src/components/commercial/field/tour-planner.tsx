@@ -16,6 +16,7 @@ import { Alert, Button, Select } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { proposeTour, startTour, type TourCandidateView } from "@/lib/commercial/tour-actions";
 import { TourMap } from "./tour-map";
+import { reachStatus } from "@/lib/reach-server";
 
 const t = fr.commercialField.tour;
 const DEFAULT_TRADES = ["plombiers", "electriciens", "macons"];
@@ -90,7 +91,7 @@ export function TourPlanner({ starts }: { starts: TourStart[] }) {
     const from = start ?? (mode === "geo" ? await locate() : null);
     if (!from) return;
     startTransition(async () => {
-      const result = await proposeTour({ ...from, trades, duration: dur });
+      const result = await reachStatus(proposeTour({ ...from, trades, duration: dur }));
       if (result.status === "ok") {
         setStops(result.stops);
         setOthers(result.others);
@@ -109,12 +110,14 @@ export function TourPlanner({ starts }: { starts: TourStart[] }) {
   function begin() {
     if (!stops?.length) return;
     startTransition(async () => {
-      const result = await startTour({
-        ids: stops.map((s) => s.id),
-        trades,
-        duration: dur,
-        meters: route?.total ?? 0,
-      });
+      const result = await reachStatus(
+        startTour({
+          ids: stops.map((s) => s.id),
+          trades,
+          duration: dur,
+          meters: route?.total ?? 0,
+        }),
+      );
       setMessage(result.status === "not_free" ? t.errors.notFree : t.errors.unavailable);
     });
   }
