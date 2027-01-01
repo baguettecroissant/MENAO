@@ -16,6 +16,8 @@ describe("préférences des notifications sur le téléphone", () => {
       conseiller_relance: true,
       conseiller_fin_essai: true,
       conseiller_lien: true,
+      conseiller_livret: true,
+      conseiller_mot: true,
     });
     expect(commercialPushPrefs({ push: { conseiller_lien: false } }).conseiller_lien).toBe(false);
     expect(commercialPushPrefs(null).conseiller_prime).toBe(true);

@@ -2394,6 +2394,14 @@ export const fr = {
           conseiller_relance: ["Un dossier est bloqué", "Avec le message prêt pour relancer"],
           conseiller_fin_essai: ["Un essai se termine bientôt", "Pour l'appeler à temps"],
           conseiller_lien: ["Un lien préparé n'est pas ouvert", "Pour le renvoyer"],
+          conseiller_livret: [
+            "Un artisan ouvre votre présentation",
+            "Le bon moment pour l'appeler",
+          ],
+          conseiller_mot: [
+            "Un nouveau mot dans votre livre d'or",
+            "D'un artisan ou de votre équipe",
+          ],
         } as Record<string, [string, string]>,
         typesEmployee: {
           conseiller_prime: ["Un artisan est validé ou devient abonné", "Dès que c'est fait"],

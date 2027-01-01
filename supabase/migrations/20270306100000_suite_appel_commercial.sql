@@ -92,3 +92,31 @@ begin
   );
 end;
 $$;
+
+-- Alertes du téléphone : « présentation ouverte » et « nouveau mot » se coupent aussi une par une.
+create or replace function public.set_push_preference(p_type text, p_on boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := (select auth.uid());
+begin
+  if v_user is null then
+    raise exception 'Connexion requise.' using errcode = '42501';
+  end if;
+  if p_type is null or p_type not in ('conseiller_prime', 'conseiller_relance', 'conseiller_fin_essai', 'conseiller_lien',
+       'conseiller_livret', 'conseiller_mot')
+     or p_on is null then
+    raise exception 'Préférence inconnue.' using errcode = '22023';
+  end if;
+  update public.profiles p
+  set notification_preferences = jsonb_set(
+    case when jsonb_typeof(p.notification_preferences -> 'push') = 'object'
+      then p.notification_preferences
+      else p.notification_preferences || '{"push": {}}'::jsonb end,
+    array['push', p_type], to_jsonb(p_on))
+  where p.user_id = v_user;
+end;
+$$;

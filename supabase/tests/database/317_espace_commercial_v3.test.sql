@@ -221,6 +221,13 @@ select throws_ok($$ select public.commercial_contact_outcome('c3173000-0000-4000
   '42501', null, 'suite d''appel refusée à un particulier');
 reset role;
 
+select pg_temp.connecter('c3170000-0000-4000-8000-000000000003', 'commercial');
+set local role authenticated;
+select lives_ok($$ select public.set_push_preference('conseiller_livret', false) $$, 'alerte de présentation coupée');
+select lives_ok($$ select public.set_push_preference('conseiller_lien', true) $$, 'les anciennes alertes se règlent toujours');
+select throws_ok($$ select public.set_push_preference('inconnue', false) $$, '22023', null, 'alerte inconnue refusée');
+reset role;
+
 -- ---------- Classement de la semaine : seulement si l'équipe le voit ----------
 update public.launch_settings set classement_visible = true;
 select pg_temp.connecter('c3170000-0000-4000-8000-000000000002', 'commercial');
