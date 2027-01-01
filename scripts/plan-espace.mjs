@@ -100,6 +100,10 @@ const texts = {
   site: plain(read("apps/web/src/i18n/fr.ts")),
   application: plain(read("apps/mobile/src/i18n/fr.ts")),
 };
+// Textes communs au site et à l'application, écrits une seule fois dans packages/core.
+const shared = plain(read("packages/core/src/visit-call-texts.ts"));
+texts.site += shared;
+texts.application += shared;
 const quoted = (s) => [...plain(s).matchAll(/«\s([^»]+?)\s»/g)].map((m) => m[1]);
 const missing = (label, where) =>
   !texts[where].includes(label) && !texts[where].includes(label.replace(/\d+ .*/, "${"));

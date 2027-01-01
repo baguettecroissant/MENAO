@@ -43,6 +43,7 @@ import {
 } from "@/lib/artisan/agenda-board-actions";
 import { formatDay, formatDayLong, formatPhone, formatTime } from "@/lib/format";
 import { ConfirmationMark } from "./confirmation-mark";
+import { VisitCallBox } from "./visit-call";
 import { endOf } from "./item-card";
 import { reachServer } from "@/lib/reach-server";
 import { routeHref } from "@/lib/route-href";
@@ -69,6 +70,7 @@ export function ItemPanel({
   canNotify = false,
   onNotified,
   onVisitCancelled,
+  onVisitAnswered,
   now,
   example = false,
 }: {
@@ -90,6 +92,8 @@ export function ItemPanel({
    * d'autres créneaux (null : rien à proposer).
    */
   onVisitCancelled?: (message: string, proposeFor: string | null) => void;
+  /** Le client a répondu à l'appel de confirmation (F-508) : l'agenda se relit. */
+  onVisitAnswered?: () => void;
   /** Heure de l'écran : seule une visite à venir s'annule (F-333). */
   now?: Date;
   /** Pages d'exemple : ni appel ni conversation (F-323). */
@@ -420,6 +424,10 @@ export function ItemPanel({
             </Button>
           )}
         </div>
+      )}
+
+      {cancellable && !cancelling && phone && appointmentId && (
+        <VisitCallBox appointmentId={appointmentId} onAnswered={onVisitAnswered} />
       )}
 
       {item.kind === "propose" && (

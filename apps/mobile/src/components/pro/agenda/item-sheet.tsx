@@ -45,6 +45,7 @@ import { theme } from "@/ui/theme";
 import { ConfirmationPill } from "./agenda-kit";
 import { capitalize, dayName } from "./item-card";
 import { colorOf, kindLabel, titleOf, whereOf } from "./look";
+import { VisitCallBox } from "./visit-call";
 
 const { colors, font } = theme;
 const tp = fr.proAgenda.board.panel;
@@ -91,6 +92,7 @@ export function ItemSheet({
   onEdit,
   onDeleted,
   onCancelled,
+  onAnswered,
 }: {
   item: AgendaEntry | null;
   info: AgendaChantierInfo | null;
@@ -110,6 +112,8 @@ export function ItemSheet({
   onDeleted: (undo?: () => Promise<string | null>) => void;
   /** Visite annulée ; chantier dont proposer tout de suite d'autres créneaux, ou null. */
   onCancelled?: (proposeFor: string | null) => void;
+  /** Le client a répondu à l'appel de confirmation (F-508) : l'agenda se relit. */
+  onAnswered?: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -534,6 +538,9 @@ export function ItemSheet({
               <Text style={styles.sendText}>{shown?.canMessage ? tm.send : tm.sendSms}</Text>
             </Pressable>
           </View>
+        ) : null}
+        {canCancel && !cancelling && !example && phone && appointmentId ? (
+          <VisitCallBox key={appointmentId} appointmentId={appointmentId} onAnswered={onAnswered} />
         ) : null}
         {item.kind === "propose" ? <Text style={styles.muted}>{tp.proposedText}</Text> : null}
         {item.kind === "occupe" ? <Text style={styles.muted}>{tp.busyText}</Text> : null}

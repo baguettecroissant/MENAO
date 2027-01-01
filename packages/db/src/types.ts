@@ -11869,6 +11869,91 @@ export type Database = {
         };
         Relationships: [];
       };
+      visit_call_refusals: {
+        Row: {
+          artisan_id: string;
+          created_at: string;
+          phone_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          created_at?: string;
+          phone_hash: string;
+        };
+        Update: {
+          artisan_id?: string;
+          created_at?: string;
+          phone_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "visit_call_refusals_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      visit_calls: {
+        Row: {
+          answer: string | null;
+          appointment_id: string;
+          artisan_id: string;
+          created_at: string;
+          ended_at: string | null;
+          id: string;
+          note: string | null;
+          phone: string | null;
+          requested_by: string | null;
+          seconds: number | null;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answer?: string | null;
+          appointment_id: string;
+          artisan_id: string;
+          created_at?: string;
+          ended_at?: string | null;
+          id?: string;
+          note?: string | null;
+          phone?: string | null;
+          requested_by?: string | null;
+          seconds?: number | null;
+          status?: string;
+        };
+        Update: {
+          answer?: string | null;
+          appointment_id?: string;
+          artisan_id?: string;
+          created_at?: string;
+          ended_at?: string | null;
+          id?: string;
+          note?: string | null;
+          phone?: string | null;
+          requested_by?: string | null;
+          seconds?: number | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "visit_calls_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: false;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "visit_calls_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       visit_photos: {
         Row: {
           author_id: string | null;
@@ -15765,6 +15850,19 @@ export type Database = {
       unregister_web_push: { Args: { p_endpoint: string }; Returns: undefined };
       validate_project_criteria: { Args: { p_project_id: string }; Returns: undefined };
       verify_phone_code: { Args: { p_code: string; p_phone: string }; Returns: string };
+      visit_call_answer: {
+        Args: { p_answer: string; p_id: string; p_note?: string };
+        Returns: boolean;
+      };
+      visit_call_finish: {
+        Args: { p_id: string; p_seconds?: number; p_status: string };
+        Returns: undefined;
+      };
+      visit_call_refuse: { Args: { p_id: string }; Returns: undefined };
+      visit_call_start: {
+        Args: { p_appointment_id: string; p_artisan_id: string; p_now?: string; p_user_id: string };
+        Returns: Json;
+      };
       visit_confirmation: { Args: { p_code: string }; Returns: Json };
       voice_artisan_agents: { Args: { p_artisan_id: string }; Returns: Json };
       voice_book_commercial_appointment: {

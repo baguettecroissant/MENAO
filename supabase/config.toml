@@ -598,6 +598,11 @@ verify_jwt = true
 [functions.secretary-line-check]
 verify_jwt = true
 
+# Appel de confirmation d'une visite (F-508, ADR 0667) : l'artisan (jeton vérifié dans la fonction) et
+# Vapi (secret partagé).
+[functions.visit-call]
+verify_jwt = false
+
 # Lecture automatique des documents du dossier (ADR 0176) : artisan connecté.
 [functions.read-document]
 verify_jwt = true

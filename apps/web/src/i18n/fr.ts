@@ -8060,8 +8060,8 @@ export const fr = {
             "Pris dans le calendrier de votre téléphone : MENAO n'en connaît pas le détail.",
           startText: "Démarrage des travaux. Planifiez les jours de travaux pour les voir ici.",
           readOnly: "Lecture seule : le patron ou le chef d'équipe modifie l'agenda.",
-          // Réponse du client au rappel de la veille et annulation de la visite (F-333).
-          confirmationTitle: "Réponse au rappel de la veille",
+          // Réponse du client (rappel de la veille ou appel, F-508) et annulation de la visite (F-333).
+          confirmationTitle: "Réponse du client",
           confirmationText: {
             confirme: "Le client a confirmé qu'il serait là.",
             en_attente: "Le rappel est parti : le client n'a pas encore répondu.",
@@ -17441,6 +17441,11 @@ export const fr = {
             avis: "Demande d'avis à la fin du chantier",
           } as Record<string, string>,
           smsCount: (used: number, included: number) => `${used} / ${included} SMS ce mois-ci`,
+          // Ultimate : les appels de confirmation (F-508) comptent avec les SMS.
+          callCount: (used: number, included: number) =>
+            `${used} / ${included} appels et SMS ce mois-ci`,
+          callIntro: (name: string) =>
+            `${name} peut aussi appeler votre client pour confirmer une visite : ouvrez la visite dans votre agenda, puis « Faire appeler par ${name} ».`,
           smsHint: "Au-delà, l'e-mail part toujours, mais plus aucun SMS jusqu'au 1er du mois.",
           save: "Enregistrer",
           saving: "Enregistrement…",
@@ -17618,7 +17623,7 @@ export const fr = {
           upgrade: "Avec Premium et Ultimate",
           reminderModes: {
             sms: "Inclus par SMS et e-mail",
-            appel: "Inclus par SMS et e-mail, appel bientôt disponible",
+            appel: "Inclus : e-mail, SMS et appel",
           } as Record<string, string>,
           minutesTitle: "Minutes de voix ce mois-ci",
           minutesCalls: "Au téléphone, avec vos clients",

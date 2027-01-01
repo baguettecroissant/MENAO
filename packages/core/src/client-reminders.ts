@@ -8,6 +8,8 @@ export type ClientReminderKind = (typeof CLIENT_REMINDER_KINDS)[number];
 
 export type ClientRemindersState = {
   included: boolean;
+  /** Appel de confirmation des visites (F-508), formule Ultimate. */
+  callsIncluded: boolean;
   smsIncluded: number;
   smsUsed: number;
   enabled: Record<ClientReminderKind, boolean>;
@@ -33,6 +35,7 @@ export function parseClientReminders(raw: unknown): ClientRemindersState {
   }
   return {
     included: r.inclus === true,
+    callsIncluded: r.appels_inclus === true,
     smsIncluded: int(r.sms_inclus),
     smsUsed: int(r.sms_utilises),
     enabled,
