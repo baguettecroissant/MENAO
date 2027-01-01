@@ -8,6 +8,7 @@ import {
   guideBlocks,
   guideMinutes,
   guidePosition,
+  guideProgress,
   guideSendSteps,
   guideStepPath,
   guideSteps,
@@ -167,7 +168,10 @@ describe("parcours guidé de l'inscription (ADR 0376)", () => {
 
   it("position, retour et page de chaque étape", () => {
     const steps = guideSteps(inscrit, registre, today);
-    expect(guidePosition(steps, "identite")).toEqual({ index: 3, total: 7 });
+    // « Votre entreprise », faite à l'inscription, est la première des huit (F-507).
+    expect(guidePosition(steps, "tarifs")).toEqual({ index: 2, total: 8 });
+    expect(guidePosition(steps, "identite")).toEqual({ index: 4, total: 8 });
+    expect(guideProgress(steps)).toEqual({ companyDone: true, done: 1, total: 8 });
     expect(guidePosition(steps, "kbis")).toBeNull();
     expect(previousGuideStep(steps, "formule")).toBe("profil");
     expect(previousGuideStep(steps, "charte")).toBe("tarifs");

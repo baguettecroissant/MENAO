@@ -119,7 +119,7 @@ describe("À appeler : ce que voit la personne au bureau", () => {
   });
 
   it("le même numéro d'étape que sur l'écran de l'artisan", () => {
-    expect(helpPosition(facts, "formule")).toEqual({ index: 4, total: 6 });
+    expect(helpPosition(facts, "formule")).toEqual({ index: 5, total: 7 });
     expect(helpPosition(facts, null)).toBeNull();
   });
 

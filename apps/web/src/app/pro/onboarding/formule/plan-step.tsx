@@ -17,6 +17,7 @@ import {
   VoiceMinutesCard,
 } from "@/components/pro/ai-agents-card";
 import { ClientRemindersCard } from "@/components/pro/client-reminders-card";
+import { HelpVideo } from "@/components/pro/help-video";
 import { Alert, Card, StatusBadge, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { getOnboardingContext } from "@/lib/artisan/context";
@@ -29,6 +30,7 @@ import { FreeMonthsBanner } from "./free-months";
 import { ManageSubscription, PlanCheckout } from "./plan-forms";
 import { PaymentsSoonCard } from "@/components/site/launch-notice";
 import { getFreeMonthsCalendar, paymentsOpen } from "@/lib/launch";
+import { loadPlanGains } from "@/lib/site/pro-plans";
 
 const t = fr.pro.onboarding.plans;
 const day = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" });
@@ -325,23 +327,34 @@ export async function PlanStep({
 
   const openPlans = (plans ?? []).filter((p) => p.ouverte);
   // Offre de lancement (ADR 0431) : prix de référence barré tant qu'il reste des places.
-  const [{ data: launchOffer }, calendar, yearly] = await Promise.all([
+  const [{ data: launchOffer }, calendar, yearly, gains] = await Promise.all([
     supabase.rpc("launch_offer"),
     getFreeMonthsCalendar(),
     // Rythme retenu sur « Voici vos tarifs » (F-503).
     demo ? demo.period === "annuel" : readYearlyChoice(),
+    loadPlanGains(openPlans.map((p) => p.code)),
   ]);
   const offer = parseLaunchOffer(launchOffer);
-  const chosenCode = openPlans.some((p) => p.code === artisan.plan_choisi)
+  const kept = openPlans.some((p) => p.code === artisan.plan_choisi);
+  const chosenCode = kept
     ? artisan.plan_choisi
     : (openPlans.find((p) => p.recommandee)?.code ?? null);
+  // Formule déjà choisie avec les tarifs (F-507) : résumée, l'écran passe au règlement.
+  const picked = choosing && kept;
   return (
     <div className="flex flex-col gap-6">
       {/* Vidéos de l'inscription (ADR 0524) : jamais dans « Mon entreprise ». */}
-      <CheckoutHead current={1} video={settings ? null : "v12-formule"} videoFirst>
-        <p className="max-w-3xl text-label">{choosing ? t.choice.intro : t.intro}</p>
+      <CheckoutHead
+        current={1}
+        video={settings ? null : "v12-formule"}
+        videoFirst={!picked}
+        videoWide={picked}
+      >
+        <p className="max-w-3xl text-label">
+          {picked ? t.choice.picked : choosing ? t.choice.intro : t.intro}
+        </p>
       </CheckoutHead>
-      <FreeMonthsBanner opening={calendar?.opening ?? null} />
+      <FreeMonthsBanner opening={calendar?.opening ?? null} compact={picked} />
       {/* Formule et moyen de paiement, avec l'engagement d'un an (ADR 0383, ADR 0519). */}
       <PlanCheckout
         plans={openPlans.map((p) => ({
@@ -360,13 +373,20 @@ export async function PlanStep({
           ),
           featured: p.recommandee,
           requests: planMonthlyRequests(p.limites),
+          contents: gains[p.code] ?? null,
         }))}
         defaultCode={chosenCode}
         defaultYearly={yearly}
+        picked={picked}
         offerPlaces={offer?.places ?? null}
         calendar={calendar}
       />
       <p className="text-sm text-muted-foreground">{t.vatNote}</p>
+      {picked && !settings && (
+        <div className="lg:hidden">
+          <HelpVideo id="v12-formule" />
+        </div>
+      )}
     </div>
   );
 }

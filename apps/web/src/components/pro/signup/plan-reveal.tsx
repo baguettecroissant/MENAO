@@ -48,9 +48,9 @@ export type RatePlan = PricingPlan & {
 };
 
 /**
- * « Vos tarifs » (F-503) : premier écran après la création du compte, avant tout document. Les trois
- * prix, ce qu'ils comprennent, et ce que l'artisan paiera, quand, deuxième année comprise. Rien ne
- * se paie ici : la formule retenue est seulement gardée, il la confirme à l'étape « formule ».
+ * « Les formules » (F-503, F-507) : premier écran après la création du compte, avant tout document.
+ * Les trois prix, tout ce que chaque formule comprend, et ce que l'artisan paiera, quand, deuxième
+ * année comprise. Rien ne se paie ici : la formule retenue est gardée pour « Votre abonnement ».
  */
 export function PlanReveal({
   plans,

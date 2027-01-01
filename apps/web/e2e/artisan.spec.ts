@@ -182,12 +182,12 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await expect(page.getByText("Votre pièce d'identité", { exact: true })).toBeVisible();
   await expect(page.getByText("Kbis : déjà vérifié au registre, rien à déposer")).toBeVisible();
   await expect(page.getByText(/^Ensuite, à votre rythme : votre formule/)).toBeVisible();
-  // « Commencer » ouvre la première étape : les trois tarifs, avant tout document (F-503).
-  await expect(page.getByText("Les trois formules, avant tout document")).toBeVisible();
+  // « Commencer » ouvre la première étape : les trois formules, avant tout document (F-503, F-507).
+  await expect(page.getByText("Ce que chacune comprend, et son prix")).toBeVisible();
   await page.getByRole("link", { name: "Commencer" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding\/tarifs$/);
   await expect(page.getByRole("heading", { level: 1, name: "Voici vos tarifs." })).toBeVisible();
-  await expect(page.getByText("Étape 1 sur 7 · Vos tarifs")).toBeVisible();
+  await expect(page.getByText("Étape 2 sur 8 · Les formules")).toBeVisible();
   await expect(page.getByRole("radio", { name: /^Premium/ })).toBeChecked();
   const when = page.getByRole("region", { name: "Ce que vous payez, et quand" });
   await expect(when.getByText(/^350\s€ HT \/ mois$/)).toBeVisible();
@@ -203,29 +203,39 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await expect(page).toHaveURL(/\/pro\/onboarding\/charte$/);
   await expect(page.getByText("Partie 1 sur 9 · Réactivité")).toBeVisible();
 
-  // « Mon inscription » (ADR 0376) : un seul parcours de sept étapes, les tarifs en premier (F-503).
+  // « Mon inscription » (ADR 0376) : un seul parcours de huit étapes, l'entreprise déjà faite et les
+  // formules ensuite (F-507).
   await page.getByRole("main").getByRole("link", { name: "Mon inscription" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding$/);
   await expect(page.getByRole("heading", { level: 1, name: "Votre inscription" })).toBeVisible();
-  await expect(page.getByText("0 étape faite sur 7")).toBeVisible();
+  await expect(page.getByText("1 étape faite sur 8")).toBeVisible();
   // Kbis : entreprise vérifiée au registre dès l'inscription (ADR 0217, faux annuaire).
   await expect(
     page.getByRole("link", {
       name: /Votre entreprise.*MENUISERIE EXEMPLE.*Kbis vérifié au registre/,
     }),
   ).toBeVisible();
-  await expect(page.locator('a[aria-current="step"]')).toContainText("Vos tarifs");
-  await page.getByRole("link", { name: "Continuer : vos tarifs" }).click();
+  await expect(page.locator('a[aria-current="step"]')).toContainText("Les formules");
+  await page.getByRole("link", { name: "Continuer : les formules" }).click();
   await page.getByRole("radio", { name: /^Base/ }).check({ force: true });
   await page.getByRole("button", { name: /^À l'année/ }).click();
   await page.getByRole("button", { name: "Continuer avec Base" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding\/charte$/);
-  // La formule et le rythme choisis sont déjà cochés à l'étape « formule ».
+  // « Votre abonnement » reprend la formule et le rythme choisis, sans redemander (F-507).
   await page.goto("/pro/onboarding/formule");
+  await expect(page.getByRole("heading", { level: 1, name: "Votre abonnement" })).toBeVisible();
+  const mine = page.getByRole("region", { name: "Base", exact: true });
+  await expect(mine.getByText(/^1\s650\s€ \/ an/)).toBeVisible();
+  await expect(page.locator('input[name="plan"]')).toHaveValue("base");
+  await expect(page.locator('input[name="periodicite"]')).toHaveValue("annuel");
+  await mine.getByRole("button", { name: "Voir tout ce qu'elle comprend" }).click();
+  await expect(mine.getByText("Devis et factures illimités")).toBeVisible();
+  await capture(page, "inscription-abonnement");
+  await mine.getByRole("button", { name: "Changer de formule" }).click();
   await expect(page.locator('input[name="plan"][value="base"]')).toBeChecked();
   await expect(page.locator('input[name="periodicite"][value="annuel"]')).toBeChecked();
   await page.getByRole("main").getByRole("link", { name: "Mon inscription" }).click();
-  await expect(page.getByText("1 étape faite sur 7")).toBeVisible();
+  await expect(page.getByText("2 étapes faites sur 8")).toBeVisible();
   await expect(page.locator('a[aria-current="step"]')).toContainText("Charte qualité MENAO");
   await expect(page.getByRole("link", { name: "Continuer : la charte" })).toBeVisible();
   // Plus de bouton « Envoyer » : le dossier part tout seul dès qu'il peut partir.
@@ -299,23 +309,23 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await expect(
     page.getByRole("heading", { level: 1, name: "Pièce d'identité du dirigeant" }),
   ).toBeVisible();
-  await expect(page.getByText("Étape 3 sur 7 · Pièce d'identité")).toBeVisible();
+  await expect(page.getByText("Étape 4 sur 8 · Pièce d'identité")).toBeVisible();
   // Rien à remplir avant d'avoir choisi le fichier ; sans la pièce, on passe à la suivante.
   await expect(page.getByLabel("Date d'expiration (optionnel)")).toBeHidden();
   await page.getByRole("link", { name: "Passer pour l'instant" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding\/profil$/);
-  await expect(page.getByText("Étape 4 sur 7 · Votre fiche")).toBeVisible();
+  await expect(page.getByText("Étape 5 sur 8 · Votre fiche")).toBeVisible();
   await page.getByRole("main").getByRole("link", { name: "Mon inscription" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding$/);
   await expect(page.getByRole("link", { name: /Charte qualité MENAO.*Signée/ })).toBeVisible();
-  await expect(page.getByText("2 étapes faites sur 7")).toBeVisible();
+  await expect(page.getByText("3 étapes faites sur 8")).toBeVisible();
 
   // Les trois attestations sur un seul écran (ADR 0376) : on dépose celles qu'on a. Un faux PDF
   // est refusé d'après son contenu réel.
   await page.getByRole("link", { name: /Vos attestations/ }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding\/attestations$/);
   await expect(page.getByRole("heading", { level: 1, name: "Vos 3 attestations" })).toBeVisible();
-  await expect(page.getByText("Étape 6 sur 7 · Attestations")).toBeVisible();
+  await expect(page.getByText("Étape 7 sur 8 · Attestations")).toBeVisible();
   await expect(
     page.getByRole("link", { name: /MENAO prépare le message pour votre assureur/ }),
   ).toHaveAttribute("href", "/pro/onboarding/documents/assureur?type=decennale");
@@ -488,7 +498,7 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   // part tout seul à l'équipe, et la suite s'ouvre : la formule, sans attendre la validation.
   await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
   await expect(page).toHaveURL(/\/pro\/onboarding\/formule$/);
-  await expect(page.getByText("Étape 5 sur 7 · Formule")).toBeVisible();
+  await expect(page.getByText("Étape 6 sur 8 · Votre abonnement")).toBeVisible();
   await expect(page.getByText("2 mois gratuits. 0 € prélevé.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Continuer vers mon contrat" })).toBeVisible();
   // Dossier pas encore validé : le contrat n'est pas refusé (403), il n'est simplement pas préparé.
@@ -513,10 +523,8 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await expect(
     page.getByText("Dossier transmis à l'équipe MENAO : la vérification a commencé."),
   ).toBeVisible();
-  await expect(page.getByText("5 étapes faites sur 7")).toBeVisible();
-  await expect(page.locator('a[aria-current="step"]')).toContainText(
-    "Votre formule et votre paiement",
-  );
+  await expect(page.getByText("6 étapes faites sur 8")).toBeVisible();
+  await expect(page.locator('a[aria-current="step"]')).toContainText("Votre abonnement");
   await expect(page.getByRole("button", { name: /Envoyer mon dossier|Renvoyer/ })).toHaveCount(0);
   // Ce qui est facultatif est proposé ouvert, avec les points du Score MENAO (lot 81, ADR 0391).
   const standOut = page.getByRole("region", { name: "Pour vous démarquer" });

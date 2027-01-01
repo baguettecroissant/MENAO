@@ -45,7 +45,7 @@ export type GuideHeader = {
 /**
  * En-tête d'une étape du dossier (ADR 0111) : le nom de
  * l'étape et le retour au dossier. Pendant le parcours guidé (ADR 0373) : l'étape précédente,
- * l'avancement « Étape 2 sur 6 », le temps restant et « Mon inscription ».
+ * l'avancement « Étape 2 sur 8 », le temps restant et « Mon inscription ».
  */
 export function OnboardingHeader({
   actions,
@@ -123,8 +123,8 @@ export function OnboardingHeader({
               aria-valuenow={position.index}
               className="ob-tape flex min-w-0 flex-1"
             >
-              {guide.steps.map((s, i) => (
-                <span key={s.key} data-done={i < position.index || undefined} />
+              {Array.from({ length: position.total }, (_, i) => (
+                <span key={i} data-done={i < position.index || undefined} />
               ))}
             </div>
             <Link

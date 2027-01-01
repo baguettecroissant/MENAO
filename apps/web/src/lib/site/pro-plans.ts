@@ -5,6 +5,7 @@ import {
   planGains,
   planMonthlyRequests,
   strikePriceCents,
+  type PlanGains,
 } from "@menao/core";
 import { secondYearPriceCents } from "@menao/documents";
 import type { RatePlan } from "@/components/pro/signup/plan-reveal";
@@ -101,6 +102,17 @@ export async function loadRates(): Promise<RatePlan[]> {
       contents: planGains(comparison, index),
     };
   });
+}
+
+/**
+ * Tout ce que comprend chaque formule (F-507), pour « Votre abonnement ». Sans réponse de la base,
+ * l'écran s'affiche sans ce détail : il ne doit pas empêcher de s'abonner.
+ */
+export async function loadPlanGains(codes: string[]): Promise<Record<string, PlanGains>> {
+  const features = await readFeatures().catch(() => null);
+  if (!features?.length) return {};
+  const comparison = planComparison(features, codes);
+  return Object.fromEntries(codes.map((code, index) => [code, planGains(comparison, index)]));
 }
 
 /** Métiers (null : illimités) et comptes d'une formule, lus dans `limites`. */

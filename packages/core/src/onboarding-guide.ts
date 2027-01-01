@@ -171,13 +171,33 @@ export function previousGuideStep(
   return index > 0 ? (steps[index - 1]?.key ?? null) : null;
 }
 
-/** « Étape 2 sur 6 » ; `null` pour une étape hors du parcours (Kbis vérifié au registre…). */
+/**
+ * Avancement affiché (F-507, ADR 0666). L'entreprise, faite à l'inscription, sort des étapes mais
+ * garde sa ligne dans « Mon inscription » : elle compte comme une étape faite, partout pareil.
+ */
+export function guideProgress(steps: readonly GuideStep[]): {
+  companyDone: boolean;
+  done: number;
+  total: number;
+} {
+  const companyDone = !steps.some((step) => step.key === "entreprise");
+  const extra = companyDone ? 1 : 0;
+  return {
+    companyDone,
+    done: steps.filter((step) => step.done).length + extra,
+    total: steps.length + extra,
+  };
+}
+
+/** « Étape 2 sur 8 » ; `null` pour une étape hors du parcours (Kbis vérifié au registre…). */
 export function guidePosition(
   steps: readonly GuideStep[],
   key: GuideStepKey,
 ): { index: number; total: number } | null {
   const index = steps.findIndex((step) => step.key === key);
-  return index < 0 ? null : { index: index + 1, total: steps.length };
+  if (index < 0) return null;
+  const { companyDone, total } = guideProgress(steps);
+  return { index: index + (companyDone ? 2 : 1), total };
 }
 
 /** Minutes à prévoir pour ces étapes, arrondies à la minute supérieure. */

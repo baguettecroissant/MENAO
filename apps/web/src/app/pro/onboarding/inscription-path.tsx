@@ -1,5 +1,6 @@
 import {
   attestationsProgress,
+  guideProgress,
   guideSendSteps,
   guideStepPath,
   nextGuideStep,
@@ -77,11 +78,8 @@ export function InscriptionPath({
   const { artisan, snapshot, documents, canSubmit, demo } = context;
   const guide = guideFromContext(context);
   const steps = guide.steps;
-  // « Votre entreprise », faite à l'inscription, a sa ligne : elle compte dans l'avancement.
-  const companyRow = !steps.some((step) => step.key === "entreprise");
-  const total = steps.length + (companyRow ? 1 : 0);
+  const { companyDone: companyRow, done, total } = guideProgress(steps);
   const next = nextGuideStep(steps);
-  const done = steps.filter((step) => step.done).length + (companyRow ? 1 : 0);
   const sent = artisan.status === "en_verification";
   // Après la dernière étape de l'envoi : la ligne « Dossier transmis ».
   const lastSendKey = guideSendSteps(steps).at(-1)?.key;
