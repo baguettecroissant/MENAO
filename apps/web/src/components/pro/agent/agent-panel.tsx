@@ -12,6 +12,9 @@ import {
   agentWaitingFiles,
   agentOpening,
   agentTextParts,
+  agentTime,
+  minutesToTime,
+  parisDateTime,
   parisToday,
   type AgentFile,
   type AgentLink,
@@ -19,7 +22,18 @@ import {
   type AgentStep,
   spaceButton,
 } from "@menao/core";
-import { ArrowLeft, ArrowUp, AudioLines, ListChecks, Mic, Plus, Settings, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowUp,
+  AudioLines,
+  ListChecks,
+  Mic,
+  Phone,
+  Plus,
+  Repeat,
+  Settings,
+  X,
+} from "lucide-react";
 import {
   Fragment,
   useEffect,
@@ -48,8 +62,10 @@ import { ANY_FILE, FileMenu, PendingFiles, SentFiles } from "./agent-files";
 import { MissionSteps, Sources } from "./agent-mission";
 import { AgentSettings } from "./agent-settings";
 import type { BriefProps } from "./brief-view";
+import { Habits } from "./habits";
 import { TalkDock } from "./talk-dock";
 import type { Agent } from "./use-agent";
+import type { TalkCall } from "./use-talk";
 import { VisitStory } from "./visit-story";
 
 const t = fr.pro.agent;
@@ -204,6 +220,25 @@ function Reply({
   );
 }
 
+/** D'où vient ce qu'elle dit sans qu'on lui ait rien demandé : un appel, ou une habitude (F-510). */
+function Origin({ message, before }: { message: AgentMessage; before?: AgentMessage }) {
+  if (message.habitude)
+    return (
+      <p className="ag-d">
+        <Repeat aria-hidden="true" />
+        {frenchSpacing(t.habits.from(message.habitude))}
+      </p>
+    );
+  if (!message.appel || message.appel === before?.appel) return null;
+  const time = minutesToTime(parisDateTime(new Date(message.created_at)).minutes);
+  return (
+    <p className="ag-d">
+      <Phone aria-hidden="true" />
+      {frenchSpacing(t.call.spoken(agentTime(time)))}
+    </p>
+  );
+}
+
 /** Messages, avec le jour quand il change. */
 function Messages({
   list,
@@ -228,6 +263,7 @@ function Messages({
             {day === today ? t.today : agentDay(day, today)}
           </p>
         )}
+        <Origin message={m} before={list[at - 1]} />
         {m.role === "artisan" ? (
           <Asked text={m.content} files={m.fichiers} />
         ) : (
@@ -452,32 +488,31 @@ export function AgentPanel({
   agent,
   onClose,
   example,
-  settings = false,
   start = null,
+  call,
   visit,
   onJournal,
 }: {
   agent: Agent;
   onClose: () => void;
-  /** Ouverte pour lui parler, ou pour raconter une visite (F-485). */
-  start?: "parler" | "visite" | null;
+  /** Ouverte pour lui parler, raconter une visite (F-485), ou sur ses réglages. */
+  start?: "parler" | "visite" | "reglages" | "habitudes" | null;
+  /** C'est elle qui appelle (F-510) ; `onWrite` : il préfère écrire. */
+  call?: TalkCall & { onWrite: () => void };
   /** Récit de visite commencé, gardé fenêtre fermée. */
   visit?: { told: string; keep: (told: string) => void };
   /** Sa journée (F-483) ; absent : pas en service. */
   onJournal?: () => void;
   example?: AgentExample;
-  /** Ouverte sur ses réglages. */
-  settings?: boolean;
 }) {
   const who = useAssistant();
   const windowRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { closing, close } = usePhoneWindow(windowRef, onClose);
   const [phone] = useState(() => window.matchMedia(PHONE).matches);
-  const [tuning, setTuning] = useState(settings);
   const [talking, setTalking] = useState(start === "parler");
-  const [telling, setTelling] = useState(start === "visite");
-  const aside = tuning || telling;
+  // À la place de la discussion ; « Ses habitudes » s'ouvre depuis ses réglages et y revient.
+  const [aside, setAside] = useState(start === "parler" ? null : start);
   const messages = agent.thread?.messages ?? [];
   const last = messages.at(-1);
   // Messages déjà là à l'ouverture : le point du jour vient après eux, avant la suite.
@@ -503,6 +538,12 @@ export function AgentPanel({
     seen.observe(content);
     return () => seen.disconnect();
   }, [aside]);
+  // L'appel est fini : la discussion reste, la saisie revient.
+  const [calling, setCalling] = useState(!!call);
+  if (calling !== !!call) {
+    setCalling(!!call);
+    setTalking(!!call);
+  }
 
   const onNavigate = () => {
     if (phone) onClose();
@@ -553,16 +594,17 @@ export function AgentPanel({
               <span className="-ml-2">
                 <HeaderButton
                   label={t.memory.back}
-                  onClick={() => {
-                    setTuning(false);
-                    setTelling(false);
-                  }}
+                  onClick={() => setAside(aside === "habitudes" ? "reglages" : null)}
                 >
                   <ArrowLeft aria-hidden="true" className="size-5" />
                 </HeaderButton>
               </span>
               <h2 className="min-w-0 flex-1 truncate font-sans text-base font-bold">
-                {telling ? t.visit.action : t.memory.open(who.name)}
+                {aside === "visite"
+                  ? t.visit.action
+                  : aside === "habitudes"
+                    ? t.habits.title
+                    : t.memory.open(who.name)}
               </h2>
             </>
           ) : (
@@ -570,7 +612,8 @@ export function AgentPanel({
               {/* Son portrait et son prénom ouvrent ses réglages, comme la roue. */}
               <button
                 type="button"
-                onClick={() => setTuning(true)}
+                onClick={() => setAside("reglages")}
+                disabled={!!call}
                 title={t.memory.open(who.name)}
                 className={`-my-1 -ml-2 flex min-w-0 flex-1 items-center gap-2.5 rounded-pill py-1 pl-2 text-left hover:bg-background ${focusRing}`}
               >
@@ -581,33 +624,38 @@ export function AgentPanel({
                 </span>
                 <span className="sr-only">{t.memory.open(who.name)}</span>
               </button>
-              {onJournal && (
+              {onJournal && !call && (
                 <HeaderButton label={t.board.journal(who.name)} onClick={onJournal}>
                   <ListChecks aria-hidden="true" className="size-5" />
                 </HeaderButton>
               )}
-              <HeaderButton label={t.memory.open(who.name)} onClick={() => setTuning(true)}>
-                <Settings aria-hidden="true" className="size-5" />
-              </HeaderButton>
+              {!call && (
+                <HeaderButton label={t.memory.open(who.name)} onClick={() => setAside("reglages")}>
+                  <Settings aria-hidden="true" className="size-5" />
+                </HeaderButton>
+              )}
             </>
           )}
-          <HeaderButton label={t.close} onClick={close}>
+          <HeaderButton label={call ? t.call.hangUp : t.close} onClick={close}>
             <X aria-hidden="true" className="size-5" />
           </HeaderButton>
         </header>
-        {tuning ? (
+        {aside === "habitudes" ? (
+          <Habits />
+        ) : aside === "reglages" ? (
           <AgentSettings
             agent={agent}
             hrefOf={list.hrefOf}
             onNavigate={onClose}
-            onCleared={() => setTuning(false)}
+            onCleared={() => setAside(null)}
+            onHabits={example ? undefined : () => setAside("habitudes")}
           />
-        ) : telling && visit ? (
+        ) : aside === "visite" && visit ? (
           <VisitStory
             draft={visit.told}
             onDraft={visit.keep}
             onGive={(request) => {
-              setTelling(false);
+              setAside(null);
               void agent.ask(request);
             }}
           />
@@ -676,10 +724,14 @@ export function AgentPanel({
             ) : talking ? (
               <TalkDock
                 agent={agent}
+                call={call}
                 stepText={stepText(agent.step)}
-                onWrite={() => setTalking(false)}
+                onWrite={() => {
+                  if (call) call.onWrite();
+                  else setTalking(false);
+                }}
                 onEnd={() => {
-                  if (phone) onClose();
+                  if (phone || call) onClose();
                   else setTalking(false);
                 }}
               />
@@ -688,7 +740,7 @@ export function AgentPanel({
                 {visit && messages.length === before.length && !agent.working && (
                   <button
                     type="button"
-                    onClick={() => setTelling(true)}
+                    onClick={() => setAside("visite")}
                     className={`flex min-h-14 items-center gap-3 border-t border-border bg-surface px-4 py-2 text-left hover:bg-background ${focusRing}`}
                   >
                     <span

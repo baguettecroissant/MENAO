@@ -1,6 +1,16 @@
 "use client";
 
-import { agentToConfirm, parseAgentTrust, teamCan, type AgentMessage } from "@menao/core";
+import {
+  agentToConfirm,
+  type AssistantCall,
+  parseAgentTrust,
+  readyLeaving,
+  type ReadyPile,
+  readyWaiting,
+  teamCan,
+  type AgentMessage,
+} from "@menao/core";
+import { useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import type { Route } from "next";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -13,11 +23,13 @@ import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { frenchSpacing } from "@/lib/site/typography";
 import { voiceIncluded, wakeVoice } from "@/lib/artisan/assistant-voice";
+import { endCall, loadReady, READY_KEY } from "@/lib/artisan/calls-client";
 import type { AgentExample } from "./agent-panel";
 import { BoardJournal } from "./board-journal";
 import { BoardPile } from "./board-pile";
+import { CallNotice, CallWatch } from "./call-watch";
 import { useSpaceAgent, type Agent } from "./use-agent";
-import { useBoard } from "./use-board";
+import { useBoard, useReadyPile } from "./use-board";
 import "./agent.css";
 import "./board.css";
 
@@ -51,13 +63,17 @@ export const callAgentVisit = () =>
 export const callAgentReady = (first?: string) =>
   window.dispatchEvent(new CustomEvent(CALL, { detail: { view: "pile", first } }));
 
-type OpenView = "discussion" | "parler" | "visite" | "reglages" | "pile" | "journal";
-const TALKS: ReadonlySet<OpenView | null> = new Set(["discussion", "parler", "visite", "reglages"]);
+const LINKS = ["journal", "reglages", "habitudes", "appel", "pret"] as const;
+/** `appel` : elle a appelé ; `pret` : ce que cet appel laisse à valider (F-510). */
+type OpenView = "discussion" | "parler" | "visite" | "pile" | (typeof LINKS)[number];
+const ASIDES = ["parler", "visite", "reglages", "habitudes"] as const;
+const TALKS: ReadonlySet<OpenView | null> = new Set(["discussion", "appel", ...ASIDES]);
 type Call = { question?: string; view?: OpenView; first?: string };
 
 /**
- * Venu d'une notification ou d'un bouton : la discussion (`?assistante=1`), sa journée (`journal`) ou
- * ses réglages (`reglages`) s'ouvrent, l'adresse redevient simple.
+ * Venu d'une notification ou d'un bouton : la discussion (`?assistante=1`), sa journée (`journal`),
+ * ses réglages (`reglages`), ses habitudes, son appel ou ce qui est prêt s'ouvrent, l'adresse redevient
+ * simple.
  */
 function OpenFromLink({ onOpen }: { onOpen: (view: OpenView) => void }) {
   const asked = useSearchParams().get("assistante");
@@ -70,7 +86,8 @@ function OpenFromLink({ onOpen }: { onOpen: (view: OpenView) => void }) {
   });
   useEffect(() => {
     if (asked === "1") open("discussion");
-    else if (asked === "journal" || asked === "reglages") open(asked);
+    const view = LINKS.find((link) => link === asked);
+    if (view) open(view);
   }, [asked]);
   return null;
 }
@@ -97,6 +114,19 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
   const [first, setFirst] = useState<string>();
   const [told, setTold] = useState("");
   const board = useBoard();
+  const pile = useReadyPile();
+  const client = useQueryClient();
+  // Elle appelle (F-510) : la conversation en cours, puis ce qu'elle laisse à valider.
+  const [call, setCall] = useState<AssistantCall | null>(null);
+  const [linked, setLinked] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const [notice, setNotice] = useState<{ text: string; waiting: boolean } | null>(null);
+  const { reglages } = agent.thread ?? {};
+  const calls =
+    !example &&
+    !!reglages?.points &&
+    ((reglages.soir && reglages.points.soir_appel) ||
+      (reglages.matin && reglages.points.matin_appel));
   // Une visite racontée devient un devis : pour qui en écrit.
   const visits = !example && teamCan(use(ProSpaceContext)?.teamPosition ?? null, "money");
   // Dernière réponse vue ; `undefined` tant que rien n'a été demandé depuis cette page.
@@ -107,9 +137,35 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
 
   const show = () => setOpen("discussion");
   // Sa carte du menu : ce qu'elle a préparé ou va envoyer d'abord, sinon la discussion.
-  const pending = board ? board.pretes.length + board.partent.length : 0;
-  const ready = board?.pretes.length ?? 0;
+  const ready = (board?.pretes.length ?? 0) + readyWaiting(pile).length;
+  const pending = board ? ready + board.partent.length + readyLeaving(pile).length : 0;
+  /** Raccroché ; `written` : ce qu'elle n'a pas eu le temps de dire s'écrit dans la discussion. */
+  const hangUp = (written: boolean) => {
+    if (!call) return;
+    setCall(null);
+    void endCall(call.id, written)
+      .catch(() => null)
+      .then(() => agent.reload());
+  };
+  // Ses dernières notes prises, elle dit ce qui attend.
+  const report = useEffectEvent((left: ReadyPile | null) => {
+    const waiting = readyWaiting(left).length;
+    setEnded(false);
+    setNotice({ text: t.call.done(waiting), waiting: waiting > 0 });
+  });
+  const settledCall = ended && !agent.working;
+  useEffect(() => {
+    if (!settledCall) return;
+    void client
+      .fetchQuery({ queryKey: READY_KEY, queryFn: loadReady, staleTime: 0 })
+      .catch(() => null)
+      .then((left) => report(left));
+  }, [settledCall, client]);
   const hide = () => {
+    if (call) {
+      hangUp(false);
+      setEnded(true);
+    }
     setSeen(stamp(last));
     setOpen(null);
     // Le curseur revient sur son portrait, celui du menu ou celui de la barre du bas.
@@ -184,8 +240,48 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
   return (
     <>
       <Suspense>
-        <OpenFromLink onOpen={setOpen} />
+        <OpenFromLink
+          onOpen={(view) => {
+            if (view === "appel") setLinked(true);
+            else setOpen(view);
+          }}
+        />
       </Suspense>
+      {(calls || (linked && !!agent.thread)) && (
+        <CallWatch
+          linked={linked && !call}
+          onTalk={(answered) => {
+            setLinked(false);
+            setNotice(null);
+            setCall(answered);
+            setOpen("appel");
+            void agent.reload();
+          }}
+          onDeclined={() => {
+            setLinked(false);
+            setSeen(undefined);
+            void agent.reload();
+            setNotice({ text: t.call.declined, waiting: false });
+          }}
+          onMissed={() => {
+            setLinked(false);
+            void agent.reload();
+            show();
+          }}
+          onOver={() => void agent.reload()}
+        />
+      )}
+      {notice && !open && (
+        <CallNotice
+          text={notice.text}
+          stay={notice.waiting}
+          onDismiss={() => setNotice(null)}
+          onOpen={() => {
+            setNotice(null);
+            setOpen(notice.waiting ? "pret" : "discussion");
+          }}
+        />
+      )}
       {menu &&
         createPortal(
           <button
@@ -228,7 +324,7 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
           </span>,
           top,
         )}
-      {news && (
+      {news && !notice && (
         <div role="status" className="agent-news animate-menao-rise">
           <button type="button" onClick={show} className={`agent-news-text ${focusRing}`}>
             <span className="font-bold">{confirms > 0 ? t.toast.waiting(confirms) : who.name}</span>
@@ -246,11 +342,14 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
           </button>
         </div>
       )}
-      {board && open === "pile" && (
+      {((board && open === "pile") || (pile && open === "pret")) && (
         <BoardPile
-          ready={board.pretes}
+          key={open}
+          ready={board?.pretes ?? []}
+          call={pile}
+          after={open === "pret"}
           first={first}
-          delay={parseAgentTrust(agent.thread?.reglages)?.delai ?? 10}
+          delay={pile?.delai ?? parseAgentTrust(reglages)?.delai ?? 10}
           onClose={hide}
           onJournal={() => setOpen("journal")}
         />
@@ -258,6 +357,7 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
       {board && open === "journal" && (
         <BoardJournal
           board={board}
+          call={pile}
           onClose={hide}
           onPile={() => setOpen("pile")}
           onSettings={() => setOpen("reglages")}
@@ -280,8 +380,18 @@ export function AgentCorner({ agent, example }: { agent: Agent; example?: AgentE
             agent={agent}
             onClose={hide}
             example={example}
-            settings={open === "reglages"}
-            start={open === "parler" || open === "visite" ? open : null}
+            start={open === "appel" ? "parler" : (ASIDES.find((view) => view === open) ?? null)}
+            call={
+              call && open === "appel"
+                ? {
+                    id: call.id,
+                    ouverture: call.ouverture,
+                    // Il ne répond plus : le reste s'écrit, la discussion reste ouverte.
+                    onBye: (quiet) => (quiet ? hangUp(true) : hide()),
+                    onWrite: () => hangUp(true),
+                  }
+                : undefined
+            }
             visit={visits ? { told, keep: setTold } : undefined}
             onJournal={board ? () => setOpen("journal") : undefined}
           />

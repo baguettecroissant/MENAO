@@ -57,6 +57,16 @@ export function useAgentAvailable(): boolean {
   );
 }
 
+/** Cette personne peut être appelée, et sa formule comprend la voix (F-510). */
+export function useCallable(): boolean {
+  const chat = useSpaceChat();
+  return useSyncExternalStore(
+    chat.subscribe,
+    () => !!chat.view().thread?.reglages?.points?.appels,
+    () => false,
+  );
+}
+
 /** La discussion de l'espace ; un geste passé relit ses écrans, ceux du serveur aussi. */
 export function useSpaceAgent(): Agent {
   const agent = useChat(useSpaceChat());
@@ -73,7 +83,14 @@ export function useSpaceAgent(): Agent {
   }, [agent.changes, before]);
   return {
     ...agent,
-    ask: (text, chantierId = SITE.exec(pathname)?.[1], files, spoken) =>
-      agent.ask(text, chantierId, files, spoken),
+    // Pendant un appel, il ne regarde pas l'écran : la page ouverte n'y change rien.
+    ask: (text, chantierId, files, spoken, call) =>
+      agent.ask(
+        text,
+        chantierId ?? (call ? undefined : SITE.exec(pathname)?.[1]),
+        files,
+        spoken,
+        call,
+      ),
   };
 }

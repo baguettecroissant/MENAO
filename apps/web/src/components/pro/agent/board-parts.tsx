@@ -14,7 +14,7 @@ import {
   type ReviewFigure,
 } from "@menao/core";
 import { ArrowRight, Check, TriangleAlert, X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode, type TextareaHTMLAttributes } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { PHONE, usePhoneWindow } from "@/components/assistant/use-phone-window";
 import { AssistantFace } from "@/components/pro/assistant";
@@ -209,7 +209,7 @@ export function Plan({ plan }: { plan: PlanChange }) {
   );
 }
 
-export function MessageField(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function MessageField(props: ComponentProps<"textarea">) {
   return <textarea rows={3} {...props} className="mn-texte" />;
 }
 

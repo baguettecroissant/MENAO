@@ -5,6 +5,10 @@ import {
   isWatch,
   preparationSaid,
   type Preparation,
+  type ReadyPile,
+  type ReadyThing,
+  readyWaiting,
+  readyWords,
   WEATHER_SOURCE,
 } from "@menao/core";
 import type { Route } from "next";
@@ -13,6 +17,7 @@ import { useState, type ReactNode } from "react";
 import { AssistantFace } from "@/components/pro/assistant";
 import { Button, buttonClasses, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { holdReady } from "@/lib/artisan/calls-client";
 import {
   cancelPreparation,
   dropPreparation,
@@ -32,12 +37,20 @@ import {
   Reasons,
   Slots,
 } from "./board-parts";
-import { useBoardRefresh, useNow } from "./use-board";
+import { ReadyCard } from "./ready-card";
+import { useBoardRefresh, useNow, useReadyRefresh } from "./use-board";
 
 const t = fr.pro.agent.board;
-/** Accordée : ce qui part, et quand. */
-type Gone = { p: Preparation; at: string };
-const quiet = `inline-flex min-h-10 items-center rounded-pill px-3 text-[0.9375rem] max-sm:px-2 max-sm:text-sm font-semibold text-muted-foreground hover:text-foreground ${focusRing}`;
+const tr = fr.pro.agent.call.ready;
+/** Une préparation (F-483), ou une chose prête après un appel (F-510). */
+type Item = { id: string; de: string } & (
+  { p: Preparation; c?: undefined } | { c: ReadyThing; p?: undefined }
+);
+/** Accordée : ce qui part, et quand ; sans heure, c'est déjà fait. */
+type Gone = { item: Item; at: string | null };
+const quiet = `mn-petit ${focusRing}`;
+const itemOf = (p: Preparation): Item => ({ id: p.id, de: p.view.de, p });
+const thingOf = (c: ReadyThing): Item => ({ id: c.card.id, de: readyWords(c).de, c });
 
 const clientOf = (p: Preparation) => p.view.client ?? fr.pro.followUp.yourClientFallback;
 const WATCHED = {
@@ -240,20 +253,28 @@ function Card({
   );
 }
 
-const goneText = ({ p }: Gone) => (p.view.plan ? t.shifted(clientOf(p)) : preparationSaid(p, true));
+const goneText = ({ item: { p, c } }: Gone) =>
+  c ? readyWords(c).fini : p.view.plan ? t.shifted(clientOf(p)) : preparationSaid(p, true);
 
 /**
- * « C'est prêt » (F-483, ADR 0644) : une carte par chose préparée, la plus pressée d'abord. La liste
- * est celle de l'ouverture ; ce qui arrive entre-temps attend la prochaine fois.
+ * « C'est prêt » (F-483, ADR 0644) : une carte par chose préparée, la plus pressée d'abord, et avant
+ * elles ce que le dernier appel a laissé à valider (F-510). La liste est celle de l'ouverture ; ce
+ * qui arrive entre-temps attend la prochaine fois.
  */
 export function BoardPile({
   ready,
+  call,
+  after,
   first,
   delay,
   onClose,
   onJournal,
 }: {
   ready: readonly Preparation[];
+  /** Après un appel. */
+  call: ReadyPile | null;
+  /** Ouverte par lui : rien d'autre, et elle lui dit au revoir. */
+  after: boolean;
   /** Ouverte sur cette préparation. */
   first?: string;
   /** Temps pour annuler, en minutes. */
@@ -262,59 +283,107 @@ export function BoardPile({
   onJournal: () => void;
 }) {
   const now = useNow();
-  const refresh = useBoardRefresh();
+  const refreshBoard = useBoardRefresh();
+  const refreshReady = useReadyRefresh();
+  const refresh = (item: Item) => (item.c ? refreshReady() : refreshBoard());
   const [items, setItems] = useState(() =>
-    [...ready].sort((a, b) => Number(b.id === first) - Number(a.id === first)),
+    [...readyWaiting(call).map(thingOf), ...(after ? [] : ready.map(itemOf))].sort(
+      (a, b) => Number(b.id === first) - Number(a.id === first),
+    ),
   );
   const [at, setAt] = useState(0);
   const [gone, setGone] = useState<Gone[]>([]);
   const [kept, setKept] = useState(false);
-  const p = items[at];
+  const item = items[at];
   const strip = (g: Gone) => (
     <Leaving
-      key={g.p.id}
+      key={g.item.id}
       text={goneText(g)}
-      detail={t.leaves(departureSaid(g.at, now))}
-      onCancel={async () => {
-        const error = await cancelPreparation(g.p.id);
-        void refresh();
-        if (error) return error;
-        // Arrêtée : elle revient à la fin de la pile.
-        setGone((list) => list.filter((x) => x !== g));
-        setItems((list) => [...list, g.p]);
-        return null;
-      }}
+      detail={g.at ? t.leaves(departureSaid(g.at, now)) : undefined}
+      onCancel={
+        g.at
+          ? async () => {
+              const error = await (g.item.c ? holdReady : cancelPreparation)(g.item.id);
+              void refresh(g.item);
+              if (error) return error;
+              // Arrêtée : elle revient à la fin de la pile.
+              setGone((list) => list.filter((x) => x !== g));
+              setItems((list) => [...list, g.item]);
+              return null;
+            }
+          : undefined
+      }
     />
   );
-  if (p) {
+  if (item) {
     const last = gone.at(-1);
     return (
-      <BoardPanel
-        title={t.title}
-        detail={t.step(at + 1, items.length, p.view.de)}
-        onClose={onClose}
-      >
+      <BoardPanel title={t.title} detail={t.step(at + 1, items.length, item.de)} onClose={onClose}>
         <div className="mn-pas" aria-hidden="true">
           {items.map((x, i) => (
             <i key={`${x.id}-${i}`} className={i < at ? "ok" : i === at ? "la" : undefined} />
           ))}
         </div>
-        <Card
-          key={`${p.id}-${at}`}
-          p={p}
-          sent={last && strip(last)}
-          onNext={(when, later) => {
-            if (later) setKept(true);
-            if (when) setGone((list) => [...list, { p, at: when }]);
-            setAt(at + 1);
-          }}
-          onClose={onClose}
-        />
+        {item.c ? (
+          <ReadyCard
+            key={`${item.id}-${at}`}
+            thing={item.c}
+            sent={last && strip(last)}
+            onNext={(done, later) => {
+              if (later) setKept(true);
+              else void refreshReady();
+              if (done) setGone((list) => [...list, { item, at: done.at }]);
+              setAt(at + 1);
+            }}
+            onClose={onClose}
+          />
+        ) : (
+          <Card
+            key={`${item.id}-${at}`}
+            p={item.p}
+            sent={last && strip(last)}
+            onNext={(when, later) => {
+              if (later) setKept(true);
+              if (when) setGone((list) => [...list, { item, at: when }]);
+              setAt(at + 1);
+            }}
+            onClose={onClose}
+          />
+        )}
       </BoardPanel>
     );
   }
   // Tout part dans le temps d'annuler, ou plus tard (soir, dimanche).
-  const soon = gone.every((g) => Date.parse(g.at) - now.getTime() <= delay * 60_000);
+  const leaving = gone.flatMap((g) => g.at ?? []);
+  const soon = leaving.every((when) => Date.parse(when) - now.getTime() <= delay * 60_000);
+  if (after)
+    return (
+      <BoardPanel title={t.doneTitle} detail={tr.sub[call?.moment ?? "soir"]} onClose={onClose}>
+        <div className="mn-corps">
+          <div className="mn-carte mn-fin">
+            <AssistantFace className="size-24" />
+            <h3>{gone.length > 0 ? t.settled : kept ? tr.waiting : t.allSeen}</h3>
+            <p className="mn-dit">
+              {frenchSpacing(
+                leaving.length > 0
+                  ? soon
+                    ? tr.settled(delay)
+                    : t.settledLater
+                  : kept
+                    ? tr.waitingText
+                    : tr.settledAll,
+              )}
+            </p>
+          </div>
+          {gone.map(strip)}
+        </div>
+        <footer className="mn-pied">
+          <Link href={"/pro" as Route} onClick={onClose} className={buttonClasses({ size: "lg" })}>
+            {tr.home}
+          </Link>
+        </footer>
+      </BoardPanel>
+    );
   return (
     <BoardPanel title={t.doneTitle} detail={t.doneSub} onClose={onClose}>
       <div className="mn-corps">

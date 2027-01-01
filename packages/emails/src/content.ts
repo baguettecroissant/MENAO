@@ -2269,6 +2269,9 @@ export function notificationContent(
             : { label: "Voir ce qui est prêt", url: link("/pro/tableau-de-bord?assistante=pret") },
         };
       }
+      // Le bilan d'une habitude suit « Vendredi dernier : » ailleurs ; ici, il ouvre la phrase.
+      const said = text(data, "texte");
+      const words = said && moment === "habitude" ? said[0]!.toUpperCase() + said.slice(1) : said;
       const title =
         moment === "matin"
           ? "Votre journée"
@@ -2288,11 +2291,10 @@ export function notificationContent(
       return {
         subject: title,
         preview:
-          text(data, "texte") ??
-          (team ? "Du nouveau dans votre équipe." : "Votre assistante vous a écrit."),
+          words ?? (team ? "Du nouveau dans votre équipe." : "Votre assistante vous a écrit."),
         title,
         paragraphs: [hello(ctx.firstName)],
-        quote: text(data, "texte"),
+        quote: words,
         cta: journal
           ? { label: "Voir ou arrêter", url: link("/pro/tableau-de-bord?assistante=journal") }
           : team

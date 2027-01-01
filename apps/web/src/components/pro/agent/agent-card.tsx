@@ -6,6 +6,7 @@ import {
   agentTypography,
   type AgentCard,
   type AgentLink,
+  departureSaid,
   spaceButton,
 } from "@menao/core";
 import { ArrowRight, Check, Copy, MessageSquareText, Undo2 } from "lucide-react";
@@ -16,6 +17,8 @@ import { Button, buttonClasses, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatPhone } from "@/lib/format";
 import { AgentQuoteTable } from "./agent-table";
+import { Leaving } from "./board-parts";
+import { useNow } from "./use-board";
 import type { Agent } from "./use-agent";
 
 const t = fr.pro.agent.card;
@@ -118,6 +121,23 @@ function SettledCard({
   );
 }
 
+/** Accordé depuis « C'est prêt » (F-510) : il part dans quelques minutes, et s'arrête encore. */
+function LeavingCard({ card, agent }: { card: AgentCard; agent: Agent }) {
+  const now = useNow();
+  return (
+    <Leaving
+      text={agentTypography(card.view.titre)}
+      detail={
+        card.part_le ? fr.pro.agent.board.leaves(departureSaid(card.part_le, now)) : undefined
+      }
+      onCancel={async () => {
+        await agent.hold(card);
+        return agent.refusalOf(card);
+      }}
+    />
+  );
+}
+
 /** SMS : il part du téléphone de l'artisan. Sur ordinateur, le message se copie. */
 function SmsButtons({ card, text, done }: { card: AgentCard; text: string; done: () => void }) {
   const phone = card.view.telephone ?? "";
@@ -193,6 +213,7 @@ export function ActionCard({
       {agentTypography(error)}
     </p>
   );
+  if (card.status === "programmee") return <LeavingCard card={card} agent={agent} />;
   if (card.status !== "a_confirmer") {
     return (
       <div className="flex flex-col gap-1.5">

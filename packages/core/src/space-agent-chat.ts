@@ -280,7 +280,7 @@ const STALE_MS = 60_000;
 const RETRIES = 2;
 
 /** Ce que la base attend quand la case de la carte est cochée. */
-const AGENT_AGREED = "verifie";
+export const AGENT_AGREED = "verifie";
 
 const DONE: Record<AgentAct, AgentCard["status"]> = {
   run: "faite",

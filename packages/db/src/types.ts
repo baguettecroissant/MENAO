@@ -3123,7 +3123,6 @@ export type Database = {
           },
         ];
       };
-      assistant_ready_seen: { Args: { p_action_id: string }; Returns: undefined };
       assistant_reminders: {
         Row: {
           artisan_id: string;
@@ -14257,6 +14256,7 @@ export type Database = {
         Args: { p_failure?: string; p_id: string; p_result: Json };
         Returns: undefined;
       };
+      assistant_ready_seen: { Args: { p_action_id: string }; Returns: undefined };
       assistant_run_action: { Args: { p_action_id: string; p_text?: string }; Returns: Json };
       assistant_save_note: {
         Args: { p_id: string; p_sujet?: string; p_texte: string };

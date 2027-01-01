@@ -1,14 +1,19 @@
 "use client";
 
 import { STAGE_COLORS } from "@menao/ui-tokens";
-import type { MonitoredDocumentType, MonthAgainstPrevious, TodoItem } from "@menao/core";
+import {
+  type MonitoredDocumentType,
+  type MonthAgainstPrevious,
+  readyWaiting,
+  type TodoItem,
+} from "@menao/core";
 import { Award, Camera, Check, ChevronRight, FileWarning } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { DayLeaf } from "@/components/objects/objects";
 import { callAgentReady } from "@/components/pro/agent/agent";
-import { useBoard } from "@/components/pro/agent/use-board";
+import { useBoard, useReadyPile } from "@/components/pro/agent/use-board";
 import { AssistantFace, useAssistant } from "@/components/pro/assistant";
 import { FoldGroup, FoldRow } from "@/components/pro/fold";
 import {
@@ -87,6 +92,8 @@ export function TodoCard({
   const [all, setAll] = useState(false);
   // Ce que l'assistante a déjà préparé (F-483) : la bande au-dessus de la liste.
   const ready = useBoard()?.pretes ?? [];
+  // Et ce que son dernier appel laisse à valider (F-510).
+  const prepared = ready.length + readyWaiting(useReadyPile()).length;
   const preparedFor = (item: TodoItem | undefined) => {
     const p =
       item &&
@@ -106,13 +113,13 @@ export function TodoCard({
       l: callsLine(calls, base, name),
     });
   }
-  const band = ready.length > 0 && (
+  const band = prepared > 0 && (
     <div className="mn-bande">
       <AssistantFace />
       <span className="min-w-0 flex-1">
-        <b>{tb.ready(ready.length)}</b>
+        <b>{tb.ready(prepared)}</b>
         <span className="t">
-          <span className="lg">{tb.readyLead(ready.length)}</span>
+          <span className="lg">{tb.readyLead(prepared)}</span>
           {tb.readyTime}
         </span>
       </span>
