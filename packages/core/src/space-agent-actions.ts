@@ -30,6 +30,7 @@ import {
   refuse,
   text,
 } from "./space-agent-values";
+import { type AgentHabit, habitFrom, habitRhythmSaid } from "./assistant-habits";
 import { LETTER_MAX } from "./letters";
 import { INSTRUCTION_MAX, INSTRUCTION_NOTE_MAX } from "./team-day";
 import { type AgentWorkBook, emptyAgentWorkBook, prepareAgentWork } from "./space-agent-work";
@@ -111,6 +112,8 @@ export type AgentBook = AgentMoneyBook &
     creneaux: Map<string, AgentBlocked>;
     absences: Map<string, { label: string | null; startsOn: string; endsOn: string }>;
     rappels: Map<string, { text: string; at: string }>;
+    /** Habitudes confiées (F-510). */
+    habitudes: Map<string, AgentHabit>;
     memoire: Map<string, AgentNote>;
     /** Équipe de l'entreprise, hors patron. */
     equipe: Map<string, string>;
@@ -134,6 +137,7 @@ export const emptyAgentBook = (): AgentBook => ({
   creneaux: new Map(),
   absences: new Map(),
   rappels: new Map(),
+  habitudes: new Map(),
   memoire: new Map(),
   equipe: new Map(),
   chefs: new Set(),
@@ -181,6 +185,9 @@ export const AGENT_ACTION_KINDS = [
   "dictee_devis",
   "rappel",
   "retirer_rappel",
+  "habitude",
+  "habitude_pause",
+  "retirer_habitude",
   "retenir",
   "oublier",
   "appel_traite",
@@ -234,6 +241,8 @@ export type AgentActionView = {
   details: string[];
   /** Bouton de confirmation. */
   bouton: string;
+  /** Message : pourquoi elle l'a écrit, dit à l'artisan (« Il demande quand vous revenez »). */
+  objet?: string;
   /** Texte à relire et à corriger avant l'envoi. */
   texte?: string;
   max?: number;
@@ -476,6 +485,8 @@ export function prepareAgentActions(
         const c = site();
         const body = needText(input, "texte", 2000);
         if (/\[[^\]]{2,}\]/.test(body)) refuse("texte : aucun passage entre crochets à compléter");
+        const why = text(input, "raison", 80)?.replace(/\.$/, "");
+        const objet = why ? { objet: why } : {};
         if (c.origin === "client") {
           if (!c.phone) refuse(`pas de téléphone pour ${who(c)} : demande-le à l'artisan`);
           return single({
@@ -486,6 +497,7 @@ export function prepareAgentActions(
               fait: `SMS préparé pour ${who(c)}`,
               details: about(c),
               bouton: "Ouvrir le SMS",
+              ...objet,
               texte: body,
               max: 2000,
               telephone: c.phone ?? "",
@@ -502,6 +514,7 @@ export function prepareAgentActions(
             fait: `Message envoyé à ${who(c)}`,
             details: about(c),
             bouton: "Envoyer",
+            ...objet,
             texte: body,
             max: 2000,
             chantier: c.id,
@@ -1386,6 +1399,55 @@ export function prepareAgentActions(
             fait: "Rappel retiré",
             details: [it.text, agentInstant(it.at, today)],
             bouton: "Retirer",
+          },
+          direct: true,
+        });
+      }
+
+      case "noter_habitude": {
+        const old = input.habitude ? find("habitude", "habitude", book.habitudes) : null;
+        const habit = habitFrom(input);
+        return single({
+          kind: "habitude",
+          args: { ...habit, ...(old ? { id: old.id } : {}) },
+          view: {
+            titre: old ? "Changer une habitude" : "Prendre une habitude",
+            fait: old ? "Habitude changée" : "C'est une habitude",
+            details: [habit.titre, habitRhythmSaid(habit.rythme, habit.heure)],
+            bouton: "C'est ça",
+            lien: { ecran: "habitudes" },
+          },
+          direct: true,
+        });
+      }
+
+      case "arreter_habitude": {
+        const { id, it } = find("habitude", "habitude", book.habitudes);
+        const said = [it.titre, habitRhythmSaid(it.rythme, it.heure)];
+        if (input.faire === "retirer") {
+          return single({
+            kind: "retirer_habitude",
+            args: { id },
+            view: {
+              titre: "Retirer une habitude",
+              fait: "Habitude retirée",
+              details: said,
+              bouton: "Retirer",
+            },
+            direct: true,
+          });
+        }
+        const back = input.faire === "reprendre";
+        if (it.actif === back) refuse(back ? "elle est déjà en route" : "elle est déjà en pause");
+        return single({
+          kind: "habitude_pause",
+          args: { id, actif: back },
+          view: {
+            titre: back ? "Reprendre une habitude" : "Mettre une habitude en pause",
+            fait: back ? "Habitude reprise" : "Habitude en pause",
+            details: said,
+            bouton: back ? "Reprendre" : "Mettre en pause",
+            lien: { ecran: "habitudes" },
           },
           direct: true,
         });

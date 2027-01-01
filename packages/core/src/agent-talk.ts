@@ -4,6 +4,7 @@
  * plateforme fournit son micro, sa transcription et sa voix (`TalkDevice`).
  */
 import { spokenLines, type TalkHeard } from "./agent-voice";
+import { saysGoodbye } from "./assistant-call";
 import type { AgentChat, AgentMessage, AgentStep } from "./space-agent-chat";
 import type { Written } from "./phrase-ear";
 import { unsaid } from "./spoken-stream";
@@ -234,6 +235,8 @@ export function createTalk<Audio>({
   ask,
   stepWords,
   rest: more,
+  opening,
+  onBye,
 }: {
   device: TalkDevice<Audio>;
   chat: Pick<AgentChat, "view" | "subscribe">;
@@ -242,6 +245,10 @@ export function createTalk<Audio>({
   stepWords: (step: AgentStep | null) => string;
   /** « Le reste est à l'écran. » */
   rest: string;
+  /** Elle parle la première (F-510) : sa phrase, dite avant d'écouter. */
+  opening?: string;
+  /** Elle a pris congé : la conversation est finie. */
+  onBye?: () => void;
 }): Talk {
   let view: TalkView = { state: "pause", trouble: null };
   const listeners = new Set<() => void>();
@@ -338,11 +345,30 @@ export function createTalk<Audio>({
     lines.end();
     const mute = await speech;
     if (over()) return;
+    if (onBye && saysGoodbye(answer)) {
+      stop(mute);
+      return onBye();
+    }
     // Sans voix, la réponse est à l'écran : on lui laisse le temps de lire.
     return mute ? stop(mute) : hear();
   }
+  let hello = opening;
+  /** Elle ouvre la conversation, puis elle écoute. */
+  async function greet(text: string): Promise<void> {
+    halt();
+    const mine = turn;
+    set("parle");
+    const lines = talkLines();
+    lines.push(text);
+    lines.end();
+    const mute = await say(lines);
+    if (closed || mine !== turn) return;
+    return mute ? stop(mute) : hear();
+  }
   const start = () => {
-    hear().catch(() => {
+    const first = hello;
+    hello = undefined;
+    (first ? greet(first) : hear()).catch(() => {
       if (!closed) stop("echec");
     });
   };

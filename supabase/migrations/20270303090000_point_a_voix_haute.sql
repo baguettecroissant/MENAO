@@ -860,10 +860,16 @@ language sql stable set search_path = '' as $$
     'heure', h.heure, 'actif', h.actif, 'prochaine', case when h.actif then h.prochaine end, 'dernier', h.dernier, 'dernier_le', h.dernier_le)
 $$;
 
+-- Ses habitudes, et de quoi choisir celles qui se proposent ; `null` : réservé au patron et aux chefs.
 create function public.my_assistant_habits() returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select coalesce(jsonb_agg(app.habit_json(h) order by h.created_at, h.id), '[]'::jsonb) from public.assistant_habits h
-  where h.user_id = (select auth.uid()) and h.artisan_id = app.assistant_artisan()
+  select jsonb_build_object(
+    'habitudes', (select coalesce(jsonb_agg(app.habit_json(h) order by h.created_at, h.id), '[]'::jsonb) from public.assistant_habits h
+      where h.user_id = (select auth.uid()) and h.artisan_id = a.id),
+    'equipe', exists (select 1 from public.artisan_members m where m.artisan_id = a.id),
+    'patron', a.user_id = (select auth.uid()),
+    'metiers', (select coalesce(jsonb_agg(t.trade_code order by t.trade_code), '[]'::jsonb) from public.artisan_trades t where t.artisan_id = a.id))
+  from public.artisans a where a.id = app.my_manager_artisan_id()
 $$;
 
 -- Écrit une habitude, ou la corrige. Vingt au plus : au-delà, plus personne ne les lit.

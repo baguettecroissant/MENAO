@@ -151,10 +151,18 @@ export const SPACE_PLACES = {
   },
   assistant_reglages: {
     bouton: "Ouvrir mes réglages",
-    quoi: "réglages de l'assistant : point du matin et son heure, point du soir, réponses aux questions des clients sur leurs travaux, ce qu'il sait (ajouter, corriger, oublier), rappels à venir, effacer la discussion",
+    quoi: "réglages de l'assistant : point du matin et point du soir, leur heure, et s'il les écrit ou s'il appelle dans MENAO (« Elle m'écrit » ou « Elle m'appelle », selon la formule), réponses aux questions des clients sur leurs travaux, ce qu'il sait (ajouter, corriger, oublier), rappels à venir, effacer la discussion",
     site: "ton portrait → roue crantée en haut de la discussion",
     href: "/pro/tableau-de-bord?assistante=reglages",
     route: "/pro-assistante?reglages=1",
+  },
+  habitudes: {
+    bouton: "Voir les habitudes",
+    quoi: "habitudes confiées à l'assistant : ce qu'il fait tout seul à heure fixe (qui doit de l'argent, heures de l'équipe, dossier du comptable, commandes, entretien…) et le dernier résultat ; « Nouvelle habitude » pour en dicter une, interrupteur pour la mettre en pause, habitudes prêtes à lancer",
+    site: "ton portrait → roue crantée → « Ses habitudes »",
+    href: "/pro/tableau-de-bord?assistante=habitudes",
+    route: "/pro-assistante?habitudes=1",
+    qui: "encadrement",
   },
   // ——— Argent
   argent: {

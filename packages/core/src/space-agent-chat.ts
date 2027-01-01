@@ -40,9 +40,12 @@ export type AgentCard = {
   kind: string;
   args: Record<string, unknown>;
   view: AgentActionView;
-  status: "a_confirmer" | "faite" | "annulee" | "ecartee";
+  /** « programmee » : accordé, il part dans quelques minutes et s'annule encore (F-510). */
+  status: "a_confirmer" | "programmee" | "faite" | "annulee" | "ecartee";
   reversible: boolean;
   done_at: string | null;
+  /** Heure du départ. */
+  part_le?: string | null;
 };
 export type AgentMessage = {
   id: string;
@@ -57,8 +60,14 @@ export type AgentMessage = {
   /** Dernier signe de vie d'une réponse en cours ; ses étapes ; point du matin ou du soir (F-472). */
   vu?: string | null;
   mission?: AgentMissionStep[] | null;
-  moment?: "matin" | "soir" | null;
+  moment?: AgentMoment | null;
+  /** Appel pendant lequel il s'est dit. */
+  appel?: string | null;
+  /** Habitude qui l'a écrit : son nom. */
+  habitude?: string | null;
 };
+/** Ce qu'elle dit sans qu'il ait rien demandé : un point, ou une habitude (F-510). */
+export type AgentMoment = "matin" | "soir" | "habitude";
 export type AgentReminder = {
   id: string;
   texte: string;
@@ -170,10 +179,14 @@ export type AgentBackend = {
       fichiers?: Omit<AgentOutgoing, "url">[];
       /** Il lui parle et l'écoute (F-485) : sa réponse sera dite à voix haute. */
       voix?: true;
+      /** Pendant qu'elle l'appelle pour le point (F-510). */
+      appel?: string;
     },
     on: AgentEvents,
   ): Promise<AgentFailure | null>;
   settle(act: AgentAct, card: Pick<AgentCard, "id" | "kind">, text?: string): Promise<AgentSettled>;
+  /** Arrête un geste accordé qui n'est pas encore parti ; il redevient à valider. */
+  hold?(id: string): Promise<AgentSettled>;
   /** Rend le motif du refus, « » sans motif, ou `null` une fois enregistré. */
   edit(id: string, text: string): Promise<string | null>;
   forget(what: "reminder" | "note", id: string): Promise<void>;
@@ -234,7 +247,11 @@ export type AgentChat = {
     chantierId?: string,
     files?: readonly AgentOutgoing[],
     spoken?: boolean,
+    /** Appel en cours (F-510). */
+    call?: string,
   ): Promise<void>;
+  /** Relit le fil tout de suite : un appel vient de finir, un geste est parti ailleurs. */
+  reload(): Promise<void>;
   setAttached(change: (now: readonly AgentAttachment[]) => readonly AgentAttachment[]): void;
   setDraft(text: string | ((now: string) => string)): void;
   textOf(card: AgentCard): string;
@@ -244,6 +261,8 @@ export type AgentChat = {
   /** `agreed` : la case de la carte est cochée (envoi d'un devis) ; sans elle, rien ne part. */
   run(card: AgentCard, agreed?: boolean): Promise<void>;
   undo(card: AgentCard): Promise<void>;
+  /** Un geste accordé ne part pas finalement. */
+  hold(card: AgentCard): Promise<void>;
   drop(card: AgentCard): Promise<void>;
   forget(what: "reminder" | "note", id: string): Promise<void>;
   /** Motif du refus, ou `null` une fois gardé. */
@@ -342,6 +361,7 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
     chantierId: string | undefined;
     files: readonly AgentOutgoing[];
     spoken: boolean;
+    call: string | undefined;
   } | null = null;
   // Numéro de la dernière lecture partie : une plus ancienne, ou une demande entre-temps, l'annule.
   let reading = 0;
@@ -421,6 +441,7 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
     chantierId?: string,
     files: readonly AgentOutgoing[] = [],
     spoken = false,
+    call?: string,
   ): Promise<void> {
     // Dicté au clavier du téléphone : le nom MENAO est remis d'aplomb (F-458).
     const question =
@@ -433,6 +454,7 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
         chantierId,
         files: [...(next?.files ?? []), ...files],
         spoken,
+        call,
       };
       return set({ waiting: next.text, waitingFiles: next.files });
     }
@@ -458,6 +480,7 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
           question,
           ...(chantierId && { chantierId }),
           ...(spoken && { voix: true }),
+          ...(call && { appel: call }),
           // Même vide : l'assistante sait alors que cet écran permet de joindre un fichier.
           ...((files.length > 0 || state.thread?.joindre) && {
             fichiers: files.map(({ path, kind, name, clip, second }) => ({
@@ -542,7 +565,13 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
         }),
     });
     if (following && refused === null) {
-      return ask(following.text, following.chantierId, following.files, following.spoken);
+      return ask(
+        following.text,
+        following.chantierId,
+        following.files,
+        following.spoken,
+        following.call,
+      );
     }
     void reload();
   }
@@ -603,6 +632,16 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
       return settle(card, "run", edited ? text : undefined);
     },
     undo: (card) => settle(card, "undo"),
+    async hold(card) {
+      refuse(card.id, null);
+      const held = await (backend.hold?.(card.id) ?? Promise.resolve({ refused: null })).catch(
+        (): AgentSettled => ({ refused: null }),
+      );
+      if ("refused" in held) refuse(card.id, held.refused ?? failed);
+      else patchCard(card.id, { status: held.status ?? "a_confirmer", part_le: null });
+      void reload();
+    },
+    reload: () => reload(),
     drop: (card) => settle(card, "drop"),
     async forget(what, id) {
       await backend.forget(what, id);

@@ -86,6 +86,35 @@ describe("discussion avec l'assistante (F-422, F-427)", () => {
   beforeEach(() => void vi.useFakeTimers({ now: NOW }));
   afterEach(() => void vi.useRealTimers());
 
+  it("arrête un geste accordé qui n'est pas encore parti (F-510)", async () => {
+    const going = card("g1", { status: "programmee", part_le: "2027-01-04T09:40:00Z" });
+    const { chat, backend, server } = setup([answer("a1", { actions: [going] })]);
+    chat.subscribe(() => {});
+    await settle();
+    backend.hold = vi.fn(() => Promise.resolve({ status: "a_confirmer" as const }));
+    // La base relue dit la même chose.
+    server.thread = {
+      messages: [answer("a1", { actions: [card("g1")] })],
+      rappels: [],
+      memoire: [],
+    };
+    await chat.hold(going);
+    expect(backend.hold).toHaveBeenCalledWith("g1");
+    expect(chat.view().thread?.messages[0]?.actions[0]?.status).toBe("a_confirmer");
+    backend.hold = vi.fn(() => Promise.resolve({ refused: "Déjà parti" }));
+    await chat.hold(going);
+    expect(chat.refusalOf(going)).toBe("Déjà parti");
+  });
+
+  it("dit à l'assistante qu'elle est au téléphone avec lui", async () => {
+    const { chat, server } = setup();
+    chat.subscribe(() => {});
+    await settle();
+    server.replies.push(good("a1", "Bonne soirée."));
+    await chat.ask("Rien d'autre", undefined, [], true, "appel-1");
+    expect(server.asked[0]).toMatchObject({ voix: true, appel: "appel-1" });
+  });
+
   it("envoie les pièces, garde leurs aperçus et les rend quand rien n'est parti", async () => {
     const { chat, server } = setup();
     chat.subscribe(() => undefined);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  CALL_LINK,
   PUSH_ACTIONS,
   PUSH_CATEGORIES,
   pushActionTarget,
@@ -45,5 +46,11 @@ describe("boutons des notifications (F-381)", () => {
       pushActionTarget("expo.modules.notifications.actions.DEFAULT", `/pro/demandes/${ID}`),
     ).toBeNull();
     expect(pushActionTarget(PUSH_ACTIONS.view, `/pro/demandes/${ID}`)).toBeNull();
+  });
+
+  it("appel de l'assistante : « Répondre » et « Refuser », sur son lien seulement", () => {
+    expect(pushActionTarget(PUSH_ACTIONS.answer, CALL_LINK)).toEqual({ kind: "answer" });
+    expect(pushActionTarget(PUSH_ACTIONS.decline, CALL_LINK)).toEqual({ kind: "decline" });
+    expect(pushActionTarget(PUSH_ACTIONS.answer, `/pro/demandes/${ID}`)).toBeNull();
   });
 });

@@ -33,6 +33,8 @@ function scene(
     understood?: Awaited<ReturnType<TalkDevice<string>["understand"]>>[];
     refused?: "formule";
     mute?: TalkMute;
+    opening?: string;
+    onBye?: () => void;
   } = {},
 ) {
   let messages: AgentMessage[] = [message("a0", "Réponse d'avant")];
@@ -93,6 +95,8 @@ function scene(
     },
     stepWords: () => "Je regarde.",
     rest: "Le reste est à l'écran.",
+    opening: options.opening,
+    onBye: options.onBye,
   });
   talk.subscribe(() => states.push(talk.view().state));
   const settle = async () => {
@@ -252,6 +256,32 @@ describe("createTalk", () => {
     await s.settle();
     s.talk.rest();
     expect(s.talk.view().state).toBe("reflechit");
+  });
+  it("elle appelle : elle parle la première, écoute, et raccroche quand elle prend congé (F-510)", async () => {
+    const onBye = vi.fn();
+    const s = scene({ opening: "Bonsoir Thomas. Alors, cette journée ?", onBye });
+    s.talk.touch();
+    await s.settle();
+    expect(s.said).toEqual(["Bonsoir Thomas. Alors, cette journée ?"]);
+    expect(s.mics()).toBe(0);
+    s.speakDone();
+    await s.settle();
+    expect(s.talk.view().state).toBe("ecoute");
+    s.phrase();
+    await s.settle();
+    s.speakDone();
+    await s.settle();
+    // Sa réponse n'est pas un congé : elle réécoute, sans redire son ouverture.
+    expect(s.mics()).toBe(2);
+    expect(onBye).not.toHaveBeenCalled();
+    s.answerWith(message("a2", "C'est prêt, à relire ce soir. Bonne soirée, Thomas."));
+    s.phrase();
+    await s.settle();
+    s.speakDone();
+    await s.settle();
+    expect(onBye).toHaveBeenCalledTimes(1);
+    expect(s.open()).toBe(0);
+    expect(s.said.filter((l) => l === "Bonsoir Thomas. Alors, cette journée ?")).toHaveLength(1);
   });
   it("touché pendant l'écoute : la phrase part sans attendre", async () => {
     const s = scene();
