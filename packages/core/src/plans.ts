@@ -216,3 +216,31 @@ export function planCardPoints(raw: unknown): PlanCardPoint[] {
     return strong || text ? [{ strong, text, absent: r.absent === true }] : [];
   });
 }
+
+type PlanContentItem = { label: string; detail: string | null; value: string | null };
+/** Ce qu'une formule ajoute à la précédente, et ce qu'elle en reprend, par rubrique (F-507). */
+export type PlanGains = Record<
+  "added" | "kept",
+  { categorie: string; items: PlanContentItem[] }[]
+>;
+
+/** Contenu d'une formule du comparatif ; `index` : son rang. Rien de ce qui n'y est pas. */
+export function planGains(comparison: PlanComparison, index: number): PlanGains {
+  const contents: PlanGains = { added: [], kept: [] };
+  for (const group of comparison) {
+    for (const item of group.items) {
+      const cell = item.cells[index];
+      if (!cell || cell.kind === "absent") continue;
+      const before = index > 0 ? item.cells[index - 1] : undefined;
+      const list = contents[before && sameCell(before, cell) ? "kept" : "added"];
+      let target = list.find((g) => g.categorie === group.categorie);
+      if (!target) list.push((target = { categorie: group.categorie, items: [] }));
+      target.items.push({
+        label: item.libelle,
+        detail: item.detail,
+        value: cell.kind === "texte" ? cell.text : null,
+      });
+    }
+  }
+  return contents;
+}

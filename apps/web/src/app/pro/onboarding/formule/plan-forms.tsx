@@ -6,10 +6,12 @@ import {
   annualPriceCents,
   sepaDebitAllowed,
   subscriptionPaymentTtcCents,
+  type PlanGains,
 } from "@menao/core";
-import { ArrowRight, CalendarDays, CreditCard, Landmark } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronDown, CreditCard, Landmark } from "lucide-react";
 import { useActionState, useState } from "react";
 import { Alert, Button, focusRing, inputClasses } from "@/components/ui";
+import { PlanDetails } from "@/components/pro/signup/plan-details";
 import { KITS, KitPhoto } from "@/components/pro-landing/plans/kit-photo";
 import { fr } from "@/i18n/fr";
 import { openBillingPortal, prepareContract } from "@/lib/artisan/actions";
@@ -33,6 +35,8 @@ export type CheckoutPlan = {
   strikeCents?: number | null;
   /** Formule mise en avant (`plans.recommandee`) : encadré vert et badge. */
   featured: boolean;
+  /** Tout ce qu'elle comprend (F-507). */
+  contents?: PlanGains | null;
   /** Demandes de chantier par mois (plafond), sous le nom de la formule. */
   requests: number | "illimite" | null;
 };
@@ -88,6 +92,7 @@ export function PlanCheckout({
           <PickedPlan
             plan={plan}
             index={plans.indexOf(plan)}
+            previous={plans[plans.indexOf(plan) - 1]?.nom ?? null}
             yearly={yearly}
             offer={offerPlaces !== null}
             onChange={() => setChoosing(true)}
@@ -333,6 +338,7 @@ export function PlanCheckout({
 function PickedPlan({
   plan,
   index,
+  previous,
   yearly,
   offer,
   onChange,
@@ -340,11 +346,14 @@ function PickedPlan({
   plan: CheckoutPlan;
   /** Rang de la formule : sa photo, la même que sur l'écran des tarifs. */
   index: number;
+  /** Formule juste en dessous, que celle-ci complète. */
+  previous: string | null;
   yearly: boolean;
   offer: boolean;
   onChange: () => void;
 }) {
   const strike = yearly ? null : plan.strikeCents;
+  const [open, setOpen] = useState(false);
   return (
     <section aria-labelledby="ma-formule" className="flex flex-col gap-3">
       <input type="hidden" name="plan" value={plan.code} />
@@ -397,6 +406,23 @@ function PickedPlan({
           </div>
         </div>
       </div>
+      {plan.contents && (
+        <div className="flex flex-col gap-4 border-y border-border py-1">
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className={`flex min-h-12 items-center justify-between gap-3 rounded-sm text-left text-[0.9375rem] font-bold text-primary-strong ${focusRing}`}
+          >
+            {open ? c.contentsHide : c.contents}
+            <ChevronDown
+              aria-hidden="true"
+              className={`size-5 shrink-0 ${open ? "rotate-180" : ""}`}
+            />
+          </button>
+          {open && <PlanDetails plan={plan.nom} previous={previous} contents={plan.contents} />}
+        </div>
+      )}
       <p className="text-[0.8125rem] text-label">{c.requestsNote}</p>
       {offer && (
         <p className="text-[0.8125rem] font-semibold text-success">

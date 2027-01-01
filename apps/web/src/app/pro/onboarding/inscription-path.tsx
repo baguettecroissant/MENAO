@@ -76,8 +76,7 @@ export function InscriptionPath({
 }) {
   const { artisan, snapshot, documents, canSubmit, demo } = context;
   const guide = guideFromContext(context);
-  // Les tarifs se lisent juste après la création du compte : ils ne sont pas une ligne (F-507).
-  const steps = guide.steps.filter((step) => step.key !== "tarifs");
+  const steps = guide.steps;
   // « Votre entreprise », faite à l'inscription, a sa ligne : elle compte dans l'avancement.
   const companyRow = !steps.some((step) => step.key === "entreprise");
   const total = steps.length + (companyRow ? 1 : 0);
@@ -168,7 +167,9 @@ export function InscriptionPath({
                     href={guideStepPath(step.key)}
                     title={texts.title}
                     hint={hint}
-                    action={step.key === "charte" ? p.reread : p.modify}
+                    action={
+                      step.key === "charte" ? p.reread : step.key === "tarifs" ? p.review : p.modify
+                    }
                   />
                 ) : step.key === next ? (
                   <CurrentRow step={step} title={texts.title} hint={hint} />
