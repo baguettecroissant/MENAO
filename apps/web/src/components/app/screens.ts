@@ -70,7 +70,7 @@ export function whenIdle(run: () => void, delay = 0) {
 /** Une vue ou une fiche lue il y a moins de 30 s n'est pas relue d'avance. */
 export const FRESH_MS = 30_000;
 
-/** Écrans lus d'avance en même temps, au plus. */
+/** Écrans lus d'avance en même temps, au plus (ceux de l'artisan font plusieurs lectures chacun). */
 const AT_ONCE = 3;
 
 /**
@@ -78,7 +78,10 @@ const AT_ONCE = 3;
  * une vingtaine de lectures se ralentissaient entre elles, et l'écran ouvert avec. Une lecture en
  * échec n'arrête pas les suivantes. Renvoie de quoi arrêter la file.
  */
-export function readInTurn(reads: readonly (() => Promise<unknown>)[]): () => void {
+export function readInTurn(
+  reads: readonly (() => Promise<unknown>)[],
+  atOnce = AT_ONCE,
+): () => void {
   const waiting = [...reads];
   let stopped = false;
   const next = async (): Promise<void> => {
@@ -87,7 +90,7 @@ export function readInTurn(reads: readonly (() => Promise<unknown>)[]): () => vo
       await read().catch(() => undefined);
     }
   };
-  for (let i = 0; i < AT_ONCE; i++) void next();
+  for (let i = 0; i < atOnce; i++) void next();
   return () => {
     stopped = true;
   };

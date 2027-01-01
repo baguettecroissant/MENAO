@@ -80,6 +80,9 @@ const isPlain = (value: object) => {
   const proto: unknown = Object.getPrototypeOf(value);
   return proto === Object.prototype || proto === null;
 };
+/** Adresse e-mail dans un texte (« Chaque mois · compta@exemple.fr »), avec ce qui l'y relie. */
+const EMAIL = /(?: · )?[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,4}/g;
+
 const COORDINATE = /^(lat|lng|lon)$/;
 /** Objet fait seulement de coordonnées : retiré en entier. */
 const isPlace = (value: unknown) =>
@@ -92,7 +95,9 @@ const isPlace = (value: unknown) =>
 class NotSavable extends Error {}
 
 function strip(value: unknown): unknown {
-  if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+  if (value === null || typeof value === "boolean") return value;
+  if (typeof value === "string")
+    return value.includes("@") && !value.includes("://") ? value.replace(EMAIL, "") : value;
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new NotSavable();
     return value;

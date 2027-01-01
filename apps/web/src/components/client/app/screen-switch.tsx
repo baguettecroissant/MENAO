@@ -17,6 +17,9 @@ import { CLIENT_SCREENS, type ClientScreenDef } from "./registry";
 /** Vues (`kind` ou `kind:id`) en cours de lecture d'avance. */
 const reading = new Set<string>();
 
+/** Écrans lus d'avance en même temps : tout le menu, chaque vue est une petite lecture. */
+const AT_ONCE = 6;
+
 /** Vues lues d'avance au plus par écran : celles dont le lien est visible. */
 const MAX_SIGHT = 12;
 
@@ -75,7 +78,10 @@ export function ClientScreenSwitch({ children }: { children: ReactNode }) {
     (visible: string[]) => {
       for (const s of CLIENT_SCREENS) void s.load();
       const menu = CLIENT_SCREENS.filter((s) => !s.onSight && !s.path.includes("["));
-      return readInTurn(inSightFirst(menu, visible).map((s) => () => read(s)));
+      return readInTurn(
+        inSightFirst(menu, visible).map((s) => () => read(s)),
+        AT_ONCE,
+      );
     },
     [read],
   );

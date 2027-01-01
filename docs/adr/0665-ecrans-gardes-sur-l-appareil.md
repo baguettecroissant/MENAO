@@ -36,7 +36,7 @@ Mesures (compte fictif, base de test) et lecture du réseau :
 5. **Témoin** : « Mise à jour… » seulement si la relecture dure plus de 1,2 s ; date des données et
    « Réessayer » si elle échoue. Une photo dont le lien signé a expiré est remplacée par une image vide
    jusqu'à la relecture.
-6. **Lectures d'avance** : trois écrans à la fois, ceux dont le lien est visible d'abord ; lecture
+6. **Lectures d'avance** : trois écrans à la fois (six chez le particulier, dont les vues sont petites), ceux dont le lien est visible d'abord ; lecture
    immédiate d'un lien survolé, touché ou atteint au clavier.
 7. **Espace pro** : les vues du menu passent par `POST /pro/vues`, comme `/mon-espace/vues` et
    `/commercial/vues`. Mêmes droits vérifiés côté serveur, réponse `private, no-store`.

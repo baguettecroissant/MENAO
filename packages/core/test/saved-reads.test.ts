@@ -114,6 +114,7 @@ describe("mémoire des écrans sur l'appareil", () => {
       savableData({
         iban: { value: "FR76" },
         client_email: "a@example.test",
+        comptable: "Chaque mois · compta@example.test",
         chantiers: [{ adresse: "1 rue Exemple", ville_nom: "Nice", iban: "FR76" }],
         stops: [{ id: "a", lat: 1, lng: 2 }],
         travel: { home: { lat: 1, lng: 2 }, points: { a: { lat: 1, lng: 2 } } },
@@ -121,10 +122,18 @@ describe("mémoire des écrans sur l'appareil", () => {
     ).toEqual({
       iban: null,
       client_email: "",
+      comptable: "Chaque mois",
       chantiers: [{ adresse: "", ville_nom: "Nice", iban: "" }],
       stops: [{ id: "a", lat: null, lng: null }],
       travel: { points: {} },
     });
+  });
+
+  it("nettoie un très long texte sans bloquer la page", () => {
+    const long = "a".repeat(300_000) + "@";
+    const start = performance.now();
+    expect(savableData(long)).toBe(long);
+    expect(performance.now() - start).toBeLessThan(1000);
   });
 
   it("ne garde pas ce qui ne se range pas tel quel", () => {
