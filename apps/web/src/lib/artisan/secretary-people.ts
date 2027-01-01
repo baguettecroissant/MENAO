@@ -22,8 +22,15 @@ export type KnownCaller = {
   title: string | null;
 };
 
-/** Client et chantier créés depuis l'appel. */
-export type CallLink = { clientId: string | null; chantierId: string | null };
+/**
+ * Client et chantier rattachés à l'appel ; `createdClientId` : la fiche que la secrétaire a mise
+ * elle-même au carnet à la fin de cet appel (F-509).
+ */
+export type CallLink = {
+  clientId: string | null;
+  chantierId: string | null;
+  createdClientId: string | null;
+};
 
 /**
  * Lus à part, l'erreur ignorée exprès : ces colonnes et ces fonctions arrivent avec une migration,
@@ -91,7 +98,7 @@ export async function callPeople(
       : Promise.resolve({ data: null }),
     supabase
       .from("secretary_calls")
-      .select("id, client_id, chantier_id")
+      .select("id, client_id, chantier_id, created_client_id")
       .in("id", ids)
       .not("client_id", "is", null),
   ]);
@@ -104,7 +111,11 @@ export async function callPeople(
     };
   }
   for (const row of attached.data ?? []) {
-    links[row.id] = { clientId: row.client_id, chantierId: row.chantier_id };
+    links[row.id] = {
+      clientId: row.client_id,
+      chantierId: row.chantier_id,
+      createdClientId: row.created_client_id,
+    };
   }
   return { callers, links };
 }

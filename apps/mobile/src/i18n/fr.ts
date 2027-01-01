@@ -8489,10 +8489,23 @@ const texts = {
       // Court : partage la largeur avec « Rappeler » sur un téléphone (F-280).
       sms: "SMS",
       understood: (name: string) => `Ce que ${name} a compris`,
+      // Le client au carnet (F-509), comme sur le site.
+      person: {
+        carnet: "Dans votre carnet",
+        added: "Ajouté à votre carnet",
+        menao: "Client MENAO",
+        open: "Voir sa fiche",
+        add: "Ajouter au carnet",
+        createQuote: "Créer le devis",
+        openChantier: "Ouvrir le chantier",
+        remove: "Retirer du carnet",
+        removed: "Retiré de votre carnet.",
+      },
       details: {
         metier: "Métier",
         adresse: "Adresse",
         souhait: "Souhaite",
+        societe: "Société",
         appointment: "Rendez-vous",
         message: "Message laissé",
         // F-277 (ADR 0473) : transfert d'urgence et SMS de la secrétaire.

@@ -63,6 +63,8 @@ export function NewQuoteButton() {
 /** Appel de la secrétaire (F-424) : ce qu'elle a noté n'est pas à retaper. */
 export type CallQuote = {
   name: string;
+  /** Société au nom de laquelle il appelle (F-509) : fiche professionnelle, il reste son SIREN. */
+  company?: string;
   title: string;
   prefill: ClientPrefill;
   /** « Ajouter au carnet » : la fiche du client seulement, sans devis. */
@@ -98,11 +100,14 @@ export function NewQuoteDrawer({
     clientId
       ? { kind: "chantier", clientId }
       : call
-        ? { kind: "form", clientKind: "particulier", typed: call.name }
+        ? call.company
+          ? { kind: "form", clientKind: "pro", typed: call.company }
+          : { kind: "form", clientKind: "particulier", typed: call.name }
         : { kind: tender ? "clients" : start },
   );
   // Fiche ouverte depuis un appel : « Choisir un client de mon carnet » reste à portée.
-  const fromCall = call && step.kind === "form" && step.typed === call.name ? call : undefined;
+  const fromCall =
+    call && step.kind === "form" && step.typed === (call.company ?? call.name) ? call : undefined;
   function picked(id: string) {
     if (!call) return setStep({ kind: "chantier", clientId: id });
     void call.onAttach(id);
@@ -136,7 +141,7 @@ export function NewQuoteDrawer({
       )}
       {fromCall && (
         <div className="-mt-2 flex flex-col items-start gap-1.5">
-          <p className="text-sm text-label">{tc.fromCall}</p>
+          <p className="text-sm text-label">{call?.company ? tc.fromCallCompany : tc.fromCall}</p>
           <button
             type="button"
             onClick={() => setStep({ kind: "clients" })}

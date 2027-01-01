@@ -12,10 +12,22 @@ import {
 } from "@menao/core";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
-import { CalendarDays, Check, MessageSquareText, Phone, RotateCcw } from "lucide-react-native";
+import {
+  CalendarDays,
+  Check,
+  FileText,
+  FolderOpen,
+  MessageSquareText,
+  Phone,
+  RotateCcw,
+  UserMinus,
+  UserPlus,
+  UserRound,
+} from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ExampleLock } from "@/components/examples";
+import { ClientSheet } from "@/components/pro/client-form";
 import {
   FicheButton,
   FicheCard,
@@ -29,13 +41,19 @@ import { fr } from "@/i18n/fr";
 import { useExamplesActive } from "@/lib/examples";
 import { formatDayLabel, formatTime, parisDateTime } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
-import { loadSecretaryCall, markSecretaryCall } from "@/lib/secretary";
+import {
+  attachCallClient,
+  loadSecretaryCall,
+  markSecretaryCall,
+  removeCallClient,
+} from "@/lib/secretary";
 import {
   OUTCOME_TONES,
   callAppointmentText,
   callRequestSms,
   callText,
 } from "@/lib/secretary-calls";
+import { useTeamPosition } from "@/lib/team";
 import { useFocusData } from "@/lib/use-focus-data";
 import { Notice, toast } from "@/ui";
 import { theme } from "@/ui/theme";
@@ -55,7 +73,10 @@ function SecretaryCallScreen() {
   const [sheet, reload] = useFocusData(load, undefined, `secretaire-appel:${id}`);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
   const examples = useExamplesActive();
+  // Le carnet et les devis sont au patron.
+  const patron = useTeamPosition() === "patron" && !examples;
 
   if (sheet === undefined) return <FicheSkeleton />;
   if (sheet === null) {
@@ -65,7 +86,7 @@ function SecretaryCallScreen() {
       </FicheScreen>
     );
   }
-  const { call } = sheet;
+  const { call, person } = sheet;
   const outcome = callOutcome(call);
   const appointment = callAppointment(call);
   const reason = callReason(call);
@@ -78,6 +99,7 @@ function SecretaryCallScreen() {
   const request = todo ? callRequestSms(call, sheet.artisanId, sheet.company) : null;
   const rows: [string, string][] = [];
   if (details.metier) rows.push([s.details.metier, details.metier]);
+  if (details.societe) rows.push([s.details.societe, details.societe]);
   if (details.adresse) rows.push([s.details.adresse, details.adresse]);
   if (details.souhait) rows.push([s.details.souhait, details.souhait]);
   const appointmentText = callAppointmentText(call);
@@ -103,6 +125,16 @@ function SecretaryCallScreen() {
     await reload();
     setBusy(false);
     if (!ok) toast.info(fr.errors.generic);
+  }
+
+  async function remove() {
+    haptic.select();
+    setBusy(true);
+    const failed = await removeCallClient(call.id);
+    await reload();
+    setBusy(false);
+    if (failed) toast.error(failed);
+    else toast.success(s.person.removed);
   }
 
   const next = (Icon: typeof Phone, label: string, onPress: () => void) => (
@@ -140,6 +172,16 @@ function SecretaryCallScreen() {
             .filter(Boolean)
             .join(" · ")}
         </Text>
+        {person ? (
+          <View style={styles.known}>
+            <FicheTag
+              text={
+                person.added ? s.person.added : person.clientId ? s.person.carnet : s.person.menao
+              }
+              tone="success"
+            />
+          </View>
+        ) : null}
         {call.caller_phone ? (
           <>
             <View style={styles.phoneRow}>
@@ -198,7 +240,34 @@ function SecretaryCallScreen() {
           </Text>
           <ExampleLock locked={examples}>
             <View style={styles.nextList}>
-              {request
+              {patron && person?.chantierId
+                ? next(FolderOpen, s.person.openChantier, () =>
+                    router.push({
+                      pathname: "/pro-chantier/[id]",
+                      params: { id: person.chantierId ?? "" },
+                    }),
+                  )
+                : null}
+              {patron && person?.clientId && !person.chantierId
+                ? next(FileText, s.person.createQuote, () =>
+                    router.push({
+                      pathname: "/pro-clients",
+                      params: { client: person.clientId ?? "" },
+                    }),
+                  )
+                : null}
+              {patron && person?.clientId
+                ? next(UserRound, s.person.open, () =>
+                    router.push({
+                      pathname: "/pro/argent",
+                      params: { vue: "clients", client: person.clientId ?? "" },
+                    }),
+                  )
+                : null}
+              {patron && !person && todo && call.caller_phone
+                ? next(UserPlus, s.person.add, () => setAdding(true))
+                : null}
+              {request && !person
                 ? next(MessageSquareText, s.createRequest, () => void Linking.openURL(request))
                 : null}
               {next(CalendarDays, appointment ? s.seeAppointment : s.planAppointment, () =>
@@ -225,6 +294,18 @@ function SecretaryCallScreen() {
                 )}
                 <Text style={styles.ghostText}>{done ? s.markTodo : s.markDone}</Text>
               </Pressable>
+              {patron && person?.added && !person.chantierId ? (
+                <Pressable
+                  role="button"
+                  aria-label={s.person.remove}
+                  disabled={busy}
+                  onPress={() => void remove()}
+                  style={({ pressed }) => [styles.ghost, (pressed || busy) && styles.pressed]}
+                >
+                  <UserMinus size={16} color={colors.label} />
+                  <Text style={styles.ghostText}>{s.person.remove}</Text>
+                </Pressable>
+              ) : null}
             </View>
           </ExampleLock>
         </FicheCard>
@@ -259,6 +340,25 @@ function SecretaryCallScreen() {
           )
         ) : null}
       </FicheCard>
+      {patron ? (
+        <ClientSheet
+          visible={adding}
+          onClose={() => setAdding(false)}
+          kind={details.societe ? "pro" : "particulier"}
+          typed={details.societe ?? call.caller_name ?? ""}
+          prefill={{
+            phone: nationalCallerPhone(call.caller_phone),
+            adresse: details.societe ? "" : (details.adresse ?? ""),
+            villeNom: details.societe ? "" : (call.city ?? ""),
+          }}
+          // La secrétaire n'existe qu'avec des formules qui comprennent les clients professionnels.
+          clientsPro
+          onSaved={({ id: clientId }) => {
+            setAdding(false);
+            void attachCallClient(call.id, clientId).then(reload);
+          }}
+        />
+      ) : null}
     </FicheScreen>
   );
 }
@@ -278,6 +378,7 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: colors["muted-foreground"],
   },
+  known: { alignSelf: "flex-start" },
   phoneRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing(2) },
   phone: { fontFamily: font.semibold, fontSize: 16, color: colors.foreground },
   buttons: { flexDirection: "row", gap: spacing(2) },

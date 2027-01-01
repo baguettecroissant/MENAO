@@ -96,12 +96,24 @@ export function ClientRow({
  * recherche et appel d'un toucher ; un client s'ouvre dans une feuille (devis signés, chantiers,
  * coordonnées, nouveau devis, modifier, ranger). Les clients rangés se montrent à la demande.
  */
-export function ClientsMoneyScreen({ switcher }: { switcher: ReactNode }) {
+export function ClientsMoneyScreen({
+  switcher,
+  chosen,
+}: {
+  switcher: ReactNode;
+  /** « Voir sa fiche », depuis un appel (F-509) : ce client s'ouvre en arrivant. */
+  chosen?: string;
+}) {
   const [carnet, reload] = useFocusData(loadCarnet, undefined, carnetKey);
   const [query, setQuery] = useState("");
   const [showArchived, setShowArchived] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [opened, setOpened] = useState<string | null>(null);
+  const [opened, setOpened] = useState<string | null>(chosen ?? null);
+  const [lastChosen, setLastChosen] = useState(chosen);
+  if (chosen !== lastChosen) {
+    setLastChosen(chosen);
+    if (chosen) setOpened(chosen);
+  }
   const [editing, setEditing] = useState<string | null>(null);
   const reveal = useReveal(carnet !== undefined);
   const clients = useMemo(() => carnet?.clients ?? [], [carnet]);

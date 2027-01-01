@@ -73,23 +73,28 @@ const NEXT: Partial<Record<keyof Values, keyof Values>> = {
 /** Client enregistré, de quoi l'afficher sans attendre la relecture du carnet. */
 export type SavedClient = { id: string; name: string; kind: ClientKind; city: string | null };
 
+export type ClientPrefill = Partial<Pick<Values, "phone" | "adresse" | "villeNom">>;
+
 /** Saisie d'un client du carnet : ce qui a été tapé dans la recherche n'est pas à retaper. */
 function useClientForm({
   client = null,
   kind: initialKind,
   typed = "",
+  prefill,
   onSaved,
 }: {
   client?: CarnetClient | null;
   kind: ClientKind;
   typed?: string;
+  /** Coordonnées déjà connues (appel de la secrétaire, F-509). */
+  prefill?: ClientPrefill;
   onSaved: (client: SavedClient) => void;
 }) {
   const [kind, setKindState] = useState<ClientKind>(client?.kind ?? initialKind);
   /** Le nom déjà tapé va au bon endroit : la personne, ou l'entreprise. */
   const named = (next: ClientKind) => clientFromSearch(typed, next);
   const [values, setValues] = useState<Values>(() =>
-    client ? fromClient(client) : { ...EMPTY, ...named(initialKind) },
+    client ? fromClient(client) : { ...EMPTY, ...named(initialKind), ...prefill },
   );
   const [errors, setErrors] = useState<Record<string, string[] | undefined>>({});
   const [busy, setBusy] = useState(false);
@@ -471,6 +476,7 @@ export function ClientSheet({
   client = null,
   kind = "particulier",
   typed = "",
+  prefill,
   clientsPro,
   onSaved,
 }: {
@@ -480,6 +486,7 @@ export function ClientSheet({
   kind?: ClientKind;
   /** Nom tapé dans la recherche d'un client. */
   typed?: string;
+  prefill?: ClientPrefill;
   /** Clients professionnels compris dans la formule (Premium et Ultimate). */
   clientsPro: boolean;
   onSaved: (client: SavedClient) => void;
@@ -500,6 +507,7 @@ export function ClientSheet({
         client={client}
         kind={kind}
         typed={typed}
+        prefill={prefill}
         clientsPro={clientsPro}
         onStarted={(value) => {
           started.current = value;
