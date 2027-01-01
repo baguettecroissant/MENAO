@@ -2,7 +2,7 @@
 
 import { PROSPECT_STATUSES } from "@menao/core";
 import { Ban, Phone, UserPlus, X } from "lucide-react";
-import { useActionState, useRef } from "react";
+import { useActionState, useRef, useEffect, useEffectEvent } from "react";
 import { Alert, Button, Field, Hint } from "@/components/ui";
 import { DictationArea } from "./dictation-area";
 import { fr } from "@/i18n/fr";
@@ -44,14 +44,21 @@ export function ProspectFollowForm({
   nextActionAt,
   phone,
   notes,
+  onSaved,
 }: {
   id: string;
   status: string;
   nextActionAt: string;
   phone: string;
   notes: string;
+  /** Enregistré : la fenêtre se ferme et le dit. */
+  onSaved: (message: string) => void;
 }) {
   const [state, action, pending] = useActionState(reachAction(updateProspect), initialFormState);
+  const saved = useEffectEvent(onSaved);
+  useEffect(() => {
+    if (state.success) saved(state.success);
+  }, [state]);
   const errors = state.fieldErrors ?? {};
   // Après un refus, la saisie est gardée ; après l'enregistrement, les champs reprennent les
   // valeurs relues dans la base (numéro mis au format international, notes nettoyées).
@@ -59,7 +66,6 @@ export function ProspectFollowForm({
   return (
     <form action={action} noValidate className="flex flex-col gap-4">
       <input type="hidden" name="id" value={id} />
-      {state.success && <Alert tone="success">{state.success}</Alert>}
       {state.error && <Alert tone="error">{state.error}</Alert>}
       <fieldset key={`status-${status}`} className="flex flex-col gap-1.5">
         <legend className="mb-1.5 text-sm font-medium">{d.statusLabel}</legend>

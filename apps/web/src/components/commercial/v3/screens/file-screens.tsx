@@ -47,7 +47,7 @@ import {
   parisInputValues,
 } from "@/lib/format";
 import { useAdvisor } from "../advisor";
-import { Back, H2, Head, Obj, Page, Sheet, Tag, type TagTone } from "../kit";
+import { Back, H2, Head, Obj, Page, Sheet, Tag, toast, type TagTone } from "../kit";
 import { dayName, sentence, useApple, wayTo, type Person } from "../people";
 import { bookletOf, useSheets, type Opened } from "../sheets";
 import { CallButton } from "../terrain-client";
@@ -597,6 +597,10 @@ export function ProspectScreen({ params }: ScreenProps) {
             nextActionAt={localInput(p.next_action_at)}
             phone={p.phone ?? ""}
             notes={p.notes ?? ""}
+            onSaved={(message) => {
+              setEditing(false);
+              toast(message);
+            }}
           />
         </Sheet>
       )}
