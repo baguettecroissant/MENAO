@@ -124,7 +124,7 @@ export const SPACE_PLACES = {
   // ——— Appels et assistant
   secretaire: {
     bouton: "Ouvrir mes appels",
-    quoi: "appels pris au téléphone, à traiter et traités ; interrupteur « En service » ou « En pause »",
+    quoi: "appels pris au téléphone, à traiter et traités ; un nouveau client qui appelle entre tout seul au carnet, « Voir sa fiche » ou « Retirer » sur son appel ; interrupteur « En service » ou « En pause »",
     site: "Appels",
     href: "/pro/secretaire",
     route: "/pro-secretaire",

@@ -10183,6 +10183,7 @@ export type Database = {
           city: string | null;
           client_id: string | null;
           created_at: string;
+          created_client_id: string | null;
           details: NonNullable<Json>;
           done_at: string | null;
           duration_s: number | null;
@@ -10205,6 +10206,7 @@ export type Database = {
           city?: string | null;
           client_id?: string | null;
           created_at?: string;
+          created_client_id?: string | null;
           details?: NonNullable<Json>;
           done_at?: string | null;
           duration_s?: number | null;
@@ -10226,6 +10228,7 @@ export type Database = {
           city?: string | null;
           client_id?: string | null;
           created_at?: string;
+          created_client_id?: string | null;
           details?: NonNullable<Json>;
           done_at?: string | null;
           duration_s?: number | null;
@@ -10253,6 +10256,13 @@ export type Database = {
           {
             foreignKeyName: "secretary_calls_client_id_fkey";
             columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "secretary_calls_created_client_id_fkey";
+            columns: ["created_client_id"];
             isOneToOne: false;
             referencedRelation: "clients";
             referencedColumns: ["id"];
@@ -15601,6 +15611,7 @@ export type Database = {
       secretary_line_disconnect: { Args: Record<PropertyKey, never>; Returns: undefined };
       secretary_line_setup: { Args: { p_line: string; p_mode: string }; Returns: string };
       secretary_message_done: { Args: { p_done: boolean; p_id: string }; Returns: undefined };
+      secretary_remove_client: { Args: { p_call_id: string }; Returns: undefined };
       secretary_set_notice: { Args: { p_notice: string; p_until?: string }; Returns: undefined };
       secretary_set_paused: { Args: { p_paused: boolean }; Returns: undefined };
       send_chantier_requests: {

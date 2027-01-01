@@ -224,7 +224,46 @@ export type SecretaryCallSheet = {
   company: string;
   /** Transfert d'urgence et SMS de la secrétaire (F-277, ADR 0473). */
   relay: ReturnType<typeof parseSecretaryRelay>;
+  /** Client reconnu à son numéro (F-509) ; null : inconnu, ou appel d'exemple. */
+  person: CallPerson | null;
 };
+
+/** Qui appelle : sa fiche du carnet (patron seulement) et son dernier chantier. */
+export type CallPerson = {
+  clientId: string | null;
+  /** Fiche mise au carnet par la secrétaire à la fin de cet appel. */
+  added: boolean;
+  chantierId: string | null;
+  title: string | null;
+};
+
+/** Lu à part, l'erreur ignorée exprès : la fiche de l'appel s'affiche avec ou sans. */
+async function callPerson(id: string, phone: string | null): Promise<CallPerson | null> {
+  if (!phone) return null;
+  const [people, link] = await Promise.all([
+    supabase.rpc("my_secretary_callers", { p_phones: [phone] }),
+    supabase.from("secretary_calls").select("created_client_id").eq("id", id).maybeSingle(),
+  ]);
+  const row = people.data?.[0];
+  if (!row) return null;
+  return {
+    clientId: row.client_id,
+    added: row.client_id !== null && link.data?.created_client_id === row.client_id,
+    chantierId: row.chantier_id,
+    title: row.title,
+  };
+}
+
+/** « Retirer du carnet » : ce n'était pas un client (F-509). L'erreur à afficher, ou null. */
+export async function removeCallClient(id: string): Promise<string | null> {
+  const { error } = await supabase.rpc("secretary_remove_client", { p_call_id: id });
+  return error ? (error.code === "22023" ? error.message : fr.errors.generic) : null;
+}
+
+/** Client créé à la main depuis un appel : l'appel s'en souvient. */
+export async function attachCallClient(id: string, clientId: string): Promise<void> {
+  await supabase.rpc("secretary_attach_call", { p_call_id: id, p_client_id: clientId });
+}
 
 export async function loadSecretaryCall(id: string): Promise<SecretaryCallSheet | null> {
   if (examplesActive()) {
@@ -236,6 +275,7 @@ export async function loadSecretaryCall(id: string): Promise<SecretaryCallSheet 
           artisanId: "",
           company: "",
           relay: parseSecretaryRelay(null),
+          person: null,
         }
       : null;
   }
@@ -254,10 +294,14 @@ export async function loadSecretaryCall(id: string): Promise<SecretaryCallSheet 
       .maybeSingle(),
   ]);
   if (call.error || !call.data) return null;
-  const relay = await supabase.rpc("secretary_call_relay", { p_call_id: call.data.call_id });
+  const [relay, person] = await Promise.all([
+    supabase.rpc("secretary_call_relay", { p_call_id: call.data.call_id }),
+    callPerson(id, call.data.caller_phone),
+  ]);
   return {
     call: call.data as SecretaryCallSheetRow,
     relay: parseSecretaryRelay(relay.data),
+    person,
     voice: secretaryVoice(settings.data?.voice).key,
     artisanId,
     company: artisan.data?.nom_commercial ?? artisan.data?.raison_sociale ?? "",

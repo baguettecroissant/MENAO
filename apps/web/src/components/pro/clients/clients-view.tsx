@@ -52,6 +52,8 @@ export function ClientsView({ carnet }: { carnet: Carnet }) {
   const [panel, setPanel] = useState<Panel>(null);
   // « Nouveau client » du bouton « + » (F-454).
   useArrival("ajouter", () => setPanel({ kind: "new" }));
+  // « Voir sa fiche », depuis un appel (F-509).
+  useArrival("client", (id) => setPanel({ kind: "fiche", id }));
   const refresh = () => queryClient.invalidateQueries({ queryKey: carnetKey(artisanId) });
 
   const archivedCount = carnet.clients.filter((c) => c.archived).length;

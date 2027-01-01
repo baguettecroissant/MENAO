@@ -10476,6 +10476,11 @@ export const fr = {
       // De l'appel au client, au devis et au rendez-vous (F-424).
       known: {
         carnet: "Dans votre carnet",
+        // Fiche créée d'office à la fin de l'appel (F-509).
+        added: "Ajouté à votre carnet",
+        open: "Voir sa fiche",
+        remove: "Retirer",
+        removing: "On le retire…",
         menao: "Client MENAO",
         chantier: (title: string) => `Chantier : ${title}`,
       },
@@ -10484,6 +10489,8 @@ export const fr = {
       addClient: "Ajouter au carnet",
       bookAppointment: "Poser un rendez-vous",
       fromCall: "Repris de l'appel : vérifiez avec votre client avant d'enregistrer.",
+      fromCallCompany:
+        "Repris de l'appel. Cherchez la société : son SIREN se remplit tout seul, il est demandé pour lui facturer.",
       pickInstead: "Choisir un client de mon carnet",
       book: {
         title: "Poser un rendez-vous",
@@ -10576,6 +10583,7 @@ export const fr = {
           metier: "Métier",
           adresse: "Adresse",
           souhait: "Souhaite",
+          societe: "Société",
           appointment: "Rendez-vous",
           message: "Message laissé",
           // F-277 (ADR 0473) : transfert d'urgence et SMS au client.

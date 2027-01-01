@@ -35,7 +35,7 @@ const asView = (value: string | undefined): MoneyView => {
  * vue voulue ; `?vue=suivi` mène à la vue d'ensemble.
  */
 function MoneyTab() {
-  const { vue } = useLocalSearchParams<{ vue?: string }>();
+  const { vue, client } = useLocalSearchParams<{ vue?: string; client?: string }>();
   const [chosen, setView] = useState<MoneyView>(asView(vue));
   const [overview, reloadOverview] = useFocusData(loadMoneyOverview, undefined, "tab:suivi");
   const examples = useExamplesActive();
@@ -95,7 +95,7 @@ function MoneyTab() {
     );
   }
   if (view === "factures") return <ArtisanInvoicesScreen switcher={switcher} />;
-  if (view === "clients") return <ClientsMoneyScreen switcher={switcher} />;
+  if (view === "clients") return <ClientsMoneyScreen switcher={switcher} chosen={client} />;
   if (view === "depenses") return <ArtisanExpensesScreen switcher={switcher} />;
   if (view === "bibliotheque") return <LibraryScreen switcher={switcher} />;
   return <ArtisanQuotesScreen switcher={switcher} onLibrary={() => setView("bibliotheque")} />;

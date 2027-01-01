@@ -232,6 +232,20 @@ describe("analyse de l'appel", () => {
     });
   });
 
+  it("dit si c'est un client, et pour quelle société (F-509)", () => {
+    expect(
+      parseCallAnalysis({ issue: "message", client: true, societe: " Syndic  des Pins " })?.details,
+    ).toEqual({ client: true, societe: "Syndic des Pins" });
+    expect(parseCallAnalysis({ issue: "message", client: false, societe: null })?.details).toEqual({
+      client: false,
+    });
+    // Ancienne analyse, ou valeur illisible : on ne sait pas, rien n'est deviné.
+    expect(parseCallAnalysis({ issue: "message", client: "oui" })?.details).toEqual({});
+    expect(parseCallDetails({ societe: "Syndic des Pins", client: true })).toEqual({
+      societe: "Syndic des Pins",
+    });
+  });
+
   it("prend le résumé de Vapi quand les données n'en ont pas", () => {
     expect(parseCallAnalysis({ issue: "message" }, "Rappeler pour un devis.")).toMatchObject({
       summary: "Rappeler pour un devis.",

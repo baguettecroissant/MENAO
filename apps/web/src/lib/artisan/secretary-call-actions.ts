@@ -90,3 +90,17 @@ export async function attachSecretaryCall(
   if (error && chantierId) await supabase.rpc("secretary_call_done", { p_id: id, p_done: true });
   refreshCall(id);
 }
+
+/**
+ * « Retirer » : la secrétaire a mis au carnet quelqu'un qui n'est pas un client (F-509). Sa fiche est
+ * rangée, et ce numéro n'y revient pas tout seul. Renvoie l'erreur à afficher, ou null.
+ */
+export async function removeCallClient(id: string): Promise<string | null> {
+  if (!uuid.safeParse(id).success) return fr.errors.generic;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("secretary_remove_client", { p_call_id: id });
+  // 22023 : refus expliqué par la base (un chantier est déjà ouvert).
+  if (error) return error.code === "22023" ? error.message : fr.errors.generic;
+  refreshCall(id);
+  return null;
+}

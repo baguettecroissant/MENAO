@@ -13,13 +13,14 @@ import {
 import { CalendarDays, CalendarPlus, FileText, FolderOpen, UserPlus } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { Suspense, lazy, useState, type ReactNode } from "react";
+import { Suspense, lazy, useState, useTransition, type ReactNode } from "react";
 import { agendaWeekHref } from "@/components/pro/secretary-calls";
 import { fr } from "@/i18n/fr";
 import { PRO_KEY } from "@/lib/artisan/agenda-queries";
-import { attachSecretaryCall } from "@/lib/artisan/secretary-call-actions";
+import { attachSecretaryCall, removeCallClient } from "@/lib/artisan/secretary-call-actions";
 import type { CallLink, KnownCaller } from "@/lib/artisan/secretary-people";
 import { useRefreshed } from "@/lib/query/use-refreshed";
+import { reachServer } from "@/lib/reach-server";
 
 const c = fr.pro.secretaryCalls;
 const NewQuoteDrawer = lazy(() =>
@@ -133,11 +134,13 @@ export function SecretaryCallNext({
             onClose={() => setOpen(null)}
             call={{
               name: call.caller_name ?? "",
+              company: details.societe,
               title: callQuoteTitle({ reason: callReason(call), summary: call.summary, details }),
               prefill: {
                 phone: nationalCallerPhone(call.caller_phone),
-                adresse: details.adresse ?? "",
-                villeNom: call.city ?? "",
+                // Pour une société, l'adresse des travaux n'est pas celle de la facture.
+                adresse: details.societe ? "" : (details.adresse ?? ""),
+                villeNom: details.societe ? "" : (call.city ?? ""),
               },
               clientOnly: open === "client",
               onAttach: async (client, chantier) => {
@@ -171,17 +174,63 @@ export function SecretaryCallNext({
   );
 }
 
-/** « Dans votre carnet · Chantier : Salle de bains » : l'appelant est reconnu à son numéro. */
-export function KnownCallerLine({ caller, base }: { caller: KnownCaller; base: string }) {
+/**
+ * « Dans votre carnet · Chantier : Salle de bains » : l'appelant est reconnu à son numéro. Fiche mise
+ * au carnet par la secrétaire à la fin de cet appel (F-509) : on le dit, et elle se retire d'un geste.
+ */
+export function KnownCallerLine({
+  caller,
+  base,
+  callId,
+  link,
+}: {
+  caller: KnownCaller;
+  base: string;
+  callId: string;
+  link: CallLink | undefined;
+}) {
+  const refreshed = useRefreshed(PRO_KEY);
+  const [removing, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const added = caller.clientId !== null && link?.createdClientId === caller.clientId;
+  const textLink =
+    "-my-2.5 py-2.5 font-semibold text-primary-strong hover:underline focus-visible:underline focus-visible:outline-none";
   return (
-    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
       <span className="rounded-full bg-success-soft px-2 py-0.5 text-[0.6875rem] font-bold text-success">
-        {caller.clientId ? c.known.carnet : c.known.menao}
+        {added ? c.known.added : caller.clientId ? c.known.carnet : c.known.menao}
       </span>
+      {caller.clientId && (
+        <Link href={`${base}/clients?client=${caller.clientId}` as Route} className={textLink}>
+          {c.known.open}
+        </Link>
+      )}
+      {added && !caller.chantierId && (
+        <button
+          type="button"
+          disabled={removing}
+          onClick={() =>
+            start(async () => {
+              setError(null);
+              const failed = await reachServer(removeCallClient(callId));
+              if (failed) setError(typeof failed === "string" ? failed : fr.errors.generic);
+              else await refreshed("now");
+            })
+          }
+          className="-my-2.5 py-2.5 font-semibold text-label hover:underline focus-visible:underline focus-visible:outline-none disabled:opacity-60"
+        >
+          {removing ? c.known.removing : c.known.remove}
+        </button>
+      )}
+      {error && (
+        <span role="alert" className="w-full text-danger">
+          {error}
+        </span>
+      )}
       {caller.chantierId && caller.title && (
         <Link
           href={`${base}/chantiers/${caller.chantierId}` as Route}
-          className="min-w-0 truncate font-semibold text-primary-strong hover:underline focus-visible:underline focus-visible:outline-none"
+          className={`min-w-0 truncate ${textLink}`}
         >
           {c.known.chantier(caller.title)}
         </Link>

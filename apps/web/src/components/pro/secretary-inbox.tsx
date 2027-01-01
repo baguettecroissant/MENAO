@@ -304,7 +304,15 @@ function CallDetail({
         <span className="text-[0.9375rem] font-semibold tabular-nums">
           {nationalCallerPhone(call.caller_phone) || c.hiddenNumber}
         </span>
-        {caller && <KnownCallerLine caller={caller} base={context.base} />}
+        {caller && (
+          <KnownCallerLine
+            key={call.id}
+            caller={caller}
+            base={context.base}
+            callId={call.id}
+            link={link}
+          />
+        )}
       </div>
       <p className="text-[0.9375rem] leading-relaxed">{callText(call)}</p>
       {appointment && (

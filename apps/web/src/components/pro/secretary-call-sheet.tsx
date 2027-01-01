@@ -70,6 +70,7 @@ export function SecretaryCallSheet({
   if (details.metier) {
     rows.push([s.details.metier, details.metier[0]?.toUpperCase() + details.metier.slice(1)]);
   }
+  if (details.societe) rows.push([s.details.societe, details.societe]);
   if (details.adresse) rows.push([s.details.adresse, details.adresse]);
   if (details.souhait) rows.push([s.details.souhait, details.souhait]);
   if (appointment) rows.push([s.details.appointment, appointment]);
@@ -109,7 +110,15 @@ export function SecretaryCallSheet({
               .filter(Boolean)
               .join(" · ")}
           </span>
-          {caller && <KnownCallerLine caller={caller} base={base} />}
+          {caller && (
+            <KnownCallerLine
+              key={call.id}
+              caller={caller}
+              base={base}
+              callId={call.id}
+              link={link}
+            />
+          )}
           {call.caller_phone ? (
             <>
               <span className="flex flex-wrap items-center gap-2 text-base font-semibold tabular-nums">
