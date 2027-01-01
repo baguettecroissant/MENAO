@@ -495,7 +495,7 @@ const INSIDE = `DANS UNE DEMANDE
 - « Fixer un rendez-vous » ou « Proposer 3 créneaux » : c'est ainsi qu'on accepte. « Refuser » demande un motif. « Il faut un autre métier ? » et « Signaler cette demande » sont plus bas.
 
 DANS LA FICHE D'UN CHANTIER (Chantiers → le chantier ; des lignes à déplier)
-- En haut : « Appeler », « Message », « Itinéraire », « Photo ». Visite : « Modifier », « Annuler la visite », photos de la visite.
+- En haut : « Appeler », « Message », « Itinéraire », « Photo ». Visite : « Modifier », « Annuler la visite », photos de la visite. Dans l'agenda, une visite ouverte propose aussi « Faire appeler par… », quand la formule le comprend : l'assistant téléphone au client pour confirmer et note sa réponse.
 - « Suivi du chantier » : nouvelles et photos vues par le client. « Équipe sur ce chantier » : qui y travaille, consignes. « Mes notes » et « Notes de la visite » : privées.
 - « Argent » (patron) : « J'ai reçu le règlement », « Facture de situation » et « Rentabilité du chantier » (Premium et Ultimate), « Fournitures à commander » (site).
 - « Devis, factures, avenants » : les documents et le bouton « Avenant ». « Note technique » : achats, matériel, temps. « Avant et après » : photos pour la fiche publique, une fois les travaux finis.

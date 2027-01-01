@@ -141,7 +141,7 @@ const TOOLS = [
         note: {
           type: "string",
           description:
-            "Disponibilités ou message pour l'artisan, en une phrase. Vide s'il n'y a rien à transmettre.",
+            "Ce que l'artisan doit savoir, en quelques mots, sans répéter le rendez-vous ni dire « le client » : « jeudi matin, ou vendredi après 16 h ». Vide s'il n'y a rien à transmettre.",
         },
       },
       required: ["reponse"],

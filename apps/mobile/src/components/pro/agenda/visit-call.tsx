@@ -73,20 +73,22 @@ export function VisitCallBox({
 
   return (
     <View style={styles.box}>
-      <View aria-live="polite" style={styles.result}>
-        {live ? (
-          <>
-            <View style={styles.row}>
-              <ActivityIndicator size="small" color={colors.primary} />
-              <Text style={styles.strong}>{t.live(name)}</Text>
-            </View>
-            <Text style={styles.muted}>{t.liveHint}</Text>
-          </>
-        ) : call ? (
-          <Text style={styles.strong}>{visitCallResult(call, name, formatTime(call.at))}</Text>
-        ) : null}
-        {call?.note ? <Text style={styles.note}>{t.told(call.note)}</Text> : null}
-      </View>
+      {call ? (
+        <View aria-live="polite" style={styles.result}>
+          {live ? (
+            <>
+              <View style={styles.row}>
+                <ActivityIndicator size="small" color={colors.primary} />
+                <Text style={styles.strong}>{t.live(name)}</Text>
+              </View>
+              <Text style={styles.muted}>{t.liveHint}</Text>
+            </>
+          ) : call ? (
+            <Text style={styles.strong}>{visitCallResult(call, name, formatTime(call.at))}</Text>
+          ) : null}
+          {call?.note ? <Text style={styles.note}>{t.told(call.note)}</Text> : null}
+        </View>
+      ) : null}
       {!call || canCallAgain(call) ? (
         <Pressable
           role="button"

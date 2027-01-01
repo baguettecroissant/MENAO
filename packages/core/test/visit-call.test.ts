@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { canCallAgain, visitCallResult } from "../src/visit-call-texts";
 import {
   parseVisitCall,
   parseVisitCallAnswer,
@@ -8,6 +9,7 @@ import {
   visitCallRefusal,
   visitCallVoicemail,
   visitWhenSpoken,
+  type VisitCall,
 } from "../src/visit-call";
 
 const now = new Date("2027-01-04T15:00:00Z"); // lundi, 16 h à Paris
@@ -109,5 +111,31 @@ describe("réponse et fin d'appel", () => {
   it("un refus inconnu devient « indisponible »", () => {
     expect(visitCallRefusal("quota")).toBe("quota");
     expect(visitCallRefusal("xyz")).toBe("indisponible");
+  });
+});
+
+describe("textes de l'appel", () => {
+  const call = (over: Partial<VisitCall>): VisitCall => ({
+    status: "repondu",
+    answer: null,
+    note: null,
+    at: "2027-01-04T15:04:00Z",
+    ...over,
+  });
+  it("dit ce qu'a donné l'appel", () => {
+    const say = (over: Partial<VisitCall>) => visitCallResult(call(over), "Manon", "16h04");
+    expect(say({ answer: "confirme" })).toBe("Visite confirmée au téléphone à 16h04.");
+    expect(say({ answer: "a_decaler" })).toContain("demande à décaler");
+    expect(say({ answer: "autre" })).toContain("sans dire s'il sera là");
+    expect(say({ status: "repondeur" })).toBe("Répondeur à 16h04 : Manon a laissé un message.");
+    expect(say({ status: "sans_reponse" })).toBe("Pas de réponse à 16h04.");
+    expect(say({ status: "echec" })).toContain("n'a pas abouti");
+  });
+  it("propose un nouvel appel seulement quand le client n'a pas tranché", () => {
+    expect(canCallAgain(call({ status: "sans_reponse" }))).toBe(true);
+    expect(canCallAgain(call({ answer: "autre" }))).toBe(true);
+    expect(canCallAgain(call({ status: "lance" }))).toBe(false);
+    expect(canCallAgain(call({ answer: "confirme" }))).toBe(false);
+    expect(canCallAgain(call({ answer: "a_decaler" }))).toBe(false);
   });
 });

@@ -8060,8 +8060,8 @@ export const fr = {
             "Pris dans le calendrier de votre téléphone : MENAO n'en connaît pas le détail.",
           startText: "Démarrage des travaux. Planifiez les jours de travaux pour les voir ici.",
           readOnly: "Lecture seule : le patron ou le chef d'équipe modifie l'agenda.",
-          // Réponse du client au rappel de la veille et annulation de la visite (F-333).
-          confirmationTitle: "Réponse au rappel de la veille",
+          // Réponse du client (rappel de la veille ou appel, F-508) et annulation de la visite (F-333).
+          confirmationTitle: "Réponse du client",
           confirmationText: {
             confirme: "Le client a confirmé qu'il serait là.",
             en_attente: "Le rappel est parti : le client n'a pas encore répondu.",
