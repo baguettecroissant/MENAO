@@ -20,6 +20,7 @@ import {
   type LaunchPhase,
   type LaunchTaskStatus,
 } from "@menao/core";
+import { advisor } from "./advisor";
 
 /** Courrier d'inscription ou de connexion classé en indésirable (retour terrain du 24/11/2026). */
 const SPAM_HINT =
@@ -27,6 +28,8 @@ const SPAM_HINT =
 
 /** Textes de l'interface, centralisés (CLAUDE.md : pas de chaînes en dur dispersées). */
 export const fr = {
+  /** Espace des conseillers, V3 (F-514). */
+  advisor,
   /** Écran de chargement affiché dès le clic, le temps que la page arrive (ADR 0404). */
   pageLoading: "Chargement de la page…",
   /** Écran affiché depuis la mémoire de l'appareil, pendant sa relecture (F-506). */
@@ -2116,6 +2119,7 @@ export const fr = {
       call: "Appeler",
       show: "Montrer à l'artisan",
       outcomes: {
+        inscrit: "Inscrit",
         interesse: "Intéressé",
         a_rappeler: "À rappeler",
         absent: "Absent",
@@ -20714,6 +20718,15 @@ export const fr = {
           "Salarié : aucune prime calculée ici, et ni contrat d'agent, ni RSAC, ni Urssaf, ni RIB, ni facture demandés dans son espace. Sa page affiche « Conseiller MENAO ».",
         emploiSave: "Enregistrer le statut",
         emploiSaved: "Statut enregistré.",
+        lead: "Responsable de l'équipe",
+        leadOffHint:
+          "Un responsable voit les résultats de toute l'équipe, la couverture du 06 et la semaine des salariés. L'agenda et la position d'un indépendant ne lui sont jamais montrés.",
+        leadOnHint:
+          "Cette personne est responsable : son espace s'ouvre sur l'équipe. Elle garde aussi son espace de conseiller.",
+        leadGive: "Nommer responsable",
+        leadRemove: "Retirer ce rôle",
+        leadOnSaved: "C'est fait : son espace s'ouvre maintenant sur l'équipe.",
+        leadOffSaved: "C'est fait : cette personne retrouve son espace de conseiller.",
         employee: "Salarié",
         transfer: "Ses prospects",
         transferLead: (n: number) =>
@@ -22156,6 +22169,7 @@ export const fr = {
         "commercial.cree": "Conseiller ajouté",
         "commercial.defi": "Défi des conseillers enregistré",
         "commercial.emploi": "Conseiller passé en salarié ou en indépendant",
+        "commercial.responsable": "Responsable de l'équipe nommé ou retiré",
         "commercial.facture_payee": "Relevé du conseiller payé",
         "commercial.prime_annulee": "Prime du conseiller annulée",
         "commercial.prospects_liberes": "Prospects du conseiller libérés",

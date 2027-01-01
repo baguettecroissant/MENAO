@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ProspectBlocked } from "@/components/commercial/app/screens/terrain-prospect-screen";
+import { ProspectBlocked } from "@/components/commercial/v3/screens/file-screens";
 import { fr } from "@/i18n/fr";
 import { COMMERCIAL_KEY, commercialKey } from "@/lib/commercial/queries";
 import { getCommercialSpace } from "@/lib/commercial/space";

@@ -10,9 +10,6 @@ import { NEAR_ME_COOKIE } from "@/lib/commercial/near-me";
 
 const t = fr.commercialProspects.list.nearMe;
 
-const chip =
-  "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none";
-
 /**
  * « Près de moi » (ADR 0452) : demande la position au téléphone, la garde une heure dans un
  * cookie (arrondie, jamais dans l'adresse), puis recharge la liste triée par distance.
@@ -31,7 +28,7 @@ export function NearMeButton({
 
   if (active) {
     return (
-      <Link href={offHref as Route} className={`${chip} bg-foreground text-background`}>
+      <Link href={offHref as Route} className="chip" aria-current="page">
         <LocateFixed aria-hidden="true" className="size-4" />
         {t.active}
         <X aria-hidden="true" className="size-3.5 opacity-70" />
@@ -61,7 +58,7 @@ export function NearMeButton({
             { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
           );
         }}
-        className={`${chip} border border-border bg-surface text-foreground disabled:opacity-60`}
+        className="chip"
       >
         <LocateFixed aria-hidden="true" className="size-4 text-primary-strong" />
         {state === "locating" ? t.locating : t.label}

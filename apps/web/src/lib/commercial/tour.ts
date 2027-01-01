@@ -30,7 +30,7 @@ const stopSchema = z.object({
 /** Une tournée lue par `commercial_tour` (F-194, ADR 0394). */
 export const tourSchema = z.object({
   id: z.string(),
-  status: z.enum(["en_cours", "terminee"]),
+  status: z.enum(["prevue", "en_cours", "terminee", "annulee"]),
   duree: z.string(),
   metiers: z.array(z.string()),
   distance_m: z.number().int(),

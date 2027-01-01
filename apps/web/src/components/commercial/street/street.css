@@ -179,6 +179,24 @@
     transform: translate3d(calc(var(--w) * (var(--at) + 1.2) * -1), 0, 0);
   }
 }
+/* Façade choisie pour un métier, posée sur la photo de la rue (F-514). */
+.st-base {
+  position: absolute;
+  inset: 0;
+  background: var(--closed-s) calc(var(--w) * -1 * var(--k)) 0 / calc(var(--w) * 5) 100% no-repeat;
+}
+/* Rue basse de l'accueil (F-514). */
+.st[data-slim] .st-view {
+  --w: calc(100cqw / 7);
+}
+.st[data-slim] .st-lane {
+  width: max(100cqw, calc(var(--w) * var(--n)));
+}
+@media (min-width: 64rem) {
+  .st[data-slim] .st-view {
+    --w: calc(100cqw / 13);
+  }
+}
 /* Objectif atteint : fanions tendus d'une façade à l'autre. */
 .st-pennants {
   position: absolute;

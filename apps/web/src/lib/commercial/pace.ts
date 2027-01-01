@@ -34,6 +34,11 @@ const commercialPaceSchema = z.object({
   classement: z
     .array(z.object({ nom: z.string(), moi: z.boolean(), valides: n, semaines: n }))
     .nullable(),
+  /** Semaine en cours, personne par personne (F-514) ; absente avant la migration. */
+  equipe_semaine: z
+    .array(z.object({ nom: z.string(), moi: z.boolean(), valides: n, objectif: n.nullable() }))
+    .nullable()
+    .optional(),
 });
 export type CommercialPace = z.infer<typeof commercialPaceSchema>;
 

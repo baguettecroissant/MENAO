@@ -17,6 +17,7 @@ import {
   markCommercialBonusesPaid,
   saveCommercialBonusSettings,
   setCommercialEmploi,
+  setCommercialLead,
   setCommercialPhone,
   setCommercialStatus,
   setCommercialZone,
@@ -372,6 +373,36 @@ export function CommercialEmploiForm({
         className="self-start"
       >
         {d.emploiSave}
+      </Button>
+    </form>
+  );
+}
+
+/** Responsable de l'équipe (F-514) : un seul bouton, qui donne ou retire cet espace. */
+export function CommercialLeadForm({
+  commercialId,
+  lead,
+}: {
+  commercialId: string;
+  lead: boolean;
+}) {
+  const [state, action, pending] = useActionState(setCommercialLead, initialFormState);
+  const d = tr.detail;
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <input type="hidden" name="commercial" value={commercialId} />
+      <input type="hidden" name="on" value={lead ? "0" : "1"} />
+      {state.success && <Alert tone="success">{state.success}</Alert>}
+      {state.error && <Alert tone="error">{state.error}</Alert>}
+      <Hint>{lead ? d.leadOnHint : d.leadOffHint}</Hint>
+      <Button
+        type="submit"
+        variant="secondary"
+        block={false}
+        disabled={pending}
+        className="self-start"
+      >
+        {lead ? d.leadRemove : d.leadGive}
       </Button>
     </form>
   );

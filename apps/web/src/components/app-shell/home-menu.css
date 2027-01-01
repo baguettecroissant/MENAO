@@ -103,6 +103,10 @@
     display: none;
   }
 }
+/* Conseillers, V3 (F-514) : la loupe, la cloche et l'avatar sont dans le titre de la page. */
+.cv-row:has(~ .wk-content .cx) {
+  display: none;
+}
 @media (max-height: 52rem) and (min-width: 64rem) {
   .cv-home {
     height: 8rem;

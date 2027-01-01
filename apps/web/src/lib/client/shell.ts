@@ -22,6 +22,8 @@ export type ShellAccount = {
   teamPosition?: TeamPosition;
   /** Espace commercial : conseiller salarié, sans primes ni factures (ADR 0645). */
   employee?: boolean;
+  /** Espace commercial : responsable de l'équipe (ADR 0673). */
+  lead?: boolean;
   /** Administration : rôle et droits du membre de l'équipe MENAO (ADR 0640). */
   access?: TeamAccess;
 };

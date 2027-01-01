@@ -4694,6 +4694,80 @@ export type Database = {
           },
         ];
       };
+      commercial_booklets: {
+        Row: {
+          artisan_id: string | null;
+          channel: string;
+          commercial_id: string;
+          company: string;
+          contact: string | null;
+          created_at: string;
+          expires_at: string;
+          first_opened_at: string | null;
+          id: string;
+          last_opened_at: string | null;
+          opens: number;
+          prospect_id: string | null;
+          token: string;
+          trade: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id?: string | null;
+          channel: string;
+          commercial_id: string;
+          company: string;
+          contact?: string | null;
+          created_at?: string;
+          expires_at?: string;
+          first_opened_at?: string | null;
+          id?: string;
+          last_opened_at?: string | null;
+          opens?: number;
+          prospect_id?: string | null;
+          token?: string;
+          trade?: string | null;
+        };
+        Update: {
+          artisan_id?: string | null;
+          channel?: string;
+          commercial_id?: string;
+          company?: string;
+          contact?: string | null;
+          created_at?: string;
+          expires_at?: string;
+          first_opened_at?: string | null;
+          id?: string;
+          last_opened_at?: string | null;
+          opens?: number;
+          prospect_id?: string | null;
+          token?: string;
+          trade?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "commercial_booklets_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "commercial_booklets_commercial_id_fkey";
+            columns: ["commercial_id"];
+            isOneToOne: false;
+            referencedRelation: "commercials";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "commercial_booklets_prospect_id_fkey";
+            columns: ["prospect_id"];
+            isOneToOne: false;
+            referencedRelation: "prospects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       commercial_candidates: {
         Row: {
           attendance: string | null;
@@ -4933,6 +5007,83 @@ export type Database = {
           rotated_at?: string;
         };
         Relationships: [];
+      };
+      commercial_events: {
+        Row: {
+          artisan_id: string | null;
+          commercial_id: string;
+          created_at: string;
+          id: string;
+          kind: string;
+          minutes: number;
+          note: string | null;
+          outcome: Database["public"]["Enums"]["tour_outcome"] | null;
+          outcome_at: string | null;
+          place: string | null;
+          prospect_id: string | null;
+          starts_at: string;
+          status: string;
+          title: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id?: string | null;
+          commercial_id: string;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          minutes: number;
+          note?: string | null;
+          outcome?: Database["public"]["Enums"]["tour_outcome"] | null;
+          outcome_at?: string | null;
+          place?: string | null;
+          prospect_id?: string | null;
+          starts_at: string;
+          status?: string;
+          title?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          artisan_id?: string | null;
+          commercial_id?: string;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          minutes?: number;
+          note?: string | null;
+          outcome?: Database["public"]["Enums"]["tour_outcome"] | null;
+          outcome_at?: string | null;
+          place?: string | null;
+          prospect_id?: string | null;
+          starts_at?: string;
+          status?: string;
+          title?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "commercial_events_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "commercial_events_commercial_id_fkey";
+            columns: ["commercial_id"];
+            isOneToOne: false;
+            referencedRelation: "commercials";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "commercial_events_prospect_id_fkey";
+            columns: ["prospect_id"];
+            isOneToOne: false;
+            referencedRelation: "prospects";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       commercial_formation_results: {
         Row: {
@@ -5213,6 +5364,111 @@ export type Database = {
           },
         ];
       };
+      commercial_tasks: {
+        Row: {
+          action: string | null;
+          artisan_id: string | null;
+          commercial_id: string;
+          created_at: string;
+          detail: string | null;
+          done_at: string | null;
+          due_on: string;
+          id: string;
+          prospect_id: string | null;
+          source: string;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action?: string | null;
+          artisan_id?: string | null;
+          commercial_id: string;
+          created_at?: string;
+          detail?: string | null;
+          done_at?: string | null;
+          due_on: string;
+          id?: string;
+          prospect_id?: string | null;
+          source?: string;
+          title: string;
+        };
+        Update: {
+          action?: string | null;
+          artisan_id?: string | null;
+          commercial_id?: string;
+          created_at?: string;
+          detail?: string | null;
+          done_at?: string | null;
+          due_on?: string;
+          id?: string;
+          prospect_id?: string | null;
+          source?: string;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "commercial_tasks_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "commercial_tasks_commercial_id_fkey";
+            columns: ["commercial_id"];
+            isOneToOne: false;
+            referencedRelation: "commercials";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "commercial_tasks_prospect_id_fkey";
+            columns: ["prospect_id"];
+            isOneToOne: false;
+            referencedRelation: "prospects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      commercial_todo_marks: {
+        Row: {
+          commercial_id: string;
+          done_at: string;
+          previous_at: string;
+          previous_status: Database["public"]["Enums"]["prospect_status"];
+          prospect_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          commercial_id: string;
+          done_at?: string;
+          previous_at: string;
+          previous_status: Database["public"]["Enums"]["prospect_status"];
+          prospect_id: string;
+        };
+        Update: {
+          commercial_id?: string;
+          done_at?: string;
+          previous_at?: string;
+          previous_status?: Database["public"]["Enums"]["prospect_status"];
+          prospect_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "commercial_todo_marks_commercial_id_fkey";
+            columns: ["commercial_id"];
+            isOneToOne: false;
+            referencedRelation: "commercials";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "commercial_todo_marks_prospect_id_fkey";
+            columns: ["prospect_id"];
+            isOneToOne: false;
+            referencedRelation: "prospects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       commercial_tour_stops: {
         Row: {
           outcome: Database["public"]["Enums"]["tour_outcome"] | null;
@@ -5265,6 +5521,7 @@ export type Database = {
           ended_at: string | null;
           id: string;
           metiers: string[];
+          planned_at: string | null;
           status: string;
         };
         ComputedFields: never;
@@ -5276,6 +5533,7 @@ export type Database = {
           ended_at?: string | null;
           id?: string;
           metiers?: string[];
+          planned_at?: string | null;
           status?: string;
         };
         Update: {
@@ -5286,6 +5544,7 @@ export type Database = {
           ended_at?: string | null;
           id?: string;
           metiers?: string[];
+          planned_at?: string | null;
           status?: string;
         };
         Relationships: [
@@ -5370,6 +5629,70 @@ export type Database = {
           },
         ];
       };
+      commercial_words: {
+        Row: {
+          artisan_id: string | null;
+          author: string;
+          body: string | null;
+          commercial_id: string;
+          company: string | null;
+          consent_at: string | null;
+          created_at: string;
+          created_by: string | null;
+          hidden_at: string | null;
+          id: string;
+          kind: string;
+          seen_at: string | null;
+          token: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id?: string | null;
+          author: string;
+          body?: string | null;
+          commercial_id: string;
+          company?: string | null;
+          consent_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          hidden_at?: string | null;
+          id?: string;
+          kind: string;
+          seen_at?: string | null;
+          token?: string | null;
+        };
+        Update: {
+          artisan_id?: string | null;
+          author?: string;
+          body?: string | null;
+          commercial_id?: string;
+          company?: string | null;
+          consent_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          hidden_at?: string | null;
+          id?: string;
+          kind?: string;
+          seen_at?: string | null;
+          token?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "commercial_words_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "commercial_words_commercial_id_fkey";
+            columns: ["commercial_id"];
+            isOneToOne: false;
+            referencedRelation: "commercials";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       commercials: {
         Row: {
           code: string;
@@ -5379,6 +5702,7 @@ export type Database = {
           emploi: string;
           id: string;
           nom: string;
+          responsable: boolean;
           rythme_raison: string | null;
           rythme_semaine: number | null;
           status: Database["public"]["Enums"]["commercial_status"];
@@ -5395,6 +5719,7 @@ export type Database = {
           emploi?: string;
           id?: string;
           nom: string;
+          responsable?: boolean;
           rythme_raison?: string | null;
           rythme_semaine?: number | null;
           status?: Database["public"]["Enums"]["commercial_status"];
@@ -5410,6 +5735,7 @@ export type Database = {
           emploi?: string;
           id?: string;
           nom?: string;
+          responsable?: boolean;
           rythme_raison?: string | null;
           rythme_semaine?: number | null;
           status?: Database["public"]["Enums"]["commercial_status"];
@@ -13389,6 +13715,10 @@ export type Database = {
       };
       admin_set_commercial_demo: { Args: { p_enabled: boolean }; Returns: undefined };
       admin_set_commercial_emploi: { Args: { p_emploi: string; p_id: string }; Returns: undefined };
+      admin_set_commercial_lead: {
+        Args: { p_id: string; p_on: boolean };
+        Returns: undefined;
+      };
       admin_set_commercial_pace: {
         Args: { p_commercial: string; p_rythme_raison?: string; p_rythme_semaine?: number };
         Returns: undefined;
@@ -14553,6 +14883,22 @@ export type Database = {
         };
         Returns: string;
       };
+      commercial_add_task: {
+        Args: {
+          p_action?: string;
+          p_artisan?: string;
+          p_detail?: string;
+          p_due_on: string;
+          p_prospect?: string;
+          p_source?: string;
+          p_title: string;
+        };
+        Returns: string;
+      };
+      commercial_agenda: {
+        Args: { p_from: string; p_to: string };
+        Returns: Json;
+      };
       commercial_announcements: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -14582,6 +14928,7 @@ export type Database = {
           subject: string;
         }[];
       };
+      commercial_ask_word: { Args: { p_artisan: string }; Returns: string };
       commercial_bonus_rates: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -14605,10 +14952,35 @@ export type Database = {
           validated_at: string;
         }[];
       };
+      commercial_booklet: { Args: { p_token: string }; Returns: Json };
+      commercial_booklet_opened: {
+        Args: { p_token: string };
+        Returns: undefined;
+      };
       commercial_cancel_appointment: { Args: { p_id: string }; Returns: undefined };
+      commercial_cancel_entry: {
+        Args: { p_cancel?: boolean; p_id: string; p_source: string };
+        Returns: undefined;
+      };
       commercial_card: { Args: { p_code: string }; Returns: Json };
       commercial_claim_hot_contact: { Args: { p_id: string }; Returns: undefined };
+      commercial_contact_outcome: {
+        Args: {
+          p_next_action_at?: string;
+          p_outcome: Database["public"]["Enums"]["tour_outcome"];
+          p_prospect: string;
+        };
+        Returns: undefined;
+      };
       commercial_copilot_context: { Args: { p_id: string }; Returns: Json };
+      commercial_coverage: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          artisans: number;
+          postal_code: string;
+          trade: string;
+        }[];
+      };
       commercial_current_challenge: { Args: Record<PropertyKey, never>; Returns: Json };
       commercial_day: {
         Args: Record<PropertyKey, never>;
@@ -14626,6 +14998,15 @@ export type Database = {
       commercial_demo_open: { Args: { p_key: string }; Returns: boolean };
       commercial_do_not_contact: { Args: { p_id: string }; Returns: undefined };
       commercial_end_tour: { Args: { p_tour: string }; Returns: undefined };
+      commercial_entry_outcome: {
+        Args: {
+          p_id: string;
+          p_next_action_at?: string;
+          p_outcome: Database["public"]["Enums"]["tour_outcome"];
+          p_source: string;
+        };
+        Returns: undefined;
+      };
       commercial_follow_counts: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -14635,6 +15016,12 @@ export type Database = {
       };
       commercial_follow_prospect: { Args: { p_id: string }; Returns: undefined };
       commercial_gains: { Args: Record<PropertyKey, never>; Returns: Json };
+      commercial_guestbook: { Args: Record<PropertyKey, never>; Returns: Json };
+      commercial_guestbook_seen: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+      commercial_hide_word: { Args: { p_id: string }; Returns: undefined };
       commercial_hot_contacts: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -14658,9 +15045,14 @@ export type Database = {
         Args: { p_phone: string; p_prospect: string; p_source: string };
         Returns: undefined;
       };
+      commercial_launch_tour: { Args: { p_tour: string }; Returns: undefined };
       commercial_mark_badge_seen: { Args: Record<PropertyKey, never>; Returns: undefined };
       commercial_mark_celebrated: { Args: { p_id: string }; Returns: undefined };
       commercial_mark_home_screen: { Args: Record<PropertyKey, never>; Returns: undefined };
+      commercial_move_entry: {
+        Args: { p_id: string; p_source: string; p_starts_at: string };
+        Returns: undefined;
+      };
       commercial_my_artisans: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -14681,6 +15073,23 @@ export type Database = {
       commercial_next_celebration: { Args: Record<PropertyKey, never>; Returns: Json };
       commercial_onboarding_state: { Args: Record<PropertyKey, never>; Returns: Json };
       commercial_pace: { Args: Record<PropertyKey, never>; Returns: Json };
+      commercial_phones: {
+        Args: { p_prospects?: string[] };
+        Returns: {
+          id: string;
+          phone: string;
+        }[];
+      };
+      commercial_plan_tour: {
+        Args: {
+          p_distance_m: number;
+          p_duree: string;
+          p_metiers: string[];
+          p_planned_at: string;
+          p_prospects: string[];
+        };
+        Returns: string;
+      };
       commercial_prepare_signup: {
         Args: {
           p_company_name: string;
@@ -14801,6 +15210,19 @@ export type Database = {
         Returns: undefined;
       };
       commercial_save_brief: { Args: { p_content: Json; p_id: string }; Returns: string };
+      commercial_save_event: {
+        Args: {
+          p_artisan?: string;
+          p_kind: string;
+          p_minutes: number;
+          p_note?: string;
+          p_place?: string;
+          p_prospect?: string;
+          p_starts_at: string;
+          p_title?: string;
+        };
+        Returns: string;
+      };
       commercial_save_formation: {
         Args: { p_module: string; p_score: number };
         Returns: undefined;
@@ -14810,10 +15232,28 @@ export type Database = {
         Args: { p_persona: string; p_score: number; p_turns: number };
         Returns: string;
       };
+      commercial_scorecard: { Args: Record<PropertyKey, never>; Returns: Json };
       commercial_search: { Args: { p_q: string }; Returns: Json };
+      commercial_send_booklet: {
+        Args: {
+          p_artisan?: string;
+          p_channel: string;
+          p_company: string;
+          p_contact?: string;
+          p_prospect?: string;
+          p_remind_on?: string;
+          p_trade?: string;
+        };
+        Returns: string;
+      };
       commercial_snooze_alert: { Args: { p_subject: string }; Returns: undefined };
       commercial_start_tour: {
-        Args: { p_distance_m: number; p_duree: string; p_metiers: string[]; p_prospects: string[] };
+        Args: {
+          p_distance_m: number;
+          p_duree: string;
+          p_metiers: string[];
+          p_prospects: string[];
+        };
         Returns: string;
       };
       commercial_statement: { Args: { p_id: string }; Returns: Json };
@@ -14833,6 +15273,11 @@ export type Database = {
         }[];
       };
       commercial_tips_feedback: { Args: { p_useful: boolean }; Returns: undefined };
+      commercial_todo: { Args: Record<PropertyKey, never>; Returns: Json };
+      commercial_todo_done: {
+        Args: { p_done: boolean; p_subject: string };
+        Returns: undefined;
+      };
       commercial_tour: { Args: { p_id: string }; Returns: Json };
       commercial_tour_candidates: {
         Args: { p_ape: string[]; p_lat: number; p_lng: number; p_radius_m?: number };
@@ -14881,6 +15326,11 @@ export type Database = {
         Returns: undefined;
       };
       commercial_week_review: { Args: Record<PropertyKey, never>; Returns: Json };
+      commercial_word_request: { Args: { p_token: string }; Returns: Json };
+      commercial_write_word: {
+        Args: { p_body: string; p_consent: boolean; p_token: string };
+        Returns: undefined;
+      };
       complete_artisan_oauth_signup: {
         Args: {
           p_first_name: string;
@@ -15027,6 +15477,19 @@ export type Database = {
         Args: { p_statut: Database["public"]["Enums"]["launch_task_status"]; p_task: string };
         Returns: undefined;
       };
+      lead_announce: {
+        Args: { p_body: string; p_title: string };
+        Returns: string;
+      };
+      lead_bravo: {
+        Args: { p_body: string; p_commercial: string };
+        Returns: string;
+      };
+      lead_propose: {
+        Args: { p_commercial: string; p_detail?: string; p_title: string };
+        Returns: string;
+      };
+      lead_team: { Args: Record<PropertyKey, never>; Returns: Json };
       leave_quote_point: { Args: { p_key: string; p_quote_id: string }; Returns: undefined };
       letter_document: { Args: { p_letter_id: string }; Returns: Json };
       mark_conversation_read: { Args: { p_chantier_id: string }; Returns: number };
@@ -16589,7 +17052,9 @@ export type Database = {
         | "virement_parti"
         | "virement_arrive"
         | "virement_refuse"
-        | "equipe_cout_assistante";
+        | "equipe_cout_assistante"
+        | "conseiller_livret"
+        | "conseiller_mot";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -16637,7 +17102,7 @@ export type Database = {
         | "invitation_artisan"
         | "rappel_pro"
         | "demande_signalee";
-      tour_outcome: "interesse" | "a_rappeler" | "absent" | "pas_interesse";
+      tour_outcome: "interesse" | "a_rappeler" | "absent" | "pas_interesse" | "inscrit";
       value_for_money: "excellent" | "convenable" | "trop_cher";
       welcome_gift_item: "tshirt" | "casquette";
       zone_mode: "rayon" | "communes" | "departements" | "regions" | "france";
@@ -17021,6 +17486,8 @@ export const Constants = {
         "virement_arrive",
         "virement_refuse",
         "equipe_cout_assistante",
+        "conseiller_livret",
+        "conseiller_mot",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],
@@ -17076,7 +17543,7 @@ export const Constants = {
         "rappel_pro",
         "demande_signalee",
       ],
-      tour_outcome: ["interesse", "a_rappeler", "absent", "pas_interesse"],
+      tour_outcome: ["interesse", "a_rappeler", "absent", "pas_interesse", "inscrit"],
       value_for_money: ["excellent", "convenable", "trop_cher"],
       welcome_gift_item: ["tshirt", "casquette"],
       zone_mode: ["rayon", "communes", "departements", "regions", "france"],

@@ -10,6 +10,9 @@ import {
 } from "@/components/commercial/field/bonus-celebration";
 import { HomeScreenDetector } from "@/components/commercial/field/home-screen-detector";
 import { InstallPrompt } from "@/components/commercial/field/install-prompt";
+import { AdvisorProvider, type Advisor } from "@/components/commercial/v3/advisor";
+import { Toaster } from "@/components/commercial/v3/kit";
+import { LateCount } from "@/components/commercial/v3/late-count";
 import { QueryProvider } from "@/components/query-provider";
 import { fr } from "@/i18n/fr";
 import { getCommercialSpace } from "@/lib/commercial/space";
@@ -36,6 +39,18 @@ export default async function CommercialSpaceLayout({ children }: { children: Re
     space.active && !space.demo
       ? await space.supabase.from("commercial_onboarding").select("ecran_installe_le").maybeSingle()
       : { data: null };
+  const advisor: Advisor = {
+    name:
+      [space.account.firstName, space.account.lastName].filter(Boolean).join(" ") ||
+      space.commercial?.nom ||
+      "",
+    firstName: space.account.firstName ?? space.commercial?.nom.split(" ")[0] ?? "",
+    avatarUrl: space.account.avatarUrl,
+    phone: space.phone,
+    employee: space.employee,
+    lead: space.lead,
+    demo: space.demo,
+  };
   // Démo, par lien ou avec son compte (ADR 0344, 0544) : bandeau orange et actions arrêtées avant
   // d'agir.
   return (
@@ -45,15 +60,19 @@ export default async function CommercialSpaceLayout({ children }: { children: Re
       topBanner={space.demo ? <CommercialDemoBanner account={space.demoAccount} /> : null}
     >
       <QueryProvider owner={space.demo ? null : `commercial:${space.userId}`}>
-        <EmployeeProvider employee={space.employee}>
-          {space.demo ? (
-            <CommercialDemoGuard account={space.demoAccount}>
+        <AdvisorProvider advisor={advisor}>
+          <EmployeeProvider employee={space.employee}>
+            {space.demo ? (
+              <CommercialDemoGuard account={space.demoAccount}>
+                <CommercialScreenSwitch>{children}</CommercialScreenSwitch>
+              </CommercialDemoGuard>
+            ) : (
               <CommercialScreenSwitch>{children}</CommercialScreenSwitch>
-            </CommercialDemoGuard>
-          ) : (
-            <CommercialScreenSwitch>{children}</CommercialScreenSwitch>
-          )}
-        </EmployeeProvider>
+            )}
+          </EmployeeProvider>
+          {space.active && <LateCount />}
+          <Toaster />
+        </AdvisorProvider>
       </QueryProvider>
       {/* Étape « MENAO sur l'écran d'accueil » de « Bien démarrer » (ADR 0394). */}
       {space.active && !space.demo && <HomeScreenDetector done={false} />}

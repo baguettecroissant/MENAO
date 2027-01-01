@@ -1,4 +1,4 @@
-import { addDays } from "./agenda";
+import { addDays, weekdayOf } from "./agenda";
 import { parisLocalToDate } from "./appointment";
 import { parisToday } from "./project";
 
@@ -166,7 +166,13 @@ export function planTour<T extends TourCandidate>(
 }
 
 /** Suite d'une visite (enum `public.tour_outcome`). */
-export const TOUR_OUTCOMES = ["interesse", "a_rappeler", "absent", "pas_interesse"] as const;
+export const TOUR_OUTCOMES = [
+  "inscrit",
+  "interesse",
+  "a_rappeler",
+  "absent",
+  "pas_interesse",
+] as const;
 export type TourOutcome = (typeof TOUR_OUTCOMES)[number];
 export const isTourOutcome = (value: unknown): value is TourOutcome =>
   typeof value === "string" && (TOUR_OUTCOMES as readonly string[]).includes(value);
@@ -176,13 +182,19 @@ export const TOUR_ABSENT_RETRY_DAYS = 7;
 
 /**
  * Prochaine action proposée après une visite : « à rappeler » le lendemain à 18 h (modifiable),
- * « absent » dans une semaine à 10 h ; rien pour « intéressé » et « pas intéressé ».
+ * « absent » dans une semaine à 10 h, « intéressé » deux jours après, un jour ouvré, à 10 h ; rien
+ * pour « inscrit » et « pas intéressé ».
  */
 export function outcomeNextAction(outcome: TourOutcome, now: Date = new Date()): Date | null {
   const today = parisToday(now);
   if (outcome === "a_rappeler") return parisLocalToDate(addDays(today, 1), "18:00");
   if (outcome === "absent")
     return parisLocalToDate(addDays(today, TOUR_ABSENT_RETRY_DAYS), "10:00");
+  if (outcome === "interesse") {
+    let day = addDays(today, 2);
+    while (weekdayOf(day) > 5) day = addDays(day, 1);
+    return parisLocalToDate(day, "10:00");
+  }
   return null;
 }
 
@@ -194,6 +206,7 @@ export function tourSummary(outcomes: readonly (TourOutcome | null)[]) {
   return {
     stops: outcomes.length,
     seen: visited - absents,
+    signedUp: count("inscrit"),
     interested: count("interesse"),
     callBacks: count("a_rappeler"),
     absents,

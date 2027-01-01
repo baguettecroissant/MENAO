@@ -18,7 +18,7 @@ export async function giveTipsFeedback(useful: boolean): Promise<{ status: "ok" 
   if (!space) return { status: "error" };
   const { error } = await space.supabase.rpc("commercial_tips_feedback", { p_useful: useful });
   if (error) return { status: "error" };
-  revalidatePath("/commercial/semaine");
+  revalidatePath("/commercial/resultats");
   return { status: "ok" };
 }
 

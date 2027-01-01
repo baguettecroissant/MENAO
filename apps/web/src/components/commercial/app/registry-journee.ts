@@ -3,6 +3,9 @@ import { fr } from "@/i18n/fr";
 import { titled, type CommercialScreenDef } from "./types";
 
 const day = () => import("./screens/journee-screens");
+const home = () => import("@/components/commercial/v3/screens/home-screen");
+const week = () => import("@/components/commercial/v3/screens/planning-screen");
+const ride = () => import("@/components/commercial/v3/screens/ride-screen");
 const tour = () => import("./screens/journee-tour-screens");
 
 /** Écrans du groupe « journee » de l'espace commercial (ADR 0418). */
@@ -10,9 +13,9 @@ export const journeeScreens: readonly CommercialScreenDef[] = [
   // Menu de l'espace commercial : lu à l'ouverture.
   {
     path: "/commercial/journee",
-    title: titled(fr.commercialProspects.day.title),
-    Screen: lazy(() => day().then((m) => ({ default: m.DayScreen }))),
-    load: day,
+    title: titled(fr.advisor.tabs.home),
+    Screen: lazy(() => home().then((m) => ({ default: m.HomeScreen }))),
+    load: home,
     view: "journee",
   },
   {
@@ -24,12 +27,27 @@ export const journeeScreens: readonly CommercialScreenDef[] = [
   },
   {
     path: "/commercial/planning",
-    title: titled(fr.commercialLaunch.title),
-    Screen: lazy(() => day().then((m) => ({ default: m.PlanningScreen }))),
-    load: day,
+    title: titled(fr.advisor.planning.title),
+    Screen: lazy(() => week().then((m) => ({ default: m.PlanningScreen }))),
+    load: week,
     view: "planning",
   },
+  {
+    path: "/commercial/en-tournee",
+    title: titled(fr.advisor.ride.label),
+    Screen: lazy(() => ride().then((m) => ({ default: m.RideScreen }))),
+    load: ride,
+    view: "en-tournee",
+  },
   // Lus quand leur lien est à l'écran.
+  {
+    path: "/commercial/lancement",
+    title: titled(fr.commercialLaunch.title),
+    Screen: lazy(() => day().then((m) => ({ default: m.LaunchScreen }))),
+    load: day,
+    view: "lancement",
+    onSight: true,
+  },
   {
     path: "/commercial/tournee/[id]",
     title: titled(fr.commercialField.tour.title),

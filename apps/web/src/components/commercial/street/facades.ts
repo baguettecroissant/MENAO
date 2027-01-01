@@ -53,9 +53,13 @@ const FACADE_OF_TRADE: Record<string, number> = {
   facadier: 4,
 };
 
-/** Du code (« macon ») comme du nom affiché (« Jardinier / paysagiste »). */
-export function facadeOf(trade: string | null | undefined): number {
+/** Code du métier, du code lui-même (« macon ») ou du nom affiché (« Jardinier / paysagiste »). */
+export function tradeCodeOf(trade: string | null | undefined): string | null {
   const name = (trade ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  const code = Object.keys(FACADE_OF_TRADE).find((key) => name.includes(key));
+  return Object.keys(FACADE_OF_TRADE).find((key) => name.includes(key)) ?? null;
+}
+
+export function facadeOf(trade: string | null | undefined): number {
+  const code = tradeCodeOf(trade);
   return (code && FACADE_OF_TRADE[code]) || 0;
 }

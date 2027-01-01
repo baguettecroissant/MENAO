@@ -3,7 +3,7 @@ import { fr } from "@/i18n/fr";
 import { titled, type CommercialScreenDef } from "./types";
 
 const terrain = () => import("./screens/terrain-screens");
-const prospect = () => import("./screens/terrain-prospect-screen");
+const prospect = () => import("@/components/commercial/v3/screens/file-screens");
 const contacts = () => import("./screens/terrain-contacts-screens");
 
 /**

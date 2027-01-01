@@ -125,7 +125,7 @@ export function BonusCelebration({ celebration }: { celebration: Celebration }) 
             type="button"
             size="lg"
             disabled={pending}
-            onClick={() => leave("/commercial/resultats" as Route)}
+            onClick={() => leave("/commercial/gains" as Route)}
           >
             <Euro aria-hidden="true" className="size-4" />
             {t.gains}

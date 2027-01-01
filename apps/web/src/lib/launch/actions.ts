@@ -32,7 +32,7 @@ export async function setLaunchTaskStatus(
   });
   // 22023 : règle métier (« Tâche introuvable. »), montrée telle quelle.
   if (error) return { error: error.code === "22023" ? error.message : GENERIC };
-  revalidatePath("/commercial/planning");
+  revalidatePath("/commercial/lancement");
   revalidatePath("/admin/lancement", "layout");
   return {};
 }

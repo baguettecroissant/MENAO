@@ -8,6 +8,9 @@ import {
   parseWeeklyTips,
   payoutDate,
   suggestedInvoicePrefix,
+  zoneCoverage,
+  zoneTargets,
+  type Scorecard,
 } from "@menao/core";
 import { z } from "zod";
 import type { BillingValues } from "@/components/commercial/gains/billing-form";
@@ -16,6 +19,7 @@ import { getGains, getStatement, parisDay } from "../gains";
 import { demoOnboarding, getOnboarding } from "../onboarding";
 import { getCommercialPace } from "../pace";
 import { parseChallenge } from "../team";
+import { readGuestbook } from "./livre";
 import type { CommercialLoader, CommercialParam, CommercialSpace } from "./types";
 
 /**
@@ -63,10 +67,10 @@ const reviewSchema = z.object({
  * argent qui attend, relevés et primes ; `today` à Paris, lu avec le reste. La semaine (rythme,
  * objectif commun, classement) est dans « Ma semaine ».
  */
-async function resultats(space: CommercialSpace) {
+async function gains(space: CommercialSpace) {
   if (!space.commercial) return { kind: "missing" as const };
   if (!space.active) return { kind: "suspended" as const };
-  const [results, bonusList, gains, statements, onboarding] = await Promise.all([
+  const [results, bonusList, earned, statements, onboarding] = await Promise.all([
     space.supabase.rpc("commercial_results"),
     space.supabase.rpc("commercial_bonuses_list"),
     // Gains, relevés et factures (ADR 0397).
@@ -83,7 +87,7 @@ async function resultats(space: CommercialSpace) {
     data,
     bonuses: bonusList.data ?? [],
     bonusesError: Boolean(bonusList.error),
-    gains,
+    gains: earned,
     statements: statements.data ?? [],
     money: onboarding
       ? commercialMoneyTodo({
@@ -226,25 +230,50 @@ async function defi(space: CommercialSpace) {
   return { kind: "ok" as const, challenge, progress };
 }
 
+const scoreSchema = z.object({
+  met: n,
+  signups: n,
+  validated: n,
+  subscribed: n,
+  trials_done: n,
+}) satisfies z.ZodType<Scorecard>;
+const scorecardSchema = z.object({ now: scoreSchema, before: scoreSchema });
+const monthSchema = z.object({ validated_month: n, objectif_valides_mois: n.nullable() });
+
 /**
- * « Ma semaine » (lot 106, ADR 0453) : le rythme de la semaine (ADR 0381), l'objectif commun et le
- * classement, puis le bilan du lundi (F-198, ADR 0398) : chiffres de la semaine passée et conseils.
+ * « Mes résultats » (F-514, ADR 0673) : la semaine et son objectif (ADR 0381), le taux de réussite,
+ * l'équipe, les métiers qui manquent dans le secteur, et le bilan du lundi (ADR 0398).
  */
-async function semaine(space: CommercialSpace) {
+async function resultats(space: CommercialSpace) {
+  if (!space.commercial) return { kind: "missing" as const };
   if (!space.active) return { kind: "suspended" as const };
-  const [{ data }, pace] = await Promise.all([
-    space.supabase.rpc("commercial_week_review"),
+  const [pace, score, results, coverage, week, challenge, book] = await Promise.all([
     getCommercialPace(space.supabase),
+    space.supabase.rpc("commercial_scorecard"),
+    space.supabase.rpc("commercial_results"),
+    space.supabase.rpc("commercial_coverage"),
+    space.supabase.rpc("commercial_week_review"),
+    space.supabase.rpc("commercial_current_challenge"),
+    readGuestbook(space),
   ]);
-  const parsed = reviewSchema.safeParse(data);
-  const review = parsed.success ? parsed.data : null;
+  const scores = scorecardSchema.safeParse(score.data);
+  const month = monthSchema.safeParse(results.data);
+  const reviewed = reviewSchema.safeParse(week.data);
+  const review = reviewed.success ? reviewed.data : null;
   return {
     kind: "ok" as const,
+    pace,
+    score: scores.success ? scores.data : null,
+    month: month.success
+      ? { done: month.data.validated_month, target: month.data.objectif_valides_mois }
+      : null,
+    coverage: coverage.data ? zoneCoverage(coverage.data, space.zone, zoneTargets(space.zone)) : [],
     review: review
       ? { weekStart: review.week_start, stats: review.stats, feedback: review.feedback }
       : null,
     tips: review ? parseWeeklyTips(review.tips) : [],
-    pace,
+    challenge: parseChallenge(challenge.data) !== null,
+    words: book.words.filter((w) => w.kind === "mot").length,
     // Heure de la lecture : la rue des ateliers est à la lumière de Nice (ADR 0538).
     now: new Date().toISOString(),
   };
@@ -253,11 +282,11 @@ async function semaine(space: CommercialSpace) {
 /** Vues du groupe « resultats » de l'espace commercial (ADR 0418). */
 export const resultatsLoaders = {
   resultats,
+  gains,
   "a-venir": aVenir,
   releve,
   facturation,
   defi,
-  semaine,
 } satisfies Record<string, CommercialLoader>;
 
 /** Vues de ce groupe qui prennent un paramètre d'adresse. */

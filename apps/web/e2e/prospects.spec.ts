@@ -25,7 +25,7 @@ test("prospects : journée, recherche, suivi, rendez-vous et ne plus contacter",
   await nav.getByRole("link", { name: "Terrain" }).click();
   await expect(page.getByRole("heading", { name: "Terrain", level: 1 })).toBeVisible();
   await page.getByRole("searchbox").fill("ELEC");
-  await page.getByRole("button", { name: "Rechercher" }).click();
+  await page.getByRole("button", { name: "Chercher" }).click();
   const list = page.getByRole("list", { name: "Prospects" });
   await expect(list.getByText("Elec Prospect Exemple")).toBeVisible();
   await capture(page, "prospects-liste");
@@ -36,6 +36,7 @@ test("prospects : journée, recherche, suivi, rendez-vous et ne plus contacter",
   await page.getByRole("button", { name: "Suivre ce prospect" }).click();
   // Copilote (ADR 0223) : visible dès que le prospect est suivi, sans appel à l'IA ici.
   await expect(page.getByRole("tab", { name: "Préparer ma visite" })).toBeVisible();
+  await page.getByRole("button", { name: "Ajouter" }).first().click();
   await page
     .getByRole("group", { name: "Étape" })
     .getByText("Rendez-vous pris", { exact: true })
@@ -49,14 +50,12 @@ test("prospects : journée, recherche, suivi, rendez-vous et ne plus contacter",
   await capture(page, "prospects-fiche");
 
   await nav.getByRole("link", { name: "Accueil" }).click();
-  await expect(
-    page.getByRole("list", { name: "Rendez-vous aujourd'hui" }).getByText("Elec Prospect Exemple"),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /Elec Prospect Exemple/ }).first()).toBeVisible();
 
   // Ne plus contacter : confirmation, puis l'entreprise disparaît de la base.
   await nav.getByRole("link", { name: "Terrain" }).click();
   await page.getByRole("searchbox").fill("MACONNERIE");
-  await page.getByRole("button", { name: "Rechercher" }).click();
+  await page.getByRole("button", { name: "Chercher" }).click();
   await page
     .getByRole("list", { name: "Prospects" })
     .getByRole("link", { name: /Maconnerie/i })
@@ -68,6 +67,6 @@ test("prospects : journée, recherche, suivi, rendez-vous et ne plus contacter",
     .click();
   await expect(page.getByText("C'est noté : l'entreprise ne sera plus contactée.")).toBeVisible();
   await page.getByRole("searchbox").fill("MACONNERIE");
-  await page.getByRole("button", { name: "Rechercher" }).click();
+  await page.getByRole("button", { name: "Chercher" }).click();
   await expect(page.getByText("Aucun prospect ne correspond à votre recherche.")).toBeVisible();
 });

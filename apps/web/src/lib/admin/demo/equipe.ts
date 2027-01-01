@@ -367,6 +367,7 @@ export const equipeDemo: AdminDemoViews = {
         zone: formatZoneCodes(a.zone),
         phone: null,
         emploi: "independant" as const,
+        lead: false,
       },
       others: demoActiveAdvisors()
         .filter((o) => o.n !== a.n)

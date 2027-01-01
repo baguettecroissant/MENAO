@@ -39,7 +39,11 @@ test("démo commerciale : lien secret, données fictives, rien d'envoyé", async
   await page.getByRole("link", { name: /Le copilote/ }).click();
   await expect(page.getByRole("heading", { name: "Chauffage des Collines" })).toBeVisible();
   await expect(page.getByText("Des demandes près de chez lui").first()).toBeVisible();
-  await page.getByRole("link", { name: "Appeler" }).first().click();
+  await page
+    .getByRole("button", { name: /^Appeler/ })
+    .first()
+    .click();
+  await page.getByRole("dialog").getByRole("link", { name: "Appeler" }).click();
   await expect(page.getByRole("status").getByText("C'est une démo")).toBeVisible();
   await expect(page).toHaveURL(/\/commercial\/prospects\//);
 
@@ -49,7 +53,7 @@ test("démo commerciale : lien secret, données fictives, rien d'envoyé", async
   await expect(page.getByText("Jeudi 8 h, ça marche.")).toBeVisible();
 
   // Résultats fictifs, puis la démo de l'espace artisan.
-  await page.goto("/commercial/resultats");
+  await page.goto("/commercial/gains");
   // Gains centrés sur l'argent (lot 106, ADR 0453) : le mois en grand.
   await expect(page.getByRole("heading", { name: "Gains", exact: true })).toBeVisible();
   // Gains du mois et primes à venir (ADR 0397) : les montants suivent la date du jour (ADR 0544).

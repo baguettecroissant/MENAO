@@ -22,12 +22,23 @@ export type ArtisanRow = {
   first_paid_at: string | null;
   attention: ArtisanAttention | null;
   signed_up_at: string;
+  phone: string | null;
 };
 
 async function loadArtisans(space: CommercialSpace) {
   if (!space.active) return { kind: "suspended" as const, rows: [] as ArtisanRow[] };
-  const { data } = await space.supabase.rpc("commercial_my_artisans");
-  return { kind: "list" as const, rows: (data ?? []) as ArtisanRow[] };
+  const [{ data }, { data: phones }] = await Promise.all([
+    space.supabase.rpc("commercial_my_artisans"),
+    space.supabase.rpc("commercial_phones"),
+  ]);
+  const phoneOf = new Map((phones ?? []).map((p) => [p.id, p.phone]));
+  return {
+    kind: "list" as const,
+    rows: (data ?? []).map((row) => ({
+      ...row,
+      phone: phoneOf.get(row.id) ?? null,
+    })) as ArtisanRow[],
+  };
 }
 
 export type ArtisanBonus = {

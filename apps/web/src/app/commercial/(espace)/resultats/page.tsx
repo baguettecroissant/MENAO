@@ -6,16 +6,13 @@ import { resultatsLoaders } from "@/lib/commercial/views/resultats";
 import { Seed } from "@/lib/query/seed";
 
 export const metadata: Metadata = {
-  title: `${fr.commercialResults.title} — MENAO`,
+  title: `${fr.advisor.results.title} — MENAO`,
   robots: { index: false },
 };
 
-/**
- * « Mes gains » des commerciaux (F-65, lot 3, ADR 0207 ; ma semaine, ADR 0381 ; gains, ADR 0397).
- * Affiché par le navigateur (ADR 0418) : la page vérifie le compte et envoie la vue au cache.
- */
+/** « Mes résultats » (F-514, ADR 0673) : la semaine, les taux, l'équipe et le secteur. Affiché par le navigateur (ADR 0418). */
 export default async function CommercialResultsPage() {
-  const space = await getCommercialSpace();
+  const space = await getCommercialSpace("/commercial/resultats");
   return (
     <Seed
       queryKey={commercialKey("resultats")}

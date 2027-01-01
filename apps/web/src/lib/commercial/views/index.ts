@@ -1,8 +1,12 @@
 import "server-only";
 import { artisansLoaders, artisansParams } from "./artisans";
 import { demarrerLoaders, demarrerParams } from "./demarrer";
+import { equipeLoaders } from "./equipe";
 import { journeeLoaders, journeeParams } from "./journee";
+import { livreLoaders } from "./livre";
 import { outilsLoaders } from "./outils";
+import { planningLoaders } from "./planning";
+import { presentationLoaders } from "./presentation";
 import { resultatsLoaders, resultatsParams } from "./resultats";
 import { terrainLoaders, terrainParams } from "./terrain";
 import type { CommercialParam, CommercialSpace } from "./types";
@@ -13,6 +17,10 @@ export const COMMERCIAL_LOADERS = {
   ...resultatsLoaders,
   ...outilsLoaders,
   ...journeeLoaders,
+  ...planningLoaders,
+  ...livreLoaders,
+  ...presentationLoaders,
+  ...equipeLoaders,
   ...demarrerLoaders,
   ...artisansLoaders,
 };

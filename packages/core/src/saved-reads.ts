@@ -64,7 +64,6 @@ const SAVED: readonly (readonly string[])[] = [
   ["commercial", "inscriptions"],
   ["commercial", "artisans"],
   ["commercial", "resultats"],
-  ["commercial", "semaine"],
   ["commercial", "outils"],
 ];
 

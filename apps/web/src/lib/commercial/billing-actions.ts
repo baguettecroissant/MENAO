@@ -9,7 +9,7 @@ import { text, type FormState } from "@/lib/auth/form";
 import { getCommercialSpace } from "./space";
 
 const t = fr.commercialGains;
-const GAINS = "/commercial/resultats";
+const GAINS = "/commercial/gains";
 
 /** Conseiller actif (la démo et un conseiller suspendu n'écrivent rien). */
 async function activeSpace() {
@@ -96,7 +96,7 @@ export async function issueCommercialInvoice(
     };
   }
   revalidatePath(GAINS);
-  revalidatePath(`${GAINS}/releve/${statementId}`);
+  revalidatePath(`/commercial/resultats/releve/${statementId}`);
   return { status: "ok" };
 }
 
@@ -136,6 +136,6 @@ export async function storeCommercialInvoice(
     return { status: "error", message: e[status] ?? e.unavailable ?? fr.errors.generic };
   }
   revalidatePath(GAINS);
-  revalidatePath(`${GAINS}/releve/${statementId}`);
+  revalidatePath(`/commercial/resultats/releve/${statementId}`);
   return { status: "ok" };
 }
