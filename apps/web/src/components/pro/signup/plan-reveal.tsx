@@ -5,8 +5,9 @@ import {
   annualPriceCents,
   launchSaving,
   monthlyEquivalentCents,
+  type PlanGains,
 } from "@menao/core";
-import { ArrowRight, Check, Inbox, PhoneCall } from "lucide-react";
+import { ArrowDown, ArrowRight, Check, Inbox, PhoneCall } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useActionState, useState } from "react";
@@ -22,6 +23,8 @@ import type { FormState } from "@/lib/auth/form";
 import { reachAction } from "@/lib/reach-server";
 import "@/components/pro-landing/landing.css";
 import "@/components/site-decors/enamel.css";
+import { frenchSpacing } from "@/lib/site/typography";
+import { PlanDetails } from "./plan-details";
 import "./plan-reveal.css";
 
 const l = fr.pro.landing;
@@ -40,12 +43,14 @@ export type RatePlan = PricingPlan & {
   strikeCents: number | null;
   /** Dès la deuxième année payante. */
   secondYearCents: number;
+  /** Tout ce qu'elle comprend, lu dans le comparatif (F-507). */
+  contents: PlanGains;
 };
 
 /**
- * « Vos tarifs » (F-503) : premier écran après la création du compte, avant tout document. Les trois
- * prix, ce qu'ils comprennent, et ce que l'artisan paiera, quand, deuxième année comprise. Rien ne
- * se paie ici : la formule retenue est seulement gardée, il la confirme à l'étape « formule ».
+ * « Les formules » (F-503, F-507) : premier écran après la création du compte, avant tout document.
+ * Les trois prix, tout ce que chaque formule comprend, et ce que l'artisan paiera, quand, deuxième
+ * année comprise. Rien ne se paie ici : la formule retenue est gardée pour « Votre abonnement ».
  */
 export function PlanReveal({
   plans,
@@ -150,16 +155,26 @@ export function PlanReveal({
                     </span>
                     <span className="pr-points">
                       <b>{i > 0 ? l.allOf(plans[i - 1]?.nom ?? "") : l.essentials}</b>
+                      {/* La phrase entière (F-507) : le début en gras ne dit rien à un débutant. */}
                       {(p.points ?? [])
                         .filter((point) => !point.absent)
                         .slice(0, 4)
                         .map((point) => (
                           <span key={`${point.strong ?? ""}${point.text ?? ""}`}>
                             <Check aria-hidden="true" strokeWidth={3} />
-                            <span>{point.strong ?? point.text}</span>
+                            <span>
+                              {point.strong && <strong>{point.strong}</strong>}
+                              {frenchSpacing(
+                                `${point.strong && point.text && !point.text.startsWith(",") ? " " : ""}${point.text ?? ""}`,
+                              )}
+                            </span>
                           </span>
                         ))}
                     </span>
+                    <a href="#detail-formule" className="pr-see" onClick={() => setCode(p.code)}>
+                      {t.details.see(p.nom)}
+                      <ArrowDown aria-hidden="true" />
+                    </a>
                   </span>
                 </span>
               </label>
@@ -167,6 +182,30 @@ export function PlanReveal({
           })}
         </div>
       </fieldset>
+
+      <section aria-labelledby="detail-formule" className="pr-detail">
+        <header>
+          <h2 id="detail-formule">{t.details.title(plan.nom)}</h2>
+          <div role="group" aria-label={t.details.tabs} className="pr-tabs">
+            {plans.map((p) => (
+              <button
+                key={p.code}
+                type="button"
+                aria-pressed={p.code === code}
+                onClick={() => setCode(p.code)}
+              >
+                {p.nom}
+              </button>
+            ))}
+          </div>
+        </header>
+        <PlanDetails
+          key={plan.code}
+          plan={plan.nom}
+          previous={plans[plans.indexOf(plan) - 1]?.nom ?? null}
+          contents={plan.contents}
+        />
+      </section>
 
       <section aria-labelledby="quand" className="pr-when">
         <h2 id="quand">{t.when}</h2>

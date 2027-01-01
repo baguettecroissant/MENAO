@@ -15507,7 +15507,7 @@ export const fr = {
         hint: "2 minutes, compte gratuit, sans carte bancaire.",
         free: "2 mois gratuits",
       },
-      // « Vos tarifs », premier écran après la création du compte (F-503).
+      // « Les formules », premier écran après la création du compte (F-503).
       reveal: {
         title: "Voici vos tarifs.",
         lead: "Vous les connaissez avant de nous confier le moindre document.",
@@ -15530,6 +15530,65 @@ export const fr = {
         later: "Choisir plus tard",
         change: "Vous confirmez votre formule à la fin de l'inscription.",
         advisor: "En parler avec un conseiller",
+        // Détail d'une formule (F-507), pour un artisan qui découvre MENAO.
+        details: {
+          title: (plan: string) => `Tout ce que comprend ${plan}`,
+          see: (plan: string) => `Voir tout ${plan}`,
+          tabs: "Formule à détailler",
+          adds: (plan: string, previous: string) => `Ce que ${plan} ajoute à ${previous}`,
+          kept: (previous: string, n: number) => `Et tout ce que comprend déjà ${previous} (${n})`,
+          // Phrases par libellé ; sinon celle de la base (plan_features.detail).
+          explain: {
+            "Demandes de clients vérifiées dans votre zone":
+              "Des particuliers de votre secteur qui cherchent un artisan de votre métier.",
+            "Demandes reçues par mois":
+              "Les clients qui peuvent vous être proposés. Leur nombre n'est pas garanti.",
+            "Métiers proposés": "Les métiers pour lesquels vous recevez des demandes.",
+            "Aucune commission sur vos chantiers": "MENAO ne prend rien sur ce que paie le client.",
+            "Devis et factures illimités":
+              "Faits sur votre téléphone ou votre ordinateur, envoyés au client depuis MENAO.",
+            "Dictée intelligente du devis":
+              "Vous décrivez le chantier à voix haute, les lignes du devis s'écrivent.",
+            "Catalogue de vos prestations":
+              "Vos prestations et vos prix, prêts à reprendre dans chaque devis.",
+            "Minutes au téléphone incluses par mois":
+              "Le temps que Manon passe au téléphone avec vos clients.",
+            "Appels d'offres : DPGF chiffré avec vos prix":
+              "Le DPGF est le tableau de prix que l'architecte vous demande de remplir. MENAO le lit, le chiffre avec vos prix et le rend dans son fichier.",
+            "DPGF créé depuis un plan":
+              "Vous déposez les plans de l'architecte. MENAO relève les quantités, les chiffre avec vos prix, puis prépare votre devis.",
+            "Lignes téléphoniques": "Le nombre de numéros auxquels Manon répond.",
+            "Devis préparé en conversation avec Manon":
+              "Vous lui décrivez le chantier, elle prépare le devis. Vous vérifiez avant l'envoi.",
+            "Rappels de rendez-vous à vos clients":
+              "La veille, votre client reçoit un SMS à votre nom.",
+            "Recharges de minutes": "Des minutes de téléphone en plus quand vous en avez besoin.",
+            "Tableau de bord : activité et chiffre d'affaires":
+              "Vos devis, vos factures et votre chiffre d'affaires d'un coup d'œil.",
+            "Dépenses : tickets lus automatiquement":
+              "Vous photographiez le ticket, MENAO lit le montant, la TVA et le fournisseur.",
+            "Envoi automatique au comptable":
+              "Vos factures et vos dépenses lui arrivent sans que vous y pensiez.",
+            "Devis et factures fournisseurs rattachés aux chantiers":
+              "Chaque achat est rangé avec son chantier.",
+            "Suivi de chantier, photos et messagerie":
+              "Les étapes, les photos et les messages du client au même endroit.",
+            "Procès-verbal de réception signé en ligne":
+              "À la fin des travaux, votre client signe la réception en ligne.",
+            "Agenda synchronisé avec votre téléphone":
+              "Vos rendez-vous MENAO s'affichent dans le calendrier de votre téléphone.",
+            "Planning partagé entre vos comptes": "Toute l'équipe voit qui est où, et quand.",
+            "Fiche publique et badge « Assuré et vérifié »":
+              "Votre page sur MENAO : vos métiers, vos photos, vos avis.",
+            "Carte de visite avec QR code": "Votre client la scanne et arrive sur votre fiche.",
+            "Avis clients vérifiés": "Laissés par de vrais clients, après un chantier.",
+            "Comptes utilisateurs":
+              "Le nombre de personnes qui se connectent, chacune avec son accès.",
+            "Application iPhone et Android": "Tout MENAO dans votre poche, sur le chantier.",
+            "Appel de démarrage": "Un conseiller vous aide à tout mettre en place.",
+            "Interlocuteur dédié": "Une personne de MENAO qui connaît votre entreprise.",
+          },
+        },
       },
       // Offre de lancement (F-233, ADR 0431) : tarif de la première année payante, face au prix barré,
       // qui s'applique dès la deuxième (contrat, articles 7.2 et 7.3, ADR 0520).
@@ -16291,8 +16350,8 @@ export const fr = {
         duration: "Environ 5 minutes, avec votre pièce d'identité",
         cta: "Commencer",
         blocks: {
-          ratesTitle: "Vos tarifs",
-          ratesText: "Les trois formules, avant tout document",
+          ratesTitle: "Les formules",
+          ratesText: "Ce que chacune comprend, et son prix",
           charterTitle: "La charte qualité MENAO",
           charterText: "À lire et à signer en ligne",
           documentsTitle: (n: number) =>
@@ -16632,7 +16691,7 @@ export const fr = {
         documents: "Documents",
         profil: "Ma fiche",
         paiements: "Paiements",
-        formule: "Formule",
+        formule: "Votre abonnement",
       },
       // Titre et chapeau des étapes refaites (lot 47, ADR 0316 ; paiements : lot 9).
       stepPages: {
@@ -16676,12 +16735,12 @@ export const fr = {
           entreprise: "votre entreprise",
           metiers: "vos métiers",
           zone: "votre zone",
-          tarifs: "vos tarifs",
+          tarifs: "les formules",
           charte: "la charte",
           kbis: "votre Kbis",
           identite: "votre pièce d'identité",
           profil: "votre fiche",
-          formule: "votre formule",
+          formule: "votre abonnement",
           attestations: "vos attestations",
           paiements: "vos paiements",
         },
@@ -16690,12 +16749,12 @@ export const fr = {
           entreprise: "Entreprise",
           metiers: "Métiers",
           zone: "Zone",
-          tarifs: "Vos tarifs",
+          tarifs: "Les formules",
           charte: "Charte",
           kbis: "Kbis",
           identite: "Pièce d'identité",
           profil: "Votre fiche",
-          formule: "Formule",
+          formule: "Votre abonnement",
           attestations: "Attestations",
           paiements: "Paiements",
         },
@@ -16732,9 +16791,9 @@ export const fr = {
               done: "Choisie",
             },
             tarifs: {
-              title: "Vos tarifs",
-              todo: "Les trois formules, avant tout document",
-              done: "À revoir quand vous voulez",
+              title: "Les formules",
+              todo: "Ce que chacune comprend, et son prix",
+              done: "Ce que chacune comprend, et son prix",
             },
             charte: {
               title: "Charte qualité MENAO",
@@ -16757,9 +16816,12 @@ export const fr = {
               done: "Présentation enregistrée",
             },
             formule: {
-              title: "Votre formule et votre paiement",
-              todo: "Rien n'est prélevé pendant l'essai",
-              done: "Formule choisie",
+              title: "Votre abonnement",
+              todo: "Votre formule, votre contrat, votre IBAN ou votre carte",
+              done: "En place, rien n'est prélevé pendant l'essai",
+              /** Formule déjà choisie avec les tarifs (F-507). */
+              picked: (plan: string, yearly: boolean) =>
+                `${plan}, ${yearly ? "à l'année" : "au mois"}. Reste à signer et à régler.`,
             },
             attestations: {
               title: "Vos attestations",
@@ -17663,6 +17725,9 @@ export const fr = {
         // Formule et carte, avec l'engagement d'un an (F-184, ADR 0383).
         checkout: {
           planLegend: "Votre formule",
+          change: "Changer de formule",
+          contents: "Voir tout ce qu'elle comprend",
+          contentsHide: "Masquer le détail",
           periodLegend: "Mode de paiement",
           monthly: "Payer chaque mois",
           yearly: (free: number) => `D'avance, ${free} mois offert${free > 1 ? "s" : ""}`,
@@ -17684,6 +17749,10 @@ export const fr = {
           thenMonthly: (euros: string, months: number) =>
             `${euros} € HT par mois pendant ${months} mois`,
           thenYearly: (euros: string) => `${euros} € HT pour l'année, payés d'avance`,
+          nextYears: "Dès la 2e année",
+          nextYearsSame: "le même prix",
+          priceMonthHt: (euros: string) => `${euros} € HT par mois`,
+          priceYearHt: (euros: string) => `${euros} € HT pour l'année`,
           // Moyen de paiement (F-336, ADR 0519) : le prélèvement d'abord.
           methodLegend: "Comment voulez-vous régler ?",
           debit: "Prélèvement bancaire",
@@ -17759,6 +17828,8 @@ export const fr = {
         // Avant la validation (ADR 0353) : la formule se choisit sans rien payer.
         choice: {
           intro: "Choisissez votre formule maintenant, pendant que votre dossier avance.",
+          /** Formule déjà choisie avec les tarifs (F-507). */
+          picked: "Votre formule est déjà choisie. Dites-nous comment vous réglez, puis signez.",
         },
         perMonth: "HT / mois",
         recommended: "Recommandé",
@@ -18554,12 +18625,12 @@ export const fr = {
         entreprise: "Entreprise",
         metiers: "Métiers",
         zone: "Zone",
-        tarifs: "Vos tarifs",
+        tarifs: "Les formules",
         charte: "Charte",
         kbis: "Kbis",
         identite: "Pièce d'identité",
         profil: "Fiche",
-        formule: "Formule",
+        formule: "Abonnement",
         attestations: "Attestations",
         paiements: "Paiements",
       },

@@ -1,5 +1,6 @@
 import {
   attestationsProgress,
+  guideProgress,
   guideSendSteps,
   guideStepPath,
   nextGuideStep,
@@ -67,15 +68,18 @@ const ICONS: Partial<Record<GuideStepKey, LucideIcon>> = {
 export function InscriptionPath({
   context,
   standOut,
+  plan = null,
 }: {
   context: OnboardingContext;
+  /** Formule choisie avec les tarifs, pas encore payée (F-507). */
+  plan?: { name: string; yearly: boolean } | null;
   standOut: StandOutCardProps;
 }) {
   const { artisan, snapshot, documents, canSubmit, demo } = context;
   const guide = guideFromContext(context);
   const steps = guide.steps;
+  const { companyDone: companyRow, done, total } = guideProgress(steps);
   const next = nextGuideStep(steps);
-  const done = steps.filter((step) => step.done).length;
   const sent = artisan.status === "en_verification";
   // Après la dernière étape de l'envoi : la ligne « Dossier transmis ».
   const lastSendKey = guideSendSteps(steps).at(-1)?.key;
@@ -97,19 +101,19 @@ export function InscriptionPath({
     <div className="ob-hub flex w-full flex-col gap-6">
       <div className="flex flex-col gap-2.5">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm font-semibold text-label">
-          <span>{p.counter(done, steps.length)}</span>
+          <span>{p.counter(done, total)}</span>
           {guide.minutesLeft > 0 && <span>{p.left(guide.minutesLeft)}</span>}
         </div>
         <div
           role="progressbar"
           aria-label={g.progressLabel}
           aria-valuemin={0}
-          aria-valuemax={steps.length}
+          aria-valuemax={total}
           aria-valuenow={done}
           className="ob-tape flex"
         >
-          {steps.map((step, i) => (
-            <span key={step.key} data-done={i < done || undefined} />
+          {Array.from({ length: total }, (_, i) => (
+            <span key={i} data-done={i < done || undefined} />
           ))}
         </div>
       </div>
@@ -131,7 +135,7 @@ export function InscriptionPath({
 
       <ol className="flex flex-col gap-2.5">
         {/* Entreprise, métiers et zone faits à l'inscription : une ligne, pour les modifier. */}
-        {!steps.some((step) => step.key === "entreprise") && (
+        {companyRow && (
           <li>
             <DoneRow
               href="/pro/onboarding/entreprise"
@@ -148,9 +152,11 @@ export function InscriptionPath({
           const hint =
             step.key === "attestations" && !step.done && attestations.done > 0
               ? p.count(attestations.done, attestations.total)
-              : step.done
-                ? texts.done
-                : texts.todo;
+              : step.key === "formule" && !step.done && plan
+                ? p.steps.formule.picked(plan.name, plan.yearly)
+                : step.done
+                  ? texts.done
+                  : texts.todo;
           return (
             <li key={step.key}>
               {(() => {

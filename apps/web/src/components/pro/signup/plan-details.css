@@ -1,0 +1,171 @@
+/* Détail d'une formule (F-507) : rubriques en colonnes, une phrase par fonction. */
+.pd {
+  display: grid;
+  gap: 1.25rem;
+  container-type: inline-size;
+}
+.pd-title {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.pd-groups {
+  columns: 1;
+  column-gap: 2.5rem;
+}
+.pd-groups > section {
+  break-inside: avoid;
+  padding-bottom: 1.75rem;
+}
+.pd-groups ul {
+  display: grid;
+  gap: 0.875rem;
+  margin-top: 0.875rem;
+}
+.pd-groups li {
+  display: grid;
+  grid-template-columns: 1.125rem minmax(0, 1fr);
+  gap: 0.625rem;
+  line-height: 1.4;
+}
+.pd-groups li > svg {
+  width: 1.0625rem;
+  height: 1.3125rem;
+  color: var(--color-success);
+}
+.pd-groups b {
+  margin-right: 0.5rem;
+  font-size: 0.96875rem;
+}
+.pd-value {
+  display: inline-block;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.pd-text {
+  display: block;
+  color: var(--color-label);
+  font-size: 0.875rem;
+}
+.pd-kept {
+  border-top: 1px solid var(--color-border);
+}
+.pd-kept summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.5rem;
+  color: var(--color-primary-strong);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.pd-kept summary::-webkit-details-marker {
+  display: none;
+}
+.pd-kept summary svg {
+  flex: none;
+  width: 1.25rem;
+  transition: rotate 0.2s;
+}
+.pd-kept[open] summary svg {
+  rotate: 180deg;
+}
+.pd-kept .pd-groups {
+  padding-top: 0.75rem;
+}
+@container (min-width: 44rem) {
+  .pd-groups {
+    columns: 2;
+  }
+}
+@container (min-width: 74rem) {
+  .pd-groups {
+    columns: 3;
+  }
+}
+.pr-see {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  color: var(--mark);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.pr-see svg {
+  width: 1rem;
+}
+#detail-formule {
+  scroll-margin-top: 1.5rem;
+}
+/* Sur l'écran des tarifs : la feuille sous les trois cartes, avec un onglet par formule. */
+.pr-detail {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.5rem 1.25rem 0.5rem;
+  border-radius: 1.5rem;
+  background: #fff;
+  box-shadow: 0 1.125rem 2.25rem -1.5rem rgb(52 34 8 / 0.5);
+}
+.pr-detail h2 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+.pr-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: #f1ebdc;
+}
+.pr-tabs button {
+  flex: 1;
+  min-height: 2.75rem;
+  padding-inline: 1.125rem;
+  border-radius: 999px;
+  color: var(--color-label);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pr-tabs button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--color-foreground);
+  box-shadow: 0 0.25rem 0.75rem -0.375rem rgb(52 34 8 / 0.5);
+}
+.pr-tabs button:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+@media (min-width: 48rem) {
+  .pr-detail {
+    padding: 2rem 2rem 1rem;
+  }
+  .pr-detail > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+  }
+  .pr-detail h2 {
+    font-size: 1.875rem;
+  }
+}
+@media (max-width: 47.99rem) {
+  .pr-detail > header {
+    display: grid;
+    gap: 1rem;
+  }
+}
