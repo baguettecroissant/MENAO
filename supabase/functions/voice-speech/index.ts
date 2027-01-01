@@ -5,7 +5,7 @@
 // Toute erreur est rendue telle quelle : Vapi continue avec la voix de secours.
 // Aucun texte dans les journaux.
 import { isSecretaryVoiceKey, secretaryVoice } from "../../../packages/core/src/secretary-voice.ts";
-import { SPEECH_MAX_LENGTH, SPEECH_RATES } from "../../../packages/core/src/speech.ts";
+import { phoneSpeech, SPEECH_MAX_LENGTH, SPEECH_RATES } from "../../../packages/core/src/speech.ts";
 import { sameSecret, verifySpeechUrl } from "../../../packages/core/src/voice-assistant.ts";
 import { json } from "../_shared/artisan.ts";
 import { env } from "../_shared/env.ts";
@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
 
   const stop = new AbortController();
   try {
-    const sound = await speakLive(text, secretaryVoice(key).voiceId, stop.signal);
+    const sound = await speakLive(phoneSpeech(text), secretaryVoice(key).voiceId, stop.signal);
     return new Response(soundBody(sound, stop, rate), {
       headers: { "Content-Type": "application/octet-stream" },
     });

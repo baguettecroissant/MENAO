@@ -1,7 +1,7 @@
 "use client";
 
 import type Vapi from "@vapi-ai/web";
-import { voiceSquad, type SecretaryVoiceOverride, type VoiceSide } from "@menao/core";
+import type { SecretaryVoiceOverride, VoiceSide } from "@menao/core";
 import { Mic, MicOff, Phone, PhoneOff } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, focusRing } from "@/components/ui";
@@ -124,8 +124,6 @@ export function VoiceCall({
         });
         vapi.current = client;
       }
-      // Une seule Manon (ADR 0228) : les deux assistantes en groupe, celle de la page d'abord,
-      // pour passer la main si l'appelant est de l'autre côté. Une seule configurée : elle seule.
       if (session) {
         setRefusal(null);
         const prepared = await session();
@@ -150,15 +148,8 @@ export function VoiceCall({
         else onCallStarted?.(call.id);
         return;
       }
-      const { pro, client: particuliers } = ASSISTANTS;
-      const call =
-        assistant !== "secretary" && pro && particuliers
-          ? await client.start(
-              undefined,
-              undefined,
-              voiceSquad(assistant as VoiceSide, { pro, client: particuliers }),
-            )
-          : await client.start(ASSISTANT_ID);
+      // Une seule Manon pour tout le monde (F-513) : celle de la page répond aussi à l'autre public.
+      const call = await client.start(ASSISTANT_ID);
       if (!call) setState("failed");
     } catch {
       setState("failed");

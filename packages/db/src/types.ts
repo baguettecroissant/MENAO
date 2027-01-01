@@ -16044,6 +16044,14 @@ export type Database = {
         Args: { p_confirm: boolean; p_note?: string; p_report_id: string };
         Returns: undefined;
       };
+      staff_invite_state: {
+        Args: { p_email: string };
+        Returns: {
+          confirme: boolean;
+          etat: string;
+          user_id: string;
+        }[];
+      };
       staff_mark_ticket_junk: {
         Args: { p_junk?: boolean; p_ticket_id: string };
         Returns: undefined;

@@ -147,7 +147,7 @@ export function SettingsScreen() {
 /**
  * Réglages, onglet « Équipe MENAO » (F-133, ADR 0284) : membres de l'équipe (accès, double
  * authentification, dernière connexion), changement et retrait d'accès, invitation (ADR 0210) et
- * ce que voit chaque accès. Retours : ?fait=acces, ?fait=retrait, ?erreur=1.
+ * ce que voit chaque accès. Retours : ?fait=acces, ?fait=retrait, ?fait=renvoi, ?erreur=1, ?erreur=limite.
  */
 export function StaffScreen() {
   const tt = t.team;
@@ -168,7 +168,12 @@ export function StaffScreen() {
     <div className="flex flex-col gap-6">
       {fait === "acces" && <Alert tone="success">{tt.roleChanged}</Alert>}
       {fait === "retrait" && <Alert tone="success">{tt.removed}</Alert>}
-      {(erreur || data.error) && <Alert tone="error">{fr.errors.generic}</Alert>}
+      {fait === "renvoi" && <Alert tone="success">{tt.resent}</Alert>}
+      {(erreur || data.error) && (
+        <Alert tone="error">
+          {erreur === "limite" ? invite.errors.rate_limited : fr.errors.generic}
+        </Alert>
+      )}
       <SummaryTiles label={tt.figuresLabel} columns={3}>
         <SummaryTile
           label={tt.members}

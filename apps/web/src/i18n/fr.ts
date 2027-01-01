@@ -4822,6 +4822,9 @@ export const fr = {
     password: "Nouveau mot de passe",
     passwordHint: "8 caractères minimum.",
     submit: "Enregistrer mon mot de passe",
+    account: (email: string) => `Pour le compte ${email}.`,
+    otherAccount:
+      "Ce lien ne sert plus, ou ce navigateur est resté connecté à un autre compte. Déconnectez-vous, puis touchez « Mot de passe oublié » sur la page de connexion.",
   },
   magicLink: {
     title: "Connexion par lien magique",
@@ -19155,6 +19158,8 @@ export const fr = {
         removeYes: "Oui, retirer l'accès",
         roleChanged: "Accès modifié. Le changement s'applique à sa prochaine connexion.",
         removed: "Accès retiré.",
+        resend: "Renvoyer l'invitation",
+        resent: "Invitation renvoyée. Le lien est valable une heure.",
         empty: "Aucun membre.",
       },
     },

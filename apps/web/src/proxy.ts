@@ -90,7 +90,13 @@ const QR_LANDING = "/go";
 // le droit, vérifié par la base. Le reste de /devis (PDF par identifiant) reste réservé aux comptes.
 const QUOTE_LINK = /^\/devis\/[0-9a-f]{64}(?:\/(?:pdf|logo))?$/;
 
+// Lien reçu par e-mail ou retour de Google et Apple : la route ouvre elle-même la nouvelle session.
+// Rafraîchir ici l'ancienne (navigateur déjà connecté à un autre compte) renverrait ses cookies
+// par-dessus ceux du nouveau compte : la personne invitée se retrouvait sur l'ancien (F-512).
+const SESSION_OPENING = "/auth/confirm";
+
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === SESSION_OPENING) return NextResponse.next();
   if (request.nextUrl.pathname.toLowerCase() === QR_LANDING) {
     if (request.nextUrl.pathname === QR_LANDING) return NextResponse.next();
     return NextResponse.redirect(new URL(QR_LANDING, request.url), 308);
