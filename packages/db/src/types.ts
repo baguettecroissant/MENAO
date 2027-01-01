@@ -14982,7 +14982,11 @@ export type Database = {
       commercial_copilot_context: { Args: { p_id: string }; Returns: Json };
       commercial_coverage: {
         Args: Record<PropertyKey, never>;
-        Returns: { artisans: number; postal_code: string; trade: string }[];
+        Returns: {
+          artisans: number;
+          postal_code: string;
+          trade: string;
+        }[];
       };
       commercial_current_challenge: { Args: Record<PropertyKey, never>; Returns: Json };
       commercial_day: {
@@ -15075,7 +15079,10 @@ export type Database = {
       commercial_pace: { Args: Record<PropertyKey, never>; Returns: Json };
       commercial_phones: {
         Args: { p_prospects?: string[] };
-        Returns: { id: string; phone: string }[];
+        Returns: {
+          id: string;
+          phone: string;
+        }[];
       };
       commercial_plan_tour: {
         Args: {
