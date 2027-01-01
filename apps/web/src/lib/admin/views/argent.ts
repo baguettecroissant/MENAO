@@ -134,15 +134,15 @@ export const argentLoaders = {
   },
 
   /**
-   * Recharges de minutes vendues ce mois-ci (ADR 0233) et minutes de voix de chaque artisan
-   * (ADR 0231), sur le mois en cours, heure de Paris.
+   * Recharges de minutes vendues ce mois-ci (ADR 0233) et ce que chaque artisan utilise de
+   * l'assistante (ADR 0231, 0670), sur le mois en cours, heure de Paris.
    */
   "abonnements-recharges": async ({ supabase }) => {
     const monthStart = new Date(
       `${new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date()).slice(0, 7)}-01T00:00:00+01:00`,
     ).toISOString();
-    const [{ data: voiceUsage, error: voiceError }, { data: topUpRows }] = await Promise.all([
-      supabase.rpc("admin_voice_usage"),
+    const [{ data: usage, error: usageError }, { data: topUpRows }] = await Promise.all([
+      supabase.rpc("admin_assistant_usage"),
       supabase
         .from("voice_credits")
         .select("seconds, amount_ht_cents")
@@ -157,7 +157,7 @@ export const argentLoaders = {
       }),
       { count: 0, cents: 0, minutes: 0 },
     );
-    return { topUps, voiceError: Boolean(voiceError), voiceUsage: voiceUsage ?? [] };
+    return { topUps, usageError: Boolean(usageError), usage: usage ?? [] };
   },
 
   /**

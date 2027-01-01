@@ -1661,6 +1661,22 @@ describe("dossier et documents de l'artisan (F-50, F-51)", () => {
     );
   });
 
+  it("assistante au-delà du coût prévu : un seul message pour l'équipe (F-511)", () => {
+    const row = (n: number) => ({ entreprise: `Artisan ${n}`, cout_centimes: 3000 + n });
+    const one = notificationContent("equipe_cout_assistante", { artisans: [row(1)] }, pro);
+    expect(one.subject).toBe("L'assistante coûte cher chez un artisan");
+    expect(one.paragraphs.at(-1)).toBe("Artisan 1 : 30,01\u00a0€");
+    expect(one.cta.url).toBe("https://menao.example/admin/abonnements/recharges");
+    const many = notificationContent(
+      "equipe_cout_assistante",
+      { artisans: Array.from({ length: 12 }, (_, n) => row(n)) },
+      pro,
+    );
+    expect(many.subject).toBe("L'assistante coûte cher chez 12 artisans");
+    expect(many.paragraphs.at(-1)).toBe("Et 2 de plus.");
+    expect(many.paragraphs).toHaveLength(13);
+  });
+
   it("accès au compte suspendu puis rétabli par l'équipe (ADR 0048)", () => {
     const blocked = notificationContent("acces_suspendu", { motif: "Fraude au paiement." }, pro);
     expect(blocked.subject).toBe("L'accès à votre compte MENAO est suspendu");

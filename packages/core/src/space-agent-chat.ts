@@ -13,6 +13,12 @@ import {
   type AgentOutgoing,
 } from "./agent-files";
 import { agentTableDetails } from "./agent-quote";
+import {
+  type AssistantQuestions,
+  parseAssistantQuestions,
+  type QuestionsGauge,
+  questionsGauge,
+} from "./ai-agents";
 import type { TodoItem } from "./artisan-todo";
 import { readEvents, type StreamedResponse } from "./event-stream";
 import { frenchSpacing } from "./french";
@@ -83,6 +89,8 @@ export type AgentThread = {
   memoire: AgentNote[];
   /** Absent : base pas encore à jour, la mémoire se lit et s'efface seulement. */
   reglages?: AgentPreferences | null;
+  /** Questions écrites du mois de l'entreprise (F-511) ; absent sur une base pas encore à jour. */
+  questions?: AssistantQuestions | null;
 };
 
 // ---------------------------------------------------------------------------
@@ -119,7 +127,7 @@ export async function askRenewed(
 
 export type AgentStep = { outil: string; sujet: string | null };
 export type AgentEvents = {
-  onStart(ids: { question: string; answer: string }): void;
+  onStart(ids: { question: string; answer: string }, questions?: AssistantQuestions | null): void;
   onStep(step: AgentStep): void;
   /** Phrases déjà prêtes d'une réponse qui s'écrit encore (F-495) : à dire sans attendre. */
   onSay?(text: string): void;
@@ -140,7 +148,10 @@ export async function readAgentAnswer(
   let ended = false;
   await readEvents(response, ({ type, ...event }) => {
     if (type === "debut") {
-      on.onStart({ question: String(event.question_id), answer: String(event.reponse_id) });
+      on.onStart(
+        { question: String(event.question_id), answer: String(event.reponse_id) },
+        parseAssistantQuestions(event.questions),
+      );
     }
     if (type === "etape") on.onStep(event as AgentStep);
     if (type === "dit") on.onSay?.(String(event.texte ?? ""));
@@ -161,6 +172,12 @@ export async function readAgentAnswer(
 // ---------------------------------------------------------------------------
 // Discussion
 // ---------------------------------------------------------------------------
+
+/** Questions du mois bientôt ou toutes utilisées : à dire sous la discussion ; sinon null. */
+export function agentQuestionsLeft(thread: AgentThread | null | undefined): QuestionsGauge | null {
+  const gauge = thread?.questions ? questionsGauge(thread.questions) : null;
+  return gauge && gauge.level !== "ok" ? gauge : null;
+}
 
 export type AgentAct = "run" | "undo" | "drop";
 /** Où en est vraiment le geste (il a pu être confirmé ailleurs), ou le motif du refus. */
@@ -404,6 +421,7 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
             ...thread,
             memoire: parseAgentNotes(thread.memoire),
             reglages: parseAgentPreferences(thread.reglages),
+            ...(thread.questions && { questions: parseAssistantQuestions(thread.questions) }),
           },
           state.thread?.messages ?? [],
         ),
@@ -423,6 +441,10 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
       if (listeners.size > 0) void reload();
     });
   }
+
+  const countQuestions = (questions: AssistantQuestions) => {
+    if (state.thread) set({ thread: { ...state.thread, questions } });
+  };
 
   /** Texte de la carte : corrigé, sinon celui de l'assistante. */
   const textOf = (card: AgentCard) => state.texts[card.id] ?? card.view.texte ?? "";
@@ -492,7 +514,8 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
           }),
         },
         {
-          onStart: (real) => {
+          onStart: (real, questions) => {
+            if (questions) countQuestions(questions);
             const before = ids;
             ids = real;
             patchMessage(before.question, (m) => ({ ...m, id: real.question }));
@@ -525,6 +548,10 @@ export function createAgentChat(backend: AgentBackend, { failed }: { failed: str
       )
       .catch((): AgentFailure => "error");
     const unsent = refused !== null && ids === local;
+    const counted = state.thread?.questions;
+    if (refused === "quota" && counted) {
+      countQuestions({ ...counted, used: counted.included, remaining: 0 });
+    }
     if (unsent) {
       // Jamais partie : la demande reste écrite, avec le motif.
       patch((all) => all.filter((m) => m.id !== local.question && m.id !== local.answer));

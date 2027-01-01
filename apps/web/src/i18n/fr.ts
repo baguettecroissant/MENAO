@@ -11563,7 +11563,7 @@ export const fr = {
       },
       failures: {
         quota:
-          "Nous avons beaucoup échangé ce mois-ci : je reprends le 1er du mois prochain. En attendant, tout reste à portée dans le menu.",
+          "Les questions du mois de votre entreprise sont toutes utilisées : je reprends le 1er. En attendant, vos devis, vos factures et votre agenda marchent comme d'habitude, depuis le menu.",
         busy: "Beaucoup de demandes d'un coup. Laissez-moi quelques minutes, puis réessayez.",
         occupee: "Je termine votre demande précédente, puis je suis à vous.",
         unavailable: "Je ne suis pas disponible pour le moment. Réessayez dans un instant.",
@@ -11576,6 +11576,13 @@ export const fr = {
           "C'est trop lourd pour une seule fois. Retirez une pièce ou deux, puis renvoyez votre demande.",
         error: "Je n'ai pas réussi à répondre. Ce que j'ai fait est noté ci-dessus. Réessayez ?",
       } as Record<string, string>,
+      /** Sous la discussion, à partir de 80 % des questions du mois (F-511). */
+      questionsLeft: (left: number) =>
+        left > 1
+          ? `Il reste ${left} questions à votre entreprise ce mois-ci.`
+          : left === 1
+            ? "Il reste 1 question à votre entreprise ce mois-ci."
+            : "Questions du mois utilisées. Elles reviennent le 1er.",
       signIn: "Se reconnecter",
       retry: "Réessayer",
       today: "Aujourd'hui",
@@ -15681,6 +15688,8 @@ export const fr = {
               "Vous décrivez le chantier à voix haute, les lignes du devis s'écrivent.",
             "Catalogue de vos prestations":
               "Vos prestations et vos prix, prêts à reprendre dans chaque devis.",
+            "Questions écrites à Manon par mois":
+              "Ce que vous lui écrivez ou lui dictez, pour toute votre entreprise. Le compteur repart le 1er.",
             "Minutes au téléphone incluses par mois":
               "Le temps que Manon passe au téléphone avec vos clients.",
             "Appels d'offres : DPGF chiffré avec vos prix":
@@ -17755,6 +17764,13 @@ export const fr = {
             sms: "Inclus par SMS et e-mail",
             appel: "Inclus : e-mail, SMS et appel",
           } as Record<string, string>,
+          questionsTitle: "Questions écrites à votre assistant",
+          questionsOf: (included: string) => `/ ${included} ce mois-ci`,
+          questionsReset: (date: string) =>
+            `Pour toute votre entreprise. Le compteur repart à zéro le ${date}.`,
+          questionsAlert: "Plus de 80 % des questions du mois sont utilisées.",
+          questionsEmpty: (date: string) =>
+            `Toutes les questions du mois sont utilisées. Elles reviennent le ${date}. Vos devis, vos factures et votre agenda continuent comme d'habitude.`,
           minutesTitle: "Minutes de voix ce mois-ci",
           minutesCalls: "Au téléphone, avec vos clients",
           minutesAssistant: "Avec vous, dans votre espace",
@@ -22237,16 +22253,21 @@ export const fr = {
         marginHint: "Si toutes les minutes sont utilisées, à 0,09 € la minute.",
       },
       voice: {
-        title: "Minutes de voix des artisans, ce mois-ci",
+        title: "Utilisation de l'assistante par artisan, ce mois-ci",
         intro:
-          "Secrétaires dédiées, devis dictés en conversation et rappels : minutes comptées pour chaque artisan. Coût estimé à 0,09 € la minute.",
-        empty: "Aucune minute utilisée ce mois-ci.",
+          "Coût estimé : 0,03 € la question écrite, 0,07 € la minute de conversation dans MENAO, 0,09 € la minute au téléphone. Les devis rédigés, les signatures et les SMS ne sont pas comptés ici.",
+        empty: "Personne ne s'en est servi ce mois-ci.",
         company: "Entreprise",
         plan: "Formule",
-        calls: "Appels",
-        minutes: "Minutes",
+        questions: "Questions écrites",
+        questionsOf: (used: string, included: string) => `${used} sur ${included}`,
+        spoken: "Conversation (min)",
+        phone: "Téléphone (min)",
         cost: "Coût estimé",
-        error: "Le suivi des minutes est momentanément indisponible.",
+        high: "Élevé",
+        highHint:
+          "« Élevé » : plus de 30 € dans le mois en Base ou en Premium, plus de 100 € en Ultimate.",
+        error: "Ce suivi est momentanément indisponible.",
       },
       title: "Suivi de l'IA",
       intro:

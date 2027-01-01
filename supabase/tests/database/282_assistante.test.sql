@@ -65,11 +65,11 @@ select throws_ok($$ select public.assistant_ask('Et lundi ?') $$, '55P03', null,
 select throws_ok($$ select public.assistant_ask('  ') $$, '22023', null, 'message vide : refusé');
 select pg_temp.fini();
 reset role;
-update public.platform_settings set value = '1' where key = 'assistante_questions_mois';
+update public.plans set limites = jsonb_set(limites, '{agents,assistante_questions}', '1') where code = 'premium';
 set local role authenticated;
 select throws_ok($$ select public.assistant_ask('Encore ?') $$, '53400', null, 'limite du mois atteinte');
 reset role;
-update public.platform_settings set value = '600' where key = 'assistante_questions_mois';
+update public.plans set limites = jsonb_set(limites, '{agents,assistante_questions}', '800') where code = 'premium';
 set local role authenticated;
 select public.assistant_ask('Une question sans réponse');
 reset role;

@@ -28,8 +28,8 @@ select is(
 -- Rubrique de Manon (ADR 0265, renommée par les ADR 0368 et 0600) : alignée sur les droits des
 -- formules (ADR 0231).
 select is(
-  (select count(*)::int from public.plan_features where categorie = 'Manon, votre assistante personnelle'), 8,
-  'comparatif : 8 lignes « Manon, votre assistante personnelle »');
+  (select count(*)::int from public.plan_features where categorie = 'Manon, votre assistante personnelle'), 9,
+  'comparatif : 9 lignes « Manon, votre assistante personnelle »');
 select is(
   (select valeurs from public.plan_features where libelle = 'Manon dans MENAO'),
   '{"base": true, "premium": true, "entreprise": true}'::jsonb,

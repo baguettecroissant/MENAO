@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { VOICE_ALERT_RATIO, assistantGauge, parseAiAgents, voiceGauge } from "../src/ai-agents";
+import {
+  VOICE_ALERT_RATIO,
+  assistantGauge,
+  parseAiAgents,
+  parseAssistantQuestions,
+  questionsGauge,
+  voiceGauge,
+} from "../src/ai-agents";
 
 describe("agents IA des formules (ADR 0231)", () => {
   const premium = {
@@ -106,5 +113,32 @@ describe("agents IA des formules (ADR 0231)", () => {
   it("formule sans minutes : pas de jauge à remplir", () => {
     const base = parseAiAgents({ formule: "base", agents: { voix_minutes: 0 } });
     expect(voiceGauge(base)).toMatchObject({ includedMinutes: 0, ratio: 0, level: "sans_voix" });
+  });
+});
+
+describe("questions écrites à l'assistante (ADR 0670)", () => {
+  const at = (used: number, included = 800) =>
+    questionsGauge({ included, used, remaining: Math.max(included - used, 0) });
+
+  it("lit le compteur de l'entreprise ; rien sur une base pas encore à jour", () => {
+    expect(parseAssistantQuestions({ incluses: 800, utilisees: 2, restantes: 798 })).toEqual({
+      included: 800,
+      used: 2,
+      remaining: 798,
+    });
+    expect(parseAssistantQuestions(undefined)).toBeNull();
+    expect(parseAiAgents({ agents: {} }).questions).toBeNull();
+    expect(
+      parseAiAgents({ questions: { incluses: 300, utilisees: 0, restantes: 300 } }).questions,
+    ).toEqual({ included: 300, used: 0, remaining: 300 });
+  });
+
+  it("prévient à 80 %, s'arrête à la limite", () => {
+    expect(at(639).level).toBe("ok");
+    expect(at(640)).toMatchObject({ level: "alerte", ratio: 0.8 });
+    expect(at(799).level).toBe("alerte");
+    expect(at(800)).toMatchObject({ level: "epuise", ratio: 1 });
+    // Formule baissée en cours de mois : au-delà de la limite, la jauge reste pleine.
+    expect(at(700, 300)).toMatchObject({ level: "epuise", ratio: 1, remaining: 0 });
   });
 });

@@ -396,7 +396,7 @@ export const SPACE_PLACES = {
   },
   formule: {
     bouton: "Ouvrir ma formule",
-    quoi: "formule, contrat, moyen de paiement et factures de l'abonnement MENAO, minutes de voix et recharge, « Rappels à vos clients » par SMS (Premium et Ultimate), arrêter l'abonnement",
+    quoi: "formule, contrat, moyen de paiement et factures de l'abonnement MENAO, questions écrites et minutes de voix du mois, recharge, « Rappels à vos clients » par SMS (Premium et Ultimate), arrêter l'abonnement",
     site: `${VOTRE_ENTREPRISE} « Formule et équipe » → ligne de la formule`,
     href: "/pro/entreprise/formule",
     route: null,

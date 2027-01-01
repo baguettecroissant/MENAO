@@ -11,6 +11,7 @@ import {
   agentQuestionWith,
   agentWaitingFiles,
   agentOpening,
+  agentQuestionsLeft,
   agentTextParts,
   agentTime,
   minutesToTime,
@@ -513,6 +514,7 @@ export function AgentPanel({
   const [talking, setTalking] = useState(start === "parler");
   // À la place de la discussion ; « Ses habitudes » s'ouvre depuis ses réglages et y revient.
   const [aside, setAside] = useState(start === "parler" ? null : start);
+  const left = agentQuestionsLeft(agent.thread);
   const messages = agent.thread?.messages ?? [];
   const last = messages.at(-1);
   // Messages déjà là à l'ouverture : le point du jour vient après eux, avant la suite.
@@ -756,6 +758,14 @@ export function AgentPanel({
                       </span>
                     </span>
                   </button>
+                )}
+                {left && (
+                  <p
+                    role="status"
+                    className="border-t border-border bg-surface px-4 py-2 text-sm text-muted-foreground"
+                  >
+                    {t.questionsLeft(left.remaining)}
+                  </p>
                 )}
                 <AgentComposer
                   agent={agent}

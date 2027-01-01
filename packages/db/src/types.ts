@@ -2724,6 +2724,36 @@ export type Database = {
           },
         ];
       };
+      assistant_cost_alerts: {
+        Row: {
+          artisan_id: string;
+          cost_cents: number;
+          created_at: string;
+          month: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          cost_cents: number;
+          created_at?: string;
+          month: string;
+        };
+        Update: {
+          artisan_id?: string;
+          cost_cents?: number;
+          created_at?: string;
+          month?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assistant_cost_alerts_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       assistant_files: {
         Row: {
           artisan_id: string;
@@ -2864,6 +2894,7 @@ export type Database = {
           content: string;
           created_at: string;
           habitude_id: string | null;
+          hors_quota: boolean;
           id: string;
           mission: Json | null;
           moment: string | null;
@@ -2882,6 +2913,7 @@ export type Database = {
           content?: string;
           created_at?: string;
           habitude_id?: string | null;
+          hors_quota?: boolean;
           id?: string;
           mission?: Json | null;
           moment?: string | null;
@@ -2899,6 +2931,7 @@ export type Database = {
           content?: string;
           created_at?: string;
           habitude_id?: string | null;
+          hors_quota?: boolean;
           id?: string;
           mission?: Json | null;
           moment?: string | null;
@@ -3256,22 +3289,33 @@ export type Database = {
       };
       assistant_usage: {
         Row: {
+          artisan_id: string;
           month: string;
           questions: number;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
+          artisan_id: string;
           month: string;
           questions?: number;
           user_id: string;
         };
         Update: {
+          artisan_id?: string;
           month?: string;
           questions?: number;
           user_id?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "assistant_usage_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       assistant_voice_usage: {
         Row: {
@@ -12754,6 +12798,20 @@ export type Database = {
       admin_artisan_menao_score: { Args: { p_artisan_id: string }; Returns: Json };
       admin_artisan_prepared_signup: { Args: { p_artisan: string }; Returns: Json };
       admin_artisan_referral: { Args: { p_artisan_id: string }; Returns: Json };
+      admin_assistant_usage: {
+        Args: { p_month?: string };
+        Returns: {
+          artisan_id: string;
+          cout_cents: number;
+          eleve: boolean;
+          entreprise: string;
+          formule: string;
+          incluses: number;
+          questions: number;
+          secondes_telephone: number;
+          secondes_voix: number;
+        }[];
+      };
       admin_audit_counts: { Args: { p_query?: string }; Returns: Json };
       admin_audit_log: {
         Args: { p_filter?: string; p_limit?: number; p_offset?: number; p_query?: string };
@@ -14194,7 +14252,10 @@ export type Database = {
       ask_showcase: { Args: { p: Json }; Returns: string };
       assistant_action_go: { Args: { p_action_id: string; p_text?: string }; Returns: Json };
       assistant_action_hold: { Args: { p_action_id: string }; Returns: Json };
-      assistant_ask: { Args: { p_appel?: string; p_question: string }; Returns: Json };
+      assistant_ask: {
+        Args: { p_appel?: string; p_question: string; p_voix?: boolean };
+        Returns: Json;
+      };
       assistant_call_answer: { Args: { p_id: string }; Returns: Json };
       assistant_call_decline: { Args: { p_id: string }; Returns: undefined };
       assistant_call_end: { Args: { p_ecrit?: boolean; p_id: string }; Returns: undefined };
@@ -16519,7 +16580,8 @@ export type Database = {
         | "assistante_message"
         | "virement_parti"
         | "virement_arrive"
-        | "virement_refuse";
+        | "virement_refuse"
+        | "equipe_cout_assistante";
       partner_commission_kind: "demande_qualifiee" | "abonne_payant";
       partner_commission_status: "en_attente" | "validee" | "payee" | "annulee";
       partner_status: "actif" | "suspendu";
@@ -16950,6 +17012,7 @@ export const Constants = {
         "virement_parti",
         "virement_arrive",
         "virement_refuse",
+        "equipe_cout_assistante",
       ],
       partner_commission_kind: ["demande_qualifiee", "abonne_payant"],
       partner_commission_status: ["en_attente", "validee", "payee", "annulee"],

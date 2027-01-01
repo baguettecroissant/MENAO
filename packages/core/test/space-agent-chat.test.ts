@@ -11,6 +11,7 @@ import {
   agentToConfirm,
   agentTypography,
   askRenewed,
+  agentQuestionsLeft,
   createAgentChat,
   readAgentAnswer,
   type AgentBackend,
@@ -104,6 +105,42 @@ describe("discussion avec l'assistante (F-422, F-427)", () => {
     backend.hold = vi.fn(() => Promise.resolve({ refused: "Déjà parti" }));
     await chat.hold(going);
     expect(chat.refusalOf(going)).toBe("Déjà parti");
+  });
+
+  it("dit ce qu'il reste de questions à l'entreprise, à partir de 80 % (F-511)", async () => {
+    const { chat, server } = setup();
+    const left = () => agentQuestionsLeft(chat.view().thread)?.remaining ?? null;
+    // Tel que la base le rend.
+    const counter = (utilisees: number) => ({
+      incluses: 300,
+      utilisees,
+      restantes: 300 - utilisees,
+    });
+    server.thread = { messages: [], rappels: [], memoire: [], questions: counter(238) as never };
+    chat.subscribe(() => undefined);
+    await settle();
+    expect(left()).toBeNull();
+    const count = (used: number) => {
+      if (server.thread) server.thread = { ...server.thread, questions: counter(used) as never };
+    };
+    server.replies.push((on) => {
+      count(240);
+      on.onStart({ question: "q", answer: "a" }, { included: 300, used: 240, remaining: 60 });
+      // Dès la question partie, sans attendre la relecture.
+      expect(left()).toBe(60);
+      on.onEnd({ content: "Voilà", result: null, failure: null });
+      return Promise.resolve(null);
+    });
+    await chat.ask("Mon planning ?");
+    expect(left()).toBe(60);
+    // Un collègue a posé la dernière entre-temps.
+    server.replies.push(() => {
+      count(300);
+      return Promise.resolve("quota");
+    });
+    await chat.ask("Et demain ?");
+    expect(left()).toBe(0);
+    expect(chat.view().failure?.kind).toBe("quota");
   });
 
   it("dit à l'assistante qu'elle est au téléphone avec lui", async () => {

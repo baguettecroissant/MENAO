@@ -4,10 +4,12 @@ import {
   parseAiAgents,
   parsePlanUsage,
   planContents,
+  questionsGauge,
   voiceGauge,
   type AiAgentsRights,
   type PlanCode,
   type PlanContents,
+  type QuestionsGauge,
   type VoiceGauge,
 } from "@menao/core";
 import { FunctionsHttpError } from "@supabase/supabase-js";
@@ -50,6 +52,8 @@ export type MyPlan = {
   /** `uncounted` : demandes du mois signalées et retenues, hors du décompte (ADR 0501). */
   requests: { received: number; limit: number | null; uncounted: number };
   voice: VoiceGauge | null;
+  /** Questions écrites du mois, pour toute l'entreprise (F-511). */
+  questions: QuestionsGauge | null;
   /** Réponses de l'assistante à voix haute (F-494), à part des appels. */
   assistant: VoiceGauge | null;
   seats: { used: number; total: number } | null;
@@ -98,6 +102,7 @@ export async function loadMyPlan(): Promise<MyPlan | null> {
     term,
     requests: usage.requests,
     voice: gauge.level === "sans_voix" ? null : gauge,
+    questions: agents.questions && questionsGauge(agents.questions),
     assistant: spoken.level === "sans_voix" ? null : spoken,
     seats: team ? { used: team.used, total: team.seats } : null,
     column,

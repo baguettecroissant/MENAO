@@ -454,7 +454,7 @@ export function TopUpsScreen() {
   const v = t.voice;
   const { data } = useAdminView("abonnements-recharges");
   if (data === undefined) return <PageLoading inMain />;
-  const { topUps, voiceError, voiceUsage } = data;
+  const { topUps, usageError, usage } = data;
 
   return (
     <div className="flex flex-col gap-6">
@@ -477,38 +477,37 @@ export function TopUpsScreen() {
           </SummaryTiles>
         )}
       </Card>
-      {/* Minutes de voix des agents IA des artisans (ADR 0231), toujours sur le mois en cours. */}
+      {/* L'assistante de chaque artisan (ADR 0231, 0670), toujours sur le mois en cours. */}
       <Card className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
           <h2 className="text-lg font-medium">{v.title}</h2>
           <p className="max-w-3xl text-[0.9375rem] text-label sm:text-base">{v.intro}</p>
         </div>
-        {voiceError ? (
+        {usageError ? (
           <Alert tone="error">{v.error}</Alert>
-        ) : !voiceUsage.length ? (
+        ) : !usage.length ? (
           <p className="text-sm text-muted-foreground">{v.empty}</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="admin-table w-full min-w-[36rem] text-left text-sm">
-              <thead className="text-muted-foreground">
-                <tr>
-                  <th scope="col" className="py-2 pr-4 font-normal">
-                    {v.company}
-                  </th>
-                  <th scope="col" className="py-2 pr-4 font-normal">
-                    {v.plan}
-                  </th>
-                  {[v.calls, v.minutes, v.cost].map((label) => (
-                    <th key={label} scope="col" className="py-2 pr-4 text-right font-normal">
-                      {label}
+          <>
+            <div className="overflow-x-auto">
+              <table className="admin-table w-full min-w-[44rem] text-left text-sm">
+                <thead className="text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="py-2 pr-4 font-normal">
+                      {v.company}
                     </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="tabular-nums">
-                {voiceUsage.map((row) => {
-                  const minutes = Math.ceil(row.secondes / 60);
-                  return (
+                    <th scope="col" className="py-2 pr-4 font-normal">
+                      {v.plan}
+                    </th>
+                    {[v.questions, v.spoken, v.phone, v.cost].map((label) => (
+                      <th key={label} scope="col" className="py-2 pr-4 text-right font-normal">
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="tabular-nums">
+                  {usage.map((row) => (
                     <tr key={row.artisan_id} className="border-t border-border">
                       <td className="py-3 pr-4">
                         <Link
@@ -518,18 +517,31 @@ export function TopUpsScreen() {
                           {row.entreprise}
                         </Link>
                       </td>
-                      <td className="py-3 pr-4">{row.formule ?? f.none}</td>
-                      <td className="py-3 pr-4 text-right">{count(row.appels)}</td>
-                      <td className="py-3 pr-4 text-right">{count(minutes)}</td>
+                      <td className="py-3 pr-4">
+                        {fr.pro.planLimits.plans[row.formule] ?? f.none}
+                      </td>
                       <td className="py-3 pr-4 text-right">
-                        {eurosOf(minutes * VOICE_COST_CENTS_PER_MINUTE)}
+                        {v.questionsOf(count(row.questions), count(row.incluses))}
+                      </td>
+                      <td className="py-3 pr-4 text-right">
+                        {count(Math.ceil(row.secondes_voix / 60))}
+                      </td>
+                      <td className="py-3 pr-4 text-right">
+                        {count(Math.ceil(row.secondes_telephone / 60))}
+                      </td>
+                      <td className="py-3 pr-4 text-right">
+                        <span className="inline-flex items-center gap-2">
+                          {row.eleve && <StatusBadge tone="warning">{v.high}</StatusBadge>}
+                          {eurosOf(row.cout_cents)}
+                        </span>
                       </td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-sm text-muted-foreground">{v.highHint}</p>
+          </>
         )}
       </Card>
     </div>

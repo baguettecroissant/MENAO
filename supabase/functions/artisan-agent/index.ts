@@ -305,6 +305,8 @@ Deno.serve(
       : await asUser.rpc("assistant_ask", {
           p_question: written,
           ...(calling && { p_appel: calling }),
+          // Parlée : ses minutes de voix, pas ses questions du mois (F-511).
+          ...(body?.voix === true && { p_voix: true }),
         });
     if (asked.error) {
       const { code } = asked.error;
@@ -323,6 +325,7 @@ Deno.serve(
       artisan_id: string;
       question?: string;
       mission?: unknown;
+      questions?: unknown;
     };
     const question = next ? (ids.question ?? "") : written;
     const passage = next?.passage ?? 1;
@@ -330,7 +333,12 @@ Deno.serve(
     const joins = next ? body?.joins === true : body?.fichiers !== undefined;
 
     return streamed(async (send) => {
-      send({ type: "debut", question_id: ids.question_id, reponse_id: ids.reponse_id });
+      send({
+        type: "debut",
+        question_id: ids.question_id,
+        reponse_id: ids.reponse_id,
+        questions: ids.questions,
+      });
       const model = agentModel();
       const usage: AgentUsage = { inputTokens: 0, outputTokens: 0 };
       const started = Date.now();
