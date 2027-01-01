@@ -726,7 +726,7 @@ test("demande à 2 artisans, compte créé en chemin, rendez-vous fixé par l'ar
   const nextYear = new Date().getFullYear() + 1;
   await expect(
     guarantees.getByText(
-      new RegExp(`^Garantie de parfait achèvement : jusqu'au \\d{1,2} \\S+ ${nextYear}$`),
+      new RegExp(`^Garantie de parfait achèvement : jusqu'au \\d{1,2}(er)? \\S+ ${nextYear}$`),
     ),
   ).toBeVisible();
   await expect(
