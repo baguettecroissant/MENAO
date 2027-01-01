@@ -15,6 +15,8 @@ Deux défauts sont apparus en invitant l'équipe dans l'administration.
 1. **Le lien reçu ouvre toujours le compte du lien.** Le proxy du site rafraîchit la session à chaque
    page. Sur `/auth/confirm`, il rafraîchissait donc l'ancienne, et ses cookies pouvaient écraser ceux de
    la nouvelle. Il ne touche plus à cette adresse : la route ouvre elle-même la session.
+   La page du mot de passe dit pour quel compte il est choisi, et un refus dû à une ancienne session
+   explique quoi faire.
 2. **Une personne retirée peut être invitée de nouveau.** `staff_invite_state` (rôle service seulement)
    dit si l'adresse est libre, en attente, retirée ou prise par un autre compte. Retirée ou en attente :
    la fonction `staff-invite` lève le blocage, pose le rôle choisi et renvoie un lien. Si une étape

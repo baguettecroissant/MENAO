@@ -94,9 +94,8 @@ test("lien reçu par e-mail avec un autre compte déjà connecté : le bon compt
 
   await page.goto(link);
   await expect(page).toHaveURL(/\/nouveau-mot-de-passe$/);
+  await expect(page.getByText(`Pour le compte ${email}.`)).toBeVisible();
   await page.getByLabel("Nouveau mot de passe").fill(newPassword);
   await page.getByRole("button", { name: "Enregistrer mon mot de passe" }).click();
   await expect(page).toHaveURL(/\/mon-espace$/);
-  await page.goto("/mon-compte");
-  await expect(page.getByText(email).first()).toBeVisible();
 });

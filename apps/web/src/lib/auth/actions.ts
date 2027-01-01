@@ -151,6 +151,8 @@ export async function updatePassword(_prev: FormState, formData: FormData): Prom
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  // Session ancienne, pas celle d'un lien tout juste ouvert (F-512).
+  if (error?.code === "reauthentication_needed") return { error: fr.resetPassword.otherAccount };
   if (error) return { error: authErrorMessage(error) };
 
   redirectAfterSignIn(
