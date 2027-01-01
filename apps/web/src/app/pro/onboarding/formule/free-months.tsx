@@ -10,25 +10,36 @@ const t = fr.pro.onboarding.plans.free;
  */
 export function FreeMonthsBanner({
   opening,
+  compact = false,
 }: {
+  /** Formule déjà choisie (F-507) : les mêmes phrases, en moins haut. */
+  compact?: boolean;
   /** Date d'ouverture de MENAO en toutes lettres, tant qu'elle est à venir ; null ensuite. */
   opening: string | null;
 }) {
   return (
     <section
       aria-labelledby="deux-mois"
-      className="flex flex-col gap-3 rounded-3xl bg-success bg-linear-to-br from-black/20 to-transparent p-5 text-white shadow-card sm:gap-4 sm:p-7"
+      className={`rounded-3xl bg-success bg-linear-to-br from-black/20 to-transparent p-5 text-white shadow-card ${
+        compact
+          ? "grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-10 lg:px-7"
+          : "flex flex-col gap-3 sm:gap-4 sm:p-7"
+      }`}
     >
       <div className="flex flex-col gap-1.5">
         <h2
           id="deux-mois"
-          className="font-display text-[1.625rem] leading-[1.05] font-bold tracking-tight sm:text-[2.125rem]"
+          className={`font-display text-[1.625rem] leading-[1.05] font-bold tracking-tight ${compact ? "" : "sm:text-[2.125rem]"}`}
         >
           {t.title}
         </h2>
-        <p className="text-sm sm:text-[0.96875rem]">{opening ? t.fromOpening(opening) : t.from}</p>
+        <p className={`text-sm ${compact ? "" : "sm:text-[0.96875rem]"}`}>
+          {opening ? t.fromOpening(opening) : t.from}
+        </p>
       </div>
-      <ul className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-x-9">
+      <ul
+        className={`flex flex-col sm:flex-row sm:flex-wrap ${compact ? "gap-2 sm:gap-x-6" : "gap-2.5 sm:gap-x-9"}`}
+      >
         {t.points.map(([strong, detail]) => (
           <li key={strong} className="flex items-center gap-2.5">
             <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white text-success">
@@ -40,7 +51,11 @@ export function FreeMonthsBanner({
           </li>
         ))}
       </ul>
-      <p className="border-t border-white/30 pt-3 text-[0.8125rem] sm:text-sm">{t.then}</p>
+      <p
+        className={`border-t border-white/30 pt-3 text-[0.8125rem] ${compact ? "lg:col-span-2" : "sm:text-sm"}`}
+      >
+        {t.then}
+      </p>
     </section>
   );
 }

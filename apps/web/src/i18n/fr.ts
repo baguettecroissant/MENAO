@@ -16752,9 +16752,12 @@ export const fr = {
               done: "Présentation enregistrée",
             },
             formule: {
-              title: "Votre formule et votre paiement",
-              todo: "Rien n'est prélevé pendant l'essai",
-              done: "Formule choisie",
+              title: "Votre abonnement",
+              todo: "Votre formule, votre contrat, votre IBAN ou votre carte",
+              done: "En place, rien n'est prélevé pendant l'essai",
+              /** Formule déjà choisie avec les tarifs (F-507). */
+              picked: (plan: string, yearly: boolean) =>
+                `${plan}, ${yearly ? "à l'année" : "au mois"}. Reste à signer et à régler.`,
             },
             attestations: {
               title: "Vos attestations",
@@ -17653,6 +17656,7 @@ export const fr = {
         // Formule et carte, avec l'engagement d'un an (F-184, ADR 0383).
         checkout: {
           planLegend: "Votre formule",
+          change: "Changer de formule",
           periodLegend: "Mode de paiement",
           monthly: "Payer chaque mois",
           yearly: (free: number) => `D'avance, ${free} mois offert${free > 1 ? "s" : ""}`,
@@ -17674,6 +17678,10 @@ export const fr = {
           thenMonthly: (euros: string, months: number) =>
             `${euros} € HT par mois pendant ${months} mois`,
           thenYearly: (euros: string) => `${euros} € HT pour l'année, payés d'avance`,
+          nextYears: "Dès la 2e année",
+          nextYearsSame: "le même prix",
+          priceMonthHt: (euros: string) => `${euros} € HT par mois`,
+          priceYearHt: (euros: string) => `${euros} € HT pour l'année`,
           // Moyen de paiement (F-336, ADR 0519) : le prélèvement d'abord.
           methodLegend: "Comment voulez-vous régler ?",
           debit: "Prélèvement bancaire",
@@ -17749,6 +17757,8 @@ export const fr = {
         // Avant la validation (ADR 0353) : la formule se choisit sans rien payer.
         choice: {
           intro: "Choisissez votre formule maintenant, pendant que votre dossier avance.",
+          /** Formule déjà choisie avec les tarifs (F-507). */
+          picked: "Votre formule est déjà choisie. Dites-nous comment vous réglez, puis signez.",
         },
         perMonth: "HT / mois",
         recommended: "Recommandé",
