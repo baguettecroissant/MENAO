@@ -228,7 +228,7 @@ export function CallScreen() {
   const left = useRef(false);
   const rang = useRef(false);
   const ringing = call?.statut === "sonne" ? call : null;
-  useKeepAwake();
+  useKeepAwake(undefined, { suppressDeactivateWarnings: true });
   useRing(!!ringing && !busy);
 
   useEffect(() => {
@@ -278,6 +278,7 @@ export function CallScreen() {
 
   // Retour d'Android : refuser.
   useEffect(() => {
+    if (Platform.OS !== "android") return;
     const back = BackHandler.addEventListener("hardwareBackPress", () => {
       decline();
       return true;

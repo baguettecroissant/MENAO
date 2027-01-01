@@ -83,7 +83,7 @@ select 'f3151000-0000-4000-8000-000000000001', app.paris_month(now()), (app.assi
 select is(app.assistant_may_ring('f3150000-0000-4000-8000-000000000001', 'f3151000-0000-4000-8000-000000000001', pg_temp.a_paris((select ouvre from j), '18:00')), false, 'plus assez de minutes de voix : elle écrit');
 delete from public.assistant_voice_usage where artisan_id = 'f3151000-0000-4000-8000-000000000001';
 
-select is((select count(*)::int from public.assistant_calls), 0, 'rien n''a encore sonné');
+select is((select count(*)::int from public.assistant_calls where user_id::text like 'f3150000-%'), 0, 'rien n''a encore sonné');
 select app.send_assistant_briefs(pg_temp.a_paris((select ouvre from j), '18:30'));
 select is((select count(*)::int from public.assistant_calls where user_id = 'f3150000-0000-4000-8000-000000000001'), 0, '18 h 30 : ce n''est pas son heure');
 select app.send_assistant_briefs(pg_temp.a_paris((select ouvre from j), '18:00'));
@@ -114,7 +114,7 @@ select is((select (m ->> 'content') || '|' || (m ->> 'moment') || '|' || (m ->> 
   'Bonsoir Thomas. Alors, cette journée ?|soir|' || (select id from k where cle = 'appel'), 'sa première phrase est dans la discussion');
 select lives_ok($$ insert into k (cle, v) select 'reponse', public.assistant_ask('J''ai posé le chauffe-eau.', (select id from k where cle = 'appel')) $$, 'il raconte');
 reset role;
-select is((select count(*)::int from public.notifications where data ->> 'moment' = 'appel'), 0, 'la notification de l''appel est retirée');
+select is((select count(*)::int from public.notifications where user_id = 'f3150000-0000-4000-8000-000000000001' and data ->> 'moment' = 'appel'), 0, 'la notification de l''appel est retirée');
 select is((select count(*)::int from public.assistant_messages where appel_id = (select id from k where cle = 'appel')), 3, 'ses mots et la réponse se rattachent à l''appel');
 update public.assistant_messages set status = 'terminee', content = 'C''est noté.' where status = 'en_cours' and user_id = 'f3150000-0000-4000-8000-000000000001';
 
@@ -192,7 +192,7 @@ select is((select count(*)::int from public.notifications where user_id = 'f3150
 update public.assistant_calls set fini_le = now() - interval '2 minutes' where id = (select id from k where cle = 'appel');
 select app.assistant_calls_tick(now());
 select app.assistant_calls_tick(now());
-select results_eq($$ select data ->> 'texte' from public.notifications where data ->> 'moment' = 'appel_fini' $$,
+select results_eq($$ select data ->> 'texte' from public.notifications where user_id = 'f3150000-0000-4000-8000-000000000001' and data ->> 'moment' = 'appel_fini' $$,
   $$ values ('2 choses sont prêtes. Une minute suffit.') $$, '« 2 choses sont prêtes », une seule fois');
 
 -- ---------- Refusé, manqué ----------
@@ -230,6 +230,17 @@ select is(app.assistant_call_opening('f3150000-0000-4000-8000-000000000001', 'ma
 insert into public.assistant_calls (user_id, artisan_id, moment, jour, ouverture, faits, statut) values
   ('f3150000-0000-4000-8000-000000000001', 'f3151000-0000-4000-8000-000000000001', 'matin', current_date - 1, 'Bonjour', '[{"quote_id": "f3157000-0000-4000-8000-000000000002"}]', 'termine');
 select is(app.assistant_call_decisions('f3151000-0000-4000-8000-000000000001', true, now()), '[]'::jsonb, 'déjà dit cette semaine : elle n''insiste pas');
+insert into public.assistant_calls (id, user_id, artisan_id, moment, jour, ouverture, faits, statut) values
+  ('f315b000-0000-4000-8000-000000000001', 'f3150000-0000-4000-8000-000000000001', 'f3151000-0000-4000-8000-000000000001', 'matin', current_date, 'Bonjour',
+   '[{"genre": "devis", "dit": "Lou Essai a ouvert votre devis 3 fois, sans répondre. Je prépare un mot ?"}, {"genre": "demande", "dit": "La demande de Lou se ferme à 9 h."}]', 'sonne');
+select pg_temp.connecter('f3150000-0000-4000-8000-000000000001');
+set local role authenticated;
+select lives_ok($$ select public.assistant_call_decline('f315b000-0000-4000-8000-000000000001') $$, 'il refuse l''appel du matin');
+reset role;
+select ok((select content like 'Pas de souci, je vous l''ai écrit.%À décider :%- Lou Essai a ouvert votre devis 3 fois, sans répondre. Je prépare un mot ?' from public.assistant_messages
+  where user_id = 'f3150000-0000-4000-8000-000000000001' and moment = 'matin'), 'le devis rouvert est écrit quand même');
+select ok((select content not like '%se ferme%' from public.assistant_messages
+  where user_id = 'f3150000-0000-4000-8000-000000000001' and moment = 'matin'), 'la demande est déjà dans « À ne pas oublier » : pas deux fois');
 select is(app.assistant_day_spoken(date '2027-03-04', date '2027-03-01'), 'jeudi', 'un jour se dit');
 select is(app.assistant_day_spoken(date '2027-03-02', date '2027-03-01'), 'demain', 'demain');
 
@@ -294,7 +305,7 @@ select public.assistant_habit_finish((select (v ->> 'id')::uuid from k where cle
 select is((select array_agg(id::text order by id) from auth.sessions where user_id = 'f3150000-0000-4000-8000-000000000001'), array['f315a000-0000-4000-8000-000000000002'], 'sa session se referme, pas celle de la personne');
 select results_eq($$ select etat, dernier, prochaine > now(), session_id is null from public.assistant_habits where user_id = 'f3150000-0000-4000-8000-000000000001' $$,
   $$ values ('attente', '2 factures en retard', true, true) $$, 'finie, et prête pour la prochaine fois');
-select results_eq($$ select data ->> 'titre', data ->> 'texte' from public.notifications where data ->> 'moment' = 'habitude' $$,
+select results_eq($$ select data ->> 'titre', data ->> 'texte' from public.notifications where user_id = 'f3150000-0000-4000-8000-000000000001' and data ->> 'moment' = 'habitude' $$,
   $$ values ('Qui me doit de l''argent', '2 factures en retard') $$, 'il est prévenu');
 select pg_temp.connecter('f3150000-0000-4000-8000-000000000001');
 set local role authenticated;
@@ -306,7 +317,7 @@ update public.assistant_habits set etat = 'en_cours', en_cours_le = now() where 
 insert into k (cle, v) select 'contexte2', public.assistant_habit_context((select (v ->> 'id')::uuid from k where cle = 'impayes'), 'f3150000-0000-4000-8000-000000000001');
 select public.assistant_habit_finish((select (v ->> 'id')::uuid from k where cle = 'impayes'), (select (v ->> 'message_id')::uuid from k where cle = 'contexte2'), null, null);
 select is((select dernier from public.assistant_habits where user_id = 'f3150000-0000-4000-8000-000000000001'), 'rien à signaler', 'dit dans la liste');
-select is((select count(*)::int from public.notifications where data ->> 'moment' = 'habitude'), 1, 'et nulle part ailleurs');
+select is((select count(*)::int from public.notifications where user_id = 'f3150000-0000-4000-8000-000000000001' and data ->> 'moment' = 'habitude'), 1, 'et nulle part ailleurs');
 -- En panne : un second essai, puis la fois suivante.
 update public.assistant_habits set etat = 'en_cours', en_cours_le = now() - interval '8 minutes', essais = 1 where user_id = 'f3150000-0000-4000-8000-000000000001';
 select app.assistant_habits_tick(now());

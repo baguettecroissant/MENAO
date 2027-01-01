@@ -425,7 +425,7 @@ $$;
 -- Écrit le point dans la discussion. `p_intro` : il n'a pas répondu, ou pas voulu ; `p_push` : il
 -- vient de refuser, son téléphone ne sonne pas une seconde fois.
 create function app.assistant_write_brief(p_user uuid, p_artisan uuid, p_moment text, p_now timestamptz,
-  p_intro text default null, p_push boolean default true) returns boolean
+  p_intro text default null, p_push boolean default true, p_faits jsonb default '[]'::jsonb) returns boolean
 language plpgsql security definer set search_path = '' as $$
 declare
   v_today date := (p_now at time zone 'Europe/Paris')::date;
@@ -434,6 +434,8 @@ declare
     and m.role = 'ouvrier' and m.suspended_at is null);
   v_brief jsonb;
   v_message uuid;
+  v_devis text;
+  v_n integer;
 begin
   if v_worker then
     v_brief := app.assistant_worker_morning(p_artisan, p_user, p_now);
@@ -447,6 +449,15 @@ begin
   if v_brief is null and p_intro is not null and p_moment = 'soir' then
     v_brief := jsonb_build_object('texte', 'Racontez-moi votre journée quand vous voulez : ce qui est fait, les fournitures, un devis à préparer. Je range tout.',
       'court', 'Racontez-moi votre journée quand vous voulez', 'cartes', '[]'::jsonb, 'suggestions', '[]'::jsonb);
+  end if;
+  -- L'appel du matin n'a pas eu lieu : le temps et les demandes sont déjà dans le point écrit, pas le
+  -- devis qu'un client rouvre.
+  select string_agg('- ' || (f.j ->> 'dit'), E'\n' order by f.n), count(*)::int into v_devis, v_n
+  from jsonb_array_elements(p_faits) with ordinality f (j, n) where f.j ->> 'genre' = 'devis';
+  if v_n > 0 then
+    v_brief := coalesce(v_brief, '{"cartes": [], "suggestions": []}'::jsonb) || jsonb_build_object(
+      'texte', concat_ws(E'\n\n', v_brief ->> 'texte', E'À décider :\n' || v_devis),
+      'court', concat_ws(' · ', v_brief ->> 'court', v_n || ' à décider'));
   end if;
   if v_brief is null then
     return false;
@@ -649,7 +660,7 @@ begin
   end if;
   update public.assistant_calls set statut = 'refuse', fini_le = now(), rappele_le = now() where id = c.id;
   perform app.assistant_call_over(c.id);
-  perform app.assistant_write_brief(c.user_id, c.artisan_id, c.moment, now(), 'Pas de souci, je vous l''ai écrit.', false);
+  perform app.assistant_write_brief(c.user_id, c.artisan_id, c.moment, now(), 'Pas de souci, je vous l''ai écrit.', false, c.faits);
 end;
 $$;
 
@@ -752,7 +763,7 @@ begin
   loop
     begin
       perform app.assistant_call_over(c.id);
-      perform app.assistant_write_brief(c.user_id, c.artisan_id, c.moment, p_now);
+      perform app.assistant_write_brief(c.user_id, c.artisan_id, c.moment, p_now, p_faits => c.faits);
       v_count := v_count + 1;
     exception when others then
       raise warning 'point écrit impossible après un appel : %', sqlerrm;
@@ -1223,7 +1234,7 @@ revoke all on function app.assistant_company_of(uuid), app.assistant_can_call(uu
   app.assistant_reaches_client(text), app.send_assistant_actions(timestamptz), app.assistant_day_spoken(date, date),
   app.assistant_dry_day(uuid, uuid, date, text[]), app.assistant_call_decisions(uuid, boolean, timestamptz),
   app.assistant_call_news(uuid, timestamptz), app.assistant_call_opening(uuid, text, jsonb),
-  app.assistant_write_brief(uuid, uuid, text, timestamptz, text, boolean), app.assistant_may_ring(uuid, uuid, timestamptz),
+  app.assistant_write_brief(uuid, uuid, text, timestamptz, text, boolean, jsonb), app.assistant_may_ring(uuid, uuid, timestamptz),
   app.assistant_ring(uuid, uuid, text, timestamptz), app.assistant_call_over(uuid), app.my_call(uuid),
   app.assistant_ready_of(uuid[]), app.assistant_calls_tick(timestamptz), app.habit_next(jsonb, integer, timestamptz),
   app.habit_has_reason(public.assistant_habits, timestamptz), app.habit_finished(public.assistant_habits, timestamptz),

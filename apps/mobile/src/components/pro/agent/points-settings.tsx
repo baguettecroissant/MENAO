@@ -195,7 +195,7 @@ export function PointsSettings({
 }
 
 const styles = StyleSheet.create({
-  details: { gap: spacing(3), paddingHorizontal: 14, paddingBottom: spacing(3.5) },
+  details: { gap: spacing(3), paddingHorizontal: spacing(4), paddingBottom: spacing(4) },
   hours: { flexDirection: "row", gap: 6 },
   hour: {
     flex: 1,
@@ -211,12 +211,12 @@ const styles = StyleSheet.create({
   hourText: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
   hourTextOn: { color: colors["primary-strong"] },
   refused: {
-    paddingHorizontal: 14,
+    paddingHorizontal: spacing(4),
     paddingVertical: spacing(3),
     fontFamily: font.regular,
     fontSize: 15,
     lineHeight: 21,
     color: colors.foreground,
   },
-  once: { paddingHorizontal: 14, paddingVertical: spacing(3) },
+  once: { paddingHorizontal: spacing(4), paddingVertical: spacing(3) },
 });

@@ -1,5 +1,7 @@
 import { router, type Href } from "expo-router";
 
+export const BOARD_PATH = "/pro-prepare";
+
 /**
  * Ce que l'assistante a préparé, sa journée (F-483), ou ce que son appel laisse à valider (`pret`,
  * F-510). `chantier` : celui qui était à l'écran, rendu
@@ -12,5 +14,5 @@ export function openBoard(
   const params = [view !== "pile" && `vue=${view}`, chantier && `chantier=${chantier}`]
     .filter(Boolean)
     .join("&");
-  router[replace ? "replace" : "push"](`/pro-prepare${params && `?${params}`}` as Href);
+  router[replace ? "replace" : "push"](`${BOARD_PATH}${params && `?${params}`}` as Href);
 }

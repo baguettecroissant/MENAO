@@ -363,7 +363,7 @@ const styles = StyleSheet.create({
     color: colors["muted-foreground"],
   },
   error: { fontFamily: font.medium, fontSize: 14, color: colors.danger },
-  row: { flexDirection: "row", alignItems: "center", paddingLeft: 14, paddingRight: 4 },
+  row: { flexDirection: "row", alignItems: "center", paddingLeft: spacing(4), paddingRight: 4 },
   rowText: { flex: 1, gap: 2, paddingVertical: spacing(3) },
   text: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: colors.foreground },
   icon: {
@@ -374,7 +374,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   pressed: { backgroundColor: colors["primary-soft"] },
-  form: { gap: spacing(3), padding: 14 },
+  form: { gap: spacing(3), padding: spacing(4) },
   choice: { flexDirection: "row", gap: spacing(2) },
   asking: { gap: spacing(2) },
   erase: { alignSelf: "flex-start", minHeight: theme.touchTarget, justifyContent: "center" },

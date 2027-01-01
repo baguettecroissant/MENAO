@@ -593,7 +593,7 @@ export function AgentPanel({
             <>
               <span className="-ml-2">
                 <HeaderButton
-                  label={t.memory.back}
+                  label={aside === "habitudes" ? t.habits.back : t.memory.back}
                   onClick={() => setAside(aside === "habitudes" ? "reglages" : null)}
                 >
                   <ArrowLeft aria-hidden="true" className="size-5" />

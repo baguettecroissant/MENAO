@@ -270,11 +270,14 @@ function Form({
         value={text}
         max={HABIT_TEXT_MAX}
         onChange={setText}
-      />
-      <DictationButton
-        texts={fr.proAgent.dictation}
-        onError={setError}
-        onText={(said) => void understand(said)}
+        corner={
+          <DictationButton
+            inField
+            texts={fr.proAgent.dictation}
+            onError={setError}
+            onText={(said) => void understand(said)}
+          />
+        }
       />
       {alert}
       {text.trim() || busy ? (

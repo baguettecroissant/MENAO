@@ -108,8 +108,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing(3),
-    paddingHorizontal: 14,
-    paddingVertical: spacing(3),
+    paddingHorizontal: spacing(4),
+    paddingVertical: 14,
   },
   choice: { flexDirection: "row", padding: 3, borderRadius: 13, backgroundColor: SAND },
   option: {

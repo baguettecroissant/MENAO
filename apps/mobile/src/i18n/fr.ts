@@ -9215,6 +9215,7 @@ const texts = {
     // Habitudes confiées à l'assistante (F-510, ADR 0669).
     habits: {
       title: "Ses habitudes",
+      back: "Revenir aux réglages",
       running: (n: number) => (n === 0 ? "Aucune pour l'instant" : `${n} en route`),
       new: "Nouvelle habitude",
       say: "Dites-le comme à une collègue",

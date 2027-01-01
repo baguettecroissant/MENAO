@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fr } from "@/i18n/fr";
 import { useAgent } from "@/lib/agent";
 import { useAssistant } from "@/lib/assistant";
-import { openBoard } from "@/lib/board-route";
+import { BOARD_PATH, openBoard } from "@/lib/board-route";
 import { CALL_PATH, setDesk, showCall, useCallDesk } from "@/lib/call-desk";
 import { useIncomingCall, useReadyRead } from "@/lib/calls";
 import { useExamplesActive } from "@/lib/examples";
@@ -55,12 +55,12 @@ export function CallWatch() {
   }, [done]);
 
   const pathname = usePathname();
-  const talks = pathname === AGENT_PATH;
-  // Discussion ouverte : tout y est, l'annonce ne revient pas derrière.
+  // Discussion ou « C'est prêt » ouverts : tout y est, l'annonce ne revient pas derrière.
+  const there = pathname === AGENT_PATH || pathname === BOARD_PATH;
   useEffect(() => {
-    if (talks) setDesk({ notice: null });
-  }, [talks]);
-  const open = talks || pathname === CALL_PATH;
+    if (there) setDesk({ notice: null });
+  }, [there]);
+  const open = there || pathname === CALL_PATH;
   return notice && !open ? (
     <CallNotice key={notice.text} text={notice.text} waiting={notice.waiting} />
   ) : null;

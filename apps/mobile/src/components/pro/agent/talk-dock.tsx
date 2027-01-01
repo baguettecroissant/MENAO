@@ -64,7 +64,7 @@ export function TalkDock({
   /** Appel fini ; `quiet` : il ne répondait plus. */
   onBye: (quiet: boolean) => void;
 }) {
-  useKeepAwake();
+  useKeepAwake(undefined, { suppressDeactivateWarnings: true });
   const { name, voice } = useAssistant();
   const phone = useWindowDimensions().width < PHONE;
   const insets = useSafeAreaInsets();
@@ -213,7 +213,12 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: colors["muted-foreground"],
   },
-  foot: { flexDirection: "row", gap: spacing(2.5), paddingTop: spacing(3) },
+  foot: {
+    alignSelf: "stretch",
+    flexDirection: "row",
+    gap: spacing(2.5),
+    paddingTop: spacing(3),
+  },
   half: { flex: 1 },
   hangUp: {
     flexDirection: "row",

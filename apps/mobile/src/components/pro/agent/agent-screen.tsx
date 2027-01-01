@@ -332,7 +332,7 @@ export function AgentScreen({
         {aside ? (
           <>
             <HeaderButton
-              label={t.memory.back}
+              label={aside === "habitudes" ? t.habits.back : t.memory.back}
               onPress={() => setAside(aside === "habitudes" ? "reglages" : null)}
             >
               <ChevronLeft size={25} strokeWidth={2.2} color={colors.foreground} />
