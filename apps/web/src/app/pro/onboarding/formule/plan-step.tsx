@@ -12,6 +12,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import {
   AiAgentsCard,
+  QuestionsCard,
   RecentCallsCard,
   SecretaryLinkCard,
   VoiceMinutesCard,
@@ -290,6 +291,7 @@ export async function PlanStep({
         </div>
         {settings && (
           <div className="flex flex-col gap-4">
+            <QuestionsCard state={agentsState} />
             <VoiceMinutesCard
               state={agentsState}
               topUp={

@@ -186,6 +186,8 @@ export const NOTIFICATION_TYPES = [
   "virement_parti",
   "virement_arrive",
   "virement_refuse",
+  // Assistante d'un artisan au-delà du coût prévu dans le mois (F-511, ADR 0670), pour l'équipe.
+  "equipe_cout_assistante",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -3546,6 +3548,30 @@ export function notificationContent(
           label: "Ouvrir le ticket",
           url: link(ticketId ? `/admin/tickets/${ticketId}` : "/admin/tickets"),
         },
+      };
+    }
+    case "equipe_cout_assistante": {
+      const rows = (Array.isArray(data.artisans) ? data.artisans : []).flatMap((row) => {
+        const { entreprise, cout_centimes: cents } = (row ?? {}) as Record<string, unknown>;
+        return typeof entreprise === "string" && typeof cents === "number"
+          ? [`${entreprise} : ${euros.format(cents / 100)}`]
+          : [];
+      });
+      const several = rows.length > 1;
+      return {
+        subject: several
+          ? `L'assistante coûte cher chez ${rows.length} artisans`
+          : "L'assistante coûte cher chez un artisan",
+        preview: "Plus de 30 € dans le mois, ou plus de 100 € en Ultimate.",
+        title: "Une assistante très sollicitée",
+        paragraphs: [
+          hello(ctx.firstName),
+          `${several ? "Ces artisans dépassent" : "Cet artisan dépasse"} le coût prévu dans le mois : 30 € en Base et en Premium, 100 € en Ultimate. C'est une estimation, et rien n'est bloqué.`,
+          ...rows.slice(0, 10),
+          ...(rows.length > 10 ? [`Et ${rows.length - 10} de plus.`] : []),
+        ],
+        quote: null,
+        cta: { label: "Voir l'utilisation", url: link("/admin/abonnements/recharges") },
       };
     }
     case "equipe_dossier_a_verifier": {

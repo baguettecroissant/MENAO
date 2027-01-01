@@ -40,6 +40,9 @@ export type AiAgentsRights = {
   installments: boolean;
 };
 
+/** Questions écrites du mois, partagées par toute l'entreprise (F-511, ADR 0670). */
+export type AssistantQuestions = { included: number; used: number; remaining: number };
+
 export type AiAgentsCall = { agent: string; seconds: number; at: string };
 
 export type AiAgentsState = {
@@ -52,6 +55,8 @@ export type AiAgentsState = {
   remainingSeconds: number;
   /** Réponses à voix haute dans l'espace (F-494) : un compteur à part de celui des appels. */
   assistant: { includedSeconds: number; usedSeconds: number; remainingSeconds: number };
+  /** Questions écrites à l'assistante ; null : base pas encore à jour. */
+  questions: AssistantQuestions | null;
   calls: AiAgentsCall[];
 };
 
@@ -62,6 +67,12 @@ const record = (value: unknown): Record<string, unknown> =>
 const int = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
 const bool = (value: unknown) => value === true;
+
+export function parseAssistantQuestions(raw: unknown): AssistantQuestions | null {
+  const q = record(raw);
+  const included = int(q.incluses);
+  return included > 0 ? { included, used: int(q.utilisees), remaining: int(q.restantes) } : null;
+}
 
 export function parseAiAgents(raw: unknown): AiAgentsState {
   const r = record(raw);
@@ -104,6 +115,7 @@ export function parseAiAgents(raw: unknown): AiAgentsState {
       usedSeconds: int(spoken.utilisees),
       remainingSeconds: int(spoken.restantes),
     },
+    questions: parseAssistantQuestions(r.questions),
     calls,
   };
 }
@@ -142,4 +154,20 @@ export function voiceGauge(
   const level =
     state.remainingSeconds <= 0 ? "epuise" : ratio >= VOICE_ALERT_RATIO ? "alerte" : "ok";
   return { ...gauge, ratio: Math.round(ratio * 100) / 100, level };
+}
+
+export type QuestionsGauge = AssistantQuestions & {
+  /** Part utilisée, de 0 à 1. */
+  ratio: number;
+  level: "ok" | "alerte" | "epuise";
+};
+
+/** Où en est l'entreprise de ses questions du mois : prévenue à 80 %, arrêtée à la limite. */
+export function questionsGauge(questions: AssistantQuestions): QuestionsGauge {
+  const ratio = Math.min(questions.used / questions.included, 1);
+  return {
+    ...questions,
+    ratio: Math.round(ratio * 100) / 100,
+    level: questions.remaining <= 0 ? "epuise" : ratio >= VOICE_ALERT_RATIO ? "alerte" : "ok",
+  };
 }

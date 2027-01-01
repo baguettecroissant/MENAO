@@ -8336,9 +8336,11 @@ const texts = {
     usage: {
       requests: "Demandes reçues",
       voice: "Minutes au téléphone",
+      questions: "Questions écrites à votre assistant",
       assistant: "Minutes avec vous",
       seats: "Comptes utilisateurs",
-      of: (n: number, total: number) => `${n} sur ${total}`,
+      of: (n: number, total: number) =>
+        `${n.toLocaleString("fr-FR")} sur ${total.toLocaleString("fr-FR")}`,
       unlimited: (n: number) => `${n} · illimitées`,
       remaining: (n: number, total: number) => `${n} sur ${total} restantes`,
       // Demandes signalées et retenues (lot 117, ADR 0501).
@@ -9584,7 +9586,7 @@ const texts = {
     },
     failures: {
       quota:
-        "Nous avons beaucoup échangé ce mois-ci : je reprends le 1er du mois prochain. En attendant, tout reste à portée dans le menu.",
+        "Les questions du mois de votre entreprise sont toutes utilisées : je reprends le 1er. En attendant, vos devis, vos factures et votre agenda marchent comme d'habitude, depuis le menu.",
       busy: "Beaucoup de demandes d'un coup. Laissez-moi quelques minutes, puis réessayez.",
       occupee: "Je termine votre demande précédente, puis je suis à vous.",
       unavailable: "Je ne suis pas disponible pour le moment. Réessayez dans un instant.",
@@ -9597,6 +9599,13 @@ const texts = {
         "C'est trop lourd pour une seule fois. Retirez une pièce ou deux, puis renvoyez votre demande.",
       error: "Je n'ai pas réussi à répondre. Ce que j'ai fait est noté ci-dessus. Réessayez ?",
     } as Record<string, string>,
+    /** Sous la discussion, à partir de 80 % des questions du mois (F-511). */
+    questionsLeft: (left: number) =>
+      left > 1
+        ? `Il reste ${left} questions à votre entreprise ce mois-ci.`
+        : left === 1
+          ? "Il reste 1 question à votre entreprise ce mois-ci."
+          : "Questions du mois utilisées. Elles reviennent le 1er.",
     signIn: "Se reconnecter",
     retry: "Réessayer",
     today: "Aujourd'hui",

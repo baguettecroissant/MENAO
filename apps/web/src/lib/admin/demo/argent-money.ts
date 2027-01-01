@@ -285,38 +285,45 @@ type TopUpsView = AdminViews["abonnements-recharges"];
 const TOP_UP = { minutes: 100, cents: 1900 };
 
 /**
- * Minutes de voix du mois des artisans en Premium et en Ultimate (les trois quarts ont déjà reçu
- * des appels), la plus grosse consommation d'abord ; au-delà de 90 minutes, une recharge achetée,
- * deux au-delà de 150.
+ * Ce que les artisans utilisent de l'assistante dans le mois : ses questions dans toutes les
+ * formules, la voix et le téléphone dès Premium (les trois quarts ont déjà reçu des appels) ;
+ * au-delà de 90 minutes au téléphone, une recharge achetée, deux au-delà de 150.
  */
 export function demoTopUpsView(): TopUpsView {
   const random = seeded(75);
-  const voiceUsage = demoArtisans()
-    .filter((a) => a.plan !== "base")
-    .flatMap((a) => {
-      const calls = 3 + Math.floor(random() * 58);
-      const seconds = calls * (60 + Math.floor(random() * 140));
-      return random() < 0.75
-        ? [
-            {
-              artisan_id: a.id,
-              entreprise: a.name,
-              formule: a.plan,
-              appels: calls,
-              secondes: seconds,
-            },
-          ]
-        : [];
-    })
-    .sort((a, b) => b.secondes - a.secondes);
-  const sold = voiceUsage.reduce(
-    (count, row) => count + (row.secondes > 9000 ? 2 : row.secondes > 5400 ? 1 : 0),
+  const usage = demoArtisans().map((a) => {
+    const incluses = { base: 300, premium: 800, entreprise: 2000 }[a.plan] ?? 300;
+    const calls = 3 + Math.floor(random() * 58);
+    const phone = calls * (60 + Math.floor(random() * 140));
+    const answers = a.plan !== "base" && random() < 0.75;
+    const questions = Math.round(incluses * (0.03 + random() ** 3 * 0.95));
+    const secondes_voix = a.plan === "base" ? 0 : Math.floor(random() * 5400);
+    const secondes_telephone = answers ? phone : 0;
+    // Même calcul que la base (app.assistant_costs).
+    const cout_cents =
+      questions * 3 + Math.ceil(secondes_voix / 60) * 7 + Math.ceil(secondes_telephone / 60) * 9;
+    return {
+      artisan_id: a.id,
+      entreprise: a.name,
+      formule: a.plan,
+      questions,
+      incluses,
+      secondes_voix,
+      secondes_telephone,
+      cout_cents,
+      eleve: cout_cents > (a.plan === "entreprise" ? 10000 : 3000),
+    };
+  });
+  usage.sort((a, b) => Number(b.eleve) - Number(a.eleve) || b.cout_cents - a.cout_cents);
+  const sold = usage.reduce(
+    (count, { secondes_telephone: seconds }) =>
+      count + (seconds > 9000 ? 2 : seconds > 5400 ? 1 : 0),
     0,
   );
   return {
     topUps: { count: sold, cents: sold * TOP_UP.cents, minutes: sold * TOP_UP.minutes },
-    voiceError: false,
-    voiceUsage,
+    usageError: false,
+    usage,
   };
 }
 

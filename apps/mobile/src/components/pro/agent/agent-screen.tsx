@@ -5,6 +5,7 @@ import {
   agentDayBreak,
   agentFilesSentence,
   agentOpening,
+  agentQuestionsLeft,
   agentTextParts,
   agentTime,
   agentWaitingFiles,
@@ -460,6 +461,7 @@ function Discussion({
   const toEnd = () => {
     if (follow.current) scrollRef.current?.scrollToEnd({ animated: false });
   };
+  const left = agentQuestionsLeft(agent.thread);
   const messages = agent.thread?.messages ?? [];
   const last = messages.at(-1);
   // Messages déjà là à l'ouverture : le point du jour vient après eux, avant la suite.
@@ -566,15 +568,22 @@ function Discussion({
           onBye={(quiet) => (quiet ? void hangUp(true, agent.reload) : onClose())}
         />
       ) : (
-        <AgentComposer
-          agent={agent}
-          onAsk={ask}
-          speak={speak}
-          onTalk={() => {
-            Keyboard.dismiss();
-            setTalking(true);
-          }}
-        />
+        <>
+          {left ? (
+            <Text accessibilityLiveRegion="polite" style={styles.left}>
+              {t.questionsLeft(left.remaining)}
+            </Text>
+          ) : null}
+          <AgentComposer
+            agent={agent}
+            onAsk={ask}
+            speak={speak}
+            onTalk={() => {
+              Keyboard.dismiss();
+              setTalking(true);
+            }}
+          />
+        </>
       )}
     </>
   );
@@ -672,6 +681,17 @@ const styles = StyleSheet.create({
     color: colors["muted-foreground"],
   },
   retry: { alignSelf: "flex-start", minWidth: 130 },
+  left: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing(5),
+    paddingVertical: spacing(2),
+    fontFamily: font.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors["muted-foreground"],
+  },
   note: {
     borderTopWidth: 1,
     borderTopColor: colors.border,

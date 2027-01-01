@@ -120,6 +120,15 @@ function Plan({ plan }: { plan: MyPlan }) {
             color={voiceColor(plan.voice.level)}
           />
         ) : null}
+        {plan.questions ? (
+          <Gauge
+            label={t.usage.questions}
+            value={t.usage.of(plan.questions.used, plan.questions.included)}
+            current={plan.questions.used}
+            total={plan.questions.included}
+            color={voiceColor(plan.questions.level)}
+          />
+        ) : null}
         {plan.assistant ? (
           <Gauge
             label={t.usage.assistant}

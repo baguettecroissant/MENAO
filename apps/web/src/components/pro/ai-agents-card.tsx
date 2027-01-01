@@ -1,4 +1,10 @@
-import { assistantGauge, voiceGauge, type AiAgentsState, type VoiceGauge } from "@menao/core";
+import {
+  assistantGauge,
+  questionsGauge,
+  voiceGauge,
+  type AiAgentsState,
+  type VoiceGauge,
+} from "@menao/core";
 import { Headset } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -85,6 +91,33 @@ export function AiAgentsCard({
   );
 }
 
+const number = new Intl.NumberFormat("fr-FR");
+
+/** Questions écrites du mois, partagées par l'entreprise (F-511, ADR 0670) : dans toutes les formules. */
+export function QuestionsCard({ state }: { state: AiAgentsState }) {
+  if (!state.questions) return null;
+  const gauge = questionsGauge(state.questions);
+  const date = nextMonthLabel(state.month);
+  return (
+    <Card className="flex flex-col gap-2.5">
+      <h2 id="questions-mois" className="text-base font-bold tracking-tight">
+        {t.questionsTitle}
+      </h2>
+      <UsageBar
+        used={number.format(gauge.used)}
+        of={t.questionsOf(number.format(gauge.included))}
+        ratio={gauge.ratio}
+        level={gauge.level}
+        labelledBy="questions-mois"
+      />
+      <p className="text-[0.84375rem] leading-normal text-label">
+        {gauge.level === "epuise" ? t.questionsEmpty(date) : t.questionsReset(date)}
+      </p>
+      {gauge.level === "alerte" && <p className="text-sm text-warning">{t.questionsAlert}</p>}
+    </Card>
+  );
+}
+
 /** Minutes de voix du mois, recharge et prochaine échéance (colonne de droite, lot 46). */
 export function VoiceMinutesCard({
   state,
@@ -142,15 +175,34 @@ export function VoiceMinutesCard({
   );
 }
 
-function MinutesBar({ gauge, labelledBy }: { gauge: VoiceGauge; labelledBy: string }) {
-  const percent = Math.round(gauge.ratio * 100);
+const MinutesBar = ({ gauge, labelledBy }: { gauge: VoiceGauge; labelledBy: string }) => (
+  <UsageBar
+    used={String(gauge.usedMinutes)}
+    of={t.minutesOf(gauge.includedMinutes)}
+    ratio={gauge.ratio}
+    level={gauge.level}
+    labelledBy={labelledBy}
+  />
+);
+
+function UsageBar({
+  used,
+  of,
+  ratio,
+  level,
+  labelledBy,
+}: {
+  used: string;
+  of: string;
+  ratio: number;
+  level: VoiceGauge["level"];
+  labelledBy: string;
+}) {
+  const percent = Math.round(ratio * 100);
   return (
     <>
       <p className="font-display text-[1.875rem] leading-none font-bold tracking-tight tabular-nums">
-        {gauge.usedMinutes}{" "}
-        <span className="text-[1.0625rem] font-semibold text-muted-foreground">
-          {t.minutesOf(gauge.includedMinutes)}
-        </span>
+        {used} <span className="text-[1.0625rem] font-semibold text-muted-foreground">{of}</span>
       </p>
       <div
         role="progressbar"
@@ -161,7 +213,7 @@ function MinutesBar({ gauge, labelledBy }: { gauge: VoiceGauge; labelledBy: stri
         className="h-2.5 overflow-hidden rounded-pill bg-border"
       >
         <div
-          className={`h-full rounded-pill ${gauge.level === "ok" ? "bg-primary" : gauge.level === "alerte" ? "bg-warning" : "bg-danger"}`}
+          className={`h-full rounded-pill ${level === "ok" ? "bg-primary" : level === "alerte" ? "bg-warning" : "bg-danger"}`}
           style={{ width: `${percent}%` }}
         />
       </div>
