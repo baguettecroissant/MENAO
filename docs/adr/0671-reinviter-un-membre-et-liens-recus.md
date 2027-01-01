@@ -12,9 +12,15 @@ Deux défauts sont apparus en invitant l'équipe dans l'administration.
 
 ## Décision
 
-1. **Le lien reçu ouvre toujours le compte du lien.** Le proxy du site rafraîchit la session à chaque
-   page. Sur `/auth/confirm`, il rafraîchissait donc l'ancienne, et ses cookies pouvaient écraser ceux de
-   la nouvelle. Il ne touche plus à cette adresse : la route ouvre elle-même la session.
+1. **Le lien reçu ouvre toujours le compte du lien.** Le proxy rafraîchit la session à chaque page. Chez
+   Cloudflare, OpenNext pose par défaut les cookies du proxy après ceux de la page : la session
+   rafraîchie de l'ancien compte écrasait celle du lien. Next.js seul fait l'inverse, d'où un défaut
+   invisible en local et en CI. Deux corrections :
+   - le proxy ne touche plus à `/auth/confirm`, qui ouvre elle-même la session ;
+   - `headersAndCookiesPriority` (`open-next.config.ts`) fait gagner la page pour les actions et les
+     routes `/auth/`. La même cause laissait une session dans le navigateur après « Se déconnecter »,
+     quand la dernière visite datait de plus d'une heure.
+
    La page du mot de passe dit pour quel compte il est choisi, et un refus dû à une ancienne session
    explique quoi faire.
 2. **Une personne retirée peut être invitée de nouveau.** `staff_invite_state` (rôle service seulement)
