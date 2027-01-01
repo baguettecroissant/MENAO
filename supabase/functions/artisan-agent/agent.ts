@@ -38,7 +38,7 @@ import type { Assistant } from "../../../packages/core/src/secretary-voice.ts";
 import type { TeamPosition } from "../../../packages/core/src/team.ts";
 import type { AgentAccount } from "./account.ts";
 import { fileBlocks, type FilesDesk, type OpenFile } from "./files.ts";
-import { agentGuide } from "./rules.ts";
+import { AGENT_GUIDE, agentSelf } from "./rules.ts";
 
 /** Allers-retours avec le modèle ; passé `HURRY_MS`, il doit conclure. */
 const MAX_ROUNDS = 12;
@@ -183,11 +183,28 @@ export async function insist<T>(
   }
 }
 
-/** Outils et consigne, communs à toutes les demandes : relus depuis le cache. */
+/** Jetons d'entrée au prix plein : mis en cache 1,25 fois (cinq minutes) ou 2 fois (une heure), relus 0,05. */
+function inputOf(usage: Anthropic.Usage): number {
+  const written = usage.cache_creation_input_tokens ?? 0;
+  const hour = usage.cache_creation?.ephemeral_1h_input_tokens ?? 0;
+  return Math.round(
+    usage.input_tokens +
+      (written - hour) * 1.25 +
+      hour * 2 +
+      (usage.cache_read_input_tokens ?? 0) * 0.05,
+  );
+}
+
+/**
+ * Deux morceaux : la consigne, la même pour tous les artisans, relue depuis le cache quel que soit
+ * celui qui vient de parler (F-505) ; puis ce qui lui est propre, court. La consigne reste une heure en
+ * cache : rentable dès cinq artisans environ, un silence de plus de cinq minutes étant fréquent.
+ */
 const guideOf = (input: Pick<AgentTurn, "who" | "inApp" | "joins">): Anthropic.TextBlockParam[] => [
+  { type: "text", text: AGENT_GUIDE, cache_control: { type: "ephemeral", ttl: "1h" } },
   {
     type: "text",
-    text: agentGuide(input.who, input.inApp, input.joins),
+    text: agentSelf(input.who, input.inApp, input.joins),
     cache_control: { type: "ephemeral" },
   },
 ];
@@ -219,14 +236,7 @@ export async function warmAgent(
     },
     { timeout: 20_000, maxRetries: 0 },
   );
-  return {
-    inputTokens: Math.round(
-      usage.input_tokens +
-        (usage.cache_creation_input_tokens ?? 0) * 1.25 +
-        (usage.cache_read_input_tokens ?? 0) * 0.05,
-    ),
-    outputTokens: usage.output_tokens,
-  };
+  return { inputTokens: inputOf(usage), outputTokens: usage.output_tokens };
 }
 
 /** `more` : le résultat est à lire avant de répondre. */
@@ -467,11 +477,7 @@ export async function askAgent(input: AgentTurn): Promise<AgentOutcome> {
       }),
     );
     const { usage } = response;
-    input.usage.inputTokens += Math.round(
-      usage.input_tokens +
-        (usage.cache_creation_input_tokens ?? 0) * 1.25 +
-        (usage.cache_read_input_tokens ?? 0) * 0.05,
-    );
+    input.usage.inputTokens += inputOf(usage);
     input.usage.outputTokens += usage.output_tokens;
     input.usage.inputTokens += (usage.server_tool_use?.web_search_requests ?? 0) * SEARCH_TOKENS;
     for (const block of response.content) {

@@ -100,7 +100,7 @@ select set_config('test.ticket', public.add_expense_piece(
   current_setting('test.chantier')::uuid, '  Bandes et enduit, il en manquait ',
   'e2404000-0000-4000-8000-000000000001/a-verifier/t1/ticket.jpg', 'image/jpeg',
   $j${"is_read":true,"title":"Bandes, enduit et visserie","supplier_name":"Leroy Merlin","kind":"ticket",
-      "category":"materiaux","issued_on":"2027-01-15","paid":true,"total_ht_cents":7850,"total_tva_cents":1570,
+      "category":"materiaux","issued_on":"2026-01-15","paid":true,"total_ht_cents":7850,"total_tva_cents":1570,
       "lines":[{"designation":"Enduit 5 kg","reference":null,"quantity_milli":2000,"unit":"u",
                 "unit_price_ht_cents":1200,"total_ht_cents":2400}]}$j$::jsonb)::text, true);
 select throws_ok(format($$ select public.add_expense_piece(
@@ -266,8 +266,8 @@ select results_eq(
   $$ select title, supplier_name, kind::text, origin::text, issued_on, paid_on, total_ht_cents, total_ttc_cents,
        chantier_id = current_setting('test.chantier')::uuid, notes, document_path, document_mime
      from public.expenses where id = current_setting('test.depense')::uuid $$,
-  $$ values ('Bandes, enduit et visserie', 'Leroy Merlin', 'ticket', 'lecture_ia', '2027-01-15'::date,
-       '2027-01-15'::date, 7850::bigint, 9420::bigint, true, 'Bandes et enduit, il en manquait',
+  $$ values ('Bandes, enduit et visserie', 'Leroy Merlin', 'ticket', 'lecture_ia', '2026-01-15'::date,
+       '2026-01-15'::date, 7850::bigint, 9420::bigint, true, 'Bandes et enduit, il en manquait',
        'e2404000-0000-4000-8000-000000000001/a-verifier/t1/ticket.jpg', 'image/jpeg') $$,
   'validation : la pièce devient une dépense, avec sa pièce jointe');
 select is((select count(*)::int from public.expense_lines where expense_id = current_setting('test.depense')::uuid), 1,
