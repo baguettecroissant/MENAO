@@ -1,9 +1,10 @@
 import { frenchSpacing } from "@menao/core";
-import type { LucideIcon } from "lucide-react-native";
+import { ChevronRight, type LucideIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ToolSwitch } from "@/components/pro/tools-kit";
 import { haptic } from "@/lib/haptics";
+import { Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
 import { SAND } from "./board-parts";
 
@@ -18,6 +19,41 @@ export function Section({ title, children }: { title: string; children: ReactNod
       </Text>
       {children}
     </View>
+  );
+}
+
+/** Ce qui a son propre écran : « Ses habitudes · 3 en route ». */
+export function OpenCard({
+  icon: Icon,
+  title,
+  detail,
+  onPress,
+}: {
+  icon: LucideIcon;
+  title: string;
+  detail: string;
+  onPress: () => void;
+}) {
+  return (
+    <Tappable
+      role="button"
+      aria-label={`${title}, ${detail}`}
+      scaleTo={0.985}
+      onPress={() => {
+        haptic.tap();
+        onPress();
+      }}
+      style={[styles.list, styles.card]}
+    >
+      <View style={styles.cardIcon}>
+        <Icon size={20} color={colors.foreground} />
+      </View>
+      <View style={styles.fill}>
+        <Text style={styles.cardTitle}>{title}</Text>
+        <Text style={styles.cardDetail}>{detail}</Text>
+      </View>
+      <ChevronRight size={20} color={colors["subtle-foreground"]} />
+    </Tappable>
   );
 }
 
@@ -101,6 +137,17 @@ export const settings = StyleSheet.create({
 const styles = StyleSheet.create({
   ...settings,
   fill: { flex: 1, minWidth: 0 },
+  card: { flexDirection: "row", alignItems: "center", gap: 14, padding: spacing(4) },
+  cardIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.background,
+  },
+  cardTitle: { fontFamily: font.bold, fontSize: 16, lineHeight: 22, color: colors.foreground },
+  cardDetail: { fontFamily: font.regular, fontSize: 13, lineHeight: 19, color: colors.label },
   section: { gap: spacing(2.5) },
   title: { fontFamily: font.bold, fontSize: 16, color: colors.foreground },
   texts: { gap: 2 },

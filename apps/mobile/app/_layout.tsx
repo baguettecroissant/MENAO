@@ -18,6 +18,7 @@ import { AnimatedSplash } from "@/components/animated-splash";
 import { AvatarFramerHost } from "@/components/avatar-framer";
 import { AgentNews } from "@/components/pro/agent/agent-bell";
 import { CallWatch } from "@/components/pro/agent/call-watch";
+import { ShortcutsWatch } from "@/components/pro/agent/shortcuts-watch";
 import { PhoneCalendarSync } from "@/components/phone-calendar-sync";
 import { PushNotifications } from "@/components/push-notifications";
 import { kv } from "@/lib/kv";
@@ -91,6 +92,7 @@ function Root({ ready }: { ready: boolean }) {
           <SignupGate />
           <AgentNews />
           <CallWatch />
+          <ShortcutsWatch />
           <ToastHost />
           <AvatarFramerHost />
           <SuccessHost />

@@ -9,6 +9,7 @@ import {
   parseHabitPage,
   parseReady,
   type ReadyPile,
+  readyWaiting,
 } from "@menao/core";
 import type { Json } from "@menao/db";
 import { useEffect } from "react";
@@ -18,7 +19,7 @@ import { useCallable } from "./agent";
 import { allowAi } from "./ai-consent";
 import { onLiveChange } from "./live-signal";
 import { depositPhoto, processDeposit, type PickedPhoto } from "./photos";
-import { useAccountRead } from "./preparations";
+import { useAccountRead, useBoardRead } from "./preparations";
 import { createReadStore, perAccount } from "./read-store";
 import { supabase } from "./supabase";
 
@@ -82,6 +83,14 @@ const readyOf = perAccount(() =>
 /** Ce que ses derniers appels ont laissé à valider ; rien si la formule ne comprend pas la voix. */
 export const useReadyRead = () => useAccountRead(readyOf, useCallable());
 export const useReadyPile = (): ReadyPile | null => useReadyRead().data ?? null;
+/** « 3 choses sont prêtes » : sa pile du jour et ce que ses appels ont laissé ; `undefined` : pas encore lus. */
+export function useReadyCount(): number | undefined {
+  const callable = useCallable();
+  const { board } = useBoardRead();
+  const { data: pile } = useReadyRead();
+  if (board === undefined || (callable && pile === undefined)) return undefined;
+  return (board?.pretes.length ?? 0) + readyWaiting(pile ?? null).length;
+}
 
 type Gone = { error: string | null; at?: string };
 /** Accord : vers un client, l'heure du départ ; sinon, c'est fait. */

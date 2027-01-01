@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- Bouton du volet du haut, à côté du Wi-Fi (F-510, ADR 0669). -->
+    <service
+      android:name="fr.menao.raccourcis.ParlerTuile"
+      android:exported="true"
+      android:icon="@drawable/raccourcis_voix"
+      android:label="@string/raccourcis_parler"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+    </service>
+  </application>
+</manifest>

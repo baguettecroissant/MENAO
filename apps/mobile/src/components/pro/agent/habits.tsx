@@ -12,7 +12,7 @@ import {
   habitRhythmSaid,
   HABITS_MAX,
 } from "@menao/core";
-import { ChevronRight, Repeat } from "lucide-react-native";
+import { Repeat } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, {
@@ -30,11 +30,11 @@ import { fr } from "@/i18n/fr";
 import { removeHabit, saveHabit, setHabit, understandHabit, useHabits } from "@/lib/calls";
 import { haptic } from "@/lib/haptics";
 import { useNow } from "@/lib/preparations";
-import { Skeleton, Tappable } from "@/ui";
+import { Skeleton } from "@/ui";
 import { theme } from "@/ui/theme";
 import { Quiet } from "./board-card";
 import { MessageField, Muted } from "./board-parts";
-import { Section, settings as kit } from "./settings-kit";
+import { OpenCard, Section, settings as kit } from "./settings-kit";
 
 const t = fr.proAgent.habits;
 const { colors, font, spacing } = theme;
@@ -44,27 +44,7 @@ export function HabitsCard({ onOpen }: { onOpen: () => void }) {
   const { page } = useHabits();
   if (!page) return null;
   const running = t.running(page.habitudes.filter((h) => h.actif).length);
-  return (
-    <Tappable
-      role="button"
-      aria-label={`${t.title}, ${running}`}
-      scaleTo={0.985}
-      onPress={() => {
-        haptic.tap();
-        onOpen();
-      }}
-      style={[kit.list, styles.card]}
-    >
-      <View style={styles.cardIcon}>
-        <Repeat size={20} color={colors.foreground} />
-      </View>
-      <View style={styles.fill}>
-        <Text style={styles.cardTitle}>{t.title}</Text>
-        <Text style={styles.small}>{running}</Text>
-      </View>
-      <ChevronRight size={20} color={colors["subtle-foreground"]} />
-    </Tappable>
-  );
+  return <OpenCard icon={Repeat} title={t.title} detail={running} onPress={onOpen} />;
 }
 
 /** Arrivée dans « En route » depuis l'ouverture : elle se remarque, deux secondes. */
@@ -438,16 +418,6 @@ export function Habits() {
 const styles = StyleSheet.create({
   fill: { flex: 1, minWidth: 0 },
   pressed: { opacity: 0.6 },
-  card: { flexDirection: "row", alignItems: "center", gap: 14, padding: spacing(4) },
-  cardIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.background,
-  },
-  cardTitle: { fontFamily: font.bold, fontSize: 16, lineHeight: 22, color: colors.foreground },
   small: { fontFamily: font.regular, fontSize: 13, lineHeight: 19, color: colors.label },
   last: { marginTop: 4, fontFamily: font.semibold, color: colors.success },
   fresh: { backgroundColor: colors["primary-soft"] },

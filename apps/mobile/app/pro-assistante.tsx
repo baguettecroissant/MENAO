@@ -32,7 +32,7 @@ export default function Assistante() {
       agent={agent}
       chantierId={chantier}
       speak={dicter === "1" && !example}
-      talk={parler === "1" && !example}
+      talk={example ? undefined : parler || undefined}
       start={start}
       example={example}
     />

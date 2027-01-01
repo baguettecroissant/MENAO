@@ -9247,6 +9247,59 @@ const texts = {
       from: (title: string) => `Votre habitude : ${title}`,
       loading: "Chargement…",
     },
+    // Lui parler sans ouvrir MENAO (F-510) : widget, boutons et Siri, posés par l'artisan.
+    shortcuts: {
+      title: "Lui parler sans ouvrir MENAO",
+      short: "Sans ouvrir MENAO",
+      detail: {
+        ios: "Son visage sur l'écran verrouillé",
+        android: "Un bouton dans le volet du haut",
+      },
+      lead: (il: string) => `Un toucher, MENAO s'ouvre et ${il} vous écoute déjà.`,
+      talkTo: (name: string) => `Parler à ${name}`,
+      touch: "Touchez et parlez",
+      ios: {
+        face: {
+          title: "Son visage sur l'écran verrouillé",
+          steps: [
+            "Gardez le doigt sur l'écran verrouillé, puis touchez « Personnaliser ».",
+            "Touchez « Ajouter des widgets », puis MENAO.",
+            "Touchez son visage, puis « OK ».",
+          ],
+        },
+        button: {
+          title: "Un bouton à la place de la lampe",
+          steps: [
+            "Gardez le doigt sur l'écran verrouillé, puis touchez « Personnaliser ».",
+            "Touchez le « − » sur la lampe, puis le « + ».",
+            "Choisissez « Parler à mon assistante », puis « OK ».",
+          ],
+          more: "Ce bouton se pose aussi dans le centre de contrôle et sur le bouton Action.",
+        },
+        home: {
+          title: "Son visage sur l'écran d'accueil",
+          steps: [
+            "Gardez le doigt entre les applis, puis touchez « Modifier » et « Ajouter un widget ».",
+            "Cherchez MENAO, puis touchez « Ajouter le widget ».",
+          ],
+        },
+        siri: {
+          title: "Avec Siri",
+          text: "Dites « Dis Siri, demande à MENAO ». Rien à régler.",
+        },
+      },
+      android: {
+        title: "Dans le volet du haut, à côté du Wi-Fi",
+        add: "Ajouter le bouton",
+        added: "C'est fait : il est dans le volet du haut.",
+        already: "Il y est déjà.",
+        steps: [
+          "Ouvrez le volet du haut en entier, puis touchez le crayon.",
+          "Faites glisser « Parler à mon assistante » vers le haut.",
+        ],
+        byHand: "Ou à la main",
+      },
+    },
     // Raconter une visite, en repartant de chez le client (F-485).
     visit: {
       action: "Raconter une visite",

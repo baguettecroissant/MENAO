@@ -57,6 +57,7 @@ import { AgentLinkButton, MAPS } from "./agent-link";
 import { MissionSteps, Sources } from "./agent-mission";
 import { AgentSettings } from "./agent-settings";
 import { Habits } from "./habits";
+import { ShortcutsHelp } from "./shortcuts-help";
 import { TalkDock } from "./talk-dock";
 import { VisitStory } from "./visit-story";
 
@@ -282,8 +283,8 @@ function HeaderButton({
   );
 }
 
-/** À la place de la discussion ; « Ses habitudes » s'ouvre depuis ses réglages et y revient. */
-export type AgentAside = "visite" | "reglages" | "habitudes" | null;
+/** À la place de la discussion ; habitudes et raccourcis s'ouvrent depuis ses réglages et y reviennent. */
+export type AgentAside = "visite" | "reglages" | "habitudes" | "raccourcis" | null;
 
 /**
  * Discussion avec l'assistante (F-427, ADR 0595), en plein écran, la même que sur le site : point du
@@ -302,8 +303,8 @@ export function AgentScreen({
   agent: Agent;
   chantierId: string | undefined;
   speak: boolean;
-  /** Ouvert pour se parler (F-485). */
-  talk: boolean;
+  /** Ouvert pour se parler (F-485) ; une autre valeur : il le redemande (F-510). */
+  talk: string | undefined;
   /** Ouvert pour raconter une visite, sur ses réglages ou sur ses habitudes. */
   start: AgentAside;
   example: boolean;
@@ -317,7 +318,14 @@ export function AgentScreen({
     setAsked(start);
     if (start) setAside(start);
   }
+  // Discussion déjà ouverte : il veut lui parler, la discussion revient.
+  const [heard, setHeard] = useState({ speak, talk });
+  if (heard.speak !== speak || heard.talk !== talk) {
+    setHeard({ speak, talk });
+    if (speak || talk) setAside(null);
+  }
   if (call && aside) setAside(null);
+  const fromSettings = aside === "habitudes" || aside === "raccourcis";
   const board = useBoard();
   // Écran quitté d'un geste : elle raccroche.
   const left = useEffectEvent(() => void hangUp(false, agent.reload));
@@ -332,8 +340,8 @@ export function AgentScreen({
         {aside ? (
           <>
             <HeaderButton
-              label={aside === "habitudes" ? t.habits.back : t.memory.back}
-              onPress={() => setAside(aside === "habitudes" ? "reglages" : null)}
+              label={fromSettings ? t.habits.back : t.memory.back}
+              onPress={() => setAside(fromSettings ? "reglages" : null)}
             >
               <ChevronLeft size={25} strokeWidth={2.2} color={colors.foreground} />
             </HeaderButton>
@@ -342,7 +350,9 @@ export function AgentScreen({
                 ? t.visit.action
                 : aside === "habitudes"
                   ? t.habits.title
-                  : t.memory.open(who.name)}
+                  : aside === "raccourcis"
+                    ? t.shortcuts.short
+                    : t.memory.open(who.name)}
             </Text>
           </>
         ) : (
@@ -386,11 +396,14 @@ export function AgentScreen({
       <KeyboardShift style={styles.page}>
         {aside === "habitudes" ? (
           <Habits />
+        ) : aside === "raccourcis" ? (
+          <ShortcutsHelp />
         ) : aside === "reglages" ? (
           <AgentSettings
             agent={agent}
             onCleared={() => setAside(null)}
             onHabits={() => setAside("habitudes")}
+            onShortcuts={() => setAside("raccourcis")}
           />
         ) : aside === "visite" && agent.thread ? (
           <VisitStory
@@ -402,10 +415,11 @@ export function AgentScreen({
           />
         ) : agent.thread ? (
           <Discussion
+            key={talk}
             agent={agent}
             chantierId={chantierId}
             speak={speak}
-            talk={talk}
+            talk={!!talk}
             example={example}
             onClose={close}
           />

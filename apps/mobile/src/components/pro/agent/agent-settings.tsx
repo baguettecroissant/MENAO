@@ -26,6 +26,7 @@ import { AssistantFace } from "./agent-bell";
 import { HabitsCard } from "./habits";
 import { PointsSettings } from "./points-settings";
 import { Section, settings as kit, SwitchRow } from "./settings-kit";
+import { ShortcutsCard } from "./shortcuts-help";
 import { TrustSettings } from "./trust-settings";
 
 const t = fr.proAgent.memory;
@@ -180,11 +181,14 @@ export function AgentSettings({
   agent,
   onCleared,
   onHabits,
+  onShortcuts,
 }: {
   agent: Agent;
   onCleared: () => void;
   /** Ses habitudes (F-510). */
   onHabits: () => void;
+  /** Lui parler sans ouvrir MENAO (F-510). */
+  onShortcuts: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const { name, il, Votre, voice } = useAssistant();
@@ -241,7 +245,12 @@ export function AgentSettings({
           </View>
         </Section>
       ) : null}
-      {examples ? null : <HabitsCard onOpen={onHabits} />}
+      {examples ? null : (
+        <>
+          <HabitsCard onOpen={onHabits} />
+          <ShortcutsCard onOpen={onShortcuts} />
+        </>
+      )}
       {reglages ? (
         <PointsSettings settings={reglages} onChange={set} worker={position === "ouvrier"} />
       ) : null}
