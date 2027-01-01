@@ -15577,7 +15577,8 @@ export const fr = {
               "Votre page sur MENAO : vos métiers, vos photos, vos avis.",
             "Carte de visite avec QR code": "Votre client la scanne et arrive sur votre fiche.",
             "Avis clients vérifiés": "Laissés par de vrais clients, après un chantier.",
-            "Comptes utilisateurs": "Le nombre de personnes qui se connectent, chacune avec son accès.",
+            "Comptes utilisateurs":
+              "Le nombre de personnes qui se connectent, chacune avec son accès.",
             "Application iPhone et Android": "Tout MENAO dans votre poche, sur le chantier.",
             "Appel de démarrage": "Un conseiller vous aide à tout mettre en place.",
             "Interlocuteur dédié": "Une personne de MENAO qui connaît votre entreprise.",

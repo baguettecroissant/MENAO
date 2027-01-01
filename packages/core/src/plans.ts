@@ -219,10 +219,7 @@ export function planCardPoints(raw: unknown): PlanCardPoint[] {
 
 type PlanContentItem = { label: string; detail: string | null; value: string | null };
 /** Ce qu'une formule ajoute à la précédente, et ce qu'elle en reprend, par rubrique (F-507). */
-export type PlanGains = Record<
-  "added" | "kept",
-  { categorie: string; items: PlanContentItem[] }[]
->;
+export type PlanGains = Record<"added" | "kept", { categorie: string; items: PlanContentItem[] }[]>;
 
 /** Contenu d'une formule du comparatif ; `index` : son rang. Rien de ce qui n'y est pas. */
 export function planGains(comparison: PlanComparison, index: number): PlanGains {
