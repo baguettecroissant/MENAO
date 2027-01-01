@@ -49,20 +49,25 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     };
   }, [userId]);
 
-  // Consigne donnée ou cochée (F-487), sur un canal à part comme sur le site : une base qui n'a pas
-  // encore la table ne coupe pas le reste du direct.
+  // Consigne donnée ou cochée (F-487), appel de l'assistante (F-510) : chacun sur un canal à part,
+  // comme sur le site. Une base qui n'a pas encore la table ne coupe pas le reste du direct.
   const artisanUserId = space === "artisan" ? userId : null;
   useEffect(() => {
     if (!artisanUserId) return;
-    const channel = supabase
-      .channel(`live-equipe:${artisanUserId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "team_instructions" },
-        emitLiveChange,
-      )
-      .subscribe();
-    return () => void supabase.removeChannel(channel);
+    const channels = (
+      [
+        ["live-equipe", "team_instructions"],
+        ["live-appel", "assistant_calls"],
+      ] as const
+    ).map(([name, table]) =>
+      supabase
+        .channel(`${name}:${artisanUserId}`)
+        .on("postgres_changes", { event: "*", schema: "public", table }, emitLiveChange)
+        .subscribe(),
+    );
+    return () => {
+      for (const channel of channels) void supabase.removeChannel(channel);
+    };
   }, [artisanUserId]);
 
   return children;

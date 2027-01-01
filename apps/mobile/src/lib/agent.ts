@@ -70,6 +70,11 @@ const backend: AgentBackend = {
     }
     return (data ?? {}) as Pick<AgentCard, "status" | "reversible">;
   },
+  async hold(id) {
+    const { data, error } = await supabase.rpc("assistant_action_hold", { p_action_id: id });
+    if (error) return { refused: agentRefusal(error) };
+    return (data ?? {}) as Pick<AgentCard, "status" | "reversible">;
+  },
   async edit(id, text) {
     const { error } = await supabase.rpc("assistant_edit_action", {
       p_action_id: id,
@@ -95,7 +100,7 @@ const backend: AgentBackend = {
     const { error } = await supabase.rpc("assistant_forget_all");
     return error && (agentRefusal(error) ?? "");
   },
-  async setPreferences({ apprendre, matin, soir, heure, clients }) {
+  async setPreferences({ apprendre, matin, soir, heure, clients, points }) {
     const saved = await Promise.all([
       supabase.rpc("set_assistant_settings", {
         p_apprendre: apprendre,
@@ -108,6 +113,19 @@ const backend: AgentBackend = {
         ? []
         : [supabase.rpc("set_assistant_clients", { p_ouvert: clients })]),
     ]);
+    // Soir et matin, écrits ou à voix haute (F-510) : après, pour que les deux ne se croisent pas.
+    if (points && !saved.some((r) => r.error)) {
+      saved.push(
+        await supabase.rpc("set_assistant_points", {
+          p_matin: matin,
+          p_matin_appel: points.matin_appel,
+          p_heure: heure,
+          p_soir: soir,
+          p_soir_appel: points.soir_appel,
+          p_soir_a: points.soir_a,
+        }),
+      );
+    }
     const error = saved.find((r) => r.error)?.error;
     return error ? (agentRefusal(error) ?? "") : null;
   },
@@ -170,6 +188,13 @@ export function useAgent(): Agent {
   const chat = useChat();
   const view = useSyncExternalStore(chat.subscribe, chat.view, chat.view);
   return { ...chat, ...view, source: chat };
+}
+
+/** Cette personne peut être appelée, et sa formule comprend la voix (F-510). */
+export function useCallable(): boolean {
+  const chat = useChat();
+  const callable = () => !!chat.view().thread?.reglages?.points?.appels;
+  return useSyncExternalStore(chat.subscribe, callable, callable);
 }
 
 /** En service sur cette base et pour ce compte. */

@@ -4,6 +4,10 @@ import {
   isWatch,
   preparationSaid,
   type Preparation,
+  type ReadyPile,
+  type ReadyThing,
+  readyWaiting,
+  readyWords,
   WEATHER_SOURCE,
 } from "@menao/core";
 import { router, type Href } from "expo-router";
@@ -12,19 +16,19 @@ import {
   AccessibilityInfo,
   Keyboard,
   Linking,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import Animated from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FicheButton } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import { askAssistant } from "@/lib/agent-question";
 import { agentRoute } from "@/lib/agent-route";
+import { holdReady } from "@/lib/calls";
 import { haptic } from "@/lib/haptics";
+import { emitLiveChange } from "@/lib/live-signal";
 import {
   cancelPreparation,
   dropPreparation,
@@ -36,6 +40,7 @@ import {
 import { theme } from "@/ui/theme";
 import { AssistantFace } from "./agent-bell";
 import { openScreen } from "./agent-link";
+import { CardBody, CardFoot, cardText, Quiet } from "./board-card";
 import {
   arriving,
   BoardPanel,
@@ -48,11 +53,22 @@ import {
   Reasons,
   Slots,
 } from "./board-parts";
+import { ReadyCard } from "./ready-card";
 
 const t = fr.proAgent.board;
-const { colors, font, spacing } = theme;
-/** Accordée : ce qui part, et quand. */
-type Gone = { p: Preparation; at: string };
+const tr = fr.proAgent.call.ready;
+const { colors, spacing } = theme;
+/** Une préparation (F-483), ou une chose prête après un appel (F-510). */
+type Item = { id: string; de: string; titre: string } & (
+  { p: Preparation; c?: undefined } | { c: ReadyThing; p?: undefined }
+);
+const itemOf = (p: Preparation): Item => ({ id: p.id, de: p.view.de, titre: p.view.titre, p });
+const thingOf = (c: ReadyThing): Item => {
+  const { de, titre } = readyWords(c);
+  return { id: c.card.id, de, titre, c };
+};
+/** Accordée : ce qui part, et quand ; sans heure, c'est déjà fait. */
+type Gone = { item: Item; at: string | null };
 type Refresh = () => Promise<void>;
 
 export const clientOf = (p: Preparation) => p.view.client ?? fr.proFollowUp.yourClientFallback;
@@ -84,28 +100,6 @@ const openSms = (to: string, text: string) =>
     () => false,
   );
 
-function Quiet({
-  label,
-  disabled = false,
-  onPress,
-}: {
-  label: string;
-  disabled?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      role="button"
-      aria-disabled={disabled}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [styles.quiet, pressed && styles.pressed]}
-    >
-      <Text style={styles.quietText}>{label}</Text>
-    </Pressable>
-  );
-}
-
 /** Une chose à la fois : ce qu'elle a préparé, ce qu'elle en dit, et l'accord de l'artisan. */
 function Card({
   p,
@@ -120,7 +114,6 @@ function Card({
   /** Heure de départ, ou « plus tard ». */
   onNext: (at: string | null, later?: boolean) => void;
 }) {
-  const insets = useSafeAreaInsets();
   const { view } = p;
   const slots = view.creneaux ?? [];
   const [text, setText] = useState(p.texte ?? "");
@@ -202,64 +195,48 @@ function Card({
   const field = p.geste === "reponse" ? t.yourReply : t.yourMessage;
   return (
     <>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-        contentContainerStyle={styles.body}
-      >
-        {sent}
-        <Animated.View entering={arriving} style={styles.card}>
-          <Text role="heading" style={styles.title}>
-            {frenchSpacing(view.titre)}
-          </Text>
-          {view.dit ? <Text style={styles.said}>{frenchSpacing(view.dit)}</Text> : null}
-          {p.geste !== "creneaux" ? null : slots.length > 0 ? (
-            <Box title={t.slotsTitle(slots.length)}>
-              <Slots list={slots} chosen={chosen} onChange={setChosen} />
-            </Box>
-          ) : (
-            <Muted>{t.noSlots}</Muted>
-          )}
-          {view.plan ? (
-            <Box title={t.change}>
-              <Plan plan={view.plan} />
-            </Box>
-          ) : null}
-          {p.texte === null ? null : (
-            <Box title={field}>
-              <MessageField label={field} value={text} max={view.max ?? 2000} onChange={setText} />
-            </Box>
-          )}
-          {sms ? <Muted>{t.smsNote}</Muted> : null}
-          {watch ? (
-            <>
-              {view.chiffres?.length ? <Figures list={view.chiffres} /> : null}
-              {view.raisons?.length ? (
-                <Box>
-                  <Reasons list={view.raisons} next={p.geste !== "bilan"} />
-                </Box>
-              ) : null}
-              <Muted>{p.geste === "meteo" ? WEATHER_SOURCE : t.watchNote}</Muted>
-            </>
-          ) : null}
-          {p.geste === "devis" ? (
-            <>
-              {view.points?.length ? (
-                <Box>
-                  <Reasons list={view.points.map((texte) => ({ texte, attention: true }))} />
-                </Box>
-              ) : null}
-              <Muted>{t.quoteNote}</Muted>
-            </>
-          ) : null}
-        </Animated.View>
-      </ScrollView>
-      <View style={[styles.foot, { paddingBottom: Math.max(14, insets.bottom) }]}>
-        {error ? (
-          <Text role="alert" style={styles.error}>
-            {error}
-          </Text>
+      <CardBody sent={sent} title={view.titre} said={view.dit}>
+        {p.geste !== "creneaux" ? null : slots.length > 0 ? (
+          <Box title={t.slotsTitle(slots.length)}>
+            <Slots list={slots} chosen={chosen} onChange={setChosen} />
+          </Box>
+        ) : (
+          <Muted>{t.noSlots}</Muted>
+        )}
+        {view.plan ? (
+          <Box title={t.change}>
+            <Plan plan={view.plan} />
+          </Box>
         ) : null}
+        {p.texte === null ? null : (
+          <Box title={field}>
+            <MessageField label={field} value={text} max={view.max ?? 2000} onChange={setText} />
+          </Box>
+        )}
+        {sms ? <Muted>{t.smsNote}</Muted> : null}
+        {watch ? (
+          <>
+            {view.chiffres?.length ? <Figures list={view.chiffres} /> : null}
+            {view.raisons?.length ? (
+              <Box>
+                <Reasons list={view.raisons} next={p.geste !== "bilan"} />
+              </Box>
+            ) : null}
+            <Muted>{p.geste === "meteo" ? WEATHER_SOURCE : t.watchNote}</Muted>
+          </>
+        ) : null}
+        {p.geste === "devis" ? (
+          <>
+            {view.points?.length ? (
+              <Box>
+                <Reasons list={view.points.map((texte) => ({ texte, attention: true }))} />
+              </Box>
+            ) : null}
+            <Muted>{t.quoteNote}</Muted>
+          </>
+        ) : null}
+      </CardBody>
+      <CardFoot error={error}>
         <FicheButton
           tall
           label={main.label}
@@ -282,72 +259,99 @@ function Card({
           ) : null}
           {screen ? <Quiet label={screen.label} onPress={() => openScreen(screen.href)} /> : null}
         </View>
-      </View>
+      </CardFoot>
     </>
   );
 }
 
-const goneText = ({ p }: Gone) => (p.view.plan ? t.shifted(clientOf(p)) : preparationSaid(p, true));
+const goneText = ({ item: { p, c } }: Gone) =>
+  c ? readyWords(c).fini : p.view.plan ? t.shifted(clientOf(p)) : preparationSaid(p, true);
 
 /**
  * « C'est prêt » (F-483, ADR 0644), comme sur le site : une carte par chose préparée, la plus
- * pressée d'abord. La liste est celle de l'ouverture ; ce qui arrive entre-temps attend la prochaine
- * fois.
+ * pressée d'abord, et avant elles ce que le dernier appel a laissé à valider (F-510). La liste est
+ * celle de l'ouverture ; ce qui arrive entre-temps attend la prochaine fois.
  */
 export function BoardPile({
   ready,
+  call,
+  after = false,
   delay,
   refresh,
   onJournal,
 }: {
   ready: readonly Preparation[];
+  /** Après un appel. */
+  call: ReadyPile | null;
+  /** Ouverte par lui : rien d'autre, et elle lui dit au revoir. */
+  after?: boolean;
   /** Temps pour annuler, en minutes. */
   delay: number;
   refresh: Refresh;
-  onJournal: () => void;
+  onJournal?: () => void;
 }) {
   const now = useNow();
-  const insets = useSafeAreaInsets();
-  const [items, setItems] = useState(() => [...ready]);
+  const [items, setItems] = useState(() => [
+    ...readyWaiting(call).map(thingOf),
+    ...ready.map(itemOf),
+  ]);
   const [at, setAt] = useState(0);
   const [gone, setGone] = useState<Gone[]>([]);
   const [kept, setKept] = useState(false);
-  const p = items[at];
+  const item = items[at];
   // Tout part dans le temps d'annuler, ou plus tard (soir, dimanche).
-  const soon = gone.every((g) => Date.parse(g.at) - now.getTime() <= delay * 60_000);
-  const end =
-    gone.length === 0
+  const leaving = gone.flatMap((g) => g.at ?? []);
+  const soon = leaving.every((when) => Date.parse(when) - now.getTime() <= delay * 60_000);
+  const end = after
+    ? {
+        title: gone.length > 0 ? t.settled : kept ? tr.waiting : t.allSeen,
+        text:
+          leaving.length > 0
+            ? soon
+              ? tr.settled(delay)
+              : t.settledLater
+            : kept
+              ? tr.waitingText
+              : tr.settledAll,
+      }
+    : gone.length === 0
       ? kept
         ? { title: t.waiting, text: t.waitingText }
         : { title: t.allSeen, text: t.allSeenText }
       : { title: t.settled, text: soon ? t.settledText(delay) : t.settledLater };
 
   // VoiceOver : la carte change sans changer d'écran.
-  const said = p ? `${t.step(at + 1, items.length, p.view.de)}. ${p.view.titre}` : end.title;
+  const said = item ? `${t.step(at + 1, items.length, item.de)}. ${item.titre}` : end.title;
   useEffect(() => {
     if (at > 0) AccessibilityInfo.announceForAccessibility(said);
   }, [at, said]);
 
   const strip = (g: Gone) => (
     <Leaving
-      key={g.p.id}
+      key={g.item.id}
       text={goneText(g)}
-      detail={t.leaves(departureSaid(g.at, now))}
-      onPress={async () => {
-        const error = await cancelPreparation(g.p.id).catch(() => t.failed);
-        void refresh();
-        if (error) return error;
-        // Arrêtée : elle revient à la fin de la pile.
-        setGone((list) => list.filter((x) => x !== g));
-        setItems((list) => [...list, g.p]);
-        return null;
-      }}
+      detail={g.at ? t.leaves(departureSaid(g.at, now)) : undefined}
+      onPress={
+        g.at
+          ? async () => {
+              const { id, c } = g.item;
+              const error = await (c ? holdReady : cancelPreparation)(id).catch(() => t.failed);
+              if (c) emitLiveChange();
+              else void refresh();
+              if (error) return error;
+              // Arrêtée : elle revient à la fin de la pile.
+              setGone((list) => list.filter((x) => x !== g));
+              setItems((list) => [...list, g.item]);
+              return null;
+            }
+          : undefined
+      }
     />
   );
-  if (p) {
+  if (item) {
     const last = gone.at(-1);
     return (
-      <BoardPanel title={t.title} detail={t.step(at + 1, items.length, p.view.de)}>
+      <BoardPanel title={t.title} detail={t.step(at + 1, items.length, item.de)}>
         <View aria-hidden style={styles.steps}>
           {items.map((x, i) => (
             <View
@@ -356,41 +360,57 @@ export function BoardPile({
             />
           ))}
         </View>
-        <Card
-          key={`${p.id}-${at}`}
-          p={p}
-          sent={last ? strip(last) : null}
-          refresh={refresh}
-          onNext={(when, later) => {
-            if (later) setKept(true);
-            if (when) setGone((list) => [...list, { p, at: when }]);
-            setAt(at + 1);
-          }}
-        />
+        {item.c ? (
+          <ReadyCard
+            key={`${item.id}-${at}`}
+            thing={item.c}
+            sent={last ? strip(last) : null}
+            onNext={(done, later) => {
+              if (later) setKept(true);
+              if (done) setGone((list) => [...list, { item, at: done.at }]);
+              setAt(at + 1);
+            }}
+          />
+        ) : (
+          <Card
+            key={`${item.id}-${at}`}
+            p={item.p}
+            sent={last ? strip(last) : null}
+            refresh={refresh}
+            onNext={(when, later) => {
+              if (later) setKept(true);
+              if (when) setGone((list) => [...list, { item, at: when }]);
+              setAt(at + 1);
+            }}
+          />
+        )}
       </BoardPanel>
     );
   }
   return (
-    <BoardPanel title={t.doneTitle} detail={t.doneSub}>
+    <BoardPanel title={t.doneTitle} detail={after ? tr.sub[call?.moment ?? "soir"] : t.doneSub}>
       <ScrollView contentContainerStyle={styles.body}>
-        <Animated.View entering={arriving} style={[styles.card, styles.end]}>
+        <Animated.View entering={arriving} style={styles.end}>
           <AssistantFace size={96} />
-          <Text role="heading" style={[styles.title, styles.center]}>
+          <Text role="heading" style={[cardText.title, styles.center]}>
             {end.title}
           </Text>
-          <Text style={[styles.said, styles.center]}>{end.text}</Text>
+          <Text style={[cardText.said, styles.center]}>{frenchSpacing(end.text)}</Text>
         </Animated.View>
         {gone.map(strip)}
       </ScrollView>
-      <View style={[styles.foot, { paddingBottom: Math.max(14, insets.bottom) }]}>
-        <FicheButton tall label={t.seeDay} onPress={onJournal} />
-      </View>
+      <CardFoot>
+        {after || !onJournal ? (
+          <FicheButton tall label={tr.home} onPress={() => router.dismissTo("/pro")} />
+        ) : (
+          <FicheButton tall label={t.seeDay} onPress={onJournal} />
+        )}
+      </CardFoot>
     </BoardPanel>
   );
 }
 
 const styles = StyleSheet.create({
-  pressed: { opacity: 0.6 },
   steps: {
     flexDirection: "row",
     gap: 6,
@@ -400,41 +420,8 @@ const styles = StyleSheet.create({
   step: { flex: 1, height: 5, borderRadius: 3, backgroundColor: "#e4e0d2" },
   stepDone: { backgroundColor: colors.success },
   stepNow: { backgroundColor: colors.primary },
-  body: {
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
-    gap: 14,
-    padding: spacing(4),
-  },
-  card: { gap: 14 },
-  title: {
-    fontFamily: font.display,
-    fontSize: 22,
-    lineHeight: 27,
-    letterSpacing: -0.6,
-    color: colors.foreground,
-  },
-  said: { fontFamily: font.regular, fontSize: 17, lineHeight: 25, color: colors.foreground },
-  end: { alignItems: "center", paddingTop: spacing(4) },
+  body: { width: "100%", maxWidth: 640, alignSelf: "center", gap: 14, padding: spacing(4) },
+  end: { alignItems: "center", gap: 14, paddingTop: spacing(4) },
   center: { textAlign: "center" },
-  foot: {
-    gap: 6,
-    paddingHorizontal: spacing(4),
-    paddingTop: spacing(3),
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  error: {
-    paddingHorizontal: 4,
-    paddingBottom: 4,
-    fontFamily: font.medium,
-    fontSize: 14,
-    lineHeight: 19,
-    color: colors.danger,
-  },
   choices: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center" },
-  quiet: { minHeight: theme.touchTarget, justifyContent: "center", paddingHorizontal: spacing(2) },
-  quietText: { fontFamily: font.semibold, fontSize: 14, color: colors["muted-foreground"] },
 });

@@ -11208,7 +11208,6 @@ export const fr = {
             ? "Tout est noté, rien à valider."
             : `${n === 1 ? "1 chose est prête" : `${n} choses sont prêtes`}. Une minute suffit.`,
         declined: "Pas de souci, je vous l'ai écrit.",
-        late: "L'appel est passé, je vous l'ai écrit.",
         spoken: (time: string) => `Appel de ${time}`,
         // Ce qui est prêt après l'appel.
         ready: {

@@ -1,5 +1,5 @@
 import Constants from "expo-constants";
-import { PUSH_ACTIONS, PUSH_CATEGORIES } from "@menao/core";
+import { CALL_CHANNEL, CALL_LINK, CALL_SOUND, PUSH_ACTIONS, PUSH_CATEGORIES } from "@menao/core";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { fr } from "@/i18n/fr";
@@ -47,6 +47,36 @@ async function ensureAndroidChannel() {
     name: "MENAO",
     importance: Notifications.AndroidImportance.HIGH,
   });
+  // L'assistante qui appelle (F-510) : sa sonnerie, réglable à part dans le téléphone.
+  await Notifications.setNotificationChannelAsync(CALL_CHANNEL, {
+    name: fr.push.calls,
+    importance: Notifications.AndroidImportance.MAX,
+    sound: CALL_SOUND,
+    vibrationPattern: [0, 400, 200, 400],
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+    audioAttributes: {
+      usage: Notifications.AndroidAudioUsage.NOTIFICATION_RINGTONE,
+      contentType: Notifications.AndroidAudioContentType.SONIFICATION,
+    },
+  });
+}
+
+/** Son appel, parmi les notifications. */
+export const isCallNotification = (notification: Notifications.Notification): boolean =>
+  notification.request.content.data?.link === CALL_LINK;
+
+/** Répondu, refusé ou passé : sa notification ne reste pas dans le téléphone. */
+export async function clearCallNotifications(): Promise<void> {
+  if (!pushSupported) return;
+  try {
+    for (const shown of await Notifications.getPresentedNotificationsAsync()) {
+      if (isCallNotification(shown)) {
+        await Notifications.dismissNotificationAsync(shown.request.identifier);
+      }
+    }
+  } catch {
+    // Elle s'efface d'un geste.
+  }
 }
 
 /**
@@ -69,6 +99,15 @@ export async function registerPushActions(): Promise<void> {
         buttonTitle: t.reply,
         textInput: { submitButtonTitle: t.send, placeholder: t.placeholder },
         options,
+      },
+    ]);
+    await Notifications.setNotificationCategoryAsync(PUSH_CATEGORIES.call, [
+      { identifier: PUSH_ACTIONS.answer, buttonTitle: fr.proAgent.call.answer, options },
+      {
+        identifier: PUSH_ACTIONS.decline,
+        buttonTitle: fr.proAgent.call.decline,
+        // Application fermée, rien ne part : elle cesse de sonner et écrit le point.
+        options: { opensAppToForeground: false, isDestructive: true },
       },
     ]);
   } catch {

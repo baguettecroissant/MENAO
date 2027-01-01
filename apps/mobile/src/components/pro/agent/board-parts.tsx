@@ -226,10 +226,12 @@ export function MessageField({
   label,
   value,
   max,
+  placeholder,
   onChange,
 }: {
   label: string;
   value: string;
+  placeholder?: string;
   max: number;
   onChange: (text: string) => void;
 }) {
@@ -239,6 +241,7 @@ export function MessageField({
       frame={[styles.message, active && styles.messageActive]}
       style={styles.messageText}
       aria-label={label}
+      placeholder={placeholder}
       value={value}
       maxLength={max}
       multiline

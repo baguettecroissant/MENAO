@@ -41,6 +41,9 @@ const config: ExpoConfig = {
       // fonctionner). Droit écrit directement : `usesAppleSignIn` n'agit qu'avec le module
       // expo-apple-authentication, inutile ici.
       "com.apple.developer.applesignin": ["Default"],
+      // L'assistante appelle (F-510, ADR 0669) : sa notification passe en mode Concentration, si
+      // l'artisan le permet dans son iPhone.
+      "com.apple.developer.usernotifications.time-sensitive": true,
     },
     infoPlist: {
       // Chiffrement standard seulement (HTTPS, trousseau de l'iPhone) : exempté des règles
@@ -118,6 +121,8 @@ const config: ExpoConfig = {
         // Canal Android créé par l'application (src/lib/push.ts) : sans lui, les notifications
         // tombent dans « Divers », moins prioritaires.
         defaultChannel: "default",
+        // Sonnerie de l'assistante qui appelle (F-510).
+        sounds: ["./assets/audio/appel_manon.wav"],
         mode:
           process.env.EAS_BUILD_PROFILE && process.env.EAS_BUILD_PROFILE !== "development"
             ? "production"
