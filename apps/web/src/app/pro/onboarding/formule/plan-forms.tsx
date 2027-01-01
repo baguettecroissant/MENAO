@@ -424,7 +424,7 @@ function PickedPlan({
         </div>
       )}
       <p className="text-[0.8125rem] text-label">{c.requestsNote}</p>
-      {offer && (
+      {offer && plan.strikeCents !== null && (
         <p className="text-[0.8125rem] font-semibold text-success">
           {fr.pro.landing.offer.title} : {fr.pro.landing.offer.text}
         </p>
