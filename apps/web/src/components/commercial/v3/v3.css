@@ -1070,6 +1070,20 @@
     background: rgb(255 253 248/0.95);
     border-top: 1px solid var(--line);
   }
+  /* En tournée sur tablette et ordinateur : une colonne au milieu, comme la maquette. */
+  @media (min-width: 48rem) {
+    .pros .sheet {
+      width: 100%;
+      max-width: 46rem;
+      margin: -0.6rem auto 0;
+    }
+    .pros .low {
+      position: sticky;
+      width: 100%;
+      max-width: 46rem;
+      margin: auto auto 0;
+    }
+  }
   .fun {
     display: flex;
     flex-direction: column;
