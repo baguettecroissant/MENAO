@@ -1,4 +1,5 @@
 import type { ComponentType, LazyExoticComponent } from "react";
+import { isSigningOut } from "@/lib/auth/signing-out";
 
 /**
  * Navigation sans serveur (ADR 0413 à 0417) : ce que partagent les espaces pro et client. Chaque
@@ -68,3 +69,41 @@ export function whenIdle(run: () => void, delay = 0) {
 
 /** Une vue ou une fiche lue il y a moins de 30 s n'est pas relue d'avance. */
 export const FRESH_MS = 30_000;
+
+/** Écrans lus d'avance en même temps, au plus (ceux de l'artisan font plusieurs lectures chacun). */
+const AT_ONCE = 3;
+
+/**
+ * Lectures d'avance l'une après l'autre, quelques-unes à la fois (F-506) : lancées toutes ensemble,
+ * une vingtaine de lectures se ralentissaient entre elles, et l'écran ouvert avec. Une lecture en
+ * échec n'arrête pas les suivantes. Renvoie de quoi arrêter la file.
+ */
+export function readInTurn(
+  reads: readonly (() => Promise<unknown>)[],
+  atOnce = AT_ONCE,
+): () => void {
+  const waiting = [...reads];
+  let stopped = false;
+  const next = async (): Promise<void> => {
+    for (let read = waiting.shift(); read; read = waiting.shift()) {
+      if (stopped || isSigningOut()) return;
+      await read().catch(() => undefined);
+    }
+  };
+  for (let i = 0; i < atOnce; i++) void next();
+  return () => {
+    stopped = true;
+  };
+}
+
+/** Écrans dont le lien est visible (le menu) d'abord, puis les autres, dans l'ordre du registre. */
+export const inSightFirst = <S extends BaseScreen>(
+  screens: readonly S[],
+  visible: readonly string[],
+): S[] => {
+  const rank = (s: S) => {
+    const at = visible.indexOf(s.path);
+    return at === -1 ? visible.length : at;
+  };
+  return [...screens].sort((a, b) => rank(a) - rank(b));
+};

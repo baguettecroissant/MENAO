@@ -3,8 +3,19 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, type ReactNode } from "react";
 import { ScreenSwitch } from "@/components/app/screen-switch";
-import { FRESH_MS, matchPath, type FoundScreen } from "@/components/app/screens";
-import { commercialKey, commercialRefKey, storeCommercialViews } from "@/lib/commercial/queries";
+import {
+  FRESH_MS,
+  inSightFirst,
+  matchPath,
+  readInTurn,
+  type FoundScreen,
+} from "@/components/app/screens";
+import {
+  commercialKey,
+  commercialQuery,
+  commercialRefKey,
+  storeCommercialViews,
+} from "@/lib/commercial/queries";
 import { fetchCommercialViews, type CommercialRef } from "@/lib/commercial/view-refs";
 import { COMMERCIAL_SCREENS } from "./registry";
 import type { CommercialScreenDef } from "./types";
@@ -56,16 +67,29 @@ function readAhead(queryClient: QueryClient, refs: CommercialRef[]) {
 export function CommercialScreenSwitch({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
 
-  const onStart = useCallback(() => {
-    for (const s of COMMERCIAL_SCREENS) void s.load();
-    const refs = new Map<string, CommercialRef>();
-    for (const s of COMMERCIAL_SCREENS) {
-      if (!s.view || s.onSight || s.path.includes("[")) continue;
-      const ref: CommercialRef = { kind: s.view };
-      if (toRead(queryClient, ref)) refs.set(commercialRefKey(ref), ref);
-    }
-    readAhead(queryClient, [...refs.values()]);
-  }, [queryClient]);
+  /** Code et données d'un écran ; `id` pour une fiche. */
+  const read = useCallback(
+    async (s: CommercialScreenDef, id?: string) => {
+      void s.load();
+      if (s.view) await queryClient.prefetchQuery(commercialQuery(s.view, id));
+    },
+    [queryClient],
+  );
+
+  const onStart = useCallback(
+    (visible: string[]) => {
+      for (const s of COMMERCIAL_SCREENS) void s.load();
+      const menu = COMMERCIAL_SCREENS.filter((s) => s.view && !s.onSight && !s.path.includes("["));
+      return readInTurn(inSightFirst(menu, visible).map((s) => () => read(s)));
+    },
+    [read],
+  );
+
+  const onAim = useCallback(
+    ({ screen, params }: FoundScreen<CommercialScreenDef>) =>
+      void read(screen, params.id ?? params.slug),
+    [read],
+  );
 
   const onSight = useCallback(
     (found: FoundScreen<CommercialScreenDef>[]) => {
@@ -83,7 +107,7 @@ export function CommercialScreenSwitch({ children }: { children: ReactNode }) {
   );
 
   return (
-    <ScreenSwitch screenAt={screenAt} onStart={onStart} onSight={onSight}>
+    <ScreenSwitch screenAt={screenAt} onStart={onStart} onAim={onAim} onSight={onSight}>
       {children}
     </ScreenSwitch>
   );

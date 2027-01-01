@@ -29,6 +29,11 @@ const SPAM_HINT =
 export const fr = {
   /** Écran de chargement affiché dès le clic, le temps que la page arrive (ADR 0404). */
   pageLoading: "Chargement de la page…",
+  /** Écran affiché depuis la mémoire de l'appareil, pendant sa relecture (F-506). */
+  savedReads: {
+    updating: "Mise à jour…",
+    failed: (when: string) => `Mise à jour impossible : données du ${when}.`,
+  },
   /** Sous l'écran de chargement, quand la page tarde vraiment (F-406). */
   pageLate: { text: "C'est plus long que prévu.", retry: "Réessayer" },
   /** Cadrage de la photo de profil avant l'envoi (ADR 0202). */

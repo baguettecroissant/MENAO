@@ -5,13 +5,12 @@ import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { SignOutForm } from "@/components/auth/sign-out-form";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { OBJECTS } from "@/components/objects/objects";
 import { FoldRow } from "@/components/pro/fold";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { fr } from "@/i18n/fr";
-import { signOut } from "@/lib/auth/actions";
-import { markSigningOut } from "@/lib/auth/signing-out";
 import type { ShellAccount } from "@/lib/client/shell";
 import {
   accountLinksFor,
@@ -165,7 +164,7 @@ export function WorkbenchTop({
               onClick={close}
             />
             {account && (
-              <form action={signOut} onSubmit={markSigningOut} data-sign-out>
+              <SignOutForm>
                 <button
                   type="submit"
                   className={`flex min-h-[3.875rem] w-full items-center gap-3.5 rounded-xl px-4 text-left font-semibold text-danger hover:bg-danger-soft ${ring}`}
@@ -175,7 +174,7 @@ export function WorkbenchTop({
                   </span>
                   {fr.clientApp.signOut}
                 </button>
-              </form>
+              </SignOutForm>
             )}
           </div>
         </div>

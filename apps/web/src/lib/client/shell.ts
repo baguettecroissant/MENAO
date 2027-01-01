@@ -46,6 +46,7 @@ export type ShellHome = {
  */
 export const getShellAccount = cache(
   async (): Promise<{
+    userId: string;
     account: ShellAccount;
     unreadMessages: number;
     actions: number;
@@ -113,6 +114,7 @@ export const getShellAccount = cache(
     const toSign = new Map((amendments ?? []).map((a) => [a.chantier_id, a.total_ttc_cents]));
     const validUntil = new Map((sentQuotes ?? []).map((q) => [q.chantier_id, q.valid_until]));
     return {
+      userId: auth.claims.sub,
       account: {
         firstName: profile?.first_name ?? null,
         lastName: profile?.last_name ?? null,

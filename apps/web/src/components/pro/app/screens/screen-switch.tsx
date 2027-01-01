@@ -4,16 +4,22 @@ import { teamCan } from "@menao/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState, type ReactNode } from "react";
 import { ScreenSwitch as AppScreenSwitch } from "@/components/app/screen-switch";
-import { FRESH_MS, matchPath, type FoundScreen } from "@/components/app/screens";
-import { ficheKey, storeFiches } from "@/lib/artisan/fiche-queries";
-import type { FicheRef } from "@/lib/artisan/fiche-views-actions";
+import {
+  FRESH_MS,
+  inSightFirst,
+  matchPath,
+  readInTurn,
+  type FoundScreen,
+} from "@/components/app/screens";
+import { ficheKey, ficheQuery, storeFiches } from "@/lib/artisan/fiche-queries";
 import { MENU_VIEW_KEYS } from "@/lib/artisan/menu-queries";
 import {
-  refreshMenuViews,
+  fetchProViews,
+  readView,
+  type FicheRef,
   type MenuViewName,
   type MenuViews,
-} from "@/lib/artisan/menu-views-actions";
-import { refreshOnSight } from "@/lib/artisan/sight-actions";
+} from "@/lib/artisan/view-refs";
 import { createClient } from "@/lib/supabase/client";
 import { useProSpace, type ProSpace } from "../space-context";
 import { SCREENS, type ScreenDef } from "./registry";
@@ -43,7 +49,7 @@ function viewFresh(queryClient: QueryClient, name: MenuViewName) {
   const state = queryClient.getQueryState(MENU_VIEW_KEYS[name]);
   return (
     state?.fetchStatus === "fetching" ||
-    Date.now() - (state?.dataUpdatedAt ?? 0) < FRESH_MS ||
+    (!state?.isInvalidated && Date.now() - (state?.dataUpdatedAt ?? 0) < FRESH_MS) ||
     reading.has(`vue:${name}`)
   );
 }
@@ -81,12 +87,18 @@ function sightTargets(found: FoundScreen<ScreenDef>[], queryClient: QueryClient)
   return { fiches: [...refs.values()], views: [...views] };
 }
 
+/** Lecture d'une vue du menu dans le cache, sans effet si elle est fraîche ou déjà en cours. */
+const readMenuView = (queryClient: QueryClient, name: MenuViewName) =>
+  queryClient.prefetchQuery({ queryKey: MENU_VIEW_KEYS[name], queryFn: () => readView(name) });
+
 /**
  * Navigation sans serveur dans l'espace pro (ADR 0413 à 0416) : l'aiguillage commun, avec le
  * registre de l'espace pro, les droits de la place dans l'équipe et les lectures d'avance.
  *
- * - À l'ouverture de l'espace : code de tous les écrans, données lues dans Supabase et vues du
- *   menu en un seul aller-retour.
+ * - À l'ouverture de l'espace : code de tous les écrans, puis leurs données, quelques écrans à la
+ *   fois, le menu d'abord (F-506). Chaque vue a sa propre lecture : l'écran ouvert entre-temps
+ *   n'attend que la sienne.
+ * - Lien survolé ou touché : ses données, tout de suite.
  * - Liens visibles : fiches et écrans moins visités, en un seul aller-retour.
  * - Les droits restent vérifiés par la base (RLS) ; un écran refusé à la place dans l'équipe
  *   repasse par le serveur, qui redirige.
@@ -98,23 +110,34 @@ export function ScreenSwitch({ children }: { children: ReactNode }) {
 
   const at = useCallback((pathname: string) => screenAt(pathname, space), [space]);
 
-  const onStart = useCallback(() => {
-    const screens = SCREENS.filter((s) => allowed(s, space));
-    for (const s of screens) {
+  /** Code et données d'un écran ; `id` pour une fiche. */
+  const read = useCallback(
+    (s: ScreenDef, id?: string) => {
       void s.load();
-      s.preload?.({ queryClient, supabase, space });
-    }
-    // Écrans du menu seulement : les autres sont lus quand leur lien est à l'écran.
-    const views = screens.flatMap((s) =>
-      s.view && !s.onSight && !viewFresh(queryClient, s.view) ? [s.view] : [],
-    );
-    if (views.length === 0) return;
-    const askedAt = Date.now();
-    refreshMenuViews(views).then(
-      (loaded) => storeViews(queryClient, loaded, askedAt),
-      () => undefined,
-    );
-  }, [queryClient, supabase, space]);
+      return Promise.all([
+        s.preload?.({ queryClient, supabase, space }),
+        s.view && readMenuView(queryClient, s.view),
+        s.fiche && id && queryClient.prefetchQuery(ficheQuery(queryClient, s.fiche, id)),
+      ]);
+    },
+    [queryClient, supabase, space],
+  );
+
+  const onStart = useCallback(
+    (visible: string[]) => {
+      const screens = SCREENS.filter((s) => allowed(s, space));
+      for (const s of screens) void s.load();
+      // Écrans du menu seulement : les autres sont lus quand leur lien est à l'écran.
+      const menu = screens.filter((s) => s.preload || (s.view && !s.onSight));
+      return readInTurn(inSightFirst(menu, visible).map((s) => () => read(s)));
+    },
+    [read, space],
+  );
+
+  const onAim = useCallback(
+    ({ screen, params }: FoundScreen<ScreenDef>) => void read(screen, params.id),
+    [read],
+  );
 
   const onSight = useCallback(
     (found: FoundScreen<ScreenDef>[]) => {
@@ -123,7 +146,7 @@ export function ScreenSwitch({ children }: { children: ReactNode }) {
       const askedAt = Date.now();
       const keys = [...fiches.map((r) => `${r.kind}:${r.id}`), ...views.map((v) => `vue:${v}`)];
       for (const key of keys) reading.add(key);
-      refreshOnSight(fiches, views)
+      fetchProViews({ fiches, views })
         .then(
           (loaded) => {
             storeFiches(queryClient, loaded.fiches, askedAt);
@@ -139,7 +162,7 @@ export function ScreenSwitch({ children }: { children: ReactNode }) {
   );
 
   return (
-    <AppScreenSwitch screenAt={at} onStart={onStart} onSight={onSight}>
+    <AppScreenSwitch screenAt={at} onStart={onStart} onAim={onAim} onSight={onSight}>
       {children}
     </AppScreenSwitch>
   );

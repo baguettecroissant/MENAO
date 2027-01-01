@@ -2,9 +2,9 @@ import { homePathForRole, roleFromAppMetadata, signupPending } from "@menao/core
 import { safeRedirectPath } from "@menao/validation";
 import type { Metadata, Route } from "next";
 import { redirect } from "next/navigation";
+import { SignOutForm } from "@/components/auth/sign-out-form";
 import { AuthPage } from "@/components/auth/auth-page";
 import { fr } from "@/i18n/fr";
-import { signOut } from "@/lib/auth/actions";
 import { createClient } from "@/lib/supabase/server";
 import { CompleteSignupForm } from "./complete-signup-form";
 
@@ -47,11 +47,11 @@ export default async function CompleteSignupPage({ searchParams }: PageProps<"/f
         firstName={profile?.first_name ?? ""}
         lastName={profile?.last_name ?? ""}
       />
-      <form action={signOut} className="text-center">
+      <SignOutForm className="text-center">
         <button type="submit" className="text-sm font-medium text-primary-strong underline">
           {t.notYou}
         </button>
-      </form>
+      </SignOutForm>
     </AuthPage>
   );
 }

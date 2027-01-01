@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { SignOutForm } from "@/components/auth/sign-out-form";
 import { HelpVideo } from "@/components/pro/help-video";
 import { StandOutCard, type StandOutCardProps } from "@/components/pro/stand-out-card";
 import { FillRowButton, TestBanner } from "@/components/pro/test-account";
@@ -36,7 +37,6 @@ import { Alert, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { OnboardingContext } from "@/lib/artisan/context";
 import { guideFromContext, suiteHref } from "@/lib/artisan/guide";
-import { signOut } from "@/lib/auth/actions";
 import { SubmitOnboarding } from "./submit-onboarding";
 
 const t = fr.pro.onboarding;
@@ -241,14 +241,14 @@ export function InscriptionPath({
         {t.dossier.validation}
       </p>
       {!demo && (
-        <form action={signOut}>
+        <SignOutForm>
           <button
             type="submit"
             className="min-h-touch px-1 text-sm font-semibold underline-offset-2 hover:underline"
           >
             {fr.mySpace.signOut}
           </button>
-        </form>
+        </SignOutForm>
       )}
     </div>
   );

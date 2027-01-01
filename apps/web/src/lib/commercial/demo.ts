@@ -50,6 +50,7 @@ export const DEMO_ACCOUNT: ShellAccount = {
 export function demoCommercialSpace(demoAccount = false) {
   return {
     supabase: demoClient(),
+    userId: null,
     email: null,
     phone: "+33639980010",
     account: DEMO_ACCOUNT,

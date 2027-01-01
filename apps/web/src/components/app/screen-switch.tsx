@@ -12,6 +12,23 @@ const noSubscription = () => () => undefined;
 /** Après l'envoi d'un formulaire, temps laissé à sa réponse avant toute lecture d'avance. */
 const SENDING_MS = 10_000;
 
+/** Souris posée sur un lien : au-delà, ce n'est plus un simple passage. */
+const HOVER_MS = 60;
+
+/** Écran vers lequel mène ce lien, s'il s'ouvre dans cet onglet et fait partie du registre. */
+function linkedScreen<S extends BaseScreen>(
+  target: EventTarget | null,
+  screenAt: (pathname: string) => FoundScreen<S> | null,
+) {
+  const link = (target as Element | null)?.closest?.("a[href]");
+  if (!(link instanceof HTMLAnchorElement) || link.hasAttribute("download")) return null;
+  if (link.target && link.target !== "_self") return null;
+  const url = new URL(link.href, window.location.href);
+  if (url.origin !== window.location.origin || url.pathname === window.location.pathname)
+    return null;
+  return screenAt(url.pathname);
+}
+
 /**
  * Liens visibles à l'écran (ou juste en dessous) vers un écran du registre : ceux qu'on a le plus
  * de chances d'ouvrir (ADR 0415).
@@ -38,16 +55,20 @@ function visibleScreens<S extends BaseScreen>(
  *
  * - Un clic sur un lien vers un écran change l'adresse sur place (`history.pushState`, suivi par
  *   Next) : aucun aller-retour.
- * - `onStart` : code et données lus d'avance une fois l'espace affiché.
+ * - `onStart` : code et données lus d'avance une fois l'espace affiché, les écrans dont le lien est
+ *   visible d'abord.
+ * - `onAim` : lien survolé, touché ou atteint au clavier. Son écran est lu tout de suite, sans
+ *   attendre son tour (F-506).
  * - `onSight` : écrans dont le lien est à l'écran, une fois l'écran affiché puis un peu plus tard
  *   (liste arrivée entre-temps).
  *
- * `screenAt`, `onStart` et `onSight` doivent rester les mêmes d'un rendu à l'autre (useCallback).
+ * `screenAt`, `onStart`, `onAim` et `onSight` doivent rester les mêmes d'un rendu à l'autre (useCallback).
  */
 export function ScreenSwitch<S extends BaseScreen>({
   children,
   screenAt,
   onStart,
+  onAim,
   onSight,
   loading = <PageLoading />,
 }: {
@@ -55,7 +76,9 @@ export function ScreenSwitch<S extends BaseScreen>({
   /** Écran de chargement (`<PageLoading inMain />` quand la coque porte déjà le <main>). */
   loading?: ReactNode;
   screenAt: (pathname: string) => FoundScreen<S> | null;
-  onStart: () => void;
+  /** Lectures d'avance ; renvoie de quoi les arrêter, si elles se suivent. */
+  onStart: (visible: string[]) => (() => void) | void;
+  onAim?: (screen: FoundScreen<S>) => void;
   onSight: (screens: FoundScreen<S>[]) => void;
 }) {
   const pathname = usePathname();
@@ -167,11 +190,32 @@ export function ScreenSwitch<S extends BaseScreen>({
   useEffect(() => {
     const start = () => {
       if (Date.now() - sentAt.current < SENDING_MS) cancel = whenIdle(start, SENDING_MS);
-      else onStart();
+      else
+        cancel =
+          onStart(visibleScreens(screenAt).map((found) => found.screen.path)) ?? (() => undefined);
     };
     let cancel = whenIdle(start);
     return () => cancel();
-  }, [onStart]);
+  }, [onStart, screenAt]);
+
+  // Lien survolé, touché ou atteint au clavier : l'écran se prépare avant même le clic.
+  useEffect(() => {
+    if (!onAim) return;
+    let timer: number | undefined;
+    const aim = (event: Event) => {
+      window.clearTimeout(timer);
+      const found = linkedScreen(event.target, screenAt);
+      if (!found || Date.now() - sentAt.current < SENDING_MS) return;
+      if (event.type === "pointerover") timer = window.setTimeout(() => onAim(found), HOVER_MS);
+      else onAim(found);
+    };
+    const events = ["pointerover", "pointerdown", "focusin"] as const;
+    for (const name of events) document.addEventListener(name, aim, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      for (const name of events) document.removeEventListener(name, aim);
+    };
+  }, [onAim, screenAt]);
 
   // Écrans dont le lien est à l'écran : lus d'avance une fois l'écran affiché, puis un peu plus
   // tard pour une liste arrivée entre-temps (ADR 0415). Les ouvrir est alors immédiat.
