@@ -1,6 +1,6 @@
 # ADR 0228 — Une seule Camille : passage de relais entre les deux assistantes
 
-- Statut : accepté
+- Statut : remplacé par l’ADR 0672
 - Date : 6 novembre 2026
 - F-78, demandé le 6 novembre 2026 (« relie les deux Camille »). Suite des ADR 0225 (Camille côté artisans) et 0227 (Camille côté particuliers). Prépare la future ligne téléphonique : un seul numéro pour tout le monde, la secrétaire de MENAO aux heures de bureau, Camille le reste du temps.
 

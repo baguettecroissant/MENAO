@@ -19155,6 +19155,8 @@ export const fr = {
         removeYes: "Oui, retirer l'accès",
         roleChanged: "Accès modifié. Le changement s'applique à sa prochaine connexion.",
         removed: "Accès retiré.",
+        resend: "Renvoyer l'invitation",
+        resent: "Invitation renvoyée. Le lien est valable une heure.",
         empty: "Aucun membre.",
       },
     },

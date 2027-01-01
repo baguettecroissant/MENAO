@@ -15,6 +15,63 @@ const SPEECH_CHARS_PER_SECOND = 18;
 export const speechSeconds = (text: string): number =>
   Math.max(1, Math.ceil(text.trim().length / SPEECH_CHARS_PER_SECOND));
 
+const ONES = [
+  ..."zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize".split(
+    " ",
+  ),
+  "dix-sept",
+  "dix-huit",
+  "dix-neuf",
+];
+const TENS = ["", "", "vingt", "trente", "quarante", "cinquante", "soixante"];
+
+/** Deux chiffres d'un numéro de téléphone, comme on les dit : « zéro six », « quatre-vingt-dix-huit ». */
+function pairWords(pair: string): string {
+  if (pair === "00") return "zéro zéro";
+  if (pair.startsWith("0")) return `zéro ${ONES[Number(pair[1])]}`;
+  const n = Number(pair);
+  if (n < 20) return ONES[n] as string;
+  if (n >= 80) return n === 80 ? "quatre-vingts" : `quatre-vingt-${ONES[n - 80]}`;
+  const tens = n >= 60 ? 60 : Math.floor(n / 10) * 10;
+  const rest = n - tens;
+  const word = TENS[tens / 10] as string;
+  if (rest === 0) return word;
+  return rest === 1 || rest === 11 ? `${word} et ${ONES[rest]}` : `${word}-${ONES[rest]}`;
+}
+
+const ONE_DIGIT = "zéro|un|deux|trois|quatre|cinq|six|sept|huit|neuf";
+/** Dix chiffres dits un par un : « zéro, six, cinq, zéro… ». */
+const SPELLED_PHONE = new RegExp(
+  `(?<!\\p{L})zéro(?:[\\s,.]+(?:${ONE_DIGIT})){9}(?![\\p{L}-])`,
+  "giu",
+);
+
+/**
+ * Ce que la voix doit dire au téléphone (F-513). Le texte arrive par bouts de phrase : aucune
+ * ponctuation ajoutée, sinon la voix retombe au milieu. Un numéro se dit par paires, même si le modèle
+ * l'a écrit chiffre par chiffre ; « MENAO » se lit « Ménao », jamais « Meunao ».
+ */
+export function phoneSpeech(text: string): string {
+  const pairs = (digits: string) => (digits.match(/\d{2}/g) ?? []).map(pairWords).join(", ");
+  return text
+    .replace(/(?<!\d)0(?:[\s,.]+\d){9}(?!\d)/g, (found) => pairs(found.replace(/\D/g, "")))
+    .replace(/(?:\+33\s?|(?<![\d+]))(0?[1-9])((?:[\s.-]?\d{2}){4})(?!\d)/g, (found, head, rest) =>
+      /^(?:\+33|0)/.test(found)
+        ? pairs(`0${String(head).slice(-1)}${String(rest).replace(/\D/g, "")}`)
+        : found,
+    )
+    .replace(SPELLED_PHONE, (found) =>
+      pairs(
+        found
+          .toLowerCase()
+          .split(/[\s,.]+/)
+          .map((word) => ONES.indexOf(word))
+          .join(""),
+      ),
+    )
+    .replace(/(?<![\p{L}@])menao(?!\p{L})/giu, "Ménao");
+}
+
 /** Octets reçus par morceaux quelconques, rendus en échantillons entiers. */
 export function floatReader(): (bytes: Uint8Array) => Float32Array {
   let rest = new Uint8Array(0);

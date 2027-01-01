@@ -93,5 +93,33 @@ select is(
      and target_id in ('e1350000-0000-4000-8000-000000000002', 'e1350000-0000-4000-8000-000000000003')),
   2, 'chaque action est journalisée');
 
+-- ---------- Réinviter (F-512, ADR 0671) ----------
+select ok(not has_function_privilege('authenticated', 'public.staff_invite_state(text)', 'execute')
+  and not has_function_privilege('anon', 'public.staff_invite_state(text)', 'execute'),
+  'état d''une adresse : réservé au serveur');
+insert into auth.users (id, email, is_anonymous, email_confirmed_at, last_sign_in_at, banned_until, raw_app_meta_data, raw_user_meta_data) values
+  ('e1350000-0000-4000-8000-000000000005', 'equipe135.attente@example.test', false, null, null, null, '{"role":"marketing"}', '{}'),
+  ('e1350000-0000-4000-8000-000000000006', 'equipe135.bloque@example.test', false, now(), now(), now() + interval '1 year', '{"role":"particulier"}', '{}'),
+  ('e1350000-0000-4000-8000-000000000007', 'equipe135.commercial@example.test', false, null, null, null, '{"role":"commercial"}', '{}');
+select is((select etat from public.staff_invite_state('equipe135.inconnu@example.test')), 'libre',
+  'adresse inconnue : libre');
+select is((select etat from public.staff_invite_state(' EQUIPE135.attente@example.test ')), 'en_attente',
+  'membre qui n''a pas ouvert son lien : réinvité');
+select results_eq(
+  $$ select etat, user_id, confirme from public.staff_invite_state('equipe135.admin2@example.test') $$,
+  $$ values ('retire'::text, 'e1350000-0000-4000-8000-000000000002'::uuid, true) $$,
+  'membre retiré : réinvité sur son compte');
+select is((select etat from public.staff_invite_state('equipe135.admin@example.test')), 'pris',
+  'membre en place : refusé');
+select is((select etat from public.staff_invite_state('equipe135.client@example.test')), 'pris',
+  'client : jamais d''accès d''équipe');
+select is((select etat from public.staff_invite_state('equipe135.bloque@example.test')), 'pris',
+  'client bloqué, jamais membre de l''équipe : refusé');
+select is((select etat from public.staff_invite_state('equipe135.commercial@example.test')), 'pris',
+  'commercial invité : refusé');
+update auth.users set banned_until = null where id = 'e1350000-0000-4000-8000-000000000002';
+select is((select etat from public.staff_invite_state('equipe135.admin2@example.test')), 'pris',
+  'ancien membre débloqué et devenu client : refusé');
+
 select * from finish();
 rollback;

@@ -3,7 +3,7 @@ import { MoreHorizontal } from "lucide-react";
 import { SheetChip } from "@/components/pro/sheet";
 import { Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { removeStaff, setStaffRole } from "@/lib/admin/staff-actions";
+import { removeStaff, resendStaffInvite, setStaffRole } from "@/lib/admin/staff-actions";
 import { formatDay, formatTimeAgo } from "@/lib/format";
 
 const t = fr.admin.settingsPage.team;
@@ -115,6 +115,17 @@ function MemberMenu({ member, name }: { member: StaffMember; name: string }) {
         <MoreHorizontal aria-hidden="true" className="size-4" />
       </summary>
       <div className="mt-2 flex w-72 flex-col gap-1 rounded-card border border-border bg-surface p-1.5 shadow-card">
+        {!member.derniere_connexion && (
+          <form action={resendStaffInvite}>
+            <input type="hidden" name="userId" value={member.user_id} />
+            <button
+              type="submit"
+              className="w-full rounded-input px-3 py-2.5 text-left text-sm font-medium hover:bg-background"
+            >
+              {t.resend}
+            </button>
+          </form>
+        )}
         <span className="px-3 pt-2 pb-1 text-[0.6875rem] font-bold tracking-wider text-muted-foreground uppercase">
           {t.changeAccess}
         </span>

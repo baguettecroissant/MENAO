@@ -31,21 +31,7 @@ export async function inviteStaff(_prev: FormState, formData: FormData): Promise
   if (!isTeamJob(values.role)) fieldErrors.role = [INVALID];
   if (Object.keys(fieldErrors).length) return { fieldErrors, values };
 
-  const { supabase } = await requireDirection();
-  const { data, error } = await supabase.functions.invoke<{ status: string }>("staff-invite", {
-    method: "POST",
-    body: {
-      firstName: values.firstName,
-      lastName: values.lastName,
-      email: values.email,
-      role: values.role,
-    },
-  });
-  let status = data?.status ?? "unavailable";
-  if (error instanceof FunctionsHttpError) {
-    const parsed = (await error.context.json().catch(() => null)) as { status?: string } | null;
-    status = parsed?.status ?? "unavailable";
-  }
+  const status = await sendInvite(values);
   if (status !== "ok") {
     const message = t.errors[status] ?? t.errors.unavailable ?? fr.errors.generic;
     if (status === "email_taken") return { fieldErrors: { email: [message] }, values };
@@ -54,6 +40,25 @@ export async function inviteStaff(_prev: FormState, formData: FormData): Promise
   revalidatePath("/admin/personnes");
   revalidatePath("/admin/reglages/equipe");
   return { success: t.invited(values.email ?? "") };
+}
+
+/** Envoi par l'Edge Function staff-invite, qui reconnaît aussi un membre à réinviter (ADR 0671). */
+async function sendInvite(body: Record<string, string>): Promise<string> {
+  const { supabase } = await requireDirection();
+  const { data, error } = await supabase.functions.invoke<{ status: string }>("staff-invite", {
+    method: "POST",
+    body: {
+      firstName: body.firstName,
+      lastName: body.lastName,
+      email: body.email,
+      role: body.role,
+    },
+  });
+  if (error instanceof FunctionsHttpError) {
+    const parsed = (await error.context.json().catch(() => null)) as { status?: string } | null;
+    return parsed?.status ?? "unavailable";
+  }
+  return data?.status ?? "unavailable";
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -73,6 +78,26 @@ export async function setStaffRole(formData: FormData): Promise<void> {
   const { error } = await supabase.rpc("admin_set_staff_role", { p_user_id: id, p_role: role });
   revalidatePath(TEAM_PATH);
   redirect(`${TEAM_PATH}?${error ? "erreur=1" : "fait=acces"}` as Route);
+}
+
+/** Nouveau lien pour un membre qui n'a pas encore ouvert le sien (F-512, ADR 0671). */
+export async function resendStaffInvite(formData: FormData): Promise<void> {
+  const id = text(formData, "userId") ?? "";
+  const { supabase } = await requireDirection();
+  const { data } = await supabase.rpc("admin_staff_members");
+  const member = data?.find((m) => m.user_id === id && !m.derniere_connexion);
+  const status = member
+    ? await sendInvite({
+        firstName: member.prenom || member.email,
+        lastName: member.nom || "MENAO",
+        email: member.email,
+        role: member.role,
+      })
+    : "unavailable";
+  revalidatePath(TEAM_PATH);
+  redirect(
+    `${TEAM_PATH}?${status === "ok" ? "fait=renvoi" : status === "rate_limited" ? "erreur=limite" : "erreur=1"}` as Route,
+  );
 }
 
 /** Retrait de l'accès d'un membre qui quitte MENAO (connexion bloquée, sessions fermées). */
