@@ -2271,7 +2271,7 @@ export function notificationContent(
       }
       // Le bilan d'une habitude suit « Vendredi dernier : » ailleurs ; ici, il ouvre la phrase.
       const said = text(data, "texte");
-      const words = said && moment === "habitude" ? said[0]!.toUpperCase() + said.slice(1) : said;
+      const words = said && moment === "habitude" ? said.charAt(0).toUpperCase() + said.slice(1) : said;
       const title =
         moment === "matin"
           ? "Votre journée"
