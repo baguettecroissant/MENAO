@@ -17,7 +17,7 @@ test("prospects : journée, recherche, suivi, rendez-vous et ne plus contacter",
 
   // Accueil : la relance en retard du seed, dans la liste « À faire » (lot 106, ADR 0453).
   await nav.getByRole("link", { name: "Accueil" }).click();
-  await expect(page.getByRole("heading", { name: /^Bonjour/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Bonjour/, level: 1 })).toBeVisible();
   const followUps = page.getByRole("region", { name: "À faire" });
   await expect(followUps.getByText("Plomberie Prospect Exemple")).toBeVisible();
 

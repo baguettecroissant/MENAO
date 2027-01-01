@@ -16,7 +16,7 @@ export function TerrainNav({
   hrefs?: { meet?: string; map?: string };
 }) {
   return (
-    <nav aria-label={t.title} className="chips">
+    <nav aria-label={fr.commercialField.terrain.viewsLabel} className="chips">
       <ChipLink href={hrefs.meet ?? "/commercial/prospects"} on={active === "meet"}>
         {t.meet}
       </ChipLink>

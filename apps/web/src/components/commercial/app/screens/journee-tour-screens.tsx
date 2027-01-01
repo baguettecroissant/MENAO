@@ -10,7 +10,6 @@ import { useEffect, useState } from "react";
 import type { ScreenProps } from "@/components/app/screens";
 import { TourMap } from "@/components/commercial/field/tour-map";
 import { TourPlanner } from "@/components/commercial/field/tour-planner";
-import { TourStopView } from "@/components/commercial/field/tour-stop";
 import { PageLoading } from "@/components/page-loading";
 import { Alert, ButtonLink } from "@/components/ui";
 import { Head, Page } from "@/components/commercial/v3/kit";
@@ -54,17 +53,22 @@ export function TourScreen() {
     );
   }
 
+  // Une tournée déjà commencée se reprend dans « En tournée ».
   if (view.kind === "tour") {
+    const sum = tourSummary(view.tour.stops.map((s) => s.outcome));
     return (
-      <main className="bg-background">
-        {/* Le titre laisse la place aux icônes du haut ; l'arrêt en cours vient dessous. */}
-        <div className="flex flex-col gap-4 px-4 py-6 sm:px-6 sm:py-8">
-          <h1 className="mx-auto w-full max-w-xl text-[2rem] leading-[1.05] sm:text-[2.5rem]">
-            {t.title}
-          </h1>
-          <TourStopView tour={view.tour} link={view.link} />
+      <Page>
+        <Head title={fr.advisor.field.title} />
+        <TerrainNav active="tour" />
+        <div className="card pad grp">
+          <RealObject name="carte_routiere" className="size-20" />
+          <h2>{t.title}</h2>
+          <p className="muted">{fr.commercialField.stop.counts(sum.seen, sum.interested)}</p>
+          <ButtonLink href={"/commercial/en-tournee" as Route} size="lg">
+            {fr.advisor.home.resume}
+          </ButtonLink>
         </div>
-      </main>
+      </Page>
     );
   }
 

@@ -3,15 +3,12 @@
 import {
   TOUR_MAX_STOPS,
   isTourDuration,
-  isTourOutcome,
   isTourTrade,
   isValidStart,
-  outcomeNextAction,
   planTour,
   tourApeCodes,
   TOUR_DURATIONS,
   type TourDuration,
-  type TourOutcome,
 } from "@menao/core";
 import type { Route } from "next";
 import { revalidatePath } from "next/cache";
@@ -122,52 +119,5 @@ export async function startTour(input: {
   if (error) return { status: error.code === "22023" ? "not_free" : "error" };
   revalidatePath(TOUR);
   revalidatePath(DAY);
-  redirect(TOUR as Route);
-}
-
-/**
- * Suite d'une visite. Absent : relance proposée par outcomeNextAction ; à rappeler : la date
- * choisie (à défaut, le lendemain à 18 h).
- */
-export async function recordStopOutcome(input: {
-  tourId: string;
-  prospectId: string;
-  outcome: string;
-  nextActionAt?: string | null;
-}): Promise<{ status: "ok" | "error" | "date" }> {
-  if (!uuid.safeParse(input?.tourId).success || !uuid.safeParse(input?.prospectId).success) {
-    return { status: "error" };
-  }
-  if (!isTourOutcome(input.outcome)) return { status: "error" };
-  const outcome: TourOutcome = input.outcome;
-  let next: Date | null = outcomeNextAction(outcome);
-  if (outcome === "a_rappeler" && input.nextActionAt) {
-    const chosen = new Date(input.nextActionAt);
-    if (Number.isNaN(chosen.getTime())) return { status: "date" };
-    next = chosen;
-  }
-  const space = await activeSpace();
-  if (!space) return { status: "error" };
-  const { error } = await space.supabase.rpc("commercial_tour_outcome", {
-    p_tour: input.tourId,
-    p_prospect: input.prospectId,
-    p_outcome: outcome,
-    p_next_action_at: next?.toISOString(),
-  });
-  if (error) return { status: error.message.startsWith("Date") ? "date" : "error" };
-  revalidatePath(TOUR);
-  revalidatePath(DAY);
-  return { status: "ok" };
-}
-
-/** Terminer la tournée, puis le bilan. */
-export async function endTour(tourId: string): Promise<void> {
-  if (!uuid.safeParse(tourId).success) return;
-  const space = await activeSpace();
-  if (!space) return;
-  const { error } = await space.supabase.rpc("commercial_end_tour", { p_tour: tourId });
-  if (error) return;
-  revalidatePath(TOUR);
-  revalidatePath(DAY);
-  redirect(`${TOUR}/${tourId}` as Route);
+  redirect("/commercial/en-tournee" as Route);
 }

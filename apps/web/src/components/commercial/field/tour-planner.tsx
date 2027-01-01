@@ -11,7 +11,10 @@ import {
   sireneDisplayName,
 } from "@menao/core";
 import { LoaderCircle, LocateFixed, Lock, MapPin, Navigation, Plus, X } from "lucide-react";
+import type { Route } from "next";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useAdvisor } from "@/components/commercial/v3/advisor";
 import { Alert, Button, Select } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { proposeTour, startTour, type TourCandidateView } from "@/lib/commercial/tour-actions";
@@ -37,6 +40,8 @@ function duration(minutes: number) {
  * commence. La position reste dans le navigateur et sert seulement au calcul.
  */
 export function TourPlanner({ starts }: { starts: TourStart[] }) {
+  const { demo } = useAdvisor();
+  const router = useRouter();
   const [mode, setMode] = useState<"geo" | "commune">("geo");
   const [geo, setGeo] = useState<GeoPoint | null>(null);
   const [locating, setLocating] = useState(false);
@@ -109,6 +114,8 @@ export function TourPlanner({ starts }: { starts: TourStart[] }) {
 
   function begin() {
     if (!stops?.length) return;
+    // Démonstration : rien ne s'enregistre, la tournée d'exemple s'ouvre.
+    if (demo) return router.push("/commercial/en-tournee" as Route);
     startTransition(async () => {
       const result = await reachStatus(
         startTour({
@@ -331,13 +338,7 @@ export function TourPlanner({ starts }: { starts: TourStart[] }) {
                 </ul>
               </section>
             )}
-            <Button
-              type="button"
-              size="lg"
-              data-demo-block="save"
-              disabled={pending || !stops.length}
-              onClick={begin}
-            >
+            <Button type="button" size="lg" disabled={pending || !stops.length} onClick={begin}>
               {pending ? (
                 <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
               ) : (

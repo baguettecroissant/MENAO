@@ -86,7 +86,7 @@ test("espace commercial : code, QR code, inscrits, guide terrain et cartes", asy
   ).toBeVisible();
 
   // Accueil (ADR 0453, 0673) : une seule liste « À faire » (règles, sans IA) ; les objections sont
-  // dans « Outils » ; l'ancienne adresse de la semaine mène au planning.
+  // dans « Outils » ; l'ancienne adresse de la semaine (e-mail du lundi) mène aux résultats.
   await page.goto("/commercial/journee");
   await expect(page.getByRole("heading", { name: "À faire", level: 2 })).toBeVisible();
   await page.goto("/commercial/outils");
@@ -94,8 +94,9 @@ test("espace commercial : code, QR code, inscrits, guide terrain et cartes", asy
   await expect(page.getByRole("heading", { name: "Une objection ?", level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "C'est trop cher" })).toBeVisible();
   await page.goto("/commercial/semaine");
+  await expect(page).toHaveURL(/\/commercial\/resultats$/);
+  await page.goto("/commercial/planning");
   await expect(page.getByRole("heading", { name: "Ma semaine", level: 1 })).toBeVisible();
-  await expect(page).toHaveURL(/\/commercial\/planning$/);
   await page
     .getByRole("navigation", { name: "Navigation de l'espace commercial" })
     .getByRole("link", { name: "Résultats" })

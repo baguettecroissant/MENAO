@@ -356,6 +356,11 @@ function Ride({
                   {visit.note}
                 </p>
               )}
+              {!visit.note && visit.prospectId && (
+                <Link href={`/commercial/prospects/${visit.prospectId}` as Route} className="lnk">
+                  {fr.commercialField.stop.prepare}
+                </Link>
+              )}
               <b className="ask">{t.how}</b>
               <OutcomeChoices onPick={(o) => answer(visit, o)} />
               <div className="nav2">
