@@ -9,6 +9,7 @@ import {
   planAddedFeatures,
   planComparison,
   planFeatureDiffers,
+  planGains,
   splitPlanComparison,
   planFeatureCell,
   planMonthlyRequests,
@@ -126,6 +127,69 @@ describe("formules et engagement (F-15, ADR 0200)", () => {
         ],
       },
     ]);
+  });
+});
+
+describe("planGains (ce que comprend une formule, F-507)", () => {
+  const comparison = planComparison(
+    [
+      {
+        categorie: "Demandes",
+        libelle: "Demandes par mois",
+        detail: null,
+        valeurs: { base: "10", premium: "25" },
+        ordre: 1,
+      },
+      {
+        categorie: "Devis",
+        libelle: "Devis illimités",
+        detail: "Sans limite",
+        valeurs: { base: true, premium: true },
+        ordre: 2,
+      },
+      {
+        categorie: "Devis",
+        libelle: "Dictée",
+        detail: null,
+        valeurs: { base: false, premium: true },
+        ordre: 3,
+      },
+    ],
+    ["base", "premium"],
+  );
+
+  it("première formule : tout est à elle, sans ce qu'elle n'a pas", () => {
+    expect(planGains(comparison, 0)).toEqual({
+      added: [
+        {
+          categorie: "Demandes",
+          items: [{ label: "Demandes par mois", detail: null, value: "10" }],
+        },
+        {
+          categorie: "Devis",
+          items: [{ label: "Devis illimités", detail: "Sans limite", value: null }],
+        },
+      ],
+      kept: [],
+    });
+  });
+
+  it("formule suivante : ce qu'elle ajoute ou augmente, puis ce qu'elle reprend", () => {
+    expect(planGains(comparison, 1)).toEqual({
+      added: [
+        {
+          categorie: "Demandes",
+          items: [{ label: "Demandes par mois", detail: null, value: "25" }],
+        },
+        { categorie: "Devis", items: [{ label: "Dictée", detail: null, value: null }] },
+      ],
+      kept: [
+        {
+          categorie: "Devis",
+          items: [{ label: "Devis illimités", detail: "Sans limite", value: null }],
+        },
+      ],
+    });
   });
 });
 

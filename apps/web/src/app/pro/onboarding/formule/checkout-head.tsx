@@ -12,19 +12,22 @@ export function CheckoutHead({
   current,
   video,
   videoFirst = false,
+  videoWide = false,
   children,
 }: {
   current: 1 | 2 | 3;
   video: HelpVideoId | null;
   /** Sur téléphone, la vidéo avant le texte. */
   videoFirst?: boolean;
+  /** Vidéo ici sur ordinateur seulement ; sur téléphone, la page la met en bas (F-507). */
+  videoWide?: boolean;
   children?: ReactNode;
 }) {
   const film = video && (
     <div
       className={`w-full max-w-md xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:self-end ${
         children ? "lg:col-start-2 lg:row-start-1 lg:self-end" : ""
-      }`}
+      } ${videoWide ? "max-lg:hidden" : ""}`}
     >
       <HelpVideo id={video} />
     </div>

@@ -98,7 +98,7 @@ const card = {
 };
 type RawCard = z.infer<z.ZodObject<typeof card>>;
 /**
- * Étapes de la base, avec « Vos tarifs » (F-503) à sa place, juste avant la charte : « Étape 4 sur
+ * Étapes de la base, avec « Les formules » (F-503) à sa place, juste avant la charte : « Étape 4 sur
  * 7 » est le même numéro que sur l'écran de l'artisan. Rien à faire avec lui : elle compte faite.
  */
 const guideStepsOf = (etapes: RawCard["etapes"]): HelpFacts["steps"] => {

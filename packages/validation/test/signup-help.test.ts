@@ -25,7 +25,7 @@ const stepsOf = (keys: string[]) =>
   callListSchema.parse(stalled(keys)).stalled[0]?.facts.steps.map((s) => [s.key, s.done]);
 
 describe("étapes de la page « À appeler »", () => {
-  it("place « Vos tarifs » avant la charte, comme sur l'écran de l'artisan (F-503)", () => {
+  it("place « Les formules » avant la charte, comme sur l'écran de l'artisan (F-503)", () => {
     expect(stepsOf(["charte", "identite", "profil", "formule"])).toEqual([
       ["tarifs", true],
       ["charte", false],

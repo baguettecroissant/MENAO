@@ -289,7 +289,7 @@ export const HELP_VIDEOS: Record<HelpVideoId, { title: string; seconds: number }
 
 /**
  * Vidéos du site seulement (règle 10) : la formule, le contrat et l'IBAN de l'abonnement, et celles
- * où la ligne « Votre formule et votre paiement » du dossier passe à l'écran.
+ * où la ligne « Votre abonnement » du dossier passe à l'écran.
  */
 const SITE_ONLY_VIDEOS: ReadonlySet<HelpVideoId> = new Set([
   "v01-inscription",
