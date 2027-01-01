@@ -27,6 +27,12 @@ promis) est ce qui manque pour écrire un devis, ranger une dépense ou préveni
 6. **Habitudes** : une consigne et un rythme (jours de la semaine, jour du mois, chaque jour de chantier,
    tant de mois après un chantier). Elle la fait à l'heure dite avec les mêmes outils et les mêmes
    interdits que dans la discussion.
+   Pour la faire quand l'artisan n'est pas là, `artisan-prepare` ouvre une session au nom de la personne,
+   sans e-mail envoyé, et `artisan-agent` travaille avec cette session : la base applique donc ses droits
+   et ses politiques RLS, au lieu de la clé de service qui les ignore. Seule la base désigne l'habitude à
+   faire. La session est notée dès l'ouverture, refermée à la fin, et fermée d'office après sept minutes.
+   La dernière connexion affichée reste celle de la personne, et une réinitialisation de mot de passe
+   demandée depuis moins d'une heure fait attendre l'habitude, pour ne pas annuler son lien.
 7. **Ce dont elle parle est lu en base** au moment de sonner, jamais fourni par l'écran.
 8. **Lui parler sans ouvrir MENAO** : widget d'écran d'accueil et d'écran verrouillé, bouton (écran
    verrouillé, centre de contrôle, bouton Action) et Siri sur iPhone ; tuile du volet sur Android. Un
