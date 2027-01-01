@@ -308,7 +308,7 @@ function TaskSheet({ onClose }: { onClose: () => void }) {
       <label className="field">
         <input
           ref={input}
-           
+
           autoFocus
           value={title}
           maxLength={140}
@@ -605,7 +605,6 @@ function MeetingSheet({
           {free ? (
             <label className="field">
               <input
-                 
                 autoFocus
                 value={title}
                 maxLength={120}

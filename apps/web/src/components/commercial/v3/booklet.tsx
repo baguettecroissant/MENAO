@@ -39,7 +39,7 @@ export function Booklet({ to }: { to: BookletFor }) {
   return (
     <div className="grp booklet">
       {/* Les flèches font la même chose au clavier : toucher la page est un raccourci. */}
-      { }
+      {}
       <div
         className="book"
         onPointerDown={(e) => {
