@@ -228,6 +228,72 @@ select lives_ok($$ select public.set_push_preference('conseiller_lien', true) $$
 select throws_ok($$ select public.set_push_preference('inconnue', false) $$, '22023', null, 'alerte inconnue refusée');
 reset role;
 
+-- ---------- Relecture : un rendez-vous à venir ne se perd pas ----------
+select pg_temp.connecter('c3170000-0000-4000-8000-000000000003', 'commercial');
+set local role authenticated;
+select lives_ok($$ select public.commercial_save_event('rdv', now() + interval '5 days', 45, 'c3173000-0000-4000-8000-000000000003') $$, 'premier rendez-vous');
+select is((select (f.status::text, f.next_action_at)::text from public.prospect_follows f where f.prospect_id = 'c3173000-0000-4000-8000-000000000003'),
+  ('rdv_pris', now() + interval '5 days')::text, 'la fiche a le premier rendez-vous');
+select lives_ok($$ select public.commercial_contact_outcome('c3173000-0000-4000-8000-000000000003', 'a_rappeler', now() + interval '1 day') $$, 'pas de réponse en confirmant');
+select is((select count(*)::int from public.commercial_events where status = 'prevu' and starts_at = now() + interval '5 days'), 1, 'le rendez-vous reste');
+select is((select f.status::text from public.prospect_follows f where f.prospect_id = 'c3173000-0000-4000-8000-000000000003'), 'rdv_pris', 'la fiche aussi');
+select is((select count(*)::int from public.commercial_tasks where title = 'Rappeler PEINTURE C317 TROIS' and action = 'appeler'), 1, 'le rappel est une tâche');
+select lives_ok($$ select public.commercial_contact_outcome('c3173000-0000-4000-8000-000000000003', 'interesse', now() + interval '2 days') $$, 'intéressé');
+select is((select count(*)::int from public.commercial_events where status = 'prevu' and starts_at = now() + interval '5 days'), 1, 'le rendez-vous reste encore');
+select lives_ok($$ select public.commercial_save_event('rdv', now() + interval '6 days', 45, 'c3173000-0000-4000-8000-000000000003') $$, 'un autre rendez-vous le remplace');
+select is((select count(*)::int from public.commercial_events where kind = 'rdv' and status = 'prevu' and starts_at > now()), 1, 'un seul à venir');
+select lives_ok($$ select public.commercial_cancel_entry('agenda', (select id from public.commercial_events where status = 'prevu' and starts_at = now() + interval '6 days')) $$, '« Annuler » juste après');
+select is((select string_agg(starts_at::text, ',') from public.commercial_events where kind = 'rdv' and status = 'prevu' and starts_at > now()),
+  (now() + interval '5 days')::text, 'le premier rendez-vous revient');
+select is((select f.next_action_at from public.prospect_follows f where f.prospect_id = 'c3173000-0000-4000-8000-000000000003'), now() + interval '5 days', 'la fiche retrouve sa date');
+select lives_ok($$ select public.commercial_contact_outcome('c3173000-0000-4000-8000-000000000003', 'pas_interesse') $$, 'pas intéressé');
+select is((select count(*)::int from public.commercial_events where kind = 'rdv' and status = 'prevu' and starts_at > now()), 0, 'là, le rendez-vous est annulé');
+select lives_ok($$ select public.commercial_save_event('rdv', now() + interval '7 days', 45, 'c3173000-0000-4000-8000-000000000003') $$, 'nouveau rendez-vous, avant son départ');
+reset role;
+select pg_temp.connecter('c3170000-0000-4000-8000-000000000001', 'admin');
+set local role authenticated;
+select lives_ok($$ select public.admin_transfer_prospects('c3171000-0000-4000-8000-000000000002', 'c3171000-0000-4000-8000-000000000001') $$, 'prospects transférés');
+reset role;
+select is((select commercial_id from public.commercial_events where status = 'prevu' and starts_at = now() + interval '7 days'),
+  'c3171000-0000-4000-8000-000000000001'::uuid, 'le rendez-vous suit chez la repreneuse');
+
+-- ---------- Un suivi de compte d'essai ne bloque ni tournée ni appel ----------
+insert into auth.users (id, email, is_anonymous, email_confirmed_at, raw_app_meta_data, raw_user_meta_data) values
+  ('c3170000-0000-4000-8000-000000000007', 'c317.essai@example.test', false, now(), '{"role":"commercial"}', '{}');
+insert into public.commercials (id, user_id, code, nom, status, compte_essai) values
+  ('c3171000-0000-4000-8000-000000000007', 'c3170000-0000-4000-8000-000000000007', 'essai-317', 'Essai Exemple', 'actif', true);
+insert into public.prospects (id, siret, denomination, ape_code, code_postal, commune, departement) values
+  ('c3173000-0000-4000-8000-000000000004', '00000317400015', 'MACON C317 QUATRE', '43.99C', '06300', 'NICE', '06'),
+  ('c3173000-0000-4000-8000-000000000005', '00000317500012', 'TOIT C317 CINQ', '43.91B', '06300', 'NICE', '06');
+insert into public.prospect_follows (prospect_id, commercial_id) values
+  ('c3173000-0000-4000-8000-000000000004', 'c3171000-0000-4000-8000-000000000007'),
+  ('c3173000-0000-4000-8000-000000000005', 'c3171000-0000-4000-8000-000000000007');
+select pg_temp.connecter('c3170000-0000-4000-8000-000000000003', 'commercial');
+set local role authenticated;
+select lives_ok($$ select public.commercial_plan_tour(array['c3173000-0000-4000-8000-000000000004']::uuid[], '{}', 'court', 500, now() + interval '2 days') $$, 'tournée avec un suivi d''essai');
+select lives_ok($$ select public.commercial_contact_outcome('c3173000-0000-4000-8000-000000000005', 'a_rappeler', now() + interval '2 days') $$, 'appel avec un suivi d''essai');
+reset role;
+update public.commercial_tours set created_at = now() - interval '3 days' where commercial_id = 'c3171000-0000-4000-8000-000000000002';
+set local role authenticated;
+select lives_ok($$ select public.commercial_launch_tour((select id from public.commercial_tours where status = 'prevue')) $$, 'départ trois jours après');
+select is((select created_at from public.commercial_tours where status = 'en_cours'), now(), 'le bilan compte depuis le départ');
+reset role;
+
+-- ---------- Le responsable ne lit ni tâche personnelle, ni rendez-vous d'une indépendante ----------
+insert into public.commercial_tasks (commercial_id, title, due_on, source) values
+  ('c3171000-0000-4000-8000-000000000001', 'Dentiste', pg_temp.jour(0), 'perso'),
+  ('c3171000-0000-4000-8000-000000000002', 'Dentiste', pg_temp.jour(0), 'perso'),
+  ('c3171000-0000-4000-8000-000000000002', 'Rappeler Exemple', pg_temp.jour(0), 'visite');
+update public.prospect_follows set status = 'rdv_pris', next_action_at = now() - interval '4 days'
+where prospect_id = 'c3173000-0000-4000-8000-000000000001';
+select pg_temp.connecter('c3170000-0000-4000-8000-000000000004', 'commercial');
+set local role authenticated;
+select ok(public.lead_team()::text not like '%Dentiste%', 'aucune tâche personnelle');
+select ok(public.lead_team()::text like '%Rappeler Exemple%', 'le travail d''un salarié se voit');
+select is((select count(*)::int from jsonb_array_elements(public.lead_team() -> 'members') m, jsonb_array_elements(m -> 'late') l
+  where m ->> 'nom' = 'Sarah Exemple' and l ->> 'kind' = 'suite'), 0, 'aucun rendez-vous passé d''une indépendante');
+reset role;
+
 -- ---------- Classement de la semaine : seulement si l'équipe le voit ----------
 update public.launch_settings set classement_visible = true;
 select pg_temp.connecter('c3170000-0000-4000-8000-000000000002', 'commercial');

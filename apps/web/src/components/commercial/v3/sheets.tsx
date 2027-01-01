@@ -146,6 +146,18 @@ function CallSheet({
   const go = useOpen();
   const file = fileOf(person);
   const known = person.prospectId !== null || person.artisanId !== null;
+  const { data: view } = useQuery(commercialQuery("planning"));
+  const agenda = useAgenda(view?.entries);
+  const [now] = useState(() => new Date().toISOString());
+  const meeting =
+    agenda.find(
+      (e) =>
+        e.source === "agenda" &&
+        e.kind === "rdv" &&
+        e.status === "prevu" &&
+        e.starts_at > now &&
+        samePerson(e, person),
+    ) ?? null;
   return (
     <Sheet title={person.contact ?? person.name} onClose={onClose}>
       {(person.contact || person.about) && (
@@ -178,7 +190,7 @@ function CallSheet({
               className="btn w"
               onClick={() => {
                 onClose();
-                acts.afterCall(person, "interested", from);
+                acts.afterCall(person, "interested", from, meeting);
               }}
             >
               {t.call.outcomes.interested}
@@ -188,7 +200,7 @@ function CallSheet({
               className="btn w"
               onClick={() => {
                 onClose();
-                acts.afterCall(person, "noAnswer", from);
+                acts.afterCall(person, "noAnswer", from, meeting);
               }}
             >
               {t.call.outcomes.noAnswer}
@@ -296,7 +308,7 @@ function TaskSheet({ onClose }: { onClose: () => void }) {
       <label className="field">
         <input
           ref={input}
-          // eslint-disable-next-line jsx-a11y/no-autofocus -- la feuille n'a que ce champ
+           
           autoFocus
           value={title}
           maxLength={140}
@@ -593,7 +605,7 @@ function MeetingSheet({
           {free ? (
             <label className="field">
               <input
-                // eslint-disable-next-line jsx-a11y/no-autofocus -- le champ vient d'être demandé
+                 
                 autoFocus
                 value={title}
                 maxLength={120}

@@ -26,7 +26,8 @@ et le scooter plaisent : ils restent.
    publié sur le site.
 7. **Le responsable** voit les résultats, les relances en retard et la couverture du secteur. Pour un
    salarié, un nombre de visites par jour, jamais d'heure. Pour un **indépendant, aucun agenda** : la base
-   ne le renvoie pas. Aucune position n'est jamais enregistrée. L'accès est donné dans l'admin.
+   ne le renvoie pas, pas plus qu'un rendez-vous passé. Les tâches que chacun écrit pour soi ne sont
+   jamais montrées. Aucune position n'est jamais enregistrée. L'accès est donné dans l'admin.
 8. **Le classement de la semaine** suit le réglage d'équipe existant et ne montre que des nombres.
 
 ## Conséquences

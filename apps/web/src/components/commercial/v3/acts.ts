@@ -109,8 +109,16 @@ export function useActs() {
       });
     },
 
-    /** Après un appel : intéressé ou pas de réponse, avec sa relance. */
-    afterCall(person: Person, outcome: "interested" | "noAnswer", from: TodoItem | null) {
+    /**
+     * Après un appel : intéressé ou pas de réponse, avec sa relance. Un rendez-vous à venir reste :
+     * la relance prévue avant lui devient une tâche, les autres ne servent plus.
+     */
+    afterCall(
+      person: Person,
+      outcome: "interested" | "noAnswer",
+      from: TodoItem | null,
+      meeting: AgendaEntry | null,
+    ) {
       const at = outcome === "interested" ? afterInterest() : nextEvening();
       const day = parisDayMinutes(at).day;
       const doneTask = from && !["relance", "suite"].includes(from.kind) ? from.subject : null;
@@ -119,11 +127,15 @@ export function useActs() {
       const title = t.call.recall(person.name).slice(0, 140);
       const detail = t.call.recallDetail[outcome];
       const row = task(title, day, person, { action: "appeler", detail });
+      const kept = prospectId ? meeting : null;
+      const recall = !kept || (outcome === "noAnswer" && at < kept.starts_at);
       void change({
         patch: {
-          todo: prospectId
-            ? (list) => withRelance(person, at)(without(list))
-            : (list) => [...without(list), row],
+          todo: kept
+            ? (list) => (recall ? [...without(list), row] : without(list))
+            : prospectId
+              ? (list) => withRelance(person, at)(without(list))
+              : (list) => [...without(list), row],
         },
         save: async () => {
           const saved = prospectId
@@ -143,7 +155,10 @@ export function useActs() {
           if (saved.ok && doneTask) await todoDone(doneTask, true);
           return saved;
         },
-        message: t.call.noted[outcome](dayName(day)),
+        message:
+          kept && !recall
+            ? t.call.meetingKept(whenText(kept.starts_at))
+            : t.call.noted[outcome](dayName(day)),
       });
     },
 

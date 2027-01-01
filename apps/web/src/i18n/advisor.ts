@@ -165,6 +165,7 @@ export const advisor = {
       interested: (day: string) => `Noté : intéressé. Relance prévue ${day}`,
       noAnswer: (day: string) => `Noté : pas de réponse. Relance prévue ${day}`,
     },
+    meetingKept: (when: string) => `Noté. Rendez-vous gardé : ${when}`,
     recall: (name: string) => `Rappeler ${name}`,
     recallDetail: {
       interested: "Intéressé au dernier appel",

@@ -5020,7 +5020,10 @@ export type Database = {
           outcome: Database["public"]["Enums"]["tour_outcome"] | null;
           outcome_at: string | null;
           place: string | null;
+          previous_at: string | null;
+          previous_status: Database["public"]["Enums"]["prospect_status"] | null;
           prospect_id: string | null;
+          replaced_id: string | null;
           starts_at: string;
           status: string;
           title: string | null;
@@ -5038,7 +5041,10 @@ export type Database = {
           outcome?: Database["public"]["Enums"]["tour_outcome"] | null;
           outcome_at?: string | null;
           place?: string | null;
+          previous_at?: string | null;
+          previous_status?: Database["public"]["Enums"]["prospect_status"] | null;
           prospect_id?: string | null;
+          replaced_id?: string | null;
           starts_at: string;
           status?: string;
           title?: string | null;
@@ -5055,7 +5061,10 @@ export type Database = {
           outcome?: Database["public"]["Enums"]["tour_outcome"] | null;
           outcome_at?: string | null;
           place?: string | null;
+          previous_at?: string | null;
+          previous_status?: Database["public"]["Enums"]["prospect_status"] | null;
           prospect_id?: string | null;
+          replaced_id?: string | null;
           starts_at?: string;
           status?: string;
           title?: string | null;
@@ -5081,6 +5090,13 @@ export type Database = {
             columns: ["prospect_id"];
             isOneToOne: false;
             referencedRelation: "prospects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "commercial_events_replaced_id_fkey";
+            columns: ["replaced_id"];
+            isOneToOne: false;
+            referencedRelation: "commercial_events";
             referencedColumns: ["id"];
           },
         ];
@@ -13715,10 +13731,7 @@ export type Database = {
       };
       admin_set_commercial_demo: { Args: { p_enabled: boolean }; Returns: undefined };
       admin_set_commercial_emploi: { Args: { p_emploi: string; p_id: string }; Returns: undefined };
-      admin_set_commercial_lead: {
-        Args: { p_id: string; p_on: boolean };
-        Returns: undefined;
-      };
+      admin_set_commercial_lead: { Args: { p_id: string; p_on: boolean }; Returns: undefined };
       admin_set_commercial_pace: {
         Args: { p_commercial: string; p_rythme_raison?: string; p_rythme_semaine?: number };
         Returns: undefined;
@@ -14895,10 +14908,7 @@ export type Database = {
         };
         Returns: string;
       };
-      commercial_agenda: {
-        Args: { p_from: string; p_to: string };
-        Returns: Json;
-      };
+      commercial_agenda: { Args: { p_from: string; p_to: string }; Returns: Json };
       commercial_announcements: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -14953,10 +14963,7 @@ export type Database = {
         }[];
       };
       commercial_booklet: { Args: { p_token: string }; Returns: Json };
-      commercial_booklet_opened: {
-        Args: { p_token: string };
-        Returns: undefined;
-      };
+      commercial_booklet_opened: { Args: { p_token: string }; Returns: undefined };
       commercial_cancel_appointment: { Args: { p_id: string }; Returns: undefined };
       commercial_cancel_entry: {
         Args: { p_cancel?: boolean; p_id: string; p_source: string };
@@ -14975,11 +14982,7 @@ export type Database = {
       commercial_copilot_context: { Args: { p_id: string }; Returns: Json };
       commercial_coverage: {
         Args: Record<PropertyKey, never>;
-        Returns: {
-          artisans: number;
-          postal_code: string;
-          trade: string;
-        }[];
+        Returns: { artisans: number; postal_code: string; trade: string }[];
       };
       commercial_current_challenge: { Args: Record<PropertyKey, never>; Returns: Json };
       commercial_day: {
@@ -15017,10 +15020,7 @@ export type Database = {
       commercial_follow_prospect: { Args: { p_id: string }; Returns: undefined };
       commercial_gains: { Args: Record<PropertyKey, never>; Returns: Json };
       commercial_guestbook: { Args: Record<PropertyKey, never>; Returns: Json };
-      commercial_guestbook_seen: {
-        Args: Record<PropertyKey, never>;
-        Returns: undefined;
-      };
+      commercial_guestbook_seen: { Args: Record<PropertyKey, never>; Returns: undefined };
       commercial_hide_word: { Args: { p_id: string }; Returns: undefined };
       commercial_hot_contacts: {
         Args: Record<PropertyKey, never>;
@@ -15075,10 +15075,7 @@ export type Database = {
       commercial_pace: { Args: Record<PropertyKey, never>; Returns: Json };
       commercial_phones: {
         Args: { p_prospects?: string[] };
-        Returns: {
-          id: string;
-          phone: string;
-        }[];
+        Returns: { id: string; phone: string }[];
       };
       commercial_plan_tour: {
         Args: {
@@ -15248,12 +15245,7 @@ export type Database = {
       };
       commercial_snooze_alert: { Args: { p_subject: string }; Returns: undefined };
       commercial_start_tour: {
-        Args: {
-          p_distance_m: number;
-          p_duree: string;
-          p_metiers: string[];
-          p_prospects: string[];
-        };
+        Args: { p_distance_m: number; p_duree: string; p_metiers: string[]; p_prospects: string[] };
         Returns: string;
       };
       commercial_statement: { Args: { p_id: string }; Returns: Json };
@@ -15274,10 +15266,7 @@ export type Database = {
       };
       commercial_tips_feedback: { Args: { p_useful: boolean }; Returns: undefined };
       commercial_todo: { Args: Record<PropertyKey, never>; Returns: Json };
-      commercial_todo_done: {
-        Args: { p_done: boolean; p_subject: string };
-        Returns: undefined;
-      };
+      commercial_todo_done: { Args: { p_done: boolean; p_subject: string }; Returns: undefined };
       commercial_tour: { Args: { p_id: string }; Returns: Json };
       commercial_tour_candidates: {
         Args: { p_ape: string[]; p_lat: number; p_lng: number; p_radius_m?: number };
@@ -15477,14 +15466,8 @@ export type Database = {
         Args: { p_statut: Database["public"]["Enums"]["launch_task_status"]; p_task: string };
         Returns: undefined;
       };
-      lead_announce: {
-        Args: { p_body: string; p_title: string };
-        Returns: string;
-      };
-      lead_bravo: {
-        Args: { p_body: string; p_commercial: string };
-        Returns: string;
-      };
+      lead_announce: { Args: { p_body: string; p_title: string }; Returns: string };
+      lead_bravo: { Args: { p_body: string; p_commercial: string }; Returns: string };
       lead_propose: {
         Args: { p_commercial: string; p_detail?: string; p_title: string };
         Returns: string;
