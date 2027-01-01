@@ -867,6 +867,8 @@ const asItem = (w: WorksSource): AgendaItem => ({
 /** Où aller : l'adresse du chantier avec sa ville, sinon le lieu du créneau. */
 function whereOf(item: AgendaItem, info: Record<string, AgendaChantierInfo>): string | null {
   const adresse = item.chantierId ? info[item.chantierId]?.adresse : null;
+  // Adresse retirée de la mémoire de l'appareil (F-506) : pas d'itinéraire vers la ville seule.
+  if (adresse === "") return null;
   return adresse ? addressWithPlace(adresse, item.place) : placeOf(item);
 }
 

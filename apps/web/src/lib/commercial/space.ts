@@ -55,6 +55,7 @@ export const getCommercialSpace = cache(async (next = "/commercial") => {
   };
   return {
     supabase,
+    userId,
     email: typeof auth.claims.email === "string" ? auth.claims.email : null,
     phone: profile?.phone ?? null,
     account,

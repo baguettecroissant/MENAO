@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { safeRedirectPath } from "@menao/validation";
 import { AuthPage } from "@/components/auth/auth-page";
+import { ForgetSavedReads } from "@/components/auth/sign-out-form";
 import { OAuthButtons } from "@/components/oauth-buttons";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -26,6 +27,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/connexion
   const pro = audience === "pro";
   return (
     <AuthPage panel={pro ? "pro" : "client"} proLine={!pro}>
+      <ForgetSavedReads />
       <SignInForm
         next={next}
         signUpHref={pro ? "/pro/inscription" : "/inscription"}

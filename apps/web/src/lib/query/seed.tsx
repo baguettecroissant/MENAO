@@ -2,6 +2,7 @@
 
 import { hashKey, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { restoredDate } from "./saved";
 
 /** Lecture du serveur en échec : temps laissé à l'écran pour reprendre la requête à son compte. */
 const SECOND_READ_MS = 500;
@@ -68,7 +69,10 @@ export function Seed<T>({
       });
     };
     const state = queryClient.getQueryState(queryKey);
-    if (state?.data === undefined && state?.fetchStatus !== "fetching") {
+    // Données de la dernière visite déjà en place (F-506) : affichées tout de suite, et la promesse du
+    // serveur est leur relecture, là encore sans en lancer une seconde.
+    const empty = state?.data === undefined || restoredDate(queryClient, queryKey) !== null;
+    if (empty && state?.fetchStatus !== "fetching") {
       void queryClient.prefetchQuery({ queryKey, queryFn: () => seed }).then(() => {
         // Lecture du serveur en échec (F-406) : l'écran fait la sienne au lieu d'attendre pour rien.
         // Un instant plus tard : il a repris la main sur la requête.

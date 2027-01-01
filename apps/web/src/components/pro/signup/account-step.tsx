@@ -10,11 +10,11 @@ import {
 import { PASSWORD_MIN_LENGTH } from "@menao/validation";
 import { ArrowRight } from "lucide-react";
 import { useRef, useState, useTransition, type FormEvent } from "react";
+import { SignOutForm } from "@/components/auth/sign-out-form";
 import { PasswordField, PhoneField } from "@/components/form-fields";
 import { OAuthButtons } from "@/components/oauth-buttons";
 import { Alert, Button, CheckboxField, Field, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { signOut } from "@/lib/auth/actions";
 import { useFirstError } from "@/lib/first-error";
 import {
   completeArtisanOAuthSignup,
@@ -277,14 +277,14 @@ export function AccountStep({
       </form>
 
       {oauth && (
-        <form action={signOut}>
+        <SignOutForm>
           <button
             type="submit"
             className="min-h-touch text-sm font-medium text-muted-foreground underline-offset-2 hover:underline"
           >
             {t.notYou}
           </button>
-        </form>
+        </SignOutForm>
       )}
 
       <StepFooter>

@@ -1,10 +1,10 @@
 import { PRO_KEY } from "./agenda-queries";
-import { refreshLibraryPageView } from "./library-page-view-actions";
+import { readView } from "./view-refs";
 
 export const LIBRARY_KEY = [...PRO_KEY, "bibliotheque"] as const;
 
 /** Lecture de la Bibliothèque (ADR 0412), partagée par l'écran et le préchargement. */
-export const libraryQuery = { queryKey: LIBRARY_KEY, queryFn: () => refreshLibraryPageView() };
+export const libraryQuery = { queryKey: LIBRARY_KEY, queryFn: () => readView("bibliotheque") };
 
 /** Paramètres posés par les actions qui changent la bibliothèque (import, hausse, suppression…). */
 export const LIBRARY_AFTER_ACTION = [

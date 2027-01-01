@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import { contentSecurityPolicy } from "./src/lib/site/csp";
@@ -68,10 +69,21 @@ const stripeConnectHeaders = [
   },
 ];
 
+// Version du site (F-506, ADR 0665) : la mémoire des écrans d'une autre version n'est pas reprise. Sans
+// dépôt Git, elle est vide et rien n'est gardé sur l'appareil.
+function buildId(): string {
+  try {
+    return execFileSync("git", ["rev-parse", "--short=12", "HEAD"], { encoding: "utf8" }).trim();
+  } catch {
+    return "";
+  }
+}
+
 const nextConfig: NextConfig = {
   // Environnement de déploiement (ADR 0407), lisible aussi dans le navigateur : étiquette de Sentry.
   env: {
     NEXT_PUBLIC_DEPLOY_ENV: process.env.MENAO_DEPLOY_ENV ?? process.env.VERCEL_ENV ?? "local",
+    NEXT_PUBLIC_BUILD_ID: buildId(),
   },
   reactStrictMode: true,
   poweredByHeader: false,

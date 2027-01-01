@@ -7,12 +7,12 @@ import {
 } from "@menao/core";
 import type { Metadata, Route } from "next";
 import { redirect } from "next/navigation";
+import { SignOutForm } from "@/components/auth/sign-out-form";
 import { ArtisanSignupFlow } from "@/components/pro/signup/signup-flow";
 import { SignupFrame } from "@/components/pro/signup/signup-frame";
 import { baseTradesLimit } from "@/lib/artisan/plan-limits";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { signOut } from "@/lib/auth/actions";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.pro.signUp.finalize;
@@ -39,11 +39,11 @@ export default async function ArtisanFinalizePage() {
       <SignupFrame scene="key">
         <h1 className="su-title">{t.title}</h1>
         <Alert tone="info">{t.notAvailable}</Alert>
-        <form action={signOut}>
+        <SignOutForm>
           <Button type="submit" variant="outline" size="lg" className="rounded-full">
             {t.signOut}
           </Button>
-        </form>
+        </SignOutForm>
       </SignupFrame>
     );
   }

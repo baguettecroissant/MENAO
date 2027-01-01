@@ -19,7 +19,7 @@ export default async function ClientSpaceLayout({ children }: { children: ReactN
       home={shell?.home ?? null}
       badges={{ actions: shell?.actions ?? 0, messages: shell?.unreadMessages ?? 0 }}
     >
-      <QueryProvider>
+      <QueryProvider owner={particulier ? `client:${shell.userId}` : null}>
         {particulier ? <ClientScreenSwitch>{children}</ClientScreenSwitch> : children}
       </QueryProvider>
     </AppShell>

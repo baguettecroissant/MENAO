@@ -43,6 +43,8 @@ export const teamContext = cache(async (): Promise<TeamContext | null> => {
 
 /** Compte vu par les écrans du navigateur : l'accueil, plus l'entreprise et la date du jour. */
 export type ProSpaceInfo = DashboardSpace & {
+  /** À qui appartient la mémoire des écrans gardée sur l'appareil (F-506). */
+  owner: string;
   company: string | null;
   today: string;
   /** L'assistant choisi (F-459) ; null : aucun choix, Manon. */
@@ -143,6 +145,7 @@ export const requireProSpace = cache(async () => {
 
   return {
     supabase,
+    userId: auth.claims.sub,
     artisanId: artisan.id,
     /** Place dans l'entreprise : patron, chef d'équipe ou ouvrier (ADR 0240). */
     teamPosition: team.position,
@@ -193,6 +196,7 @@ export const proSpaceInfo = cache(async (): Promise<ProSpaceInfo> => {
   const space = await requireProSpace();
   const onboarding = fr.pro.onboarding;
   return {
+    owner: `pro:${space.userId}:${space.artisanId}:${space.teamPosition}`,
     artisanId: space.artisanId,
     teamPosition: space.teamPosition,
     examplesHiddenAt: space.examplesHiddenAt,

@@ -5,10 +5,10 @@ import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { SignOutForm } from "@/components/auth/sign-out-form";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { fr } from "@/i18n/fr";
-import { signOut } from "@/lib/auth/actions";
-import { clearSigningOut, markSigningOut } from "@/lib/auth/signing-out";
+import { clearSigningOut } from "@/lib/auth/signing-out";
 import type { ShellAccount } from "@/lib/client/shell";
 
 const t = fr.clientApp;
@@ -139,12 +139,7 @@ export function AccountMenu({
               ))}
             </ul>
           )}
-          <form
-            action={signOut}
-            onSubmit={markSigningOut}
-            data-sign-out
-            className="border-t border-border"
-          >
+          <SignOutForm className="border-t border-border">
             <button
               type="submit"
               className="flex min-h-11 w-full items-center gap-2 px-4 text-sm text-danger hover:bg-danger-soft"
@@ -152,7 +147,7 @@ export function AccountMenu({
               <LogOut aria-hidden="true" className="size-4" />
               {t.signOut}
             </button>
-          </form>
+          </SignOutForm>
         </div>
       )}
     </div>
