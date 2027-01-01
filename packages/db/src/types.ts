@@ -15860,12 +15860,7 @@ export type Database = {
       };
       visit_call_refuse: { Args: { p_id: string }; Returns: undefined };
       visit_call_start: {
-        Args: {
-          p_appointment_id: string;
-          p_artisan_id: string;
-          p_now?: string;
-          p_user_id: string;
-        };
+        Args: { p_appointment_id: string; p_artisan_id: string; p_now?: string; p_user_id: string };
         Returns: Json;
       };
       visit_confirmation: { Args: { p_code: string }; Returns: Json };
