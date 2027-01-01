@@ -1,13 +1,13 @@
 import { skyMoment } from "@menao/core";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { SignOutForm } from "@/components/auth/sign-out-form";
 import { Logo } from "@/components/brand/logo";
 import { facadeOf } from "@/components/commercial/street/facades";
 import { ShopFront } from "@/components/commercial/street/street";
 import { fr } from "@/i18n/fr";
 import { appTheme } from "@/lib/fonts";
 import { teamContext } from "@/lib/artisan/space";
-import { signOut } from "@/lib/auth/actions";
 
 const t = fr.pro.team.suspended;
 
@@ -52,14 +52,14 @@ export default async function SuspendedAccessPage() {
             </a>
             .
           </p>
-          <form action={signOut}>
+          <SignOutForm>
             <button
               type="submit"
               className="inline-flex min-h-touch items-center rounded-full border border-border bg-surface px-5 font-semibold hover:bg-background"
             >
               {fr.mySpace.signOut}
             </button>
-          </form>
+          </SignOutForm>
         </section>
       </main>
     </div>

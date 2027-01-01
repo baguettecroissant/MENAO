@@ -100,7 +100,9 @@ test("bibliothèque : ouvrages MENAO, réglages, ouvrage composé, prix et marge
   await add.getByLabel("Désignation : Désignation").fill(supply);
   await add.getByLabel("Prix d'achat HT : Désignation").fill("180");
   await Promise.all([
-    page.waitForResponse((r) => r.request().method() === "POST" && r.ok()),
+    page.waitForResponse(
+      (r) => r.request().method() === "POST" && r.ok() && !r.url().endsWith("/pro/vues"),
+    ),
     add.getByRole("button", { name: "Ajouter une fourniture" }).click(),
   ]);
   await page.reload();

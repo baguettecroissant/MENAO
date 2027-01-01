@@ -3,13 +3,22 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, type ReactNode } from "react";
 import { ScreenSwitch } from "@/components/app/screen-switch";
-import { FRESH_MS, matchPath, type FoundScreen } from "@/components/app/screens";
-import { clientKey, clientRefKey, storeClientViews } from "@/lib/client/queries";
+import {
+  FRESH_MS,
+  inSightFirst,
+  matchPath,
+  readInTurn,
+  type FoundScreen,
+} from "@/components/app/screens";
+import { clientKey, clientQuery, clientRefKey, storeClientViews } from "@/lib/client/queries";
 import { fetchClientViews, type ClientRef } from "@/lib/client/view-refs";
 import { CLIENT_SCREENS, type ClientScreenDef } from "./registry";
 
 /** Vues (`kind` ou `kind:id`) en cours de lecture d'avance. */
 const reading = new Set<string>();
+
+/** Écrans lus d'avance en même temps : tout le menu, chaque vue est une petite lecture. */
+const AT_ONCE = 6;
 
 /** Vues lues d'avance au plus par écran : celles dont le lien est visible. */
 const MAX_SIGHT = 12;
@@ -56,15 +65,31 @@ function readAhead(queryClient: QueryClient, refs: ClientRef[]) {
 export function ClientScreenSwitch({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
 
-  const onStart = useCallback(() => {
-    for (const s of CLIENT_SCREENS) void s.load();
-    readAhead(
-      queryClient,
-      CLIENT_SCREENS.flatMap((s) =>
-        !s.onSight && toRead(queryClient, { kind: s.view }) ? [{ kind: s.view }] : [],
-      ),
-    );
-  }, [queryClient]);
+  /** Code et données d'un écran ; `id` pour une fiche. */
+  const read = useCallback(
+    async (s: ClientScreenDef, id?: string) => {
+      void s.load();
+      await queryClient.prefetchQuery(clientQuery(s.view, id));
+    },
+    [queryClient],
+  );
+
+  const onStart = useCallback(
+    (visible: string[]) => {
+      for (const s of CLIENT_SCREENS) void s.load();
+      const menu = CLIENT_SCREENS.filter((s) => !s.onSight && !s.path.includes("["));
+      return readInTurn(
+        inSightFirst(menu, visible).map((s) => () => read(s)),
+        AT_ONCE,
+      );
+    },
+    [read],
+  );
+
+  const onAim = useCallback(
+    ({ screen, params }: FoundScreen<ClientScreenDef>) => void read(screen, params.id),
+    [read],
+  );
 
   const onSight = useCallback(
     (found: FoundScreen<ClientScreenDef>[]) => {
@@ -82,7 +107,7 @@ export function ClientScreenSwitch({ children }: { children: ReactNode }) {
   );
 
   return (
-    <ScreenSwitch screenAt={screenAt} onStart={onStart} onSight={onSight}>
+    <ScreenSwitch screenAt={screenAt} onStart={onStart} onAim={onAim} onSight={onSight}>
       {children}
     </ScreenSwitch>
   );

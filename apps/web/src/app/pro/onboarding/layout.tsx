@@ -3,6 +3,7 @@ import { Fragment, Suspense, type ReactNode } from "react";
 import { requiredAttestationTypes } from "@menao/core";
 import { helpStateSchema } from "@menao/validation";
 import Link from "next/link";
+import { SignOutForm } from "@/components/auth/sign-out-form";
 import { Logo } from "@/components/brand/logo";
 import { DossierDesk } from "@/components/pro/dossier/desk";
 import { SignupHelp } from "@/components/pro/help/signup-help";
@@ -12,7 +13,6 @@ import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { getOnboardingContext } from "@/lib/artisan/context";
 import { guideFromContext } from "@/lib/artisan/guide";
-import { signOut } from "@/lib/auth/actions";
 import { appTheme } from "@/lib/fonts";
 import { OnboardingHeader } from "./onboarding-header";
 
@@ -33,11 +33,11 @@ export default async function OnboardingLayout({ children }: { children: ReactNo
   // Artisan validé : ses réglages sont dans « Mon entreprise » (F-332, ADR 0515), chaque page
   // de l'inscription l'y renvoie.
   const signOutButton = (
-    <form action={signOut}>
+    <SignOutForm>
       <button type="submit" className="min-h-touch font-medium underline-offset-2 hover:underline">
         {fr.mySpace.signOut}
       </button>
-    </form>
+    </SignOutForm>
   );
   const content = (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 pt-5 pb-8 sm:px-8 sm:pt-7 sm:pb-12">

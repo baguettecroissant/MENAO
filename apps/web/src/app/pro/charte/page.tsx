@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { SignOutForm } from "@/components/auth/sign-out-form";
 import { Logo } from "@/components/brand/logo";
 import { SignedCharter } from "@/components/pro/charter/signed-charter";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { getOnboardingContext } from "@/lib/artisan/context";
-import { signOut } from "@/lib/auth/actions";
 import { CharterDone } from "../onboarding/charte/charter-done";
 import { CharterForm } from "../onboarding/charte/charter-form";
 
@@ -74,14 +74,14 @@ export default async function CharterRenewalPage({
           <span className="rounded-chip bg-primary-soft px-2 py-1 text-xs font-medium text-primary-strong">
             {fr.nav.pro}
           </span>
-          <form action={signOut} className="ml-auto">
+          <SignOutForm className="ml-auto">
             <button
               type="submit"
               className="min-h-touch font-medium underline-offset-2 hover:underline"
             >
               {fr.mySpace.signOut}
             </button>
-          </form>
+          </SignOutForm>
         </div>
       </header>
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-10">{content}</main>

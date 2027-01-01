@@ -34,7 +34,8 @@ function Site({ work }: { work: TeamWork }) {
         <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-subtle-foreground" />
       </Link>
       <div className="flex flex-wrap gap-2.5">
-        {place && (
+        {/* Rue retirée de la mémoire de l'appareil (F-506) : pas d'itinéraire vers la ville seule. */}
+        {place && work.address !== "" && (
           <a
             href={routeHref(place)}
             target="_blank"

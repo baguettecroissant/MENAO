@@ -616,7 +616,9 @@ test("appels d'offres : plans lus, relevé corrigé, DPGF créé puis exporté a
   expect(refused.status()).toBe(303);
   await expect(page.getByText(/^Cochez « J'ai vérifié les quantités »/)).toBeVisible();
   await Promise.all([
-    page.waitForResponse((r) => r.request().method() === "POST" && r.ok()),
+    page.waitForResponse(
+      (r) => r.request().method() === "POST" && r.ok() && !r.url().endsWith("/pro/vues"),
+    ),
     page.getByLabel(/J'ai vérifié les quantités lues et calculées/).check(),
   ]);
   await page.reload();

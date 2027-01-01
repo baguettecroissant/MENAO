@@ -26,7 +26,7 @@ export default async function ProSpaceLayout({ children }: { children: ReactNode
       visibility={visibility}
       company={space.company}
     >
-      <QueryProvider>
+      <QueryProvider owner={space.owner}>
         <ProSpaceProvider space={space}>
           <ScreenSwitch>{children}</ScreenSwitch>
           <GoneNotice />

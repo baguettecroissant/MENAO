@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { PRO_KEY } from "./agenda-queries";
 import type { FicheKind, FicheViews } from "./fiche-views";
-import { refreshFiches, type LoadedFiches } from "./fiche-views-actions";
+import { fetchProViews, type LoadedFiches } from "./view-refs";
 
 export type { FicheKind } from "./fiche-views";
 
@@ -29,7 +29,7 @@ export const ficheQuery = <K extends FicheKind>(queryClient: QueryClient, kind: 
   queryKey: ficheKey(kind, id),
   queryFn: async (): Promise<FicheViews[K]> => {
     const askedAt = Date.now();
-    const loaded = await refreshFiches([{ kind, id }]);
+    const { fiches: loaded } = await fetchProViews({ fiches: [{ kind, id }] });
     const own = `${kind}:${id}`;
     const { [own]: view, ...others } = loaded;
     storeFiches(queryClient, others, askedAt);

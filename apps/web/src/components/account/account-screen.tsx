@@ -19,6 +19,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SignOutForm } from "@/components/auth/sign-out-form";
 import {
   CommunicationsForm,
   EmailForm,
@@ -35,7 +36,6 @@ import { DeletionDrawer } from "@/components/account/deletion-drawer";
 import { AccountPhotoCard } from "@/components/account/photo-card";
 import { Alert, Card, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
-import { signOut } from "@/lib/auth/actions";
 import { formatDay, formatPhone } from "@/lib/format";
 
 const t = fr.account;
@@ -349,12 +349,12 @@ export function AccountScreen({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4 px-1">
-        <form action={signOut}>
+        <SignOutForm>
           <button type="submit" className={buttonClasses({ variant: "outline", block: false })}>
             <LogOut aria-hidden="true" className="size-4" />
             {t.signOut}
           </button>
-        </form>
+        </SignOutForm>
         {deletionRequestedAt ? (
           <p className="flex items-center gap-2 text-sm text-label">
             <LifeBuoy aria-hidden="true" className="size-4 shrink-0" />

@@ -100,7 +100,8 @@ export function ItemPanel({
   const [pending, startTransition] = useTransition();
   // Ville et code postal sans répétition quand la voie les contient (F-265, P2-14).
   const where = info?.adresse ? addressWithPlace(info.adresse, item.place) : placeOf(item);
-  const route = where ? routeHref(where) : null;
+  // Adresse retirée de la mémoire de l'appareil (F-506) : pas d'itinéraire vers la ville seule.
+  const route = where && info?.adresse !== "" ? routeHref(where) : null;
   const chantierHref = item.chantierId ? (`${base}/chantiers/${item.chantierId}` as Route) : null;
   const requestHref = item.requestId ? (`${base}/demandes/${item.requestId}` as Route) : null;
   const s = item.secretary;

@@ -14,7 +14,6 @@ import { fetchNotes, NOTES_STALE_MS, notesKey } from "@/lib/artisan/notes-data";
 import { carnetKey, fetchCarnet } from "@/lib/artisan/clients-data";
 import type { FicheKind } from "@/lib/artisan/fiche-queries";
 import { conversationsQuery, dashboardQuery, requestsQuery } from "@/lib/artisan/menu-queries";
-import type { MenuViewName } from "@/lib/artisan/menu-views-actions";
 import {
   advancedAccountingKey,
   expenseInboundAddressKey,
@@ -33,6 +32,7 @@ import {
   quoteRemindersKey,
   quotesKey,
 } from "@/lib/artisan/money-data";
+import type { MenuViewName } from "@/lib/artisan/view-refs";
 import type { createClient } from "@/lib/supabase/client";
 import type { ProSpace } from "../space-context";
 
@@ -52,8 +52,8 @@ export { matchPath, type ScreenProps } from "@/components/app/screens";
 export type ScreenDef = BaseScreen & {
   permission?: TeamPermission;
   /** Données lues d'avance dans Supabase (sans effet si elles sont déjà fraîches). */
-  preload?: (ctx: Preload) => void;
-  /** Vue rendue par le serveur : lue d'avance avec les autres, en un seul aller-retour. */
+  preload?: (ctx: Preload) => Promise<unknown>;
+  /** Vue rendue par le serveur, lue d'avance elle aussi. */
   view?: MenuViewName;
   /** Fiche à identifiant : lue d'avance quand son lien est à l'écran (ADR 0415). */
   fiche?: FicheKind;
@@ -93,11 +93,9 @@ export const SCREENS: readonly ScreenDef[] = [
     load: home,
     preload: ({ queryClient, supabase, space }) => {
       // Ouvrier (ADR 0241) : ses chantiers seulement, sans les chiffres de l'accueil.
-      if (space.teamPosition === "ouvrier") {
-        void queryClient.prefetchQuery(agendaActivityQuery(supabase, space.artisanId));
-      } else {
-        void queryClient.prefetchQuery(dashboardQuery(queryClient, supabase, space));
-      }
+      return space.teamPosition === "ouvrier"
+        ? queryClient.prefetchQuery(agendaActivityQuery(supabase, space.artisanId))
+        : queryClient.prefetchQuery(dashboardQuery(queryClient, supabase, space));
     },
   },
   {
@@ -107,7 +105,7 @@ export const SCREENS: readonly ScreenDef[] = [
     Screen: lazy(() => home().then((m) => ({ default: m.RequestsScreen }))),
     load: home,
     preload: ({ queryClient, supabase, space }) =>
-      void queryClient.prefetchQuery(requestsQuery(queryClient, supabase, space)),
+      queryClient.prefetchQuery(requestsQuery(queryClient, supabase, space)),
   },
   {
     path: "/pro/chantiers",
@@ -115,7 +113,7 @@ export const SCREENS: readonly ScreenDef[] = [
     Screen: lazy(() => home().then((m) => ({ default: m.ChantiersScreen }))),
     load: home,
     preload: ({ queryClient, supabase, space }) =>
-      void queryClient.prefetchQuery(agendaActivityQuery(supabase, space.artisanId)),
+      queryClient.prefetchQuery(agendaActivityQuery(supabase, space.artisanId)),
   },
   {
     path: "/pro/agenda",
@@ -128,17 +126,16 @@ export const SCREENS: readonly ScreenDef[] = [
       const { view, date } = agendaViewFrom({}, space.today);
       const range = agendaLoadRange(view, date, space.today, FREE_DAYS_HORIZON);
       const { artisanId } = space;
-      void queryClient.prefetchQuery(
-        agendaItemsQuery(supabase, artisanId, range.first, range.last),
-      );
-      void queryClient.prefetchQuery(
-        agendaAbsencesQuery(supabase, artisanId, range.first, range.absencesTo),
-      );
-      if (range.upcoming) {
-        void queryClient.prefetchQuery(
-          agendaItemsQuery(supabase, artisanId, range.upcoming.first, range.upcoming.last),
-        );
-      }
+      return Promise.all([
+        queryClient.prefetchQuery(agendaItemsQuery(supabase, artisanId, range.first, range.last)),
+        queryClient.prefetchQuery(
+          agendaAbsencesQuery(supabase, artisanId, range.first, range.absencesTo),
+        ),
+        range.upcoming &&
+          queryClient.prefetchQuery(
+            agendaItemsQuery(supabase, artisanId, range.upcoming.first, range.upcoming.last),
+          ),
+      ]);
     },
   },
   {
@@ -147,7 +144,7 @@ export const SCREENS: readonly ScreenDef[] = [
     Screen: lazy(() => notes().then((m) => ({ default: m.NotesScreen }))),
     load: notes,
     preload: ({ queryClient, supabase, space }) =>
-      void queryClient.prefetchQuery({
+      queryClient.prefetchQuery({
         queryKey: notesKey(space.artisanId),
         queryFn: () => fetchNotes(supabase),
         staleTime: NOTES_STALE_MS,
@@ -160,7 +157,7 @@ export const SCREENS: readonly ScreenDef[] = [
     Screen: lazy(() => letters().then((m) => ({ default: m.LettersScreen }))),
     load: letters,
     preload: ({ queryClient, supabase, space }) =>
-      void queryClient.prefetchQuery({
+      queryClient.prefetchQuery({
         queryKey: lettersKey(space.artisanId),
         queryFn: () => fetchLetters(supabase),
         staleTime: LETTERS_STALE_MS,
@@ -172,7 +169,7 @@ export const SCREENS: readonly ScreenDef[] = [
     Screen: lazy(() => messages().then((m) => ({ default: m.MessagesScreen }))),
     load: messages,
     preload: ({ queryClient, supabase, space }) =>
-      void queryClient.prefetchQuery(conversationsQuery(supabase, space.artisanId)),
+      queryClient.prefetchQuery(conversationsQuery(supabase, space.artisanId)),
   },
   {
     path: "/pro/secretaire",
@@ -229,17 +226,18 @@ export const SCREENS: readonly ScreenDef[] = [
     permission: "money",
     Screen: lazy(() => money().then((m) => ({ default: m.MoneyEnsembleScreen }))),
     load: money,
-    preload: ({ queryClient, supabase, space }) => {
-      void queryClient.prefetchQuery({
-        queryKey: moneyEnsembleKey(space.artisanId),
-        queryFn: () => fetchMoneyEnsemble(supabase, space.artisanId),
-      });
-      void queryClient.prefetchQuery({
-        queryKey: advancedAccountingKey,
-        queryFn: () => fetchAdvancedAccounting(supabase),
-        staleTime: 10 * 60_000,
-      });
-    },
+    preload: ({ queryClient, supabase, space }) =>
+      Promise.all([
+        queryClient.prefetchQuery({
+          queryKey: moneyEnsembleKey(space.artisanId),
+          queryFn: () => fetchMoneyEnsemble(supabase, space.artisanId),
+        }),
+        queryClient.prefetchQuery({
+          queryKey: advancedAccountingKey,
+          queryFn: () => fetchAdvancedAccounting(supabase),
+          staleTime: 10 * 60_000,
+        }),
+      ]),
   },
   {
     path: "/pro/argent/solde",
@@ -254,21 +252,22 @@ export const SCREENS: readonly ScreenDef[] = [
     permission: "money",
     Screen: lazy(() => money().then((m) => ({ default: m.QuotesScreen }))),
     load: money,
-    preload: ({ queryClient, supabase, space }) => {
-      void queryClient.prefetchQuery({
-        queryKey: quotesKey(space.artisanId),
-        queryFn: () => fetchQuotes(supabase),
-      });
-      void queryClient.prefetchQuery({
-        queryKey: quoteRemindersKey(space.artisanId),
-        queryFn: () => fetchQuoteReminders(supabase),
-      });
-      void queryClient.prefetchQuery({
-        queryKey: advancedAccountingKey,
-        queryFn: () => fetchAdvancedAccounting(supabase),
-        staleTime: 10 * 60_000,
-      });
-    },
+    preload: ({ queryClient, supabase, space }) =>
+      Promise.all([
+        queryClient.prefetchQuery({
+          queryKey: quotesKey(space.artisanId),
+          queryFn: () => fetchQuotes(supabase),
+        }),
+        queryClient.prefetchQuery({
+          queryKey: quoteRemindersKey(space.artisanId),
+          queryFn: () => fetchQuoteReminders(supabase),
+        }),
+        queryClient.prefetchQuery({
+          queryKey: advancedAccountingKey,
+          queryFn: () => fetchAdvancedAccounting(supabase),
+          staleTime: 10 * 60_000,
+        }),
+      ]),
   },
   {
     path: "/pro/factures",
@@ -277,7 +276,7 @@ export const SCREENS: readonly ScreenDef[] = [
     Screen: lazy(() => money().then((m) => ({ default: m.InvoicesScreen }))),
     load: money,
     preload: ({ queryClient, supabase, space }) =>
-      void queryClient.prefetchQuery({
+      queryClient.prefetchQuery({
         queryKey: invoicesKey(space.artisanId),
         queryFn: () => fetchInvoices(supabase, space.artisanId),
       }),
@@ -289,7 +288,7 @@ export const SCREENS: readonly ScreenDef[] = [
     Screen: lazy(() => money().then((m) => ({ default: m.ClientsScreen }))),
     load: money,
     preload: ({ queryClient, supabase, space }) =>
-      void queryClient.prefetchQuery({
+      queryClient.prefetchQuery({
         queryKey: carnetKey(space.artisanId),
         queryFn: () => fetchCarnet(supabase),
       }),
@@ -300,23 +299,24 @@ export const SCREENS: readonly ScreenDef[] = [
     permission: "money",
     Screen: lazy(() => money().then((m) => ({ default: m.ExpensesScreen }))),
     load: money,
-    preload: ({ queryClient, supabase, space }) => {
-      void queryClient.prefetchQuery({
-        queryKey: expensesKey(space.artisanId),
-        queryFn: () => fetchExpenses(supabase),
-      });
-      // Pièces « À vérifier » (F-302, ADR 0495).
-      void queryClient.prefetchQuery({
-        queryKey: expenseInboxKey(space.artisanId),
-        queryFn: () => fetchExpenseInbox(supabase),
-      });
-      // Adresse de transfert par e-mail (F-304, ADR 0497).
-      void queryClient.prefetchQuery({
-        queryKey: expenseInboundAddressKey(space.artisanId),
-        queryFn: () => fetchExpenseInboundAddress(supabase),
-        staleTime: Infinity,
-      });
-    },
+    preload: ({ queryClient, supabase, space }) =>
+      Promise.all([
+        queryClient.prefetchQuery({
+          queryKey: expensesKey(space.artisanId),
+          queryFn: () => fetchExpenses(supabase),
+        }),
+        // Pièces « À vérifier » (F-302, ADR 0495).
+        queryClient.prefetchQuery({
+          queryKey: expenseInboxKey(space.artisanId),
+          queryFn: () => fetchExpenseInbox(supabase),
+        }),
+        // Adresse de transfert par e-mail (F-304, ADR 0497).
+        queryClient.prefetchQuery({
+          queryKey: expenseInboundAddressKey(space.artisanId),
+          queryFn: () => fetchExpenseInboundAddress(supabase),
+          staleTime: Infinity,
+        }),
+      ]),
   },
   {
     path: "/pro/bibliotheque",

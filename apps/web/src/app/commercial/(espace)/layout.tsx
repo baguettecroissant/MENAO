@@ -44,7 +44,7 @@ export default async function CommercialSpaceLayout({ children }: { children: Re
       account={space.account}
       topBanner={space.demo ? <CommercialDemoBanner account={space.demoAccount} /> : null}
     >
-      <QueryProvider>
+      <QueryProvider owner={space.demo ? null : `commercial:${space.userId}`}>
         <EmployeeProvider employee={space.employee}>
           {space.demo ? (
             <CommercialDemoGuard account={space.demoAccount}>
