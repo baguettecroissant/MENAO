@@ -532,9 +532,13 @@ const NAVIGATION = `COMMENT ON SE DÉPLACE
 - Téléphone, site et application : la barre du bas, avec Accueil, Agenda, le bouton du milieu, Chantiers, Argent (chef d'équipe : Demandes à la place d'Argent ; ouvrier : Messages). La photo en haut à droite ouvre Mes notes, Appels, Ma vitrine, Mon entreprise, Aide et support. À côté : messages et cloche.
 - Argent a les onglets Vue d'ensemble, Devis, Factures, Clients, Dépenses, et le bouton « Réglages » (une icône de curseurs sur téléphone).`;
 
-/** Plan complet, pour la consigne de l'assistant. `inApp` : ni achat, ni nom de formule. */
-export function spaceMapText(inApp = false): string {
-  const places = Object.entries<SpacePlace>(SPACE_PLACES).filter(([, p]) => !(inApp && p.achat));
+const places = Object.entries<SpacePlace>(SPACE_PLACES);
+
+/**
+ * Plan complet, pour la consigne de l'assistant : ni achat, ni nom de formule. Le même texte sur le
+ * site et dans l'application, pour être relu depuis le cache (F-505) ; le site y ajoute `spaceMapPlans`.
+ */
+export function spaceMapText(): string {
   const line = ([key, p]: [string, SpacePlace]) => {
     const app =
       p.appli === null
@@ -542,24 +546,33 @@ export function spaceMapText(inApp = false): string {
         : p.appli
           ? ` | Application : ${p.appli}`
           : "";
-    const limits = [
-      p.qui && WHO[p.qui],
-      p.formule && (inApp ? "selon la formule" : PLAN[p.formule]),
-    ].filter(Boolean);
+    const limits = [p.qui && WHO[p.qui], p.formule && "selon la formule"].filter(Boolean);
     return `- ${key} : ${p.quoi}. | ${p.site}${app}${limits.length ? ` | ${limits.join(", ")}` : ""}`;
   };
-  const plain = (text: string) =>
-    inApp
-      ? text
-          .replaceAll("(Premium et Ultimate)", "(selon la formule)")
-          .replaceAll("en Premium et Ultimate", "selon la formule")
-      : text;
-  return plain(
-    [
-      NAVIGATION,
-      `CHAQUE ÉCRAN (nom de l'écran : ce qu'on y fait | chemin | qui)\n${places.map(line).join("\n")}`,
-      INSIDE,
-      ABSENT,
-    ].join("\n\n"),
+  return [
+    NAVIGATION,
+    `CHAQUE ÉCRAN (nom de l'écran : ce qu'on y fait | chemin | qui)\n${places
+      .filter(([, p]) => !p.achat)
+      .map(line)
+      .join("\n")}`,
+    INSIDE,
+    ABSENT,
+  ]
+    .join("\n\n")
+    .replaceAll("(Premium et Ultimate)", "(selon la formule)")
+    .replaceAll("en Premium et Ultimate", "selon la formule");
+}
+
+/** Ce que le site seul peut dire : la formule de chaque écran, et les écrans d'achat. */
+export function spaceMapPlans(): string {
+  const needing = (formule: SpacePlace["formule"]) =>
+    places.flatMap(([key, p]) => (p.formule === formule ? [key] : [])).join(", ");
+  const bought = places.flatMap(([key, p]) =>
+    p.achat ? [`- ${key} : ${p.quoi}. | ${p.site}`] : [],
   );
+  return `LA FORMULE DE CHAQUE ÉCRAN
+- ${PLAN.premium} : ${needing("premium")}.
+- ${PLAN.ultimate} : ${needing("ultimate")}.
+- Partout ailleurs dans le guide, « selon la formule » veut dire ${PLAN.premium}.
+${bought.join("\n")}`;
 }

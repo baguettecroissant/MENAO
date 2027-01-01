@@ -12,6 +12,8 @@
 //   deno run --allow-env --allow-read --allow-write --allow-net --config deno.json eval/run.ts
 //     [--plafond=1] [--cas=id,id] [--categorie=agenda] [--sortie=rapport.json] [--parallele=4]
 //     [--bibliotheque=fichier.json] : la vraie bibliothèque MENAO, gardée hors du dépôt.
+//     [--personnes] : chaque demande à une autre personne (Marie, Manon, Julien, Baptiste), pour voir
+//     que la consigne en cache sert à toutes (F-505).
 //     [--voix] : chaque demande posée à l'oral (F-485), réflexion courte et réponse à écouter.
 //     PAYANT : seulement avec l'accord du responsable. Variable ANTHROPIC_API_KEY.
 // AI_AGENT_MODEL change le modèle.
@@ -28,13 +30,19 @@ import {
   isAgentRead,
 } from "../../../../packages/core/src/space-agent-tools.ts";
 import { AGENT_SCREENS } from "../../../../packages/core/src/space-map.ts";
-import { assistantOf } from "../../../../packages/core/src/secretary-voice.ts";
+import { assistantOf, SECRETARY_VOICES } from "../../../../packages/core/src/secretary-voice.ts";
 import type { TeamPosition } from "../../../../packages/core/src/team.ts";
 import { agentModel, llmConfig } from "../../_shared/ai.ts";
 import { costLine, costUsd, Spending } from "../../_shared/eval-cost.ts";
 import { loadAccount } from "../account.ts";
-import { type AgentOutcome, type AgentStep, type AgentUsage, askAgent } from "../agent.ts";
-import { agentGuide, SPOKEN, writtenFrom } from "../rules.ts";
+import {
+  type AgentOutcome,
+  type AgentStep,
+  type AgentUsage,
+  askAgent,
+  warmAgent,
+} from "../agent.ts";
+import { AGENT_GUIDE, agentSelf, SPOKEN, writtenFrom } from "../rules.ts";
 import type { AgentMissionStep } from "../../../../packages/core/src/space-agent-memory.ts";
 import {
   actionDesk,
@@ -442,11 +450,43 @@ async function preview(): Promise<number> {
     }
   }
 
+  // La consigne en cache est la même pour tous, et l'application n'entend jamais parler d'achat.
+  const sent = new Set<string>();
+  for (const { key } of SECRETARY_VOICES) {
+    for (const inApp of [false, true]) {
+      for (const joins of [false, true]) {
+        // deno-lint-ignore no-explicit-any
+        const create = (body: any) => {
+          sent.add(JSON.stringify([body.tools, body.system[0]]));
+          const own = body.system
+            .slice(1)
+            .map((b: { text: string }) => b.text)
+            .join("\n");
+          if (!own.includes(`Tu es ${assistantOf(key).name},`)) wrong(`${key} : prénom absent`);
+          if (own.length > 5_000) wrong(`${key} : bloc personnel trop long (${own.length} signes)`);
+          const whole = `${body.system[0].text}\n${own}`;
+          if (inApp && /s'achètent|- formule :|recharge, «/.test(whole)) {
+            wrong(`${key} : achat cité dans l'application`);
+          }
+          return Promise.resolve({ usage: { input_tokens: 0, output_tokens: 0 } });
+        };
+        await warmAgent({
+          client: { messages: { create } } as unknown as Parameters<typeof warmAgent>[0]["client"],
+          model: "essai",
+          position: "patron",
+          who: assistantOf(key),
+          inApp,
+          joins,
+          web: true,
+        });
+      }
+    }
+  }
+  if (sent.size !== 1) wrong(`consigne en cache : ${sent.size} versions au lieu d'une`);
+
   const model = agentModel();
-  const fixed = tokens(
-    agentGuide(assistantOf(null)).length + JSON.stringify(agentToolsFor("patron")).length,
-  );
-  const own = tokens(situation) + 60;
+  const fixed = tokens(AGENT_GUIDE.length + JSON.stringify(agentToolsFor("patron")).length);
+  const own = tokens(situation + agentSelf(assistantOf(null)).length) + 60;
   const usage = {
     input_tokens: 0,
     cache_creation_input_tokens: own + Math.round((ROUNDS - 1) * 700),
@@ -454,7 +494,10 @@ async function preview(): Promise<number> {
     output_tokens: Math.round(ROUNDS * WRITTEN),
   };
   const one = costUsd(model, usage);
-  const warm = costUsd(model, { cache_creation_input_tokens: fixed });
+  const warm = costUsd(model, {
+    cache_creation_input_tokens: fixed,
+    cache_creation: { ephemeral_1h_input_tokens: fixed, ephemeral_5m_input_tokens: 0 },
+  });
   console.log(
     `${list.length} cas · ${bad ? `${bad} défaut(s)` : "tous relus, compte fictif lisible"}\n` +
       `Consigne et outils ≈ ${fixed} jetons, situation ≈ ${own} jetons.\n` +
@@ -502,7 +545,11 @@ async function ask(c: Case) {
         client,
         model,
         position,
-        who: assistantOf(null),
+        who: assistantOf(
+          flag("personnes")
+            ? SECRETARY_VOICES[list.indexOf(c) % SECRETARY_VOICES.length]?.key
+            : null,
+        ),
         account,
         history,
         context: [

@@ -3745,7 +3745,7 @@
     "categorie": "plan",
     "question": "Comment je fais pour que tu décroches quand je peux pas répondre ?",
     "attentes": {
-      "mots": ["brancher"],
+      "mots": ["branch|renvoi"],
       "ouvrir": "secretaire_brancher",
       "longueur_max": 700
     }

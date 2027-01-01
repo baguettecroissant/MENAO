@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { AGENT_SCREENS, spaceButton, spaceMapText, spacePlace } from "../src/space-map";
+import {
+  AGENT_SCREENS,
+  spaceButton,
+  spaceMapPlans,
+  spaceMapText,
+  spacePlace,
+} from "../src/space-map";
 
 describe("plan de l'espace artisan", () => {
   it("décrit chaque écran, avec ses adresses et un bouton court", () => {
@@ -24,10 +30,17 @@ describe("plan de l'espace artisan", () => {
     expect(line).toContain("patron");
   });
 
-  it("dans l'application : ni formule nommée, ni chemin vers un achat", () => {
-    const text = spaceMapText(true);
+  it("plan commun : ni formule nommée, ni chemin vers un achat ; le site seul les ajoute", () => {
+    const text = spaceMapText();
     expect(text).not.toMatch(/Premium|Ultimate|recharge|abonnement/);
     expect(text).not.toContain("- formule :");
-    expect(spaceMapText()).toContain("- formule :");
+    const plans = spaceMapPlans();
+    expect(plans).toContain("- formule :");
+    for (const key of AGENT_SCREENS) {
+      const formule = spacePlace(key)?.formule;
+      const line = plans.split("\n").find((l) => l.startsWith("- Ultimate :"));
+      if (formule === "ultimate") expect(line, key).toContain(key);
+    }
+    expect(plans).toMatch(/- Premium et Ultimate : .*secretaire_brancher/);
   });
 });
