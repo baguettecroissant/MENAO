@@ -323,10 +323,15 @@ function Form({
  * « Ses habitudes » (F-510, ADR 0669) : ce qu'elle fait à heure fixe, ce qu'elle a trouvé la dernière
  * fois, et celles prêtes à lancer. Une nouvelle se dit en une phrase.
  */
-export function Habits() {
+export function Habits({ onNone }: { onNone: () => void }) {
   const now = useNow();
   const client = useQueryClient();
   const { data, isPending } = useHabits();
+  const none = data === null;
+  // Un ouvrier n'en confie pas : un lien direct le mène à ses réglages.
+  useEffect(() => {
+    if (none) onNone();
+  }, [none, onNone]);
   const [form, setForm] = useState<"nouvelle" | AgentHabit | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

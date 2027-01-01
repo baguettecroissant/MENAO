@@ -13,7 +13,7 @@ import {
   HABITS_MAX,
 } from "@menao/core";
 import { Repeat } from "lucide-react-native";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, {
   ReduceMotion,
@@ -287,11 +287,16 @@ function Form({
  * « Ses habitudes » (F-510, ADR 0669), comme sur le site : ce qu'elle fait à heure fixe, ce qu'elle a
  * trouvé la dernière fois, et celles prêtes à lancer. Une nouvelle se dit en une phrase.
  */
-export function Habits() {
+export function Habits({ onNone }: { onNone: () => void }) {
   const now = useNow();
   const insets = useSafeAreaInsets();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const { page: read, failed, refresh } = useHabits();
+  const none = read === null;
+  // Un ouvrier n'en confie pas : un lien direct le mène à ses réglages.
+  useEffect(() => {
+    if (none) onNone();
+  }, [none, onNone]);
   // Le changement se voit tout de suite ; un refus remet la liste de la base.
   const [pending, setPending] = useState<HabitPage | null>(null);
   const page = pending ?? read;
@@ -310,7 +315,7 @@ export function Habits() {
   if (!page) {
     return (
       <View style={styles.page}>
-        {failed || page === null ? (
+        {failed ? (
           <>
             <Muted>{fr.proAgent.board.failed}</Muted>
             <FicheButton label={fr.proAgent.retry} onPress={() => void refresh()} />

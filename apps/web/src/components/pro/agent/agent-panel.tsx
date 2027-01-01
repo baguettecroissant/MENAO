@@ -641,7 +641,7 @@ export function AgentPanel({
           </HeaderButton>
         </header>
         {aside === "habitudes" ? (
-          <Habits />
+          <Habits onNone={() => setAside("reglages")} />
         ) : aside === "reglages" ? (
           <AgentSettings
             agent={agent}

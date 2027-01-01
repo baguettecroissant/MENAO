@@ -395,7 +395,7 @@ export function AgentScreen({
       {/* Posé juste sous l'en-tête : c'est de là que se mesure la place prise par le clavier. */}
       <KeyboardShift style={styles.page}>
         {aside === "habitudes" ? (
-          <Habits />
+          <Habits onNone={() => setAside("reglages")} />
         ) : aside === "raccourcis" ? (
           <ShortcutsHelp />
         ) : aside === "reglages" ? (

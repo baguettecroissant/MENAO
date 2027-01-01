@@ -5,6 +5,8 @@
     "../../../packages/core/src/agent-heard": "../../../packages/core/src/agent-heard.ts",
     "../../../packages/core/src/agent-quote": "../../../packages/core/src/agent-quote.ts",
     "../../../packages/core/src/appointment": "../../../packages/core/src/appointment.ts",
+    "../../../packages/core/src/assistant-habits": "../../../packages/core/src/assistant-habits.ts",
+    "../../../packages/core/src/assistant-points": "../../../packages/core/src/assistant-points.ts",
     "../../../packages/core/src/chantier-answer": "../../../packages/core/src/chantier-answer.ts",
     "../../../packages/core/src/chantier-payments": "../../../packages/core/src/chantier-payments.ts",
     "../../../packages/core/src/chantier-state": "../../../packages/core/src/chantier-state.ts",

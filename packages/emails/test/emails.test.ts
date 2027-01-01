@@ -2020,6 +2020,8 @@ it("message de l'assistante : ses mots, et la discussion au toucher (F-472)", ()
   expect(notificationContent("assistante_message", habit, ctx).subject).toBe(
     "Relances du vendredi",
   );
+  const told = notificationContent("assistante_message", { ...habit, texte: "aucun retard" }, ctx);
+  expect(told.preview).toBe("Aucun retard");
   expect(about("matin").cta.url).toBe("https://menao.example/pro/tableau-de-bord?assistante=1");
 });
 

@@ -151,7 +151,7 @@ export const SPACE_PLACES = {
   },
   assistant_reglages: {
     bouton: "Ouvrir mes réglages",
-    quoi: "réglages de l'assistant : point du matin et point du soir, leur heure, et s'il les écrit ou s'il appelle dans MENAO (« Elle m'écrit » ou « Elle m'appelle », selon la formule), réponses aux questions des clients sur leurs travaux, ce qu'il sait (ajouter, corriger, oublier), rappels à venir, effacer la discussion",
+    quoi: "réglages de l'assistant : point du matin et point du soir, leur heure, et s'il les écrit ou s'il appelle dans MENAO (à choisir sous chaque point, l'appel selon la formule), réponses aux questions des clients sur leurs travaux, ce qu'il sait (ajouter, corriger, oublier), rappels à venir, effacer la discussion",
     site: "ton portrait → roue crantée en haut de la discussion",
     appli:
       "ton portrait → roue crantée en haut de la discussion ; « Lui parler sans ouvrir MENAO » y montre comment poser ton visage ou un bouton sur l'écran du téléphone (application à jour)",
