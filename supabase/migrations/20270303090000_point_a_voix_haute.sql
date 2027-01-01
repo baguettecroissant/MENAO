@@ -653,22 +653,42 @@ begin
 end;
 $$;
 
-create function public.assistant_call_end(p_id uuid) returns void
+-- `p_ecrit` : il préfère écrire, ou il ne répond plus. Ce qu'elle n'a pas eu le temps de dire s'écrit.
+create function public.assistant_call_end(p_id uuid, p_ecrit boolean default false) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   c public.assistant_calls := app.my_call(p_id);
+  v_reste text;
 begin
-  if c.statut = 'repondu' then
-    update public.assistant_calls set statut = 'termine', fini_le = now() where id = c.id;
+  if c.statut <> 'repondu' then
+    return;
   end if;
+  update public.assistant_calls set statut = 'termine', fini_le = now() where id = c.id;
+  if not p_ecrit then
+    return;
+  end if;
+  -- Dit : le nom du client, ou le début de la phrase, est dans ses réponses.
+  select string_agg('- ' || (f.j ->> 'dit'), E'\n' order by f.n) into v_reste
+  from jsonb_array_elements(c.faits) with ordinality f (j, n)
+  cross join lateral (select coalesce(
+    nullif(regexp_replace(btrim(substring(f.j ->> 'dit' from '^(.{2,80}?) (?:a appelé|vous a écrit|a ouvert)')), '^.*\s', ''), ''),
+    left(f.j ->> 'dit', 20)) as mot) k
+  where not exists (select 1 from public.assistant_messages m where m.appel_id = c.id and m.role = 'assistante'
+    and strpos(lower(m.content), lower(k.mot)) > 0);
+  insert into public.assistant_messages (user_id, artisan_id, role, content, result, appel_id)
+  values (c.user_id, c.artisan_id, 'assistante',
+    case when v_reste is null then 'On continue ici, répondez quand vous voulez.'
+      else left('Je vous l''écris, répondez quand vous voulez.' || E'\n\n' || v_reste, 6000) end,
+    '{"ouvrir": [], "suggestions": []}'::jsonb, c.id);
 end;
 $$;
 
--- Ce qui reste à valider après un appel : les cartes, le devis à relire, le ticket à photographier.
-create function app.assistant_ready_of(p_call uuid) returns jsonb
+-- Ce qui reste à valider après un appel, le plus court d'abord : les cartes, le ticket à photographier,
+-- le devis à relire. Un devis ou un achat déjà vu (`accorde_le`) n'y revient pas.
+create function app.assistant_ready_of(p_calls uuid[]) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(x.j order by x.rang, x.le, x.position), '[]'::jsonb) from (
-    select case when a.status <> 'faite' then 2 when a.kind = 'devis' then 1 else 3 end as rang, m.created_at as le, a.position,
+    select case when a.status <> 'faite' then 1 when a.kind = 'devis' then 3 else 2 end as rang, m.created_at as le, a.position,
       jsonb_build_object(
         'genre', case when a.status <> 'faite' then 'geste' when a.kind = 'devis' then 'devis' else 'ticket' end,
         'id', a.id, 'kind', a.kind, 'args', a.args - '{lignes,couts,champs,horaires,pieces}'::text[], 'view', a.view, 'status', a.status,
@@ -677,29 +697,43 @@ language sql stable security definer set search_path = '' as $$
         'client', (select app.assistant_client_name(c) from public.chantiers c
           where c.id = coalesce(a.args ->> 'chantier_id', a.view ->> 'chantier')::uuid and c.artisan_id = a.artisan_id)) as j
     from public.assistant_messages m join public.assistant_actions a on a.message_id = m.id
-    where m.appel_id = p_call and (a.status in ('a_confirmer', 'programmee')
-      or (a.status = 'faite' and a.kind = 'devis' and exists (select 1 from public.quotes q
+    where m.appel_id = any (p_calls) and (a.status in ('a_confirmer', 'programmee')
+      or (a.status = 'faite' and a.accorde_le is null and a.kind = 'devis' and exists (select 1 from public.quotes q
         where q.id = (a.undo ->> 'id')::uuid and q.artisan_id = a.artisan_id and q.status = 'brouillon'))
-      or (a.status = 'faite' and a.kind = 'depense' and exists (select 1 from public.expenses e
+      or (a.status = 'faite' and a.accorde_le is null and a.kind = 'depense' and exists (select 1 from public.expenses e
         where e.id = (a.undo ->> 'id')::uuid and e.artisan_id = a.artisan_id and e.document_path is null)))
   ) x
 $$;
 
--- `p_call` absent : le dernier appel de la journée.
+-- `p_call` absent : le dernier appel, avec ce qu'il a laissé « plus tard » depuis quatre jours.
 create function public.my_assistant_ready(p_call uuid default null) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare
   c public.assistant_calls;
+  v_calls uuid[];
 begin
-  select * into c from public.assistant_calls x
+  select array_agg(x.id order by x.sonne_le desc) into v_calls from public.assistant_calls x
   where x.user_id = (select auth.uid()) and x.artisan_id = app.assistant_artisan() and x.statut in ('repondu', 'termine')
-    and (x.id = p_call or (p_call is null and x.sonne_le > now() - interval '24 hours'))
-  order by x.sonne_le desc limit 1;
-  if not found then
+    and (x.id = p_call or (p_call is null and x.sonne_le > now() - interval '4 days'));
+  if v_calls is null then
     return null;
   end if;
-  return jsonb_build_object('appel', c.id, 'moment', c.moment, 'choses', app.assistant_ready_of(c.id),
+  select * into c from public.assistant_calls x where x.id = v_calls[1];
+  return jsonb_build_object('appel', c.id, 'moment', c.moment, 'choses', app.assistant_ready_of(v_calls),
     'delai', coalesce((select s.delai from public.assistant_settings s where s.user_id = c.user_id), 10));
+end;
+$$;
+
+-- Devis ouvert, ou achat sans ticket : il l'a vu, la pile ne le montre plus.
+create function public.assistant_ready_seen(p_action_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.assistant_actions set accorde_le = now()
+  where id = p_action_id and user_id = (select auth.uid()) and artisan_id = app.assistant_artisan()
+    and status = 'faite' and kind in ('devis', 'depense');
+  if not found then
+    raise exception 'Geste introuvable' using errcode = '42501';
+  end if;
 end;
 $$;
 
@@ -732,7 +766,7 @@ begin
     update public.assistant_calls set rappele_le = p_now
     where statut = 'termine' and rappele_le is null and fini_le < p_now - interval '90 seconds' returning *
   loop
-    select count(*)::int into v_ready from jsonb_array_elements(app.assistant_ready_of(c.id)) x where x ->> 'status' <> 'programmee';
+    select count(*)::int into v_ready from jsonb_array_elements(app.assistant_ready_of(array[c.id])) x where x ->> 'status' <> 'programmee';
     if v_ready > 0 and c.fini_le > p_now - interval '1 hour' then
       perform app.assistant_notify(c.user_id, jsonb_build_object('moment', 'appel_fini', 'appel', c.id, 'nombre', v_ready,
         'texte', case when v_ready = 1 then 'Une chose est prête. Une minute suffit.' else v_ready || ' choses sont prêtes. Une minute suffit.' end));
@@ -1191,7 +1225,7 @@ revoke all on function app.assistant_company_of(uuid), app.assistant_can_call(uu
   app.assistant_call_news(uuid, timestamptz), app.assistant_call_opening(uuid, text, jsonb),
   app.assistant_write_brief(uuid, uuid, text, timestamptz, text, boolean), app.assistant_may_ring(uuid, uuid, timestamptz),
   app.assistant_ring(uuid, uuid, text, timestamptz), app.assistant_call_over(uuid), app.my_call(uuid),
-  app.assistant_ready_of(uuid), app.assistant_calls_tick(timestamptz), app.habit_next(jsonb, integer, timestamptz),
+  app.assistant_ready_of(uuid[]), app.assistant_calls_tick(timestamptz), app.habit_next(jsonb, integer, timestamptz),
   app.habit_has_reason(public.assistant_habits, timestamptz), app.habit_finished(public.assistant_habits, timestamptz),
   app.habit_json(public.assistant_habits), app.assistant_habits_tick(timestamptz), app.habit_close_session(uuid),
   app.assistant_habit_kinds(), app.assistant_run_habit(text, jsonb), app.assistant_undo_habit(text, jsonb)
@@ -1204,13 +1238,13 @@ grant execute on function public.assistant_habit_claim(integer), public.assistan
   to service_role;
 revoke all on function public.set_assistant_points(boolean, boolean, integer, boolean, boolean, integer),
   public.assistant_action_go(uuid, text), public.assistant_action_hold(uuid), public.my_assistant_call(),
-  public.assistant_call_answer(uuid), public.assistant_call_decline(uuid), public.assistant_call_end(uuid),
-  public.my_assistant_ready(uuid), public.my_assistant_habits(),
+  public.assistant_call_answer(uuid), public.assistant_call_decline(uuid), public.assistant_call_end(uuid, boolean),
+  public.my_assistant_ready(uuid), public.assistant_ready_seen(uuid), public.my_assistant_habits(),
   public.save_assistant_habit(uuid, text, text, jsonb, integer, text), public.set_assistant_habit(uuid, boolean),
   public.remove_assistant_habit(uuid) from public, anon;
 grant execute on function public.set_assistant_points(boolean, boolean, integer, boolean, boolean, integer),
   public.assistant_action_go(uuid, text), public.assistant_action_hold(uuid), public.my_assistant_call(),
-  public.assistant_call_answer(uuid), public.assistant_call_decline(uuid), public.assistant_call_end(uuid),
-  public.my_assistant_ready(uuid), public.my_assistant_habits(),
+  public.assistant_call_answer(uuid), public.assistant_call_decline(uuid), public.assistant_call_end(uuid, boolean),
+  public.my_assistant_ready(uuid), public.assistant_ready_seen(uuid), public.my_assistant_habits(),
   public.save_assistant_habit(uuid, text, text, jsonb, integer, text), public.set_assistant_habit(uuid, boolean),
   public.remove_assistant_habit(uuid) to authenticated;

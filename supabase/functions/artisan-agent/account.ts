@@ -33,6 +33,8 @@ import {
   compareSuppliers,
   parseSupplierLines,
 } from "../../../packages/core/src/supplier-prices.ts";
+import { monthBounds, monthFileText } from "../../../packages/core/src/month-file.ts";
+import { parseHabitPage } from "../../../packages/core/src/assistant-habits.ts";
 import { env } from "../_shared/env.ts";
 import {
   type ArtisanNote,
@@ -196,6 +198,7 @@ export async function loadAccount(input: {
     calls,
     hours,
     tenders,
+    habits,
   ] = await Promise.all([
     asUser.rpc("my_assistant_context"),
     asUser.from("profiles").select("first_name").eq("user_id", input.userId).maybeSingle(),
@@ -229,6 +232,7 @@ export async function loadAccount(input: {
           .eq("artisan_id", artisanId)
       : nothing,
     can("money") ? readTenders(asUser) : [],
+    position === "ouvrier" ? nothing : asUser.rpc("my_assistant_habits"),
   ]);
   const dossiers = new Map(tenders.map((t) => [t.id, t]));
   let shelf: Promise<LibraryData> | null = null;
@@ -315,6 +319,8 @@ export async function loadAccount(input: {
   for (const r of input.thread.rappels ?? [])
     book.rappels.set(String(r.id), { text: String(r.texte), at: String(r.le) });
   for (const note of parseAgentNotes(input.thread.memoire)) book.memoire.set(note.id, note);
+  // Base pas encore à jour : aucune (F-510).
+  for (const h of parseHabitPage(habits.data)?.habitudes ?? []) book.habitudes.set(h.id, h);
   for (const t of overview?.transfers ?? []) {
     book.virements.set(t.id, {
       id: t.id,
@@ -971,6 +977,51 @@ export async function loadAccount(input: {
       }
 
       case "voir_argent": {
+        if (typeof call.input.mois === "string" && call.input.mois) {
+          const month = monthBounds(call.input.mois, from);
+          if (!month)
+            return { result: "mois : AAAA-MM, pas un mois à venir", step: null, failed: true };
+          const within = (table: "invoices" | "expenses", columns: string) =>
+            asUser
+              .from(table)
+              .select(columns)
+              .eq("artisan_id", artisanId)
+              .gte("issued_on", month.from)
+              .lte("issued_on", month.to)
+              .order("issued_on")
+              .limit(1000);
+          const [bills, spent] = await Promise.all([
+            within("invoices", "kind, total_ht_cents, total_tva_cents, total_ttc_cents"),
+            within("expenses", `${EXPENSE_COLUMNS}, document_path`),
+          ]);
+          if (bills.error || spent.error) {
+            return { result: "mois illisible pour le moment", step: null, failed: true };
+          }
+          const cents = (value: unknown) => n(value) ?? 0;
+          const result = monthFileText(
+            month.label,
+            rows(bills).map((i) => ({
+              kind: String(i.kind),
+              total_ht_cents: cents(i.total_ht_cents),
+              total_tva_cents: cents(i.total_tva_cents),
+              total_ttc_cents: cents(i.total_ttc_cents),
+            })),
+            rows(spent).map((e) => {
+              // Lue : elle peut se corriger dans la foulée.
+              expenseLine(e);
+              return {
+                titre: s(e.title) ?? "Dépense",
+                fournisseur: s(e.supplier_name),
+                le: String(e.issued_on),
+                ht: cents(e.total_ht_cents),
+                tva: cents(e.total_tva_cents),
+                ttc: cents(e.total_ttc_cents),
+                piece: Boolean(e.document_path),
+              };
+            }),
+          );
+          return { own: result, result, step: month.label };
+        }
         const [invoices, expenses, profits] = await Promise.all([
           asUser
             .from("invoices")

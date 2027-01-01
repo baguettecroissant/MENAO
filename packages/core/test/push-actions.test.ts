@@ -14,6 +14,8 @@ describe("boutons des notifications (F-381)", () => {
     expect(pushCategoryFor("nouvelle_demande")).toBe(PUSH_CATEGORIES.request);
     expect(pushCategoryFor("demande_relance")).toBe(PUSH_CATEGORIES.request);
     expect(pushCategoryFor("devis_signe")).toBeUndefined();
+    expect(pushCategoryFor("assistante_message", "appel")).toBe(PUSH_CATEGORIES.call);
+    expect(pushCategoryFor("assistante_message", "soir")).toBeUndefined();
   });
 
   it("noms de catégories acceptés par Expo", () => {

@@ -23,8 +23,15 @@ export const PUSH_ACTIONS = {
 /** Lien de la notification d'un appel ; l'écran lit lui-même l'appel qui sonne. */
 export const CALL_LINK = "/pro/tableau-de-bord?assistante=appel";
 
-/** Boutons d'une notification, d'après son type : demande reçue et ses rappels, rien d'autre. */
-export function pushCategoryFor(type: string): PushCategory | undefined {
+/** Sonnerie d'un appel : canal Android et son du téléphone, trente secondes au plus (limite d'Apple). */
+export const CALL_CHANNEL = "appels";
+export const CALL_SOUND = "appel_manon.wav";
+/** Passé ce délai, en secondes, un appel ne sonne plus : mieux vaut le point écrit. */
+export const CALL_TTL_SECONDS = 45;
+
+/** Boutons d'une notification, d'après son type : demande reçue et ses rappels, appel de l'assistante. */
+export function pushCategoryFor(type: string, moment?: unknown): PushCategory | undefined {
+  if (type === "assistante_message") return moment === "appel" ? PUSH_CATEGORIES.call : undefined;
   return type === "nouvelle_demande" || type === "demande_relance"
     ? PUSH_CATEGORIES.request
     : undefined;

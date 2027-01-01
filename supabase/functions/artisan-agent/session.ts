@@ -19,6 +19,7 @@ import {
 } from "../../../packages/core/src/space-agent-actions.ts";
 import { spellMenaoIn } from "../../../packages/core/src/menao-name.ts";
 import type { AgentRefs } from "../../../packages/core/src/space-agent-tools.ts";
+import type { AgentMoment } from "../../../packages/core/src/space-agent-chat.ts";
 import type { AgentMissionStep } from "../../../packages/core/src/space-agent-memory.ts";
 import type { AgentFile } from "../../../packages/core/src/agent-files.ts";
 import type { AgentAccount } from "./account.ts";
@@ -30,7 +31,7 @@ export type StoredAction = {
   kind: string;
   args: Record<string, unknown>;
   view: AgentActionView;
-  status: "a_confirmer" | "faite" | "annulee" | "ecartee";
+  status: "a_confirmer" | "programmee" | "faite" | "annulee" | "ecartee";
   reversible: boolean;
   done_at: string | null;
 };
@@ -44,8 +45,12 @@ export type StoredMessage = {
   /** Photos, vidéos et documents joints. */
   fichiers?: AgentFile[];
   mission?: AgentMissionStep[] | null;
-  /** Point du matin ou du soir, écrit sans qu'il ait rien demandé. */
-  moment?: "matin" | "soir" | null;
+  /** Point du matin ou du soir, ou habitude, sans qu'il ait rien demandé. */
+  moment?: AgentMoment | null;
+  /** Dit pendant qu'elle l'appelait (F-510). */
+  appel?: string | null;
+  /** Nom de l'habitude. */
+  habitude?: string | null;
 };
 export type AgentThread = {
   messages: StoredMessage[];
@@ -97,6 +102,7 @@ export const threadLimit = HISTORY + 2;
 
 const STATUS: Record<StoredAction["status"], (a: StoredAction) => string> = {
   a_confirmer: () => "préparé, pas encore confirmé",
+  programmee: () => "accordé, part dans quelques minutes",
   faite: (a) => (a.reversible ? "fait, annulable" : "fait"),
   annulee: () => "annulé par l'artisan",
   ecartee: () => "écarté",
@@ -125,7 +131,13 @@ export function historyOf(
       ? [
           {
             role: "user" as const,
-            content: `(${agentInstant(m.created_at)}) [MENAO, tout seul : le point du ${m.moment}]`,
+            content: `(${agentInstant(m.created_at)}) [MENAO, tout seul : ${
+              m.moment === "habitude"
+                ? `ton habitude « ${m.habitude ?? "retirée depuis"} »`
+                : m.appel
+                  ? `tu l'appelles pour le point du ${m.moment}, il décroche`
+                  : `le point du ${m.moment}`
+            }]`,
           },
         ]
       : []),
@@ -177,6 +189,8 @@ export function actionDesk(input: {
   /** Ceux que l'artisan vient de confirmer d'un « oui » ; vide s'il a dit autre chose. */
   confirmed: ReadonlySet<string>;
   learn: AgentAccount["learn"];
+  /** `false` : même ce que l'artisan lui a confié attend son accord (habitudes, F-510). */
+  trusts?: boolean;
   /** Pièces jointes, copiées avec le geste qui les range. */
   files?: Pick<FilesDesk, "copy" | "drop">;
   /** Gestes de cette réponse, faits dans un passage d'avant (F-472). */
@@ -371,7 +385,11 @@ export function actionDesk(input: {
     }
     // « J'arrive », nouvelles du chantier : l'artisan peut les lui avoir confiés (F-483). La base décide.
     let trusted: string | null = null;
-    if (!ran && (action.kind === "en_route" || action.kind === "journal_client")) {
+    if (
+      !ran &&
+      input.trusts !== false &&
+      (action.kind === "en_route" || action.kind === "journal_client")
+    ) {
       const { data: given } = await asUser.rpc("assistant_trust_action", { p_action_id: id });
       const went = given as { status?: string; reversible?: boolean; fait?: string } | null;
       if (went?.status === "faite") {
@@ -418,7 +436,11 @@ export function actionDesk(input: {
       }
       if (what === "annuler") {
         // Pas encore confirmé : il s'écarte ; déjà fait : il se défait, si c'est possible.
-        const waiting = known.status === "a_confirmer";
+        const waiting = known.status === "a_confirmer" || known.status === "programmee";
+        // Accordé, pas encore parti : le départ s'arrête d'abord.
+        if (known.status === "programmee") {
+          await asUser.rpc("assistant_action_hold", { p_action_id: id });
+        }
         const { error: refused } = await asUser.rpc(
           waiting ? "assistant_drop_action" : "assistant_undo_action",
           { p_action_id: id },

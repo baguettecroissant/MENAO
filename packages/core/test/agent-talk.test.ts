@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createTalk,
   speakLines,
+  TALK_FILL_CALL_MS,
   TALK_FILL_MS,
   TALK_HUM_TAKES,
   TALK_HUMS,
@@ -34,7 +35,9 @@ function scene(
     refused?: "formule";
     mute?: TalkMute;
     opening?: string;
-    onBye?: () => void;
+    silence?: readonly [string, string];
+    onBye?: (quiet: boolean) => void;
+    steps?: string[];
   } = {},
 ) {
   let messages: AgentMessage[] = [message("a0", "Réponse d'avant")];
@@ -93,9 +96,10 @@ function scene(
       working = cut;
       if (reply) messages = [...messages, reply];
     },
-    stepWords: () => "Je regarde.",
+    stepWords: () => options.steps?.shift() ?? "Je regarde.",
     rest: "Le reste est à l'écran.",
     opening: options.opening,
+    silence: options.silence,
     onBye: options.onBye,
   });
   talk.subscribe(() => states.push(talk.view().state));
@@ -279,9 +283,54 @@ describe("createTalk", () => {
     await s.settle();
     s.speakDone();
     await s.settle();
-    expect(onBye).toHaveBeenCalledTimes(1);
+    expect(onBye.mock.calls).toEqual([[false]]);
     expect(s.open()).toBe(0);
     expect(s.said.filter((l) => l === "Bonsoir Thomas. Alors, cette journée ?")).toHaveLength(1);
+  });
+  it("pendant un appel, elle dit ce qu'elle fait au fur et à mesure, sans se répéter", async () => {
+    const steps = ["Je note l'achat.", "Je note l'achat.", "Je prépare le devis."];
+    const s = scene({ opening: "Bonsoir.", onBye: vi.fn(), steps });
+    s.talk.touch();
+    await s.settle();
+    s.speakDone();
+    await s.settle();
+    s.cut();
+    s.phrase();
+    await s.settle();
+    vi.advanceTimersByTime(TALK_FILL_CALL_MS + 1);
+    await s.settle();
+    expect(s.said).toEqual(["Bonsoir.", "Je note l'achat."]);
+    vi.advanceTimersByTime(6000);
+    await s.settle();
+    expect(s.said).toEqual(["Bonsoir.", "Je note l'achat.", "Je prépare le devis."]);
+  });
+  it("il ne répond plus : elle demande une fois, puis raccroche d'elle-même", async () => {
+    const onBye = vi.fn();
+    const s = scene({ opening: "Bonsoir.", silence: ["Vous êtes là ?", "À plus tard."], onBye });
+    const quiet = async () => {
+      s.speakDone();
+      await s.settle();
+      s.phrase("personne");
+      await s.settle();
+    };
+    s.talk.touch();
+    await s.settle();
+    await quiet();
+    expect(s.said).toEqual(["Bonsoir.", "Vous êtes là ?"]);
+    expect(onBye).not.toHaveBeenCalled();
+    // Il a répondu entre-temps : le prochain silence repart de la question.
+    s.speakDone();
+    await s.settle();
+    s.phrase();
+    await s.settle();
+    await quiet();
+    expect(s.said.slice(-1)).toEqual(["Vous êtes là ?"]);
+    await quiet();
+    expect(s.said.slice(-1)).toEqual(["À plus tard."]);
+    s.speakDone();
+    await s.settle();
+    expect(onBye.mock.calls).toEqual([[true]]);
+    expect(s.open()).toBe(0);
   });
   it("touché pendant l'écoute : la phrase part sans attendre", async () => {
     const s = scene();

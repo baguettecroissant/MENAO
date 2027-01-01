@@ -300,6 +300,7 @@ export * from "./assistant-points";
 export * from "./assistant-habits";
 export * from "./assistant-call";
 export * from "./assistant-prepare";
+export * from "./month-file";
 export * from "./assistant-watch";
 export * from "./business-review";
 export * from "./cash-forecast";

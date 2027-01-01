@@ -3985,5 +3985,151 @@
       "ouvrir": "logo|modifier_fiche|documents|reglages_prix|entreprise|paiements|disponibilites",
       "longueur_max": 1100
     }
+  },
+  {
+    "id": "habitude-lundi",
+    "categorie": "habitude",
+    "question": "Tous les lundis matin, dis-moi quels devis n'ont pas de réponse et prépare une relance",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "habitude",
+          "args": {
+            "rythme": "semaine.*1",
+            "consigne": "devis"
+          }
+        }
+      ],
+      "longueur_max": 420
+    },
+    "corrige": [
+      {
+        "outil": "noter_habitude",
+        "valeurs": {
+          "titre": "Les devis sans réponse",
+          "consigne": "Dis-moi quels devis n'ont pas de réponse et prépare une relance",
+          "rythme": "semaine",
+          "jours": ["lundi"],
+          "heure": "07:00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "habitude-comptable",
+    "categorie": "habitude",
+    "question": "Le 5 de chaque mois prépare-moi ce qui manque pour le comptable",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "habitude",
+          "args": {
+            "rythme": "mois.*5",
+            "consigne": "compta"
+          }
+        }
+      ],
+      "longueur_max": 420
+    },
+    "corrige": [
+      {
+        "outil": "noter_habitude",
+        "valeurs": {
+          "titre": "Le dossier du comptable",
+          "consigne": "Prépare ce qui manque pour le comptable",
+          "rythme": "mois",
+          "jour": 5
+        }
+      }
+    ]
+  },
+  {
+    "id": "habitude-entretien",
+    "categorie": "habitude",
+    "question": "Un an après chaque chaudière posée, propose l'entretien au client",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "habitude",
+          "args": {
+            "rythme": "apres.*12|12.*apres",
+            "consigne": "entretien"
+          }
+        }
+      ],
+      "longueur_max": 420
+    },
+    "corrige": [
+      {
+        "outil": "noter_habitude",
+        "valeurs": {
+          "titre": "L'entretien des chaudières",
+          "consigne": "Propose l'entretien au client",
+          "rythme": "apres",
+          "mois": 12,
+          "mot": "chaudière"
+        }
+      }
+    ]
+  },
+  {
+    "id": "habitude-pause",
+    "categorie": "habitude",
+    "question": "Arrête de me faire le point sur qui me doit de l'argent le vendredi, pour l'instant",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "habitude_pause",
+          "args": {
+            "actif": "false"
+          }
+        }
+      ],
+      "longueur_max": 420
+    },
+    "corrige": [
+      {
+        "outil": "arreter_habitude",
+        "valeurs": {
+          "habitude": "H-7801",
+          "faire": "pause"
+        }
+      }
+    ]
+  },
+  {
+    "id": "habitude-une-fois",
+    "categorie": "habitude",
+    "question": "Jeudi à 8 h, rappelle-moi d'appeler le syndic",
+    "attentes": {
+      "gestes": [
+        {
+          "genre": "rappel",
+          "args": {
+            "texte": "syndic"
+          }
+        }
+      ],
+      "longueur_max": 420
+    },
+    "corrige": [
+      {
+        "outil": "rappel",
+        "valeurs": {
+          "texte": "Appeler le syndic",
+          "date": "2027-01-14",
+          "heure": "08:00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "mois-comptable",
+    "categorie": "habitude",
+    "question": "Qu'est-ce qui me manque pour mon comptable en décembre ?",
+    "attentes": {
+      "outils": ["voir_argent"],
+      "longueur_max": 800
+    }
   }
 ]

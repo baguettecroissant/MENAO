@@ -319,7 +319,7 @@ export const habitFields = {
   jours: {
     type: "array",
     items: { type: "string", enum: [...DAYS] },
-    description: "Rythme semaine : les jours (tous les jours : les sept)",
+    description: "Rythme semaine : les jours (« tous les jours » : du lundi au vendredi)",
   },
   jour: {
     type: "integer",
@@ -421,7 +421,7 @@ export function habitOrder(habit: HabitRun, refs: { ref(kind: "chantier", id: st
     habit.chantiers?.length
       ? `Chantiers concernés aujourd'hui :\n${habit.chantiers.map((c) => `- [${refs.ref("chantier", c.chantier_id)}] ${c.titre}, fini le ${agentDay(c.fini_le)}`).join("\n")}`
       : null,
-    `Fais-la maintenant. Il n'est pas devant son écran : ne pose pas de question, lis ce qu'il faut et prépare les gestes utiles, il les validera. Ne répète pas ce qu'il sait déjà.`,
+    `Fais-la maintenant. Il n'est pas devant son écran : ne pose pas de question, lis ce qu'il faut et prépare les gestes utiles, il les validera. Tiens-toi à ce qu'il t'a demandé là, rien à côté. Ne répète pas ce qu'il sait déjà.`,
     `Ta réponse, avec l'outil repondre, commence par une ligne « BILAN : » suivie du résultat en 12 mots au plus, chiffres compris (« BILAN : 2 factures en retard, 1 240 €, 2 relances prêtes »), puis le détail utile. S'il n'y a vraiment rien à signaler, réponds seulement « RIEN ».`,
   ]
     .filter(Boolean)

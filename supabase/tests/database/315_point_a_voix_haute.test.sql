@@ -137,9 +137,13 @@ set local role authenticated;
 select lives_ok($$ select public.assistant_call_end((select id from k where cle = 'appel')) $$, 'il raccroche');
 select is(public.my_assistant_call(), null, 'plus d''appel en cours');
 select is((select string_agg((x ->> 'genre') || ':' || (x ->> 'kind'), ',' order by n) from jsonb_array_elements(public.my_assistant_ready() -> 'choses') with ordinality q (x, n)),
-  'devis:devis,geste:rappel,geste:message,ticket:depense', 'devis à relire, gestes à valider, ticket à photographier');
-select is(public.my_assistant_ready() #>> '{choses,1,client}', null, 'sans chantier : pas de client');
-select is(public.my_assistant_ready() #>> '{choses,2,client}', 'Lou Essai', 'le client du message');
+  'geste:rappel,geste:message,ticket:depense,devis:devis', 'gestes à valider, ticket à photographier, puis devis à relire');
+select is(public.my_assistant_ready() #>> '{choses,0,client}', null, 'sans chantier : pas de client');
+select is(public.my_assistant_ready() #>> '{choses,1,client}', 'Lou Essai', 'le client du message');
+select lives_ok($$ select public.assistant_ready_seen('f3159000-0000-4000-8000-000000000001') $$, 'sans ticket : vu');
+select is((select string_agg(x ->> 'genre', ',' order by n) from jsonb_array_elements(public.my_assistant_ready() -> 'choses') with ordinality q (x, n)),
+  'geste,geste,devis', 'l''achat ne revient plus');
+select throws_ok($$ select public.assistant_ready_seen('f3159000-0000-4000-8000-000000000004') $$, '42501', null, 'un geste à valider ne se marque pas « vu »');
 
 -- Vers un client : le temps d'annuler ; le reste, aussitôt.
 select is(public.assistant_action_go('f3159000-0000-4000-8000-000000000004', 'Bonjour Lou, je passe demain.') ->> 'status', 'programmee', 'le message attend son départ');
@@ -154,6 +158,23 @@ set local role authenticated;
 select throws_ok($$ select public.assistant_action_go('f3159000-0000-4000-8000-000000000004') $$, '42501', null, 'la carte d''un autre : refusée');
 select is(public.my_assistant_ready((select id from k where cle = 'appel')), null, 'ni ses choses prêtes');
 reset role;
+
+-- « Écrire » pendant l'appel : ce qu'elle n'a pas eu le temps de dire s'écrit, le reste non.
+insert into public.assistant_calls (id, user_id, artisan_id, moment, jour, statut, repondu_le, faits, ouverture)
+select 'f3156000-0000-4000-8000-00000000000e', c.user_id, c.artisan_id, 'matin', c.jour - 1, 'repondu', now(),
+  '[{"genre": "appel", "dit": "Madame Petit a appelé à 15 h. Elle demande un devis"}, {"genre": "message", "dit": "Lou Santini vous a écrit : « Quand revenez-vous ? »"}]', 'Bonjour.'
+from public.assistant_calls c where c.id = (select id from k where cle = 'appel');
+insert into public.assistant_messages (user_id, artisan_id, role, content, appel_id)
+select c.user_id, c.artisan_id, 'assistante', 'Dernière chose : madame Petit a appelé à 15 h.', c.id
+from public.assistant_calls c where c.id = 'f3156000-0000-4000-8000-00000000000e';
+select pg_temp.connecter('f3150000-0000-4000-8000-000000000001');
+set local role authenticated;
+select lives_ok($$ select public.assistant_call_end('f3156000-0000-4000-8000-00000000000e', true) $$, 'il préfère écrire');
+select lives_ok($$ select public.assistant_call_end('f3156000-0000-4000-8000-00000000000e', true) $$, 'raccroché deux fois : rien de plus');
+reset role;
+select is((select string_agg(content, '|' order by created_at, id) from public.assistant_messages
+  where appel_id = 'f3156000-0000-4000-8000-00000000000e' and content like 'Je vous%'),
+  E'Je vous l''écris, répondez quand vous voulez.\n\n- Lou Santini vous a écrit : « Quand revenez-vous ? »', 'seulement ce qui n''était pas dit');
 
 -- L'heure passée, le départ se fait avec ses droits ; impossible, la carte revient et il le sait.
 update public.assistant_actions set status = 'programmee', part_le = now() - interval '1 minute' where id = 'f3159000-0000-4000-8000-000000000004';
@@ -172,7 +193,7 @@ update public.assistant_calls set fini_le = now() - interval '2 minutes' where i
 select app.assistant_calls_tick(now());
 select app.assistant_calls_tick(now());
 select results_eq($$ select data ->> 'texte' from public.notifications where data ->> 'moment' = 'appel_fini' $$,
-  $$ values ('3 choses sont prêtes. Une minute suffit.') $$, '« 3 choses sont prêtes », une seule fois');
+  $$ values ('2 choses sont prêtes. Une minute suffit.') $$, '« 2 choses sont prêtes », une seule fois');
 
 -- ---------- Refusé, manqué ----------
 delete from public.assistant_messages where user_id = 'f3150000-0000-4000-8000-000000000001';
