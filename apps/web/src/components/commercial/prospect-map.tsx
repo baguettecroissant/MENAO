@@ -61,9 +61,14 @@ const compact = new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFra
 export function ProspectMap({
   initial,
   query,
+  onPick,
+  picked = null,
 }: {
   initial: ProspectMapData;
   query: ProspectMapQuery;
+  /** Toucher un point montre l'artisan sous la carte (F-514), au lieu d'ouvrir sa fiche. */
+  onPick?: (id: string) => void;
+  picked?: string | null;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -361,7 +366,13 @@ export function ProspectMap({
               onPointerLeave={() => setHovered(null)}
               onFocus={() => setHovered({ point, x: p.x, y: p.y })}
               onBlur={() => setHovered(null)}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full shadow-[0_1px_4px_rgb(17_23_40/0.35)] transition-transform hover:scale-125 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none ${DOT[kind]}`}
+              onClick={(event) => {
+                if (!onPick || !point.id || event.metaKey || event.ctrlKey) return;
+                event.preventDefault();
+                onPick(point.id);
+              }}
+              aria-current={picked === point.id || undefined}
+              className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full shadow-[0_1px_4px_rgb(17_23_40/0.35)] transition-transform hover:scale-125 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none aria-[current=true]:z-10 aria-[current=true]:size-6 aria-[current=true]:border-4 aria-[current=true]:border-primary aria-[current=true]:bg-surface ${DOT[kind]}`}
               style={{ left: p.x, top: p.y }}
             />
           );

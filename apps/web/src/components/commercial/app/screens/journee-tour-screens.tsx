@@ -10,10 +10,10 @@ import { useEffect, useState } from "react";
 import type { ScreenProps } from "@/components/app/screens";
 import { TourMap } from "@/components/commercial/field/tour-map";
 import { TourPlanner } from "@/components/commercial/field/tour-planner";
-import { TourStopView } from "@/components/commercial/field/tour-stop";
 import { PageLoading } from "@/components/page-loading";
 import { Alert, ButtonLink } from "@/components/ui";
-import { TerrainTabs } from "@/components/commercial/terrain-tabs";
+import { Head, Page } from "@/components/commercial/v3/kit";
+import { TerrainNav } from "@/components/commercial/v3/terrain-nav";
 import { RealObject } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 import { commercialKey, commercialQuery } from "@/lib/commercial/queries";
@@ -53,69 +53,67 @@ export function TourScreen() {
     );
   }
 
+  // Une tournée déjà commencée se reprend dans « En tournée ».
   if (view.kind === "tour") {
+    const sum = tourSummary(view.tour.stops.map((s) => s.outcome));
     return (
-      <main className="bg-background">
-        {/* Le titre laisse la place aux icônes du haut ; l'arrêt en cours vient dessous. */}
-        <div className="flex flex-col gap-4 px-4 py-6 sm:px-6 sm:py-8">
-          <h1 className="mx-auto w-full max-w-xl text-[2rem] leading-[1.05] sm:text-[2.5rem]">
-            {t.title}
-          </h1>
-          <TourStopView tour={view.tour} link={view.link} />
+      <Page>
+        <Head title={fr.advisor.field.title} />
+        <TerrainNav active="tour" />
+        <div className="card pad grp">
+          <RealObject name="carte_routiere" className="size-20" />
+          <h2>{t.title}</h2>
+          <p className="muted">{fr.commercialField.stop.counts(sum.seen, sum.interested)}</p>
+          <ButtonLink href={"/commercial/en-tournee" as Route} size="lg">
+            {fr.advisor.home.resume}
+          </ButtonLink>
         </div>
-      </main>
+      </Page>
     );
   }
 
   const { recent } = view;
   return (
-    <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">
-            {fr.commercialField.terrain.title}
-          </h1>
-          {/* Liste, carte et tournée : trois vues du terrain (ADR 0427). */}
-          <TerrainTabs active="tournee" />
+    <Page>
+      <Head title={fr.advisor.field.title} />
+      <TerrainNav active="tour" />
+      <div className="flex items-center gap-5 sm:gap-7">
+        <RealObject name="carte_routiere" className="size-20 sm:size-28" />
+        <div className="flex min-w-0 max-w-3xl flex-1 flex-col gap-1">
+          <h2 className="text-xl sm:text-2xl">{t.title}</h2>
+          <p className="text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
         </div>
-        <div className="flex items-center gap-5 sm:gap-7">
-          <RealObject name="carte_routiere" className="size-20 sm:size-28" />
-          <div className="flex min-w-0 max-w-3xl flex-1 flex-col gap-1">
-            <h2 className="text-xl sm:text-2xl">{t.title}</h2>
-            <p className="text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
-          </div>
-        </div>
-        <TourPlanner starts={view.starts} />
-        {recent.length > 0 && (
-          <section aria-labelledby="dernieres-tournees" className="flex flex-col gap-3">
-            <h2 id="dernieres-tournees" className="text-lg">
-              {t.recent}
-            </h2>
-            <ul className="overflow-hidden rounded-card border border-border bg-surface">
-              {recent.map((r) => {
-                const outcomes = (r.commercial_tour_stops ?? []).map(
-                  (s) => s.outcome as TourOutcome | null,
-                );
-                const sum = tourSummary(outcomes);
-                return (
-                  <li key={r.id} className="border-t border-border first:border-t-0">
-                    <Link
-                      href={`/commercial/tournee/${r.id}` as Route}
-                      className="flex min-h-14 items-center gap-3 px-4 py-3 text-sm hover:bg-background"
-                    >
-                      <span className="flex-1">
-                        {t.recentRow(formatDay(r.created_at), sum.stops, sum.interested)}
-                      </span>
-                      <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
       </div>
-    </main>
+      <TourPlanner starts={view.starts} />
+      {recent.length > 0 && (
+        <section aria-labelledby="dernieres-tournees" className="flex flex-col gap-3">
+          <h2 id="dernieres-tournees" className="text-lg">
+            {t.recent}
+          </h2>
+          <ul className="overflow-hidden rounded-card border border-border bg-surface">
+            {recent.map((r) => {
+              const outcomes = (r.commercial_tour_stops ?? []).map(
+                (s) => s.outcome as TourOutcome | null,
+              );
+              const sum = tourSummary(outcomes);
+              return (
+                <li key={r.id} className="border-t border-border first:border-t-0">
+                  <Link
+                    href={`/commercial/tournee/${r.id}` as Route}
+                    className="flex min-h-14 items-center gap-3 px-4 py-3 text-sm hover:bg-background"
+                  >
+                    <span className="flex-1">
+                      {t.recentRow(formatDay(r.created_at), sum.stops, sum.interested)}
+                    </span>
+                    <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </Page>
   );
 }
 

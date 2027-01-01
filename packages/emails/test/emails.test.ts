@@ -1580,7 +1580,26 @@ describe("dossier et documents de l'artisan (F-50, F-51)", () => {
       pro,
     );
     expect(prime.subject).toBe("BAINS & CO est validé : +110\u00a0€");
-    expect(prime.cta.url).toBe("https://menao.example/commercial/resultats");
+    expect(prime.cta.url).toBe("https://menao.example/commercial/gains");
+    // Présentation ouverte et livre d'or (ADR 0673).
+    const livret = notificationContent(
+      "conseiller_livret",
+      { entreprise: "MARCO BAINS", prospect_id: ids.request_id, artisan_id: null },
+      pro,
+    );
+    expect(livret.subject).toBe("MARCO BAINS a ouvert votre présentation");
+    expect(livret.cta.url).toBe(`https://menao.example/commercial/prospects/${ids.request_id}`);
+    const mot = notificationContent(
+      "conseiller_mot",
+      { auteur: "Karim", entreprise: "K PEINTURE" },
+      pro,
+    );
+    expect(mot.subject).toBe("Un mot de Karim pour vous");
+    expect(mot.paragraphs.join(" ")).toContain("Karim (K PEINTURE)");
+    expect(mot.cta.url).toBe("https://menao.example/commercial/livre-dor");
+    expect(
+      notificationContent("conseiller_mot", { auteur: "Mickaël", bravo: true }, pro).subject,
+    ).toBe("Un bravo de Mickaël");
     expect(
       notificationContent("conseiller_prime", { kind: "abonnement", entreprise: "X" }, pro).subject,
     ).toBe("X devient abonné");
@@ -2449,7 +2468,7 @@ describe("e-mail du lundi aux conseillers (ADR 0381)", () => {
       "Objectif de cette semaine : 7\u00a0artisans validés.",
       "L'équipe en est à 189 sur 500 d'ici le mercredi 31 mars. Chaque artisan validé compte.",
     ]);
-    expect(content.cta.url).toBe("https://menao.fr/commercial/resultats");
+    expect(content.cta.url).toBe("https://menao.fr/commercial/gains");
   });
 
   it("salue l'objectif atteint, et se passe de ce qui manque", () => {

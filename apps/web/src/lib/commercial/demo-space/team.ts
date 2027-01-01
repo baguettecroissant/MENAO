@@ -18,6 +18,9 @@ export function demoPace() {
   const { artisans, start, today, weeks } = demoPortfolio();
   const own = weeks.reduce((sum, w) => sum + w.validated, 0);
   const lastFour = weeks.slice(-5, -1).reduce((sum, w) => sum + w.validated, 0);
+  const week = weeks.at(-1)?.validated ?? 0;
+  // Semaine des collègues, à l'avancement de celle de Sarah.
+  const done = (usual: number) => Math.round((usual * week) / DEMO_PACE.rythme_semaine);
   return {
     today,
     settings: {
@@ -43,6 +46,12 @@ export function demoPace() {
       { nom: "Léa F.", moi: false, valides: 15, semaines: 4 },
       { nom: "Sarah K.", moi: true, valides: lastFour, semaines: 4 },
       { nom: "Thomas R.", moi: false, valides: 21, semaines: 4 },
+    ],
+    equipe_semaine: [
+      { nom: "Inès M.", moi: false, valides: done(7), objectif: DEMO_PACE.rythme_semaine },
+      { nom: "Léa F.", moi: false, valides: done(4), objectif: DEMO_PACE.rythme_semaine },
+      { nom: "Sarah K.", moi: true, valides: week, objectif: DEMO_PACE.rythme_semaine },
+      { nom: "Thomas R.", moi: false, valides: done(5), objectif: DEMO_PACE.rythme_semaine },
     ],
   };
 }
@@ -123,8 +132,8 @@ export function demoAnnouncements() {
     {
       title: "400 artisans validés ensemble",
       body: "Merci à tous les quatre. Le prochain palier : 500.",
-      link_url: "/commercial/semaine",
-      link_label: "Voir ma semaine",
+      link_url: "/commercial/resultats",
+      link_label: "Voir mes résultats",
       important: false,
       days: 6,
     },

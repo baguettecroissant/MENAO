@@ -68,16 +68,27 @@ test("terrain : bien démarrer, quiz, tournée, suite d'une visite et bilan", as
   await expect(page.getByRole("main").getByText("Plomberie Prospect Exemple")).toBeVisible();
   await page.getByRole("button", { name: "Commencer la tournée" }).click();
 
-  // L'arrêt : intéressé, puis « Et maintenant ? ».
-  await expect(
-    page.getByRole("heading", { name: "Plomberie Prospect Exemple", level: 1 }),
-  ).toBeVisible();
+  // En tournée : un arrêt à la fois, la suite de la visite, puis la fin.
+  await expect(page).toHaveURL(/\/commercial\/en-tournee$/);
+  await expect(page.getByRole("heading", { name: "Plomberie Prospect Exemple" })).toBeVisible();
   await page.getByRole("button", { name: "Intéressé", exact: true }).click();
-  await expect(page.getByText("Noté : Intéressé")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Et maintenant ?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Intéressé" })).toBeVisible();
+  await page.getByRole("button", { name: "Tous les arrêts" }).click();
+  await page
+    .getByRole("dialog", { name: "Tous les arrêts" })
+    .getByRole("button", { name: "Finir la tournée" })
+    .click();
+  await expect(page.getByRole("heading", { name: /^1 visite, / })).toBeVisible();
+  await page.getByRole("button", { name: "Revenir à l'accueil" }).click();
+  await expect(page).toHaveURL(/\/commercial\/journee$/);
 
-  // Fin de tournée et bilan.
-  await page.getByRole("button", { name: "Terminer la tournée" }).click();
+  // Le bilan reste dans « Terrain », avec les dernières tournées.
+  await page.goto("/commercial/tournee");
+  await page
+    .getByRole("region", { name: "Mes dernières tournées" })
+    .getByRole("link")
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/commercial\/tournee\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Belle tournée, Rémi", level: 1 })).toBeVisible();
   await expect(page.getByRole("region", { name: "Bilan de la tournée" })).toContainText(

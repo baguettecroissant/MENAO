@@ -1,5 +1,6 @@
 import { artisansScreens } from "./registry-artisans";
 import { demarrerScreens } from "./registry-demarrer";
+import { equipeScreens } from "./registry-equipe";
 import { journeeScreens } from "./registry-journee";
 import { outilsScreens } from "./registry-outils";
 import { resultatsScreens } from "./registry-resultats";
@@ -18,4 +19,5 @@ export const COMMERCIAL_SCREENS: readonly CommercialScreenDef[] = [
   ...journeeScreens,
   ...demarrerScreens,
   ...artisansScreens,
+  ...equipeScreens,
 ];

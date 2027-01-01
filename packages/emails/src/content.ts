@@ -125,6 +125,9 @@ export const NOTIFICATION_TYPES = [
   // Contact chaud du secteur, annonce MENAO importante (ADR 0399).
   "conseiller_contact",
   "conseiller_annonce",
+  // Présentation ouverte par un artisan, mot reçu dans le livre d'or (ADR 0673).
+  "conseiller_livret",
+  "conseiller_mot",
   // Jours de travaux d'un chantier modifiés dans l'agenda de l'artisan (ADR 0401).
   "travaux_modifies",
   // « En route » : l'artisan arrive (ADR 0403).
@@ -3645,7 +3648,7 @@ export function notificationContent(
         quote: null,
         cta: employee
           ? { label: "Voir mes artisans", url: link("/commercial/artisans") }
-          : { label: "Voir mes gains", url: link("/commercial/resultats") },
+          : { label: "Voir mes gains", url: link("/commercial/gains") },
       };
     }
     case "conseiller_relance": {
@@ -3831,7 +3834,7 @@ export function notificationContent(
         quote: null,
         cta: {
           label: "Voir mon relevé",
-          url: link(id ? `/commercial/resultats/releve/${id}` : "/commercial/resultats"),
+          url: link(id ? `/commercial/resultats/releve/${id}` : "/commercial/gains"),
         },
       };
     }
@@ -3872,6 +3875,54 @@ export function notificationContent(
         ],
         quote: null,
         cta: { label: "Lire l'annonce", url: link("/commercial/annonces") },
+      };
+    }
+    case "conseiller_livret": {
+      // L'artisan a ouvert la présentation envoyée par son conseiller (ADR 0673).
+      const name = text(data, "entreprise") ?? "Un artisan";
+      const title = `${name} a ouvert votre présentation`;
+      const artisan = text(data, "artisan_id");
+      const prospect = text(data, "prospect_id");
+      return {
+        subject: title,
+        preview: "C'est le bon moment pour l'appeler.",
+        title,
+        paragraphs: [
+          hello(ctx.firstName),
+          `${name} vient d'ouvrir la présentation que vous lui avez envoyée.`,
+          "C'est le bon moment pour l'appeler et répondre à ses questions.",
+        ],
+        quote: null,
+        cta: {
+          label: "Voir sa fiche",
+          url: link(
+            artisan
+              ? `/commercial/artisans/${artisan}`
+              : prospect
+                ? `/commercial/prospects/${prospect}`
+                : "/commercial/presentation",
+          ),
+        },
+      };
+    }
+    case "conseiller_mot": {
+      // Mot d'un artisan, ou bravo du responsable, dans le livre d'or (ADR 0673).
+      const author = text(data, "auteur") ?? "Un artisan";
+      const company = text(data, "entreprise");
+      const bravo = data.bravo === true;
+      const title = bravo ? `Un bravo de ${author}` : `Un mot ${deMot(author)} pour vous`;
+      return {
+        subject: title,
+        preview: "À lire dans votre livre d'or.",
+        title,
+        paragraphs: [
+          hello(ctx.firstName),
+          bravo
+            ? `${author} vous a laissé un bravo dans votre livre d'or.`
+            : `${author}${company ? ` (${company})` : ""} vous a écrit un mot dans votre livre d'or.`,
+        ],
+        quote: null,
+        cta: { label: "Lire le mot", url: link("/commercial/livre-dor") },
       };
     }
     case "conseiller_urssaf": {
@@ -4113,7 +4164,7 @@ export function notificationContent(
           ? { label: "Voir mon bilan", url: link("/commercial/semaine") }
           : data.salarie === true
             ? { label: "Voir ma semaine", url: link("/commercial/semaine") }
-            : { label: "Voir mes gains", url: link("/commercial/resultats") },
+            : { label: "Voir mes gains", url: link("/commercial/gains") },
       };
     }
   }

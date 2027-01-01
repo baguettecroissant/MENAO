@@ -10,8 +10,18 @@ import "./street.css";
 /** Un atelier : sa façade, et son rideau, de 0 (baissé) à 1 (levé). */
 export type StreetShop = { facade: number; lift: number };
 
+/** Un garage de la journée ou d'une tournée : son nom sur l'enseigne, son heure, sa suite. */
+export type DayShop = StreetShop & {
+  id: string;
+  name: string;
+  hour?: string;
+  /** Suite déjà notée, en pastille sur le rideau. */
+  note?: string | null;
+};
+
 /** Ateliers toujours visibles d'un bout à l'autre, même pour un petit objectif. */
 const WIDE = 5;
+const SLIM = 7;
 /** Au-delà, les premiers rideaux sont déjà levés à l'arrivée. */
 const LIFTED_AT_ONCE = 6;
 
@@ -87,16 +97,23 @@ export function GoalStreet({
   done,
   target,
   moment,
+  slim = false,
 }: {
   done: number;
   target: number | null;
   moment: SkyMoment;
+  /** Rue basse de l'accueil (F-514) : sept garages au téléphone, treize à l'ordinateur. */
+  slim?: boolean;
 }) {
   const [before] = useState(() => Math.min(shownBefore, done));
   useEffect(() => {
     shownBefore = done;
   }, [done]);
-  const count = Math.max(WIDE, target ?? 0, done + (target !== null && done >= target ? 0 : 1));
+  const count = Math.max(
+    slim ? SLIM : WIDE,
+    target ?? 0,
+    done + (target !== null && done >= target ? 0 : 1),
+  );
   const first = Math.max(before, done - LIFTED_AT_ONCE);
   const reached = target !== null && target > 0 && done >= target;
   return (
@@ -104,6 +121,7 @@ export function GoalStreet({
       aria-hidden="true"
       className="st"
       data-moment={moment}
+      data-slim={slim ? "" : undefined}
       data-calm={before > 0 && before === done ? "" : undefined}
       style={streetStyle(moment, count, Math.min(done, count - 1))}
     >
@@ -170,7 +188,7 @@ const PENNANTS = Array.from({ length: 21 }, (_, i) => {
 });
 
 /** Voisins gardés de chaque côté de l'atelier d'un artisan. */
-const NEIGHBOURS = 2;
+const NEIGHBOURS = 5;
 
 /**
  * L'atelier d'un artisan précis, dans sa rue : son nom peint sur l'enseigne, son rideau levé à
@@ -190,7 +208,7 @@ export function ShopFront({
   lift: number;
   moment: SkyMoment;
 }) {
-  // La rue commence deux façades plus tôt : il y a toujours des voisins de chaque côté.
+  // La rue commence cinq façades plus tôt : il y a toujours des voisins de chaque côté.
   const at = facade + NEIGHBOURS;
   return (
     <span
@@ -221,6 +239,156 @@ export function ShopFront({
             }
           />
           <Scooter />
+        </span>
+      </span>
+    </span>
+  );
+}
+
+const NamePlate = ({ name }: { name: string }) => (
+  <span
+    className="st-name"
+    data-text={name}
+    style={{ "--c": String(Math.max(9, name.length)) } as CSSProperties}
+  />
+);
+
+/**
+ * La rue d'une journée (F-514) : un garage par visite, dans l'ordre des heures ; le scooter attend
+ * devant la prochaine. On la fait glisser du doigt, et on touche un garage pour l'ouvrir.
+ */
+export function DayStreet({
+  shops,
+  at,
+  moment,
+  label,
+  onPick,
+}: {
+  shops: DayShop[];
+  /** Rang du garage devant lequel attend le scooter. */
+  at: number;
+  moment: SkyMoment;
+  label: (shop: DayShop) => string;
+  onPick: (id: string) => void;
+}) {
+  return (
+    <div className="day">
+      <div className="st" data-moment={moment} style={streetStyle(moment, shops.length, at)}>
+        <div className="st-view">
+          <div className="st-lane">
+            {shops.map((shop, index) => (
+              <button
+                key={shop.id}
+                type="button"
+                className="st-shop"
+                data-lit={shop.lift > 0 ? "" : undefined}
+                aria-label={label(shop)}
+                onClick={() => onPick(shop.id)}
+                style={
+                  {
+                    "--i": String(index),
+                    "--k": String(shop.facade),
+                    "--lift": String(shop.lift),
+                  } as CSSProperties
+                }
+              >
+                <span className="st-base" />
+                <span className="st-lit" />
+                <span className="st-gap">
+                  <span className="st-shutter" />
+                </span>
+                <span className="st-sign">
+                  <NamePlate name={shop.name} />
+                </span>
+                {shop.hour && <span className="hr">{shop.hour}</span>}
+                {shop.note && <span className="ok">{shop.note}</span>}
+              </button>
+            ))}
+            <Scooter />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** En tournée (F-514) : un garage à la fois au milieu de l'écran, le scooter roule au suivant. */
+export function RideStreet({
+  shops,
+  at,
+  moment,
+}: {
+  shops: DayShop[];
+  at: number;
+  moment: SkyMoment;
+}) {
+  const first = shops[0]?.facade ?? 0;
+  const last = shops.at(-1)?.facade ?? 0;
+  // Des voisins de chaque côté : la rue ne s'arrête jamais au bord de l'écran.
+  const all: (StreetShop & { name?: string })[] = [
+    ...Array.from({ length: FACADES }, (_, i) => ({ facade: (first + i) % FACADES, lift: 0 })),
+    ...shops,
+    ...Array.from({ length: FACADES }, (_, i) => ({ facade: (last + 1 + i) % FACADES, lift: 0 })),
+  ];
+  return (
+    <span
+      aria-hidden="true"
+      className="st one"
+      data-moment={moment}
+      style={streetStyle(moment, all.length, at + FACADES)}
+    >
+      <span className="st-view">
+        <span className="st-lane">
+          {all.map((shop, index) => (
+            <span
+              key={index}
+              className="st-shop"
+              data-lit={shop.lift > 0 ? "" : undefined}
+              style={
+                {
+                  "--i": String(index),
+                  "--k": String(shop.facade),
+                  "--lift": String(shop.lift),
+                } as CSSProperties
+              }
+            >
+              <span className="st-base" />
+              <span className="st-lit" />
+              <span className="st-gap">
+                <span className="st-shutter" />
+              </span>
+              <span className="st-sign">{shop.name && <NamePlate name={shop.name} />}</span>
+            </span>
+          ))}
+          <Scooter />
+        </span>
+      </span>
+    </span>
+  );
+}
+
+/** Petite rue d'un conseiller, chez son responsable : un garage par artisan validé. */
+export function MiniStreet({
+  done,
+  target,
+  moment,
+  label,
+}: {
+  done: number;
+  target: number;
+  moment: SkyMoment;
+  label: string;
+}) {
+  const count = Math.max(7, target, done);
+  return (
+    <span className="gar" role="img" aria-label={label}>
+      <span className="st" data-moment={moment} style={streetStyle(moment, count, 0)}>
+        <span className="st-view">
+          <span className="st-lane">
+            {Array.from({ length: done }, (_, index) => (
+              <Shop key={index} index={index} shop={{ facade: index % FACADES, lift: 1 }} />
+            ))}
+          </span>
         </span>
       </span>
     </span>

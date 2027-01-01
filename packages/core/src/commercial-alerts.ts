@@ -23,6 +23,8 @@ export const COMMERCIAL_PUSH_TYPES = [
   "conseiller_relance",
   "conseiller_fin_essai",
   "conseiller_lien",
+  "conseiller_livret",
+  "conseiller_mot",
 ] as const;
 export type CommercialPushType = (typeof COMMERCIAL_PUSH_TYPES)[number];
 

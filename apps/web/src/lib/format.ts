@@ -194,7 +194,7 @@ export function formatTimeAgo(iso: string, now: Date = new Date()): string {
 
 /** Numéro français au format international (+33…) → « 06 12 34 56 78 » ; autres numéros tels quels. */
 export function formatPhone(e164: string): string {
-  return e164.replace(/^\+33(\d)(\d{2})(\d{2})(\d{2})(\d{2})$/, "0$1 $2 $3 $4 $5");
+  return e164.replace(/^(?:\+33|0)(\d)(\d{2})(\d{2})(\d{2})(\d{2})$/, "0$1 $2 $3 $4 $5");
 }
 
 const weekdayShort = new Intl.DateTimeFormat("fr-FR", { weekday: "short", timeZone: PARIS });

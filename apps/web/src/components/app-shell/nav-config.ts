@@ -1,4 +1,5 @@
 import {
+  BookHeart,
   Building2,
   CalendarDays,
   FileText,
@@ -63,67 +64,131 @@ export const SPACE_HOME: Record<Space, string> = {
   commercial: "/commercial/journee",
 };
 
+export type FieldTab = NavItem & {
+  icon: LucideIcon;
+  /** Menu de l'ordinateur seulement : au téléphone, on y va depuis une autre rubrique. */
+  wide?: boolean;
+};
+
 /**
- * Barre d'onglets en bas de l'écran, sur téléphone, dans l'espace des conseillers seulement
- * (ADR 0394, exception à l'ADR 0043) : l'outil de terrain s'utilise au pouce. Cinq rubriques (ADR 0427).
+ * Rubriques de l'espace des conseillers (F-514, ADR 0673), salariés comme indépendants. Au
+ * téléphone, les cinq premières sont dans la barre du bas (ADR 0394, exception à l'ADR 0043) ;
+ * « Mes artisans » et le livre d'or n'ont leur ligne que sur ordinateur.
  */
-export const COMMERCIAL_TABS = [
+export const COMMERCIAL_TABS: readonly FieldTab[] = [
   {
     href: "/commercial/journee",
-    label: fr.commercialField.tabs.home,
+    label: fr.advisor.tabs.home,
     icon: House,
-    object: "cafe",
-    // « Ma semaine » s'ouvre depuis la carte de l'accueil (lot 106, ADR 0453).
-    also: ["/commercial/semaine"],
+    object: "cocarde",
+    also: ["/commercial/moi", "/commercial/gains", "/commercial/facturation"],
+  },
+  {
+    href: "/commercial/planning",
+    label: fr.advisor.tabs.planning,
+    icon: CalendarDays,
+    object: "ephemeride",
+    also: ["/commercial/en-tournee"],
   },
   {
     href: "/commercial/prospects",
-    label: fr.commercialField.tabs.field,
+    label: fr.advisor.tabs.field,
     icon: MapIcon,
     object: "carte_routiere",
-    also: [
-      "/commercial/tournee",
-      "/commercial/montrer",
-      "/commercial/contacts-chauds",
-      "/commercial/recherche",
-    ],
+    also: ["/commercial/tournee", "/commercial/contacts-chauds", "/commercial/recherche"],
+  },
+  {
+    href: "/commercial/artisans",
+    label: fr.advisor.tabs.artisans,
+    icon: Users,
+    object: "chemise",
+    wide: true,
   },
   {
     href: "/commercial/resultats",
-    label: fr.commercialField.tabs.gains,
+    label: fr.advisor.tabs.results,
     icon: TrendingUp,
-    object: "recu",
-    also: ["/commercial/documents"],
+    object: "coupe",
+    also: ["/commercial/ambassadeurs", "/commercial/defi"],
   },
   {
     href: "/commercial/outils",
-    label: fr.commercialField.tabs.tools,
+    label: fr.advisor.tabs.tools,
     icon: Wrench,
-    object: "carnet",
+    object: "casque",
     also: [
-      // « Ma facturation » est rangée dans Outils (ADR 0451).
-      "/commercial/facturation",
+      "/commercial/presentation",
+      "/commercial/montrer",
       "/commercial/aide",
       "/commercial/guide",
       "/commercial/objection",
-      "/commercial/planning",
+      "/commercial/lancement",
       "/commercial/annonces",
-      "/commercial/defi",
       "/commercial/demarrer",
       "/commercial/notifications",
+      "/commercial/documents",
     ],
   },
-] as const satisfies readonly NavItem[];
+  {
+    href: "/commercial/livre-dor",
+    label: fr.advisor.tabs.guestbook,
+    icon: BookHeart,
+    object: "plume",
+    wide: true,
+  },
+];
+
+const LEAD = "/commercial/equipe";
+
+/** Rubriques du responsable d'équipe : les mêmes mots, vus pour toute l'équipe. */
+export const LEAD_TABS: readonly FieldTab[] = [
+  { href: LEAD, label: fr.advisor.tabs.team, icon: Users, object: "cocarde", exact: true },
+  {
+    href: `${LEAD}/planning`,
+    label: fr.advisor.tabs.planning,
+    icon: CalendarDays,
+    object: "ephemeride",
+  },
+  {
+    href: `${LEAD}/terrain`,
+    label: fr.advisor.tabs.field,
+    icon: MapIcon,
+    object: "carte_routiere",
+  },
+  {
+    href: `${LEAD}/resultats`,
+    label: fr.advisor.tabs.results,
+    icon: TrendingUp,
+    object: "coupe",
+  },
+  {
+    href: `${LEAD}/livre-dor`,
+    label: fr.advisor.tabs.guestbook,
+    icon: BookHeart,
+    object: "plume",
+  },
+];
+
+/** Pages communes : un responsable y garde son menu. */
+const SHARED = ["/commercial/moi", "/commercial/aide", "/commercial/notifications", "/compte"];
+
+/** Le menu du responsable, sur ses pages et sur les pages communes. */
+export const isLeadView = (pathname: string, lead: boolean | undefined) =>
+  startsWith(pathname, LEAD) ||
+  (lead === true && SHARED.some((href) => startsWith(pathname, href)));
+
+/** Accueil du conseiller ou du responsable. */
+export const fieldHome = (lead: boolean | undefined) => (lead ? LEAD : SPACE_HOME.commercial);
 
 /**
- * « Inscrire un artisan » (ADR 0427) : le geste qui rapporte, bouton central de la barre du
- * téléphone et bouton en tête du menu sur ordinateur.
+ * « Inscrire un artisan » (ADR 0427) : le geste qui rapporte, bouton posé sur l'accueil et le
+ * terrain au téléphone, bouton en tête du menu sur ordinateur.
  */
 export const COMMERCIAL_SIGNUP: NavItem = {
-  href: "/commercial/inscriptions",
-  label: fr.commercialField.tabs.signup,
+  href: "/commercial/inscrire",
+  label: fr.advisor.tabs.signupLong,
   icon: UserPlus,
-  also: ["/commercial/inscrire", "/commercial/artisans"],
+  also: ["/commercial/inscriptions"],
 };
 
 /** Messages, accessibles depuis la barre du haut sur mobile (ADR 0043). */
@@ -305,37 +370,9 @@ export const NAV: Record<Space, readonly NavSection[]> = {
   })),
   // Administration : ses rubriques dépendent des droits de chacun (components/admin/sections.ts).
   admin: [],
-  // Commerciaux de terrain (ADR 0205) : « Bien démarrer » et la tournée (ADR 0394), leur code et
-  // leurs inscrits, leur journée, leur planning
-  // de lancement (ADR 0208) et leurs prospects (ADR 0206), leurs résultats et leurs primes
-  // (ADR 0207), puis le guide terrain.
-  // Cinq rubriques, les mêmes sur ordinateur et sur téléphone (ADR 0427) : Accueil, Terrain,
-  // Gains, Outils, et « Inscrire un artisan » en bouton à part (`COMMERCIAL_SIGNUP`).
+  // Conseillers et responsable : `COMMERCIAL_TABS` et `LEAD_TABS`, lus par `field-menu.tsx`.
   commercial: [{ items: COMMERCIAL_TABS }],
 };
-
-/** Résultats d'un conseiller salarié (F-484, ADR 0645) : sa semaine et l'objectif commun. */
-export const EMPLOYEE_RESULTS = "/commercial/semaine";
-
-type CommercialTab = NavItem & { icon: LucideIcon };
-
-/** Rubriques d'un salarié : « Résultats » à la place de « Gains », sans argent. */
-const EMPLOYEE_TABS: readonly CommercialTab[] = COMMERCIAL_TABS.map((tab) =>
-  tab.href === "/commercial/journee"
-    ? { ...tab, also: [] }
-    : tab.href === "/commercial/resultats"
-      ? {
-          ...tab,
-          href: EMPLOYEE_RESULTS,
-          label: fr.commercialField.tabs.results,
-          object: "coupe",
-          also: ["/commercial/resultats", "/commercial/defi"],
-        }
-      : tab,
-);
-
-export const commercialTabs = (employee: boolean | undefined): readonly CommercialTab[] =>
-  employee ? EMPLOYEE_TABS : COMMERCIAL_TABS;
 
 /** L'application est publiée dès qu'un lien de magasin est configuré (même règle que l'accueil). */
 const APP_PUBLISHED = Boolean(
@@ -389,19 +426,26 @@ const PRO_TOP_PAGES: readonly string[] = [
 /** Conseiller, téléphone : pages qui commencent par leur titre ; les autres, par un retour. */
 const FIELD_TOP_PAGES: readonly string[] = [
   "journee",
+  "planning",
+  "en-tournee",
   "prospects",
   "tournee",
+  "artisans",
   "resultats",
   "outils",
+  "moi",
   "inscriptions",
   "inscrire",
-  "artisans",
   "contacts-chauds",
   "demarrer",
   "guide",
-  "planning",
   "annonces",
   "aide",
+  "equipe",
+  "equipe/planning",
+  "equipe/terrain",
+  "equipe/resultats",
+  "equipe/livre-dor",
 ];
 const ACCOUNT_TOP_PAGES: readonly string[] = ["/compte", "/notifications", "/echanges"];
 
@@ -433,6 +477,7 @@ export const ACCOUNT_LINKS: Record<
   pro: [{ href: "/compte", label: fr.account.title }],
   admin: [],
   commercial: [
+    { href: "/commercial/moi", label: fr.advisor.me.title },
     { href: "/compte", label: fr.account.title },
     // Notifications sur le téléphone (ADR 0396).
     { href: "/commercial/notifications", label: fr.commercialField.moments.push.nav },

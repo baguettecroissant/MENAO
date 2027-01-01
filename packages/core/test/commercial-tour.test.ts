@@ -72,7 +72,14 @@ describe("suite d'une visite", () => {
   it("à rappeler : le lendemain à 18 h ; absent : dans une semaine à 10 h (heure de Paris)", () => {
     expect(outcomeNextAction("a_rappeler", now)?.toISOString()).toBe("2027-01-13T17:00:00.000Z");
     expect(outcomeNextAction("absent", now)?.toISOString()).toBe("2027-01-19T09:00:00.000Z");
-    expect(outcomeNextAction("interesse", now)).toBeNull();
+    expect(outcomeNextAction("inscrit", now)).toBeNull();
+    expect(outcomeNextAction("pas_interesse", now)).toBeNull();
+  });
+  it("intéressé : deux jours après à 10 h, jamais le week-end", () => {
+    expect(outcomeNextAction("interesse", now)?.toISOString()).toBe("2027-01-14T09:00:00.000Z");
+    // Vendredi : lundi.
+    const friday = new Date("2027-01-15T09:30:00Z");
+    expect(outcomeNextAction("interesse", friday)?.toISOString()).toBe("2027-01-18T09:00:00.000Z");
   });
 });
 
@@ -81,6 +88,7 @@ describe("bilan", () => {
     expect(tourSummary(["interesse", "absent", "a_rappeler", "pas_interesse", null])).toEqual({
       stops: 5,
       seen: 3,
+      signedUp: 0,
       interested: 1,
       callBacks: 1,
       absents: 1,

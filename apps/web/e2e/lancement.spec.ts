@@ -141,8 +141,8 @@ test("mon planning : le commercial voit ses tâches et celles de l'équipe, et c
     .getByRole("navigation", { name: "Navigation de l'espace commercial" })
     .getByRole("link", { name: "Outils" })
     .click();
-  await page.getByRole("link", { name: /^Planning/ }).click();
-  await expect(page).toHaveURL(/\/commercial\/planning$/);
+  await page.getByRole("link", { name: /^Le planning de lancement/ }).click();
+  await expect(page).toHaveURL(/\/commercial\/lancement$/);
   await expect(page.getByRole("heading", { name: "Mon planning", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Rémi Commercial" })).toBeVisible();
 
@@ -155,7 +155,7 @@ test("mon planning : le commercial voit ses tâches et celles de l'équipe, et c
   await expect(
     page.getByRole("button", { name: "Marquer comme faite : Ouverture aux artisans" }),
   ).toHaveCount(0);
-  await page.goto("/commercial/planning?vue=tout");
+  await page.goto("/commercial/lancement?vue=tout");
   await expect(page.getByText("Imprimer les cartes de visite")).toBeVisible();
   for (const hidden of [
     "Appeler les plombiers d'Antibes",
@@ -166,7 +166,7 @@ test("mon planning : le commercial voit ses tâches et celles de l'équipe, et c
   }
   await expect(page.getByText(/Objectif/)).toHaveCount(0);
   // État de départ du seed, même après une relance (CI) arrêtée entre le clic et la réouverture.
-  await page.goto("/commercial/planning?vue=faites");
+  await page.goto("/commercial/lancement?vue=faites");
   const reopenFirst = page.getByRole("button", {
     name: "Rouvrir : Préparer la tournée de Nice Nord",
   });
@@ -174,7 +174,7 @@ test("mon planning : le commercial voit ses tâches et celles de l'équipe, et c
     await reopenFirst.click();
     await expect(reopenFirst).toHaveCount(0);
   }
-  await page.goto("/commercial/planning");
+  await page.goto("/commercial/lancement");
   await capture(page, "lancement-commercial");
 
   // Cocher une tâche : elle passe dans « Faites », l'avancement suit ; puis on la rouvre.
@@ -191,7 +191,7 @@ test("mon planning : le commercial voit ses tâches et celles de l'équipe, et c
     .getByRole("navigation", { name: "Filtrer les tâches" })
     .getByRole("link", { name: /^Faites/ })
     .click();
-  await expect(page).toHaveURL(/\/commercial\/planning\?vue=faites$/);
+  await expect(page).toHaveURL(/\/commercial\/lancement\?vue=faites$/);
   const reopen = page.getByRole("button", { name: "Rouvrir : Préparer la tournée de Nice Nord" });
   await expect(reopen).toBeVisible();
   await reopen.click();
@@ -203,7 +203,7 @@ test("mon planning : le commercial voit ses tâches et celles de l'équipe, et c
   const lea = await other.newPage();
   await signIn(lea, "commercial2@example.test");
   await expect(lea).toHaveURL(/\/commercial\/demarrer\?arrivee=1$/);
-  await lea.goto("/commercial/planning?vue=tout");
+  await lea.goto("/commercial/lancement?vue=tout");
   await expect(lea.getByText("Appeler les plombiers d'Antibes")).toBeVisible();
   await expect(lea.getByText("Préparer la tournée de Nice Nord")).toHaveCount(0);
   await other.close();

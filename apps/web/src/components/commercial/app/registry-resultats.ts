@@ -3,19 +3,46 @@ import { fr } from "@/i18n/fr";
 import { titled, type CommercialScreenDef } from "./types";
 
 const screens = () => import("./screens/resultats-screens");
+const results = () => import("@/components/commercial/v3/screens/results-screen");
+const me = () => import("@/components/commercial/v3/screens/me-screen");
+const book = () => import("@/components/commercial/v3/screens/guestbook-screen");
 
 /**
- * Écrans du groupe « resultats » de l'espace commercial (ADR 0418) : « Mes gains » du menu, lu à
- * l'ouverture ; les autres (relevé, primes à venir, facturation, défi, bilan du lundi), plus
- * rares, quand leur lien est à l'écran.
+ * Écrans du groupe « resultats » de l'espace commercial (ADR 0418, 0673) : « Résultats » du menu,
+ * lu à l'ouverture ; les autres (espace personnel, gains, livre d'or, relevé, primes à venir,
+ * facturation, défi), quand leur lien est à l'écran.
  */
 export const resultatsScreens: readonly CommercialScreenDef[] = [
   {
     path: "/commercial/resultats",
-    title: titled(fr.commercialResults.title),
-    Screen: lazy(() => screens().then((m) => ({ default: m.ResultsScreen }))),
-    load: screens,
+    title: titled(fr.advisor.results.title),
+    Screen: lazy(() => results().then((m) => ({ default: m.ResultsScreen }))),
+    load: results,
     view: "resultats",
+  },
+  {
+    path: "/commercial/moi",
+    title: titled(fr.advisor.me.title),
+    Screen: lazy(() => me().then((m) => ({ default: m.MeScreen }))),
+    load: me,
+    view: "gains",
+    onSight: true,
+  },
+  {
+    path: "/commercial/gains",
+    title: titled(fr.commercialResults.title),
+    Screen: lazy(() => screens().then((m) => ({ default: m.GainsScreen }))),
+    load: screens,
+    view: "gains",
+    onSight: true,
+  },
+  {
+    path: "/commercial/livre-dor",
+    title: titled(fr.advisor.guestbook.title),
+    Screen: lazy(() => book().then((m) => ({ default: m.GuestbookScreen }))),
+    load: book,
+    view: "livre-dor",
+    onSight: true,
   },
   {
     path: "/commercial/resultats/a-venir",
@@ -47,14 +74,6 @@ export const resultatsScreens: readonly CommercialScreenDef[] = [
     Screen: lazy(() => screens().then((m) => ({ default: m.ChallengeScreen }))),
     load: screens,
     view: "defi",
-    onSight: true,
-  },
-  {
-    path: "/commercial/semaine",
-    title: titled(fr.commercialCoach.week.title),
-    Screen: lazy(() => screens().then((m) => ({ default: m.WeekScreen }))),
-    load: screens,
-    view: "semaine",
     onSight: true,
   },
 ];

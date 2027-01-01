@@ -279,7 +279,7 @@ const commerciauxFiche = async ({ supabase }: AdminSpace, { id }: AdminInput) =>
       )
       .eq("commercial_id", id)
       .maybeSingle(),
-    supabase.from("commercials").select("user_id, emploi").eq("id", id).maybeSingle(),
+    supabase.from("commercials").select("user_id, emploi, responsable").eq("id", id).maybeSingle(),
   ]);
   // Commercial introuvable : la fonction renvoie null.
   const parsed = detailSchema.safeParse(data);
@@ -303,6 +303,7 @@ const commerciauxFiche = async ({ supabase }: AdminSpace, { id }: AdminInput) =>
       zone: formatZoneCodes(zone),
       phone: profile?.phone ?? null,
       emploi: (owner?.emploi === "salarie" ? "salarie" : "independant") as CommercialEmploi,
+      lead: owner?.responsable === true,
     },
     others: (list ?? [])
       .filter((o) => o.status === "actif" && o.id !== m.id)

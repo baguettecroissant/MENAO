@@ -4,22 +4,19 @@ import {
   COMMERCIAL_MONTHLY_TARGET,
   COMMERCIAL_TRADE_TARGETS,
   formatZoneCodes,
-  paceWeek,
   sectorOfZone,
   upcomingTotal,
 } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ChevronDown, FileText, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, ChevronDown, FileText, ShieldCheck } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ScreenProps } from "@/components/app/screens";
-import { TipsFeedback } from "@/components/commercial/coach/tips-feedback";
 import { BillingForm } from "@/components/commercial/gains/billing-form";
 import { GainsOverview } from "@/components/commercial/gains/gains-overview";
 import { DepositInvoice, IssueInvoice } from "@/components/commercial/gains/invoice-actions";
 import { DocumentUpload } from "@/components/commercial/field/document-upload";
-import { PacePanel } from "@/components/commercial/pace-panel";
 import { EmployeeRedirect, useEmployee } from "@/components/commercial/employee";
 import { EmptyState } from "@/components/empty-state";
 import { ListPanel, ListRow, type ListTone } from "@/components/list-kit";
@@ -70,10 +67,10 @@ const BONUS_TONES: Record<string, ListTone> = {
  * seulement l'argent, ADR 0453) : gagné, à venir, payé, l'argent qui attend, le mois étape par
  * étape, les relevés, le barème des primes et leur détail, le secteur replié.
  */
-export function ResultsScreen() {
+export function GainsScreen() {
   const t = fr.commercialResults;
   const employee = useEmployee();
-  const { data: view } = useQuery(commercialQuery("resultats"));
+  const { data: view } = useQuery(commercialQuery("gains"));
   if (employee) return <EmployeeRedirect />;
   if (!view) return <PageLoading />;
 
@@ -98,7 +95,7 @@ export function ResultsScreen() {
   );
 }
 
-type ResultsView = Extract<CommercialViews["resultats"], { kind: "ok" }>;
+type ResultsView = Extract<CommercialViews["gains"], { kind: "ok" }>;
 
 function ResultsBody({ view }: { view: ResultsView }) {
   const t = fr.commercialResults;
@@ -318,7 +315,7 @@ export function UpcomingScreen() {
   return (
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
-        <Link href={"/commercial/resultats" as Route} className={backLink}>
+        <Link href={"/commercial/gains" as Route} className={backLink}>
           <ArrowLeft aria-hidden="true" className="size-4" />
           {t.back}
         </Link>
@@ -400,7 +397,7 @@ export function StatementScreen({ params }: ScreenProps) {
   return (
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
-        <Link href={"/commercial/resultats" as Route} className={backLink}>
+        <Link href={"/commercial/gains" as Route} className={backLink}>
           <ArrowLeft aria-hidden="true" className="size-4" />
           {t.back}
         </Link>
@@ -621,127 +618,6 @@ export function ChallengeScreen() {
               <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
               {employee ? t.freeEmployee : t.free}
             </p>
-          </>
-        )}
-      </div>
-    </main>
-  );
-}
-
-/** AAAA-MM-JJ décalé de n jours. */
-const shift = (date: string, days: number) => {
-  const d = new Date(`${date}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-};
-
-/**
- * « Ma semaine » (lot 106, ADR 0453) : le rythme de la semaine, semaine par semaine, l'objectif
- * commun et le classement, puis le bilan du lundi (F-198, ADR 0398) : la semaine passée en
- * chiffres et, s'il a dicté des comptes rendus, 3 conseils tirés d'eux, chacun avec sa source.
- */
-export function WeekScreen() {
-  const t = fr.commercialCoach.week;
-  const employee = useEmployee();
-  const { data: view } = useQuery(commercialQuery("semaine"));
-  if (!view) return <PageLoading />;
-  const review = view.kind === "ok" ? view.review : null;
-  const tips = view.kind === "ok" ? view.tips : [];
-  const pace = view.kind === "ok" ? view.pace : null;
-  const now = view.kind === "ok" ? view.now : "";
-  const from = review ? shift(review.weekStart, -7) : null;
-  const monday = pace ? paceWeek(pace.me.weeks, pace.today).semaine : null;
-
-  return (
-    <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
-        {/* Salarié : c'est sa rubrique « Résultats », pas une page ouverte depuis l'accueil. */}
-        {!employee && (
-          <Link href={"/commercial/journee" as Route} className={backLink}>
-            <ArrowLeft aria-hidden="true" className="size-4" />
-            {t.back}
-          </Link>
-        )}
-        <div className="flex flex-col gap-1">
-          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
-          {monday && (
-            <p className="text-[0.9375rem] text-muted-foreground">
-              {t.range(formatDayMonth(monday), formatDayMonth(shift(monday, 6)))}
-            </p>
-          )}
-        </div>
-        {view.kind === "suspended" ? (
-          <Alert tone="error">{fr.commercialSpace.suspended}</Alert>
-        ) : (
-          <>
-            {pace ? (
-              <PacePanel pace={pace} now={now} />
-            ) : (
-              <Alert tone="error">{fr.commercialResults.pace.unavailable}</Alert>
-            )}
-            <section aria-labelledby="bilan" className="flex flex-col gap-3">
-              <h2 id="bilan" className="text-lg">
-                {t.reviewTitle}
-              </h2>
-              {!review || !from ? (
-                <p className="rounded-card bg-surface px-4 py-3.5 text-sm text-label shadow-card">
-                  {t.none}
-                </p>
-              ) : (
-                <>
-                  <div className="flex flex-col gap-3 rounded-card bg-surface p-4 shadow-card">
-                    <span className="text-[0.8125rem] text-muted-foreground">
-                      {t.reviewRange(
-                        formatDayMonth(from),
-                        formatDayMonth(shift(review.weekStart, -1)),
-                      )}
-                    </span>
-                    <dl className="grid grid-cols-3 gap-2">
-                      {(["visites", "inscrits", "valides"] as const).map((key) => (
-                        <div
-                          key={key}
-                          className="flex flex-col-reverse gap-0.5 rounded-input bg-background p-3"
-                        >
-                          <dt className="text-xs text-muted-foreground">{t.stats[key]}</dt>
-                          <dd className="text-[1.375rem] font-bold tabular-nums">
-                            {review.stats[key] ?? 0}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </div>
-                  {tips.length === 0 ? (
-                    <p className="rounded-card bg-background px-4 py-3 text-sm text-label">
-                      {t.noTips}
-                    </p>
-                  ) : (
-                    <div className="flex flex-col rounded-card bg-surface p-4 shadow-card">
-                      <h3 className="flex items-center gap-2 pb-2 text-[1.0625rem] font-semibold">
-                        <Sparkles aria-hidden="true" className="size-4 text-primary-strong" />
-                        {t.tipsTitle}
-                      </h3>
-                      <ol className="flex flex-col">
-                        {tips.map((tip, i) => (
-                          <li
-                            key={i}
-                            className="flex flex-col gap-1.5 border-t border-border py-3.5"
-                          >
-                            <b className="text-[0.9375rem]">
-                              {i + 1}. {tip.title}
-                            </b>
-                            <p className="text-[0.84375rem] leading-relaxed text-label">
-                              {frenchSpacing(tip.text)}
-                            </p>
-                            <p className="text-xs text-muted-foreground italic">{tip.source}</p>
-                          </li>
-                        ))}
-                      </ol>
-                      <TipsFeedback given={review.feedback} />
-                    </div>
-                  )}
-                </>
-              )}
-            </section>
           </>
         )}
       </div>

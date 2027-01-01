@@ -4,6 +4,16 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { demoAlerts, demoArtisan, demoArtisans, demoSignups } from "./artisans";
 import { demoBrief, demoReports, demoTrades } from "./copilot";
 import {
+  demoAgenda,
+  demoBooklets,
+  demoCoverage,
+  demoGuestbook,
+  demoLeadTeam,
+  demoPhones,
+  demoScorecard,
+  demoTodo,
+} from "./field";
+import {
   demoBilling,
   demoBonuses,
   demoGains,
@@ -69,6 +79,13 @@ const READS: Record<string, (args?: Args) => unknown> = {
   commercial_current_challenge: demoChallenge,
   commercial_announcements: demoAnnouncements,
   my_launch_plan: demoLaunchPlan,
+  commercial_agenda: demoAgenda,
+  commercial_todo: demoTodo,
+  commercial_phones: demoPhones,
+  commercial_guestbook: demoGuestbook,
+  commercial_scorecard: demoScorecard,
+  commercial_coverage: demoCoverage,
+  lead_team: demoLeadTeam,
 };
 
 /** Lignes d'une table lue par les écrans (filtres `eq` et `in` déjà notés). */
@@ -76,6 +93,8 @@ function table(name: string, eq: Args, inList: Record<string, unknown[]>): unkno
   switch (name) {
     case "commercial_appointments":
       return demoAppointments();
+    case "commercial_booklets":
+      return demoBooklets();
     case "commercial_trainings":
       return demoTrainings();
     // Aucune tournée en cours : l'écran propose d'en préparer une.

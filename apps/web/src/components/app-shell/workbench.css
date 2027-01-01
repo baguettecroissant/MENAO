@@ -383,6 +383,12 @@
   background: #fffdf8;
   box-shadow: 0 -12px 26px -18px rgb(60 44 14 / 0.35);
 }
+.wk-bar[data-even] {
+  grid-template-columns: repeat(5, 1fr);
+}
+.wk-tab-count[data-late] {
+  background: #c93a2b;
+}
 .wk-tab {
   display: flex;
   min-width: 0;
@@ -480,24 +486,6 @@
 }
 
 /* Conseiller : « Inscrire un artisan », avec son nom sous le rond. */
-.wk-signup {
-  color: var(--color-primary-strong);
-}
-.wk-signup-sign {
-  display: grid;
-  width: 3.5rem;
-  height: 3.5rem;
-  flex: none;
-  place-items: center;
-  margin-top: -1.875rem;
-  border-radius: 99px;
-  background: linear-gradient(#5b79fb, #3451d1);
-  box-shadow:
-    0 0 0 4px #fffdf8,
-    0 10px 20px -6px rgb(39 70 201 / 0.65);
-  color: #fff;
-}
-
 /* La feuille du compte (F-456) : ce qui n'est pas dans la barre. */
 .wk-tiles {
   display: grid;

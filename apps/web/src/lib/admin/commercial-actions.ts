@@ -256,6 +256,18 @@ export async function setCommercialEmploi(
   return { success: tr.detail.emploiSaved, values: { emploi } };
 }
 
+/** Responsable de l'équipe (F-514, ADR 0673) : voit les résultats et la semaine des salariés. */
+export async function setCommercialLead(_prev: FormState, formData: FormData): Promise<FormState> {
+  const id = text(formData, "commercial") ?? "";
+  const on = text(formData, "on") === "1";
+  if (!UUID.test(id)) return { error: tr.errors.generic };
+  const { supabase } = await requireAct("commerciaux");
+  const { error } = await supabase.rpc("admin_set_commercial_lead", { p_id: id, p_on: on });
+  if (error) return { error: dbError(error) };
+  revalidateCommercial(id);
+  return { success: on ? tr.detail.leadOnSaved : tr.detail.leadOffSaved };
+}
+
 /**
  * Prospects suivis par un commercial qui s'en va : transférés à un autre commercial actif, ou
  * libérés (plus suivis par personne) ; la base vérifie le destinataire et journalise.

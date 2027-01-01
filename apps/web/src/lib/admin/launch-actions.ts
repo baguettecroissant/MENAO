@@ -62,7 +62,7 @@ function optionalUuid(formData: FormData, name: string): string | undefined | nu
 /** Tableau d'un membre ou vue d'équipe, à jour après une action. */
 function revalidateLaunch() {
   revalidatePath(PATH, "layout");
-  revalidatePath("/commercial/planning");
+  revalidatePath("/commercial/lancement");
 }
 
 /**

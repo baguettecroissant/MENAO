@@ -1,6 +1,6 @@
 "use client";
 
-import { preparedProgress } from "@menao/core";
+import { preparedProgress, skyMoment } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, ChevronRight, ShieldCheck } from "lucide-react";
 import type { Route } from "next";
@@ -14,6 +14,8 @@ import { PrepareSignupWizard } from "@/components/commercial/field/prepare-signu
 import { PreparedActions } from "@/components/commercial/field/prepared-actions";
 import { EmptyState } from "@/components/empty-state";
 import { ListPanel, ListRow, type ListTone } from "@/components/list-kit";
+import { GoalStreet } from "@/components/commercial/street/street";
+import { Back, H2, Head, ObjRow, Page } from "@/components/commercial/v3/kit";
 import { RealObject, type ObjectName } from "@/components/objects/objects";
 import { TapeBar } from "@/components/objects/tape-gauge";
 import { PageLoading } from "@/components/page-loading";
@@ -332,6 +334,7 @@ export function PrepareScreen() {
   const asked = search.getAll("prospect");
   const prospectParam = asked.length === 1 ? (asked[0] ?? "") : "";
   const { data: view } = useQuery(commercialQuery("inscrire"));
+  const { data: day } = useQuery(commercialQuery("journee"));
   const prospectId = UUID.test(prospectParam) && view?.active ? prospectParam : null;
   const { data: prospect } = useQuery({
     ...commercialQuery("prospect", prospectId ?? undefined),
@@ -341,47 +344,63 @@ export function PrepareScreen() {
   const initialQuery = prospect?.kind === "prospect" ? (prospect.p.siret ?? "") : "";
 
   return (
-    <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
-        <div className="flex max-w-3xl flex-col gap-2">
-          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">{t.title}</h1>
-          <p className="text-[0.9375rem] text-label sm:text-base">{t.intro}</p>
-        </div>
-        {!view.hasCommercial ? (
-          <Alert tone="info">{fr.commercialSpace.missing}</Alert>
-        ) : !view.active ? (
-          <Alert tone="error">{fr.commercialSpace.suspended}</Alert>
-        ) : (
-          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-            <div className="min-w-0">
-              <PrepareSignupWizard
-                trades={view.trades}
-                advisor={view.advisor}
-                initialQuery={initialQuery}
-                maxTrades={view.maxTrades}
-                now={view.now}
+    <Page>
+      <Back href="/commercial/prospects" />
+      <Head title={t.title} />
+      {!view.hasCommercial ? (
+        <Alert tone="info">{fr.commercialSpace.missing}</Alert>
+      ) : !view.active ? (
+        <Alert tone="error">{fr.commercialSpace.suspended}</Alert>
+      ) : (
+        <div className="cols even">
+          <div className="grp">
+            <p className="muted">{fr.advisor.field.signup.intro}</p>
+            <PrepareSignupWizard
+              trades={view.trades}
+              advisor={view.advisor}
+              initialQuery={initialQuery}
+              maxTrades={view.maxTrades}
+              now={view.now}
+            />
+          </div>
+          <div>
+            <div className="goal">
+              <GoalStreet
+                done={day?.week?.done ?? 0}
+                target={day?.week?.target ?? null}
+                moment={skyMoment(new Date(view.now))}
+                slim
+              />
+              <span className="leg">
+                <span>
+                  <b>{fr.advisor.field.signup.lights}</b>
+                  <span>{fr.advisor.field.signup.receives}</span>
+                </span>
+              </span>
+            </div>
+            <section className="grp">
+              <H2>{t.remoteRulesTitle}</H2>
+              <ul className="card pad dots">
+                {t.remoteRules.map((rule) => (
+                  <li key={rule}>{rule}</li>
+                ))}
+              </ul>
+            </section>
+            <p className="muted lock">
+              <ShieldCheck aria-hidden="true" className="i" />
+              <span>{t.legalNote}</span>
+            </p>
+            <div className="card">
+              <ObjRow
+                object="chemise"
+                title={fr.advisor.tabs.signups}
+                text={fr.advisor.field.signup.follow}
+                href="/commercial/inscriptions"
               />
             </div>
-            <aside className="flex flex-col gap-4">
-              <section className="flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card">
-                <div className="flex items-center gap-3">
-                  <RealObject name="combine" className="size-14" />
-                  <h2 className="font-semibold">{t.remoteRulesTitle}</h2>
-                </div>
-                <ul className="flex list-disc flex-col gap-1.5 pl-4 text-sm text-label">
-                  {t.remoteRules.map((rule) => (
-                    <li key={rule}>{rule}</li>
-                  ))}
-                </ul>
-              </section>
-              <p className="flex items-start gap-2.5 rounded-card border border-border bg-surface p-4 text-sm text-label">
-                <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                {t.legalNote}
-              </p>
-            </aside>
           </div>
-        )}
-      </div>
-    </main>
+        </div>
+      )}
+    </Page>
   );
 }

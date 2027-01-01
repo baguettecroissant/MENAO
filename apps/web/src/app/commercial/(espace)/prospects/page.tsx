@@ -1,32 +1,31 @@
 import {
   PROSPECT_STATUSES,
   TOUR_TRADES,
-  apeLabel,
   isTourTrade,
-  prospectTradeCodes,
+  formatZoneCodes,
+  sectorOfZone,
   sireneDisplayName,
   tourApeCodes,
 } from "@menao/core";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { NearMeButton } from "@/components/commercial/near-me-button";
-import { ProspectMap } from "@/components/commercial/prospect-map";
-import { TerrainTabs } from "@/components/commercial/terrain-tabs";
 import { EmptyState } from "@/components/empty-state";
-import { ListFilters, ListPanel, ListRow, type ListTone } from "@/components/list-kit";
-import { RealObject } from "@/components/objects/objects";
-import { TradeTools } from "@/components/objects/trade-tools";
-import { Alert, Tag, inputClasses } from "@/components/ui";
-import { SearchLink } from "@/components/commercial/search-link";
+import { Alert } from "@/components/ui";
+import { ChipLink, ObjRow, Page, Tag, type TagTone } from "@/components/commercial/v3/kit";
+import { sentence } from "@/components/commercial/v3/sentence";
+import { CallButton, TerrainHead, TerrainMap } from "@/components/commercial/v3/terrain-client";
+import { TerrainNav } from "@/components/commercial/v3/terrain-nav";
 import { fr } from "@/i18n/fr";
 import { getCommercialSpace } from "@/lib/commercial/space";
 import { NEAR_ME_COOKIE, parseNearMe } from "@/lib/commercial/near-me";
 import { parseProspectMap } from "@/lib/commercial/prospect-map-data";
 import { hotContactCount } from "@/lib/commercial/team";
-import { formatDayMonthShort, parisInputValues } from "@/lib/format";
+import { tradeOf } from "@/lib/commercial/agenda-data";
+import { formatDayMonthShort, formatPhone, parisInputValues } from "@/lib/format";
 
 const t = fr.commercialProspects;
 const PATH = "/commercial/prospects";
@@ -43,19 +42,19 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-const STATUS_TONES: Record<string, ListTone> = {
-  a_contacter: "primary",
-  rdv_pris: "success",
-  demo_faite: "success",
-  pas_interesse: "neutral",
+const STATUS_TONES: Record<string, TagTone> = {
+  a_contacter: "b",
+  rdv_pris: "g",
+  demo_faite: "g",
+  pas_interesse: "",
 };
 
 /** Chez un collègue : ce qui est fait, et par qui. */
-const OTHER_TONES: Record<string, ListTone> = {
-  a_contacter: "neutral",
-  rdv_pris: "warning",
-  demo_faite: "warning",
-  pas_interesse: "danger",
+const OTHER_TONES: Record<string, TagTone> = {
+  a_contacter: "",
+  rdv_pris: "o",
+  demo_faite: "o",
+  pas_interesse: "r",
 };
 
 const one = (value: string | string[] | undefined) =>
@@ -138,15 +137,15 @@ export default async function CommercialProspectsPage({
           p_lng: near?.lng,
         })
       : { data: null, error: null };
-  const mapped =
-    space.active && view === "carte"
-      ? await space.supabase.rpc("commercial_prospect_map", {
-          p_filter: step ? "miens" : filter,
-          p_search: query ?? undefined,
-          p_ape: trade ? tourApeCodes([trade]) : undefined,
-        })
-      : { data: null, error: null };
-  const error = listed.error ?? mapped.error;
+  // La carte accompagne la liste à l'ordinateur (F-514).
+  const mapped = space.active
+    ? await space.supabase.rpc("commercial_prospect_map", {
+        p_filter: step ? "miens" : filter,
+        p_search: query ?? undefined,
+        p_ape: trade ? tourApeCodes([trade]) : undefined,
+      })
+    : { data: null, error: null };
+  const error = listed.error ?? (view === "carte" ? mapped.error : null);
   const rows = listed.data ?? [];
   const map = parseProspectMap(mapped.data);
   const mapTotal = map ? map.counts.mine + map.counts.free + map.counts.other : 0;
@@ -158,256 +157,236 @@ export default async function CommercialProspectsPage({
     redirect(href({ page: 1 }));
   }
 
-  const mine = view === "liste" && (filter === "miens" || step !== undefined);
-  const [{ data: hotRows }, { data: stepRows }] = await Promise.all([
+  const mine = filter === "miens" || step !== undefined;
+  const followed = rows.filter((r) => r.mine).map((r) => r.id);
+  const [{ data: hotRows }, { data: stepRows }, { data: phones }] = await Promise.all([
     space.active ? space.supabase.rpc("commercial_hot_contacts") : { data: null },
     space.active && mine ? space.supabase.rpc("commercial_follow_counts") : { data: null },
+    // Numéros de mes prospects seulement : ceux des autres ne sortent pas de la base.
+    space.active && followed.length > 0
+      ? space.supabase.rpc("commercial_phones", { p_prospects: followed })
+      : { data: null },
   ]);
   const stepCounts = new Map((stepRows ?? []).map((r) => [r.status, r.nombre]));
+  const phoneOf = new Map((phones ?? []).map((r) => [r.id, r.phone]));
   const hotCount = hotContactCount(hotRows);
+  const f = fr.advisor.field;
+  const tradeLabel = TOUR_TRADES.find((x) => x.code === trade)?.label;
+  const zoneName =
+    space.zone.join() === "06"
+      ? f.allZone
+      : (sectorOfZone(space.zone)?.name ?? formatZoneCodes(space.zone));
+
+  const list = (
+    <div className="grp">
+      <form role="search" action={PATH} className="field">
+        {filter !== defaultFilter && <input type="hidden" name="filtre" value={filter} />}
+        {trade && <input type="hidden" name="metier" value={trade} />}
+        {near && <input type="hidden" name="tri" value="proche" />}
+        {view === "carte" && <input type="hidden" name="vue" value="carte" />}
+        <Search aria-hidden="true" className="i" />
+        <input
+          type="search"
+          name="q"
+          defaultValue={query ?? ""}
+          maxLength={100}
+          placeholder={f.search}
+          aria-label={t.list.searchLabel}
+          enterKeyHint="search"
+        />
+        <button type="submit" className="lnk">
+          {f.searchLabel}
+        </button>
+      </form>
+      <nav aria-label={t.list.filtersLabel} className="chips sm">
+        {filters.map((key) => (
+          <ChipLink
+            key={key}
+            href={href({ filtre: key, page: 1 })}
+            on={key === filter || (key === "miens" && step !== undefined)}
+          >
+            {t.list.filters[key] ?? key}
+          </ChipLink>
+        ))}
+        <NearMeButton
+          active={near !== null}
+          onHref={href({ proche: true, page: 1 })}
+          offHref={href({ proche: false, page: 1 })}
+        />
+      </nav>
+      {mine && (
+        <nav aria-label={t.list.stepsLabel} className="chips sm">
+          {STEP_FILTERS.map((key) => (
+            // Toucher l'étape choisie : retour à tous mes prospects.
+            <ChipLink
+              key={key}
+              href={href({ filtre: key === filter ? "miens" : key, page: 1 })}
+              on={key === filter}
+            >
+              {t.list.steps[key] ?? key} <b>{stepCounts.get(key) ?? 0}</b>
+            </ChipLink>
+          ))}
+        </nav>
+      )}
+      <details className="sort">
+        <summary>
+          {tradeLabel ? f.sorted(tradeLabel) : f.sort}
+          <ChevronDown aria-hidden="true" className="i" />
+        </summary>
+        <nav aria-label={t.list.tradesLabel} className="chips wrap sm">
+          {[{ code: null, label: t.list.allTrades }, ...TOUR_TRADES].map((item) => (
+            <ChipLink
+              key={item.code ?? "tous"}
+              href={href({ metier: item.code, page: 1 })}
+              on={item.code === trade}
+            >
+              {item.label}
+            </ChipLink>
+          ))}
+        </nav>
+      </details>
+      <p className="muted" role="status">
+        {error ? t.errors.unavailable : t.list.count(view === "carte" ? mapTotal : total)}
+      </p>
+      {error || view === "carte" ? null : rows.length === 0 ? (
+        <EmptyState illustration="documents">
+          {query
+            ? t.list.empty
+            : filter === "zone"
+              ? t.list.emptyZone
+              : filter === "tous"
+                ? t.list.emptyBase
+                : t.list.empty}
+        </EmptyState>
+      ) : (
+        <>
+          <ul className="card" aria-label={t.list.listLabel}>
+            {rows.map((r) => {
+              const name = sireneDisplayName(r.nom);
+              const about = sentence(
+                tradeOf({ trade: null, ape_code: r.ape_code }),
+                sireneDisplayName(r.commune),
+              );
+              const phone = phoneOf.get(r.id) ?? null;
+              const status: { text: string; tone: TagTone } | null = r.mine
+                ? { text: t.status[r.status] ?? r.status, tone: STATUS_TONES[r.status] ?? "" }
+                : r.followed_by_other
+                  ? {
+                      text: !r.suivi_par
+                        ? t.list.followedByOther
+                        : r.status === "a_contacter"
+                          ? t.list.followedBy(r.suivi_par)
+                          : t.list.stepBy(t.status[r.status] ?? r.status, r.suivi_par),
+                      tone: OTHER_TONES[r.status] ?? "o",
+                    }
+                  : r.stage
+                    ? { text: t.stage[r.stage] ?? r.stage, tone: "g" }
+                    : r.rge
+                      ? { text: t.list.rge, tone: "" }
+                      : null;
+              const late = r.next_action_at && parisInputValues(r.next_action_at).date < today;
+              return (
+                <li key={r.id} className="row one-p">
+                  <Link href={`${PATH}/${r.id}` as Route} className="t">
+                    <b>{name}</b>
+                    {about && <span>{about}</span>}
+                    {phone && <span className="n">{formatPhone(phone)}</span>}
+                    {r.mine && r.next_action_at && (
+                      // Relance d'un jour passé : dite en retard (ADR 0452).
+                      <span data-late={late ? "" : undefined}>
+                        {(late ? t.list.nextActionLate : t.list.nextAction)(
+                          formatDayMonthShort(r.next_action_at),
+                        )}
+                      </span>
+                    )}
+                  </Link>
+                  {status && <Tag tone={status.tone}>{status.text}</Tag>}
+                  {phone ? (
+                    <CallButton
+                      person={{
+                        prospectId: r.id,
+                        artisanId: null,
+                        name,
+                        contact: null,
+                        about,
+                        phone,
+                      }}
+                    />
+                  ) : (
+                    <ChevronRight aria-hidden="true" className="i" />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {pages > 1 && (
+            <nav aria-label={t.list.pageOf(page, pages)} className="pages">
+              {page > 1 ? (
+                <Link href={href({ page: page - 1 })} className="btn w">
+                  <ChevronLeft aria-hidden="true" className="i" />
+                  {t.list.previous}
+                </Link>
+              ) : (
+                <span />
+              )}
+              <span className="muted">{t.list.pageOf(page, pages)}</span>
+              {page < pages ? (
+                <Link href={href({ page: page + 1 })} className="btn w">
+                  {t.list.next}
+                  <ChevronRight aria-hidden="true" className="i" />
+                </Link>
+              ) : (
+                <span />
+              )}
+            </nav>
+          )}
+        </>
+      )}
+    </div>
+  );
 
   return (
-    <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10 lg:px-10">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center justify-between gap-3">
-            <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">
-              {fr.commercialField.terrain.title}
-            </h1>
-            <SearchLink className="max-lg:hidden" />
-          </div>
-          {/* Liste, carte et tournée : trois vues du terrain (ADR 0427). */}
-          <TerrainTabs
-            active={view === "carte" ? "carte" : "liste"}
-            hrefs={{
-              liste: href({ vue: "liste", page: 1 }),
-              carte: href({ vue: "carte", page: 1 }),
-            }}
-          />
-        </div>
-        {/* Contacts chauds (ADR 0399) : en tête des prospects. */}
-        {space.active && hotCount > 0 && (
-          <Link
-            href={"/commercial/contacts-chauds" as Route}
-            className="group flex items-center gap-3 self-start rounded-card bg-surface py-2 pr-4 pl-3 text-[0.9375rem] font-semibold shadow-card hover:shadow-[0_8px_24px_rgb(17_23_40/0.08)] focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
-          >
-            <RealObject name="cafe" className="size-11" />
-            {fr.commercialTeam.hot.tab(hotCount)}
-            <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
-          </Link>
-        )}
-
-        {!space.commercial ? (
-          <Alert tone="info">{fr.commercialSpace.missing}</Alert>
-        ) : !space.active ? (
-          <Alert tone="error">{fr.commercialSpace.suspended}</Alert>
-        ) : (
-          <>
-            {done && <Alert tone="success">{t.detail.doNotContactDone}</Alert>}
-
-            <form role="search" action={PATH} className="flex gap-2">
-              {filter !== defaultFilter && <input type="hidden" name="filtre" value={filter} />}
-              {trade && <input type="hidden" name="metier" value={trade} />}
-              {near && <input type="hidden" name="tri" value="proche" />}
-              {view === "carte" && <input type="hidden" name="vue" value="carte" />}
-              <div className="relative flex-1">
-                <label htmlFor="prospect-search" className="sr-only">
-                  {t.list.searchLabel}
-                </label>
-                <Search
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-subtle-foreground max-sm:hidden"
-                />
-                <input
-                  id="prospect-search"
-                  type="search"
-                  name="q"
-                  defaultValue={query ?? ""}
-                  maxLength={100}
-                  placeholder={t.list.searchPlaceholder}
-                  className={`${inputClasses} min-h-11 rounded-[0.875rem] bg-surface sm:pl-11`}
-                />
-              </div>
-              <button
-                type="submit"
-                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-button bg-primary text-sm font-medium text-primary-foreground hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:px-4"
-              >
-                {/* Téléphone : la loupe seule, pour lire en entier ce qu'on peut chercher. */}
-                <Search aria-hidden="true" className="size-5 sm:hidden" />
-                <span className="max-sm:sr-only">{t.list.search}</span>
-              </button>
-            </form>
-
-            <ListFilters
-              label={t.list.filtersLabel}
-              items={filters.map((key) => ({
-                href: href({ filtre: key, page: 1 }),
-                label: t.list.filters[key] ?? key,
-                active: key === filter || (key === "miens" && step !== undefined),
-              }))}
-            />
-
-            {mine && (
-              <nav aria-label={t.list.stepsLabel} className="grid grid-cols-4 gap-2 sm:max-w-2xl">
-                {STEP_FILTERS.map((key) => (
-                  <Link
-                    key={key}
-                    // Toucher l'étape choisie : retour à tous mes prospects.
-                    href={href({ filtre: key === filter ? "miens" : key, page: 1 })}
-                    aria-current={key === filter ? "page" : undefined}
-                    className="flex flex-col items-center gap-0.5 rounded-card bg-surface px-1 py-3 text-center shadow-card focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none aria-[current=page]:bg-foreground aria-[current=page]:text-surface"
-                  >
-                    <b className="font-heading text-xl leading-none tabular-nums">
-                      {stepCounts.get(key) ?? 0}
-                    </b>
-                    <span className="text-xs font-medium">{t.list.steps[key] ?? key}</span>
-                  </Link>
-                ))}
-              </nav>
-            )}
-
-            <nav
-              aria-label={t.list.tradesLabel}
-              className="-mx-4 flex flex-wrap gap-2 px-4 sm:mx-0 sm:px-0 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[scrollbar-width:none]"
-            >
-              <NearMeButton
-                active={near !== null}
-                onHref={href({ proche: true, page: 1 })}
-                offHref={href({ proche: false, page: 1 })}
+    <Page>
+      <TerrainHead small={space.zone.length > 0 ? zoneName : null} />
+      <TerrainNav
+        active={view === "carte" ? "map" : "meet"}
+        hrefs={{
+          meet: href({ vue: "liste", page: 1 }),
+          map: href({ vue: "carte", page: 1 }),
+        }}
+      />
+      {!space.commercial ? (
+        <Alert tone="info">{fr.commercialSpace.missing}</Alert>
+      ) : !space.active ? (
+        <Alert tone="error">{fr.commercialSpace.suspended}</Alert>
+      ) : (
+        <>
+          {done && <Alert tone="success">{t.detail.doNotContactDone}</Alert>}
+          {/* Contacts chauds (ADR 0399) : en tête des artisans à rencontrer. */}
+          {hotCount > 0 && (
+            <div className="card">
+              <ObjRow
+                object="cafe"
+                title={fr.commercialTeam.hot.tab(hotCount)}
+                text={fr.advisor.tools.hot[1]}
+                href="/commercial/contacts-chauds"
               />
-              {[{ code: null, label: t.list.allTrades }, ...TOUR_TRADES].map((item) => (
-                <Link
-                  key={item.code ?? "tous"}
-                  href={href({ metier: item.code, page: 1 })}
-                  aria-current={item.code === trade ? "page" : undefined}
-                  className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-border bg-surface px-3.5 text-sm font-medium whitespace-nowrap text-label hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:bg-primary-soft aria-[current=page]:font-semibold aria-[current=page]:text-primary-strong"
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-sm text-muted-foreground" role="status">
-                {error ? t.errors.unavailable : t.list.count(view === "carte" ? mapTotal : total)}
-              </p>
             </div>
-
-            {error ? null : view === "carte" ? (
-              map && (mapTotal > 0 || map.points.length > 0) ? (
-                <ProspectMap initial={map} query={{ filter, q: query, metier: trade }} />
-              ) : (
-                <p className="text-sm text-muted-foreground">{t.list.mapEmpty}</p>
-              )
-            ) : rows.length === 0 ? (
-              <EmptyState illustration="documents">
-                {query
-                  ? t.list.empty
-                  : filter === "zone"
-                    ? t.list.emptyZone
-                    : filter === "tous"
-                      ? t.list.emptyBase
-                      : t.list.empty}
-              </EmptyState>
+          )}
+          <div className="cols even">
+            {list}
+            {map && (mapTotal > 0 || map.points.length > 0) ? (
+              <TerrainMap
+                initial={map}
+                query={{ filter, q: query, metier: trade }}
+                always={view === "carte"}
+              />
             ) : (
-              <>
-                <ListPanel label={t.list.listLabel}>
-                  {rows.map((r) => {
-                    const place = [
-                      sireneDisplayName(r.commune),
-                      r.code_postal ? `(${r.code_postal})` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" ");
-                    const detail = [
-                      r.mine && r.next_action_at
-                        ? // Relance d'un jour passé : dite en retard (ADR 0452).
-                          (parisInputValues(r.next_action_at).date < today
-                            ? t.list.nextActionLate
-                            : t.list.nextAction)(formatDayMonthShort(r.next_action_at))
-                        : null,
-                      apeLabel(r.ape_code) ?? r.ape_code,
-                      place,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ");
-                    const status = r.mine
-                      ? {
-                          text: t.status[r.status] ?? r.status,
-                          tone: STATUS_TONES[r.status] ?? "neutral",
-                        }
-                      : r.followed_by_other
-                        ? {
-                            text: !r.suivi_par
-                              ? t.list.followedByOther
-                              : r.status === "a_contacter"
-                                ? t.list.followedBy(r.suivi_par)
-                                : t.list.stepBy(t.status[r.status] ?? r.status, r.suivi_par),
-                            tone: OTHER_TONES[r.status] ?? "warning",
-                          }
-                        : r.stage
-                          ? { text: t.stage[r.stage] ?? r.stage, tone: "success" as const }
-                          : { text: t.list.free, tone: "neutral" as const };
-                    return (
-                      <ListRow
-                        key={r.id}
-                        href={`${PATH}/${r.id}`}
-                        title={sireneDisplayName(r.nom)}
-                        detail={detail}
-                        status={status}
-                        visual={
-                          <TradeTools
-                            trade={prospectTradeCodes(r.ape_code)[0]}
-                            seed={r.id}
-                            className="size-12 rounded-xl"
-                          />
-                        }
-                        badge={
-                          r.rge ? (
-                            <Tag tone="neutral" className="shrink-0">
-                              {t.list.rge}
-                            </Tag>
-                          ) : undefined
-                        }
-                      />
-                    );
-                  })}
-                </ListPanel>
-                {pages > 1 && (
-                  <nav
-                    aria-label={t.list.pageOf(page, pages)}
-                    className="flex items-center justify-between gap-3"
-                  >
-                    {page > 1 ? (
-                      <Link
-                        href={href({ page: page - 1 })}
-                        className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary-strong underline-offset-2 hover:underline"
-                      >
-                        <ChevronLeft aria-hidden="true" className="size-4" />
-                        {t.list.previous}
-                      </Link>
-                    ) : (
-                      <span />
-                    )}
-                    <p className="text-sm text-muted-foreground">{t.list.pageOf(page, pages)}</p>
-                    {page < pages ? (
-                      <Link
-                        href={href({ page: page + 1 })}
-                        className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary-strong underline-offset-2 hover:underline"
-                      >
-                        {t.list.next}
-                        <ChevronRight aria-hidden="true" className="size-4" />
-                      </Link>
-                    ) : (
-                      <span />
-                    )}
-                  </nav>
-                )}
-              </>
+              view === "carte" && !error && <p className="muted">{t.list.mapEmpty}</p>
             )}
-          </>
-        )}
-      </div>
-    </main>
+          </div>
+        </>
+      )}
+    </Page>
   );
 }

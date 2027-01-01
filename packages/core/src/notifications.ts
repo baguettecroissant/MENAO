@@ -19,6 +19,9 @@ export const OPTIONAL_NOTIFICATIONS = {
     // Contact chaud du secteur, annonce MENAO (ADR 0399).
     "conseiller_contact",
     "conseiller_annonce",
+    // Livret ouvert par un artisan, mot reçu dans le livre d'or (ADR 0673).
+    "conseiller_livret",
+    "conseiller_mot",
   ],
   rappels: [
     "rdv_rappel",

@@ -20,7 +20,9 @@ export default async function CommercialHomePage() {
   // Le code, le lien et le QR sont dans « Inscrire un artisan » (ADR 0452) : cette page ne sert
   // plus qu'à l'accueil de la démo ouverte par lien. Le compte de démonstration arrive, comme un
   // conseiller, sur « Aujourd'hui » (ADR 0544).
-  if (!space.demo || space.demoAccount) redirect("/commercial/journee");
+  if (!space.demo || space.demoAccount) {
+    redirect(space.lead ? "/commercial/equipe" : "/commercial/journee");
+  }
   return (
     <Seed
       queryKey={commercialKey("accueil")}

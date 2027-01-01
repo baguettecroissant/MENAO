@@ -17,6 +17,7 @@ import { CommercialContractForm } from "@/components/admin/commercial-contract-f
 import {
   CancelCommercialBonusForm,
   CommercialEmploiForm,
+  CommercialLeadForm,
   CommercialPhoneForm,
   CommercialTransferForm,
   CommercialZoneForm,
@@ -371,6 +372,9 @@ export function CommercialScreen({ params }: ScreenProps) {
             <>
               <Section title={d.emploi} object="planchette">
                 <CommercialEmploiForm commercialId={m.id} emploi={m.emploi} />
+              </Section>
+              <Section title={d.lead} object="megaphone">
+                <CommercialLeadForm commercialId={m.id} lead={m.lead} />
               </Section>
               <Section title={d.page} object="telephone">
                 <CommercialPhoneForm
