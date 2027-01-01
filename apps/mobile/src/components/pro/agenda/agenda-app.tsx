@@ -563,6 +563,7 @@ export function AgendaApp({
           } else toast.success(tb.panel.deleted);
           changed();
         }}
+        onAnswered={changed}
         onCancelled={(chantierId) => {
           setSelected(null);
           toast.success(tb.cancelVisit.done);

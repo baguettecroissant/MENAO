@@ -750,6 +750,7 @@ export function AgendaBoard({
               setToast({ text });
             }}
             now={now}
+            onVisitAnswered={onChanged}
             onVisitCancelled={(text, proposeFor) => {
               onChanged?.();
               setSelected(null);

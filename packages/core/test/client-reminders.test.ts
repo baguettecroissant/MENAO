@@ -13,6 +13,7 @@ describe("rappels aux clients par SMS (ADR 0239)", () => {
       }),
     ).toEqual({
       included: true,
+      callsIncluded: false,
       smsIncluded: 100,
       smsUsed: 12,
       enabled: { rdv: false, demarrage: true, acompte: false, avis: true },
@@ -22,6 +23,7 @@ describe("rappels aux clients par SMS (ADR 0239)", () => {
   it("réponse absente : rien d'inclus, réglages par défaut", () => {
     expect(parseClientReminders(null)).toEqual({
       included: false,
+      callsIncluded: false,
       smsIncluded: 0,
       smsUsed: 0,
       enabled: { rdv: true, demarrage: true, acompte: false, avis: false },

@@ -17379,6 +17379,11 @@ export const fr = {
             avis: "Demande d'avis à la fin du chantier",
           } as Record<string, string>,
           smsCount: (used: number, included: number) => `${used} / ${included} SMS ce mois-ci`,
+          // Ultimate : les appels de confirmation (F-508) comptent avec les SMS.
+          callCount: (used: number, included: number) =>
+            `${used} / ${included} appels et SMS ce mois-ci`,
+          callIntro: (name: string) =>
+            `${name} peut aussi appeler votre client pour confirmer une visite : ouvrez la visite dans votre agenda, puis « Faire appeler par ${name} ».`,
           smsHint: "Au-delà, l'e-mail part toujours, mais plus aucun SMS jusqu'au 1er du mois.",
           save: "Enregistrer",
           saving: "Enregistrement…",
@@ -17556,7 +17561,7 @@ export const fr = {
           upgrade: "Avec Premium et Ultimate",
           reminderModes: {
             sms: "Inclus par SMS et e-mail",
-            appel: "Inclus par SMS et e-mail, appel bientôt disponible",
+            appel: "Inclus : e-mail, SMS et appel",
           } as Record<string, string>,
           minutesTitle: "Minutes de voix ce mois-ci",
           minutesCalls: "Au téléphone, avec vos clients",

@@ -3,6 +3,7 @@
 import { CLIENT_REMINDER_KINDS, type ClientRemindersState } from "@menao/core";
 import { BellRing } from "lucide-react";
 import { useActionState } from "react";
+import { useAssistant } from "@/components/pro/assistant";
 import { FoldGroup } from "@/components/pro/fold";
 import { HashFold } from "@/components/pro/hash-fold";
 import { Alert, Button } from "@/components/ui";
@@ -23,6 +24,8 @@ export function ClientRemindersCard({ state }: { state: ClientRemindersState }) 
     reachAction(saveClientReminders),
     initialFormState,
   );
+  const { name } = useAssistant();
+  const count = (state.callsIncluded ? t.callCount : t.smsCount)(state.smsUsed, state.smsIncluded);
   const ratio = state.smsIncluded ? Math.min(state.smsUsed / state.smsIncluded, 1) : 0;
   // Lot 46 (ADR 0315) : interrupteurs, compteur des SMS, bouton en bas. F-454 : une ligne à ouvrir.
   return (
@@ -31,10 +34,11 @@ export function ClientRemindersCard({ state }: { state: ClientRemindersState }) 
         id="rappels"
         icon={BellRing}
         title={t.title}
-        detail={t.smsCount(state.smsUsed, state.smsIncluded)}
+        detail={count}
         open={Boolean(result.error || result.success)}
       >
         <p className="text-sm text-label">{t.intro}</p>
+        {state.callsIncluded && <p className="text-sm text-label">{t.callIntro(name)}</p>}
         <form action={action} onSubmit={keepInput(action)} className="flex flex-col gap-3">
           <fieldset className="flex flex-col">
             <legend className="sr-only">{t.title}</legend>
@@ -65,15 +69,13 @@ export function ClientRemindersCard({ state }: { state: ClientRemindersState }) 
             ))}
           </fieldset>
           <div className="flex flex-col gap-1.5">
-            <p className="text-[0.84375rem] font-semibold tabular-nums">
-              {t.smsCount(state.smsUsed, state.smsIncluded)}
-            </p>
+            <p className="text-[0.84375rem] font-semibold tabular-nums">{count}</p>
             <div
               role="progressbar"
               aria-valuemin={0}
               aria-valuemax={state.smsIncluded}
               aria-valuenow={state.smsUsed}
-              aria-label={t.smsCount(state.smsUsed, state.smsIncluded)}
+              aria-label={count}
               className="h-2 overflow-hidden rounded-pill bg-border"
             >
               <div
