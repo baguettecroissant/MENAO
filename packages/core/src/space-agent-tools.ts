@@ -4,6 +4,7 @@
  * voit jamais d'identifiant de base : chaque chantier, demande ou devis porte un repère court
  * (« C-00a4 »), traduit par le serveur.
  */
+import { habitFields } from "./assistant-habits";
 import { EXPENSE_CATEGORIES } from "./expense-reading";
 import {
   AGENT_MEMORY_TOPICS,
@@ -45,10 +46,11 @@ export const AGENT_REF_LETTERS = {
   virement: "T",
   poste: "L",
   courrier: "Q",
+  habitude: "H",
 } as const;
 export type AgentRefKind = keyof typeof AGENT_REF_LETTERS;
 
-const REF = /\b[CDVKNSBXRMGOEFPATLJQ]-[0-9a-f]{4,32}\b/g;
+const REF = /\b[CDVKNSBXRMGOEFPATLJQH]-[0-9a-f]{4,32}\b/g;
 
 /**
  * Repères d'une question : lettre et fin de l'identifiant, donc les mêmes d'une question à
@@ -84,7 +86,7 @@ export type AgentRefs = ReturnType<typeof agentRefs>;
 export function withoutAgentRefs(text: string): string {
   return text
     .replace(
-      /[ \u00a0]?[([]\s*[CDVKNSBXRMGOEFPATLJQ]-[0-9a-f]{4,32}(?:\s*,\s*[CDVKNSBXRMGOEFPATLJQ]-[0-9a-f]{4,32})*\s*[)\]]/g,
+      /[ \u00a0]?[([]\s*[CDVKNSBXRMGOEFPATLJQH]-[0-9a-f]{4,32}(?:\s*,\s*[CDVKNSBXRMGOEFPATLJQH]-[0-9a-f]{4,32})*\s*[)\]]/g,
       "",
     )
     .replace(REF, "")
@@ -267,7 +269,8 @@ const TOOLS = [
   ),
   tool(
     "voir_argent",
-    "Argent de l'entreprise : ce mois-ci et le mois dernier (devis signés, encaissé, dépenses), ce qui reste à encaisser et depuis quand, dernières factures et dernières dépenses.",
+    "Argent de l'entreprise : ce mois-ci et le mois dernier (devis signés, encaissé, dépenses), ce qui reste à encaisser et depuis quand, dernières factures et dernières dépenses. Avec mois : tout un mois pour le comptable, factures et dépenses, et ce qui manque (tickets, TVA).",
+    { mois: str("AAAA-MM, pour un mois précis (facultatif)") },
   ),
   tool(
     "voir_tresorerie",
@@ -394,7 +397,13 @@ const TOOLS = [
   tool(
     "envoyer_message",
     "Prépare un message au client d'un chantier ; l'artisan le relit et l'envoie d'un toucher. Pour un client de l'entreprise (hors MENAO), c'est un SMS prêt à partir de son téléphone. Écris-le comme l'artisan l'écrirait : poli, court, prêt à partir, sans crochet à compléter.",
-    { chantier, texte: str("Le message, entier") },
+    {
+      chantier,
+      texte: str("Le message, entier"),
+      raison: str(
+        "Pourquoi ce message, dit à l'artisan en une phrase de 8 mots au plus (« Il demande quand vous revenez », « Les travaux passent à vendredi »)",
+      ),
+    },
     ["chantier", "texte"],
   ),
   tool(
@@ -940,6 +949,21 @@ const TOOLS = [
     "rappel",
   ]),
   tool(
+    "noter_habitude",
+    "Note une habitude que l'artisan te confie : une chose à faire régulièrement (« chaque vendredi, dis-moi qui me doit de l'argent », « le 5 du mois, prépare le dossier du comptable », « un an après une chaudière, propose l'entretien »). Tu la feras toute seule à l'heure dite, tu lui montreras, et rien ne partira sans lui. Une seule fois : c'est un rappel, pas une habitude.",
+    { ...habitFields, habitude: str("Repère de l'habitude à corriger (H-…), sinon rien") },
+    ["titre", "consigne", "rythme"],
+  ),
+  tool(
+    "arreter_habitude",
+    "Met une habitude en pause, la relance, ou la retire pour de bon.",
+    {
+      habitude: str("Repère de l'habitude (H-…)"),
+      faire: choice("Ce qu'il demande", ["pause", "reprendre", "retirer"]),
+    },
+    ["habitude", "faire"],
+  ),
+  tool(
     "retenir",
     "Retient une chose durable : habitude, prix, horaires, fournisseur, façon d'écrire à ses clients ; ou, avec sa fiche, ce qui sert chez un client ou sur un chantier (code du portail, chien, préférence, promesse). Jamais un fait qui passe ; jamais de santé, d'opinion, de vie privée, de mot de passe ni de numéro de compte.",
     {
@@ -1165,6 +1189,8 @@ export type AgentToolName =
   | "changer_horaires"
   | "rappel"
   | "retirer_rappel"
+  | "noter_habitude"
+  | "arreter_habitude"
   | "retenir"
   | "oublier"
   | "regler_secretaire"
@@ -1224,6 +1250,8 @@ const PERMISSION: Partial<Record<AgentToolName, TeamPermission>> = {
   noter_depense: "money",
   affecter_equipe: "assignChantiers",
   donner_consigne: "assignChantiers",
+  noter_habitude: "assignChantiers",
+  arreter_habitude: "assignChantiers",
   voir_courriers: "money",
   ecrire_courrier: "money",
   nouveau_chantier: "money",
@@ -1333,6 +1361,10 @@ const ASKED: Record<string, RegExp> = {
     /\b(depens|achet|achat|pris|prend|paye|payer|regle|regler|coute|depot|note|noter|ajout|mets|plein|gasoil|essence|ticket|facture|euros?)/,
   retenir:
     /\b(retien|retenir|souvien|memoris|note|noter|n oublie|garde en tete|sache|toujours|jamais|d habitude|prefere|par defaut)/,
+  habitude:
+    /\b(chaque|tou(s|tes) les|le \d+|premier|dernier|fin du mois|habitude|regulierement|apres|semaine|mois|matin|soir|jours?|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|heures?|chang|plutot)/,
+  habitude_pause: /\b(pause|arret|stop|suspen|plus|reprend|repris|relance|reactiv|remet|habitude)/,
+  retirer_habitude: /\b(arret|stop|plus|retir|enlev|supprim|habitude|laisse)/,
   pause:
     /\b(pause|arret|stop|suspen|coupe|debord|complet|reprend|repris|relance|reactiv|remet|rouvr|nouvelles? demandes?)/,
   secretaire_pause:

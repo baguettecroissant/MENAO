@@ -8,9 +8,10 @@ import {
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 import { fr } from "@/i18n/fr";
-import { createBoardStore, type BoardState, type BoardStore } from "./board-store";
+import { createBoardStore } from "./board-store";
 import { useExamplesActive } from "./examples";
 import { emitLiveChange, onLiveChange } from "./live-signal";
+import { perAccount, type ReadState, type ReadStore } from "./read-store";
 import { useSession } from "./session";
 import { supabase } from "./supabase";
 
@@ -30,37 +31,31 @@ async function loadBoard(): Promise<PreparationBoard | null> {
   return parsePreparations(data);
 }
 
-const NOBODY: BoardState = { board: null, failed: false };
-/** Autre compte ou exemples : rien à lire. */
-const nobody: BoardStore = {
-  view: () => NOBODY,
-  subscribe: () => () => undefined,
-  refresh: () => Promise.resolve(),
-};
-/** Celui du compte connecté, oublié dès qu'il change. */
-let current: { userId: string; store: BoardStore } | null = null;
+const storeOf = perAccount(() =>
+  createBoardStore({
+    load: loadBoard,
+    active: () => AppState.currentState !== "background",
+    onChange: onLiveChange,
+    onDeparted: emitLiveChange,
+  }),
+);
 
-function storeOf(userId: string | null): BoardStore {
-  if (!userId) return nobody;
-  if (current?.userId !== userId) {
-    const store = createBoardStore({
-      load: loadBoard,
-      active: () => AppState.currentState !== "background",
-      onChange: onLiveChange,
-      onDeparted: emitLiveChange,
-    });
-    current = { userId, store };
-  }
-  return current.store;
+/** Une lecture du compte connecté ; rien pour un autre compte que l'artisan, ni dans les exemples. */
+export function useAccountRead<T>(
+  storeOf: (userId: string | null) => ReadStore<T>,
+  on = true,
+): ReadState<T> & Pick<ReadStore<T>, "refresh" | "view"> {
+  const { session, role } = useSession();
+  const example = useExamplesActive();
+  const store = storeOf(on && role === "artisan" && !example ? (session?.user.id ?? null) : null);
+  const state = useSyncExternalStore(store.subscribe, store.view, store.view);
+  return { ...state, refresh: store.refresh, view: store.view };
 }
 
 /** Pile et journal, avec l'état de la lecture et de quoi relire après une décision. */
-export function useBoardRead(): BoardState & { refresh: () => Promise<void> } {
-  const { session, role } = useSession();
-  const example = useExamplesActive();
-  const store = storeOf(role === "artisan" && !example ? (session?.user.id ?? null) : null);
-  const state = useSyncExternalStore(store.subscribe, store.view, store.view);
-  return { ...state, refresh: store.refresh };
+export function useBoardRead() {
+  const { data: board, ...read } = useAccountRead(storeOf);
+  return { board, ...read };
 }
 
 /** Pile et journal ; `null` : pas en service ici, ou pas encore lus. */

@@ -8,11 +8,14 @@
     "../../../packages/core/src/agent-heard": "../../../packages/core/src/agent-heard.ts",
     "../../../packages/core/src/agent-quote": "../../../packages/core/src/agent-quote.ts",
     "../../../packages/core/src/appointment": "../../../packages/core/src/appointment.ts",
+    "../../../packages/core/src/assistant-habits": "../../../packages/core/src/assistant-habits.ts",
+    "../../../packages/core/src/assistant-points": "../../../packages/core/src/assistant-points.ts",
     "../../../packages/core/src/assistant-prepare": "../../../packages/core/src/assistant-prepare.ts",
     "../../../packages/core/src/assistant-watch": "../../../packages/core/src/assistant-watch.ts",
     "../../../packages/core/src/business-review": "../../../packages/core/src/business-review.ts",
     "../../../packages/core/src/cash-forecast": "../../../packages/core/src/cash-forecast.ts",
     "../../../packages/core/src/chantier-profit": "../../../packages/core/src/chantier-profit.ts",
+    "../../../packages/core/src/chantier-state": "../../../packages/core/src/chantier-state.ts",
     "../../../packages/core/src/expense-reading": "../../../packages/core/src/expense-reading.ts",
     "../../../packages/core/src/expenses": "../../../packages/core/src/expenses.ts",
     "../../../packages/core/src/invoice": "../../../packages/core/src/invoice.ts",
@@ -30,6 +33,7 @@
     "../../../packages/core/src/quote-draft": "../../../packages/core/src/quote-draft.ts",
     "../../../packages/core/src/quote-suggestions": "../../../packages/core/src/quote-suggestions.ts",
     "../../../packages/core/src/secretary-voice": "../../../packages/core/src/secretary-voice.ts",
+    "../../../packages/core/src/showcase": "../../../packages/core/src/showcase.ts",
     "../../../packages/core/src/situation": "../../../packages/core/src/situation.ts",
     "../../../packages/core/src/space-agent-actions": "../../../packages/core/src/space-agent-actions.ts",
     "../../../packages/core/src/space-agent-memory": "../../../packages/core/src/space-agent-memory.ts",
@@ -45,8 +49,6 @@
     "../../../packages/core/src/weather": "../../../packages/core/src/weather.ts",
     "../../../packages/core/src/zone-territories": "../../../packages/core/src/zone-territories.ts",
     "@anthropic-ai/sdk": "npm:@anthropic-ai/sdk@0.128.0",
-    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.117.3",
-    "../../../packages/core/src/showcase": "../../../packages/core/src/showcase.ts",
-    "../../../packages/core/src/chantier-state": "../../../packages/core/src/chantier-state.ts"
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.117.3"
   }
 }

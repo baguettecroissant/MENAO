@@ -1,5 +1,10 @@
 // NotificationProvider (ADR 0002, 0017, 0078) : l'envoi passe par une interface, pour changer de
 // fournisseur sans toucher au code métier. E-mails (Resend), SMS (Brevo, ADR 0239) et push (Expo).
+import {
+  CALL_CHANNEL,
+  CALL_SOUND,
+  CALL_TTL_SECONDS,
+} from "../../../packages/core/src/push-actions.ts";
 import { env } from "./env.ts";
 
 export type EmailMessage = {
@@ -156,6 +161,11 @@ export type PushMessage = {
   extra?: Record<string, unknown>;
   /** Boutons de la notification (F-381) ; ignorés par une application plus ancienne. */
   category?: string;
+  /**
+   * L'assistante appelle (F-510) : son téléphone sonne, puis la notification n'a plus de sens. Une
+   * application plus ancienne sonne comme d'habitude : canal et son inconnus, elle prend les siens.
+   */
+  ring?: boolean;
 };
 
 /**
@@ -211,8 +221,14 @@ export class ExpoPushProvider implements PushProvider {
             body: m.body,
             data: { ...m.extra, link: m.link },
             ...(m.category ? { categoryId: m.category } : {}),
-            sound: "default",
+            sound: m.ring ? CALL_SOUND : "default",
             priority: "high",
+            ...(m.ring && {
+              channelId: CALL_CHANNEL,
+              ttl: CALL_TTL_SECONDS,
+              // Passe le mode « Conduite » de l'iPhone, si l'artisan l'a permis à MENAO.
+              interruptionLevel: "time-sensitive",
+            }),
           })),
         ),
         signal: AbortSignal.timeout(15_000),

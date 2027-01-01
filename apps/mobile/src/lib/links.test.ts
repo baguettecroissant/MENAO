@@ -26,7 +26,18 @@ describe("liens des notifications vers les écrans de l'application", () => {
     expect(appRouteForSitePath("/pro/tableau-de-bord?assistante=journal")).toBe(
       "/pro-prepare?vue=journal",
     );
+    expect(appRouteForSitePath("/pro/tableau-de-bord?assistante=appel")).toBe("/pro-appel");
+    expect(appRouteForSitePath("/pro/tableau-de-bord?assistante=pret")).toBe(
+      "/pro-prepare?vue=pret",
+    );
+    expect(appRouteForSitePath("/pro/tableau-de-bord?assistante=habitudes")).toBe(
+      "/pro-assistante?habitudes=1",
+    );
+    expect(appRouteForSitePath("/pro/tableau-de-bord?assistante=reglages")).toBe(
+      "/pro-assistante?reglages=1",
+    );
     // Jamais une question ni un accord repris d'un lien.
+    expect(appRouteForSitePath("/pro/tableau-de-bord?assistante=appel&repondre=1")).toBe("/pro");
     expect(appRouteForSitePath("/pro/tableau-de-bord?assistante=journal&accord=1")).toBe("/pro");
     expect(appRouteForSitePath("/pro/demandes")).toBe("/pro-demandes");
     expect(appRouteForSitePath(`/pro/demandes/${ID}`)).toBe(`/opportunite/${ID}`);

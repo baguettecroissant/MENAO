@@ -6,7 +6,11 @@ import {
   agentFilesSentence,
   agentOpening,
   agentTextParts,
+  agentTime,
   agentWaitingFiles,
+  frenchSpacing,
+  minutesToTime,
+  parisDateTime,
   parisToday,
   type AgentFile,
   type AgentMessage,
@@ -15,8 +19,8 @@ import {
   spaceButton,
 } from "@menao/core";
 import { router } from "expo-router";
-import { ChevronLeft, ListChecks, Settings, X } from "lucide-react-native";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronLeft, ListChecks, Phone, Repeat, Settings, X } from "lucide-react-native";
+import { Fragment, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import {
   AccessibilityInfo,
   Keyboard,
@@ -39,6 +43,7 @@ import { useAssistant } from "@/lib/assistant";
 import { voiceIncluded } from "@/lib/assistant-voice";
 import { signOut } from "@/lib/auth";
 import { openBoard } from "@/lib/board-route";
+import { hangUp, useCallDesk } from "@/lib/call-desk";
 import { goBack } from "@/lib/navigation";
 import { useBoard } from "@/lib/preparations";
 import { KeyboardShift } from "@/ui/keyboard";
@@ -51,6 +56,8 @@ import { SentFiles } from "./agent-files";
 import { AgentLinkButton, MAPS } from "./agent-link";
 import { MissionSteps, Sources } from "./agent-mission";
 import { AgentSettings } from "./agent-settings";
+import { Habits } from "./habits";
+import { ShortcutsHelp } from "./shortcuts-help";
 import { TalkDock } from "./talk-dock";
 import { VisitStory } from "./visit-story";
 
@@ -204,6 +211,24 @@ function Reply({
   );
 }
 
+/** D'où vient ce qu'elle dit sans qu'on lui ait rien demandé : un appel, ou une habitude (F-510). */
+function Origin({ message, before }: { message: AgentMessage; before: AgentMessage | undefined }) {
+  const call = message.appel && message.appel !== before?.appel;
+  if (!message.habitude && !call) return null;
+  const Icon = message.habitude ? Repeat : Phone;
+  const time = minutesToTime(parisDateTime(new Date(message.created_at)).minutes);
+  return (
+    <View style={styles.origin}>
+      <Icon size={16} color={colors["muted-foreground"]} />
+      <Text style={styles.originText}>
+        {frenchSpacing(
+          message.habitude ? t.habits.from(message.habitude) : t.call.spoken(agentTime(time)),
+        )}
+      </Text>
+    </View>
+  );
+}
+
 /** Messages, avec le jour quand il change. */
 function Messages({
   list,
@@ -226,6 +251,7 @@ function Messages({
             {day === today ? t.today : capitalize(agentDay(day, today))}
           </Text>
         ) : null}
+        <Origin message={m} before={list[at - 1]} />
         {m.role === "artisan" ? (
           <Asked text={m.content} files={m.fichiers} />
         ) : (
@@ -257,59 +283,76 @@ function HeaderButton({
   );
 }
 
+/** À la place de la discussion ; habitudes et raccourcis s'ouvrent depuis ses réglages et y reviennent. */
+export type AgentAside = "visite" | "reglages" | "habitudes" | "raccourcis" | null;
+
 /**
  * Discussion avec l'assistante (F-427, ADR 0595), en plein écran, la même que sur le site : point du
  * jour à l'ouverture, réponses au fil de l'eau, gestes faits ou à confirmer. `chantierId` : le
- * chantier affiché quand on l'a appelée. `speak` : elle écoute dès l'ouverture.
+ * chantier affiché quand on l'a appelée. `speak` : elle écoute dès l'ouverture. Pendant un appel
+ * (F-510), il n'y a qu'à parler, écrire ou raccrocher.
  */
 export function AgentScreen({
   agent,
   chantierId,
   speak,
   talk,
-  visit,
+  start,
   example,
-  settings,
 }: {
   agent: Agent;
   chantierId: string | undefined;
   speak: boolean;
-  /** Ouvert pour se parler, ou pour raconter une visite (F-485). */
-  talk: boolean;
-  visit: boolean;
+  /** Ouvert pour se parler (F-485) ; une autre valeur : il le redemande (F-510). */
+  talk: string | undefined;
+  /** Ouvert pour raconter une visite, sur ses réglages ou sur ses habitudes. */
+  start: AgentAside;
   example: boolean;
-  /** Ouvert sur ses réglages. */
-  settings: boolean;
 }) {
   const who = useAssistant();
-  const [tuning, setTuning] = useState(settings);
-  // Discussion déjà ouverte : un lien vers les réglages les ouvre aussi.
-  const [asked, setAsked] = useState(settings);
-  if (asked !== settings) {
-    setAsked(settings);
-    if (settings) setTuning(true);
+  const { call } = useCallDesk();
+  const [aside, setAside] = useState<AgentAside>(call ? null : start);
+  // Discussion déjà ouverte : un lien vers ses réglages ou ses habitudes les ouvre aussi.
+  const [asked, setAsked] = useState(start);
+  if (asked !== start) {
+    setAsked(start);
+    if (start) setAside(start);
   }
-  const [telling, setTelling] = useState(visit);
+  // Discussion déjà ouverte : il veut lui parler, la discussion revient.
+  const [heard, setHeard] = useState({ speak, talk });
+  if (heard.speak !== speak || heard.talk !== talk) {
+    setHeard({ speak, talk });
+    if (speak || talk) setAside(null);
+  }
+  if (call && aside) setAside(null);
+  const fromSettings = aside === "habitudes" || aside === "raccourcis";
   const board = useBoard();
+  // Écran quitté d'un geste : elle raccroche.
+  const left = useEffectEvent(() => void hangUp(false, agent.reload));
+  useEffect(() => () => left(), []);
+  const close = () => {
+    void hangUp(false, agent.reload);
+    goBack();
+  };
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <View style={styles.header}>
-        {tuning ? (
+        {aside ? (
           <>
-            <HeaderButton label={t.memory.back} onPress={() => setTuning(false)}>
+            <HeaderButton
+              label={fromSettings ? t.habits.back : t.memory.back}
+              onPress={() => setAside(fromSettings ? "reglages" : null)}
+            >
               <ChevronLeft size={25} strokeWidth={2.2} color={colors.foreground} />
             </HeaderButton>
             <Text role="heading" numberOfLines={1} style={[styles.name, styles.fill]}>
-              {t.memory.open(who.name)}
-            </Text>
-          </>
-        ) : telling ? (
-          <>
-            <HeaderButton label={t.memory.back} onPress={() => setTelling(false)}>
-              <ChevronLeft size={25} strokeWidth={2.2} color={colors.foreground} />
-            </HeaderButton>
-            <Text role="heading" numberOfLines={1} style={[styles.name, styles.fill]}>
-              {t.visit.action}
+              {aside === "visite"
+                ? t.visit.action
+                : aside === "habitudes"
+                  ? t.habits.title
+                  : aside === "raccourcis"
+                    ? t.shortcuts.short
+                    : t.memory.open(who.name)}
             </Text>
           </>
         ) : (
@@ -317,8 +360,9 @@ export function AgentScreen({
             {/* Son portrait et son prénom ouvrent ses réglages, comme la roue. */}
             <Pressable
               role="button"
-              aria-label={`${who.name}, ${t.memory.open(who.name)}`}
-              onPress={() => setTuning(true)}
+              aria-label={call ? who.name : `${who.name}, ${t.memory.open(who.name)}`}
+              disabled={!!call}
+              onPress={() => setAside("reglages")}
               style={({ pressed }) => [styles.who, pressed && styles.headerPressed]}
             >
               <View style={styles.bell}>
@@ -329,7 +373,7 @@ export function AgentScreen({
                 <Text style={styles.role}>{who.Votre}</Text>
               </View>
             </Pressable>
-            {board ? (
+            {board && !call ? (
               <HeaderButton
                 label={t.board.journal(who.name)}
                 onPress={() => openBoard("journal", { chantier: chantierId, replace: true })}
@@ -337,34 +381,47 @@ export function AgentScreen({
                 <ListChecks size={21} color={colors["muted-foreground"]} />
               </HeaderButton>
             ) : null}
-            <HeaderButton label={t.memory.open(who.name)} onPress={() => setTuning(true)}>
-              <Settings size={21} color={colors["muted-foreground"]} />
-            </HeaderButton>
+            {call ? null : (
+              <HeaderButton label={t.memory.open(who.name)} onPress={() => setAside("reglages")}>
+                <Settings size={21} color={colors["muted-foreground"]} />
+              </HeaderButton>
+            )}
           </>
         )}
-        <HeaderButton label={t.close} onPress={goBack}>
+        <HeaderButton label={call ? t.call.hangUp : t.close} onPress={close}>
           <X size={22} color={colors["muted-foreground"]} />
         </HeaderButton>
       </View>
       {/* Posé juste sous l'en-tête : c'est de là que se mesure la place prise par le clavier. */}
       <KeyboardShift style={styles.page}>
-        {tuning ? (
-          <AgentSettings agent={agent} onCleared={() => setTuning(false)} />
-        ) : telling && agent.thread ? (
+        {aside === "habitudes" ? (
+          <Habits onNone={() => setAside("reglages")} />
+        ) : aside === "raccourcis" ? (
+          <ShortcutsHelp />
+        ) : aside === "reglages" ? (
+          <AgentSettings
+            agent={agent}
+            onCleared={() => setAside(null)}
+            onHabits={() => setAside("habitudes")}
+            onShortcuts={() => setAside("raccourcis")}
+          />
+        ) : aside === "visite" && agent.thread ? (
           <VisitStory
             source={agent.source}
             onGive={(request) => {
-              setTelling(false);
+              setAside(null);
               void agent.ask(request);
             }}
           />
         ) : agent.thread ? (
           <Discussion
+            key={talk}
             agent={agent}
             chantierId={chantierId}
             speak={speak}
-            talk={talk}
+            talk={!!talk}
             example={example}
+            onClose={close}
           />
         ) : null}
       </KeyboardShift>
@@ -378,14 +435,23 @@ function Discussion({
   speak,
   talk,
   example,
+  onClose,
 }: {
   agent: Agent;
   chantierId: string | undefined;
   speak: boolean;
   talk: boolean;
   example: boolean;
+  onClose: () => void;
 }) {
-  const [talking, setTalking] = useState(talk);
+  const { call } = useCallDesk();
+  const [talking, setTalking] = useState(talk || !!call);
+  // L'appel commence ou se termine : la discussion reste, la saisie revient.
+  const [calling, setCalling] = useState(!!call);
+  if (calling !== !!call) {
+    setCalling(!!call);
+    setTalking(!!call);
+  }
   const { name } = useAssistant();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -483,14 +549,21 @@ function Discussion({
         </Text>
       ) : talking ? (
         <TalkDock
+          key={call?.id}
           agent={agent}
+          call={call}
           ask={(text) => {
             follow.current = true;
-            return agent.ask(text, chantierId, undefined, true);
+            return agent.ask(text, chantierId, undefined, true, call?.id);
           }}
           stepText={stepText}
-          onWrite={() => setTalking(false)}
-          onEnd={goBack}
+          onWrite={() => {
+            if (call) void hangUp(true, agent.reload);
+            else setTalking(false);
+          }}
+          onEnd={onClose}
+          // Il ne répond plus : le reste s'écrit, la discussion reste ouverte.
+          onBye={(quiet) => (quiet ? void hangUp(true, agent.reload) : onClose())}
         />
       ) : (
         <AgentComposer
@@ -582,6 +655,20 @@ const styles = StyleSheet.create({
     paddingTop: spacing(1),
     fontFamily: font.semibold,
     fontSize: 12,
+    color: colors["muted-foreground"],
+  },
+  origin: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: -spacing(1),
+    paddingTop: spacing(1),
+  },
+  originText: {
+    flexShrink: 1,
+    fontFamily: font.semibold,
+    fontSize: 13,
+    lineHeight: 18,
     color: colors["muted-foreground"],
   },
   retry: { alignSelf: "flex-start", minWidth: 130 },

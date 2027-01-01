@@ -3,11 +3,14 @@
 // - « run » : appelée par la base (pg_net, secret des notifications) quand une demande, un message
 //   ou un devis attend. Elle prépare ; la base décide si ça attend un accord ou part après le temps
 //   d'annuler, et revérifie tout au départ.
+//   Les habitudes confiées à l'assistante (F-510, ADR 0669) se font au même appel : une session est
+//   ouverte pour la personne, le temps de la faire, et l'assistante lit et prépare avec ses droits.
 // - « relire » : le patron demande la relecture de son devis, avec son jeton.
 // Journaux : métriques seulement (CLAUDE.md règle 11).
 import { adminClient, json, teamArtisanId } from "../_shared/artisan.ts";
 import { withCors } from "../_shared/cors.ts";
 import { env } from "../_shared/env.ts";
+import { createClient } from "@supabase/supabase-js";
 import { type Context, prepare, type Prepared, review } from "./prepare.ts";
 
 /** Temps de travail d'un appel : la suite est reprise à la minute suivante. */
@@ -40,9 +43,76 @@ async function one(admin: Admin, id: string): Promise<boolean> {
   return failure === null && !error;
 }
 
+type Habit = { id: string; user_id: string; email: string; derniere: string | null };
+
+/**
+ * Confie une habitude à l'assistante, avec la session de la personne : la base vérifie ses droits
+ * comme si elle la demandait elle-même. La session est notée tout de suite, et refermée à la fin.
+ */
+async function habit(admin: Admin, h: Habit): Promise<boolean> {
+  try {
+    const { data: link, error } = await admin.auth.admin.generateLink({
+      type: "magiclink",
+      email: h.email,
+    });
+    if (error || link.user.id !== h.user_id) throw new Error(error?.name ?? "personne");
+    const own = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: opened } = await own.auth.verifyOtp({
+      type: "magiclink",
+      token_hash: link.properties.hashed_token,
+    });
+    const token = opened.session?.access_token;
+    const session = token ? sessionOf(token) : null;
+    if (!token || !session) throw new Error("session");
+    const { error: unkept } = await admin.rpc("assistant_habit_session", {
+      p_id: h.id,
+      p_session: session,
+      p_derniere: h.derniere,
+    });
+    if (unkept) throw new Error(unkept.code);
+    const response = await fetch(`${env("SUPABASE_URL")}/functions/v1/artisan-agent`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        apikey: env("SUPABASE_ANON_KEY"),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ habitude: h.id }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    // Elle la fait de son côté, et le dit à la base : ce flux n'apprend rien.
+    const streaming = response.headers.get("Content-Type")?.includes("event-stream") === true;
+    await response.body?.cancel();
+    if (!response.ok || !streaming) throw new Error(`reponse ${response.status}`);
+    return true;
+  } catch (error) {
+    console.error("artisan-prepare : habitude", error instanceof Error ? error.message : "?");
+    await admin.rpc("assistant_habit_finish", {
+      p_id: h.id,
+      p_message: null,
+      p_texte: null,
+      p_bilan: null,
+      p_echec: true,
+    });
+    return false;
+  }
+}
+
+/** Identifiant de la session dans le jeton que la base vient de signer. */
+function sessionOf(token: string): string | null {
+  const payload = (token.split(".")[1] ?? "").replaceAll("-", "+").replaceAll("_", "/");
+  const { session_id: id } = JSON.parse(atob(payload)) as { session_id?: unknown };
+  return typeof id === "string" && UUID.test(id) ? id : null;
+}
+
 async function run(): Promise<Response> {
   const admin = adminClient();
   const started = Date.now();
+  // Une base pas encore à jour n'en rend aucune.
+  const { data: habits } = await admin.rpc("assistant_habit_claim", { p_limit: AT_ONCE });
+  const given = Promise.all(((habits ?? []) as Habit[]).map((h) => habit(admin, h)));
   let ready = 0;
   let failed = 0;
   while (Date.now() - started < BUDGET_MS) {
@@ -54,7 +124,7 @@ async function run(): Promise<Response> {
       else failed++;
     }
   }
-  return json({ ready, failed });
+  return json({ ready, failed, habits: (await given).length });
 }
 
 const relire = withCors(async (req) => {

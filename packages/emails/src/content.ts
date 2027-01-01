@@ -5,6 +5,8 @@
  */
 import { aLieu, deLieu, deMot, firstOfMonth, queMot } from "../../core/src/french.ts";
 import { RECAP_DUES_LONG, readRecapDues, recapDuesSentence } from "../../core/src/recap-dues.ts";
+import { CALL_LINK } from "../../core/src/push-actions.ts";
+import { assistantOf } from "../../core/src/secretary-voice.ts";
 import { shortTitle } from "../../core/src/short-title.ts";
 
 export const NOTIFICATION_TYPES = [
@@ -2249,6 +2251,28 @@ export function notificationContent(
       const team = moment === "consigne" || moment === "equipe";
       const from = text(data, "de");
       const site = text(data, "chantier_id");
+      // Elle appelle pour le point (F-510) ; après l'appel, ce qui est prêt s'ouvre d'un toucher.
+      if (moment === "appel" || moment === "appel_fini") {
+        const ringing = moment === "appel";
+        const title = ringing
+          ? `${assistantOf(text(data, "nom")).name} vous appelle`
+          : "C'est prêt";
+        const words = text(data, "texte");
+        return {
+          subject: title,
+          preview: words ?? (ringing ? "Votre point du jour." : "Une minute suffit."),
+          title,
+          paragraphs: [hello(ctx.firstName)],
+          quote: words,
+          cta: ringing
+            ? { label: "Répondre", url: link(CALL_LINK) }
+            : { label: "Voir ce qui est prêt", url: link("/pro/tableau-de-bord?assistante=pret") },
+        };
+      }
+      // Le bilan d'une habitude suit « Vendredi dernier : » ailleurs ; ici, il ouvre la phrase.
+      const said = text(data, "texte");
+      const words =
+        said && moment === "habitude" ? said.charAt(0).toUpperCase() + said.slice(1) : said;
       const title =
         moment === "matin"
           ? "Votre journée"
@@ -2262,15 +2286,16 @@ export function notificationContent(
                   ? `${(count(data, "nombre") ?? 1) > 1 ? "Consignes" : "Consigne"}${from ? ` ${deMot(from)}` : ""}`
                   : moment === "equipe"
                     ? "Un mot de votre équipe"
-                    : "C'est terminé";
+                    : moment === "habitude"
+                      ? (text(data, "titre") ?? "Votre habitude")
+                      : "C'est terminé";
       return {
         subject: title,
         preview:
-          text(data, "texte") ??
-          (team ? "Du nouveau dans votre équipe." : "Votre assistante vous a écrit."),
+          words ?? (team ? "Du nouveau dans votre équipe." : "Votre assistante vous a écrit."),
         title,
         paragraphs: [hello(ctx.firstName)],
-        quote: text(data, "texte"),
+        quote: words,
         cta: journal
           ? { label: "Voir ou arrêter", url: link("/pro/tableau-de-bord?assistante=journal") }
           : team

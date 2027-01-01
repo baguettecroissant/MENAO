@@ -1,4 +1,4 @@
-import { agentStarters, EXAMPLE_AGENT_IDEAS, todoForPosition } from "@menao/core";
+import { agentStarters, EXAMPLE_AGENT_IDEAS, readyWaiting, todoForPosition } from "@menao/core";
 import { router } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -9,6 +9,7 @@ import { openBoard } from "@/lib/board-route";
 import { useExamplesActive } from "@/lib/examples";
 import { haptic } from "@/lib/haptics";
 import { loadDashboard } from "@/lib/pro-dashboard";
+import { useReadyPile } from "@/lib/calls";
 import { useBoard } from "@/lib/preparations";
 import { useTeamPosition } from "@/lib/team";
 import { useFocusData } from "@/lib/use-focus-data";
@@ -59,7 +60,9 @@ export function AgentBrief({ onAsk }: { onAsk: ((text: string) => void) | null }
   const [data] = useFocusData(loadDashboard, undefined, "tab:accueil");
   const position = useTeamPosition() ?? "patron";
   const examples = useExamplesActive();
-  const ready = useBoard()?.pretes.length ?? 0;
+  const board = useBoard();
+  const pile = useReadyPile();
+  const ready = (board?.pretes.length ?? 0) + readyWaiting(pile).length;
   if (data === undefined) return null;
   // Accueil illisible, ou ouvrier : elle dit bonjour quand même.
   const todo = data && position !== "ouvrier" ? todoForPosition(data.todo, position) : null;

@@ -1,4 +1,4 @@
-import { agentToConfirm, type AgentMessage } from "@menao/core";
+import { agentToConfirm, readyLeaving, readyWaiting, type AgentMessage } from "@menao/core";
 import { router, useGlobalSearchParams, usePathname } from "expo-router";
 import { useEffect, useEffectEvent, useState } from "react";
 import { AppState, StyleSheet, Text, View } from "react-native";
@@ -17,6 +17,8 @@ import { useAgent, useAgentAvailable, type Agent } from "@/lib/agent";
 import { chantierOnScreen } from "@/lib/agent-route";
 import { useAssistant } from "@/lib/assistant";
 import { openBoard } from "@/lib/board-route";
+import { CALL_PATH, useCallDesk } from "@/lib/call-desk";
+import { useReadyPile } from "@/lib/calls";
 import { haptic } from "@/lib/haptics";
 import { useBoard } from "@/lib/preparations";
 import { Tappable, toast } from "@/ui";
@@ -83,8 +85,10 @@ function BellButton({ place }: { place: Place }) {
   const board = useBoard();
   const confirms = working ? 0 : agentToConfirm(thread?.messages.at(-1));
   // Ce qu'elle a préparé ou va envoyer d'abord, sinon la discussion : comme sa carte sur le site.
-  const ready = working ? 0 : (board?.pretes.length ?? 0);
-  const journal = ready > 0 || (!working && !!board?.partent.length);
+  const pile = useReadyPile();
+  const ready = working ? 0 : (board?.pretes.length ?? 0) + readyWaiting(pile).length;
+  const leaving = (board?.partent.length ?? 0) + readyLeaving(pile).length;
+  const journal = !!board && (ready > 0 || (!working && leaving > 0));
   const count = confirms || ready;
   return (
     <Tappable
@@ -135,7 +139,10 @@ const stamp = (m: AgentMessage | undefined) => (m ? `${m.id}:${m.status}` : null
  */
 export function AgentNews() {
   const agent = useAgent();
-  const open = usePathname() === AGENT_PATH;
+  const pathname = usePathname();
+  // Un appel vient de finir : l'assistante dit elle-même ce qui attend (F-510).
+  const { ended, notice } = useCallDesk();
+  const open = pathname === AGENT_PATH || pathname === CALL_PATH || ended || notice !== null;
   const back = useEffectEvent(() => agent.refresh());
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {

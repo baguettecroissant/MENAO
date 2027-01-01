@@ -4,6 +4,7 @@
  * plateforme fournit son micro, sa transcription et sa voix (`TalkDevice`).
  */
 import { spokenLines, type TalkHeard } from "./agent-voice";
+import { saysGoodbye } from "./assistant-call";
 import type { AgentChat, AgentMessage, AgentStep } from "./space-agent-chat";
 import type { Written } from "./phrase-ear";
 import { unsaid } from "./spoken-stream";
@@ -73,8 +74,13 @@ export const nearBase = (name: string): string => `${name}?forceFunctionRegion=e
 
 /** Sans réponse depuis, un petit mot : dans une conversation, un blanc se remarque vite. */
 export const TALK_HUM_MS = [120, 1900] as const;
-/** Puis elle dit ce qu'elle fait plutôt que de laisser un silence. */
+/**
+ * Puis elle dit ce qu'elle fait plutôt que de laisser un silence : plus tôt pendant un appel, où
+ * personne ne regarde l'écran (F-510), et de nouveau quand elle passe à autre chose.
+ */
 export const TALK_FILL_MS = 5000;
+export const TALK_FILL_CALL_MS = 3200;
+const TALK_FILL_NEXT_MS = 2600;
 
 /** Phrases ajoutées une à une, lues à mesure par la voix. */
 export function talkLines() {
@@ -234,6 +240,9 @@ export function createTalk<Audio>({
   ask,
   stepWords,
   rest: more,
+  opening,
+  silence,
+  onBye,
 }: {
   device: TalkDevice<Audio>;
   chat: Pick<AgentChat, "view" | "subscribe">;
@@ -242,6 +251,12 @@ export function createTalk<Audio>({
   stepWords: (step: AgentStep | null) => string;
   /** « Le reste est à l'écran. » */
   rest: string;
+  /** Elle parle la première (F-510) : sa phrase, dite avant d'écouter. */
+  opening?: string;
+  /** Pendant un appel, il ne répond plus : ce qu'elle demande, puis ce qu'elle dit en raccrochant. */
+  silence?: readonly [string, string];
+  /** Elle a pris congé : la conversation est finie ; `quiet` : il ne répondait plus. */
+  onBye?: (quiet: boolean) => void;
 }): Talk {
   let view: TalkView = { state: "pause", trouble: null };
   const listeners = new Set<() => void>();
@@ -287,7 +302,14 @@ export function createTalk<Audio>({
     if (over()) return;
     ear = null;
     if (got === "formule") return stop(got);
+    if (got && got.heard === "personne" && silence) {
+      // Au volant, personne ne touche l'écran pour reprendre : elle demande une fois, puis raccroche.
+      const last = alone;
+      alone = true;
+      return greet(silence[last ? 1 : 0], last);
+    }
     if (!got || got.heard === "personne") return stop();
+    alone = false;
     set("ecrit");
     const words = await device.understand(got.audio);
     if (over()) return;
@@ -311,7 +333,13 @@ export function createTalk<Audio>({
       words.text.split(/\s+/).length > 3
         ? TALK_HUMS.map((hum, at) => setTimeout(() => lines.push(hum), TALK_HUM_MS[at]))
         : [];
-    const filler = setTimeout(() => lines.push(stepWords(chat.view().step)), TALK_FILL_MS);
+    let doing = "";
+    const fill = () => {
+      const now = stepWords(chat.view().step);
+      if (now !== doing) lines.push((doing = now));
+      filler = setTimeout(fill, TALK_FILL_NEXT_MS);
+    };
+    let filler = setTimeout(fill, onBye ? TALK_FILL_CALL_MS : TALK_FILL_MS);
     // Ses phrases partent à la voix pendant que la suite s'écrit.
     const follow = chat.subscribe(() => {
       if (over() || !asked) return;
@@ -338,11 +366,35 @@ export function createTalk<Audio>({
     lines.end();
     const mute = await speech;
     if (over()) return;
+    if (onBye && saysGoodbye(answer)) {
+      stop(mute);
+      return onBye(false);
+    }
     // Sans voix, la réponse est à l'écran : on lui laisse le temps de lire.
     return mute ? stop(mute) : hear();
   }
+  let alone = false;
+  let hello = opening;
+  /** Elle ouvre la conversation, puis elle écoute ; `bye` : elle raccroche. */
+  async function greet(text: string, bye = false): Promise<void> {
+    halt();
+    const mine = turn;
+    set("parle");
+    const lines = talkLines();
+    lines.push(text);
+    lines.end();
+    const mute = await say(lines);
+    if (closed || mine !== turn) return;
+    if (bye) {
+      stop(mute);
+      return onBye?.(true);
+    }
+    return mute ? stop(mute) : hear();
+  }
   const start = () => {
-    hear().catch(() => {
+    const first = hello;
+    hello = undefined;
+    (first ? greet(first) : hear()).catch(() => {
       if (!closed) stop("echec");
     });
   };

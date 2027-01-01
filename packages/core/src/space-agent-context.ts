@@ -15,6 +15,7 @@ import {
 } from "./agenda";
 import { freeRangesOn, placeAgendaItem } from "./agenda-day";
 import { agentEuros } from "./agent-quote";
+import { habitLastSaid, habitRhythmSaid } from "./assistant-habits";
 import { parisLocalToDate } from "./appointment";
 import { artisanAccountText } from "./artisan-assistant";
 import { daysUntil } from "./expiry";
@@ -477,6 +478,18 @@ export function agentSituationText(
       "RAPPELS PROGRAMMÉS",
       [...book.rappels].map(
         ([id, r]) => `- [${refs.ref("rappel", id)}] ${agentInstant(r.at, today.date)} : ${r.text}`,
+      ),
+    ),
+    section(
+      "TES HABITUDES, QU'IL T'A CONFIÉES",
+      [...book.habitudes.values()].map(
+        (h) =>
+          `- [${refs.ref("habitude", h.id)}] ${join([
+            h.titre,
+            habitRhythmSaid(h.rythme, h.heure),
+            h.actif ? null : "en pause",
+            habitLastSaid(h, now),
+          ])}`,
       ),
     ),
   ]

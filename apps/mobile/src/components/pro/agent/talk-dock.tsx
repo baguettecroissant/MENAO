@@ -1,7 +1,15 @@
-import { createTalk, type AgentStep, type Talk, type TalkView } from "@menao/core";
-import { Keyboard } from "lucide-react-native";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  createTalk,
+  type AgentStep,
+  type AssistantCall,
+  type Talk,
+  type TalkView,
+} from "@menao/core";
+import { useKeepAwake } from "expo-keep-awake";
+import { useFocusEffect } from "expo-router";
+import { Keyboard, Phone } from "lucide-react-native";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -20,33 +28,45 @@ import type { Agent } from "@/lib/agent";
 import { useAssistant } from "@/lib/assistant";
 import { haptic } from "@/lib/haptics";
 import { useTalkDevices } from "@/lib/talk-device";
+import { Tappable } from "@/ui";
 import { theme } from "@/ui/theme";
 import { AssistantFace } from "./agent-bell";
 
 const t = fr.proAgent.talk;
+const tc = fr.proAgent.call;
 const { colors, font, spacing } = theme;
 const PAUSED: TalkView = { state: "pause", trouble: null };
 const NEVER = () => () => undefined;
+/** En dessous, c'est un téléphone : il est peut-être au volant. */
+const PHONE = 640;
 
 /**
  * Ils se parlent (F-485, ADR 0646), à la place de la saisie, comme sur le site : elle écoute, envoie
  * seule quand la phrase est finie, répond à voix haute, puis réécoute. Son portrait se
- * touche pour lui couper la parole, envoyer tout de suite ou reprendre.
+ * touche pour lui couper la parole, envoyer tout de suite ou reprendre. `call` : c'est elle qui
+ * appelle (F-510), elle parle la première et raccroche quand il lui dit au revoir.
  */
 export function TalkDock({
   agent,
+  call,
   ask,
   stepText,
   onWrite,
   onEnd,
+  onBye,
 }: {
   agent: Agent;
+  call: AssistantCall | null;
   ask: (text: string) => Promise<void>;
   stepText: (step: AgentStep | null) => string;
   onWrite: () => void;
   onEnd: () => void;
+  /** Appel fini ; `quiet` : il ne répondait plus. */
+  onBye: (quiet: boolean) => void;
 }) {
+  useKeepAwake(undefined, { suppressDeactivateWarnings: true });
   const { name, voice } = useAssistant();
+  const phone = useWindowDimensions().width < PHONE;
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const level = useSharedValue(0);
@@ -54,18 +74,24 @@ export function TalkDock({
   const devices = useTalkDevices((now) => {
     level.set(withTiming(now, { duration: 90 }));
   }, voice.key);
-  const latest = useRef({ agent, ask, stepText, devices });
+  const latest = useRef({ agent, call, ask, stepText, devices, onBye });
   useEffect(() => {
-    latest.current = { agent, ask, stepText, devices };
+    latest.current = { agent, call, ask, stepText, devices, onBye };
   });
   const [talk, setTalk] = useState<Talk | null>(null);
   useEffect(() => {
+    const calling = latest.current.call;
     const mine = createTalk({
       device: latest.current.devices.talk,
       chat: latest.current.agent.source,
       ask: (text) => latest.current.ask(text),
       stepWords: (step) => (step ? latest.current.stepText(step) : t.wait),
       rest: t.rest,
+      ...(calling && {
+        opening: calling.ouverture || undefined,
+        silence: tc.silence,
+        onBye: (quiet: boolean) => latest.current.onBye(quiet),
+      }),
     });
     setTalk(mine);
     // Après l'arrivée de l'écran : le micro ne démarre pas pendant l'animation.
@@ -79,6 +105,8 @@ export function TalkDock({
       mine.close();
     };
   }, []);
+  // Un autre écran par-dessus : le micro est rendu.
+  useFocusEffect(useCallback(() => () => talk?.rest(), [talk]));
   const { state, trouble } = useSyncExternalStore(
     talk?.subscribe ?? NEVER,
     () => talk?.view() ?? PAUSED,
@@ -108,7 +136,7 @@ export function TalkDock({
   return (
     <Animated.View
       entering={FadeInDown.duration(260).reduceMotion(ReduceMotion.System)}
-      aria-label={t.title(name)}
+      aria-label={(call ? tc.talk : t.title)(name)}
       style={[styles.dock, { paddingBottom: insets.bottom + spacing(3) }]}
     >
       <Pressable
@@ -135,14 +163,23 @@ export function TalkDock({
             : t.states[state]}
       </Text>
       <Text role={trouble ? "alert" : undefined} style={styles.hint}>
-        {trouble ? t.troubles[trouble] : t.hints[state]}
+        {trouble ? t.troubles[trouble] : call && phone ? tc.eyes : t.hints[state]}
       </Text>
       <View style={styles.foot}>
         <View style={styles.half}>
           <FicheButton label={t.write} icon={Keyboard} variant="secondary" onPress={onWrite} />
         </View>
         <View style={styles.half}>
-          <FicheButton label={t.end} onPress={onEnd} />
+          {call ? (
+            <Tappable role="button" scaleTo={0.98} onPress={onEnd} style={styles.hangUp}>
+              <Phone size={18} color="#ffffff" fill="#ffffff" strokeWidth={0} style={styles.hung} />
+              <Text numberOfLines={1} style={styles.hangUpText}>
+                {tc.hangUp}
+              </Text>
+            </Tappable>
+          ) : (
+            <FicheButton label={t.end} onPress={onEnd} />
+          )}
         </View>
       </View>
     </Animated.View>
@@ -176,6 +213,22 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: colors["muted-foreground"],
   },
-  foot: { flexDirection: "row", gap: spacing(2.5), paddingTop: spacing(3) },
+  foot: {
+    alignSelf: "stretch",
+    flexDirection: "row",
+    gap: spacing(2.5),
+    paddingTop: spacing(3),
+  },
   half: { flex: 1 },
+  hangUp: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing(2),
+    height: theme.touchTarget,
+    borderRadius: theme.radius.pill,
+    backgroundColor: "#d93a31",
+  },
+  hung: { transform: [{ rotate: "135deg" }] },
+  hangUpText: { fontFamily: font.semibold, fontSize: 14, color: "#ffffff" },
 });

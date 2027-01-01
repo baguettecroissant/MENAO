@@ -21,6 +21,9 @@ const googleServicesFile = process.env.GOOGLE_SERVICES_JSON;
 const MICROPHONE_PERMISSION =
   "MENAO utilise le micro quand vous dictez un projet, un devis ou une demande, transcrits en texte, et pour vos messages vocaux.";
 
+/** Mémoire commune à l'application et à son widget iPhone (F-510, ADR 0669). */
+const APP_GROUP = "group.fr.menao.mobile";
+
 const config: ExpoConfig = {
   name: "MENAO",
   slug: "menao",
@@ -41,11 +44,20 @@ const config: ExpoConfig = {
       // fonctionner). Droit écrit directement : `usesAppleSignIn` n'agit qu'avec le module
       // expo-apple-authentication, inutile ici.
       "com.apple.developer.applesignin": ["Default"],
+      // L'assistante appelle (F-510, ADR 0669) : sa notification passe en mode Concentration, si
+      // l'artisan le permet dans son iPhone.
+      "com.apple.developer.usernotifications.time-sensitive": true,
+      // Le prénom de l'assistante et le nombre de choses prêtes, lus par le widget (F-510).
+      "com.apple.security.application-groups": [APP_GROUP],
     },
     infoPlist: {
       // Chiffrement standard seulement (HTTPS, trousseau de l'iPhone) : exempté des règles
       // d'exportation, aucune déclaration à chaque build ni à la soumission.
       ITSAppUsesNonExemptEncryption: false,
+      // Application en français : sans cela, iOS affiche ses propres menus (« Coller », « Partager »)
+      // en anglais, et Siri ne comprend pas les phrases de l'assistante.
+      CFBundleDevelopmentRegion: "fr",
+      CFBundleLocalizations: ["fr"],
     },
   },
   android: {
@@ -118,6 +130,8 @@ const config: ExpoConfig = {
         // Canal Android créé par l'application (src/lib/push.ts) : sans lui, les notifications
         // tombent dans « Divers », moins prioritaires.
         defaultChannel: "default",
+        // Sonnerie de l'assistante qui appelle (F-510).
+        sounds: ["./assets/audio/appel_manon.wav"],
         mode:
           process.env.EAS_BUILD_PROFILE && process.env.EAS_BUILD_PROFILE !== "development"
             ? "production"
@@ -137,6 +151,8 @@ const config: ExpoConfig = {
     "./plugins/with-depot-jitpack",
     // Android : thème clair et accent bleu (« primary-strong ») des boîtes de dialogue et du curseur.
     ["./plugins/with-theme-menao", { accent: "#3451d1" }],
+    // iPhone : Manon sur l'écran verrouillé, dans le centre de contrôle et avec Siri (F-510).
+    ["./plugins/with-raccourcis", { groupe: APP_GROUP }],
     [
       "expo-splash-screen",
       {

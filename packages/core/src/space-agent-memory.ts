@@ -4,6 +4,7 @@
  * jamais du texte d'un client ; tout se lit, se corrige et s'efface dans « Ce que Manon sait ».
  */
 import { agentEuros } from "./agent-quote";
+import { type AgentPoints, parseAgentPoints } from "./assistant-points";
 import { spellMenao } from "./menao-name";
 import type { AgentRefs } from "./space-agent-tools";
 
@@ -97,11 +98,15 @@ export type AgentPreferences = {
   seule_ouverte?: unknown;
   /** Répondre aux clients sur leurs travaux (F-488) ; absent : base pas encore à jour. */
   clients?: boolean;
+  /** Elle appelle pour le point (F-510) ; absent : base pas encore à jour. */
+  points?: AgentPoints;
 };
 export function parseAgentPreferences(raw: unknown): AgentPreferences | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
+  const points = parseAgentPoints(r.points);
   return {
+    ...(points && { points }),
     ...(r.confiance
       ? { confiance: r.confiance, delai: r.delai, seule_ouverte: r.seule_ouverte }
       : {}),

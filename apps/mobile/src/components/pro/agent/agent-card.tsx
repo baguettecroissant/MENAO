@@ -2,6 +2,7 @@ import {
   agentCardDetails,
   agentCardLink,
   agentTypography,
+  departureSaid,
   smsHref,
   type AgentCard,
   spaceButton,
@@ -17,10 +18,12 @@ import type { Agent } from "@/lib/agent";
 import { agentRoute } from "@/lib/agent-route";
 import { formatPhone } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
+import { useNow } from "@/lib/preparations";
 import { FramedInput } from "@/ui/framed-input";
 import { theme } from "@/ui/theme";
 import { AgentLinkButton, MAPS } from "./agent-link";
 import { AgentQuoteTable } from "./agent-table";
+import { Leaving } from "./board-parts";
 
 const t = fr.proAgent.card;
 const { colors, font, radius, spacing } = theme;
@@ -90,6 +93,21 @@ function SettledCard({
   );
 }
 
+/** Accordé depuis « C'est prêt » (F-510) : il part dans quelques minutes, et s'arrête encore. */
+function LeavingCard({ card, agent }: { card: AgentCard; agent: Agent }) {
+  const now = useNow();
+  return (
+    <Leaving
+      text={agentTypography(card.view.titre)}
+      detail={card.part_le ? fr.proAgent.board.leaves(departureSaid(card.part_le, now)) : undefined}
+      onPress={async () => {
+        await agent.hold(card);
+        return agent.refusalOf(card);
+      }}
+    />
+  );
+}
+
 /**
  * Geste de l'assistante (F-422, F-427) : ce qui se défait est déjà fait, avec « Annuler » ; ce qui
  * part chez un client attend ici, texte modifiable, qu'on le confirme. Un SMS part du téléphone de
@@ -129,6 +147,7 @@ export function ActionCard({ card, agent }: { card: AgentCard; agent: Agent }) {
       {agentTypography(error)}
     </Text>
   ) : null;
+  if (card.status === "programmee") return <LeavingCard card={card} agent={agent} />;
   if (card.status !== "a_confirmer") {
     return (
       <View style={styles.settled}>

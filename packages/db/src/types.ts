@@ -2593,6 +2593,7 @@ export type Database = {
       };
       assistant_actions: {
         Row: {
+          accorde_le: string | null;
           appris_at: string | null;
           args: NonNullable<Json>;
           artisan_id: string;
@@ -2601,6 +2602,7 @@ export type Database = {
           id: string;
           kind: string;
           message_id: string;
+          part_le: string | null;
           position: number;
           propose: string | null;
           refusee: boolean;
@@ -2612,6 +2614,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          accorde_le?: string | null;
           appris_at?: string | null;
           args: NonNullable<Json>;
           artisan_id: string;
@@ -2620,6 +2623,7 @@ export type Database = {
           id?: string;
           kind: string;
           message_id: string;
+          part_le?: string | null;
           position?: number;
           propose?: string | null;
           refusee?: boolean;
@@ -2630,6 +2634,7 @@ export type Database = {
           view: NonNullable<Json>;
         };
         Update: {
+          accorde_le?: string | null;
           appris_at?: string | null;
           args?: NonNullable<Json>;
           artisan_id?: string;
@@ -2638,6 +2643,7 @@ export type Database = {
           id?: string;
           kind?: string;
           message_id?: string;
+          part_le?: string | null;
           position?: number;
           propose?: string | null;
           refusee?: boolean;
@@ -2660,6 +2666,60 @@ export type Database = {
             columns: ["message_id"];
             isOneToOne: false;
             referencedRelation: "assistant_messages";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      assistant_calls: {
+        Row: {
+          artisan_id: string;
+          faits: NonNullable<Json>;
+          fini_le: string | null;
+          id: string;
+          jour: string;
+          moment: string;
+          ouverture: string;
+          rappele_le: string | null;
+          repondu_le: string | null;
+          sonne_le: string;
+          statut: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          faits?: NonNullable<Json>;
+          fini_le?: string | null;
+          id?: string;
+          jour: string;
+          moment: string;
+          ouverture: string;
+          rappele_le?: string | null;
+          repondu_le?: string | null;
+          sonne_le?: string;
+          statut?: string;
+          user_id: string;
+        };
+        Update: {
+          artisan_id?: string;
+          faits?: NonNullable<Json>;
+          fini_le?: string | null;
+          id?: string;
+          jour?: string;
+          moment?: string;
+          ouverture?: string;
+          rappele_le?: string | null;
+          repondu_le?: string | null;
+          sonne_le?: string;
+          statut?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assistant_calls_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
             referencedColumns: ["id"];
           },
         ];
@@ -2725,11 +2785,85 @@ export type Database = {
           },
         ];
       };
+      assistant_habits: {
+        Row: {
+          actif: boolean;
+          artisan_id: string;
+          consigne: string;
+          created_at: string;
+          dernier: string | null;
+          dernier_le: string | null;
+          en_cours_le: string | null;
+          essais: number;
+          etat: string;
+          heure: number;
+          id: string;
+          modele: string | null;
+          prochaine: string | null;
+          rythme: NonNullable<Json>;
+          session_id: string | null;
+          titre: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actif?: boolean;
+          artisan_id: string;
+          consigne: string;
+          created_at?: string;
+          dernier?: string | null;
+          dernier_le?: string | null;
+          en_cours_le?: string | null;
+          essais?: number;
+          etat?: string;
+          heure: number;
+          id?: string;
+          modele?: string | null;
+          prochaine?: string | null;
+          rythme: NonNullable<Json>;
+          session_id?: string | null;
+          titre: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          actif?: boolean;
+          artisan_id?: string;
+          consigne?: string;
+          created_at?: string;
+          dernier?: string | null;
+          dernier_le?: string | null;
+          en_cours_le?: string | null;
+          essais?: number;
+          etat?: string;
+          heure?: number;
+          id?: string;
+          modele?: string | null;
+          prochaine?: string | null;
+          rythme?: NonNullable<Json>;
+          session_id?: string | null;
+          titre?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assistant_habits_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       assistant_messages: {
         Row: {
+          appel_id: string | null;
           artisan_id: string;
           content: string;
           created_at: string;
+          habitude_id: string | null;
           id: string;
           mission: Json | null;
           moment: string | null;
@@ -2743,9 +2877,11 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          appel_id?: string | null;
           artisan_id: string;
           content?: string;
           created_at?: string;
+          habitude_id?: string | null;
           id?: string;
           mission?: Json | null;
           moment?: string | null;
@@ -2758,9 +2894,11 @@ export type Database = {
           vu_at?: string | null;
         };
         Update: {
+          appel_id?: string | null;
           artisan_id?: string;
           content?: string;
           created_at?: string;
+          habitude_id?: string | null;
           id?: string;
           mission?: Json | null;
           moment?: string | null;
@@ -2774,10 +2912,24 @@ export type Database = {
         };
         Relationships: [
           {
+            foreignKeyName: "assistant_messages_appel_id_fkey";
+            columns: ["appel_id"];
+            isOneToOne: false;
+            referencedRelation: "assistant_calls";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "assistant_messages_artisan_id_fkey";
             columns: ["artisan_id"];
             isOneToOne: false;
             referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "assistant_messages_habitude_id_fkey";
+            columns: ["habitude_id"];
+            isOneToOne: false;
+            referencedRelation: "assistant_habits";
             referencedColumns: ["id"];
           },
         ];
@@ -3029,8 +3181,11 @@ export type Database = {
           delai: number;
           heure: number;
           matin: boolean;
+          matin_appel: boolean;
           refus: NonNullable<Json>;
           soir: boolean;
+          soir_a: number;
+          soir_appel: boolean;
           updated_at: string;
           user_id: string;
         };
@@ -3043,8 +3198,11 @@ export type Database = {
           delai?: number;
           heure?: number;
           matin?: boolean;
+          matin_appel?: boolean;
           refus?: NonNullable<Json>;
           soir?: boolean;
+          soir_a?: number;
+          soir_appel?: boolean;
           updated_at?: string;
           user_id: string;
         };
@@ -3056,8 +3214,11 @@ export type Database = {
           delai?: number;
           heure?: number;
           matin?: boolean;
+          matin_appel?: boolean;
           refus?: NonNullable<Json>;
           soir?: boolean;
+          soir_a?: number;
+          soir_appel?: boolean;
           updated_at?: string;
           user_id?: string;
         };
@@ -14031,7 +14192,12 @@ export type Database = {
       };
       artisans_feminine_trades: { Args: { p_artisan_ids: string[] }; Returns: string[] };
       ask_showcase: { Args: { p: Json }; Returns: string };
-      assistant_ask: { Args: { p_question: string }; Returns: Json };
+      assistant_action_go: { Args: { p_action_id: string; p_text?: string }; Returns: Json };
+      assistant_action_hold: { Args: { p_action_id: string }; Returns: Json };
+      assistant_ask: { Args: { p_appel?: string; p_question: string }; Returns: Json };
+      assistant_call_answer: { Args: { p_id: string }; Returns: Json };
+      assistant_call_decline: { Args: { p_id: string }; Returns: undefined };
+      assistant_call_end: { Args: { p_ecrit?: boolean; p_id: string }; Returns: undefined };
       assistant_clear: { Args: Record<PropertyKey, never>; Returns: undefined };
       assistant_continue: { Args: { p_message_id: string; p_passage: number }; Returns: Json };
       assistant_drop_action: { Args: { p_action_id: string }; Returns: undefined };
@@ -14039,6 +14205,31 @@ export type Database = {
       assistant_edit_action: { Args: { p_action_id: string; p_text: string }; Returns: undefined };
       assistant_forget: { Args: { p_id: string }; Returns: undefined };
       assistant_forget_all: { Args: Record<PropertyKey, never>; Returns: undefined };
+      assistant_habit_claim: {
+        Args: { p_limit: number };
+        Returns: {
+          derniere: string;
+          email: string;
+          id: string;
+          user_id: string;
+        }[];
+      };
+      assistant_habit_context: { Args: { p_id: string; p_user: string }; Returns: Json };
+      assistant_habit_finish: {
+        Args: {
+          p_bilan: string;
+          p_echec?: boolean;
+          p_id: string;
+          p_message: string;
+          p_result?: Json;
+          p_texte: string;
+        };
+        Returns: undefined;
+      };
+      assistant_habit_session: {
+        Args: { p_derniere: string; p_id: string; p_session: string };
+        Returns: undefined;
+      };
       assistant_learn: {
         Args: { p_artisan: string; p_lessons?: string[]; p_notes: Json; p_user: string };
         Returns: number;
@@ -14065,6 +14256,7 @@ export type Database = {
         Args: { p_failure?: string; p_id: string; p_result: Json };
         Returns: undefined;
       };
+      assistant_ready_seen: { Args: { p_action_id: string }; Returns: undefined };
       assistant_run_action: { Args: { p_action_id: string; p_text?: string }; Returns: Json };
       assistant_save_note: {
         Args: { p_id: string; p_sujet?: string; p_texte: string };
@@ -14849,7 +15041,10 @@ export type Database = {
         }[];
       };
       my_assistant_board: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_assistant_call: { Args: Record<PropertyKey, never>; Returns: Json };
       my_assistant_context: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_assistant_habits: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_assistant_ready: { Args: { p_call?: string }; Returns: Json };
       my_assistant_thread: { Args: { p_before?: string; p_limit?: number }; Returns: Json };
       my_cash_facts: { Args: Record<PropertyKey, never>; Returns: Json };
       my_chantier_messages: {
@@ -15453,6 +15648,7 @@ export type Database = {
         Args: { p_auth: string; p_endpoint: string; p_p256dh: string };
         Returns: undefined;
       };
+      remove_assistant_habit: { Args: { p_id: string }; Returns: undefined };
       remove_team_member: { Args: { p_user_id: string }; Returns: Json };
       renew_artisan_calendar_feed: { Args: Record<PropertyKey, never>; Returns: string };
       replace_external_busy: {
@@ -15509,6 +15705,17 @@ export type Database = {
           p_start: string;
         };
         Returns: string;
+      };
+      save_assistant_habit: {
+        Args: {
+          p_consigne: string;
+          p_heure: number;
+          p_id: string;
+          p_modele?: string;
+          p_rythme: Json;
+          p_titre: string;
+        };
+        Returns: Json;
       };
       save_assistant_voice: { Args: { p_voice: string }; Returns: undefined };
       save_client_reminder_settings: {
@@ -15684,6 +15891,18 @@ export type Database = {
       };
       set_assistant_clients: { Args: { p_ouvert: boolean }; Returns: undefined };
       set_assistant_delay: { Args: { p_minutes: number }; Returns: undefined };
+      set_assistant_habit: { Args: { p_actif: boolean; p_id: string }; Returns: Json };
+      set_assistant_points: {
+        Args: {
+          p_heure: number;
+          p_matin: boolean;
+          p_matin_appel: boolean;
+          p_soir: boolean;
+          p_soir_a: number;
+          p_soir_appel: boolean;
+        };
+        Returns: undefined;
+      };
       set_assistant_settings: {
         Args: { p_apprendre: boolean; p_heure: number; p_matin: boolean; p_soir: boolean };
         Returns: undefined;

@@ -1,12 +1,14 @@
 "use client";
 
-import type { Preparation, PreparationBoard } from "@menao/core";
+import type { Preparation, PreparationBoard, ReadyPile } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { PRO_KEY } from "@/lib/artisan/agenda-queries";
+import { loadReady, READY_KEY } from "@/lib/artisan/calls-client";
 import { BOARD_KEY, loadBoard } from "@/lib/artisan/preparations-client";
 import { EXAMPLES_BASE } from "@/lib/artisan/examples-base";
+import { useCallable } from "./use-agent";
 
 /** Ce qui part se relit souvent : l'heure du départ approche. */
 const LEAVING_MS = 20_000;
@@ -32,6 +34,27 @@ export function useBoard(): PreparationBoard | null {
     before.current = leaving;
   }, [leaving, client]);
   return example ? null : (data ?? null);
+}
+
+/**
+ * Ce que ses derniers appels ont laissé à valider (F-510) ; `null` : rien, ou pas de conversation dans
+ * la formule.
+ */
+export function useReadyPile(): ReadyPile | null {
+  const { data } = useQuery({
+    queryKey: READY_KEY,
+    queryFn: loadReady,
+    enabled: useCallable(),
+    staleTime: 10_000,
+    refetchOnWindowFocus: "always",
+  });
+  return data ?? null;
+}
+
+/** Une chose prête est décidée : elle, et les écrans qu'elle change. */
+export function useReadyRefresh(): () => Promise<void> {
+  const client = useQueryClient();
+  return () => client.invalidateQueries({ queryKey: PRO_KEY });
 }
 
 /** À relire après une décision. */

@@ -26,6 +26,7 @@ const WEB_INSIDE = {
   "/pro/suivi": "ancienne adresse, redirigée",
 };
 const APP_INSIDE = {
+  "/pro-appel": "l'appel du point, quand l'assistant sonne",
   "/pro-assureur": "documents",
   "/pro-avant-apres": "le chantier",
   "/pro-bienvenue": "inscription",

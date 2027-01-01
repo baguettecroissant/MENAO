@@ -153,7 +153,8 @@ async function sendPushes(admin: ReturnType<typeof adminClient>) {
         body: content.preview,
         link: content.cta.url || "/",
         extra: paymentMomentExtra(n),
-        category: pushCategoryFor(n.type),
+        category: pushCategoryFor(n.type, n.data?.moment),
+        ring: pushCategoryFor(n.type, n.data?.moment) === PUSH_CATEGORIES.call,
       },
     };
   });

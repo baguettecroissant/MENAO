@@ -7,62 +7,17 @@ import {
 } from "@menao/core";
 import { LockKeyhole } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { fr } from "@/i18n/fr";
 import type { Agent } from "@/lib/agent";
 import { useAssistant } from "@/lib/assistant";
 import { useExamplesActive } from "@/lib/examples";
-import { haptic } from "@/lib/haptics";
 import { setTrust, setTrustDelay, useBoardRead } from "@/lib/preparations";
 import { theme } from "@/ui/theme";
-import { SAND } from "./board-parts";
+import { Choice, Section, settings as kit, Texts } from "./settings-kit";
 
 const t = fr.proAgent.board.trust;
-const { colors, font, spacing } = theme;
-
-function Choice({
-  label,
-  options,
-  onPick,
-}: {
-  label: string;
-  options: { key: string; text: string; on: boolean; strong?: boolean }[];
-  onPick: (key: string) => void;
-}) {
-  return (
-    <View role="radiogroup" aria-label={label} style={styles.choice}>
-      {options.map(({ key, text, on, strong }) => (
-        <Pressable
-          key={key}
-          role="radio"
-          aria-checked={on}
-          onPress={() => {
-            if (on) return;
-            haptic.select();
-            onPick(key);
-          }}
-          style={[styles.option, on && (strong ? styles.optionStrong : styles.optionOn)]}
-        >
-          <Text
-            style={[
-              styles.optionText,
-              on && (strong ? styles.optionTextStrong : styles.optionTextOn),
-            ]}
-          >
-            {text}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
-const Texts = ({ title, text }: { title: string; text: string }) => (
-  <View style={styles.texts}>
-    <Text style={styles.strong}>{title}</Text>
-    <Text style={styles.detail}>{frenchSpacing(text)}</Text>
-  </View>
-);
+const { colors, spacing } = theme;
 
 /**
  * « Avant chaque envoi », ou « Ce que Manon fait seule » (F-483, ADR 0644), comme sur le site :
@@ -89,10 +44,7 @@ export function TrustSettings({ agent }: { agent: Agent }) {
     void refresh();
   };
   return (
-    <View style={styles.section}>
-      <Text role="heading" style={styles.title}>
-        {now.ouverte ? t.title(name, m) : t.before}
-      </Text>
+    <Section title={now.ouverte ? t.title(name, m) : t.before}>
       {error ? (
         <Text role="alert" style={styles.error}>
           {error}
@@ -150,40 +102,14 @@ export function TrustSettings({ agent }: { agent: Agent }) {
           <Texts title={t.always} text={t.alwaysText} />
         </View>
       </View>
-    </View>
+    </Section>
   );
 }
 
 const styles = StyleSheet.create({
+  ...kit,
   fill: { flex: 1, minWidth: 0 },
-  section: { gap: spacing(2.5) },
-  title: { fontFamily: font.bold, fontSize: 16, color: colors.foreground },
-  error: { fontFamily: font.medium, fontSize: 14, color: colors.danger },
-  list: {
-    ...theme.sheet,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
   row: { gap: spacing(2.5), paddingHorizontal: spacing(4), paddingVertical: 14 },
-  border: { borderTopWidth: 1, borderTopColor: colors.border },
-  texts: { gap: 2 },
-  strong: { fontFamily: font.semibold, fontSize: 15, lineHeight: 20, color: colors.foreground },
-  detail: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.label },
-  choice: { flexDirection: "row", padding: 3, borderRadius: 13, backgroundColor: SAND },
-  option: {
-    flex: 1,
-    minHeight: theme.touchTarget,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 11,
-  },
-  optionOn: { backgroundColor: "#ffffff", boxShadow: "0 1px 3px rgba(17, 23, 40, 0.18)" },
-  optionStrong: { backgroundColor: colors.ink },
-  optionText: { fontFamily: font.semibold, fontSize: 14, color: colors["muted-foreground"] },
-  optionTextOn: { color: colors.foreground },
-  optionTextStrong: { color: "#ffffff" },
   lock: {
     flexDirection: "row",
     gap: spacing(3),

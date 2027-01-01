@@ -28,6 +28,8 @@ import { type AgentOutcome, type AgentUsage, askAgent, warmAgent } from "./agent
 import { noteDesk } from "./note.ts";
 import { SPOKEN, writtenFrom } from "./rules.ts";
 import { emptyTrash, filesDesk, keepFiles, recentFiles, takeFiles } from "./files.ts";
+import { callContext } from "./call.ts";
+import { doHabit, type HabitJob, understandHabit } from "./habit.ts";
 import { learnFrom } from "./memory.ts";
 import {
   actionDesk,
@@ -47,6 +49,8 @@ const MAX_PER_HOUR = 1500;
 const MAX_WARM_PER_HOUR = 20;
 /** Demandes avec photos, vidéos ou documents, par personne : elles coûtent davantage. */
 const MAX_WITH_FILES_PER_HOUR = 25;
+/** Habitudes dites sur leur page, par personne (F-510). */
+const MAX_UNDERSTOOD_PER_HOUR = 40;
 /** Passages d'une longue mission, 90 secondes environ chacun (F-472). */
 const MAX_PASSAGES = 6;
 const HEARTBEAT_MS = 20_000;
@@ -138,6 +142,12 @@ Deno.serve(
       voix?: unknown;
       /** Il ouvre la conversation (F-495) : rien n'est demandé, la première réponse viendra plus vite. */
       reveil?: unknown;
+      /** Pendant qu'elle l'appelle pour le point (F-510). */
+      appel?: unknown;
+      /** Habitude à faire maintenant, demandée par la préparation avec la session de la personne. */
+      habitude?: unknown;
+      /** Habitude dite en une phrase, à comprendre. */
+      comprendre?: unknown;
     } | null;
     if (body?.reveil === true) {
       const llm = llmConfig();
@@ -177,6 +187,50 @@ Deno.serve(
       }
       return new Response(null, { status: 204 });
     }
+    if (typeof body?.comprendre === "string") {
+      const llm = llmConfig();
+      const place = parseTeamContext(team);
+      if (!llm) return json({ status: "unavailable" }, 503);
+      if (!place?.artisanId || place.position === "ouvrier") {
+        return json({ status: "forbidden" }, 403);
+      }
+      const { data } = await admin.rpc("consume_rate_limit", {
+        p_key: `artisan-agent:comprendre:${user.id}`,
+        p_max: MAX_UNDERSTOOD_PER_HOUR,
+        p_window_seconds: 3600,
+      });
+      if (data !== true) return json({ status: "busy" }, 429);
+      const said = spellMenao(body.comprendre.trim());
+      const understood = said.length >= 5 ? await understandHabit(admin, llm, said) : null;
+      return json(understood ? { status: "ok", ...understood } : { status: "flou" });
+    }
+    if (typeof body?.habitude === "string") {
+      const llm = llmConfig();
+      const place = parseTeamContext(team);
+      if (!llm || !UUID.test(body.habitude) || !place?.artisanId) {
+        return json({ status: "forbidden" }, 403);
+      }
+      // `null` : déjà prise, ou plus à faire. Seule la base met une habitude en route.
+      const { data } = await admin.rpc("assistant_habit_context", {
+        p_id: body.habitude,
+        p_user: user.id,
+      });
+      if (!data) return json({ status: "rien" });
+      const { position, company, assistant } = place;
+      return streamed(() =>
+        doHabit({
+          admin,
+          asUser,
+          llm,
+          token: token ?? "",
+          userId: user.id,
+          position,
+          who: assistantOf(assistant),
+          company,
+          job: data as HabitJob,
+        }),
+      );
+    }
     const next =
       typeof body?.suite === "string" && UUID.test(body.suite)
         ? { id: body.suite, passage: Number(body.passage) }
@@ -209,6 +263,8 @@ Deno.serve(
     if (!(await under(`artisan-agent:${next ? "suite" : "user"}:${user.id}`, MAX_PER_HOUR_USER))) {
       return json({ status: "busy" }, 429);
     }
+    const calling =
+      !next && typeof body?.appel === "string" && UUID.test(body.appel) ? body.appel : null;
     const now = new Date();
     const askNote = noteDesk(token ?? "");
     // Son compte se lit pendant que la question s'enregistre : une demi-seconde de blanc en moins.
@@ -246,7 +302,10 @@ Deno.serve(
     }
     const asked = next
       ? await asUser.rpc("assistant_continue", { p_message_id: next.id, p_passage: next.passage })
-      : await asUser.rpc("assistant_ask", { p_question: written });
+      : await asUser.rpc("assistant_ask", {
+          p_question: written,
+          ...(calling && { p_appel: calling }),
+        });
     if (asked.error) {
       const { code } = asked.error;
       if (code === "55P03") return json({ status: "occupee" }, 409);
@@ -307,7 +366,11 @@ Deno.serve(
               console.error("artisan-agent :", error instanceof Error ? error.message : "?");
             })
           : null;
-        const { thread, account } = await reading;
+        // Ce qu'elle a à dire pendant l'appel, et comment ; `null` : ce n'est pas un appel.
+        const [{ thread, account }, call] = await Promise.all([
+          reading,
+          calling ? callContext(asUser, calling) : null,
+        ]);
         const before = thread.messages.filter(
           (m) => m.id !== ids.question_id && m.id !== ids.reponse_id,
         );
@@ -343,7 +406,9 @@ Deno.serve(
           refs: account.refs,
           known: before.flatMap((m) => m.actions),
           earlier,
-          confirmed: agentConfirms(question) ? confirmable(before, now) : new Set<string>(),
+          // Au téléphone, « oui » prépare : il valide sur l'écran, après l'appel.
+          confirmed:
+            !call && agentConfirms(question) ? confirmable(before, now) : new Set<string>(),
           learn: account.learn,
           files: pieces,
           onAction: (action) => {
@@ -390,7 +455,7 @@ Deno.serve(
             site
               ? `L'artisan a sous les yeux le chantier [${account.refs.ref("chantier", site.id)}] ${site.title}${site.client ? ` (${site.client})` : ""}.`
               : "",
-            body?.voix === true ? SPOKEN : "",
+            call ?? (body?.voix === true ? SPOKEN : ""),
           ]
             .filter(Boolean)
             .join("\n"),

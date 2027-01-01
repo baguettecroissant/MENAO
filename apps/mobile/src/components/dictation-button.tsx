@@ -21,12 +21,15 @@ export function DictationButton({
   onError,
   autoStart = false,
   texts,
+  inField = false,
 }: {
   onText: (text: string) => void;
   onError: (message: string | null) => void;
   /** « Dicter » touché sur l'accueil (ADR 0359) : l'écoute démarre dès l'arrivée, une seule fois. */
   autoStart?: boolean;
   texts?: DictationTexts;
+  /** Posé dans le coin d'un champ : fond bleu clair, l'état à sa gauche. */
+  inField?: boolean;
 }) {
   const words = { ...t, ...texts };
   const errors = {
@@ -59,7 +62,7 @@ export function DictationButton({
         : words.start;
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, inField && styles.rowInField]}>
       <Pressable
         role="button"
         aria-label={label}
@@ -69,6 +72,7 @@ export function DictationButton({
         onPress={listening ? stop : start}
         style={({ pressed }) => [
           styles.button,
+          inField && styles.buttonInField,
           listening && styles.buttonActive,
           (pressed || state === "transcribing") && styles.pressed,
         ]}
@@ -113,6 +117,8 @@ export function LevelBars({ level }: { level: number }) {
 
 const styles = StyleSheet.create({
   row: { flexShrink: 1, flexDirection: "row", alignItems: "center", gap: spacing(3) },
+  rowInField: { flexDirection: "row-reverse" },
+  buttonInField: { borderColor: colors["primary-soft"], backgroundColor: colors["primary-soft"] },
   status: { flexShrink: 1, flexDirection: "row", alignItems: "center", gap: spacing(2) },
   statusText: { fontFamily: font.medium, fontSize: 13, color: colors["primary-strong"] },
   quiet: { color: colors.warning },

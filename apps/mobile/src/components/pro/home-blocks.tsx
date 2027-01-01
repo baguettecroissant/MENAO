@@ -1,4 +1,4 @@
-import { levelProgress, monthAgainstPrevious, type TodoItem } from "@menao/core";
+import { levelProgress, monthAgainstPrevious, readyWaiting, type TodoItem } from "@menao/core";
 import { router, type Href } from "expo-router";
 import { Award, Camera, ChevronRight, FileWarning } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
@@ -22,6 +22,7 @@ import {
   isParisToday,
 } from "@/lib/format";
 import type { GradeView } from "@/lib/grade";
+import { useReadyPile } from "@/lib/calls";
 import { useBoard } from "@/lib/preparations";
 import type { Dashboard, DayItem, DayWork } from "@/lib/pro-dashboard";
 import { Tappable, useCountUp } from "@/ui";
@@ -101,6 +102,8 @@ export function TodoCard({
   const [all, setAll] = useState(false);
   // Ce que l'assistante a déjà préparé (F-483) : la bande au-dessus de la liste.
   const ready = useBoard()?.pretes ?? [];
+  // Et ce que son dernier appel laisse à valider (F-510).
+  const prepared = ready.length + readyWaiting(useReadyPile()).length;
   const preparedFor = (item: TodoItem) => {
     const p = ready.find((r) =>
       item.kind === "demande"
@@ -132,7 +135,7 @@ export function TodoCard({
     });
   }
   const band =
-    ready.length > 0 ? <ReadyBand count={ready.length} onPress={() => openBoard("pile")} /> : null;
+    prepared > 0 ? <ReadyBand count={prepared} onPress={() => openBoard("pile")} /> : null;
   if (lines.length === 0) return band ? <View style={styles.card}>{band}</View> : <AllDone />;
   return (
     <View style={styles.card}>

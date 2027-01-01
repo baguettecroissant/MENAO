@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["RaccourcisModule"] },
+  "android": { "modules": ["fr.menao.raccourcis.RaccourcisModule"] }
+}

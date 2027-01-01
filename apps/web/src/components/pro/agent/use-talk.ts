@@ -39,16 +39,24 @@ const stepWords = (step: AgentStep | null): string => {
 
 const PAUSED: TalkView = { state: "pause", trouble: null };
 
+/** Elle a appelé (F-510) : elle parle la première, et raccroche quand il lui dit au revoir. */
+export type TalkCall = {
+  id: string;
+  ouverture: string;
+  /** Finie ; `quiet` : il ne répondait plus. */
+  onBye: (quiet: boolean) => void;
+};
+
 /**
  * Parler avec l'assistante (F-485, ADR 0646), tant que l'écran est là : le déroulé vit dans
  * `createTalk`, l'écran le suit. `face` : l'élément dont l'onde suit la voix, sans redessiner la page.
  */
-export function useTalk(agent: Agent) {
+export function useTalk(agent: Agent, call?: TalkCall) {
   const face = useRef<HTMLButtonElement>(null);
   const [talk, setTalk] = useState<Talk | null>(null);
-  const latest = useRef(agent);
+  const latest = useRef({ agent, call });
   useEffect(() => {
-    latest.current = agent;
+    latest.current = { agent, call };
   });
   useAwake();
   const { key: voice } = useAssistant().voice;
@@ -57,12 +65,18 @@ export function useTalk(agent: Agent) {
       (level) => face.current?.style.setProperty("--voix", level.toFixed(2)),
       voice,
     );
+    const calling = latest.current.call;
     const mine = createTalk({
       device,
-      chat: latest.current.source,
-      ask: (text) => latest.current.ask(text, undefined, undefined, true),
+      chat: latest.current.agent.source,
+      ask: (text) => latest.current.agent.ask(text, undefined, undefined, true, calling?.id),
       stepWords,
       rest: fr.pro.agent.talk.rest,
+      ...(calling && {
+        opening: calling.ouverture || undefined,
+        silence: fr.pro.agent.call.silence,
+        onBye: (quiet: boolean) => latest.current.call?.onBye(quiet),
+      }),
     });
 
     setTalk(mine);

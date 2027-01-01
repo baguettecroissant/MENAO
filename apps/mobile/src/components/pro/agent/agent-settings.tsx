@@ -1,11 +1,9 @@
 import {
   AGENT_MEMORY_GENERAL,
   AGENT_MEMORY_MAX_LENGTH,
-  AGENT_MORNING_HOURS,
   agentInstant,
   agentNoteGroups,
   agentTypography,
-  frenchSpacing,
   teamCan,
   type AgentMemoryTopic,
   type AgentNote,
@@ -17,30 +15,22 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { capitalize, FicheButton } from "@/components/pro/fiche-kit";
 import { FoldGroup, FoldRow } from "@/components/pro/fold";
-import { SelectField, ToolField, ToolSwitch } from "@/components/pro/tools-kit";
+import { SelectField, ToolField } from "@/components/pro/tools-kit";
 import { fr } from "@/i18n/fr";
 import type { Agent } from "@/lib/agent";
 import { useAssistant } from "@/lib/assistant";
 import { useExamplesActive } from "@/lib/examples";
-import { haptic } from "@/lib/haptics";
 import { useTeamPosition } from "@/lib/team";
 import { theme } from "@/ui/theme";
 import { AssistantFace } from "./agent-bell";
+import { HabitsCard } from "./habits";
+import { PointsSettings } from "./points-settings";
+import { Section, settings as kit, SwitchRow } from "./settings-kit";
+import { ShortcutsCard } from "./shortcuts-help";
 import { TrustSettings } from "./trust-settings";
 
 const t = fr.proAgent.memory;
 const { colors, font, spacing } = theme;
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View style={styles.section}>
-      <Text role="heading" style={styles.title}>
-        {title}
-      </Text>
-      {children}
-    </View>
-  );
-}
 
 function IconButton({
   label,
@@ -77,7 +67,7 @@ function Row({
   onRemove: () => void;
 }) {
   return (
-    <View style={[styles.row, !first && styles.border]}>
+    <View style={[styles.row, !first && kit.border]}>
       <View style={styles.rowText}>
         <Text style={styles.text}>{agentTypography(text)}</Text>
         {detail ? <Text style={styles.muted}>{capitalize(detail)}</Text> : null}
@@ -90,28 +80,6 @@ function Row({
       <IconButton label={t.remove(text)} onPress={onRemove}>
         <X size={17} color={colors["muted-foreground"]} />
       </IconButton>
-    </View>
-  );
-}
-
-function SwitchRow({
-  title,
-  text,
-  value,
-  onChange,
-}: {
-  title: string;
-  text: string;
-  value: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  return (
-    <View style={styles.switchRow}>
-      <View style={styles.fill}>
-        <Text style={styles.strong}>{title}</Text>
-        <Text style={styles.muted}>{text}</Text>
-      </View>
-      <ToolSwitch label={title} value={value} onChange={onChange} tone="primary" />
     </View>
   );
 }
@@ -187,7 +155,7 @@ function Erase({
   }
   return (
     <View style={styles.asking}>
-      <Text style={styles.strong}>{sure}</Text>
+      <Text style={kit.strong}>{sure}</Text>
       <View style={styles.choice}>
         <FicheButton
           grow
@@ -209,7 +177,19 @@ function Erase({
  * écrit de lui-même, ce qu'il sait et ses rappels. Sa voix et les appels gardent leur écran, à un
  * toucher. Tout ce qu'il retient se voit, se corrige et s'efface.
  */
-export function AgentSettings({ agent, onCleared }: { agent: Agent; onCleared: () => void }) {
+export function AgentSettings({
+  agent,
+  onCleared,
+  onHabits,
+  onShortcuts,
+}: {
+  agent: Agent;
+  onCleared: () => void;
+  /** Ses habitudes (F-510). */
+  onHabits: () => void;
+  /** Lui parler sans ouvrir MENAO (F-510). */
+  onShortcuts: () => void;
+}) {
   const insets = useSafeAreaInsets();
   const { name, il, Votre, voice } = useAssistant();
   const position = useTeamPosition();
@@ -255,61 +235,29 @@ export function AgentSettings({ agent, onCleared }: { agent: Agent; onCleared: (
       <TrustSettings agent={agent} />
       {reglages?.clients !== undefined && !examples ? (
         <Section title={t.clients}>
-          <View style={styles.list}>
+          <View style={kit.list}>
             <SwitchRow
               title={t.answer}
-              text={frenchSpacing(t.answerText(il))}
+              text={t.answerText(il)}
               value={reglages.clients}
               onChange={(clients) => void set({ clients })}
             />
           </View>
         </Section>
       ) : null}
+      {examples ? null : (
+        <>
+          <HabitsCard onOpen={onHabits} />
+          <ShortcutsCard onOpen={onShortcuts} />
+        </>
+      )}
       {reglages ? (
-        <Section title={t.moments(il)}>
-          <View style={styles.list}>
-            <SwitchRow
-              title={t.morning}
-              text={t.morningText(reglages.heure)}
-              value={reglages.matin}
-              onChange={(matin) => void set({ matin })}
-            />
-            {reglages.matin ? (
-              <View role="radiogroup" aria-label={t.hour} style={styles.hours}>
-                {AGENT_MORNING_HOURS.map((hour) => {
-                  const on = reglages.heure === hour;
-                  return (
-                    <Pressable
-                      key={hour}
-                      role="radio"
-                      aria-checked={on}
-                      onPress={() => {
-                        haptic.select();
-                        void set({ heure: hour });
-                      }}
-                      style={[styles.hour, on && styles.hourOn]}
-                    >
-                      <Text style={[styles.hourText, on && styles.hourTextOn]}>{`${hour} h`}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ) : null}
-            <View style={styles.border}>
-              <SwitchRow
-                title={t.evening}
-                text={t.eveningText}
-                value={reglages.soir}
-                onChange={(soir) => void set({ soir })}
-              />
-            </View>
-          </View>
-        </Section>
+        <PointsSettings settings={reglages} onChange={set} worker={position === "ouvrier"} />
       ) : null}
 
       <Section title={t.notes(name)}>
         {reglages ? (
-          <View style={styles.list}>
+          <View style={kit.list}>
             <SwitchRow
               title={voice.gender === "m" ? t.learnHe : t.learn}
               text={t.learnText}
@@ -324,10 +272,10 @@ export function AgentSettings({ agent, onCleared }: { agent: Agent; onCleared: (
         {agentNoteGroups(memoire).map(({ sujet, nom, notes }) => (
           <View key={`${sujet}:${nom}`} style={styles.group}>
             <Text style={styles.topic}>{nom ?? t.topics[sujet]}</Text>
-            <View style={styles.list}>
+            <View style={kit.list}>
               {notes.map((note, at) =>
                 form === note.id ? (
-                  <View key={note.id} style={at > 0 && styles.border}>
+                  <View key={note.id} style={at > 0 && kit.border}>
                     <NoteForm agent={agent} note={note} onDone={close} />
                   </View>
                 ) : (
@@ -345,7 +293,7 @@ export function AgentSettings({ agent, onCleared }: { agent: Agent; onCleared: (
           </View>
         ))}
         {reglages && form === "nouvelle" ? (
-          <View style={styles.list}>
+          <View style={kit.list}>
             <NoteForm agent={agent} onDone={close} />
           </View>
         ) : null}
@@ -371,7 +319,7 @@ export function AgentSettings({ agent, onCleared }: { agent: Agent; onCleared: (
         {rappels.length === 0 ? (
           <Text style={styles.muted}>{t.noReminders}</Text>
         ) : (
-          <View style={styles.list}>
+          <View style={kit.list}>
             {rappels.map((r, at) => (
               <Row
                 key={r.id}
@@ -410,8 +358,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1, minWidth: 0 },
   who: { flexDirection: "row", alignItems: "center", gap: spacing(3.5) },
   name: { fontFamily: font.display, fontSize: 22, lineHeight: 28, color: colors.foreground },
-  section: { gap: spacing(2.5) },
-  title: { fontFamily: font.bold, fontSize: 16, color: colors.foreground },
   group: { gap: spacing(1.5) },
   topic: {
     paddingHorizontal: 4,
@@ -426,18 +372,9 @@ const styles = StyleSheet.create({
     color: colors["muted-foreground"],
   },
   error: { fontFamily: font.medium, fontSize: 14, color: colors.danger },
-  list: {
-    ...theme.sheet,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  row: { flexDirection: "row", alignItems: "center", paddingLeft: 14, paddingRight: 4 },
-  border: { borderTopWidth: 1, borderTopColor: colors.border },
+  row: { flexDirection: "row", alignItems: "center", paddingLeft: spacing(4), paddingRight: 4 },
   rowText: { flex: 1, gap: 2, paddingVertical: spacing(3) },
   text: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: colors.foreground },
-  strong: { fontFamily: font.semibold, fontSize: 15, color: colors.foreground },
   icon: {
     width: theme.touchTarget,
     height: theme.touchTarget,
@@ -446,32 +383,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   pressed: { backgroundColor: colors["primary-soft"] },
-  switchRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing(3),
-    paddingHorizontal: 14,
-    paddingVertical: spacing(3),
-  },
-  hours: {
-    flexDirection: "row",
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingBottom: spacing(3.5),
-  },
-  hour: {
-    flex: 1,
-    minHeight: theme.touchTarget,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  hourOn: { borderColor: colors.primary, backgroundColor: colors["primary-soft"] },
-  hourText: { fontFamily: font.semibold, fontSize: 14, color: colors.foreground },
-  hourTextOn: { color: colors["primary-strong"] },
-  form: { gap: spacing(3), padding: 14 },
+  form: { gap: spacing(3), padding: spacing(4) },
   choice: { flexDirection: "row", gap: spacing(2) },
   asking: { gap: spacing(2) },
   erase: { alignSelf: "flex-start", minHeight: theme.touchTarget, justifyContent: "center" },

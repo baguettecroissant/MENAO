@@ -2002,6 +2002,26 @@ it("message de l'assistante : ses mots, et la discussion au toucher (F-472)", ()
     "https://menao.example/pro/tableau-de-bord?assistante=journal",
   );
   expect(about("matin").quote).toBe("Trois visites.");
+  // Elle appelle (F-510) : la notification porte le nom choisi, puis ouvre ce qui est prêt.
+  const call = notificationContent(
+    "assistante_message",
+    { moment: "appel", nom: "alexandre", texte: "Votre point du soir" },
+    ctx,
+  );
+  expect(call.subject).toBe("Baptiste vous appelle");
+  expect(call.preview).toBe("Votre point du soir");
+  expect(call.cta.url).toBe("https://menao.example/pro/tableau-de-bord?assistante=appel");
+  expect(about("appel").subject).toBe("Manon vous appelle");
+  expect(about("appel_fini").subject).toBe("C'est prêt");
+  expect(about("appel_fini").cta.url).toBe(
+    "https://menao.example/pro/tableau-de-bord?assistante=pret",
+  );
+  const habit = { moment: "habitude", titre: "Relances du vendredi", texte: "2 devis." };
+  expect(notificationContent("assistante_message", habit, ctx).subject).toBe(
+    "Relances du vendredi",
+  );
+  const told = notificationContent("assistante_message", { ...habit, texte: "aucun retard" }, ctx);
+  expect(told.preview).toBe("Aucun retard");
   expect(about("matin").cta.url).toBe("https://menao.example/pro/tableau-de-bord?assistante=1");
 });
 

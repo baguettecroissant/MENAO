@@ -45,7 +45,7 @@ describe("ce que l'assistante a préparé, partagé entre les écrans", () => {
     expect(reads).toHaveBeenCalledTimes(1);
     board = leaving;
     await vi.advanceTimersByTimeAsync(QUIET_MS);
-    expect(store.view().board?.partent).toHaveLength(1);
+    expect(store.view().data?.partent).toHaveLength(1);
     await vi.advanceTimersByTimeAsync(LEAVING_MS);
     expect(reads).toHaveBeenCalledTimes(3);
     for (const stop of stops) stop();
@@ -71,7 +71,7 @@ describe("ce que l'assistante a préparé, partagé entre les écrans", () => {
     await settle();
     cut = true;
     await store.refresh();
-    expect(store.view()).toEqual({ board: leaving, failed: true });
+    expect(store.view()).toEqual({ data: leaving, failed: true });
   });
 
   it("une lecture partie avant une décision n'efface pas la suivante", async () => {
@@ -83,7 +83,7 @@ describe("ce que l'assistante a préparé, partagé entre les écrans", () => {
     await after;
     answers[0]?.(leaving);
     await settle();
-    expect(store.view().board).toEqual(NO_PREPARATIONS);
+    expect(store.view().data).toEqual(NO_PREPARATIONS);
   });
 
   it("ne lit rien en arrière-plan, relit au retour, et ne redemande pas ce qui n'est pas en service", async () => {

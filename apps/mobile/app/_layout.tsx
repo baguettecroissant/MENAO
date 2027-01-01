@@ -17,6 +17,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AnimatedSplash } from "@/components/animated-splash";
 import { AvatarFramerHost } from "@/components/avatar-framer";
 import { AgentNews } from "@/components/pro/agent/agent-bell";
+import { CallWatch } from "@/components/pro/agent/call-watch";
+import { ShortcutsWatch } from "@/components/pro/agent/shortcuts-watch";
 import { PhoneCalendarSync } from "@/components/phone-calendar-sync";
 import { PushNotifications } from "@/components/push-notifications";
 import { kv } from "@/lib/kv";
@@ -80,6 +82,8 @@ function Root({ ready }: { ready: boolean }) {
                 {/* Discussion avec l'assistante (F-427) : elle monte du bas, comme sur le site. */}
                 <Stack.Screen name="pro-assistante" options={AGENT_OPTIONS} />
                 <Stack.Screen name="pro-prepare" options={AGENT_OPTIONS} />
+                {/* Elle appelle (F-510) : un écran de téléphone, qu'on ne glisse pas par mégarde. */}
+                <Stack.Screen name="pro-appel" options={CALL_OPTIONS} />
               </Stack>
             </BelowExamplesBanner>
           </View>
@@ -87,6 +91,8 @@ function Root({ ready }: { ready: boolean }) {
           <PhoneCalendarSync />
           <SignupGate />
           <AgentNews />
+          <CallWatch />
+          <ShortcutsWatch />
           <ToastHost />
           <AvatarFramerHost />
           <SuccessHost />
@@ -127,4 +133,5 @@ const SIGNUP_SCREENS = ["/finaliser-compte", "/pro-inscription"];
 const rootStyles = StyleSheet.create({ fill: { flex: 1 } });
 
 const AGENT_OPTIONS = { animation: "slide_from_bottom" } as const;
+const CALL_OPTIONS = { animation: "fade", gestureEnabled: false } as const;
 const PAYMENT_MOMENT_OPTIONS = { presentation: "fullScreenModal", gestureEnabled: true } as const;

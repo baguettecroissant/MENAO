@@ -226,19 +226,26 @@ export function MessageField({
   label,
   value,
   max,
+  placeholder,
+  corner,
   onChange,
 }: {
   label: string;
   value: string;
+  placeholder?: string;
+  /** Dans le coin du champ : la dictée. */
+  corner?: ReactNode;
   max: number;
   onChange: (text: string) => void;
 }) {
   const [active, setActive] = useState(false);
-  return (
+  const field = (
     <FramedInput
       frame={[styles.message, active && styles.messageActive]}
-      style={styles.messageText}
+      style={[styles.messageText, corner ? styles.messageCorner : null]}
       aria-label={label}
+      placeholder={placeholder}
+      placeholderTextColor={colors["subtle-foreground"]}
       value={value}
       maxLength={max}
       multiline
@@ -247,6 +254,16 @@ export function MessageField({
       onBlur={() => setActive(false)}
       onChangeText={onChange}
     />
+  );
+  return corner ? (
+    <View>
+      {field}
+      <View pointerEvents="box-none" style={styles.corner}>
+        {corner}
+      </View>
+    </View>
+  ) : (
+    field
   );
 }
 
@@ -448,6 +465,8 @@ const styles = StyleSheet.create({
     color: colors.foreground,
     textAlignVertical: "top",
   },
+  messageCorner: { paddingRight: 60 },
+  corner: { position: "absolute", right: 8, bottom: 8 },
   leaving: {
     flexDirection: "row",
     alignItems: "center",

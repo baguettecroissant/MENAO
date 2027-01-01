@@ -791,6 +791,28 @@ function rpcs(
     devis: [],
   };
   return {
+    my_assistant_habits: () =>
+      position === "ouvrier"
+        ? null
+        : {
+            habitudes: [
+              {
+                id: id("7801"),
+                titre: "Qui me doit de l'argent",
+                consigne: "Dis-moi qui me doit de l'argent et prépare les relances.",
+                rythme: { genre: "semaine", jours: [5] },
+                heure: 480,
+                actif: true,
+                prochaine: NOW.toISOString(),
+                dernier: null,
+                dernier_le: null,
+                modele: null,
+              },
+            ],
+            equipe: true,
+            patron: position === "patron",
+            metiers: ["plombier"],
+          },
     my_assistant_context: () => ({
       place: position,
       dossier: "valide",
@@ -1213,7 +1235,7 @@ function query(rows: Row[], write?: (row: Row) => unknown) {
 
 /** Gestes qui se défont d'un toucher, comme en base (F-422). */
 const UNDOABLE = new Set(
-  "bloquer liberer absence retirer_absence jours_travaux pause client note_chantier note_visite note_carnet rappel retirer_rappel retenir oublier appel_traite secretaire_pause depense equipe consigne consigne_faite courrier nouveau_chantier devis refaire_devis avenant reglages_devis ouvrage modifier_client horaires decaler_travaux journal_client depense_payee corriger_depense appel_chantier prix_appel_offres".split(
+  "bloquer liberer absence retirer_absence jours_travaux pause client note_chantier note_visite note_carnet rappel retirer_rappel retenir oublier appel_traite secretaire_pause depense equipe consigne consigne_faite habitude habitude_pause retirer_habitude courrier nouveau_chantier devis refaire_devis avenant reglages_devis ouvrage modifier_client horaires decaler_travaux journal_client depense_payee corriger_depense appel_chantier prix_appel_offres".split(
     " ",
   ),
 );

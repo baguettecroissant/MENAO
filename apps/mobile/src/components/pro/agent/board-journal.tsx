@@ -4,10 +4,13 @@ import {
   frenchSpacing,
   parisToday,
   preparationSaid,
+  readyLeaving,
+  readyWaiting,
   teamCan,
   type AgentLink,
   type Preparation,
   type PreparationBoard,
+  type ReadyPile,
 } from "@menao/core";
 import { AudioLines, MessageCircle, Mic } from "lucide-react-native";
 import { useState } from "react";
@@ -18,7 +21,9 @@ import { capitalize, FicheButton } from "@/components/pro/fiche-kit";
 import { fr } from "@/i18n/fr";
 import { agentRoute } from "@/lib/agent-route";
 import { useAssistant } from "@/lib/assistant";
+import { holdReady } from "@/lib/calls";
 import { haptic } from "@/lib/haptics";
+import { emitLiveChange } from "@/lib/live-signal";
 import { cancelPreparation, laterTrust, setTrust, useNow } from "@/lib/preparations";
 import { useTeamPosition } from "@/lib/team";
 import { Tappable } from "@/ui";
@@ -187,6 +192,7 @@ function Offer({
  */
 export function BoardJournal({
   board,
+  call,
   refresh,
   onPile,
   onSettings,
@@ -195,6 +201,8 @@ export function BoardJournal({
   onVisit,
 }: {
   board: PreparationBoard;
+  /** Ce que ses appels ont laissé (F-510). */
+  call: ReadyPile | null;
   refresh: Refresh;
   onPile: () => void;
   onSettings: () => void;
@@ -234,20 +242,34 @@ export function BoardJournal({
     lines.push({ key: "matin", at: board.matin, text: t.morning, who: t.forYou, open: onTalk });
   }
   lines.sort((a, b) => b.at.localeCompare(a.at));
+  const waiting = board.pretes.length + readyWaiting(call).length;
+  const leaving = readyLeaving(call);
   return (
     <BoardPanel title={t.journal(name)} detail={capitalize(agentDay(parisToday()))}>
       <ScrollView contentContainerStyle={styles.body}>
-        {board.pretes.length > 0 ? (
+        {waiting > 0 ? (
           <Box title={t.yours}>
             <View style={styles.line}>
-              <Text style={[styles.strong, styles.fill]}>{t.ready(board.pretes.length)}</Text>
+              <Text style={[styles.strong, styles.fill]}>{t.ready(waiting)}</Text>
               <FicheButton label={t.see} onPress={onPile} />
             </View>
           </Box>
         ) : null}
-        {board.partent.length > 0 ? (
+        {board.partent.length + leaving.length > 0 ? (
           <Box title={t.leaving}>
             <View style={styles.departures}>
+              {leaving.map(({ card: { id, view, part_le } }) => (
+                <Leaving
+                  key={id}
+                  text={view.titre}
+                  detail={part_le ? t.leaves(departureSaid(part_le, now)) : undefined}
+                  onPress={async () => {
+                    const error = await holdReady(id).catch(() => t.failed);
+                    emitLiveChange();
+                    return error;
+                  }}
+                />
+              ))}
               {board.partent.map((p) => (
                 <Departure key={p.id} p={p} now={now} refresh={refresh} />
               ))}

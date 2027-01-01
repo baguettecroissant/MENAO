@@ -1,8 +1,9 @@
 "use client";
 
-import { Keyboard } from "lucide-react";
+import { Keyboard, Phone } from "lucide-react";
 import type { Route } from "next";
-import { use } from "react";
+import { use, useState } from "react";
+import { PHONE } from "@/components/assistant/use-phone-window";
 import { AssistantFace, useAssistant } from "@/components/pro/assistant";
 import { Button, ButtonLink, focusRing } from "@/components/ui";
 import { ProSpaceContext } from "@/components/pro/app/space-context";
@@ -10,10 +11,12 @@ import { fr } from "@/i18n/fr";
 import { frenchSpacing } from "@/lib/site/typography";
 import { wakeVoice } from "@/lib/artisan/assistant-voice";
 import type { Agent } from "./use-agent";
-import { useTalk } from "./use-talk";
+import { type TalkCall, useTalk } from "./use-talk";
 import "./talk.css";
+import "./call.css";
 
 const t = fr.pro.agent.talk;
+const tc = fr.pro.agent.call;
 
 /**
  * Ils se parlent (F-485, ADR 0646) : à la place de la saisie, sous la discussion qui s'écrit. Son
@@ -21,24 +24,32 @@ const t = fr.pro.agent.talk;
  */
 export function TalkDock({
   agent,
+  call,
   stepText,
   onWrite,
   onEnd,
 }: {
   agent: Agent;
+  /** C'est elle qui appelle (F-510). */
+  call?: TalkCall;
   /** Ce qu'elle est en train de faire. */
   stepText: string;
   onWrite: () => void;
   onEnd: () => void;
 }) {
   const { name } = useAssistant();
-  const { state, trouble, face, touch } = useTalk(agent);
-  const hint = trouble ? t.troubles[trouble] : t.hints[state];
+  const { state, trouble, face, touch } = useTalk(agent, call);
+  const [phone] = useState(() => window.matchMedia(PHONE).matches);
+  const hint = trouble ? t.troubles[trouble] : call && phone ? tc.eyes : t.hints[state];
   const locked = trouble === "formule";
   const patron = use(ProSpaceContext)?.teamPosition === "patron";
   const busy = state === "reflechit" || state === "ecrit";
   return (
-    <section className="tk animate-menao-fade-up" data-state={state} aria-label={t.title(name)}>
+    <section
+      className="tk animate-menao-fade-up"
+      data-state={state}
+      aria-label={(call ? tc.talk : t.title)(name)}
+    >
       <button
         ref={face}
         type="button"
@@ -74,6 +85,16 @@ export function TalkDock({
           <ButtonLink href={"/pro/entreprise/formule" as Route} variant="dark">
             {t.plans}
           </ButtonLink>
+        ) : call ? (
+          <button type="button" onClick={onEnd} className={`tk-fin ${focusRing}`}>
+            <Phone
+              aria-hidden="true"
+              className="rotate-[135deg]"
+              fill="currentColor"
+              strokeWidth={0}
+            />
+            {tc.hangUp}
+          </button>
         ) : (
           <Button type="button" variant="dark" onClick={onEnd}>
             {t.end}

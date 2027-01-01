@@ -92,6 +92,13 @@ const ROUTES: readonly [RegExp, (id: string) => Href][] = [
   [new RegExp(`^/pro/messages/${UUID}$`), (id) => `/conversation/${id}`],
 ];
 
+const ASSISTANT = {
+  appel: "/pro-appel",
+  pret: "/pro-prepare?vue=pret",
+  habitudes: "/pro-assistante?habitudes=1",
+  reglages: "/pro-assistante?reglages=1",
+} as const;
+
 /**
  * Écran de l'application pour un lien vers le site (bouton d'une notification, comme dans
  * l'e-mail). null si la page n'a pas encore d'écran dans l'application : elle s'ouvre alors sur
@@ -116,6 +123,11 @@ export function appRouteForSitePath(link: string): Href | null {
   if (/^\/pro\/tableau-de-bord\/?\?assistante=journal$/.test(link)) {
     return "/pro-prepare?vue=journal" as Href;
   }
+  // Son appel, ce qu'il laisse à valider, ses habitudes et ses réglages (F-510).
+  const asked = /^\/pro\/tableau-de-bord\/?\?assistante=(appel|pret|habitudes|reglages)$/.exec(
+    link,
+  );
+  if (asked) return ASSISTANT[asked[1] as keyof typeof ASSISTANT] as Href;
   const path = link.split(/[?#]/)[0]?.replace(/\/+$/, "") || "/";
   for (const [pattern, route] of ROUTES) {
     const match = pattern.exec(path);

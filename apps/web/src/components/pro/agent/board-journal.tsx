@@ -7,6 +7,9 @@ import {
   preparationSaid,
   type Preparation,
   type PreparationBoard,
+  readyLeaving,
+  type ReadyPile,
+  readyWaiting,
 } from "@menao/core";
 import { AudioLines, MessageCircle, Mic } from "lucide-react";
 import type { Route } from "next";
@@ -15,10 +18,11 @@ import { useState } from "react";
 import { useAssistant } from "@/components/pro/assistant";
 import { Button, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { holdReady } from "@/lib/artisan/calls-client";
 import { cancelPreparation, laterTrust, setTrust } from "@/lib/artisan/preparations-client";
 import { frenchSpacing } from "@/lib/site/typography";
 import { BoardPanel, Box, Leaving, capital, clock } from "./board-parts";
-import { useBoardRefresh, useNow } from "./use-board";
+import { useBoardRefresh, useNow, useReadyRefresh } from "./use-board";
 
 const t = fr.pro.agent.board;
 const link = `inline-flex min-h-6 items-center rounded-sm font-semibold text-ink ${focusRing}`;
@@ -140,6 +144,7 @@ function Offer({
 /** « La journée de Manon » (F-483, ADR 0644) : ce qui va partir, ce qu'elle a fait, heure par heure. */
 export function BoardJournal({
   board,
+  call,
   onClose,
   onPile,
   onSettings,
@@ -148,6 +153,8 @@ export function BoardJournal({
   onVisit,
 }: {
   board: PreparationBoard;
+  /** Ce que ses appels ont laissé (F-510). */
+  call: ReadyPile | null;
   onClose: () => void;
   onPile: () => void;
   onSettings: () => void;
@@ -188,22 +195,41 @@ export function BoardJournal({
     });
   }
   lines.sort((a, b) => b.at.localeCompare(a.at));
+  const waiting = board.pretes.length + readyWaiting(call).length;
+  const leaving = readyLeaving(call);
+  const reread = useReadyRefresh();
   return (
     <BoardPanel title={t.journal(name)} detail={capital(agentDay(parisToday()))} onClose={onClose}>
       <div className="mn-corps">
-        {board.pretes.length > 0 && (
+        {waiting > 0 && (
           <Box title={t.yours}>
             <div className="mn-attend">
-              <b className="flex-1">{t.ready(board.pretes.length)}</b>
+              <b className="flex-1">{t.ready(waiting)}</b>
               <Button type="button" block={false} onClick={onPile}>
                 {t.see}
               </Button>
             </div>
           </Box>
         )}
-        {board.partent.length > 0 && (
+        {board.partent.length + leaving.length > 0 && (
           <Box title={t.leaving}>
             <div className="flex flex-col gap-4">
+              {leaving.map((thing) => (
+                <Leaving
+                  key={thing.card.id}
+                  text={thing.card.view.titre}
+                  detail={
+                    thing.card.part_le
+                      ? t.leaves(departureSaid(thing.card.part_le, now))
+                      : undefined
+                  }
+                  onCancel={async () => {
+                    const refused = await holdReady(thing.card.id);
+                    await reread();
+                    return refused;
+                  }}
+                />
+              ))}
               {board.partent.map((p) => (
                 <Departure key={p.id} p={p} now={now} />
               ))}

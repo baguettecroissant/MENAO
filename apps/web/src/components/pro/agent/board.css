@@ -335,6 +335,27 @@
   background: none;
 }
 
+/* « Plus tard », « Ne pas envoyer » : sous le bouton */
+.mn-petit {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  padding: 0 0.75rem;
+  border-radius: 99px;
+  color: var(--color-muted-foreground);
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+.mn-petit:hover {
+  color: var(--color-foreground);
+}
+@media (max-width: 639px) {
+  .mn-petit {
+    padding: 0 0.5rem;
+    font-size: 0.875rem;
+  }
+}
+
 /* Décidé : part bientôt */
 .mn-parti {
   display: flex;

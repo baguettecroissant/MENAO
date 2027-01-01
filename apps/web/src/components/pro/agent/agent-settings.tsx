@@ -3,7 +3,6 @@
 import {
   AGENT_MEMORY_GENERAL,
   AGENT_MEMORY_MAX_LENGTH,
-  AGENT_MORNING_HOURS,
   agentInstant,
   agentNoteGroups,
   teamCan,
@@ -20,6 +19,8 @@ import { Toggle } from "@/components/pro/toggle";
 import { Button, Select, focusRing, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { frenchSpacing } from "@/lib/site/typography";
+import { HabitsCard } from "./habits";
+import { PointsSettings } from "./points-settings";
 import { TrustSettings } from "./trust-settings";
 import type { Agent } from "./use-agent";
 
@@ -198,11 +199,14 @@ export function AgentSettings({
   hrefOf,
   onNavigate,
   onCleared,
+  onHabits,
 }: {
   agent: Agent;
   hrefOf: (link: AgentLink) => string | null;
   onNavigate: () => void;
   onCleared: () => void;
+  /** Ses habitudes (F-510) ; absent dans l'espace d'exemples. */
+  onHabits?: () => void;
 }) {
   const who = useAssistant();
   const { name, il, voice } = who;
@@ -261,44 +265,14 @@ export function AgentSettings({
           </div>
         </Section>
       )}
+      {onHabits && <HabitsCard onOpen={onHabits} />}
       {reglages && (
-        <Section title={t.moments(il)}>
-          <div className={`${list} divide-y divide-border *:px-4 *:py-3.5`}>
-            <div className="flex flex-col gap-3">
-              <Toggle
-                title={t.morning}
-                text={t.morningText(reglages.heure)}
-                checked={reglages.matin}
-                onChange={(matin) => void set({ matin })}
-              />
-              {reglages.matin && (
-                <div role="radiogroup" aria-label={t.hour} className="grid grid-cols-5 gap-1.5">
-                  {AGENT_MORNING_HOURS.map((hour) => (
-                    <label
-                      key={hour}
-                      className="flex min-h-11 cursor-pointer items-center justify-center rounded-input border border-border text-sm font-semibold has-[:checked]:border-primary has-[:checked]:bg-primary-softer has-[:checked]:text-primary-strong has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20"
-                    >
-                      <input
-                        type="radio"
-                        name="assistant-heure"
-                        checked={reglages.heure === hour}
-                        onChange={() => void set({ heure: hour })}
-                        className="sr-only"
-                      />
-                      {`${hour} h`}
-                    </label>
-                  ))}
-                </div>
-              )}
-            </div>
-            <Toggle
-              title={t.evening}
-              text={t.eveningText}
-              checked={reglages.soir}
-              onChange={(soir) => void set({ soir })}
-            />
-          </div>
-        </Section>
+        <PointsSettings
+          settings={reglages}
+          onChange={set}
+          worker={position === "ouvrier"}
+          patron={position === "patron"}
+        />
       )}
 
       <Section title={t.notes(name)}>
