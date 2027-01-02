@@ -32,7 +32,6 @@ import {
   Search,
   X,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { TourMap } from "@/components/commercial/field/tour-map";
@@ -45,6 +44,7 @@ import type { SearchResults } from "@/lib/commercial/search-data";
 import { proposeTour, type TourCandidateView } from "@/lib/commercial/tour-actions";
 import { formatPhone } from "@/lib/format";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 import { useActs } from "./acts";
 import { useAdvisor } from "./advisor";
 import { useAgenda, useTodo } from "./changes";
@@ -176,7 +176,7 @@ function CallSheet({
         </a>
       ) : (
         file && (
-          <Link href={file as Route} className="btn p big" onClick={onClose}>
+          <Link href={file as AnyRoute} className="btn p big" onClick={onClose}>
             {t.call.addPhone}
           </Link>
         )
@@ -226,7 +226,7 @@ function CallSheet({
         </>
       )}
       {file && person.phone && (
-        <Link href={file as Route} className="lnk" onClick={onClose}>
+        <Link href={file as AnyRoute} className="lnk" onClick={onClose}>
           {t.todo.actions.fiche}
         </Link>
       )}
@@ -835,7 +835,7 @@ function EntrySheet({
       )}
       {entry.kind === "tournee" && done && (
         <Link
-          href={`/commercial/tournee/${entry.id}` as Route}
+          href={`/commercial/tournee/${entry.id}` as AnyRoute}
           className="btn p big"
           onClick={onClose}
         >
@@ -851,7 +851,7 @@ function EntrySheet({
             </a>
           )}
           {file && (
-            <Link href={file as Route} className="btn w" onClick={onClose}>
+            <Link href={file as AnyRoute} className="btn w" onClick={onClose}>
               {d.file}
             </Link>
           )}

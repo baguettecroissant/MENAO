@@ -1,9 +1,9 @@
 import { ChevronDown, Eye } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { HideExamplesButton } from "./hide-examples-button";
 
 const t = fr.pro.examples;
@@ -89,7 +89,7 @@ export function ExamplesBanner({
             ? "/admin/commerciaux"
             : validated
               ? "/pro/tableau-de-bord"
-              : "/pro/onboarding") as Route
+              : "/pro/onboarding") as AnyRoute
       }
       className={backLink}
     >
@@ -159,7 +159,7 @@ export function ExamplesCard() {
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Link
-          href={"/pro/decouvrir/tableau-de-bord" as Route}
+          href={"/pro/decouvrir/tableau-de-bord" as AnyRoute}
           className="inline-flex min-h-9 items-center rounded-pill bg-example px-4 text-sm font-medium text-primary-foreground hover:bg-example-strong focus-visible:ring-4 focus-visible:ring-example/30 focus-visible:outline-none"
         >
           {t.dashboardCard.open}

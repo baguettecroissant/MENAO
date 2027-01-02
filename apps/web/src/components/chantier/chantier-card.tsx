@@ -8,13 +8,13 @@ import {
 } from "@menao/core";
 import type { Database } from "@menao/db";
 import { MapPin } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { chantierTag, nextIntervention } from "@/lib/chantier/view";
 import { keepHyphens } from "@/lib/format";
 import { rehirePath } from "@/lib/project/paths";
+import type { AnyRoute } from "@/lib/route";
 import { ChantierActionBlock } from "./chantier-action";
 import { ChantierCover, PersonCard } from "./chantier-parts";
 import { ChantierStatusTag } from "./chantier-status-tag";
@@ -33,7 +33,7 @@ const tagOf = (c: ClientChantier) =>
     closedAt: c.closed_at,
     receivedAt: c.received_at,
   });
-const hrefOf = (c: ClientChantier) => `/mon-espace/chantiers/${c.chantier_id}` as Route;
+const hrefOf = (c: ClientChantier) => `/mon-espace/chantiers/${c.chantier_id}` as AnyRoute;
 /** Adresse du chantier, ou à défaut son code postal et sa ville. */
 export const addressOf = (c: ClientChantier) =>
   c.adresse || [c.code_postal, c.ville_nom].filter(Boolean).join(" ") || null;
@@ -164,13 +164,13 @@ export function FinishedChantierCard({
           <ChantierStatusTag tag={tagOf(c)} />
         </div>
         {isChantierFinished(status) && status !== "cloture" && (
-          <TextLink href={`/recherche/${c.project_id}/artisans` as Route} className="text-xs">
+          <TextLink href={`/recherche/${c.project_id}/artisans` as AnyRoute} className="text-xs">
             {t.chooseAnother}
           </TextLink>
         )}
         {reviewInvited(status, reviewed) && (
           <TextLink
-            href={`/mon-espace/chantiers/${c.chantier_id}/avis` as Route}
+            href={`/mon-espace/chantiers/${c.chantier_id}/avis` as AnyRoute}
             className="text-xs font-semibold"
           >
             {fr.chantier.reviewInvite.cta(c.artisan_name)}
@@ -178,7 +178,7 @@ export function FinishedChantierCard({
         )}
         {status === "cloture" && (
           <TextLink
-            href={rehirePath(c.artisan_id, c.chantier_id, c.artisan_name) as Route}
+            href={rehirePath(c.artisan_id, c.chantier_id, c.artisan_name) as AnyRoute}
             className="text-xs"
           >
             {fr.myChantiers.rehire(c.artisan_name)}

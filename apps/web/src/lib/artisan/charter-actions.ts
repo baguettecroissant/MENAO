@@ -2,13 +2,13 @@
 
 import { CHARTER_RULE_COUNT } from "@menao/core";
 import { charterAcceptanceSchema, messages } from "@menao/validation";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import { sendWhenReady } from "./auto-send";
 import { getOnboardingContext } from "./context";
 
@@ -63,10 +63,10 @@ export async function acceptCharter(
 
   if (destination === "espace") {
     revalidatePath("/pro", "layout");
-    redirect("/pro/charte" as Route);
+    redirect("/pro/charte" as AnyRoute);
   }
   // Le dossier part dès qu'il peut partir (ADR 0376) : la charte peut être sa dernière pièce.
   await sendWhenReady();
   revalidatePath("/pro/onboarding", "layout");
-  redirect("/pro/onboarding/charte" as Route);
+  redirect("/pro/onboarding/charte" as AnyRoute);
 }

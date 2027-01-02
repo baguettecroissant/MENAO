@@ -3,7 +3,6 @@
 import { skyMoment, sireneDisplayName } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Navigation } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { GoalStreet } from "@/components/commercial/street/street";
 import { PageLoading } from "@/components/page-loading";
@@ -11,6 +10,7 @@ import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { commercialQuery } from "@/lib/commercial/queries";
 import { formatDayFull, formatEuros } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { useAgenda, useWonBonus } from "../changes";
 import { EntryRow, entrySub } from "../entry-row";
 import { H2, Head, ObjRow, Page } from "../kit";
@@ -35,7 +35,7 @@ export function WeekGoal({
 }) {
   const reached = target !== null && done >= target;
   return (
-    <Link href={href as Route} className="goal slim">
+    <Link href={href as AnyRoute} className="goal slim">
       <GoalStreet done={done} target={target} moment={skyMoment(new Date(now))} slim />
       <span className="leg">
         <span>
@@ -150,7 +150,7 @@ export function HomeScreen() {
         </div>
         <div>
           <section className="grp">
-            <H2 right={<Link href={"/commercial/planning" as Route}>{t.home.myWeek}</Link>}>
+            <H2 right={<Link href={"/commercial/planning" as AnyRoute}>{t.home.myWeek}</Link>}>
               {t.home.next}
             </H2>
             {next ? (
@@ -165,7 +165,7 @@ export function HomeScreen() {
                 </button>
                 {next.note && <p className="muted clamp">{next.note}</p>}
                 {visits && (
-                  <Link href={"/commercial/en-tournee" as Route} className="btn p big full">
+                  <Link href={"/commercial/en-tournee" as AnyRoute} className="btn p big full">
                     <Navigation aria-hidden="true" className="i" />
                     {view.running || entries.some((e) => e.outcome) ? t.home.resume : t.home.ride}
                   </Link>
@@ -175,7 +175,7 @@ export function HomeScreen() {
               <div className="card pad grp">
                 <p className="muted">{entries.length > 0 ? t.home.dayDone : t.home.dayFree}</p>
                 {view.running ? (
-                  <Link href={"/commercial/en-tournee" as Route} className="btn p big full">
+                  <Link href={"/commercial/en-tournee" as AnyRoute} className="btn p big full">
                     <Navigation aria-hidden="true" className="i" />
                     {t.home.resume}
                   </Link>

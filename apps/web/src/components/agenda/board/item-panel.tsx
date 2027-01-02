@@ -46,6 +46,7 @@ import { ConfirmationMark } from "./confirmation-mark";
 import { VisitCallBox } from "./visit-call";
 import { endOf } from "./item-card";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 import { routeHref } from "@/lib/route-href";
 import { colorOf, kindLabel, placeOf } from "./look";
 
@@ -106,10 +107,12 @@ export function ItemPanel({
   const where = info?.adresse ? addressWithPlace(info.adresse, item.place) : placeOf(item);
   // Adresse retirée de la mémoire de l'appareil (F-506) : pas d'itinéraire vers la ville seule.
   const route = where && info?.adresse !== "" ? routeHref(where) : null;
-  const chantierHref = item.chantierId ? (`${base}/chantiers/${item.chantierId}` as Route) : null;
-  const requestHref = item.requestId ? (`${base}/demandes/${item.requestId}` as Route) : null;
+  const chantierHref = item.chantierId
+    ? (`${base}/chantiers/${item.chantierId}` as AnyRoute)
+    : null;
+  const requestHref = item.requestId ? (`${base}/demandes/${item.requestId}` as AnyRoute) : null;
   const s = item.secretary;
-  const callHref = s?.callId ? (`${base}/secretaire/appels/${s.callId}` as Route) : null;
+  const callHref = s?.callId ? (`${base}/secretaire/appels/${s.callId}` as AnyRoute) : null;
   // Appeler et écrire au client d'une visite ou d'un chantier, lus à l'ouverture (F-323).
   const contactable =
     !example &&
@@ -136,7 +139,9 @@ export function ItemPanel({
   const shown = contact && contact.chantierId === item.chantierId ? contact : null;
   const phone = s?.callerPhone ?? shown?.phone ?? null;
   const messageHref =
-    shown?.canMessage && item.chantierId ? (`${base}/messages/${item.chantierId}` as Route) : null;
+    shown?.canMessage && item.chantierId
+      ? (`${base}/messages/${item.chantierId}` as AnyRoute)
+      : null;
   const [minutes, setMinutes] = useState<number>(travel?.minutes ?? 20);
   const [telling, setTelling] = useState(false);
   const choices = [

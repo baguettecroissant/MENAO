@@ -11,7 +11,6 @@ import {
   type VoiceGauge,
 } from "@menao/core";
 import { ArrowLeft, Check, Phone, Play, Settings } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { ExampleLock } from "@/components/pro/examples";
 import { VoiceAvatar } from "@/components/pro/secretary-voice-avatar";
@@ -27,6 +26,7 @@ import { SecretarySetupCard } from "@/components/pro/secretary-setup";
 import { fr } from "@/i18n/fr";
 import type { CallLink, KnownCaller, SecretaryExtras } from "@/lib/artisan/secretary-people";
 import { firstOfMonth, formatPhone } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.secretaryPage;
 const ts = fr.pro.onboarding.plans.secretary;
@@ -205,13 +205,16 @@ export function SecretaryView({
               <SecretaryPauseButton paused={line.paused} name={voice.name} />
             )}
             {view === "reglages" ? (
-              <Link href={home as Route} className={`${outlinePill} max-sm:w-11 max-sm:!px-0`}>
+              <Link href={home as AnyRoute} className={`${outlinePill} max-sm:w-11 max-sm:!px-0`}>
                 <ArrowLeft aria-hidden="true" className="size-4" />
                 <span className="max-sm:sr-only">{tl.backToCalls}</span>
               </Link>
             ) : (
               // Sur téléphone, l'icône seule : elle tient à côté du nom.
-              <Link href={settingsHref as Route} className={`${darkPill} max-sm:w-11 max-sm:!px-0`}>
+              <Link
+                href={settingsHref as AnyRoute}
+                className={`${darkPill} max-sm:w-11 max-sm:!px-0`}
+              >
                 <Settings aria-hidden="true" className="size-4 max-sm:size-5" />
                 <span className="max-sm:sr-only">{tl.settingsButton}</span>
               </Link>
@@ -368,14 +371,14 @@ function LineCard({
           {!example && (
             <div className="flex flex-wrap gap-x-4 gap-y-2">
               {state === "attente" && (
-                <Link href={`${href}?verifier=1` as Route} className={link}>
+                <Link href={`${href}?verifier=1` as AnyRoute} className={link}>
                   {tl.verify}
                 </Link>
               )}
-              <Link href={href as Route} className={link}>
+              <Link href={href as AnyRoute} className={link}>
                 {tl.change}
               </Link>
-              <Link href={`${href}?debrancher=1` as Route} className={link}>
+              <Link href={`${href}?debrancher=1` as AnyRoute} className={link}>
                 {tl.disconnect}
               </Link>
             </div>
@@ -387,7 +390,7 @@ function LineCard({
           <p className="text-sm leading-normal text-primary-soft">{tl.offText(Il)}</p>
           {!example && line?.target && (
             <Link
-              href={href as Route}
+              href={href as AnyRoute}
               className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-pill bg-surface px-[1.125rem] text-sm font-semibold text-ink hover:bg-primary-soft focus-visible:ring-4 focus-visible:ring-surface/40 focus-visible:outline-none"
             >
               <Phone aria-hidden="true" className="size-4" />

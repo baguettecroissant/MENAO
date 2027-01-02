@@ -18,7 +18,6 @@ import {
   signUpSchema,
   type LotSelection,
 } from "@menao/validation";
-import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
@@ -26,6 +25,7 @@ import { confirmUrlFor } from "@/lib/auth/confirm-url";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { checkbox, text, type FormState } from "@/lib/auth/form";
 import { redirectToProvider } from "@/lib/auth/oauth";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 import { preparedRequestPath, sendPagePath } from "./paths";
 
@@ -174,9 +174,9 @@ export async function signInForRequest(
   const target = sendPagePath(context.projectId, context.artisanIds, undefined, context.lots);
   // Compte Google ou Apple à finaliser (ADR 0108) : CGU d'abord, puis la page d'envoi.
   if (signupPending(user.app_metadata)) {
-    redirect(`/finaliser-compte?next=${encodeURIComponent(target)}` as Route);
+    redirect(`/finaliser-compte?next=${encodeURIComponent(target)}` as AnyRoute);
   }
-  redirect(target as Route);
+  redirect(target as AnyRoute);
 }
 
 /**
@@ -202,7 +202,7 @@ export async function signInForPreparedRequest(
   if (!PREPARED_TOKEN.test(token)) return { error: fr.errors.generic };
   const signedIn = await signInParticulier(formData);
   if (!signedIn.supabase) return signedIn.state;
-  redirect(preparedRequestPath(token) as Route);
+  redirect(preparedRequestPath(token) as AnyRoute);
 }
 
 export async function continueWithProviderForPreparedRequest(
@@ -332,7 +332,7 @@ export async function sendRequest(
   }
   const sent = new URLSearchParams(context.lots.map((lot) => ["lot", lot.projectId]));
   redirect(
-    `/recherche/${context.projectId}/envoyee${context.lots.length ? `?${sent}` : ""}` as Route,
+    `/recherche/${context.projectId}/envoyee${context.lots.length ? `?${sent}` : ""}` as AnyRoute,
   );
 }
 

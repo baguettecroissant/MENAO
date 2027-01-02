@@ -1,7 +1,6 @@
 "use client";
 
 import { LifeBuoy, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useState } from "react";
@@ -13,6 +12,7 @@ import { EnamelPlate } from "@/components/objects/enamel-plate";
 import { OBJECTS } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 import type { ShellAccount, ShellHome } from "@/lib/client/shell";
+import type { AnyRoute } from "@/lib/route";
 import { AccountMenu } from "./account-menu";
 import { accountLinksFor, barItems, isActive, navFor, SPACE_HOME, type Badges } from "./nav-config";
 import "./workbench.css";
@@ -49,7 +49,7 @@ export function HomeMenu({
     <div className="wk-menu" data-collapsed={collapsed || undefined}>
       <div className="wk-head">
         <Link
-          href={SPACE_HOME.client as Route}
+          href={SPACE_HOME.client as AnyRoute}
           aria-label={`MENAO, ${t.spaces.client}`}
           className={`flex rounded-md ${ring}`}
         >
@@ -98,7 +98,7 @@ export function HomeMenu({
             return (
               <li key={item.href}>
                 <Link
-                  href={item.href as Route}
+                  href={item.href as AnyRoute}
                   aria-current={active ? "page" : undefined}
                   title={collapsed ? label : undefined}
                   className={`wk-item ${ring}`}
@@ -180,7 +180,7 @@ export function HomeBar({ badges }: { badges: Badges }) {
               </Link>
             )}
             <Link
-              href={item.href as Route}
+              href={item.href as AnyRoute}
               onClick={() => setTapped({ href: item.href, from: pathname })}
               aria-current={on ? "page" : undefined}
               className="wk-tab"

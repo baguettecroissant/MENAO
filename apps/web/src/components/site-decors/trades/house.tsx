@@ -1,5 +1,5 @@
-import type { Route } from "next";
 import Link from "next/link";
+import type { AnyRoute } from "@/lib/route";
 import { HOUSES } from "./houses";
 import "../enamel.css";
 import "./house.css";
@@ -23,7 +23,7 @@ export function Leaves({ src }: { src: string }) {
 export function House({ trade }: { trade: Trade }) {
   const { front, inside } = HOUSES[trade.code]!;
   return (
-    <Link href={`/${trade.code}` as Route} className="ds-link">
+    <Link href={`/${trade.code}` as AnyRoute} className="ds-link">
       {/* eslint-disable-next-line @next/next/no-img-element -- fichier du site déjà compressé (règle 13) */}
       <img
         src={front.src}

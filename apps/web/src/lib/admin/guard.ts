@@ -12,10 +12,10 @@ import {
   type TeamRightKey,
   type TeamRights,
 } from "@menao/core";
-import type { Route } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 import { adminDemoActive } from "./demo";
 
@@ -53,7 +53,7 @@ export async function requireTeam({
   if (!data) redirect("/connexion?next=/admin");
 
   const role = roleFromAppMetadata(data.claims.app_metadata);
-  if (!isTeam(role)) redirect(homePathForRole(role) as Route);
+  if (!isTeam(role)) redirect(homePathForRole(role) as AnyRoute);
 
   const aal = (data.claims as { aal?: string }).aal;
   if (requireMfa && aal !== "aal2") {
@@ -66,14 +66,14 @@ export async function requireTeam({
   if (!teamAllows(access, need, level)) {
     // Une action refusée ramène sur son écran avec un message ; une page fermée, à l'accueil.
     const action = request.has("next-action");
-    redirect((action ? backTo(request.get("referer"), "acces", "lecture") : "/admin") as Route);
+    redirect((action ? backTo(request.get("referer"), "acces", "lecture") : "/admin") as AnyRoute);
   }
   // Données d'exemple (ADR 0423, 0640) : aucun enregistrement n'est accepté. Une action serveur renvoie
   // sur l'écran d'où elle vient, avec un message. Seulement une fois la double authentification
   // passée : le cookie dure 12 heures et ne doit pas refuser le code d'une nouvelle connexion
   // (sinon on reste bloqué devant l'écran de vérification).
   if (aal === "aal2" && request.has("next-action") && (await adminDemoActive())) {
-    redirect(backTo(request.get("referer"), "demo", "lecture") as Route);
+    redirect(backTo(request.get("referer"), "demo", "lecture") as AnyRoute);
   }
   return { supabase, userId: data.claims.sub, aal, role, rights: access.rights };
 }

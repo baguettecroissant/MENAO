@@ -1,7 +1,6 @@
 "use client";
 
 import { CircleCheck, CircleX, LoaderCircle } from "lucide-react";
-import type { Route } from "next";
 import { useState, useTransition } from "react";
 import { Alert, Button, ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -12,6 +11,7 @@ import {
   type QuizResult,
 } from "@/lib/commercial/onboarding-actions";
 import { reachStatus } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.commercialField.formation;
 
@@ -61,7 +61,7 @@ export function QuizRunner({ module, questions }: { module: string; questions: Q
             </Button>
           )}
           <ButtonLink
-            href={"/commercial/demarrer" as Route}
+            href={"/commercial/demarrer" as AnyRoute}
             variant={result.passed ? "primary" : "secondary"}
           >
             {t.backToStart}

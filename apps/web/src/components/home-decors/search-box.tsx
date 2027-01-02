@@ -1,13 +1,13 @@
 "use client";
 
 import { ArrowRight, Camera, Mic } from "lucide-react";
-import type { Route } from "next";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { DictationState } from "@/components/project/dictation-button";
 import { fr } from "@/i18n/fr";
 import { keepPhotos } from "@/lib/project/kept-photos";
+import type { AnyRoute } from "@/lib/route";
 import { tellNeed } from "./need";
 import "./search-box.css";
 
@@ -169,7 +169,7 @@ export function SearchBox({
               keepPhotos(photos);
               const text = value.trim();
               router.push(
-                (text ? `/recherche?q=${encodeURIComponent(text)}` : "/recherche") as Route,
+                (text ? `/recherche?q=${encodeURIComponent(text)}` : "/recherche") as AnyRoute,
               );
             }}
           />

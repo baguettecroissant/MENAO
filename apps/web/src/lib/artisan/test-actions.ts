@@ -1,9 +1,9 @@
 "use server";
 
 import { TEST_FILL_ROWS, testFillRowSteps, testFillUntil, type TestFillRow } from "@menao/core";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { AnyRoute } from "@/lib/route";
 import { sendWhenReady } from "./auto-send";
 import { getOnboardingContext } from "./context";
 
@@ -30,7 +30,7 @@ async function fill(steps: string[]): Promise<void> {
   if (data?.compte_essai && data.status === "valide") {
     // Rôle « artisan » dans la session, puis l'écran « Dossier d'essai validé ».
     await supabase.auth.refreshSession();
-    redirect("/pro/onboarding/essai-valide" as Route);
+    redirect("/pro/onboarding/essai-valide" as AnyRoute);
   }
 }
 

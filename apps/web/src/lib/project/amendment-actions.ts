@@ -2,7 +2,6 @@
 
 import { LEGAL_DOCUMENT_VERSIONS } from "@menao/core";
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -10,6 +9,7 @@ import { fr } from "@/i18n/fr";
 import { amendmentSignatureConsents } from "@/lib/amendments/view";
 import { checkbox, text, type FormState } from "@/lib/auth/form";
 import { env } from "@/env";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -62,7 +62,7 @@ export async function startAmendmentSignature(
         : null;
     return { error: body?.message ?? fr.clientQuote.signature.unavailable, values };
   }
-  redirect(data.url as Route);
+  redirect(data.url as AnyRoute);
 }
 
 export async function refuseAmendment(target: {
@@ -110,5 +110,5 @@ export async function payAmendmentDeposit(amendmentId: string): Promise<FormStat
     const closed = error instanceof FunctionsHttpError && error.context.status === 503;
     return { error: body?.message ?? (closed ? fr.launch.paymentsClosed : t.depositUnavailable) };
   }
-  redirect(data.url as Route);
+  redirect(data.url as AnyRoute);
 }

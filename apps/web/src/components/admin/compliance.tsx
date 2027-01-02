@@ -1,10 +1,10 @@
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AdminSectionHeader } from "@/components/admin/admin-tabs";
 import { SummaryTile, SummaryTiles } from "@/components/admin/money";
 import { ShowMoreTable } from "@/components/admin/show-more";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.admin.tabs.compliance;
 const w = fr.admin.watch;
@@ -112,7 +112,7 @@ export function ComplianceRowsTable({
         <tr key={row.key} className="border-t border-border">
           <td className="py-3 pr-4">
             <Link
-              href={`/admin/artisans/${row.artisanId}?onglet=verification#documents` as Route}
+              href={`/admin/artisans/${row.artisanId}?onglet=verification#documents` as AnyRoute}
               className="font-medium text-primary underline-offset-2 hover:underline"
             >
               {row.artisan}

@@ -17,11 +17,11 @@ import {
   type PaceState,
 } from "@menao/core";
 import { CircleHelp, Settings2, TriangleAlert } from "lucide-react";
-import type { Route } from "next";
 import { Alert, ButtonLink, Card, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { AdminPace } from "@/lib/admin/pace";
 import { formatDayMonth } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { launchDayMonth } from "./format";
 
 const t = fr.admin.launch.pace;
@@ -68,7 +68,7 @@ export function PaceScreen({ pace, figures }: { pace: AdminPace; figures: Launch
     <div className="flex flex-col gap-6">
       <div className="flex justify-end">
         <ButtonLink
-          href={"/admin/lancement/rythme/reglages" as Route}
+          href={"/admin/lancement/rythme/reglages" as AnyRoute}
           variant="secondary"
           size="sm"
         >
@@ -164,7 +164,7 @@ function PaceAlert({
         <b className="font-semibold">{a.behind(gap)}</b>
         {extra > 0 && a.gap(extra)}
       </p>
-      <ButtonLink href={"/admin/candidats" as Route} variant="secondary" size="sm">
+      <ButtonLink href={"/admin/candidats" as AnyRoute} variant="secondary" size="sm">
         {a.candidates}
       </ButtonLink>
     </div>

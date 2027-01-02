@@ -1,5 +1,5 @@
 import { EXAMPLE_PLAN_TENDER_ID } from "@menao/core";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExamplePlanChat } from "@/components/pro/example-plan-chat";
@@ -8,6 +8,7 @@ import { ExampleTenderPlace } from "@/components/pro/tender-place";
 import { fr } from "@/i18n/fr";
 import { examplePlanDossier } from "@/lib/artisan/example-plan";
 import { EXAMPLES_BASE, requireExampleViewer } from "@/lib/artisan/examples";
+import type { AnyRoute } from "@/lib/route";
 
 const c = fr.pro.tenders.plan.chat;
 
@@ -32,7 +33,7 @@ export default async function ExamplePlanChatPage({
       <div className="mx-auto flex w-full max-w-app flex-col gap-4 px-4 pt-5 sm:px-6 sm:pt-8 xl:pb-6">
         <div className="flex flex-col gap-2">
           <Link
-            href={`${list}/${id}${choices ? `?choix=${choices}` : ""}` as Route}
+            href={`${list}/${id}${choices ? `?choix=${choices}` : ""}` as AnyRoute}
             className="self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
           >
             {c.back(tender.name)}

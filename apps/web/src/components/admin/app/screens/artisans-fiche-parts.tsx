@@ -2,11 +2,11 @@
 
 import { rgeConfirmation, type LeadProgress } from "@menao/core";
 import { Check, X } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { Tag } from "@/components/admin/fiche";
 import { fr } from "@/i18n/fr";
 import type { AdminViews } from "@/lib/admin/views";
+import type { AnyRoute } from "@/lib/route";
 
 /**
  * Morceaux communs aux onglets de la fiche d'un artisan (ADR 0285, 0643), affichée par le
@@ -103,7 +103,7 @@ export function ReferralPerson({ person }: { person: ReferralLinked }) {
   return (
     <span className="flex flex-wrap items-center gap-2">
       <Link
-        href={`/admin/artisans/${person.id}` as Route}
+        href={`/admin/artisans/${person.id}` as AnyRoute}
         className="font-semibold text-primary-strong underline-offset-2 hover:underline"
       >
         {person.nom}

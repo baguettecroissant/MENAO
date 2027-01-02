@@ -1,11 +1,11 @@
 "use client";
 
 import { Check, X } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fr } from "@/i18n/fr";
 import type { ReceivedPayment } from "@/lib/artisan/money-ensemble-model";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.proLive.payment;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -122,7 +122,7 @@ export function PaymentMoment({
         </p>
         <div className="flex gap-2">
           <Link
-            href={`${base}/chantiers/${shown.chantierId}` as Route}
+            href={`${base}/chantiers/${shown.chantierId}` as AnyRoute}
             onClick={close}
             className="inline-flex min-h-10 items-center rounded-pill bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-strong focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
           >

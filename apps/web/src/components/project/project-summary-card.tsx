@@ -1,9 +1,9 @@
 import { Calendar, Camera, MapPin, Pencil, User, Wrench } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { fr } from "@/i18n/fr";
 import type { ProjectSummary } from "@/lib/project/summary";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.search.summary;
 
@@ -24,7 +24,7 @@ export function ProjectSummaryCard({
         <h2 className="text-[1.0625rem] font-medium">{t.title}</h2>
         {editable && (
           <Link
-            href={`/recherche/${summary.id}` as Route}
+            href={`/recherche/${summary.id}` as AnyRoute}
             className="text-xs text-foreground hover:text-primary-strong"
           >
             {t.edit}
@@ -101,7 +101,7 @@ export function ProjectSummaryBand({
         </ul>
       </div>
       <Link
-        href={`/recherche/${summary.id}` as Route}
+        href={`/recherche/${summary.id}` as AnyRoute}
         aria-label={t.editLabel}
         className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-background hover:text-primary-strong"
       >

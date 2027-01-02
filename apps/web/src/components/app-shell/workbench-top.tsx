@@ -1,7 +1,6 @@
 "use client";
 
 import { LifeBuoy, LogOut, MessageCircle, UserRound } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -12,6 +11,7 @@ import { FoldRow } from "@/components/pro/fold";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { fr } from "@/i18n/fr";
 import type { ShellAccount } from "@/lib/client/shell";
+import type { AnyRoute } from "@/lib/route";
 import {
   accountLinksFor,
   barItems,
@@ -70,7 +70,7 @@ export function WorkbenchTop({
     <div className="cv-top" data-wide="">
       {showMessages && (
         <Link
-          href={messagesHref as Route}
+          href={messagesHref as AnyRoute}
           aria-label={t.messages(unread)}
           className={`relative inline-flex size-11 items-center justify-center rounded-full text-foreground hover:bg-surface ${ring}`}
         >
@@ -189,7 +189,7 @@ const count = (item: NavItem, badges: Badges) => (item.badge ? (badges[item.badg
 function Tile({ item, count, onClick }: { item: NavItem; count: number; onClick: () => void }) {
   return (
     <Link
-      href={item.href as Route}
+      href={item.href as AnyRoute}
       onClick={onClick}
       data-object={item.object}
       className={`wk-tile ${ring}`}

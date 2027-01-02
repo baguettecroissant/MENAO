@@ -12,7 +12,6 @@ import {
   type LaunchIndicator,
   type LaunchTarget,
 } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import { Alert, Card, CardTitle, StatusBadge, Tag } from "@/components/ui";
 import { fr } from "@/i18n/fr";
@@ -28,6 +27,7 @@ import {
 } from "./charts";
 import { SettingsLink } from "@/components/admin/settings";
 import { formatDateNumeric } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { MemberFigures } from "./member-figures";
 import { MemberAvatar } from "./visuals";
 
@@ -176,7 +176,7 @@ export function LaunchFiguresScreen({
                   <MemberAvatar nom={member.nom} />
                   <span className="flex min-w-0 flex-col">
                     <Link
-                      href={`/admin/lancement/${member.member_id}` as Route}
+                      href={`/admin/lancement/${member.member_id}` as AnyRoute}
                       aria-label={t.members.open(member.nom)}
                       className="truncate font-medium text-primary-strong underline-offset-2 outline-none hover:underline focus-visible:ring-4 focus-visible:ring-primary/20"
                     >

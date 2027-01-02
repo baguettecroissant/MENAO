@@ -1,11 +1,11 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { fr } from "@/i18n/fr";
 import { Breadcrumbs, type Crumb } from "@/components/site/breadcrumbs";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 import haut from "../assets/relief-haut.avif";
 import hautNuit from "../assets/relief-haut-nuit.avif";
@@ -146,7 +146,7 @@ export function Relief({
     };
   }, []);
 
-  const link = (slug: string) => `${breadcrumbs ? "" : "/villes"}#${slug}` as Route;
+  const link = (slug: string) => `${breadcrumbs ? "" : "/villes"}#${slug}` as AnyRoute;
   const Title = breadcrumbs ? "h1" : "h2";
   const loading = breadcrumbs ? "eager" : "lazy";
   return (

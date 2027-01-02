@@ -11,7 +11,6 @@ import {
   upcomingMilestones,
 } from "@menao/core";
 import { ArrowLeft, CalendarCheck, Plus } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { notFound, useSearchParams } from "next/navigation";
 import type { ScreenProps } from "@/components/app/screens";
@@ -34,6 +33,7 @@ import { sheetCard } from "@/components/pro/sheet";
 import { Alert, ButtonLink, Card, CardTitle, StatusBadge, Tag, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { parseLaunchView } from "@/lib/launch/board";
+import type { AnyRoute } from "@/lib/route";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -109,7 +109,7 @@ export function LaunchScreen() {
         aside={
           me && (
             <ButtonLink
-              href={`/admin/lancement/${me.id}` as Route}
+              href={`/admin/lancement/${me.id}` as AnyRoute}
               variant="outline"
               size="sm"
               className="shrink-0 self-start"
@@ -160,7 +160,7 @@ export function LaunchScreen() {
                 <h2 id="mon-planning" className="text-lg font-medium">
                   {t.myWeek}
                 </h2>
-                <TextLink href={`/admin/lancement/${me.id}` as Route} className="text-sm">
+                <TextLink href={`/admin/lancement/${me.id}` as AnyRoute} className="text-sm">
                   {t.myAll}
                 </TextLink>
               </div>
@@ -232,7 +232,7 @@ export function LaunchScreen() {
                     href={
                       (allLate
                         ? "/admin/lancement#en-retard"
-                        : "/admin/lancement?retards=tous#en-retard") as Route
+                        : "/admin/lancement?retards=tous#en-retard") as AnyRoute
                     }
                     className="self-start text-sm"
                   >
@@ -267,7 +267,7 @@ export function LaunchScreen() {
                         <span className="flex min-w-0 flex-1 flex-col">
                           {/* Toute la ligne est cliquable (lien étiré). */}
                           <Link
-                            href={`/admin/lancement/${m.id}` as Route}
+                            href={`/admin/lancement/${m.id}` as AnyRoute}
                             aria-label={t.openBoard(m.nom)}
                             className="truncate text-sm font-semibold outline-none after:absolute after:inset-0"
                           >
@@ -381,7 +381,7 @@ export function LaunchMemberScreen({ params }: ScreenProps) {
   return (
     <div className="flex flex-col gap-6">
       <TextLink
-        href={"/admin/lancement" as Route}
+        href={"/admin/lancement" as AnyRoute}
         className="inline-flex items-center gap-1 self-start text-sm"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
@@ -400,7 +400,7 @@ export function LaunchMemberScreen({ params }: ScreenProps) {
         headingLevel={1}
         actions={
           <ButtonLink
-            href={`/admin/lancement/taches/nouvelle?membre=${member.id}` as Route}
+            href={`/admin/lancement/taches/nouvelle?membre=${member.id}` as AnyRoute}
             size="sm"
           >
             <Plus aria-hidden="true" className="size-4" />
@@ -474,7 +474,7 @@ function LaunchTaskBody({
   return (
     <div className="flex flex-col gap-6">
       <TextLink
-        href={(owner ? `/admin/lancement/${owner.id}` : "/admin/lancement") as Route}
+        href={(owner ? `/admin/lancement/${owner.id}` : "/admin/lancement") as AnyRoute}
         className="inline-flex items-center gap-1 self-start text-sm"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />

@@ -26,7 +26,6 @@ import {
   Users,
   Wrench,
 } from "lucide-react";
-import type { Route } from "next";
 import type { ComponentProps, ReactNode } from "react";
 import { EnamelPlate } from "@/components/objects/enamel-plate";
 import { RealObject } from "@/components/objects/objects";
@@ -36,6 +35,7 @@ import { fr } from "@/i18n/fr";
 import type { HubLineStatus } from "@/lib/artisan/profile-hub";
 import { settingsHref } from "@/lib/artisan/settings-paths";
 import { formatDay } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { CompanyEInvoice } from "./company-einvoice";
 import { CompanyIbanLine } from "./company-iban";
 import { CompanyVatFold, type CompanyVat } from "./company-vat";
@@ -150,7 +150,7 @@ export function CompanyView({
                 </span>
               )}
               {logoHref && (
-                <ButtonLink href={logoHref as Route} variant="secondary" block={false}>
+                <ButtonLink href={logoHref as AnyRoute} variant="secondary" block={false}>
                   <ImageIcon aria-hidden="true" className="size-4" />
                   {rows.logo}
                 </ButtonLink>
@@ -493,7 +493,7 @@ function RenewalAlert({
         </span>
       </span>
       {href && (
-        <ButtonLink href={href as Route} className="@2xl:w-auto">
+        <ButtonLink href={href as AnyRoute} className="@2xl:w-auto">
           {home.documentAction}
         </ButtonLink>
       )}

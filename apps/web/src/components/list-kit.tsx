@@ -1,7 +1,7 @@
 import { ChevronRight, type LucideIcon } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import type { AnyRoute } from "@/lib/route";
 
 /**
  * Briques des listes de l'espace pro (ADR 0189), façon iPhone : un en-tête court (titre, un seul
@@ -88,7 +88,7 @@ export function ListFilters({
       {items.map((item) => (
         <Link
           key={item.href}
-          href={item.href as Route}
+          href={item.href as AnyRoute}
           aria-current={item.active ? "page" : undefined}
           className="-mb-px flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 border-transparent px-2 text-[0.9375rem] font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
         >
@@ -239,7 +239,7 @@ export function ListRow({
         {body}
       </a>
     ) : href ? (
-      <Link href={href as Route} aria-label={label} className={`${row} ${linkRow}`}>
+      <Link href={href as AnyRoute} aria-label={label} className={`${row} ${linkRow}`}>
         {body}
       </Link>
     ) : (

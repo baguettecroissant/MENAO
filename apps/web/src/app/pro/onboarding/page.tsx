@@ -1,10 +1,10 @@
-import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getOnboardingContext, type OnboardingContext } from "@/lib/artisan/context";
 import { readYearlyChoice } from "@/lib/artisan/plan-rhythm";
 import { inCompanySettings } from "@/lib/artisan/settings-paths";
 import { standOutProps } from "@/lib/artisan/stand-out";
 import { paymentsOpen } from "@/lib/launch";
+import type { AnyRoute } from "@/lib/route";
 import { InscriptionPath } from "./inscription-path";
 
 /**
@@ -14,7 +14,7 @@ import { InscriptionPath } from "./inscription-path";
  */
 export default async function OnboardingIndexPage() {
   const context = await getOnboardingContext();
-  if (inCompanySettings(context.artisan.status)) redirect("/pro/entreprise" as Route);
+  if (inCompanySettings(context.artisan.status)) redirect("/pro/entreprise" as AnyRoute);
   const [standOut, plan] = await Promise.all([standOutProps(context), chosenPlan(context)]);
   return <InscriptionPath context={context} standOut={standOut} plan={plan} />;
 }

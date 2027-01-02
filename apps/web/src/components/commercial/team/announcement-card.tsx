@@ -1,9 +1,9 @@
-import type { Route } from "next";
 import Link from "next/link";
 import { RealObject } from "@/components/objects/objects";
 import { buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDayMonth } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { ReadButton } from "./team-buttons";
 
 const t = fr.commercialTeam.announcements;
@@ -40,7 +40,7 @@ export function AnnouncementCard({ announcement: a }: { announcement: Announceme
             a.link_label &&
             (a.link_url.startsWith("/") ? (
               <Link
-                href={a.link_url as Route}
+                href={a.link_url as AnyRoute}
                 className={buttonClasses({ variant: "primary", block: false })}
               >
                 {a.link_label}

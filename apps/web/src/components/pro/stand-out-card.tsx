@@ -14,6 +14,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ButtonLink, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.onboarding.dossier.standOut;
 
@@ -25,10 +26,10 @@ const ICONS: Record<StandOutKey, LucideIcon> = {
 };
 
 const LINKS: Record<StandOutKey, Route> = {
-  image: "/pro/onboarding/profil#image" as Route,
-  savoir_faire: "/pro/onboarding/metiers" as Route,
-  certifications: "/pro/onboarding/metiers#certif-titre" as Route,
-  realisations: "/pro/onboarding/profil#portfolio-title" as Route,
+  image: "/pro/onboarding/profil#image" as AnyRoute,
+  savoir_faire: "/pro/onboarding/metiers" as AnyRoute,
+  certifications: "/pro/onboarding/metiers#certif-titre" as AnyRoute,
+  realisations: "/pro/onboarding/profil#portfolio-title" as AnyRoute,
 };
 
 export type StandOutPreview = {
@@ -119,7 +120,7 @@ export function StandOutCard({
       </ul>
 
       <Link
-        href={"/pro/onboarding/metiers" as Route}
+        href={"/pro/onboarding/metiers" as AnyRoute}
         className={`ob-sheet flex items-center gap-4 px-4 py-3.5 ${focusRing}`}
       >
         <SlidersHorizontal aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />

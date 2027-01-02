@@ -6,7 +6,6 @@ import {
   launchSettingsFormSchema,
   launchTaskFormSchema,
 } from "@menao/validation";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -17,6 +16,7 @@ import {
   launchImportResultSchema,
   type LaunchImportResult,
 } from "@/lib/launch/plan-file";
+import type { AnyRoute } from "@/lib/route";
 import { requireAct } from "./guard";
 
 const t = fr.admin.launch;
@@ -71,7 +71,7 @@ function revalidateLaunch() {
  */
 function backTo(memberId: string | null, done: string, n?: number): never {
   const query = `fait=${done}${n === undefined ? "" : `&n=${n}`}`;
-  redirect((memberId ? `${PATH}/${memberId}?${query}` : `${PATH}?${query}`) as Route);
+  redirect((memberId ? `${PATH}/${memberId}?${query}` : `${PATH}?${query}`) as AnyRoute);
 }
 
 /**
@@ -251,7 +251,7 @@ export async function saveAcquisitionCode(
   });
   if (error || !data) return { error: error ? dbError(error) : t.errors.generic, values };
   revalidateLaunch();
-  redirect(`${PATH}/codes?fait=${c.id ? "code-modifie" : "code-cree"}` as Route);
+  redirect(`${PATH}/codes?fait=${c.id ? "code-modifie" : "code-cree"}` as AnyRoute);
 }
 
 /**
@@ -280,5 +280,5 @@ export async function saveLaunchSettings(_prev: FormState, formData: FormData): 
   if (error) return { error: dbError(error), values };
   revalidateLaunch();
   // Réglage rangé dans les Réglages (ADR 0284).
-  redirect("/admin/reglages?fait=lancement#lancement" as Route);
+  redirect("/admin/reglages?fait=lancement#lancement" as AnyRoute);
 }

@@ -1,12 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ObjectName } from "@/components/objects/objects";
 import { PageLoading } from "@/components/page-loading";
 import { fr } from "@/i18n/fr";
 import { commercialQuery } from "@/lib/commercial/queries";
+import type { AnyRoute } from "@/lib/route";
 import { H2, Head, ObjRow, Page } from "../kit";
 
 const t = fr.advisor.tools;
@@ -36,7 +36,7 @@ export function ToolsScreen() {
       <Head title={t.title} small={t.small} />
       <div className="cols even">
         <div>
-          <Link href={"/commercial/presentation" as Route} className="card hero">
+          <Link href={"/commercial/presentation" as AnyRoute} className="card hero">
             <span className="pad">
               <b className="name">{t.booklet}</b>
               <span className="muted">{t.bookletHint}</span>

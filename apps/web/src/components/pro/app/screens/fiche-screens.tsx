@@ -2,7 +2,6 @@
 
 import { messageTemplates } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Route } from "next";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ConversationMenu } from "@/components/messages/block";
@@ -15,6 +14,7 @@ import { RequestOpportunityView } from "@/components/pro/request-opportunity";
 import { ficheKey, ficheQuery } from "@/lib/artisan/fiche-queries";
 import { conversationsQuery } from "@/lib/artisan/menu-queries";
 import { useLiveRefresh, type LiveTable } from "@/lib/query/use-live-refresh";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/client";
 import { useProSpace } from "../space-context";
 import { Gone } from "../gone";
@@ -132,7 +132,7 @@ export function ConversationScreen({ params }: ScreenProps) {
             address: view.address,
             canProposeSlots: teamPosition === "patron" || teamPosition === "chef",
             canManageTemplates: teamPosition === "patron",
-            quoteHref: `/pro/chantiers/${id}/devis` as Route,
+            quoteHref: `/pro/chantiers/${id}/devis` as AnyRoute,
           }}
           onChange={() => void queryClient.invalidateQueries({ queryKey: query.queryKey })}
         />

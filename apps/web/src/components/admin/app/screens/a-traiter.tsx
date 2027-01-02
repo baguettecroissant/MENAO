@@ -10,7 +10,6 @@ import {
 import type { CallLine } from "@menao/validation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronLeft, Clock, Phone, X } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useActionState, useEffect, useState, type ReactNode } from "react";
@@ -31,6 +30,7 @@ import { takeTask } from "@/lib/admin/task-actions";
 import { FAMILY_OBJECT, taskKey, taskText, type TeamTask } from "@/lib/admin/task-text";
 import { initialFormState } from "@/lib/auth/form";
 import { formatDay, formatPhone } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { useAdminView } from "../use-admin-view";
 import { TaskRow, TasksDone } from "./accueil";
 import { lineKey, lineTarget } from "./artisans-appels";
@@ -115,7 +115,7 @@ export function TasksScreen() {
         {tabs.map((tab) => (
           <Link
             key={tab.key}
-            href={hrefOf({ famille: tab.key }) as Route}
+            href={hrefOf({ famille: tab.key }) as AnyRoute}
             scroll={false}
             aria-current={tab.key === filter ? "page" : undefined}
             className="ad-tab"
@@ -149,7 +149,7 @@ export function TasksScreen() {
             )}
           </section>
           <article className="ad-card ad-sheet">
-            <Link href={hrefOf({}) as Route} scroll={false} className="ad-link ad-back">
+            <Link href={hrefOf({}) as AnyRoute} scroll={false} className="ad-link ad-back">
               <ChevronLeft aria-hidden="true" className="size-4.5" />
               {t.back}
             </Link>
@@ -161,7 +161,7 @@ export function TasksScreen() {
                 <h2>{t.gone}</h2>
                 {next && (
                   <Link
-                    href={hrefOf({ t: taskKey(next) }) as Route}
+                    href={hrefOf({ t: taskKey(next) }) as AnyRoute}
                     data-main=""
                     className="ad-btn"
                   >
@@ -293,7 +293,7 @@ function Simple({
     <>
       <p>{text}</p>
       <div className="ad-acts">
-        <Link href={href as Route} data-main="" className="ad-btn">
+        <Link href={href as AnyRoute} data-main="" className="ad-btn">
           {label}
         </Link>
         {children}
@@ -306,7 +306,7 @@ function ArtisanLink({ id }: { id: string | null | undefined }) {
   const { sees } = useTeamAccess();
   if (!id || !sees("artisans")) return null;
   return (
-    <Link href={`/admin/artisans/${id}` as Route} className="ad-btn">
+    <Link href={`/admin/artisans/${id}` as AnyRoute} className="ad-btn">
       {s.openArtisan}
     </Link>
   );
@@ -344,7 +344,7 @@ function TicketTaskBody({ id }: { id: string }) {
             </button>
           </form>
         )}
-        <Link href={`/admin/tickets/${id}` as Route} className="ad-btn">
+        <Link href={`/admin/tickets/${id}` as AnyRoute} className="ad-btn">
           {s.openTicket}
         </Link>
       </div>
@@ -366,7 +366,7 @@ function CallTask({ task }: { task: TeamTask }) {
     : undefined;
   if (!list || !line) {
     return (
-      <Link href={"/admin/appels" as Route} data-main="" className="ad-btn self-start">
+      <Link href={"/admin/appels" as AnyRoute} data-main="" className="ad-btn self-start">
         {t.actions.appels}
       </Link>
     );
@@ -470,7 +470,7 @@ function DossierTask({ task, artisanId }: { task: TeamTask; artisanId: string })
       )}
       <div className="ad-acts">
         <Link
-          href={file as Route}
+          href={file as AnyRoute}
           data-main={pending && complete ? undefined : ""}
           className="ad-btn"
         >
@@ -510,7 +510,7 @@ function RequestTask({ task }: { task: TeamTask }) {
             {s.callClient} · {formatPhone(phone)}
           </a>
         )}
-        <Link href={`/admin/demandes/${task.id}` as Route} className="ad-btn">
+        <Link href={`/admin/demandes/${task.id}` as AnyRoute} className="ad-btn">
           {s.openRequest}
         </Link>
       </div>

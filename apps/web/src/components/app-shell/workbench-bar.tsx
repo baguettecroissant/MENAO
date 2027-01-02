@@ -1,12 +1,12 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useState } from "react";
 import { fr } from "@/i18n/fr";
 import type { ShellAccount } from "@/lib/client/shell";
+import type { AnyRoute } from "@/lib/route";
 import { AGENT_BAR_ID } from "./agent-slots";
 import { barItems, isActive, type Badges } from "./nav-config";
 import { openQuickActions } from "./quick-event";
@@ -59,7 +59,7 @@ export function WorkbenchBar({
               </button>
             )}
             <Link
-              href={item.href as Route}
+              href={item.href as AnyRoute}
               onClick={() => setTapped({ href: item.href, from: pathname })}
               aria-current={on ? "page" : undefined}
               className="wk-tab"

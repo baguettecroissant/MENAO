@@ -1,7 +1,6 @@
 "use client";
 
 import { VOICE_COST_CENTS_PER_MINUTE, churnRate } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import { AdminSectionHeader } from "@/components/admin/admin-tabs";
 import { FilterChips, Pagination, SearchForm, listHref } from "@/components/admin/list-controls";
@@ -10,6 +9,7 @@ import { PageLoading } from "@/components/page-loading";
 import { Alert, Card, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDay } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -138,7 +138,7 @@ export function PaymentsScreen() {
                   <tr key={row.payment_id} className="border-t border-border align-top">
                     <td className="py-3 pr-4">
                       <Link
-                        href={`/admin/chantiers/${row.chantier_id}` as Route}
+                        href={`/admin/chantiers/${row.chantier_id}` as AnyRoute}
                         className="font-medium text-primary underline-offset-2 hover:underline"
                       >
                         {row.chantier}
@@ -149,7 +149,7 @@ export function PaymentsScreen() {
                     </td>
                     <td className="py-3 pr-4">
                       <Link
-                        href={`/admin/artisans/${row.artisan_id}` as Route}
+                        href={`/admin/artisans/${row.artisan_id}` as AnyRoute}
                         className="underline-offset-2 hover:text-primary-strong hover:underline"
                       >
                         {row.artisan ?? f.none}
@@ -187,7 +187,7 @@ export function PaymentsScreen() {
         <Pagination page={page} total={total} hrefFor={(p) => href({ page: p })} />
       </Card>
       <Link
-        href={"/admin/technique/notifications" as Route}
+        href={"/admin/technique/notifications" as AnyRoute}
         className="self-start text-sm font-medium text-primary underline-offset-2 hover:underline"
       >
         {t.webhooksLink} →
@@ -389,7 +389,7 @@ export function SubscriptionsScreen() {
                   <tr key={row.artisan_id} className="border-t border-border align-top">
                     <td className="py-3 pr-4">
                       <Link
-                        href={`/admin/artisans/${row.artisan_id}` as Route}
+                        href={`/admin/artisans/${row.artisan_id}` as AnyRoute}
                         className="font-medium text-primary underline-offset-2 hover:underline"
                       >
                         {row.artisan ?? f.none}
@@ -511,7 +511,7 @@ export function TopUpsScreen() {
                     <tr key={row.artisan_id} className="border-t border-border">
                       <td className="py-3 pr-4">
                         <Link
-                          href={`/admin/artisans/${row.artisan_id}` as Route}
+                          href={`/admin/artisans/${row.artisan_id}` as AnyRoute}
                           className="font-medium text-primary underline-offset-2 hover:underline"
                         >
                           {row.entreprise}

@@ -2,7 +2,6 @@
 
 import type { GuideStepKey } from "@menao/core";
 import { PenLine, WandSparkles } from "lucide-react";
-import type { Route } from "next";
 import { unstable_rethrow, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { HelpWindow } from "@/components/pro/help/help-window";
@@ -15,6 +14,7 @@ import {
   continueDemoStep,
   fillDemoStep,
 } from "@/lib/artisan/signup-demo-actions";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.signupDemo;
 
@@ -78,7 +78,7 @@ export function SignupDemoGuard({ filled }: { filled: readonly GuideStepKey[] })
   const run = useCallback(
     (mark: DemoMark | undefined, form: HTMLFormElement | null) => {
       if (mark === "sign") setSigning(true);
-      else if (mark === "stripe") router.push(STRIPE as Route);
+      else if (mark === "stripe") router.push(STRIPE as AnyRoute);
       else if (mark === "plan" && form) {
         const data = new FormData(form);
         const value = (name: string) => data.get(name)?.toString() ?? null;
@@ -170,7 +170,7 @@ export function SignupDemoGuard({ filled }: { filled: readonly GuideStepKey[] })
         filled.includes(step)
       ? null
       : step === "paiements"
-        ? () => router.push(STRIPE as Route)
+        ? () => router.push(STRIPE as AnyRoute)
         : () => fill(step);
 
   return (
@@ -219,7 +219,7 @@ export function SignupDemoGuard({ filled }: { filled: readonly GuideStepKey[] })
             size="lg"
             onClick={() => {
               setSigning(false);
-              router.push(BANK as Route);
+              router.push(BANK as AnyRoute);
             }}
           >
             <PenLine aria-hidden="true" className="size-5" />

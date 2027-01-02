@@ -1,10 +1,10 @@
 import type { Database } from "@menao/db";
-import type { Route } from "next";
 import Link from "next/link";
 import { TradePill } from "@/components/client/space/parts";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { fr } from "@/i18n/fr";
 import { formatListDate } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.messages;
 type ConversationRow = Database["public"]["Functions"]["my_conversations"]["Returns"][number];
@@ -45,7 +45,7 @@ export function ConversationList({
         return (
           <li key={row.chantier_id}>
             <Link
-              href={`${basePath}/${row.chantier_id}` as Route}
+              href={`${basePath}/${row.chantier_id}` as AnyRoute}
               aria-current={row.chantier_id === activeId ? "page" : undefined}
               className="flex items-center gap-3 px-4 py-4 hover:bg-background focus-visible:bg-background focus-visible:outline-none aria-[current=page]:bg-background sm:px-5"
             >

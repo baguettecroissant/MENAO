@@ -9,10 +9,10 @@ import {
   type GuideStep,
   type GuideStepKey,
 } from "@menao/core";
-import type { Route } from "next";
 import type { OnboardingContext } from "./context";
 import { SIGNUP_DEMO_END } from "./signup-demo";
 import { paymentsOpen } from "@/lib/launch";
+import type { AnyRoute } from "@/lib/route";
 
 /** Parcours guidé de l'inscription (ADR 0373, 0376), pour l'artisan connecté. */
 export type Guide = {
@@ -70,23 +70,23 @@ export function guideFromContext(
 export function nextStepPath(
   context: Parameters<typeof guideFromContext>[0],
   after: GuideStepKey | null = null,
-): Route {
+): AnyRoute {
   const guide = guideFromContext(context);
   const next = guide.active ? nextGuideStep(guide.steps, after) : null;
-  if (next) return guideStepPath(next) as Route;
-  return (context.demo ? SIGNUP_DEMO_END : "/pro/onboarding") as Route;
+  if (next) return guideStepPath(next) as AnyRoute;
+  return (context.demo ? SIGNUP_DEMO_END : "/pro/onboarding") as AnyRoute;
 }
 
 /** « Étape suivante » : la route calcule où aller après `after` (ou la première étape à faire). */
-export function suiteHref(after?: GuideStepKey): Route {
-  return (after ? `/pro/onboarding/suite?apres=${after}` : "/pro/onboarding/suite") as Route;
+export function suiteHref(after?: GuideStepKey): AnyRoute {
+  return (after ? `/pro/onboarding/suite?apres=${after}` : "/pro/onboarding/suite") as AnyRoute;
 }
 
 /** Ce que la barre du bas d'une étape annonce : l'étape d'avant, et celle qui suit. */
 export function guideAround(guide: Guide, key: GuideStepKey) {
   const previous = previousGuideStep(guide.steps, key);
   return {
-    backHref: (previous ? guideStepPath(previous) : "/pro/onboarding") as Route,
+    backHref: (previous ? guideStepPath(previous) : "/pro/onboarding") as AnyRoute,
     next: nextGuideStep(guide.steps, key),
   };
 }

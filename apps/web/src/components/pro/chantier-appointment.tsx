@@ -16,7 +16,6 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import type { Route } from "next";
 import type { ReactNode } from "react";
 import { DayLeaf } from "@/components/objects/objects";
 import {
@@ -31,6 +30,7 @@ import type { AppointmentAgenda } from "@/lib/artisan/agenda";
 import type { ChantierDetail } from "@/lib/artisan/chantiers";
 import type { QuoteDraftCardState } from "@/lib/artisan/quote-auto-draft";
 import { formatDay, formatDayNearTitle, formatTime, parisInputValues } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { PhotoUpload } from "./chantier-journal-forms";
 import { ChantierTop, clientNameOf, placeOf, StageBlock, type NextStep } from "./chantier-sheet";
 import { ClientChantierCard } from "./clients/client-chantier-card";
@@ -181,7 +181,11 @@ export function ChantierAppointmentView({
                 ? st.next.clientQuoteText(clientFirstName)
                 : st.next.quoteText(clientFirstName),
           action: (
-            <ButtonLink href={`${base}/chantiers/${c.chantier.id}/devis` as Route} size="lg" block>
+            <ButtonLink
+              href={`${base}/chantiers/${c.chantier.id}/devis` as AnyRoute}
+              size="lg"
+              block
+            >
               {status === "devis_en_revision"
                 ? fr.pro.quote.sent.edit
                 : hasDraft

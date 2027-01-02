@@ -3,7 +3,6 @@
 import { tourSummary, type TourOutcome, sireneDisplayName } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ChevronRight, DoorClosed, Map as MapIcon, Phone, QrCode } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -19,6 +18,7 @@ import { fr } from "@/i18n/fr";
 import { commercialKey, commercialQuery } from "@/lib/commercial/queries";
 import type { CommercialViews } from "@/lib/commercial/views";
 import { formatDay, formatDayFull, formatTime } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 /**
  * Écrans de la tournée (F-194, ADR 0394), affichés par le navigateur (navigation sans serveur,
@@ -64,7 +64,7 @@ export function TourScreen() {
           <RealObject name="carte_routiere" className="size-20" />
           <h2>{t.title}</h2>
           <p className="muted">{fr.commercialField.stop.counts(sum.seen, sum.interested)}</p>
-          <ButtonLink href={"/commercial/en-tournee" as Route} size="lg">
+          <ButtonLink href={"/commercial/en-tournee" as AnyRoute} size="lg">
             {fr.advisor.home.resume}
           </ButtonLink>
         </div>
@@ -99,7 +99,7 @@ export function TourScreen() {
               return (
                 <li key={r.id} className="border-t border-border first:border-t-0">
                   <Link
-                    href={`/commercial/tournee/${r.id}` as Route}
+                    href={`/commercial/tournee/${r.id}` as AnyRoute}
                     className="flex min-h-14 items-center gap-3 px-4 py-3 text-sm hover:bg-background"
                   >
                     <span className="flex-1">
@@ -178,7 +178,7 @@ export function TourSummaryScreen({ params }: ScreenProps) {
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-6 sm:py-10">
         <Link
-          href={"/commercial/tournee" as Route}
+          href={"/commercial/tournee" as AnyRoute}
           className="inline-flex items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
@@ -250,7 +250,7 @@ export function TourSummaryScreen({ params }: ScreenProps) {
         {points.length > 0 && (
           <TourMap stops={points} done={tour.stops.map((s) => s.outcome !== null)} height="h-56" />
         )}
-        <ButtonLink href={"/commercial/tournee" as Route} size="lg">
+        <ButtonLink href={"/commercial/tournee" as AnyRoute} size="lg">
           <MapIcon aria-hidden="true" className="size-4" />
           {t.next}
         </ButtonLink>

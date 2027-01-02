@@ -14,7 +14,6 @@ import {
   type VerifyPoint,
 } from "@menao/core";
 import { AlertTriangle, Check, ChevronLeft, Ruler, X } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { startTransition, useRef, useState, type MouseEvent } from "react";
 import type { PlanFileLink } from "@/components/pro/plan-viewer";
@@ -23,6 +22,7 @@ import { Alert, Button, buttonClasses, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { checkPlanPoint } from "@/lib/artisan/tender-actions";
 import type { PlanSymbolPage, TenderRoom, TenderWork } from "@/lib/artisan/tenders";
+import type { AnyRoute } from "@/lib/route";
 
 const v = fr.pro.tenders.plan.verify;
 const families = fr.pro.tenders.plan.works.symbols.families as Record<string, string>;
@@ -124,7 +124,7 @@ export function VerifyCard({
             </details>
           )}
           <Link
-            href={href as Route}
+            href={href as AnyRoute}
             className={buttonClasses({ variant: open ? "primary" : "secondary" })}
           >
             {open ? v.start : v.review}
@@ -304,7 +304,7 @@ export function PlanVerifier({
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
-          href={closeHref as Route}
+          href={closeHref as AnyRoute}
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
           <X aria-hidden="true" className="size-4" />
@@ -343,7 +343,7 @@ export function PlanVerifier({
           <p className="text-sm text-muted-foreground">
             {toComplete > 0 ? v.finishedPartialText(toComplete) : v.finishedText}
           </p>
-          <Link href={closeHref as Route} className={buttonClasses({ block: false })}>
+          <Link href={closeHref as AnyRoute} className={buttonClasses({ block: false })}>
             {v.finishedBack}
           </Link>
         </section>
@@ -728,7 +728,7 @@ function PointStep({
 
           {point.kind === "symbol" && (
             <Link
-              href={electricityHref as Route}
+              href={electricityHref as AnyRoute}
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-strong"
             >
               <AlertTriangle aria-hidden="true" className="size-4" />

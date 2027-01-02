@@ -12,7 +12,6 @@ import {
   type SecretaryVoice,
 } from "@menao/core";
 import { ArrowLeft, MessageSquareText, Phone } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SecretaryCallToggle } from "@/components/pro/secretary-call-forms";
@@ -27,6 +26,7 @@ import { SheetChip } from "@/components/pro/sheet";
 import { fr } from "@/i18n/fr";
 import type { CallLink, KnownCaller } from "@/lib/artisan/secretary-people";
 import { formatDayTimeInline, formatTime } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const c = fr.pro.secretaryCalls;
 const s = c.sheet;
@@ -91,7 +91,7 @@ export function SecretaryCallSheet({
       <div className="mx-auto flex w-full max-w-[40rem] flex-col gap-4 px-4 py-6 sm:px-6 sm:py-8">
         <div className="flex items-center gap-2.5">
           <Link
-            href={`${base}/secretaire` as Route}
+            href={`${base}/secretaire` as AnyRoute}
             aria-label={s.back}
             className="flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
           >

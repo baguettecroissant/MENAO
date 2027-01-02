@@ -1,8 +1,8 @@
 "use client";
 
-import type { Route } from "next";
 import Link from "next/link";
 import { createContext, useContext, type ComponentProps, type MouseEvent } from "react";
+import type { AnyRoute } from "@/lib/route";
 
 /**
  * Navigation de l'agenda en mode appli (ADR 0405) : changer de vue ou de période ne redemande
@@ -25,7 +25,7 @@ export function NavLink({
   return (
     <Link
       {...rest}
-      href={href as Route}
+      href={href as AnyRoute}
       // En mode appli, rien à précharger côté serveur : les données viennent du cache.
       prefetch={navigate ? false : rest.prefetch}
       onClick={(event: MouseEvent<HTMLAnchorElement>) => {

@@ -1,7 +1,6 @@
 "use client";
 
 import { COMMERCIAL_MONTHLY_TARGET, monthProgress, parisToday } from "@menao/core";
-import type { Route } from "next";
 import { ClipboardList, Eye } from "lucide-react";
 import Link from "next/link";
 import { AdminSectionHeader } from "@/components/admin/admin-tabs";
@@ -32,6 +31,7 @@ import { Alert, Card, CardTitle, StatusBadge, TextLink, buttonClasses } from "@/
 import { fr } from "@/i18n/fr";
 import { COMMERCIAL_DEMO_STAFF_PATH } from "@/lib/commercial/demo-cookie";
 import { formatDayTimeInline } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -100,7 +100,7 @@ export function CommercialsScreen() {
           title={t.listLabel}
           action={
             <TextLink
-              href={"/admin/commerciaux/export" as Route}
+              href={"/admin/commerciaux/export" as AnyRoute}
               className="text-sm"
               prefetch={false}
             >
@@ -146,7 +146,7 @@ export function CommercialsScreen() {
                   <td className="py-3 pr-3">
                     <span className="flex items-center gap-2">
                       <Link
-                        href={`/admin/commerciaux/${m.id}` as Route}
+                        href={`/admin/commerciaux/${m.id}` as AnyRoute}
                         aria-label={tr.open(m.nom)}
                         className="font-medium text-primary-strong hover:underline"
                       >
@@ -285,7 +285,7 @@ function AdvisorCards({ rows }: { rows: AdvisorRow[] }) {
             </span>
             <div className="flex flex-wrap gap-2 pt-2">
               <Link
-                href={`/admin/commerciaux/${m.id}` as Route}
+                href={`/admin/commerciaux/${m.id}` as AnyRoute}
                 aria-label={tr.open(m.nom)}
                 className={buttonClasses({ variant: "secondary", size: "sm", block: false })}
               >

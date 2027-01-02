@@ -1,6 +1,5 @@
 import { DEMOLITION_LOT } from "@menao/core";
 import { Layers } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BuildingEntry, PlanBuilding } from "@/components/pro/plan-building";
@@ -18,6 +17,7 @@ import { buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { planPageNames } from "@/lib/artisan/tenders";
 import type { PlanStage, PlanView } from "@/lib/artisan/plan-view";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.tenders;
 
@@ -62,7 +62,7 @@ export function PlanWorkspace({
   const { step, withRooms, bare, measuring, verifying, reachable, canMeasure } = stage;
   // Un outil ouvert occupe tout l'écran de l'étape.
   const working = measuring || verifying || stage.building;
-  const to = (etape: string) => `${base}?etape=${etape}${keep}` as Route;
+  const to = (etape: string) => `${base}?etape=${etape}${keep}` as AnyRoute;
   const verifyHref = to("verifier");
   const summaryList = (
     <>

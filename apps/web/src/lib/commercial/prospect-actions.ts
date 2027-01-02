@@ -13,11 +13,11 @@ import {
   tourApeCodes,
 } from "@menao/core";
 import { normalizePhone } from "@menao/validation";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import { parseProspectMap, type ProspectMapData, type ProspectMapQuery } from "./prospect-map-data";
 import { getCommercialSpace } from "./space";
 
@@ -186,7 +186,7 @@ export async function doNotContact(_prev: FormState, formData: FormData): Promis
   const { error } = await space.supabase.rpc("commercial_do_not_contact", { p_id: id });
   if (error) return rpcError(error);
   refresh(id);
-  redirect(`${LIST}?retire=1` as Route);
+  redirect(`${LIST}?retire=1` as AnyRoute);
 }
 
 /** Annuler un rendez-vous pris par Manon (ADR 0226) : le créneau redevient libre. */

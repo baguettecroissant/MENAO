@@ -18,7 +18,6 @@ import {
   Phone,
   Users,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { notFound, useSearchParams } from "next/navigation";
 import { AdminSectionHeader } from "@/components/admin/admin-tabs";
@@ -48,6 +47,7 @@ import {
   formatPhone,
   formatTime,
 } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -106,7 +106,7 @@ export function CandidatesScreen() {
           <p>
             {t.intro}{" "}
             <TextLink
-              href={"/devenir-conseiller" as Route}
+              href={"/devenir-conseiller" as AnyRoute}
               target="_blank"
               className="inline-flex items-center gap-1"
             >
@@ -138,7 +138,11 @@ export function CandidatesScreen() {
           </span>
           <span className="flex flex-col gap-2">
             {next && <CopyLinkButton url={next.meet_url} />}
-            <ButtonLink href={"/admin/candidats/reunions" as Route} variant="secondary" size="sm">
+            <ButtonLink
+              href={"/admin/candidats/reunions" as AnyRoute}
+              variant="secondary"
+              size="sm"
+            >
               {t.manageMeetings}
             </ButtonLink>
           </span>
@@ -199,7 +203,7 @@ export function CandidatesScreen() {
                   <tr key={row.id} className="border-t border-border align-top">
                     <td className="py-3 pr-4">
                       <Link
-                        href={`${PATH}/${row.id}` as Route}
+                        href={`${PATH}/${row.id}` as AnyRoute}
                         className="font-semibold text-foreground underline-offset-2 hover:underline"
                       >
                         {row.first_name} {row.last_name}
@@ -229,7 +233,7 @@ export function CandidatesScreen() {
                     </td>
                     <td className="py-3">
                       <Link
-                        href={`${PATH}/${row.id}` as Route}
+                        href={`${PATH}/${row.id}` as AnyRoute}
                         aria-label={`${row.first_name} ${row.last_name}`}
                       >
                         <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
@@ -435,7 +439,7 @@ export function CandidateScreen({ params }: ScreenProps) {
             )}
             {!closed && (
               <ButtonLink
-                href={`/admin/candidats/${c.id}/test` as Route}
+                href={`/admin/candidats/${c.id}/test` as AnyRoute}
                 variant="secondary"
                 size="sm"
                 block
@@ -478,7 +482,7 @@ export function CandidateTestScreen({ params }: ScreenProps) {
   const { data: c } = useAdminView("candidats-fiche-test", params.id);
   if (c === undefined) return <PageLoading inMain />;
   if (c === null) notFound();
-  const back = `/admin/candidats/${c.id}` as Route;
+  const back = `/admin/candidats/${c.id}` as AnyRoute;
   return (
     <div className="flex flex-col gap-5">
       <TextLink href={back} className="inline-flex items-center gap-1 self-start text-sm">
@@ -554,7 +558,7 @@ function MeetingCard({ meeting, past }: { meeting: Meeting; past: boolean }) {
           {meeting.active && !past && (
             <>
               <TextLink
-                href={meeting.meet_url as Route}
+                href={meeting.meet_url as AnyRoute}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-sm"
@@ -578,7 +582,7 @@ function MeetingCard({ meeting, past }: { meeting: Meeting; past: boolean }) {
               className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-2"
             >
               <Link
-                href={`/admin/candidats/${c.id}` as Route}
+                href={`/admin/candidats/${c.id}` as AnyRoute}
                 className="text-sm font-semibold underline-offset-2 hover:underline"
               >
                 {c.first_name} {c.last_name}
@@ -599,7 +603,7 @@ export function MeetingsScreen() {
   return (
     <div className="flex flex-col gap-6">
       <TextLink
-        href={"/admin/candidats" as Route}
+        href={"/admin/candidats" as AnyRoute}
         className="inline-flex items-center gap-1 self-start text-sm"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />

@@ -8,7 +8,7 @@ import {
   tourApeCodes,
 } from "@menao/core";
 import { ChevronDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -26,6 +26,7 @@ import { parseProspectMap } from "@/lib/commercial/prospect-map-data";
 import { hotContactCount } from "@/lib/commercial/team";
 import { tradeOf } from "@/lib/commercial/agenda-data";
 import { formatDayMonthShort, formatPhone, parisInputValues } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.commercialProspects;
 const PATH = "/commercial/prospects";
@@ -78,7 +79,7 @@ function listHref(params: {
   if (params.vue === "carte") search.set("vue", "carte");
   if (params.page && params.page > 1) search.set("page", String(params.page));
   const qs = search.toString();
-  return (qs ? `${PATH}?${qs}` : PATH) as Route;
+  return (qs ? `${PATH}?${qs}` : PATH) as AnyRoute;
 }
 
 /**
@@ -287,7 +288,7 @@ export default async function CommercialProspectsPage({
               const late = r.next_action_at && parisInputValues(r.next_action_at).date < today;
               return (
                 <li key={r.id} className="row one-p">
-                  <Link href={`${PATH}/${r.id}` as Route} className="t">
+                  <Link href={`${PATH}/${r.id}` as AnyRoute} className="t">
                     <b>{name}</b>
                     {about && <span>{about}</span>}
                     {phone && <span className="n">{formatPhone(phone)}</span>}

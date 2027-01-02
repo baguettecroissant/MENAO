@@ -1,4 +1,4 @@
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
@@ -21,6 +21,7 @@ import { WallHero } from "@/components/site-decors/wall/wall-hero";
 import { StatusBadge } from "@/components/ui";
 import type { Guide } from "@/content/guides";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { findGuide, readingMinutes, tableOfContents, visibleGuides } from "@/lib/site/guides";
 import { guideShareImage, shareImage } from "@/lib/site/images";
 import { absoluteUrl } from "@/lib/site/seo";
@@ -285,7 +286,7 @@ export default async function GuidePage({ params }: PageProps<"/guides/[slug]">)
                     {links.map((link) => (
                       <li key={link.href}>
                         <Link
-                          href={link.href as Route}
+                          href={link.href as AnyRoute}
                           className="group flex min-h-14 items-center justify-between gap-4 py-3 text-lg font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary"
                         >
                           {frenchSpacing(link.label)}

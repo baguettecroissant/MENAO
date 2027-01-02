@@ -1,8 +1,8 @@
 import { ArrowRight } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { Headline } from "@/components/pro-landing/headline";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { PRO_FEATURES, type ProFeatureSlug } from "@/lib/site/pro-features";
 import { frenchSpacing } from "@/lib/site/typography";
 import "./pro.css";
@@ -33,7 +33,7 @@ export function ToolCards({
           const text = f.pages[item.slug];
           return (
             <li key={item.slug}>
-              <Link href={`/pro/${item.slug}` as Route} className="tc-card group">
+              <Link href={`/pro/${item.slug}` as AnyRoute} className="tc-card group">
                 <span className="tc-photo">
                   {/* eslint-disable-next-line @next/next/no-img-element -- fichier du site déjà compressé (règle 13) */}
                   <img

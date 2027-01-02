@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -11,6 +10,7 @@ import { Alert, Button, Card } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { deleteWork } from "@/lib/artisan/library-actions";
 import { libraryQuery } from "@/lib/artisan/library-queries";
+import type { AnyRoute } from "@/lib/route";
 import { Gone } from "../gone";
 import type { ScreenProps } from "./registry";
 
@@ -43,7 +43,7 @@ export function WorkScreen({ params }: ScreenProps) {
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
         <Link
-          href={"/pro/bibliotheque" as Route}
+          href={"/pro/bibliotheque" as AnyRoute}
           className="self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
           ← {t.back}

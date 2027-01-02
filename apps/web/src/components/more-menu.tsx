@@ -1,10 +1,10 @@
 "use client";
 
 import { Ellipsis } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { buttonClasses } from "@/components/ui";
+import type { AnyRoute } from "@/lib/route";
 
 export type MoreMenuItem =
   | { kind: "link"; href: string; label: string }
@@ -98,7 +98,12 @@ export function MoreMenu({
         >
           {items.map((entry) =>
             entry.kind === "link" ? (
-              <Link key={entry.label} role="menuitem" href={entry.href as Route} className={item}>
+              <Link
+                key={entry.label}
+                role="menuitem"
+                href={entry.href as AnyRoute}
+                className={item}
+              >
                 {entry.label}
               </Link>
             ) : entry.kind === "download" ? (

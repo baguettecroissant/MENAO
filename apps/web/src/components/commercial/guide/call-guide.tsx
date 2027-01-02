@@ -1,12 +1,12 @@
 "use client";
 
 import { ChevronRight, NotebookPen, Send } from "lucide-react";
-import type { Route } from "next";
 import { Fragment, useSyncExternalStore } from "react";
 import { RichText } from "@/components/site/rich-text";
 import { ButtonLink } from "@/components/ui";
 import { COMMERCIAL_CALLS } from "@/content/commercial/calls";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.commercialSpace.guide.calls;
@@ -150,11 +150,11 @@ export function CallGuide({ firstName }: { firstName: string | null }) {
         </ol>
         <footer className="flex flex-col gap-3 border-t border-border bg-primary-softer p-5 sm:flex-row sm:items-center sm:px-8">
           <p className="flex-1 text-[0.9375rem] font-semibold">{t.after}</p>
-          <ButtonLink href={"/commercial/prospects" as Route} size="sm">
+          <ButtonLink href={"/commercial/prospects" as AnyRoute} size="sm">
             <NotebookPen aria-hidden="true" className="size-4" />
             {t.note}
           </ButtonLink>
-          <ButtonLink href={"/commercial/inscrire" as Route} variant="secondary" size="sm">
+          <ButtonLink href={"/commercial/inscrire" as AnyRoute} variant="secondary" size="sm">
             <Send aria-hidden="true" className="size-4" />
             {t.link}
             <ChevronRight aria-hidden="true" className="size-4" />

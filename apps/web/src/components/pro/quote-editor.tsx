@@ -27,7 +27,6 @@ import {
 } from "@menao/core";
 import { NotebookPen } from "lucide-react";
 import type { QuoteLineInput } from "@menao/validation";
-import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
@@ -46,6 +45,7 @@ import {
 } from "@/lib/artisan/quote-actions";
 import type { QuoteWork } from "@/lib/artisan/quote-articles-query";
 import { RETRY_MS, reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 import { FoldGroup, FoldRow } from "./fold";
 import { QuoteAddCard, type QuoteExtra } from "./quote-add-card";
 import { type PickedLine, QuoteArticlesPanel } from "./quote-articles-panel";
@@ -840,7 +840,7 @@ export function QuoteEditor({
       if (window.location.pathname !== here) return;
       const href = `/pro/chantiers/${chantierId}/devis/apercu`;
       if (onPreview) onPreview(href);
-      else router.push(href as Route);
+      else router.push(href as AnyRoute);
     });
   }
 

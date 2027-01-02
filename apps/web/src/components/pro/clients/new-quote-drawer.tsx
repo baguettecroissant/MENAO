@@ -11,7 +11,6 @@ import {
   Search,
   UserRound,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState, useTransition, type FormEvent } from "react";
@@ -22,6 +21,7 @@ import { fr } from "@/i18n/fr";
 import { carnetKey, fetchCarnet } from "@/lib/artisan/clients-data";
 import { createClientChantier } from "@/lib/artisan/clients-actions";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/client";
 import { useProSpace } from "../app/space-context";
 import { ClientForm, type ClientPrefill } from "./client-form";
@@ -195,7 +195,7 @@ function Doors({ onMine }: { onMine: () => void }) {
         </span>
         <ArrowRight aria-hidden="true" className="size-4 text-muted-foreground" />
       </button>
-      <Link href={"/pro/chantiers" as Route} className={door}>
+      <Link href={"/pro/chantiers" as AnyRoute} className={door}>
         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-background text-foreground">
           <ClipboardList aria-hidden="true" className="size-5" />
         </span>
@@ -300,7 +300,7 @@ function ClientPicker({
                   href={
                     (c.last_chantier_id
                       ? `/pro/chantiers/${c.last_chantier_id}`
-                      : "/pro/chantiers") as Route
+                      : "/pro/chantiers") as AnyRoute
                   }
                   className="flex w-full items-center gap-3 px-4 py-3 hover:bg-background focus-visible:bg-background focus-visible:outline-none"
                 >
@@ -395,7 +395,7 @@ function ChantierStep({
       if (result.ok) {
         // L'appel se range ; un échec ici ne retient pas le devis.
         await call?.onAttach(clientId, result.chantierId).catch(() => undefined);
-        router.push(`/pro/chantiers/${result.chantierId}/devis${from}` as Route);
+        router.push(`/pro/chantiers/${result.chantierId}/devis${from}` as AnyRoute);
       } else {
         setErrors(result.fieldErrors ?? {});
         setError(result.error ?? null);

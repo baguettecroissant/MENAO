@@ -17,7 +17,6 @@ import {
 } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Map as MapIcon, Navigation, Plus } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import {
   useEffect,
@@ -34,6 +33,7 @@ import { fr } from "@/i18n/fr";
 import { facadeTrade, type AgendaEntry } from "@/lib/commercial/agenda-data";
 import { commercialQuery } from "@/lib/commercial/queries";
 import { formatDayMonth, formatWeekdayDayMonth } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { useActs } from "../acts";
 import { useAgenda, useTodo } from "../changes";
 import { EntryRow, entrySub } from "../entry-row";
@@ -129,7 +129,7 @@ export function PlanningScreen() {
     </span>
   );
   const ride = canRide ? (
-    <Link href={"/commercial/en-tournee" as Route} className="btn p big full">
+    <Link href={"/commercial/en-tournee" as AnyRoute} className="btn p big full">
       <Navigation aria-hidden="true" className="i" />
       {t.ride}
     </Link>

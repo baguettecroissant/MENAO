@@ -1,13 +1,13 @@
 "use server";
 
 import { reviewReplySchema, reviewReportSchema, reviewSchema } from "@menao/validation";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { requireArtisan } from "@/lib/artisan/requests";
 import { text, type FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 /** Erreur de la base affichable telle quelle (règle métier, droit refusé), sinon générique. */
@@ -69,7 +69,7 @@ export async function submitReview(
   if (error) return { ...rpcError(error), values };
   revalidatePath(`/mon-espace/chantiers/${chantierId}`);
   await refreshPublicProfile(supabase, chantierId);
-  redirect(`/mon-espace/chantiers/${chantierId}/avis` as Route);
+  redirect(`/mon-espace/chantiers/${chantierId}/avis` as AnyRoute);
 }
 
 /** F-28 : réponse publique de l'artisan, une seule fois (artisan_reply_review). */

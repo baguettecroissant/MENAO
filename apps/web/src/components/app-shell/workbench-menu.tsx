@@ -2,7 +2,6 @@
 
 import { parisToday, type AvailabilityStatus, type VisibilityCondition } from "@menao/core";
 import { LifeBuoy, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -13,6 +12,7 @@ import { OBJECTS } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 import { settingsHref } from "@/lib/artisan/settings-paths";
 import type { ShellAccount } from "@/lib/client/shell";
+import type { AnyRoute } from "@/lib/route";
 import { AccountMenu } from "./account-menu";
 import { AGENT_MENU_ID } from "./agent-slots";
 import {
@@ -74,7 +74,7 @@ export function WorkbenchMenu({
     <div className="wk-menu" data-collapsed={collapsed || undefined}>
       <div className="wk-head">
         <Link
-          href={SPACE_HOME[space] as Route}
+          href={SPACE_HOME[space] as AnyRoute}
           aria-label={`MENAO, ${t.spaces[space]}`}
           className={`flex rounded-md ${ring}`}
         >
@@ -125,7 +125,7 @@ export function WorkbenchMenu({
           />
         )}
         <Link
-          href={(space === "pro" ? "/pro/aide" : "/contact") as Route}
+          href={(space === "pro" ? "/pro/aide" : "/contact") as AnyRoute}
           aria-label={t.help}
           title={t.help}
           className={`inline-flex size-10 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-surface ${ring}`}
@@ -214,7 +214,7 @@ export function Sign({
     title: collapsed ? said : undefined,
   };
   return href ? (
-    <Link href={href as Route} {...props}>
+    <Link href={href as AnyRoute} {...props}>
       {content}
     </Link>
   ) : (
@@ -281,7 +281,7 @@ function NoteCard({
 
 function NoteLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href as Route} className={`rounded-sm ${ring}`}>
+    <Link href={href as AnyRoute} className={`rounded-sm ${ring}`}>
       {children}
     </Link>
   );
@@ -300,7 +300,7 @@ export function MenuLink({
 }) {
   return (
     <Link
-      href={item.href as Route}
+      href={item.href as AnyRoute}
       aria-current={active ? "page" : undefined}
       title={collapsed ? item.label : undefined}
       className={`wk-item ${ring}`}

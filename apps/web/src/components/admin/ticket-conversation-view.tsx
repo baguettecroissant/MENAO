@@ -1,10 +1,10 @@
 import { ArrowLeft, Eye, FileText, Flag, ImageIcon } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { getTicketConversation } from "@/lib/admin/tickets";
 import { formatDayInline, formatTime } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.admin.tickets;
 const c = t.conversation;
@@ -41,7 +41,7 @@ export function TicketConversationView({
   return (
     <div className="flex flex-col gap-6">
       <Link
-        href={`/admin/tickets/${ticketId}` as Route}
+        href={`/admin/tickets/${ticketId}` as AnyRoute}
         className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />

@@ -1,11 +1,11 @@
 "use client";
 
 import { ChevronDown, Plus, SlidersHorizontal } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.space;
 
@@ -108,7 +108,7 @@ export function SectionTabs({
             )}
             {addLink && (
               <Link
-                href={`${base}/${addLink.slug}` as Route}
+                href={`${base}/${addLink.slug}` as AnyRoute}
                 className={`${pill} border border-border bg-surface text-foreground hover:bg-background ${onPhone.includes("add") ? "" : "max-sm:hidden"}`}
               >
                 <Plus aria-hidden="true" className="size-4 max-sm:hidden" />
@@ -134,7 +134,7 @@ export function SectionTabs({
         {entries.map(([slug, name]) => (
           <Link
             key={slug}
-            href={`${base}/${slug}` as Route}
+            href={`${base}/${slug}` as AnyRoute}
             aria-current={activeTab === slug ? "page" : undefined}
             className="flex min-h-10 items-center rounded-pill px-4 text-[0.9375rem] font-medium whitespace-nowrap text-foreground hover:bg-background aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-surface max-sm:border max-sm:border-border max-sm:bg-surface max-sm:aria-[current=page]:border-ink"
           >
@@ -201,7 +201,7 @@ function SettingsMenu({
           {items.map((item) => (
             <li key={item.href}>
               <Link
-                href={item.href as Route}
+                href={item.href as AnyRoute}
                 aria-current={item.href === current ? "page" : undefined}
                 // Fermé en changeant de page.
                 onClick={() => setOpen(false)}

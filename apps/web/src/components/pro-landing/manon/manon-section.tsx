@@ -1,7 +1,7 @@
-import type { Route } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 import portrait from "./manon.webp";
 import { ManonStage } from "./manon-stage";
@@ -41,7 +41,7 @@ export function ManonSection({ id }: { id: string }) {
             <p className="mn-text">{frenchSpacing(t.text)}</p>
           </div>
           <ManonStage portrait={portrait.src} />
-          <Link href={"/pro/secretaire-telephonique" as Route} className="mn-more group">
+          <Link href={"/pro/secretaire-telephonique" as AnyRoute} className="mn-more group">
             {t.more}
             <ArrowRight
               aria-hidden="true"

@@ -1,10 +1,10 @@
 import { type BalanceLine, type BalancePayout, payoutsByMonth } from "@menao/core";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { DayLeaf } from "@/components/objects/objects";
 import { StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { euros, payoutTitle } from "./balance-text";
 
 const t = fr.proLive.balance;
@@ -149,7 +149,7 @@ function Line({ line }: { line: BalanceLine }) {
   const row = "flex items-center gap-3 px-4 py-3";
   return line.chantierId ? (
     <Link
-      href={`/pro/chantiers/${line.chantierId}` as Route}
+      href={`/pro/chantiers/${line.chantierId}` as AnyRoute}
       className={`${row} hover:bg-background focus-visible:bg-background focus-visible:outline-none`}
     >
       {body}

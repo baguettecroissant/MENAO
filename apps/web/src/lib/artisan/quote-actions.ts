@@ -20,13 +20,13 @@ import {
   type QuoteLineInput,
   type ReusableQuoteLine,
 } from "@menao/validation";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { VoiceSession } from "@/components/assistant/voice-call";
 import { fr } from "@/i18n/fr";
 import { checkbox, text, type FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import { quoteLineCosts } from "./library";
 import { editorLine } from "./quote-lines";
 import { requireArtisan } from "./requests";
@@ -446,5 +446,5 @@ export async function sendQuote(
       }),
   ]);
   revalidatePath("/pro", "layout");
-  redirect(`/pro/devis?onglet=envoyes&envoye=${quoteId}` as Route);
+  redirect(`/pro/devis?onglet=envoyes&envoye=${quoteId}` as AnyRoute);
 }

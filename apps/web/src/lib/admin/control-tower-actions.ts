@@ -8,12 +8,12 @@ import {
 } from "@menao/core";
 import type { Database } from "@menao/db";
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import { requireAct } from "./guard";
 
 /**
@@ -67,7 +67,7 @@ function back(
   for (const name of ["fait", ...drop]) params.delete(name);
   for (const [name, value] of Object.entries(set)) params.set(name, value);
   params.set("fait", done);
-  redirect(`${PATH}?${params.toString()}` as Route);
+  redirect(`${PATH}?${params.toString()}` as AnyRoute);
 }
 
 const campaignSchema = z.object({

@@ -1,6 +1,5 @@
 "use client";
 
-import type { Route } from "next";
 import { useActionState, useCallback, useState, type ReactNode } from "react";
 import { Drawer } from "@/components/drawer";
 import { RealObject } from "@/components/objects/objects";
@@ -10,6 +9,7 @@ import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
 import { reachAction } from "@/lib/reach-server";
 import { confirmReservesLifted } from "@/lib/project/reception-actions";
+import type { AnyRoute } from "@/lib/route";
 import { useActionSuccess } from "@/lib/use-action-success";
 
 const t = fr.chantier.reception;
@@ -60,7 +60,7 @@ export function ReceptionActions({
           <p className="rounded-input bg-primary-softer px-4 py-3 text-sm text-primary-strong">
             <span className="font-medium">{t.important}</span> {t.conformNext(balance)}
           </p>
-          <ButtonLink href={base as Route} size="lg" block>
+          <ButtonLink href={base as AnyRoute} size="lg" block>
             {t.signPv}
           </ButtonLink>
           <Button type="button" variant="ghost" onClick={close}>
@@ -72,7 +72,7 @@ export function ReceptionActions({
         <div className="flex flex-col gap-4">
           <p className="text-sm font-medium">{t.reservesQuestion}</p>
           <p className="text-sm text-muted-foreground">{t.reservesText(artisanName)}</p>
-          <ButtonLink href={`${base}?reserves=1` as Route} size="lg" block>
+          <ButtonLink href={`${base}?reserves=1` as AnyRoute} size="lg" block>
             {t.addReservesSubmit}
           </ButtonLink>
           <Button type="button" variant="ghost" onClick={close}>

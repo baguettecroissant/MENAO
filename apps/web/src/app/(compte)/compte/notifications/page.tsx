@@ -1,11 +1,12 @@
 import { roleFromAppMetadata } from "@menao/core";
 import { ArrowLeft } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { NotificationPreferences } from "@/components/notifications/preferences";
 import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 const title = fr.account.rows.notifications;
@@ -20,7 +21,7 @@ export default async function NotificationSettingsPage() {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth || auth.claims.is_anonymous) {
-    redirect("/connexion?next=/compte/notifications" as Route);
+    redirect("/connexion?next=/compte/notifications" as AnyRoute);
   }
   const commercial = roleFromAppMetadata(auth.claims.app_metadata) === "commercial";
   return (

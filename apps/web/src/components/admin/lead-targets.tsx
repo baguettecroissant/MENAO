@@ -1,10 +1,10 @@
 import { type LeadAlert, type LeadProgress, type LeadStatus, requestLimitLevel } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import { StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { LeadArtisan } from "@/lib/admin/lead-targets";
 import { formatDay } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.admin.leads;
 
@@ -169,7 +169,7 @@ export function LeadTable({
             <tr key={a.id} className="border-t border-border align-top">
               <td className="py-3 pr-4">
                 <Link
-                  href={`/admin/artisans/${a.id}?onglet=activite#objectif` as Route}
+                  href={`/admin/artisans/${a.id}?onglet=activite#objectif` as AnyRoute}
                   className="font-medium text-primary underline-offset-2 hover:underline"
                 >
                   {a.name}

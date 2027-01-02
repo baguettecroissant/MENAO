@@ -18,7 +18,6 @@ import {
   Plus,
   Star,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PublicReview } from "@/components/review/review-list";
@@ -30,6 +29,7 @@ import { ButtonLink, TextLink, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDuration } from "@/lib/format";
 import type { ArtisanProfile } from "@/lib/project/artisans";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 import { profileTrade, profileTradeCode } from "./format";
 import { formatScorePoints } from "./menao-score";
@@ -146,7 +146,7 @@ export function PublicProfileScreen({
                 {visible && publicHref && (
                   <span className="flex flex-wrap gap-2">
                     <ButtonLink
-                      href={publicHref as Route}
+                      href={publicHref as AnyRoute}
                       target="_blank"
                       size="sm"
                       className="gap-2"
@@ -315,7 +315,7 @@ export function PublicProfileScreen({
                   </span>
                   <ExampleLock locked={example}>
                     <ButtonLink
-                      href={TIP_HREF[next] as Route}
+                      href={TIP_HREF[next] as AnyRoute}
                       block={false}
                       className="mt-1.5 self-start"
                     >
@@ -330,7 +330,7 @@ export function PublicProfileScreen({
                     <li key={tip}>
                       <ExampleLock locked={example}>
                         <Link
-                          href={TIP_HREF[tip] as Route}
+                          href={TIP_HREF[tip] as AnyRoute}
                           aria-label={t.tips[tip].action}
                           className="flex min-h-14 items-center gap-3 px-[1.125rem] py-2.5 hover:bg-background focus-visible:bg-background focus-visible:outline-none"
                         >
@@ -389,7 +389,7 @@ export function PublicProfileScreen({
                     })}
                   </dl>
                   <TextLink
-                    href={"/criteres-de-classement" as Route}
+                    href={"/criteres-de-classement" as AnyRoute}
                     className="self-start text-sm"
                   >
                     {b.scoreHow}
@@ -421,7 +421,7 @@ function EditChip({
 }) {
   return (
     <Link
-      href={href as Route}
+      href={href as AnyRoute}
       className={`inline-flex h-[1.875rem] items-center gap-1.5 rounded-pill border border-border bg-surface px-3 text-[0.78rem] font-semibold text-primary-strong shadow-[0_6px_16px_-8px_rgb(17_23_40/0.45)] hover:bg-primary-softer focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${className}`}
     >
       <Pencil aria-hidden="true" className="size-3.5" />

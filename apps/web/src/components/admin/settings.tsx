@@ -7,7 +7,6 @@ import {
   Target,
   UsersRound,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card, CardTitle } from "@/components/ui";
@@ -19,6 +18,7 @@ import {
   type SettingsSection,
 } from "@/lib/admin/settings-sections";
 import { formatDay } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.admin.settingsPage;
 const euroFormat = new Intl.NumberFormat("fr-FR", {
@@ -132,7 +132,7 @@ export function SettingsLink({
         <span className="font-semibold">{title}</span>
         <span className="text-label">{summary}</span>
         <Link
-          href={`/admin/reglages#${section}` as Route}
+          href={`/admin/reglages#${section}` as AnyRoute}
           className="self-start font-semibold text-primary-strong underline-offset-2 hover:underline"
         >
           {t.edit} →

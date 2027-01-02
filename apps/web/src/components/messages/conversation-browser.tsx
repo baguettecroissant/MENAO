@@ -3,13 +3,13 @@
 import { messageTarget } from "@menao/core";
 import type { Database } from "@menao/db";
 import { Lock, Search } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fr } from "@/i18n/fr";
 import { formatListDate } from "@/lib/format";
 import { searchMessages, type MessageSearch } from "@/lib/messages/actions";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 import { ConversationList } from "./conversation-list";
 
 const t = fr.messages;
@@ -148,7 +148,7 @@ export function ConversationBrowser({
                   <li key={h.id}>
                     <Link
                       href={
-                        `${base}/${h.chantierId}?message=${encodeURIComponent(messageTarget(h))}` as Route
+                        `${base}/${h.chantierId}?message=${encodeURIComponent(messageTarget(h))}` as AnyRoute
                       }
                       className="flex flex-col gap-0.5 px-4 py-3 hover:bg-background focus-visible:bg-background focus-visible:outline-none sm:px-5"
                     >

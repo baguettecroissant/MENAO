@@ -27,7 +27,6 @@ import {
   SunMedium,
   type LucideIcon,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { AppDownloadModal } from "@/components/app-shell/app-download-modal";
@@ -68,6 +67,7 @@ import {
   formatToday,
   keepHyphens,
 } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.clientSpace;
@@ -243,7 +243,7 @@ function Ideas({ month, now }: { month: number; now: Date }) {
             <li key={idea.id} className="w-[11.5rem] shrink-0 snap-start sm:w-auto">
               <Link
                 href={
-                  `/mon-espace/nouvelle-demande?q=${encodeURIComponent(idea.need)}&metier=${idea.trade}` as Route
+                  `/mon-espace/nouvelle-demande?q=${encodeURIComponent(idea.need)}&metier=${idea.trade}` as AnyRoute
                 }
                 aria-label={t.ideas.ask(idea.title)}
                 className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-card transition-shadow hover:shadow-raised focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
@@ -685,7 +685,7 @@ function TodoRow({
   const short = t.todoActionShort[todo.kind];
   return (
     <Link
-      href={clientTodoHref(todo) as Route}
+      href={clientTodoHref(todo) as AnyRoute}
       aria-label={label}
       className={`group flex items-center gap-3 px-4 ${lead ? "py-4 sm:py-5" : "py-3"} transition-colors hover:bg-background focus-visible:bg-background focus-visible:outline-none sm:gap-4 sm:px-5`}
     >
@@ -745,7 +745,7 @@ function ChantierTile({
   now: Date;
 }) {
   const status = c.status as ChantierStatus;
-  const href = `/mon-espace/chantiers/${c.chantier_id}` as Route;
+  const href = `/mon-espace/chantiers/${c.chantier_id}` as AnyRoute;
   const gesture = closeUp ? tradeCover(tradeCode)?.card : undefined;
   const cover = photoUrl ?? gesture ?? tradePhoto(tradeCode);
   // Même règle que l'appli (ADR 0439) : un rendez-vous à venir s'affiche même chantier commencé.
@@ -816,7 +816,7 @@ function ChantierTile({
             )}
           </span>
           <Link
-            href={`/mon-espace/messages/${c.chantier_id}` as Route}
+            href={`/mon-espace/messages/${c.chantier_id}` as AnyRoute}
             aria-label={t.card.write(c.artisan_name)}
             className="relative z-10 inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-ink transition-colors hover:bg-primary/15 focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
           >

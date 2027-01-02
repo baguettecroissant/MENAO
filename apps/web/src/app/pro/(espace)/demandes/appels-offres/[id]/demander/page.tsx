@@ -1,5 +1,5 @@
 import { DEMOLITION_LOT, type PlanTrace, tradesOfRows } from "@menao/core";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PlanChat } from "@/components/pro/plan-chat";
@@ -7,6 +7,7 @@ import { fr } from "@/i18n/fr";
 import { getPlanChat } from "@/lib/artisan/plan-chat";
 import { requireTeamPermission } from "@/lib/artisan/space";
 import { getChatPlans, getTender, planFileLinks } from "@/lib/artisan/tenders";
+import type { AnyRoute } from "@/lib/route";
 
 const c = fr.pro.tenders.plan.chat;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -53,7 +54,7 @@ export default async function PlanChatPage({
       >
         <div className="flex flex-col gap-2">
           <Link
-            href={`/pro/demandes/appels-offres/${id}` as Route}
+            href={`/pro/demandes/appels-offres/${id}` as AnyRoute}
             className="self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
           >
             {c.back(tender.name)}

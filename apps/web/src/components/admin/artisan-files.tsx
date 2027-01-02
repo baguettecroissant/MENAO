@@ -1,4 +1,3 @@
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { MoneyFigures } from "@/components/pro/money-figures";
@@ -8,6 +7,7 @@ import {
   type ArtisanFileFilter,
   type ArtisanFileStatus,
 } from "@/lib/admin/artisan-file-statuses";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.admin.list;
 
@@ -95,7 +95,7 @@ export function ArtisanFilesHeader({
           {tabs.map((tab) => (
             <Link
               key={tab.key}
-              href={tab.href as Route}
+              href={tab.href as AnyRoute}
               aria-current={tab.key === current ? "page" : undefined}
               aria-label={t.tab(tab.label, tab.count)}
               className="-mb-px flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 border-transparent px-2 text-[0.9375rem] font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground"

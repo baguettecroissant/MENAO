@@ -15,7 +15,6 @@ import {
 } from "@menao/core";
 import { planIgnTileUrl } from "@menao/validation";
 import { LoaderCircle, LocateFixed, Minus, Plus } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fr } from "@/i18n/fr";
@@ -26,6 +25,7 @@ import type {
   ProspectMapQuery,
   ProspectPointKind,
 } from "@/lib/commercial/prospect-map-data";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.commercialProspects.list;
 
@@ -360,7 +360,7 @@ export function ProspectMap({
           return (
             <Link
               key={point.id}
-              href={`/commercial/prospects/${point.id}` as Route}
+              href={`/commercial/prospects/${point.id}` as AnyRoute}
               aria-label={`${nom} — ${t.mapLegend[kind]}`}
               onPointerEnter={() => setHovered({ point, x: p.x, y: p.y })}
               onPointerLeave={() => setHovered(null)}

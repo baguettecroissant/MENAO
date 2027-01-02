@@ -1,10 +1,10 @@
 "use client";
 
 import { Eye, X } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.commercialDemo;
 
@@ -58,7 +58,7 @@ export function CommercialDemoBanner({ account }: { account: boolean }) {
         {t.bannerDetail}
       </span>
       <span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 lg:mt-0 lg:ml-auto">
-        <Link href={"/pro/decouvrir" as Route} className="font-bold whitespace-nowrap">
+        <Link href={"/pro/decouvrir" as AnyRoute} className="font-bold whitespace-nowrap">
           {t.artisan} →
         </Link>
         {/* Route qui retire le cookie : navigation complète, pas de navigation client. */}

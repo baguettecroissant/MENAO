@@ -2,7 +2,6 @@
 
 import { canAmend } from "@menao/core";
 import { ChevronRight, FilePlus2 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { SheetChip, SheetSection } from "@/components/pro/sheet";
@@ -10,6 +9,7 @@ import { Alert, ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { signedEuros } from "@/lib/amendments/view";
 import type { ChantierAmendment } from "@/lib/artisan/chantier-view";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.amendment;
 const TONES = {
@@ -65,7 +65,7 @@ export function ChantierAmendments({
       title={t.blockTitle}
       action={
         open ? (
-          <ButtonLink href={`${base}/nouveau` as Route} variant="outline" size="sm">
+          <ButtonLink href={`${base}/nouveau` as AnyRoute} variant="outline" size="sm">
             <FilePlus2 aria-hidden="true" className="size-4" />
             {t.add}
           </ButtonLink>
@@ -78,7 +78,7 @@ export function ChantierAmendments({
           {amendments.map((a) => (
             <li key={a.id} className="border-t border-border first:border-t-0">
               <Link
-                href={`${base}/${a.id}` as Route}
+                href={`${base}/${a.id}` as AnyRoute}
                 className="flex min-h-touch items-center gap-3 py-2.5 text-sm hover:text-primary-strong"
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-1">

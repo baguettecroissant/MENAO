@@ -1,9 +1,9 @@
 import { AlertTriangle, Check, CheckCircle2, LayoutGrid, Lightbulb, Ruler } from "lucide-react";
 import type { PlanCheckState } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const g = fr.pro.tenders.plan.guide;
 
@@ -79,7 +79,7 @@ export function GuidePoints({ state, href }: { state: PlanCheckState; href?: str
   );
   if (state.kind === "completer") return <span className={className}>{content}</span>;
   return href ? (
-    <Link href={href as Route} className={`${className} hover:underline`}>
+    <Link href={href as AnyRoute} className={`${className} hover:underline`}>
       {content}
     </Link>
   ) : (

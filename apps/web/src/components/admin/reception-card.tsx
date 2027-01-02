@@ -1,4 +1,3 @@
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { HoursEditor } from "@/components/agenda/hours-editor";
@@ -7,6 +6,7 @@ import { fr } from "@/i18n/fr";
 import type { ReceptionSettings, ReceptionState } from "@/lib/admin/reception";
 import { saveReceptionHours } from "@/lib/admin/reception-actions";
 import { formatClock, formatDateNumeric, formatDayTimeInline, formatTime } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { ReceptionClosuresForm } from "./reception-closures-form";
 
 const t = fr.admin.tickets.reception;
@@ -89,7 +89,7 @@ export function ReceptionCard({
           )}
           {editHref ? (
             <Link
-              href={editHref as Route}
+              href={editHref as AnyRoute}
               className="self-start font-semibold text-primary-strong underline-offset-2 hover:underline"
             >
               {fr.admin.settingsPage.edit} →

@@ -10,7 +10,6 @@ import {
   type VisibilityCondition,
 } from "@menao/core";
 import { Check, X } from "lucide-react";
-import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -34,6 +33,7 @@ import { formatDay, formatPhone } from "@/lib/format";
 import { AccountActions } from "@/app/admin/(app)/personnes/[id]/account-actions";
 import { RadiationForm } from "@/app/admin/(app)/artisans/[id]/radiation-form";
 import { SuspensionForm } from "@/app/admin/(app)/artisans/[id]/suspension-form";
+import type { AnyRoute } from "@/lib/route";
 import {
   AccessEffect,
   LeadMonths,
@@ -315,7 +315,7 @@ export function ActivityTab({ view, name }: { view: ArtisanView; name: string })
               title={leads.detail.title}
               object="cible"
               aside={
-                <Link href={"/admin/objectifs" as Route} className="ad-link">
+                <Link href={"/admin/objectifs" as AnyRoute} className="ad-link">
                   {leads.detail.seeAll}
                 </Link>
               }
@@ -447,12 +447,12 @@ export function ActivityTab({ view, name }: { view: ArtisanView; name: string })
               <Section title={fr.admin.activity.chantiersTitle} object="cles">
                 <div className="ad-acts">
                   <Link
-                    href={`/admin/chantiers?q=${encodeURIComponent(name)}` as Route}
+                    href={`/admin/chantiers?q=${encodeURIComponent(name)}` as AnyRoute}
                     className="ad-btn"
                   >
                     {fr.admin.activity.seeChantiers}
                   </Link>
-                  <Link href={`/admin/personnes/${artisan.userId}` as Route} className="ad-btn">
+                  <Link href={`/admin/personnes/${artisan.userId}` as AnyRoute} className="ad-btn">
                     {fr.admin.activity.account}
                   </Link>
                 </div>
@@ -465,7 +465,7 @@ export function ActivityTab({ view, name }: { view: ArtisanView; name: string })
               object="megaphone"
               aside={
                 sees("commerciaux") && (
-                  <Link href={"/admin/parrainages" as Route} className="ad-link">
+                  <Link href={"/admin/parrainages" as AnyRoute} className="ad-link">
                     {t.referral.seeAll}
                   </Link>
                 )
@@ -501,7 +501,9 @@ export function ActivityTab({ view, name }: { view: ArtisanView; name: string })
                                   )}
                                   {referral.cadeau.ticket_id && (
                                     <Link
-                                      href={`/admin/tickets/${referral.cadeau.ticket_id}` as Route}
+                                      href={
+                                        `/admin/tickets/${referral.cadeau.ticket_id}` as AnyRoute
+                                      }
                                       className="block font-semibold text-primary-strong underline-offset-2 hover:underline"
                                     >
                                       {t.referral.giftTicket}
@@ -674,7 +676,7 @@ export function AccountTab({ view }: { view: ArtisanView }) {
             title={t.toolsTitle}
             object="carnet"
             aside={
-              <Link href={`/admin/personnes/${artisan.userId}` as Route} className="ad-link">
+              <Link href={`/admin/personnes/${artisan.userId}` as AnyRoute} className="ad-link">
                 {t.openAccountShort}
               </Link>
             }

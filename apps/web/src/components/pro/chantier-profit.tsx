@@ -1,9 +1,9 @@
 import type { ChantierProfit, ExpenseRecordKind } from "@menao/core";
 import { CircleAlert, CircleCheck, FileText, Lock } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { fr } from "@/i18n/fr";
 import { formatDayMonthAbbr } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.sheet.profit;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -183,7 +183,7 @@ export function ChantierExpensesCard({
           {t.expensesTitle}
         </h2>
         <Link
-          href={`/pro/depenses/nouvelle?chantier=${chantierId}` as Route}
+          href={`/pro/depenses/nouvelle?chantier=${chantierId}` as AnyRoute}
           className="inline-flex h-10 items-center rounded-pill border border-border bg-surface px-4 text-sm font-semibold whitespace-nowrap hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
         >
           {t.addExpense}
@@ -199,7 +199,7 @@ export function ChantierExpensesCard({
             return (
               <li key={expense.id} className="border-t border-border">
                 <Link
-                  href={`/pro/depenses/${expense.id}` as Route}
+                  href={`/pro/depenses/${expense.id}` as AnyRoute}
                   aria-label={t.openExpense(expense.title)}
                   className="-mx-2 flex items-center gap-3.5 rounded-input px-2 py-3 hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
                 >

@@ -1,6 +1,5 @@
 import { isNewRequest, RESPONSE_URGENT_HOURS, responseWindow, shortTitle } from "@menao/core";
 import { ChevronRight, Euro, Inbox, MapPin } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { MouseEvent } from "react";
 import { fr } from "@/i18n/fr";
@@ -9,6 +8,7 @@ import { ExampleBadge } from "./examples";
 import { ResponseRing, Thumb } from "./live/live-kit";
 import { SheetChip } from "./sheet";
 import { buttonClasses } from "@/components/ui";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.onboarding.requests;
 const lr = fr.proLive.requests;
@@ -119,7 +119,7 @@ export function InboxList({
 /** Lien d'une demande : avec `onOpen`, le clic est d'abord proposé à la page (aperçu). */
 function linkProps(r: InboxItem, base: string, onOpen?: InboxOpen) {
   return {
-    href: `${base}/demandes/${r.request_id}` as Route,
+    href: `${base}/demandes/${r.request_id}` as AnyRoute,
     // La page traite elle-même le clic (aperçu en grand écran, sinon la fiche sans serveur).
     ...(onOpen
       ? {

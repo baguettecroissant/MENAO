@@ -6,9 +6,9 @@ import {
   isGuideStepKey,
   type GuideStepKey,
 } from "@menao/core";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { AnyRoute } from "@/lib/route";
 import { getOnboardingContext } from "./context";
 import { nextStepPath } from "./guide";
 import { writeSignupDemo } from "./signup-demo";
@@ -19,7 +19,7 @@ import { writeSignupDemo } from "./signup-demo";
  */
 async function openDemo(step: GuideStepKey) {
   const context = await getOnboardingContext();
-  if (!context.demo || !isGuideStepKey(step)) redirect("/pro/onboarding" as Route);
+  if (!context.demo || !isGuideStepKey(step)) redirect("/pro/onboarding" as AnyRoute);
   return { context, demo: context.demo };
 }
 
@@ -63,5 +63,5 @@ export async function chooseDemoPlan(choice: {
   const { demo } = await openDemo("formule");
   await writeSignupDemo(chooseSignupDemoPlan(demo, choice));
   refresh();
-  redirect("/pro/onboarding/formule/contrat" as Route);
+  redirect("/pro/onboarding/formule/contrat" as AnyRoute);
 }

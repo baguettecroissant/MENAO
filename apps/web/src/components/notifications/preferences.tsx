@@ -1,5 +1,4 @@
 import { emailPreferences, recapPreferences } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import { CommunicationsForm } from "@/components/account/account-forms";
 import {
@@ -7,6 +6,7 @@ import {
   RecapPreferencesForm,
 } from "@/components/notifications/center-client";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import type { createClient } from "@/lib/supabase/server";
 
 const t = fr.notificationCenter;
@@ -59,7 +59,7 @@ export async function NotificationPreferences({
           </h2>
           <p className="text-sm text-muted-foreground">{t.commercialPhoneIntro}</p>
           <Link
-            href={"/commercial/notifications" as Route}
+            href={"/commercial/notifications" as AnyRoute}
             className="self-start text-sm font-semibold text-primary-strong underline-offset-4 hover:underline"
           >
             {t.commercialPhoneLink} →

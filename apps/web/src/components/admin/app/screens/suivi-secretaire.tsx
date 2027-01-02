@@ -1,6 +1,5 @@
 "use client";
 
-import type { Route } from "next";
 import Link from "next/link";
 import { SummaryTile, SummaryTiles } from "@/components/admin/money";
 import { PageLoading } from "@/components/page-loading";
@@ -8,6 +7,7 @@ import { Alert, Card, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { SecretaryPilot } from "@/lib/admin/secretary";
 import { formatDayMonthShort } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { useAdminView } from "../use-admin-view";
 
 const t = fr.admin.secretary;
@@ -134,7 +134,7 @@ export function SecretaryScreen() {
                       <tr key={p.artisan_id} className="border-t border-border align-top">
                         <td className="py-3 pr-4 font-medium">
                           <Link
-                            href={`/admin/artisans/${p.artisan_id}` as Route}
+                            href={`/admin/artisans/${p.artisan_id}` as AnyRoute}
                             className="hover:underline"
                           >
                             {p.entreprise ?? t.noName}

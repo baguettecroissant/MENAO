@@ -6,7 +6,7 @@ import {
   requestStepOpen,
   storedLotTrades,
 } from "@menao/core";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { mustRead } from "@/lib/supabase/must-read";
 import { RequestSteps } from "@/components/project/request-steps";
@@ -15,6 +15,7 @@ import { fr } from "@/i18n/fr";
 import { getShellAccount } from "@/lib/client/shell";
 import { getRequestsOpening } from "@/lib/launch";
 import { getArtisanProfile } from "@/lib/project/artisans";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 import { CriteriaReview, type Criteria } from "./criteria-review";
 
@@ -43,7 +44,7 @@ export default async function ProjectReviewPage({
   );
   if (!project) notFound();
   // Lot d'un chantier à plusieurs métiers (ADR 0167) : ses critères sont ceux du chantier.
-  if (project.parent_project_id) redirect(`/recherche/${project.parent_project_id}` as Route);
+  if (project.parent_project_id) redirect(`/recherche/${project.parent_project_id}` as AnyRoute);
 
   const [trades, workTypes, rooms, photos, preferred, opening] = await Promise.all([
     supabase.from("trades").select("code, label").eq("active", true).order("sort_order"),

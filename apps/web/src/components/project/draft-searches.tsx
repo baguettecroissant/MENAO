@@ -1,7 +1,6 @@
 "use client";
 
 import { MapPin } from "lucide-react";
-import type { Route } from "next";
 import { useActionState, useCallback, useState } from "react";
 import { Drawer } from "@/components/drawer";
 import { Alert, Button, ButtonLink } from "@/components/ui";
@@ -10,6 +9,7 @@ import { initialFormState } from "@/lib/auth/form";
 import { formatDay } from "@/lib/format";
 import { deleteDraftProject } from "@/lib/project/space-actions";
 import { reachAction } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 import { useActionSuccess } from "@/lib/use-action-success";
 
 const t = fr.myChantiers.drafts;
@@ -77,7 +77,7 @@ export function DraftSearches({ drafts }: { drafts: readonly DraftSearch[] }) {
                 </p>
               </div>
               <div className="mt-auto flex items-center gap-3">
-                <ButtonLink href={href as Route} size="sm">
+                <ButtonLink href={href as AnyRoute} size="sm">
                   {t.resume}
                 </ButtonLink>
                 <DeleteDraft id={draft.id} title={title} />

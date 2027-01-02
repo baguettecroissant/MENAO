@@ -1,10 +1,11 @@
 import { PREPARED_SIGNUP_KEY_PATTERN, preparedDraftFromStored } from "@menao/core";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import { z } from "zod";
 import { PreparedLanding } from "@/components/pro/signup/prepared-landing";
 import { SignupFrame } from "@/components/pro/signup/signup-frame";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 import { mustRead } from "@/lib/supabase/must-read";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -45,7 +46,7 @@ export default async function PreparedSignupPage({
       <SignupFrame scene="bag">
         <h1 className="su-title">{t.invalidTitle}</h1>
         <p className="text-[1.0625rem] leading-relaxed text-label">{t.invalidText}</p>
-        <ButtonLink href={"/pro/inscription" as Route} size="lg" block className="rounded-full">
+        <ButtonLink href={"/pro/inscription" as AnyRoute} size="lg" block className="rounded-full">
           {t.signup}
         </ButtonLink>
       </SignupFrame>

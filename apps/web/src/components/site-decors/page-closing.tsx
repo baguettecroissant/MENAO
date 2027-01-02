@@ -1,8 +1,8 @@
 import { ArrowRight, Check } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 import type { Shot } from "../decors/page/shot";
 import "../pro-landing/landing.css";
@@ -58,7 +58,7 @@ export function PageClosing({
         </h2>
         <p className="hh-lead">{frenchSpacing(text)}</p>
         <div className="sd-close-actions">
-          <Link href={action.href as Route} className="sd-close-button group">
+          <Link href={action.href as AnyRoute} className="sd-close-button group">
             {action.label}
             <ArrowRight
               aria-hidden="true"
@@ -66,7 +66,7 @@ export function PageClosing({
             />
           </Link>
           {secondary && (
-            <Link href={secondary.href as Route} className="sd-close-quiet">
+            <Link href={secondary.href as AnyRoute} className="sd-close-quiet">
               {secondary.label}
             </Link>
           )}

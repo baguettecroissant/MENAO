@@ -3,7 +3,6 @@
 import { sireneDisplayName } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
 import { Phone } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { ProspectMap } from "@/components/commercial/prospect-map";
@@ -12,6 +11,7 @@ import { tradeOf } from "@/lib/commercial/agenda-data";
 import type { ProspectMapData, ProspectMapQuery } from "@/lib/commercial/prospect-map-data";
 import { commercialQuery } from "@/lib/commercial/queries";
 import { formatPhone } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { Head, Tag } from "./kit";
 import { sentence, type Person } from "./people";
 import { useSheets } from "./sheets";
@@ -87,7 +87,7 @@ function PickedCard({ id }: { id: string }) {
   return (
     <div className="card">
       <div className="row one-p">
-        <Link href={`/commercial/prospects/${p.id}` as Route} className="t">
+        <Link href={`/commercial/prospects/${p.id}` as AnyRoute} className="t">
           <b>{name}</b>
           {about && <span>{about}</span>}
           {p.phone ? (

@@ -9,12 +9,12 @@ import {
 } from "@menao/core";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { ArrowRight, Mail, RotateCcw, Sparkles } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Bubble, Chips, Composer, Typing } from "@/components/assistant/assistant-ui";
 import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/client";
 
 const t = fr.pro.helpCenter;
@@ -153,7 +153,7 @@ export function ArtisanAssistant() {
                     {m.screens?.map((screen) => (
                       <Link
                         key={screen}
-                        href={SCREEN_HREF[screen] as Route}
+                        href={SCREEN_HREF[screen] as AnyRoute}
                         className={`inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-border-strong bg-surface px-4 text-sm font-semibold text-foreground hover:bg-background ${focusRing}`}
                       >
                         {t.screens[screen] ?? screen}

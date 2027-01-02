@@ -2,10 +2,10 @@
 
 import { IMPORT_ROLES, type ImportIssue, type ImportRole } from "@menao/core";
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import type { AnyRoute } from "@/lib/route";
 import { refreshWorkPrices } from "./library";
 import { requireTeamPermission } from "./space";
 
@@ -105,7 +105,7 @@ export async function importCatalog(
     maj: String(result.data.updated),
   });
   if (parsed.data.kind === "fournitures") query.set("vue", "fournitures");
-  redirect(`${BASE}?${query}` as Route);
+  redirect(`${BASE}?${query}` as AnyRoute);
 }
 
 /** Fichier abandonné (« Changer de fichier ») : retiré de l'espace privé. */

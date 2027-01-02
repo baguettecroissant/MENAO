@@ -2,13 +2,13 @@
 
 import { googleCalendarUrl } from "@menao/core";
 import { CalendarDays, Check, Repeat } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { WallCalendar } from "@/components/objects/wall-calendar";
 import { Alert, Button, ButtonLink, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { firstOfMonth, formatTime } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import type { MeetingSlot } from "@/lib/site/recruitment";
 import {
   bookRecruitmentMeeting,
@@ -137,7 +137,7 @@ export function MeetingChooser({
         <p className="leading-relaxed text-label">{t.bookedText(email)}</p>
         <div className="flex flex-col gap-2.5 sm:flex-row">
           <ButtonLink
-            href={calendar as Route}
+            href={calendar as AnyRoute}
             target="_blank"
             rel="noopener noreferrer"
             variant="secondary"

@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 
 /** Raccourcis à filets : la ligne entière mène à la bonne page. */
@@ -14,7 +14,7 @@ export function HelpLinks({
       {items.map((item) => (
         <li key={item.href} className="border-t border-foreground/14">
           <Link
-            href={item.href as Route}
+            href={item.href as AnyRoute}
             className="group grid gap-1.5 rounded-sm py-5 focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:outline-none lg:gap-2 lg:py-7"
           >
             <span className="font-display text-xl leading-tight font-bold tracking-[-0.02em] lg:text-2xl">

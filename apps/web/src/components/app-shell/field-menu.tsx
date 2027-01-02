@@ -1,7 +1,6 @@
 "use client";
 
 import { LifeBuoy, PanelLeftClose, PanelLeftOpen, UserPlus } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -9,6 +8,7 @@ import { Logo, LogoMark } from "@/components/brand/logo";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { fr } from "@/i18n/fr";
 import type { ShellAccount } from "@/lib/client/shell";
+import type { AnyRoute } from "@/lib/route";
 import { AccountMenu } from "./account-menu";
 import {
   accountLinksFor,
@@ -56,7 +56,7 @@ export function FieldMenu({
     <div className="wk-menu" data-collapsed={collapsed || undefined}>
       <div className="wk-head">
         <Link
-          href={fieldHome(team) as Route}
+          href={fieldHome(team) as AnyRoute}
           aria-label={`MENAO, ${t.spaces.commercial}`}
           className={`flex rounded-md ${ring}`}
         >
@@ -80,7 +80,7 @@ export function FieldMenu({
 
       {!team && (
         <Link
-          href={COMMERCIAL_SIGNUP.href as Route}
+          href={COMMERCIAL_SIGNUP.href as AnyRoute}
           title={collapsed ? COMMERCIAL_SIGNUP.label : undefined}
           aria-label={COMMERCIAL_SIGNUP.label}
           aria-current={isActive(COMMERCIAL_SIGNUP, pathname) ? "page" : undefined}
@@ -150,7 +150,7 @@ export function FieldBar({ lead }: { lead?: boolean }) {
         return (
           <Link
             key={item.href}
-            href={item.href as Route}
+            href={item.href as AnyRoute}
             onClick={() => setTapped({ href: item.href, from: pathname })}
             aria-current={on ? "page" : undefined}
             className="wk-tab"

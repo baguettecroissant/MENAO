@@ -3,7 +3,6 @@
 import type { MoneyTransferNotice } from "@menao/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { ExampleLock } from "@/components/pro/examples";
@@ -13,6 +12,7 @@ import { PRO_KEY } from "@/lib/artisan/agenda-queries";
 import { answerTransfer } from "@/lib/artisan/money-actions";
 import { formatTimeAgo } from "@/lib/format";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.moneyOverview;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -84,7 +84,7 @@ function TransferRow({
       <div className="flex items-start justify-between gap-3">
         <span className="flex min-w-0 flex-col">
           <Link
-            href={`${base}/chantiers/${item.chantierId}` as Route}
+            href={`${base}/chantiers/${item.chantierId}` as AnyRoute}
             className="truncate text-sm font-semibold hover:underline"
           >
             {t.transferItem(item.client || item.chantier, itemLabel(item))}

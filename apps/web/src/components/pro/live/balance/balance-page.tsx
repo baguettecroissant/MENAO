@@ -15,7 +15,6 @@ import {
   Lock,
   Receipt,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { type ObjectName, RealObject } from "@/components/objects/objects";
@@ -24,6 +23,7 @@ import { Button, buttonClasses, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { settingsHref } from "@/lib/artisan/settings-paths";
 import { formatMonthName } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { availableHint, dayOf, euros, pendingHint } from "./balance-text";
 import { BANK_PAGE, type BalanceActions, ManageDrawer } from "./manage-drawer";
 import { Transfers } from "./transfers";
@@ -38,7 +38,7 @@ export function BalanceFrame({ children }: { children: ReactNode }) {
       <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 pt-6 pb-10 sm:px-6 sm:pt-8">
         <div className="flex flex-col gap-1">
           <Link
-            href={"/pro/argent" as Route}
+            href={"/pro/argent" as AnyRoute}
             className={`inline-flex min-h-touch items-center gap-1.5 self-start rounded-chip text-[0.9375rem] font-semibold hover:text-ink ${focusRing}`}
           >
             <ArrowLeft aria-hidden="true" className="size-4" />

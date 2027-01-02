@@ -8,7 +8,6 @@ import {
 } from "@menao/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CalendarDays, Check, Clock, MessageCircle } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useId, useState, useTransition } from "react";
 import { ExampleLock } from "@/components/pro/examples";
@@ -22,6 +21,7 @@ import {
 } from "@/lib/artisan/money-actions";
 import { formatDay, formatDayMonth, formatDayMonthAbbr } from "@/lib/format";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.moneyOverview.retentions;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -158,7 +158,7 @@ function RetentionRow({
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <Link
-            href={`${base}/chantiers/${item.chantierId}` as Route}
+            href={`${base}/chantiers/${item.chantierId}` as AnyRoute}
             className="truncate text-[0.9375rem] font-semibold hover:underline"
           >
             {t.item(item.client, item.chantier)}
@@ -257,7 +257,7 @@ function RetentionRow({
                 {t.lift}
               </button>
               <Link
-                href={`${base}/chantiers/${item.chantierId}` as Route}
+                href={`${base}/chantiers/${item.chantierId}` as AnyRoute}
                 className={`${small} border border-border-strong bg-surface text-foreground hover:bg-background`}
               >
                 <MessageCircle aria-hidden="true" className="size-4" />

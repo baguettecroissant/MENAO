@@ -3,11 +3,11 @@
 import { DATE_SOUHAIT_MODES, MAX_PROJECT_LOTS, parisToday } from "@menao/core";
 import type { Database } from "@menao/db";
 import { messages, projectCriteriaSchema, type ProjectCriteriaInput } from "@menao/validation";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 type SaveArgs = Database["public"]["Functions"]["save_project_criteria"]["Args"];
@@ -141,7 +141,7 @@ export async function launchSearch(projectId: string): Promise<CriteriaResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("validate_project_criteria", { p_project_id: projectId });
   if (error) return { ok: false, error: sqlError(error) };
-  redirect(`/recherche/${projectId}/artisans` as Route);
+  redirect(`/recherche/${projectId}/artisans` as AnyRoute);
 }
 
 export async function deleteProjectPhoto(

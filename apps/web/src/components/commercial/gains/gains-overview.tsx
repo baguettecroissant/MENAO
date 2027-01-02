@@ -6,7 +6,6 @@ import {
   type GainsStep,
 } from "@menao/core";
 import { ArrowRight, ChevronRight } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PencilBox, RealObject } from "@/components/objects/objects";
@@ -17,6 +16,7 @@ import { fr } from "@/i18n/fr";
 // Jour à Paris pris dans @menao/core : l'écran « Mes gains » s'affiche dans le navigateur (ADR 0418).
 import type { Gains } from "@/lib/commercial/gains";
 import { formatDayMonth, formatMonthName } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.commercialGains;
 const euros = new Intl.NumberFormat("fr-FR", {
@@ -98,7 +98,7 @@ function StepsCard({
       </ol>
       {href && (
         <Link
-          href={href as Route}
+          href={href as AnyRoute}
           className={`${buttonClasses({ variant: "primary" })} justify-between`}
         >
           {invoiceDone ? t.steps.ctaView : t.steps.cta}
@@ -142,7 +142,7 @@ function Statements({ rows }: { rows: StatementRow[] }) {
                 </span>
               </span>
               <Link
-                href={`/commercial/resultats/releve/${row.id}` as Route}
+                href={`/commercial/resultats/releve/${row.id}` as AnyRoute}
                 className="inline-flex min-h-10 shrink-0 items-center rounded-full bg-primary-soft px-3.5 text-sm font-bold text-primary-strong"
               >
                 {p.pdf}
@@ -207,7 +207,7 @@ export function GainsOverview({
           </span>
         </section>
         <Link
-          href={"/commercial/resultats/a-venir" as Route}
+          href={"/commercial/resultats/a-venir" as AnyRoute}
           className="flex flex-col justify-center gap-1 rounded-card bg-surface px-4 py-4 shadow-card transition-shadow hover:shadow-[0_8px_24px_rgb(17_23_40/0.08)] focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:px-6"
         >
           <span className="flex items-center justify-between text-[0.8125rem] text-muted-foreground sm:text-[0.9375rem]">
@@ -256,7 +256,7 @@ export function GainsOverview({
                 ? `/commercial/resultats/releve/${waiting.statementId}`
                 : waiting.missing.includes("rib")
                   ? "/commercial/demarrer#rib"
-                  : "/commercial/facturation") as Route
+                  : "/commercial/facturation") as AnyRoute
             }
             className="flex min-h-12 shrink-0 items-center justify-center rounded-full bg-white px-5 text-[0.9375rem] font-bold text-primary-strong focus-visible:ring-4 focus-visible:ring-white/40 focus-visible:outline-none"
           >

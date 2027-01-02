@@ -1,7 +1,6 @@
 "use client";
 
 import { Keyboard, Phone } from "lucide-react";
-import type { Route } from "next";
 import { use, useState } from "react";
 import { PHONE } from "@/components/assistant/use-phone-window";
 import { AssistantFace, useAssistant } from "@/components/pro/assistant";
@@ -10,6 +9,7 @@ import { ProSpaceContext } from "@/components/pro/app/space-context";
 import { fr } from "@/i18n/fr";
 import { frenchSpacing } from "@/lib/site/typography";
 import { wakeVoice } from "@/lib/artisan/assistant-voice";
+import type { AnyRoute } from "@/lib/route";
 import type { Agent } from "./use-agent";
 import { type TalkCall, useTalk } from "./use-talk";
 import "./talk.css";
@@ -92,7 +92,7 @@ export function TalkDock({
           {t.write}
         </Button>
         {locked && patron ? (
-          <ButtonLink href={"/pro/entreprise/formule" as Route} variant="dark">
+          <ButtonLink href={"/pro/entreprise/formule" as AnyRoute} variant="dark">
             {option?.voiceCta ?? t.plans}
           </ButtonLink>
         ) : call ? (

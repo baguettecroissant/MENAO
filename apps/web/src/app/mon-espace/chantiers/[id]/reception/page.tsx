@@ -1,11 +1,12 @@
 import { parisToday, paymentProgress } from "@menao/core";
 import { receptionPreviewData, type QuoteDocument } from "@menao/documents";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ClientFlowPage } from "@/components/chantier/client-steps";
 import { ReceptionForm } from "@/components/project/reception-form";
 import { fr } from "@/i18n/fr";
 import { documentLogoUrl } from "@/lib/documents/logo";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.reception;
@@ -29,9 +30,9 @@ export default async function ReceptionPage({
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth || auth.claims.is_anonymous) {
-    redirect(`/connexion?next=/mon-espace/chantiers/${id}/reception` as Route);
+    redirect(`/connexion?next=/mon-espace/chantiers/${id}/reception` as AnyRoute);
   }
-  const chantierHref = `/mon-espace/chantiers/${id}` as Route;
+  const chantierHref = `/mon-espace/chantiers/${id}` as AnyRoute;
   const { data: rows } = await supabase.rpc("particulier_chantiers", { p_chantier_id: id });
   const c = rows?.[0];
   if (!c) notFound();

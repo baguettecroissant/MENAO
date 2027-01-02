@@ -1,4 +1,4 @@
-import type { Route } from "next";
+import type { AnyRoute } from "@/lib/route";
 
 /**
  * Grand rangement (lot 5, F-332, ADR 0515) : une fois l'artisan validé, chaque réglage de son
@@ -52,19 +52,19 @@ const ONBOARDING_PATHS: Record<SettingsStep, string> = {
 };
 
 /** Adresse d'un réglage pour un artisan validé, avec une suite (`/stripe`, `?type=kbis`, `#…`). */
-export function settingsHref(step: SettingsStep, suffix = ""): Route {
-  return `${SETTINGS_PATHS[step]}${suffix}` as Route;
+export function settingsHref(step: SettingsStep, suffix = ""): AnyRoute {
+  return `${SETTINGS_PATHS[step]}${suffix}` as AnyRoute;
 }
 
 /**
  * Adresse d'un réglage : sa page dans « Mon entreprise » pour un artisan validé (`settings`),
  * son étape pendant l'inscription.
  */
-export function stepHref(step: SettingsStep, settings: boolean, suffix = ""): Route {
+export function stepHref(step: SettingsStep, settings: boolean, suffix = ""): AnyRoute {
   if (settings) return settingsHref(step, suffix);
   // Pendant l'inscription, le logo se dépose avec l'image de la fiche.
-  if (step === "logo") return `${ONBOARDING_PATHS.logo}#logo` as Route;
-  return `${ONBOARDING_PATHS[step]}${suffix}` as Route;
+  if (step === "logo") return `${ONBOARDING_PATHS.logo}#logo` as AnyRoute;
+  return `${ONBOARDING_PATHS[step]}${suffix}` as AnyRoute;
 }
 
 /** Adresse d'un réglage d'après le statut de l'artisan. */
@@ -72,13 +72,13 @@ export function stepHrefFor(
   step: SettingsStep,
   status: string | null | undefined,
   suffix = "",
-): Route {
+): AnyRoute {
   return stepHref(step, inCompanySettings(status), suffix);
 }
 
 /** Retour à « Mon entreprise » après un réglage enregistré, avec son message de confirmation. */
-export function companySavedHref(saved: SavedSetting): Route {
-  return `/pro/entreprise?enregistre=${saved}` as Route;
+export function companySavedHref(saved: SavedSetting): AnyRoute {
+  return `/pro/entreprise?enregistre=${saved}` as AnyRoute;
 }
 
 /** Réglages qui ramènent à « Mon entreprise » une fois enregistrés. */

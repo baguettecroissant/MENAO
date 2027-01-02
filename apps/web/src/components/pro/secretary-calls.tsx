@@ -7,11 +7,11 @@ import {
   type SecretaryCallRow,
   type VoiceGauge,
 } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import { TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDayTimeInline, formatTime, formatTimeAgo } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const c = fr.pro.secretaryCalls;
 const parisDay = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" });
@@ -43,7 +43,7 @@ export function callWhen(iso: string, now: Date = new Date()): string {
 
 /** Lien de l'agenda sur la semaine d'un rendez-vous. */
 export const agendaWeekHref = (base: string, at: string) =>
-  `${base}/agenda?semaine=${parisDay.format(new Date(at))}` as Route;
+  `${base}/agenda?semaine=${parisDay.format(new Date(at))}` as AnyRoute;
 
 /** Résumé d'un appel ; non pris : la raison, et combien de fois ce numéro a essayé (F-423). */
 export function callText(call: SecretaryCallRow): string {
@@ -220,7 +220,7 @@ export function SecretaryDutyChips({
         ))}
       </ul>
       <Link
-        href={settingsHref as Route}
+        href={settingsHref as AnyRoute}
         className="ml-1 text-[0.8125rem] font-semibold text-primary-strong hover:underline focus-visible:underline focus-visible:outline-none"
       >
         {c.dutiesEdit}

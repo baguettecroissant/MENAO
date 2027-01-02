@@ -32,7 +32,6 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert, Button, Hint } from "@/components/ui";
@@ -42,6 +41,7 @@ import { describeProjectPhoto } from "@/lib/project/photo-description";
 import { PHOTO_ACCEPT, selectPhotos, uploadProjectPhoto } from "@/lib/project/photos";
 import { useNeedSuggestions } from "@/lib/project/suggestions";
 import { loadTable } from "@/components/site-decors/search/analysis-table";
+import type { AnyRoute } from "@/lib/route";
 import { AnalysisScreen } from "./analysis-screen";
 import { ClientAssistant } from "./client-assistant";
 import { DictationButton, type DictationState } from "./dictation-button";
@@ -342,7 +342,7 @@ export function NeedForm({
         if ((await uploadProjectPhoto(session, result.projectId, photo)) !== "ok") failed = true;
       }
     }
-    router.push(`/recherche/${result.projectId}${failed ? "?photos=erreur" : ""}` as Route);
+    router.push(`/recherche/${result.projectId}${failed ? "?photos=erreur" : ""}` as AnyRoute);
   }
 
   const active = focused || text.length > 0 || dictation === "listening";

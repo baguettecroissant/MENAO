@@ -14,6 +14,7 @@ import { SheetChip } from "@/components/pro/sheet";
 import { fr } from "@/i18n/fr";
 import { ficheQuery } from "@/lib/artisan/fiche-queries";
 import { formatDayShort, formatTimeAgo } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { ResponseRing } from "./live-kit";
 
 const t = fr.proLive.requests;
@@ -32,7 +33,7 @@ export function RequestPreview({ id, row, now }: { id: string; row?: InboxItem; 
   const { today } = useProSpace();
   const queryClient = useQueryClient();
   const { data: view, isError } = useQuery(ficheQuery(queryClient, "demande", id));
-  const fullHref = `/pro/demandes/${id}` as Route;
+  const fullHref = `/pro/demandes/${id}` as AnyRoute;
 
   if (!view) {
     return isError ? (
@@ -59,7 +60,7 @@ export function RequestPreview({ id, row, now }: { id: string; row?: InboxItem; 
         text={t.accepted}
         action={
           <Link
-            href={`/pro/chantiers/${view.chantierId}` as Route}
+            href={`/pro/chantiers/${view.chantierId}` as AnyRoute}
             className="inline-flex items-center gap-1 text-sm font-semibold text-primary-strong hover:underline"
           >
             {t.openChantier}

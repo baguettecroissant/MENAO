@@ -1,7 +1,6 @@
 "use client";
 
 import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -13,6 +12,7 @@ import { OBJECTS } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 import type { ShellAccount } from "@/lib/client/shell";
 import { FIELD_SPACE_PATH } from "@/lib/commercial/field-space";
+import type { AnyRoute } from "@/lib/route";
 import { AccountMenu } from "./account-menu";
 import { SpaceSwitch } from "./space-switch";
 import { MenuLink, Sign } from "./workbench-menu";
@@ -188,7 +188,7 @@ export function AdminBar({
         {main.map((item) => (
           <Link
             key={item.id}
-            href={item.href as Route}
+            href={item.href as AnyRoute}
             onClick={() => setTapped({ id: item.id, from: pathname })}
             aria-current={item.id === here ? "page" : undefined}
             className="wk-tab"
@@ -244,7 +244,7 @@ export function AdminBar({
               {rest.map((item) => (
                 <Link
                   key={item.id}
-                  href={item.href as Route}
+                  href={item.href as AnyRoute}
                   onClick={close}
                   className={`wk-tile ${ring}`}
                 >

@@ -11,7 +11,6 @@ import {
 } from "@menao/core";
 import { Alert, ButtonLink, Card, focusRing } from "@/components/ui";
 import { ArrowRight, Check, ChevronRight, Clock, Lock, Mail } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { GuideBar, GuideBarSpace } from "@/components/pro/guide-bar";
@@ -24,6 +23,7 @@ import { DemoDocument } from "@/components/pro/signup-demo/demo-documents";
 import { fr } from "@/i18n/fr";
 import { getOnboardingContext } from "@/lib/artisan/context";
 import { recheckRegistry, setDecennaleExempt } from "@/lib/artisan/actions";
+import type { AnyRoute } from "@/lib/route";
 import { DocumentUpload } from "./document-upload";
 
 const t = fr.pro.onboarding.documents;
@@ -50,7 +50,7 @@ export async function DocumentsStep({ only, settings }: { only?: string; setting
     isAttestationType(only) &&
     ["brouillon", "refuse", "en_verification"].includes(early.artisan.status)
   ) {
-    redirect(`/pro/onboarding/attestations#${only}` as Route);
+    redirect(`/pro/onboarding/attestations#${only}` as AnyRoute);
   }
   // Inscription de démonstration (ADR 0522) : pièce remplie avec l'exemple.
   if ((only === "kbis" || only === "identite") && early.demo?.filled.includes(only)) {
@@ -354,7 +354,7 @@ export async function DocumentsStep({ only, settings }: { only?: string; setting
         <div className="flex flex-col gap-3">
           {stateOf(guided).help && DOCUMENT_HELP[guided].insurerRequest && (
             <Link
-              href={`/pro/onboarding/documents/assureur?type=${guided}` as Route}
+              href={`/pro/onboarding/documents/assureur?type=${guided}` as AnyRoute}
               className={`ob-sheet flex min-h-touch items-center gap-3 rounded-input border border-border bg-surface px-4 py-3 hover:bg-background ${focusRing}`}
             >
               <Mail aria-hidden="true" className="size-5 shrink-0 text-label" />

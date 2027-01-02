@@ -28,7 +28,6 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { SignOutForm } from "@/components/auth/sign-out-form";
 import { HelpVideo } from "@/components/pro/help-video";
@@ -38,6 +37,7 @@ import { Alert, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { OnboardingContext } from "@/lib/artisan/context";
 import { guideFromContext, suiteHref } from "@/lib/artisan/guide";
+import type { AnyRoute } from "@/lib/route";
 import { SubmitOnboarding } from "./submit-onboarding";
 
 const t = fr.pro.onboarding;
@@ -279,7 +279,7 @@ function DoneRow({
 }) {
   return (
     <Link
-      href={href as Route}
+      href={href as AnyRoute}
       className={`flex items-center gap-4 rounded-[1.5rem] px-4 py-2 hover:bg-surface ${focusRing}`}
     >
       <RoundIcon icon={Check} done />
@@ -295,7 +295,7 @@ function DoneRow({
 function TodoRow({ step, title, hint }: { step: GuideStep; title: string; hint: string }) {
   return (
     <Link
-      href={guideStepPath(step.key) as Route}
+      href={guideStepPath(step.key) as AnyRoute}
       className={`ob-sheet flex items-center gap-4 px-4 py-3.5 transition-transform hover:-translate-y-0.5 ${focusRing}`}
     >
       <RoundIcon icon={ICONS[step.key] ?? FileText} />

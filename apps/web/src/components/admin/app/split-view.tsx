@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { Face } from "@/components/admin/face";
@@ -9,6 +8,7 @@ import { fr } from "@/i18n/fr";
 import { lastList } from "@/lib/admin/last-list";
 import { adminQuery } from "@/lib/admin/queries";
 import type { AdminViewKind } from "@/lib/admin/views/specs";
+import type { AnyRoute } from "@/lib/route";
 
 /**
  * Fiche à côté de sa liste (ADR 0422) : sur un grand écran, la fiche d'un artisan ou d'un ticket
@@ -86,7 +86,7 @@ export function SplitView({
       <nav aria-label={t.label(title)} className="ad-card">
         <div className="ad-card-head">
           <h2>{title}</h2>
-          <Link href={allHref as Route} className="ad-link">
+          <Link href={allHref as AnyRoute} className="ad-link">
             {t.all}
           </Link>
         </div>
@@ -109,7 +109,7 @@ export function SplitView({
                 <li key={item.id}>
                   <Link
                     ref={current ? active : undefined}
-                    href={item.href as Route}
+                    href={item.href as AnyRoute}
                     prefetch={false}
                     aria-current={current ? "page" : undefined}
                     className="fi-beside-row"

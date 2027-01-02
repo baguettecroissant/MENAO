@@ -1,7 +1,7 @@
-import type { Route } from "next";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 export type Crumb = { label: string; href?: string };
 
@@ -25,7 +25,7 @@ export function Breadcrumbs({
             <li key={`${item.label}-${i}`} className="flex items-center gap-1">
               {item.href && !last ? (
                 <Link
-                  href={item.href as Route}
+                  href={item.href as AnyRoute}
                   className={`rounded-sm underline-offset-2 hover:underline ${inverse ? "hover:text-white" : "hover:text-foreground"}`}
                 >
                   {item.label}

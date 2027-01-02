@@ -11,7 +11,6 @@ import {
   sireneDisplayName,
 } from "@menao/core";
 import { LoaderCircle, LocateFixed, Lock, MapPin, Navigation, Plus, X } from "lucide-react";
-import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useAdvisor } from "@/components/commercial/v3/advisor";
@@ -20,6 +19,7 @@ import { fr } from "@/i18n/fr";
 import { proposeTour, startTour, type TourCandidateView } from "@/lib/commercial/tour-actions";
 import { TourMap } from "./tour-map";
 import { reachStatus } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.commercialField.tour;
 const DEFAULT_TRADES = ["plombiers", "electriciens", "macons"];
@@ -115,7 +115,7 @@ export function TourPlanner({ starts }: { starts: TourStart[] }) {
   function begin() {
     if (!stops?.length) return;
     // Démonstration : rien ne s'enregistre, la tournée d'exemple s'ouvre.
-    if (demo) return router.push("/commercial/en-tournee" as Route);
+    if (demo) return router.push("/commercial/en-tournee" as AnyRoute);
     startTransition(async () => {
       const result = await reachStatus(
         startTour({

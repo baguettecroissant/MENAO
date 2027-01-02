@@ -1,13 +1,13 @@
 "use server";
 
 import { documentRefusalSchema, reviewModerationSchema } from "@menao/validation";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
 import { invokeRgeCheck } from "@/lib/rge";
+import type { AnyRoute } from "@/lib/route";
 import { requireAct } from "./guard";
 
 const t = fr.admin.detail;
@@ -71,7 +71,7 @@ export async function adminRefreshRge(formData: FormData): Promise<void> {
   const { supabase } = await requireAct("dossiers");
   const status = await invokeRgeCheck(supabase, { artisanId: id.data });
   refresh(id.data);
-  redirect(`/admin/artisans/${id.data}?onglet=verification&rge=${status}` as Route);
+  redirect(`/admin/artisans/${id.data}?onglet=verification&rge=${status}` as AnyRoute);
 }
 
 /** Tirage du mois des contrôles aléatoires (ADR 0121), lancé par un admin. */
@@ -79,7 +79,7 @@ export async function drawSpotChecks(): Promise<void> {
   const { supabase } = await requireAct("dossiers");
   const { data, error } = await supabase.rpc("admin_draw_spot_checks");
   revalidatePath("/admin", "layout");
-  redirect(`/admin/conformite/controles?tirage=${error ? "erreur" : (data ?? 0)}` as Route);
+  redirect(`/admin/conformite/controles?tirage=${error ? "erreur" : (data ?? 0)}` as AnyRoute);
 }
 
 /** Résultat d'un contrôle aléatoire : conforme, ou non conforme avec une note (ADR 0121). */
@@ -119,7 +119,7 @@ export async function decideArtisan(_prev: FormState, formData: FormData): Promi
   if (error) return { error: error.code === "22023" ? t.error : fr.errors.generic };
   refresh(id.data);
   // Fiche en onglets (ADR 0285) : on reste sur l'onglet Vérification, décision et historique.
-  redirect(`/admin/artisans/${id.data}?onglet=verification#decision` as Route);
+  redirect(`/admin/artisans/${id.data}?onglet=verification#decision` as AnyRoute);
 }
 
 /**

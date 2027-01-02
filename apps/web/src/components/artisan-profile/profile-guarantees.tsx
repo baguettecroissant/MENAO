@@ -1,5 +1,4 @@
 import { GraduationCap } from "lucide-react";
-import type { Route } from "next";
 import type { ReactNode } from "react";
 import { PaperSheet } from "@/components/objects/paper-sheet";
 import { InView } from "@/components/pro-landing/in-view";
@@ -7,6 +6,7 @@ import { PencilTick } from "@/components/pro-landing/plans/pencil";
 import { Tag, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { ArtisanProfile } from "@/lib/project/artisans";
+import type { AnyRoute } from "@/lib/route";
 import { formatProfileDay } from "./format";
 
 const t = fr.search.profile;
@@ -99,7 +99,7 @@ export function ProfileGuarantees({
               </li>
             ))}
           </ul>
-          <TextLink href={"/garanties#guarantees-checks" as Route} className="fp-how">
+          <TextLink href={"/garanties#guarantees-checks" as AnyRoute} className="fp-how">
             {fr.seo.artisan.controlsLink}
           </TextLink>
         </PaperSheet>

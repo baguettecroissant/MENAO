@@ -1,9 +1,9 @@
 import { ArrowLeft, ChevronDown } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ObjectName } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { RowObject } from "./face";
 import "./admin.css";
 
@@ -47,7 +47,7 @@ export function FicheHead({
   const facts = (meta ?? []).filter(Boolean);
   return (
     <header className="fi-head">
-      <Link href={back.href as Route} className="fi-back">
+      <Link href={back.href as AnyRoute} className="fi-back">
         <ArrowLeft aria-hidden="true" className="size-4" />
         {back.label}
       </Link>
@@ -103,7 +103,7 @@ export function FicheTabs({
       {tabs.map((tab) => (
         <Link
           key={tab.key}
-          href={tab.href as Route}
+          href={tab.href as AnyRoute}
           aria-current={tab.key === current ? "page" : undefined}
           className="fi-tab"
         >

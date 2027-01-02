@@ -8,7 +8,6 @@ import {
   parseContractTerms,
 } from "@menao/documents";
 import { Check, Download, FileText } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ButtonLink, Card, focusRing } from "@/components/ui";
@@ -17,6 +16,7 @@ import { checkContractSignature } from "@/lib/artisan/actions";
 import { getOnboardingContext } from "@/lib/artisan/context";
 import { stepHref } from "@/lib/artisan/settings-paths";
 import { getFreeMonthsCalendar, paymentsOpen } from "@/lib/launch";
+import type { AnyRoute } from "@/lib/route";
 import { AutoRefresh } from "../auto-refresh";
 import { CheckoutHead } from "../checkout-head";
 import { FreeMonthsBanner } from "../free-months";
@@ -27,7 +27,7 @@ const t = fr.pro.onboarding.plans.contract;
 const parisDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" });
 
 /** Contrat signé ou aperçu avant signature, en PDF. */
-const PDF_HREF = "/pro/contrat" as Route;
+const PDF_HREF = "/pro/contrat" as AnyRoute;
 
 /**
  * Le contrat, entre la formule et l'IBAN (F-337, ADR 0520, maquette du lot 125) : à gauche le texte

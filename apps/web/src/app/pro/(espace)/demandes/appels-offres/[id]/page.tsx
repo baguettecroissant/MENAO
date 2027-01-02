@@ -1,4 +1,4 @@
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { planCheckState } from "@menao/core";
@@ -29,6 +29,7 @@ import {
   getTenderWorks,
   planFileLinks,
 } from "@/lib/artisan/tenders";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.tenders;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -115,7 +116,7 @@ export default async function TenderPage({
           {linkedDpgf.map((d) => (
             <Link
               key={d.id}
-              href={`/pro/demandes/appels-offres/${d.id}#controle` as Route}
+              href={`/pro/demandes/appels-offres/${d.id}#controle` as AnyRoute}
               className="inline-flex items-center gap-2 text-sm font-semibold text-primary-strong underline-offset-2 hover:underline"
             >
               <FileSpreadsheet aria-hidden="true" className="size-4" />
@@ -209,7 +210,7 @@ export default async function TenderPage({
               {/* « Demander à MENAO » (ADR 0347, 0557) : à chaque étape, plans ou DPGF reçu. */}
               {(plan || (editable && lines.length > 0)) && (
                 <Link
-                  href={`${base}/demander` as Route}
+                  href={`${base}/demander` as AnyRoute}
                   className={`${buttonClasses({ variant: "dark", block: false })} gap-2 max-sm:min-h-11 max-sm:px-4`}
                 >
                   <MessagesSquare aria-hidden="true" className="size-4" />

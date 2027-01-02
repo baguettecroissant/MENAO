@@ -2,8 +2,8 @@ import { redirect } from "next/navigation";
 import { Alert, PageShell } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { homePathForRole } from "@menao/core";
-import type { Route } from "next";
 import { requireTeam } from "@/lib/admin/guard";
+import type { AnyRoute } from "@/lib/route";
 import { TotpForm } from "../totp-form";
 
 const t = fr.admin.mfa;
@@ -11,7 +11,7 @@ const t = fr.admin.mfa;
 /** Activation du TOTP : un nouveau facteur non vérifié remplace les tentatives abandonnées. */
 export default async function EnrollMfaPage() {
   const { supabase, aal, role } = await requireTeam({ requireMfa: false });
-  if (aal === "aal2") redirect(homePathForRole(role) as Route);
+  if (aal === "aal2") redirect(homePathForRole(role) as AnyRoute);
 
   const { data: factors } = await supabase.auth.mfa.listFactors();
   if (factors?.totp.some((f) => f.status === "verified")) redirect("/admin/mfa/verifier");
