@@ -31,6 +31,7 @@ export type SortedDocument = {
   totalTtcCents: number | null;
 };
 
+/** Seulement pour les nombres : une sortie structurée compte seize types « ou null » au plus. */
 const nullable = (type: string, description?: string) => ({
   type: [type, "null"],
   ...(description ? { description } : {}),
@@ -49,10 +50,10 @@ export function sortJsonSchema(): Record<string, unknown> {
             page_debut: { type: "integer" },
             page_fin: { type: "integer" },
             suite: { type: "boolean" },
-            numero: nullable("string"),
-            date: nullable("string", "AAAA-MM-JJ"),
-            client: nullable("string"),
-            objet: nullable("string"),
+            numero: { type: "string" },
+            date: { type: "string", description: "AAAA-MM-JJ, ou vide" },
+            client: { type: "string" },
+            objet: { type: "string" },
             total_ttc: nullable("number"),
           },
           required: [
@@ -194,9 +195,9 @@ export type ReadQuote = {
 
 export function quoteJsonSchema(): Record<string, unknown> {
   const place = {
-    adresse: nullable("string"),
-    code_postal: nullable("string"),
-    ville: nullable("string"),
+    adresse: { type: "string" },
+    code_postal: { type: "string" },
+    ville: { type: "string" },
   };
   const closed = (properties: Record<string, unknown>) => ({
     type: "object",
@@ -206,33 +207,33 @@ export function quoteJsonSchema(): Record<string, unknown> {
   });
   return closed({
     lisible: { type: "boolean" },
-    numero: nullable("string"),
-    date: nullable("string", "AAAA-MM-JJ"),
-    objet: nullable("string"),
+    numero: { type: "string" },
+    date: { type: "string", description: "AAAA-MM-JJ, ou vide" },
+    objet: { type: "string" },
     client: closed({
-      societe: nullable("string"),
-      prenom: nullable("string"),
-      nom: nullable("string"),
-      siren: nullable("string"),
-      email: nullable("string"),
-      telephone: nullable("string"),
+      societe: { type: "string" },
+      prenom: { type: "string" },
+      nom: { type: "string" },
+      siren: { type: "string" },
+      email: { type: "string" },
+      telephone: { type: "string" },
       ...place,
     }),
     chantier: closed(place),
     lignes: {
       type: "array",
       items: closed({
-        partie: nullable("string"),
+        partie: { type: "string" },
         designation: { type: "string" },
-        detail: nullable("string"),
+        detail: { type: "string" },
         quantite: nullable("number"),
-        unite: { type: ["string", "null"], enum: [...UNITS, null] },
-        unite_ecrite: nullable("string"),
+        unite: { type: "string", enum: [...UNITS, "autre"] },
+        unite_ecrite: { type: "string" },
         prix_unitaire_ht: nullable("number"),
         tva: nullable("number", "Taux en pourcentage : 5.5, 10 ou 20"),
         total_ht: nullable("number"),
         option: { type: "boolean" },
-        douteux: { type: ["string", "null"], enum: ["quantite", "prix", "tva", null] },
+        douteux: { type: "string", enum: ["non", "quantite", "prix", "tva"] },
       }),
     },
     remise_ht: nullable("number"),
@@ -240,9 +241,9 @@ export function quoteJsonSchema(): Record<string, unknown> {
     total_tva: nullable("number"),
     total_ttc: nullable("number"),
     signe: { type: "boolean" },
-    signe_le: nullable("string", "AAAA-MM-JJ"),
+    signe_le: { type: "string", description: "AAAA-MM-JJ, ou vide" },
     acompte_recu: nullable("number"),
-    acompte_reference: nullable("string"),
+    acompte_reference: { type: "string" },
   });
 }
 
@@ -440,4 +441,110 @@ export function quoteBlocker(input: {
   if (input.needsSiren) return "siren";
   if (input.depositCents < 0 || input.depositCents > input.totalTtcCents) return "acompte";
   return null;
+}
+
+/**
+ * Un long devis se lit par paquets de pages : les lignes se suivent, l'en-tête vient du premier
+ * paquet, les totaux et la signature du dernier qui les porte.
+ */
+export function joinQuoteParts(parts: readonly unknown[]): Record<string, unknown> | null {
+  const read = parts.filter(
+    (p): p is Record<string, unknown> =>
+      !!p && typeof p === "object" && Array.isArray((p as { lignes?: unknown }).lignes),
+  );
+  const [first] = read;
+  if (!first || read.length !== parts.length) return null;
+  const last = (key: string) =>
+    [...read].reverse().find((p) => p[key] !== null && p[key] !== undefined && p[key] !== "")?.[
+      key
+    ] ?? null;
+  return {
+    ...first,
+    lisible: read.some((p) => p.lisible !== false),
+    lignes: read.flatMap((p) => p.lignes as unknown[]),
+    signe: read.some((p) => p.signe === true),
+    ...Object.fromEntries(
+      [
+        "remise_ht",
+        "total_ht",
+        "total_tva",
+        "total_ttc",
+        "signe_le",
+        "acompte_recu",
+        "acompte_reference",
+      ].map((key) => [key, last(key)]),
+    ),
+  };
+}
+
+// ——— Tableur dont les titres ne disent rien : l'IA dit ce que c'est
+export const SHEET_TYPES = [
+  "clients",
+  "ouvrages",
+  "fournitures",
+  "devis",
+  "liste",
+  "autre",
+] as const;
+const SHEET_ROLES = [
+  "nom",
+  "prenom",
+  "societe",
+  "tel",
+  "mail",
+  "adresse",
+  "cp",
+  "ville",
+  "siren",
+  "note",
+  "designation",
+  "unit",
+  "price",
+  "vat",
+  "description",
+  "reference",
+  "supplier",
+  "non",
+] as const;
+export function sheetJsonSchema(): Record<string, unknown> {
+  return {
+    type: "object",
+    properties: {
+      type: { type: "string", enum: [...SHEET_TYPES] },
+      ligne_titres: { type: "integer" },
+      colonnes: { type: "array", items: { type: "string", enum: [...SHEET_ROLES] } },
+    },
+    required: ["type", "ligne_titres", "colonnes"],
+    additionalProperties: false,
+  };
+}
+/** Réponse nettoyée : un rôle par colonne, « non » quand il ne va pas avec le type. */
+export function normalizeSheet(
+  raw: unknown,
+  width: number,
+): { type: (typeof SHEET_TYPES)[number]; headerRow: number; roles: string[] } | null {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const type = SHEET_TYPES.find((t) => t === r.type);
+  if (!type || !Array.isArray(r.colonnes)) return null;
+  const allowed: readonly string[] =
+    type === "clients" ? SHEET_ROLES.slice(0, 10) : SHEET_ROLES.slice(10, 17);
+  const seen = new Set<string>();
+  const columns = r.colonnes as unknown[];
+  const roles = Array.from({ length: width }, (_, i) => {
+    const role = String(columns[i] ?? "non");
+    const again = seen.has(role) && !["tel", "adresse", "note"].includes(role);
+    if (!allowed.includes(role) || again) return "non";
+    seen.add(role);
+    return role;
+  });
+  const row = r.ligne_titres;
+  const headerRow =
+    typeof row === "number" && Number.isInteger(row) && row >= -1 && row < 20 ? row : -1;
+  const usable =
+    type === "clients"
+      ? seen.has("nom") || seen.has("societe")
+      : type === "ouvrages" || type === "fournitures"
+        ? seen.has("designation") && seen.has("price")
+        : true;
+  return usable ? { type, headerRow, roles } : null;
 }

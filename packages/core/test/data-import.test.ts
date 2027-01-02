@@ -7,12 +7,14 @@ import {
   gridKind,
   importExtension,
   isHiddenEntry,
+  isOldQuote,
   type KnownClient,
   looksLikeCompany,
   parseImportEmail,
   parseImportPhone,
   parseImportPostalCode,
   planClients,
+  priceListKind,
   recognizeClientColumns,
   splitImportedName,
 } from "../src/data-import";
@@ -83,6 +85,18 @@ describe("fichiers déposés", () => {
       ]),
     ).toBe("liste");
     expect(priced([["bonjour"], ["rien"]])).toBeNull();
+  });
+});
+
+describe("prix et vieux devis", () => {
+  it("prix de vente ou prix d'achat", () => {
+    expect(priceListKind(["Désignation", "Prix de vente HT"], "bibliotheque.csv")).toBe("ouvrages");
+    expect(priceListKind(["Désignation", "Prix d'achat"], "articles.xlsx")).toBe("fournitures");
+  });
+  it("plus d'un an : plus en cours", () => {
+    expect(isOldQuote("2026-01-01", "2027-01-02")).toBe(true);
+    expect(isOldQuote("2026-01-02", "2027-01-02")).toBe(false);
+    expect(isOldQuote(null, "2027-01-02")).toBe(false);
   });
 });
 

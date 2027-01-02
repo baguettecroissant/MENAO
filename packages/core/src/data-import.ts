@@ -511,3 +511,20 @@ export function clientIdByName(name: string | null, known: readonly KnownClient[
   );
   return found.length === 1 && found[0] ? found[0].id : null;
 }
+
+/** Prix d'achat chez un fournisseur, ou prix de vente : d'après les titres et le nom du fichier. */
+export function priceListKind(
+  titles: readonly SheetCell[],
+  fileName: string,
+): "ouvrages" | "fournitures" {
+  const all = [...titles.map(sheetText), fileName].map(foldText).join(" | ");
+  return /achat|fournisseur|fourniture|negoce|tarif grossiste/.test(all)
+    ? "fournitures"
+    : "ouvrages";
+}
+
+/** Un vieux devis n'est plus « en cours » : plus d'un an, il n'est repris que si l'artisan le demande. */
+export function isOldQuote(issuedOn: string | null, today: string): boolean {
+  if (!issuedOn) return false;
+  return issuedOn < `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`;
+}

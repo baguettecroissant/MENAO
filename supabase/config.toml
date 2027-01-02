@@ -611,6 +611,10 @@ verify_jwt = false
 [functions.read-document]
 verify_jwt = true
 
+# Reprise des données d'un autre logiciel (F-519, ADR 0676) : patron connecté.
+[functions.data-import]
+verify_jwt = true
+
 # Lecture des factures et tickets fournisseurs (F-62, ADR 0186) : artisan connecté.
 [functions.read-expense]
 verify_jwt = true

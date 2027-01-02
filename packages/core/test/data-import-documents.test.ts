@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   editedLines,
+  joinQuoteParts,
   mergeSorted,
   normalizeQuote,
+  normalizeSheet,
   normalizeSort,
   quoteBlocker,
   quoteGapCents,
@@ -221,5 +223,35 @@ describe("relecture", () => {
     expect(quoteBlocker({ ...ok, needsSiren: true })).toBe("siren");
     expect(quoteBlocker({ ...ok, hasOriginal: false })).toBe("original");
     expect(quoteBlocker({ ...ok, depositCents: 200000 })).toBe("acompte");
+  });
+});
+
+describe("devis en plusieurs paquets, tableur inconnu", () => {
+  it("joint les lignes, l'en-tête du début et les totaux de la fin", () => {
+    const joined = joinQuoteParts([
+      quote({ total_ht: null, total_tva: null, total_ttc: null }),
+      quote({ numero: "", client: {}, lignes: [line({ designation: "Aide" })], signe: true }),
+    ]);
+    const read = normalizeQuote(joined, false);
+    expect(read?.lines.map((l) => l.designation)).toEqual(["Main-d'œuvre", "Aide"]);
+    expect(read).toMatchObject({ numero: "D-2026-121", signed: true });
+    expect(read?.printed.ttc).toBe(137280);
+    expect(joinQuoteParts([quote({}), null])).toBeNull();
+  });
+
+  it("ne garde que des rôles utiles au type trouvé", () => {
+    expect(
+      normalizeSheet(
+        { type: "clients", ligne_titres: 1, colonnes: ["nom", "price", "tel", "nom"] },
+        5,
+      ),
+    ).toEqual({ type: "clients", headerRow: 1, roles: ["nom", "non", "tel", "non", "non"] });
+    expect(
+      normalizeSheet({ type: "ouvrages", ligne_titres: 0, colonnes: ["designation"] }, 1),
+    ).toBeNull();
+    expect(normalizeSheet({ type: "liste", ligne_titres: 99, colonnes: [] }, 1)?.headerRow).toBe(
+      -1,
+    );
+    expect(normalizeSheet(null, 1)).toBeNull();
   });
 });
