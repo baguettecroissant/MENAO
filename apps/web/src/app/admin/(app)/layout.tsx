@@ -5,6 +5,7 @@ import { AdminDemoBanner, AdminDemoProvider } from "@/components/admin/demo-mode
 import { SectionHead } from "@/components/admin/section-head";
 import { TeamAccessProvider } from "@/components/admin/team-access";
 import { AppShell } from "@/components/app-shell/app-shell";
+import { RememberSpace } from "@/components/app-shell/remember-space";
 import { QueryProvider } from "@/components/query-provider";
 import { fr } from "@/i18n/fr";
 import { adminDemoActive } from "@/lib/admin/demo";
@@ -44,6 +45,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       {/* Toute la largeur de l'écran (ADR 0421) : l'équipe travaille sur de grands écrans. */}
       <main className="ad-main">
         <QueryProvider>
+          {account.fieldSpace && <RememberSpace space="admin" />}
           <AdminDemoProvider demo={demo}>
             <TeamAccessProvider access={access} firstName={account?.firstName}>
               <Suspense>

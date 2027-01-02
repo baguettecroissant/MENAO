@@ -13452,6 +13452,14 @@ export type Database = {
       admin_einvoice_retry: { Args: { p_invoice_id: string }; Returns: undefined };
       admin_end_challenge: { Args: { p_id: string }; Returns: undefined };
       admin_erase_account: { Args: { p_user_id: string }; Returns: Json };
+      admin_field_space_candidates: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          email: string;
+          nom: string;
+          user_id: string;
+        }[];
+      };
       admin_grant_voice_minutes: {
         Args: { p_artisan_id: string; p_minutes: number; p_note: string };
         Returns: undefined;
@@ -13512,6 +13520,7 @@ export type Database = {
         Returns: undefined;
       };
       admin_new_artisans: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_open_field_space: { Args: { p_code: string; p_user_id: string }; Returns: string };
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_partner_funnel: { Args: { p_partner_id: string }; Returns: Json };
       admin_partners: {

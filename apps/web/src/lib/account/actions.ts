@@ -26,7 +26,7 @@ export async function saveAccountProfile(_prev: FormState, formData: FormData): 
   };
   const parsed = accountProfileSchema.safeParse(values);
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
-  const { supabase, user, role } = await requireAccount();
+  const { supabase, user, role } = await requireAccount(undefined, { direction: true });
   if (role !== "particulier" && !parsed.data.phone) {
     return { fieldErrors: { phone: [messages.phoneRequired] }, values };
   }
@@ -143,7 +143,7 @@ export async function requestAccountDeletion(
 /** « Appareils connectés » (F-322) : ferme une autre session du compte. */
 export async function revokeSession(sessionId: string): Promise<{ error?: string }> {
   if (!z.uuid().safeParse(sessionId).success) return { error: t.devices.failed };
-  const { supabase } = await requireAccount();
+  const { supabase } = await requireAccount(undefined, { direction: true });
   const { error } = await supabase.rpc("revoke_my_session", { p_session_id: sessionId });
   if (error) return { error: t.devices.failed };
   revalidatePath("/compte");
@@ -166,7 +166,7 @@ export async function signOutOthers(): Promise<{ error?: string }> {
 export async function saveAccountPhoto(_prev: FormState, formData: FormData): Promise<FormState> {
   const path = text(formData, "path");
   if (!path) return { error: t.photo.failed };
-  const { supabase } = await requireAccount();
+  const { supabase } = await requireAccount(undefined, { direction: true });
   const { data, error } = await supabase.functions.invoke<{ status: string }>("process-upload", {
     method: "POST",
     body: { purpose: "avatar", path },
@@ -178,7 +178,7 @@ export async function saveAccountPhoto(_prev: FormState, formData: FormData): Pr
 
 /** « Retirer ma photo » (ADR 0360) : la photo est supprimée pour de bon. */
 export async function removeAccountPhoto(): Promise<void> {
-  const { supabase } = await requireAccount();
+  const { supabase } = await requireAccount(undefined, { direction: true });
   await supabase.functions.invoke("process-upload", {
     method: "POST",
     body: { purpose: "avatar_remove" },

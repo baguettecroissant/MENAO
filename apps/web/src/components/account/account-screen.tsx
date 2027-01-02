@@ -109,6 +109,8 @@ export function AccountScreen({
   phoneHint,
   emailsInNotifications = false,
   exchanges = true,
+  ownPhoto = true,
+  direction = false,
   createdAt,
   roleLabel,
   company = null,
@@ -136,6 +138,13 @@ export function AccountScreen({
    * (F-332, ADR 0515).
    */
   exchanges?: boolean;
+  /** Photo réglée ici ; l'artisan règle la sienne dans « Mon profil ». */
+  ownPhoto?: boolean;
+  /**
+   * Direction sur le terrain (F-516) : nom, téléphone, photo et appareils seulement. Le reste
+   * touche à son accès à l'administration.
+   */
+  direction?: boolean;
   /** Création du compte (« Membre depuis »). */
   createdAt: string;
   roleLabel: string;
@@ -230,7 +239,7 @@ export function AccountScreen({
             >
               {profileForm}
             </DrawerRow>
-            {pro ? (
+            {!ownPhoto ? (
               <LinkRow
                 icon={<Camera className="size-[1.125rem]" />}
                 label={t.rows.photo}
@@ -250,68 +259,73 @@ export function AccountScreen({
             )}
           </Block>
 
-          <Block
-            id="bloc-donnees"
-            icon={FileText}
-            title={t.blocks.data.title}
-            hint={t.blocks.data.hint}
-          >
-            {emailsInNotifications ? (
-              <LinkRow
-                icon={<Bell className="size-[1.125rem]" />}
-                label={t.rows.notifications}
-                value={t.rows.notificationsValue}
-                href="/compte/notifications"
-              />
-            ) : (
-              <DrawerRow
-                icon={<Megaphone className="size-[1.125rem]" />}
-                label={t.communications.title}
-                value={t.rows.communicationsValue}
-                title={t.communications.title}
-              >
-                <CommunicationsForm marketingOptIn={profile?.marketing_opt_in ?? false} />
-              </DrawerRow>
-            )}
-            <LinkRow
-              icon={<Download className="size-[1.125rem]" />}
-              label={t.data.download}
-              value={t.data.intro}
-              href="/compte/donnees"
-              download
-            />
-            {exchanges && (
-              <LinkRow
-                icon={<Headset className="size-[1.125rem]" />}
-                label={t.rows.exchanges}
-                value={t.rows.exchangesValue}
-                href="/echanges"
-              />
-            )}
-            <DrawerRow
-              icon={<BookOpen className="size-[1.125rem]" />}
-              label={t.rows.legal}
-              value={t.rows.legalValue}
-              action={t.rows.read}
-              title={t.rows.legal}
+          {!direction && (
+            <Block
+              id="bloc-donnees"
+              icon={FileText}
+              title={t.blocks.data.title}
+              hint={t.blocks.data.hint}
             >
-              <ul className="flex flex-col gap-3 text-[0.9375rem]">
-                {(
-                  [
-                    [pro ? "/cgu-professionnels" : "/cgu", t.legal.cgu],
-                    [pro ? "/confidentialite-professionnels" : "/confidentialite", t.legal.privacy],
-                    ["/mentions-legales", t.legal.notice],
-                  ] as const satisfies readonly (readonly [Route, string])[]
-                ).map(([href, label]) => (
-                  <li key={href}>
-                    <Link href={href} className="font-semibold text-primary hover:underline">
-                      {label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </DrawerRow>
-          </Block>
+              {emailsInNotifications ? (
+                <LinkRow
+                  icon={<Bell className="size-[1.125rem]" />}
+                  label={t.rows.notifications}
+                  value={t.rows.notificationsValue}
+                  href="/compte/notifications"
+                />
+              ) : (
+                <DrawerRow
+                  icon={<Megaphone className="size-[1.125rem]" />}
+                  label={t.communications.title}
+                  value={t.rows.communicationsValue}
+                  title={t.communications.title}
+                >
+                  <CommunicationsForm marketingOptIn={profile?.marketing_opt_in ?? false} />
+                </DrawerRow>
+              )}
+              <LinkRow
+                icon={<Download className="size-[1.125rem]" />}
+                label={t.data.download}
+                value={t.data.intro}
+                href="/compte/donnees"
+                download
+              />
+              {exchanges && (
+                <LinkRow
+                  icon={<Headset className="size-[1.125rem]" />}
+                  label={t.rows.exchanges}
+                  value={t.rows.exchangesValue}
+                  href="/echanges"
+                />
+              )}
+              <DrawerRow
+                icon={<BookOpen className="size-[1.125rem]" />}
+                label={t.rows.legal}
+                value={t.rows.legalValue}
+                action={t.rows.read}
+                title={t.rows.legal}
+              >
+                <ul className="flex flex-col gap-3 text-[0.9375rem]">
+                  {(
+                    [
+                      [pro ? "/cgu-professionnels" : "/cgu", t.legal.cgu],
+                      [
+                        pro ? "/confidentialite-professionnels" : "/confidentialite",
+                        t.legal.privacy,
+                      ],
+                      ["/mentions-legales", t.legal.notice],
+                    ] as const satisfies readonly (readonly [Route, string])[]
+                  ).map(([href, label]) => (
+                    <li key={href}>
+                      <Link href={href} className="font-semibold text-primary hover:underline">
+                        {label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </DrawerRow>
+            </Block>
+          )}
         </div>
 
         <Block
@@ -320,22 +334,26 @@ export function AccountScreen({
           title={t.blocks.security.title}
           hint={t.blocks.security.hint}
         >
-          <DrawerRow
-            icon={<Mail className="size-[1.125rem]" />}
-            label={t.rows.email}
-            value={pendingEmail ? t.email.pending(pendingEmail) : email}
-            title={t.email.title}
-          >
-            <EmailForm email={email} pendingEmail={pendingEmail} />
-          </DrawerRow>
-          <DrawerRow
-            icon={<KeyRound className="size-[1.125rem]" />}
-            label={t.rows.password}
-            value="••••••••"
-            title={t.password.title}
-          >
-            <PasswordForm />
-          </DrawerRow>
+          {!direction && (
+            <>
+              <DrawerRow
+                icon={<Mail className="size-[1.125rem]" />}
+                label={t.rows.email}
+                value={pendingEmail ? t.email.pending(pendingEmail) : email}
+                title={t.email.title}
+              >
+                <EmailForm email={email} pendingEmail={pendingEmail} />
+              </DrawerRow>
+              <DrawerRow
+                icon={<KeyRound className="size-[1.125rem]" />}
+                label={t.rows.password}
+                value="••••••••"
+                title={t.password.title}
+              >
+                <PasswordForm />
+              </DrawerRow>
+            </>
+          )}
           <DrawerRow
             icon={<Smartphone className="size-[1.125rem]" />}
             label={t.rows.devices}
@@ -361,7 +379,7 @@ export function AccountScreen({
             {t.deletion.pending(formatDay(deletionRequestedAt))}
           </p>
         ) : (
-          <DeletionDrawer initiallyOpen={deletionOpen} />
+          !direction && <DeletionDrawer initiallyOpen={deletionOpen} />
         )}
       </div>
     </main>

@@ -170,7 +170,18 @@ export function AppFrame({
               <div className="cv-top" data-search={field || undefined}>
                 {field && <SearchLink plain />}
                 <NotificationBell />
-                {account && <AccountMenu account={account} links={accountLinksFor(space)} />}
+                {account && (
+                  <AccountMenu
+                    account={account}
+                    links={[
+                      ...accountLinksFor(space),
+                      // Direction sur le terrain (F-516) : retour à l'administration.
+                      ...(field && account.fieldSpace
+                        ? [{ href: "/admin", label: t.spaceSwitch.admin }]
+                        : []),
+                    ]}
+                  />
+                )}
               </div>
             )}
           </div>

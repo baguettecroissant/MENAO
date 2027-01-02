@@ -5995,6 +5995,7 @@ export const fr = {
       exemples: "Exemples",
       commercial: "Espace commercial",
     },
+    spaceSwitch: { terrain: "Mon espace terrain", admin: "L'administration" },
     nav: {
       client: "Navigation de mon espace",
       pro: "Navigation de l'espace pro",
@@ -21709,6 +21710,14 @@ export const fr = {
           "3 à 32 caractères : minuscules, chiffres et tirets, par exemple julien-06. Il ne pourra plus changer : il est imprimé sur ses cartes.",
       },
       submit: "Envoyer l'invitation",
+      direction: {
+        title: "Ouvrir un espace terrain à la direction",
+        lead: "Pour un membre de la direction qui va voir des artisans. Il garde son adresse, son mot de passe et son rôle ; un bouton le fait passer de l'administration à son espace terrain. Ni primes ni factures.",
+        member: "Membre de la direction",
+        submit: "Ouvrir son espace terrain",
+        opened: "Espace terrain ouvert. Le bouton apparaît dans son menu dès la prochaine page.",
+        failed: "L'espace n'a pas pu être ouvert. Réessayez.",
+      },
       invited: (email: string) => `Invitation envoyée à ${email}.`,
       errors: {
         invalid: "Vérifiez le prénom, le nom, l'adresse e-mail et le code.",

@@ -20,6 +20,7 @@ import {
   LEAD_TABS,
 } from "./nav-config";
 import { useLateCount } from "./late-count";
+import { SpaceSwitch } from "./space-switch";
 import { MenuLink } from "./workbench-menu";
 import "./workbench.css";
 import "./home-menu.css";
@@ -105,6 +106,7 @@ export function FieldMenu({
         </ul>
       </nav>
 
+      {account?.fieldSpace && <SpaceSwitch to="admin" collapsed={collapsed} />}
       <div className="wk-foot">
         {account && (
           <AccountMenu

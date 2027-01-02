@@ -55,6 +55,7 @@ export function demoCommercialSpace(demoAccount = false) {
     phone: "+33639980010",
     account: DEMO_ACCOUNT,
     commercial: {
+      id: "demo",
       code: "SARAH-06",
       nom: "Sarah K.",
       status: "actif" as const,
@@ -66,6 +67,7 @@ export function demoCommercialSpace(demoAccount = false) {
     employee: false,
     lead: false,
     zone: ["06"],
+    direction: false,
     demo: true,
     demoAccount,
   };
