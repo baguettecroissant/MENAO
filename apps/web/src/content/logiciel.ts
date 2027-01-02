@@ -175,7 +175,7 @@ export const SOFTWARE_PAGE = {
   film: {
     title: "Tout voir en deux minutes.",
     label: "Le logiciel MENAO en deux minutes",
-    play: "Lancer le film, 2 min 17",
+    play: "Lancer le film, 2 min 16",
     captions: "Français",
     fallback: "Votre navigateur ne lit pas cette vidéo.",
   },
