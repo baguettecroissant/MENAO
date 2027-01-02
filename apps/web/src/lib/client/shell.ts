@@ -24,6 +24,8 @@ export type ShellAccount = {
   employee?: boolean;
   /** Espace commercial : responsable de l'équipe (ADR 0673). */
   lead?: boolean;
+  /** Direction : a aussi un espace terrain, avec un lien de l'un à l'autre (F-516, ADR 0675). */
+  fieldSpace?: boolean;
   /** Administration : rôle et droits du membre de l'équipe MENAO (ADR 0640). */
   access?: TeamAccess;
 };

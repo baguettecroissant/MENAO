@@ -13,6 +13,7 @@ import { InstallPrompt } from "@/components/commercial/field/install-prompt";
 import { AdvisorProvider, type Advisor } from "@/components/commercial/v3/advisor";
 import { Toaster } from "@/components/commercial/v3/kit";
 import { LateCount } from "@/components/commercial/v3/late-count";
+import { RememberSpace } from "@/components/app-shell/remember-space";
 import { QueryProvider } from "@/components/query-provider";
 import { fr } from "@/i18n/fr";
 import { getCommercialSpace } from "@/lib/commercial/space";
@@ -36,8 +37,12 @@ export default async function CommercialSpaceLayout({ children }: { children: Re
       : { data: null };
   // Déjà ouvert depuis l'icône (ADR 0394) : plus d'invitation, sur aucun navigateur.
   const { data: onboarding } =
-    space.active && !space.demo
-      ? await space.supabase.from("commercial_onboarding").select("ecran_installe_le").maybeSingle()
+    space.active && !space.demo && space.commercial
+      ? await space.supabase
+          .from("commercial_onboarding")
+          .select("ecran_installe_le")
+          .eq("commercial_id", space.commercial.id)
+          .maybeSingle()
       : { data: null };
   const advisor: Advisor = {
     name:
@@ -49,6 +54,7 @@ export default async function CommercialSpaceLayout({ children }: { children: Re
     phone: space.phone,
     employee: space.employee,
     lead: space.lead,
+    direction: space.direction,
     demo: space.demo,
   };
   // Démo, par lien ou avec son compte (ADR 0344, 0544) : bandeau orange et actions arrêtées avant
@@ -71,6 +77,7 @@ export default async function CommercialSpaceLayout({ children }: { children: Re
             )}
           </EmployeeProvider>
           {space.active && <LateCount />}
+          {space.direction && <RememberSpace space="terrain" />}
           <Toaster />
         </AdvisorProvider>
       </QueryProvider>

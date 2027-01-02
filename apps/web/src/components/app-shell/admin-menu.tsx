@@ -12,7 +12,9 @@ import { NotificationBell } from "@/components/notifications/notification-bell";
 import { OBJECTS } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 import type { ShellAccount } from "@/lib/client/shell";
+import { FIELD_SPACE_PATH } from "@/lib/commercial/field-space";
 import { AccountMenu } from "./account-menu";
+import { SpaceSwitch } from "./space-switch";
 import { MenuLink, Sign } from "./workbench-menu";
 import "./workbench.css";
 import "./home-menu.css";
@@ -125,6 +127,7 @@ export function AdminMenu({
         </ul>
       </nav>
 
+      {account?.fieldSpace && <SpaceSwitch to="terrain" collapsed={collapsed} />}
       <DemoSwitch active={demo} collapsed={collapsed} />
       <div className="wk-foot">
         {account && (
@@ -142,7 +145,16 @@ export function AdminTop({ account }: { account: ShellAccount | null }) {
     <div className="cv-top" data-search="">
       <SearchButton />
       <NotificationBell />
-      {account && <AccountMenu account={account} links={[]} />}
+      {account && (
+        <AccountMenu
+          account={account}
+          links={
+            account.fieldSpace
+              ? [{ href: FIELD_SPACE_PATH, label: fr.appShell.spaceSwitch.terrain }]
+              : []
+          }
+        />
+      )}
     </div>
   );
 }
@@ -244,6 +256,7 @@ export function AdminBar({
             </nav>
           )}
           <div className="px-4 pt-3 pb-2">
+            {account?.fieldSpace && <SpaceSwitch to="terrain" />}
             <DemoSwitch active={demo} />
           </div>
         </div>

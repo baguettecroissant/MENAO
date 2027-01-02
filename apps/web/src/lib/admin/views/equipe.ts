@@ -121,6 +121,7 @@ const commerciaux = async ({ supabase }: AdminSpace, { search }: AdminInput) => 
     { data: recentAnnouncements },
     { data: challengeData },
     { data: funnel },
+    { data: fieldCandidates },
   ] = await Promise.all([
     supabase.rpc("admin_commercials_dashboard"),
     supabase.rpc("admin_prospects_summary"),
@@ -146,6 +147,8 @@ const commerciaux = async ({ supabase }: AdminSpace, { search }: AdminInput) => 
       .limit(5),
     supabase.rpc("commercial_current_challenge"),
     supabase.rpc("admin_commercial_funnel", { p_from: period.from, p_to: period.to }),
+    // Direction sans espace terrain (F-516) : la base ne répond qu'à la direction.
+    supabase.rpc("admin_field_space_candidates"),
   ]);
   const challenge = parseChallenge(challengeData);
   const onboarding = onboardingRowsSchema.safeParse(onboardingData);
@@ -157,6 +160,15 @@ const commerciaux = async ({ supabase }: AdminSpace, { search }: AdminInput) => 
   const demoLink = demo?.[0] ?? null;
   return {
     month,
+    fieldCandidates: (fieldCandidates ?? []).map((m) => ({
+      id: m.user_id,
+      name: m.nom ?? m.email,
+      code: m.nom
+        ? suggestedCode(m.nom.split(" ")[0] ?? "")
+            .replace(/-06$/, "")
+            .toLowerCase()
+        : "",
+    })),
     candidate: candidateRow && {
       id: candidateRow.id,
       firstName: candidateRow.first_name,

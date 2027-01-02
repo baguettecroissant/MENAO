@@ -11,6 +11,8 @@ export type Advisor = {
   employee: boolean;
   /** Responsable d'une équipe (ADR 0673). */
   lead: boolean;
+  /** Membre de la direction sur le terrain (F-516, ADR 0675). */
+  direction: boolean;
   demo: boolean;
 };
 
@@ -21,6 +23,7 @@ const AdvisorContext = createContext<Advisor>({
   phone: null,
   employee: false,
   lead: false,
+  direction: false,
   demo: false,
 });
 

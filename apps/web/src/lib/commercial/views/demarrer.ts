@@ -23,6 +23,7 @@ async function loadStartView(space: CommercialSpace) {
     const { data: docs } = await space.supabase
       .from("commercial_onboarding")
       .select("contrat_path, urssaf_path, rib_path")
+      .eq("commercial_id", space.commercial.id)
       .maybeSingle();
     const paths = [docs?.contrat_path, docs?.urssaf_path, docs?.rib_path].filter((p): p is string =>
       Boolean(p),
@@ -81,6 +82,7 @@ async function loadTrainingView(space: CommercialSpace) {
   const { data: sessions } = await space.supabase
     .from("commercial_trainings")
     .select("id, persona, score, created_at")
+    .eq("commercial_id", space.commercial.id)
     .order("created_at", { ascending: false })
     .limit(100);
   return { kind: "ok", demo: space.demo, sessions: sessions ?? [] } as const;

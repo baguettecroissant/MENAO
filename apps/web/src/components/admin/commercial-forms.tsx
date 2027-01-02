@@ -15,6 +15,7 @@ import {
   cancelCommercialBonus,
   inviteCommercial,
   markCommercialBonusesPaid,
+  openFieldSpace,
   saveCommercialBonusSettings,
   setCommercialEmploi,
   setCommercialLead,
@@ -99,6 +100,56 @@ export function CommercialInviteForm({
       <Button type="submit" disabled={pending} className="sm:w-auto sm:self-start sm:px-6">
         {t.submit}
       </Button>
+    </form>
+  );
+}
+
+/** Ouvre l'espace terrain d'un membre de la direction (F-516, ADR 0675). */
+export function FieldSpaceForm({
+  members,
+}: {
+  members: readonly { id: string; name: string; code: string }[];
+}) {
+  const [state, action, pending] = useActionState(openFieldSpace, initialFormState);
+  const [picked, setPicked] = useState(members[0]?.id);
+  const member = members.find((m) => m.id === picked) ?? members[0];
+  return (
+    <form action={action} noValidate className="flex flex-col gap-4">
+      {state.success && <Alert tone="success">{state.success}</Alert>}
+      {state.error && <Alert tone="error">{state.error}</Alert>}
+      {member && (
+        <>
+          <SelectField
+            label={t.direction.member}
+            id="direction-member"
+            name="member"
+            value={member.id}
+            onChange={(event) => setPicked(event.target.value)}
+          >
+            {members.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </SelectField>
+          <Field
+            key={member.id}
+            id="direction-code"
+            label={t.fields.code}
+            name="code"
+            hint={t.fields.codeHint}
+            defaultValue={state.values?.code ?? member.code}
+            maxLength={32}
+            autoComplete="off"
+            autoCapitalize="none"
+            errors={state.fieldErrors?.code}
+            required
+          />
+          <Button type="submit" disabled={pending} className="sm:w-auto sm:self-start sm:px-6">
+            {t.direction.submit}
+          </Button>
+        </>
+      )}
     </form>
   );
 }

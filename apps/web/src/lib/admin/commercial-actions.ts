@@ -78,6 +78,24 @@ export async function inviteCommercial(_prev: FormState, formData: FormData): Pr
   return { success: t.invited(values.email ?? "") };
 }
 
+/** Espace terrain d'un membre de la direction (F-516, ADR 0675) : même compte, même rôle. */
+export async function openFieldSpace(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values = { member: text(formData, "member") ?? "", code: text(formData, "code") ?? "" };
+  const code = normalizePartnerCode(values.code);
+  if (!code) return { fieldErrors: { code: [t.fields.codeHint] }, values };
+  if (!UUID.test(values.member)) return { error: t.direction.failed, values };
+  const { supabase } = await requireAct("commerciaux");
+  const { error } = await supabase.rpc("admin_open_field_space", {
+    p_user_id: values.member,
+    p_code: code,
+  });
+  if (error) {
+    return { error: error.code === "22023" ? error.message : t.direction.failed, values };
+  }
+  revalidatePath(PATH);
+  return { success: t.direction.opened };
+}
+
 /** Suspendre ou réactiver un commercial : son code n'attribue plus les inscriptions. */
 export async function setCommercialStatus(
   _prev: FormState,

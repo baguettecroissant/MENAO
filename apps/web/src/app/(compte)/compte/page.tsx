@@ -12,7 +12,10 @@ export default async function AccountPage({ searchParams }: PageProps<"/compte">
   const deletionOpen = params.supprimer === "1";
   const { supabase, user, email, role } = await requireAccount(
     deletionOpen ? "/compte?supprimer=1" : undefined,
+    { direction: true },
   );
+  // Direction venue de son espace terrain (F-516) : elle lit les demandes de tous, pas la sienne.
+  const direction = role === "admin";
   const pro = role !== "particulier";
   const artisanSide = role === "artisan" || role === "artisan_en_attente";
   const [{ data: profile }, { data: deletion }, { data: sessions }, { data: member }] =
@@ -22,12 +25,14 @@ export default async function AccountPage({ searchParams }: PageProps<"/compte">
         .select("first_name, last_name, phone, marketing_opt_in, avatar_path")
         .eq("user_id", user.id)
         .single(),
-      supabase
-        .from("tickets")
-        .select("created_at")
-        .eq("type", "suppression_compte")
-        .neq("status", "resolu")
-        .maybeSingle(),
+      direction
+        ? Promise.resolve({ data: null })
+        : supabase
+            .from("tickets")
+            .select("created_at")
+            .eq("type", "suppression_compte")
+            .neq("status", "resolu")
+            .maybeSingle(),
       supabase.rpc("my_sessions"),
       artisanSide
         ? supabase
@@ -66,7 +71,11 @@ export default async function AccountPage({ searchParams }: PageProps<"/compte">
       deletionRequestedAt={deletion?.created_at ?? null}
       deletionOpen={deletionOpen}
       emailConfirmed={params.email === "confirme"}
-      phoneHint={role === "commercial" ? fr.account.profile.phoneHintCommercial : undefined}
+      phoneHint={
+        role === "commercial" || direction ? fr.account.profile.phoneHintCommercial : undefined
+      }
+      ownPhoto={!artisanSide}
+      direction={direction}
       emailsInNotifications={["particulier", "artisan", "artisan_en_attente"].includes(role)}
       exchanges={!artisanSide}
       createdAt={user.created_at}
