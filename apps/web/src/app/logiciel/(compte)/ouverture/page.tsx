@@ -5,7 +5,9 @@ import {
   parseSoftwareOffer,
   roleFromAppMetadata,
 } from "@menao/core";
+import { ChevronRight } from "lucide-react";
 import type { Metadata, Route } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ClearSignupDraft } from "@/app/pro/(inscription)/bienvenue/clear-signup-draft";
 import { RealObject, type ObjectName } from "@/components/objects/objects";
@@ -60,6 +62,19 @@ export default async function SoftwareOpeningPage({
         <ClearSignupDraft />
         <StepTitle title={t.title} lead={t.lead} />
         <ul className="flex flex-col gap-2.5">
+          <li>
+            <Link
+              href="/pro/reprise"
+              className="flex min-h-[5.75rem] items-center gap-4 rounded-card bg-linear-to-b from-[#3158e6] to-[#2546c6] px-4 py-3 text-white shadow-card focus-visible:ring-4 focus-visible:ring-primary/40 focus-visible:outline-none"
+            >
+              <RealObject name="carton" className="size-16 shrink-0" />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <b className="font-display text-xl leading-tight">{fr.pro.reprise.title}</b>
+                <span className="text-sm text-[#dbe3ff]">{fr.pro.reprise.text}</span>
+              </span>
+              <ChevronRight aria-hidden="true" className="size-5 shrink-0" />
+            </Link>
+          </li>
           {FIRST_STEPS.map((step) => (
             <li key={step.href}>
               <ButtonLink

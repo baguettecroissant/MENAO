@@ -249,7 +249,15 @@ export const SPACE_PLACES = {
     href: "/pro/bibliotheque/importer",
     route: null,
     qui: "patron",
-    formule: "premium",
+  },
+  reprise: {
+    bouton: "Reprendre mes données",
+    quoi: "venir d'un autre logiciel (Obat, Tolteck, EBP, Excel…) : reprendre ses clients, ses prix, ses devis en cours et ses anciennes factures à partir de ses fichiers ; annuler une reprise",
+    site: "Argent → « Clients » → « Importer »",
+    appli: null,
+    href: "/pro/reprise",
+    route: null,
+    qui: "patron",
   },
   augmenter_prix: {
     bouton: "Augmenter mes prix",

@@ -109,7 +109,7 @@ export function LibraryRaiseScreen() {
 
 /**
  * Importer son catalogue (F-148, ADR 0309-0310, maquette lot 42) : fichier Excel ou CSV, colonnes
- * reconnues, vérification, import. Premium et Ultimate (ADR 0363).
+ * reconnues, vérification, import. Toutes les offres (F-519).
  */
 export function LibraryImportScreen() {
   const t = fr.pro.library.importer;

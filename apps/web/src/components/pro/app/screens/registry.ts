@@ -72,6 +72,7 @@ const secretary = () => import("./secretary-screen");
 const storefront = () => import("./storefront-screens");
 const letters = () => import("./letters-screen");
 const money = () => import("./money-screens");
+const dataImport = () => import("../../import/import-view");
 const balance = () => import("./balance-screen");
 const company = () => import("./company-screen");
 const chantier = () => import("./chantier-screen");
@@ -428,6 +429,13 @@ export const SCREENS: readonly ScreenDef[] = [
     permission: "money",
     Screen: lazy(() => moneyTools().then((m) => ({ default: m.LibraryRaiseScreen }))),
     load: moneyTools,
+  },
+  {
+    path: "/pro/reprise",
+    title: titled(fr.pro.reprise.title),
+    permission: "money",
+    Screen: lazy(() => dataImport().then((m) => ({ default: m.ImportView }))),
+    load: dataImport,
   },
   {
     path: "/pro/bibliotheque/importer",

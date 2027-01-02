@@ -16,6 +16,7 @@ import { EInvoiceBanner } from "@/components/pro/einvoice-banner";
 import { NewQuoteButton } from "@/components/pro/clients/new-quote-drawer";
 import { ExpenseInbox } from "@/components/pro/expense-inbox";
 import { ExpenseList } from "@/components/pro/expense-list";
+import { useArchivedInvoices } from "@/components/pro/import/use-archived-invoices";
 import { InvoiceList } from "@/components/pro/invoice-list";
 import { type LibraryTab, LibraryView } from "@/components/pro/library-view";
 import { MenaoLibraryStart } from "@/components/pro/menao-library-start";
@@ -25,7 +26,7 @@ import { PaymentMoment } from "@/components/pro/live/payment-moment";
 import { QuoteList } from "@/components/pro/quote-list";
 import { SectionTabs } from "@/components/pro/section-tabs";
 import { VatBanner } from "@/components/pro/vat-banner";
-import { Alert, Button } from "@/components/ui";
+import { Unreadable } from "@/components/pro/unreadable";
 import { fr } from "@/i18n/fr";
 import { cashKey, fetchCash } from "@/lib/artisan/cash-data";
 import { carnetKey, fetchCarnet } from "@/lib/artisan/clients-data";
@@ -178,23 +179,11 @@ export function MoneyEnsembleScreen() {
           <PaymentMoment artisanId={artisanId} payment={model.lastPayment} />
         </>
       ) : isError ? (
-        <MoneyUnreadable onRetry={() => void refetch()} />
+        <Unreadable onRetry={() => void refetch()} />
       ) : (
         <PageLoading />
       )}
     </MoneyFrame>
-  );
-}
-
-/** Rien à montrer et lecture impossible (F-491) : le dire, avec « Réessayer ». */
-function MoneyUnreadable({ onRetry }: { onRetry: () => void }) {
-  return (
-    <main className="mx-auto flex w-full max-w-app flex-1 flex-col items-start gap-3 px-4 pt-6 sm:px-6">
-      <Alert tone="error">{fr.pro.lists.unreadable}</Alert>
-      <Button type="button" variant="secondary" size="sm" block={false} onClick={onRetry}>
-        {fr.pro.lists.retry}
-      </Button>
-    </main>
   );
 }
 
@@ -230,7 +219,7 @@ export function QuotesScreen() {
           justSentTo={justSent ? justSent.client_name : null}
         />
       ) : isError ? (
-        <MoneyUnreadable onRetry={() => void refetch()} />
+        <Unreadable onRetry={() => void refetch()} />
       ) : (
         <PageLoading />
       )}
@@ -278,6 +267,8 @@ export function InvoicesScreen() {
     queryFn: () => fetchInvoiceEReporting(supabase),
     enabled: accounting,
   });
+  const { data: archive } = useArchivedInvoices();
+  const params = useSearchParams();
   useLiveRefresh("factures", artisanId, LIVE, MONEY_KEY);
   return (
     <MoneyFrame>
@@ -287,9 +278,11 @@ export function InvoicesScreen() {
           accounting={accounting}
           artisanId={artisanId}
           ereporting={accounting ? ereporting : null}
+          archive={archive}
+          openArchive={params.get("avant") === "1"}
         />
       ) : isError ? (
-        <MoneyUnreadable onRetry={() => void refetch()} />
+        <Unreadable onRetry={() => void refetch()} />
       ) : (
         <PageLoading />
       )}
@@ -362,7 +355,7 @@ export function ExpensesScreen() {
           accounting={teamCan(teamPosition, "accounting")}
         />
       ) : isError ? (
-        <MoneyUnreadable onRetry={() => void refetch()} />
+        <Unreadable onRetry={() => void refetch()} />
       ) : (
         <PageLoading />
       )}

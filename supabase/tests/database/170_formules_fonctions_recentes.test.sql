@@ -1,5 +1,5 @@
--- Formules à jour (F-172, ADR 0363) : l'import de catalogue, les prix à jour et la hausse des
--- prix sont refusés en formule Base et sans formule, permis en Premium ; les droits sont posés
+-- Formules à jour (F-172, ADR 0363) : les prix à jour et la hausse des prix sont refusés en formule
+-- Base et sans formule, permis en Premium ; l'import de catalogue est permis partout (F-519) ; les droits sont posés
 -- sur les trois formules ; le comparatif a ses sept nouvelles lignes. Données fictives.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -28,8 +28,9 @@ $$;
 -- ---------- Droits posés sur les formules ----------
 select is(
   (select jsonb_object_agg(code, limites -> 'agents' -> 'import_catalogue') from public.plans
-   where code in ('base', 'premium', 'entreprise')),
-  '{"base": false, "premium": true, "entreprise": true}'::jsonb, 'import de catalogue : Premium et Ultimate');
+   where code in ('base', 'premium', 'entreprise', 'logiciel')),
+  '{"base": true, "premium": true, "entreprise": true, "logiciel": true}'::jsonb,
+  'import de catalogue : toutes les offres (F-519)');
 select is(
   (select jsonb_object_agg(code, limites -> 'agents' -> 'prix_a_jour') from public.plans
    where code in ('base', 'premium', 'entreprise')),
@@ -38,10 +39,10 @@ select is(
 -- ---------- Formule Base : refusé ----------
 select pg_temp.connecter('f7000000-0000-4000-8000-000000000001');
 set local role authenticated;
-select throws_ok(
+select lives_ok(
   $$ select public.artisan_import_library('ouvrages',
        '[{"designation": "Pose évier", "unit": "u", "priceCents": 12000, "vatRateBp": 1000}]'::jsonb, false) $$,
-  '42501', null, 'Base : import de catalogue refusé');
+  'Base : import de catalogue permis (F-519)');
 select throws_ok(
   $$ select public.artisan_raise_prices(300, 'euro', true, false) $$,
   '42501', null, 'Base : hausse des prix refusée');

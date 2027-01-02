@@ -616,6 +616,74 @@ export type Database = {
           },
         ];
       };
+      archived_invoices: {
+        Row: {
+          artisan_id: string;
+          client_id: string | null;
+          client_name: string | null;
+          created_at: string;
+          id: string;
+          import_id: string;
+          issued_on: string | null;
+          kind: string;
+          numero: string | null;
+          path: string;
+          title: string | null;
+          total_ttc_cents: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          client_id?: string | null;
+          client_name?: string | null;
+          created_at?: string;
+          id?: string;
+          import_id: string;
+          issued_on?: string | null;
+          kind: string;
+          numero?: string | null;
+          path: string;
+          title?: string | null;
+          total_ttc_cents?: number | null;
+        };
+        Update: {
+          artisan_id?: string;
+          client_id?: string | null;
+          client_name?: string | null;
+          created_at?: string;
+          id?: string;
+          import_id?: string;
+          issued_on?: string | null;
+          kind?: string;
+          numero?: string | null;
+          path?: string;
+          title?: string | null;
+          total_ttc_cents?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "archived_invoices_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "archived_invoices_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "archived_invoices_import_id_fkey";
+            columns: ["import_id"];
+            isOneToOne: false;
+            referencedRelation: "data_imports";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       area_alerts: {
         Row: {
           commune: string;
@@ -1946,6 +2014,7 @@ export type Database = {
           created_at: string;
           designation: string;
           id: string;
+          import_id: string | null;
           menao_supply_id: string | null;
           price_on: string | null;
           purchase_price_cents: number | null;
@@ -1961,6 +2030,7 @@ export type Database = {
           created_at?: string;
           designation: string;
           id?: string;
+          import_id?: string | null;
           menao_supply_id?: string | null;
           price_on?: string | null;
           purchase_price_cents?: number | null;
@@ -1975,6 +2045,7 @@ export type Database = {
           created_at?: string;
           designation?: string;
           id?: string;
+          import_id?: string | null;
           menao_supply_id?: string | null;
           price_on?: string | null;
           purchase_price_cents?: number | null;
@@ -1990,6 +2061,13 @@ export type Database = {
             columns: ["artisan_id"];
             isOneToOne: false;
             referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "artisan_supplies_import_id_fkey";
+            columns: ["import_id"];
+            isOneToOne: false;
+            referencedRelation: "data_imports";
             referencedColumns: ["id"];
           },
           {
@@ -2253,6 +2331,7 @@ export type Database = {
           designation: string;
           detailed: boolean;
           id: string;
+          import_id: string | null;
           line_type: Database["public"]["Enums"]["quote_line_type"];
           manual_price_cents: number | null;
           menao_work_id: string | null;
@@ -2271,6 +2350,7 @@ export type Database = {
           designation: string;
           detailed?: boolean;
           id?: string;
+          import_id?: string | null;
           line_type?: Database["public"]["Enums"]["quote_line_type"];
           manual_price_cents?: number | null;
           menao_work_id?: string | null;
@@ -2288,6 +2368,7 @@ export type Database = {
           designation?: string;
           detailed?: boolean;
           id?: string;
+          import_id?: string | null;
           line_type?: Database["public"]["Enums"]["quote_line_type"];
           manual_price_cents?: number | null;
           menao_work_id?: string | null;
@@ -2304,6 +2385,13 @@ export type Database = {
             columns: ["artisan_id"];
             isOneToOne: false;
             referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "artisan_works_import_id_fkey";
+            columns: ["import_id"];
+            isOneToOne: false;
+            referencedRelation: "data_imports";
             referencedColumns: ["id"];
           },
           {
@@ -4008,6 +4096,7 @@ export type Database = {
           code_postal: string | null;
           created_at: string;
           id: string;
+          import_id: string | null;
           origin: string;
           particulier_id: string | null;
           project_id: string | null;
@@ -4027,6 +4116,7 @@ export type Database = {
           code_postal?: string | null;
           created_at?: string;
           id?: string;
+          import_id?: string | null;
           origin?: string;
           particulier_id?: string | null;
           project_id?: string | null;
@@ -4045,6 +4135,7 @@ export type Database = {
           code_postal?: string | null;
           created_at?: string;
           id?: string;
+          import_id?: string | null;
           origin?: string;
           particulier_id?: string | null;
           project_id?: string | null;
@@ -4069,6 +4160,13 @@ export type Database = {
             columns: ["client_id"];
             isOneToOne: false;
             referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "chantiers_import_id_fkey";
+            columns: ["import_id"];
+            isOneToOne: false;
+            referencedRelation: "data_imports";
             referencedColumns: ["id"];
           },
           {
@@ -4250,6 +4348,7 @@ export type Database = {
           email: string | null;
           first_name: string | null;
           id: string;
+          import_id: string | null;
           kind: string;
           last_name: string | null;
           notes: string | null;
@@ -4270,6 +4369,7 @@ export type Database = {
           email?: string | null;
           first_name?: string | null;
           id?: string;
+          import_id?: string | null;
           kind?: string;
           last_name?: string | null;
           notes?: string | null;
@@ -4289,6 +4389,7 @@ export type Database = {
           email?: string | null;
           first_name?: string | null;
           id?: string;
+          import_id?: string | null;
           kind?: string;
           last_name?: string | null;
           notes?: string | null;
@@ -4304,6 +4405,13 @@ export type Database = {
             columns: ["artisan_id"];
             isOneToOne: false;
             referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "clients_import_id_fkey";
+            columns: ["import_id"];
+            isOneToOne: false;
+            referencedRelation: "data_imports";
             referencedColumns: ["id"];
           },
         ];
@@ -5885,6 +5993,134 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "credit_note_number_counters_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      data_import_files: {
+        Row: {
+          answers: NonNullable<Json>;
+          artisan_id: string;
+          chantier_id: string | null;
+          created_at: string;
+          done_lines: number[];
+          id: string;
+          import_id: string;
+          kind: string | null;
+          lot: string;
+          name: string;
+          path: string;
+          reading: Json | null;
+          reason: string | null;
+          size_bytes: number;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answers?: NonNullable<Json>;
+          artisan_id: string;
+          chantier_id?: string | null;
+          created_at?: string;
+          done_lines?: number[];
+          id?: string;
+          import_id: string;
+          kind?: string | null;
+          lot: string;
+          name: string;
+          path: string;
+          reading?: Json | null;
+          reason?: string | null;
+          size_bytes: number;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          answers?: NonNullable<Json>;
+          artisan_id?: string;
+          chantier_id?: string | null;
+          created_at?: string;
+          done_lines?: number[];
+          id?: string;
+          import_id?: string;
+          kind?: string | null;
+          lot?: string;
+          name?: string;
+          path?: string;
+          reading?: Json | null;
+          reason?: string | null;
+          size_bytes?: number;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "data_import_files_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: false;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "data_import_files_chantier_id_fkey";
+            columns: ["chantier_id"];
+            isOneToOne: false;
+            referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "data_import_files_import_id_fkey";
+            columns: ["import_id"];
+            isOneToOne: false;
+            referencedRelation: "data_imports";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      data_imports: {
+        Row: {
+          answers: NonNullable<Json>;
+          artisan_id: string;
+          counts: NonNullable<Json>;
+          created_at: string;
+          finished_at: string | null;
+          id: string;
+          replaced: NonNullable<Json>;
+          source: string;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answers?: NonNullable<Json>;
+          artisan_id: string;
+          counts?: NonNullable<Json>;
+          created_at?: string;
+          finished_at?: string | null;
+          id?: string;
+          replaced?: NonNullable<Json>;
+          source: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          answers?: NonNullable<Json>;
+          artisan_id?: string;
+          counts?: NonNullable<Json>;
+          created_at?: string;
+          finished_at?: string | null;
+          id?: string;
+          replaced?: NonNullable<Json>;
+          source?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "data_imports_artisan_id_fkey";
             columns: ["artisan_id"];
             isOneToOne: false;
             referencedRelation: "artisans";
@@ -8299,6 +8535,7 @@ export type Database = {
           created_at: string;
           currency: string;
           id: string;
+          import_id: string | null;
           kind: Database["public"]["Enums"]["payment_kind"];
           method: string;
           paid_at: string | null;
@@ -8320,6 +8557,7 @@ export type Database = {
           created_at?: string;
           currency?: string;
           id?: string;
+          import_id?: string | null;
           kind: Database["public"]["Enums"]["payment_kind"];
           method?: string;
           paid_at?: string | null;
@@ -8340,6 +8578,7 @@ export type Database = {
           created_at?: string;
           currency?: string;
           id?: string;
+          import_id?: string | null;
           kind?: Database["public"]["Enums"]["payment_kind"];
           method?: string;
           paid_at?: string | null;
@@ -8372,6 +8611,13 @@ export type Database = {
             columns: ["chantier_id"];
             isOneToOne: false;
             referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payments_import_id_fkey";
+            columns: ["import_id"];
+            isOneToOne: false;
+            referencedRelation: "data_imports";
             referencedColumns: ["id"];
           },
           {
@@ -9851,6 +10097,7 @@ export type Database = {
           document: Json | null;
           duration_days: number | null;
           id: string;
+          import_id: string | null;
           note: string | null;
           numero: string | null;
           payment_schedule: Json | null;
@@ -9886,6 +10133,7 @@ export type Database = {
           document?: Json | null;
           duration_days?: number | null;
           id?: string;
+          import_id?: string | null;
           note?: string | null;
           numero?: string | null;
           payment_schedule?: Json | null;
@@ -9920,6 +10168,7 @@ export type Database = {
           document?: Json | null;
           duration_days?: number | null;
           id?: string;
+          import_id?: string | null;
           note?: string | null;
           numero?: string | null;
           payment_schedule?: Json | null;
@@ -9956,6 +10205,13 @@ export type Database = {
             columns: ["chantier_id"];
             isOneToOne: false;
             referencedRelation: "chantiers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "quotes_import_id_fkey";
+            columns: ["import_id"];
+            isOneToOne: false;
+            referencedRelation: "data_imports";
             referencedColumns: ["id"];
           },
           {
@@ -14060,6 +14316,8 @@ export type Database = {
         Args: { p_archived: boolean; p_client_id: string };
         Returns: undefined;
       };
+      artisan_archive_invoices: { Args: { p_import_id: string; p_rows: Json }; Returns: Json };
+      artisan_archived_invoices: { Args: Record<PropertyKey, never>; Returns: Json };
       artisan_calendar_events: {
         Args: { p_token: string };
         Returns: {
@@ -14083,6 +14341,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      artisan_cancel_import: { Args: { p_import_id: string }; Returns: Json };
       artisan_cancel_visit:
         | { Args: { p_appointment: string; p_reason: string }; Returns: undefined }
         | { Args: { p_chantier_id: string }; Returns: undefined };
@@ -14175,6 +14434,7 @@ export type Database = {
           ville_nom: string;
         }[];
       };
+      artisan_close_import: { Args: { p_force?: boolean; p_import_id: string }; Returns: boolean };
       artisan_confirm_planning: { Args: Record<PropertyKey, never>; Returns: string };
       artisan_confirm_start: {
         Args: { p_chantier_id: string; p_date: string; p_time: string };
@@ -14229,6 +14489,10 @@ export type Database = {
         Returns: string;
       };
       artisan_grade: { Args: Record<PropertyKey, never>; Returns: Json };
+      artisan_import_clients: {
+        Args: { p_done: boolean; p_file_id: string; p_rows: Json };
+        Returns: Json;
+      };
       artisan_import_library: {
         Args: { p_kind: string; p_rows: Json; p_update: boolean };
         Returns: Json;
@@ -14268,6 +14532,11 @@ export type Database = {
         Args: { p_estimates?: Json; p_tender_id: string; p_traces: Json };
         Returns: number;
       };
+      artisan_import_prices: {
+        Args: { p_file_id: string; p_kind: string; p_rows: Json; p_update: boolean };
+        Returns: Json;
+      };
+      artisan_import_quote: { Args: { p_file_id: string; p_quote: Json }; Returns: Json };
       artisan_import_tender_lines: {
         Args: { p_lines: Json; p_sheet: Json; p_tender_id: string };
         Returns: number;

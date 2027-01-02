@@ -19,6 +19,7 @@ import {
   FileText,
   Image as ImageIcon,
   MapPin,
+  PackageOpen,
   Phone,
   Send,
   Star,
@@ -243,6 +244,14 @@ export function CompanyView({
                     title={t.money.settings}
                     detail={t.money.schedule(company.schedule.deposit, company.schedule.start)}
                     href={link("/pro/devis/reglages")}
+                  />
+                )}
+                {company.schedule && (
+                  <Row
+                    icon={PackageOpen}
+                    title={fr.pro.reprise.title}
+                    detail={fr.pro.reprise.text}
+                    href={link("/pro/reprise")}
                   />
                 )}
                 {company.accountant && (

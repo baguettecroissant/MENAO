@@ -8,7 +8,7 @@ import { Seed } from "@/lib/query/seed";
 export const metadata: Metadata = { title: `${fr.pro.library.importer.title} — MENAO` };
 
 /**
- * Importer son catalogue (F-148, ADR 0309-0310). Patron et chef d'équipe ; Premium et Ultimate (ADR 0363). Affiché par le navigateur
+ * Importer son catalogue (F-148, ADR 0309-0310). Patron ; toutes les offres (F-519). Affiché par le navigateur
  * (ADR 0416) : la Bibliothèque en cache apporte les droits et les prix.
  */
 export default async function LibraryImportPage() {

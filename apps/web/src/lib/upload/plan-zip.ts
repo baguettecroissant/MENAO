@@ -20,13 +20,17 @@ const TYPES: Record<string, string> = {
 
 export const isZip = (file: File) => /\.zip$/i.test(file.name);
 
-export type OpenZip = SortedArchive & {
+/** Un ZIP ouvert : ses fichiers, et chacun à la demande. */
+export type ZipFiles = {
+  /** Noms lisibles, accents remis. */
+  names: string[];
   /** Fichier sorti du ZIP ; null s'il est abîmé ou protégé. */
   extract: (path: string) => Promise<File | null>;
 };
+export type OpenZip = SortedArchive & Pick<ZipFiles, "extract">;
 
-/** Contenu d'un ZIP, trié ; null s'il ne s'ouvre pas. */
-export async function openZip(zip: File): Promise<OpenZip | null> {
+/** Contenu d'un ZIP ; null s'il ne s'ouvre pas. */
+export async function readZip(zip: File): Promise<ZipFiles | null> {
   if (zip.size > MAX_ZIP_BYTES) return null;
   try {
     const { unzipSync } = await import("fflate");
@@ -40,7 +44,7 @@ export async function openZip(zip: File): Promise<OpenZip | null> {
       },
     });
     return {
-      ...sortArchive([...written.keys()]),
+      names: [...written.keys()],
       extract: async (path) => {
         // Un fichier à la fois, en laissant l'écran respirer entre deux.
         await new Promise((done) => setTimeout(done));
@@ -59,4 +63,10 @@ export async function openZip(zip: File): Promise<OpenZip | null> {
   } catch {
     return null;
   }
+}
+
+/** Contenu d'un dossier de consultation, trié ; null s'il ne s'ouvre pas. */
+export async function openZip(zip: File): Promise<OpenZip | null> {
+  const files = await readZip(zip);
+  return files && { ...sortArchive(files.names), extract: files.extract };
 }
