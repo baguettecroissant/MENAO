@@ -47,6 +47,7 @@ test("logiciel seul : de la commune à l'espace, puis les options", async ({ pag
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await expect(page.getByText(`envoyé à ${email}`)).toBeVisible();
   await page.getByLabel("Code reçu par e-mail").fill(await authCodeFor(request, email));
+  await page.getByRole("button", { name: "Valider" }).click();
 
   // Rien ne s'ouvre avant le paiement : options au choix, montant du jour TVA comprise.
   await expect(page.getByRole("heading", { name: "Votre compte est créé." })).toBeVisible({
