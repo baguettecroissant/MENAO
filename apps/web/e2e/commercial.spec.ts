@@ -128,8 +128,10 @@ test("espace commercial : code, QR code, inscrits, guide terrain et cartes", asy
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByText("Informations enregistrées")).toBeVisible();
 
-  // Carte de visite, hors de la coque.
-  await page.goto("/commercial/cartes");
+  // Carte de visite, hors de la coque, ouverte depuis les outils.
+  await page.goto("/commercial/outils");
+  await page.getByRole("link", { name: /^Ma carte de visite/ }).click();
+  await expect(page).toHaveURL(/\/commercial\/cartes$/);
   await expect(page.getByRole("heading", { name: "Ma carte de visite", level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "Imprimer la planche" })).toBeVisible();
   await expect(page.getByText("Agent commercial").first()).toBeVisible();

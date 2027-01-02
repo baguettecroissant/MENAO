@@ -54,7 +54,7 @@ export function MeScreen() {
           <H2>{t.things}</H2>
           <div className="card">
             {!me.employee && row("recu", t.invoices, "/commercial/facturation")}
-            {row("cartes", t.card, "/commercial/montrer?onglet=carte")}
+            {row("cartes", t.card, "/commercial/cartes")}
             {row("cocarde", t.start, "/commercial/demarrer")}
             {row("carnet", t.guide, "/commercial/guide")}
             {row("casque", t.training, "/commercial/guide/entrainement")}

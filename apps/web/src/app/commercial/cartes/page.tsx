@@ -65,7 +65,10 @@ export default async function CommercialCardsPage() {
               verso={verso}
               className="lg:min-h-[min(100dvh-14rem,64rem)]"
             />
-            <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card">
+            <section
+              id="imprimer"
+              className="flex scroll-mt-6 flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card"
+            >
               <h2 className="text-lg font-semibold">{t.print}</h2>
               <p className="text-sm text-muted-foreground">
                 <SheetHint text={t.printHint} />

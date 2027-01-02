@@ -50,9 +50,9 @@ export function ToolsScreen() {
           <section className="grp">
             <H2>{t.always}</H2>
             <div className="card">
-              <Row object="cartes" text={t.card} href="/commercial/montrer?onglet=carte" />
+              <Row object="cartes" text={t.card} href="/commercial/cartes" />
               <Row object="chemise" text={t.memo} href="/commercial/memo" />
-              <Row object="signature" text={t.printCard} href="/commercial/cartes" />
+              <Row object="signature" text={t.printCard} href="/commercial/cartes#imprimer" />
               <Row
                 object="planchette"
                 text={[list.title, list.hint]}
