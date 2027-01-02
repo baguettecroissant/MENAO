@@ -119,7 +119,7 @@ export function ObjectionScreen() {
           <p className="text-[0.9375rem] text-label">{o.intro}</p>
         </div>
         {view.active ? (
-          <ObjectionCoach />
+          <ObjectionCoach code={view.code} />
         ) : (
           <Alert tone="error">{fr.commercialSpace.suspended}</Alert>
         )}

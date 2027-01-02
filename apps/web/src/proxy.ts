@@ -1,6 +1,8 @@
 import {
   ARTISAN_SIGNUP_FINALIZE_PATH,
   ARTISAN_WELCOME_PATH,
+  SOFTWARE_OPENING_PATH,
+  SOFTWARE_SIGNUP_PATH,
   homePathForRole,
   isCommercialDemoAccount,
   roleFromAppMetadata,
@@ -60,6 +62,7 @@ const PROTECTED_PREFIXES = [
   "/finaliser-compte",
   ARTISAN_SIGNUP_FINALIZE_PATH,
   ARTISAN_WELCOME_PATH,
+  SOFTWARE_OPENING_PATH,
 ];
 const DEMO_LINK = "/commercial/demo";
 const DEMO_PREFIXES = ["/commercial", "/pro/decouvrir"];
@@ -79,7 +82,7 @@ const COMPLETE_SIGNUP = "/finaliser-compte";
 const SIGNUP_PAGES = [COMPLETE_SIGNUP, ARTISAN_SIGNUP_FINALIZE_PATH];
 // Recherche (F-05 à F-07) : accessible avec une session anonyme (ADR 0012).
 const SEARCH_PREFIX = "/recherche";
-const GUEST_ONLY = ["/connexion", "/inscription", "/pro/inscription"];
+const GUEST_ONLY = ["/connexion", "/inscription", "/pro/inscription", SOFTWARE_SIGNUP_PATH];
 
 // QR code des autocollants (F-281, ADR 0477) : adresse codée en majuscules (HTTPS://MENAO.FR/GO,
 // plus courte, donc des carrés plus gros). Les redirections de next.config ignorent la casse : la
@@ -190,6 +193,9 @@ export const config = {
     "/inscription/:path*",
     "/auth/:path*",
     "/pro/inscription",
+    "/logiciel/inscription",
+    "/logiciel/ouverture",
+    "/logiciel/reglement",
     "/pro/finaliser",
     "/pro/bienvenue",
     "/pro/onboarding/:path*",

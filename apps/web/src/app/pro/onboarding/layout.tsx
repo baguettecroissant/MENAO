@@ -99,6 +99,15 @@ export default async function OnboardingLayout({ children }: { children: ReactNo
               {fr.pro.onboarding.dossier.essai.badge}
             </span>
           )}
+          {/* Logiciel seul (F-515) : ses outils restent ouverts pendant qu'il finit son dossier. */}
+          {artisan.logiciel && (
+            <Link
+              href="/pro/tableau-de-bord"
+              className="text-sm font-semibold text-primary-strong underline-offset-4 hover:underline"
+            >
+              {fr.pro.software.backToSpace}
+            </Link>
+          )}
           {/* useSearchParams (`?type=`, `?aide=`) : limite de Suspense demandée par Next. */}
           <Suspense>
             <SignupHelp initial={helpState.success ? helpState.data : null} demo={demo !== null} />

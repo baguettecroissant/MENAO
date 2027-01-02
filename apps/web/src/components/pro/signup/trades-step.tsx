@@ -18,6 +18,7 @@ export function TradesStep({
   onChange,
   onNext,
   maxTrades = null,
+  software = false,
 }: {
   trades: SignupTrade[];
   selected: string[];
@@ -25,6 +26,8 @@ export function TradesStep({
   onNext: () => void;
   /** Limite de métiers de la formule de Base (ADR 0290) ; null : illimité. */
   maxTrades?: number | null;
+  /** Logiciel seul (F-515) : la limite ne tient qu'à l'inscription. */
+  software?: boolean;
 }) {
   const full = maxTrades !== null && selected.length >= maxTrades;
   const over = maxTrades !== null && selected.length > maxTrades;
@@ -71,7 +74,7 @@ export function TradesStep({
       </fieldset>
       {maxTrades !== null && (
         <p className={`text-sm ${over ? "text-danger" : "text-muted-foreground"}`} role="note">
-          {t.trades.limit(maxTrades)}
+          {(software ? t.trades.limitSoftware : t.trades.limit)(maxTrades)}
         </p>
       )}
       <StepFooter>

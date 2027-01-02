@@ -6993,7 +6993,7 @@ const texts = {
     newParticulier: "Nouveau particulier",
     newPro: "Nouvelle entreprise",
     proLockedText:
-      "Les clients professionnels (SIREN, TVA, adresse de facturation) ne sont pas compris dans votre formule.",
+      "Les clients professionnels (SIREN, TVA, adresse de facturation) sont compris dans toutes les formules.",
     summary: (chantiers: number) =>
       chantiers === 0
         ? "Aucun chantier"

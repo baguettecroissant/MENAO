@@ -86,7 +86,7 @@ export function CompanyStep({
 
   return (
     <>
-      <StepTitle title={t.title} lead={t.lead} />
+      <StepTitle title={t.title} lead={draft.offer === "logiciel" ? t.leadSoftware : t.lead} />
       {alreadyRegistered && (
         <Alert tone="error">
           <span className="flex flex-col gap-2">
@@ -394,7 +394,7 @@ function CompanyCard({
       {draft.isDirigeant === false && (
         <Alert tone="info">
           <span className="flex flex-col gap-2">
-            <span>{t.notManagerNote}</span>
+            {draft.offer !== "logiciel" && <span>{t.notManagerNote}</span>}
             {/* « Non » choisi parce que l'entreprise n'est pas la bonne : on se rattrape ici. */}
             <span>
               {t.wrongCompany}{" "}

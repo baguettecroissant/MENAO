@@ -39,7 +39,7 @@ select throws_ok(
   $$ update public.plans set prix_reference_ht_centimes = prix_mensuel_ht_centimes where code = 'base' $$,
   '23514', null, 'prix de référence égal au prix : refusé');
 select is(
-  (select count(*)::int from public.plans where jsonb_array_length(points) = 0), 0,
+  (select count(*)::int from public.plans where jsonb_array_length(points) = 0 and code <> 'logiciel'), 0,
   'chaque formule a ses points');
 select is(
   (select count(*)::int from public.plans where limites -> 'agents' ? 'echeancier'),
@@ -172,7 +172,7 @@ reset role;
 -- ---------- Plafonds de demandes et minutes de voix (04/12/2026) ----------
 select is(
   (select jsonb_agg(jsonb_build_array(limites ->> 'demandes_mois', limites -> 'agents' ->> 'voix_minutes') order by ordre)
-     from public.plans),
+     from public.plans where code <> 'logiciel'),
   '[["5", "0"], ["15", "200"], [null, "500"]]'::jsonb,
   'demandes 5 / 15 / illimitées ; minutes 0 / 200 / 500');
 select is(

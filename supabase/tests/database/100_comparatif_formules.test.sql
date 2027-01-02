@@ -16,7 +16,7 @@ select is(
 select is((select count(*)::int from public.plans where accroche is null), 0,
   'chaque formule a une accroche');
 select results_eq(
-  $$ select limites ->> 'demandes_mois', limites ->> 'comptes' from public.plans order by ordre $$,
+  $$ select limites ->> 'demandes_mois', limites ->> 'comptes' from public.plans where code <> 'logiciel' order by ordre $$,
   $$ values ('5'::text, '1'::text), ('15', '3'), (null, '10') $$,
   'demandes par mois (5, 15, illimitées) et comptes (1, 3, 10)');
 select is(
@@ -52,7 +52,7 @@ select is(
       when (limites -> 'agents' ->> 'assistante_minutes')::int > 0
         then to_jsonb((limites -> 'agents' ->> 'assistante_minutes') || ' min par mois')
       else 'false'::jsonb end)
-   from public.plans),
+   from public.plans where code <> 'logiciel'),
   'conversation à la voix : les minutes du comparatif sont celles des formules');
 select is(
   (select array_agg(p ->> 'texte' order by ordre) from public.plans, jsonb_array_elements(points) p

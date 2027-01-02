@@ -6880,6 +6880,137 @@ export const fr = {
     version: (date: string) => `Version du ${date}`,
   },
   pro: {
+    // Logiciel seul (F-515, ADR 0674).
+    software: {
+      nav: { tenders: "Plans" },
+      metaTitle: "Le logiciel des artisans du bâtiment",
+      metaDescription:
+        "Devis, factures, dépenses et agenda depuis votre téléphone : 79 € HT par mois, sans commission ni engagement.",
+      signupTitle: "Ouvrir mon logiciel",
+      opening: {
+        metaTitle: "Votre bureau",
+        title: "Votre bureau est ouvert.",
+        lead: "Commencez par ce qui vous attend ce soir.",
+        quote: "Faire un devis",
+        agenda: "Remplir mon agenda",
+        invoice: "Ranger un ticket",
+        home: "Aller à mon accueil",
+        almostTitle: "Votre compte est créé.",
+        againTitle: "Reprendre le logiciel",
+        almostLead: "Votre logiciel s'ouvre dès le premier mois payé. Prix hors taxes, par mois.",
+        base: "Logiciel",
+        baseText: "Devis, factures, dépenses, agenda et Manon par écrit",
+        today: "À payer aujourd'hui",
+        withVat: "TTC",
+        then: (month: string) =>
+          `Puis ${month} HT chaque mois, à la même date. Sans engagement : vous arrêtez depuis votre espace.`,
+        pay: "Payer par carte",
+        payTitle: "Votre carte",
+        payLead: (today: string, month: string) =>
+          `${today} TTC aujourd'hui, puis ${month} HT chaque mois. Sans engagement.`,
+        changeOptions: "Changer mes options",
+        fixCompany: "Corriger mon entreprise",
+        contact: "Nous écrire",
+        errors: {
+          siret_unverified:
+            "Nous n'avons pas pu vérifier votre entreprise auprès de l'INSEE. Réessayez dans un instant, ou corrigez votre SIRET.",
+          software_unavailable:
+            "Ce compte a déjà une inscription en cours chez MENAO. Écrivez-nous : nous ouvrons le logiciel avec vous.",
+          session_expired: "Le paiement n'a pas abouti et rien n'a été prélevé. Réessayez.",
+          rate_limited: "Trop d'essais à la suite. Patientez quelques minutes.",
+          other: "Le paiement ne s'ouvre pas pour l'instant. Réessayez dans quelques minutes.",
+        },
+      },
+      banner: {
+        cta: "Ma formule",
+        unpaid: {
+          title: "Votre paiement n'est pas passé.",
+          text: "Changez de carte pour garder votre logiciel ouvert.",
+        },
+        ended: {
+          title: "Votre abonnement est arrêté.",
+          text: "Vos devis, vos factures et vos clients restent là.",
+        },
+      },
+      plan: {
+        name: "Logiciel",
+        status: "En cours",
+        perMonth: "HT par mois",
+        next: (day: string) => `Prochain prélèvement le ${day}`,
+        stopping: (day: string) => `S'arrête le ${day}, sans autre prélèvement`,
+        endedText:
+          "Vos devis, vos factures et vos clients restent là, vous pouvez toujours les ouvrir. Reprenez le logiciel pour envoyer de nouveaux devis.",
+        card: "Carte et factures",
+        changeCard: "Changer de carte",
+        stop: "Arrêter mon abonnement",
+        stopConfirm: (day: string) =>
+          `Vos outils restent ouverts jusqu'au ${day}, puis plus rien n'est prélevé. Vos documents restent à vous.`,
+        stopYes: "Arrêter",
+        keep: "Garder mon abonnement",
+        again: "Reprendre le logiciel",
+      },
+      options: {
+        title: "En option",
+        price: (amount: string) => `${amount} HT par mois`,
+        add: "Ajouter",
+        addConfirm: (amount: string, day: string) =>
+          `Votre carte est débitée aujourd'hui des jours qui restent jusqu'au ${day}, puis de ${amount} HT chaque mois.`,
+        addYes: "Ajouter et payer",
+        on: "Ajoutée",
+        stop: "Arrêter l'option",
+        stopConfirm: (day: string) =>
+          `Elle reste ouverte jusqu'au ${day}, déjà payé, puis n'est plus prélevée.`,
+        stopYes: "Arrêter",
+        openUntil: (day: string) => `Ouverte jusqu'au ${day}`,
+        keep: "Garder l'option",
+        cancel: "Annuler",
+      },
+      billing: {
+        errors: {
+          card_refused: "Votre carte n'a pas été acceptée. Changez de carte, puis réessayez.",
+          no_subscription: "Votre abonnement est arrêté. Reprenez-le pour changer vos options.",
+          option_unavailable: "Cette option n'est plus proposée.",
+          rate_limited: "Trop d'essais à la suite. Patientez quelques minutes.",
+          unavailable: "Le changement n'a pas abouti. Réessayez dans un instant.",
+        },
+      },
+      locked: {
+        badge: "En option avec votre logiciel",
+        // Outils des autres formules, sans option : dit sans détour, sans bouton vers un écran vide.
+        other: "Pas compris dans votre logiciel.",
+        voice:
+          "La conversation à voix haute va avec l'option « Manon au téléphone ». Vous pouvez toujours m'écrire ou me dicter.",
+        voiceCta: "Voir l'option",
+        cta: "Ajouter cette option",
+      },
+      jobs: {
+        title: "Recevoir des chantiers",
+        open: "MENAO envoie aussi des demandes de particuliers près de chez vous. Il faut un dossier vérifié et une formule avec chantiers ; vos devis et vos clients ne bougent pas.",
+        closed: (at: string) =>
+          `Les demandes de particuliers ne sont pas encore ouvertes ${at}. Elles commencent dans les Alpes-Maritimes.`,
+        here: "chez vous",
+        pending: "Votre dossier est à finir. Vos outils restent ouverts pendant ce temps.",
+        start: "Préparer mon dossier",
+        finish: "Finir mon dossier",
+        cancel: "Garder seulement le logiciel",
+        alert: "Me prévenir à l'ouverture",
+        alsoHere: "Je travaille aussi dans les Alpes-Maritimes",
+        alerted: "C'est noté : un seul e-mail, le jour de l'ouverture.",
+      },
+      papers: {
+        title: "Votre assurance décennale",
+        text: "La loi demande de l'indiquer sur chaque devis. Déposez votre attestation : l'assureur, le numéro et les dates se remplissent tout seuls.",
+      },
+      backToSpace: "Revenir à mon espace",
+      // Espace commercial : second recours, quand l'artisan ne veut pas de chantiers.
+      door: {
+        title: "Il refuse toujours les chantiers ?",
+        text: "Proposez-lui le logiciel : il garde ses clients, MENAO s'occupe du bureau. 79 € HT par mois, sans engagement.",
+        show: "Lui montrer le logiciel",
+        share: "Partager le lien",
+        copied: "Lien copié",
+      },
+    },
     // Fiche supprimée pendant qu'elle est à l'écran, ou lien ancien (F-465).
     gone: {
       devis: "Ce devis n'existe plus. Voici vos devis.",
@@ -9418,6 +9549,9 @@ export const fr = {
         insuranceMissing:
           "Votre assurance décennale est incomplète ou expirée : elle doit figurer sur le devis.",
         insuranceLink: "Mettre à jour mes documents",
+        // Logiciel seul (F-515) : souvent sa première demande de papier.
+        insuranceFirst: "La loi demande d'indiquer votre assurance décennale sur le devis.",
+        insuranceAdd: "L'ajouter",
         submit: "Envoyer le devis",
         sending: "Envoi du devis…",
         footer: "Retrouvez tous vos devis dans l'onglet « Devis ».",
@@ -10289,9 +10423,9 @@ export const fr = {
       noMatch: "Aucun client ne correspond.",
       newParticulier: "Nouveau particulier",
       newPro: "Nouvelle entreprise",
-      proLocked: "Premium et Ultimate",
+      proLocked: "Avec une formule",
       proLockedText:
-        "Les clients professionnels (SIREN, TVA, adresse de facturation) sont compris dans les formules Premium et Ultimate.",
+        "Les clients professionnels (SIREN, TVA, adresse de facturation) sont compris dans toutes les formules.",
       archived: "Rangés",
       showArchived: (n: number) => `Voir les clients rangés (${n})`,
       hideArchived: "Masquer les clients rangés",
@@ -12589,6 +12723,7 @@ export const fr = {
       tabTenders: "Appels d'offres",
       title: "Appels d'offres",
       subtitle: "Les demandes des particuliers, et les appels d'offres des architectes.",
+      softwareSubtitle: "Les plans et les dossiers des architectes, chiffrés avec vos prix.",
       // Refonte « Nette » (lot 51, maquette DpgfTableau) : risque d'un forfait sous-estimé.
       riskTitle: (n: number) =>
         n > 1
@@ -16366,6 +16501,37 @@ export const fr = {
         isParticulier: "Vous êtes un particulier ?",
         particulierLink: "Créer un compte particulier",
       },
+      // La commune d'abord, et le logiciel seul hors des départements ouverts (F-515).
+      place: {
+        title: "Où travaillez-vous ?",
+        lead: "Les demandes de chantiers s'ouvrent département par département.",
+        label: "Votre commune",
+        keep: (at: string) => `Je travaille ${at}`,
+        change: "Changer de commune",
+        card: "Devis, factures, dépenses, agenda : votre bureau dans le téléphone.",
+        elsewhere: {
+          title: (at: string) =>
+            `${at.charAt(0).toUpperCase()}${at.slice(1)}, les demandes de chantiers ne sont pas encore ouvertes.`,
+          softwareTitle: "Le logiciel, lui, marche partout",
+          softwareText: "Devis, factures, tickets, agenda : votre bureau dans le téléphone.",
+          discover: "Découvrir le logiciel",
+          alsoHere: "Je travaille aussi dans les Alpes-Maritimes",
+        },
+        alert: {
+          label: (at: string) => `Me prévenir quand elles ouvrent ${at}`,
+          hint: "Votre adresse e-mail. Un seul message, le jour de l'ouverture.",
+          submit: "Me prévenir",
+          done: (at: string) =>
+            `C'est noté. Nous vous écrivons dès que les demandes ouvrent ${at}.`,
+        },
+        inside: {
+          title: (at: string) =>
+            `${at.charAt(0).toUpperCase()}${at.slice(1)}, MENAO vous envoie aussi des chantiers.`,
+          lead: "Des particuliers près de chez vous décrivent leurs travaux. Vous choisissez ceux qui vous intéressent.",
+          jobs: "Recevoir des chantiers",
+          software: "Non merci, j'en ai déjà assez",
+        },
+      },
       trades: {
         title: "Quels sont vos métiers ?",
         lead: "Choisissez-en un ou plusieurs. Vous préciserez vos spécialités plus tard.",
@@ -16375,6 +16541,8 @@ export const fr = {
         // Limite de la formule de Base (ADR 0290).
         limit: (max: number) =>
           `Jusqu'à ${max} métiers avec la formule Base. D'autres avec Premium, une fois inscrit.`,
+        limitSoftware: (max: number) =>
+          `Choisissez les ${max} principaux. Vous ajouterez les autres depuis votre espace.`,
       },
       // Taille de chantiers (F-473), juste après les métiers.
       size: {
@@ -16384,6 +16552,8 @@ export const fr = {
       company: {
         title: "Trouvons votre entreprise",
         lead: "Tapez son nom ou son SIRET : nous remplissons le reste grâce à l'Annuaire des entreprises de l'État.",
+        leadSoftware:
+          "Tapez son nom ou son SIRET, le reste se remplit tout seul. Aucun document à envoyer.",
         search: "Nom de l'entreprise ou SIRET",
         searchHint: "3 caractères minimum.",
         searching: "Recherche en cours…",
@@ -22208,6 +22378,8 @@ export const fr = {
         "compte.export": "Données du compte exportées (RGPD)",
         "compte.efface": "Compte effacé",
         "compte_essai.supprime": "Compte d'essai supprimé",
+        "artisan.logiciel": "Logiciel seul ouvert",
+        "artisan.logiciel_option": "Option du logiciel changée",
         "conversation.consultee": "Conversation du chantier consultée",
         "demande.transmise": "Demandes vérifiées et transmises aux artisans",
         "demande.bloquee": "Demandes retenues : particulier à vérifier",
@@ -22751,6 +22923,9 @@ export const fr = {
       all: "Tous",
       searchPlaceholder: "Entreprise, ville ou SIRET",
       apeWarning: "APE hors bâtiment",
+      software: "Logiciel",
+      waiting: (n: number) =>
+        `${n} artisan${n > 1 ? "s" : ""} à prévenir à l'ouverture de ${n > 1 ? "leur" : "son"} département`,
       open: (name: string) => `Ouvrir le dossier ${deMot(name)}`,
       // Refonte « Nette » (ADR 0252) : chiffres par statut et état de chaque document.
       intro:

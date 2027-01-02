@@ -40,9 +40,19 @@ export function TalkDock({
   const { name } = useAssistant();
   const { state, trouble, face, touch } = useTalk(agent, call);
   const [phone] = useState(() => window.matchMedia(PHONE).matches);
-  const hint = trouble ? t.troubles[trouble] : call && phone ? tc.eyes : t.hints[state];
+  const space = use(ProSpaceContext);
+  // Logiciel seul (F-515) : la voix est une option, pas une formule.
+  const option = space?.software ? fr.pro.software.locked : null;
+  const hint =
+    trouble === "formule" && option
+      ? option.voice
+      : trouble
+        ? t.troubles[trouble]
+        : call && phone
+          ? tc.eyes
+          : t.hints[state];
   const locked = trouble === "formule";
-  const patron = use(ProSpaceContext)?.teamPosition === "patron";
+  const patron = space?.teamPosition === "patron";
   const busy = state === "reflechit" || state === "ecrit";
   return (
     <section
@@ -83,7 +93,7 @@ export function TalkDock({
         </Button>
         {locked && patron ? (
           <ButtonLink href={"/pro/entreprise/formule" as Route} variant="dark">
-            {t.plans}
+            {option?.voiceCta ?? t.plans}
           </ButtonLink>
         ) : call ? (
           <button type="button" onClick={onEnd} className={`tk-fin ${focusRing}`}>

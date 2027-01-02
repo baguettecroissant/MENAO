@@ -16,6 +16,8 @@ export type CommercialObjection = {
   ask: string;
   /** Ce qu'on lui montre. */
   proof: string;
+  /** S'il refuse toujours les chantiers : le logiciel seul, en second recours (F-515). */
+  software?: true;
 };
 
 // TODO(legal): promesses sur le nombre de demandes et sur les 72 h : réponses à revoir selon
@@ -49,6 +51,7 @@ export const COMMERCIAL_OBJECTIONS: readonly CommercialObjection[] = [
     say: "Tant mieux. MENAO vous sert alors à choisir : votre zone, vos métiers, et une pause quand vous êtes complet. Le devis, la signature et le paiement servent aussi à vos propres clients.",
     ask: "Et votre planning, il est rempli jusqu'à quand ?",
     proof: "[L'agenda et les devis](/commercial/montrer?onglet=demo) dans l'espace d'exemples",
+    software: true,
   },
   {
     key: "rien",

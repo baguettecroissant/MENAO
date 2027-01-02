@@ -20,6 +20,8 @@ export type ShellAccount = {
   role: Role;
   /** Espace pro : patron, chef d'équipe ou ouvrier (ADR 0241). */
   teamPosition?: TeamPosition;
+  /** Espace pro : logiciel seul et ses options (F-515), sans demandes ni vitrine. */
+  software?: { options: string[] } | null;
   /** Espace commercial : conseiller salarié, sans primes ni factures (ADR 0645). */
   employee?: boolean;
   /** Espace commercial : responsable de l'équipe (ADR 0673). */

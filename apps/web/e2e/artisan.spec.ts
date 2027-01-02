@@ -1,5 +1,13 @@
 import { expect, test } from "./test";
-import { capture, dates, fakeSiret, files, mockCompanySearch, mockGeocoding } from "./fixtures";
+import {
+  capture,
+  dates,
+  fakeSiret,
+  files,
+  mockCompanySearch,
+  mockGeocoding,
+  pickCommune,
+} from "./fixtures";
 import { acceptCharterParts, drawSignature } from "./charter";
 import { authCodeFor, mailCountFor } from "./mailpit";
 
@@ -53,6 +61,7 @@ test("inscription artisan : adresse mal tapée, corrigée sans rien retaper", as
 
   await page.goto("/pro/inscription");
   await page.getByRole("button", { name: "Commencer" }).click();
+  await pickCommune(page);
   await page.getByRole("checkbox", { name: "Menuisier" }).check();
   await page.getByRole("button", { name: "Continuer · 1 métier" }).click();
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
@@ -136,6 +145,7 @@ test("inscription artisan, onboarding complet et envoi en vérification", async 
   await page.getByRole("link", { name: "Créer mon compte pro" }).first().click();
   await expect(page).toHaveURL(/\/pro\/inscription$/);
   await page.getByRole("button", { name: "Commencer" }).click();
+  await pickCommune(page);
 
   await page.getByRole("checkbox", { name: "Menuisier" }).check();
   // Formule de Base (ADR 0290) : 2 métiers au plus, les autres se grisent.

@@ -1,5 +1,6 @@
 "use client";
 
+import type { SignupOffer } from "@menao/core";
 import { ArrowRight } from "lucide-react";
 import { useState, useTransition, type FormEvent } from "react";
 import { Alert, Button } from "@/components/ui";
@@ -18,11 +19,14 @@ const t = fr.pro.signUp.code;
 export function CodeStep({
   email,
   password,
+  offer = null,
   onChangeEmail,
 }: {
   email: string;
   /** Mot de passe tapé à l'étape « compte » (ADR 0529). */
   password: string;
+  /** Logiciel seul (F-515) : l'espace s'ouvre dans la foulée. */
+  offer?: SignupOffer | null;
   onChangeEmail: () => void;
 }) {
   const [code, setCode] = useState("");
@@ -34,15 +38,16 @@ export function CodeStep({
     startTransition(async () => {
       // En cas de succès, l'action ouvre la session et redirige vers « Votre profil est créé » :
       // elle ne renvoie alors rien.
-      const result = (await reachServer(verifyArtisanEmailCode({ email, code, password }))) as
-        ArtisanSignupState | undefined;
+      const result = (await reachServer(
+        verifyArtisanEmailCode({ email, code, password, offer }),
+      )) as ArtisanSignupState | undefined;
       if (result) setState(result);
     });
   }
 
   function resend() {
     startTransition(async () => {
-      const result = await reachServer(resendArtisanEmailCode(email));
+      const result = await reachServer(resendArtisanEmailCode(email, offer));
       setState(result.error ? result : { resent: true });
     });
   }

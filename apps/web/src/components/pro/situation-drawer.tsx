@@ -13,9 +13,10 @@ import {
 } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Layers, Lock } from "lucide-react";
-import { useState, useTransition, type FormEvent } from "react";
+import { use, useState, useTransition, type FormEvent } from "react";
 import { Drawer, DrawerFooter } from "@/components/drawer";
 import { Alert, Button, Field, Hint } from "@/components/ui";
+import { ProSpaceContext } from "@/components/pro/app/space-context";
 import { fr } from "@/i18n/fr";
 import { PRO_KEY } from "@/lib/artisan/agenda-queries";
 import { issueSituation } from "@/lib/artisan/money-actions";
@@ -64,6 +65,7 @@ export function SituationButton({ chantierId }: { chantierId: string }) {
 function SituationDrawer({ chantierId, onClose }: { chantierId: string; onClose: () => void }) {
   const queryClient = useQueryClient();
   const [supabase] = useState(createClient);
+  const software = use(ProSpaceContext)?.software;
   const { data: setup, isError } = useQuery({
     queryKey: situationSetupKey(chantierId),
     queryFn: () => fetchSituationSetup(supabase, chantierId),
@@ -81,7 +83,7 @@ function SituationDrawer({ chantierId, onClose }: { chantierId: string; onClose:
       ) : !setup ? (
         <p className="text-sm text-muted-foreground">{t.loading}</p>
       ) : !setup.allowed ? (
-        <Alert tone="info">{t.locked}</Alert>
+        <Alert tone="info">{software ? fr.pro.software.locked.other : t.locked}</Alert>
       ) : (
         <SituationForm
           chantierId={chantierId}

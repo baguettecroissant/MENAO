@@ -9,6 +9,7 @@ import { ChantiersView } from "@/components/pro/chantiers-view";
 import { DashboardView, HelloLoading, WorkerDashboardView } from "@/components/pro/dashboard-view";
 import { ExamplesCard, SpaceExamplesNotice } from "@/components/pro/examples";
 import { PlanLimitBanner, TrialSummaryBanner } from "@/components/pro/plan-limit-banner";
+import { SoftwareBanner } from "@/components/pro/software-plan";
 import { RequestsTabs } from "@/components/pro/requests-tabs";
 import { RequestsView } from "@/components/pro/requests-view";
 import { TeamCard, useTeamDays } from "@/components/pro/live/team-card";
@@ -66,11 +67,14 @@ function OwnerDashboard() {
   return (
     <DashboardView
       {...dashboardModel(data, space, now)}
+      {...(space.software && { grade: null })}
       team={data.examples ? null : <TeamCard />}
       weather={weather && <WeatherLine {...weather} />}
       banner={
         data.examples ? (
           <ExamplesCard />
+        ) : space.software ? (
+          patron && <SoftwareBanner software={space.software} />
         ) : patron ? (
           <>
             <TrialSummaryBanner summary={data.trial} now={now} />

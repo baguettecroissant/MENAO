@@ -616,6 +616,28 @@ export type Database = {
           },
         ];
       };
+      area_alerts: {
+        Row: {
+          commune: string;
+          created_at: string;
+          departement: string;
+          email: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          commune: string;
+          created_at?: string;
+          departement: string;
+          email: string;
+        };
+        Update: {
+          commune?: string;
+          created_at?: string;
+          departement?: string;
+          email?: string;
+        };
+        Relationships: [];
+      };
       artisan_absences: {
         Row: {
           artisan_id: string;
@@ -2375,6 +2397,7 @@ export type Database = {
           is_dirigeant: boolean | null;
           job_max_cents: number | null;
           job_min_cents: number;
+          logiciel: boolean;
           logo_path: string | null;
           masque_public: boolean;
           metier_feminin: boolean;
@@ -2457,6 +2480,7 @@ export type Database = {
           is_dirigeant?: boolean | null;
           job_max_cents?: number | null;
           job_min_cents?: number;
+          logiciel?: boolean;
           logo_path?: string | null;
           masque_public?: boolean;
           metier_feminin?: boolean;
@@ -2538,6 +2562,7 @@ export type Database = {
           is_dirigeant?: boolean | null;
           job_max_cents?: number | null;
           job_min_cents?: number;
+          logiciel?: boolean;
           logo_path?: string | null;
           masque_public?: boolean;
           metier_feminin?: boolean;
@@ -11247,6 +11272,88 @@ export type Database = {
           },
         ];
       };
+      software_access: {
+        Row: {
+          artisan_id: string;
+          cancel_at_period_end: boolean;
+          current_period_end: string | null;
+          jobs_requested_at: string | null;
+          opened_at: string;
+          options: string[];
+          options_fin: NonNullable<Json>;
+          past_due_since: string | null;
+          status: string;
+          stripe_subscription_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          artisan_id: string;
+          cancel_at_period_end?: boolean;
+          current_period_end?: string | null;
+          jobs_requested_at?: string | null;
+          opened_at?: string;
+          options?: string[];
+          options_fin?: NonNullable<Json>;
+          past_due_since?: string | null;
+          status?: string;
+          stripe_subscription_id?: string | null;
+        };
+        Update: {
+          artisan_id?: string;
+          cancel_at_period_end?: boolean;
+          current_period_end?: string | null;
+          jobs_requested_at?: string | null;
+          opened_at?: string;
+          options?: string[];
+          options_fin?: NonNullable<Json>;
+          past_due_since?: string | null;
+          status?: string;
+          stripe_subscription_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "software_access_artisan_id_fkey";
+            columns: ["artisan_id"];
+            isOneToOne: true;
+            referencedRelation: "artisans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      software_options: {
+        Row: {
+          agents: NonNullable<Json>;
+          code: string;
+          detail: string;
+          nom: string;
+          ordre: number;
+          ouverte: boolean;
+          prix_mensuel_ht_centimes: number;
+          stripe_lookup_key: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agents: NonNullable<Json>;
+          code: string;
+          detail: string;
+          nom: string;
+          ordre?: number;
+          ouverte?: boolean;
+          prix_mensuel_ht_centimes: number;
+          stripe_lookup_key: string;
+        };
+        Update: {
+          agents?: NonNullable<Json>;
+          code?: string;
+          detail?: string;
+          nom?: string;
+          ordre?: number;
+          ouverte?: boolean;
+          prix_mensuel_ht_centimes?: number;
+          stripe_lookup_key?: string;
+        };
+        Relationships: [];
+      };
       subscription_contract_templates: {
         Row: {
           active: boolean;
@@ -15717,6 +15824,7 @@ export type Database = {
           nom: string;
         }[];
       };
+      my_software: { Args: Record<PropertyKey, never>; Returns: Json };
       my_supplier_lines: { Args: Record<PropertyKey, never>; Returns: Json };
       my_team: { Args: Record<PropertyKey, never>; Returns: Json };
       my_team_context: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -16207,6 +16315,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      request_software_jobs: { Args: { p_on?: boolean }; Returns: undefined };
       requests_opening: { Args: Record<PropertyKey, never>; Returns: Json };
       restart_signup: { Args: { p_email: string; p_password: string }; Returns: undefined };
       revoke_my_session: { Args: { p_session_id: string }; Returns: undefined };
@@ -16295,6 +16404,17 @@ export type Database = {
           p_voice?: string;
         };
         Returns: undefined;
+      };
+      save_software_subscription: {
+        Args: {
+          p_artisan_id: string;
+          p_cancel_at_period_end: boolean;
+          p_option_keys: string[];
+          p_period_end: string;
+          p_status: string;
+          p_subscription_id: string;
+        };
+        Returns: boolean;
       };
       save_team_instruction: {
         Args: { p_body: string; p_chantier_id?: string; p_due_on: string; p_user_id: string };
@@ -16502,6 +16622,8 @@ export type Database = {
       siret_registered: { Args: { p_siret: string }; Returns: boolean };
       situation_by_line: { Args: Record<PropertyKey, never>; Returns: boolean };
       skip_artisan_blocked_slot_day: { Args: { p_day: string; p_id: string }; Returns: undefined };
+      software_can_subscribe: { Args: { p_artisan_id: string }; Returns: string };
+      software_offer: { Args: Record<PropertyKey, never>; Returns: Json };
       staff_decide_request_report: {
         Args: { p_confirm: boolean; p_note?: string; p_report_id: string };
         Returns: undefined;
@@ -16562,6 +16684,10 @@ export type Database = {
         }[];
       };
       submit_artisan_onboarding: { Args: Record<PropertyKey, never>; Returns: undefined };
+      subscribe_area_alert: {
+        Args: { p_commune: string; p_departement: string; p_email: string };
+        Returns: undefined;
+      };
       subscribe_launch_alert: {
         Args: {
           p_email?: string;

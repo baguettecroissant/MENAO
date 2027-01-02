@@ -435,6 +435,7 @@ test("sur téléphone, aucune page publique n'est plus large que l'écran (F-368
     "/",
     "/pro",
     "/pro/formules",
+    "/logiciel",
     "/pro/inscription",
     "/recherche",
     "/connexion",

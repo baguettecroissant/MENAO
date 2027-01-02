@@ -136,13 +136,16 @@ export function AccountStep({
       // La finalisation Google ou Apple redirige en cas de succès : elle ne renvoie alors rien.
       const result = (
         oauth
-          ? await reachServer(completeArtisanOAuthSignup({ profile, account, partnerCode }))
+          ? await reachServer(
+              completeArtisanOAuthSignup({ profile, account, partnerCode, offer: draft.offer }),
+            )
           : await reachServer(
               signUpArtisan({
                 profile,
                 account,
                 partnerCode,
                 previousPassword: sent?.password,
+                offer: draft.offer,
               }),
             )
       ) as ArtisanSignupState | undefined;

@@ -41,8 +41,8 @@ const watchT = fr.admin.watch;
 
 /** Nombre de dossiers par statut, pour les onglets et les chiffres (objet plutôt que `Map`). */
 async function fileCounts(supabase: AdminSpace["supabase"]) {
-  const { byStatus, stalled } = await getArtisanFileCounts(supabase);
-  return { byStatus: Object.fromEntries(byStatus), stalled };
+  const { byStatus, ...counts } = await getArtisanFileCounts(supabase);
+  return { byStatus: Object.fromEntries(byStatus), ...counts };
 }
 
 /** Dossiers artisans d'un statut (ADR 0283), 50 par page, les plus anciens envois d'abord. */
@@ -56,11 +56,15 @@ async function loadFiles({ supabase }: AdminSpace, { search }: AdminInput) {
   let list = supabase
     .from("artisans")
     .select(
-      "id, status, raison_sociale, nom_commercial, siret, adresse_commune, submitted_at, ape_eligible, artisan_trades(trade_code)",
+      "id, status, logiciel, raison_sociale, nom_commercial, siret, adresse_commune, submitted_at, ape_eligible, artisan_trades(trade_code)",
       { count: "exact" },
     );
   list =
-    status === "tous" ? list.in("status", [...ARTISAN_FILE_STATUSES]) : list.eq("status", status);
+    status === "logiciel"
+      ? list.eq("logiciel", true)
+      : status === "tous"
+        ? list.in("status", [...ARTISAN_FILE_STATUSES])
+        : list.eq("status", status);
   if (query) {
     const like = `"%${query}%"`;
     list = list.or(
@@ -106,6 +110,7 @@ async function loadFiles({ supabase }: AdminSpace, { search }: AdminInput) {
       id: a.id,
       name: a.nom_commercial ?? a.raison_sociale ?? a.siret ?? a.id,
       status: a.status,
+      software: a.logiciel,
       detail:
         [
           a.artisan_trades.map((tr) => tradeLabel.get(tr.trade_code) ?? tr.trade_code).join(", "),
@@ -306,6 +311,7 @@ async function loadArtisan(space: AdminSpace, { id = "" }: AdminInput) {
       id: artisan.id,
       userId: artisan.user_id,
       status: artisan.status,
+      software: artisan.logiciel,
       suspensionReason: artisan.suspension_reason,
       siret: artisan.siret,
       raisonSociale: artisan.raison_sociale,

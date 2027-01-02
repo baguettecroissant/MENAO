@@ -35,7 +35,7 @@ export function communeName(value: string): string {
     .trim()
     .toLowerCase()
     .replace(/\s+/g, " ")
-    .replace(/[\p{L}']+/gu, (word) => {
+    .replace(/(?<![\d\p{L}])[\p{L}']+/gu, (word) => {
       const first = index++ === 0;
       if (!first && PARTICLES.has(word)) return word;
       return word.replace(

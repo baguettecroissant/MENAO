@@ -65,7 +65,8 @@ export type CompanyData = {
     trades: HubLineStatus;
     /** « Plombier, carreleur ». */
     tradeNames: string | null;
-    zone: HubLineStatus;
+    /** Absent : logiciel seul, sans zone d'intervention (F-515). */
+    zone?: HubLineStatus;
     /** « 25 km autour de Nice » : zone en rayon seulement. */
     zoneArea: string | null;
   } | null;
@@ -207,12 +208,14 @@ export function CompanyView({
                   detail={summary(activity.trades, activity.tradeNames)}
                   href={link(settingsHref("metiers"))}
                 />
-                <Row
-                  icon={MapPin}
-                  title={rows.zone}
-                  detail={summary(activity.zone, activity.zoneArea)}
-                  href={link(settingsHref("zone"))}
-                />
+                {activity.zone !== undefined && (
+                  <Row
+                    icon={MapPin}
+                    title={rows.zone}
+                    detail={summary(activity.zone, activity.zoneArea)}
+                    href={link(settingsHref("zone"))}
+                  />
+                )}
               </FoldSection>
             )}
           </div>

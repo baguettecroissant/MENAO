@@ -51,6 +51,8 @@ export const AUDIT_ACTIONS = [
   "compte.export",
   "compte.efface",
   "compte_essai.supprime",
+  "artisan.logiciel",
+  "artisan.logiciel_option",
   "conversation.consultee",
   "demande.transmise",
   "demande.bloquee",

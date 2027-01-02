@@ -19,6 +19,14 @@ export const ARTISAN_SIGNUP_DRAFT_KEY = "menao.inscription-pro.v1";
 export const ARTISAN_SIGNUP_STEPS = ["metiers", "taille", "entreprise", "zone", "compte"] as const;
 export type ArtisanSignupStep = (typeof ARTISAN_SIGNUP_STEPS)[number];
 
+/** Logiciel seul (F-515) : ni taille de chantiers ni zone, il ne reçoit pas de demandes. */
+export type SignupOffer = "logiciel";
+const SOFTWARE_SIGNUP_STEPS: readonly ArtisanSignupStep[] = ["entreprise", "metiers", "compte"];
+
+export function signupSteps(offer: SignupOffer | null): readonly ArtisanSignupStep[] {
+  return offer === "logiciel" ? SOFTWARE_SIGNUP_STEPS : ARTISAN_SIGNUP_STEPS;
+}
+
 /** Zone choisie à l'inscription : les listes de communes se règlent ensuite (ADR 0213). */
 export const SIGNUP_ZONE_MODES = ["rayon", "departements", "regions", "france"] as const;
 export type SignupZoneMode = (typeof SIGNUP_ZONE_MODES)[number];
@@ -51,6 +59,10 @@ export type SignupJobRange = { minCents: number; maxCents: number | null };
 export type ArtisanSignupBase = { label: string; citycode: string; lon: number; lat: number };
 
 export type ArtisanSignupDraft = {
+  /** Commune où il travaille (F-515), demandée en premier ; null : pas encore répondue. */
+  place: ArtisanSignupBase | null;
+  /** « logiciel » : les outils seuls ; null : l'inscription avec demandes de chantier. */
+  offer: SignupOffer | null;
   tradeCodes: string[];
   /** Taille de chantiers (F-334), choisie après les métiers (F-473) ; null : pas encore vue. */
   jobRange: SignupJobRange | null;
@@ -66,6 +78,8 @@ export type ArtisanSignupDraft = {
 
 export function emptySignupDraft(): ArtisanSignupDraft {
   return {
+    place: null,
+    offer: null,
     tradeCodes: [],
     jobRange: null,
     company: null,
@@ -99,20 +113,24 @@ export function signupStepDone(step: ArtisanSignupStep, draft: ArtisanSignupDraf
 
 /** Zone du brouillon, sous la forme lue par `signupZoneSchema` (@menao/validation). */
 export function signupZoneInput(draft: ArtisanSignupDraft) {
-  if (draft.base === null) return null;
+  // Logiciel seul : pas d'étape « zone », la base garde un rayon autour du siège ou de sa commune.
+  const software = draft.offer === "logiciel";
+  const from = draft.base ?? (software ? draft.place : null);
+  if (from === null) return null;
   const base = {
-    mode: draft.zoneMode,
-    baseLabel: draft.base.label,
-    baseCitycode: draft.base.citycode,
-    lon: draft.base.lon,
-    lat: draft.base.lat,
+    mode: software ? ("rayon" as const) : draft.zoneMode,
+    baseLabel: from.label,
+    baseCitycode: from.citycode,
+    lon: from.lon,
+    lat: from.lat,
   };
+  if (software) return { ...base, radiusKm: SIGNUP_DEFAULT_RADIUS_KM };
   if (draft.zoneMode === "rayon") return { ...base, radiusKm: draft.radiusKm };
   return draft.zoneMode === "france" ? base : { ...base, territories: draft.territories };
 }
 
 export function firstOpenSignupStep(draft: ArtisanSignupDraft): ArtisanSignupStep {
-  return ARTISAN_SIGNUP_STEPS.find((step) => !signupStepDone(step, draft)) ?? "compte";
+  return signupSteps(draft.offer).find((step) => !signupStepDone(step, draft)) ?? "compte";
 }
 
 /**
@@ -206,6 +224,8 @@ export function parseSignupDraft(value: unknown): ArtisanSignupDraft {
   const radius = num(value.radiusKm);
   const zoneMode = SIGNUP_ZONE_MODES.find((mode) => mode === value.zoneMode) ?? draft.zoneMode;
   return {
+    place: parseBase(value.place),
+    offer: value.offer === "logiciel" ? "logiciel" : null,
     tradeCodes: Array.isArray(value.tradeCodes)
       ? [
           // Métiers fusionnés (F-272) : un ancien brouillon garde le métier gardé.

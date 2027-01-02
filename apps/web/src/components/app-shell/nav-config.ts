@@ -18,9 +18,10 @@ import {
   Wallet,
   Wrench,
 } from "lucide-react";
-import { teamCan, type TeamPermission, type TeamPosition } from "@menao/core";
+import { teamCan, type TeamPermission } from "@menao/core";
 import type { ObjectName } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
+import type { ShellAccount } from "@/lib/client/shell";
 
 // « exemples » : aperçu de l'espace pro rempli d'exemples (ADR 0184). « commercial » : commerciaux
 // de terrain (ADR 0205).
@@ -489,10 +490,15 @@ export const ACCOUNT_LINKS: Record<
   ],
 };
 
+/** Ce que le menu de l'espace pro sait du compte : sa place dans l'équipe, le logiciel seul ou non. */
+type NavAccount = Pick<ShellAccount, "teamPosition" | "software"> | null | undefined;
+
 /** Liens du menu du compte ; dans l'espace pro, selon la place dans l'entreprise (ADR 0241). */
-export function accountLinksFor(space: Space, teamPosition?: TeamPosition | null) {
+export function accountLinksFor(space: Space, account?: NavAccount) {
   return ACCOUNT_LINKS[space].filter(
-    (link) => !link.team || !teamPosition || teamCan(teamPosition, link.team),
+    (link) =>
+      (!link.team || !account?.teamPosition || teamCan(account.teamPosition, link.team)) &&
+      !(account?.software && link.team === "storefront"),
   );
 }
 
@@ -504,21 +510,43 @@ export function isActive(item: NavItem, pathname: string): boolean {
   return item.also?.some((href) => startsWith(pathname, href)) ?? false;
 }
 
+/** Option « Plans et appels d'offres » du logiciel seul : sa page tient lieu de Demandes. */
+const SOFTWARE_TENDERS = {
+  href: "/pro/demandes/appels-offres",
+  label: fr.pro.software.nav.tenders,
+  object: "planchette",
+  badge: undefined,
+} as const;
+
+/** Logiciel seul (F-515) : ni demandes de particuliers, ni vitrine. */
+function softwareItem(item: NavItem, options: readonly string[]): NavItem[] {
+  if (item.team === "storefront") return [];
+  if (item.team !== "requests") return [item];
+  return options.includes("etudes") ? [{ ...item, ...SOFTWARE_TENDERS }] : [];
+}
+
 /** Rubriques d'un espace ; dans l'espace pro, chaque place voit celles de ses droits (ADR 0241). */
-export function navFor(space: Space, teamPosition?: TeamPosition | null): readonly NavSection[] {
-  if (space !== "pro" || !teamPosition) return NAV[space];
-  const keep = (item: NavItem) => !item.team || teamCan(teamPosition, item.team);
+export function navFor(space: Space, account?: NavAccount): readonly NavSection[] {
+  const position = account?.teamPosition;
+  if (space !== "pro" || !position) return NAV[space];
+  const keep = (item: NavItem) => !item.team || teamCan(position, item.team);
+  const software = account.software;
   return NAV[space]
-    .map((section) => ({ ...section, items: section.items.filter(keep) }))
+    .map((section) => ({
+      ...section,
+      items: section.items
+        .filter(keep)
+        .flatMap((item) => (software ? softwareItem(item, software.options) : [item])),
+    }))
     .filter((section) => section.items.length > 0);
 }
 
 /** Rubriques de la barre du bas, sur téléphone (F-456, ADR 0619). */
 export function barItems(
   space: "pro" | "exemples" | "client",
-  teamPosition?: TeamPosition | null,
+  account?: NavAccount,
 ): readonly NavItem[] {
-  return navFor(space, teamPosition)
+  return navFor(space, account)
     .flatMap((section) => section.items)
     .filter((item) => item.bar)
     .sort((a, b) => a.bar! - b.bar!)

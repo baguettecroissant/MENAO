@@ -199,6 +199,45 @@ for (const offer of offers) {
   console.log(`Recharge ${current ? "mise à jour" : "créée"} : ${offer.code}`);
 }
 
+// 1 ter. Logiciel seul et ses options (F-515, ADR 0674) : au mois seulement, hors des formules.
+const softwareRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/software_offer`, {
+  method: "POST",
+  headers: { apikey: SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" },
+  body: "{}",
+});
+const software = await softwareRes.json();
+if (!software?.cle) throw new Error("Logiciel illisible dans Supabase");
+for (const line of [{ ...software, code: "logiciel" }, ...software.options]) {
+  const label = line.code === "logiciel" ? line.nom : `${software.nom} : ${line.nom}`;
+  const existing = await stripe("GET", "prices", {
+    lookup_keys: [line.cle],
+    active: true,
+    limit: 1,
+  });
+  const current = existing.data[0];
+  if (current && current.unit_amount === line.prix_centimes) {
+    console.log(`Logiciel déjà en place : ${line.code}`);
+    continue;
+  }
+  const product = current
+    ? { id: current.product }
+    : await stripe("POST", "products", {
+        name: `MENAO ${label}`,
+        metadata: { menao_logiciel: line.code },
+      });
+  await stripe("POST", "prices", {
+    product: product.id,
+    currency: "eur",
+    unit_amount: line.prix_centimes,
+    recurring: { interval: "month" },
+    tax_behavior: "exclusive",
+    lookup_key: line.cle,
+    ...(current ? { transfer_lookup_key: true } : {}),
+    nickname: `${label} mensuel HT`,
+  });
+  console.log(`Logiciel ${current ? "mis à jour" : "créé"} : ${line.code}`);
+}
+
 // 2. TVA 20 % (TODO(legal) : à valider par l'expert-comptable)
 const taxRates = await stripe("GET", "tax_rates", { active: true, limit: 100 });
 let taxRate = taxRates.data.find((t) => t.metadata?.menao === "tva_20");
@@ -267,6 +306,26 @@ portal = portal
   ? await stripe("POST", `billing_portal/configurations/${portal.id}`, portalParams)
   : await stripe("POST", "billing_portal/configurations", portalParams);
 console.log("Portail client configuré");
+
+// 3 bis. Portail du logiciel seul : carte et factures. L'arrêt et les options se font dans MENAO.
+const softwarePortalParams = {
+  business_profile: portalParams.business_profile,
+  features: {
+    invoice_history: { enabled: true },
+    payment_method_update: { enabled: true },
+    customer_update: { enabled: true, allowed_updates: ["email", "address", "tax_id"] },
+    subscription_cancel: { enabled: false },
+    subscription_update: { enabled: false },
+  },
+  metadata: { menao: "portail-logiciel" },
+};
+const softwarePortal = portals.data.find((p) => p.metadata?.menao === "portail-logiciel");
+await stripe(
+  "POST",
+  `billing_portal/configurations${softwarePortal ? `/${softwarePortal.id}` : ""}`,
+  softwarePortalParams,
+);
+console.log("Portail du logiciel configuré");
 
 // 4. Webhooks (le secret n'est lisible qu'à la création) : compte de la plateforme (abonnements)
 // et comptes connectés (Connect, ADR 0011).

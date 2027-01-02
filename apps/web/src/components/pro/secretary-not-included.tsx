@@ -4,6 +4,7 @@ import { assistantOf, type SecretaryVoiceKey } from "@menao/core";
 import { settingsHref } from "@/lib/artisan/settings-paths";
 import { CalendarDays, CircleCheck, Phone, Send } from "lucide-react";
 import { useState, useTransition } from "react";
+import { useProSpace } from "@/components/pro/app/space-context";
 import { useAssistant } from "@/components/pro/assistant";
 import { SecretaryVoiceField } from "@/components/pro/secretary-voice-field";
 import { ButtonLink, Card, StatusBadge } from "@/components/ui";
@@ -58,6 +59,8 @@ function ChooseAssistant({
  */
 export function SecretaryNotIncluded({ patron }: { patron: boolean }) {
   const n = t.notIncluded;
+  // Logiciel seul (F-515) : Manon au téléphone est une option, pas une formule.
+  const option = useProSpace().software ? fr.pro.software.locked : null;
   const [voice, setVoice] = useState(useAssistant().voice.key);
   const who = assistantOf(voice);
   const icons = [Phone, CalendarDays, Send];
@@ -67,7 +70,7 @@ export function SecretaryNotIncluded({ patron }: { patron: boolean }) {
         <h1 className="text-[1.75rem] leading-[1.05] sm:text-[2rem]">{t.title}</h1>
         <div className="grid items-stretch gap-6 lg:grid-cols-[1.15fr_1fr]">
           <Card className="flex flex-col items-start gap-4 sm:p-7">
-            <StatusBadge tone="primary">{n.badge}</StatusBadge>
+            <StatusBadge tone="primary">{option?.badge ?? n.badge}</StatusBadge>
             <h2 className="font-display text-[1.625rem] leading-[1.15] font-bold tracking-tight">
               {n.title(who.name)}
             </h2>
@@ -93,9 +96,11 @@ export function SecretaryNotIncluded({ patron }: { patron: boolean }) {
             {patron ? (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1">
                 <ButtonLink href={settingsHref("formule")} block={false}>
-                  {n.cta}
+                  {option?.cta ?? n.cta}
                 </ButtonLink>
-                <span className="text-[0.8125rem] text-muted-foreground">{n.included}</span>
+                {option ? null : (
+                  <span className="text-[0.8125rem] text-muted-foreground">{n.included}</span>
+                )}
               </div>
             ) : (
               <p className="text-sm font-semibold">{n.askPatron}</p>

@@ -21,6 +21,7 @@ import { parseWelcomeGift } from "@menao/validation";
 import type { CompanyData } from "@/components/pro/company-view";
 import { fr } from "@/i18n/fr";
 import { documentLogoUrl } from "@/lib/documents/logo";
+import { formatDay } from "@/lib/format";
 import { getOnboardingContext } from "./context";
 import { subscriptionStatus } from "./plan-status";
 import { hubStatusTexts } from "./profile-hub";
@@ -133,7 +134,9 @@ export async function loadCompanyView(): Promise<CompanyView> {
   const renewDoc = renewType
     ? ctx.documents.find((d) => d.type === renewType && d.status === "valide" && d.date_fin)
     : undefined;
-  const team = parseTeam(teamData);
+  // Logiciel seul (F-515) : un compte, aucune demande ; ni zone, ni charte, ni équipe à gérer.
+  const software = space.software;
+  const team = software ? null : parseTeam(teamData);
   const state = subscription ? subscriptionStatus(subscription, now) : null;
   const gauge = agents ? voiceGauge(parseAiAgents(agents)) : null;
   const name =
@@ -159,7 +162,7 @@ export async function loadCompanyView(): Promise<CompanyView> {
       city: artisan.adresse_commune,
       siret: artisan.siret,
       logoUrl,
-      verified: snapshot.siretVerified && snapshot.sireneActive,
+      verified: !software && snapshot.siretVerified && snapshot.sireneActive,
       canEditLogo: storefront,
       renewal:
         renewType && renewDoc?.date_fin
@@ -174,15 +177,19 @@ export async function loadCompanyView(): Promise<CompanyView> {
             company: statuses.company,
             trades: statuses.trades,
             tradeNames: tradeList((trades ?? []).map((trade) => trade.label)),
-            zone: statuses.zone,
+            zone: software ? undefined : statuses.zone,
             zoneArea:
               artisan.zone_mode === "rayon" && artisan.radius_km && artisan.base_label
                 ? t.activity.radius(artisan.radius_km, townOfAddress(artisan.base_label))
                 : null,
           }
         : null,
-      documents: can("dossier") ? documents : null,
-      charter: can("dossier") ? statuses.charter : null,
+      documents: !can("dossier")
+        ? null
+        : software
+          ? documents.filter((line) => line.type === "decennale")
+          : documents,
+      charter: can("dossier") && !software ? statuses.charter : null,
       payments: can("subscription") ? statuses.payments : null,
       schedule: can("money")
         ? {
@@ -194,9 +201,17 @@ export async function loadCompanyView(): Promise<CompanyView> {
       iban: patron ? { value: bank?.iban ?? null } : null,
       plan: showPlan
         ? {
-            name: plan?.nom ?? null,
-            status: state?.label ?? null,
-            healthy: snapshot.subscriptionActive && subscription?.status !== "past_due",
+            name: software ? fr.pro.software.plan.name : (plan?.nom ?? null),
+            status: software
+              ? software.unpaid
+                ? fr.pro.software.banner.unpaid.title
+                : software.active
+                  ? fr.pro.software.plan.status
+                  : fr.pro.software.banner.ended.title
+              : (state?.label ?? null),
+            healthy: software
+              ? software.active && !software.unpaid
+              : snapshot.subscriptionActive && subscription?.status !== "past_due",
             voice:
               gauge && gauge.level !== "sans_voix"
                 ? {

@@ -66,7 +66,12 @@ export function ArtisanFilesScreen() {
       className={`flex flex-col gap-6 transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}
       aria-busy={isPlaceholderData || undefined}
     >
-      <ArtisanFilesHeader current={status} byStatus={counts} stalled={view.stalled}>
+      <ArtisanFilesHeader
+        current={status}
+        byStatus={counts}
+        stalled={view.stalled}
+        software={view.software.accounts}
+      >
         <SearchForm
           action="/admin/artisans"
           label={fr.admin.followUp.search}
@@ -77,6 +82,7 @@ export function ArtisanFilesScreen() {
       </ArtisanFilesHeader>
       <p className="-mt-2 text-sm text-muted-foreground" role="status">
         {fr.admin.followUp.results(view.total)}
+        {status === "logiciel" && ` · ${t.waiting(view.software.waiting)}`}
       </p>
       {!rows.length ? (
         <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-5 shadow-card">
@@ -167,6 +173,7 @@ export function ArtisanFilesScreen() {
                           {fr.admin.statuses[a.status]}
                         </SheetChip>
                       )}
+                      {a.software && <SheetChip tone="primary">{t.software}</SheetChip>}
                       {a.apeWarning && (
                         <SheetChip tone="warning" dot>
                           {t.apeWarning}

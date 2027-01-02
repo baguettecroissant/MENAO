@@ -18,7 +18,7 @@ create function pg_temp.connecter(uid uuid, app_role text, aal text default 'aal
 $$;
 
 select results_eq(
-  $$ select code, prix_mensuel_ht_centimes, ouverte from public.plans order by ordre $$,
+  $$ select code, prix_mensuel_ht_centimes, ouverte from public.plans where code <> 'logiciel' order by ordre $$,
   $$ values ('base'::text, 15000, true), ('premium', 35000, true), ('entreprise', 95000, true) $$,
   'formules 150 / 350 / 950 € HT, toutes ouvertes (ADR 0200, ADR 0393)');
 
@@ -72,7 +72,7 @@ reset role;
 
 -- ---------- Visiteur ----------
 set local role anon;
-select is((select count(*)::int from public.plans), 3, 'visiteur : formules lisibles (page Espace Pro)');
+select is((select count(*)::int from public.plans where code <> 'logiciel'), 3, 'visiteur : formules lisibles (page Espace Pro)');
 select throws_ok('select 1 from public.subscriptions', '42501', null, 'visiteur : aucun abonnement');
 reset role;
 

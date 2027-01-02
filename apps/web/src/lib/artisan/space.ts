@@ -43,6 +43,8 @@ export const teamContext = cache(async (): Promise<TeamContext | null> => {
 
 /** Compte vu par les écrans du navigateur : l'accueil, plus l'entreprise et la date du jour. */
 export type ProSpaceInfo = DashboardSpace & {
+  /** Logiciel seul (F-515) ; null pour un artisan qui reçoit des demandes. */
+  software: SoftwareSpace | null;
   /** À qui appartient la mémoire des écrans gardée sur l'appareil (F-506). */
   owner: string;
   company: string | null;
@@ -50,6 +52,8 @@ export type ProSpaceInfo = DashboardSpace & {
   /** L'assistant choisi (F-459) ; null : aucun choix, Manon. */
   assistant: SecretaryVoiceKey | null;
 };
+
+export type SoftwareSpace = { options: string[]; active: boolean; unpaid: boolean };
 
 /** Réponse de `pro_space_context` (ADR 0405). */
 type ProSpaceContext = {
@@ -65,6 +69,8 @@ type ProSpaceContext = {
     examples_hidden_at: string | null;
     /** Fiche retirée du site public par l'équipe (ADR 0387) ; absente avant l'ADR 0465. */
     masque_public?: boolean;
+    /** Logiciel seul (F-515) ; absent avant l'ADR 0674. */
+    logiciel?: { options: string[]; actif: boolean; impaye: boolean } | null;
   } | null;
   charte: boolean;
   profil: {
@@ -138,10 +144,20 @@ export const requireProSpace = cache(async () => {
     label: a.label,
   }));
   // F-51 : documents surveillés arrivant à échéance (ou expirés) sans renouvellement déposé.
-  const documentsToRenew = toRenew(documents ?? []);
+  // Logiciel seul (F-515) : ni demandes, ni fiche publique ; seule la décennale sert, aux devis.
+  const software: SoftwareSpace | null = artisan.logiciel
+    ? {
+        options: artisan.logiciel.options,
+        active: artisan.logiciel.actif,
+        unpaid: artisan.logiciel.impaye,
+      }
+    : null;
+  const documentsToRenew = toRenew(documents ?? []).filter(
+    (type) => !software || type === "decennale",
+  );
   // Attestation URSSAF demandée depuis le 17 octobre 2026 (ADR 0115) : un artisan validé avant
   // n'est pas suspendu, il est invité à l'ajouter.
-  const urssafMissing = !documents?.some((d) => d.type === "urssaf");
+  const urssafMissing = !software && !documents?.some((d) => d.type === "urssaf");
 
   return {
     supabase,
@@ -151,6 +167,7 @@ export const requireProSpace = cache(async () => {
     teamPosition: team.position,
     company: team.company,
     assistant: team.assistant,
+    software,
     status: artisan.status,
     suspensionReason: artisan.suspension_reason,
     radiationReason: artisan.radiation_reason,
@@ -170,7 +187,8 @@ export const requireProSpace = cache(async () => {
       connectChargesEnabled: artisan.connect_charges_enabled,
     }),
     today,
-    examplesHiddenAt: artisan.examples_hidden_at,
+    // Logiciel seul : pas d'exemples, ils montrent des demandes qu'il ne reçoit pas.
+    examplesHiddenAt: artisan.examples_hidden_at ?? (software ? today : null),
     /**
      * Fiche retirée du site public par l'équipe (`masque_public`, ADR 0387) : son adresse mène à
      * une page introuvable, même visible par ailleurs (point 130 du test de A à Z).
@@ -205,8 +223,9 @@ export const proSpaceInfo = cache(async (): Promise<ProSpaceInfo> => {
     today: space.today,
     assistant: space.assistant,
     // Carte « Une photo rassure… » : elle mène à la fiche publique, réservée au patron (F-267).
-    missingPhoto: teamCan(space.teamPosition, "storefront") && !space.avatarUrl,
-    visible: space.visibility.visible,
+    missingPhoto: !space.software && teamCan(space.teamPosition, "storefront") && !space.avatarUrl,
+    visible: space.software !== null || space.visibility.visible,
+    software: space.software,
     paymentsMissing: space.visibility.missing.includes("paiements"),
     status: space.status,
     documentsToRenew: space.documentsToRenew,
@@ -236,6 +255,13 @@ export async function requireTeamPermission(permission: TeamPermission) {
   return space;
 }
 
+/** Page sans objet avec le logiciel seul (F-515) : demandes de particuliers, fiche publique. */
+export async function requireJobsSpace(permission: TeamPermission) {
+  const space = await requireTeamPermission(permission);
+  if (space.software) redirect("/pro/tableau-de-bord");
+  return space;
+}
+
 /** Demandes reçues et chantiers de l'artisan, partagés entre la coque et le tableau de bord. */
 export const artisanActivity = cache(async () => {
   const { supabase } = await requireProSpace();
@@ -254,7 +280,7 @@ export const artisanActivity = cache(async () => {
 export const spaceExamples = cache(async () => {
   const [space, { inbox, chantiers }] = await Promise.all([requireProSpace(), artisanActivity()]);
   // Exemples pour le patron seulement : un ouvrier sans chantier attribué n'est pas un nouvel inscrit.
-  if (space.teamPosition !== "patron") return false;
+  if (space.teamPosition !== "patron" || space.software) return false;
   return spaceExamplesShown({
     requests: inbox.length,
     chantiers: chantiers.length,
@@ -276,10 +302,11 @@ export const proShellFrame = cache(async () => {
       role: "artisan" as const,
       // Rubriques du menu selon la place dans l'entreprise (ADR 0241).
       teamPosition: space.teamPosition,
+      software: space.software,
     },
     // Visibilité de la fiche (abonnement, paiements en ligne) : l'affaire du patron (ADR 0241).
     visibility:
-      space.teamPosition === "patron"
+      space.teamPosition === "patron" && !space.software
         ? {
             ...space.visibility,
             availability: space.availability,

@@ -44,7 +44,16 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  use,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   PreviewDialog,
   PreviewSheet,
@@ -55,6 +64,7 @@ import {
 } from "@/components/pro/document-preview";
 import { ScheduleBar, TrancheDot, percentOf } from "@/components/pro/payment-schedule";
 import { inputClasses } from "@/components/ui";
+import { ProSpaceContext } from "@/components/pro/app/space-context";
 import { fr } from "@/i18n/fr";
 import { MONEY_KEY } from "@/lib/artisan/money-data";
 import { QUOTE_SETTINGS_KEY } from "@/lib/artisan/quote-settings-queries";
@@ -652,6 +662,7 @@ const nameOfColor = (color: DocumentColor) => t.document.colors[color];
  * à chaque changement, et à côté le vrai devis, dessiné comme le PDF.
  */
 export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
+  const software = use(ProSpaceContext)?.software;
   const uid = useId();
   const { save, hold, errors, status } = useAutosave();
   // Lien direct vers un bloc : /pro/devis/reglages?bloc=conditions (ancien /pro/paiements).
@@ -930,31 +941,34 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
             </div>
             {(priceInvalid || errors.prix) && <ErrorText>{errors.prix ?? lib.invalid}</ErrorText>}
 
-            <Section title={t.autoTitle} id={ids.auto}>
-              <div className="flex items-start justify-between gap-4">
-                <p className="text-[0.8125rem] text-muted-foreground">
-                  {view.allowed ? t.autoText : t.autoLocked}{" "}
-                  {!view.allowed && (
-                    <Link
-                      href={settingsHref("formule")}
-                      className="font-semibold text-primary-strong hover:underline"
-                    >
-                      {t.plans}
-                    </Link>
-                  )}
-                </p>
-                <Switch
-                  checked={autoDraft}
-                  disabled={!view.allowed}
-                  labelledBy={ids.auto}
-                  onChange={(on) => {
-                    setAutoDraftOn(on);
-                    save("brouillon", () => setAutoDraft(on));
-                  }}
-                />
-              </div>
-              {errors.brouillon && <ErrorText>{errors.brouillon}</ErrorText>}
-            </Section>
+            {/* Logiciel seul (F-515) : aucune demande à accepter, rien à régler. */}
+            {!software && (
+              <Section title={t.autoTitle} id={ids.auto}>
+                <div className="flex items-start justify-between gap-4">
+                  <p className="text-[0.8125rem] text-muted-foreground">
+                    {view.allowed ? t.autoText : t.autoLocked}{" "}
+                    {!view.allowed && (
+                      <Link
+                        href={settingsHref("formule")}
+                        className="font-semibold text-primary-strong hover:underline"
+                      >
+                        {t.plans}
+                      </Link>
+                    )}
+                  </p>
+                  <Switch
+                    checked={autoDraft}
+                    disabled={!view.allowed}
+                    labelledBy={ids.auto}
+                    onChange={(on) => {
+                      setAutoDraftOn(on);
+                      save("brouillon", () => setAutoDraft(on));
+                    }}
+                  />
+                </div>
+                {errors.brouillon && <ErrorText>{errors.brouillon}</ErrorText>}
+              </Section>
+            )}
 
             <Section title={t.linesTitle}>
               <StandardLines

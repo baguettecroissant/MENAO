@@ -26,6 +26,8 @@ describe("présentation proposée (« Proposer un texte »)", () => {
     expect(communeName("SAINT-LAURENT-DU-VAR")).toBe("Saint-Laurent-du-Var");
     expect(communeName("LA COLLE-SUR-LOUP")).toBe("La Colle-sur-Loup");
     expect(communeName("L'ESCARENE")).toBe("L'Escarene");
+    expect(communeName("LYON 1ER")).toBe("Lyon 1er");
+    expect(communeName("MARSEILLE 8E ARRONDISSEMENT")).toBe("Marseille 8e Arrondissement");
     expect(tradeList(["Menuisier"])).toBe("Menuisier");
     expect(tradeList(["Menuisier", "Plaquiste", "Électricien"])).toBe(
       "Menuisier, plaquiste et électricien",

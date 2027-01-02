@@ -7,12 +7,20 @@ import { RichText } from "@/components/site/rich-text";
 import { COMMERCIAL_OBJECTIONS } from "@/content/commercial/objections";
 import { fr } from "@/i18n/fr";
 import { frenchSpacing } from "@/lib/site/typography";
+import { SoftwareDoor } from "../software-door";
 import { Chip, Sheet } from "./kit";
 
 const t = fr.advisor.objection;
 
 /** Une objection, devant l'artisan : quoi répondre, puis quoi demander. Sans réseau. */
-export function ObjectionSheet({ onClose }: { onClose: () => void }) {
+export function ObjectionSheet({
+  link,
+  onClose,
+}: {
+  /** Lien d'inscription du commercial, terminé par `/pro`. */
+  link: string | null;
+  onClose: () => void;
+}) {
   const [key, setKey] = useState<string | null>(COMMERCIAL_OBJECTIONS[0]?.key ?? null);
   const answer = useRef<HTMLDivElement>(null);
   const pick = (next: string) => {
@@ -43,6 +51,24 @@ export function ObjectionSheet({ onClose }: { onClose: () => void }) {
             <RichText text={frenchSpacing(shown.ask)} />
           </p>
         </div>
+      )}
+      {shown?.software && (
+        <SoftwareDoor code={link?.match(/\/p\/([^/]+)\/pro$/)?.[1] ?? null}>
+          {(door) => (
+            <div className="card pad grp">
+              <b>{door.title}</b>
+              <p>{door.text}</p>
+              <Link href={door.href} className="btn p full">
+                {door.show}
+              </Link>
+              {door.share && (
+                <button type="button" className="btn w full" onClick={door.share}>
+                  {door.shareLabel}
+                </button>
+              )}
+            </div>
+          )}
+        </SoftwareDoor>
       )}
       <Link href={"/commercial/objection" as Route} className="lnk" onClick={onClose}>
         {t.other}

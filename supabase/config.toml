@@ -473,6 +473,10 @@ verify_jwt = false
 [functions.billing-checkout]
 verify_jwt = true
 
+# Logiciel seul (F-515, ADR 0674) : artisan connecté ; ce qui l'empêche de payer est dit par la base.
+[functions.billing-software]
+verify_jwt = true
+
 # Recharge de minutes de voix (ADR 0233) : artisan connecté ; formule vérifiée par la base.
 [functions.billing-topup]
 verify_jwt = true

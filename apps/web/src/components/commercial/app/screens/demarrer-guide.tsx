@@ -267,7 +267,7 @@ export function GuideSectionScreen({ params }: ScreenProps) {
           {isCalls && <CallGuide firstName={firstName} />}
           {isObjections && (
             <section id="fiche-objections" className="scroll-mt-24">
-              <ObjectionCoach />
+              <ObjectionCoach code={code} />
             </section>
           )}
           {shown.length > 0 && (

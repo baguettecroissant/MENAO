@@ -253,6 +253,7 @@ function ArtisanSheet({
                 ]) ||
                 fr.admin.status[artisan.status]}
             </Tag>
+            {artisan.software && <Tag tone="blue">{fr.admin.list.software}</Tag>}
             {sub && (
               <Tag tone={SUBSCRIPTION_TONES[sub.status]}>
                 {`${sub.planName ?? sub.planCode} · ${t.subscriptionStatus[sub.status] ?? sub.status}`}

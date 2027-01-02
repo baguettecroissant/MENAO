@@ -163,7 +163,7 @@ export async function loadProfileHub(): Promise<ProfileHub | null> {
     supabase
       .from("artisans")
       .select(
-        "slug, logo_path, siret, forme_juridique_code, nom_commercial, raison_sociale, masque_public, paused, available_from",
+        "slug, logo_path, siret, forme_juridique_code, nom_commercial, raison_sociale, masque_public, paused, available_from, logiciel",
       )
       .eq("id", await myArtisanKey())
       .maybeSingle(),
@@ -207,7 +207,8 @@ export async function loadProfileHub(): Promise<ProfileHub | null> {
     gradeLevel: level,
     avatarUrl: profile.avatar_path ? publicUrl("avatars", profile.avatar_path) : null,
     email: auth.user.email ?? null,
-    status: dossier.status,
+    // Logiciel seul (F-515) : aucun dossier à finir, ses outils sont ouverts.
+    status: artisan?.logiciel ? "valide" : dossier.status,
     verified: profile.verified,
     score: profile.score
       ? { percent: Math.round(profile.score.global), count: profile.score.review_count }

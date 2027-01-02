@@ -33,7 +33,9 @@ const reading = new Set<string>();
 type QueryClient = ReturnType<typeof useQueryClient>;
 
 const allowed = (screen: ScreenDef, space: ProSpace) =>
-  !screen.permission || teamCan(space.teamPosition, screen.permission);
+  (!screen.permission || teamCan(space.teamPosition, screen.permission)) &&
+  // Logiciel seul (F-515) : la page du serveur renvoie à l'accueil.
+  !(space.software && (screen.permission === "storefront" || screen.path === "/pro/demandes"));
 
 /** Écran de l'adresse et ses paramètres (`[id]`), s'il existe et qu'il est permis. */
 function screenAt(pathname: string, space: ProSpace): FoundScreen<ScreenDef> | null {

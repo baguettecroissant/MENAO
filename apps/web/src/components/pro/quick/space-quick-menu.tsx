@@ -56,7 +56,7 @@ function ChantierRow({ chantier: c, href }: { chantier: Chantier; href: string }
  * ce que sa place permet (ADR 0241).
  */
 export function SpaceQuickMenu() {
-  const { artisanId, teamPosition } = useProSpace();
+  const { artisanId, teamPosition, software } = useProSpace();
   const [supabase] = useState(createClient);
   const agent = useAgentAvailable();
   const [asked, setAsked] = useState(false);
@@ -153,12 +153,13 @@ export function SpaceQuickMenu() {
       title: t.client,
       href: "/pro/clients?ajouter=client",
     },
-    teamPosition === "patron" && {
-      key: "fiche",
-      icon: Share2,
-      title: t.share,
-      href: "/pro/partager",
-    },
+    teamPosition === "patron" &&
+      !software && {
+        key: "fiche",
+        icon: Share2,
+        title: t.share,
+        href: "/pro/partager",
+      },
   ];
   return (
     <>

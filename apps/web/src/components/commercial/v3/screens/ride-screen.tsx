@@ -390,7 +390,7 @@ function Ride({
           </Link>
         </div>
       </section>
-      {panel === "objection" && <ObjectionSheet onClose={() => setPanel(null)} />}
+      {panel === "objection" && <ObjectionSheet link={link} onClose={() => setPanel(null)} />}
       {panel === "note" && visit.prospectId && (
         <Sheet title={t.dictate} onClose={() => setPanel(null)}>
           <p className="muted">{t.dictateHint}</p>

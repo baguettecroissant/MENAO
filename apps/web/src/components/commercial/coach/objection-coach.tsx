@@ -4,10 +4,11 @@ import { OBJECTION_MAX_LENGTH, type ObjectionAnswer } from "@menao/core";
 import { ArrowLeft, ChevronRight, LoaderCircle, Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
 import { RealObject } from "@/components/objects/objects";
+import { SoftwareDoor } from "@/components/commercial/software-door";
 import { PaperSheet } from "@/components/objects/paper-sheet";
 import { DictationButton } from "@/components/project/dictation-button";
 import { RichText } from "@/components/site/rich-text";
-import { Alert, Button, Field } from "@/components/ui";
+import { Alert, Button, ButtonLink, Field } from "@/components/ui";
 import { COMMERCIAL_OBJECTIONS } from "@/content/commercial/objections";
 import { fr } from "@/i18n/fr";
 import { invokeFunction } from "@/lib/project/client";
@@ -37,7 +38,7 @@ const FIRST = COMMERCIAL_OBJECTIONS[0] ? fromGuide(COMMERCIAL_OBJECTIONS[0]) : n
  * courantes répondent sans IA ni réseau (réponse, question, preuve à ouvrir). L'IA ne sert que pour
  * une objection inédite, dite ou écrite, ou une autre formulation. Rien n'est gardé.
  */
-export function ObjectionCoach() {
+export function ObjectionCoach({ code = null }: { code?: string | null }) {
   const [text, setText] = useState("");
   const [shown, setShown] = useState<Shown | null>(null);
   const [pending, setPending] = useState(false);
@@ -206,6 +207,33 @@ export function ObjectionCoach() {
                 </span>
               </p>
             </div>
+          )}
+          {COMMERCIAL_OBJECTIONS.find((o) => o.key === current.key)?.software && (
+            <SoftwareDoor code={code}>
+              {(door) => (
+                <div className="flex flex-col gap-4 rounded-card bg-surface p-4 shadow-card sm:px-6 sm:py-5">
+                  <p className="flex flex-col gap-1">
+                    <b className="text-[1.0625rem]">{door.title}</b>
+                    <span className="text-[0.9375rem] text-label sm:text-base">{door.text}</span>
+                  </p>
+                  <div className="flex flex-wrap gap-2.5">
+                    <ButtonLink href={door.href} className="max-sm:w-full">
+                      {door.show}
+                    </ButtonLink>
+                    {door.share && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={door.share}
+                        className="sm:w-auto sm:px-6"
+                      >
+                        {door.shareLabel}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </SoftwareDoor>
           )}
           {error && shown && <Alert tone="error">{error}</Alert>}
           <div data-demo-block="coach" className="self-start max-sm:w-full">

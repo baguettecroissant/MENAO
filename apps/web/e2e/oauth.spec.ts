@@ -1,4 +1,4 @@
-import { fakeSiret, mockCompanySearch, mockGeocoding } from "./fixtures";
+import { fakeSiret, mockCompanySearch, mockGeocoding, pickCommune } from "./fixtures";
 import { expect, test } from "./test";
 
 // Connexion avec Google ou Apple pour les clients (ADR 0108). Le fournisseur n'est pas joint en
@@ -95,6 +95,7 @@ test("inscription artisan avec Google : choix gardés, compte artisan créé au 
   // Parcours (ADR 0110) jusqu'au compte, puis Google.
   await page.goto("/pro/inscription");
   await page.getByRole("button", { name: "Commencer" }).click();
+  await pickCommune(page);
   await page.getByRole("checkbox", { name: "Électricien" }).check();
   await page.getByRole("button", { name: "Continuer · 1 métier" }).click();
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
