@@ -18,7 +18,7 @@ create function pg_temp.connecter(uid uuid, app_role text) returns void language
 $$;
 
 select results_eq(
-  $$ select code, stripe_lookup_key_annuel from public.plans order by ordre $$,
+  $$ select code, stripe_lookup_key_annuel from public.plans where code <> 'logiciel' order by ordre $$,
   $$ values ('base'::text, 'menao_base_annuel'::text), ('premium', 'menao_premium_annuel'),
     ('entreprise', 'menao_entreprise_annuel') $$,
   'chaque formule a la clé de son prix annuel');

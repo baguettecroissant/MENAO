@@ -425,7 +425,7 @@ const EXAMPLE_TENDER = `${EXAMPLES_BASE}/demandes/appels-offres/${EXAMPLE_PLAN_T
  */
 export function TendersScreen() {
   const t = fr.pro.tenders;
-  const { artisanId } = useProSpace();
+  const { artisanId, software } = useProSpace();
   const { data } = useQuery(tendersQuery);
   useReplace(data?.kind === "refused" ? "/pro/tableau-de-bord" : null);
   if (!data || data.kind === "refused") return <PageLoading />;
@@ -434,11 +434,13 @@ export function TendersScreen() {
       <div className="mx-auto flex w-full max-w-app flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[2rem] leading-[1.05] sm:text-[2.5rem]">
-            {fr.pro.onboarding.requests.title}
+            {software ? t.tabTenders : fr.pro.onboarding.requests.title}
           </h1>
-          <p className="text-[0.9375rem] text-label sm:text-base">{t.subtitle}</p>
+          <p className="text-[0.9375rem] text-label sm:text-base">
+            {software ? t.softwareSubtitle : t.subtitle}
+          </p>
         </div>
-        <RequestsTabs current="appels" />
+        {!software && <RequestsTabs current="appels" />}
 
         {data.included ? (
           <TenderNewForm
@@ -451,7 +453,10 @@ export function TendersScreen() {
           <section className="@container overflow-hidden rounded-card border border-border bg-surface shadow-card">
             <div className="grid bg-background @3xl:grid-cols-[1fr_1.15fr]">
               <div className="flex flex-col justify-center gap-4 bg-surface p-5 sm:p-7">
-                <CardTitle title={t.locked.title} description={t.locked.body} />
+                <CardTitle
+                  title={software ? fr.pro.software.locked.badge : t.locked.title}
+                  description={t.locked.body}
+                />
                 <ul className="flex flex-col gap-2 text-[0.9375rem]">
                   {t.locked.points.map((point) => (
                     <li key={point} className="flex items-start gap-2.5">
@@ -468,7 +473,7 @@ export function TendersScreen() {
                     {t.locked.example}
                   </ButtonLink>
                   <ButtonLink href={settingsHref("formule")} variant="outline" block={false}>
-                    {t.locked.cta}
+                    {software ? fr.pro.software.locked.cta : t.locked.cta}
                   </ButtonLink>
                 </div>
               </div>

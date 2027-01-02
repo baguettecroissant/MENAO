@@ -69,7 +69,7 @@ export function WorkbenchMenu({
   onToggle: () => void;
 }) {
   const pathname = usePathname();
-  const items = navFor(space, account?.teamPosition).flatMap((section) => section.items);
+  const items = navFor(space, account).flatMap((section) => section.items);
   return (
     <div className="wk-menu" data-collapsed={collapsed || undefined}>
       <div className="wk-head">
@@ -119,7 +119,7 @@ export function WorkbenchMenu({
         {account && (
           <AccountMenu
             account={account}
-            links={accountLinksFor(space, account.teamPosition)}
+            links={accountLinksFor(space, account)}
             variant="menu"
             collapsed={collapsed}
           />

@@ -13,6 +13,7 @@ import { QuoteHeader } from "@/components/pro/quote-header";
 import { QuotePaper } from "@/components/pro/quote-paper";
 import { QuoteSendForm } from "@/components/pro/quote-send-form";
 import { Alert, ButtonLink, Card, TextLink, buttonClasses } from "@/components/ui";
+import { useProSpace } from "@/components/pro/app/space-context";
 import { fr } from "@/i18n/fr";
 import { ficheKey, ficheQuery } from "@/lib/artisan/fiche-queries";
 import type { FicheViews } from "@/lib/artisan/fiche-views";
@@ -143,6 +144,7 @@ export function QuotePreviewScreen({ params }: ScreenProps) {
  * rattachement au chantier, puis envoi (numéro attribué et devis figé par la base).
  */
 export function QuoteSendScreen({ params }: ScreenProps) {
+  const { software } = useProSpace();
   const id = params.id ?? "";
   const queryClient = useQueryClient();
   const view = useQuoteStep("devis-envoi", id);
@@ -172,9 +174,11 @@ export function QuoteSendScreen({ params }: ScreenProps) {
       />
       {!view.insured && (
         <div className="mx-auto w-full max-w-3xl px-4 pt-6 sm:px-6">
-          <Alert tone="error">
-            {t.send.insuranceMissing}{" "}
-            <TextLink href={settingsHref("documents")}>{t.send.insuranceLink}</TextLink>
+          <Alert tone={software ? "info" : "error"}>
+            {software ? t.send.insuranceFirst : t.send.insuranceMissing}{" "}
+            <TextLink href={settingsHref("documents")}>
+              {software ? t.send.insuranceAdd : t.send.insuranceLink}
+            </TextLink>
           </Alert>
         </div>
       )}

@@ -140,6 +140,13 @@ export async function mockGeocoding(page: Page) {
             postcode: "06600",
             coordinates: [7.12, 43.58],
           },
+          {
+            label: "Lyon",
+            city: "Lyon",
+            citycode: "69123",
+            postcode: "69001",
+            coordinates: [4.83, 45.76],
+          },
         ]
       : [
           {
@@ -161,6 +168,12 @@ export async function mockGeocoding(page: Page) {
       },
     });
   });
+}
+
+/** « Où travaillez-vous ? » (F-515), première question de l'inscription artisan. */
+export async function pickCommune(page: Page, option = "Nice (06000)") {
+  await page.getByRole("combobox", { name: "Votre commune" }).fill(option.slice(0, 3));
+  await page.getByRole("option", { name: option }).click();
 }
 
 const isoDay = (offsetDays: number) =>

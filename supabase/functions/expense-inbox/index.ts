@@ -91,9 +91,17 @@ Deno.serve(
         artisanId = typeof data === "string" ? data : null;
       }
       const { data: artisan } = artisanId
-        ? await admin.from("artisans").select("status, user_id").eq("id", artisanId).maybeSingle()
+        ? await admin
+            .from("artisans")
+            .select("status, logiciel, user_id")
+            .eq("id", artisanId)
+            .maybeSingle()
         : { data: null };
-      if (!artisanId || !artisan || !PRO_STATUSES.has(artisan.status as string)) {
+      if (
+        !artisanId ||
+        !artisan ||
+        !(artisan.logiciel || PRO_STATUSES.has(artisan.status as string))
+      ) {
         return json({ status: "forbidden" }, 403);
       }
 

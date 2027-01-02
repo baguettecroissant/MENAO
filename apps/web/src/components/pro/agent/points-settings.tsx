@@ -9,10 +9,11 @@ import {
 import { MessageSquare, Phone } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, use, useId, useState } from "react";
 import { useAssistant } from "@/components/pro/assistant";
 import { Toggle } from "@/components/pro/toggle";
 import { focusRing } from "@/components/ui";
+import { ProSpaceContext } from "@/components/pro/app/space-context";
 import { fr } from "@/i18n/fr";
 import { voiceIncluded } from "@/lib/artisan/assistant-voice";
 import { frenchSpacing } from "@/lib/site/typography";
@@ -119,6 +120,8 @@ export function PointsSettings({
   worker: boolean;
   patron: boolean;
 }) {
+  // Logiciel seul (F-515) : la voix est une option, pas une formule.
+  const option = use(ProSpaceContext)?.software ? fr.pro.software.locked : null;
   const { il, voice } = useAssistant();
   const title = useId();
   const [refused, setRefused] = useState(false);
@@ -180,13 +183,13 @@ export function PointsSettings({
         {refused && (
           <li role="alert" className="text-[0.9375rem]">
             <span>
-              {frenchSpacing(locked.troubles.formule)}{" "}
+              {frenchSpacing(option?.voice ?? locked.troubles.formule)}{" "}
               {patron && (
                 <Link
                   href={"/pro/entreprise/formule" as Route}
                   className={`font-semibold text-primary-strong underline-offset-2 hover:underline ${focusRing}`}
                 >
-                  {locked.plans}
+                  {option?.voiceCta ?? locked.plans}
                 </Link>
               )}
             </span>

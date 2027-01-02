@@ -41,7 +41,7 @@ select results_eq(
 select is(
   (select jsonb_object_agg(e.key, replace(e.value, ' ', '')::int) from public.plan_features f, jsonb_each_text(f.valeurs) e
    where f.libelle = 'Questions écrites à Manon par mois'),
-  (select jsonb_object_agg(code, (limites #>> '{agents,assistante_questions}')::int) from public.plans),
+  (select jsonb_object_agg(code, (limites #>> '{agents,assistante_questions}')::int) from public.plans where code <> 'logiciel'),
   'le comparatif annonce les limites appliquées');
 select is((select count(*)::int from public.platform_settings where key = 'assistante_questions_mois'), 0,
   'plus de limite commune à toutes les formules');

@@ -89,7 +89,7 @@ export function NewQuoteDrawer({
   /** Client déjà choisi (fiche du carnet) : le tiroir s'ouvre sur le chantier. */
   clientId?: string | null;
 }) {
-  const { artisanId } = useProSpace();
+  const { artisanId, software } = useProSpace();
   const [supabase] = useState(createClient);
   const queryClient = useQueryClient();
   const { data: carnet } = useQuery({
@@ -103,7 +103,8 @@ export function NewQuoteDrawer({
         ? call.company
           ? { kind: "form", clientKind: "pro", typed: call.company }
           : { kind: "form", clientKind: "particulier", typed: call.name }
-        : { kind: tender ? "clients" : start },
+        : // Logiciel seul (F-515) : aucun chantier ne vient de MENAO, une seule porte.
+          { kind: tender || software ? "clients" : start },
   );
   // Fiche ouverte depuis un appel : « Choisir un client de mon carnet » reste à portée.
   const fromCall =
@@ -133,8 +134,8 @@ export function NewQuoteDrawer({
               : carnet?.clients) ?? null
           }
           clientsPro={carnet?.clientsPro ?? false}
-          onBack={tender || call ? undefined : () => setStep({ kind: "door" })}
-          lead={call ? null : td.tenderClient}
+          onBack={tender || call || software ? undefined : () => setStep({ kind: "door" })}
+          lead={call || (software && !tender) ? null : td.tenderClient}
           onPick={picked}
           onNew={(clientKind, typed) => setStep({ kind: "form", clientKind, typed })}
         />

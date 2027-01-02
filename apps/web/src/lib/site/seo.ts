@@ -94,6 +94,7 @@ export const STATIC_PAGES = [
   "/devenir-conseiller",
   "/pro",
   "/pro/formules",
+  "/logiciel",
   // Pages par fonction (ADR 0267).
   "/pro/logiciel-devis",
   "/pro/secretaire-telephonique",

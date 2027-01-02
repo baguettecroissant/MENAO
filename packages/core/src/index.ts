@@ -80,6 +80,7 @@ export * from "./ai-runs";
 export * from "./auth-errors";
 export * from "./oauth";
 export * from "./artisan-signup";
+export * from "./software";
 export * from "./artisan-todo";
 export * from "./profile-hub";
 export * from "./admin-review";

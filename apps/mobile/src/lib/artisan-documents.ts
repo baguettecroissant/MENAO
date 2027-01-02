@@ -47,13 +47,15 @@ export async function loadMyDocuments(): Promise<MyDocuments | null> {
   const { data: artisan } = await supabase
     .from("artisans")
     .select(
-      "status, decennale_non_soumis, registre_statut, sirene_checked_at, sirene_active, artisan_documents(id, type, source, status, date_emission, date_fin, numero, assureur, couverture, refusal_reason, storage_path, verso_path, created_at)",
+      "status, logiciel, decennale_non_soumis, registre_statut, sirene_checked_at, sirene_active, artisan_documents(id, type, source, status, date_emission, date_fin, numero, assureur, couverture, refusal_reason, storage_path, verso_path, created_at)",
     )
     .eq("id", await myArtisanKey())
     .maybeSingle();
   if (!artisan) return null;
   const documents = artisan.artisan_documents;
-  const active = artisan.status === "valide" || artisan.status === "suspendu";
+  // Logiciel seul (F-515) : papiers d'un artisan en service, sans dossier à envoyer.
+  const status = artisan.logiciel ? ("valide" as const) : artisan.status;
+  const active = status === "valide" || status === "suspendu";
   const compliance = active
     ? companyCompliance(documents, {
         decennaleExempt: artisan.decennale_non_soumis,
@@ -61,10 +63,10 @@ export async function loadMyDocuments(): Promise<MyDocuments | null> {
       })
     : null;
   return {
-    status: artisan.status,
+    status,
     rows: documentRows(
       {
-        status: artisan.status,
+        status,
         decennaleExempt: artisan.decennale_non_soumis,
         registryStatus: artisan.registre_statut,
       },

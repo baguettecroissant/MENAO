@@ -42,6 +42,16 @@ export const getOnboardingContext = cache(async (allowMembers: boolean = false) 
     ? await supabase.from("artisans").select("*").eq("id", team.artisanId).single()
     : { data: null, error: true };
   if (error || !artisan) throw new Error("Fiche artisan introuvable");
+  // Logiciel seul (F-515) : ses réglages sont ceux d'un artisan en service. Dès qu'il demande des
+  // chantiers, son dossier se finit comme celui de tout le monde.
+  if (artisan.logiciel) {
+    const { data: access } = await supabase
+      .from("software_access")
+      .select("jobs_requested_at")
+      .eq("artisan_id", artisan.id)
+      .maybeSingle();
+    if (!access?.jobs_requested_at) artisan.status = "valide";
+  }
 
   const [
     trades,

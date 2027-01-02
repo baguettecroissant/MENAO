@@ -435,6 +435,7 @@ export function demoFiche(id: string | undefined): Fiche | null {
       // Le compte de l'artisan porte le même identifiant fictif que son dossier.
       userId: a.id,
       status: d.status,
+      software: false,
       suspensionReason: d.suspensionReason,
       siret: a.siret,
       raisonSociale: a.name,

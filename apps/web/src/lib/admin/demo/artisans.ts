@@ -43,7 +43,11 @@ function fileCounts(dossiers: readonly DemoDossier[]) {
   for (const status of ARTISAN_FILE_STATUSES) {
     byStatus[status] = dossiers.filter((d) => d.status === status).length;
   }
-  return { byStatus, stalled: dossiers.filter((d) => d.stalled).length };
+  return {
+    byStatus,
+    stalled: dossiers.filter((d) => d.stalled).length,
+    software: { accounts: 0, waiting: 0 },
+  };
 }
 
 type ComplianceRow = {
@@ -156,6 +160,7 @@ export const artisansDemo: AdminDemoViews = {
         detail: [d.a.tradeCodes.map(demoTradeLabel).join(", "), d.a.city, d.a.siret].join(" · "),
         docs: demoDocStates(d),
         submittedAt: d.submittedAt,
+        software: false,
         apeWarning: !d.apeEligible,
       })),
     };

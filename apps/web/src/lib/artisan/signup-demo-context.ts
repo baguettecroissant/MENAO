@@ -52,6 +52,7 @@ function demoArtisan(
   return {
     id: DEMO_ARTISAN,
     user_id: DEMO_USER,
+    logiciel: false,
     status: SENT_WITH.every(has) ? "en_verification" : "brouillon",
     // L'étape s'ouvre sur la recherche par nom (ADR 0524).
     siret: verified ? DEMO_COMPANY.siret : null,

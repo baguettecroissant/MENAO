@@ -18,11 +18,14 @@ export function ArtisanFilesHeader({
   current,
   byStatus,
   stalled,
+  software = 0,
   children,
 }: {
   current: ArtisanFileFilter | "inscriptions";
   byStatus: Map<ArtisanFileStatus, number>;
   stalled: number;
+  /** Comptes au logiciel seul (F-515) : leur filtre n'apparaît que s'il y en a. */
+  software?: number;
   /** Recherche, entre les chiffres et les filtres. */
   children?: ReactNode;
 }) {
@@ -39,6 +42,16 @@ export function ArtisanFilesHeader({
       label: fr.admin.statuses[s],
       count: byStatus.get(s) ?? 0,
     })),
+    ...(software > 0 || current === "logiciel"
+      ? [
+          {
+            key: "logiciel",
+            href: "/admin/artisans?statut=logiciel",
+            label: t.software,
+            count: software,
+          },
+        ]
+      : []),
   ];
   return (
     <div className="flex flex-col gap-6">

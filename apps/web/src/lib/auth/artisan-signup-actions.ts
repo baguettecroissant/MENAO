@@ -5,6 +5,7 @@ import {
   ARTISAN_LEGAL_VERSIONS,
   ARTISAN_SIGNUP_REQUIRED_DOCUMENTS,
   ARTISAN_WELCOME_PATH,
+  SOFTWARE_OPENING_PATH,
   isOAuthProvider,
   normalizePartnerCode,
 } from "@menao/core";
@@ -65,6 +66,7 @@ export async function signUpArtisan(input: {
   partnerCode?: unknown;
   /** Mot de passe du premier envoi de ce parcours, s'il y en a eu un. */
   previousPassword?: unknown;
+  offer?: unknown;
 }): Promise<ArtisanSignupState> {
   const profile = artisanSignupProfileSchema.safeParse(input.profile);
   if (!profile.success) return { profileInvalid: true, error: fr.errors.generic };
@@ -85,7 +87,7 @@ export async function signUpArtisan(input: {
     email: a.email,
     password: a.password,
     options: {
-      emailRedirectTo: confirmUrlFor(ARTISAN_WELCOME_PATH),
+      emailRedirectTo: confirmUrlFor(arrivalPath(input.offer)),
       data: {
         account_type: "artisan",
         first_name: a.firstName,
@@ -110,6 +112,19 @@ async function checkSiret(supabase: Awaited<ReturnType<typeof createClient>>) {
   await supabase.functions.invoke("sirene-check", { method: "POST" }).catch(() => null);
 }
 
+/** Après la création du compte : la suite du dossier, ou l'espace du logiciel seul (F-515). */
+const arrivalPath = (offer: unknown) =>
+  offer === "logiciel" ? SOFTWARE_OPENING_PATH : ARTISAN_WELCOME_PATH;
+
+/** Logiciel seul : l'espace s'ouvre aussitôt ; ce qui l'empêche est dit sur la page d'arrivée. */
+async function arrive(supabase: Awaited<ReturnType<typeof createClient>>, offer: unknown) {
+  if (offer === "logiciel") {
+    const { error } = await supabase.rpc("open_software_space");
+    if (!error) await supabase.auth.refreshSession();
+  }
+  return redirect(arrivalPath(offer) as Route);
+}
+
 /**
  * Qui reçoit le code choisit le mot de passe (ADR 0529) : celui tapé dans ce parcours l'emporte,
  * même si une inscription avait déjà été commencée avec cette adresse, par l'artisan ou par
@@ -130,6 +145,7 @@ export async function verifyArtisanEmailCode(input: {
   email: string;
   code: string;
   password?: unknown;
+  offer?: unknown;
 }): Promise<ArtisanSignupState> {
   const parsed = emailCodeSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? t.code.invalid };
@@ -141,17 +157,20 @@ export async function verifyArtisanEmailCode(input: {
   });
   if (error) return { error: t.code.invalid };
   await Promise.all([checkSiret(supabase), keepTypedPassword(supabase, input.password)]);
-  redirect(ARTISAN_WELCOME_PATH as Route);
+  return arrive(supabase, input.offer);
 }
 
-export async function resendArtisanEmailCode(email: string): Promise<ArtisanSignupState> {
+export async function resendArtisanEmailCode(
+  email: string,
+  offer?: unknown,
+): Promise<ArtisanSignupState> {
   const parsed = emailCodeSchema.shape.email.safeParse(email);
   if (!parsed.success) return { error: fr.errors.generic };
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({
     type: "signup",
     email: parsed.data,
-    options: { emailRedirectTo: confirmUrlFor(ARTISAN_WELCOME_PATH) },
+    options: { emailRedirectTo: confirmUrlFor(arrivalPath(offer)) },
   });
   // Même réponse que le compte existe ou non (pas d'énumération), sauf trop de demandes.
   if (error?.code === "over_email_send_rate_limit") return { error: authErrorMessage(error) };
@@ -185,6 +204,7 @@ export async function completeArtisanOAuthSignup(input: {
   profile: unknown;
   account: unknown;
   partnerCode?: unknown;
+  offer?: unknown;
 }): Promise<ArtisanSignupState> {
   const profile = artisanSignupProfileSchema.safeParse(input.profile);
   if (!profile.success) return { profileInvalid: true, error: fr.errors.generic };
@@ -206,5 +226,5 @@ export async function completeArtisanOAuthSignup(input: {
   if (error) return { error: error.code === "22023" ? error.message : fr.errors.generic };
   await supabase.auth.refreshSession();
   await checkSiret(supabase);
-  redirect(ARTISAN_WELCOME_PATH as Route);
+  return arrive(supabase, input.offer);
 }

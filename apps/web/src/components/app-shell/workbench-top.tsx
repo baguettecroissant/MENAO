@@ -50,12 +50,12 @@ export function WorkbenchTop({
   // Une page s'ouvre : la feuille se referme.
   useEffect(() => sheet.current?.close(), [pathname]);
 
-  const bar = barItems(space, account?.teamPosition);
+  const bar = barItems(space, account);
   const inBar = (href: string) => bar.some((item) => item.href === href);
   const messagesHref = SPACE_MESSAGES[space];
   const showMessages = messagesHref !== undefined && !inBar(messagesHref);
   // Le reste : ni dans la barre, ni à côté (messages), ni en tête de Chantiers (demandes).
-  const rest = navFor(space, account?.teamPosition)
+  const rest = navFor(space, account)
     .flatMap((section) => section.items)
     .filter(
       (item) =>
@@ -146,7 +146,7 @@ export function WorkbenchTop({
           </nav>
           <div className="quick-list">
             {account &&
-              accountLinksFor(space, account.teamPosition)
+              accountLinksFor(space, account)
                 .filter((link) => link.href !== "/contact")
                 .map((link, i) => (
                   <FoldRow

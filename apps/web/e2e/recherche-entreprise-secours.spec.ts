@@ -1,4 +1,4 @@
-import { capture } from "./fixtures";
+import { capture, mockGeocoding, pickCommune } from "./fixtures";
 import { expect, test } from "./test";
 
 // Secours de la recherche d'entreprise (F-340, ADR 0523) : l'annuaire de l'État est en panne, la
@@ -7,6 +7,7 @@ test("inscription artisan : l'annuaire de l'État en panne, l'INSEE prend le rel
   page,
 }) => {
   let annuaire = 0;
+  await mockGeocoding(page);
   await page.route("https://recherche-entreprises.api.gouv.fr/**", async (route) => {
     annuaire++;
     await route.fulfill({ status: 503, contentType: "text/html", body: "<p>En panne</p>" });
@@ -14,6 +15,7 @@ test("inscription artisan : l'annuaire de l'État en panne, l'INSEE prend le rel
 
   await page.goto("/pro/inscription");
   await page.getByRole("button", { name: "Commencer" }).click();
+  await pickCommune(page);
   await page.getByRole("checkbox", { name: "Menuisier" }).check();
   await page.getByRole("button", { name: "Continuer · 1 métier" }).click();
   await page.getByRole("button", { name: "Continuer", exact: true }).click();

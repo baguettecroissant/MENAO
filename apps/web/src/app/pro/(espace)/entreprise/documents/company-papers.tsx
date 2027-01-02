@@ -12,6 +12,7 @@ import { DocumentHelpDisclosure } from "@/components/pro/document-help";
 import { Fold, FoldGroup, FoldLine } from "@/components/pro/fold";
 import { Alert, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { setDecennaleExempt } from "@/lib/artisan/actions";
 import { getOnboardingContext, type OnboardingContext } from "@/lib/artisan/context";
 import { formatDay } from "@/lib/format";
 
@@ -57,10 +58,16 @@ export async function CompanyPapers({ type: asked }: { type?: string }) {
       : Promise.resolve({ data: [] }),
   ]);
   const urls = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
-  const { lines, renewal } = companyCompliance(documents, {
+  const compliance = companyCompliance(documents, {
     decennaleExempt: snapshot.decennaleExempt,
     registryVerified: snapshot.siretVerified && snapshot.sireneActive,
   });
+  // Logiciel seul (F-515) : ses devis portent la décennale, aucune autre pièce n'est demandée.
+  const software = artisan.logiciel;
+  const { renewal } = compliance;
+  const lines = software
+    ? compliance.lines.filter((line) => line.type === "decennale")
+    : compliance.lines;
   // Renouvellement par l'artisan validé ou suspendu (F-51), pour les pièces surveillées.
   const active = artisan.status === "valide" || artisan.status === "suspendu";
   const canReplace = (line: CompanyDocumentLine) =>
@@ -76,7 +83,14 @@ export async function CompanyPapers({ type: asked }: { type?: string }) {
 
   return (
     <div className="@container flex flex-col gap-6">
-      <Summary lines={lines} renewal={renewal} />
+      {software ? (
+        <SoftwareInsurance
+          exempt={snapshot.decennaleExempt}
+          given={documents.some((doc) => doc.type === "decennale" && doc.status !== "refuse")}
+        />
+      ) : (
+        <Summary lines={lines} renewal={renewal} />
+      )}
       <FoldGroup>
         {rows.map((line) => {
           const papers = documents
@@ -190,6 +204,27 @@ export async function CompanyPapers({ type: asked }: { type?: string }) {
         )}
       </FoldGroup>
       <p className="text-sm text-muted-foreground">{p.privacy}</p>
+    </div>
+  );
+}
+
+/** Logiciel seul : pourquoi la décennale, et la dispense pour un métier qui n'y est pas soumis. */
+function SoftwareInsurance({ exempt, given }: { exempt: boolean; given: boolean }) {
+  const s = fr.pro.software.papers;
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-lg sm:text-xl">{s.title}</h2>
+        <p className="max-w-2xl text-[0.9375rem] text-label">{s.text}</p>
+      </div>
+      {(exempt || !given) && (
+        <form action={setDecennaleExempt}>
+          <input type="hidden" name="value" value={exempt ? "non" : "oui"} />
+          <button type="submit" className={buttonClasses({ variant: "outline", size: "sm" })}>
+            {exempt ? d.exemptCancel : d.exemptDeclare}
+          </button>
+        </form>
+      )}
     </div>
   );
 }

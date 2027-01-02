@@ -393,10 +393,10 @@ Deno.serve(
     if (isSalesDemo(user)) return json({ status: "demo" }, 403);
     const { data: artisan } = await admin
       .from("artisans")
-      .select("id, status")
+      .select("id, status, logiciel")
       .eq("user_id", user.id)
       .maybeSingle();
-    if (!artisan || !PRO_STATUSES.has(artisan.status as string)) {
+    if (!artisan || !(artisan.logiciel || PRO_STATUSES.has(artisan.status as string))) {
       return json({ status: "forbidden" }, 403);
     }
     const { data: settings } = await admin

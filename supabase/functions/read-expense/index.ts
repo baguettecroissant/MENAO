@@ -37,9 +37,10 @@ Deno.serve(
     // Le patron seul (ADR 0466) : les dépenses sont de l'argent.
     const artisanId = await teamArtisanId(admin, user.id, { owner: true });
     const { data: artisan } = artisanId
-      ? await admin.from("artisans").select("status").eq("id", artisanId).maybeSingle()
+      ? await admin.from("artisans").select("status, logiciel").eq("id", artisanId).maybeSingle()
       : { data: null };
-    if (!artisan || !PRO_STATUSES.has(artisan.status as string)) {
+    // Logiciel seul (F-515) : dossier en brouillon, outils ouverts.
+    if (!artisan || !(artisan.logiciel || PRO_STATUSES.has(artisan.status as string))) {
       return json({ status: "forbidden" }, 403);
     }
 

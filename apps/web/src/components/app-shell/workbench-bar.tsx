@@ -32,7 +32,7 @@ export function WorkbenchBar({
   // Rubrique touchée, allumée tout de suite, sans attendre la page.
   const [tapped, setTapped] = useState<{ href: string; from: string } | null>(null);
   const here = tapped?.from === pathname ? tapped.href : pathname;
-  const items = barItems(space, account?.teamPosition);
+  const items = barItems(space, account);
   // Un chantier commence par une demande : sans rubrique à elle, elle se compte sur Chantiers.
   const withRequests = items.some((item) => item.badge === "requests");
   return (

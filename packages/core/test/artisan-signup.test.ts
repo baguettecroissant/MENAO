@@ -31,6 +31,8 @@ const company: ArtisanSignupCompany = {
 };
 
 const complete: ArtisanSignupDraft = {
+  place: null,
+  offer: null,
   tradeCodes: ["plombier"],
   jobRange: { minCents: 30_000, maxCents: null },
   company,

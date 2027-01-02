@@ -60,7 +60,7 @@ Deno.serve(
     // Le patron seul : jamais un membre de l'équipe.
     const { data: artisan } = await admin
       .from("artisans")
-      .select("id, status, siret")
+      .select("id, status, siret, logiciel")
       .eq("user_id", user.id)
       .maybeSingle();
     if (!artisan) return json({ status: "forbidden" }, 403);
@@ -105,7 +105,7 @@ Deno.serve(
 
     if (!switchOpen) return json({ status: "closed" }, 403);
     if (!superPdpConfigured()) return json({ status: "unavailable" }, 503);
-    if (!["valide", "suspendu"].includes(artisan.status))
+    if (!artisan.logiciel && !["valide", "suspendu"].includes(artisan.status))
       return json({ status: "not_validated" }, 403);
 
     if (body.action === "start") {

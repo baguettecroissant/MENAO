@@ -1,9 +1,12 @@
+"use client";
+
 import { settingsHref } from "@/lib/artisan/settings-paths";
 import { Lock } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui";
+import { useProSpace } from "@/components/pro/app/space-context";
 import { fr } from "@/i18n/fr";
 
 const t = fr.pro.planLocked;
@@ -13,6 +16,7 @@ const t = fr.pro.planLocked;
  * formules elle se trouve, et le lien vers les formules. Remplace l'outil sur sa page.
  */
 export function PlanLocked({ title, text }: { title: string; text: string }) {
+  const { software } = useProSpace();
   return (
     <section className="flex max-w-2xl flex-col items-start gap-4 rounded-card border border-border bg-surface p-6 shadow-card">
       <span className="flex size-11 items-center justify-center rounded-input bg-primary-soft text-primary-strong">
@@ -21,11 +25,15 @@ export function PlanLocked({ title, text }: { title: string; text: string }) {
       <div className="flex flex-col gap-1.5">
         <h2 className="text-lg">{title}</h2>
         <p className="text-[0.9375rem] leading-relaxed text-label">{text}</p>
-        <p className="text-sm font-semibold">{t.included}</p>
+        <p className="text-sm font-semibold">
+          {software ? fr.pro.software.locked.other : t.included}
+        </p>
       </div>
-      <ButtonLink href={settingsHref("formule")} block={false}>
-        {t.cta}
-      </ButtonLink>
+      {!software && (
+        <ButtonLink href={settingsHref("formule")} block={false}>
+          {t.cta}
+        </ButtonLink>
+      )}
     </section>
   );
 }

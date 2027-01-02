@@ -9,7 +9,7 @@ import { sheetCard } from "@/components/pro/sheet";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { loadArtisanCard } from "@/lib/artisan/business-card";
-import { requireTeamPermission } from "@/lib/artisan/space";
+import { requireJobsSpace } from "@/lib/artisan/space";
 import { qrSvg } from "@/lib/qr";
 import { PrintButton } from "./print-button";
 
@@ -28,7 +28,7 @@ export default async function BusinessCardsPage({
   searchParams: Promise<{ modele?: string }>;
 }) {
   const { modele } = await searchParams;
-  const space = await requireTeamPermission("storefront");
+  const space = await requireJobsSpace("storefront");
   const data = await loadArtisanCard(space, { withLogo: true });
 
   return (
