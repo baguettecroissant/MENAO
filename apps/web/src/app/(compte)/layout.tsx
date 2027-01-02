@@ -1,10 +1,12 @@
 import { isTeam } from "@menao/core";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/app-shell/app-shell";
 import { requireTeam } from "@/lib/admin/guard";
 import { getAdminShell } from "@/lib/admin/shell";
 import { getProShell } from "@/lib/artisan/space";
 import { getShellAccount } from "@/lib/client/shell";
+import { SPACE_COOKIE } from "@/lib/commercial/field-space";
 
 /**
  * Pages communes au client et à l'artisan (centre de notifications, suivi d'un signalement) :
@@ -18,6 +20,14 @@ export default async function AccountLayout({ children }: { children: ReactNode 
   if (role && isTeam(role)) {
     const staff = await requireTeam();
     const admin = await getAdminShell(staff.supabase, staff.userId, staff);
+    // Direction venue de son espace terrain (F-516) : elle y reste.
+    if (admin.account.fieldSpace && (await cookies()).get(SPACE_COOKIE)?.value === "terrain") {
+      return (
+        <AppShell space="commercial" account={admin.account}>
+          {children}
+        </AppShell>
+      );
+    }
     return (
       <AppShell space="admin" account={admin.account} badges={admin.badges}>
         {children}

@@ -34,7 +34,9 @@ export function MeScreen() {
       />
       <div className="cols even">
         <div>
-          {me.employee ? (
+          {me.direction ? (
+            <div className="card">{row("cafe", t.admin, "/admin")}</div>
+          ) : me.employee ? (
             <div className="card pad">
               <p className="name">{t.employee}</p>
               <p className="muted">{t.employeeText}</p>

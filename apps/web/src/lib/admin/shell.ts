@@ -16,11 +16,21 @@ export async function getAdminShell(
   userId: string,
   { role, rights }: TeamAccess,
 ): Promise<{ account: ShellAccount; badges: Promise<Badges> }> {
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("first_name, last_name, avatar_path")
-    .eq("user_id", userId)
-    .maybeSingle();
+  const [{ data: profile }, { data: field }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("first_name, last_name, avatar_path")
+      .eq("user_id", userId)
+      .maybeSingle(),
+    role === "admin"
+      ? supabase
+          .from("commercials")
+          .select("emploi, responsable")
+          .eq("user_id", userId)
+          .eq("status", "actif")
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
   return {
     account: {
       firstName: profile?.first_name ?? null,
@@ -28,6 +38,9 @@ export async function getAdminShell(
       avatarUrl: avatarUrl(supabase, profile?.avatar_path),
       role,
       access: { role, rights },
+      fieldSpace: field !== null,
+      employee: field?.emploi === "salarie",
+      lead: field?.responsable === true,
     },
     badges: Promise.resolve(supabase.rpc("team_task_count")).then(
       ({ data }) => ({ tasks: data ?? 0 }),

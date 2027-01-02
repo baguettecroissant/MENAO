@@ -12,11 +12,12 @@ import { avatarUrl } from "@/lib/chantier/storage";
 import type { ShellAccount } from "@/lib/client/shell";
 import { createClient } from "@/lib/supabase/server";
 import { commercialDemoActive, demoCommercialSpace } from "./demo";
+import { requireTeam } from "@/lib/admin/guard";
 import { mustRead } from "@/lib/supabase/must-read";
 
 /**
- * Espace commercial (F-65, ADR 0205) : réservé au rôle « commercial » (les autres rôles retournent
- * à leur accueil). Fiche du commercial (code, statut, zone : ADR 0207) et compte affiché dans la
+ * Espace commercial (F-65, ADR 0205) : réservé au rôle « commercial », et à la direction qui a une
+ * fiche de conseiller (F-516, ADR 0675) ; les autres rôles retournent à leur accueil. Fiche du commercial (code, statut, zone : ADR 0207) et compte affiché dans la
  * coque. Mis en cache pour la durée de la requête.
  */
 export const getCommercialSpace = cache(async (next = "/commercial") => {
@@ -28,7 +29,10 @@ export const getCommercialSpace = cache(async (next = "/commercial") => {
     redirect(`/connexion?next=${encodeURIComponent(next)}` as Route);
   }
   const role = roleFromAppMetadata(auth.claims.app_metadata);
-  if (role !== "commercial") redirect(homePathForRole(role) as Route);
+  const direction = role === "admin";
+  if (role !== "commercial" && !direction) redirect(homePathForRole(role) as Route);
+  // Direction : même double authentification que dans l'administration.
+  if (direction) await requireTeam();
   // Compte de démonstration (ADR 0544) : la conseillère fictive, sans rien lire en base.
   if (isCommercialDemoAccount(auth.claims.app_metadata)) return demoCommercialSpace(true);
   const userId = auth.claims.sub;
@@ -36,7 +40,7 @@ export const getCommercialSpace = cache(async (next = "/commercial") => {
     mustRead(() =>
       supabase
         .from("commercials")
-        .select("code, nom, status, zone_codes_postaux, emploi, responsable")
+        .select("id, code, nom, status, zone_codes_postaux, emploi, responsable")
         .eq("user_id", userId)
         .maybeSingle(),
     ),
@@ -46,6 +50,7 @@ export const getCommercialSpace = cache(async (next = "/commercial") => {
       .eq("user_id", userId)
       .maybeSingle(),
   ]);
+  if (direction && !commercial) redirect("/admin");
   const account: ShellAccount = {
     firstName: profile?.first_name ?? null,
     lastName: profile?.last_name ?? null,
@@ -53,6 +58,7 @@ export const getCommercialSpace = cache(async (next = "/commercial") => {
     role,
     employee: commercial?.emploi === "salarie",
     lead: commercial?.responsable === true,
+    fieldSpace: direction,
   };
   return {
     supabase,
@@ -69,6 +75,8 @@ export const getCommercialSpace = cache(async (next = "/commercial") => {
     lead: commercial?.responsable === true && commercial.status === "actif",
     /** Débuts de code postal de sa zone (ADR 0207) ; vide : pas de zone. */
     zone: commercial?.zone_codes_postaux ?? [],
+    /** Membre de la direction sur le terrain (F-516) : un lien ramène à l'administration. */
+    direction,
     demo: false,
     demoAccount: false,
   };

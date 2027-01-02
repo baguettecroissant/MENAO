@@ -8,6 +8,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { SignOutForm } from "@/components/auth/sign-out-form";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { fr } from "@/i18n/fr";
+import { FIELD_SPACE_PATH } from "@/lib/commercial/field-space";
 import { clearSigningOut } from "@/lib/auth/signing-out";
 import type { ShellAccount } from "@/lib/client/shell";
 
@@ -126,17 +127,21 @@ export function AccountMenu({
           )}
           {links.length > 0 && (
             <ul className="flex flex-col py-1">
-              {links.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href as Route}
-                    aria-current={pathname === link.href ? "page" : undefined}
-                    className="flex min-h-11 items-center px-4 text-sm hover:bg-background aria-[current=page]:font-medium aria-[current=page]:text-primary-strong"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
+              {links.map((link) => {
+                // L'adresse de l'espace terrain referme une démo : jamais préchargée (F-516).
+                const Tag = link.href === FIELD_SPACE_PATH ? "a" : Link;
+                return (
+                  <li key={link.href}>
+                    <Tag
+                      href={link.href as Route}
+                      aria-current={pathname === link.href ? "page" : undefined}
+                      className="flex min-h-11 items-center px-4 text-sm hover:bg-background aria-[current=page]:font-medium aria-[current=page]:text-primary-strong"
+                    >
+                      {link.label}
+                    </Tag>
+                  </li>
+                );
+              })}
             </ul>
           )}
           <SignOutForm className="border-t border-border">

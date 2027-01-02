@@ -131,6 +131,7 @@ export const equipeDemo: AdminDemoViews = {
     const total = COMMUNES.reduce((sum, c) => sum + c[2], 0) + PROSPECTS_OFF_MAP;
     return {
       month,
+      fieldCandidates: [],
       candidate: candidate && {
         id: candidate.id,
         firstName: candidate.first_name,

@@ -630,6 +630,7 @@ export const advisor = {
     employee: "Conseiller salarié",
     employeeText:
       "Vous êtes salarié de MENAO : pas de primes ni de factures ici. Vos résultats et votre planning sont les mêmes que ceux de toute l'équipe.",
+    admin: ["L'administration", "Revenir à votre espace de direction"],
     things: "Mes affaires",
     invoices: ["Mes factures", "Relevés, coordonnées bancaires, statut"],
     guide: ["Le guide", "De la première visite à l'abonnement"],

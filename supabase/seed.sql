@@ -57,6 +57,8 @@ from (values
   ('a0000000-0000-4000-8000-000000000020'::uuid, 'commercial2@example.test', 'commercial', 'Léa', 'Commerciale', null),
   -- Membre « Vérification » de l'équipe (ADR 0286), réservé au test e2e de ses accès.
   ('a0000000-0000-4000-8000-000000000021'::uuid, 'verification@example.test', 'verification', 'Vic', 'Verification', null),
+  -- Septième admin, réservé au test e2e de l'espace terrain de la direction (F-516, ADR 0675).
+  ('a0000000-0000-4000-8000-000000000022'::uuid, 'admin7@example.test', 'admin', 'Noa', 'Admin', null),
   -- Compte réservé au test e2e « mot de passe oublié ».
   ('a0000000-0000-4000-8000-000000000006'::uuid, 'motdepasse@example.test', 'particulier', 'Morgan', 'Exemple', null)
 ) as u (id, email, role, first_name, last_name, siret);

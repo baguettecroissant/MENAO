@@ -11,7 +11,11 @@ import {
   CommercialDemoAccountCard,
   CommercialDemoCard,
 } from "@/components/admin/commercial-demo-card";
-import { CommercialInviteForm, CommercialStatusForm } from "@/components/admin/commercial-forms";
+import {
+  CommercialInviteForm,
+  CommercialStatusForm,
+  FieldSpaceForm,
+} from "@/components/admin/commercial-forms";
 import { CommercialOnboardingCard } from "@/components/admin/commercial-onboarding";
 import { CommercialStatementsCard } from "@/components/admin/commercial-statements-card";
 import {
@@ -179,6 +183,12 @@ export function CommercialsScreen() {
           <CardTitle title={t.newTitle} description={t.newLead} />
           <CommercialInviteForm candidate={v.candidate ?? undefined} />
         </Card>
+        {v.fieldCandidates.length > 0 && (
+          <Card className="flex flex-col gap-4">
+            <CardTitle title={t.direction.title} description={t.direction.lead} />
+            <FieldSpaceForm members={v.fieldCandidates} />
+          </Card>
+        )}
         {/* Réglage rangé dans les Réglages (ADR 0284) : résumé et lien. */}
         {settings && (
           <SettingsLink
