@@ -6893,7 +6893,7 @@ export const fr = {
         home: "Aller à mon accueil",
         almostTitle: "Votre compte est créé.",
         againTitle: "Reprendre le logiciel",
-        almostLead: "Il s'ouvre dès le premier mois payé. Prix hors taxes, par mois.",
+        almostLead: "Votre logiciel s'ouvre dès le premier mois payé. Prix hors taxes, par mois.",
         base: "Logiciel",
         baseText: "Devis, factures, dépenses, agenda et Manon par écrit",
         today: "À payer aujourd'hui",

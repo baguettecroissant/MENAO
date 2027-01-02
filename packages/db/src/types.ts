@@ -16620,10 +16620,10 @@ export type Database = {
       showcase_to_publish: { Args: { p_id: string; p_user: string }; Returns: Json };
       showcase_withdraw: { Args: { p_id: string; p_user: string }; Returns: string[] };
       siret_registered: { Args: { p_siret: string }; Returns: boolean };
-      software_can_subscribe: { Args: { p_artisan_id: string }; Returns: string };
-      software_offer: { Args: Record<PropertyKey, never>; Returns: Json };
       situation_by_line: { Args: Record<PropertyKey, never>; Returns: boolean };
       skip_artisan_blocked_slot_day: { Args: { p_day: string; p_id: string }; Returns: undefined };
+      software_can_subscribe: { Args: { p_artisan_id: string }; Returns: string };
+      software_offer: { Args: Record<PropertyKey, never>; Returns: Json };
       staff_decide_request_report: {
         Args: { p_confirm: boolean; p_note?: string; p_report_id: string };
         Returns: undefined;

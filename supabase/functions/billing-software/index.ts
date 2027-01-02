@@ -144,6 +144,8 @@ Deno.serve(async (req) => {
       client_reference_id: artisan.id,
       line_items: prices.map((price) => ({ price, quantity: 1 })),
       allowed_payment_method_types: ["card"],
+      // En euros, d'où qu'il paie : jamais de conversion proposée par Stripe.
+      adaptive_pricing: { enabled: false },
       metadata,
       subscription_data: { metadata, ...(taxRate ? { default_tax_rates: [taxRate] } : {}) },
       branding_settings: {
