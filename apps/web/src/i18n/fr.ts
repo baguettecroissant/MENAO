@@ -10381,9 +10381,9 @@ export const fr = {
       noMatch: "Aucun client ne correspond.",
       newParticulier: "Nouveau particulier",
       newPro: "Nouvelle entreprise",
-      proLocked: "Premium et Ultimate",
+      proLocked: "Avec une formule",
       proLockedText:
-        "Les clients professionnels (SIREN, TVA, adresse de facturation) sont compris dans les formules Premium et Ultimate.",
+        "Les clients professionnels (SIREN, TVA, adresse de facturation) sont compris dans toutes les formules.",
       archived: "Rangés",
       showArchived: (n: number) => `Voir les clients rangés (${n})`,
       hideArchived: "Masquer les clients rangés",

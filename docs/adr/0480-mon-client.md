@@ -56,3 +56,9 @@ Ultimate, avis seulement sur invitation après réception et paiement enregistr�
 Aucun changement pour un chantier MENAO : les fonctions réécrites gardent leur résultat (tests
 pgTAP existants inchangés, une transition de plus dans le test 14). Le document d'un devis
 reste le même ; seules les nouvelles clés apparaissent pour un client du carnet.
+
+## Mise à jour du 2 janvier 2027 (F-517)
+
+Les clients professionnels sont ouverts à toutes les formules, Base comprise : le logiciel seul (ADR
+0674) les comprend à 79 €, et presque tout artisan a un jour un syndic, une SCI ou un commerce pour
+client. Les factures de situation restent à Premium et Ultimate.

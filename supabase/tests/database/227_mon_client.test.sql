@@ -1,4 +1,4 @@
--- Lot 111 · B (F-285, ADR 0480) : « Mon client ». Carnet de clients (pro : Premium et Ultimate),
+-- Lot 111 · B (F-285, ADR 0480) : « Mon client ». Carnet de clients (pro : toutes les formules, F-517),
 -- chantier d'origine « client » sans demande ni particulier, devis envoyé par lien sécurisé
 -- (empreinte seule, suivi d'ouverture), signé ou refusé sans compte, e-mails par la file des
 -- notifications, relances réglables. Les chantiers MENAO gardent leurs trois liens.
@@ -59,21 +59,21 @@ select throws_ok($$ select public.artisan_save_client(null, '{"kind":"particulie
 select throws_ok($$ select public.artisan_save_client(null, '{"kind":"particulier","last_name":"X","email":"pas-un-mail"}') $$,
   '22023', 'Fiche client incomplète ou invalide (nom, e-mail, SIREN à 9 chiffres)', 'e-mail contrôlé');
 select throws_ok($$ select public.artisan_save_client(null, '{"kind":"pro","company_name":"SCI Les Oliviers","siren":"123456789"}') $$,
-  '42501', 'Cette fonction est comprise dans les formules Premium et Ultimate.', 'client pro : Premium et Ultimate');
+  '42501', 'Cette fonction est comprise dans les formules Premium et Ultimate.', 'client pro : aucune formule en cours');
 select throws_ok($$ insert into public.clients (artisan_id, kind, last_name)
   values ('e2274000-0000-4000-8000-000000000001', 'particulier', 'Direct') $$,
   '42501', null, 'pas d''écriture directe dans le carnet');
 
 reset role;
 insert into public.subscriptions (artisan_id, plan_code, stripe_customer_id, stripe_subscription_id, status)
-values ('e2274000-0000-4000-8000-000000000001', 'premium', 'cus_227', 'sub_227', 'active');
+values ('e2274000-0000-4000-8000-000000000001', 'base', 'cus_227', 'sub_227', 'active');
 set local role authenticated;
 select set_config('test.sci', public.artisan_save_client(null,
   '{"kind":"pro","company_name":"SCI Les Oliviers","siren":"123 456 789","vat_number":"fr 00 123456789","first_name":"Nadia","last_name":"Exemple","adresse":"12 av. des Pins","code_postal":"06800","ville_nom":"Cagnes-sur-Mer"}')::text, true);
 select results_eq(
   $$ select kind, company_name, siren, vat_number, email from public.clients where id = current_setting('test.sci')::uuid $$,
   $$ values ('pro'::text, 'SCI Les Oliviers'::text, '123456789'::text, 'FR00123456789'::text, null::text) $$,
-  'client pro avec la formule Premium (SIREN et TVA nettoyés)');
+  'client pro dès la formule Base (SIREN et TVA nettoyés)');
 select throws_ok($$ select public.artisan_save_client(null, '{"kind":"pro","company_name":"X","siren":"12345"}') $$,
   '22023', 'Fiche client incomplète ou invalide (nom, e-mail, SIREN à 9 chiffres)', 'SIREN à 9 chiffres');
 

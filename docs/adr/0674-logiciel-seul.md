@@ -31,7 +31,6 @@ factures, dépenses, agenda, Manon) leur servent pourtant autant qu'aux autres.
 - À la fin de l'essai, rien n'est prélevé : l'envoi de nouveaux devis s'arrête, tout reste lisible. Le
   règlement en ligne attend le prix Stripe `menao_logiciel_mensuel` et un contrat court.
 - TODO(legal) : contrat du logiciel seul ; durée de conservation des adresses de `area_alerts`.
-- Les clients professionnels (SIREN, TVA) sont compris, contrairement à la formule Base : un logiciel de
-  bureau qui refuse une entreprise ou un syndic ne sert pas. À confirmer.
+- Les clients professionnels (SIREN, TVA) sont compris, et le deviennent aussi dans Base (F-517).
 - Le prix des options (59 € HT chacune) et la prime du conseiller sur cette formule restent à confirmer.
 - Ouvrir un département se fait dans `OPEN_DEPARTEMENTS` (`packages/core/src/software.ts`).
