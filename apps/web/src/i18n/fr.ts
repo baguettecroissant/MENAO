@@ -2378,7 +2378,7 @@ export const fr = {
         intro:
           "Sur ce téléphone, depuis l'icône MENAO de l'écran d'accueil. Vous choisissez ce que vous recevez ; l'e-mail et la cloche restent toujours là.",
         card: "Notifications sur ce téléphone",
-        cardText: "Votre téléphone vous demande l'autorisation : touchez « Autoriser ».",
+        cardText: "Votre téléphone vous demande l'autorisation : touchez «\u00a0Autoriser\u00a0».",
         enable: "Activer sur ce téléphone",
         enabling: "Activation…",
         enabled: "Activées sur ce téléphone",
