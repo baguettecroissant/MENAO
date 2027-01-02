@@ -10,6 +10,8 @@ const commercialCardSchema = z.object({
   email: z.string().nullable(),
   // Salarié ou indépendant (ADR 0645) ; absent avant la migration.
   emploi: z.string().optional(),
+  // Membre de la direction (ADR 0675) ; absent avant la migration.
+  direction: z.boolean().default(false),
 });
 
 export type CommercialCard = {
@@ -21,6 +23,8 @@ export type CommercialCard = {
   email: string | null;
   /** Salarié de MENAO, et non agent commercial. */
   employee: boolean;
+  /** Membre de la direction qui va aussi voir des artisans. */
+  direction: boolean;
 };
 
 export function parseCommercialCard(data: unknown): CommercialCard | null {

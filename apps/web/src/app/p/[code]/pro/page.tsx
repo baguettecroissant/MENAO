@@ -21,7 +21,11 @@ export async function generateMetadata({ params }: PageProps<"/p/[code]/pro">): 
   return {
     ...(card && {
       title: t.metaTitle(card.nom),
-      description: (card.employee ? t.metaDescriptionEmployee : t.metaDescription)(card.nom),
+      description: (card.direction
+        ? t.metaDescriptionDirection
+        : card.employee
+          ? t.metaDescriptionEmployee
+          : t.metaDescription)(card.nom),
     }),
     // Coordonnées d'une personne : jamais dans les moteurs de recherche.
     robots: { index: false, follow: false },

@@ -2,6 +2,7 @@ import { buildVCard, partnerLinks } from "@menao/core";
 import { fr } from "@/i18n/fr";
 import { loadCommercialCard } from "@/lib/commercial/card";
 import { CONTACT_PHOTO_JPEG } from "@/lib/commercial/contact-photo";
+import { roleTitle } from "@/lib/commercial/role-title";
 import { SITE_URL } from "@/lib/site/seo";
 
 /**
@@ -15,7 +16,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
     firstName: card.firstName,
     lastName: card.lastName,
     organization: "MENAO",
-    title: card.employee ? fr.commercialCard.roleEmployee : fr.commercialCard.role,
+    title: roleTitle(fr.commercialCard, card),
     phone: card.phone,
     email: card.email,
     url: { href: partnerLinks(SITE_URL, card.code).pros, label: fr.commercialCard.contactLink },

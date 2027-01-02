@@ -7,6 +7,7 @@ import { CardStage } from "@/components/business-card/card-stage";
 import { Alert } from "@/components/ui";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
+import { roleTitle } from "@/lib/commercial/role-title";
 import { getCommercialSpace, signupLink } from "@/lib/commercial/space";
 import { formatPhone } from "@/lib/format";
 import { qrSvg } from "@/lib/qr";
@@ -35,7 +36,7 @@ export default async function CommercialCardsPage() {
   };
   const texts = {
     ...t.card,
-    role: space.employee ? t.card.roleEmployee : t.card.role,
+    role: roleTitle(t.card, space),
     qrAlt: fr.commercialSpace.code.qrAlt,
   };
   const faces = fr.pro.businessCards.faces;

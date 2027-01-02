@@ -353,6 +353,7 @@ export const fr = {
       card: {
         role: "Agent commercial",
         roleEmployee: "Conseiller MENAO",
+        roleDirection: "Direction",
         invite: ["Artisans,", "inscrivez-vous"],
         site: "menao.fr",
       },
@@ -2718,6 +2719,9 @@ export const fr = {
     // Conseiller salarié (ADR 0645).
     metaDescriptionEmployee: (nom: string) => `Les coordonnées de ${nom}, conseiller MENAO.`,
     roleEmployee: "Conseiller MENAO",
+    // Membre de la direction (ADR 0675).
+    metaDescriptionDirection: (nom: string) => `Les coordonnées de ${nom}, direction de MENAO.`,
+    roleDirection: "Direction",
     save: "Enregistrer le contact",
     call: "Appeler",
     message: "Message",

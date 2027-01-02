@@ -20,7 +20,8 @@ seconde adresse pour être compté comme les conseillers. Il doit garder la sien
    d'où l'on vient (cookie `menao_espace`). « Mon espace terrain » referme une démo restée ouverte.
 5. **« Mon compte » en partie** : nom, téléphone et photo (ils vont sur sa carte) et appareils connectés.
    Adresse, mot de passe, export et suppression restent fermés : ils touchent à l'administration.
-6. **Le responsable d'équipe ne suit pas la direction** (`app.lead_team_ids`).
+6. **Sur sa carte, son titre est « Direction »** (carte, page du QR code, contact enregistré).
+7. **Le responsable d'équipe ne suit pas la direction** (`app.lead_team_ids`).
 
 ## Conséquences
 
