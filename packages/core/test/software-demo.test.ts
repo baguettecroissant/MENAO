@@ -22,13 +22,18 @@ describe("démonstrations de la page du logiciel", () => {
       [1703, 902],
     ] as const;
     const m = quadTransform(300, 620, corners).slice(9, -1).split(",").map(Number);
-    const at = (x: number, y: number) => {
-      const w = m[3]! * x + m[7]! * y + m[15]!;
-      return [(m[0]! * x + m[4]! * y + m[12]!) / w, (m[1]! * x + m[5]! * y + m[13]!) / w];
-    };
-    [at(0, 0), at(300, 0), at(300, 620), at(0, 620)].forEach(([x, y], i) => {
-      expect(x).toBeCloseTo(corners[i]![0], 4);
-      expect(y).toBeCloseTo(corners[i]![1], 4);
+    const row = (k: number, x: number, y: number) =>
+      (m[k] ?? NaN) * x + (m[k + 4] ?? NaN) * y + (m[k + 12] ?? NaN);
+    const screen = [
+      [0, 0],
+      [300, 0],
+      [300, 620],
+      [0, 620],
+    ] as const;
+    corners.forEach(([u, v], i) => {
+      const [x, y] = screen[i] ?? [NaN, NaN];
+      expect(row(0, x, y) / row(3, x, y)).toBeCloseTo(u, 4);
+      expect(row(1, x, y) / row(3, x, y)).toBeCloseTo(v, 4);
     });
   });
 

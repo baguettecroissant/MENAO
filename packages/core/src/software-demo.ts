@@ -37,36 +37,17 @@ export type QuadCorners = readonly [QuadPoint, QuadPoint, QuadPoint, QuadPoint];
  * des aiguilles d'une montre : l'écran du téléphone photographié.
  */
 export function quadTransform(width: number, height: number, corners: QuadCorners): string {
-  const from: QuadCorners = [
-    [0, 0],
-    [width, 0],
-    [width, height],
-    [0, height],
-  ];
-  const rows = from.flatMap(([x, y], i) => {
-    const [u, v] = corners[i]!;
-    return [
-      [x, y, 1, 0, 0, 0, -u * x, -u * y, u],
-      [0, 0, 0, x, y, 1, -v * x, -v * y, v],
-    ];
-  });
-  // Élimination de Gauss-Jordan, avec le plus grand pivot.
-  for (let i = 0; i < 8; i++) {
-    let pivot = i;
-    for (let r = i; r < 8; r++) if (Math.abs(rows[r]![i]!) > Math.abs(rows[pivot]![i]!)) pivot = r;
-    [rows[i], rows[pivot]] = [rows[pivot]!, rows[i]!];
-    const head = rows[i]!;
-    for (let r = 0; r < 8; r++) {
-      if (r === i) continue;
-      const row = rows[r]!;
-      const factor = row[i]! / head[i]!;
-      for (let c = i; c < 9; c++) row[c]! -= factor * head[c]!;
-    }
-  }
-  const [a, b, c, d, e, f, g, h] = rows.map((row, i) => row[8]! / row[i]!);
-  return `matrix3d(${[a, d, 0, g, b, e, 0, h, 0, 0, 1, 0, c, f, 0, 1].join(",")})`;
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = corners;
+  const sx = x0 - x1 + x2 - x3;
+  const sy = y0 - y1 + y2 - y3;
+  const det = (x1 - x2) * (y3 - y2) - (x3 - x2) * (y1 - y2);
+  const g = (sx * (y3 - y2) - (x3 - x2) * sy) / det;
+  const h = ((x1 - x2) * sy - sx * (y1 - y2)) / det;
+  const across = [x1 - x0 + g * x1, y1 - y0 + g * y1, 0, g].map((v) => v / width);
+  const down = [x3 - x0 + h * x3, y3 - y0 + h * y3, 0, h].map((v) => v / height);
+  return `matrix3d(${[...across, ...down, 0, 0, 1, 0, x0, y0, 0, 1].join(",")})`;
 }
 
 /** « Coupez@13.49 l’arrivée@13.85 » : chaque mot et la seconde où il est dit. */
 export const timedWords = (words: string): [string, number][] =>
-  [...words.matchAll(/\s*(.+?)@([\d.]+)/g)].map((m) => [m[1]!, Number(m[2])]);
+  [...words.matchAll(/\s*(.+?)@([\d.]+)/g)].map((m) => [m[1] ?? "", Number(m[2])]);
