@@ -3,7 +3,6 @@
 import { settingsHref } from "@/lib/artisan/settings-paths";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, FileCheck2, User, Wrench } from "lucide-react";
-import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ReportProblem } from "@/components/dispute/report-problem";
@@ -19,6 +18,7 @@ import { ficheKey, ficheQuery } from "@/lib/artisan/fiche-queries";
 import type { FicheViews } from "@/lib/artisan/fiche-views";
 import { MONEY_KEY } from "@/lib/artisan/money-data";
 import { formatPhone } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { Gone } from "../gone";
 import type { ScreenProps } from "./registry";
 
@@ -67,7 +67,7 @@ export function QuotePreviewScreen({ params }: ScreenProps) {
   const next = (
     <>
       <ButtonLink
-        href={`/pro/chantiers/${id}/devis/envoi` as Route}
+        href={`/pro/chantiers/${id}/devis/envoi` as AnyRoute}
         className="!min-h-[3.125rem] !rounded-pill"
       >
         {t.preview.toSend}
@@ -229,7 +229,7 @@ export function ReportScreen({ params }: ScreenProps) {
   const ticketId = view?.kind === "open" ? view.ticketId : null;
   // Suivi du litige : hors de l'espace pro, la page vient du serveur.
   useEffect(() => {
-    if (ticketId) router.replace(`/signalements/${ticketId}` as Route);
+    if (ticketId) router.replace(`/signalements/${ticketId}` as AnyRoute);
   }, [router, ticketId]);
   if (!view || view.kind === "open") return <PageLoading />;
   if (view.kind === "absent") return <Gone kind="chantier" />;

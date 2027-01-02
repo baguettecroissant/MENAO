@@ -11,7 +11,6 @@ import {
   type PlanTrace,
 } from "@menao/core";
 import { Check, ChevronDown, HelpCircle, Plus, Ruler, X } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { GuideBar, GuideState, NextLabel, type GuideStateKind } from "@/components/pro/plan-guide";
@@ -27,6 +26,7 @@ import {
 } from "@/components/pro/plan-viewer";
 import { savePlanRooms } from "@/lib/artisan/tender-actions";
 import type { TenderRoom } from "@/lib/artisan/tenders";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.tenders.plan;
 const g = t.guide;
@@ -618,7 +618,7 @@ export function PlanReleve({
       >
         {verifyHref && !dirty && (
           <Link
-            href={verifyHref as Route}
+            href={verifyHref as AnyRoute}
             className={buttonClasses({ variant: "secondary", block: false })}
           >
             {g.verifyNow}

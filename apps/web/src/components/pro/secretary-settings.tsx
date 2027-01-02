@@ -24,7 +24,6 @@ import {
   PhoneCall,
   Plus,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { callAgentSettings } from "@/components/pro/agent/agent";
@@ -45,6 +44,7 @@ import { SECRETARY_KEY } from "@/lib/artisan/menu-queries";
 import { firstOfMonth, formatPhone } from "@/lib/format";
 import { useRefreshed } from "@/lib/query/use-refreshed";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.onboarding.plans.secretary;
 const tl = t.quick;
@@ -316,7 +316,7 @@ export function SecretarySettings({
                     {hours.length ? capitalize(hoursPhrase(hours)) : tl.hoursNone}
                   </span>
                 </div>
-                <Link href={`${base}/agenda/disponibilites` as Route} className={textButton}>
+                <Link href={`${base}/agenda/disponibilites` as AnyRoute} className={textButton}>
                   {hours.length ? tl.edit : tl.choose}
                 </Link>
               </div>

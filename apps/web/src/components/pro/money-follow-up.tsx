@@ -1,9 +1,9 @@
 import type { MoneyOverview } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import { Card } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDay } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.moneyOverview;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -29,7 +29,7 @@ export function MoneyWithoutInvoice({
           >
             <span className="flex min-w-0 flex-col">
               <Link
-                href={`${base}/chantiers/${item.chantierId}` as Route}
+                href={`${base}/chantiers/${item.chantierId}` as AnyRoute}
                 className="text-sm font-semibold hover:underline max-sm:line-clamp-2 sm:truncate"
               >
                 {item.chantier}
@@ -78,7 +78,7 @@ export function MoneyRefunds({
           >
             <span className="flex min-w-0 flex-col">
               <Link
-                href={`${base}/chantiers/${item.chantierId}` as Route}
+                href={`${base}/chantiers/${item.chantierId}` as AnyRoute}
                 className="text-sm font-semibold hover:underline max-sm:line-clamp-2 sm:truncate"
               >
                 {item.client || item.chantier}
@@ -93,7 +93,9 @@ export function MoneyRefunds({
                 {money(item.amountCents)}
               </span>
               <Link
-                href={`${base}/chantiers/${item.chantierId}/avenants/${item.amendmentId}` as Route}
+                href={
+                  `${base}/chantiers/${item.chantierId}/avenants/${item.amendmentId}` as AnyRoute
+                }
                 className="text-sm font-semibold text-primary-strong hover:underline"
               >
                 {t.refundOpen}

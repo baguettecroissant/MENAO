@@ -5,7 +5,7 @@ import {
   roleFromAppMetadata,
   signupPending,
 } from "@menao/core";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SignOutForm } from "@/components/auth/sign-out-form";
 import { ArtisanSignupFlow } from "@/components/pro/signup/signup-flow";
@@ -13,6 +13,7 @@ import { SignupFrame } from "@/components/pro/signup/signup-frame";
 import { baseTradesLimit } from "@/lib/artisan/plan-limits";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.pro.signUp.finalize;
@@ -32,8 +33,8 @@ export default async function ArtisanFinalizePage() {
   const role = roleFromAppMetadata(user.app_metadata);
 
   if (!signupPending(user.app_metadata) || role !== "particulier") {
-    if (role === "artisan_en_attente") redirect(ARTISAN_WELCOME_PATH as Route);
-    if (role !== "particulier") redirect(homePathForRole(role) as Route);
+    if (role === "artisan_en_attente") redirect(ARTISAN_WELCOME_PATH as AnyRoute);
+    if (role !== "particulier") redirect(homePathForRole(role) as AnyRoute);
     // Compte client déjà en service : il ne devient pas un compte pro.
     return (
       <SignupFrame scene="key">

@@ -16,7 +16,6 @@ import {
 import type { CallLine, CallList, HelpNote } from "@menao/validation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Clock, Link2, Lock, PenLine, Phone, Video, type LucideIcon } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useAdminDemo } from "@/components/admin/demo-mode";
@@ -26,6 +25,7 @@ import { fr } from "@/i18n/fr";
 import { addCallNote, type CallAction } from "@/lib/admin/help-actions";
 import { ADMIN_KEY } from "@/lib/admin/queries";
 import { formatPhone, formatTimeAgo } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 /** Fiche d'une ligne de « À appeler » (F-338, ADR 0521, maquette du lot 126). */
 const t = fr.admin.calls;
@@ -227,7 +227,7 @@ export function CallSheet({
           <p className="flex flex-wrap gap-x-3 text-sm text-label">
             {line.commercial && <span>{s.commercial(line.commercial)}</span>}
             <Link
-              href={`/admin/artisans/${line.artisanId}` as Route}
+              href={`/admin/artisans/${line.artisanId}` as AnyRoute}
               className={`rounded-sm font-semibold text-primary-strong hover:underline ${focusRing}`}
             >
               {s.file}

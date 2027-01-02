@@ -9,7 +9,6 @@ import {
 } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ChevronDown, FileText, ShieldCheck } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ScreenProps } from "@/components/app/screens";
@@ -30,6 +29,7 @@ import { fr } from "@/i18n/fr";
 import { commercialQuery } from "@/lib/commercial/queries";
 import type { CommercialViews } from "@/lib/commercial/views";
 import { formatDay, formatDayLong, formatDayMonth } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 
 /**
@@ -315,7 +315,7 @@ export function UpcomingScreen() {
   return (
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
-        <Link href={"/commercial/gains" as Route} className={backLink}>
+        <Link href={"/commercial/gains" as AnyRoute} className={backLink}>
           <ArrowLeft aria-hidden="true" className="size-4" />
           {t.back}
         </Link>
@@ -397,7 +397,7 @@ export function StatementScreen({ params }: ScreenProps) {
   return (
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
-        <Link href={"/commercial/gains" as Route} className={backLink}>
+        <Link href={"/commercial/gains" as AnyRoute} className={backLink}>
           <ArrowLeft aria-hidden="true" className="size-4" />
           {t.back}
         </Link>
@@ -447,7 +447,7 @@ export function StatementScreen({ params }: ScreenProps) {
           <div className="flex flex-col gap-2 sm:flex-row">
             {invoice?.mode !== "deposee" && view.hasBilling && (
               <Link
-                href={`${docs}?type=facture` as Route}
+                href={`${docs}?type=facture` as AnyRoute}
                 className={buttonClasses({ variant: "secondary", size: "sm" })}
               >
                 <FileText aria-hidden="true" className="size-4" />
@@ -466,7 +466,7 @@ export function StatementScreen({ params }: ScreenProps) {
               </a>
             )}
             <Link
-              href={docs as Route}
+              href={docs as AnyRoute}
               className={buttonClasses({ variant: "secondary", size: "sm" })}
             >
               <FileText aria-hidden="true" className="size-4" />
@@ -481,7 +481,10 @@ export function StatementScreen({ params }: ScreenProps) {
           ) : (
             <Alert tone="info">
               {t.needBilling}{" "}
-              <Link href={"/commercial/facturation" as Route} className="font-semibold underline">
+              <Link
+                href={"/commercial/facturation" as AnyRoute}
+                className="font-semibold underline"
+              >
                 {t.billingLink}
               </Link>
             </Alert>
@@ -509,7 +512,7 @@ export function BillingScreen() {
   return (
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
-        <Link href={"/commercial/outils" as Route} className={backLink}>
+        <Link href={"/commercial/outils" as AnyRoute} className={backLink}>
           <ArrowLeft aria-hidden="true" className="size-4" />
           {t.back}
         </Link>
@@ -565,7 +568,7 @@ export function ChallengeScreen() {
   return (
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
-        <Link href={"/commercial/journee" as Route} className={backLink}>
+        <Link href={"/commercial/journee" as AnyRoute} className={backLink}>
           <ArrowLeft aria-hidden="true" className="size-4" />
           {t.back}
         </Link>

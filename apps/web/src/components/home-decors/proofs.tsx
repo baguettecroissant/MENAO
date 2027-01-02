@@ -1,9 +1,9 @@
 import { ArrowUpRight } from "lucide-react";
-import type { Route } from "next";
 import type { StaticImageData } from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { Headline } from "../pro-landing/headline";
 import { Near } from "../pro-landing/near";
 
@@ -30,7 +30,7 @@ export function Proofs({ matters }: { matters: readonly StaticImageData[] }) {
             {t.stats.map((stat, i) => (
               <li key={stat.label}>
                 <Link
-                  href={STAT_LINKS[i] as Route}
+                  href={STAT_LINKS[i] as AnyRoute}
                   aria-label={fr.home.proofsMore(`${stat.value} ${stat.label}`)}
                   className="hp-row group"
                 >

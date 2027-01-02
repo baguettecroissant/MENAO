@@ -21,7 +21,6 @@ import {
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, type ReactNode } from "react";
@@ -35,6 +34,7 @@ import { JobSizeTab } from "./job-size";
 import type { TowerSync } from "@/lib/admin/control-tower";
 import type { JobSizeView } from "@/lib/admin/job-size";
 import { sectorName, towerActionText, tradeLabel } from "@/lib/admin/control-tower-text";
+import type { AnyRoute } from "@/lib/route";
 import { CampaignCard, CellPanel, TowerCurve, TowerGrid, type TowerLinks } from "./parts";
 
 const t = fr.admin.tower;
@@ -214,7 +214,7 @@ export function ControlTower({
           label={t.monthsLabel}
           items={view.months.map((month, i) => ({
             key: month,
-            href: links.href({ mois: i === 0 ? null : month.slice(0, 7) }) as Route,
+            href: links.href({ mois: i === 0 ? null : month.slice(0, 7) }) as AnyRoute,
             label: i === 0 ? t.current : months.monthShort(month),
             active: month === tower.month,
           }))}
@@ -283,7 +283,9 @@ export function ControlTower({
                 description={t.grid.lead}
                 action={
                   <Link
-                    href={links.href({ vue: "reglages", campagne: null, nouvelle: null }) as Route}
+                    href={
+                      links.href({ vue: "reglages", campagne: null, nouvelle: null }) as AnyRoute
+                    }
                     scroll={false}
                     prefetch={false}
                     className={`rounded-chip ${focusRing}`}
@@ -313,7 +315,11 @@ export function ControlTower({
                         <li key={`${action.kind}:${action.cell}:${action.campaign ?? ""}`}>
                           <Link
                             href={
-                              links.href({ case: action.cell, vue: null, campagne: null }) as Route
+                              links.href({
+                                case: action.cell,
+                                vue: null,
+                                campagne: null,
+                              }) as AnyRoute
                             }
                             scroll={false}
                             prefetch={false}
@@ -391,7 +397,9 @@ export function ControlTower({
           />
           <p className="border-t border-border pt-4 text-sm text-muted-foreground">
             {t.settings.target(view.input.defaultTarget)}{" "}
-            <TextLink href={"/admin/reglages#demandes" as Route}>{t.settings.targetLink}</TextLink>
+            <TextLink href={"/admin/reglages#demandes" as AnyRoute}>
+              {t.settings.targetLink}
+            </TextLink>
           </p>
         </Card>
       )}
@@ -522,7 +530,7 @@ function CampaignsTab({
                         vue: null,
                         campagne: null,
                         nouvelle: null,
-                      }) as Route
+                      }) as AnyRoute
                     }
                     scroll={false}
                     prefetch={false}

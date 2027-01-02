@@ -8,7 +8,6 @@ import {
   guessChatLot,
   type ChatDpgfLine,
 } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, FileSpreadsheet, ListPlus, MapPin } from "lucide-react";
 import { Fragment, type ReactNode, useId, useState, useTransition } from "react";
@@ -19,6 +18,7 @@ import { Alert, Button, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { PlanChatResult } from "@/lib/artisan/plan-chat";
 import { addChatToDpgf } from "@/lib/artisan/plan-chat-actions";
+import type { AnyRoute } from "@/lib/route";
 
 const c = fr.pro.tenders.plan.chat;
 const pr = c.pricing;
@@ -529,7 +529,7 @@ export function PlanChatAnswer({
           {addable &&
             (doneAt ? (
               <Link
-                href={doneAt as Route}
+                href={doneAt as AnyRoute}
                 className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-success"
               >
                 <CheckCircle2 aria-hidden="true" className="size-4" />

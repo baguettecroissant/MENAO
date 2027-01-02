@@ -1,7 +1,6 @@
 "use client";
 
 import { partnerBanners, partnerFunnelRates, partnerLinks, partnerSnippets } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import { notFound, useSearchParams } from "next/navigation";
 import { FicheHead, FicheTabs, Tag } from "@/components/admin/fiche";
@@ -26,6 +25,7 @@ import { Alert, Card, CardTitle, StatusBadge, TextLink } from "@/components/ui";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
 import { formatDay } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -58,7 +58,7 @@ export function ReferralsScreen() {
   const c = t.columns;
   const artisanLink = (id: string, name: string) => (
     <Link
-      href={`/admin/artisans/${id}` as Route}
+      href={`/admin/artisans/${id}` as AnyRoute}
       className="font-medium text-primary underline-offset-2 hover:underline"
     >
       {name}
@@ -257,7 +257,7 @@ export function PartnersScreen() {
           title={t.title}
           action={
             <TextLink
-              href={"/admin/partenaires/export" as Route}
+              href={"/admin/partenaires/export" as AnyRoute}
               className="text-sm"
               prefetch={false}
             >
@@ -302,7 +302,7 @@ export function PartnersScreen() {
                 <tr key={p.id}>
                   <td className="py-3 pr-3">
                     <Link
-                      href={`/admin/partenaires/${p.id}` as Route}
+                      href={`/admin/partenaires/${p.id}` as AnyRoute}
                       className="font-medium text-primary-strong hover:underline"
                     >
                       {p.nom}
@@ -335,7 +335,9 @@ export function PartnersScreen() {
         <Pagination
           page={page}
           total={total}
-          hrefFor={(p) => (p > 1 ? `/admin/partenaires?page=${p}` : "/admin/partenaires") as Route}
+          hrefFor={(p) =>
+            (p > 1 ? `/admin/partenaires?page=${p}` : "/admin/partenaires") as AnyRoute
+          }
         />
       </Card>
 
@@ -530,7 +532,7 @@ export function PartnerScreen({ params }: ScreenProps) {
               title={k.title}
               action={
                 <TextLink
-                  href={`/admin/partenaires/export?partenaire=${partner.id}` as Route}
+                  href={`/admin/partenaires/export?partenaire=${partner.id}` as AnyRoute}
                   className="text-sm"
                   prefetch={false}
                 >
@@ -606,7 +608,7 @@ export function PartnerScreen({ params }: ScreenProps) {
               page={page}
               total={commissionCount}
               hrefFor={(p) =>
-                `/admin/partenaires/${partner.id}?onglet=resultats${p > 1 ? `&page=${p}` : ""}#commissions` as Route
+                `/admin/partenaires/${partner.id}?onglet=resultats${p > 1 ? `&page=${p}` : ""}#commissions` as AnyRoute
               }
             />
           </Card>

@@ -1,9 +1,9 @@
 "use client";
 
-import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { TRADE_VISUALS } from "../site/trade-visuals";
 import { onNeed, readNeed } from "./need";
 
@@ -35,7 +35,7 @@ export function TradePills() {
         return (
           <li key={code}>
             <Link
-              href={`/recherche?metier=${code}` as Route}
+              href={`/recherche?metier=${code}` as AnyRoute}
               data-lit={lit === code ? "" : undefined}
             >
               <Icon aria-hidden="true" />

@@ -12,12 +12,12 @@ import {
 } from "@menao/core";
 import { WORKS_COLORS, type WorksColor } from "@menao/ui-tokens";
 import { CalendarPlus, Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { TradeTools } from "@/components/objects/trade-tools";
 import { fr } from "@/i18n/fr";
 import { formatDayMonthAbbr, formatMonthName, formatMonthShort } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import type { AgendaChantierLook } from "./look";
 import { NavLink } from "./nav";
 
@@ -238,7 +238,7 @@ function WorksLine({
         <span className="flex min-w-0 flex-1 flex-col">
           {/* Toute la ligne ouvre le chantier ; le bouton de dates reste au-dessus. */}
           <Link
-            href={href as Route}
+            href={href as AnyRoute}
             className="line-clamp-2 text-base leading-snug font-semibold after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary xl:line-clamp-1 xl:text-[0.9375rem]"
           >
             {row.title}

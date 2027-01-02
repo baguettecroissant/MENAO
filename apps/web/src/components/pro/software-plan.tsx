@@ -7,7 +7,6 @@ import {
   type SoftwareAccess,
 } from "@menao/core";
 import { ArrowRight, Check } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -27,6 +26,7 @@ import {
 import type { SoftwareSpace } from "@/lib/artisan/space";
 import { formatDay, formatEuros } from "@/lib/format";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.pro.software;
@@ -157,7 +157,7 @@ export function SoftwarePlan({
         ) : (
           <div className="flex flex-wrap gap-2.5">
             {over && (
-              <ButtonLink href={SOFTWARE_OPENING_PATH as Route} block={false}>
+              <ButtonLink href={SOFTWARE_OPENING_PATH as AnyRoute} block={false}>
                 {t.plan.again}
               </ButtonLink>
             )}

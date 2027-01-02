@@ -7,7 +7,6 @@ import {
   type SecretaryCallRow,
 } from "@menao/core";
 import { Phone } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -30,6 +29,7 @@ import { SheetChip } from "@/components/pro/sheet";
 import { fr } from "@/i18n/fr";
 import type { CallLink, KnownCaller } from "@/lib/artisan/secretary-people";
 import { firstOfMonth, formatTime } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const c = fr.pro.secretaryCalls;
 /** Appels montrés à la fois ; « Voir les 20 suivants » en montre 20 de plus. */
@@ -114,7 +114,7 @@ export function SecretaryInbox({
     setPicked(call.id);
     // Sous le grand écran, le détail n'a pas de place à droite : la fiche de l'appel s'ouvre.
     if (!example && !window.matchMedia("(min-width: 64rem)").matches) {
-      router.push(`${base}/secretaire/appels/${call.id}` as Route);
+      router.push(`${base}/secretaire/appels/${call.id}` as AnyRoute);
     }
   }
 
@@ -144,7 +144,7 @@ export function SecretaryInbox({
           {tabs.map(([id, label, href]) => (
             <Link
               key={id}
-              href={href as Route}
+              href={href as AnyRoute}
               aria-current={view === id ? "page" : undefined}
               className={tab(view === id)}
             >
@@ -351,7 +351,7 @@ function CallDetail({
       </ExampleLock>
       {!example && (
         <Link
-          href={`${context.base}/secretaire/appels/${call.id}` as Route}
+          href={`${context.base}/secretaire/appels/${call.id}` as AnyRoute}
           className="border-t border-border pt-3 text-sm font-semibold text-primary-strong hover:underline focus-visible:underline focus-visible:outline-none"
         >
           {c.openSheet}

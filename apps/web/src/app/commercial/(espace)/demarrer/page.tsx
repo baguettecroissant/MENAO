@@ -1,10 +1,11 @@
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { fr } from "@/i18n/fr";
 import { COMMERCIAL_KEY, commercialKey } from "@/lib/commercial/queries";
 import { getCommercialSpace } from "@/lib/commercial/space";
 import { demarrerLoaders } from "@/lib/commercial/views/demarrer";
 import { Seed } from "@/lib/query/seed";
+import type { AnyRoute } from "@/lib/route";
 
 export const metadata: Metadata = {
   title: `${fr.commercialField.nav.start} — MENAO`,
@@ -25,7 +26,7 @@ export default async function CommercialStartPage({
   // « Aujourd'hui », avant tout affichage.
   if (arrival) {
     const view = await seed;
-    if (view.kind === "ok" && view.goToday) redirect("/commercial/journee" as Route);
+    if (view.kind === "ok" && view.goToday) redirect("/commercial/journee" as AnyRoute);
   }
   return <Seed queryKey={commercialKey("demarrer")} seed={seed} family={COMMERCIAL_KEY} />;
 }

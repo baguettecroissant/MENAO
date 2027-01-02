@@ -1,8 +1,8 @@
-import type { Route } from "next";
 import Link from "next/link";
 import { LockKeyhole, MapPin } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { seoCatalog } from "@/lib/site/catalog";
 import { visibleGuides } from "@/lib/site/guides";
 import { StoreBadges } from "./store-badges";
@@ -86,7 +86,7 @@ export async function SiteFooter() {
               {col.links.map((l) => (
                 <li key={l.href}>
                   <Link
-                    href={l.href as Route}
+                    href={l.href as AnyRoute}
                     className="rounded-sm text-white/70 hover:text-white focus-visible:ring-4 focus-visible:ring-white/30 focus-visible:outline-none"
                   >
                     {l.label}

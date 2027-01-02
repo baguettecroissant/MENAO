@@ -2,12 +2,12 @@
 
 import { settingsHref } from "@/lib/artisan/settings-paths";
 import { Lock } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui";
 import { useProSpace } from "@/components/pro/app/space-context";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.planLocked;
 
@@ -44,7 +44,7 @@ export function LockedPage({ title, children }: { title: string; children: React
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
         <Link
-          href={"/pro/bibliotheque" as Route}
+          href={"/pro/bibliotheque" as AnyRoute}
           className="self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
           ← {fr.pro.library.work.back}

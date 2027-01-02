@@ -1,6 +1,6 @@
-import type { Route } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 
 // `[libellé](/chemin)` ou `[libellé](https://…)`, et `**gras**`.
@@ -26,7 +26,7 @@ export function RichText({ text }: { text: string }) {
       parts.push(
         <Link
           key={match.index}
-          href={href as Route}
+          href={href as AnyRoute}
           className="font-medium text-primary-strong underline underline-offset-2 hover:text-primary"
         >
           {frenchSpacing(label ?? "")}

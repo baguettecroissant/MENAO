@@ -9,12 +9,12 @@ import {
   parseRatePercent,
   QUOTE_UNITS,
 } from "@menao/core";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import { refreshWorkPrices } from "./library";
 import { requireTeamPermission } from "./space";
 
@@ -128,7 +128,7 @@ export async function adaptMenaoWork(code: string): Promise<LibraryResult> {
   if (adopted.error || !id) return { ok: false, error };
   await refreshWorkPrices(supabase);
   revalidatePath(BASE);
-  redirect(`${BASE}/${id}` as Route);
+  redirect(`${BASE}/${id}` as AnyRoute);
 }
 
 /**
@@ -187,7 +187,7 @@ export async function startLibrary(_prev: FormState, formData: FormData): Promis
       : choice === "import"
         ? `${BASE}/importer`
         : // `depart` : la Bibliothèque attend ses données fraîches (mode appli, ADR 0412).
-          `${BASE}?depart=1`) as Route,
+          `${BASE}?depart=1`) as AnyRoute,
   );
 }
 
@@ -324,7 +324,7 @@ export async function saveWork(_prev: FormState, formData: FormData): Promise<Fo
   }
   await refreshWorkPrices(supabase);
   revalidatePath(BASE);
-  if (!id) redirect(`${BASE}/${savedId}?enregistre=1` as Route);
+  if (!id) redirect(`${BASE}/${savedId}?enregistre=1` as AnyRoute);
   revalidatePath(`${BASE}/${savedId}`);
   return { success: t.work.saved };
 }
@@ -337,5 +337,5 @@ export async function deleteWork(formData: FormData): Promise<void> {
   await supabase.from("artisan_works").delete().eq("id", id.data);
   revalidatePath(BASE);
   // `supprime` : la Bibliothèque attend ses données fraîches (mode appli, ADR 0412).
-  redirect(`${BASE}?supprime=1` as Route);
+  redirect(`${BASE}?supprime=1` as AnyRoute);
 }

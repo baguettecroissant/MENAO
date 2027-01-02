@@ -1,5 +1,5 @@
 import { roleFromAppMetadata } from "@menao/core";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AnchorRedirect } from "@/components/anchor-redirect";
@@ -8,6 +8,7 @@ import { NotificationFeed } from "@/components/notifications/feed";
 import { fr } from "@/i18n/fr";
 import { getShellAccount } from "@/lib/client/shell";
 import { loadNotifications } from "@/lib/notifications/center";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.notificationCenter;
@@ -22,7 +23,7 @@ export const metadata: Metadata = { title: `${t.title} — MENAO`, robots: { ind
 export default async function NotificationsPage() {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
-  if (!auth || auth.claims.is_anonymous) redirect("/connexion?next=/notifications" as Route);
+  if (!auth || auth.claims.is_anonymous) redirect("/connexion?next=/notifications" as AnyRoute);
   const { items, next } = await loadNotifications(supabase);
   // Conseiller (ADR 0452) : ni chantier ni demande.
   const commercial = roleFromAppMetadata(auth.claims.app_metadata) === "commercial";
@@ -47,7 +48,7 @@ export default async function NotificationsPage() {
             </p>
           </div>
           <Link
-            href={"/compte/notifications" as Route}
+            href={"/compte/notifications" as AnyRoute}
             className="text-sm font-semibold text-primary-strong underline-offset-4 hover:underline"
           >
             {t.settingsLink}

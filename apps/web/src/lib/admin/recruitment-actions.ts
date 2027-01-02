@@ -8,12 +8,12 @@ import {
   normalizeInterviewGrid,
   parisLocalToDate,
 } from "@menao/core";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
 import { requireAct } from "@/lib/admin/guard";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.admin.candidates;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -156,5 +156,5 @@ export async function cancelMeeting(_prev: FormState, formData: FormData): Promi
 export async function inviteCandidate(formData: FormData): Promise<void> {
   const id = text(formData, "candidate") ?? "";
   if (!UUID.test(id)) return;
-  redirect(`/admin/commerciaux?candidat=${id}#inviter` as Route);
+  redirect(`/admin/commerciaux?candidat=${id}#inviter` as AnyRoute);
 }

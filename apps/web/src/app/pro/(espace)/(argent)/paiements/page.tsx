@@ -1,5 +1,5 @@
-import type { Route } from "next";
 import { redirect } from "next/navigation";
+import type { AnyRoute } from "@/lib/route";
 
 /**
  * Ancienne adresse de l'échéancier par défaut (F-146). Depuis le lot 116 (F-307, ADR 0499), il se
@@ -8,5 +8,5 @@ import { redirect } from "next/navigation";
  * L221-25), à faire confirmer par l'avocat (ADR 0301).
  */
 export default function PaymentsPage() {
-  redirect("/pro/devis/reglages?bloc=conditions" as Route);
+  redirect("/pro/devis/reglages?bloc=conditions" as AnyRoute);
 }

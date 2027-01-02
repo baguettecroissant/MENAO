@@ -18,11 +18,11 @@ import {
   signInSchema,
   signUpSchema,
 } from "@menao/validation";
-import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 import { confirmUrlFor } from "./confirm-url";
 import { authErrorMessage } from "./errors";
@@ -39,9 +39,9 @@ const confirmUrl = `${env.NEXT_PUBLIC_SITE_URL}/auth/confirm`;
 function redirectAfterSignIn(appMetadata: unknown, target: string): never {
   // La finalisation artisan (ADR 0110) remplace « Finaliser mon compte ».
   if (signupPending(appMetadata) && !isArtisanFinalizePath(target)) {
-    redirect(`/finaliser-compte?next=${encodeURIComponent(target)}` as Route);
+    redirect(`/finaliser-compte?next=${encodeURIComponent(target)}` as AnyRoute);
   }
-  redirect(target as Route);
+  redirect(target as AnyRoute);
 }
 
 export async function signUp(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -204,7 +204,7 @@ export async function completeSignup(
   if (error) return { error: error.code === "22023" ? error.message : fr.errors.generic, values };
   const { data } = await supabase.auth.refreshSession();
   const home = homePathForRole(roleFromAppMetadata(data.user?.app_metadata));
-  redirect(safeRedirectPath(next, home) as Route);
+  redirect(safeRedirectPath(next, home) as AnyRoute);
 }
 
 export async function signOut(): Promise<void> {

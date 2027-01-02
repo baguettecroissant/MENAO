@@ -6,7 +6,6 @@ import {
   signupDemoAllowed,
   type ExamplePhoto,
 } from "@menao/core";
-import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -14,6 +13,7 @@ import { DEMO_COMPANY } from "./signup-demo-company";
 import { teamContext } from "./space";
 import type { ShellAccount } from "@/lib/client/shell";
 import { commercialDemoActive, staffSignedIn } from "@/lib/commercial/demo";
+import type { AnyRoute } from "@/lib/route";
 
 /** Pages d'exemples de l'espace pro (ADR 0184). */
 export { EXAMPLES_BASE } from "./examples-base";
@@ -58,7 +58,7 @@ export const requireExampleViewer = cache(async () => {
   // l'inscription de démonstration (ADR 0522). C'est l'espace de l'entreprise fictive qu'elle montre.
   if (signupDemoAllowed(role)) return companyViewer(role === "commercial" ? role : "equipe");
   if (role !== "artisan" && role !== "artisan_en_attente") {
-    redirect(homePathForRole(role) as Route);
+    redirect(homePathForRole(role) as AnyRoute);
   }
   const [{ data: profile }, { data: artisan }, team] = await Promise.all([
     supabase

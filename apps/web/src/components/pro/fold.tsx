@@ -1,8 +1,8 @@
 import { ChevronDown, ChevronRight, type LucideIcon } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { buttonClasses } from "@/components/ui";
+import type { AnyRoute } from "@/lib/route";
 
 /**
  * Lignes de l'espace artisan (F-454, ADR 0616) : ce qui ne sert pas tout de suite tient en une
@@ -115,7 +115,7 @@ export function FoldRow({
     </>
   );
   return href ? (
-    <Link href={href as Route} onClick={onClick} aria-label={label} className={ROW}>
+    <Link href={href as AnyRoute} onClick={onClick} aria-label={label} className={ROW}>
       {body}
     </Link>
   ) : (

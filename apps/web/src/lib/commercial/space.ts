@@ -5,7 +5,6 @@ import {
   partnerLinks,
   roleFromAppMetadata,
 } from "@menao/core";
-import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { avatarUrl } from "@/lib/chantier/storage";
@@ -13,6 +12,7 @@ import type { ShellAccount } from "@/lib/client/shell";
 import { createClient } from "@/lib/supabase/server";
 import { commercialDemoActive, demoCommercialSpace } from "./demo";
 import { requireTeam } from "@/lib/admin/guard";
+import type { AnyRoute } from "@/lib/route";
 import { mustRead } from "@/lib/supabase/must-read";
 
 /**
@@ -26,11 +26,11 @@ export const getCommercialSpace = cache(async (next = "/commercial") => {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth || auth.claims.is_anonymous) {
-    redirect(`/connexion?next=${encodeURIComponent(next)}` as Route);
+    redirect(`/connexion?next=${encodeURIComponent(next)}` as AnyRoute);
   }
   const role = roleFromAppMetadata(auth.claims.app_metadata);
   const direction = role === "admin";
-  if (role !== "commercial" && !direction) redirect(homePathForRole(role) as Route);
+  if (role !== "commercial" && !direction) redirect(homePathForRole(role) as AnyRoute);
   // Direction : même double authentification que dans l'administration.
   if (direction) await requireTeam();
   // Compte de démonstration (ADR 0544) : la conseillère fictive, sans rien lire en base.

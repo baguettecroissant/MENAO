@@ -1,10 +1,11 @@
 import { homePathForRole, roleFromAppMetadata, signupPending } from "@menao/core";
 import { safeRedirectPath } from "@menao/validation";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SignOutForm } from "@/components/auth/sign-out-form";
 import { AuthPage } from "@/components/auth/auth-page";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 import { CompleteSignupForm } from "./complete-signup-form";
 
@@ -26,7 +27,7 @@ export default async function CompleteSignupPage({ searchParams }: PageProps<"/f
   } = await supabase.auth.getUser();
   if (!user) redirect("/connexion");
   if (!signupPending(user.app_metadata)) {
-    redirect((next ?? homePathForRole(roleFromAppMetadata(user.app_metadata))) as Route);
+    redirect((next ?? homePathForRole(roleFromAppMetadata(user.app_metadata))) as AnyRoute);
   }
   const { data: profile } = await supabase
     .from("profiles")

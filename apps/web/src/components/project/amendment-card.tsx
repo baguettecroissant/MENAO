@@ -1,7 +1,6 @@
 "use client";
 
 import { FileText, MessageCircle } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
 import { sheetCard, SheetRow } from "@/components/pro/sheet";
@@ -16,6 +15,7 @@ import {
   refuseAmendment,
   startAmendmentSignature,
 } from "@/lib/project/amendment-actions";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.clientAmendment;
 const ts = fr.clientQuote.signature;
@@ -119,7 +119,7 @@ export function AmendmentCard({
         </a>
         {messageHref && (
           <Link
-            href={messageHref as Route}
+            href={messageHref as AnyRoute}
             className={buttonClasses({ variant: "outline", size: "sm", block: false })}
           >
             <MessageCircle aria-hidden="true" className="size-4" />

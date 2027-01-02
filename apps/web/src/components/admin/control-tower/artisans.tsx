@@ -1,7 +1,6 @@
 "use client";
 
 import type { Tower, TowerArtisan } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { FilterChips } from "@/components/admin/list-controls";
@@ -9,6 +8,7 @@ import { Card, CardTitle, StatusBadge, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { sectorName, tradeLabel } from "@/lib/admin/control-tower-text";
 import { formatDayMonth } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import type { TowerLinks } from "./parts";
 
 const t = fr.admin.tower;
@@ -98,7 +98,7 @@ export function ArtisansTab({ tower, links }: { tower: Tower; links: TowerLinks 
           label={a.filtersLabel}
           items={FILTERS.map((f) => ({
             key: f,
-            href: links.href({ filtre: f === "tous" ? null : f }) as Route,
+            href: links.href({ filtre: f === "tous" ? null : f }) as AnyRoute,
             label: a.filters[f],
             count: count(f),
             active: f === filter,
@@ -166,7 +166,7 @@ function ArtisanLine({
       <th scope="row" className="py-3 pr-3 font-normal">
         {href ? (
           <Link
-            href={href as Route}
+            href={href as AnyRoute}
             prefetch={false}
             className={`font-semibold hover:underline ${focusRing} rounded-sm`}
           >

@@ -2,7 +2,6 @@
 
 import { HOURS_PRESETS, type SecretarySetupKey } from "@menao/core";
 import { Check, Phone, Play } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { fr } from "@/i18n/fr";
@@ -11,6 +10,7 @@ import { SECRETARY_KEY } from "@/lib/artisan/menu-queries";
 import { initialFormState } from "@/lib/auth/form";
 import { useRefreshed } from "@/lib/query/use-refreshed";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.secretaryPage.line.setup;
 const primary =
@@ -96,7 +96,7 @@ export function SecretarySetupCard({
                 )}
                 {open && step.key === "verifier" && (
                   <Link
-                    href={`${base}/secretaire/brancher?verifier=1` as Route}
+                    href={`${base}/secretaire/brancher?verifier=1` as AnyRoute}
                     className={`${primary} mt-2 self-start`}
                   >
                     {t.verifier.action}
@@ -139,7 +139,7 @@ function HoursStep({ base }: { base: string }) {
         <span className="text-[0.8125rem] font-medium">{t.horaires.presetHours}</span>
       </button>
       <Link
-        href={`${base}/agenda/disponibilites` as Route}
+        href={`${base}/agenda/disponibilites` as AnyRoute}
         className="inline-flex min-h-9 items-center text-sm font-semibold text-primary-strong hover:underline focus-visible:underline focus-visible:outline-none"
       >
         {t.horaires.other}
@@ -156,7 +156,10 @@ function HoursStep({ base }: { base: string }) {
 function LineStep({ available, la, base }: { available: boolean; la: string; base: string }) {
   if (available) {
     return (
-      <Link href={`${base}/secretaire/brancher` as Route} className={`${primary} mt-2 self-start`}>
+      <Link
+        href={`${base}/secretaire/brancher` as AnyRoute}
+        className={`${primary} mt-2 self-start`}
+      >
         <Phone aria-hidden="true" className="size-4" />
         {t.ligne.action}
       </Link>
@@ -165,7 +168,7 @@ function LineStep({ available, la, base }: { available: boolean; la: string; bas
   return (
     <div className="mt-2 flex flex-col items-start gap-2.5">
       <p className="text-sm leading-snug text-label">{t.ligne.unavailable(la)}</p>
-      <Link href={`${base}/secretaire?vue=reglages#entendre` as Route} className={outline}>
+      <Link href={`${base}/secretaire?vue=reglages#entendre` as AnyRoute} className={outline}>
         <Play aria-hidden="true" className="size-4" />
         {t.ligne.tryIt}
       </Link>

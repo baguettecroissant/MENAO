@@ -20,7 +20,6 @@ import {
 import { messages, type QuoteLineInput } from "@menao/validation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Building2, CreditCard, FileText, Mic, Minus, PenLine, Plus, Send } from "lucide-react";
-import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
 import {
   useCallback,
@@ -77,6 +76,7 @@ import { ficheKey } from "@/lib/artisan/fiche-queries";
 import { NO_ARTICLES, quoteArticlesQuery } from "@/lib/artisan/quote-articles-query";
 import { formatDayMonth } from "@/lib/format";
 import { RETRY_MS, reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.amendment;
 const tq = fr.pro.quote;
@@ -426,12 +426,12 @@ export function AmendmentEditor({
       await queue.current;
       // Le dernier enregistrement a pu échouer : c'est l'identifiant connu qui compte.
       const current = latest.current.id;
-      if (!current) return router.push(`/pro/chantiers/${chantierId}` as Route);
+      if (!current) return router.push(`/pro/chantiers/${chantierId}` as AnyRoute);
       const result = await reachServer(deleteAmendment(current, chantierId));
       if (!result.ok) return setError(result.error);
       keptAmendments.delete(current);
       stale();
-      router.push(`/pro/chantiers/${chantierId}` as Route);
+      router.push(`/pro/chantiers/${chantierId}` as AnyRoute);
     });
   };
 

@@ -1,6 +1,5 @@
 "use client";
 
-import type { Route } from "next";
 import Link from "next/link";
 import { useActionState, useTransition } from "react";
 import { Alert, Button, Card, CardTitle, CheckboxField, Field } from "@/components/ui";
@@ -13,6 +12,7 @@ import {
   publishCommercialAnnouncement,
 } from "@/lib/admin/commercial-actions";
 import { firstOfMonth } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.commercialTeam.admin;
 const sources = fr.commercialTeam.hot.source;
@@ -48,13 +48,13 @@ export function HotContactsAdminCard({ data }: { data: HotAdmin }) {
         action={
           <span className="flex gap-3 text-sm font-semibold">
             <Link
-              href={"/admin/commerciaux/pilotage" as Route}
+              href={"/admin/commerciaux/pilotage" as AnyRoute}
               className="text-primary-strong hover:underline"
             >
               {t.pilotLink}
             </Link>
             <Link
-              href={"/admin/commerciaux/carte" as Route}
+              href={"/admin/commerciaux/carte" as AnyRoute}
               className="text-primary-strong hover:underline"
             >
               {t.mapLink}

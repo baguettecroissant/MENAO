@@ -2,7 +2,6 @@
 
 import type { TeamNeed } from "@menao/core";
 import { ChevronRight, Search } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { describeActivity } from "@/components/admin/overview";
@@ -31,6 +30,7 @@ import {
   formatTimeAgo,
   formatToday,
 } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { useAdminView } from "../use-admin-view";
 
 const h = fr.admin.home;
@@ -100,7 +100,7 @@ export function AdminHomeScreen() {
                   <h2>{h.callBack}</h2>
                 </div>
                 {calls.slice(0, 4).map((task) => (
-                  <Link key={task.id} href={taskHref(task) as Route} className="ad-row">
+                  <Link key={task.id} href={taskHref(task) as AnyRoute} className="ad-row">
                     <RowObject name="combine" />
                     <span className="ad-text">
                       <b>{task.who ?? t.titles.rappel}</b>
@@ -139,7 +139,7 @@ function Queue({ tasks, now, max }: { tasks: TeamTask[] | null; now: Date; max: 
       <div className="ad-card-head">
         <h2>{fr.admin.sections.tasks}</h2>
         {first && (
-          <Link href={TASKS_HREF as Route} className="ad-link">
+          <Link href={TASKS_HREF as AnyRoute} className="ad-link">
             {h.seeAll}
             <ChevronRight aria-hidden="true" className="size-4" />
           </Link>
@@ -158,7 +158,7 @@ function Queue({ tasks, now, max }: { tasks: TeamTask[] | null; now: Date; max: 
               <b>{text.title}</b>
               <span className="text-muted-foreground">{text.detail}</span>
             </div>
-            <Link href={taskHref(first) as Route} data-main="" className="ad-btn">
+            <Link href={taskHref(first) as AnyRoute} data-main="" className="ad-btn">
               {taskAction(first)}
             </Link>
           </div>
@@ -187,7 +187,7 @@ export function TaskRow({
   const { title, detail } = taskText(task);
   return (
     <Link
-      href={href as Route}
+      href={href as AnyRoute}
       scroll={false}
       aria-current={current ? "true" : undefined}
       className="ad-row"
@@ -248,7 +248,7 @@ function Cap({ cap }: { cap: HomeCap }) {
   return (
     <section aria-label={h.cap} className="ad-card ad-cap">
       {cells.map((cell) => (
-        <Link key={cell.label} href={cell.href as Route}>
+        <Link key={cell.label} href={cell.href as AnyRoute}>
           <span>{cell.label}</span>
           <span className="ad-number">
             {cell.value} {cell.goal && <small>{cell.goal}</small>}
@@ -278,7 +278,7 @@ function CoverageCard({ coverage }: { coverage: Coverage }) {
     <section className="ad-card">
       <div className="ad-card-head">
         <h2>{h.coverage}</h2>
-        <Link href={"/admin/tour-de-controle" as Route} className="ad-link">
+        <Link href={"/admin/tour-de-controle" as AnyRoute} className="ad-link">
           {h.coverageLink}
           <ChevronRight aria-hidden="true" className="size-4" />
         </Link>
@@ -319,7 +319,7 @@ function CoverageRow({ row, sectors }: { row: Coverage["rows"][number]; sectors:
       {row.cells.map((cell, i) => (
         <Link
           key={cell.key}
-          href={`/admin/tour-de-controle?case=${encodeURIComponent(cell.key)}` as Route}
+          href={`/admin/tour-de-controle?case=${encodeURIComponent(cell.key)}` as AnyRoute}
           data-level={level(cell.onTime, cell.total)}
           aria-label={h.coverageCell(
             row.label,
@@ -360,7 +360,7 @@ function LiveFeed({ items, now, live }: { items: ActivityItem[]; now: Date; live
             className="size-2.5 animate-pulse rounded-full bg-success motion-reduce:animate-none"
           />
         )}
-        <Link href={"/admin/activite" as Route} className="ad-link">
+        <Link href={"/admin/activite" as AnyRoute} className="ad-link">
           {h.seeAll}
         </Link>
       </div>

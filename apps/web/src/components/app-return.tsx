@@ -1,11 +1,11 @@
 "use client";
 
 import { appDeepLink, appReturnSitePath, parseAppReturn } from "@menao/core";
-import type { Route } from "next";
 import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { TextLink, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.appReturn;
 
@@ -35,7 +35,7 @@ export function AppReturnPanel() {
       <a href={deepLink} className={buttonClasses({ size: "lg" })}>
         {t.open}
       </a>
-      <TextLink href={appReturnSitePath(target) as Route}>{t.site}</TextLink>
+      <TextLink href={appReturnSitePath(target) as AnyRoute}>{t.site}</TextLink>
     </div>
   );
 }

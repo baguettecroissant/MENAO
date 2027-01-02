@@ -1,7 +1,7 @@
 import { isCommercialDemoAccount, isTeam, roleFromAppMetadata } from "@menao/core";
-import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { requireTeam } from "@/lib/admin/guard";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -21,7 +21,7 @@ export async function requireAccount(
   const { data } = await supabase.auth.getUser();
   const user = data.user;
   if (!user || user.is_anonymous || !user.email) {
-    redirect(`/connexion?next=${encodeURIComponent(next)}` as Route);
+    redirect(`/connexion?next=${encodeURIComponent(next)}` as AnyRoute);
   }
   const role = roleFromAppMetadata(user.app_metadata);
   if (isTeam(role)) {

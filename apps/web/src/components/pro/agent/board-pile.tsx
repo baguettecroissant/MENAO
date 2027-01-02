@@ -11,7 +11,6 @@ import {
   readyWords,
   WEATHER_SOURCE,
 } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { AssistantFace } from "@/components/pro/assistant";
@@ -25,6 +24,7 @@ import {
   laterPreparation,
   sentPreparation,
 } from "@/lib/artisan/preparations-client";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 import { callAgent } from "./agent";
 import {
@@ -194,7 +194,7 @@ function Card({
           </Button>
         ) : p.geste === "devis" ? (
           <Link
-            href={`/pro/chantiers/${p.chantier}/devis` as Route}
+            href={`/pro/chantiers/${p.chantier}/devis` as AnyRoute}
             onClick={() => {
               // Vu : la relecture reste sur la page du devis.
               void dropPreparation(p.id).then(refresh);
@@ -243,7 +243,7 @@ function Card({
             </button>
           )}
           {screen && (
-            <Link href={screen.href as Route} onClick={onClose} className={quiet}>
+            <Link href={screen.href as AnyRoute} onClick={onClose} className={quiet}>
               {screen.label}
             </Link>
           )}
@@ -378,7 +378,11 @@ export function BoardPile({
           {gone.map(strip)}
         </div>
         <footer className="mn-pied">
-          <Link href={"/pro" as Route} onClick={onClose} className={buttonClasses({ size: "lg" })}>
+          <Link
+            href={"/pro" as AnyRoute}
+            onClick={onClose}
+            className={buttonClasses({ size: "lg" })}
+          >
             {tr.home}
           </Link>
         </footer>

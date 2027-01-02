@@ -12,7 +12,6 @@ import {
   Plus,
   Search,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { Drawer } from "@/components/drawer";
@@ -24,6 +23,7 @@ import { archiveClient } from "@/lib/artisan/clients-actions";
 import { carnetKey, fetchClientChantiers, type Carnet } from "@/lib/artisan/clients-data";
 import { formatDay, formatPhone } from "@/lib/format";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/client";
 import { useArrival } from "@/lib/use-arrival";
 import { useProSpace } from "../app/space-context";
@@ -382,7 +382,7 @@ function ClientChantiers({ client, lastId }: { client: CarnetClient; lastId: str
     return (
       <div className="flex flex-col gap-2">
         {isError && <p className="text-sm text-muted-foreground">{t.chantiersFailed}</p>}
-        <ButtonLink href={`/pro/chantiers/${lastId}` as Route} variant="outline">
+        <ButtonLink href={`/pro/chantiers/${lastId}` as AnyRoute} variant="outline">
           {isError ? t.openLastChantier : t.openChantier}
         </ButtonLink>
       </div>
@@ -395,7 +395,7 @@ function ClientChantiers({ client, lastId }: { client: CarnetClient; lastId: str
           ? data.map((chantier) => (
               <li key={chantier.id}>
                 <Link
-                  href={`/pro/chantiers/${chantier.id}` as Route}
+                  href={`/pro/chantiers/${chantier.id}` as AnyRoute}
                   className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-background focus-visible:bg-background focus-visible:outline-none"
                 >
                   <span className="flex min-w-0 flex-1 flex-col">

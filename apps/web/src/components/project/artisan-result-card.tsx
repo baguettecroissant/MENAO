@@ -1,9 +1,9 @@
 import { Briefcase, Check, MapPin } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { StatusBadge, Tag, VerifiedBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.search.results;
 
@@ -81,7 +81,7 @@ export function ArtisanResultCard({
           <Heading className="text-lg font-medium in-[.app-nette]:font-display in-[.app-nette]:font-bold">
             {href ? (
               <Link
-                href={href as Route}
+                href={href as AnyRoute}
                 aria-label={t.viewProfile(name)}
                 className="after:absolute after:inset-0 focus-visible:outline-none"
               >
@@ -135,7 +135,7 @@ export function ArtisanResultCard({
         <div className="relative z-10 mt-auto pt-1">
           {selection === "none" && requestHref && (
             <Link
-              href={requestHref as Route}
+              href={requestHref as AnyRoute}
               className="inline-flex min-h-10 w-full items-center justify-center rounded-button bg-foreground px-4 text-sm font-semibold text-surface transition-colors hover:bg-foreground/90 focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:outline-none"
             >
               {fr.seo.requestQuote}

@@ -2,7 +2,6 @@
 
 import { companyInitials, searchMarks, sireneDisplayName } from "@menao/core";
 import { ArrowLeft, ChevronRight, LoaderCircle, Search, X } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -18,6 +17,7 @@ import {
 import { searchCommercial } from "@/lib/commercial/search-actions";
 import type { SearchResults } from "@/lib/commercial/search-data";
 import { formatDayMonth } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 /**
  * Fiche artisan, « Mes artisans » et recherche de l'espace commercial (F-325, ADR 0511), affichés
@@ -138,7 +138,7 @@ function HitList({ hits, query }: { hits: Hit[]; query: string }) {
       {hits.map((h, i) => (
         <li key={h.key} className={i ? "border-t border-border" : ""}>
           <Link
-            href={h.href as Route}
+            href={h.href as AnyRoute}
             className="flex items-center gap-3 px-4 py-3 hover:bg-primary-softer focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none focus-visible:ring-inset"
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -309,7 +309,7 @@ export function SearchScreen() {
                         href={
                           (r.kind === "artisan"
                             ? `/commercial/artisans/${r.id}`
-                            : `/commercial/prospects/${r.id}`) as Route
+                            : `/commercial/prospects/${r.id}`) as AnyRoute
                         }
                         className="flex items-center gap-3 px-4 py-3 hover:bg-primary-softer"
                       >
@@ -361,7 +361,7 @@ export function SearchScreen() {
                 ).map(([key, href]) => (
                   <Link
                     key={key}
-                    href={href as Route}
+                    href={href as AnyRoute}
                     className="flex flex-col gap-1 rounded-[1.125rem] bg-surface p-3.5 shadow-card hover:bg-primary-softer"
                   >
                     <b className="text-[0.9375rem]">{s.shortcuts[key].title}</b>
@@ -388,7 +388,7 @@ export function SearchScreen() {
               <HitList hits={hitsOf(results, g)} query={q} />
               {g === "base" && results.base_count > results.base.length && (
                 <Link
-                  href={`/commercial/prospects?q=${encodeURIComponent(q)}` as Route}
+                  href={`/commercial/prospects?q=${encodeURIComponent(q)}` as AnyRoute}
                   className="flex min-h-11 items-center justify-center text-sm font-semibold text-primary-strong"
                 >
                   {s.baseMore(results.base_count >= 100 ? 100 : results.base_count)}

@@ -26,7 +26,6 @@ import {
   Wallet,
   Star,
 } from "lucide-react";
-import type { Route } from "next";
 import type { ReactNode } from "react";
 import {
   ChantierStartPanel,
@@ -52,6 +51,7 @@ import {
   formatTime,
   parisInputValues,
 } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import {
   ChantierExpensesCard,
   ChantierProfitCard,
@@ -498,7 +498,7 @@ export function ArtisanFollowUpView({
           {data.openTicketId && (
             <>
               {" "}
-              <TextLink href={`/signalements/${data.openTicketId}` as Route}>
+              <TextLink href={`/signalements/${data.openTicketId}` as AnyRoute}>
                 {fr.dispute.follow}
               </TextLink>
             </>

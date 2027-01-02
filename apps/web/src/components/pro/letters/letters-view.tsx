@@ -4,7 +4,6 @@ import { letterExcerpt, matchLetters, type Letter } from "@menao/core";
 import { letterModel } from "@menao/documents";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, FileText, Pencil, Plus, Search } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 import { callAgent } from "@/components/pro/agent/agent";
@@ -17,6 +16,7 @@ import {
   lettersKey,
   type LetterBox,
 } from "@/lib/artisan/letters-data";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/client";
 import { useArrival } from "@/lib/use-arrival";
 import { LetterForm } from "./letter-form";
@@ -209,7 +209,7 @@ function OpenLetter({
         </Button>
         {letter.chantierId && (
           <Link
-            href={`/pro/chantiers/${letter.chantierId}` as Route}
+            href={`/pro/chantiers/${letter.chantierId}` as AnyRoute}
             className={buttonClasses({ variant: "ghost", block: false })}
           >
             {t.openChantier}

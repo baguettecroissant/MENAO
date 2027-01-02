@@ -1,5 +1,4 @@
 import { ArrowRight, Check, CircleCheck } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { FinalScene } from "./final-scene";
 import { FaqSection } from "@/components/site-decors/faq-section";
@@ -12,6 +11,7 @@ import { RuleRows } from "@/components/site-decors/rule-rows";
 import { SceneHero } from "@/components/site-decors/scene-hero";
 import { ButtonLink, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { proFaqItems, proFeature, type ProFeatureSlug } from "@/lib/site/pro-features";
 import { loadPricing } from "@/lib/site/pro-plans";
 import { frenchSpacing } from "@/lib/site/typography";
@@ -159,7 +159,7 @@ export async function FeaturePage({ slug }: { slug: ProFeatureSlug }) {
               </table>
             </div>
             <Link
-              href={"/pro/formules" as Route}
+              href={"/pro/formules" as AnyRoute}
               className={`mt-6 inline-flex items-center gap-2 rounded-sm text-lg font-semibold text-primary-strong hover:underline ${focusRing}`}
             >
               {t.plansCompare}
@@ -171,7 +171,7 @@ export async function FeaturePage({ slug }: { slug: ProFeatureSlug }) {
         {slug === "facturation" && (
           <div className="sd-wrap pt-16 lg:pt-28">
             <Link
-              href={"/guides/facture-electronique-artisans" as Route}
+              href={"/guides/facture-electronique-artisans" as AnyRoute}
               className={`group flex items-center gap-6 rounded-lg border-y border-foreground/14 py-6 text-xl leading-snug font-bold tracking-tight lg:py-9 lg:text-3xl ${focusRing}`}
             >
               <span className="text-balance">{frenchSpacing(f.guideTitle)}</span>

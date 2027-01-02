@@ -1,11 +1,12 @@
 import { EXAMPLE_IDS, exampleChantier, exampleQuoteDraftLines } from "@menao/core";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ExampleLock } from "@/components/pro/examples";
 import { QuoteEditor } from "@/components/pro/quote-editor";
 import { QuoteHeader } from "@/components/pro/quote-header";
 import { fr } from "@/i18n/fr";
 import { EXAMPLES_BASE, requireExampleViewer } from "@/lib/artisan/examples";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.quote;
 
@@ -22,7 +23,8 @@ export default async function ExampleQuotePage({
   await requireExampleViewer();
   const c = exampleChantier(id);
   if (!c) notFound();
-  if (id !== EXAMPLE_IDS.chantierChauffeEau) redirect(`${EXAMPLES_BASE}/chantiers/${id}` as Route);
+  if (id !== EXAMPLE_IDS.chantierChauffeEau)
+    redirect(`${EXAMPLES_BASE}/chantiers/${id}` as AnyRoute);
   return (
     <main className="flex flex-1 flex-col">
       <QuoteHeader

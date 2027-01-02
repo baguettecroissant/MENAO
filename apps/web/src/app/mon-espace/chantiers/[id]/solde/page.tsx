@@ -1,6 +1,6 @@
 import { chantierPayments, parseChantierMoneySummary, paymentProgress } from "@menao/core";
 import { Check } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ClientFlowPage, ClientSteps } from "@/components/chantier/client-steps";
 import { PaymentAside } from "@/components/chantier/payment-aside";
@@ -8,6 +8,7 @@ import { BalancePayButton } from "@/components/project/balance-pay-button";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { canPayInstallments } from "@/lib/project/installments";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.balance;
@@ -29,9 +30,9 @@ export default async function BalancePage({
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth || auth.claims.is_anonymous) {
-    redirect(`/connexion?next=/mon-espace/chantiers/${id}/solde` as Route);
+    redirect(`/connexion?next=/mon-espace/chantiers/${id}/solde` as AnyRoute);
   }
-  const chantierHref = `/mon-espace/chantiers/${id}` as Route;
+  const chantierHref = `/mon-espace/chantiers/${id}` as AnyRoute;
   const { data: rows } = await supabase.rpc("particulier_chantiers", { p_chantier_id: id });
   const c = rows?.[0];
   if (!c) notFound();

@@ -1,10 +1,10 @@
 import { tenderDaysLeft, TENDER_DUE_URGENT_DAYS } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { tenderTone } from "@/components/pro/tender-tones";
 import { fr } from "@/i18n/fr";
 import { formatDay } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.tenders;
 const b = t.board;
@@ -48,7 +48,7 @@ export function TenderHeader({
     // Téléphone : les actions sur la ligne du retour, le contenu commence plus haut (F-403).
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-4 sm:items-end sm:gap-y-6">
       <Link
-        href={backHref as Route}
+        href={backHref as AnyRoute}
         className="justify-self-start text-sm font-semibold text-muted-foreground hover:text-foreground sm:col-span-2"
       >
         ← {t.back}

@@ -2,7 +2,6 @@
 
 import { ARTISAN_SIGNUP_DRAFT_KEY, type ArtisanSignupDraft } from "@menao/core";
 import { ArrowRight, Lock } from "lucide-react";
-import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Alert, Button } from "@/components/ui";
@@ -10,6 +9,7 @@ import { fr } from "@/i18n/fr";
 import { savePreparedPrefill, type PreparedPrefill } from "@/lib/artisan/prepared-prefill";
 import { forgetPreparedSignup } from "@/lib/commercial/prepared-signup-actions";
 import { formatPhone } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { SignupFrame } from "./signup-frame";
 
 const t = fr.commercialField.preparedLanding;
@@ -55,7 +55,7 @@ export function PreparedLanding({
     savePreparedPrefill(prefill);
     const search = new URLSearchParams({ reprendre: "1" });
     if (code) search.set("p", code);
-    router.push(`/pro/inscription?${search.toString()}` as Route);
+    router.push(`/pro/inscription?${search.toString()}` as AnyRoute);
   }
 
   if (forgotten) {

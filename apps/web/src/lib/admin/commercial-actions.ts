@@ -9,12 +9,12 @@ import {
 } from "@menao/core";
 import { normalizePhone } from "@menao/validation";
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
 import { formatPhone } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { requireAct } from "./guard";
 
 const t = fr.admin.commercials;
@@ -141,7 +141,7 @@ function backToCommercial(
   done: "transfert" | "liberation" | "paiement" | "annulation",
   n = 0,
 ) {
-  redirect(`${PATH}/${id}?fait=${done}&n=${n}` as Route);
+  redirect(`${PATH}/${id}?fait=${done}&n=${n}` as AnyRoute);
 }
 
 /**

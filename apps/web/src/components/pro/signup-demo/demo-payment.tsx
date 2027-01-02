@@ -8,13 +8,13 @@ import {
   Smartphone,
   UserRound,
 } from "lucide-react";
-import type { Route } from "next";
 import { GuideBar, GuideBarSpace } from "@/components/pro/guide-bar";
 import { Button, Card, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { continueDemoStep } from "@/lib/artisan/signup-demo-actions";
 import { DEMO_ADDRESS, DEMO_COMPANY, DEMO_PERSON } from "@/lib/artisan/signup-demo-company";
 import { formatPhone } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.signupDemo;
 const g = fr.pro.onboarding.guide;
@@ -65,7 +65,7 @@ export function DemoBankDetails({ method }: { method: SubscriptionPaymentMethod 
       </Card>
       <GuideBarSpace />
       <GuideBar
-        backHref={"/pro/onboarding/formule/contrat" as Route}
+        backHref={"/pro/onboarding/formule/contrat" as AnyRoute}
         note={g.next(g.nextNames.attestations)}
       >
         <Button type="submit" size="lg">
@@ -124,7 +124,7 @@ export function DemoStripe() {
         </section>
       </Card>
       <GuideBarSpace />
-      <GuideBar backHref={"/pro/onboarding/paiements" as Route} note={t.stripe.next}>
+      <GuideBar backHref={"/pro/onboarding/paiements" as AnyRoute} note={t.stripe.next}>
         <Button type="submit" size="lg">
           {g.continue}
           <ArrowRight aria-hidden="true" className="size-5" />

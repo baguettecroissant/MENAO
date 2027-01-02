@@ -8,7 +8,6 @@ import {
   type TodoItem,
 } from "@menao/core";
 import { Award, Camera, Check, ChevronRight, FileWarning } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { DayLeaf } from "@/components/objects/objects";
@@ -31,6 +30,7 @@ import type {
 } from "@/lib/artisan/dashboard-data";
 import { settingsHref } from "@/lib/artisan/settings-paths";
 import { formatDay, formatDayMonthAbbr, formatDayRelative, formatTime } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { ResponseRing, Thumb } from "./live-kit";
 
 /**
@@ -195,7 +195,7 @@ export function TodoCard({
             <li key={l.key} className="border-t border-border first:border-t-0">
               {index === 0 ? (
                 <Link
-                  href={l.href as Route}
+                  href={l.href as AnyRoute}
                   aria-label={label}
                   className="group grid grid-cols-[3.75rem_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-4 bg-[#f1f4fe] px-4 py-5 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none focus-visible:ring-inset sm:gap-x-5 sm:px-6 @2xl/todo:grid-cols-[4.75rem_minmax(0,1fr)_auto_auto]"
                 >
@@ -223,7 +223,7 @@ export function TodoCard({
                   </span>
                 </Link>
               ) : (
-                <Link href={l.href as Route} aria-label={label} className={`group ${row}`}>
+                <Link href={l.href as AnyRoute} aria-label={label} className={`group ${row}`}>
                   <TodoObject line={l} className="size-12" />
                   <span className="flex min-w-0 flex-1 flex-col">
                     {kind && <span className="text-sm text-muted-foreground">{kind}</span>}
@@ -292,7 +292,7 @@ function DayWork({
         )}
       </span>
       <Link
-        href={href as Route}
+        href={href as AnyRoute}
         className={`flex min-w-0 flex-1 flex-col rounded-md @4xl:flex-none ${focusRing}`}
       >
         {state && (
@@ -309,7 +309,7 @@ function DayWork({
         </span>
       </Link>
       <Link
-        href={`${href}#journal` as Route}
+        href={`${href}#journal` as AnyRoute}
         aria-label={t.addPhoto}
         className={`flex shrink-0 items-center justify-center gap-2 rounded-pill bg-primary-soft font-semibold text-ink hover:brightness-95 @max-4xl:size-[3.25rem] @4xl:min-h-10 @4xl:text-[0.9375rem] ${focusRing}`}
       >
@@ -358,7 +358,7 @@ export function TodayCard({
           {t.dayTitle}
         </h2>
         {agendaHref && (
-          <Link href={agendaHref as Route} className={quiet}>
+          <Link href={agendaHref as AnyRoute} className={quiet}>
             {t.agenda}
           </Link>
         )}
@@ -398,7 +398,7 @@ export function TodayCard({
           return (
             <li key={item.id} className={`border-t border-border ${done ? "opacity-55" : ""}`}>
               {href ? (
-                <Link href={href as Route} className={`${row} sm:px-5`}>
+                <Link href={href as AnyRoute} className={`${row} sm:px-5`}>
                   {body}
                 </Link>
               ) : (
@@ -409,7 +409,10 @@ export function TodayCard({
         })}
         {appointments.map((a) => (
           <li key={`${a.kind}-${a.chantierId}`} className="border-t border-border">
-            <Link href={`${base}/chantiers/${a.chantierId}` as Route} className={`${row} sm:px-5`}>
+            <Link
+              href={`${base}/chantiers/${a.chantierId}` as AnyRoute}
+              className={`${row} sm:px-5`}
+            >
               {first(
                 formatDayRelative(a.startsAt, t.relativeDay, formatDayMonthAbbr, now),
                 formatTime(a.startsAt),
@@ -521,14 +524,14 @@ export function MonthCard({
       <div className="hidden items-center justify-between gap-3 px-6 pt-5 pb-3 @4xl:flex">
         {title}
         {moneyHref && (
-          <Link href={moneyHref as Route} className={`inline-flex items-center gap-1 ${quiet}`}>
+          <Link href={moneyHref as AnyRoute} className={`inline-flex items-center gap-1 ${quiet}`}>
             {t.money}
             <ChevronRight aria-hidden="true" className="size-4" />
           </Link>
         )}
       </div>
       {moneyHref ? (
-        <Link href={moneyHref as Route} className={`${row} @4xl:pb-5.5`}>
+        <Link href={moneyHref as AnyRoute} className={`${row} @4xl:pb-5.5`}>
           {body}
           <span className="@4xl:hidden">{chevron}</span>
         </Link>

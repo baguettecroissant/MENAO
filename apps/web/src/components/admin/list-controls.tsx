@@ -6,6 +6,7 @@ import type { ObjectName } from "@/components/objects/objects";
 import { buttonClasses, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { PAGE_SIZE } from "@/lib/admin/page-size";
+import type { AnyRoute } from "@/lib/route";
 import { Facts, Section } from "./fiche";
 
 const t = fr.admin.followUp;
@@ -19,7 +20,7 @@ export function listHref(path: string, params: Record<string, string | number | 
     }
   }
   const qs = search.toString();
-  return (qs ? `${path}?${qs}` : path) as Route;
+  return (qs ? `${path}?${qs}` : path) as AnyRoute;
 }
 
 /** Recherche des listes du back-office (formulaire GET : l'adresse se partage telle quelle). */

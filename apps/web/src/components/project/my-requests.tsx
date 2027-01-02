@@ -1,7 +1,6 @@
 import { timeLeft, shortTitle } from "@menao/core";
 import type { Database } from "@menao/db";
 import { ArrowRight, CalendarClock, Mail, MapPin, Phone } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { ChantierCover } from "@/components/chantier/chantier-parts";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
@@ -9,6 +8,7 @@ import { CancelRequestButton } from "@/components/project/cancel-buttons";
 import { StatusBadge, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatPhone, keepHyphens } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.myRequests;
 export type RequestRow = Database["public"]["Functions"]["particulier_requests"]["Returns"][number];
@@ -91,7 +91,7 @@ export function PendingRequests({
               )}
               {canChoose && (
                 <TextLink
-                  href={`/recherche/${projectId}/artisans` as Route}
+                  href={`/recherche/${projectId}/artisans` as AnyRoute}
                   className="mt-auto text-sm"
                 >
                   {t.chooseAnother}
@@ -177,7 +177,7 @@ export function PendingRequests({
                       )}
                       {r.chantier_id && r.chantier_status !== "annule" && (
                         <Link
-                          href={`/mon-espace/chantiers/${r.chantier_id}` as Route}
+                          href={`/mon-espace/chantiers/${r.chantier_id}` as AnyRoute}
                           className="inline-flex items-center gap-1 self-start text-xs font-medium text-primary-strong hover:underline"
                         >
                           {t.seeChantier}
@@ -189,7 +189,7 @@ export function PendingRequests({
                 })}
               </ul>
               <Link
-                href={`/recherche/${projectId}/artisans` as Route}
+                href={`/recherche/${projectId}/artisans` as AnyRoute}
                 className="text-xs font-medium text-primary-strong hover:underline"
               >
                 {t.seeArtisans}

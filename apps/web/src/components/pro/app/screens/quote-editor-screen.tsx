@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Route } from "next";
 import { redirect, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PageLoading } from "@/components/page-loading";
@@ -14,6 +13,7 @@ import { MONEY_KEY } from "@/lib/artisan/money-data";
 import { quoteArticlesQuery } from "@/lib/artisan/quote-articles-query";
 import type { QuoteEditorView } from "@/lib/artisan/quote-editor-view";
 import { quoteEditorKey, quoteEditorQuery } from "@/lib/artisan/quote-editor-queries";
+import type { AnyRoute } from "@/lib/route";
 import { Gone } from "../gone";
 import type { ScreenProps } from "./registry";
 
@@ -33,7 +33,7 @@ export function QuoteEditorScreen({ params }: ScreenProps) {
   const { data: view } = useQuery({ ...quoteEditorQuery(id), refetchOnWindowFocus: "always" });
   if (!view) return <PageLoading />;
   if (view.kind === "absent") return <Gone kind="devis" />;
-  if (view.kind === "closed") redirect(`/pro/chantiers/${id}` as Route);
+  if (view.kind === "closed") redirect(`/pro/chantiers/${id}` as AnyRoute);
   return <EditorScreen id={id} view={view} />;
 }
 

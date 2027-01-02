@@ -36,7 +36,6 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import {
   useActionState,
@@ -64,6 +63,7 @@ import { MONEY_KEY } from "@/lib/artisan/money-data";
 import { initialFormState } from "@/lib/auth/form";
 import { formatCentsSigned, formatDayMonthAbbr } from "@/lib/format";
 import { reachAction, reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 import { discardRaw } from "@/lib/upload/client";
 import { useMedia } from "@/lib/use-media";
 
@@ -756,7 +756,7 @@ export function ExpenseForm({
             {pending ? f.saving : expenseId ? f.saveEdit : f.save}
           </Button>
           <ButtonLink
-            href={(expenseId ? `/pro/depenses/${expenseId}` : "/pro/depenses") as Route}
+            href={(expenseId ? `/pro/depenses/${expenseId}` : "/pro/depenses") as AnyRoute}
             variant="ghost"
           >
             {f.cancel}

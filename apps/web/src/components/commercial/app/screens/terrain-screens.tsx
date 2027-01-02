@@ -3,7 +3,6 @@
 import { preparedProgress, skyMoment } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, ChevronRight, ShieldCheck } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { ShareSheets } from "@/components/commercial/share-sheets";
 import { useSearchParams } from "next/navigation";
@@ -23,6 +22,7 @@ import { Alert, ButtonLink, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { commercialQuery } from "@/lib/commercial/queries";
 import { formatDay } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 /**
  * Accueil et inscriptions de l'espace commercial, affichés par le navigateur (navigation sans
@@ -164,7 +164,7 @@ function HubChoice({
 }) {
   return (
     <Link
-      href={href as Route}
+      href={href as AnyRoute}
       className={`group flex h-full items-center gap-4 rounded-card p-4 shadow-card focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none sm:gap-5 sm:p-5 ${strong ? "bg-primary text-white" : "bg-surface"}`}
     >
       <RealObject name={object} className="size-16 sm:size-20" />
@@ -280,7 +280,7 @@ export function SignupsScreen() {
                 </div>
                 {view.all.length > 0 && (
                   <Link
-                    href={"/commercial/artisans" as Route}
+                    href={"/commercial/artisans" as AnyRoute}
                     className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-primary-strong"
                   >
                     {fr.commercialArtisans.seeAll}

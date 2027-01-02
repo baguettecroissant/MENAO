@@ -1,10 +1,10 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { pictured } from "../../pro-landing/stills";
 import { fold, useStage } from "../use-stage";
 import "./building.css";
@@ -145,7 +145,7 @@ export function BuildingStage({ trades }: { trades: readonly Trade[] }) {
                 style={{ ...SPOTS.get(code), "--k": k } as CSSProperties}
               >
                 <Link
-                  href={`/${code}` as Route}
+                  href={`/${code}` as AnyRoute}
                   className="bd-room"
                   onPointerEnter={(event) => event.pointerType === "mouse" && light(code)}
                   onPointerLeave={() => light(null)}
@@ -183,7 +183,7 @@ export function BuildingStage({ trades }: { trades: readonly Trade[] }) {
               key={code}
               data-state={now < 0 ? "next" : k < now ? "past" : k > now ? "next" : "now"}
             >
-              <Link href={`/${code}` as Route} tabIndex={-1}>
+              <Link href={`/${code}` as AnyRoute} tabIndex={-1}>
                 {label}
               </Link>
             </li>

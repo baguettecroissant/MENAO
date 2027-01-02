@@ -10,7 +10,7 @@ import {
   specialtiesPreview,
   tradeTitle,
 } from "@menao/core";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ArtisanResultCard } from "@/components/project/artisan-result-card";
 import { ProjectSummaryBand, ProjectSummaryCard } from "@/components/project/project-summary-card";
@@ -19,6 +19,7 @@ import { fr } from "@/i18n/fr";
 import { getArtisanProfile, matchArtisans, publicUrl } from "@/lib/project/artisans";
 import { joinNames } from "@/lib/project/names";
 import { getProjectSummary } from "@/lib/project/summary";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 import { LotStart } from "./lot-start";
 import { SelectionBar } from "./selection-bar";
@@ -50,7 +51,7 @@ export default async function ProjectResultsPage({
     .eq("id", id)
     .maybeSingle();
   if (!project) notFound();
-  if (!project.trade_code || !project.ville_code_insee) redirect(`/recherche/${id}` as Route);
+  if (!project.trade_code || !project.ville_code_insee) redirect(`/recherche/${id}` as AnyRoute);
 
   const [{ data: claims }, summary, artisans, sent, { data: lotRows }] = await Promise.all([
     supabase.auth.getClaims(),
@@ -127,7 +128,7 @@ export default async function ProjectResultsPage({
   const directName = preferred?.display_name ?? preferredRequest?.artisan_name ?? "";
   // Un seul métier, artisan déjà choisi (P2-57) : pas de liste à parcourir, droit à l'envoi.
   if (direct === "a_envoyer" && preferred && lots.length === 0) {
-    redirect(`/recherche/${id}/envoyer?artisan=${preferred.artisan_id}` as Route);
+    redirect(`/recherche/${id}/envoyer?artisan=${preferred.artisan_id}` as AnyRoute);
   }
   const results = direct
     ? preferred
@@ -242,7 +243,7 @@ export default async function ProjectResultsPage({
           {project.parent_project_id && (
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card bg-primary-softer px-4 py-3 text-sm text-primary-strong">
               <span className="font-medium">{t.lots.lotOf(tradeLabel)}</span>
-              <TextLink href={`/recherche/${project.parent_project_id}/artisans` as Route}>
+              <TextLink href={`/recherche/${project.parent_project_id}/artisans` as AnyRoute}>
                 {t.lots.back}
               </TextLink>
             </p>
@@ -359,7 +360,7 @@ export default async function ProjectResultsPage({
                     {/* Pas d'artisan de la zone : la page du métier propose ceux d'un peu plus loin. */}
                     {lot.artisans.length === 0 && (
                       <TextLink
-                        href={`/recherche/${lot.id}/artisans` as Route}
+                        href={`/recherche/${lot.id}/artisans` as AnyRoute}
                         className="shrink-0 text-sm"
                       >
                         {t.lots.see}

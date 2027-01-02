@@ -1,10 +1,10 @@
 import { ArrowRight } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { StatusBadge } from "@/components/ui";
 import type { Guide } from "@/content/guides";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { readingMinutes } from "@/lib/site/guides";
 import { frenchSpacing } from "@/lib/site/typography";
 import etagere from "./assets/etagere.webp";
@@ -36,7 +36,7 @@ export function Library({
     >
       {guides.map((guide, i) => (
         <li key={guide.slug} className="bk-item" style={{ "--rank": i } as CSSProperties}>
-          <Link href={`/guides/${guide.slug}` as Route} className="bk-link group">
+          <Link href={`/guides/${guide.slug}` as AnyRoute} className="bk-link group">
             <span className="bk-stand">
               <Book guide={guide} rank={ranks?.[i] ?? from + i} priority={i < eager} />
             </span>

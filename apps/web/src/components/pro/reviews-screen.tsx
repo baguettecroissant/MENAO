@@ -1,6 +1,5 @@
 import { reviewFigures, reviewMatches, type ValueForMoney } from "@menao/core";
 import { HelpCircle, Star } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatProfileDay } from "@/components/artisan-profile/format";
@@ -10,6 +9,7 @@ import { MeterRow } from "@/components/pro/live/figure-card";
 import { ReviewSection } from "@/components/pro/review-section";
 import { StatusBadge, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.reviews;
 const publishedFormat = new Intl.DateTimeFormat("fr-FR", {
@@ -98,7 +98,7 @@ export function ReviewsScreen({
                   </p>
                 )}
               </div>
-              <TextLink href={`${base}/profil` as Route} className="text-sm">
+              <TextLink href={`${base}/profil` as AnyRoute} className="text-sm">
                 {t.seePublic}
               </TextLink>
             </div>
@@ -243,7 +243,7 @@ function FilterLink({
 }) {
   return (
     <Link
-      href={href as Route}
+      href={href as AnyRoute}
       aria-current={active ? "page" : undefined}
       className={`inline-flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-sm font-semibold whitespace-nowrap focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
         active

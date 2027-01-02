@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.search.review.steps;
 
@@ -26,7 +26,7 @@ export function RequestSteps({ current, back }: { current: number; back: string 
                 {i > 0 && <span aria-hidden="true" className="h-0.5 w-10 bg-border-strong" />}
                 {done && n === 1 ? (
                   <Link
-                    href={back as Route}
+                    href={back as AnyRoute}
                     className="inline-flex min-h-11 items-center gap-2 rounded-full text-sm font-semibold text-success hover:underline focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
                   >
                     <span className="flex size-[1.625rem] items-center justify-center rounded-full bg-success-soft">

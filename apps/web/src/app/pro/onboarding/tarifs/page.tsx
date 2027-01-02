@@ -1,5 +1,4 @@
 import { planChoiceOpen } from "@menao/core";
-import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { PlanReveal } from "@/components/pro/signup/plan-reveal";
 import { fr } from "@/i18n/fr";
@@ -8,6 +7,7 @@ import { suiteHref } from "@/lib/artisan/guide";
 import { readYearlyChoice } from "@/lib/artisan/plan-rhythm";
 import { redirectToSettings } from "@/lib/artisan/settings-redirect";
 import { paymentsOpen } from "@/lib/launch";
+import type { AnyRoute } from "@/lib/route";
 import { loadRates } from "@/lib/site/pro-plans";
 
 /**
@@ -20,7 +20,7 @@ export default async function RatesStepPage() {
   const { supabase, artisan, subscription, tradeCodes, demo } = await getOnboardingContext();
   // Déjà abonné, paiements fermés ou dossier arrêté : l'étape « formule » dit où il en est.
   if (subscription || !paymentsOpen || !planChoiceOpen(artisan.status)) {
-    redirect("/pro/onboarding/formule" as Route);
+    redirect("/pro/onboarding/formule" as AnyRoute);
   }
   const [plans, yearly, { data: trades }] = await Promise.all([
     loadRates(),

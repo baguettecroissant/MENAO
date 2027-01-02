@@ -1,8 +1,8 @@
 import { roleFromAppMetadata } from "@menao/core";
 import { safeRedirectPath } from "@menao/validation";
-import type { Route } from "next";
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -19,5 +19,5 @@ export async function GET(request: NextRequest) {
   if (roleFromAppMetadata(data.user.app_metadata) === "artisan_en_attente") {
     redirect("/pro/onboarding");
   }
-  redirect(next as Route);
+  redirect(next as AnyRoute);
 }

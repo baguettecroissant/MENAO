@@ -21,7 +21,6 @@ import {
   Smartphone,
   X,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { TourMap } from "@/components/commercial/field/tour-map";
@@ -36,6 +35,7 @@ import { COMMERCIAL_KEY, commercialQuery } from "@/lib/commercial/queries";
 import type { Visit } from "@/lib/commercial/views/planning";
 import { formatPhone, parisInputValues } from "@/lib/format";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 import { useActs } from "../acts";
 import { useAdvisor } from "../advisor";
 import { useVisits } from "../changes";
@@ -265,7 +265,7 @@ function Ride({
               {outcome === "inscrit" && (
                 <Link
                   href={
-                    `/commercial/inscrire${visit.prospectId ? `?prospect=${visit.prospectId}` : ""}` as Route
+                    `/commercial/inscrire${visit.prospectId ? `?prospect=${visit.prospectId}` : ""}` as AnyRoute
                   }
                   className="btn big"
                 >
@@ -274,7 +274,7 @@ function Ride({
                 </Link>
               )}
               {outcome === "interesse" && (
-                <Link href={bookletOf(person) as Route} className="btn big">
+                <Link href={bookletOf(person) as AnyRoute} className="btn big">
                   <Send aria-hidden="true" className="i" />
                   {t.sendBooklet}
                 </Link>
@@ -337,7 +337,7 @@ function Ride({
                   </a>
                 ) : (
                   <Link
-                    href={`/commercial/prospects/${visit.prospectId ?? ""}` as Route}
+                    href={`/commercial/prospects/${visit.prospectId ?? ""}` as AnyRoute}
                     className="btn w"
                   >
                     {fr.advisor.planning.detail.file}
@@ -357,7 +357,10 @@ function Ride({
                 </p>
               )}
               {!visit.note && visit.prospectId && (
-                <Link href={`/commercial/prospects/${visit.prospectId}` as Route} className="lnk">
+                <Link
+                  href={`/commercial/prospects/${visit.prospectId}` as AnyRoute}
+                  className="lnk"
+                >
                   {fr.commercialField.stop.prepare}
                 </Link>
               )}
@@ -384,7 +387,7 @@ function Ride({
             <MessageSquare aria-hidden="true" className="i" />
             {t.objection}
           </button>
-          <Link href={"/commercial/montrer" as Route} className="btn w">
+          <Link href={"/commercial/montrer" as AnyRoute} className="btn w">
             <Smartphone aria-hidden="true" className="i" />
             {t.show}
           </Link>

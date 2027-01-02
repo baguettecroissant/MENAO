@@ -1,8 +1,8 @@
 import type { ClientChantierAction } from "@menao/core";
-import type { Route } from "next";
 import { RealObject, TODO_OBJECTS } from "@/components/objects/objects";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.chantier.action;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -78,7 +78,7 @@ export function ChantierActionBlock({
           )}
         </div>
       </div>
-      <ButtonLink href={href as Route} size="lg" block className="md:w-auto md:min-w-56">
+      <ButtonLink href={href as AnyRoute} size="lg" block className="md:w-auto md:min-w-56">
         {start
           ? fr.startPayment.submit(euros.format(action.amountCents / 100))
           : sign

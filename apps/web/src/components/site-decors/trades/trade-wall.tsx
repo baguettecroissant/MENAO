@@ -1,8 +1,8 @@
 "use client";
 
-import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import type { AnyRoute } from "@/lib/route";
 import murPetit from "../assets/mur-metiers-petit.avif";
 import mur from "../assets/mur-metiers.avif";
 import { House, type Trade } from "./house";
@@ -73,7 +73,7 @@ export function TradeWall({
       {others.length > 0 && (
         <p className="flex flex-wrap justify-center gap-3 p-8">
           {others.map((trade) => (
-            <Link key={trade.code} href={`/${trade.code}` as Route} className="ds-all">
+            <Link key={trade.code} href={`/${trade.code}` as AnyRoute} className="ds-all">
               {trade.label}
             </Link>
           ))}

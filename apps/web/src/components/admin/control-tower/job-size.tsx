@@ -1,9 +1,9 @@
-import type { Route } from "next";
 import Link from "next/link";
 import { Alert, Card, StatusBadge, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { JobSizeView } from "@/lib/admin/job-size";
 import { formatJobEuros } from "@/lib/artisan/job-range";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.admin.tower.size;
 const classes = fr.pro.onboarding.requests.size.classes;
@@ -147,7 +147,7 @@ export function JobSizeTab({ view }: { view: JobSizeView | null }) {
               <span key={m.projectId}>
                 {i > 0 && ", "}
                 <Link
-                  href={`/admin/demandes/${m.projectId}` as Route}
+                  href={`/admin/demandes/${m.projectId}` as AnyRoute}
                   prefetch={false}
                   className={`font-semibold text-primary-strong hover:underline ${focusRing} rounded-sm`}
                 >

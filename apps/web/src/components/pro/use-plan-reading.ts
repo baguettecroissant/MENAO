@@ -1,9 +1,9 @@
 "use client";
 
-import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { startTransition, useState } from "react";
 import type { PlanPages, ReadingOptions } from "@/lib/artisan/plan-reading-client";
+import type { AnyRoute } from "@/lib/route";
 
 /**
  * Lecture lancée depuis un écran : l'écran d'attente reste jusqu'à l'ouverture du résultat, et un
@@ -20,7 +20,7 @@ export function usePlanReading() {
     setPages(known ?? null);
     void start({ onPages: setPages, signal: controller.signal }).then((href) =>
       startTransition(() => {
-        router.push(href as Route);
+        router.push(href as AnyRoute);
         // Même page rouverte : ses données viennent de changer.
         router.refresh();
         setCurrent(null);

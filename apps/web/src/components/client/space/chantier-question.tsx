@@ -11,7 +11,6 @@ import {
 } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, CircleCheck } from "lucide-react";
-import type { Route } from "next";
 import { useState } from "react";
 import { PORTRAITS } from "@/components/pro/portraits";
 import { sheetCard } from "@/components/pro/sheet";
@@ -23,6 +22,7 @@ import {
   fetchChantierAssistant,
   forwardChantierQuestion,
 } from "@/lib/chantier/questions";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/client";
 
 const t = fr.chantierQuestion;
@@ -119,7 +119,7 @@ export function ChantierQuestion({
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                       <CircleCheck aria-hidden="true" className="size-4.5 text-success" />
                       <span className="font-semibold text-success">{t.forwarded(artisan)}</span>
-                      <TextLink href={`/mon-espace/messages/${chantierId}` as Route}>
+                      <TextLink href={`/mon-espace/messages/${chantierId}` as AnyRoute}>
                         {t.conversation}
                       </TextLink>
                     </p>

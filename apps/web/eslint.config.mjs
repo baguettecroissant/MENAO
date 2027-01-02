@@ -9,6 +9,14 @@ export default defineConfig([
     rules: {
       "@typescript-eslint/consistent-type-imports": "error",
       "no-console": ["error", { allow: ["warn", "error"] }],
+      // Un `as Route` coûte plus d'une demi-seconde à `tsc` : des minutes pour tout le site.
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: 'TSAsExpression > TSTypeReference[typeName.name="Route"]',
+          message: "Écrire `as AnyRoute` (@/lib/route) : même effet, vérification rapide.",
+        },
+      ],
     },
   },
   globalIgnores([

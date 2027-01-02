@@ -1,8 +1,8 @@
 "use client";
 
-import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import type { AnyRoute } from "@/lib/route";
 
 /** Onglets du dossier légal : debout à gauche de la feuille, ou couchés au-dessus sur téléphone. */
 export function FileTabs({
@@ -26,7 +26,7 @@ export function FileTabs({
         {pages.map((page) => (
           <li key={page.href}>
             <Link
-              href={page.href as Route}
+              href={page.href as AnyRoute}
               aria-current={page.href === current ? "page" : undefined}
               className="lf-tab"
             >

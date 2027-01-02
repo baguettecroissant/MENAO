@@ -1,10 +1,10 @@
 import { ArrowRight } from "lucide-react";
-import type { Route } from "next";
 import type { StaticImageData } from "next/image";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { COMMUNE_COORDS } from "@/lib/site/commune-coords";
 import { frenchSpacing } from "@/lib/site/typography";
 import type { Commune } from "../../home-decors/relief/places";
@@ -277,7 +277,7 @@ export function Zone({
                   }
                 >
                   {href ? (
-                    <Link href={href(place) as Route} className="hz-name">
+                    <Link href={href(place) as AnyRoute} className="hz-name">
                       {label}
                     </Link>
                   ) : (

@@ -1,7 +1,7 @@
 import { parisToday, quoteExpired, scheduleWithRetention } from "@menao/core";
 import { quoteDocumentModel, quotePdfData, type QuoteDocument } from "@menao/documents";
 import { Eye } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ClientFlowPage, ClientSteps } from "@/components/chantier/client-steps";
 import { RealObject } from "@/components/objects/objects";
@@ -9,6 +9,7 @@ import { PaperSheet } from "@/components/objects/paper-sheet";
 import { QuoteSignatureForm } from "@/components/project/quote-signature-form";
 import { buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.clientQuote;
@@ -29,7 +30,7 @@ export default async function QuoteSignaturePage({
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth || auth.claims.is_anonymous) {
-    redirect(`/connexion?next=/mon-espace/devis/${id}/signature` as Route);
+    redirect(`/connexion?next=/mon-espace/devis/${id}/signature` as AnyRoute);
   }
   const { data: document } = await supabase.rpc("quote_document", { p_quote_id: id });
   if (!document) notFound();
@@ -38,7 +39,7 @@ export default async function QuoteSignaturePage({
   const { status } = (document as unknown as QuoteDocument).quote;
   // Déjà répondu, ou expiré (F-491) : retour au devis, qui dit la suite.
   if (status !== "envoye" || quoteExpired({ status, valid_until: data.validUntil }, parisToday())) {
-    redirect(quoteHref as Route);
+    redirect(quoteHref as AnyRoute);
   }
   const model = quoteDocumentModel(data);
   // Échéancier accepté à la signature, tranche par tranche (F-146 : sans acompte, démarrage).
@@ -56,7 +57,7 @@ export default async function QuoteSignaturePage({
   // Refonte « Nette » (ADR 0256) : le devis à gauche, les cases et la signature à droite.
   return (
     <ClientFlowPage
-      backHref={quoteHref as Route}
+      backHref={quoteHref as AnyRoute}
       backLabel={t.backToQuote}
       title={t.signature.title}
       lead={t.signature.intro}

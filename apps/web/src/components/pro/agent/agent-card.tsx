@@ -10,12 +10,12 @@ import {
   spaceButton,
 } from "@menao/core";
 import { ArrowRight, Check, Copy, MessageSquareText, Undo2 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Button, buttonClasses, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatPhone } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { AgentQuoteTable } from "./agent-table";
 import { Leaving } from "./board-parts";
 import { useNow } from "./use-board";
@@ -53,7 +53,7 @@ export function OpenLink({
       {inside}
     </a>
   ) : (
-    <Link href={href as Route} onClick={onNavigate} title={title} className={className}>
+    <Link href={href as AnyRoute} onClick={onNavigate} title={title} className={className}>
       {inside}
     </Link>
   );

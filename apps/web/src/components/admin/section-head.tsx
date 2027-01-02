@@ -2,11 +2,11 @@
 
 import { teamAllows, type TeamAccess } from "@menao/core";
 import { Eye } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { adminPlace, isTabPage, tabHref, tabsFor } from "./sections";
 import "./admin.css";
 
@@ -56,7 +56,7 @@ export function SectionHead({ access }: { access: TeamAccess }) {
           {tabs.map((tab) => (
             <Link
               key={tab.label}
-              href={tabHref(tab) as Route}
+              href={tabHref(tab) as AnyRoute}
               aria-current={tab === current ? "page" : undefined}
               className="ad-tab"
             >

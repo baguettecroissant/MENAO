@@ -12,7 +12,6 @@ import {
   readyWaiting,
 } from "@menao/core";
 import { AudioLines, MessageCircle, Mic } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 import { useAssistant } from "@/components/pro/assistant";
@@ -20,6 +19,7 @@ import { Button, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { holdReady } from "@/lib/artisan/calls-client";
 import { cancelPreparation, laterTrust, setTrust } from "@/lib/artisan/preparations-client";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 import { BoardPanel, Box, Leaving, capital, clock } from "./board-parts";
 import { useBoardRefresh, useNow, useReadyRefresh } from "./use-board";
@@ -256,7 +256,7 @@ export function BoardJournal({
                     <small>{l.who}</small>
                   </span>
                   {l.href ? (
-                    <Link href={l.href as Route} onClick={onClose} className={link}>
+                    <Link href={l.href as AnyRoute} onClick={onClose} className={link}>
                       {t.see}
                       <span className="sr-only"> : {l.text}</span>
                     </Link>

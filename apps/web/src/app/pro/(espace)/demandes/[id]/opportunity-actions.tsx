@@ -2,7 +2,6 @@
 
 import { REFUSAL_REASONS, type RefusalReason } from "@menao/core";
 import { Info, Users } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useActionState, useCallback, useState } from "react";
 import { Drawer } from "@/components/drawer";
@@ -18,6 +17,7 @@ import { refuseRequest } from "@/lib/artisan/request-actions";
 import { initialFormState } from "@/lib/auth/form";
 import { reachAction } from "@/lib/reach-server";
 import { formatDayMonthShort, formatTime } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { useActionSuccess } from "@/lib/use-action-success";
 
 const t = fr.pro.onboarding.requests;
@@ -254,7 +254,7 @@ export function OpportunityActions({
                       ? t.rangeUnlimited
                       : t.rangeEndsAt(formatJobEuros(jobRange.maxCents))}{" "}
                   <Link
-                    href={"/pro/entreprise/metiers" as Route}
+                    href={"/pro/entreprise/metiers" as AnyRoute}
                     className="font-bold text-primary-strong underline-offset-2 hover:underline"
                   >
                     {t.rangeEdit}

@@ -1,7 +1,6 @@
 "use client";
 
 import { Check, Clock, Minus, X } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
@@ -13,6 +12,7 @@ import { Card } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { ArtisanFileStatus } from "@/lib/admin/artisan-file-statuses";
 import { ARTISAN_FILE_STATUSES } from "@/lib/admin/artisan-file-statuses";
+import type { AnyRoute } from "@/lib/route";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -53,7 +53,7 @@ export function ArtisanFilesScreen() {
   const brouillon = useSearchParams().get("statut") === "brouillon";
   // Les brouillons sont dans l'onglet « Inscriptions en cours » (ADR 0283).
   useEffect(() => {
-    if (brouillon) router.replace("/admin/artisans/inscriptions" as Route);
+    if (brouillon) router.replace("/admin/artisans/inscriptions" as AnyRoute);
   }, [brouillon, router]);
   const { data: view, isPlaceholderData } = useAdminView("artisans");
   if (view === undefined || brouillon) return <PageLoading inMain />;
@@ -95,7 +95,7 @@ export function ArtisanFilesScreen() {
                 <span key={s}>
                   {i > 0 && ", "}
                   <Link
-                    href={`/admin/artisans?statut=${s}` as Route}
+                    href={`/admin/artisans?statut=${s}` as AnyRoute}
                     className="font-semibold text-primary-strong underline-offset-2 hover:underline"
                   >
                     {t.elsewhereItem(fr.admin.statuses[s], counts.get(s) ?? 0)}
@@ -134,7 +134,7 @@ export function ArtisanFilesScreen() {
                       </span>
                       <div className="flex min-w-0 flex-col">
                         <Link
-                          href={`/admin/artisans/${a.id}` as Route}
+                          href={`/admin/artisans/${a.id}` as AnyRoute}
                           aria-label={t.open(a.name)}
                           className="font-bold text-foreground underline-offset-2 hover:underline"
                         >
@@ -254,7 +254,7 @@ export function StalledSignupsScreen() {
                   <tr key={`${row.artisan_id}-${row.etat}`} className="border-t border-border">
                     <td className="py-3 pr-4">
                       <Link
-                        href={`/admin/artisans/${row.artisan_id}` as Route}
+                        href={`/admin/artisans/${row.artisan_id}` as AnyRoute}
                         className="font-medium text-primary underline-offset-2 hover:underline"
                       >
                         {row.entreprise ?? row.artisan_id.slice(0, 8)}

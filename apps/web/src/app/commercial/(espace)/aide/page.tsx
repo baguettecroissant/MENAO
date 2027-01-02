@@ -1,11 +1,12 @@
 import { ChevronRight } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ContactForm } from "@/app/(site)/contact/contact-form";
 import { RealObject, type ObjectName } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 import { frenchSpacing } from "@/lib/site/typography";
 import { getCommercialSpace } from "@/lib/commercial/space";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.commercialField.tools.help;
 const items = fr.commercialField.tools.items;
@@ -46,7 +47,7 @@ export default async function CommercialHelpPage() {
             {shortcuts.map(([key, href, object]) => (
               <li key={key} className="border-t border-border first:border-t-0">
                 <Link
-                  href={href as Route}
+                  href={href as AnyRoute}
                   className="group flex items-center gap-4 px-4 py-3.5 hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none focus-visible:ring-inset"
                 >
                   <RealObject name={object} className="size-12" />

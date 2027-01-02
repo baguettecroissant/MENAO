@@ -1,12 +1,12 @@
 import { referenceCode } from "@menao/core";
 import { ArrowLeft, BadgeCheck, Hammer, MapPin, MessageCircle, Phone } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { TRADE_VISUALS } from "@/components/site/trade-visuals";
 import { buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.chantier;
 
@@ -80,7 +80,7 @@ export function ChantierHero({
       <div className="relative">
         <ChantierCover url={photoUrl} trade={trade} className="h-48 w-full sm:h-64" />
         <Link
-          href={backHref as Route}
+          href={backHref as AnyRoute}
           className="absolute top-4 left-4 flex size-10 items-center justify-center rounded-full bg-surface/95 text-foreground shadow-card hover:bg-surface focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
         >
           <ArrowLeft aria-hidden="true" className="size-5" />
@@ -158,7 +158,7 @@ export function PersonCard({
       {(phone || messageHref) && (
         <div className={`grid gap-2 ${phone && messageHref ? "grid-cols-2" : ""}`}>
           {messageHref && (
-            <Link href={messageHref as Route} className={`${buttonClasses()} px-3!`}>
+            <Link href={messageHref as AnyRoute} className={`${buttonClasses()} px-3!`}>
               {fr.messages.button}
               <MessageCircle aria-hidden="true" className="size-4 shrink-0" />
             </Link>
@@ -182,7 +182,7 @@ export function ChantierTabs({ base, active }: { base: string; active: "suivi" |
       {(["suivi", "dossier"] as const).map((tab) => (
         <Link
           key={tab}
-          href={(tab === "suivi" ? base : `${base}?onglet=dossier`) as Route}
+          href={(tab === "suivi" ? base : `${base}?onglet=dossier`) as AnyRoute}
           scroll={false}
           aria-current={active === tab ? "page" : undefined}
           className={`flex min-h-10 items-center justify-center rounded-pill px-3 text-center text-sm font-medium transition-colors focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none ${
@@ -203,7 +203,7 @@ export function ChantierTabs({ base, active }: { base: string; active: "suivi" |
 export function ReportProblemLink({ href }: { href: string }) {
   return (
     <Link
-      href={href as Route}
+      href={href as AnyRoute}
       className="self-center rounded-md px-2 py-1 text-sm font-medium text-danger hover:underline focus-visible:ring-4 focus-visible:ring-danger/20 focus-visible:outline-none"
     >
       {t.report}

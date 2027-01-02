@@ -3,13 +3,13 @@
 import { chantierAwaitsQuoteReply, quoteOpeningState } from "@menao/core";
 import type { ArtisanChantierDetail } from "@menao/validation";
 import { Building2, Check, Copy, Mail, Phone, Send, Share2 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { Alert, Button } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { quoteLinkUrl, resendQuoteEmail } from "@/lib/artisan/clients-actions";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 import { QuoteOpeningLine } from "../quote-opening-line";
 
 const t = fr.pro.clients.card;
@@ -191,7 +191,7 @@ export function ClientChantierCard({
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
       {carnet && (
         <Link
-          href={"/pro/clients" as Route}
+          href={"/pro/clients" as AnyRoute}
           className="inline-flex min-h-10 items-center self-start font-semibold text-primary-strong hover:underline"
         >
           {fr.pro.clients.title}

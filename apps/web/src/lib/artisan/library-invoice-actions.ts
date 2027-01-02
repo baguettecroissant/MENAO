@@ -1,11 +1,11 @@
 "use server";
 
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import type { FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import { refreshWorkPrices } from "./library";
 import { requireTeamPermission } from "./space";
 
@@ -48,5 +48,5 @@ export async function applyInvoicePrices(_prev: FormState, formData: FormData): 
     factures: String(result.updated),
     ajouts: String(result.added),
   });
-  redirect(`${BASE}?${query}` as Route);
+  redirect(`${BASE}?${query}` as AnyRoute);
 }

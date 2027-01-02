@@ -1,11 +1,11 @@
 "use server";
 
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import {
   BUILDING_KEYS,
   BUILDING_TRADES,
@@ -267,7 +267,7 @@ export async function deleteTender(formData: FormData): Promise<void> {
   const { data: paths } = await supabase.rpc("artisan_delete_tender", { p_tender_id: id.data });
   if (paths?.length) await supabase.storage.from("tender-files").remove(paths);
   revalidatePath(BASE);
-  redirect(BASE as Route);
+  redirect(BASE as AnyRoute);
 }
 
 /**
@@ -547,7 +547,7 @@ export async function savePlanRooms(_prev: FormState, formData: FormData): Promi
   // « Continuer » avec des modifications : enregistrées, puis l'étape suivante.
   const next = text(formData, "next");
   if (next === "revetements" || next === "ouvrages") {
-    redirect(`${BASE}/${id.data}?etape=${next}` as Route);
+    redirect(`${BASE}/${id.data}?etape=${next}` as AnyRoute);
   }
   return { success: t.plan.saved };
 }
@@ -591,7 +591,7 @@ export async function savePlanWorks(_prev: FormState, formData: FormData): Promi
   if (text(formData, "next") === "dpgf") return buildPlanDpgf(supabase, artisanId, id.data);
   // Parcours guidé : « Continuer » enregistre, puis passe aux revêtements.
   if (text(formData, "next") === "revetements") {
-    redirect(`${BASE}/${id.data}?etape=revetements` as Route);
+    redirect(`${BASE}/${id.data}?etape=revetements` as AnyRoute);
   }
   return { success: t.plan.works.saved };
 }
@@ -784,7 +784,7 @@ export async function addPlanMeasures(_prev: FormState, formData: FormData): Pro
     };
   }
   revalidatePath(`${BASE}/${id.data}`);
-  redirect(`${BASE}/${id.data}?etape=releve&mesures=${count ?? measures.data.length}` as Route);
+  redirect(`${BASE}/${id.data}?etape=releve&mesures=${count ?? measures.data.length}` as AnyRoute);
 }
 
 const buildingWork = z.object({
@@ -834,7 +834,7 @@ export async function savePlanBuilding(_prev: FormState, formData: FormData): Pr
     return { error: error.code === "42501" ? t.errors.forbidden : b.invalid };
   }
   revalidatePath(`${BASE}/${id.data}`);
-  redirect(`${BASE}/${id.data}?etape=ouvrages&batiment=${count ?? works.data.length}` as Route);
+  redirect(`${BASE}/${id.data}?etape=ouvrages&batiment=${count ?? works.data.length}` as AnyRoute);
 }
 
 const finish = z.object({
@@ -873,7 +873,7 @@ export async function createPlanDpgf(_prev: FormState, formData: FormData): Prom
   if (compareWith.success) {
     revalidatePath(`${BASE}/${id.data}`);
     revalidatePath(`${BASE}/${compareWith.data}`);
-    redirect(`${BASE}/${compareWith.data}#controle` as Route);
+    redirect(`${BASE}/${compareWith.data}#controle` as AnyRoute);
   }
   return buildPlanDpgf(supabase, artisanId, id.data);
 }
@@ -893,7 +893,7 @@ async function buildPlanDpgf(
     postes: String(built.figures.posts),
     manque: String(built.figures.missing),
   });
-  redirect(`${BASE}/${tenderId}?${query}` as Route);
+  redirect(`${BASE}/${tenderId}?${query}` as AnyRoute);
 }
 
 /**

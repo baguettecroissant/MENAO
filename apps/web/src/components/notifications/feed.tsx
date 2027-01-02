@@ -2,7 +2,6 @@
 
 import { collapseSameLink, notificationGroups } from "@menao/core";
 import { ChevronDown } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
@@ -11,6 +10,7 @@ import { fr } from "@/i18n/fr";
 import { formatTimeAgo } from "@/lib/format";
 import { loadOlderNotifications, markNotificationsRead } from "@/lib/notifications/actions";
 import type { CenterItem, NotificationCursor } from "@/lib/notifications/center";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.notificationCenter;
@@ -93,7 +93,7 @@ export function NotificationFeed({
       return (
         <li key={item.id}>
           <Link
-            href={item.href as Route}
+            href={item.href as AnyRoute}
             onClick={() => markRead([item.id])}
             className={rowClass(item.unread)}
           >
@@ -130,7 +130,7 @@ export function NotificationFeed({
             {item.items.map((child) => (
               <li key={child.id}>
                 <Link
-                  href={child.href as Route}
+                  href={child.href as AnyRoute}
                   onClick={() => markRead([child.id])}
                   className={`${rowClass(false)} pl-9 sm:pl-10`}
                 >

@@ -1,6 +1,5 @@
 import type { CommercialCard } from "@menao/validation";
 import { ArrowRight, Mail, MessageCircle, Phone } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { EdgeBands } from "@/components/auth/edge-bands";
 import { Logo } from "@/components/brand/logo";
@@ -9,6 +8,7 @@ import { SunnyWall } from "@/components/site-decors/wall/sunny-wall";
 import { TextLink, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { roleTitle } from "@/lib/commercial/role-title";
+import type { AnyRoute } from "@/lib/route";
 import symbol from "./assets/symbole-relief.webp";
 import { SaveContact } from "./save-contact";
 
@@ -84,7 +84,7 @@ export function CommercialCardPage({ card }: { card: CommercialCard }) {
               </ul>
             )}
             <Link
-              href={`/pro/inscription?p=${card.code}` as Route}
+              href={`/pro/inscription?p=${card.code}` as AnyRoute}
               className={`group flex items-center justify-between gap-4 rounded-[1.625rem] bg-primary-softer px-5 py-4.5 transition active:scale-[0.98] ${focusRing}`}
             >
               <span className="flex flex-col gap-0.5">
@@ -98,7 +98,7 @@ export function CommercialCardPage({ card }: { card: CommercialCard }) {
               </span>
             </Link>
             <TextLink
-              href={`/pro/rejoindre?p=${card.code}` as Route}
+              href={`/pro/rejoindre?p=${card.code}` as AnyRoute}
               className="mt-1 self-center py-1.5 text-[0.9375rem]"
             >
               {t.discover}

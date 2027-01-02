@@ -1,13 +1,13 @@
 "use client";
 
 import { ArrowRight, ChevronRight, FileSignature, Trophy } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Alert, Button, buttonClasses, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { setTenderStatus } from "@/lib/artisan/tender-actions";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.tenders.next;
 
@@ -41,7 +41,7 @@ export function TenderWon({
       </div>
       {chantierId ? (
         <Link
-          href={`/pro/chantiers/${chantierId}` as Route}
+          href={`/pro/chantiers/${chantierId}` as AnyRoute}
           className={buttonClasses({ block: false })}
         >
           {t.open}
@@ -78,7 +78,7 @@ export function QuoteTile({
     </>
   );
   return chantierId ? (
-    <Link href={`/pro/chantiers/${chantierId}` as Route} className={box}>
+    <Link href={`/pro/chantiers/${chantierId}` as AnyRoute} className={box}>
       {body}
     </Link>
   ) : (

@@ -1,6 +1,6 @@
 import "server-only";
-import type { Route } from "next";
 import { redirect } from "next/navigation";
+import type { AnyRoute } from "@/lib/route";
 import { getOnboardingContext } from "./context";
 import { SETTINGS_PATHS, inCompanySettings, type SettingsStep } from "./settings-paths";
 
@@ -29,5 +29,5 @@ export async function redirectToSettings(
 ): Promise<void> {
   const { artisan } = await getOnboardingContext();
   if (!inCompanySettings(artisan.status)) return;
-  redirect(`${SETTINGS_PATHS[step]}${suffix}${query(params)}` as Route);
+  redirect(`${SETTINGS_PATHS[step]}${suffix}${query(params)}` as AnyRoute);
 }

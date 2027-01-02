@@ -26,7 +26,6 @@ import {
   PenLine,
   UserPlus,
 } from "lucide-react";
-import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -54,6 +53,7 @@ import {
   tendersQuery,
 } from "@/lib/artisan/space-queries";
 import { formatDay } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { useProSpace } from "../space-context";
 
 /**
@@ -417,7 +417,8 @@ export function AvailabilityPageScreen() {
 }
 
 /** Dossier d'exemple tiré de plans (F-420, ADR 0588). */
-const EXAMPLE_TENDER = `${EXAMPLES_BASE}/demandes/appels-offres/${EXAMPLE_PLAN_TENDER_ID}` as Route;
+const EXAMPLE_TENDER =
+  `${EXAMPLES_BASE}/demandes/appels-offres/${EXAMPLE_PLAN_TENDER_ID}` as AnyRoute;
 
 /**
  * Appels d'offres (F-136, ADR 0287) : onglet de Demandes pour le patron et le chef d'équipe.

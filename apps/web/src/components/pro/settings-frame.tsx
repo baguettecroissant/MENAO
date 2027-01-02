@@ -1,11 +1,11 @@
 import { MONITORED_DOCUMENT_TYPES, expiryStatus } from "@menao/core";
 import { ArrowLeft } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Alert, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { getOnboardingContext } from "@/lib/artisan/context";
+import type { AnyRoute } from "@/lib/route";
 
 const BACK = {
   company: { href: "/pro/entreprise", label: fr.pro.space.myCompany },
@@ -48,7 +48,7 @@ export async function SettingsFrame({
           <div className="flex flex-col gap-2">
             {backLink && (
               <Link
-                href={backLink.href as Route}
+                href={backLink.href as AnyRoute}
                 className={`inline-flex min-h-touch items-center gap-1.5 self-start rounded-sm text-[0.9375rem] font-semibold hover:text-ink ${focusRing}`}
               >
                 <ArrowLeft aria-hidden="true" className="size-4" />

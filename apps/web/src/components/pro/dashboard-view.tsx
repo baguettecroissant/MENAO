@@ -1,6 +1,5 @@
 import type { DashboardActivity, TodoItem } from "@menao/core";
 import { ArrowRight, ChevronRight, MapPin } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { DayLeaf } from "@/components/objects/objects";
@@ -13,6 +12,7 @@ import type { DashboardAppointment } from "@/lib/artisan/dashboard-data";
 import { settingsHref } from "@/lib/artisan/settings-paths";
 import { appTheme } from "@/lib/fonts";
 import { formatDayLong, formatTime, formatToday } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.dashboard;
 
@@ -205,7 +205,7 @@ function UpcomingSection({
         </h2>
         {agendaHref && (
           <TextLink
-            href={agendaHref as Route}
+            href={agendaHref as AnyRoute}
             className="inline-flex items-center gap-1 text-sm font-semibold"
           >
             {t.openAgenda}
@@ -220,7 +220,7 @@ function UpcomingSection({
           {appointments.map((a) => (
             <li key={`${a.kind}-${a.chantierId}`}>
               <Link
-                href={`${base}/chantiers/${a.chantierId}` as Route}
+                href={`${base}/chantiers/${a.chantierId}` as AnyRoute}
                 className="flex items-center gap-3 rounded-input px-2 py-2.5 transition-colors hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
               >
                 <DayLeaf iso={a.startsAt} className="w-12" />

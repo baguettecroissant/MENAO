@@ -9,7 +9,6 @@ import {
   parisToday,
 } from "@menao/core";
 import { BookOpen, Plus, ReceiptText, Search, TrendingUp, Upload } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useMemo, useState, type MouseEvent } from "react";
 import { ExampleLock } from "@/components/pro/examples";
@@ -22,6 +21,7 @@ import { ButtonLink, Card, CardTitle, StatusBadge, inputClasses } from "@/compon
 import { fr } from "@/i18n/fr";
 import type { Library, LibraryWork } from "@/lib/artisan/library";
 import { ownMenaoPrices } from "@/lib/artisan/menao-catalogue";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.library;
 const m = t.menao;
@@ -136,7 +136,7 @@ export function LibraryView({
     if (next.query) params.set("q", next.query);
     if (next.metier) params.set("metier", next.metier);
     const qs = params.toString();
-    return `${root}${qs ? `?${qs}` : ""}` as Route;
+    return `${root}${qs ? `?${qs}` : ""}` as AnyRoute;
   };
   const apply = (next: Filters) => {
     setFilters(next);
@@ -158,7 +158,7 @@ export function LibraryView({
     filters: { query, metier },
     onFilters: (next: Omit<Filters, "view">) => apply({ view, ...next }),
     hrefOf: (next: Omit<Filters, "view">) => hrefOf({ view, ...next }),
-    workHref: (id: string) => `${root}/${id}` as Route,
+    workHref: (id: string) => `${root}/${id}` as AnyRoute,
   };
   const tabFilters = (v: Filters["view"]): Filters => ({ view: v, query: "", metier: null });
   const chipFilters = (value: string | null): Filters => ({ view, query, metier: value });
@@ -227,7 +227,7 @@ export function LibraryView({
               {t.invoices.banner(invoicePrices.changes, invoicePrices.fresh)}
             </span>
             <Link
-              href={`${root}/prix-factures` as Route}
+              href={`${root}/prix-factures` as AnyRoute}
               className="font-semibold underline-offset-2 hover:underline"
             >
               {t.invoices.bannerLink}
@@ -287,15 +287,15 @@ export function LibraryView({
               </form>
               <ExampleLock locked={example}>
                 <div className="flex flex-wrap items-center gap-2 max-sm:*:flex-auto">
-                  <ButtonLink href={`${root}/importer` as Route} size="sm" variant="secondary">
+                  <ButtonLink href={`${root}/importer` as AnyRoute} size="sm" variant="secondary">
                     <Upload aria-hidden="true" className="size-4" />
                     {t.importer.button}
                   </ButtonLink>
-                  <ButtonLink href={`${root}/augmenter` as Route} size="sm" variant="secondary">
+                  <ButtonLink href={`${root}/augmenter` as AnyRoute} size="sm" variant="secondary">
                     <TrendingUp aria-hidden="true" className="size-4" />
                     {t.raise.button}
                   </ButtonLink>
-                  <ButtonLink href={`${root}/nouveau` as Route} size="sm">
+                  <ButtonLink href={`${root}/nouveau` as AnyRoute} size="sm">
                     <Plus aria-hidden="true" className="size-4" />
                     {t.newWork}
                   </ButtonLink>
@@ -307,14 +307,14 @@ export function LibraryView({
             <ExampleLock locked={example}>
               <div className="flex flex-wrap items-center gap-2">
                 <ButtonLink
-                  href={`${root}/importer?type=fournitures` as Route}
+                  href={`${root}/importer?type=fournitures` as AnyRoute}
                   size="sm"
                   variant="secondary"
                 >
                   <Upload aria-hidden="true" className="size-4" />
                   {t.importer.button}
                 </ButtonLink>
-                <ButtonLink href={`${root}/augmenter` as Route} size="sm" variant="secondary">
+                <ButtonLink href={`${root}/augmenter` as AnyRoute} size="sm" variant="secondary">
                   <TrendingUp aria-hidden="true" className="size-4" />
                   {t.raise.button}
                 </ButtonLink>
@@ -416,7 +416,7 @@ export function LibraryView({
                                 <span className="font-semibold">{w.designation}</span>
                               ) : (
                                 <Link
-                                  href={`${root}/${w.id}` as Route}
+                                  href={`${root}/${w.id}` as AnyRoute}
                                   className="font-semibold hover:underline"
                                 >
                                   {w.designation}

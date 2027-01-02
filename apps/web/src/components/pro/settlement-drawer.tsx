@@ -18,7 +18,6 @@ import {
   Landmark,
   ReceiptText,
 } from "lucide-react";
-import type { Route } from "next";
 import { useId, useState, useTransition, type FormEvent } from "react";
 import { Drawer } from "@/components/drawer";
 import { Alert, Button, Field, Hint, TextLink } from "@/components/ui";
@@ -26,6 +25,7 @@ import { fr } from "@/i18n/fr";
 import { PRO_KEY } from "@/lib/artisan/agenda-queries";
 import { recordReception, recordSettlement } from "@/lib/artisan/money-actions";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.settlement;
 const tr = fr.pro.reception;
@@ -216,7 +216,7 @@ export function SettlementDrawer({
       {done ? (
         <div className="flex flex-col gap-4">
           <Alert tone="success">{done}</Alert>
-          <TextLink href={"/pro/factures" as Route}>{t.seeInvoices}</TextLink>
+          <TextLink href={"/pro/factures" as AnyRoute}>{t.seeInvoices}</TextLink>
           <Button type="button" variant="outline" onClick={onClose}>
             {t.close}
           </Button>

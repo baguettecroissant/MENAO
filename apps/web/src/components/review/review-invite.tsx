@@ -1,7 +1,7 @@
-import type { Route } from "next";
 import { RealObject } from "@/components/objects/objects";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.chantier.reviewInvite;
 
@@ -27,7 +27,7 @@ export function ReviewInvite({
           <p className="text-sm text-muted-foreground">{t.text(artisanName)}</p>
         </div>
       </div>
-      <ButtonLink href={`/mon-espace/chantiers/${chantierId}/avis` as Route} size="lg" block>
+      <ButtonLink href={`/mon-espace/chantiers/${chantierId}/avis` as AnyRoute} size="lg" block>
         {t.cta(artisanName)}
       </ButtonLink>
     </section>

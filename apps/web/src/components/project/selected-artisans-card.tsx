@@ -1,9 +1,9 @@
 import { Briefcase, Clock, MapPin } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.search.request;
 
@@ -36,7 +36,7 @@ export function SelectedArtisansCard({
         <h2 className="text-[1.0625rem] font-medium">{title}</h2>
         {editHref && (
           <Link
-            href={editHref as Route}
+            href={editHref as AnyRoute}
             className="text-xs text-foreground hover:text-primary-strong"
           >
             {t.changeSelection}

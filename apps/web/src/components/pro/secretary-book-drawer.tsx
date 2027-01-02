@@ -2,7 +2,6 @@
 
 import { parisDateTime, minutesToTime, smsHref } from "@menao/core";
 import { Check, MessageSquareText } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useId, useState, useTransition, type FormEvent } from "react";
 import { Drawer, DrawerFooter } from "@/components/drawer";
@@ -11,6 +10,7 @@ import { fr } from "@/i18n/fr";
 import { bookSecretaryCall, callSlots } from "@/lib/artisan/secretary-call-actions";
 import { formatDayTimeInline } from "@/lib/format";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.secretaryCalls.book;
 const visits = fr.pro.onboarding.plans.secretary.visitChoices;
@@ -101,7 +101,7 @@ export function SecretaryBookDrawer({
               {t.sms}
             </a>
             <Link
-              href={`${base}/agenda?semaine=${date}` as Route}
+              href={`${base}/agenda?semaine=${date}` as AnyRoute}
               onClick={() => onClose(true)}
               className="inline-flex min-h-11 items-center justify-center rounded-pill text-sm font-semibold text-label hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
             >

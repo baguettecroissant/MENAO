@@ -1,11 +1,12 @@
 import { ArrowRight } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Relief } from "@/components/home-decors/relief/relief";
 import { CitySign } from "@/components/site-decors/cities/city-sign";
 import { PageClosing } from "@/components/site-decors/page-closing";
 import { NIGHT_STREET } from "@/components/site-decors/shots";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { cityCounts, seoCatalog } from "@/lib/site/catalog";
 import { sharedAs } from "@/lib/site/images";
 
@@ -54,7 +55,7 @@ export default async function CitiesPage() {
                   {list.map((trade) => (
                     <li key={trade.code} className="border-b border-foreground/14">
                       <Link
-                        href={`/${trade.code}/${commune.slug}` as Route}
+                        href={`/${trade.code}/${commune.slug}` as AnyRoute}
                         className="group flex min-h-12 items-center gap-3 py-2 font-semibold hover:text-primary-strong focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none lg:text-lg"
                       >
                         {fr.seo.cityTitle(trade.label, commune.nom)}

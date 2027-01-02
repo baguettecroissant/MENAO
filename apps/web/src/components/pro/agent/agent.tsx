@@ -12,7 +12,6 @@ import {
 } from "@menao/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
-import type { Route } from "next";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { lazy, Suspense, use, useEffect, useEffectEvent, useState } from "react";
 import { createPortal } from "react-dom";
@@ -24,6 +23,7 @@ import { fr } from "@/i18n/fr";
 import { frenchSpacing } from "@/lib/site/typography";
 import { voiceIncluded, wakeVoice } from "@/lib/artisan/assistant-voice";
 import { endCall, loadReady, READY_KEY } from "@/lib/artisan/calls-client";
+import type { AnyRoute } from "@/lib/route";
 import type { AgentExample } from "./agent-panel";
 import { BoardJournal } from "./board-journal";
 import { BoardPile } from "./board-pile";
@@ -82,7 +82,7 @@ function OpenFromLink({ onOpen }: { onOpen: (view: OpenView) => void }) {
   const open = useEffectEvent((view: OpenView) => {
     onOpen(view);
     // Par le routeur : une adresse changée à côté de lui rechargerait la page au geste suivant.
-    router.replace(pathname as Route, { scroll: false });
+    router.replace(pathname as AnyRoute, { scroll: false });
   });
   useEffect(() => {
     if (asked === "1") open("discussion");

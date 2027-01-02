@@ -9,7 +9,6 @@ import {
 } from "@menao/core";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { ClipboardCheck } from "lucide-react";
-import type { Route } from "next";
 import { useEffect, useRef, useState } from "react";
 import {
   AssistantDialog,
@@ -21,6 +20,7 @@ import {
 import { VoiceCall } from "@/components/assistant/voice-call";
 import { Button, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/client";
 
 const t = fr.search.assistant;
@@ -193,7 +193,7 @@ function AssistantText({ text }: { text: string }) {
     <>
       {splitGuideLinks(text).map((part, index) =>
         "guideSlug" in part ? (
-          <TextLink key={index} href={`/guides/${part.guideSlug}` as Route}>
+          <TextLink key={index} href={`/guides/${part.guideSlug}` as AnyRoute}>
             {part.text}
           </TextLink>
         ) : (

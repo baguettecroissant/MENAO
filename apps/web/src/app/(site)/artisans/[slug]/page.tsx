@@ -1,6 +1,6 @@
 import { seoDescription } from "@menao/core";
 import { ArrowRight, Check } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArtisanDoor } from "@/components/artisan-profile/artisan-door";
@@ -15,6 +15,7 @@ import type { PublicReview } from "@/components/review/review-list";
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { seoCatalog } from "@/lib/site/catalog";
 import { getArtisanPage, getArtisanPageReviews } from "@/lib/site/artisans";
 import { shareImage } from "@/lib/site/images";
@@ -215,7 +216,7 @@ export default async function ArtisanPublicPage({ params }: PageProps<"/artisans
             <p className="text-[0.9375rem] leading-relaxed text-label">
               {frenchSpacing(t.requestHint(profile.display_name))}
             </p>
-            <ButtonLink href={searchHref as Route} size="lg" className="door-card-cta">
+            <ButtonLink href={searchHref as AnyRoute} size="lg" className="door-card-cta">
               {requestButton}
             </ButtonLink>
             <ul className="grid gap-2 border-t border-border pt-4">
@@ -234,7 +235,7 @@ export default async function ArtisanPublicPage({ params }: PageProps<"/artisans
         }
         bar={
           <>
-            <ButtonLink href={searchHref as Route} size="lg" block>
+            <ButtonLink href={searchHref as AnyRoute} size="lg" block>
               {requestButton}
             </ButtonLink>
             <p className="text-center text-sm text-muted-foreground">
@@ -252,13 +253,13 @@ export default async function ArtisanPublicPage({ params }: PageProps<"/artisans
             <ul className="flex flex-wrap gap-2">
               {nearby.map((c) => (
                 <li key={c.code_insee}>
-                  <Link href={`/${trade.code}/${c.slug}` as Route} className="fp-link">
+                  <Link href={`/${trade.code}/${c.slug}` as AnyRoute} className="fp-link">
                     {t.nearbyCity(trade.label, c.nom)}
                   </Link>
                 </li>
               ))}
               <li>
-                <Link href={`/${trade.code}` as Route} className="fp-link">
+                <Link href={`/${trade.code}` as AnyRoute} className="fp-link">
                   {t.allTrade(trade.label)}
                 </Link>
               </li>

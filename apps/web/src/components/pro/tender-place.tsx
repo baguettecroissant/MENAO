@@ -1,7 +1,6 @@
 "use client";
 
 import { withExampleActions, type ChatAction } from "@menao/core";
-import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import {
   createContext,
@@ -14,6 +13,7 @@ import {
 import { fr } from "@/i18n/fr";
 import { type FormState, initialFormState } from "@/lib/auth/form";
 import { reachAction } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 
 type Place = {
   /** Adresse de la liste des appels d'offres. */
@@ -67,7 +67,7 @@ export function useTenderPlace() {
     /** Adresse d'un dossier, à une étape s'il le faut. */
     tenderHref: (tenderId: string, etape?: string, choices = place.choices) => {
       const query = [etape && `etape=${etape}`, choices && `choix=${choices}`].filter(Boolean);
-      return `${place.base}/${tenderId}${query.length > 0 ? `?${query.join("&")}` : ""}` as Route;
+      return `${place.base}/${tenderId}${query.length > 0 ? `?${query.join("&")}` : ""}` as AnyRoute;
     },
   };
 }

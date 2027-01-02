@@ -2,7 +2,6 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 import { TechnicalNote } from "@/components/pro/technical-note";
@@ -13,6 +12,7 @@ import {
   technicalNoteKey,
   type TechnicalNoteView,
 } from "@/lib/artisan/technical-note";
+import type { AnyRoute } from "@/lib/route";
 import type { ScreenProps } from "./registry";
 
 const t = fr.pro.note;
@@ -51,7 +51,7 @@ export function TechnicalNoteScreen({ params }: Pick<ScreenProps, "params">) {
   return (
     <main className="mx-auto flex w-full max-w-app flex-1 flex-col gap-5 px-4 pt-5 pb-12 sm:px-6 sm:pt-8 lg:px-10 print:max-w-none print:gap-4 print:p-0">
       <Link
-        href={`/pro/chantiers/${id}` as Route}
+        href={`/pro/chantiers/${id}` as AnyRoute}
         className={`-ml-1 inline-flex min-h-11 items-center gap-2 self-start rounded-md px-1 font-semibold hover:text-primary-strong print:hidden ${focusRing}`}
       >
         <ArrowLeft aria-hidden="true" className="size-5" />
@@ -74,7 +74,7 @@ export function TechnicalNoteScreen({ params }: Pick<ScreenProps, "params">) {
               <>
                 <p className="text-muted-foreground">{t.noQuote}</p>
                 <ButtonLink
-                  href={`/pro/chantiers/${id}` as Route}
+                  href={`/pro/chantiers/${id}` as AnyRoute}
                   variant="secondary"
                   block={false}
                 >

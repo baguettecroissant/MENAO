@@ -19,7 +19,6 @@ import {
   Send,
   ShieldAlert,
 } from "lucide-react";
-import type { Route } from "next";
 import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { facadeOf } from "@/components/commercial/street/facades";
 import { ShopFront } from "@/components/commercial/street/street";
@@ -34,6 +33,7 @@ import { isSiretRegistered } from "@/lib/auth/artisan-signup-actions";
 import { prepareSignup } from "@/lib/commercial/prepared-signup-actions";
 import { qrSvg } from "@/lib/qr";
 import { reachStatus } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.commercialField.prepare;
 
@@ -245,7 +245,7 @@ export function PrepareSignupWizard({
             {t.rules}
           </p>
           <div className="flex flex-wrap gap-2">
-            <ButtonLink href={"/commercial/inscriptions" as Route} variant="secondary">
+            <ButtonLink href={"/commercial/inscriptions" as AnyRoute} variant="secondary">
               {t.follow}
             </ButtonLink>
             <Button

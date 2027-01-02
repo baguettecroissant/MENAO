@@ -27,7 +27,6 @@ import {
   zoneStepSchema,
 } from "@menao/validation";
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -35,6 +34,7 @@ import { env } from "@/env";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
 import { invokeRgeCheck } from "@/lib/rge";
+import type { AnyRoute } from "@/lib/route";
 import { sendWhenReady } from "./auto-send";
 import { parseJobRange } from "./job-range";
 import { getOnboardingContext } from "./context";
@@ -62,9 +62,9 @@ async function continueAfter(step: GuideStepKey, wasDone: boolean): Promise<neve
   refresh();
   const { artisan } = await getOnboardingContext();
   if (inCompanySettings(artisan.status)) {
-    redirect(isSavedSetting(step) ? companySavedHref(step) : ("/pro/entreprise" as Route));
+    redirect(isSavedSetting(step) ? companySavedHref(step) : ("/pro/entreprise" as AnyRoute));
   }
-  if (wasDone) redirect("/pro/onboarding" as Route);
+  if (wasDone) redirect("/pro/onboarding" as AnyRoute);
   // Le contexte lu avant l'enregistrement suffit : seules les étapes d'après comptent. La page
   // est donnée directement : la redirection d'une action vers la route « suite » ne s'achève pas.
   redirect(nextStepPath(await getOnboardingContext(), step));
@@ -569,7 +569,7 @@ export async function submitOnboarding(): Promise<FormState> {
   refresh();
   if (error) return { error: t.submit.error };
   // Retour à « Mon inscription » (ADR 0376), qui montre la suite : formule, attestations, paiements.
-  redirect("/pro/onboarding" as Route);
+  redirect("/pro/onboarding" as AnyRoute);
 }
 
 type BillingStatus = keyof typeof t.plans.errors | "ok";
@@ -651,7 +651,7 @@ export async function signContract(_prev: FormState, formData: FormData): Promis
     engagement: true,
     contrat: true,
   });
-  if (result.url) redirect(result.url as Route);
+  if (result.url) redirect(result.url as AnyRoute);
   return { error: result.error ?? t.plans.errors.unavailable };
 }
 
@@ -682,7 +682,7 @@ export async function startTopUp(_prev: FormState, formData: FormData): Promise<
     .catch("recharge_100")
     .parse(text(formData, "offer") ?? "recharge_100");
   const result = await invokeBilling("billing-topup", { offer });
-  if ("url" in result && result.url) redirect(result.url as Route);
+  if ("url" in result && result.url) redirect(result.url as AnyRoute);
   return { error: result.error };
 }
 
@@ -706,7 +706,7 @@ export async function stopSubscription(_prev: FormState, formData: FormData): Pr
 
 export async function openBillingPortal(): Promise<FormState> {
   const result = await invokeBilling("billing-portal", {});
-  if ("url" in result && result.url) redirect(result.url as Route);
+  if ("url" in result && result.url) redirect(result.url as AnyRoute);
   return { error: result.error };
 }
 
@@ -768,7 +768,7 @@ export async function startConnectOnboarding(tokens: ConnectTokens = {}): Promis
     origin: env.NEXT_PUBLIC_SITE_URL,
     ...tokenBody(tokens),
   });
-  if ("data" in result && result.data.url) redirect(result.data.url as Route);
+  if ("data" in result && result.data.url) redirect(result.data.url as AnyRoute);
   return { error: "error" in result ? result.error : t.connect.errors.unavailable };
 }
 

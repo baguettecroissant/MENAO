@@ -1,7 +1,6 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -18,6 +17,7 @@ import {
 } from "@/lib/admin/einvoice-actions";
 import { formatDay } from "@/lib/format";
 import { ADMIN_KEY } from "@/lib/admin/queries";
+import type { AnyRoute } from "@/lib/route";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -151,7 +151,7 @@ export function MenaoInvoicesScreen() {
                         <td className="py-3 pr-4">
                           {row.artisan_id ? (
                             <Link
-                              href={`/admin/artisans/${row.artisan_id}` as Route}
+                              href={`/admin/artisans/${row.artisan_id}` as AnyRoute}
                               className="font-medium text-primary underline-offset-2 hover:underline"
                             >
                               {row.client ?? t.noArtisan}

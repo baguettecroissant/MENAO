@@ -7,12 +7,12 @@ import {
   refuseQuoteSchema,
 } from "@menao/validation";
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { checkbox, text, type FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -113,5 +113,5 @@ export async function startSignatureByLink(
         : null;
     return { error: body?.message ?? t.signature.unavailable, values };
   }
-  redirect(data.url as Route);
+  redirect(data.url as AnyRoute);
 }

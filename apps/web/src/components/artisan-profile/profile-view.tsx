@@ -1,6 +1,5 @@
 import { availability, companyInitials, parisToday, respondsFast } from "@menao/core";
 import { BadgeCheck, Clock, ExternalLink, HeartHandshake } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { EnamelPlate } from "@/components/objects/enamel-plate";
@@ -8,6 +7,7 @@ import { ReviewList, type PublicReview } from "@/components/review/review-list";
 import { StatusBadge, Tag, TextLink, VerifiedBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { ArtisanProfile } from "@/lib/project/artisans";
+import type { AnyRoute } from "@/lib/route";
 import "../site-decors/site-decors.css";
 import { formatProfileDay } from "./format";
 import { FrontWall, HungPhotos } from "./front-wall";
@@ -223,7 +223,9 @@ export function ProfileBody({
               )}
               <p className="text-sm text-muted-foreground">
                 {t.reviewsRule}{" "}
-                <TextLink href={"/garanties#guarantees-reviews" as Route}>{t.reviewsHow}</TextLink>
+                <TextLink href={"/garanties#guarantees-reviews" as AnyRoute}>
+                  {t.reviewsHow}
+                </TextLink>
               </p>
             </Section>
             <ProfileGuarantees profile={profile} verifiedOn={verifiedOn} />
@@ -276,7 +278,7 @@ function ArtisanName({
 }) {
   return artisan.slug ? (
     <Link
-      href={`/artisans/${artisan.slug}` as Route}
+      href={`/artisans/${artisan.slug}` as AnyRoute}
       className={`font-semibold underline-offset-2 hover:underline ${className}`}
     >
       {artisan.name}

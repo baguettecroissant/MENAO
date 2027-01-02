@@ -18,12 +18,12 @@ import {
 } from "@menao/core";
 import type { QuoteLineInput } from "@menao/validation";
 import { Check, Plus, Search } from "lucide-react";
-import type { Route } from "next";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { Drawer, DrawerFooter } from "@/components/drawer";
 import { Button, Select, TextLink, inputClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { QuoteWork } from "@/lib/artisan/quote-articles-query";
+import type { AnyRoute } from "@/lib/route";
 import { WidenSearch } from "./menao-widen";
 import type { PrivateCost } from "./quote-line-form";
 import { type PastLines, Segmented, knownUnit, money, unitText } from "./quote-ui";
@@ -377,7 +377,7 @@ export function ArticlePicker({
       {shared && !shared.loading && shared.settings.hourPriceCents === null && (
         <p className="rounded-input bg-primary-softer px-4 py-3 text-sm leading-snug">
           {tc.rates.missing}{" "}
-          <TextLink href={"/pro/bibliotheque?vue=menao" as Route}>{tc.rates.set}</TextLink>
+          <TextLink href={"/pro/bibliotheque?vue=menao" as AnyRoute}>{tc.rates.set}</TextLink>
         </p>
       )}
       {articles.length === 0 ? (

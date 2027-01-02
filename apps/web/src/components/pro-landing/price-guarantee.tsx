@@ -1,8 +1,8 @@
 import { CircleCheck, ShieldCheck } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { ButtonLink, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.landing;
 const euros = new Intl.NumberFormat("fr-FR", {
@@ -30,7 +30,7 @@ export function PriceGuarantee({ plan }: { plan: { nom: string; monthlyCents: nu
           </p>
           <p className="text-pretty text-label">{t.entry.text}</p>
           <Link
-            href={"/pro/formules" as Route}
+            href={"/pro/formules" as AnyRoute}
             className={`self-start rounded-sm font-semibold text-primary-strong hover:underline ${focusRing}`}
           >
             {t.plansCompare}

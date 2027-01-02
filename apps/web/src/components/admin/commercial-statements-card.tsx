@@ -1,7 +1,6 @@
 "use client";
 
 import { Download } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useActionState } from "react";
 import { Alert, Button, Card, CardTitle, buttonClasses } from "@/components/ui";
@@ -9,6 +8,7 @@ import { fr } from "@/i18n/fr";
 import { initialFormState } from "@/lib/auth/form";
 import { markCommercialInvoicePaid } from "@/lib/admin/commercial-actions";
 import { firstOfMonth } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.commercialGains.admin;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -129,7 +129,7 @@ export function CommercialStatementsCard({
                 </th>
                 <td className="py-3 pr-3 tabular-nums">
                   <Link
-                    href={`/admin/releves-conseillers/${r.id}` as Route}
+                    href={`/admin/releves-conseillers/${r.id}` as AnyRoute}
                     className="text-primary-strong hover:underline"
                   >
                     {money(r.total_cents)}
@@ -149,7 +149,7 @@ export function CommercialStatementsCard({
                   </span>
                   {r.invoice_mode === "preparee" && (
                     <Link
-                      href={`/admin/releves-conseillers/${r.id}?type=facture` as Route}
+                      href={`/admin/releves-conseillers/${r.id}?type=facture` as AnyRoute}
                       className="ml-2 text-xs font-semibold text-primary-strong hover:underline"
                     >
                       {t.viewInvoice}

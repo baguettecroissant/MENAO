@@ -2,10 +2,10 @@
 
 import { parisDateTime, type TeamDay, type TeamWork, workPlace, workTime } from "@menao/core";
 import { Camera, ChevronRight, Navigation } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { routeHref } from "@/lib/route-href";
 import { InstructionList } from "./instruction-list";
 import { comingWeather, useWeather, WeatherLine } from "./weather-line";
@@ -20,7 +20,7 @@ function Site({ work }: { work: TeamWork }) {
   const href = `/pro/chantiers/${work.chantierId}`;
   return (
     <article className="flex flex-col gap-4 border-t border-border px-4 py-5 sm:px-6">
-      <Link href={href as Route} className={`flex items-center gap-4 rounded-md ${focusRing}`}>
+      <Link href={href as AnyRoute} className={`flex items-center gap-4 rounded-md ${focusRing}`}>
         <span className="font-display text-[1.75rem] leading-none font-bold tracking-[-0.03em] whitespace-nowrap tabular-nums">
           {workTime(work.start)}
         </span>
@@ -47,7 +47,7 @@ function Site({ work }: { work: TeamWork }) {
           </a>
         )}
         <Link
-          href={`${href}#journal` as Route}
+          href={`${href}#journal` as AnyRoute}
           className={`${round} bg-primary-soft text-ink hover:brightness-95 ${focusRing}`}
         >
           <Camera aria-hidden="true" className="size-5" />
@@ -78,7 +78,7 @@ export function WorkerDay({ days }: { days: readonly TeamDay[] }) {
         {tomorrow.works.map((w) => (
           <li key={`${w.chantierId}-${w.start}`} className="border-t border-border">
             <Link
-              href={`/pro/chantiers/${w.chantierId}` as Route}
+              href={`/pro/chantiers/${w.chantierId}` as AnyRoute}
               className="flex items-center gap-4 px-4 py-3.5 hover:bg-background focus-visible:bg-background focus-visible:outline-none sm:px-6"
             >
               <span className="w-14 shrink-0 font-semibold tabular-nums">{workTime(w.start)}</span>

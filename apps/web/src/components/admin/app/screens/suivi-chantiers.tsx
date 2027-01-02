@@ -1,7 +1,6 @@
 "use client";
 
 import { CHANTIER_STAGES, chantierStage } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useState } from "react";
@@ -27,6 +26,7 @@ import {
   formatTime,
   formatTimeAgo,
 } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -144,7 +144,7 @@ export function ChantiersScreen() {
                   <tr key={row.chantier_id} className="border-t border-border align-top">
                     <td className="py-3 pr-4">
                       <Link
-                        href={`${PATH}/${row.chantier_id}` as Route}
+                        href={`${PATH}/${row.chantier_id}` as AnyRoute}
                         aria-label={c.open(row.title)}
                         className="font-medium text-primary underline-offset-2 hover:underline"
                       >
@@ -156,7 +156,7 @@ export function ChantiersScreen() {
                     </td>
                     <td className="py-3 pr-4">
                       <Link
-                        href={`/admin/artisans/${row.artisan_id}` as Route}
+                        href={`/admin/artisans/${row.artisan_id}` as AnyRoute}
                         className="underline-offset-2 hover:text-primary-strong hover:underline"
                       >
                         {row.artisan}
@@ -225,7 +225,7 @@ export function ChantierScreen({ params }: ScreenProps) {
               {fr.pro.chantiers.status[ch.status]}
             </StatusBadge>
             {openDispute && ch.status !== "en_litige" && (
-              <Link href={`/admin/tickets/${openDispute.id}` as Route}>
+              <Link href={`/admin/tickets/${openDispute.id}` as AnyRoute}>
                 <StatusBadge tone="danger">{c.openDispute}</StatusBadge>
               </Link>
             )}
@@ -415,7 +415,7 @@ export function ChantierScreen({ params }: ScreenProps) {
 
         <div>
           <DetailSection title={c.artisan}>
-            <Link href={`/admin/artisans/${ch.artisan_id}` as Route} className={link}>
+            <Link href={`/admin/artisans/${ch.artisan_id}` as AnyRoute} className={link}>
               {artisan}
             </Link>
           </DetailSection>
@@ -448,12 +448,12 @@ export function ChantierScreen({ params }: ScreenProps) {
               ]}
             />
             {/* Lien croisé vers son compte (ADR 0285). */}
-            <Link href={`/admin/personnes/${ch.particulier_id}` as Route} className={link}>
+            <Link href={`/admin/personnes/${ch.particulier_id}` as AnyRoute} className={link}>
               {fr.admin.followUp.seeAccount} →
             </Link>
           </DetailSection>
           <DetailSection title={c.origin}>
-            <Link href={`/admin/demandes/${ch.project_id}` as Route} className={link}>
+            <Link href={`/admin/demandes/${ch.project_id}` as AnyRoute} className={link}>
               {c.openRequest} →
             </Link>
           </DetailSection>
@@ -465,7 +465,7 @@ export function ChantierScreen({ params }: ScreenProps) {
                 {tickets.map((ticket) => (
                   <li key={ticket.id}>
                     <Link
-                      href={`/admin/tickets/${ticket.id}` as Route}
+                      href={`/admin/tickets/${ticket.id}` as AnyRoute}
                       className="text-primary underline-offset-2 hover:underline"
                     >
                       {fr.admin.tickets.types[ticket.type]}

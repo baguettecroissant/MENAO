@@ -1,5 +1,5 @@
 import { CircleCheck, ShieldCheck } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { CallbackIconLink } from "@/components/pro-landing/callback-link";
 import { CampaignSignupLink } from "@/components/pro-landing/campaign-trade-picker";
@@ -13,6 +13,7 @@ import { JoinHead } from "@/components/site-decors/join/join-head";
 import { FEATURE_SHOTS } from "@/components/site-decors/pro/shots";
 import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { sharedAs } from "@/lib/site/images";
 import { loadPricing, proObjections } from "@/lib/site/pro-plans";
 import { frenchSpacing } from "@/lib/site/typography";
@@ -123,7 +124,7 @@ export default async function CampaignPage() {
                 </p>
                 <p className="text-pretty text-label">{t.entry.text}</p>
                 <Link
-                  href={"/pro/formules" as Route}
+                  href={"/pro/formules" as AnyRoute}
                   className={`self-start rounded-sm font-semibold text-primary-strong hover:underline ${focusRing}`}
                 >
                   {t.plansCompare}

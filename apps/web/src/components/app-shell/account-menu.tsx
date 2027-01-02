@@ -1,7 +1,6 @@
 "use client";
 
 import { ChevronDown, ChevronsUpDown, LogOut } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -11,6 +10,7 @@ import { fr } from "@/i18n/fr";
 import { FIELD_SPACE_PATH } from "@/lib/commercial/field-space";
 import { clearSigningOut } from "@/lib/auth/signing-out";
 import type { ShellAccount } from "@/lib/client/shell";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.clientApp;
 
@@ -133,7 +133,7 @@ export function AccountMenu({
                 return (
                   <li key={link.href}>
                     <Tag
-                      href={link.href as Route}
+                      href={link.href as AnyRoute}
                       aria-current={pathname === link.href ? "page" : undefined}
                       className="flex min-h-11 items-center px-4 text-sm hover:bg-background aria-[current=page]:font-medium aria-[current=page]:text-primary-strong"
                     >

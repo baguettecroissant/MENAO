@@ -1,10 +1,10 @@
 import { CHARTER_RULES, CHARTER_TEXT, ENGAGEMENT_VERSION } from "@menao/core";
 import { ArrowRight } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { CHARTER_TOTAL, CharterSeal, charterSheet } from "@/components/pro/charter/charter-parts";
 import { fr } from "@/i18n/fr";
 import { firstOfMonth } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.onboarding.charter;
 const T = CHARTER_TEXT;
@@ -74,14 +74,14 @@ export function CharterDone({
         ))}
       </dl>
       <Link
-        href={continueHref as Route}
+        href={continueHref as AnyRoute}
         className="flex min-h-14 w-full items-center justify-center gap-2 rounded-pill bg-primary px-6 font-bold text-white hover:bg-primary-hover"
       >
         {continueLabel}
         <ArrowRight aria-hidden="true" className="size-5" strokeWidth={2.4} />
       </Link>
       <Link
-        href={rereadHref as Route}
+        href={rereadHref as AnyRoute}
         className="text-sm font-bold text-primary-strong hover:underline"
       >
         {t.reread}

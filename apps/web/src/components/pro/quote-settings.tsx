@@ -41,7 +41,6 @@ import {
   ZoomIn,
   type LucideIcon,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -81,6 +80,7 @@ import {
   type QuoteSettingsResult,
 } from "@/lib/artisan/quote-settings-actions";
 import type { QuoteSettingsView, StandardDraftLine } from "@/lib/artisan/quote-settings-view";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.quoteSettings;
 const lib = fr.pro.library.settings;
@@ -887,7 +887,7 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
       >
         <div className="flex flex-col gap-1">
           <Link
-            href={"/pro/devis" as Route}
+            href={"/pro/devis" as AnyRoute}
             className="inline-flex items-center gap-1 self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
           >
             <ChevronLeft aria-hidden="true" className="size-4" />
@@ -1025,7 +1025,7 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
                   <p className="font-semibold">{t.presentation.vatExempt}</p>
                   <p className="text-muted-foreground">{t.presentation.vatExemptText}</p>
                   <Link
-                    href={"/pro/entreprise#tva" as Route}
+                    href={"/pro/entreprise#tva" as AnyRoute}
                     className="self-start font-semibold text-primary-strong hover:underline"
                   >
                     {t.presentation.vatExemptLink}
@@ -1052,7 +1052,7 @@ export function QuoteSettings({ view }: { view: QuoteSettingsView }) {
                   <p className="text-[0.8125rem] text-muted-foreground">{t.conditions.vatHint}</p>
                   {/* Régime et numéro de TVA : dans « Mon entreprise » (F-332, ADR 0515). */}
                   <Link
-                    href={"/pro/entreprise#tva" as Route}
+                    href={"/pro/entreprise#tva" as AnyRoute}
                     className="self-start text-[0.8125rem] font-semibold text-primary-strong hover:underline"
                   >
                     {fr.pro.company.vat.rowTitle}

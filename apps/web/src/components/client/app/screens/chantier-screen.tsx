@@ -16,7 +16,6 @@ import {
 } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck } from "lucide-react";
-import type { Route } from "next";
 import { notFound, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { ScreenProps } from "@/components/app/screens";
@@ -58,6 +57,7 @@ import type { ChantierView } from "@/lib/client/views";
 import { formatDay, keepHyphens } from "@/lib/format";
 import { rehirePath } from "@/lib/project/paths";
 import { reportRetentionReserve } from "@/lib/project/reception-actions";
+import type { AnyRoute } from "@/lib/route";
 import { WAITING_INTERVAL_MS, WAITING_TRIES, useWaiting } from "@/lib/use-waiting";
 
 const t = fr.chantier;
@@ -293,7 +293,7 @@ export function ChantierScreen({ params }: ScreenProps) {
                 {view.openTicketId && (
                   <>
                     {" "}
-                    <TextLink href={`/signalements/${view.openTicketId}` as Route}>
+                    <TextLink href={`/signalements/${view.openTicketId}` as AnyRoute}>
                       {fr.dispute.follow}
                     </TextLink>
                   </>
@@ -457,7 +457,7 @@ export function ChantierScreen({ params }: ScreenProps) {
             )}
             {status === "cloture" && (
               <ButtonLink
-                href={rehirePath(c.artisan_id, id, c.artisan_name) as Route}
+                href={rehirePath(c.artisan_id, id, c.artisan_name) as AnyRoute}
                 variant="outline"
                 className="self-start"
               >
