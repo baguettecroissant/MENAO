@@ -41,6 +41,8 @@ select throws_ok($$ select public.artisan_choose_plan('logiciel') $$, '22023', '
 
 select is(public.software_offer() ->> 'prix_centimes', '7900', 'le prix se lit avant de payer');
 select is(jsonb_array_length(public.software_offer() -> 'options'), 2, 'et les deux options');
+select is((select string_agg((o ->> 'code') || ' ' || (o ->> 'prix_centimes'), ', ' order by o ->> 'code')
+  from jsonb_array_elements(public.software_offer() -> 'options') o), 'etudes 14900, manon 5900', 'chacune avec son prix');
 
 -- 2. Il faut un SIRET vérifié, puis un paiement.
 select throws_ok($$ select public.software_can_subscribe('e3201000-0000-4000-8000-000000000001') $$, '42501', null, 'réservé au serveur');

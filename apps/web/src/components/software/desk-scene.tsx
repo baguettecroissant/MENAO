@@ -4,6 +4,7 @@ import { SOFTWARE_SIGNUP_PATH } from "@menao/core";
 import { useEffect, useRef } from "react";
 import { SOFTWARE_PAGE as t } from "@/content/logiciel";
 import { PAPER_NAMES, startDeskScene } from "./desk-scene-motion";
+import { FilmLink } from "./film-link";
 import { Phone } from "./phone";
 import { SoftwareLink } from "./software-link";
 
@@ -42,9 +43,12 @@ export function DeskScene() {
             </span>
           </h1>
           <p>{t.hero.text}</p>
-          <SoftwareLink href={SOFTWARE_SIGNUP_PATH} className="btn">
-            {t.try}
-          </SoftwareLink>
+          <div className="deux">
+            <SoftwareLink href={SOFTWARE_SIGNUP_PATH} className="btn">
+              {t.try}
+            </SoftwareLink>
+            <FilmLink />
+          </div>
         </div>
         {t.steps.map((step) => (
           <div key={step.title} className="mots">

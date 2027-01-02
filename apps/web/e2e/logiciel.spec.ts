@@ -27,6 +27,9 @@ test("logiciel seul : de la commune à l'espace, puis les options", async ({ pag
     page.getByRole("heading", { level: 1, name: /Vous avez déjà vos clients/ }),
   ).toBeVisible();
   await capture(page, "logiciel");
+  // Le prix se compose sur la page : 79 € + 149 €.
+  await page.getByRole("button", { name: /L’ajouter pour 149\s€ HT par mois/ }).click();
+  await expect(page.locator("#prix").getByText(/^228\s€$/)).toBeVisible();
   await page.getByRole("link", { name: "Ouvrir mon logiciel" }).first().click();
 
   // La commune déjà donnée ne se redemande pas : l'entreprise d'abord.
@@ -53,9 +56,13 @@ test("logiciel seul : de la commune à l'espace, puis les options", async ({ pag
   await expect(page.getByRole("heading", { name: "Votre compte est créé." })).toBeVisible({
     timeout: 20_000,
   });
+  // L'option choisie sur la page est déjà cochée, et se retire.
+  const plans = page.getByRole("checkbox", { name: /Plans et appels d'offres/ });
+  await expect(plans).toBeChecked();
+  await expect(page.getByText(/^273,60\s€ TTC$/)).toBeVisible();
+  await plans.uncheck();
   await expect(page.getByText(/^94,80\s€ TTC$/)).toBeVisible();
-  await page.getByRole("checkbox", { name: /Plans et appels d'offres/ }).check();
-  await expect(page.getByText(/^165,60\s€ TTC$/)).toBeVisible();
+  await plans.check();
   await capture(page, "logiciel-options");
   await page.goto("/pro/tableau-de-bord");
   await expect(page).not.toHaveURL(/tableau-de-bord/);
@@ -74,7 +81,7 @@ test("logiciel seul : de la commune à l'espace, puis les options", async ({ pag
   // Ma formule : ce qui est payé, et rien ne se paie sans confirmation.
   await page.goto("/pro/entreprise/formule");
   await expect(page.getByRole("heading", { name: "Recevoir des chantiers" })).toBeVisible();
-  await expect(page.getByText(/^138\s€$/)).toBeVisible();
+  await expect(page.getByText(/^228\s€$/)).toBeVisible();
   await expect(page.getByText(/^Prochain prélèvement le /)).toBeVisible();
   const manon = page.getByRole("listitem").filter({ hasText: "Manon au téléphone" });
   await manon.getByRole("button", { name: "Ajouter" }).click();

@@ -39,5 +39,9 @@ factures, dépenses, agenda, Manon) leur servent pourtant autant qu'aux autres.
   changement de formule, créés par `pnpm stripe:setup`.
 - TODO(legal) : contrat du logiciel seul ; durée de conservation des adresses de `area_alerts`.
 - Les clients professionnels (SIREN, TVA) sont compris, et le deviennent aussi dans Base (F-517).
-- Le prix des options (59 € HT chacune) et la prime du conseiller sur cette formule restent à confirmer.
+- Options : Manon au téléphone 59 € HT, Plans et appels d'offres 149 € HT depuis F-518. La prime du
+  conseiller sur cette formule reste à confirmer.
+- La page `/logiciel` (F-518) fait essayer les outils : dictée par métier, appel de Manon, plan à
+  toucher, prix qui se compose. Les options choisies suivent l'artisan jusqu'au paiement par l'onglet
+  (`sessionStorage`) ; les montants affichés au paiement viennent toujours de la base.
 - Ouvrir un département se fait dans `OPEN_DEPARTEMENTS` (`packages/core/src/software.ts`).

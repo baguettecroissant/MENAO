@@ -1,11 +1,16 @@
-import { SOFTWARE_PATH, SOFTWARE_SIGNUP_PATH } from "@menao/core";
+import { frenchSpacing, SOFTWARE_PATH, SOFTWARE_SIGNUP_PATH } from "@menao/core";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { SiteAnalytics } from "@/components/site/analytics";
 import { JsonLd } from "@/components/site/json-ld";
+import { Film, type FilmFile } from "@/components/pro-landing/film";
 import { AskManon } from "@/components/software/ask-manon";
+import { CallScene } from "@/components/software/call-scene";
 import { Day } from "@/components/software/day";
 import { DeskScene } from "@/components/software/desk-scene";
+import { Dictation } from "@/components/software/dictation";
+import { PlanScene } from "@/components/software/plan-scene";
+import { Price } from "@/components/software/price";
 import { SoftwareLink } from "@/components/software/software-link";
 import "@/components/software/software.css";
 import { SOFTWARE_PAGE as t } from "@/content/logiciel";
@@ -22,6 +27,15 @@ export const metadata: Metadata = {
 };
 
 const SIGN_UP = "/pro/inscription";
+const FILM: FilmFile = {
+  src: "videos/menao-film-logiciel-1.mp4",
+  poster: {
+    large: "/videos/menao-film-logiciel-1.webp",
+    small: "/videos/menao-film-logiciel-1-960.webp",
+  },
+  captions: { src: "/videos/menao-film-logiciel-1.vtt", label: t.film.captions },
+  labels: t.film,
+};
 const LINKS: { href: Route; label: string }[] = [
   { href: "/contact", label: t.footer.contact },
   { href: "/mentions-legales", label: t.footer.legal },
@@ -30,7 +44,7 @@ const LINKS: { href: Route; label: string }[] = [
 ];
 
 /**
- * Le logiciel seul (F-515, ADR 0674), pour l'artisan qui a déjà ses clients : trouvée par une
+ * Le logiciel seul (F-515 et F-518, ADR 0674), pour l'artisan qui a déjà ses clients : trouvée par une
  * recherche, ou ouverte par un conseiller. Page en cache ; le code du conseiller, dans l'adresse,
  * suit le visiteur jusqu'à l'inscription.
  */
@@ -64,7 +78,11 @@ export default function SoftwarePage() {
       <main>
         <DeskScene />
 
-        <section className="feuille">
+        <section className="feuille dictee">
+          <Dictation />
+        </section>
+
+        <section className="jours">
           <Day />
           <div className="plaque">
             <span className="vis" aria-hidden="true">
@@ -90,30 +108,28 @@ export default function SoftwarePage() {
           </div>
         </section>
 
-        <section className="mur">
+        <section id="film" className="film">
+          <div className="cadre">
+            <h2>{t.film.title}</h2>
+            <div className="toile">
+              <Film film={FILM} knobPlace="toile-b" />
+            </div>
+          </div>
+        </section>
+
+        <CallScene />
+        <PlanScene />
+
+        <section id="prix" className="mur">
           <span className="olivier" aria-hidden="true">
             <img src="/images/logiciel/olivier.webp" alt="" loading="lazy" />
           </span>
           <div className="cadre">
             <h2>{t.price.title}</h2>
-            <div className="email">
-              <p className="prix">
-                <b>{t.price.amount}</b>
-                <span>{t.price.unit}</span>
-              </p>
-              <p>{t.price.terms}</p>
-            </div>
-            <SoftwareLink href={SOFTWARE_SIGNUP_PATH} className="btn btn-n">
-              {t.try}
-            </SoftwareLink>
+            <Price />
+            <h3>{t.price.always}</h3>
             <ul className="dedans">
               {t.price.included.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-            <h3 className="en-plus">{t.price.options.title}</h3>
-            <ul className="dedans">
-              {t.price.options.items.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
@@ -136,7 +152,7 @@ export default function SoftwarePage() {
             <div className="carte">
               {t.faq.items.map(({ q, a }, i) => (
                 <details key={q} open={i === 0}>
-                  <summary>{q}</summary>
+                  <summary>{frenchSpacing(q)}</summary>
                   <p>{a}</p>
                 </details>
               ))}
