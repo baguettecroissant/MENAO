@@ -112,18 +112,9 @@ async function checkSiret(supabase: Awaited<ReturnType<typeof createClient>>) {
   await supabase.functions.invoke("sirene-check", { method: "POST" }).catch(() => null);
 }
 
-/** Après la création du compte : la suite du dossier, ou l'espace du logiciel seul (F-515). */
+/** Après la création du compte : la suite du dossier, ou le paiement du logiciel seul (F-515). */
 const arrivalPath = (offer: unknown) =>
   offer === "logiciel" ? SOFTWARE_OPENING_PATH : ARTISAN_WELCOME_PATH;
-
-/** Logiciel seul : l'espace s'ouvre aussitôt ; ce qui l'empêche est dit sur la page d'arrivée. */
-async function arrive(supabase: Awaited<ReturnType<typeof createClient>>, offer: unknown) {
-  if (offer === "logiciel") {
-    const { error } = await supabase.rpc("open_software_space");
-    if (!error) await supabase.auth.refreshSession();
-  }
-  return redirect(arrivalPath(offer) as Route);
-}
 
 /**
  * Qui reçoit le code choisit le mot de passe (ADR 0529) : celui tapé dans ce parcours l'emporte,
@@ -157,7 +148,7 @@ export async function verifyArtisanEmailCode(input: {
   });
   if (error) return { error: t.code.invalid };
   await Promise.all([checkSiret(supabase), keepTypedPassword(supabase, input.password)]);
-  return arrive(supabase, input.offer);
+  redirect(arrivalPath(input.offer) as Route);
 }
 
 export async function resendArtisanEmailCode(
@@ -226,5 +217,5 @@ export async function completeArtisanOAuthSignup(input: {
   if (error) return { error: error.code === "22023" ? error.message : fr.errors.generic };
   await supabase.auth.refreshSession();
   await checkSiret(supabase);
-  return arrive(supabase, input.offer);
+  redirect(arrivalPath(input.offer) as Route);
 }

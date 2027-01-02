@@ -203,12 +203,14 @@ export async function loadCompanyView(): Promise<CompanyView> {
         ? {
             name: software ? fr.pro.software.plan.name : (plan?.nom ?? null),
             status: software
-              ? Date.parse(software.trialEndsAt) > now.getTime()
-                ? fr.pro.software.plan.status(formatDay(software.trialEndsAt))
-                : fr.pro.software.ended.title
+              ? software.unpaid
+                ? fr.pro.software.banner.unpaid.title
+                : software.active
+                  ? fr.pro.software.plan.status
+                  : fr.pro.software.banner.ended.title
               : (state?.label ?? null),
             healthy: software
-              ? Date.parse(software.trialEndsAt) > now.getTime()
+              ? software.active && !software.unpaid
               : snapshot.subscriptionActive && subscription?.status !== "past_due",
             voice:
               gauge && gauge.level !== "sans_voix"

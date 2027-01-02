@@ -53,7 +53,7 @@ export type ProSpaceInfo = DashboardSpace & {
   assistant: SecretaryVoiceKey | null;
 };
 
-export type SoftwareSpace = { options: string[]; trialEndsAt: string };
+export type SoftwareSpace = { options: string[]; active: boolean; unpaid: boolean };
 
 /** Réponse de `pro_space_context` (ADR 0405). */
 type ProSpaceContext = {
@@ -70,7 +70,7 @@ type ProSpaceContext = {
     /** Fiche retirée du site public par l'équipe (ADR 0387) ; absente avant l'ADR 0465. */
     masque_public?: boolean;
     /** Logiciel seul (F-515) ; absent avant l'ADR 0674. */
-    logiciel?: { options: string[]; fin_essai: string } | null;
+    logiciel?: { options: string[]; actif: boolean; impaye: boolean } | null;
   } | null;
   charte: boolean;
   profil: {
@@ -146,7 +146,11 @@ export const requireProSpace = cache(async () => {
   // F-51 : documents surveillés arrivant à échéance (ou expirés) sans renouvellement déposé.
   // Logiciel seul (F-515) : ni demandes, ni fiche publique ; seule la décennale sert, aux devis.
   const software: SoftwareSpace | null = artisan.logiciel
-    ? { options: artisan.logiciel.options, trialEndsAt: artisan.logiciel.fin_essai }
+    ? {
+        options: artisan.logiciel.options,
+        active: artisan.logiciel.actif,
+        unpaid: artisan.logiciel.impaye,
+      }
     : null;
   const documentsToRenew = toRenew(documents ?? []).filter(
     (type) => !software || type === "decennale",

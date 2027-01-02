@@ -49,7 +49,6 @@ async function SoftwarePlanPage({
         <SoftwarePlan
           access={software}
           commune={artisan?.adresse_commune ? communeName(artisan.adresse_commune) : null}
-          now={new Date().toISOString()}
         />
       )}
     </SettingsFrame>

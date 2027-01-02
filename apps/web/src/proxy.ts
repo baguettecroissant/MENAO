@@ -195,6 +195,7 @@ export const config = {
     "/pro/inscription",
     "/logiciel/inscription",
     "/logiciel/ouverture",
+    "/logiciel/reglement",
     "/pro/finaliser",
     "/pro/bienvenue",
     "/pro/onboarding/:path*",

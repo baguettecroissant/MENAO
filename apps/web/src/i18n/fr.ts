@@ -6880,20 +6880,30 @@ export const fr = {
       nav: { tenders: "Plans" },
       metaTitle: "Le logiciel des artisans du bâtiment",
       metaDescription:
-        "Devis, factures, dépenses et agenda depuis votre téléphone : 79 € HT par mois, sans commission. 30 jours pour essayer.",
-      signupTitle: "Essayer le logiciel",
+        "Devis, factures, dépenses et agenda depuis votre téléphone : 79 € HT par mois, sans commission ni engagement.",
+      signupTitle: "Ouvrir mon logiciel",
       opening: {
         metaTitle: "Votre bureau",
         title: "Votre bureau est ouvert.",
-        lead: (day: string) =>
-          `Il est à vous jusqu'au ${day}, sans carte bancaire. Commencez par ce qui vous attend ce soir.`,
+        lead: "Commencez par ce qui vous attend ce soir.",
         quote: "Faire un devis",
         agenda: "Remplir mon agenda",
         invoice: "Ranger un ticket",
         home: "Aller à mon accueil",
         almostTitle: "Votre compte est créé.",
-        almostLead: "Il reste à ouvrir votre logiciel.",
-        open: "Ouvrir mon logiciel",
+        againTitle: "Reprendre le logiciel",
+        almostLead: "Il s'ouvre dès le premier mois payé. Prix hors taxes, par mois.",
+        base: "Logiciel",
+        baseText: "Devis, factures, dépenses, agenda et Manon par écrit",
+        today: "À payer aujourd'hui",
+        withVat: "TTC",
+        then: (month: string) =>
+          `Puis ${month} HT chaque mois, à la même date. Sans engagement : vous arrêtez depuis votre espace.`,
+        pay: "Payer par carte",
+        payTitle: "Votre carte",
+        payLead: (today: string, month: string) =>
+          `${today} TTC aujourd'hui, puis ${month} HT chaque mois. Sans engagement.`,
+        changeOptions: "Changer mes options",
         fixCompany: "Corriger mon entreprise",
         contact: "Nous écrire",
         errors: {
@@ -6901,35 +6911,63 @@ export const fr = {
             "Nous n'avons pas pu vérifier votre entreprise auprès de l'INSEE. Réessayez dans un instant, ou corrigez votre SIRET.",
           software_unavailable:
             "Ce compte a déjà une inscription en cours chez MENAO. Écrivez-nous : nous ouvrons le logiciel avec vous.",
-          other: "L'ouverture n'a pas abouti. Réessayez dans un instant.",
+          session_expired: "Le paiement n'a pas abouti et rien n'a été prélevé. Réessayez.",
+          rate_limited: "Trop d'essais à la suite. Patientez quelques minutes.",
+          other: "Le paiement ne s'ouvre pas pour l'instant. Réessayez dans quelques minutes.",
         },
       },
       banner: {
-        left: (days: number) =>
-          days === 1 ? "Dernier jour d'essai." : `Encore ${days} jours d'essai.`,
-        text: "Rien à payer d'ici là.",
         cta: "Ma formule",
-      },
-      ended: {
-        title: "Votre essai est terminé.",
-        text: "Vos devis, vos factures et vos clients restent là.",
-        long: "Vos devis, vos factures et vos clients restent là, vous pouvez toujours les ouvrir. Pour envoyer de nouveaux devis, écrivez-nous : nous mettons votre formule en place avec vous.",
-        cta: "Continuer avec MENAO",
+        unpaid: {
+          title: "Votre paiement n'est pas passé.",
+          text: "Changez de carte pour garder votre logiciel ouvert.",
+        },
+        ended: {
+          title: "Votre abonnement est arrêté.",
+          text: "Vos devis, vos factures et vos clients restent là.",
+        },
       },
       plan: {
         name: "Logiciel",
-        trial: (day: string, days: number) =>
-          `Essai jusqu'au ${day}, encore ${days} jour${days > 1 ? "s" : ""}`,
-        perMonth: "HT par mois, après l'essai",
-        nothing: "Rien n'est prélevé pendant l'essai, et aucune carte bancaire n'est demandée.",
-        status: (day: string) => `Essai jusqu'au ${day}`,
+        status: "En cours",
+        perMonth: "HT par mois",
+        next: (day: string) => `Prochain prélèvement le ${day}`,
+        stopping: (day: string) => `S'arrête le ${day}, sans autre prélèvement`,
+        endedText:
+          "Vos devis, vos factures et vos clients restent là, vous pouvez toujours les ouvrir. Reprenez le logiciel pour envoyer de nouveaux devis.",
+        card: "Carte et factures",
+        changeCard: "Changer de carte",
+        stop: "Arrêter mon abonnement",
+        stopConfirm: (day: string) =>
+          `Vos outils restent ouverts jusqu'au ${day}, puis plus rien n'est prélevé. Vos documents restent à vous.`,
+        stopYes: "Arrêter",
+        keep: "Garder mon abonnement",
+        again: "Reprendre le logiciel",
       },
       options: {
         title: "En option",
         price: (amount: string) => `${amount} HT par mois`,
-        trialMinutes: (n: number) => `${n} minutes pendant l'essai`,
-        try: "Essayer",
+        add: "Ajouter",
+        addConfirm: (amount: string, day: string) =>
+          `Votre carte est débitée aujourd'hui des jours qui restent jusqu'au ${day}, puis de ${amount} HT chaque mois.`,
+        addYes: "Ajouter et payer",
         on: "Ajoutée",
+        stop: "Arrêter l'option",
+        stopConfirm: (day: string) =>
+          `Elle reste ouverte jusqu'au ${day}, déjà payé, puis n'est plus prélevée.`,
+        stopYes: "Arrêter",
+        openUntil: (day: string) => `Ouverte jusqu'au ${day}`,
+        keep: "Garder l'option",
+        cancel: "Annuler",
+      },
+      billing: {
+        errors: {
+          card_refused: "Votre carte n'a pas été acceptée. Changez de carte, puis réessayez.",
+          no_subscription: "Votre abonnement est arrêté. Reprenez-le pour changer vos options.",
+          option_unavailable: "Cette option n'est plus proposée.",
+          rate_limited: "Trop d'essais à la suite. Patientez quelques minutes.",
+          unavailable: "Le changement n'a pas abouti. Réessayez dans un instant.",
+        },
       },
       locked: {
         badge: "En option avec votre logiciel",
@@ -6938,7 +6976,6 @@ export const fr = {
         voice:
           "La conversation à voix haute va avec l'option « Manon au téléphone ». Vous pouvez toujours m'écrire ou me dicter.",
         voiceCta: "Voir l'option",
-        price: "59 € HT par mois, à essayer pendant vos 30 jours",
         cta: "Ajouter cette option",
       },
       jobs: {
@@ -6963,7 +7000,7 @@ export const fr = {
       // Espace commercial : second recours, quand l'artisan ne veut pas de chantiers.
       door: {
         title: "Il refuse toujours les chantiers ?",
-        text: "Proposez-lui le logiciel : il garde ses clients, MENAO s'occupe du bureau. 79 € HT par mois, 30 jours pour essayer.",
+        text: "Proposez-lui le logiciel : il garde ses clients, MENAO s'occupe du bureau. 79 € HT par mois, sans engagement.",
         show: "Lui montrer le logiciel",
         share: "Partager le lien",
         copied: "Lien copié",

@@ -4,7 +4,9 @@
 // Appelé par stripe-webhook ; rejouable sans créer un second abonnement.
 import type Stripe from "stripe";
 import { TERM_TEXT_VERSION } from "../../../packages/core/src/subscription-term.ts";
+import { softwareSubscriptionFromStripe } from "../../../packages/core/src/software-billing.ts";
 import { env } from "./env.ts";
+import { endSoftwareSubscription } from "./software-subscription.ts";
 
 export const SUBSCRIPTION_SETUP_KIND = "abonnement";
 
@@ -34,8 +36,13 @@ export async function subscriptionFromSetup(
   }
 
   const existing = await stripe.subscriptions.list({ customer, status: "all", limit: 20 });
-  const open = existing.data.find((s) => OPEN.has(s.status));
-  if (open) return open;
+  const open = existing.data.find(
+    (s) => OPEN.has(s.status) && softwareSubscriptionFromStripe(s) === null,
+  );
+  if (open) {
+    await endSoftwareSubscription(stripe, customer);
+    return open;
+  }
 
   const setupIntent = await stripe.setupIntents.retrieve(setupIntentId);
   const paymentMethod = idOf(setupIntent.payment_method);
@@ -46,7 +53,7 @@ export async function subscriptionFromSetup(
     invoice_settings: { default_payment_method: paymentMethod },
   });
   const taxRate = env("STRIPE_TAX_RATE_ID");
-  return await stripe.subscriptions.create(
+  const created = await stripe.subscriptions.create(
     {
       customer,
       items: [{ price: meta.price_id, quantity: 1 }],
@@ -63,4 +70,7 @@ export async function subscriptionFromSetup(
     },
     { idempotencyKey: `menao-abonnement-${session.id}` },
   );
+  // Il n'avait que le logiciel (F-515) : sa nouvelle formule le remplace.
+  await endSoftwareSubscription(stripe, customer);
+  return created;
 }

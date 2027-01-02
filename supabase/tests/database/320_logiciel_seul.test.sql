@@ -24,6 +24,13 @@ create function pg_temp.connecter(uid uuid, p_role text default 'artisan') retur
     'app_metadata', jsonb_build_object('role', p_role))::text, true);
 $$;
 
+-- État de l'abonnement recopié de Stripe, comme le font billing-software et stripe-webhook.
+create function pg_temp.abonner(p_status text, p_keys text[] default '{}', p_sub text default 'sub_e320_l', p_end interval default '1 month', p_stop boolean default false)
+returns boolean language sql as $$
+  select public.save_software_subscription('e3201000-0000-4000-8000-000000000001', p_sub, p_status,
+    now() + p_end, p_stop, array['menao_logiciel_mensuel'] || p_keys);
+$$;
+
 -- 1. La formule ne paraît nulle part : fermée à l'inscription comme sur le site.
 select is((select ouverte from public.plans where code = 'logiciel'), false, 'la formule Logiciel n''est pas proposée');
 select is((select prix_mensuel_ht_centimes from public.plans where code = 'logiciel'), 7900, '79 € hors taxes par mois');
@@ -32,40 +39,65 @@ select pg_temp.connecter('e3200000-0000-4000-8000-000000000002', 'artisan_en_att
 select throws_ok($$ select public.artisan_choose_plan('logiciel') $$, '22023', 'plan_unavailable',
   'elle ne se choisit pas depuis l''inscription avec chantiers');
 
--- 2. Il faut un SIRET vérifié.
-select pg_temp.connecter('e3200000-0000-4000-8000-000000000001', 'artisan_en_attente');
-select throws_ok($$ select public.open_software_space() $$, '22023', 'siret_unverified', 'sans SIRET, rien ne s''ouvre');
+select is(public.software_offer() ->> 'prix_centimes', '7900', 'le prix se lit avant de payer');
+select is(jsonb_array_length(public.software_offer() -> 'options'), 2, 'et les deux options');
+
+-- 2. Il faut un SIRET vérifié, puis un paiement.
+select throws_ok($$ select public.software_can_subscribe('e3201000-0000-4000-8000-000000000001') $$, '42501', null, 'réservé au serveur');
+select throws_ok($$ select public.save_software_subscription('e3201000-0000-4000-8000-000000000002', 'sub_x', 'active', now(), false, '{}') $$, '42501', null,
+  'personne ne s''ouvre l''espace sans payer');
 reset role;
+select is(public.software_can_subscribe('e3201000-0000-4000-8000-000000000001'), 'siret_unverified', 'sans SIRET, rien ne se paie');
 update public.artisans set siret = '73282932000074' where id = 'e3201000-0000-4000-8000-000000000001';
+select is(public.software_can_subscribe('e3201000-0000-4000-8000-000000000001'), 'ok', 'SIRET vérifié : il peut payer');
+select is(public.software_can_subscribe('e3201000-0000-4000-8000-000000000003'), 'software_unavailable', 'un artisan validé ne bascule pas');
+select is(pg_temp.abonner('incomplete'), false, 'paiement refusé : rien ne s''ouvre');
+select is((select logiciel from public.artisans where id = 'e3201000-0000-4000-8000-000000000001'), false, 'toujours fermé');
 set local role authenticated;
 select pg_temp.connecter('e3200000-0000-4000-8000-000000000001', 'artisan_en_attente');
 select is(app.my_pro_artisan_id(), null::uuid, 'avant : pas d''espace');
-select ok(public.open_software_space() between now() + interval '29 days' and now() + interval '31 days', '30 jours d''essai');
-select lives_ok($$ select public.open_software_space() $$, 'rouvrir ne change rien');
+reset role;
+select is(pg_temp.abonner('active'), true, 'premier paiement');
+select is(pg_temp.abonner('active'), true, 'le même événement, rejoué');
+select is((select raw_app_meta_data ->> 'role' from auth.users where id = 'e3200000-0000-4000-8000-000000000001'), 'artisan', 'son compte devient artisan');
+select is(public.software_can_subscribe('e3201000-0000-4000-8000-000000000001'), 'already_subscribed', 'il ne paie pas deux fois');
+select is((select count(*)::int from public.subscriptions where artisan_id = 'e3201000-0000-4000-8000-000000000001'), 0, 'à part des formules : ni prime ni parrainage');
+set local role authenticated;
 select pg_temp.connecter('e3200000-0000-4000-8000-000000000001');
 select is(app.my_pro_artisan_id(), 'e3201000-0000-4000-8000-000000000001'::uuid, 'après : ses outils sont ouverts');
 select is(public.pro_space_context('x', 'x') #>> '{artisan,status}', 'valide', 'son espace s''ouvre');
-select isnt(public.pro_space_context('x', 'x') #>> '{artisan,logiciel,fin_essai}', null, 'son espace sait qu''il n''a que le logiciel');
+select is(public.pro_space_context('x', 'x') #>> '{artisan,logiciel,actif}', 'true', 'son espace sait qu''il n''a que le logiciel');
 select is(public.pro_space_context('x', 'x') ->> 'charte', 'true', 'pas de charte à signer');
 select is(public.my_ai_agents() ->> 'formule', 'logiciel', 'formule Logiciel');
 select is(public.my_ai_agents() #>> '{agents,secretaire}', 'false', 'pas de secrétaire sans l''option');
 select is(public.my_ai_agents() #>> '{questions,incluses}', '300', '300 questions à Manon');
 select throws_ok($$ update public.artisans set logiciel = false $$, '42501', null, 'il ne change pas son état lui-même');
 select throws_ok($$ update public.artisans set siret = null $$, '42501', null, 'son SIRET est figé');
-select throws_ok($$ update public.software_access set trial_ends_at = now() + interval '1 year' $$, '42501', null,
-  'il ne prolonge pas son essai');
+select throws_ok($$ update public.software_access set status = 'active' $$, '42501', null, 'ni son abonnement');
 
--- 3. Options : Manon au téléphone, plans et appels d'offres.
-select lives_ok($$ select public.set_software_option('manon', true) $$, 'option Manon');
-select is(public.my_ai_agents() #>> '{agents,secretaire}', 'true', 'la secrétaire s''ouvre');
-select is(public.my_ai_agents() ->> 'secondes_incluses', '1800', '30 minutes pendant l''essai');
+-- 3. Options : elles suivent l'abonnement.
 select throws_ok($$ select app.tender_artisan() $$, '42501', null, 'pas d''appels d''offres sans l''option');
-select lives_ok($$ select public.set_software_option('etudes', true) $$, 'option Plans');
+reset role;
+select is(pg_temp.abonner('active', '{menao_logiciel_manon,menao_logiciel_etudes}'), true, 'les deux options payées');
+set local role authenticated;
+select pg_temp.connecter('e3200000-0000-4000-8000-000000000001');
+select is(public.my_ai_agents() #>> '{agents,secretaire}', 'true', 'la secrétaire s''ouvre');
+select is(public.my_ai_agents() ->> 'secondes_incluses', '12000', '200 minutes par mois');
 select is(app.tender_artisan(), 'e3201000-0000-4000-8000-000000000001'::uuid, 'les appels d''offres s''ouvrent');
-select lives_ok($$ select public.set_software_option('manon', false) $$, 'option retirée');
-select is(public.my_ai_agents() #>> '{agents,secretaire}', 'false', 'la secrétaire se referme');
-select throws_ok($$ select public.set_software_option('inconnue', true) $$, '22023', 'option_unavailable', 'option inconnue');
-select is(jsonb_array_length(public.my_software() -> 'options'), 2, 'ses deux options');
+reset role;
+select is(pg_temp.abonner('active', '{menao_logiciel_etudes}'), true, 'il arrête Manon');
+select is(pg_temp.abonner('active', '{menao_logiciel_etudes}'), true, 'événement rejoué');
+set local role authenticated;
+select pg_temp.connecter('e3200000-0000-4000-8000-000000000001');
+select is(public.my_ai_agents() #>> '{agents,secretaire}', 'true', 'le mois payé reste ouvert');
+select is(public.my_software() #>> '{options,0,choisie}', 'false', 'l''option ne sera plus prélevée');
+select isnt(public.my_software() #>> '{options,0,jusqua}', null, 'et sa date de fin est dite');
+reset role;
+update public.software_access set options_fin = jsonb_build_object('manon', now() - interval '1 minute');
+set local role authenticated;
+select pg_temp.connecter('e3200000-0000-4000-8000-000000000001');
+select is(public.my_ai_agents() #>> '{agents,secretaire}', 'false', 'mois fini : la secrétaire se referme');
+select is(public.pro_space_context('x', 'x') #> '{artisan,logiciel,options}', '["etudes"]'::jsonb, 'le menu suit');
 
 -- 4. Jamais public, ni relancé, ni compté parmi les inscrits.
 reset role;
@@ -79,25 +111,33 @@ select is(app.artisan_is_visible('e3201000-0000-4000-8000-000000000003'), true, 
 select is(app.artisan_agents('e3201000-0000-4000-8000-000000000003') ->> 'formule', 'base', 'sa formule est la sienne');
 set local role authenticated;
 select pg_temp.connecter('e3200000-0000-4000-8000-000000000003');
-select throws_ok($$ select public.open_software_space() $$, '22023', 'software_unavailable', 'un artisan validé ne bascule pas');
 select is(public.my_software(), null::jsonb, 'rien à lui montrer');
 select is(public.pro_space_context('x', 'x') #> '{artisan,logiciel}', 'null'::jsonb, 'son espace est inchangé');
-select throws_ok($$ select public.set_software_option('manon', true) $$, '42501', null, 'pas d''option pour lui');
 select is((select count(*)::int from public.software_access), 0, 'il ne voit pas l''accès des autres');
 select pg_temp.connecter('e3200000-0000-4000-8000-000000000002', 'artisan_en_attente');
 select is(app.my_pro_artisan_id(), null::uuid, 'un dossier en brouillon reste fermé');
 select pg_temp.connecter('e3200000-0000-4000-8000-000000000004', 'particulier');
-select throws_ok($$ select public.open_software_space() $$, '42501', null, 'un particulier n''ouvre rien');
 select is((select count(*)::int from public.area_alerts), 0, 'un particulier ne lit pas les alertes');
 
--- 6. Essai terminé : plus d'envoi de devis ni d'option.
+-- 6. Impayé, puis arrêté : plus d'envoi de devis, mais ses documents restent à lui.
 reset role;
-update public.software_access set trial_ends_at = now() - interval '1 minute' where artisan_id = 'e3201000-0000-4000-8000-000000000001';
-select is(app.artisan_subscription_active('e3201000-0000-4000-8000-000000000001'), false, 'essai terminé');
+select is(pg_temp.abonner('past_due'), true, 'paiement refusé');
+select is(app.artisan_subscription_active('e3201000-0000-4000-8000-000000000001'), true, '15 jours pour changer de carte');
+update public.software_access set past_due_since = now() - interval '16 days' where artisan_id = 'e3201000-0000-4000-8000-000000000001';
+select is(app.artisan_subscription_active('e3201000-0000-4000-8000-000000000001'), false, 'au-delà : fermé');
+select is(pg_temp.abonner('active'), true, 'carte changée');
+select is((select past_due_since from public.software_access where artisan_id = 'e3201000-0000-4000-8000-000000000001'), null::timestamptz, 'l''impayé s''efface');
+select is(pg_temp.abonner('canceled', '{}', 'sub_e320_vieux'), false, 'un ancien abonnement n''écrase pas celui en cours');
+select is(pg_temp.abonner('canceled'), true, 'abonnement arrêté');
+select is(app.artisan_subscription_active('e3201000-0000-4000-8000-000000000001'), false, 'plus d''accès payant');
+select is(public.software_can_subscribe('e3201000-0000-4000-8000-000000000001'), 'ok', 'il peut reprendre');
 set local role authenticated;
 select pg_temp.connecter('e3200000-0000-4000-8000-000000000001');
-select throws_ok($$ select public.set_software_option('manon', true) $$, '42501', null, 'plus d''option');
 select is(app.my_pro_artisan_id(), 'e3201000-0000-4000-8000-000000000001'::uuid, 'ses documents restent à lui');
+reset role;
+select is(pg_temp.abonner('active', '{}', 'sub_e320_neuf'), true, 'il reprend avec un nouvel abonnement');
+set local role authenticated;
+select pg_temp.connecter('e3200000-0000-4000-8000-000000000001');
 
 -- 7. Il veut des chantiers : dossier, puis formule.
 select lives_ok($$ select public.request_software_jobs() $$, 'il demande des chantiers');

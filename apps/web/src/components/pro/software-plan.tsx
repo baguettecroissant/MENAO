@@ -1,16 +1,16 @@
 "use client";
 
 import {
+  SOFTWARE_OPENING_PATH,
   aLieu,
   softwareMonthlyCents,
-  softwareTrialDaysLeft,
   type SoftwareAccess,
-  type SoftwareOption,
 } from "@menao/core";
 import { ArrowRight, Check } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useOptimistic, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { RealObject } from "@/components/objects/objects";
 import { sheetCard } from "@/components/pro/sheet";
 import { Alert, Button, ButtonLink, focusRing } from "@/components/ui";
@@ -18,6 +18,8 @@ import { fr } from "@/i18n/fr";
 import { settingsHref } from "@/lib/artisan/settings-paths";
 import {
   alertMyArea,
+  openSoftwarePortal,
+  renewSoftware,
   requestSoftwareJobs,
   setSoftwareOption,
   type SoftwareResult,
@@ -29,19 +31,17 @@ import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.pro.software;
 
-/** Accueil : les jours d'essai qui restent, et le lien vers la formule. */
-export function SoftwareTrialBanner({ software, now }: { software: SoftwareSpace; now: Date }) {
-  const days = softwareTrialDaysLeft(software.trialEndsAt, now);
+/** Accueil : seulement quand il y a quelque chose à faire, carte refusée ou abonnement arrêté. */
+export function SoftwareBanner({ software }: { software: SoftwareSpace }) {
+  if (software.active && !software.unpaid) return null;
+  const text = software.unpaid ? t.banner.unpaid : t.banner.ended;
   return (
     <div
       role="status"
-      className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-card border px-4 py-3 ${
-        days > 0 ? "border-primary/20 bg-primary-softer" : "border-warning/30 bg-warning-soft"
-      }`}
+      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-card border border-warning/30 bg-warning-soft px-4 py-3"
     >
       <p className="text-[0.9375rem]">
-        <b>{days > 0 ? t.banner.left(days) : t.ended.title}</b>{" "}
-        <span className="text-label">{days > 0 ? t.banner.text : t.ended.text}</span>
+        <b>{text.title}</b> <span className="text-label">{text.text}</span>
       </p>
       <Link
         href={settingsHref("formule")}
@@ -54,36 +54,67 @@ export function SoftwareTrialBanner({ software, now }: { software: SoftwareSpace
   );
 }
 
+/** Ce que le bouton va changer, dit avant de le faire : il y a de l'argent en jeu. */
+function Confirm({
+  text,
+  yes,
+  pending,
+  onYes,
+  onNo,
+}: {
+  text: string;
+  yes: string;
+  pending: boolean;
+  onYes: () => void;
+  onNo: () => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={yes}
+      className="flex w-full flex-col gap-3 rounded-2xl bg-muted p-4"
+    >
+      <p className="text-[0.9375rem]">{text}</p>
+      <div className="flex flex-wrap gap-2.5">
+        <Button type="button" block={false} disabled={pending} onClick={onYes}>
+          {yes}
+        </Button>
+        <Button type="button" variant="outline" block={false} disabled={pending} onClick={onNo}>
+          {t.options.cancel}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 /**
- * « Ma formule » avec le logiciel seul (F-515) : le prix après l'essai, les deux options à essayer
- * d'un toucher, et le chemin vers les demandes de chantier.
+ * « Ma formule » avec le logiciel seul (F-515) : ce qui est payé chaque mois, la carte et l'arrêt,
+ * les deux options, et le chemin vers les demandes de chantier.
  */
 export function SoftwarePlan({
   access,
   commune,
-  now,
 }: {
   access: SoftwareAccess;
   commune: string | null;
-  now: string;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [alerted, setAlerted] = useState(false);
-  const [options, choose] = useOptimistic(
-    access.options,
-    (current: SoftwareOption[], changed: { code: string; on: boolean }) =>
-      current.map((o) => (o.code === changed.code ? { ...o, chosen: changed.on } : o)),
-  );
-  const days = softwareTrialDaysLeft(access.trialEndsAt, new Date(now));
+  /** Ce qui attend une confirmation : l'abonnement, ou le code d'une option. */
+  const [asked, ask] = useState<string | null>(null);
+  const end = access.periodEnd ? formatDay(access.periodEnd) : "";
   const run = (task: () => Promise<SoftwareResult | undefined>, then?: () => void) =>
     start(async () => {
       setError(null);
       const result = await reachServer(task());
+      ask(null);
       if (result?.error) return setError(result.error);
       then?.();
     });
+  const change = (task: () => Promise<SoftwareResult | undefined>) =>
+    run(task, () => router.refresh());
 
   return (
     <div className="flex max-w-3xl flex-col gap-5">
@@ -95,25 +126,69 @@ export function SoftwarePlan({
               {t.plan.name}
             </h2>
             <p className="text-[0.9375rem] text-label">
-              {days > 0 ? t.plan.trial(formatDay(access.trialEndsAt), days) : t.ended.title}
+              {access.unpaid
+                ? t.banner.unpaid.title
+                : !access.active
+                  ? t.banner.ended.title
+                  : access.stopping
+                    ? t.plan.stopping(end)
+                    : t.plan.next(end)}
             </p>
           </div>
           <p className="flex items-baseline gap-2" aria-live="polite">
             <b className="font-display text-[2.25rem] leading-none tracking-tight">
-              {formatEuros(softwareMonthlyCents({ priceCents: access.priceCents, options }))}
+              {formatEuros(softwareMonthlyCents(access))}
             </b>
             <span className="text-sm text-label">{t.plan.perMonth}</span>
           </p>
         </div>
-        {days > 0 ? (
-          <p className="text-sm text-muted-foreground">{t.plan.nothing}</p>
+        {!access.active && !access.unpaid && <p className="text-[0.9375rem]">{t.plan.endedText}</p>}
+        {asked === "abonnement" ? (
+          <Confirm
+            text={t.plan.stopConfirm(end)}
+            yes={t.plan.stopYes}
+            pending={pending}
+            onYes={() => change(() => renewSoftware(false))}
+            onNo={() => ask(null)}
+          />
         ) : (
-          <>
-            <p className="text-[0.9375rem]">{t.ended.long}</p>
-            <ButtonLink href="/contact" block={false} className="self-start">
-              {t.ended.cta}
-            </ButtonLink>
-          </>
+          <div className="flex flex-wrap gap-2.5">
+            {!access.active && !access.unpaid && (
+              <ButtonLink href={SOFTWARE_OPENING_PATH as Route} block={false}>
+                {t.plan.again}
+              </ButtonLink>
+            )}
+            {access.active && access.stopping && (
+              <Button
+                type="button"
+                block={false}
+                disabled={pending}
+                onClick={() => change(() => renewSoftware(true))}
+              >
+                {t.plan.keep}
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant={access.unpaid ? "primary" : "outline"}
+              block={false}
+              disabled={pending}
+              onClick={() => run(openSoftwarePortal)}
+            >
+              {access.unpaid ? t.plan.changeCard : t.plan.card}
+            </Button>
+            {access.active && !access.stopping && (
+              <Button
+                type="button"
+                variant="ghost"
+                block={false}
+                disabled={pending}
+                onClick={() => ask("abonnement")}
+              >
+                {t.plan.stop}
+              </Button>
+            )}
+          </div>
         )}
       </section>
 
@@ -122,10 +197,10 @@ export function SoftwarePlan({
           {t.options.title}
         </h2>
         <ul className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
-          {options.map((option) => (
+          {access.options.map((option) => (
             <li
               key={option.code}
-              className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-border p-4 first:border-t-0 sm:flex-nowrap sm:p-5"
+              className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-border p-4 first:border-t-0 sm:p-5"
             >
               <RealObject
                 name={option.code === "manon" ? "combine" : "planchette"}
@@ -134,37 +209,56 @@ export function SoftwarePlan({
               <div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
                 <h3 className="font-sans text-base font-bold">{option.name}</h3>
                 <p className="text-[0.9375rem] text-label">{frenchSpacing(option.detail)}</p>
-                <p className="text-sm font-semibold">
+                <p className="flex flex-wrap items-center gap-x-3 text-sm font-semibold">
                   {t.options.price(formatEuros(option.priceCents))}
-                  {days > 0 && option.trialMinutes !== null && (
+                  {option.chosen && (
+                    <span className="inline-flex items-center gap-1 text-success">
+                      <Check aria-hidden="true" className="size-4" />
+                      {t.options.on}
+                    </span>
+                  )}
+                  {option.openUntil && (
                     <span className="font-normal text-muted-foreground">
-                      {" "}
-                      · {t.options.trialMinutes(option.trialMinutes)}
+                      {t.options.openUntil(formatDay(option.openUntil))}
                     </span>
                   )}
                 </p>
               </div>
-              <Button
-                type="button"
-                variant={option.chosen ? "outline" : "primary"}
-                block={false}
-                aria-pressed={option.chosen}
-                disabled={pending || !access.active}
-                onClick={() => {
-                  const on = !option.chosen;
-                  run(
-                    async () => {
-                      choose({ code: option.code, on });
-                      return setSoftwareOption(option.code, on);
-                    },
-                    () => router.refresh(),
-                  );
-                }}
-                className="max-sm:w-full"
-              >
-                {option.chosen && <Check aria-hidden="true" className="size-4" />}
-                {option.chosen ? t.options.on : t.options.try}
-              </Button>
+              {asked === option.code ? (
+                <Confirm
+                  text={
+                    option.chosen
+                      ? t.options.stopConfirm(end)
+                      : t.options.addConfirm(formatEuros(option.priceCents), end)
+                  }
+                  yes={option.chosen ? t.options.stopYes : t.options.addYes}
+                  pending={pending}
+                  onYes={() => change(() => setSoftwareOption(option.code, !option.chosen))}
+                  onNo={() => ask(null)}
+                />
+              ) : (
+                access.active && (
+                  <Button
+                    type="button"
+                    variant={option.chosen || option.openUntil ? "outline" : "primary"}
+                    block={false}
+                    disabled={pending || access.unpaid}
+                    // Option arrêtée ce mois-ci : déjà payée, la garder ne coûte rien aujourd'hui.
+                    onClick={() =>
+                      option.openUntil
+                        ? change(() => setSoftwareOption(option.code, true))
+                        : ask(option.code)
+                    }
+                    className="max-sm:w-full"
+                  >
+                    {option.chosen
+                      ? t.options.stop
+                      : option.openUntil
+                        ? t.options.keep
+                        : t.options.add}
+                  </Button>
+                )
+              )}
             </li>
           ))}
         </ul>

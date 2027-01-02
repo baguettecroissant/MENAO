@@ -2,7 +2,7 @@
 const IMG = "/images/logiciel";
 
 export const SOFTWARE_PAGE = {
-  try: "Essayer 30 jours",
+  try: "Ouvrir mon logiciel",
   signIn: "Se connecter",
   home: "MENAO, l’espace des artisans",
   hero: {
@@ -108,7 +108,7 @@ export const SOFTWARE_PAGE = {
     title: "Un seul prix.",
     amount: "79 €",
     unit: "HT par mois",
-    terms: "30 jours pour essayer, sans engagement",
+    terms: "Sans engagement, vous arrêtez quand vous voulez",
     included: [
       "Devis et factures illimités",
       "Dictée du devis",
@@ -147,7 +147,7 @@ export const SOFTWARE_PAGE = {
       },
       {
         q: "Je peux arrêter quand je veux ?",
-        a: "Oui. L’essai se fait sans carte bancaire et s’arrête de lui-même au bout de 30 jours. Ensuite, vous payez au mois, sans engagement. Vos devis et vos factures restent à vous.",
+        a: "Oui. Vous payez au mois, sans engagement, et vous arrêtez depuis votre espace : vos outils restent ouverts jusqu’à la fin du mois payé. Vos devis et vos factures restent à vous.",
       },
       {
         q: "Où arrive l’argent de mes clients ?",

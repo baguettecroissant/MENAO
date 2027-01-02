@@ -13,6 +13,7 @@ import {
 } from "../../../packages/core/src/stripe-refund.ts";
 import { webhookErrorCode } from "../../../packages/core/src/webhook.ts";
 import { menaoInvoiceSnapshot } from "../../../packages/core/src/menao-einvoice.ts";
+import { softwareSubscriptionFromStripe } from "../../../packages/core/src/software-billing.ts";
 import {
   invoiceSubscriptionId,
   paidSubscriptionInvoice,
@@ -26,6 +27,7 @@ import { saveConnectAccount } from "../_shared/connect.ts";
 import { applyFreeMonths } from "../_shared/referral.ts";
 import { env } from "../_shared/env.ts";
 import { stripeClient } from "../_shared/stripe.ts";
+import { syncSoftwareSubscription } from "../_shared/software-subscription.ts";
 import { subscriptionFromSetup } from "../_shared/subscription-setup.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -92,7 +94,11 @@ Deno.serve(async (req) => {
       // IBAN ou carte enregistré dans MENAO : l'abonnement est créé ici (F-336, ADR 0519).
       else if (!event.account) subscription = await subscriptionFromSetup(stripe, session);
     }
-    if (subscription) {
+    // Logiciel seul (F-515, ADR 0674) : à part des formules, relu chez Stripe avant d'être recopié.
+    const software = softwareSubscriptionFromStripe(subscription);
+    if (software) {
+      await syncSoftwareSubscription(admin, stripe, software.id);
+    } else if (subscription) {
       const snapshot = subscriptionFromStripe(subscription);
       if (snapshot) await saveSubscription(admin, snapshot);
     }
