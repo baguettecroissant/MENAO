@@ -8,6 +8,7 @@ import {
 } from "@menao/core";
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
+import { useWishedOptions } from "@/components/software/wished-options";
 import { Button, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatEuros } from "@/lib/format";
@@ -15,9 +16,17 @@ import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.pro.software.opening;
 
-/** Le logiciel, les options à cocher, et ce qui est prélevé aujourd'hui, TVA comprise. */
+/**
+ * Le logiciel, les options à cocher, et ce qui est prélevé aujourd'hui, TVA comprise. Celles
+ * choisies sur la page du logiciel sont déjà cochées (F-518).
+ */
 export function ChooseSoftware({ offer }: { offer: SoftwareOffer }) {
-  const [options, setOptions] = useState(offer.options);
+  const wished = useWishedOptions();
+  const [changed, setChanged] = useState<Record<string, boolean>>({});
+  const options = offer.options.map((o) => ({
+    ...o,
+    chosen: changed[o.code] ?? (o.chosen || wished.includes(o.code)),
+  }));
   const [leaving, setLeaving] = useState(false);
   const month = softwareMonthlyCents({ priceCents: offer.priceCents, options });
   const pay = () => {
@@ -46,13 +55,7 @@ export function ChooseSoftware({ offer }: { offer: SoftwareOffer }) {
               <input
                 type="checkbox"
                 checked={option.chosen}
-                onChange={(e) =>
-                  setOptions(
-                    options.map((o) =>
-                      o.code === option.code ? { ...o, chosen: e.target.checked } : o,
-                    ),
-                  )
-                }
+                onChange={(e) => setChanged({ ...changed, [option.code]: e.target.checked })}
                 className={`mt-0.5 size-5 shrink-0 accent-primary ${focusRing}`}
               />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">

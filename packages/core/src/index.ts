@@ -82,6 +82,7 @@ export * from "./oauth";
 export * from "./artisan-signup";
 export * from "./software";
 export * from "./software-billing";
+export * from "./software-demo";
 export * from "./artisan-todo";
 export * from "./profile-hub";
 export * from "./admin-review";
