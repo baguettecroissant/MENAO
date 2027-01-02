@@ -48,8 +48,8 @@ describe("logiciel seul (F-515)", () => {
       ],
     });
     expect(access).toMatchObject({ active: true, jobsRequested: false, jobsOpen: true });
-    expect(softwareMonthlyCents(access!)).toBe(13_800);
-    expect(access!.options[1]!.trialMinutes).toBeNull();
+    expect(access && softwareMonthlyCents(access)).toBe(13_800);
+    expect(access?.options[1]).toMatchObject({ trialMinutes: null });
     expect(parseSoftware(null)).toBeNull();
   });
 
