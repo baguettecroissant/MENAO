@@ -3,6 +3,14 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 
+-- ---------- Jeu de données : la tâche quotidienne n'y suspend personne ----------
+-- pg_cron tourne aussi en local et en CI (03:15 UTC) : un artisan « valide » du seed sans assurances
+-- à jour y serait suspendu en plein test de bout en bout. Avant toute donnée de ce test.
+select app.daily_compliance();
+select is_empty(
+  $$ select raison_sociale from public.artisans where suspension_reason = 'documents_expires' $$,
+  'seed : aucun artisan validé suspendu par la tâche quotidienne');
+
 insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data) values
   ('f1f1f1f1-0000-4000-8000-000000000001', 'suivi.a@example.test', '{"role":"artisan"}', '{}'),
   ('f2f2f2f2-0000-4000-8000-000000000002', 'suivi.b@example.test', '{"role":"artisan"}', '{}'),
