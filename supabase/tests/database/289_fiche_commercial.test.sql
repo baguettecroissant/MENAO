@@ -76,7 +76,7 @@ set local role anon;
 select is(
   public.commercial_card(' FIC289-Julien ')::jsonb,
   '{"code":"fic289-julien","nom":"Julien Le Modèle","first_name":"Julien","last_name":"Le Modèle",
-    "phone":"+33639980001","email":"fic289.julien@example.test","emploi":"independant"}'::jsonb,
+    "phone":"+33639980001","email":"fic289.julien@example.test","emploi":"independant","direction":false}'::jsonb,
   'visiteur : seulement ce qui est imprimé sur la carte');
 select is(public.commercial_card('fic289-inconnu')::jsonb, null, 'code inconnu : rien');
 select is(public.commercial_card(null)::jsonb, null, 'sans code : rien');
