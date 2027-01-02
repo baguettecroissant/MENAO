@@ -55,7 +55,7 @@ export function DoneStep() {
             <Link key={k} className="row" href={PLACES[k]}>
               <Obj name={PILE_OBJECTS[k]} />
               <span className="t">
-                <b>{t.found[k](taken[k])}</b>
+                <b>{taken[k] > 0 ? t.found[k](taken[k]) : reprise.taking.steps[k]}</b>
                 {left[k] > 0 && <span>{t.left(left[k])}</span>}
               </span>
               <ChevronRight aria-hidden="true" size={20} />

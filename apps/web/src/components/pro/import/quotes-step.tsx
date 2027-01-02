@@ -6,7 +6,7 @@ import { reprise } from "@/i18n/reprise";
 import type { QuoteItem } from "@/lib/artisan/data-import";
 import { answerFile } from "@/lib/artisan/data-import-take";
 import { formatDay } from "@/lib/format";
-import { Foot, Good, Head, nextAfter, Obj, useImport } from "./import-kit";
+import { Foot, Good, Head, nextAfter, Obj, useImport, useReadAhead } from "./import-kit";
 
 const t = reprise.quotes;
 
@@ -19,6 +19,7 @@ export function QuotesStep() {
   const { ctx, model, go, say } = useImport();
   const { items, old, toRead } = model.devis;
   const first = toRead[0];
+  useReadAhead();
   return (
     <div className="page">
       <Head

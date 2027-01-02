@@ -104,6 +104,7 @@ select is(public.artisan_import_prices(pg_temp.f('02'), 'ouvrages', '[
   {"designation": "Pose mitigeur 321", "unit": "u", "priceCents": 14500, "vatRateBp": 1000},
   {"designation": "Dépose lavabo 321", "unit": "u", "priceCents": 6000, "vatRateBp": 1000}]', true) ->> 'added', '1', 'un prix ajouté');
 select is((select manual_price_cents from public.artisan_works where id = 'c3216000-0000-4000-8000-000000000001'), 14500, 'un prix remplacé à sa demande');
+select is((select price_cents from public.artisan_works where designation = 'Dépose lavabo 321'), 6000, 'son prix calculé est posé : le calcul qui suit ne le touche pas');
 select is(public.artisan_import_prices(pg_temp.f('02'), 'ouvrages', '[{"designation": "Encore 321", "unit": "u", "priceCents": 1}]', true) ->> 'added', '0',
   'un fichier de prix ne passe qu''une fois');
 

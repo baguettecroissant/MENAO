@@ -10,7 +10,7 @@ import {
   shownColumns,
   type SheetColumn,
 } from "@/lib/artisan/data-import";
-import type { ImportContext } from "@/lib/artisan/data-import-runner";
+import { type ImportContext, readQuote, useImportRunner } from "@/lib/artisan/data-import-runner";
 import type { Refusal } from "@/lib/artisan/data-import-take";
 import type { ImportPile } from "@menao/core";
 
@@ -267,3 +267,16 @@ const ORDER = ["clients", "prix", "devis", "factures"] as const;
 /** La pile suivante qui attend quelque chose ; sinon, le résumé. */
 export const nextAfter = (model: ImportModel, pile: ImportPile): ImportStep =>
   ORDER.slice(ORDER.indexOf(pile) + 1).find((k) => !model.piles[k].ok) ?? "verifier";
+
+/** Devis lus d'avance : l'artisan n'attend pas entre deux relectures. */
+const AHEAD = 3;
+export function useReadAhead() {
+  const { ctx, model } = useImport();
+  const { details } = useImportRunner();
+  const { toRead } = model.devis;
+  useEffect(() => {
+    for (const { file } of toRead.slice(0, AHEAD)) {
+      if (!(file.id in details)) void readQuote(ctx, file);
+    }
+  }, [ctx, toRead, details]);
+}

@@ -286,11 +286,13 @@ function Lot({
   const aside: { name: string; why: string }[] = [
     ...(progress?.failed ?? []).map((f) => ({ name: f.name, why: t.rejected[f.why] })),
     ...files
-      .filter((f) => f.status === "lu" && f.kind === "autre")
+      // Un PDF découpé n'est pas de côté : ses documents sont rangés un par un.
+      .filter((f) => f.status === "lu" && f.kind === "autre" && f.reason !== "decoupe")
       .map((f) => ({ name: f.name, why: t.rejected[f.reason ?? "autre"] })),
   ];
   const onlyPdf = files.length === 1 && reading[0] ? pages[reading[0].id] : null;
   const first = found[0]?.[0];
+  const details = !busy && aside.length > 0 && (found.length > 0 || aside.length > 1);
   const line = progress?.opening
     ? t.opening
     : unsent > 0
@@ -304,13 +306,8 @@ function Lot({
           : [
               ...found.map(([k, n]) => t.found[k](n)),
               // Seul dans son fichier, le motif se lit tout de suite.
-              ...(aside.length === 0
-                ? []
-                : found.length === 0 && aside.length === 1
-                  ? [aside[0]?.why]
-                  : [t.found.autre(aside.length)]),
+              ...(details ? [] : aside.map((a) => a.why)),
             ].join(", ");
-  const details = !busy && aside.length > 0 && (found.length > 0 || aside.length > 1);
   return (
     <li className={busy ? "now" : found.length ? "ok" : "ko"}>
       <span className="fi">
@@ -322,7 +319,7 @@ function Lot({
       </span>
       <span className="t">
         <b>{name}</b>
-        <span>{line}</span>
+        {line && <span>{line}</span>}
         {details && (
           <details>
             <summary>{t.aside(aside.length)}</summary>

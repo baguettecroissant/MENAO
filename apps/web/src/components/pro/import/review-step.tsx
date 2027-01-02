@@ -19,7 +19,7 @@ import { reprise } from "@/i18n/reprise";
 import type { QuoteItem } from "@/lib/artisan/data-import";
 import { readQuote, useImportRunner } from "@/lib/artisan/data-import-runner";
 import { answerFile, dropFile } from "@/lib/artisan/data-import-take";
-import { Choices, Foot, Head, Obj, Skip, useImport, useTyped } from "./import-kit";
+import { Choices, Foot, Head, Obj, Skip, useImport, useReadAhead, useTyped } from "./import-kit";
 import { Original } from "./original";
 import { quoteName } from "./quotes-step";
 
@@ -33,13 +33,11 @@ export function ReviewStep({ id }: { id: string | null }) {
   const item = model.devis.items.find((q) => q.file.id === id);
   const next = model.devis.toRead.find((q) => q.file.id !== id);
 
-  // Le devis ouvert se lit, et le suivant pendant qu'on relit celui-ci.
+  // Le devis ouvert se lit, et les suivants pendant qu'on relit celui-ci.
   useEffect(() => {
     if (item && !(item.file.id in runner.details)) void readQuote(ctx, item.file);
   }, [ctx, item, runner.details]);
-  useEffect(() => {
-    if (item?.quote && next && !(next.file.id in runner.details)) void readQuote(ctx, next.file);
-  }, [ctx, item?.quote, next, runner.details]);
+  useReadAhead();
   // Devis retiré, ou adresse gardée d'une ancienne reprise.
   useEffect(() => {
     if (!item) go("devis");

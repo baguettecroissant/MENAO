@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   editedLines,
   joinQuoteParts,
+  keepEveryPage,
   mergeSorted,
   normalizeQuote,
   normalizeSheet,
   normalizeSort,
+  pagesToReread,
   quoteBlocker,
   quoteGapCents,
   quoteState,
@@ -78,6 +80,33 @@ describe("tri des documents d'un fichier", () => {
       ["F-2", 20, 21, 9000],
       ["F-3", 22, 22, 38500],
     ]);
+  });
+
+  it("ne perd aucune page d'un grand PDF", () => {
+    const read = (docs: object[]) =>
+      mergeSorted(normalizeSort({ documents: docs.map((d) => sorted(d)) }, 0, 30));
+    const docs = read([
+      { numero: "F-1", page_debut: 2, page_fin: 3 },
+      { numero: "F-3", page_debut: 6, page_fin: 6 },
+      { type: "autre", numero: null, page_debut: 7, page_fin: 7 },
+    ]);
+    // La page de garde, la facture oubliée (4 et 5), puis l'annexe.
+    expect(pagesToReread(docs, 8, 20)).toEqual([
+      { from: 1, to: 1 },
+      { from: 4, to: 5 },
+      { from: 7, to: 8 },
+    ]);
+    expect(pagesToReread(docs, 50, 20).slice(2)).toEqual([
+      { from: 7, to: 26 },
+      { from: 27, to: 46 },
+      { from: 47, to: 50 },
+    ]);
+    expect(keepEveryPage(docs, 8).map((d) => [d.numero, d.from, d.to])).toEqual([
+      ["F-1", 1, 5],
+      ["F-3", 6, 8],
+    ]);
+    expect(pagesToReread(read([{ type: "autre" }]), 9, 20)).toEqual([]);
+    expect(pagesToReread(read([{ page_fin: 9 }]), 9, 20)).toEqual([]);
   });
 
   it("refuse une date qui n'existe pas", () => {

@@ -164,7 +164,8 @@ async function send(
   if (!ext || ext === "zip") return "type";
   const source = await entry.open();
   if (!source || source.size === 0) return "envoi";
-  let blob: Blob = source;
+  // Le dépôt se fie au type du fichier : une archive n'en donne aucun, Windows se trompe sur les CSV.
+  let blob: Blob = new Blob([source], { type: IMPORT_FILE_TYPES[ext] });
   if (photo) {
     // Une photo d'iPhone pèse trop et penche parfois : réduite et redressée.
     const reduced = await resizeImage(source, PHOTO_SIDE, { quality: 0.88 }).catch(() => null);

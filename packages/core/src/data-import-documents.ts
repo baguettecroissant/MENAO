@@ -150,6 +150,54 @@ export function mergeSorted(
   return out;
 }
 
+/** Pages d'un fichier que n'occupe aucun vrai document, regroupées. */
+function loosePages(
+  docs: readonly SortedDocument[],
+  pages: number,
+): { from: number; to: number }[] {
+  const real = docs.filter((d) => d.type !== "autre");
+  const out: { from: number; to: number }[] = [];
+  for (let page = 1; page <= pages; page++) {
+    if (real.some((d) => d.from <= page && page <= d.to)) continue;
+    const last = out[out.length - 1];
+    if (last && last.to === page - 1) last.to = page;
+    else out.push({ from: page, to: page });
+  }
+  return out;
+}
+
+/**
+ * Pages à relire à part : au milieu d'un grand PDF, l'IA en oublie parfois une, ou la met dans
+ * « autre ». Rien à relire quand le fichier ne contient aucun vrai document.
+ */
+export function pagesToReread(
+  docs: readonly SortedDocument[],
+  pages: number,
+  size: number,
+): { from: number; to: number }[] {
+  if (!docs.some((d) => d.type !== "autre")) return [];
+  return loosePages(docs, pages).flatMap(({ from, to }) =>
+    Array.from({ length: Math.ceil((to - from + 1) / size) }, (_, i) => ({
+      from: from + i * size,
+      to: Math.min(to, from + (i + 1) * size - 1),
+    })),
+  );
+}
+
+/**
+ * Les vrais documents d'un fichier, sans perdre une page : celles que personne ne reconnaît restent
+ * avec le document qui les précède (le premier, pour une page de garde).
+ */
+export function keepEveryPage(docs: readonly SortedDocument[], pages: number): SortedDocument[] {
+  const real = docs.filter((d) => d.type !== "autre").map((d) => ({ ...d }));
+  for (const { from, to } of loosePages(real, pages)) {
+    const before = real.filter((d) => d.to < from).sort((a, b) => b.to - a.to)[0];
+    if (before) before.to = to;
+    else if (real[0]) real[0].from = from;
+  }
+  return real;
+}
+
 // ——— Devis en cours
 export type QuoteDoubt = "quantite" | "prix" | "tva";
 export type ReadLine = {

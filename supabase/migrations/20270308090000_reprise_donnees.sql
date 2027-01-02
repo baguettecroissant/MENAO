@@ -754,8 +754,10 @@ begin
     end if;
   end if;
   v_result := public.artisan_import_library(p_kind, p_rows, p_update);
-  -- Ceux que cet appel vient d'ajouter.
-  update public.artisan_works set import_id = f.import_id
+  -- Ceux que cet appel vient d'ajouter. Leur prix calculé est posé tout de suite : le calcul qui suit ne
+  -- les touche plus, et « Annuler » ne les croit pas modifiés par l'artisan.
+  update public.artisan_works
+  set import_id = f.import_id, price_cents = coalesce(manual_price_cents, price_cents)
   where artisan_id = f.artisan_id and source = 'import' and import_id is null and created_at = now();
   update public.artisan_supplies set import_id = f.import_id
   where p_kind = 'fournitures' and artisan_id = f.artisan_id and import_id is null and created_at = now();

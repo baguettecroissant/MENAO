@@ -202,7 +202,6 @@ export const reprise = {
       prix: (n: number) => `${number.format(n)} prix`,
       devis: (n: number) => `${number.format(n)} devis`,
       factures: (n: number) => count(n, "facture"),
-      autre: (n: number) => `${number.format(n)} de côté`,
     },
     aside: (n: number) => `${count(n, "fichier")} de côté`,
     rejected: {
