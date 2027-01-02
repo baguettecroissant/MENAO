@@ -18,5 +18,5 @@ Spec F-43 : buckets privés et URL signées, suppression des métadonnées EXIF 
 ## Conséquences
 - Un fichier n'est jamais visible publiquement avant d'avoir été vérifié et nettoyé.
 - **Antivirus non implémenté** : [À VALIDER] choix d'un prestataire (analyse dans `process-upload` avant rangement). Les PDF ne sont pas réécrits.
-- Fichiers bruts abandonnés (dépôt sans appel à `process-upload`) : purge à planifier avec `pg_cron`, comme `rate_limits`.
+- Fichiers bruts abandonnés (dépôt sans appel à `process-upload`) : purgés chaque nuit (ADR 0528).
 - Documents figés pendant la vérification ; renouvellement (assurances qui expirent) à traiter avec le back-office (F-51).

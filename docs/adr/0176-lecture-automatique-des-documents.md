@@ -40,7 +40,7 @@
   - le fichier n'est pas retiré (process-upload s'en charge à l'envoi) ; rien n'est conservé, sauf la ligne de métriques dans `ai_runs` (`read-document`).
 - **Site** : `UploadForm` prend `readAs` ; le fichier passe avant les champs. Une photo de plus de 5 Mo est réduite à 2 400 px avant le dépôt. Action serveur `readDocument`.
 - **Application** : `depositPhoto` et `processDeposit` séparent le dépôt du traitement (`uploadPhoto` les enchaîne, comme avant) ; `readDocument` appelle la même fonction.
-- **Fichiers bruts** : un document remplacé est retiré de `uploads` par l'artisan lui-même (nouvelles règles de lecture et de suppression de son propre dossier). Dans l'application, il l'est aussi quand l'écran est quitté sans envoi. La purge des fichiers abandonnés reste à faire (TODO de `app.daily_compliance`).
+- **Fichiers bruts** : un document remplacé est retiré de `uploads` par l'artisan lui-même (nouvelles règles de lecture et de suppression de son propre dossier). Dans l'application, il l'est aussi quand l'écran est quitté sans envoi. Les fichiers abandonnés sont purgés chaque nuit (ADR 0528).
 - **Coût** : une image ou une page de PDF, plus les consignes, soit quelques milliers de jetons en entrée par lecture avec Haiku. À mesurer sur staging (`ai_runs`, back-office « Suivi de l'IA »).
 
 ## Conséquences

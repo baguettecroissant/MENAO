@@ -152,7 +152,6 @@ $$;
 -- ---------------------------------------------------------------------------
 -- Tâche quotidienne (pg_cron) : suspension des artisans dont la décennale ou la RC Pro a
 -- expiré sans renouvellement validé, réactivation, purge des limites de débit expirées.
--- TODO : purge des fichiers bruts abandonnés dans « uploads » (API Storage, Edge Function).
 -- ---------------------------------------------------------------------------
 create function app.daily_compliance()
 returns void
